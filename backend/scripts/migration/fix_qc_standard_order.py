@@ -5,8 +5,8 @@
 
 用法（在容器内）：
 
-    python -m app.modules.quality.qc_report.scripts.fix_standard_order
-    python -m app.modules.quality.qc_report.scripts.fix_standard_order --dry-run
+    python scripts/migration/fix_qc_standard_order.py
+    python scripts/migration/fix_qc_standard_order.py --dry-run
 """
 
 from __future__ import annotations
@@ -14,8 +14,12 @@ from __future__ import annotations
 import argparse
 import asyncio
 import logging
+import os
+import sys
 
 from sqlalchemy import select
+
+sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)))))
 
 from app.core.database import async_session_factory
 from app.modules.quality.qc_report.models import QcItem

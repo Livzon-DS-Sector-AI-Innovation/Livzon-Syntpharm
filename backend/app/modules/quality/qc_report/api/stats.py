@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import asyncio
 import logging
 import uuid
 from urllib.parse import quote
@@ -23,6 +24,7 @@ logger = logging.getLogger(__name__)
 
 router = APIRouter()
 
+EXPORT_TIMEOUT_SECONDS = 120.0
 XLSX_MEDIA_TYPE = "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
 
 
@@ -54,7 +56,11 @@ async def export_api(
     level: str | None = Query(default=None),
     db: AsyncSession = Depends(get_db),
 ) -> Response:
-    content, file_name = await export_product_xlsx(db, product_id, batch_no=batch_no, level=level)
+    # 样式化写表在 service 内部走线程池；这里再加硬超时，避免超大导出拖住连接
+    content, file_name = await asyncio.wait_for(
+        export_product_xlsx(db, product_id, batch_no=batch_no, level=level),
+        timeout=EXPORT_TIMEOUT_SECONDS,
+    )
     # 文件下载需要直接控制响应头，属规范允许绕过 response_model 的场景
     return Response(
         content=content,

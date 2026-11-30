@@ -7,8 +7,8 @@
 
 用法（容器内）：
 
-    python -m app.modules.quality.qc_report.scripts.backfill_sub_label
-    python -m app.modules.quality.qc_report.scripts.backfill_sub_label --apply
+    python scripts/migration/backfill_qc_sub_label.py
+    python scripts/migration/backfill_qc_sub_label.py --apply
 """
 
 from __future__ import annotations
@@ -16,9 +16,13 @@ from __future__ import annotations
 import argparse
 import asyncio
 import logging
+import os
+import sys
 from collections import defaultdict
 
 from sqlalchemy import select
+
+sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)))))
 
 from app.core.database import async_session_factory
 from app.modules.quality.qc_report.models import QcItem

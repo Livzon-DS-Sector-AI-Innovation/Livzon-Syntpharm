@@ -19,6 +19,7 @@ from app.modules.quality.qc_report.schemas import (
     QcBatchPageApiResponse,
 )
 from app.modules.quality.qc_report.service import batch as batch_service
+from app.modules.quality.qc_report.service.import_service import MAX_FILE_BYTES
 
 logger = logging.getLogger(__name__)
 
@@ -74,8 +75,9 @@ async def import_batches_api(
     content = await file.read()
     if not content:
         raise AppException(status_code=400, message="文件是空的")
-    if len(content) > 20 * 1024 * 1024:
-        raise AppException(status_code=400, message="文件超过 20MB，请拆分后再上传")
+    # 与导入预览/提交共用同一上限，避免同尺寸文件在不同入口被区别对待
+    if len(content) > MAX_FILE_BYTES:
+        raise AppException(status_code=400, message=f"文件超过 {MAX_FILE_BYTES // (1024 * 1024)}MB，请拆分后再上传")
 
     result = await batch_service.import_batches_from_xlsx(
         db,
