@@ -79,7 +79,7 @@ export function ImportProgressModal({
   message,
   result,
   error,
-  autoCloseMs = 2000,
+  autoCloseMs = 1200,
   onClose,
   onAutoClose,
 }: Props) {
@@ -183,7 +183,6 @@ export function ImportProgressModal({
                 )}
               </>
             )}
-            <p className="mt-2 text-[11px] text-[#9CA3AF]">{autoCloseMs / 1000} 秒后自动关闭</p>
           </>
         ) : failed ? (
           <>

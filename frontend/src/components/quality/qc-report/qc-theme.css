@@ -993,3 +993,19 @@
     background: transparent;
   }
 }
+
+/* 删除中的转圈：与上传进度弹窗同一套白卡规格 */
+.qc-theme .qc-spinner {
+  display: inline-block;
+  width: 18px;
+  height: 18px;
+  border: 2px solid #e4e1fa;
+  border-top-color: #4f46c9;
+  border-radius: 50%;
+  animation: qc-spin 0.7s linear infinite;
+}
+@keyframes qc-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}

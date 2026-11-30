@@ -1,7 +1,8 @@
 'use client'
 
-import { useMemo, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import Link from 'next/link'
+import { useRouter } from 'next/navigation'
 import {
   deleteQcProduct,
   fetchQcAttentionBatchesClient,
@@ -51,9 +52,23 @@ function DistributionBar({ product }: { product: QcProductListItem }) {
 }
 
 export function QcProductListClient({ initialProducts, initialAttention, loadFailed }: Props) {
+  const router = useRouter()
   const [products, setProducts] = useState(initialProducts)
   // 关注批次初始来自 SSR，删除品种后需要局部重取，否则右栏会残留已删品种的数据
   const [attention, setAttention] = useState(initialAttention)
+
+  // 服务端重新渲染后 props 会变，但 useState 只在挂载时读一次，
+  // 不把新 props 同步进 state，界面就永远停在首屏数据上。
+  const [seenProducts, setSeenProducts] = useState(initialProducts)
+  if (seenProducts !== initialProducts) {
+    setSeenProducts(initialProducts)
+    setProducts(initialProducts)
+  }
+  const [seenAttention, setSeenAttention] = useState(initialAttention)
+  if (seenAttention !== initialAttention) {
+    setSeenAttention(initialAttention)
+    setAttention(initialAttention)
+  }
   const [keyword, setKeyword] = useState('')
   const [category, setCategory] = useState<QcCategory | ''>('')
   const [level, setLevel] = useState<QcLevel | ''>('')
@@ -77,33 +92,44 @@ export function QcProductListClient({ initialProducts, initialAttention, loadFai
   }, [products, keyword, category, level])
 
   /**
-   * 刷新首页两栏数据。
+   * 拉取首页两栏数据。
    *
-   * 导入完成、标准重判都会走这里：左栏品种与右栏关注批次必须一起更新，
-   * 否则会看到「新品种出来了，但它的异常批次没出现」。
-   * 用 allSettled 而非 all，一侧接口挂了另一侧照样更新。
+   * 两个接口各管各的：任一个失败只影响自己那一栏，不会让另一次更新一起作废。
+   * 不碰 refreshing 状态，供挂载后的静默校正直接复用。
+   */
+  const pullHomeData = useCallback(async () => {
+    await Promise.all([
+      fetchQcProductsClient()
+        .then((data) => setProducts(data))
+        .catch((error: unknown) => console.error('品种列表刷新失败', error)),
+      fetchQcAttentionBatchesClient(20)
+        .then((data) => setAttention(data))
+        .catch((error: unknown) => console.error('需关注批次刷新失败', error)),
+    ])
+  }, [])
+
+  /**
+   * 导入完成、标准重判后调用：先自己拉一遍，再让服务端重新渲染一次。
+   * router.refresh() 是兜底——即使客户端请求失败，服务端的新数据也能通过 props 同步进来。
    */
   async function refresh() {
     setRefreshing(true)
-    const [productResult, attentionResult] = await Promise.allSettled([
-      fetchQcProductsClient(),
-      fetchQcAttentionBatchesClient(20),
-    ])
-
-    if (productResult.status === 'fulfilled') {
-      setProducts(productResult.value)
-    } else {
-      console.error('品种列表刷新失败', productResult.reason)
+    try {
+      await pullHomeData()
+      router.refresh()
+    } finally {
+      setRefreshing(false)
     }
-
-    if (attentionResult.status === 'fulfilled') {
-      setAttention(attentionResult.value)
-    } else {
-      console.error('需关注批次刷新失败', attentionResult.reason)
-    }
-
-    setRefreshing(false)
   }
+
+  // 进入页面时静默校正一次：覆盖从报表页返回、路由缓存命中、别处改了数据等情况。
+  // 首屏先用 SSR 数据渲染，这里只做后台对齐，不显示任何加载态。
+  const syncedOnce = useRef(false)
+  useEffect(() => {
+    if (syncedOnce.current) return
+    syncedOnce.current = true
+    void pullHomeData()
+  }, [pullHomeData])
 
   async function removeProduct(product: QcProductListItem) {
     setDeletingId(product.id)
@@ -113,9 +139,12 @@ export function QcProductListClient({ initialProducts, initialAttention, loadFai
       setProducts((prev) => prev.filter((entry) => entry.id !== product.id))
       if (standardProduct?.id === product.id) setStandardProduct(null)
 
+      // 先关遮罩：行已经消失了，没必要再让用户多等这次刷新
+      setDeletingId(null)
+
       // 右栏是 SSR 一次性数据，必须重取，否则已删品种的批次还挂在那里。
-      // 重取失败不回滚删除结果，只保留旧列表并记录日志。
-      await fetchQcAttentionBatchesClient(20)
+      // 放后台执行，失败不回滚删除结果，只保留旧列表并记录日志。
+      void fetchQcAttentionBatchesClient(20)
         .then(setAttention)
         .catch((err: unknown) => console.error('刷新需关注批次失败', err))
     } catch (err: unknown) {
@@ -364,6 +393,23 @@ export function QcProductListClient({ initialProducts, initialAttention, loadFai
         onClose={() => setStandardProduct(null)}
         onRejudged={refresh}
       />
+
+      {/* 删除中提示：与导入进度弹窗同一套白卡规格（420 宽、12 圆角、同阴影、同遮罩） */}
+      {deletingId && (
+        <div className="fixed inset-0 z-[1100] flex items-center justify-center p-4">
+          <div className="absolute inset-0 bg-[#1F2937]/30" aria-hidden />
+          <section
+            role="status"
+            aria-live="polite"
+            className="relative w-full max-w-[420px] rounded-xl bg-white px-5 py-5 shadow-[0_16px_40px_rgba(26,26,26,0.18)]"
+          >
+            <div className="flex items-center gap-3">
+              <span className="qc-spinner" aria-hidden />
+              <span className="text-[16px] font-semibold text-[#1F2937]">正在删除品种…</span>
+            </div>
+          </section>
+        </div>
+      )}
     </div>
   )
 }
