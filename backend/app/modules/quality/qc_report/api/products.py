@@ -21,6 +21,7 @@ from app.modules.quality.qc_report.repository import get_product
 from app.modules.quality.qc_report.schemas import (
     QcDeleteApiResponse,
     QcDeleteResponse,
+    QcImportCommitApiResponse,
     QcImportPreviewApiResponse,
     QcItemApiResponse,
     QcItemListApiResponse,
@@ -196,13 +197,9 @@ async def preview_import_api(
 
 @router.post(
     "/import/commit",
-    response_class=StreamingResponse,
-    responses={
-        200: {
-            "description": "导入进度流（SSE），事件类型：progress / done / error",
-            "content": {"text/event-stream": {}},
-        }
-    },
+    # 实际返回 text/event-stream；response_model 仅用于让 OpenAPI 保留 done 事件里的
+    # QcImportCommitResponse（及其引用的标准来源类型），避免生成类型丢失契约。
+    response_model=QcImportCommitApiResponse,
     summary="确认导入并入库",
 )
 async def commit_import_api(
