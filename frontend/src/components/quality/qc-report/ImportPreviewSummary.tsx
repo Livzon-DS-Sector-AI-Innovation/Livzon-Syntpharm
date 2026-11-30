@@ -130,7 +130,7 @@ export function ImportPreviewSummary({
                     className="h-7 min-w-0 flex-1 rounded-md border border-[#E9EAF2] bg-white px-1.5 text-[12px] text-[#1F2937] outline-none transition-colors focus:border-[#4F46C9]"
                   >
                     <option value="">请选择对应列…</option>
-                    {item.candidates.map((candidate) => (
+                    {(item.candidates ?? []).map((candidate) => (
                       <option key={candidate.letter} value={candidate.letter}>
                         {candidate.letter} · {candidate.name.replace(/\n/g, '')}
                       </option>
@@ -185,10 +185,10 @@ export function ImportPreviewSummary({
         </details>
       )}
 
-      {(summary?.skipped_standard_items.length ?? 0) > 0 && (
+      {((summary?.skipped_standard_items ?? []).length ?? 0) > 0 && (
         <p className="rounded-lg border border-[#fef7d6] bg-[#fef7d6] px-3 py-2 text-[12px] text-[#9a7b0a]">
-          标准表里有 {summary?.skipped_standard_items.length} 项在结果表中确实没有对应列，已跳过：
-          {summary?.skipped_standard_items.join('、')}
+          标准表里有 {(summary?.skipped_standard_items ?? []).length} 项在结果表中确实没有对应列，已跳过：
+          {(summary?.skipped_standard_items ?? []).join('、')}
         </p>
       )}
 

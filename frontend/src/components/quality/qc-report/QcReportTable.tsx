@@ -155,8 +155,8 @@ export function QcReportTable({ items, batches }: Props) {
   }
 
   function showTip(event: React.MouseEvent, item: QcItem, batch: QcBatchRow) {
-    const actual = batch.values[item.id] ?? null
-    const level = (batch.levels[item.id] ?? 'pending') as QcLevel
+    const actual = (batch.values ?? {})[item.id] ?? null
+    const level = ((batch.levels ?? {})[item.id] ?? 'pending') as QcLevel
     const rect = event.currentTarget.getBoundingClientRect()
     setTip({
       item,
@@ -299,8 +299,8 @@ export function QcReportTable({ items, batches }: Props) {
                   </td>
 
                   {items.map((item) => {
-                    const actual = batch.values[item.id] ?? null
-                    const level = (batch.levels[item.id] ?? 'pending') as QcLevel
+                    const actual = (batch.values ?? {})[item.id] ?? null
+                    const level = ((batch.levels ?? {})[item.id] ?? 'pending') as QcLevel
                     const empty = actual === null || actual === ''
                     const tinted = level === 'oos' || level === 'internal' || level === 'trend'
                     const tone = QC_LEVEL_STYLE[level]

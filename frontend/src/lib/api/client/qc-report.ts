@@ -7,34 +7,21 @@
 
 import type {
   QcAttentionBatch,
-  QcBatchImportResult,
   QcBatchPageData,
   QcImportCommitResult,
   QcImportPreview,
   QcItem,
-  QcItemUpdatePayload,
   QcProductListItem,
-  QcRejudgeResult,
   QcStats,
 } from '@/types/qc-report'
 
+import { apiGet } from '@/lib/api/client'
+
 const BASE = '/api/v1/quality/qc-report'
 
+/** 读请求统一走共享 apiGet：错误体、401 跳转、token 注入都由它处理 */
 async function qcRequest<T>(path: string, init?: RequestInit): Promise<T> {
-  const response = await fetch(path, { cache: 'no-store', ...init })
-  if (!response.ok) {
-    let message = `请求失败（${response.status}）`
-    try {
-      const body = await response.json()
-      if (body?.message) message = body.message
-      else if (typeof body?.detail === 'string') message = body.detail
-    } catch {
-      // 非 JSON 响应，保留默认文案
-    }
-    throw new Error(message)
-  }
-  const payload = await response.json()
-  return payload.data as T
+  return apiGet<T>(path, init)
 }
 
 export async function fetchQcProductsClient(params?: {
@@ -98,36 +85,6 @@ export async function previewQcImport(
   return (await postFiles(`${BASE}/import/preview`, standardFile, resultFile, extra)) as QcImportPreview
 }
 
-export async function commitQcImport(payload: {
-  standardFile: File
-  resultFile: File
-  name: string
-  abbr: string
-  category: string
-  qualityStandard?: string
-  manualMapping?: Record<string, string>
-  /** 冲突裁决：{"列号|层": "docx" | "excel" | "none"} */
-  resolutions?: Record<string, string>
-}): Promise<QcImportCommitResult> {
-  const extra: Record<string, string> = {
-    name: payload.name,
-    abbr: payload.abbr,
-    category: payload.category,
-  }
-  if (payload.qualityStandard) extra.quality_standard = payload.qualityStandard
-  if (payload.manualMapping && Object.keys(payload.manualMapping).length > 0) {
-    extra.manual_mapping = JSON.stringify(payload.manualMapping)
-  }
-  if (payload.resolutions && Object.keys(payload.resolutions).length > 0) {
-    extra.resolutions = JSON.stringify(payload.resolutions)
-  }
-  return (await postFiles(
-    `${BASE}/import/commit`,
-    payload.standardFile,
-    payload.resultFile,
-    extra,
-  )) as QcImportCommitResult
-}
 
 export interface QcImportProgress {
   stage: 'uploading' | 'parsing' | 'writing'
@@ -277,45 +234,14 @@ export function qcExportUrl(productId: string, params?: { batch_no?: string; lev
   return `${BASE}/products/${productId}/export${query ? `?${query}` : ''}`
 }
 
-/** 上传结果表，批量新增该品种的检验批次（列按位置对应已有项目）。 */
-export async function importQcBatches(
-  productId: string,
-  file: File,
-): Promise<QcBatchImportResult> {
-  const form = new FormData()
-  form.append('file', file)
-  return qcRequest<QcBatchImportResult>(`${BASE}/products/${productId}/batches/import`, {
-    method: 'POST',
-    body: form,
-  })
-}
 
 /** 读该品种全部检验项目与三层标准。 */
 export async function fetchQcItems(productId: string): Promise<QcItem[]> {
   return qcRequest<QcItem[]>(`${BASE}/products/${productId}/items`)
 }
 
-/** 修改单个项目的标准（留空表示该层不参与判定）。 */
-export async function updateQcItem(
-  itemId: string,
-  payload: QcItemUpdatePayload,
-): Promise<QcItem> {
-  return qcRequest<QcItem>(`${BASE}/items/${itemId}`, {
-    method: 'PUT',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify(payload),
-  })
-}
 
-/** 按当前标准重算该品种全部批次。 */
-export async function rejudgeQcProduct(productId: string): Promise<QcRejudgeResult> {
-  return qcRequest<QcRejudgeResult>(`${BASE}/products/${productId}/rejudge`, { method: 'POST' })
-}
 
-/** 删除品种（软删除，连带其下检验项目、批次与检验值）。 */
-export async function deleteQcProduct(productId: string): Promise<void> {
-  await qcRequest<null>(`${BASE}/products/${productId}`, { method: 'DELETE' })
-}
 
 /** 关注批次：删除品种后局部刷新右栏用，避免整页重渲染。 */
 export async function fetchQcAttentionBatchesClient(limit = 20): Promise<QcAttentionBatch[]> {

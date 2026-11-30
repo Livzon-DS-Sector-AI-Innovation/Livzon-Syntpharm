@@ -1,4 +1,13 @@
-/** 质量检验台账类型定义。 */
+/**
+ * 质量检验台账的前端类型。
+ *
+ * 契约类型一律从生成产物派生（禁止手写 API 类型）；本文件只保留
+ * 三个 UI 枚举与展示用常量。
+ */
+
+import type { components } from '@/types/generated/schema'
+
+type Schemas = components['schemas']
 
 export type QcLevel = 'oos' | 'internal' | 'trend' | 'normal' | 'skip' | 'pending'
 
@@ -6,243 +15,32 @@ export type QcCategory = 'raw' | 'intermediate' | 'finished'
 
 export type QcValueType = 'quant' | 'qual' | 'grade'
 
-export interface QcProductListItem {
-  id: string
-  name: string
-  abbr: string
-  category: string
-  quality_standard: string | null
-  status: string
-  last_inspected_at: string | null
-  batch_count: number
-  normal_count: number
-  oos_count: number
-  internal_count: number
-  trend_count: number
-  pending_count: number
-  pass_rate: number
-  top_level: QcLevel
-}
+export type QcProductListItem = Required<Schemas['QcProductListItem']>
+export type QcProduct = Required<Schemas['QcProductResponse']>
+export type QcItem = Required<Schemas['QcItemResponse']>
+export type QcBatchRow = Schemas['QcBatchRow']
+export type QcBatchPageData = Required<Schemas['QcBatchPageData']>
+export type QcStats = Required<Schemas['QcStatsResponse']>
+export type QcAttentionBatch = Required<Schemas['QcAttentionBatch']>
+export type QcBatchImportResult = Required<Schemas['QcBatchImportResult']>
+export type QcStandardSourceItem = Schemas['QcStandardSourceItem']
+export type QcUnmatchedCandidate = Schemas['QcUnmatchedCandidate']
+export type QcUnmatchedItem = Required<Schemas['QcUnmatchedItem']>
+export type QcStandardConflict = Schemas['QcStandardConflict']
+export type QcImportSummary = Required<Schemas['QcImportSummary']>
+export type QcImportPreviewItem = Required<Schemas['QcImportPreviewItem']>
+export type QcImportExtraColumn = Schemas['QcImportExtraColumn']
+export type QcImportPreview = Required<Schemas['QcImportPreviewResponse']>
+export type QcImportCommitResult = Required<Schemas['QcImportCommitResponse']>
+export type QcRejudgeResult = Schemas['QcRejudgeResponse']
 
-export interface QcProduct {
-  id: string
-  name: string
-  abbr: string
-  category: string
-  quality_standard: string | null
-  source_file_name: string | null
-  status: string
-  last_inspected_at: string | null
-  created_at: string
-  updated_at: string
-}
-
-/** 某一层标准最终取自哪份文件，供导入完成页核对。 */
-export interface QcStandardSourceItem {
-  column_letter: string
-  item_name: string
-  layer: 'legal' | 'internal' | 'sigma'
-  layer_label: string
-  final_text: string | null
-  source: 'excel' | 'docx' | 'none'
-  /** true = 按人工裁决，false = 默认取值 */
-  from_choice: boolean
-}
-
-export interface QcBatchImportResult {
-  created_count: number
-  skipped_count: number
-  skipped_batch_nos: string[]
-  level_counts: Record<string, number>
-}
-
-export interface QcUnmatchedCandidate {
-  letter: string
-  name: string
-}
-
-export interface QcUnmatchedItem {
-  item_name: string
-  candidates: QcUnmatchedCandidate[]
-  docx_legal_text: string | null
-  docx_internal_text: string | null
-  docx_sigma_text: string | null
-  /** 当前已对应的列字母，未对应为 null */
-  matched_column_letter: string | null
-  matched_column_name: string | null
-}
-
-export interface QcStandardConflict {
-  column_index: number
-  column_letter: string
-  item_name: string
-  layer: 'legal' | 'internal' | 'sigma'
-  layer_label: string
-  excel_text: string | null
-  docx_text: string | null
-  note: string | null
-  /** numeric 数值范围不同（必须确认）/ text 仅文字表述不同（默认采用结果表） */
-  severity: 'numeric' | 'text'
-}
-
-export interface QcImportSummary {
-  total_columns: number
-  same_count: number
-  conflict_count: number
-  only_excel_count: number
-  skipped_standard_items: string[]
-}
-
-export interface QcItem {
-  id: string
-  product_id: string
-  item_no: number
-  item_name: string
-  standard_item_name: string | null
-  standard_source: string | null
-  column_group_start: number | null
-  sub_label: string | null
-  value_type: QcValueType
-  unit: string | null
-  legal_text: string | null
-  internal_text: string | null
-  sigma_text: string | null
-  source_column: string | null
-  is_record_only: boolean
-  sigma_basis_period: string | null
-  sigma_updated_by: string | null
-  sigma_updated_at: string | null
-  sort_order: number
-  is_enabled: boolean
-}
-
-export interface QcBatchRow {
-  id: string
-  batch_no: string
-  level: QcLevel
-  note: string | null
-  entered_by_name: string | null
-  source: string
-  created_at: string
-  values: Record<string, string | null>
-  levels: Record<string, QcLevel>
-}
-
-export interface QcBatchPageData {
-  total: number
-  page: number
-  page_size: number
-  items: QcBatchRow[]
-}
-
-export interface QcStats {
-  total: number
-  oos: number
-  internal: number
-  trend: number
-  normal: number
-  skip: number
-  pending: number
-}
-
-export interface QcAttentionBatch {
-  product_id: string
-  product_name: string
-  batch_id: string
-  batch_no: string
-  level: QcLevel
-  reason: string | null
-}
-
-export interface QcImportPreviewItem {
-  item_no: number
-  item_name: string
-  value_type: QcValueType
-  unit: string | null
-  legal_text: string | null
-  internal_text: string | null
-  sigma_text: string | null
-  /** 该列在标准表里对应的项目名 */
-  matched_column: string | null
-  /** same 一致 / diff 待确认 / pending 标准表没对上 / only_excel 仅结果表有 */
-  match_kind: 'same' | 'diff' | 'pending' | 'only_excel'
-  /** 标准表里还没对上的项目名，供人工指定这一列对应哪个 */
-  candidates: string[]
-}
-
-export interface QcImportExtraColumn {
-  column_index: number
-  column_name: string
-}
-
-export interface QcImportPreview {
-  docx_file_name: string
-  xlsx_file_name: string
-  sheet_title: string
-  batch_count: number
-  data_start_row: number
-  column_count: number
-  product_name_suggestion: string
-  abbr_suggestion: string
-  quality_standard_suggestion: string | null
-  items: QcImportPreviewItem[]
-  extra_columns: QcImportExtraColumn[]
-  batch_no_samples: string[]
-  sample_values: Record<string, string | null>[]
-  unrecognized_items: string[]
-  conflicts: QcStandardConflict[]
-  unmatched_items: QcUnmatchedItem[]
-  summary: QcImportSummary | null
-}
-
-export interface QcImportCommitResult {
-  product_id: string
-  product_name: string
-  item_count: number
-  record_only_count: number
-  batch_count: number
-  value_count: number
-  unrecognized_items: string[]
-  skipped_standard_items: string[]
-  resolved_conflicts: number
-  /** 两份文件不一致的层，最终用了哪份的值、是否人工裁决 */
-  standard_sources: QcStandardSourceItem[]
-}
-
-export interface QcItemUpdatePayload {
-  legal_text?: string | null
-  internal_text?: string | null
-  sigma_text?: string | null
-}
-
-export interface QcRejudgeResult {
-  product_id: string
-  batch_count: number
-  value_count: number
-  /** 有任一单元格判定变化的批次数 */
-  changed_batch_count: number
-  /** 判定发生变化的检验值条数 */
-  changed_value_count: number
-}
-
-export interface QcBatchCreateInput {
-  batch_no: string
-  note?: string | null
-  values: Record<string, string>
-}
-
-export interface QcRejudgeResult {
-  product_id: string
-  batch_count: number
-  value_count: number
-  /** 有任一单元格判定变化的批次数 */
-  changed_batch_count: number
-  /** 判定发生变化的检验值条数 */
-  changed_value_count: number
-}
+/** 请求体：直接复用后端 schema（含 sigma_basis_period / is_enabled） */
+export type QcItemUpdatePayload = Schemas['QcItemUpdate']
+export type QcBatchCreateInput = Schemas['QcBatchCreate']
+export type QcProductCreateInput = Schemas['QcProductCreate']
 
 /** 等级 → 展示文案。 */
-export const QC_LEVEL_LABEL: Record<QcLevel, string> = {
+export const QC_LEVEL_LABEL: Record<string, string> = {
   oos: '超法定',
   internal: '超内控',
   trend: '超趋势',
@@ -259,7 +57,7 @@ export const QC_LEVEL_LABEL: Record<QcLevel, string> = {
  * `bg`/`border` 只用于「判定有颜色」的三档，normal 以下在表格里不铺底色。
  */
 export const QC_LEVEL_STYLE: Record<
-  QcLevel,
+  string,
   { text: string; bg: string; border: string; dot: string }
 > = {
   oos: { text: '#D64545', bg: '#FDECEA', border: '#F5CDC8', dot: '#D64545' },

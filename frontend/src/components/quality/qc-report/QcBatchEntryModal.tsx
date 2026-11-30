@@ -1,7 +1,7 @@
 'use client'
 
 import { useRef, useState } from 'react'
-import { importQcBatches } from '@/lib/api/client/qc-report'
+import { importQcBatchesAction } from '@/actions/qc-report'
 import type { QcBatchImportResult } from '@/types/qc-report'
 import { QC_LEVEL_STYLE } from '@/types/qc-report'
 
@@ -52,7 +52,7 @@ export function QcBatchEntryModal({ open, productId, onClose, onCreated }: Props
     setBusy(true)
     setError(null)
     try {
-      const data = await importQcBatches(productId, file)
+      const data = await importQcBatchesAction(productId, file)
       setResult(data)
       onCreated()
     } catch (err: unknown) {

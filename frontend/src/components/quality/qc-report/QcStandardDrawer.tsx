@@ -1,7 +1,9 @@
 'use client'
 
-import { useEffect, useMemo, useState } from 'react'
-import { fetchQcItems, rejudgeQcProduct, updateQcItem } from '@/lib/api/client/qc-report'
+import { useMemo, useState } from 'react'
+import { useQuery } from '@tanstack/react-query'
+import { rejudgeQcProductAction, updateQcItemAction } from '@/actions/qc-report'
+import { fetchQcItems } from '@/lib/api/client/qc-report'
 import type { QcItem, QcItemUpdatePayload } from '@/types/qc-report'
 
 interface Props {
@@ -55,34 +57,22 @@ export function QcStandardDrawer({
   onClose,
   onRejudged,
 }: Props) {
-  const [items, setItems] = useState<QcItem[]>([])
   const [draft, setDraft] = useState<Record<string, string>>({})
   const [editing, setEditing] = useState<string | null>(null)
-  const [loading, setLoading] = useState(true)
   const [saving, setSaving] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const [rejudged, setRejudged] = useState<number | null>(null)
 
-  useEffect(() => {
-    if (!open) return
-    let active = true
-    fetchQcItems(productId)
-      .then((data) => {
-        if (!active) return
-        setItems(data)
-        setDraft({})
-      })
-      .catch((err: unknown) => {
-        if (!active) return
-        setError(err instanceof Error ? err.message : '标准加载失败')
-      })
-      .finally(() => {
-        if (active) setLoading(false)
-      })
-    return () => {
-      active = false
-    }
-  }, [open, productId])
+  // 标准列表取数交给 React Query（打开抽屉才请求），不再用 effect + setState
+  const itemsQuery = useQuery({
+    queryKey: ['qc-items', productId],
+    queryFn: () => fetchQcItems(productId),
+    enabled: open,
+    staleTime: 10_000,
+  })
+  // 用 useMemo 固定引用：否则每次渲染都是新数组，依赖它的 useMemo 会反复重算
+  const items = useMemo(() => itemsQuery.data ?? [], [itemsQuery.data])
+  const loading = itemsQuery.isPending
 
   const changed = useMemo(() => {
     const map: Record<string, Partial<Record<Layer, string | null>>> = {}
@@ -115,12 +105,12 @@ export function QcStandardDrawer({
 
   function close() {
     if (changedCount > 0 && !window.confirm(`还有 ${changedCount} 项标准没保存，确定关闭？`)) return
-    setItems([])
+
+    // 保存成功后由 itemsQuery 重新取数，这里只清草稿
     setDraft({})
     setEditing(null)
     setError(null)
     setRejudged(null)
-    setLoading(true)
     onClose()
   }
 
@@ -134,12 +124,11 @@ export function QcStandardDrawer({
         if ('legal' in layers) payload.legal_text = layers.legal ?? ''
         if ('internal' in layers) payload.internal_text = layers.internal ?? ''
         if ('sigma' in layers) payload.sigma_text = layers.sigma ?? ''
-        await updateQcItem(itemId, payload)
+        await updateQcItemAction(itemId, payload)
       }
-      const result = await rejudgeQcProduct(productId)
+      const result = await rejudgeQcProductAction(productId)
       setRejudged(result.changed_batch_count)
-      const fresh = await fetchQcItems(productId)
-      setItems(fresh)
+      await itemsQuery.refetch()
       setDraft({})
       onRejudged()
     } catch (err: unknown) {
