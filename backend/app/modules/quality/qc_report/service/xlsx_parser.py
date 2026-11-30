@@ -26,6 +26,8 @@ from openpyxl.utils import get_column_letter
 from openpyxl.workbook.workbook import Workbook
 from openpyxl.worksheet.worksheet import Worksheet
 
+from app.modules.quality.qc_report.service.sub_label_rules import fallback_sub_label
+
 logger = logging.getLogger(__name__)
 
 # A 列出现这些内容说明不是数据行
@@ -106,12 +108,13 @@ def _load_first_sheet(content: bytes) -> tuple[Workbook, Worksheet]:
 _STANDARD_PREFIXES = ("≤", "≥", "＜", "＞", "<", ">", "=", "±")
 
 
-def _read_sub_label(ws: Worksheet, col: int) -> str | None:
-    """合并组续列的子列名：取第 5 行的文字（如 毛 / 点（总数≤5个）/ 备注）。
+def _read_sub_label(ws: Worksheet, col: int, row: int = 5) -> str | None:
+    """合并组的子列名：默认取第 5 行（如 毛 / 点（总数≤5个）/ 备注）。
 
-    该格若是标准文本（`一致`、`/`、比较符开头、纯数字），说明它是限值而不是子列名，返回 None。
+    组首列的第 5 行往往是标准值，真实名称写在第 6 行（如「色系」），调用方传 row=6。
+    该格若是标准文本（`一致`、`/`、比较符开头、纯数字），说明是限值而不是子列名，返回 None。
     """
-    value = _stringify(ws.cell(5, col).value)
+    value = _stringify(ws.cell(row, col).value)
     if not value:
         return None
     if value in ("/", "／", "一致") or value.startswith("一致"):
@@ -180,6 +183,27 @@ def _build_headers(ws: Worksheet) -> list[ColumnHeader]:
                 sub_label=sub_label,
             )
         )
+
+    # 合并组的每一列都要有子列名，包括组首列。
+    # 以前只给续列取值，导致「溶液颜色」「可见异物初检/复检」的首格永远是空的。
+    grouped: dict[int, list[ColumnHeader]] = {}
+    for header in headers:
+        if header.group_start is not None:
+            grouped.setdefault(header.group_start, []).append(header)
+    for members in grouped.values():
+        if len(members) < 2:
+            continue
+        group_name = members[0].name
+        for offset, member in enumerate(members):
+            if member.sub_label:
+                # Excel 第 5 行真实写了名称（毛 / 点 / 备注），不覆盖
+                continue
+            # 组首列读第 6 行（考核标准行），续列读第 5 行（内控行）
+            source_row = 6 if offset == 0 else 5
+            label = _read_sub_label(ws, member.index, source_row) or fallback_sub_label(group_name, offset)
+            if label:
+                member.sub_label = label[:64]
+
     return headers
 
 
