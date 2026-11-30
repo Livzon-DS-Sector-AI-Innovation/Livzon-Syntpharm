@@ -50997,56 +50997,6 @@ export interface components {
              */
             deleted: boolean;
         };
-        /** QcImportCommitApiResponse */
-        QcImportCommitApiResponse: {
-            /**
-             * Code
-             * @default 200
-             */
-            code: number;
-            /**
-             * Message
-             * @default success
-             */
-            message: string;
-            data: components["schemas"]["QcImportCommitResponse"];
-        };
-        /** QcImportCommitResponse */
-        QcImportCommitResponse: {
-            /**
-             * Product Id
-             * Format: uuid
-             */
-            product_id: string;
-            /** Product Name */
-            product_name: string;
-            /** Item Count */
-            item_count: number;
-            /** Record Only Count */
-            record_only_count: number;
-            /** Batch Count */
-            batch_count: number;
-            /** Value Count */
-            value_count: number;
-            /** Unrecognized Items */
-            unrecognized_items: string[];
-            /**
-             * Skipped Standard Items
-             * @description 标准表里有、但结果表找不到对应列的项目，未建档
-             */
-            skipped_standard_items?: string[];
-            /**
-             * Resolved Conflicts
-             * @description 本次按人工选择落地的冲突层数
-             * @default 0
-             */
-            resolved_conflicts: number;
-            /**
-             * Standard Sources
-             * @description 两份文件不一致的层，最终用了哪份的值、是否人工裁决
-             */
-            standard_sources?: components["schemas"]["QcStandardSourceItem"][];
-        };
         /**
          * QcImportExtraColumn
          * @description 结果表有、标准表没有的列，将建成「仅记录」项目。
@@ -51503,33 +51453,6 @@ export interface components {
              * @default text
              */
             severity: string;
-        };
-        /**
-         * QcStandardSourceItem
-         * @description 某一层的标准最终取自哪份文件，供导入完成页核对。
-         */
-        QcStandardSourceItem: {
-            /** Column Letter */
-            column_letter: string;
-            /** Item Name */
-            item_name: string;
-            /** Layer */
-            layer: string;
-            /** Layer Label */
-            layer_label: string;
-            /** Final Text */
-            final_text?: string | null;
-            /**
-             * Source
-             * @description excel 结果表 / docx 标准表 / none 留空
-             */
-            source: string;
-            /**
-             * From Choice
-             * @description True=按人工裁决，False=默认取值
-             * @default false
-             */
-            from_choice: boolean;
         };
         /** QcStatsApiResponse */
         QcStatsApiResponse: {
@@ -106988,13 +106911,13 @@ export interface operations {
             };
         };
         responses: {
-            /** @description Successful Response */
+            /** @description 导入进度流（SSE），事件类型：progress / done / error */
             200: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json; charset=utf-8": components["schemas"]["QcImportCommitApiResponse"];
+                    "text/event-stream": unknown;
                 };
             };
             /** @description Validation Error */
