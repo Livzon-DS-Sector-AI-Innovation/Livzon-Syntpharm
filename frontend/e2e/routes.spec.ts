@@ -430,15 +430,8 @@ const qualityRoutes: RouteCase[] = [
   },
   { path: '/quality/doc-check', module: 'quality', kind: 'normal', expected: heading('审核管理') },
   { path: '/quality/fqc', module: 'quality', kind: 'normal', expected: heading('FQC'), expectData: antdTableData, expectFetch: 'server-action' },
-  {
-    path: '/quality/inspection',
-    module: 'quality',
-    kind: 'redirect',
-    expectedPath: '/quality/inspection/standards',
-    expected: text('检验标准维护'),
-    // 目标页内容由下一行单独断言；这里只校验跳转，避免客户端导航下的重复 flaky
-    skipContentCheck: true,
-  },
+  // 质量检验已改为 QC 品种台账（不再跳转到检验标准维护）
+  { path: '/quality/inspection', module: 'quality', kind: 'normal', expected: heading('品种台账') },
   { path: '/quality/inspection/standards', module: 'quality', kind: 'normal', expected: text('检验标准维护') },
   // Disabled: 后端 /api/v1/quality/inspection-table 路由从未注册（inspection_table_api.py 未被 router.py
   // 挂载，pre-existing 问题），页面 Server Action 调用必返回 500，检查不稳定。
