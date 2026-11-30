@@ -338,7 +338,8 @@ def _delegate_role(module_code: str = "quality") -> Role:
     return role
 
 
-async def test_batch_create_rejects_delegate_for_superadmin(monkeypatch: pytest.MonkeyPatch) -> None:
+async def test_batch_create_allows_delegate_for_superadmin(monkeypatch: pytest.MonkeyPatch) -> None:
+    """2026-11-30 口径：超管可直接指派模块代表（不再要求兼任负责人）。"""
     operator = _user(name="root")
     target = _user(name="张三")
     role = _delegate_role("quality")
@@ -350,10 +351,8 @@ async def test_batch_create_rejects_delegate_for_superadmin(monkeypatch: pytest.
         db=StubSession([target]),
     )
 
-    assert resp.data["succeeded"] == []
-    assert len(resp.data["failed"]) == 1
-    assert "只有本模块负责人可以指派或移除模块代表" in resp.data["failed"][0]["reason"]
-    assert holder["repo"].created == []
+    assert resp.data["failed"] == []
+    assert holder["repo"].created == [(target.id, role.id)]
 
 
 async def test_batch_create_allows_delegate_for_own_module_owner(monkeypatch: pytest.MonkeyPatch) -> None:
@@ -397,5 +396,5 @@ async def test_batch_create_rejects_delegate_for_other_module_owner(monkeypatch:
     )
 
     assert resp.data["succeeded"] == []
-    assert "只有本模块负责人可以指派或移除模块代表" in resp.data["failed"][0]["reason"]
+    assert "只有系统管理员或本模块负责人可以指派或移除模块代表" in resp.data["failed"][0]["reason"]
     assert holder["repo"].created == []

@@ -866,8 +866,8 @@ async def batch_create_grants(
             continue
         try:
             await assert_actor_can_grant_role(db, actor=ctx.user, role=role)
-            # 与单条 create_grant 同构：模块代表只有本模块负责人可指派（超管不豁免），
-            # 并禁止跨模块授予（TC-014：批量授权是「系统页仍能指定 delegate」的旁路）。
+            # 与单条 create_grant 同构：模块代表由系统管理员或本模块负责人指派，
+            # 并禁止跨模块授予。
             assert_target_role_operable(scope, role)
             if not role.is_superuser:
                 assert_module_manageable(scope, role.module_code)
@@ -1461,7 +1461,7 @@ async def disable_user_access(
 
     系统管理员授权不在此处处理：超管降级受「保底两人」约束，需单独操作。
     模块代表/负责人授权随账号收权一并停用：这是账号级离职处理，不是模块内的
-    任命调整，因此不走「只有本模块负责人可移除代表」的委派守卫。
+    任命调整，因此不走「模块代表仅超管或本模块负责人可移除」的委派守卫。
     """
     from app.platform.identity.public_api import resolve_person_user_id
 

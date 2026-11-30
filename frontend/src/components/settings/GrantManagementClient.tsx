@@ -55,7 +55,7 @@ export default function GrantManagementClient() {
   // 权限：无「授权管理」权限时隐藏全部写操作入口
   // （前端隐藏只是体验优化，后端 require_permission 仍会拦截绕过前端的调用）
   // 注意：必须放在任何 early return 之前
-  const { can, user: currentUser, loading: permissionLoading } = usePermission()
+  const { can, user: currentUser, isSuperuser, loading: permissionLoading } = usePermission()
   const canManage = !permissionLoading && can(PERM.grantManage)
   const queryClient = useQueryClient()
   const router = useRouter()
@@ -96,12 +96,12 @@ export default function GrantManagementClient() {
 
   const departmentOptions = departments.map((d) => ({ value: d.code, label: `${d.name}（${d.code}）` }))
 
-  // 模块代表只能由本模块负责人在「模块配置 → 权限管理」指派；
-  // 系统权限管理页只读展示，不允许在这里新增/移除（TC-014）。
+  // 模块代表：系统管理员可在本页直接授予/移除（2026-11-30 口径）；
+  // 非超管的平台管理员仍禁用（后端 can_assign_delegates 不认这类身份）。
   const roleOptions = roles.map((r) => ({
     value: r.id,
-    label: r.role_type === 'delegate' ? `${r.name}（${r.code}，由模块负责人指派）` : `${r.name}（${r.code}）`,
-    disabled: r.role_type === 'delegate',
+    label: `${r.name}（${r.code}）`,
+    disabled: r.role_type === 'delegate' && !isSuperuser,
   }))
 
   // 生效预览：选定用户后拉其权限，算出可见模块/页面
@@ -176,13 +176,9 @@ export default function GrantManagementClient() {
         const currentRoleIds = new Set(userGrants.map((g) => g.role_id))
         const picked = new Set(values.role_ids ?? [])
 
-        const isDelegateRole = (roleId: string) => roles.find((r) => r.id === roleId)?.role_type === 'delegate'
         const toAdd = [...picked].filter((id) => !currentRoleIds.has(id))
-        // 模块代表不在本页移除：取消勾选时保持原授权，由模块负责人在模块配置页处理
-        const toRemove = userGrants.filter((g) => !picked.has(g.role_id) && !isDelegateRole(g.role_id))
-        if (userGrants.some((g) => !picked.has(g.role_id) && isDelegateRole(g.role_id))) {
-          message.warning('模块代表不在本页移除，请到对应模块的「模块配置 → 权限管理」由负责人处理')
-        }
+        // 取消勾选即移除；模块代表同样适用（超管在本页即可移除，2026-11-30）
+        const toRemove = userGrants.filter((g) => !picked.has(g.role_id))
         const toKeep = userGrants.filter((g) => picked.has(g.role_id))
 
         const roleNameOf = (id: string) => roles.find((r) => r.id === id)?.name ?? id
@@ -525,7 +521,7 @@ export default function GrantManagementClient() {
             />
           </Form.Item>
           <Text type="secondary" className="block -mt-2 mb-4 text-[12px]">
-            模块代表由模块配置页的模块负责人指派；本页只读展示，不能新增或移除。
+            模块代表可由系统管理员在本页授予/移除，模块负责人也可在「模块配置 → 权限管理」维护。
           </Text>
           <Form.Item
             label="可见数据"

@@ -15,7 +15,7 @@ const { Text } = Typography
  *
  * 只有系统管理员能进这个页签（后端 `require_assignment_admin` 兜底）。
  * 模块负责人自动拥有该模块全部业务权限，并可在模块配置页指派「模块代表」；
- * 模块代表不在本页维护（2026-11-19 需求）。
+ * 模块代表不在本页维护，由系统管理员在「授权管理」页或负责人在模块配置页指派。
  */
 export default function ModuleAdminPanel() {
   const { message } = App.useApp()
@@ -82,7 +82,7 @@ export default function ModuleAdminPanel() {
           <Text strong>指派模块负责人</Text>
           <Text type="secondary">
             模块负责人自动拥有该模块全部业务权限并随新功能自动扩充，可在「模块配置」页维护岗位角色、授权并指派模块代表。
-            模块代表由模块负责人指派，系统管理员不代劳。当前有 {unassigned} 个模块还没有负责人。
+            模块代表由系统管理员或该模块负责人指派。当前有 {unassigned} 个模块还没有负责人。
           </Text>
         </Space>
       </Card>
