@@ -118,6 +118,27 @@ DEFAULT_SETTINGS = [
         "string",
         "System prompt for HR AI assistant",
     ),
+    # HR 离职流程（需求文档-人事-002）
+    ("hr", "offboarding.enabled", "true", "bool", "离职流程接入开关；关闭后接口返回 503、定时任务跳过"),
+    ("hr", "offboarding.approval_code", "", "string", "飞书离职审批定义 code（审批管理后台 URL 中获取）"),
+    (
+        "hr",
+        "offboarding.node_mapping",
+        "",
+        "string",
+        '飞书节点名→内部节点码映射 JSON，如 {"部门负责人审批": "dept_leader"}',
+    ),
+    ("hr", "offboarding.node_sla_hours", "24", "int", "审批节点时限（小时），用于超时提醒"),
+    ("hr", "offboarding.stuck_threshold_workdays", "2", "int", "停留超过多少工作日列入卡点看板"),
+    ("hr", "offboarding.workday_holidays", "", "string", '节假日日期 JSON 列表，如 ["2027-01-01"]，用于工作日计算'),
+    (
+        "hr",
+        "offboarding.certificate_template",
+        "offboarding_certificate.docx",
+        "string",
+        "离职证明模板文件名（backend/assets/hr/）",
+    ),
+    ("hr", "offboarding.alert_target_fallback_open_id", "", "string", "判不出责任人时的兜底提醒 open_id"),
     # Regulatory tracker module
     (
         "regulatory_tracker",
@@ -521,6 +542,29 @@ SETTING_METADATA: dict[tuple[str, str], tuple[str, str, bool, str | None]] = {
     ("hr", "FEISHU_BOT_NAME"): ("人事助手 Bot 名称", "飞书集成", False, "展示在飞书会话与卡片上的名称"),
     ("hr", "AI_MODEL"): ("人事助手模型", "AI 模型", False, "模型名或 LLM 配置名"),
     ("hr", "AI_SYSTEM_PROMPT"): ("人事助手 System Prompt", "AI 模型", False, "整段覆盖，留空使用内置提示词"),
+    ("hr", "offboarding.enabled"): ("离职流程开关", "功能开关", False, "关闭后接口返回 503、定时任务跳过"),
+    ("hr", "offboarding.approval_code"): ("离职审批定义 code", "飞书集成", False, "飞书审批管理后台 URL 中获取"),
+    ("hr", "offboarding.node_mapping"): (
+        "节点映射",
+        "飞书集成",
+        False,
+        'JSON：{"飞书节点名": "内部节点码"}，未命中会降级并在待核对提示',
+    ),
+    ("hr", "offboarding.node_sla_hours"): ("节点时限（小时）", "流程参数", False, "默认 24 小时"),
+    ("hr", "offboarding.stuck_threshold_workdays"): ("卡点阈值（工作日）", "流程参数", False, "默认 2 个工作日"),
+    ("hr", "offboarding.workday_holidays"): ("节假日列表", "流程参数", False, 'JSON 日期数组，用于工作日计算'),
+    ("hr", "offboarding.certificate_template"): (
+        "离职证明模板",
+        "文档模板",
+        False,
+        "backend/assets/hr/ 下的 docx 文件名",
+    ),
+    ("hr", "offboarding.alert_target_fallback_open_id"): (
+        "催办兜底 open_id",
+        "飞书集成",
+        False,
+        "判不出责任人时的提醒对象",
+    ),
     # ── 法规追踪 ──
     ("regulatory_tracker", "DAILY_SYNC_CRON"): ("每日同步 Cron", "调度任务", False, "cron 表达式，如 0 2 * * *"),
     ("regulatory_tracker", "CRAWLER_HEADLESS"): ("采集器无头模式", "功能开关", False, "服务器上应保持启用"),

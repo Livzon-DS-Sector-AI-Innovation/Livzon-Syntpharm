@@ -162,6 +162,14 @@ async def lifespan(app: FastAPI) -> AsyncGenerator[None, None]:
     except Exception:
         logger.exception("HR 组织架构同步任务注册失败")
 
+    # HR 离职流程：5 分钟同步 / 每日对账 / 每小时催办
+    try:
+        from app.modules.hr.offboarding_scheduler import register as register_hr_offboarding
+
+        register_hr_offboarding()
+    except Exception:
+        logger.exception("HR 离职流程定时任务注册失败")
+
     # Start reagent reminder scheduler
     try:
         from app.modules.quality.qms.reagent_reminder_scheduler import register

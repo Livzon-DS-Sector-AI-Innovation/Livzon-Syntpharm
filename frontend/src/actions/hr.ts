@@ -116,6 +116,16 @@ import {
   fetchEmployeeProfileDetailApi,
   fetchEmployeeDepartmentsApi,
   submitTurnoverAnalysisJobApi,
+  archiveOffboardingFlowApi,
+  backfillOffboardingFlowApi,
+  closeOffboardingFlowApi,
+  createOffboardingCertificateApi,
+  remindOffboardingApi,
+  syncOffboardingFlowApi,
+  updateOffboardingAfterActionApi,
+  updateOffboardingClearanceApi,
+  updateOffboardingPersonInfoApi,
+  voidOffboardingCertificateApi,
 } from '@/lib/api/server/hr'
 
 
@@ -683,4 +693,65 @@ export async function fetchEmployeeProfileDetailAction(
 
 export async function fetchEmployeeDepartmentsAction(): Promise<OrgDepartmentTreeResponse> {
   return fetchEmployeeDepartmentsApi()
+}
+
+// ─── 离职流程（需求文档-人事-002） ───
+
+export async function syncOffboardingFlow(flowId: string) {
+  const res = await syncOffboardingFlowApi(flowId)
+  revalidatePath('/hr/offboarding')
+  return res
+}
+
+export async function closeOffboardingFlow(flowId: string) {
+  const res = await closeOffboardingFlowApi(flowId)
+  revalidatePath('/hr/offboarding')
+  return res
+}
+
+export async function archiveOffboardingFlow(flowId: string) {
+  const res = await archiveOffboardingFlowApi(flowId)
+  revalidatePath('/hr/offboarding')
+  return res
+}
+
+export async function updateOffboardingPersonInfo(flowId: string, payload: Record<string, unknown>) {
+  const res = await updateOffboardingPersonInfoApi(flowId, payload)
+  revalidatePath(`/hr/offboarding/flows/${flowId}`)
+  return res
+}
+
+export async function updateOffboardingClearance(itemId: string, payload: Record<string, unknown>) {
+  const res = await updateOffboardingClearanceApi(itemId, payload)
+  revalidatePath('/hr/offboarding')
+  return res
+}
+
+export async function createOffboardingCertificate(flowId: string, reason?: string) {
+  const res = await createOffboardingCertificateApi(flowId, reason)
+  revalidatePath(`/hr/offboarding/flows/${flowId}`)
+  return res
+}
+
+export async function voidOffboardingCertificate(certId: string, reason: string) {
+  const res = await voidOffboardingCertificateApi(certId, reason)
+  revalidatePath('/hr/offboarding')
+  return res
+}
+
+export async function updateOffboardingAfterAction(actionId: string, payload: Record<string, unknown>) {
+  const res = await updateOffboardingAfterActionApi(actionId, payload)
+  revalidatePath('/hr/offboarding/todos')
+  return res
+}
+
+export async function backfillOffboardingFlow(payload: Record<string, unknown>) {
+  const res = await backfillOffboardingFlowApi(payload)
+  revalidatePath('/hr/offboarding/reconciliation')
+  return res
+}
+
+export async function remindOffboarding(payload: { flow_id: string; node_scope: string; node_seq: number; force?: boolean }) {
+  const res = await remindOffboardingApi(payload)
+  return res
 }

@@ -60,6 +60,24 @@ async def _get_role_by_code(db: AsyncSession, code: str) -> Role | None:
     return result.scalar_one_or_none()
 
 
+async def _get_role_by_code_with_deleted(db: AsyncSession, code: str) -> Role | None:
+    """同步专用：含软删除行按 code 查询。
+
+    `permission.roles.code` 上有全局唯一约束，若历史内置角色被软删除，
+    同步时按「未删除」查询查不到就会重复插入并触发唯一冲突，导致整个
+    权限目录（含新增权限码与接口绑定）同步失败。同步只更新展示字段，
+    已删除行保持删除状态即可，不应被复活。
+    """
+    result = await db.execute(select(Role).where(Role.code == code))
+    return result.scalars().first()
+
+
+async def _get_permission_by_code_with_deleted(db: AsyncSession, code: str) -> Permission | None:
+    """同步专用：含软删除行按 code 查询，原因同 `_get_role_by_code_with_deleted`。"""
+    result = await db.execute(select(Permission).where(Permission.code == code))
+    return result.scalars().first()
+
+
 async def sync_registry() -> None:
     """幂等同步 registry 声明到 DB（权限码 / 角色 / 角色权限 / 接口绑定）。"""
     async with async_session_factory() as db:
@@ -76,7 +94,7 @@ async def _sync_permissions(db: AsyncSession) -> None:
     # 历史上这里写死 PLATFORM_PERMISSIONS，导致往 ALL_PERMISSIONS 里加的业务码
     # 无法同步进 permission 表（权限目录里看不到、无法授权）。
     for p in ALL_PERMISSIONS:
-        existing = await _get_permission_by_code(db, p.code)
+        existing = await _get_permission_by_code_with_deleted(db, p.code)
         if existing is None:
             db.add(
                 Permission(
@@ -91,6 +109,9 @@ async def _sync_permissions(db: AsyncSession) -> None:
                 )
             )
             continue
+        if existing.is_deleted:
+            # 历史软删除的权限码：保持删除状态，不复活也不重复插入（code 唯一）
+            continue
         # 只更新描述性字段，不改 status（退役不可复活）
         existing.name = p.name
         existing.module = p.module
@@ -102,7 +123,7 @@ async def _sync_permissions(db: AsyncSession) -> None:
 
 async def _sync_roles(db: AsyncSession) -> None:
     for r in ALL_BUILTIN_ROLES:
-        existing = await _get_role_by_code(db, r.code)
+        existing = await _get_role_by_code_with_deleted(db, r.code)
         if existing is None:
             db.add(
                 Role(
@@ -117,6 +138,9 @@ async def _sync_roles(db: AsyncSession) -> None:
                     status=GRANT_ACTIVE,
                 )
             )
+            continue
+        if existing.is_deleted:
+            # 历史软删除的内置角色：保持删除状态，不复活也不重复插入（code 唯一）
             continue
         existing.name = r.name
         existing.category = r.category

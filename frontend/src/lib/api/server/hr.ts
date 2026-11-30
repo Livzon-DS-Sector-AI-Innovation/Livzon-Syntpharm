@@ -1,9 +1,14 @@
-import { apiFetch, apiFetchData, apiFetchRaw, getApiBaseUrl } from '@/lib/api/server/base'
+import { apiFetch, apiFetchData, apiFetchRaw, buildQueryString, getApiBaseUrl } from '@/lib/api/server/base'
 import type { components, operations } from '@/types/generated/schema'
 import type {
   CandidateListParams,
   EmployeeProfileDetailResponse,
   EmployeeProfileListResponse,
+  OffboardingBoard,
+  OffboardingFlowDetail,
+  OffboardingFlowListEnvelope,
+  OffboardingReconciliationItem,
+  OffboardingTodoGroup,
   OrgDepartmentTreeResponse,
   OrgSyncStatusResponse,
   OrgSyncTriggerResponse,
@@ -540,4 +545,115 @@ export async function fetchEmployeeProfileDetailApi(identifier: string): Promise
 
 export async function fetchEmployeeDepartmentsApi(): Promise<OrgDepartmentTreeResponse> {
   return apiFetch(`${getApiBaseUrl()}/api/v1/hr/people/departments`)
+}
+
+// ─── 离职流程（需求文档-人事-002） ───
+
+const OFFBOARDING_BASE = '/api/v1/hr/offboarding'
+
+export async function fetchOffboardingFlowsApi(params?: {
+  keyword?: string
+  department?: string
+  status?: string
+  page?: number
+  page_size?: number
+}): Promise<OffboardingFlowListEnvelope> {
+  const qs = buildQueryString({
+    keyword: params?.keyword,
+    department: params?.department,
+    status: params?.status,
+    page: params?.page ?? 1,
+    page_size: params?.page_size ?? 20,
+  })
+  return apiFetch<OffboardingFlowListEnvelope>(`${OFFBOARDING_BASE}/flows${qs}`)
+}
+
+export async function fetchOffboardingFlowApi(
+  flowId: string
+): Promise<{ code: number; message: string; data: OffboardingFlowDetail }> {
+  return apiFetch(`${OFFBOARDING_BASE}/flows/${flowId}`)
+}
+
+export async function fetchOffboardingBoardApi(
+  department?: string
+): Promise<{ code: number; message: string; data: OffboardingBoard }> {
+  const suffix = department ? `?department=${encodeURIComponent(department)}` : ''
+  return apiFetch(`${OFFBOARDING_BASE}/board${suffix}`)
+}
+
+export async function fetchOffboardingReconciliationApi(): Promise<{
+  code: number
+  message: string
+  data: OffboardingReconciliationItem[]
+}> {
+  return apiFetch(`${OFFBOARDING_BASE}/reconciliation`)
+}
+
+export async function fetchOffboardingTodosApi(): Promise<{
+  code: number
+  message: string
+  data: OffboardingTodoGroup[]
+}> {
+  return apiFetch(`${OFFBOARDING_BASE}/todos`)
+}
+
+export async function syncOffboardingFlowApi(flowId: string) {
+  return apiFetch(`${OFFBOARDING_BASE}/flows/${flowId}/sync`, { method: 'POST' })
+}
+
+export async function closeOffboardingFlowApi(flowId: string) {
+  return apiFetch(`${OFFBOARDING_BASE}/flows/${flowId}/close`, { method: 'POST' })
+}
+
+export async function archiveOffboardingFlowApi(flowId: string) {
+  return apiFetch(`${OFFBOARDING_BASE}/flows/${flowId}/archive`, { method: 'POST' })
+}
+
+export async function updateOffboardingPersonInfoApi(flowId: string, payload: Record<string, unknown>) {
+  return apiFetch(`${OFFBOARDING_BASE}/flows/${flowId}/person-info`, {
+    method: 'PATCH',
+    body: JSON.stringify(payload),
+  })
+}
+
+export async function updateOffboardingClearanceApi(itemId: string, payload: Record<string, unknown>) {
+  return apiFetch(`${OFFBOARDING_BASE}/clearance/${itemId}`, {
+    method: 'PATCH',
+    body: JSON.stringify(payload),
+  })
+}
+
+export async function createOffboardingCertificateApi(flowId: string, reason?: string) {
+  return apiFetch(`${OFFBOARDING_BASE}/flows/${flowId}/certificate`, {
+    method: 'POST',
+    body: JSON.stringify({ reason: reason ?? null }),
+  })
+}
+
+export async function voidOffboardingCertificateApi(certId: string, reason: string) {
+  return apiFetch(`${OFFBOARDING_BASE}/certificates/${certId}/void`, {
+    method: 'POST',
+    body: JSON.stringify({ reason }),
+  })
+}
+
+export async function updateOffboardingAfterActionApi(actionId: string, payload: Record<string, unknown>) {
+  return apiFetch(`${OFFBOARDING_BASE}/after-actions/${actionId}`, {
+    method: 'PATCH',
+    body: JSON.stringify(payload),
+  })
+}
+
+export async function backfillOffboardingFlowApi(payload: Record<string, unknown>) {
+  return apiFetch(`${OFFBOARDING_BASE}/reconciliation/backfill`, {
+    method: 'POST',
+    body: JSON.stringify(payload),
+  })
+}
+
+export async function remindOffboardingApi(payload: { flow_id: string; node_scope: string; node_seq: number; force?: boolean }) {
+  return apiFetch(`${OFFBOARDING_BASE}/alerts/remind`, {
+    method: 'POST',
+    body: JSON.stringify(payload),
+  })
 }

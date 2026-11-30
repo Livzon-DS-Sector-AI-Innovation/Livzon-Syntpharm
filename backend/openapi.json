@@ -47513,6 +47513,1069 @@
         }
       }
     },
+    "/api/v1/hr/offboarding/flows": {
+      "get": {
+        "tags": [
+          "\u4eba\u4e8b\u7ba1\u7406",
+          "HR \u79bb\u804c\u6d41\u7a0b"
+        ],
+        "summary": "\u79bb\u804c\u6d41\u7a0b\u5217\u8868",
+        "operationId": "list_flows_api_v1_hr_offboarding_flows_get",
+        "parameters": [
+          {
+            "name": "keyword",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "\u59d3\u540d / \u6d41\u7a0b\u53f7 / \u90e8\u95e8 / \u5c97\u4f4d",
+              "title": "Keyword"
+            },
+            "description": "\u59d3\u540d / \u6d41\u7a0b\u53f7 / \u90e8\u95e8 / \u5c97\u4f4d"
+          },
+          {
+            "name": "department",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "\u4e00\u7ea7\u6216\u4e8c\u7ea7\u90e8\u95e8",
+              "title": "Department"
+            },
+            "description": "\u4e00\u7ea7\u6216\u4e8c\u7ea7\u90e8\u95e8"
+          },
+          {
+            "name": "status",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "\u6d41\u7a0b\u72b6\u6001",
+              "title": "Status"
+            },
+            "description": "\u6d41\u7a0b\u72b6\u6001"
+          },
+          {
+            "name": "page",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "default": 1,
+              "title": "Page"
+            }
+          },
+          {
+            "name": "page_size",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 200,
+              "minimum": 1,
+              "default": 20,
+              "title": "Page Size"
+            }
+          },
+          {
+            "name": "auth_token",
+            "in": "cookie",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Auth Token"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json; charset=utf-8": {
+                "schema": {
+                  "$ref": "#/components/schemas/OffboardingFlowListApiResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/hr/offboarding/flows/{flow_id}": {
+      "get": {
+        "tags": [
+          "\u4eba\u4e8b\u7ba1\u7406",
+          "HR \u79bb\u804c\u6d41\u7a0b"
+        ],
+        "summary": "\u79bb\u804c\u6d41\u7a0b\u8be6\u60c5",
+        "operationId": "get_flow_detail_api_v1_hr_offboarding_flows__flow_id__get",
+        "parameters": [
+          {
+            "name": "flow_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Flow Id"
+            }
+          },
+          {
+            "name": "auth_token",
+            "in": "cookie",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Auth Token"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json; charset=utf-8": {
+                "schema": {
+                  "$ref": "#/components/schemas/OffboardingFlowDetailApiResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/hr/offboarding/flows/{flow_id}/sync": {
+      "post": {
+        "tags": [
+          "\u4eba\u4e8b\u7ba1\u7406",
+          "HR \u79bb\u804c\u6d41\u7a0b"
+        ],
+        "summary": "\u5f3a\u5236\u5237\u65b0\u5355\u6761\u6d41\u7a0b",
+        "operationId": "sync_flow_api_v1_hr_offboarding_flows__flow_id__sync_post",
+        "parameters": [
+          {
+            "name": "flow_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Flow Id"
+            }
+          },
+          {
+            "name": "auth_token",
+            "in": "cookie",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Auth Token"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json; charset=utf-8": {
+                "schema": {
+                  "$ref": "#/components/schemas/OffboardingSyncApiResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/hr/offboarding/flows/{flow_id}/close": {
+      "post": {
+        "tags": [
+          "\u4eba\u4e8b\u7ba1\u7406",
+          "HR \u79bb\u804c\u6d41\u7a0b"
+        ],
+        "summary": "\u529e\u7ed3\u5e76\u56de\u5199\u53f0\u8d26",
+        "operationId": "close_flow_api_v1_hr_offboarding_flows__flow_id__close_post",
+        "parameters": [
+          {
+            "name": "flow_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Flow Id"
+            }
+          },
+          {
+            "name": "auth_token",
+            "in": "cookie",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Auth Token"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json; charset=utf-8": {
+                "schema": {
+                  "$ref": "#/components/schemas/OffboardingSyncApiResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/hr/offboarding/flows/{flow_id}/archive": {
+      "post": {
+        "tags": [
+          "\u4eba\u4e8b\u7ba1\u7406",
+          "HR \u79bb\u804c\u6d41\u7a0b"
+        ],
+        "summary": "\u5f52\u6863\u6d41\u7a0b",
+        "operationId": "archive_flow_api_v1_hr_offboarding_flows__flow_id__archive_post",
+        "parameters": [
+          {
+            "name": "flow_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Flow Id"
+            }
+          },
+          {
+            "name": "auth_token",
+            "in": "cookie",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Auth Token"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json; charset=utf-8": {
+                "schema": {
+                  "$ref": "#/components/schemas/OffboardingMessageApiResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/hr/offboarding/flows/{flow_id}/person-info": {
+      "patch": {
+        "tags": [
+          "\u4eba\u4e8b\u7ba1\u7406",
+          "HR \u79bb\u804c\u6d41\u7a0b"
+        ],
+        "summary": "\u8865\u5f55\u4eba\u5458\u4e0e\u529e\u7ed3\u524d\u7f6e\u4fe1\u606f",
+        "operationId": "update_person_info_api_v1_hr_offboarding_flows__flow_id__person_info_patch",
+        "parameters": [
+          {
+            "name": "flow_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Flow Id"
+            }
+          },
+          {
+            "name": "auth_token",
+            "in": "cookie",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Auth Token"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/OffboardingPersonInfoUpdate"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json; charset=utf-8": {
+                "schema": {
+                  "$ref": "#/components/schemas/OffboardingFlowDetailApiResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/hr/offboarding/board": {
+      "get": {
+        "tags": [
+          "\u4eba\u4e8b\u7ba1\u7406",
+          "HR \u79bb\u804c\u6d41\u7a0b"
+        ],
+        "summary": "\u5361\u70b9\u770b\u677f",
+        "operationId": "get_board_api_v1_hr_offboarding_board_get",
+        "parameters": [
+          {
+            "name": "department",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "\u6309\u4e00\u7ea7/\u4e8c\u7ea7\u90e8\u95e8\u4e0b\u94bb",
+              "title": "Department"
+            },
+            "description": "\u6309\u4e00\u7ea7/\u4e8c\u7ea7\u90e8\u95e8\u4e0b\u94bb"
+          },
+          {
+            "name": "auth_token",
+            "in": "cookie",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Auth Token"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json; charset=utf-8": {
+                "schema": {
+                  "$ref": "#/components/schemas/OffboardingBoardApiResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/hr/offboarding/reconciliation": {
+      "get": {
+        "tags": [
+          "\u4eba\u4e8b\u7ba1\u7406",
+          "HR \u79bb\u804c\u6d41\u7a0b"
+        ],
+        "summary": "\u5f85\u6838\u5bf9\u6e05\u5355\uff08\u98de\u4e66\u5df2\u901a\u8fc7\u3001\u5e73\u53f0\u65e0\u8bb0\u5f55\uff09",
+        "operationId": "get_reconciliation_api_v1_hr_offboarding_reconciliation_get",
+        "parameters": [
+          {
+            "name": "auth_token",
+            "in": "cookie",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Auth Token"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json; charset=utf-8": {
+                "schema": {
+                  "$ref": "#/components/schemas/OffboardingReconciliationApiResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/hr/offboarding/reconciliation/backfill": {
+      "post": {
+        "tags": [
+          "\u4eba\u4e8b\u7ba1\u7406",
+          "HR \u79bb\u804c\u6d41\u7a0b"
+        ],
+        "summary": "\u4e00\u952e\u8865\u5efa\u6d41\u7a0b\u4e0e\u53f0\u8d26\u6765\u6e90\u6807\u8bb0",
+        "operationId": "backfill_api_v1_hr_offboarding_reconciliation_backfill_post",
+        "parameters": [
+          {
+            "name": "auth_token",
+            "in": "cookie",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Auth Token"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/OffboardingBackfillCreate"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json; charset=utf-8": {
+                "schema": {
+                  "$ref": "#/components/schemas/OffboardingFlowDetailApiResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/hr/offboarding/todos": {
+      "get": {
+        "tags": [
+          "\u4eba\u4e8b\u7ba1\u7406",
+          "HR \u79bb\u804c\u6d41\u7a0b"
+        ],
+        "summary": "\u6211\u7684\u79bb\u804c\u76f8\u5173\u5f85\u529e",
+        "operationId": "get_todos_api_v1_hr_offboarding_todos_get",
+        "parameters": [
+          {
+            "name": "auth_token",
+            "in": "cookie",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Auth Token"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json; charset=utf-8": {
+                "schema": {
+                  "$ref": "#/components/schemas/OffboardingTodoApiResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/hr/offboarding/clearance/{item_id}": {
+      "patch": {
+        "tags": [
+          "\u4eba\u4e8b\u7ba1\u7406",
+          "HR \u79bb\u804c\u6d41\u7a0b"
+        ],
+        "summary": "\u529e\u7406\u6e05\u9000\u8282\u70b9\uff08\u4e32\u884c\u6821\u9a8c\uff09",
+        "operationId": "update_clearance_api_v1_hr_offboarding_clearance__item_id__patch",
+        "parameters": [
+          {
+            "name": "item_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Item Id"
+            }
+          },
+          {
+            "name": "auth_token",
+            "in": "cookie",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Auth Token"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/OffboardingClearanceUpdate"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json; charset=utf-8": {
+                "schema": {
+                  "$ref": "#/components/schemas/OffboardingFlowDetailApiResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/hr/offboarding/flows/{flow_id}/certificate": {
+      "post": {
+        "tags": [
+          "\u4eba\u4e8b\u7ba1\u7406",
+          "HR \u79bb\u804c\u6d41\u7a0b"
+        ],
+        "summary": "\u751f\u6210\u79bb\u804c\u8bc1\u660e\uff08\u91cd\u5f00\u751f\u6210\u65b0\u7248\u672c\u5e76\u4f5c\u5e9f\u65e7\u7248\uff09",
+        "operationId": "create_certificate_api_v1_hr_offboarding_flows__flow_id__certificate_post",
+        "parameters": [
+          {
+            "name": "flow_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Flow Id"
+            }
+          },
+          {
+            "name": "auth_token",
+            "in": "cookie",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Auth Token"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/OffboardingCertificateCreate"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json; charset=utf-8": {
+                "schema": {
+                  "$ref": "#/components/schemas/OffboardingCertificateListApiResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/hr/offboarding/certificates/{cert_id}/void": {
+      "post": {
+        "tags": [
+          "\u4eba\u4e8b\u7ba1\u7406",
+          "HR \u79bb\u804c\u6d41\u7a0b"
+        ],
+        "summary": "\u4f5c\u5e9f\u65e7\u7248\u79bb\u804c\u8bc1\u660e",
+        "operationId": "void_certificate_api_v1_hr_offboarding_certificates__cert_id__void_post",
+        "parameters": [
+          {
+            "name": "cert_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Cert Id"
+            }
+          },
+          {
+            "name": "auth_token",
+            "in": "cookie",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Auth Token"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/OffboardingCertificateVoid"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json; charset=utf-8": {
+                "schema": {
+                  "$ref": "#/components/schemas/OffboardingMessageApiResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/hr/offboarding/certificates/{cert_id}/download": {
+      "get": {
+        "tags": [
+          "\u4eba\u4e8b\u7ba1\u7406",
+          "HR \u79bb\u804c\u6d41\u7a0b"
+        ],
+        "summary": "\u4e0b\u8f7d\u79bb\u804c\u8bc1\u660e docx",
+        "operationId": "download_certificate_api_v1_hr_offboarding_certificates__cert_id__download_get",
+        "parameters": [
+          {
+            "name": "cert_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Cert Id"
+            }
+          },
+          {
+            "name": "auth_token",
+            "in": "cookie",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Auth Token"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json; charset=utf-8": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/hr/offboarding/after-actions/{action_id}": {
+      "patch": {
+        "tags": [
+          "\u4eba\u4e8b\u7ba1\u7406",
+          "HR \u79bb\u804c\u6d41\u7a0b"
+        ],
+        "summary": "\u66f4\u65b0\u79bb\u804c\u540e\u5f85\u529e",
+        "operationId": "update_after_action_api_v1_hr_offboarding_after_actions__action_id__patch",
+        "parameters": [
+          {
+            "name": "action_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Action Id"
+            }
+          },
+          {
+            "name": "auth_token",
+            "in": "cookie",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Auth Token"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/OffboardingAfterActionUpdate"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json; charset=utf-8": {
+                "schema": {
+                  "$ref": "#/components/schemas/OffboardingMessageApiResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/hr/offboarding/alerts/remind": {
+      "post": {
+        "tags": [
+          "\u4eba\u4e8b\u7ba1\u7406",
+          "HR \u79bb\u804c\u6d41\u7a0b"
+        ],
+        "summary": "\u624b\u52a8\u50ac\u529e",
+        "operationId": "remind_api_v1_hr_offboarding_alerts_remind_post",
+        "parameters": [
+          {
+            "name": "auth_token",
+            "in": "cookie",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Auth Token"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/OffboardingRemindCreate"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json; charset=utf-8": {
+                "schema": {
+                  "$ref": "#/components/schemas/OffboardingMessageApiResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/hr/people/departments": {
       "get": {
         "tags": [
@@ -153013,6 +154076,1969 @@
         ],
         "title": "ObsoleteSubmit",
         "description": "\u63d0\u4ea4\u4f5c\u5e9f"
+      },
+      "OffboardingAfterActionResponse": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "action_type": {
+            "type": "string",
+            "title": "Action Type"
+          },
+          "action_label": {
+            "type": "string",
+            "title": "Action Label"
+          },
+          "status": {
+            "type": "string",
+            "title": "Status"
+          },
+          "due_date": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Due Date"
+          },
+          "owner_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Owner Name"
+          },
+          "completed_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Completed At"
+          },
+          "remark": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Remark"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "action_type",
+          "action_label",
+          "status"
+        ],
+        "title": "OffboardingAfterActionResponse"
+      },
+      "OffboardingAfterActionUpdate": {
+        "properties": {
+          "status": {
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^(pending|processing|done|cancelled)$"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Status"
+          },
+          "owner_name": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 64
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Owner Name"
+          },
+          "owner_open_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 64
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Owner Open Id"
+          },
+          "evidence_file_token": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 128
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Evidence File Token"
+          },
+          "remark": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 512
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Remark"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "title": "OffboardingAfterActionUpdate"
+      },
+      "OffboardingBackfillCreate": {
+        "properties": {
+          "instance_code": {
+            "type": "string",
+            "maxLength": 64,
+            "minLength": 8,
+            "title": "Instance Code"
+          },
+          "name": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 64
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Name"
+          },
+          "gender": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "\u7537",
+                  "\u5973"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Gender"
+          },
+          "position": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 64
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Position"
+          },
+          "department_level1": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 64
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Department Level1"
+          },
+          "department_level2": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 64
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Department Level2"
+          },
+          "hire_date": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Hire Date"
+          },
+          "leave_category": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "\u4e3b\u52a8\u79bb\u804c",
+                  "\u88ab\u52a8\u79bb\u804c",
+                  "\u5b9e\u4e60\u751f\u79bb\u804c",
+                  "\u9000\u4f11\u8fd4\u8058\u5230\u671f"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Leave Category"
+          },
+          "leave_reason": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 255
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Leave Reason"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "instance_code"
+        ],
+        "title": "OffboardingBackfillCreate",
+        "description": "\u98de\u4e66\u5df2\u901a\u8fc7\u4f46\u5e73\u53f0\u65e0\u8bb0\u5f55\u65f6\u7684\u4e00\u952e\u8865\u5efa\u3002"
+      },
+      "OffboardingBoard": {
+        "properties": {
+          "stuck_total": {
+            "type": "integer",
+            "title": "Stuck Total"
+          },
+          "departments": {
+            "items": {
+              "$ref": "#/components/schemas/OffboardingBoardDepartment"
+            },
+            "type": "array",
+            "title": "Departments"
+          },
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/OffboardingFlowSummary"
+            },
+            "type": "array",
+            "title": "Items"
+          }
+        },
+        "type": "object",
+        "required": [
+          "stuck_total",
+          "departments",
+          "items"
+        ],
+        "title": "OffboardingBoard"
+      },
+      "OffboardingBoardApiResponse": {
+        "properties": {
+          "code": {
+            "type": "integer",
+            "title": "Code",
+            "default": 200
+          },
+          "message": {
+            "type": "string",
+            "title": "Message",
+            "default": "success"
+          },
+          "data": {
+            "$ref": "#/components/schemas/OffboardingBoard"
+          },
+          "meta": {
+            "anyOf": [
+              {
+                "additionalProperties": true,
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Meta"
+          }
+        },
+        "type": "object",
+        "required": [
+          "data"
+        ],
+        "title": "OffboardingBoardApiResponse"
+      },
+      "OffboardingBoardDepartment": {
+        "properties": {
+          "department_level1": {
+            "type": "string",
+            "title": "Department Level1"
+          },
+          "total": {
+            "type": "integer",
+            "title": "Total"
+          },
+          "stuck": {
+            "type": "integer",
+            "title": "Stuck"
+          }
+        },
+        "type": "object",
+        "required": [
+          "department_level1",
+          "total",
+          "stuck"
+        ],
+        "title": "OffboardingBoardDepartment"
+      },
+      "OffboardingCertificateCreate": {
+        "properties": {
+          "reason": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 255
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reason",
+            "description": "\u91cd\u5f00\u539f\u56e0\uff1b\u9996\u7248\u4e3a\u7a7a"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "title": "OffboardingCertificateCreate"
+      },
+      "OffboardingCertificateListApiResponse": {
+        "properties": {
+          "code": {
+            "type": "integer",
+            "title": "Code",
+            "default": 200
+          },
+          "message": {
+            "type": "string",
+            "title": "Message",
+            "default": "success"
+          },
+          "data": {
+            "items": {
+              "$ref": "#/components/schemas/OffboardingCertificateResponse"
+            },
+            "type": "array",
+            "title": "Data"
+          },
+          "meta": {
+            "anyOf": [
+              {
+                "additionalProperties": true,
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Meta"
+          }
+        },
+        "type": "object",
+        "required": [
+          "data"
+        ],
+        "title": "OffboardingCertificateListApiResponse"
+      },
+      "OffboardingCertificateResponse": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "version": {
+            "type": "integer",
+            "title": "Version"
+          },
+          "is_current": {
+            "type": "boolean",
+            "title": "Is Current"
+          },
+          "reason": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reason"
+          },
+          "file_name": {
+            "type": "string",
+            "title": "File Name"
+          },
+          "generated_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Generated At"
+          },
+          "voided_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Voided At"
+          },
+          "void_reason": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Void Reason"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "version",
+          "is_current",
+          "file_name"
+        ],
+        "title": "OffboardingCertificateResponse"
+      },
+      "OffboardingCertificateVoid": {
+        "properties": {
+          "reason": {
+            "type": "string",
+            "maxLength": 255,
+            "title": "Reason"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "reason"
+        ],
+        "title": "OffboardingCertificateVoid"
+      },
+      "OffboardingClearanceResponse": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "seq": {
+            "type": "integer",
+            "title": "Seq"
+          },
+          "node_code": {
+            "type": "string",
+            "title": "Node Code"
+          },
+          "node_name": {
+            "type": "string",
+            "title": "Node Name"
+          },
+          "assignee_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Assignee Name"
+          },
+          "status": {
+            "type": "string",
+            "title": "Status"
+          },
+          "signed": {
+            "type": "boolean",
+            "title": "Signed"
+          },
+          "signed_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Signed At"
+          },
+          "signer_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Signer Name"
+          },
+          "sign_method": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Sign Method"
+          },
+          "account_disabled": {
+            "type": "boolean",
+            "title": "Account Disabled",
+            "default": false
+          },
+          "account_disabled_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Account Disabled At"
+          },
+          "related_systems": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "string"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Related Systems"
+          },
+          "remark": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Remark"
+          },
+          "can_operate": {
+            "type": "boolean",
+            "title": "Can Operate",
+            "default": false
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "seq",
+          "node_code",
+          "node_name",
+          "status",
+          "signed"
+        ],
+        "title": "OffboardingClearanceResponse"
+      },
+      "OffboardingClearanceUpdate": {
+        "properties": {
+          "action": {
+            "type": "string",
+            "pattern": "^(sign|return|disable_account|enable_account)$",
+            "title": "Action"
+          },
+          "signer_name": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 64
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Signer Name"
+          },
+          "sign_method": {
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^(online|paper)$"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Sign Method"
+          },
+          "account_disabled_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Account Disabled At"
+          },
+          "related_systems": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "string"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Related Systems"
+          },
+          "remark": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 512
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Remark"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "action"
+        ],
+        "title": "OffboardingClearanceUpdate"
+      },
+      "OffboardingFlowDetail": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "flow_no": {
+            "type": "string",
+            "title": "Flow No"
+          },
+          "flow_type": {
+            "type": "string",
+            "title": "Flow Type"
+          },
+          "source": {
+            "type": "string",
+            "title": "Source"
+          },
+          "feishu_instance_code": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Feishu Instance Code"
+          },
+          "employee_profile_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Employee Profile Id"
+          },
+          "departure_record_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Departure Record Id"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "gender": {
+            "type": "string",
+            "title": "Gender"
+          },
+          "position": {
+            "type": "string",
+            "title": "Position"
+          },
+          "department_level1": {
+            "type": "string",
+            "title": "Department Level1"
+          },
+          "department_level2": {
+            "type": "string",
+            "title": "Department Level2"
+          },
+          "hire_date": {
+            "type": "string",
+            "format": "date",
+            "title": "Hire Date"
+          },
+          "position_level": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Position Level"
+          },
+          "personnel_identity": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Personnel Identity"
+          },
+          "group_classification": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Group Classification"
+          },
+          "education": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Education"
+          },
+          "age": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Age"
+          },
+          "id_card_no_masked": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Id Card No Masked"
+          },
+          "leave_category": {
+            "type": "string",
+            "title": "Leave Category"
+          },
+          "leave_reason": {
+            "type": "string",
+            "title": "Leave Reason"
+          },
+          "expect_leave_date": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Expect Leave Date"
+          },
+          "leave_date": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Leave Date"
+          },
+          "social_insurance_end_month": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Social Insurance End Month"
+          },
+          "housing_fund_end_month": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Housing Fund End Month"
+          },
+          "status": {
+            "type": "string",
+            "title": "Status"
+          },
+          "status_label": {
+            "type": "string",
+            "title": "Status Label"
+          },
+          "raw_status": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Raw Status"
+          },
+          "current_node_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Current Node Name"
+          },
+          "current_node_entered_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Current Node Entered At"
+          },
+          "current_node_deadline_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Current Node Deadline At"
+          },
+          "elapsed_hours": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Elapsed Hours"
+          },
+          "next_owner_names": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "string"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Next Owner Names"
+          },
+          "next_owner_open_ids": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "string"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Next Owner Open Ids"
+          },
+          "org_snapshot": {
+            "anyOf": [
+              {
+                "additionalProperties": true,
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Org Snapshot"
+          },
+          "missing_fields": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "string"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Missing Fields"
+          },
+          "sync_error": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Sync Error"
+          },
+          "last_synced_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Last Synced At"
+          },
+          "closed_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Closed At"
+          },
+          "archived_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Archived At"
+          },
+          "nodes": {
+            "items": {
+              "$ref": "#/components/schemas/OffboardingNodeResponse"
+            },
+            "type": "array",
+            "title": "Nodes"
+          },
+          "clearance_items": {
+            "items": {
+              "$ref": "#/components/schemas/OffboardingClearanceResponse"
+            },
+            "type": "array",
+            "title": "Clearance Items"
+          },
+          "certificates": {
+            "items": {
+              "$ref": "#/components/schemas/OffboardingCertificateResponse"
+            },
+            "type": "array",
+            "title": "Certificates"
+          },
+          "after_actions": {
+            "items": {
+              "$ref": "#/components/schemas/OffboardingAfterActionResponse"
+            },
+            "type": "array",
+            "title": "After Actions"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "flow_no",
+          "flow_type",
+          "source",
+          "name",
+          "gender",
+          "position",
+          "department_level1",
+          "department_level2",
+          "hire_date",
+          "leave_category",
+          "leave_reason",
+          "status",
+          "status_label"
+        ],
+        "title": "OffboardingFlowDetail"
+      },
+      "OffboardingFlowDetailApiResponse": {
+        "properties": {
+          "code": {
+            "type": "integer",
+            "title": "Code",
+            "default": 200
+          },
+          "message": {
+            "type": "string",
+            "title": "Message",
+            "default": "success"
+          },
+          "data": {
+            "$ref": "#/components/schemas/OffboardingFlowDetail"
+          },
+          "meta": {
+            "anyOf": [
+              {
+                "additionalProperties": true,
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Meta"
+          }
+        },
+        "type": "object",
+        "required": [
+          "data"
+        ],
+        "title": "OffboardingFlowDetailApiResponse"
+      },
+      "OffboardingFlowListApiResponse": {
+        "properties": {
+          "code": {
+            "type": "integer",
+            "title": "Code",
+            "default": 200
+          },
+          "message": {
+            "type": "string",
+            "title": "Message",
+            "default": "success"
+          },
+          "data": {
+            "items": {
+              "$ref": "#/components/schemas/OffboardingFlowSummary"
+            },
+            "type": "array",
+            "title": "Data"
+          },
+          "meta": {
+            "anyOf": [
+              {
+                "additionalProperties": true,
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Meta"
+          }
+        },
+        "type": "object",
+        "required": [
+          "data"
+        ],
+        "title": "OffboardingFlowListApiResponse"
+      },
+      "OffboardingFlowSummary": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "flow_no": {
+            "type": "string",
+            "title": "Flow No"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "department_level1": {
+            "type": "string",
+            "title": "Department Level1"
+          },
+          "department_level2": {
+            "type": "string",
+            "title": "Department Level2"
+          },
+          "position": {
+            "type": "string",
+            "title": "Position"
+          },
+          "leave_category": {
+            "type": "string",
+            "title": "Leave Category"
+          },
+          "status": {
+            "type": "string",
+            "title": "Status"
+          },
+          "status_label": {
+            "type": "string",
+            "title": "Status Label"
+          },
+          "current_node_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Current Node Name"
+          },
+          "current_node_entered_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Current Node Entered At"
+          },
+          "current_node_deadline_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Current Node Deadline At"
+          },
+          "elapsed_hours": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Elapsed Hours"
+          },
+          "next_owner_names": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "string"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Next Owner Names"
+          },
+          "leave_date": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Leave Date"
+          },
+          "missing_fields": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "string"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Missing Fields"
+          },
+          "is_stuck": {
+            "type": "boolean",
+            "title": "Is Stuck",
+            "default": false
+          },
+          "is_overdue": {
+            "type": "boolean",
+            "title": "Is Overdue",
+            "default": false
+          },
+          "sync_error": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Sync Error"
+          },
+          "last_synced_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Last Synced At"
+          },
+          "closed_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Closed At"
+          },
+          "created_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Created At"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "flow_no",
+          "name",
+          "department_level1",
+          "department_level2",
+          "position",
+          "leave_category",
+          "status",
+          "status_label"
+        ],
+        "title": "OffboardingFlowSummary",
+        "description": "\u5217\u8868\u884c\uff1a\u72b6\u6001\u94fe\u4e00\u773c\u53ef\u8bfb\uff0c\u524d\u7aef\u636e\u6b64\u7b97\u505c\u7559\u65f6\u957f\u3002"
+      },
+      "OffboardingMessageApiResponse": {
+        "properties": {
+          "code": {
+            "type": "integer",
+            "title": "Code",
+            "default": 200
+          },
+          "message": {
+            "type": "string",
+            "title": "Message",
+            "default": "success"
+          },
+          "data": {
+            "anyOf": [
+              {
+                "additionalProperties": true,
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Data"
+          },
+          "meta": {
+            "anyOf": [
+              {
+                "additionalProperties": true,
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Meta"
+          }
+        },
+        "type": "object",
+        "title": "OffboardingMessageApiResponse"
+      },
+      "OffboardingNodeResponse": {
+        "properties": {
+          "seq": {
+            "type": "integer",
+            "title": "Seq"
+          },
+          "node_code": {
+            "type": "string",
+            "title": "Node Code"
+          },
+          "node_name": {
+            "type": "string",
+            "title": "Node Name"
+          },
+          "node_type": {
+            "type": "string",
+            "title": "Node Type"
+          },
+          "round": {
+            "type": "integer",
+            "title": "Round"
+          },
+          "status": {
+            "type": "string",
+            "title": "Status"
+          },
+          "owner_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Owner Name"
+          },
+          "entered_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Entered At"
+          },
+          "finished_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Finished At"
+          },
+          "elapsed_hours": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Elapsed Hours"
+          },
+          "deadline_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Deadline At"
+          },
+          "is_overdue": {
+            "type": "boolean",
+            "title": "Is Overdue",
+            "default": false
+          },
+          "comment": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Comment"
+          }
+        },
+        "type": "object",
+        "required": [
+          "seq",
+          "node_code",
+          "node_name",
+          "node_type",
+          "round",
+          "status"
+        ],
+        "title": "OffboardingNodeResponse"
+      },
+      "OffboardingPersonInfoUpdate": {
+        "properties": {
+          "position_level": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "\u5458\u5de5\u7ea7",
+                  "\u4e3b\u7ba1\u7ea7",
+                  "\u7ecf\u7406\u7ea7",
+                  "\u603b\u76d1\u7ea7",
+                  "\u526f\u603b\u7ecf\u7406\u7ea7",
+                  "\u603b\u7ecf\u7406\u7ea7"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Position Level"
+          },
+          "personnel_identity": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "\u6b63\u5f0f\u5de5",
+                  "\u5b9e\u4e60\u751f",
+                  "\u8fd4\u8058\u4eba\u5458"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Personnel Identity"
+          },
+          "group_classification": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "\u804c\u80fd\u7ba1\u7406",
+                  "\u751f\u4ea7\u4e00\u7ebf",
+                  "\u751f\u4ea7\u4e00\u7ebf\uff1a\u7ba1\u7406",
+                  "\u751f\u4ea7\u8f85\u52a9",
+                  "\u7814\u53d1\u4e00\u7ebf",
+                  "\u6280\u672f\u4e00\u7ebf",
+                  "\u540e\u52e4\u670d\u52a1"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Group Classification"
+          },
+          "education": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "\u535a\u58eb",
+                  "\u7855\u58eb",
+                  "\u672c\u79d1",
+                  "\u5927\u4e13",
+                  "\u5927\u4e13\u4ee5\u4e0b"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Education"
+          },
+          "age": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "maximum": 100.0,
+                "minimum": 16.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Age"
+          },
+          "id_card_no": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 18,
+                "minLength": 15
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Id Card No",
+            "description": "\u8eab\u4efd\u8bc1\u53f7\uff1b\u52a0\u5bc6\u5b58\u50a8\uff0c\u51fa\u53c2\u4ec5\u8131\u654f"
+          },
+          "leave_date": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Leave Date",
+            "description": "\u6700\u540e\u5de5\u4f5c\u65e5"
+          },
+          "social_insurance_end_month": {
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^\\d{4}-\\d{2}$"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Social Insurance End Month"
+          },
+          "housing_fund_end_month": {
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^\\d{4}-\\d{2}$"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Housing Fund End Month"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "title": "OffboardingPersonInfoUpdate",
+        "description": "HR \u8865\u5f55\uff1a\u53f0\u8d26\u5fc5\u586b\u9879\u4e0e\u529e\u7ed3\u524d\u7f6e\u5b57\u6bb5\u3002"
+      },
+      "OffboardingReconciliationApiResponse": {
+        "properties": {
+          "code": {
+            "type": "integer",
+            "title": "Code",
+            "default": 200
+          },
+          "message": {
+            "type": "string",
+            "title": "Message",
+            "default": "success"
+          },
+          "data": {
+            "items": {
+              "$ref": "#/components/schemas/OffboardingReconciliationItem"
+            },
+            "type": "array",
+            "title": "Data"
+          },
+          "meta": {
+            "anyOf": [
+              {
+                "additionalProperties": true,
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Meta"
+          }
+        },
+        "type": "object",
+        "required": [
+          "data"
+        ],
+        "title": "OffboardingReconciliationApiResponse"
+      },
+      "OffboardingReconciliationItem": {
+        "properties": {
+          "instance_code": {
+            "type": "string",
+            "title": "Instance Code"
+          },
+          "approval_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Approval Name"
+          },
+          "raw_status": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Raw Status"
+          },
+          "started_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Started At"
+          },
+          "employee_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Employee Name"
+          },
+          "matched_flow_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Matched Flow Id"
+          }
+        },
+        "type": "object",
+        "required": [
+          "instance_code"
+        ],
+        "title": "OffboardingReconciliationItem"
+      },
+      "OffboardingRemindCreate": {
+        "properties": {
+          "flow_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Flow Id"
+          },
+          "node_scope": {
+            "type": "string",
+            "pattern": "^(approval|clearance)$",
+            "title": "Node Scope"
+          },
+          "node_seq": {
+            "type": "integer",
+            "maximum": 20.0,
+            "minimum": 1.0,
+            "title": "Node Seq"
+          },
+          "force": {
+            "type": "boolean",
+            "title": "Force",
+            "default": false
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "flow_id",
+          "node_scope",
+          "node_seq"
+        ],
+        "title": "OffboardingRemindCreate"
+      },
+      "OffboardingSyncApiResponse": {
+        "properties": {
+          "code": {
+            "type": "integer",
+            "title": "Code",
+            "default": 200
+          },
+          "message": {
+            "type": "string",
+            "title": "Message",
+            "default": "success"
+          },
+          "data": {
+            "$ref": "#/components/schemas/OffboardingSyncResult"
+          },
+          "meta": {
+            "anyOf": [
+              {
+                "additionalProperties": true,
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Meta"
+          }
+        },
+        "type": "object",
+        "required": [
+          "data"
+        ],
+        "title": "OffboardingSyncApiResponse"
+      },
+      "OffboardingSyncResult": {
+        "properties": {
+          "flow_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Flow Id"
+          },
+          "status": {
+            "type": "string",
+            "title": "Status"
+          },
+          "nodes": {
+            "type": "integer",
+            "title": "Nodes"
+          },
+          "clearance_items": {
+            "type": "integer",
+            "title": "Clearance Items"
+          },
+          "message": {
+            "type": "string",
+            "title": "Message"
+          }
+        },
+        "type": "object",
+        "required": [
+          "flow_id",
+          "status",
+          "nodes",
+          "clearance_items",
+          "message"
+        ],
+        "title": "OffboardingSyncResult"
+      },
+      "OffboardingTodoApiResponse": {
+        "properties": {
+          "code": {
+            "type": "integer",
+            "title": "Code",
+            "default": 200
+          },
+          "message": {
+            "type": "string",
+            "title": "Message",
+            "default": "success"
+          },
+          "data": {
+            "items": {
+              "$ref": "#/components/schemas/OffboardingTodoGroup"
+            },
+            "type": "array",
+            "title": "Data"
+          },
+          "meta": {
+            "anyOf": [
+              {
+                "additionalProperties": true,
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Meta"
+          }
+        },
+        "type": "object",
+        "required": [
+          "data"
+        ],
+        "title": "OffboardingTodoApiResponse"
+      },
+      "OffboardingTodoGroup": {
+        "properties": {
+          "key": {
+            "type": "string",
+            "title": "Key"
+          },
+          "label": {
+            "type": "string",
+            "title": "Label"
+          },
+          "total": {
+            "type": "integer",
+            "title": "Total"
+          },
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/OffboardingFlowSummary"
+            },
+            "type": "array",
+            "title": "Items"
+          }
+        },
+        "type": "object",
+        "required": [
+          "key",
+          "label",
+          "total",
+          "items"
+        ],
+        "title": "OffboardingTodoGroup"
       },
       "OhHazardMonitorApiResponse": {
         "properties": {

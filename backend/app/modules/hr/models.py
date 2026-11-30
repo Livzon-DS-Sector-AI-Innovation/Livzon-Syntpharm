@@ -673,3 +673,288 @@ class SystemSetting(Base):
     key: Mapped[str] = mapped_column(String(128), primary_key=True)
     value: Mapped[str] = mapped_column(Text, server_default=text(""))
     updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
+
+
+# ── 离职流程（需求文档-人事-002） ────────────────────────────────────
+
+
+class OffboardingFlow(BaseModel):
+    """`hr.offboarding_flows`：飞书离职审批在平台侧的状态镜像 + 人员/组织快照。
+
+    审批域（节点、审批人、结果）以飞书为唯一事实源，平台只读同步；清退、证明、
+    办结回写归平台写。`feishu_instance_code` 唯一，作为同步与补建的幂等键。
+    """
+
+    __tablename__ = "offboarding_flows"
+    __table_args__ = (
+        UniqueConstraint("flow_no", name="uq_hr_offboarding_flows_flow_no"),
+        UniqueConstraint("feishu_instance_code", name="uq_hr_offboarding_flows_feishu_instance"),
+        UniqueConstraint("departure_record_id", name="uq_hr_offboarding_flows_departure_record"),
+        Index("ix_hr_offboarding_flows_status_node", "status", "current_node_entered_at"),
+        Index("ix_hr_offboarding_flows_department", "department_level1", "department_level2"),
+        Index("ix_hr_offboarding_flows_leave_date", "leave_date"),
+        {"schema": "hr"},
+    )
+
+    flow_no: Mapped[str] = mapped_column(String(32), nullable=False, comment="流程业务号 OB-YYYY-####")
+    flow_type: Mapped[str] = mapped_column(
+        String(16),
+        nullable=False,
+        default="approval",
+        server_default="approval",
+        comment="流程类型: approval=主动离职走审批, paper_register=被动离职仅登记",
+    )
+    source: Mapped[str] = mapped_column(
+        String(24),
+        nullable=False,
+        default="feishu_sync",
+        server_default="feishu_sync",
+        comment="来源: feishu_sync=定时同步, manual_backfill=人工补建, platform_created=平台创建",
+    )
+    feishu_instance_code: Mapped[str | None] = mapped_column(
+        String(64), nullable=True, comment="飞书审批实例 code（幂等键）"
+    )
+    feishu_approval_code: Mapped[str | None] = mapped_column(String(64), nullable=True, comment="飞书审批定义 code")
+
+    departure_record_id: Mapped[UUID | None] = mapped_column(
+        ForeignKey("hr.departure_records.id"),
+        nullable=True,
+        comment="办结后写入的离职台账 id（唯一，防重复回写）",
+    )
+    employee_profile_id: Mapped[UUID | None] = mapped_column(
+        ForeignKey("hr.employee_profiles.id"),
+        nullable=True,
+        comment="员工档案 id（提交时匹配）",
+    )
+
+    # ── 提交时人员快照（审批期间组织调整不影响本流程）──
+    name: Mapped[str] = mapped_column(String(64), nullable=False, comment="姓名（提交时快照）")
+    gender: Mapped[str] = mapped_column(String(8), nullable=False, comment="性别（提交时快照）")
+    position: Mapped[str] = mapped_column(String(64), nullable=False, comment="岗位（提交时快照）")
+    department_level1: Mapped[str] = mapped_column(String(64), nullable=False, comment="一级部门（提交时快照）")
+    department_level2: Mapped[str] = mapped_column(String(64), nullable=False, comment="二级部门（提交时快照）")
+    hire_date: Mapped[date] = mapped_column(Date, nullable=False, comment="入职日期（提交时快照）")
+    position_level: Mapped[str | None] = mapped_column(String(16), nullable=True, comment="岗位层级（HR 补录）")
+    personnel_identity: Mapped[str | None] = mapped_column(String(16), nullable=True, comment="人员身份（HR 补录）")
+    group_classification: Mapped[str | None] = mapped_column(
+        String(32), nullable=True, comment="集团月报表人员分类（HR 补录）"
+    )
+    education: Mapped[str | None] = mapped_column(String(16), nullable=True, comment="学历（取员工档案）")
+    age: Mapped[int | None] = mapped_column(Integer, nullable=True, comment="年龄（取员工档案）")
+    id_card_no_enc: Mapped[str | None] = mapped_column(Text, nullable=True, comment="身份证号（加密存储，仅脱敏出参）")
+
+    org_snapshot: Mapped[dict[str, Any] | None] = mapped_column(
+        JSONB, nullable=True, comment="提交时组织关系快照 {department_path, leader_open_ids, captured_at}"
+    )
+
+    # ── 流程字段 ──
+    leave_category: Mapped[str] = mapped_column(String(16), nullable=False, comment="离职类别")
+    leave_reason: Mapped[str] = mapped_column(
+        String(255), nullable=False, default="", server_default="", comment="离职原因"
+    )
+    resignation_file_token: Mapped[str | None] = mapped_column(
+        String(128), nullable=True, comment="辞职申请书附件 token"
+    )
+    expect_leave_date: Mapped[date | None] = mapped_column(Date, nullable=True, comment="预计离职日期")
+    leave_date: Mapped[date | None] = mapped_column(Date, nullable=True, comment="最后工作日（人事节点回填）")
+    social_insurance_end_month: Mapped[str | None] = mapped_column(
+        String(7), nullable=True, comment="社保终止月份 YYYY-MM"
+    )
+    housing_fund_end_month: Mapped[str | None] = mapped_column(
+        String(7), nullable=True, comment="公积金终止月份 YYYY-MM"
+    )
+
+    # ── 状态镜像 ──
+    status: Mapped[str] = mapped_column(
+        String(24), nullable=False, default="approving", server_default="approving", comment="平台流程状态"
+    )
+    raw_status: Mapped[str | None] = mapped_column(String(24), nullable=True, comment="飞书原始状态")
+    current_node_code: Mapped[str | None] = mapped_column(String(32), nullable=True, comment="当前节点内部码")
+    current_node_name: Mapped[str | None] = mapped_column(String(64), nullable=True, comment="当前节点名称")
+    current_node_entered_at: Mapped[datetime | None] = mapped_column(
+        DateTime(timezone=True), nullable=True, comment="当前节点进入时间（停留时长起点）"
+    )
+    current_node_deadline_at: Mapped[datetime | None] = mapped_column(
+        DateTime(timezone=True), nullable=True, comment="当前节点时限"
+    )
+    next_owner_names: Mapped[list[str] | None] = mapped_column(JSONB, nullable=True, comment="下一责任人姓名")
+    next_owner_open_ids: Mapped[list[str] | None] = mapped_column(JSONB, nullable=True, comment="下一责任人 open_id")
+    missing_fields: Mapped[list[str] | None] = mapped_column(JSONB, nullable=True, comment="办结缺失字段")
+    last_synced_at: Mapped[datetime | None] = mapped_column(
+        DateTime(timezone=True), nullable=True, comment="最后同步时间"
+    )
+    sync_error: Mapped[str | None] = mapped_column(Text, nullable=True, comment="最近一次同步失败原因")
+    closed_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True, comment="办结时间")
+    archived_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True, comment="归档时间")
+
+
+class OffboardingFlowNode(BaseModel):
+    """`hr.offboarding_flow_nodes`：审批时间线节点（round 承载驳回重提留痕）。"""
+
+    __tablename__ = "offboarding_flow_nodes"
+    __table_args__ = (
+        UniqueConstraint("flow_id", "node_code", "round", name="uq_hr_offboarding_nodes_flow_node_round"),
+        UniqueConstraint("feishu_task_id", name="uq_hr_offboarding_nodes_feishu_task"),
+        Index("ix_hr_offboarding_nodes_flow_seq", "flow_id", "seq"),
+        Index("ix_hr_offboarding_nodes_status_deadline", "status", "deadline_at"),
+        {"schema": "hr"},
+    )
+
+    flow_id: Mapped[UUID] = mapped_column(
+        ForeignKey("hr.offboarding_flows.id", ondelete="CASCADE"), nullable=False, comment="流程 id"
+    )
+    seq: Mapped[int] = mapped_column(Integer, nullable=False, comment="节点顺序")
+    node_code: Mapped[str] = mapped_column(String(32), nullable=False, comment="内部节点码")
+    node_name: Mapped[str] = mapped_column(String(64), nullable=False, comment="节点名称（飞书原文）")
+    node_type: Mapped[str] = mapped_column(
+        String(16), nullable=False, default="approval", server_default="approval", comment="节点类型"
+    )
+    feishu_node_id: Mapped[str | None] = mapped_column(String(64), nullable=True, comment="飞书 node_id")
+    feishu_task_id: Mapped[str | None] = mapped_column(String(64), nullable=True, comment="飞书 task_id")
+    round: Mapped[int] = mapped_column(Integer, nullable=False, default=1, server_default="1", comment="审批轮次")
+    status: Mapped[str] = mapped_column(
+        String(16), nullable=False, default="pending", server_default="pending", comment="节点状态"
+    )
+    owner_open_id: Mapped[str | None] = mapped_column(String(64), nullable=True, comment="处理人 open_id")
+    owner_name: Mapped[str | None] = mapped_column(String(64), nullable=True, comment="处理人姓名")
+    entered_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True, comment="进入时间")
+    finished_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True, comment="完成时间")
+    elapsed_hours: Mapped[Decimal | None] = mapped_column(Numeric(8, 2), nullable=True, comment="停留时长（小时）")
+    deadline_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True, comment="时限")
+    is_overdue: Mapped[bool] = mapped_column(
+        Boolean, nullable=False, default=False, server_default="false", comment="是否超时"
+    )
+    comment: Mapped[str | None] = mapped_column(String(512), nullable=True, comment="审批意见/操作说明")
+
+
+class OffboardingClearanceItem(BaseModel):
+    """`hr.offboarding_clearance_items`：10 个物资清退节点，串行签字，账号停用回写。"""
+
+    __tablename__ = "offboarding_clearance_items"
+    __table_args__ = (
+        UniqueConstraint("flow_id", "node_code", name="uq_hr_offboarding_clearance_flow_node"),
+        Index("ix_hr_offboarding_clearance_flow_seq", "flow_id", "seq"),
+        {"schema": "hr"},
+    )
+
+    flow_id: Mapped[UUID] = mapped_column(
+        ForeignKey("hr.offboarding_flows.id", ondelete="CASCADE"), nullable=False, comment="流程 id"
+    )
+    seq: Mapped[int] = mapped_column(Integer, nullable=False, comment="清退顺序 1..10")
+    node_code: Mapped[str] = mapped_column(String(32), nullable=False, comment="清退节点码")
+    node_name: Mapped[str] = mapped_column(String(64), nullable=False, comment="清退节点名称")
+    assignee_name: Mapped[str | None] = mapped_column(String(64), nullable=True, comment="责任人姓名")
+    assignee_open_id: Mapped[str | None] = mapped_column(String(64), nullable=True, comment="责任人 open_id")
+    status: Mapped[str] = mapped_column(
+        String(16), nullable=False, default="waiting", server_default="waiting", comment="清退状态"
+    )
+    signed: Mapped[bool] = mapped_column(
+        Boolean, nullable=False, default=False, server_default="false", comment="是否已签字"
+    )
+    signed_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True, comment="签字时间")
+    signer_name: Mapped[str | None] = mapped_column(String(64), nullable=True, comment="签字人")
+    sign_method: Mapped[str | None] = mapped_column(String(16), nullable=True, comment="签字方式: online/paper")
+    attachment_file_token: Mapped[str | None] = mapped_column(String(128), nullable=True, comment="签字凭证附件")
+    account_disabled: Mapped[bool] = mapped_column(
+        Boolean, nullable=False, default=False, server_default="false", comment="账号是否已停用"
+    )
+    account_disabled_at: Mapped[datetime | None] = mapped_column(
+        DateTime(timezone=True), nullable=True, comment="账号停用时间"
+    )
+    related_systems: Mapped[list[str] | None] = mapped_column(JSONB, nullable=True, comment="涉及停用的系统清单")
+    remark: Mapped[str | None] = mapped_column(String(512), nullable=True, comment="备注")
+
+
+class OffboardingAlert(BaseModel):
+    """`hr.offboarding_alerts`：催办与卡点提醒（幂等唯一键防重复推送）。"""
+
+    __tablename__ = "offboarding_alerts"
+    __table_args__ = (
+        UniqueConstraint(
+            "flow_id",
+            "node_scope",
+            "node_seq",
+            "alert_type",
+            "level",
+            name="uq_hr_offboarding_alerts_flow_scope_seq_type_level",
+        ),
+        Index("ix_hr_offboarding_alerts_status", "status"),
+        {"schema": "hr"},
+    )
+
+    flow_id: Mapped[UUID] = mapped_column(
+        ForeignKey("hr.offboarding_flows.id", ondelete="CASCADE"), nullable=False, comment="流程 id"
+    )
+    node_scope: Mapped[str] = mapped_column(String(16), nullable=False, comment="审批/清退: approval/clearance")
+    node_seq: Mapped[int] = mapped_column(Integer, nullable=False, comment="节点序号")
+    alert_type: Mapped[str] = mapped_column(String(32), nullable=False, comment="提醒类型")
+    level: Mapped[int] = mapped_column(Integer, nullable=False, default=1, server_default="1", comment="提醒层级")
+    target_open_id: Mapped[str | None] = mapped_column(String(64), nullable=True, comment="提醒对象 open_id")
+    target_name: Mapped[str | None] = mapped_column(String(64), nullable=True, comment="提醒对象姓名")
+    channel: Mapped[str] = mapped_column(
+        String(16), nullable=False, default="feishu_card", server_default="feishu_card", comment="提醒渠道"
+    )
+    status: Mapped[str] = mapped_column(
+        String(16), nullable=False, default="sent", server_default="sent", comment="发送状态"
+    )
+    sent_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True, comment="发送时间")
+    payload: Mapped[dict[str, Any] | None] = mapped_column(JSONB, nullable=True, comment="提醒内容快照")
+
+
+class OffboardingCertificate(BaseModel):
+    """`hr.offboarding_certificates`：离职证明版本（当前版本唯一，旧版作废留原因）。"""
+
+    __tablename__ = "offboarding_certificates"
+    __table_args__ = (
+        UniqueConstraint("flow_id", "version", name="uq_hr_offboarding_certificates_flow_version"),
+        Index(
+            "uq_hr_offboarding_certificates_current",
+            "flow_id",
+            unique=True,
+            postgresql_where=text("is_current"),
+        ),
+        {"schema": "hr"},
+    )
+
+    flow_id: Mapped[UUID] = mapped_column(
+        ForeignKey("hr.offboarding_flows.id", ondelete="CASCADE"), nullable=False, comment="流程 id"
+    )
+    version: Mapped[int] = mapped_column(Integer, nullable=False, comment="版本号，从 1 开始")
+    is_current: Mapped[bool] = mapped_column(
+        Boolean, nullable=False, default=True, server_default="true", comment="是否当前有效版本"
+    )
+    reason: Mapped[str | None] = mapped_column(String(255), nullable=True, comment="重开原因")
+    file_path: Mapped[str] = mapped_column(String(256), nullable=False, comment="生成文件相对路径")
+    file_name: Mapped[str] = mapped_column(String(128), nullable=False, comment="下载文件名")
+    generated_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), nullable=False, server_default=func.now(), comment="生成时间"
+    )
+    generated_by: Mapped[UUID | None] = mapped_column(ForeignKey("identity.users.id"), nullable=True, comment="生成人")
+    voided_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True, comment="作废时间")
+    voided_by: Mapped[UUID | None] = mapped_column(ForeignKey("identity.users.id"), nullable=True, comment="作废人")
+    void_reason: Mapped[str | None] = mapped_column(String(255), nullable=True, comment="作废原因")
+
+
+class OffboardingAfterAction(BaseModel):
+    """`hr.offboarding_after_actions`：办结后四项待办（社保减员/公积金封存/档案转移/证明归档）。"""
+
+    __tablename__ = "offboarding_after_actions"
+    __table_args__ = (
+        UniqueConstraint("flow_id", "action_type", name="uq_hr_offboarding_after_actions_flow_type"),
+        Index("ix_hr_offboarding_after_actions_status", "status", "due_date"),
+        {"schema": "hr"},
+    )
+
+    flow_id: Mapped[UUID] = mapped_column(
+        ForeignKey("hr.offboarding_flows.id", ondelete="CASCADE"), nullable=False, comment="流程 id"
+    )
+    action_type: Mapped[str] = mapped_column(String(32), nullable=False, comment="待办类型")
+    status: Mapped[str] = mapped_column(
+        String(16), nullable=False, default="pending", server_default="pending", comment="待办状态"
+    )
+    due_date: Mapped[date | None] = mapped_column(Date, nullable=True, comment="要求完成日期")
+    owner_name: Mapped[str | None] = mapped_column(String(64), nullable=True, comment="责任人姓名")
+    owner_open_id: Mapped[str | None] = mapped_column(String(64), nullable=True, comment="责任人 open_id")
+    completed_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True, comment="完成时间")
+    evidence_file_token: Mapped[str | None] = mapped_column(String(128), nullable=True, comment="完成凭证")
+    remark: Mapped[str | None] = mapped_column(String(512), nullable=True, comment="备注")

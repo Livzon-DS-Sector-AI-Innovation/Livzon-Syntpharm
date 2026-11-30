@@ -624,3 +624,162 @@ export interface SopCatalogItem {
   department?: string
   [key: string]: unknown
 }
+
+// ─── 离职流程（需求文档-人事-002） ───
+
+export interface OffboardingFlowSummary {
+  id: string
+  flow_no: string
+  name: string
+  department_level1: string
+  department_level2: string
+  position: string
+  leave_category: string
+  status: string
+  status_label: string
+  current_node_name?: string | null
+  current_node_entered_at?: string | null
+  current_node_deadline_at?: string | null
+  elapsed_hours?: number | null
+  next_owner_names?: string[] | null
+  leave_date?: string | null
+  missing_fields?: string[] | null
+  is_stuck: boolean
+  is_overdue: boolean
+  sync_error?: string | null
+  last_synced_at?: string | null
+  closed_at?: string | null
+  created_at?: string | null
+}
+
+export interface OffboardingNode {
+  seq: number
+  node_code: string
+  node_name: string
+  node_type: string
+  round: number
+  status: string
+  owner_name?: string | null
+  entered_at?: string | null
+  finished_at?: string | null
+  elapsed_hours?: number | null
+  deadline_at?: string | null
+  is_overdue: boolean
+  comment?: string | null
+}
+
+export interface OffboardingClearanceItem {
+  id: string
+  seq: number
+  node_code: string
+  node_name: string
+  assignee_name?: string | null
+  status: string
+  signed: boolean
+  signed_at?: string | null
+  signer_name?: string | null
+  sign_method?: string | null
+  account_disabled: boolean
+  account_disabled_at?: string | null
+  related_systems?: string[] | null
+  remark?: string | null
+  can_operate: boolean
+}
+
+export interface OffboardingCertificate {
+  id: string
+  version: number
+  is_current: boolean
+  reason?: string | null
+  file_name: string
+  generated_at?: string | null
+  voided_at?: string | null
+  void_reason?: string | null
+}
+
+export interface OffboardingAfterAction {
+  id: string
+  action_type: string
+  action_label: string
+  status: string
+  due_date?: string | null
+  owner_name?: string | null
+  completed_at?: string | null
+  remark?: string | null
+}
+
+export interface OffboardingFlowDetail {
+  id: string
+  flow_no: string
+  flow_type: string
+  source: string
+  feishu_instance_code?: string | null
+  employee_profile_id?: string | null
+  departure_record_id?: string | null
+  name: string
+  gender: string
+  position: string
+  department_level1: string
+  department_level2: string
+  hire_date: string
+  position_level?: string | null
+  personnel_identity?: string | null
+  group_classification?: string | null
+  education?: string | null
+  age?: number | null
+  id_card_no_masked?: string | null
+  leave_category: string
+  leave_reason: string
+  expect_leave_date?: string | null
+  leave_date?: string | null
+  social_insurance_end_month?: string | null
+  housing_fund_end_month?: string | null
+  status: string
+  status_label: string
+  raw_status?: string | null
+  current_node_name?: string | null
+  current_node_entered_at?: string | null
+  current_node_deadline_at?: string | null
+  elapsed_hours?: number | null
+  next_owner_names?: string[] | null
+  next_owner_open_ids?: string[] | null
+  org_snapshot?: { department_path?: unknown; department_names?: unknown; leader_open_ids?: string[]; captured_at?: string } | null
+  missing_fields?: string[] | null
+  sync_error?: string | null
+  last_synced_at?: string | null
+  closed_at?: string | null
+  archived_at?: string | null
+  nodes: OffboardingNode[]
+  clearance_items: OffboardingClearanceItem[]
+  certificates: OffboardingCertificate[]
+  after_actions: OffboardingAfterAction[]
+}
+
+export interface OffboardingBoard {
+  stuck_total: number
+  departments: { department_level1: string; total: number; stuck: number }[]
+  items: OffboardingFlowSummary[]
+}
+
+export interface OffboardingReconciliationItem {
+  instance_code: string
+  approval_name?: string | null
+  raw_status?: string | null
+  started_at?: string | null
+  employee_name?: string | null
+  matched_flow_id?: string | null
+}
+
+export interface OffboardingTodoGroup {
+  key: string
+  label: string
+  total: number
+  items: OffboardingFlowSummary[]
+}
+
+export interface OffboardingFlowListEnvelope {
+  code: number
+  message: string
+  data: OffboardingFlowSummary[]
+  meta?: { page?: number; page_size?: number; total?: number }
+}

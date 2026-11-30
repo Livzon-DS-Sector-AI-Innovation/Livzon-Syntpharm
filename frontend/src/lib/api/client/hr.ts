@@ -33,6 +33,11 @@ import {
   EmployeeProfileListData,
   EmployeeProfilesPage,
   OrgDepartmentTreeResponse,
+  OffboardingBoard,
+  OffboardingFlowDetail,
+  OffboardingFlowSummary,
+  OffboardingReconciliationItem,
+  OffboardingTodoGroup,
 } from '@/types/hr'
 
 const API_BASE = '/api/v1'
@@ -564,4 +569,48 @@ export async function fetchDirectoryDepartments(): Promise<DirectoryDepartmentNo
     { cache: 'no-store' },
   )
   return data.items ?? []
+}
+
+// ─── 离职流程（需求文档-人事-002） ───
+
+export async function fetchOffboardingFlows(params?: {
+  keyword?: string
+  department?: string
+  status?: string
+  page?: number
+  page_size?: number
+}): Promise<{ items: OffboardingFlowSummary[]; total: number }> {
+  const searchParams = new URLSearchParams()
+  if (params?.keyword) searchParams.set('keyword', params.keyword)
+  if (params?.department) searchParams.set('department', params.department)
+  if (params?.status) searchParams.set('status', params.status)
+  searchParams.set('page', String(params?.page || 1))
+  searchParams.set('page_size', String(params?.page_size || 20))
+  const { data, meta } = await apiGetWithMeta<OffboardingFlowSummary[]>(
+    `${API_BASE}/hr/offboarding/flows?${searchParams.toString()}`,
+    { cache: 'no-store' },
+  )
+  return { items: data ?? [], total: meta.total ?? 0 }
+}
+
+export async function fetchOffboardingFlowDetail(flowId: string): Promise<OffboardingFlowDetail | null> {
+  return apiGet<OffboardingFlowDetail>(`${API_BASE}/hr/offboarding/flows/${flowId}`, { cache: 'no-store' })
+}
+
+export async function fetchOffboardingBoard(department?: string): Promise<OffboardingBoard | null> {
+  const suffix = department ? `?department=${encodeURIComponent(department)}` : ''
+  return apiGet<OffboardingBoard>(`${API_BASE}/hr/offboarding/board${suffix}`, { cache: 'no-store' })
+}
+
+export async function fetchOffboardingReconciliation(): Promise<OffboardingReconciliationItem[]> {
+  const data = await apiGet<OffboardingReconciliationItem[]>(
+    `${API_BASE}/hr/offboarding/reconciliation`,
+    { cache: 'no-store' },
+  )
+  return data ?? []
+}
+
+export async function fetchOffboardingTodos(): Promise<OffboardingTodoGroup[]> {
+  const data = await apiGet<OffboardingTodoGroup[]>(`${API_BASE}/hr/offboarding/todos`, { cache: 'no-store' })
+  return data ?? []
 }
