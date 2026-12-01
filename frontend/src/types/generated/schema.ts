@@ -1505,6 +1505,52 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/audit/access-events": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * 查询访问记录
+         * @description 分页查询访问记录，按时间倒序。
+         */
+        get: operations["list_access_events_api_v1_audit_access_events_get"];
+        put?: never;
+        /**
+         * 上报访问事件
+         * @description 前端上报页面访问 / 外部跳转。
+         *
+         *     去重与限流命中时同样返回 200（`recorded=false`），前端无需区分、也不应重试。
+         */
+        post: operations["create_access_event_api_v1_audit_access_events_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/audit/access-events/export": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * 导出访问记录（CSV）
+         * @description 按当前筛选条件导出访问记录为 CSV（最多 10000 条，按时间倒序）。
+         */
+        get: operations["export_access_events_api_v1_audit_access_events_export_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/workbench/overview": {
         parameters: {
             query?: never;
@@ -20092,6 +20138,119 @@ export interface components {
             notes?: string | null;
         };
         /**
+         * AccessEventCreate
+         * @description 前端上报体（只允许页面访问与外部跳转）。
+         */
+        AccessEventCreate: {
+            /**
+             * Event Type
+             * @enum {string}
+             */
+            event_type: "page_view" | "external_link";
+            /** Client Route */
+            client_route: string;
+            /** Page Label */
+            page_label?: string | null;
+            /** Module Path */
+            module_path?: string | null;
+            /** Referrer Route */
+            referrer_route?: string | null;
+            /** Target */
+            target?: string | null;
+            /** Duration Ms */
+            duration_ms?: number | null;
+        };
+        /** AccessEventCreateData */
+        AccessEventCreateData: {
+            /** Recorded */
+            recorded: boolean;
+        };
+        /** AccessEventCreateResponse */
+        AccessEventCreateResponse: {
+            /**
+             * Code
+             * @default 200
+             */
+            code: number;
+            /**
+             * Message
+             * @default success
+             */
+            message: string;
+            data: components["schemas"]["AccessEventCreateData"];
+        };
+        /**
+         * AccessEventItem
+         * @description 单条访问记录（含操作者姓名 / 账号 / 头像）。
+         */
+        AccessEventItem: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Event Type */
+            event_type: string;
+            /** User Id */
+            user_id?: string | null;
+            /** User Name */
+            user_name?: string | null;
+            /** Username */
+            username?: string | null;
+            /** Avatar Url */
+            avatar_url?: string | null;
+            /** Client Route */
+            client_route?: string | null;
+            /** Page Label */
+            page_label?: string | null;
+            /** Module Path */
+            module_path?: string | null;
+            /** Referrer Route */
+            referrer_route?: string | null;
+            /** Target */
+            target?: string | null;
+            /** Method */
+            method?: string | null;
+            /** Api Path */
+            api_path?: string | null;
+            /** Status Code */
+            status_code?: number | null;
+            /** Duration Ms */
+            duration_ms?: number | null;
+            /** Ip Address */
+            ip_address?: string | null;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+        };
+        /** AccessEventListData */
+        AccessEventListData: {
+            /** Items */
+            items: components["schemas"]["AccessEventItem"][];
+            /** Total */
+            total: number;
+            /** Page */
+            page: number;
+            /** Page Size */
+            page_size: number;
+        };
+        /** AccessEventListResponse */
+        AccessEventListResponse: {
+            /**
+             * Code
+             * @default 200
+             */
+            code: number;
+            /**
+             * Message
+             * @default success
+             */
+            message: string;
+            data: components["schemas"]["AccessEventListData"];
+        };
+        /**
          * AccidentApiResponse
          * @description Single accident response wrapper
          */
@@ -22021,6 +22180,14 @@ export interface components {
             } | null;
             /** Ip Address */
             ip_address?: string | null;
+            /** Client Route */
+            client_route?: string | null;
+            /** Client Page Label */
+            client_page_label?: string | null;
+            /** Method */
+            method?: string | null;
+            /** Path */
+            path?: string | null;
             /**
              * Created At
              * Format: date-time
@@ -68886,6 +69053,8 @@ export interface operations {
                 resource_type?: string | null;
                 /** @description 按操作者姓名/账号模糊搜索 */
                 keyword?: string | null;
+                /** @description 按来源板块筛选，如 /settings 或 /production */
+                page_prefix?: string | null;
                 page?: number;
                 page_size?: number;
             };
@@ -68928,6 +69097,133 @@ export interface operations {
                 resource_type?: string | null;
                 /** @description 按操作者姓名/账号模糊搜索 */
                 keyword?: string | null;
+                /** @description 按来源板块筛选 */
+                page_prefix?: string | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: {
+                auth_token?: string | null;
+            };
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json; charset=utf-8": unknown;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_access_events_api_v1_audit_access_events_get: {
+        parameters: {
+            query?: {
+                /** @description 按操作者筛选 */
+                user_id?: string | null;
+                /** @description 事件类型：page_view / download / denied / external_link */
+                event_type?: string | null;
+                /** @description 按来源板块筛选，如 /settings 或 /production */
+                page_prefix?: string | null;
+                /** @description 按操作者姓名/账号模糊搜索 */
+                keyword?: string | null;
+                /** @description 起始时间（含） */
+                start_time?: string | null;
+                /** @description 结束时间（含） */
+                end_time?: string | null;
+                page?: number;
+                page_size?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: {
+                auth_token?: string | null;
+            };
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json; charset=utf-8": components["schemas"]["AccessEventListResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    create_access_event_api_v1_audit_access_events_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: {
+                auth_token?: string | null;
+            };
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AccessEventCreate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json; charset=utf-8": components["schemas"]["AccessEventCreateResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    export_access_events_api_v1_audit_access_events_export_get: {
+        parameters: {
+            query?: {
+                /** @description 按操作者筛选 */
+                user_id?: string | null;
+                /** @description 事件类型 */
+                event_type?: string | null;
+                /** @description 按来源板块筛选 */
+                page_prefix?: string | null;
+                /** @description 按操作者姓名/账号模糊搜索 */
+                keyword?: string | null;
+                /** @description 起始时间（含） */
+                start_time?: string | null;
+                /** @description 结束时间（含） */
+                end_time?: string | null;
             };
             header?: never;
             path?: never;

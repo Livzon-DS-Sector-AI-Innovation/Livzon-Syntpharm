@@ -1,4 +1,5 @@
 'use client'
+export { default as AccessRecordsClient } from './AccessRecordsClient'
 export { default as AuditLogsClient } from './AuditLogsClient'
 export { default as LLMConfigClient } from './LLMConfigClient'
 export { default as LoginLogsClient } from './LoginLogsClient'

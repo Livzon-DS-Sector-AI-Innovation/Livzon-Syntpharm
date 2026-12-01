@@ -4882,6 +4882,24 @@
             "description": "\u6309\u64cd\u4f5c\u8005\u59d3\u540d/\u8d26\u53f7\u6a21\u7cca\u641c\u7d22"
           },
           {
+            "name": "page_prefix",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "\u6309\u6765\u6e90\u677f\u5757\u7b5b\u9009\uff0c\u5982 /settings \u6216 /production",
+              "title": "Page Prefix"
+            },
+            "description": "\u6309\u6765\u6e90\u677f\u5757\u7b5b\u9009\uff0c\u5982 /settings \u6216 /production"
+          },
+          {
             "name": "page",
             "in": "query",
             "required": false,
@@ -5027,6 +5045,428 @@
               "title": "Keyword"
             },
             "description": "\u6309\u64cd\u4f5c\u8005\u59d3\u540d/\u8d26\u53f7\u6a21\u7cca\u641c\u7d22"
+          },
+          {
+            "name": "page_prefix",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "\u6309\u6765\u6e90\u677f\u5757\u7b5b\u9009",
+              "title": "Page Prefix"
+            },
+            "description": "\u6309\u6765\u6e90\u677f\u5757\u7b5b\u9009"
+          },
+          {
+            "name": "auth_token",
+            "in": "cookie",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Auth Token"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json; charset=utf-8": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/audit/access-events": {
+      "post": {
+        "tags": [
+          "\u8bbf\u95ee\u8bb0\u5f55",
+          "\u8bbf\u95ee\u8bb0\u5f55"
+        ],
+        "summary": "\u4e0a\u62a5\u8bbf\u95ee\u4e8b\u4ef6",
+        "description": "\u524d\u7aef\u4e0a\u62a5\u9875\u9762\u8bbf\u95ee / \u5916\u90e8\u8df3\u8f6c\u3002\n\n\u53bb\u91cd\u4e0e\u9650\u6d41\u547d\u4e2d\u65f6\u540c\u6837\u8fd4\u56de 200\uff08`recorded=false`\uff09\uff0c\u524d\u7aef\u65e0\u9700\u533a\u5206\u3001\u4e5f\u4e0d\u5e94\u91cd\u8bd5\u3002",
+        "operationId": "create_access_event_api_v1_audit_access_events_post",
+        "parameters": [
+          {
+            "name": "auth_token",
+            "in": "cookie",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Auth Token"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AccessEventCreate"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json; charset=utf-8": {
+                "schema": {
+                  "$ref": "#/components/schemas/AccessEventCreateResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "get": {
+        "tags": [
+          "\u8bbf\u95ee\u8bb0\u5f55",
+          "\u8bbf\u95ee\u8bb0\u5f55"
+        ],
+        "summary": "\u67e5\u8be2\u8bbf\u95ee\u8bb0\u5f55",
+        "description": "\u5206\u9875\u67e5\u8be2\u8bbf\u95ee\u8bb0\u5f55\uff0c\u6309\u65f6\u95f4\u5012\u5e8f\u3002",
+        "operationId": "list_access_events_api_v1_audit_access_events_get",
+        "parameters": [
+          {
+            "name": "user_id",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "\u6309\u64cd\u4f5c\u8005\u7b5b\u9009",
+              "title": "User Id"
+            },
+            "description": "\u6309\u64cd\u4f5c\u8005\u7b5b\u9009"
+          },
+          {
+            "name": "event_type",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "\u4e8b\u4ef6\u7c7b\u578b\uff1apage_view / download / denied / external_link",
+              "title": "Event Type"
+            },
+            "description": "\u4e8b\u4ef6\u7c7b\u578b\uff1apage_view / download / denied / external_link"
+          },
+          {
+            "name": "page_prefix",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "\u6309\u6765\u6e90\u677f\u5757\u7b5b\u9009\uff0c\u5982 /settings \u6216 /production",
+              "title": "Page Prefix"
+            },
+            "description": "\u6309\u6765\u6e90\u677f\u5757\u7b5b\u9009\uff0c\u5982 /settings \u6216 /production"
+          },
+          {
+            "name": "keyword",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "\u6309\u64cd\u4f5c\u8005\u59d3\u540d/\u8d26\u53f7\u6a21\u7cca\u641c\u7d22",
+              "title": "Keyword"
+            },
+            "description": "\u6309\u64cd\u4f5c\u8005\u59d3\u540d/\u8d26\u53f7\u6a21\u7cca\u641c\u7d22"
+          },
+          {
+            "name": "start_time",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "date-time"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "\u8d77\u59cb\u65f6\u95f4\uff08\u542b\uff09",
+              "title": "Start Time"
+            },
+            "description": "\u8d77\u59cb\u65f6\u95f4\uff08\u542b\uff09"
+          },
+          {
+            "name": "end_time",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "date-time"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "\u7ed3\u675f\u65f6\u95f4\uff08\u542b\uff09",
+              "title": "End Time"
+            },
+            "description": "\u7ed3\u675f\u65f6\u95f4\uff08\u542b\uff09"
+          },
+          {
+            "name": "page",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "default": 1,
+              "title": "Page"
+            }
+          },
+          {
+            "name": "page_size",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 100,
+              "minimum": 1,
+              "default": 20,
+              "title": "Page Size"
+            }
+          },
+          {
+            "name": "auth_token",
+            "in": "cookie",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Auth Token"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json; charset=utf-8": {
+                "schema": {
+                  "$ref": "#/components/schemas/AccessEventListResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/audit/access-events/export": {
+      "get": {
+        "tags": [
+          "\u8bbf\u95ee\u8bb0\u5f55",
+          "\u8bbf\u95ee\u8bb0\u5f55"
+        ],
+        "summary": "\u5bfc\u51fa\u8bbf\u95ee\u8bb0\u5f55\uff08CSV\uff09",
+        "description": "\u6309\u5f53\u524d\u7b5b\u9009\u6761\u4ef6\u5bfc\u51fa\u8bbf\u95ee\u8bb0\u5f55\u4e3a CSV\uff08\u6700\u591a 10000 \u6761\uff0c\u6309\u65f6\u95f4\u5012\u5e8f\uff09\u3002",
+        "operationId": "export_access_events_api_v1_audit_access_events_export_get",
+        "parameters": [
+          {
+            "name": "user_id",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "\u6309\u64cd\u4f5c\u8005\u7b5b\u9009",
+              "title": "User Id"
+            },
+            "description": "\u6309\u64cd\u4f5c\u8005\u7b5b\u9009"
+          },
+          {
+            "name": "event_type",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "\u4e8b\u4ef6\u7c7b\u578b",
+              "title": "Event Type"
+            },
+            "description": "\u4e8b\u4ef6\u7c7b\u578b"
+          },
+          {
+            "name": "page_prefix",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "\u6309\u6765\u6e90\u677f\u5757\u7b5b\u9009",
+              "title": "Page Prefix"
+            },
+            "description": "\u6309\u6765\u6e90\u677f\u5757\u7b5b\u9009"
+          },
+          {
+            "name": "keyword",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "\u6309\u64cd\u4f5c\u8005\u59d3\u540d/\u8d26\u53f7\u6a21\u7cca\u641c\u7d22",
+              "title": "Keyword"
+            },
+            "description": "\u6309\u64cd\u4f5c\u8005\u59d3\u540d/\u8d26\u53f7\u6a21\u7cca\u641c\u7d22"
+          },
+          {
+            "name": "start_time",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "date-time"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "\u8d77\u59cb\u65f6\u95f4\uff08\u542b\uff09",
+              "title": "Start Time"
+            },
+            "description": "\u8d77\u59cb\u65f6\u95f4\uff08\u542b\uff09"
+          },
+          {
+            "name": "end_time",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "date-time"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "\u7ed3\u675f\u65f6\u95f4\uff08\u542b\uff09",
+              "title": "End Time"
+            },
+            "description": "\u7ed3\u675f\u65f6\u95f4\uff08\u542b\uff09"
           },
           {
             "name": "auth_token",
@@ -96103,6 +96543,361 @@
         "title": "AIWorkflowConfigUpdate",
         "description": "\u66f4\u65b0 AI \u5de5\u4f5c\u6d41\u914d\u7f6e"
       },
+      "AccessEventCreate": {
+        "properties": {
+          "event_type": {
+            "type": "string",
+            "enum": [
+              "page_view",
+              "external_link"
+            ],
+            "title": "Event Type"
+          },
+          "client_route": {
+            "type": "string",
+            "maxLength": 255,
+            "minLength": 1,
+            "title": "Client Route"
+          },
+          "page_label": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 255
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Page Label"
+          },
+          "module_path": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 64
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Module Path"
+          },
+          "referrer_route": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 255
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Referrer Route"
+          },
+          "target": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 512
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Target"
+          },
+          "duration_ms": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "maximum": 86400000.0,
+                "minimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Duration Ms"
+          }
+        },
+        "type": "object",
+        "required": [
+          "event_type",
+          "client_route"
+        ],
+        "title": "AccessEventCreate",
+        "description": "\u524d\u7aef\u4e0a\u62a5\u4f53\uff08\u53ea\u5141\u8bb8\u9875\u9762\u8bbf\u95ee\u4e0e\u5916\u90e8\u8df3\u8f6c\uff09\u3002"
+      },
+      "AccessEventCreateData": {
+        "properties": {
+          "recorded": {
+            "type": "boolean",
+            "title": "Recorded"
+          }
+        },
+        "type": "object",
+        "required": [
+          "recorded"
+        ],
+        "title": "AccessEventCreateData"
+      },
+      "AccessEventCreateResponse": {
+        "properties": {
+          "code": {
+            "type": "integer",
+            "title": "Code",
+            "default": 200
+          },
+          "message": {
+            "type": "string",
+            "title": "Message",
+            "default": "success"
+          },
+          "data": {
+            "$ref": "#/components/schemas/AccessEventCreateData"
+          }
+        },
+        "type": "object",
+        "required": [
+          "data"
+        ],
+        "title": "AccessEventCreateResponse"
+      },
+      "AccessEventItem": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "event_type": {
+            "type": "string",
+            "title": "Event Type"
+          },
+          "user_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "User Id"
+          },
+          "user_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "User Name"
+          },
+          "username": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Username"
+          },
+          "avatar_url": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Avatar Url"
+          },
+          "client_route": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Client Route"
+          },
+          "page_label": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Page Label"
+          },
+          "module_path": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Module Path"
+          },
+          "referrer_route": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Referrer Route"
+          },
+          "target": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Target"
+          },
+          "method": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Method"
+          },
+          "api_path": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Api Path"
+          },
+          "status_code": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Status Code"
+          },
+          "duration_ms": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Duration Ms"
+          },
+          "ip_address": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Ip Address"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Created At"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "event_type",
+          "created_at"
+        ],
+        "title": "AccessEventItem",
+        "description": "\u5355\u6761\u8bbf\u95ee\u8bb0\u5f55\uff08\u542b\u64cd\u4f5c\u8005\u59d3\u540d / \u8d26\u53f7 / \u5934\u50cf\uff09\u3002"
+      },
+      "AccessEventListData": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/AccessEventItem"
+            },
+            "type": "array",
+            "title": "Items"
+          },
+          "total": {
+            "type": "integer",
+            "title": "Total"
+          },
+          "page": {
+            "type": "integer",
+            "title": "Page"
+          },
+          "page_size": {
+            "type": "integer",
+            "title": "Page Size"
+          }
+        },
+        "type": "object",
+        "required": [
+          "items",
+          "total",
+          "page",
+          "page_size"
+        ],
+        "title": "AccessEventListData"
+      },
+      "AccessEventListResponse": {
+        "properties": {
+          "code": {
+            "type": "integer",
+            "title": "Code",
+            "default": 200
+          },
+          "message": {
+            "type": "string",
+            "title": "Message",
+            "default": "success"
+          },
+          "data": {
+            "$ref": "#/components/schemas/AccessEventListData"
+          }
+        },
+        "type": "object",
+        "required": [
+          "data"
+        ],
+        "title": "AccessEventListResponse"
+      },
       "AccidentApiResponse": {
         "properties": {
           "code": {
@@ -100345,6 +101140,50 @@
               }
             ],
             "title": "Ip Address"
+          },
+          "client_route": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Client Route"
+          },
+          "client_page_label": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Client Page Label"
+          },
+          "method": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Method"
+          },
+          "path": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Path"
           },
           "created_at": {
             "type": "string",

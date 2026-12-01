@@ -523,6 +523,7 @@ export const moduleMenus: ModuleMenu[] = [
       { key: "users", label: "用户管理", path: "/settings/users" },
       { key: "login-logs", label: "登录记录", path: "/settings/login-logs" },
       { key: "audit", label: "操作记录", path: "/settings/audit" },
+      { key: "access-records", label: "访问记录", path: "/settings/access-records" },
       { key: "permission", label: "权限管理", path: "/settings/permission" },
       { key: "platform", label: "系统配置", path: "/settings/platform" },
       { key: "ops", label: "系统运维", path: "/settings/ops" },
