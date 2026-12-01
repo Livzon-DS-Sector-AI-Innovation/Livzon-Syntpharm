@@ -367,7 +367,7 @@ async def list_deviation_todos(
     granted: set[str],
     limit: int,
 ) -> WorkbenchSourceResult:
-    """偏差台账待办：当前环节处理人=我（精确），AI 分析环节按权限码兜底。"""
+    """偏差台账待办：当前环节处理人=我（精确）；环节未预置处理人且允许兜底时按权限码给同角色。"""
     if "quality:deviation:read" not in granted:
         return WorkbenchSourceResult()
 
@@ -407,9 +407,20 @@ async def list_deviation_todos(
         allowed = allowed_actors(row, step, handlers)
         if user_id in allowed:
             matched.append(_deviation_item(row, step=step, match_kind=MATCH_PERSON))
-        elif not handlers.get(step):
-            # 解析不出具体处理人（AI 分析 / 联系人未配置）：只能按权限码兜底
+        elif not handlers.get(step) and STEP_DEFS[step].role_fallback:
+            # 环节确实没有预置处理人（如联系人未配置），按权限码兜底给同角色
             matched.append(_deviation_item(row, step=step, match_kind=MATCH_ROLE))
+        elif not handlers.get(step):
+            # 明确不广播的环节且解析不出人：不产生待办，留痕供管理员发现配置缺口
+            logger.warning(
+                "偏差环节解析不出处理人，已跳过待办",
+                extra={
+                    "biz_module": "workbench",
+                    "deviation_code": row.code,
+                    "step": step,
+                    "department": row.department,
+                },
+            )
 
     return WorkbenchSourceResult(items=matched[:limit], has_more=len(matched) > limit)
 
