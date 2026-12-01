@@ -12,6 +12,7 @@ import {
 import { usePermission } from '@/hooks/usePermission'
 import { fetchDeviationAttachmentComments } from '@/lib/api/client/quality'
 import type { DeviationAttachmentComment } from '@/types/quality'
+import type { SelectionAnchor } from './documentAnchor'
 
 interface AttachmentCommentPanelProps {
   ledgerId: string
@@ -20,6 +21,12 @@ interface AttachmentCommentPanelProps {
   activePage: number
   /** 偏差已关闭 / 已取消：批注只读 */
   frozen: boolean
+  /** 左侧文档当前选区（选中段落/句子即带锚点提交） */
+  selection?: SelectionAnchor | null
+  /** 批注列表变化时回传高亮矩形，供文档层绘制 */
+  onHighlightChange?: (items: { id: string; page_no: number | null; rects: SelectionAnchor['rects'] }[]) => void
+  /** 点击批注定位到对应页 */
+  onLocate?: (pageNo: number | null) => void
   onCountChange?: (openCount: number, total: number) => void
 }
 
@@ -42,19 +49,22 @@ function CommentCard({
   frozen,
   onToggleStatus,
   onDelete,
+  onLocate,
 }: {
   comment: DeviationAttachmentComment
   canDelete: boolean
   frozen: boolean
   onToggleStatus: (comment: DeviationAttachmentComment) => void
   onDelete: (comment: DeviationAttachmentComment) => void
+  onLocate?: (pageNo: number | null) => void
 }) {
   const resolved = comment.status === 'resolved'
   return (
     <div
-      className={`group relative mb-2 rounded-md border border-transparent bg-[var(--color-surface-soft,#fafaf9)] px-3 py-2.5 transition-all duration-150 hover:border-[var(--color-hairline,#e5e3df)] hover:bg-white hover:shadow-[0_2px_8px_rgba(0,0,0,0.06)] ${
+      className={`group relative mb-2 cursor-pointer rounded-md border border-transparent bg-[var(--color-surface-soft,#fafaf9)] px-3 py-2.5 transition-all duration-150 hover:border-[var(--color-hairline,#e5e3df)] hover:bg-white hover:shadow-[0_2px_8px_rgba(0,0,0,0.06)] ${
         resolved ? 'opacity-70' : ''
       }`}
+      onClick={() => onLocate?.(comment.page_no ?? null)}
     >
       <span
         className={`absolute left-0 top-2.5 h-4 w-[2px] rounded-full transition-all duration-150 ${
@@ -82,6 +92,11 @@ function CommentCard({
           )}
         </span>
       </div>
+      {(comment.anchor?.text || comment.anchor_text) && (
+        <p className="mt-1.5 break-words border-l-2 border-[#f0c48a] bg-[#fffbe6] px-2 py-1 pl-8 text-[12px] text-[#8c6d1f]">
+          「{(comment.anchor?.text || comment.anchor_text)?.slice(0, 160)}」
+        </p>
+      )}
       <p
         className={`mt-1.5 whitespace-pre-wrap break-words pl-8 text-[13px] leading-[1.6] ${
           resolved ? 'text-[var(--color-stone,#a4a097)]' : 'text-[var(--color-slate,#5d5b54)]'
@@ -120,6 +135,9 @@ export function AttachmentCommentPanel({
   fileId,
   activePage,
   frozen,
+  selection,
+  onHighlightChange,
+  onLocate,
   onCountChange,
 }: AttachmentCommentPanelProps) {
   const { message } = App.useApp()
@@ -127,8 +145,8 @@ export function AttachmentCommentPanel({
   const [filter, setFilter] = useState<CommentFilter>('all')
   const [draft, setDraft] = useState('')
   const [pending, setPending] = useState(false)
-  // 批注默认挂在左侧正在浏览的页，跟随预览滚动自动更新
-  const pageNo = activePage > 0 ? activePage : null
+  // 有选区时以选区页码为准，否则挂左侧正在浏览的页
+  const pageNo = selection?.page_no ?? (activePage > 0 ? activePage : null)
 
   const { data, isLoading, isError, refetch } = useQuery({
     queryKey: ['deviation-attachment-comments', ledgerId, fileId],
@@ -143,6 +161,18 @@ export function AttachmentCommentPanel({
   useEffect(() => {
     onCountChange?.(openCount, total)
   }, [onCountChange, openCount, total])
+
+  useEffect(() => {
+    onHighlightChange?.(
+      comments
+        .filter((item) => item.status === 'open')
+        .map((item) => ({
+          id: item.id,
+          page_no: item.page_no ?? null,
+          rects: item.anchor?.rects ?? [],
+        })),
+    )
+  }, [comments, onHighlightChange])
 
   const visibleComments = useMemo(
     () => (filter === 'open' ? comments.filter((item) => item.status === 'open') : comments),
@@ -161,6 +191,7 @@ export function AttachmentCommentPanel({
     const result = await createDeviationAttachmentComment(ledgerId, fileId, {
       content,
       page_no: pageNo,
+      ...(selection ? { anchor: selection } : {}),
     })
     setPending(false)
     if (result.code !== 200 || !result.data) {
@@ -170,7 +201,7 @@ export function AttachmentCommentPanel({
     setDraft('')
     message.success('批注已添加')
     await refetch()
-  }, [draft, fileId, frozen, ledgerId, message, pageNo, pending, refetch])
+  }, [draft, fileId, frozen, ledgerId, message, pageNo, pending, refetch, selection])
 
   const handleToggleStatus = useCallback(
     async (comment: DeviationAttachmentComment) => {
@@ -251,6 +282,7 @@ export function AttachmentCommentPanel({
               frozen={frozen}
               onToggleStatus={handleToggleStatus}
               onDelete={handleDelete}
+              onLocate={onLocate}
             />
           ))
         )}
@@ -263,7 +295,12 @@ export function AttachmentCommentPanel({
           </div>
         ) : (
           <>
-            <Input.TextArea
+            {selection && (
+          <div className="mb-2 rounded border-l-2 border-[#f0c48a] bg-[#fffbe6] px-2 py-1 text-[12px] text-[#8c6d1f]">
+            已选中第 {selection.page_no} 页：「{selection.text.slice(0, 120)}」
+          </div>
+        )}
+        <Input.TextArea
               value={draft}
               onChange={(event) => setDraft(event.target.value)}
               placeholder="输入批注，Ctrl/⌘ + Enter 快速提交"

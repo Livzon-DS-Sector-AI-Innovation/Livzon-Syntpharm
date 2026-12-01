@@ -91,6 +91,56 @@ DEVIATION_LEVELS: tuple[str, ...] = tuple(LEVEL_LABELS)
 REASON_CATEGORIES: tuple[str, ...] = ("人员", "设施设备", "产品物料", "文件", "环境", "其它")
 
 
+class AiAnalysisType(StrEnum):
+    """AI 分析类型：不同环节默认类型不同，人工可切换。"""
+
+    LOGIC = "logic"
+    REGULATION = "regulation"
+    PROOFREAD = "proofread"
+
+
+#: 合法分析类型（DB CHECK 与应用层共用）
+AI_ANALYSIS_TYPES: tuple[str, ...] = tuple(item.value for item in AiAnalysisType)
+
+#: 分析类型中文标签
+AI_ANALYSIS_TYPE_LABELS: dict[str, str] = {
+    AiAnalysisType.LOGIC: "逻辑完整性",
+    AiAnalysisType.REGULATION: "法规符合性",
+    AiAnalysisType.PROOFREAD: "错别字校对",
+}
+
+#: 各环节默认分析类型：调查阶段查逻辑，审核阶段查法规，终审做文字校对
+DEFAULT_ANALYSIS_TYPE_BY_STEP: dict[str, str] = {
+    "ai_analysis": AiAnalysisType.LOGIC.value,
+    "investigation": AiAnalysisType.LOGIC.value,
+    "dept_head_review": AiAnalysisType.REGULATION.value,
+    "cross_dept_head_review": AiAnalysisType.REGULATION.value,
+    "qa_review": AiAnalysisType.REGULATION.value,
+    "qa_head_review": AiAnalysisType.REGULATION.value,
+    "quality_head_review": AiAnalysisType.PROOFREAD.value,
+    "final_code_input": AiAnalysisType.PROOFREAD.value,
+}
+
+DEFAULT_ANALYSIS_TYPE = AiAnalysisType.LOGIC.value
+
+#: 分析记录 prompt 版本（prompt 结构变更时递增，便于回溯口径）
+AI_ANALYSIS_PROMPT_VERSION = "v2"
+
+
+def analysis_type_label(value: str | None) -> str:
+    """分析类型中文标签，未知类型原样返回。"""
+    if not value:
+        return "-"
+    return AI_ANALYSIS_TYPE_LABELS.get(value, value)
+
+
+def default_analysis_type(step: str | None) -> str:
+    """按环节给出默认分析类型。"""
+    if not step:
+        return DEFAULT_ANALYSIS_TYPE
+    return DEFAULT_ANALYSIS_TYPE_BY_STEP.get(step, DEFAULT_ANALYSIS_TYPE)
+
+
 def status_label(status: str | None) -> str:
     """状态中文标签，未知状态原样返回。"""
     if not status:

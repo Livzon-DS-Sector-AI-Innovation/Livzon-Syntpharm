@@ -1,0 +1,36 @@
+import type { QueryKey } from '@tanstack/react-query'
+
+/**
+ * React Query key 单一来源。
+ *
+ * 键名保持与各组件原有字面量一致，只做集中收敛，避免改变缓存结构。
+ * 新增列表页时必须在此登记 key，并在写操作成功后用 `useListRefresh` 失效对应 key。
+ * 存量组件仍保留字面量（与原 key 完全一致），后续改动时逐步收敛到本文件。
+ */
+export const queryKeys = {
+  // 模块配置 · 部门联系人
+  departmentContacts: ['quality-department-contacts'] as QueryKey,
+  deviationStatistics: ['quality-deviation-statistics'] as QueryKey,
+  deviationNotify: ['quality-deviation-notify'] as QueryKey,
+
+  // 模块配置 · 试剂提醒
+  reagentReminderConfig: ['reagent-reminder-config'] as QueryKey,
+  reagentLowStock: ['reagent-reminder-low-stock'] as QueryKey,
+
+  // 模块配置 · 仪器提醒
+  reminderConfigs: ['reminder-configs'] as QueryKey,
+
+  // 模块配置 · HR 系统设置
+  hrSystemSettings: ['hr-system-settings'] as QueryKey,
+
+  // 模块配置 · 权限 / 运行时配置
+  permissionTree: ['permission-tree'] as QueryKey,
+  moduleSettings: (moduleCode: string): QueryKey => ['module-settings', moduleCode],
+  moduleRoles: (moduleCode: string): QueryKey => ['module-roles', moduleCode],
+  moduleGrants: (moduleCode: string): QueryKey => ['module-grants', moduleCode],
+
+  // 模块配置 · 设备人员
+  equipmentRoles: ['equipment-roles'] as QueryKey,
+  equipmentPersonnel: (...params: unknown[]): QueryKey =>
+    params.length > 0 ? ['equipment-personnel', ...params] : ['equipment-personnel'],
+} as const

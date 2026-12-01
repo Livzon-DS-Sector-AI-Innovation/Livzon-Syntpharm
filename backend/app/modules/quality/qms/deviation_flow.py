@@ -71,6 +71,17 @@ OVERRIDE_REASON_MIN_LEN = 4
 OVERRIDE_REASON_MAX_LEN = 200
 #: 管理员代审的审计动作名（``audit.logs.action``）
 OVERRIDE_AUDIT_ACTION = "deviation.superuser_override"
+#: 质量负责人跨节点审核的审计动作名
+QUALITY_HEAD_OVERRIDE_AUDIT_ACTION = "deviation.quality_head_override"
+
+#: 可审核环节（质量负责人可跨节点直接处理这些环节）
+REVIEW_STEPS: tuple[str, ...] = (
+    "dept_head_review",
+    "cross_dept_head_review",
+    "qa_review",
+    "qa_head_review",
+    "quality_head_review",
+)
 
 
 @dataclass(frozen=True, slots=True)
@@ -673,11 +684,21 @@ def ensure_actor_allowed(
     return None
 
 
-def format_opinion_content(content: str, override_reason: str | None) -> str:
-    """审核意见正文：代审时加「【管理员代审】原因」前缀，便于人读与事后抽查。"""
+def format_opinion_content(
+    content: str,
+    override_reason: str | None,
+    override_kind: str | None = None,
+) -> str:
+    """审核意见正文：代审时加前缀（管理员 / 质量负责人），便于人读与事后抽查。"""
     if not override_reason:
         return content
-    return f"【管理员代审】{override_reason}｜{content}".rstrip("｜")
+    prefix = "【质量负责人跨节点审核】" if override_kind == "quality_head" else "【管理员代审】"
+    return f"{prefix}{override_reason}｜{content}".rstrip("｜")
+
+
+def quality_head_override_reason(step: str) -> str:
+    """质量负责人跨节点审核的自动代审原因（写入审核意见与审计日志）。"""
+    return f"质量负责人跨节点处理「{STEP_DEFS[step].label}」环节"
 
 
 def _append_opinion(
@@ -690,8 +711,9 @@ def _append_opinion(
     content: str,
     step_label: str | None = None,
     override_reason: str | None = None,
+    override_kind: str | None = None,
 ) -> None:
-    body = format_opinion_content(content, override_reason)
+    body = format_opinion_content(content, override_reason, override_kind)
     opinion = {
         "step": step,
         "step_label": step_label or STEP_DEFS[step].label,
@@ -699,8 +721,9 @@ def _append_opinion(
         "author_id": str(actor_id),
         "author_name": actor_name,
         "content": body,
-        #: 超管代审标记：详情页与抽查脚本据此区分「本人职责」与「管理员代操作」
+        #: 代审标记：详情页与抽查脚本据此区分「本人职责」与「代操作」
         "is_override": bool(override_reason),
+        "override_kind": override_kind if override_reason else None,
         "override_reason": override_reason,
         "create_time": datetime.now(UTC).isoformat(),
     }
@@ -716,17 +739,19 @@ async def record_override_audit(
     actor_id: uuid.UUID,
     reason: str,
     department: str | None = None,
+    override_kind: str = "superuser",
 ) -> None:
-    """记录管理员代审审计日志（与业务变更同事务提交）。"""
+    """记录代审审计日志（超管 / 质量负责人跨节点），与业务变更同事务提交。"""
     await record_audit_log(
         db,
-        action=OVERRIDE_AUDIT_ACTION,
+        action=QUALITY_HEAD_OVERRIDE_AUDIT_ACTION if override_kind == "quality_head" else OVERRIDE_AUDIT_ACTION,
         user_id=actor_id,
         resource_type="quality.deviation_ledger",
         resource_id=ledger.id,
         new_value={
             "step": step,
             "result": result,
+            "override_kind": override_kind,
             "override_reason": reason,
             "department": department,
             "status": ledger.status,
@@ -841,7 +866,12 @@ async def transition(
     previous_status = ledger.status
     current_step = STATUS_TO_STEP.get(previous_status)
     if result == RESUBMITTED:
-        if previous_status != LedgerStatus.RETURNED.value or ledger.returned_step != step:
+        if previous_status == LedgerStatus.RETURNED.value:
+            #: 历史数据：状态仍为 returned，按 returned_step 校验
+            if ledger.returned_step != step:
+                raise BadRequestException("当前状态不允许重新提交")
+        elif not ledger.returned_by or ledger.returned_step != step:
+            #: 新语义：退回后状态落在目标环节，以 returned_by 作为「存在未消费退回」的标记
             raise BadRequestException("当前状态不允许重新提交")
     elif current_step != step:
         raise BadRequestException(f"当前状态为「{constants.status_label(previous_status)}」，不能执行该操作")
@@ -853,15 +883,34 @@ async def transition(
 
     context = await build_flow_context(db, ledger)
 
+    quality_heads = set(context.handlers.get("quality_head_review", []))
+    override_kind: str | None = None
     if result == RESUBMITTED:
         # 退回后的重新提交由上报人 / 调查人发起（也可由被退回环节的处理人代提交）
         allowed = set(ledger.handler_ids or []) | {ledger.reporter_id}
         allowed.update(context.handlers.get(step, []))
+        override = ensure_actor_allowed(
+            step, allowed, actor_id, actor_is_superuser=actor_is_superuser, override_reason=override_reason
+        )
     else:
         allowed = allowed_actors(ledger, step, context.handlers)
-    override = ensure_actor_allowed(
-        step, allowed, actor_id, actor_is_superuser=actor_is_superuser, override_reason=override_reason
-    )
+        cross_node_quality_head = (
+            not actor_is_superuser
+            and actor_id in quality_heads
+            and step in REVIEW_STEPS
+            and step != "quality_head_review"
+            and actor_id not in allowed
+        )
+        if cross_node_quality_head:
+            #: 质量负责人对当前停留节点直接审核：自动生成代审原因，走审计与意见留痕
+            override = quality_head_override_reason(step)
+            override_kind = "quality_head"
+        else:
+            override = ensure_actor_allowed(
+                step, allowed, actor_id, actor_is_superuser=actor_is_superuser, override_reason=override_reason
+            )
+    if override and override_kind is None:
+        override_kind = "superuser"
 
     if result == APPROVED:
         if "reason_category" in STEP_DEFS[step].requires:
@@ -889,7 +938,16 @@ async def transition(
             raise BadRequestException("退回目标环节不合法，请选择已完成的前置环节")
         next_status = STEP_TO_STATUS[return_target]
     elif result == RESUBMITTED:
-        next_status = STEP_TO_STATUS[step]
+        #: 点对点回流：退回到更早环节时，重提后直接回到原退回人所在环节，跳过中间环节
+        back_to = ledger.returned_from_step
+        if (
+            back_to
+            and back_to in STEP_TO_STATUS
+            and STEP_ORDER.index(back_to) > STEP_ORDER.index(step)
+        ):
+            next_status = STEP_TO_STATUS[back_to]
+        else:
+            next_status = STEP_TO_STATUS[step]
     else:
         next_status = _next_status_on_approve(ledger, step)
         next_status, skipped = _apply_auto_skip(next_status, context.handlers)
@@ -904,24 +962,42 @@ async def transition(
         actor_name=actor_name,
         content=content.strip(),
         override_reason=override,
+        override_kind=override_kind,
     )
 
+    now = datetime.now(UTC)
     if return_target is not None:
         ledger.returned_step = return_target
+        #: 退回人 = 当前操作人；重提后直接回到该环节（点对点回流）
+        ledger.returned_by = actor_id
+        ledger.returned_by_name = actor_name
+        ledger.returned_at = now
+        ledger.returned_from_step = step
         #: 退回到跨部门环节及其之前时，所有部门行重置为待审核，避免「全部已通过却无人可操作」
         if needs_cross_dept_review(ledger) and STEP_ORDER.index(return_target) <= STEP_ORDER.index(CROSS_DEPT_STEP):
             ledger.cross_dept_reviewers = reset_cross_dept_rows(ledger.cross_dept_reviewers or [])
     elif result in (APPROVED, RESUBMITTED):
         #: 退回已消费：目标环节重新通过（或历史数据重新提交）后清空标记，列表不再展示「已退回」
         ledger.returned_step = None
+        ledger.returned_by = None
+        ledger.returned_by_name = None
+        ledger.returned_at = None
+        ledger.returned_from_step = None
 
-    now = datetime.now(UTC)
     elapsed_hours = _elapsed_hours(ledger.status_updated_at, now)
     ledger.status = next_status
     ledger.status_updated_at = now
     ledger.updated_by = actor_id
     if override:
-        await record_override_audit(db, ledger=ledger, step=step, result=result, actor_id=actor_id, reason=override)
+        await record_override_audit(
+            db,
+            ledger=ledger,
+            step=step,
+            result=result,
+            actor_id=actor_id,
+            reason=override,
+            override_kind=override_kind or "superuser",
+        )
     await db.commit()
     await db.refresh(ledger)
 
@@ -981,11 +1057,19 @@ async def approve_cross_dept_row(
     reviewer_ids = cross_dept_row_reviewer_ids(entry, context.contacts, context.directory)
     if not reviewer_ids:
         raise BadRequestException("该跨部门行没有审核人，请在基础信息中补充该部门调查人或维护部门负责人")
-    override = resolve_override_reason(
-        actor_id, set(reviewer_ids), actor_is_superuser=actor_is_superuser, override_reason=override_reason
+    quality_heads = set(context.handlers.get("quality_head_review", []))
+    quality_head_override = (
+        not actor_is_superuser and actor_id in quality_heads and actor_id not in reviewer_ids
     )
-    if not actor_is_superuser and actor_id not in reviewer_ids:
-        raise ForbiddenException("只有该跨部门行的审核人可以审批")
+    override: str | None
+    if quality_head_override:
+        override = f"质量负责人跨节点代行「{STEP_DEFS[CROSS_DEPT_STEP].label}（{target_department}）」"
+    else:
+        override = resolve_override_reason(
+            actor_id, set(reviewer_ids), actor_is_superuser=actor_is_superuser, override_reason=override_reason
+        )
+        if not actor_is_superuser and actor_id not in reviewer_ids:
+            raise ForbiddenException("只有该跨部门行的审核人可以审批")
 
     previous_status = ledger.status
     now = datetime.now(UTC)
@@ -1017,6 +1101,7 @@ async def approve_cross_dept_row(
         content=content.strip(),
         step_label=f"{STEP_DEFS[CROSS_DEPT_STEP].label}（{target_department}）",
         override_reason=override,
+        override_kind="quality_head" if quality_head_override else None,
     )
     ledger.updated_by = actor_id
     if override:
@@ -1028,6 +1113,7 @@ async def approve_cross_dept_row(
             actor_id=actor_id,
             reason=override,
             department=target_department,
+            override_kind="quality_head" if quality_head_override else "superuser",
         )
 
     skipped: list[str] = []
@@ -1099,11 +1185,19 @@ async def reject_cross_dept_row(
     reviewer_ids = cross_dept_row_reviewer_ids(entry, context.contacts, context.directory)
     if not reviewer_ids:
         raise BadRequestException("该跨部门行没有审核人，请在基础信息中补充该部门调查人或维护部门负责人")
-    override = resolve_override_reason(
-        actor_id, set(reviewer_ids), actor_is_superuser=actor_is_superuser, override_reason=override_reason
+    quality_heads = set(context.handlers.get("quality_head_review", []))
+    quality_head_override = (
+        not actor_is_superuser and actor_id in quality_heads and actor_id not in reviewer_ids
     )
-    if not actor_is_superuser and actor_id not in reviewer_ids:
-        raise ForbiddenException("只有该跨部门行的审核人可以退回")
+    override: str | None
+    if quality_head_override:
+        override = f"质量负责人跨节点代行「{STEP_DEFS[CROSS_DEPT_STEP].label}（{target_department}）」"
+    else:
+        override = resolve_override_reason(
+            actor_id, set(reviewer_ids), actor_is_superuser=actor_is_superuser, override_reason=override_reason
+        )
+        if not actor_is_superuser and actor_id not in reviewer_ids:
+            raise ForbiddenException("只有该跨部门行的审核人可以退回")
 
     previous_status = ledger.status
     now = datetime.now(UTC)
@@ -1145,6 +1239,7 @@ async def reject_cross_dept_row(
         content=reason,
         step_label=f"{STEP_DEFS[CROSS_DEPT_STEP].label}（{target_department}）",
         override_reason=override,
+        override_kind="quality_head" if quality_head_override else None,
     )
     ledger.updated_by = actor_id
     if override:
@@ -1156,6 +1251,7 @@ async def reject_cross_dept_row(
             actor_id=actor_id,
             reason=override,
             department=target_department,
+            override_kind="quality_head" if quality_head_override else "superuser",
         )
     await db.commit()
     await db.refresh(ledger)
@@ -1289,8 +1385,10 @@ __all__ = [
     "CROSS_DEPT_INVESTIGATION_PENDING",
     "CROSS_DEPT_INVESTIGATION_SUBMITTED",
     "QA_DEPARTMENT",
+    "QUALITY_HEAD_OVERRIDE_AUDIT_ACTION",
     "REJECTED",
     "RESUBMITTED",
+    "REVIEW_STEPS",
     "STEP_DEFS",
     "STEP_ORDER",
     "STEP_TO_STATUS",
@@ -1312,6 +1410,7 @@ __all__ = [
     "is_cross_dept_row_investigated",
     "load_contacts",
     "needs_cross_dept_review",
+    "quality_head_override_reason",
     "resolve_step_handlers",
     "step_note",
     "step_payloads",
