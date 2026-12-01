@@ -330,7 +330,7 @@ export function Sidebar({
     // 未配置时保持原有本地路由跳转，选中态逻辑不受影响。
     const externalUrl = externalLinks[key]
     if (externalUrl) {
-      // 访问记录：跳转外部系统留痕（sendBeacon，不阻塞打开）
+      // 访问记录：跳转外部系统留痕（Server Action 静默上报，不阻塞打开）
       reportExternalLink(externalUrl)
       window.open(externalUrl, '_blank', 'noopener,noreferrer')
       onNavigate?.()

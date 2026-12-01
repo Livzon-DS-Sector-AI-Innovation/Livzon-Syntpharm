@@ -39,3 +39,18 @@ export async function getAccessRecordsApi(authToken: string, params: AccessRecor
     { headers: { Authorization: `Bearer ${authToken}` } },
   )
 }
+
+/** 上报一条访问事件（页面访问 / 外部跳转），供 Server Action 调用 */
+export async function reportAccessEventApi(
+  authToken: string,
+  payload: components['schemas']['AccessEventCreate'],
+) {
+  return apiFetch<components['schemas']['AccessEventCreateResponse']>(
+    `${getApiBaseUrl()}/api/v1/audit/access-events`,
+    {
+      method: 'POST',
+      headers: authToken ? { Authorization: `Bearer ${authToken}` } : {},
+      body: JSON.stringify(payload),
+    },
+  )
+}

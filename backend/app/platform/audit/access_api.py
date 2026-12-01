@@ -14,7 +14,7 @@ from urllib.parse import quote
 
 from fastapi import APIRouter, Depends, Query, Request
 from fastapi.responses import StreamingResponse
-from sqlalchemy import func, select
+from sqlalchemy import false, func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.config import get_settings
@@ -40,7 +40,7 @@ from app.platform.audit.access_service import (
 )
 from app.platform.audit.api import normalize_page_prefix
 from app.platform.audit.request_meta import client_ip
-from app.platform.identity.models import User
+from app.platform.identity.public_api import find_user_ids_by_keyword, resolve_user_briefs
 
 router = APIRouter(tags=["访问记录"])
 
@@ -52,13 +52,23 @@ EVENT_LABELS: dict[str, str] = {
 }
 
 
+async def _keyword_user_ids(db: AsyncSession, keyword: str | None) -> list[uuid.UUID] | None:
+    """把「操作者姓名/账号」关键词交给 identity 公共出口转成用户 id 集合。
+
+    返回 ``None`` 表示未按关键词筛选；返回空列表表示关键词没人命中，调用方据此返回空结果。
+    """
+    if not keyword or not keyword.strip():
+        return None
+    return await find_user_ids_by_keyword(db, keyword)
+
+
 def _apply_filters(
     stmt: Any,
     *,
     user_id: uuid.UUID | None,
     event_type: str | None,
     page_prefix: str | None,
-    keyword: str | None,
+    keyword_user_ids: list[uuid.UUID] | None,
     start_time: datetime | None,
     end_time: datetime | None,
 ) -> Any:
@@ -71,8 +81,9 @@ def _apply_filters(
         stmt = stmt.where(
             (AccessEvent.client_route == page_prefix) | AccessEvent.client_route.startswith(page_prefix + "/")
         )
-    if keyword:
-        stmt = stmt.where(User.name.ilike(f"%{keyword}%") | User.username.ilike(f"%{keyword}%"))
+    if keyword_user_ids is not None:
+        # 关键词没命中任何账号时直接短路，避免退化成「不过滤」
+        stmt = stmt.where(AccessEvent.user_id.in_(keyword_user_ids)) if keyword_user_ids else stmt.where(false())
     if start_time is not None:
         stmt = stmt.where(AccessEvent.created_at >= start_time)
     if end_time is not None:
@@ -157,46 +168,49 @@ async def list_access_events(
     prefix = normalize_page_prefix(page_prefix)
     normalized_type = _normalize_event_type(event_type)
 
-    base = select(AccessEvent, User.name, User.username, User.avatar_thumb, User.avatar_url).outerjoin(
-        User, User.id == AccessEvent.user_id
-    )
+    base = select(AccessEvent)
     base = _apply_filters(
         base,
         user_id=user_id,
         event_type=normalized_type,
         page_prefix=prefix,
-        keyword=keyword,
+        keyword_user_ids=await _keyword_user_ids(db, keyword),
         start_time=start_time,
         end_time=end_time,
     )
 
     total = int((await db.execute(select(func.count()).select_from(base.subquery()))).scalar_one())
-    rows = (
-        await db.execute(base.order_by(AccessEvent.created_at.desc()).offset((page - 1) * page_size).limit(page_size))
-    ).all()
+    events = (
+        (await db.execute(base.order_by(AccessEvent.created_at.desc()).offset((page - 1) * page_size).limit(page_size)))
+        .scalars()
+        .all()
+    )
+    briefs = await resolve_user_briefs(db, {event.user_id for event in events if event.user_id is not None})
 
-    data = [
-        AccessEventItem(
-            id=event.id,
-            event_type=event.event_type,
-            user_id=event.user_id,
-            user_name=user_name,
-            username=username,
-            avatar_url=avatar_thumb or avatar_url,
-            client_route=event.client_route,
-            page_label=event.page_label,
-            module_path=event.module_path,
-            referrer_route=event.referrer_route,
-            target=event.target,
-            method=event.method,
-            api_path=event.api_path,
-            status_code=event.status_code,
-            duration_ms=event.duration_ms,
-            ip_address=event.ip_address,
-            created_at=event.created_at,
+    data = []
+    for event in events:
+        brief = briefs.get(event.user_id) if event.user_id is not None else None
+        data.append(
+            AccessEventItem(
+                id=event.id,
+                event_type=event.event_type,
+                user_id=event.user_id,
+                user_name=brief.name if brief else None,
+                username=brief.username if brief else None,
+                avatar_url=brief.avatar_url if brief else None,
+                client_route=event.client_route,
+                page_label=event.page_label,
+                module_path=event.module_path,
+                referrer_route=event.referrer_route,
+                target=event.target,
+                method=event.method,
+                api_path=event.api_path,
+                status_code=event.status_code,
+                duration_ms=event.duration_ms,
+                ip_address=event.ip_address,
+                created_at=event.created_at,
+            )
         )
-        for event, user_name, username, avatar_thumb, avatar_url in rows
-    ]
     return build_response(
         data=AccessEventListData(items=data, total=total, page=page, page_size=page_size).model_dump()
     )
@@ -218,18 +232,19 @@ async def export_access_events(
     prefix = normalize_page_prefix(page_prefix)
     normalized_type = _normalize_event_type(event_type)
 
-    base = select(AccessEvent, User.name, User.username).outerjoin(User, User.id == AccessEvent.user_id)
+    base = select(AccessEvent)
     base = _apply_filters(
         base,
         user_id=user_id,
         event_type=normalized_type,
         page_prefix=prefix,
-        keyword=keyword,
+        keyword_user_ids=await _keyword_user_ids(db, keyword),
         start_time=start_time,
         end_time=end_time,
     )
 
-    rows = (await db.execute(base.order_by(AccessEvent.created_at.desc()).limit(limit))).all()
+    events = (await db.execute(base.order_by(AccessEvent.created_at.desc()).limit(limit))).scalars().all()
+    briefs = await resolve_user_briefs(db, {event.user_id for event in events if event.user_id is not None})
 
     output = io.StringIO()
     writer = csv.writer(output)
@@ -249,12 +264,13 @@ async def export_access_events(
             "IP",
         ]
     )
-    for event, user_name, username in rows:
+    for event in events:
+        brief = briefs.get(event.user_id) if event.user_id is not None else None
         writer.writerow(
             [
                 event.created_at.isoformat() if event.created_at else "",
-                user_name or "",
-                username or "",
+                brief.name if brief else "",
+                brief.username if brief else "",
                 EVENT_LABELS.get(event.event_type, event.event_type),
                 event.page_label or "",
                 event.client_route or "",

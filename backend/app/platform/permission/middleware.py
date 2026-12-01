@@ -16,7 +16,7 @@ from starlette.middleware.base import BaseHTTPMiddleware, RequestResponseEndpoin
 from starlette.responses import JSONResponse, Response
 
 from app.core.config import get_settings
-from app.platform.audit.access_service import record_denied_access
+from app.platform.audit.public_api import record_denied_access
 from app.platform.permission.registry import (
     BINDINGS_BY_ROUTE,
     ENFORCEABLE_MODULE_CODES,

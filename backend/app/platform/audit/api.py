@@ -25,6 +25,7 @@ from app.core.response import ApiResponse, build_response
 from app.platform.audit.models import AuditLog
 from app.platform.audit.schemas import AuditLogItem, AuditLogListData, AuditLogListResponse
 from app.platform.identity.models import User
+from app.shared.sql_utils import LIKE_ESCAPE, contains_pattern
 
 router = APIRouter(tags=["操作记录"])
 
@@ -76,7 +77,11 @@ def _apply_filters(
     if resource_type is not None:
         stmt = stmt.where(AuditLog.resource_type == resource_type)
     if keyword:
-        stmt = stmt.where(User.name.ilike(f"%{keyword}%") | User.username.ilike(f"%{keyword}%"))
+        # 转义 `%` / `_` / `\`，否则 keyword="%" 会退化成全表匹配
+        pattern = contains_pattern(keyword)
+        stmt = stmt.where(
+            User.name.ilike(pattern, escape=LIKE_ESCAPE) | User.username.ilike(pattern, escape=LIKE_ESCAPE)
+        )
     return _where_page_prefix(stmt, page_prefix)
 
 

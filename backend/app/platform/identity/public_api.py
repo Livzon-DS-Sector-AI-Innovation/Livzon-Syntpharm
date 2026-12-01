@@ -5,23 +5,43 @@
 """
 
 from collections.abc import Iterable
+from dataclasses import dataclass
 from uuid import UUID
 
-from sqlalchemy import select
+from sqlalchemy import or_, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.exceptions import AppException
 from app.platform.identity.models import User
 from app.platform.identity.service import _verify_feishu_callback_signature
 from app.platform.identity.service import ensure_identity_user as _ensure_identity_user
+from app.shared.sql_utils import LIKE_ESCAPE, contains_pattern
+
+# 按关键词反查用户 id 的上限：模糊搜索只用于缩小审计/联系人范围，超出即视为过宽
+_KEYWORD_USER_LIMIT = 2000
 
 __all__ = [
+    "UserBrief",
     "ensure_identity_user",
+    "find_user_ids_by_keyword",
     "list_grantable_user_ids",
     "resolve_person_user_id",
+    "resolve_user_briefs",
     "resolve_user_names",
     "verify_feishu_callback_signature",
 ]
+
+
+@dataclass(frozen=True)
+class UserBrief:
+    """人员展示用最小信息集（其他模块做姓名/账号/头像回显）。"""
+
+    id: UUID
+    name: str
+    username: str | None
+    avatar_url: str | None
+    status: str
+    is_deleted: bool
 
 
 def verify_feishu_callback_signature(
@@ -55,6 +75,60 @@ async def resolve_user_names(db: AsyncSession, user_ids: Iterable[UUID]) -> dict
         return {}
     result = await db.execute(select(User).where(User.id.in_(ids)))
     return {user.id: user.name for user in result.scalars().all()}
+
+
+async def resolve_user_briefs(db: AsyncSession, user_ids: Iterable[UUID]) -> dict[UUID, UserBrief]:
+    """批量取人员展示信息（姓名 / 账号 / 头像 / 状态）。
+
+    其他模块需要回显操作者信息时调用本函数，不要直接查询 identity 的 ORM 模型。
+    这里不过滤停用/软删账号：历史流水仍需显示当时的人名，由调用方决定过滤口径。
+    """
+    ids = set(user_ids)
+    if not ids:
+        return {}
+    rows = (
+        await db.execute(
+            select(
+                User.id,
+                User.name,
+                User.username,
+                User.avatar_thumb,
+                User.avatar_url,
+                User.status,
+                User.is_deleted,
+            ).where(User.id.in_(ids))
+        )
+    ).all()
+    return {
+        user_id: UserBrief(
+            id=user_id,
+            name=name,
+            username=username,
+            avatar_url=avatar_thumb or avatar_url,
+            status=status,
+            is_deleted=is_deleted,
+        )
+        for user_id, name, username, avatar_thumb, avatar_url, status, is_deleted in rows
+    }
+
+
+async def find_user_ids_by_keyword(db: AsyncSession, keyword: str) -> list[UUID]:
+    """按姓名/账号模糊搜索用户 id（LIKE 元字符已转义，供其他模块做关键词过滤）。"""
+    value = keyword.strip()
+    if not value:
+        return []
+    pattern = contains_pattern(value)
+    result = await db.execute(
+        select(User.id)
+        .where(
+            or_(
+                User.name.ilike(pattern, escape=LIKE_ESCAPE),
+                User.username.ilike(pattern, escape=LIKE_ESCAPE),
+            )
+        )
+        .limit(_KEYWORD_USER_LIMIT)
+    )
+    return list(result.scalars().all())
 
 
 async def list_grantable_user_ids(

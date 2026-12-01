@@ -41,6 +41,14 @@ def _as_session(session: _FakeSession) -> AsyncSession:
     return cast(AsyncSession, session)
 
 
+class _FakeScalars:
+    def __init__(self, rows: list[Any]) -> None:
+        self._rows = rows
+
+    def all(self) -> list[Any]:
+        return list(self._rows)
+
+
 class _FakeResult:
     def __init__(self, value: Any, rows: list[Any] | None = None) -> None:
         self._value = value
@@ -51,6 +59,9 @@ class _FakeResult:
 
     def all(self) -> list[Any]:
         return self._rows
+
+    def scalars(self) -> _FakeScalars:
+        return _FakeScalars(self._rows)
 
 
 class _FakeDb:

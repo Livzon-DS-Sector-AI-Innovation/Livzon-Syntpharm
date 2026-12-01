@@ -10,7 +10,11 @@ Create Date: 2026-12-01
 - 访问记录保留 90 天，写操作审计保留 7 天，清理策略不同。
 
 ``event_type`` 白名单：page_view / download / denied / external_link。
-仅涉及 audit schema。
+
+只新建 audit schema 下的表；``user_id`` 外键指向 ``identity.users.id``，属
+**跨模块外键**，沿用既有 ``audit.logs.user_id`` 的同一模式（审计流水必须保留
+操作者账号引用），已由架构负责人批准（PR #256，2026-12-01），并在
+``scripts/ci/check_migration_scope.py`` 的 ``ARCHITECTURE_APPROVED_EXCEPTIONS`` 登记。
 """
 
 from collections.abc import Sequence
