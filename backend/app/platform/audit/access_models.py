@@ -39,20 +39,36 @@ class AccessEvent(Base):
     )
 
     id: Mapped[uuid.UUID] = mapped_column(Uuid(as_uuid=True), primary_key=True, default=uuid.uuid4)
-    event_type: Mapped[str] = mapped_column(String(32), nullable=False)
-    user_id: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("identity.users.id"), nullable=True)
+    event_type: Mapped[str] = mapped_column(
+        String(32),
+        nullable=False,
+        comment="事件类型：page_view / download / denied / external_link",
+    )
+    user_id: Mapped[uuid.UUID | None] = mapped_column(
+        ForeignKey("identity.users.id"),
+        nullable=True,
+        comment="操作者",
+    )
     # 事件发生的页面（前端路由）与当时的「模块 / 功能栏」名称快照
-    client_route: Mapped[str | None] = mapped_column(String(255), nullable=True)
-    page_label: Mapped[str | None] = mapped_column(String(255), nullable=True)
-    module_path: Mapped[str | None] = mapped_column(String(64), nullable=True)
+    client_route: Mapped[str | None] = mapped_column(
+        String(255), nullable=True, comment="事件发生的页面路由（如 /settings/users）"
+    )
+    page_label: Mapped[str | None] = mapped_column(
+        String(255), nullable=True, comment="页面名称快照（如 系统管理 / 用户管理）"
+    )
+    module_path: Mapped[str | None] = mapped_column(String(64), nullable=True, comment="所属模块前缀（如 /settings）")
     # 页面访问的来源页面（上一跳）
-    referrer_route: Mapped[str | None] = mapped_column(String(255), nullable=True)
+    referrer_route: Mapped[str | None] = mapped_column(
+        String(255), nullable=True, comment="来源页面路由（页面访问的上一跳）"
+    )
     # 下载文件名 / 外部跳转地址 / 被拒接口路径
-    target: Mapped[str | None] = mapped_column(String(512), nullable=True)
-    method: Mapped[str | None] = mapped_column(String(16), nullable=True)
-    api_path: Mapped[str | None] = mapped_column(String(512), nullable=True)
-    status_code: Mapped[int | None] = mapped_column(Integer, nullable=True)
+    target: Mapped[str | None] = mapped_column(
+        String(512), nullable=True, comment="下载文件名 / 外部跳转地址 / 被拒接口路径"
+    )
+    method: Mapped[str | None] = mapped_column(String(16), nullable=True, comment="请求方法")
+    api_path: Mapped[str | None] = mapped_column(String(512), nullable=True, comment="后端接口路径")
+    status_code: Mapped[int | None] = mapped_column(Integer, nullable=True, comment="HTTP 状态码")
     # 停留时长（毫秒），前端离开页面时补报
-    duration_ms: Mapped[int | None] = mapped_column(Integer, nullable=True)
-    ip_address: Mapped[str | None] = mapped_column(String(64), nullable=True)
+    duration_ms: Mapped[int | None] = mapped_column(Integer, nullable=True, comment="停留时长（毫秒）")
+    ip_address: Mapped[str | None] = mapped_column(String(64), nullable=True, comment="客户端 IP")
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())

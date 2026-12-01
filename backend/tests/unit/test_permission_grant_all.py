@@ -285,9 +285,7 @@ async def test_grant_all_rejects_superuser_role(monkeypatch: pytest.MonkeyPatch)
 
 
 @pytest.mark.parametrize("role_type", ["owner", "delegate"])
-async def test_grant_all_rejects_owner_and_delegate_roles(
-    monkeypatch: pytest.MonkeyPatch, role_type: str
-) -> None:
+async def test_grant_all_rejects_owner_and_delegate_roles(monkeypatch: pytest.MonkeyPatch, role_type: str) -> None:
     operator, target = _user(name="root"), _user(name="张三")
     role = _role(role_type=role_type, is_builtin=True)
     _patch(monkeypatch, roles=[role], target_ids=[target.id], scope=_scope(operator))

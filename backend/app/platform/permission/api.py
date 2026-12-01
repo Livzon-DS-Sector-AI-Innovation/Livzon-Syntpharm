@@ -1031,9 +1031,7 @@ async def batch_create_grants_all(
             failed.append(BatchFailure(key=str(role_id), label=role.name, reason="系统管理员角色不支持全员授权"))
             continue
         if role.role_type in (ROLE_TYPE_OWNER, ROLE_TYPE_DELEGATE):
-            failed.append(
-                BatchFailure(key=str(role_id), label=role.name, reason="模块负责人/代表角色不支持全员授权")
-            )
+            failed.append(BatchFailure(key=str(role_id), label=role.name, reason="模块负责人/代表角色不支持全员授权"))
             continue
         if payload.module_code and role.module_code != payload.module_code:
             failed.append(BatchFailure(key=str(role_id), label=role.name, reason="角色不属于该模块"))
@@ -1054,9 +1052,7 @@ async def batch_create_grants_all(
     target_ids = await list_grantable_user_ids(db)
     superadmin_ids = set(await GrantRepository().list_superuser_user_ids(db))
     skipped_self = sum(1 for user_id in target_ids if user_id == ctx.user.id)
-    skipped_superadmin = sum(
-        1 for user_id in target_ids if user_id in superadmin_ids and user_id != ctx.user.id
-    )
+    skipped_superadmin = sum(1 for user_id in target_ids if user_id in superadmin_ids and user_id != ctx.user.id)
     candidate_ids = [user_id for user_id in target_ids if user_id != ctx.user.id and user_id not in superadmin_ids]
 
     # 3) 幂等：一次 IN 查询已生效的 (用户, 角色) 组合
