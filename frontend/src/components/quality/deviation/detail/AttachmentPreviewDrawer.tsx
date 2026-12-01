@@ -6,6 +6,7 @@ import { DownloadOutlined } from '@ant-design/icons'
 import type { DeviationAttachment } from '@/types/quality'
 import { AttachmentCommentPanel } from './AttachmentCommentPanel'
 import { DocumentViewer } from './DocumentViewer'
+import type { SelectionAnchor } from './documentAnchor'
 
 interface AttachmentPreviewDrawerProps {
   open: boolean
@@ -55,6 +56,11 @@ export function AttachmentPreviewDrawer({
   const narrow = useNarrowViewport()
   const [pageInfo, setPageInfo] = useState<{ page: number; count: number }>({ page: 1, count: 0 })
   const [mobileTab, setMobileTab] = useState<'document' | 'comments'>('document')
+  const [selection, setSelection] = useState<SelectionAnchor | null>(null)
+  const [focusAnchor, setFocusAnchor] = useState<{ page_no: number | null; nonce: number } | null>(null)
+  const [highlightAnchors, setHighlightAnchors] = useState<
+    { id: string; page_no: number | null; rects: SelectionAnchor['rects'] }[]
+  >([])
 
   const handleActivePageChange = useCallback((page: number, count: number) => {
     setPageInfo((prev) => (prev.page === page && prev.count === count ? prev : { page, count }))
@@ -86,6 +92,9 @@ export function AttachmentPreviewDrawer({
       downloadUrl={downloadUrl}
       fileName={fileName}
       onActivePageChange={handleActivePageChange}
+      onSelectAnchor={setSelection}
+      highlightAnchors={highlightAnchors}
+      focusAnchor={focusAnchor}
     />
   ) : null
 
@@ -96,6 +105,9 @@ export function AttachmentPreviewDrawer({
       fileId={fileId}
       activePage={pageInfo.count > 0 ? pageInfo.page : 0}
       frozen={frozen}
+      selection={selection}
+      onHighlightChange={setHighlightAnchors}
+      onLocate={(pageNo) => setFocusAnchor({ page_no: pageNo, nonce: Date.now() })}
       onCountChange={handleCountChange}
     />
   ) : null
