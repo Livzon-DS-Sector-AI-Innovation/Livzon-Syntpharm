@@ -9,7 +9,8 @@
 - ``quality.deviation_ledger`` 增加退回人四列：重提后点对点回到原退回人环节，
   与 ``returned_step``（修改责任环节）配合使用，历史数据为空时走原逻辑。
 
-只新增表 / 列，不删改任何历史列，可安全回滚（downgrade 仅删除本迁移新增对象）。
+只新增表 / 列，并同步两处历史列注释（``anchor_text`` / ``returned_step``），不删改任何历史列，
+可安全回滚（downgrade 删除本迁移新增对象并把注释还原）。
 
 Revision ID: 0234_deviation_ai_history_and_return_flow
 Revises: 0233_audit_access_events
@@ -83,6 +84,24 @@ def upgrade() -> None:
         schema=_SCHEMA,
     )
 
+    # 模型侧注释同步更新（anchor_text 让位给 anchor；returned_step 语义写明为修改责任环节）
+    op.alter_column(
+        _COMMENT,
+        "anchor_text",
+        existing_type=sa.String(length=500),
+        existing_nullable=True,
+        comment="选中文本锚点（兼容旧数据，新批注写 anchor）",
+        schema=_SCHEMA,
+    )
+    op.alter_column(
+        _LEDGER,
+        "returned_step",
+        existing_type=sa.String(length=40),
+        existing_nullable=True,
+        comment="退回时所在环节（修改责任环节）",
+        schema=_SCHEMA,
+    )
+
     op.create_table(
         _AI_RECORD,
         *_base_columns(),
@@ -150,3 +169,21 @@ def downgrade() -> None:
     op.drop_column(_LEDGER, "returned_at", schema=_SCHEMA)
     op.drop_column(_LEDGER, "returned_by_name", schema=_SCHEMA)
     op.drop_column(_LEDGER, "returned_by", schema=_SCHEMA)
+
+    # 注释回滚到迁移前文本
+    op.alter_column(
+        _LEDGER,
+        "returned_step",
+        existing_type=sa.String(length=40),
+        existing_nullable=True,
+        comment="退回时所在环节",
+        schema=_SCHEMA,
+    )
+    op.alter_column(
+        _COMMENT,
+        "anchor_text",
+        existing_type=sa.String(length=500),
+        existing_nullable=True,
+        comment="选中文本锚点（预留，Phase 2 高亮用）",
+        schema=_SCHEMA,
+    )

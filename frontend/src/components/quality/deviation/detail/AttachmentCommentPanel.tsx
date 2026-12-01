@@ -1,6 +1,6 @@
 'use client'
 
-import { useCallback, useEffect, useMemo, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { useQuery } from '@tanstack/react-query'
 import { App, Avatar, Button, Empty, Input, Popconfirm, Segmented, Spin, Tooltip } from 'antd'
 import { CheckCircleOutlined, DeleteOutlined, ReloadOutlined, SendOutlined } from '@ant-design/icons'
@@ -11,7 +11,8 @@ import {
 } from '@/actions/quality'
 import { usePermission } from '@/hooks/usePermission'
 import { fetchDeviationAttachmentComments } from '@/lib/api/client/quality'
-import type { DeviationAttachmentComment } from '@/types/quality'
+import type { DeviationAttachmentAnchor, DeviationAttachmentComment } from '@/types/quality'
+import type { HighlightAnchor } from './DocumentViewer'
 import type { SelectionAnchor } from './documentAnchor'
 
 interface AttachmentCommentPanelProps {
@@ -23,14 +24,33 @@ interface AttachmentCommentPanelProps {
   frozen: boolean
   /** 左侧文档当前选区（选中段落/句子即带锚点提交） */
   selection?: SelectionAnchor | null
-  /** 批注列表变化时回传高亮矩形，供文档层绘制 */
-  onHighlightChange?: (items: { id: string; page_no: number | null; rects: SelectionAnchor['rects'] }[]) => void
-  /** 点击批注定位到对应页 */
-  onLocate?: (pageNo: number | null) => void
+  /** 当前被点选的批注 id（卡片强调并滚入视口） */
+  activeCommentId?: string | null
+  /** 点击批注卡片：由抽屉统一处理定位与连线 */
+  onSelect?: (comment: DeviationAttachmentComment) => void
+  /** 批注列表变化时回传高亮锚点，供文档层绘制 */
+  onHighlightChange?: (items: HighlightAnchor[]) => void
   onCountChange?: (openCount: number, total: number) => void
 }
 
 type CommentFilter = 'all' | 'open'
+
+/** 后端锚点字段可空，统一补齐成前端重锚所需结构 */
+function toSelectionAnchor(anchor: DeviationAttachmentAnchor | null | undefined): SelectionAnchor | null {
+  if (!anchor) return null
+  return {
+    page_no: anchor.page_no,
+    kind: anchor.kind,
+    text: anchor.text ?? '',
+    prefix: anchor.prefix ?? '',
+    suffix: anchor.suffix ?? '',
+    start: anchor.start ?? 0,
+    end: anchor.end ?? 0,
+    fingerprint: anchor.fingerprint ?? '',
+    rects: (anchor.rects ?? []).map((rect) => ({ x: rect.x, y: rect.y, w: rect.w, h: rect.h })),
+    scale: anchor.scale ?? 1,
+  }
+}
 
 function formatTime(value: string): string {
   const date = new Date(value)
@@ -47,28 +67,43 @@ function CommentCard({
   comment,
   canDelete,
   frozen,
+  active,
   onToggleStatus,
   onDelete,
-  onLocate,
+  onSelect,
 }: {
   comment: DeviationAttachmentComment
   canDelete: boolean
   frozen: boolean
+  active: boolean
   onToggleStatus: (comment: DeviationAttachmentComment) => void
   onDelete: (comment: DeviationAttachmentComment) => void
-  onLocate?: (pageNo: number | null) => void
+  onSelect?: (comment: DeviationAttachmentComment) => void
 }) {
   const resolved = comment.status === 'resolved'
+  const handleClick = (event: React.MouseEvent<HTMLDivElement>) => {
+    // 卡片内的操作按钮不触发定位
+    if ((event.target as HTMLElement).closest('button, a, .ant-popover')) return
+    onSelect?.(comment)
+  }
   return (
     <div
-      className={`group relative mb-2 cursor-pointer rounded-md border border-transparent bg-[var(--color-surface-soft,#fafaf9)] px-3 py-2.5 transition-all duration-150 hover:border-[var(--color-hairline,#e5e3df)] hover:bg-white hover:shadow-[0_2px_8px_rgba(0,0,0,0.06)] ${
-        resolved ? 'opacity-70' : ''
-      }`}
-      onClick={() => onLocate?.(comment.page_no ?? null)}
+      data-comment-id={comment.id}
+      data-active={active ? 'true' : 'false'}
+      className={`group relative mb-2 cursor-pointer rounded-md border px-3 py-2.5 text-left transition-all duration-150 ${
+        active
+          ? 'border-[#f0c48a] bg-white shadow-[0_0_0_2px_rgba(240,164,32,0.18)]'
+          : 'border-transparent bg-[var(--color-surface-soft,#fafaf9)] hover:border-[var(--color-hairline,#e5e3df)] hover:bg-white hover:shadow-[0_2px_8px_rgba(0,0,0,0.06)]'
+      } ${resolved ? 'opacity-70' : ''}`}
+      onClick={handleClick}
     >
       <span
         className={`absolute left-0 top-2.5 h-4 w-[2px] rounded-full transition-all duration-150 ${
-          resolved ? 'bg-[var(--color-success,#1aae39)]' : 'bg-[var(--color-primary,#5645d4)]'
+          active
+            ? 'h-[calc(100%-20px)] bg-[#dd5b00]'
+            : resolved
+              ? 'bg-[var(--color-success,#1aae39)]'
+              : 'bg-[var(--color-primary,#5645d4)]'
         }`}
       />
       <div className="flex items-center gap-2">
@@ -136,8 +171,9 @@ export function AttachmentCommentPanel({
   activePage,
   frozen,
   selection,
+  activeCommentId,
+  onSelect,
   onHighlightChange,
-  onLocate,
   onCountChange,
 }: AttachmentCommentPanelProps) {
   const { message } = App.useApp()
@@ -145,6 +181,7 @@ export function AttachmentCommentPanel({
   const [filter, setFilter] = useState<CommentFilter>('all')
   const [draft, setDraft] = useState('')
   const [pending, setPending] = useState(false)
+  const listRef = useRef<HTMLDivElement>(null)
   // 有选区时以选区页码为准，否则挂左侧正在浏览的页
   const pageNo = selection?.page_no ?? (activePage > 0 ? activePage : null)
 
@@ -165,14 +202,32 @@ export function AttachmentCommentPanel({
   useEffect(() => {
     onHighlightChange?.(
       comments
-        .filter((item) => item.status === 'open')
+        .filter((item) => item.status === 'open' && item.page_no)
         .map((item) => ({
           id: item.id,
           page_no: item.page_no ?? null,
-          rects: item.anchor?.rects ?? [],
+          anchor: toSelectionAnchor(item.anchor),
+          rects: (item.anchor?.rects ?? []).map((rect) => ({ x: rect.x, y: rect.y, w: rect.w, h: rect.h })),
         })),
     )
   }, [comments, onHighlightChange])
+
+  // 激活批注：在批注列表内部滚动到可见位置（不动整页）
+  useEffect(() => {
+    if (!activeCommentId) return
+    const list = listRef.current
+    if (!list) return
+    const card = list.querySelector<HTMLElement>(`[data-comment-id="${activeCommentId}"]`)
+    if (!card) return
+    const cardBox = card.getBoundingClientRect()
+    const listBox = list.getBoundingClientRect()
+    const margin = 8
+    if (cardBox.top < listBox.top + margin) {
+      list.scrollTo({ top: list.scrollTop + cardBox.top - listBox.top - margin, behavior: 'smooth' })
+    } else if (cardBox.bottom > listBox.bottom - margin) {
+      list.scrollTo({ top: list.scrollTop + cardBox.bottom - listBox.bottom + margin, behavior: 'smooth' })
+    }
+  }, [activeCommentId])
 
   const visibleComments = useMemo(
     () => (filter === 'open' ? comments.filter((item) => item.status === 'open') : comments),
@@ -250,7 +305,7 @@ export function AttachmentCommentPanel({
         />
       </div>
 
-      <div className="min-h-0 flex-1 overflow-y-auto px-3 py-3">
+      <div ref={listRef} className="min-h-0 flex-1 overflow-y-auto px-3 py-3">
         {isLoading ? (
           <div className="flex h-32 items-center justify-center">
             <Spin size="small" />
@@ -280,9 +335,10 @@ export function AttachmentCommentPanel({
               comment={comment}
               canDelete={canDelete(comment)}
               frozen={frozen}
+              active={comment.id === activeCommentId}
               onToggleStatus={handleToggleStatus}
               onDelete={handleDelete}
-              onLocate={onLocate}
+              onSelect={onSelect}
             />
           ))
         )}
@@ -296,11 +352,11 @@ export function AttachmentCommentPanel({
         ) : (
           <>
             {selection && (
-          <div className="mb-2 rounded border-l-2 border-[#f0c48a] bg-[#fffbe6] px-2 py-1 text-[12px] text-[#8c6d1f]">
-            已选中第 {selection.page_no} 页：「{selection.text.slice(0, 120)}」
-          </div>
-        )}
-        <Input.TextArea
+              <div className="mb-2 rounded border-l-2 border-[#f0c48a] bg-[#fffbe6] px-2 py-1 text-[12px] text-[#8c6d1f]">
+                已选中第 {selection.page_no} 页：「{selection.text.slice(0, 120)}」
+              </div>
+            )}
+            <Input.TextArea
               value={draft}
               onChange={(event) => setDraft(event.target.value)}
               placeholder="输入批注，Ctrl/⌘ + Enter 快速提交"
