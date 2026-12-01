@@ -331,6 +331,7 @@ class ModuleAdminUser(BaseModel):
     user_id: UUID
     name: str | None = None
     username: str | None = None
+    avatar_url: str | None = Field(default=None, description="头像 URL（avatar_thumb → avatar_url 归一）")
     role_code: str
     role_type: str
 
@@ -376,6 +377,7 @@ class UserAccessData(BaseModel):
     user_id: UUID
     name: str | None = None
     username: str | None = None
+    avatar_url: str | None = Field(default=None, description="头像 URL（avatar_thumb → avatar_url 归一）")
     is_superuser: bool = False
     items: list[UserAccessItem] = Field(default_factory=list)
 

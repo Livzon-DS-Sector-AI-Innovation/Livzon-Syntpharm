@@ -1432,7 +1432,7 @@ async def list_module_admins(
     模块代表不在本入口展示，由模块负责人在模块配置页维护。
     """
     stmt = (
-        select(UserRoleGrant, Role, User.name, User.username)
+        select(UserRoleGrant, Role, User.name, User.username, User.avatar_thumb, User.avatar_url)
         .join(Role, Role.id == UserRoleGrant.role_id)
         .outerjoin(User, User.id == UserRoleGrant.user_id)
         .where(
@@ -1448,7 +1448,7 @@ async def list_module_admins(
     groups = {
         module.code: ModuleAdminGroup(module_code=module.code, module_name=module.name) for module in BUSINESS_MODULES
     }
-    for grant, role, name, username in rows:
+    for grant, role, name, username, avatar_thumb, avatar_url in rows:
         group = groups.get(role.module_code or "")
         if group is None:
             continue
@@ -1458,6 +1458,7 @@ async def list_module_admins(
                 user_id=grant.user_id,
                 name=name,
                 username=username,
+                avatar_url=avatar_thumb or avatar_url,
                 role_code=role.code,
                 role_type=role.role_type,
             )
@@ -1603,6 +1604,7 @@ async def get_user_access(
             user_id=resolved_id,
             name=user.name,
             username=user.username,
+            avatar_url=user.avatar_thumb or user.avatar_url,
             is_superuser=any(item.role_type == "system" for item in items),
             items=items,
         )

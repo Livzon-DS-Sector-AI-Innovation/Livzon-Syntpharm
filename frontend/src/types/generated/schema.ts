@@ -44401,6 +44401,11 @@ export interface components {
             user_id?: string | null;
             /** User Name */
             user_name?: string | null;
+            /**
+             * Avatar Url
+             * @description 头像 URL（avatar_thumb → avatar_url 归一）
+             */
+            avatar_url?: string | null;
             /** Login Type */
             login_type: string;
             /** Status */
@@ -45220,6 +45225,11 @@ export interface components {
             name?: string | null;
             /** Username */
             username?: string | null;
+            /**
+             * Avatar Url
+             * @description 头像 URL（avatar_thumb → avatar_url 归一）
+             */
+            avatar_url?: string | null;
             /** Role Code */
             role_code: string;
             /** Role Type */
@@ -63523,6 +63533,11 @@ export interface components {
             name?: string | null;
             /** Username */
             username?: string | null;
+            /**
+             * Avatar Url
+             * @description 头像 URL（avatar_thumb → avatar_url 归一）
+             */
+            avatar_url?: string | null;
             /**
              * Is Superuser
              * @default false

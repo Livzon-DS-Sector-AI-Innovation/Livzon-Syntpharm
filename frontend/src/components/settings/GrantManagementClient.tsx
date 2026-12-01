@@ -540,7 +540,14 @@ export default function GrantManagementClient() {
         open={deleteConfirmOpen}
         items={selectedGrants.map((grant) => ({
           key: grant.id,
-          label: `${grant.user_name || grant.user_id} · ${grant.role_name || grant.role_code || '-'}`,
+          label: (
+            <span className="inline-flex min-w-0 items-center gap-2">
+              <UserLabel name={grant.user_name} src={grant.avatar_url} fallback={grant.user_id} avatarSize={22} />
+              <span className="shrink-0 text-[var(--color-steel)]">
+                · {grant.role_name || grant.role_code || '-'}
+              </span>
+            </span>
+          ),
         }))}
         loading={batching}
         onCancel={() => setDeleteConfirmOpen(false)}
@@ -564,7 +571,17 @@ export default function GrantManagementClient() {
           {editing ? (
             <>
               <Form.Item label="用户">
-                <Input value={editing.user_name || editing.user_id} disabled />
+                <div className="flex min-h-[32px] items-center rounded-md border border-[var(--color-hairline)] px-3 py-1">
+                  <UserLabel
+                    name={editing.user_name}
+                    src={editing.avatar_url}
+                    fallback={editing.user_id}
+                    avatarSize={24}
+                    secondary={
+                      [editing.department_name, editing.position_name].filter(Boolean).join(' · ') || undefined
+                    }
+                  />
+                </div>
               </Form.Item>
               <Text className="text-[12px] text-[var(--color-steel)]">
                 这里调整的是该用户的全部角色授权：勾选＝新增角色，取消勾选＝移除角色。

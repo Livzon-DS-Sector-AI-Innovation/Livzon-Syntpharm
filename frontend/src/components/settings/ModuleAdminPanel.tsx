@@ -5,6 +5,7 @@ import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { App, Button, Card, Empty, Skeleton, Space, Tag, Typography } from 'antd'
 import { UserAddOutlined } from '@ant-design/icons'
 import PersonSelect from '@/components/common/PersonSelect'
+import { UserAvatar } from '@/components/common/UserAvatar'
 import { assignModuleAdmin, fetchModuleAdmins, removeModuleAdmin } from '@/actions/permission'
 import type { ModuleAdminUser } from '@/types/permission'
 
@@ -124,7 +125,14 @@ export default function ModuleAdminPanel() {
                             void remove(group.module_code, user)
                           }}
                         >
-                          {user.name || user.username || user.user_id}
+                          <span className="inline-flex items-center gap-1 align-middle">
+                            <UserAvatar
+                              name={user.name || user.username}
+                              src={user.avatar_url}
+                              size={16}
+                            />
+                            <span>{user.name || user.username || user.user_id}</span>
+                          </span>
                         </Tag>
                       ))
                     )}

@@ -151668,6 +151668,18 @@
             ],
             "title": "User Name"
           },
+          "avatar_url": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Avatar Url",
+            "description": "\u5934\u50cf URL\uff08avatar_thumb \u2192 avatar_url \u5f52\u4e00\uff09"
+          },
           "login_type": {
             "type": "string",
             "title": "Login Type"
@@ -153476,6 +153488,18 @@
               }
             ],
             "title": "Username"
+          },
+          "avatar_url": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Avatar Url",
+            "description": "\u5934\u50cf URL\uff08avatar_thumb \u2192 avatar_url \u5f52\u4e00\uff09"
           },
           "role_code": {
             "type": "string",
@@ -195652,6 +195676,18 @@
               }
             ],
             "title": "Username"
+          },
+          "avatar_url": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Avatar Url",
+            "description": "\u5934\u50cf URL\uff08avatar_thumb \u2192 avatar_url \u5f52\u4e00\uff09"
           },
           "is_superuser": {
             "type": "boolean",
