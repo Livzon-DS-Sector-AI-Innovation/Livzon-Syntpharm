@@ -940,11 +940,7 @@ async def transition(
     elif result == RESUBMITTED:
         #: 点对点回流：退回到更早环节时，重提后直接回到原退回人所在环节，跳过中间环节
         back_to = ledger.returned_from_step
-        if (
-            back_to
-            and back_to in STEP_TO_STATUS
-            and STEP_ORDER.index(back_to) > STEP_ORDER.index(step)
-        ):
+        if back_to and back_to in STEP_TO_STATUS and STEP_ORDER.index(back_to) > STEP_ORDER.index(step):
             next_status = STEP_TO_STATUS[back_to]
         else:
             next_status = STEP_TO_STATUS[step]
@@ -1058,9 +1054,7 @@ async def approve_cross_dept_row(
     if not reviewer_ids:
         raise BadRequestException("该跨部门行没有审核人，请在基础信息中补充该部门调查人或维护部门负责人")
     quality_heads = set(context.handlers.get("quality_head_review", []))
-    quality_head_override = (
-        not actor_is_superuser and actor_id in quality_heads and actor_id not in reviewer_ids
-    )
+    quality_head_override = not actor_is_superuser and actor_id in quality_heads and actor_id not in reviewer_ids
     override: str | None
     if quality_head_override:
         override = f"质量负责人跨节点代行「{STEP_DEFS[CROSS_DEPT_STEP].label}（{target_department}）」"
@@ -1186,9 +1180,7 @@ async def reject_cross_dept_row(
     if not reviewer_ids:
         raise BadRequestException("该跨部门行没有审核人，请在基础信息中补充该部门调查人或维护部门负责人")
     quality_heads = set(context.handlers.get("quality_head_review", []))
-    quality_head_override = (
-        not actor_is_superuser and actor_id in quality_heads and actor_id not in reviewer_ids
-    )
+    quality_head_override = not actor_is_superuser and actor_id in quality_heads and actor_id not in reviewer_ids
     override: str | None
     if quality_head_override:
         override = f"质量负责人跨节点代行「{STEP_DEFS[CROSS_DEPT_STEP].label}（{target_department}）」"
