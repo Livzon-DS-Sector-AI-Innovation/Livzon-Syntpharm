@@ -1,13 +1,11 @@
 'use client'
 
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { useMemo, useState } from 'react'
+import { useQuery } from '@tanstack/react-query'
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
-import {
-  deleteQcProduct,
-  fetchQcAttentionBatchesClient,
-  fetchQcProductsClient,
-} from '@/lib/api/client/qc-report'
+import { deleteQcProductAction } from '@/actions/qc-report'
+import { fetchQcAttentionBatchesClient, fetchQcProductsClient } from '@/lib/api/client/qc-report'
 import { CreateProductDrawer } from './CreateProductDrawer'
 import { QcStandardDrawer } from './QcStandardDrawer'
 import { AttentionBatchPanel } from './AttentionBatchPanel'
@@ -53,22 +51,17 @@ function DistributionBar({ product }: { product: QcProductListItem }) {
 
 export function QcProductListClient({ initialProducts, initialAttention, loadFailed }: Props) {
   const router = useRouter()
-  const [products, setProducts] = useState(initialProducts)
-  // 关注批次初始来自 SSR，删除品种后需要局部重取，否则右栏会残留已删品种的数据
-  const [attention, setAttention] = useState(initialAttention)
-
-  // 服务端重新渲染后 props 会变，但 useState 只在挂载时读一次，
-  // 不把新 props 同步进 state，界面就永远停在首屏数据上。
-  const [seenProducts, setSeenProducts] = useState(initialProducts)
-  if (seenProducts !== initialProducts) {
-    setSeenProducts(initialProducts)
-    setProducts(initialProducts)
-  }
-  const [seenAttention, setSeenAttention] = useState(initialAttention)
-  if (seenAttention !== initialAttention) {
-    setSeenAttention(initialAttention)
-    setAttention(initialAttention)
-  }
+  // 首页两栏数据交给 React Query：SSR 数据作为 initialData，
+  // 挂载后自动在后台对齐一次，不再用 useEffect 取数 + setState。
+  const homeQuery = useQuery({
+    queryKey: ['qc-home'],
+    queryFn: pullHomeData,
+    initialData: { products: initialProducts, attention: initialAttention },
+    staleTime: 0,
+    refetchOnMount: 'always',
+  })
+  const products = homeQuery.data.products
+  const attention = homeQuery.data.attention
   const [keyword, setKeyword] = useState('')
   const [category, setCategory] = useState<QcCategory | ''>('')
   const [level, setLevel] = useState<QcLevel | ''>('')
@@ -92,21 +85,23 @@ export function QcProductListClient({ initialProducts, initialAttention, loadFai
   }, [products, keyword, category, level])
 
   /**
-   * 拉取首页两栏数据。
+   * 首页两栏数据（React Query 的 queryFn）。
    *
-   * 两个接口各管各的：任一个失败只影响自己那一栏，不会让另一次更新一起作废。
-   * 不碰 refreshing 状态，供挂载后的静默校正直接复用。
+   * 两个接口各管各的：任一个失败只保留自己那一栏的旧数据，不影响另一栏。
    */
-  const pullHomeData = useCallback(async () => {
-    await Promise.all([
-      fetchQcProductsClient()
-        .then((data) => setProducts(data))
-        .catch((error: unknown) => console.error('品种列表刷新失败', error)),
-      fetchQcAttentionBatchesClient(20)
-        .then((data) => setAttention(data))
-        .catch((error: unknown) => console.error('需关注批次刷新失败', error)),
+  async function pullHomeData(): Promise<{
+    products: QcProductListItem[]
+    attention: QcAttentionBatch[]
+  }> {
+    const [productResult, attentionResult] = await Promise.allSettled([
+      fetchQcProductsClient(),
+      fetchQcAttentionBatchesClient(20),
     ])
-  }, [])
+    return {
+      products: productResult.status === 'fulfilled' ? productResult.value : initialProducts,
+      attention: attentionResult.status === 'fulfilled' ? attentionResult.value : initialAttention,
+    }
+  }
 
   /**
    * 导入完成、标准重判后调用：先自己拉一遍，再让服务端重新渲染一次。
@@ -115,38 +110,27 @@ export function QcProductListClient({ initialProducts, initialAttention, loadFai
   async function refresh() {
     setRefreshing(true)
     try {
-      await pullHomeData()
+      await homeQuery.refetch()
       router.refresh()
     } finally {
       setRefreshing(false)
     }
   }
 
-  // 进入页面时静默校正一次：覆盖从报表页返回、路由缓存命中、别处改了数据等情况。
-  // 首屏先用 SSR 数据渲染，这里只做后台对齐，不显示任何加载态。
-  const syncedOnce = useRef(false)
-  useEffect(() => {
-    if (syncedOnce.current) return
-    syncedOnce.current = true
-    void pullHomeData()
-  }, [pullHomeData])
+  // 挂载后的静默校正由 useQuery 的 refetchOnMount 负责（首屏仍用 SSR 数据），
+  // 不再在 effect 里取数 + setState。
 
   async function removeProduct(product: QcProductListItem) {
     setDeletingId(product.id)
     try {
-      await deleteQcProduct(product.id)
-      // 本地过滤即可：剩余行按 key 重排，自动向上补位，无需整页重渲染
-      setProducts((prev) => prev.filter((entry) => entry.id !== product.id))
+      await deleteQcProductAction(product.id)
+      // 让查询重新取数：左侧品种与右侧「需关注批次」一起刷新
+      await homeQuery.refetch()
       if (standardProduct?.id === product.id) setStandardProduct(null)
 
       // 先关遮罩：行已经消失了，没必要再让用户多等这次刷新
       setDeletingId(null)
 
-      // 右栏是 SSR 一次性数据，必须重取，否则已删品种的批次还挂在那里。
-      // 放后台执行，失败不回滚删除结果，只保留旧列表并记录日志。
-      void fetchQcAttentionBatchesClient(20)
-        .then(setAttention)
-        .catch((err: unknown) => console.error('刷新需关注批次失败', err))
     } catch (err: unknown) {
       console.error('删除品种失败', err)
       window.alert(err instanceof Error ? err.message : '删除失败')
@@ -295,7 +279,7 @@ export function QcProductListClient({ initialProducts, initialAttention, loadFai
                       <DistributionBar product={product} />
 
                       <span className="shrink-0">
-                        <QcLevelPill level={product.top_level} showNeutral={product.batch_count > 0} />
+                        <QcLevelPill level={product.top_level as QcLevel} showNeutral={product.batch_count > 0} />
                       </span>
 
                       {/* 给右侧操作区留位，避免内容与按钮重叠 */}

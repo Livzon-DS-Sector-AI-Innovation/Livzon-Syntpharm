@@ -207,6 +207,29 @@ class MyPermissionsResponse(BaseModel):
     data: MyPermissionsData
 
 
+# ── 模块联系人（无权限页「找谁申请」）─────────────────────────────
+
+
+class ModuleContactItem(BaseModel):
+    """模块联系人条目：只给姓名，不含账号与联系方式。"""
+
+    user_id: UUID = Field(..., description="用户 ID")
+    name: str = Field(..., description="姓名")
+
+
+class ModuleContactsData(BaseModel):
+    module_code: str = Field(..., description="模块编码，如 hr")
+    module_name: str = Field(..., description="模块中文名，如 人事管理")
+    delegates: list[ModuleContactItem] = Field(default_factory=list, description="模块代表（无权限页优先展示）")
+    owners: list[ModuleContactItem] = Field(default_factory=list, description="模块负责人（无代表时回退展示）")
+
+
+class ModuleContactsResponse(BaseModel):
+    code: int = 200
+    message: str = "success"
+    data: ModuleContactsData
+
+
 # ── 通用消息 ──────────────────────────────────────────────────────
 
 
@@ -259,6 +282,40 @@ class BatchResultApiResponse(BaseModel):
     data: BatchResultData
 
 
+class GrantAllCreate(BaseModel):
+    """全员授权：把角色一次性授予当前全部启用账号（与选人下拉同口径）。
+
+    目标是「后端重新取全量人群」，不接受前端传人；`module_code` 非空时只允许
+    该模块的角色（模块配置页），`dry_run=true` 只做校验与计数、不写库，
+    供前端二次确认展示真实受影响人数。
+    """
+
+    role_ids: list[UUID] = Field(..., min_length=1, max_length=20, description="单次最多 20 个角色")
+    module_code: str | None = Field(None, description="模块配置页传入，限定只接受该模块的角色")
+    scope_type: str = Field(default="all", pattern="^(self|department|department_and_children|all)$")
+    scope_dept_codes: list[str] | None = None
+    dry_run: bool = Field(False, description="只校验并返回计数，不写库")
+
+
+class GrantAllResultData(BaseModel):
+    """全员授权结果：只给汇总计数，不返回数百条授权 id。"""
+
+    target_total: int = Field(0, description="命中口径的启用账号总数（含本人与超管）")
+    created: int = Field(0, description="本次新建的授权条数；dry_run 时为预计新建数")
+    existing: int = Field(0, description="已拥有该角色、幂等跳过的条数")
+    skipped_self: int = Field(0, description="跳过操作者本人（不能给自己授权）")
+    skipped_superadmin: int = Field(0, description="跳过超管账号（不由全员授权覆盖）")
+    failed: list[BatchFailure] = Field(default_factory=list, description="被拒绝的角色及原因")
+    role_codes: list[str] = Field(default_factory=list, description="本次实际生效的角色编码")
+    dry_run: bool = False
+
+
+class GrantAllApiResponse(BaseModel):
+    code: int = 200
+    message: str = "success"
+    data: GrantAllResultData
+
+
 # ── 权限目录树（角色管理界面渲染用）───────────────────────────────
 
 
@@ -297,6 +354,7 @@ class ModuleAdminUser(BaseModel):
     user_id: UUID
     name: str | None = None
     username: str | None = None
+    avatar_url: str | None = Field(default=None, description="头像 URL（avatar_thumb → avatar_url 归一）")
     role_code: str
     role_type: str
 
@@ -342,6 +400,7 @@ class UserAccessData(BaseModel):
     user_id: UUID
     name: str | None = None
     username: str | None = None
+    avatar_url: str | None = Field(default=None, description="头像 URL（avatar_thumb → avatar_url 归一）")
     is_superuser: bool = False
     items: list[UserAccessItem] = Field(default_factory=list)
 

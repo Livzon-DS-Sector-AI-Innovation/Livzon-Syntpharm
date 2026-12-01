@@ -84,6 +84,7 @@ class StepDef:
     permission: str
     requires: tuple[str, ...] = ()
     allow_reject: bool = True
+    role_fallback: bool = False  #: 解析不出处理人时，是否允许向持有该环节权限码的用户广播待办
 
 
 STEP_DEFS: dict[str, StepDef] = {
@@ -94,6 +95,7 @@ STEP_DEFS: dict[str, StepDef] = {
         role_label="系统AI分析",
         permission="quality:deviation:update",
         allow_reject=False,
+        role_fallback=False,
     ),
     "investigation": StepDef(
         step="investigation",
@@ -102,6 +104,7 @@ STEP_DEFS: dict[str, StepDef] = {
         role_label="调查人",
         permission="quality:deviation:submit",
         allow_reject=False,
+        role_fallback=True,
     ),
     "dept_head_review": StepDef(
         step="dept_head_review",
@@ -109,6 +112,7 @@ STEP_DEFS: dict[str, StepDef] = {
         label="部门负责人审核",
         role_label="部门负责人",
         permission="quality:deviation:approve",
+        role_fallback=True,
     ),
     "cross_dept_head_review": StepDef(
         step="cross_dept_head_review",
@@ -116,6 +120,7 @@ STEP_DEFS: dict[str, StepDef] = {
         label="跨部门负责人审核",
         role_label="跨部门负责人",
         permission="quality:deviation:approve",
+        role_fallback=True,
     ),
     "qa_review": StepDef(
         step="qa_review",
@@ -124,6 +129,7 @@ STEP_DEFS: dict[str, StepDef] = {
         role_label="所属QA",
         permission="quality:deviation:approve",
         requires=("reason_category",),
+        role_fallback=True,
     ),
     "qa_head_review": StepDef(
         step="qa_head_review",
@@ -132,6 +138,7 @@ STEP_DEFS: dict[str, StepDef] = {
         role_label="QA负责人",
         permission="quality:deviation:approve",
         requires=("deviation_level",),
+        role_fallback=True,
     ),
     "quality_head_review": StepDef(
         step="quality_head_review",
@@ -139,6 +146,7 @@ STEP_DEFS: dict[str, StepDef] = {
         label="质量负责人审核",
         role_label="质量负责人",
         permission="quality:deviation:approve",
+        role_fallback=True,
     ),
     "final_code_input": StepDef(
         step="final_code_input",
@@ -147,6 +155,7 @@ STEP_DEFS: dict[str, StepDef] = {
         role_label="所属QA",
         permission="quality:deviation:update",
         allow_reject=False,
+        role_fallback=True,
     ),
 }
 
@@ -458,8 +467,13 @@ def resolve_step_handlers(
     handlers["quality_head_review"] = _quality_head_ids(own, qa_dept)
 
     handlers["final_code_input"] = list(handlers["qa_review"])
-    # AI 分析环节由具备编辑权限的人操作，不锁定处理人
-    handlers["ai_analysis"] = []
+    #: AI 分析与「提交调查报告」同责：上报人 + 调查人，与 allowed_actors/_can_edit_analysis 保持一致；
+    #: 不置空，避免工作台把它当成「解析不出处理人」而向全体持码人广播
+    handlers["ai_analysis"] = [
+        person_id
+        for person_id in dict.fromkeys([ledger.reporter_id, *(ledger.handler_ids or [])])
+        if person_id is not None
+    ]
     return handlers
 
 

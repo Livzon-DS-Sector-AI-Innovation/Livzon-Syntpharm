@@ -6,14 +6,23 @@
  */
 
 import { apiFetch, buildQueryString, unwrapResponse } from '@/lib/api/server/base'
+import type { components } from '@/types/generated/schema'
 import type {
   QcAttentionBatch,
+  QcBatchCreateInput,
+  QcBatchImportResult,
   QcBatchPageData,
+  QcBatchRow,
   QcItem,
+  QcItemUpdatePayload,
   QcProduct,
+  QcProductCreateInput,
   QcProductListItem,
+  QcRejudgeResult,
   QcStats,
 } from '@/types/qc-report'
+
+type Schemas = components['schemas']
 
 const BASE = '/api/v1/quality/qc-report'
 
@@ -27,13 +36,13 @@ export async function fetchQcProducts(params?: {
     category: params?.category,
     top_level: params?.top_level,
   })
-  const raw = await apiFetch<{ code: number; data: QcProductListItem[] }>(`${BASE}/products${qs}`)
-  return unwrapResponse(raw) ?? []
+  const raw = await apiFetch<Schemas['QcProductListApiResponse']>(`${BASE}/products${qs}`)
+  return (unwrapResponse(raw) ?? []) as QcProductListItem[]
 }
 
 export async function fetchQcProduct(productId: string): Promise<QcProduct> {
-  const raw = await apiFetch<{ code: number; data: QcProduct }>(`${BASE}/products/${productId}`)
-  return unwrapResponse(raw)
+  const raw = await apiFetch<Schemas['QcProductApiResponse']>(`${BASE}/products/${productId}`)
+  return unwrapResponse(raw) as QcProduct
 }
 
 /**
@@ -53,8 +62,8 @@ export async function fetchQcProductOrNull(productId: string): Promise<QcProduct
 }
 
 export async function fetchQcItems(productId: string): Promise<QcItem[]> {
-  const raw = await apiFetch<{ code: number; data: QcItem[] }>(`${BASE}/products/${productId}/items`)
-  return unwrapResponse(raw) ?? []
+  const raw = await apiFetch<Schemas['QcItemListApiResponse']>(`${BASE}/products/${productId}/items`)
+  return (unwrapResponse(raw) ?? []) as QcItem[]
 }
 
 export async function fetchQcBatches(params: {
@@ -70,20 +79,76 @@ export async function fetchQcBatches(params: {
     batch_no: params.batch_no,
     level: params.level,
   })
-  const raw = await apiFetch<{ code: number; data: QcBatchPageData }>(
+  const raw = await apiFetch<Schemas['QcBatchPageApiResponse']>(
     `${BASE}/products/${params.productId}/batches${qs}`,
   )
-  return unwrapResponse(raw)
+  return unwrapResponse(raw) as QcBatchPageData
 }
 
 export async function fetchQcStats(productId: string): Promise<QcStats> {
-  const raw = await apiFetch<{ code: number; data: QcStats }>(`${BASE}/products/${productId}/stats`)
-  return unwrapResponse(raw)
+  const raw = await apiFetch<Schemas['QcStatsApiResponse']>(`${BASE}/products/${productId}/stats`)
+  return unwrapResponse(raw) as QcStats
 }
 
 export async function fetchQcAttentionBatches(limit = 20): Promise<QcAttentionBatch[]> {
-  const raw = await apiFetch<{ code: number; data: QcAttentionBatch[] }>(
+  const raw = await apiFetch<Schemas['QcAttentionBatchListApiResponse']>(
     `${BASE}/attention-batches?limit=${limit}`,
   )
-  return unwrapResponse(raw) ?? []
+  return (unwrapResponse(raw) ?? []) as QcAttentionBatch[]
+}
+
+
+// ── 写操作（由 actions/qc-report.ts 调用；读写都不允许放在客户端） ──
+
+export async function createQcProduct(data: QcProductCreateInput): Promise<QcProduct> {
+  const raw = await apiFetch<Schemas['QcProductApiResponse']>(`${BASE}/products`, {
+    method: 'POST',
+    body: JSON.stringify(data),
+  })
+  return unwrapResponse(raw)
+}
+
+export async function updateQcItem(itemId: string, data: QcItemUpdatePayload): Promise<QcItem> {
+  const raw = await apiFetch<Schemas['QcItemApiResponse']>(`${BASE}/items/${itemId}`, {
+    method: 'PUT',
+    body: JSON.stringify(data),
+  })
+  return unwrapResponse(raw) as QcItem
+}
+
+export async function createQcBatch(
+  productId: string,
+  data: QcBatchCreateInput,
+): Promise<QcBatchRow> {
+  const raw = await apiFetch<Schemas['QcBatchApiResponse']>(
+    `${BASE}/products/${productId}/batches`,
+    { method: 'POST', body: JSON.stringify(data) },
+  )
+  return unwrapResponse(raw) as QcBatchRow
+}
+
+export async function rejudgeQcProduct(productId: string): Promise<QcRejudgeResult> {
+  const raw = await apiFetch<Schemas['QcRejudgeApiResponse']>(
+    `${BASE}/products/${productId}/rejudge`,
+    { method: 'POST' },
+  )
+  return unwrapResponse(raw) as QcRejudgeResult
+}
+
+export async function deleteQcProduct(productId: string): Promise<void> {
+  await apiFetch(`${BASE}/products/${productId}`, { method: 'DELETE' })
+}
+
+/** 批次表批量导入（xlsx 上传），返回导入统计。 */
+export async function importQcBatches(
+  productId: string,
+  file: File,
+): Promise<QcBatchImportResult> {
+  const form = new FormData()
+  form.append('file', file)
+  const raw = await apiFetch<Schemas['QcBatchImportApiResponse']>(
+    `${BASE}/products/${productId}/batches/import`,
+    { method: 'POST', body: form },
+  )
+  return unwrapResponse(raw) as QcBatchImportResult
 }

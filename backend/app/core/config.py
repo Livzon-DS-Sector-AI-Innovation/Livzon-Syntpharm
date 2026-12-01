@@ -225,6 +225,10 @@ class Settings(BaseSettings):
 
     # Audit
     AUDIT_RETENTION_DAYS: int = 7
+    # 访问记录（页面访问 / 数据导出 / 拒绝访问 / 外部跳转）：保留天数与采集总开关。
+    # 量级远高于写操作审计（约 4000 条/天），因此单独保留期；关闭开关后不再采集任何访问事件。
+    ACCESS_EVENT_RETENTION_DAYS: int = 90
+    ACCESS_EVENT_TRACKING_ENABLED: bool = True
     # 登录失败锁定策略（连续失败达到次数后锁定，默认 5 次 / 15 分钟）
     LOGIN_MAX_FAILURES: int = 5
     LOGIN_LOCKOUT_SECONDS: int = 900

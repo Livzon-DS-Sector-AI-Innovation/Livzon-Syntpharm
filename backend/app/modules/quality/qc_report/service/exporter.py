@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import asyncio
 import io
 import logging
 import uuid
@@ -20,7 +21,7 @@ from app.modules.quality.qc_report.constants import (
     LEVEL_PENDING,
     LEVEL_TREND,
 )
-from app.modules.quality.qc_report.models import QcItem
+from app.modules.quality.qc_report.models import QcBatch, QcItem
 from app.modules.quality.qc_report.repository import (
     get_batches_page,
     get_product,
@@ -64,9 +65,27 @@ async def export_product_xlsx(
     for value in values:
         grouped.setdefault(value.batch_id, {})[value.item_id] = (value.actual_value, value.level)
 
+    content, total_columns = await asyncio.to_thread(_build_workbook, product.name, items, list(batches), grouped)
+
+    stamp = datetime.now().strftime("%Y%m%d")
+    file_name = f"{product.name}_检验数据_{stamp}.xlsx"
+    logger.info(
+        "qc_report exported",
+        extra={"product_id": str(product_id), "batch_count": total, "column_count": total_columns},
+    )
+    return content, file_name
+
+
+def _build_workbook(
+    product_name: str,
+    items: list[QcItem],
+    batches: list[QcBatch],
+    grouped: dict[uuid.UUID, dict[uuid.UUID, tuple[str | None, str]]],
+) -> tuple[bytes, int]:
+    """纯 CPU 的表格构建：合并表头、填充等级底色，返回 (字节, 列数)。"""
     workbook = openpyxl.Workbook()
     sheet = workbook.active
-    sheet.title = product.name[:28] or "检验数据"
+    sheet.title = product_name[:28] or "检验数据"
 
     # 表头按 column_group_start 还原 Excel 的合并样式：
     # 合并组跨列（可见异物初检占 4 列），独立列纵向合并占满两行
@@ -146,13 +165,7 @@ async def export_product_xlsx(
     workbook.save(buffer)
     workbook.close()
 
-    stamp = datetime.now().strftime("%Y%m%d")
-    file_name = f"{product.name}_检验数据_{stamp}.xlsx"
-    logger.info(
-        "qc_report exported",
-        extra={"product_id": str(product_id), "batch_count": total, "column_count": total_columns},
-    )
-    return buffer.getvalue(), file_name
+    return buffer.getvalue(), total_columns
 
 
 __all__ = ["export_product_xlsx"]

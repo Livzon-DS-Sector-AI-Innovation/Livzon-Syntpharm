@@ -28,6 +28,7 @@ import {
   fetchGrants,
   fetchRoles,
   fetchUserPreview,
+  grantAllUsers,
   updateGrant,
 } from '@/actions/permission'
 import type { BatchResult, DepartmentOption, GrantItem, ScopeType } from '@/types/permission'
@@ -50,12 +51,12 @@ const scopeOptions: Array<{ value: ScopeType; label: string }> = [
 ]
 
 export default function GrantManagementClient() {
-  const { message } = App.useApp()
+  const { message, modal } = App.useApp()
 
   // 权限：无「授权管理」权限时隐藏全部写操作入口
   // （前端隐藏只是体验优化，后端 require_permission 仍会拦截绕过前端的调用）
   // 注意：必须放在任何 early return 之前
-  const { can, user: currentUser, loading: permissionLoading } = usePermission()
+  const { can, user: currentUser, isSuperuser, loading: permissionLoading } = usePermission()
   const canManage = !permissionLoading && can(PERM.grantManage)
   const queryClient = useQueryClient()
   const router = useRouter()
@@ -65,6 +66,8 @@ export default function GrantManagementClient() {
   const [form] = Form.useForm()
   // 默认不限制可见数据（固定 all），需要限制时才展开范围选择
   const [limitScope, setLimitScope] = useState(false)
+  // 全员授权：仅新建状态可用，且只允许系统管理员（后端同一口径）
+  const [grantAllMode, setGrantAllMode] = useState(false)
   const [keyword, setKeyword] = useState('')
   // 生效预览：选一个用户，看其当前权限下能进哪些模块/页面
   const [previewOpen, setPreviewOpen] = useState(false)
@@ -96,13 +99,22 @@ export default function GrantManagementClient() {
 
   const departmentOptions = departments.map((d) => ({ value: d.code, label: `${d.name}（${d.code}）` }))
 
-  // 模块代表只能由本模块负责人在「模块配置 → 权限管理」指派；
-  // 系统权限管理页只读展示，不允许在这里新增/移除（TC-014）。
-  const roleOptions = roles.map((r) => ({
-    value: r.id,
-    label: r.role_type === 'delegate' ? `${r.name}（${r.code}，由模块负责人指派）` : `${r.name}（${r.code}）`,
-    disabled: r.role_type === 'delegate',
-  }))
+  // 模块代表：系统管理员可在本页直接授予/移除（2026-11-30 口径）；
+  // 非超管的平台管理员仍禁用（后端 can_assign_delegates 不认这类身份）。
+  // 全员授权会一次性写给全部账号：超管角色、模块负责人、模块代表角色一律
+  // 不可选（后端同一口径硬拒），避免点到才报错。
+  const allModeBlocked = grantAllMode && !editing
+  const roleOptions = roles
+    .filter(
+      (r) =>
+        !allModeBlocked ||
+        (!r.is_superuser && r.role_type !== 'owner' && r.role_type !== 'delegate'),
+    )
+    .map((r) => ({
+      value: r.id,
+      label: `${r.name}（${r.code}）`,
+      disabled: r.role_type === 'delegate' && !isSuperuser,
+    }))
 
   // 生效预览：选定用户后拉其权限，算出可见模块/页面
   const { data: previewData } = useQuery({
@@ -135,6 +147,7 @@ export default function GrantManagementClient() {
     form.resetFields()
     form.setFieldsValue({ user_ids: [], scope_type: 'all', scope_dept_codes: [] })
     setLimitScope(false)
+    setGrantAllMode(false)
     setModalOpen(true)
   }
 
@@ -166,6 +179,71 @@ export default function GrantManagementClient() {
         status?: string
       }
       setSaving(true)
+      // 全员授权：目标人群由后端取，先 dry-run 拿到真实人数再二次确认
+      if (!editing && grantAllMode) {
+        if (!isSuperuser) {
+          message.error('全员授权仅限系统管理员')
+          return
+        }
+        const roleIds = values.role_ids ?? []
+        const roleNames = roleIds.map((id) => roles.find((r) => r.id === id)?.name ?? id)
+        const preflight = await grantAllUsers({ role_ids: roleIds, scope_type: 'all', dry_run: true })
+        if (!preflight.ok) {
+          message.error(preflight.message)
+          return
+        }
+        const summary = preflight.data
+        const failures = summary.failed ?? []
+        if (failures.length > 0) {
+          message.error(
+            `以下角色不能用于全员授权：${failures
+              .map((item) => `${item.label || item.key}：${item.reason}`)
+              .join('；')}`,
+          )
+          return
+        }
+        if (summary.created === 0) {
+          message.info('所选角色已授给全部账号，无需重复授权')
+          setModalOpen(false)
+          return
+        }
+        setModalOpen(false)
+        modal.confirm({
+          title: '确认给「全员」授予所选角色？',
+          width: 520,
+          content: (
+            <div className="space-y-2 text-[13px]">
+              <p className="m-0">角色：{roleNames.join('、')}</p>
+              <p className="m-0">
+                将给全部启用账号授权（HR 在册且已有系统账号，未建号员工不参与）。 命中{' '}
+                {summary.target_total} 人：本次将新建 {summary.created} 条，已拥有{' '}
+                {summary.existing} 条；跳过本人 {summary.skipped_self} 人、超管{' '}
+                {summary.skipped_superadmin} 人。
+              </p>
+              <Text type="secondary" className="text-[12px]">
+                不会自动跟随后续新入职账号；如需撤销，可在授权列表按角色搜索后批量停用或删除。
+              </Text>
+            </div>
+          ),
+          okText: '确认全员授权',
+          cancelText: '取消',
+          okButtonProps: { danger: true },
+          onOk: async () => {
+            const result = await grantAllUsers({ role_ids: roleIds, scope_type: 'all', dry_run: false })
+            if (!result.ok) {
+              message.error(result.message)
+              return
+            }
+            message.success(
+              `全员授权完成：新建 ${result.data.created} 条，已拥有 ${result.data.existing} 条`,
+            )
+            queryClient.invalidateQueries({ queryKey: ['permission-grants'] })
+            queryClient.invalidateQueries({ queryKey: ['users'] })
+            router.refresh()
+          },
+        })
+        return
+      }
       // 未勾选「限制可见数据」＝ 不限范围（固定 all）
       const scopeTypeValue: ScopeType = limitScope ? values.scope_type : 'all'
       const scopeCodes = limitScope ? values.scope_dept_codes : []
@@ -176,13 +254,9 @@ export default function GrantManagementClient() {
         const currentRoleIds = new Set(userGrants.map((g) => g.role_id))
         const picked = new Set(values.role_ids ?? [])
 
-        const isDelegateRole = (roleId: string) => roles.find((r) => r.id === roleId)?.role_type === 'delegate'
         const toAdd = [...picked].filter((id) => !currentRoleIds.has(id))
-        // 模块代表不在本页移除：取消勾选时保持原授权，由模块负责人在模块配置页处理
-        const toRemove = userGrants.filter((g) => !picked.has(g.role_id) && !isDelegateRole(g.role_id))
-        if (userGrants.some((g) => !picked.has(g.role_id) && isDelegateRole(g.role_id))) {
-          message.warning('模块代表不在本页移除，请到对应模块的「模块配置 → 权限管理」由负责人处理')
-        }
+        // 取消勾选即移除；模块代表同样适用（超管在本页即可移除，2026-11-30）
+        const toRemove = userGrants.filter((g) => !picked.has(g.role_id))
         const toKeep = userGrants.filter((g) => picked.has(g.role_id))
 
         const roleNameOf = (id: string) => roles.find((r) => r.id === id)?.name ?? id
@@ -466,7 +540,14 @@ export default function GrantManagementClient() {
         open={deleteConfirmOpen}
         items={selectedGrants.map((grant) => ({
           key: grant.id,
-          label: `${grant.user_name || grant.user_id} · ${grant.role_name || grant.role_code || '-'}`,
+          label: (
+            <span className="inline-flex min-w-0 items-center gap-2">
+              <UserLabel name={grant.user_name} src={grant.avatar_url} fallback={grant.user_id} avatarSize={22} />
+              <span className="shrink-0 text-[var(--color-steel)]">
+                · {grant.role_name || grant.role_code || '-'}
+              </span>
+            </span>
+          ),
         }))}
         loading={batching}
         onCancel={() => setDeleteConfirmOpen(false)}
@@ -477,7 +558,10 @@ export default function GrantManagementClient() {
         title={editing ? '编辑该用户的角色授权' : '批量授权'}
         open={modalOpen}
         onOk={handleSave}
-        onCancel={() => setModalOpen(false)}
+        onCancel={() => {
+          setModalOpen(false)
+          setGrantAllMode(false)
+        }}
         confirmLoading={saving}
         okText="保存"
         cancelText="取消"
@@ -487,28 +571,59 @@ export default function GrantManagementClient() {
           {editing ? (
             <>
               <Form.Item label="用户">
-                <Input value={editing.user_name || editing.user_id} disabled />
+                <div className="flex min-h-[32px] items-center rounded-md border border-[var(--color-hairline)] px-3 py-1">
+                  <UserLabel
+                    name={editing.user_name}
+                    src={editing.avatar_url}
+                    fallback={editing.user_id}
+                    avatarSize={24}
+                    secondary={
+                      [editing.department_name, editing.position_name].filter(Boolean).join(' · ') || undefined
+                    }
+                  />
+                </div>
               </Form.Item>
               <Text className="text-[12px] text-[var(--color-steel)]">
                 这里调整的是该用户的全部角色授权：勾选＝新增角色，取消勾选＝移除角色。
               </Text>
             </>
           ) : (
-            <Form.Item
-              name="user_ids"
-              label="用户（可多选）"
-              rules={[{ required: true, message: '请选择用户' }]}
-              style={{ width: '100%', maxWidth: 420 }}
-              // 组件回传 { id, name } 数组，表单里只存 id 数组：授权接口只认 id
-              getValueFromEvent={(persons: { id: string }[] | undefined) => (persons ?? []).map((p) => p.id)}
-            >
-              <PersonMultiSelect
-                // 授权要覆盖未绑定飞书的本地账号，故不限制 feishu_bound_only
-                feishuBoundOnly={false}
-                showUsername
-                placeholder="搜索姓名，可一次选多个用户"
-              />
-            </Form.Item>
+            <>
+              {isSuperuser && (
+                <Form.Item label="授权范围">
+                  <Checkbox
+                    checked={grantAllMode}
+                    onChange={(event) => setGrantAllMode(event.target.checked)}
+                  >
+                    授予全部启用账号（全员）
+                  </Checkbox>
+                </Form.Item>
+              )}
+              {grantAllMode ? (
+                <Text type="secondary" className="block -mt-2 mb-4 text-[12px]">
+                  全员 = 当前全部启用账号（HR 在册且已有系统账号，未建号员工不参与）。不会自动跟随
+                  后续新入职账号；超管角色、模块负责人 / 代表角色不可全员授予，数据范围固定为全部。
+                </Text>
+              ) : (
+                <Form.Item
+                  name="user_ids"
+                  label="用户（可多选）"
+                  rules={[{ required: true, message: '请选择用户' }]}
+                  style={{ width: '100%', maxWidth: 420 }}
+                  // 组件回传 { id, name } 数组，表单里只存 id 数组：授权接口只认 id
+                  getValueFromEvent={(persons: { id: string }[] | undefined) =>
+                    (persons ?? []).map((p) => p.id)
+                  }
+                >
+                  <PersonMultiSelect
+                    // 授权要覆盖未绑定飞书的本地账号，故不限制 feishu_bound_only
+                    feishuBoundOnly={false}
+                    showUsername
+                    placeholder="搜索姓名，可一次选多个用户"
+                  />
+                </Form.Item>
+              )}
+            </>
           )}
           <Form.Item
             name="role_ids"
@@ -525,8 +640,9 @@ export default function GrantManagementClient() {
             />
           </Form.Item>
           <Text type="secondary" className="block -mt-2 mb-4 text-[12px]">
-            模块代表由模块配置页的模块负责人指派；本页只读展示，不能新增或移除。
+            模块代表可由系统管理员在本页授予/移除，模块负责人也可在「模块配置 → 权限管理」维护。
           </Text>
+          {!grantAllMode && (
           <Form.Item
             label="可见数据"
             extra="默认不限制（能看全部数据）。该限制会在各业务模块接入数据权限后生效。"
@@ -549,7 +665,8 @@ export default function GrantManagementClient() {
               )}
             </Space>
           </Form.Item>
-          {limitScope && (scopeType === 'department' || scopeType === 'department_and_children') && (
+          )}
+          {!grantAllMode && limitScope && (scopeType === 'department' || scopeType === 'department_and_children') && (
             <Form.Item name="scope_dept_codes" label="范围部门">
               <Select
                 mode="multiple"

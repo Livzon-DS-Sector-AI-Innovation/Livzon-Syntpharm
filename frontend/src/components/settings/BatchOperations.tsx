@@ -91,7 +91,8 @@ export function BatchDeleteConfirmModal({
   onConfirm,
 }: {
   open: boolean
-  items: { key: string; label: string }[]
+  /** label 允许 ReactNode：涉及用户的行需要带「头像 + 姓名」，不能只拼字符串 */
+  items: { key: string; label: ReactNode }[]
   loading?: boolean
   onCancel: () => void
   onConfirm: () => void
@@ -120,7 +121,10 @@ export function BatchDeleteConfirmModal({
       />
       <ul className="mb-3 max-h-[240px] space-y-1 overflow-auto text-[13px]">
         {items.map((item) => (
-          <li key={item.key}>· {item.label}</li>
+          <li key={item.key} className="flex items-center gap-1">
+            <span className="shrink-0">·</span>
+            <span className="min-w-0">{item.label}</span>
+          </li>
         ))}
       </ul>
       <div className="text-[13px]">

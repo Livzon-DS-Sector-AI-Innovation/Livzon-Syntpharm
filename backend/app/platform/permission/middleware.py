@@ -16,6 +16,7 @@ from starlette.middleware.base import BaseHTTPMiddleware, RequestResponseEndpoin
 from starlette.responses import JSONResponse, Response
 
 from app.core.config import get_settings
+from app.platform.audit.public_api import record_denied_access
 from app.platform.permission.registry import (
     BINDINGS_BY_ROUTE,
     ENFORCEABLE_MODULE_CODES,
@@ -94,6 +95,8 @@ class PermissionBindingMiddleware(BaseHTTPMiddleware):
                 request.method,
                 path,
             )
+            # 访问记录：接口未登记绑定被拒，同样属于「访问被拒绝」（独立会话写入，失败不影响 403）
+            await record_denied_access(request)
             return JSONResponse(
                 status_code=403,
                 content={

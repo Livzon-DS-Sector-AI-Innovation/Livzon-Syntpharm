@@ -3,70 +3,70 @@
 /**
  * 质量检验台账：写操作。
  *
- * 只放小体积写操作；文件上传走浏览器直连（见 lib/api/client/qc-report.ts）。
- * 读操作一律在 lib/api/server/qc-report.ts，不要放这里。
+ * 写操作一律走这里（Server Action）→ lib/api/server/qc-report.ts → 后端，
+ * 与仓库约定一致：客户端组件不直接 fetch 写接口。
+ * 唯一例外是「导入提交」的 SSE 进度流（流式响应豁免），见 lib/api/client/qc-report.ts。
  */
 
-import { apiFetch } from '@/lib/api/server/base'
+import { revalidatePath } from 'next/cache'
+
+import {
+  createQcBatch,
+  createQcProduct,
+  deleteQcProduct,
+  importQcBatches,
+  rejudgeQcProduct,
+  updateQcItem,
+} from '@/lib/api/server/qc-report'
 import type {
   QcBatchCreateInput,
+  QcBatchImportResult,
   QcBatchRow,
   QcItem,
+  QcItemUpdatePayload,
   QcProduct,
+  QcProductCreateInput,
   QcRejudgeResult,
 } from '@/types/qc-report'
 
-const BASE = '/api/v1/quality/qc-report'
+const REVALIDATE_PATH = '/quality/inspection'
 
-export async function createQcProductAction(input: {
-  name: string
-  abbr: string
-  category: string
-  quality_standard?: string | null
-}): Promise<QcProduct> {
-  const raw = await apiFetch<{ code: number; data: QcProduct }>(`${BASE}/products`, {
-    method: 'POST',
-    body: JSON.stringify(input),
-  })
-  return raw.data
+export async function createQcProductAction(input: QcProductCreateInput): Promise<QcProduct> {
+  const product = await createQcProduct(input)
+  revalidatePath(REVALIDATE_PATH)
+  return product
 }
 
 export async function updateQcItemAction(
   itemId: string,
-  input: {
-    legal_text?: string | null
-    internal_text?: string | null
-    sigma_text?: string | null
-    sigma_basis_period?: string | null
-    is_enabled?: boolean
-  },
+  input: QcItemUpdatePayload,
 ): Promise<QcItem> {
-  const raw = await apiFetch<{ code: number; data: QcItem }>(`${BASE}/items/${itemId}`, {
-    method: 'PUT',
-    body: JSON.stringify(input),
-  })
-  return raw.data
+  return updateQcItem(itemId, input)
 }
 
 export async function createQcBatchAction(
   productId: string,
   input: QcBatchCreateInput,
 ): Promise<QcBatchRow> {
-  const raw = await apiFetch<{ code: number; data: QcBatchRow }>(
-    `${BASE}/products/${productId}/batches`,
-    { method: 'POST', body: JSON.stringify(input) },
-  )
-  return raw.data
+  const batch = await createQcBatch(productId, input)
+  revalidatePath(REVALIDATE_PATH)
+  return batch
 }
 
 export async function rejudgeQcProductAction(productId: string): Promise<QcRejudgeResult> {
-  const raw = await apiFetch<{ code: number; data: QcRejudgeResult }>(
-    `${BASE}/products/${productId}/rejudge`,
-    { method: 'POST' },
-  )
-  return raw.data
+  return rejudgeQcProduct(productId)
 }
 
 export async function deleteQcProductAction(productId: string): Promise<void> {
-  await apiFetch(`${BASE}/products/${productId}`, { method: 'DELETE' })
+  await deleteQcProduct(productId)
+  revalidatePath(REVALIDATE_PATH)
+}
+
+export async function importQcBatchesAction(
+  productId: string,
+  file: File,
+): Promise<QcBatchImportResult> {
+  const result = await importQcBatches(productId, file)
+  revalidatePath(REVALIDATE_PATH)
+  return result
 }

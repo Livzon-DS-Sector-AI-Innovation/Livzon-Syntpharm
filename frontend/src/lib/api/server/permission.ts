@@ -141,6 +141,15 @@ export function batchCreateGrants(data: Schemas['GrantBatchCreate'], token?: str
   })
 }
 
+/** 全员授权：目标人群由后端取（启用账号 + HR 在册），dry_run 只返回计数。 */
+export function batchCreateGrantsAll(data: Schemas['GrantAllCreate'], token?: string) {
+  return apiFetch<Schemas['GrantAllApiResponse']>(P('/grants/batch-create-all'), {
+    method: 'POST',
+    headers: auth(token),
+    body: JSON.stringify(data),
+  })
+}
+
 export function updateGrant(id: string, data: Schemas['GrantUpdate'], token?: string) {
   return apiFetch<Schemas['GrantDetailApiResponse']>(P(`/grants/${id}`), {
     method: 'PUT',
@@ -194,4 +203,13 @@ export function batchDeleteGrants(data: Schemas['IdsBatchRequest'], token?: stri
 
 export function getMyPermissions(token?: string) {
   return apiFetch<Schemas['MyPermissionsResponse']>(P('/my-permissions'), { headers: auth(token) })
+}
+
+// ── 模块联系人（无权限页「找谁申请」）──────────────────────────────
+
+export function getModuleContactsApi(moduleCode: string, token?: string) {
+  return apiFetch<Schemas['ModuleContactsResponse']>(
+    P(`/module-contacts/${encodeURIComponent(moduleCode)}`),
+    { headers: auth(token) },
+  )
 }

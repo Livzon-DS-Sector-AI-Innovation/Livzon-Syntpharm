@@ -7,6 +7,7 @@ import json
 import logging
 import uuid
 from collections.abc import AsyncIterator
+from typing import Any
 
 from fastapi import APIRouter, Depends, File, Form, Query, UploadFile
 from fastapi.responses import StreamingResponse
@@ -15,6 +16,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.core.database import async_session_factory, get_db
 from app.core.deps import RequiredUser
 from app.core.exceptions import AppException, NotFoundException
+from app.core.jobs import submit_job
 from app.modules.quality.qc_report.repository import get_product
 from app.modules.quality.qc_report.schemas import (
     QcDeleteApiResponse,
@@ -181,7 +183,8 @@ async def preview_import_api(
         if isinstance(parsed, dict):
             mapping = {str(key): str(value) for key, value in parsed.items()}
 
-    preview = import_service.preview_import(
+    preview = await asyncio.to_thread(
+        import_service.preview_import,
         docx_bytes,
         docx_name,
         xlsx_bytes,
@@ -192,7 +195,13 @@ async def preview_import_api(
     return QcImportPreviewApiResponse(data=preview)
 
 
-@router.post("/import/commit", response_model=QcImportCommitApiResponse, summary="确认导入并入库")
+@router.post(
+    "/import/commit",
+    # 实际返回 text/event-stream；response_model 仅用于让 OpenAPI 保留 done 事件里的
+    # QcImportCommitResponse（及其引用的标准来源类型），避免生成类型丢失契约。
+    response_model=QcImportCommitApiResponse,
+    summary="确认导入并入库",
+)
 async def commit_import_api(
     current_user: RequiredUser,
     standard_file: UploadFile = File(..., description="标准表（docx）"),
@@ -230,7 +239,9 @@ async def commit_import_api(
             choices = {str(key): str(value) for key, value in parsed_choices.items()}
 
     # 409 / 400 在这里抛出，仍是普通 JSON 响应
-    prepared = import_service.prepare_import(
+    # 整簿解析是纯 CPU 操作，放线程池避免阻塞事件循环
+    prepared = await asyncio.to_thread(
+        import_service.prepare_import,
         docx_bytes=docx_bytes,
         docx_name=docx_name,
         xlsx_bytes=xlsx_bytes,
@@ -243,40 +254,49 @@ async def commit_import_api(
         resolutions=choices,
     )
 
+    # 写库走 core.jobs（状态落 core.background_jobs，避免 create_task 处理业务逻辑）；
+    # 进度用进程内队列转给 SSE，任务本身可被 core.background_jobs 追踪与事后排查。
+    queue: asyncio.Queue[dict[str, object] | None] = asyncio.Queue()
+
+    async def emit(payload: dict[str, object]) -> None:
+        await queue.put(payload)
+
+    async def runner(job_id: uuid.UUID) -> dict[str, Any]:
+        # 流式响应不能用 get_db（它会在 yield 后自动 commit），这里自建会话
+        async with async_session_factory() as session:
+            try:
+                result = await import_service.write_prepared(
+                    session,
+                    prepared,
+                    user_id=current_user.id,
+                    user_name=current_user.name,
+                    on_progress=emit,
+                )
+                await session.commit()
+                await emit(
+                    {
+                        "stage": "done",
+                        "percent": 100,
+                        "message": "导入完成",
+                        "result": result.model_dump(mode="json"),
+                    }
+                )
+                return {"result": result.model_dump(mode="json")}
+            except Exception:
+                await session.rollback()
+                logger.exception(
+                    "qc_report import failed",
+                    extra={"job_id": str(job_id), "product_name": name, "abbr": abbr},
+                )
+                # 不把内部异常文本回传前端，细节只留服务端日志
+                await emit({"stage": "error", "percent": 100, "message": "导入失败，请联系管理员查看服务端日志"})
+                raise
+            finally:
+                await queue.put(None)
+
+    job_id = await submit_job("quality.qc-report-import", runner)
+
     async def event_stream() -> AsyncIterator[bytes]:
-        queue: asyncio.Queue[dict[str, object] | None] = asyncio.Queue()
-
-        async def emit(payload: dict[str, object]) -> None:
-            await queue.put(payload)
-
-        async def worker() -> None:
-            # 流式响应不能用 get_db（它会在 yield 后自动 commit），这里自建会话
-            async with async_session_factory() as session:
-                try:
-                    result = await import_service.write_prepared(
-                        session,
-                        prepared,
-                        user_id=current_user.id,
-                        user_name=current_user.name,
-                        on_progress=emit,
-                    )
-                    await session.commit()
-                    await emit(
-                        {
-                            "stage": "done",
-                            "percent": 100,
-                            "message": "导入完成",
-                            "result": result.model_dump(mode="json"),
-                        }
-                    )
-                except Exception as exc:  # noqa: BLE001 - 任何失败都要回滚并告知前端
-                    await session.rollback()
-                    logger.exception("qc_report import failed")
-                    await emit({"stage": "error", "percent": 100, "message": str(exc)})
-                finally:
-                    await queue.put(None)
-
-        task = asyncio.create_task(worker())
         try:
             # 首行立即冲刷，避免代理缓冲把整段进度攒到最后
             yield b": connected\n\n"
@@ -286,8 +306,8 @@ async def commit_import_api(
                     break
                 yield f"data: {json.dumps(item, ensure_ascii=False)}\n\n".encode()
         finally:
-            if not task.done():
-                task.cancel()
+            # 客户端断开：任务仍在后台跑，状态可在 core.background_jobs 查到
+            logger.info("qc_report import stream closed", extra={"job_id": str(job_id)})
 
     return StreamingResponse(
         event_stream(),

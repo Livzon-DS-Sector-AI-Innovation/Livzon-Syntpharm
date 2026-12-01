@@ -21,8 +21,8 @@ ROLE_TYPES: frozenset[str] = frozenset({ROLE_TYPE_SYSTEM, ROLE_TYPE_OWNER, ROLE_
 # 仅用于「退役判据」与「列表过滤」，禁止作为可选 role_type 出现在注册表或新建入口。
 RETIRED_ROLE_TYPES: frozenset[str] = frozenset({"head", "manager"})
 
-# 受系统管理员独占管理的角色类型（只有模块负责人由系统管理员任命或移除；
-# 模块代表由本模块负责人在模块配置页任命，见 delegation.can_assign_delegates）
+# 受系统管理员独占管理的角色类型（模块负责人只能由系统管理员任命或移除；
+# 模块代表可由系统管理员或本模块负责人任命，见 delegation.can_assign_delegates）
 ADMIN_ONLY_ROLE_TYPES: frozenset[str] = frozenset({ROLE_TYPE_SYSTEM, ROLE_TYPE_OWNER})
 
 # 模块角色编码的保留字（角色编码第二段）

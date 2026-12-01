@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import asyncio
 import logging
 import unicodedata
 import uuid
@@ -41,6 +42,7 @@ from app.modules.quality.qc_report.schemas import (
     QcStatsResponse,
 )
 from app.modules.quality.qc_report.service.judge import (
+    ItemLimits,
     JudgeItem,
     aggregate_level,
     compile_item_limits,
@@ -99,11 +101,32 @@ async def list_batches(
     )
 
 
+def _prepare_judge_items(items: list[QcItem]) -> dict[uuid.UUID, tuple[JudgeItem, ItemLimits]]:
+    """按项目预编译判定上下文与限值。
+
+    限值解析与具体数据无关，批量导入时必须在行循环外算一次，
+    否则每个单元格都会重新编译一遍。
+    """
+    prepared: dict[uuid.UUID, tuple[JudgeItem, ItemLimits]] = {}
+    for item in items:
+        judge_item = JudgeItem(
+            item_name=item.item_name,
+            value_type=item.value_type,
+            legal_text=item.legal_text,
+            internal_text=item.internal_text,
+            sigma_text=item.sigma_text,
+            is_record_only=item.is_record_only,
+        )
+        prepared[item.id] = (judge_item, compile_item_limits(judge_item))
+    return prepared
+
+
 def _build_batch(
     *,
     product_id: uuid.UUID,
     batch_no: str,
     items: list[QcItem],
+    judge_items: dict[uuid.UUID, tuple[JudgeItem, ItemLimits]],
     values: dict[str, str],
     note: str | None,
     source: str,
@@ -129,18 +152,11 @@ def _build_batch(
     levels: list[str] = []
     created_values: list[QcValue] = []
     for item in items:
-        judge_item = JudgeItem(
-            item_name=item.item_name,
-            value_type=item.value_type,
-            legal_text=item.legal_text,
-            internal_text=item.internal_text,
-            sigma_text=item.sigma_text,
-            is_record_only=item.is_record_only,
-        )
+        judge_item, limits = judge_items[item.id]
         actual = values.get(str(item.id))
         if actual is not None:
             actual = actual.strip() or None
-        result = judge_value(judge_item, actual, compile_item_limits(judge_item))
+        result = judge_value(judge_item, actual, limits)
         levels.append(result.level)
         created_values.append(
             QcValue(
@@ -184,6 +200,7 @@ async def create_batch(
         product_id=product_id,
         batch_no=batch_no,
         items=items,
+        judge_items=_prepare_judge_items(items),
         values=data.values,
         note=data.note,
         source=SOURCE_MANUAL,
@@ -281,9 +298,10 @@ async def import_batches_from_xlsx(
         raise NotFoundException("品种", str(product_id))
 
     try:
-        sheet = parse_result_xlsx(content)
+        # openpyxl 整簿解析是纯 CPU，放线程池避免阻塞事件循环
+        sheet = await asyncio.to_thread(parse_result_xlsx, content)
     except Exception as exc:  # noqa: BLE001 - 解析失败统一转成可读提示
-        logger.warning("qc_report batch import parse failed: %s", exc)
+        logger.exception("qc_report batch import parse failed")
         raise AppException(status_code=400, message="文件无法解析，请确认是检验结果表（.xlsx）") from exc
 
     items: list[QcItem] = [item for item in await list_items(db, product_id) if item.is_enabled]
@@ -297,6 +315,8 @@ async def import_batches_from_xlsx(
     _validate_columns(columns, items)
 
     existing = await _existing_batch_nos(db, product_id)
+    # 行数可达数千，判定上下文与限值只编译一次
+    judge_items = _prepare_judge_items(items)
     result = BatchImportResult()
 
     for row in sheet.rows:
@@ -317,6 +337,7 @@ async def import_batches_from_xlsx(
             product_id=product_id,
             batch_no=batch_no,
             items=items,
+            judge_items=judge_items,
             values=values,
             note=None,
             source=SOURCE_IMPORT,

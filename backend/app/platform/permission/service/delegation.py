@@ -1,10 +1,11 @@
 """委派式权限管理守卫（R1–R11）。
 
-设计口径（2026-11-19 用户确认版）：
+设计口径（2026-11-30 用户确认版）：
 
-- 系统管理员（super_admin）只负责任命/移除**模块负责人**；
+- 系统管理员（super_admin）负责任命/移除**模块负责人**，并可直接指派/移除
+  **模块代表**；
 - 模块负责人（{module}:owner）拥有本模块全部业务权限，可进入模块配置页，
-  也是唯一能指派/移除**模块代表**的角色；
+  也能指派/移除本模块的**模块代表**；
 - 模块代表（{module}:delegate）权限集合与负责人一致（本模块全部业务权限 +
   模块配置入口），差异只在任命关系；
 - 岗位角色（role_type=job，{module}:{name}）只能含本模块业务码，
@@ -55,13 +56,16 @@ class ModuleScope:
         return module_code in self.modules
 
     def can_assign_delegates(self, module_code: str | None) -> bool:
-        """模块代表只能由**本模块负责人**指派。
+        """模块代表可由系统管理员或**本模块负责人**指派。
 
-        系统管理员身份本身不构成豁免（超管不代劳），但本人持有该模块的 owner
-        授权时按负责人放行——超管兼任模块负责人是合法场景。
+        2026-11-30 口径变更：超管可直接代管模块代表（指派与移除），不再要求
+        先兼任该模块负责人。`module_code` 空判保持在超管捷径之前，避免无归属
+        模块的 delegate 角色被误判可操作。
         """
         if not module_code:
             return False
+        if self.is_system_admin:
+            return True
         return module_code in self.owner_modules
 
 
@@ -71,8 +75,8 @@ async def resolve_module_scope(db: AsyncSession, user: User) -> ModuleScope:
     - 系统管理员：`can_manage` 对任意模块放行（管理范围由 `is_system_admin` 短路）；
     - 其余账号：取「持有 {module}:admin:read 的模块」作为可管理范围。
 
-    两种身份都要算 `owner_modules`：超管身份不赋予「指派模块代表」的权力，但超管
-    本人若挂着某模块的 owner 授权，他就是该模块负责人，必须能指派（2026-11-19 修正）。
+    两种身份都要算 `owner_modules`：超管身份本身已可直接指派模块代表（2026-11-30），
+    但本人挂着某模块 owner 授权时仍按负责人语义保留该模块集合。
     """
     is_system_admin = await is_superuser_with_cache(db, user)
     if is_system_admin:
@@ -115,20 +119,19 @@ def assert_module_manageable(scope: ModuleScope, module_code: str | None) -> Non
 def assert_target_role_operable(scope: ModuleScope, role: Role) -> None:
     """R2：内置管理角色的授权行，按身份分级。
 
-    - 模块代表：只有**本模块负责人**能任命/移除（系统管理员不豁免：
-      超管负责换负责人，代表由新负责人在模块配置页指派）；
+    - 模块代表：系统管理员或**本模块负责人**能任命/移除（2026-11-30 口径）；
     - 模块负责人：只有系统管理员能任命/移除；
     - 平台级内置角色（系统管理员本身）：只有系统管理员。
     """
-    # 代表判定必须放在超管短路之前：超管也不能直接动 delegate
+    # 代表判定放在超管短路之前：其准入统一由 can_assign_delegates 表达
     if role.role_type == ROLE_TYPE_DELEGATE:
         if scope.can_assign_delegates(role.module_code):
             return
         logger.warning(
-            "委派守卫拒绝：非负责人操作模块代表",
+            "委派守卫拒绝：非超管且非本模块负责人操作模块代表",
             extra={"actor_id": str(scope.user_id), "role_code": role.code},
         )
-        raise ForbiddenException("只有本模块负责人可以指派或移除模块代表")
+        raise ForbiddenException("只有系统管理员或本模块负责人可以指派或移除模块代表")
     if scope.is_system_admin:
         return
     if role.is_superuser or role.role_type == ROLE_TYPE_SYSTEM:
