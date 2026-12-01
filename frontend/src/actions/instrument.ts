@@ -65,25 +65,26 @@ export async function getInstrument(id: string) {
 
 export async function createInstrument(data: InstrumentCreate) {
   const response = await apiCreateInstrument(data)
-  revalidatePath('/quality/instrument')
+  //: 仪器提醒已迁至模块配置页签；客户端缓存请用 invalidateQueries 失效
+  revalidatePath('/quality/settings')
   return response
 }
 
 export async function updateInstrument(id: string, data: InstrumentUpdate) {
   const response = await apiUpdateInstrument(id, data)
-  revalidatePath('/quality/instrument')
+  revalidatePath('/quality/settings')
   return response
 }
 
 export async function deleteInstrument(id: string) {
   const response = await apiDeleteInstrument(id)
-  revalidatePath('/quality/instrument')
+  revalidatePath('/quality/settings')
   return response
 }
 
 export async function deactivateInstrument(id: string, reason: string) {
   const response = await apiDeactivateInstrument(id, reason)
-  revalidatePath('/quality/instrument')
+  revalidatePath('/quality/settings')
   return response
 }
 
@@ -105,19 +106,19 @@ export async function getCalibrationRule(id: string) {
 
 export async function createCalibrationRule(data: CalibrationRuleCreate) {
   const response = await apiCreateCalibrationRule(data)
-  revalidatePath('/quality/instrument')
+  revalidatePath('/quality/settings')
   return response
 }
 
 export async function updateCalibrationRule(id: string, data: CalibrationRuleUpdate) {
   const response = await apiUpdateCalibrationRule(id, data)
-  revalidatePath('/quality/instrument')
+  revalidatePath('/quality/settings')
   return response
 }
 
 export async function deleteCalibrationRule(id: string) {
   const response = await apiDeleteCalibrationRule(id)
-  revalidatePath('/quality/instrument')
+  revalidatePath('/quality/settings')
   return response
 }
 
@@ -131,43 +132,43 @@ export async function getCalibrationRecord(id: string) {
 
 export async function createCalibrationRecord(data: CalibrationRecordCreate) {
   const response = await apiCreateCalibrationRecord(data)
-  revalidatePath('/quality/instrument')
+  revalidatePath('/quality/settings')
   return response
 }
 
 export async function updateCalibrationRecord(id: string, data: CalibrationRecordUpdate) {
   const response = await apiUpdateCalibrationRecord(id, data)
-  revalidatePath('/quality/instrument')
+  revalidatePath('/quality/settings')
   return response
 }
 
 export async function deleteCalibrationRecord(id: string) {
   const response = await apiDeleteCalibrationRecord(id)
-  revalidatePath('/quality/instrument')
+  revalidatePath('/quality/settings')
   return response
 }
 
 export async function submitCalibrationRecord(id: string) {
   const response = await apiSubmitCalibrationRecord(id)
-  revalidatePath('/quality/instrument')
+  revalidatePath('/quality/settings')
   return response
 }
 
 export async function approveCalibrationRecordByAdmin(id: string) {
   const response = await apiApproveCalibrationRecordByAdmin(id)
-  revalidatePath('/quality/instrument')
+  revalidatePath('/quality/settings')
   return response
 }
 
 export async function approveCalibrationRecordByQA(id: string) {
   const response = await apiApproveCalibrationRecordByQA(id)
-  revalidatePath('/quality/instrument')
+  revalidatePath('/quality/settings')
   return response
 }
 
 export async function rejectCalibrationRecord(id: string, comments: string) {
   const response = await apiRejectCalibrationRecord(id, comments)
-  revalidatePath('/quality/instrument')
+  revalidatePath('/quality/settings')
   return response
 }
 
@@ -181,13 +182,13 @@ export async function getCalibrationRecordApprovals(recordId: string) {
 
 export async function approveInstrument(id: string, data: ApprovalCreate) {
   const response = await apiApproveInstrument(id, data)
-  revalidatePath('/quality/instrument')
+  revalidatePath('/quality/settings')
   return response
 }
 
 export async function approveCalibrationRecord(id: string, data: ApprovalCreate) {
   const response = await apiApproveCalibrationRecord(id, data)
-  revalidatePath('/quality/instrument')
+  revalidatePath('/quality/settings')
   return response
 }
 

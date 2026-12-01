@@ -7,6 +7,8 @@ import {
   updateDeviationNotifySettingsAction,
 } from '@/actions/quality'
 import type { DeviationNotifySettings, DeviationNotifyTestResult } from '@/types/quality'
+import { useListRefresh } from '@/hooks/useListRefresh'
+import { queryKeys } from '@/lib/query/keys'
 
 interface NotifySettingsCardProps {
   initialSettings: DeviationNotifySettings | null
@@ -33,6 +35,7 @@ const EVENT_FIELDS: { name: keyof Omit<NotifyFormValues, 'enabled' | 'chat_id'>;
 /** 偏差通知设置：总开关 + 群 chat_id + 各类事件开关 + 测试发送自检 */
 export function NotifySettingsCard({ initialSettings }: NotifySettingsCardProps) {
   const { message } = App.useApp()
+  const refreshQueries = useListRefresh()
   const [saving, setSaving] = useState(false)
   const [testing, setTesting] = useState(false)
   const [testResult, setTestResult] = useState<DeviationNotifyTestResult | null>(null)
@@ -64,6 +67,7 @@ export function NotifySettingsCard({ initialSettings }: NotifySettingsCardProps)
     })
     setSaving(false)
     if (result.code === 200) {
+      await refreshQueries([queryKeys.deviationNotify])
       message.success('通知设置已保存')
     } else {
       message.error(result.message)

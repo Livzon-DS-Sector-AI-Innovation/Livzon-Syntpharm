@@ -146,7 +146,11 @@ async def test_save_ai_analysis_allows_superuser_any_stage() -> None:
 
 async def test_submit_investigation_confirms_ai_analysis_first(monkeypatch: pytest.MonkeyPatch) -> None:
     investigator = uuid.uuid4()
-    row = _row_ledger(status=LedgerStatus.PENDING_AI_ANALYSIS.value, handler_ids=[investigator])
+    row = _row_ledger(
+        status=LedgerStatus.PENDING_AI_ANALYSIS.value,
+        handler_ids=[investigator],
+        ai_analysis={"description": "已完成 AI 分析"},
+    )
     service, _db = _service(row)
     calls: list[tuple[str, str]] = []
 
