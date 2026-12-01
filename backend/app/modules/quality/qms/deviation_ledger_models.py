@@ -95,9 +95,7 @@ class DeviationLedger(BaseModel):
         comment="退回人（点对点回流目标）",
     )
     returned_by_name: Mapped[str | None] = mapped_column(String(255), nullable=True, comment="退回人姓名快照")
-    returned_at: Mapped[datetime | None] = mapped_column(
-        DateTime(timezone=True), nullable=True, comment="退回时间"
-    )
+    returned_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True, comment="退回时间")
     returned_from_step: Mapped[str | None] = mapped_column(
         String(40), nullable=True, comment="退回人所在环节（重提后直接回到该环节）"
     )

@@ -2304,9 +2304,7 @@ class DeviationLedgerService:
             field_diff=field_diff,
         )
 
-    async def _load_record_profiles(
-        self, records: Sequence[DeviationAiAnalysisRecord]
-    ) -> dict[str, _UserProfile]:
+    async def _load_record_profiles(self, records: Sequence[DeviationAiAnalysisRecord]) -> dict[str, _UserProfile]:
         ids: set[uuid.UUID] = {record.actor_id for record in records if record.actor_id is not None}
         if not ids:
             return {}
@@ -2367,7 +2365,6 @@ class DeviationLedgerService:
 
 
 # ── 模块级辅助 ────────────────────────────────────────────────────────
-
 
 
 # ── AI 分析 / 删除矩阵辅助 ────────────────────────────────────────────
@@ -2520,6 +2517,7 @@ def _can_delete_ledger(
     if row.status == LedgerStatus.DRAFT.value and viewer_id in {row.reporter_id, row.created_by}:
         return True
     return viewer_id in quality_head_ids
+
 
 def _investigation_stage(row: DeviationLedger) -> str:
     """当前所处环节：退回态取退回环节，其余按状态映射。"""
