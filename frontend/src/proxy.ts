@@ -10,12 +10,7 @@ export default function proxy(request: NextRequest) {
     return NextResponse.rewrite(url)
   }
 
-  // 把当前页面路由透传给下游（Server Component / Server Action 内 headers() 可读），
-  // 供操作记录标注「来源页面」。仅供展示与筛选，不参与任何鉴权判断。
-  const requestHeaders = new Headers(request.headers)
-  requestHeaders.set('x-client-route', pathname)
-
-  const response = NextResponse.next({ request: { headers: requestHeaders } })
+  const response = NextResponse.next()
   if (
     !pathname.startsWith('/_next/static') &&
     !pathname.startsWith('/_next/image') &&
