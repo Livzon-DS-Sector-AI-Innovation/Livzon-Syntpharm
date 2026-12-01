@@ -19,6 +19,7 @@ import {
   updateQcItem,
 } from '@/lib/api/server/qc-report'
 import type {
+  QcBatchCreateInput,
   QcBatchImportResult,
   QcBatchRow,
   QcItem,
@@ -45,7 +46,7 @@ export async function updateQcItemAction(
 
 export async function createQcBatchAction(
   productId: string,
-  input: { batch_no: string; note?: string | null; values: Record<string, string> },
+  input: QcBatchCreateInput,
 ): Promise<QcBatchRow> {
   const batch = await createQcBatch(productId, input)
   revalidatePath(REVALIDATE_PATH)

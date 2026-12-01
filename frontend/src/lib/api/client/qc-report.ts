@@ -94,12 +94,17 @@ export interface QcImportProgress {
   message?: string
 }
 
-interface ServerProgressEvent {
-  stage: 'parsing' | 'writing' | 'done' | 'error'
-  percent?: number
-  message?: string
-  result?: QcImportCommitResult
-}
+/**
+ * 导入进度流的服务端事件体。
+ *
+ * OpenAPI 只描述 HTTP 响应，无法描述 SSE 的事件负载，因此这里必须手写；
+ * 唯一与后端契约相关的 `result` 直接复用生成类型 QcImportCommitResult，
+ * 后端改字段时会在类型检查阶段暴露。
+ */
+type ServerProgressEvent =
+  | { stage: 'parsing' | 'writing'; percent?: number; message?: string }
+  | { stage: 'done'; percent?: number; message?: string; result?: QcImportCommitResult }
+  | { stage: 'error'; percent?: number; message?: string }
 
 function buildCommitForm(payload: {
   standardFile: File

@@ -9,6 +9,7 @@ import { apiFetch, buildQueryString, unwrapResponse } from '@/lib/api/server/bas
 import type { components } from '@/types/generated/schema'
 import type {
   QcAttentionBatch,
+  QcBatchCreateInput,
   QcBatchImportResult,
   QcBatchPageData,
   QcBatchRow,
@@ -117,7 +118,7 @@ export async function updateQcItem(itemId: string, data: QcItemUpdatePayload): P
 
 export async function createQcBatch(
   productId: string,
-  data: { batch_no: string; note?: string | null; values: Record<string, string> },
+  data: QcBatchCreateInput,
 ): Promise<QcBatchRow> {
   const raw = await apiFetch<Schemas['QcBatchApiResponse']>(
     `${BASE}/products/${productId}/batches`,
