@@ -7,6 +7,8 @@ import { DownloadOutlined, ReloadOutlined, SearchOutlined } from '@ant-design/ic
 import { getAuditLogs } from '@/actions/audit'
 import type { AuditLogItem } from '@/types/audit'
 import { auditDiffRows, auditDiffSummary } from '@/lib/auditFormat'
+import { moduleMenus } from '@/lib/menu-config'
+import { locateMenu } from '@/lib/menu/locate'
 import { UserLabel } from '@/components/common/UserAvatar'
 import { SettingsListCard } from './SettingsListCard'
 
@@ -34,6 +36,39 @@ const RESOURCE_LABEL: Record<string, string> = {
   menu: '菜单',
 }
 
+/** 板块筛选选项：取菜单配置的模块级 path（与后端 page_prefix 前缀匹配口径一致） */
+const MODULE_OPTIONS = moduleMenus.map((mod) => ({ value: mod.path, label: mod.label }))
+
+/** 来源名称：优先用写入时的名称快照（记录当时所见），缺失时按路由实时解析 */
+function resolveSourceLabel(record: AuditLogItem): string | null {
+  if (record.client_page_label) return record.client_page_label
+  if (!record.client_route) return null
+  return locateMenu(record.client_route)?.pageLabel ?? null
+}
+
+/** 行展开区顶部的来源行：模块/功能栏（路径）· 接口 · IP */
+function SourceLine({ record }: { record: AuditLogItem }) {
+  const label = resolveSourceLabel(record)
+  const parts: string[] = []
+
+  if (label) {
+    parts.push(record.client_route ? `${label}（${record.client_route}）` : label)
+  } else if (record.client_route) {
+    parts.push(record.client_route)
+  }
+  if (record.method && record.path) {
+    parts.push(`${record.method} ${record.path}`)
+  } else if (record.path) {
+    parts.push(record.path)
+  }
+  if (record.ip_address) parts.push(record.ip_address)
+
+  if (!parts.length) {
+    return <div className="mb-2 text-[12px] text-[var(--color-steel)]">来源：无记录（历史数据或系统内部操作）</div>
+  }
+  return <div className="mb-2 text-[12px] text-[var(--color-steel)]">来源：{parts.join(' · ')}</div>
+}
+
 /**
  * 操作记录（谁、何时、对什么资源做了什么、改前/改后值）。
  *
@@ -47,9 +82,10 @@ export default function AuditLogsClient() {
   const [action, setAction] = useState<string | undefined>()
   const [resourceType, setResourceType] = useState<string | undefined>()
   const [keyword, setKeyword] = useState('')
+  const [pagePrefix, setPagePrefix] = useState<string | undefined>()
 
   const { data, isLoading, error, refetch } = useQuery({
-    queryKey: ['audit-logs', { page, pageSize, action, resourceType, keyword }],
+    queryKey: ['audit-logs', { page, pageSize, action, resourceType, keyword, pagePrefix }],
     queryFn: async () => {
       const result = await getAuditLogs({
         page,
@@ -57,9 +93,14 @@ export default function AuditLogsClient() {
         action,
         resource_type: resourceType,
         keyword: keyword || undefined,
+        page_prefix: pagePrefix,
       })
       return result
     },
+    // 审计类列表进入即最新：全局默认 staleTime 5 分钟会让刚发生的操作看似"没记录"
+    staleTime: 0,
+    refetchOnMount: 'always',
+    refetchOnWindowFocus: true,
   })
 
   const handleExport = async () => {
@@ -67,6 +108,7 @@ export default function AuditLogsClient() {
     if (action) params.set('action', action)
     if (resourceType) params.set('resource_type', resourceType)
     if (keyword) params.set('keyword', keyword)
+    if (pagePrefix) params.set('page_prefix', pagePrefix)
     const query = params.toString()
     const url = `/api/v1/audit/logs/export${query ? `?${query}` : ''}`
 
@@ -136,6 +178,30 @@ export default function AuditLogsClient() {
       ),
     },
     {
+      title: '所属模块 / 功能栏',
+      key: 'client_page',
+      width: 200,
+      render: (_: unknown, record: AuditLogItem) => {
+        const label = resolveSourceLabel(record)
+        const route = record.client_route
+        if (!label && !route) {
+          return <span className="text-[12px] text-[var(--color-steel)]">—</span>
+        }
+        return (
+          <div className="leading-tight">
+            <div className="truncate text-[13px]" title={label || route || ''}>
+              {label || route}
+            </div>
+            {route ? (
+              <div className="truncate text-[11px] text-[var(--color-steel)]" title={route}>
+                {route}
+              </div>
+            ) : null}
+          </div>
+        )
+      },
+    },
+    {
       title: '变更内容',
       key: 'summary',
       ellipsis: true,
@@ -158,6 +224,16 @@ export default function AuditLogsClient() {
     <SettingsListCard
       toolbar={
         <>
+          <div className="w-full sm:w-[150px]">
+            <Select
+              placeholder="所属模块"
+              allowClear
+              style={{ width: '100%' }}
+              value={pagePrefix}
+              onChange={(v) => { setPagePrefix(v); setPage(1) }}
+              options={MODULE_OPTIONS}
+            />
+          </div>
           <div className="w-full sm:w-[160px]">
             <Select
               placeholder="动作类型"
@@ -206,7 +282,7 @@ export default function AuditLogsClient() {
         scroll={{ x: 'max-content' }}
         locale={{
           emptyText:
-            action || resourceType || keyword ? (
+            action || resourceType || keyword || pagePrefix ? (
               <Empty image={Empty.PRESENTED_IMAGE_SIMPLE} description="没有符合筛选条件的记录，试试放宽条件" />
             ) : (
               <Empty image={Empty.PRESENTED_IMAGE_SIMPLE} description="还没有操作记录" />
@@ -216,14 +292,24 @@ export default function AuditLogsClient() {
           expandedRowRender: (record: AuditLogItem) => {
             if (record.action === 'user.reset_password' || record.action === 'user.change_password') {
               return (
-                <span className="text-[12px] text-[var(--color-steel)]">口令已更新（内容不展示）</span>
+                <div>
+                  <SourceLine record={record} />
+                  <span className="text-[12px] text-[var(--color-steel)]">口令已更新（内容不展示）</span>
+                </div>
               )
             }
             const rows = auditDiffRows(record)
             if (!rows.length) {
-              return <span className="text-[12px] text-[var(--color-steel)]">无字段变更</span>
+              return (
+                <div>
+                  <SourceLine record={record} />
+                  <span className="text-[12px] text-[var(--color-steel)]">无字段变更</span>
+                </div>
+              )
             }
             return (
+              <div>
+                <SourceLine record={record} />
               <table className="w-full text-[12px]">
                 <thead>
                   <tr className="text-left text-[var(--color-steel)]">
@@ -242,6 +328,7 @@ export default function AuditLogsClient() {
                   ))}
                 </tbody>
               </table>
+              </div>
             )
           },
         }}

@@ -10,6 +10,7 @@ import type { SubMenuItem } from "@/lib/menu-config"
 import type { ResolvedModule } from "@/lib/menu/resolve"
 import type { PermissionView } from "@/lib/permissions/modules"
 import { fetchWarehouseFeishuTablesByParams } from "@/lib/api/client/warehouse"
+import { reportExternalLink } from "@/lib/access-track"
 import type { WarehouseFeishuBusinessDomain, WarehouseFeishuTable } from "@/types/warehouse"
 import { HomeOutlined, IdcardOutlined, SettingOutlined } from "@ant-design/icons"
 import { ModuleIcon } from "@/components/Icons"
@@ -329,6 +330,8 @@ export function Sidebar({
     // 未配置时保持原有本地路由跳转，选中态逻辑不受影响。
     const externalUrl = externalLinks[key]
     if (externalUrl) {
+      // 访问记录：跳转外部系统留痕（Server Action 静默上报，不阻塞打开）
+      reportExternalLink(externalUrl)
       window.open(externalUrl, '_blank', 'noopener,noreferrer')
       onNavigate?.()
       return

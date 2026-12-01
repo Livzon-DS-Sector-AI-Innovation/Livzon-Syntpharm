@@ -1253,6 +1253,32 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/permission/grants/batch-create-all": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * 全员授权（全部启用账号）
+         * @description 把角色一次性授予全部启用账号（与选人下拉同口径，不含未建号员工）。
+         *
+         *     与 `batch-create` 的差别：目标人群由后端取全量，不受单次 100 人上限约束；
+         *     允许模块负责人调用，但只限本模块岗位角色。系统管理员角色、模块负责人、
+         *     模块代表一律拒绝全员授予（没有业务含义，且是提权风险）。已存在的组合
+         *     幂等跳过，操作者本人与超管账号跳过并计数。审计合并为一条汇总记录，
+         *     避免一次写入数百条日志。
+         */
+        post: operations["batch_create_grants_all_api_v1_permission_grants_batch_create_all_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/permission/grants/{grant_id}": {
         parameters: {
             query?: never;
@@ -1352,6 +1378,30 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/permission/module-contacts/{module_code}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Module Contacts
+         * @description 返回某业务模块的模块代表与模块负责人姓名。
+         *
+         *     用途：无权限页把「请联系管理员」换成具体联系人，让用户知道该找谁申请。
+         *     鉴权只要求登录（登记在 registry.EXEMPT_ROUTES）：无权限用户正是调用方，
+         *     不可能持有该模块的业务权限码；返回内容已收口为姓名，不含账号与联系方式。
+         */
+        get: operations["get_module_contacts_api_v1_permission_module_contacts__module_code__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/permission/module-admins": {
         parameters: {
             query?: never;
@@ -1430,7 +1480,7 @@ export interface paths {
          *
          *     系统管理员授权不在此处处理：超管降级受「保底两人」约束，需单独操作。
          *     模块代表/负责人授权随账号收权一并停用：这是账号级离职处理，不是模块内的
-         *     任命调整，因此不走「只有本模块负责人可移除代表」的委派守卫。
+         *     任命调整，因此不走「模块代表仅超管或本模块负责人可移除」的委派守卫。
          */
         post: operations["disable_user_access_api_v1_permission_user_access__user_id__disable_post"];
         delete?: never;
@@ -1471,6 +1521,52 @@ export interface paths {
          * @description 按当前筛选条件导出操作记录为 CSV（最多 10000 条，按时间倒序）。
          */
         get: operations["export_audit_logs_api_v1_audit_logs_export_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/audit/access-events": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * 查询访问记录
+         * @description 分页查询访问记录，按时间倒序。
+         */
+        get: operations["list_access_events_api_v1_audit_access_events_get"];
+        put?: never;
+        /**
+         * 上报访问事件
+         * @description 前端上报页面访问 / 外部跳转。
+         *
+         *     去重与限流命中时同样返回 200（`recorded=false`），前端无需区分、也不应重试。
+         */
+        post: operations["create_access_event_api_v1_audit_access_events_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/audit/access-events/export": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * 导出访问记录（CSV）
+         * @description 按当前筛选条件导出访问记录为 CSV（最多 10000 条，按时间倒序）。
+         */
+        get: operations["export_access_events_api_v1_audit_access_events_export_get"];
         put?: never;
         post?: never;
         delete?: never;
@@ -20066,6 +20162,119 @@ export interface components {
             notes?: string | null;
         };
         /**
+         * AccessEventCreate
+         * @description 前端上报体（只允许页面访问与外部跳转）。
+         */
+        AccessEventCreate: {
+            /**
+             * Event Type
+             * @enum {string}
+             */
+            event_type: "page_view" | "external_link";
+            /** Client Route */
+            client_route: string;
+            /** Page Label */
+            page_label?: string | null;
+            /** Module Path */
+            module_path?: string | null;
+            /** Referrer Route */
+            referrer_route?: string | null;
+            /** Target */
+            target?: string | null;
+            /** Duration Ms */
+            duration_ms?: number | null;
+        };
+        /** AccessEventCreateData */
+        AccessEventCreateData: {
+            /** Recorded */
+            recorded: boolean;
+        };
+        /** AccessEventCreateResponse */
+        AccessEventCreateResponse: {
+            /**
+             * Code
+             * @default 200
+             */
+            code: number;
+            /**
+             * Message
+             * @default success
+             */
+            message: string;
+            data: components["schemas"]["AccessEventCreateData"];
+        };
+        /**
+         * AccessEventItem
+         * @description 单条访问记录（含操作者姓名 / 账号 / 头像）。
+         */
+        AccessEventItem: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Event Type */
+            event_type: string;
+            /** User Id */
+            user_id?: string | null;
+            /** User Name */
+            user_name?: string | null;
+            /** Username */
+            username?: string | null;
+            /** Avatar Url */
+            avatar_url?: string | null;
+            /** Client Route */
+            client_route?: string | null;
+            /** Page Label */
+            page_label?: string | null;
+            /** Module Path */
+            module_path?: string | null;
+            /** Referrer Route */
+            referrer_route?: string | null;
+            /** Target */
+            target?: string | null;
+            /** Method */
+            method?: string | null;
+            /** Api Path */
+            api_path?: string | null;
+            /** Status Code */
+            status_code?: number | null;
+            /** Duration Ms */
+            duration_ms?: number | null;
+            /** Ip Address */
+            ip_address?: string | null;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+        };
+        /** AccessEventListData */
+        AccessEventListData: {
+            /** Items */
+            items: components["schemas"]["AccessEventItem"][];
+            /** Total */
+            total: number;
+            /** Page */
+            page: number;
+            /** Page Size */
+            page_size: number;
+        };
+        /** AccessEventListResponse */
+        AccessEventListResponse: {
+            /**
+             * Code
+             * @default 200
+             */
+            code: number;
+            /**
+             * Message
+             * @default success
+             */
+            message: string;
+            data: components["schemas"]["AccessEventListData"];
+        };
+        /**
          * AccidentApiResponse
          * @description Single accident response wrapper
          */
@@ -21995,6 +22204,14 @@ export interface components {
             } | null;
             /** Ip Address */
             ip_address?: string | null;
+            /** Client Route */
+            client_route?: string | null;
+            /** Client Page Label */
+            client_page_label?: string | null;
+            /** Method */
+            method?: string | null;
+            /** Path */
+            path?: string | null;
             /**
              * Created At
              * Format: date-time
@@ -37690,6 +37907,104 @@ export interface components {
              */
             clear_global_guide: boolean;
         };
+        /** GrantAllApiResponse */
+        GrantAllApiResponse: {
+            /**
+             * Code
+             * @default 200
+             */
+            code: number;
+            /**
+             * Message
+             * @default success
+             */
+            message: string;
+            data: components["schemas"]["GrantAllResultData"];
+        };
+        /**
+         * GrantAllCreate
+         * @description 全员授权：把角色一次性授予当前全部启用账号（与选人下拉同口径）。
+         *
+         *     目标是「后端重新取全量人群」，不接受前端传人；`module_code` 非空时只允许
+         *     该模块的角色（模块配置页），`dry_run=true` 只做校验与计数、不写库，
+         *     供前端二次确认展示真实受影响人数。
+         */
+        GrantAllCreate: {
+            /**
+             * Role Ids
+             * @description 单次最多 20 个角色
+             */
+            role_ids: string[];
+            /**
+             * Module Code
+             * @description 模块配置页传入，限定只接受该模块的角色
+             */
+            module_code?: string | null;
+            /**
+             * Scope Type
+             * @default all
+             */
+            scope_type: string;
+            /** Scope Dept Codes */
+            scope_dept_codes?: string[] | null;
+            /**
+             * Dry Run
+             * @description 只校验并返回计数，不写库
+             * @default false
+             */
+            dry_run: boolean;
+        };
+        /**
+         * GrantAllResultData
+         * @description 全员授权结果：只给汇总计数，不返回数百条授权 id。
+         */
+        GrantAllResultData: {
+            /**
+             * Target Total
+             * @description 命中口径的启用账号总数（含本人与超管）
+             * @default 0
+             */
+            target_total: number;
+            /**
+             * Created
+             * @description 本次新建的授权条数；dry_run 时为预计新建数
+             * @default 0
+             */
+            created: number;
+            /**
+             * Existing
+             * @description 已拥有该角色、幂等跳过的条数
+             * @default 0
+             */
+            existing: number;
+            /**
+             * Skipped Self
+             * @description 跳过操作者本人（不能给自己授权）
+             * @default 0
+             */
+            skipped_self: number;
+            /**
+             * Skipped Superadmin
+             * @description 跳过超管账号（不由全员授权覆盖）
+             * @default 0
+             */
+            skipped_superadmin: number;
+            /**
+             * Failed
+             * @description 被拒绝的角色及原因
+             */
+            failed?: components["schemas"]["BatchFailure"][];
+            /**
+             * Role Codes
+             * @description 本次实际生效的角色编码
+             */
+            role_codes?: string[];
+            /**
+             * Dry Run
+             * @default false
+             */
+            dry_run: boolean;
+        };
         /**
          * GrantBatchCreate
          * @description 批量授权：多用户 × 多角色，统一套用同一个数据范围。
@@ -44277,6 +44592,11 @@ export interface components {
             user_id?: string | null;
             /** User Name */
             user_name?: string | null;
+            /**
+             * Avatar Url
+             * @description 头像 URL（avatar_thumb → avatar_url 归一）
+             */
+            avatar_url?: string | null;
             /** Login Type */
             login_type: string;
             /** Status */
@@ -45096,10 +45416,69 @@ export interface components {
             name?: string | null;
             /** Username */
             username?: string | null;
+            /**
+             * Avatar Url
+             * @description 头像 URL（avatar_thumb → avatar_url 归一）
+             */
+            avatar_url?: string | null;
             /** Role Code */
             role_code: string;
             /** Role Type */
             role_type: string;
+        };
+        /**
+         * ModuleContactItem
+         * @description 模块联系人条目：只给姓名，不含账号与联系方式。
+         */
+        ModuleContactItem: {
+            /**
+             * User Id
+             * Format: uuid
+             * @description 用户 ID
+             */
+            user_id: string;
+            /**
+             * Name
+             * @description 姓名
+             */
+            name: string;
+        };
+        /** ModuleContactsData */
+        ModuleContactsData: {
+            /**
+             * Module Code
+             * @description 模块编码，如 hr
+             */
+            module_code: string;
+            /**
+             * Module Name
+             * @description 模块中文名，如 人事管理
+             */
+            module_name: string;
+            /**
+             * Delegates
+             * @description 模块代表（无权限页优先展示）
+             */
+            delegates?: components["schemas"]["ModuleContactItem"][];
+            /**
+             * Owners
+             * @description 模块负责人（无代表时回退展示）
+             */
+            owners?: components["schemas"]["ModuleContactItem"][];
+        };
+        /** ModuleContactsResponse */
+        ModuleContactsResponse: {
+            /**
+             * Code
+             * @default 200
+             */
+            code: number;
+            /**
+             * Message
+             * @default success
+             */
+            message: string;
+            data: components["schemas"]["ModuleContactsData"];
         };
         /**
          * ModuleSettingApiResponse
@@ -63400,6 +63779,11 @@ export interface components {
             /** Username */
             username?: string | null;
             /**
+             * Avatar Url
+             * @description 头像 URL（avatar_thumb → avatar_url 归一）
+             */
+            avatar_url?: string | null;
+            /**
              * Is Superuser
              * @default false
              */
@@ -68330,6 +68714,41 @@ export interface operations {
             };
         };
     };
+    batch_create_grants_all_api_v1_permission_grants_batch_create_all_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: {
+                auth_token?: string | null;
+            };
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["GrantAllCreate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json; charset=utf-8": components["schemas"]["GrantAllApiResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     update_grant_api_v1_permission_grants__grant_id__put: {
         parameters: {
             query?: never;
@@ -68534,6 +68953,39 @@ export interface operations {
             };
         };
     };
+    get_module_contacts_api_v1_permission_module_contacts__module_code__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                module_code: string;
+            };
+            cookie?: {
+                auth_token?: string | null;
+            };
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json; charset=utf-8": components["schemas"]["ModuleContactsResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     list_module_admins_api_v1_permission_module_admins_get: {
         parameters: {
             query?: never;
@@ -68712,6 +69164,8 @@ export interface operations {
                 resource_type?: string | null;
                 /** @description 按操作者姓名/账号模糊搜索 */
                 keyword?: string | null;
+                /** @description 按来源板块筛选，如 /settings 或 /production */
+                page_prefix?: string | null;
                 page?: number;
                 page_size?: number;
             };
@@ -68754,6 +69208,133 @@ export interface operations {
                 resource_type?: string | null;
                 /** @description 按操作者姓名/账号模糊搜索 */
                 keyword?: string | null;
+                /** @description 按来源板块筛选 */
+                page_prefix?: string | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: {
+                auth_token?: string | null;
+            };
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json; charset=utf-8": unknown;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_access_events_api_v1_audit_access_events_get: {
+        parameters: {
+            query?: {
+                /** @description 按操作者筛选 */
+                user_id?: string | null;
+                /** @description 事件类型：page_view / download / denied / external_link */
+                event_type?: string | null;
+                /** @description 按来源板块筛选，如 /settings 或 /production */
+                page_prefix?: string | null;
+                /** @description 按操作者姓名/账号模糊搜索 */
+                keyword?: string | null;
+                /** @description 起始时间（含） */
+                start_time?: string | null;
+                /** @description 结束时间（含） */
+                end_time?: string | null;
+                page?: number;
+                page_size?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: {
+                auth_token?: string | null;
+            };
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json; charset=utf-8": components["schemas"]["AccessEventListResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    create_access_event_api_v1_audit_access_events_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: {
+                auth_token?: string | null;
+            };
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AccessEventCreate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json; charset=utf-8": components["schemas"]["AccessEventCreateResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    export_access_events_api_v1_audit_access_events_export_get: {
+        parameters: {
+            query?: {
+                /** @description 按操作者筛选 */
+                user_id?: string | null;
+                /** @description 事件类型 */
+                event_type?: string | null;
+                /** @description 按来源板块筛选 */
+                page_prefix?: string | null;
+                /** @description 按操作者姓名/账号模糊搜索 */
+                keyword?: string | null;
+                /** @description 起始时间（含） */
+                start_time?: string | null;
+                /** @description 结束时间（含） */
+                end_time?: string | null;
             };
             header?: never;
             path?: never;

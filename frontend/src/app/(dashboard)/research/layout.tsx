@@ -1,15 +1,16 @@
-import ModuleNoAccess from '@/components/layout/ModuleNoAccess'
-import { hasModuleAccess } from '@/lib/permissions/server'
+import ModuleGuard from '@/components/layout/ModuleGuard'
 
 export const dynamic = 'force-dynamic'
 
 /**
  * 模块级守卫：无「访问研发管理」权限时，URL 直连也进不来。
  * 口径与顶部导航（`MODULE_ACCESS_PERMS`）一致，避免「看得到入口、点进去被拦」。
+ * 无权限页的联系人（模块代表 → 负责人回退）由 ModuleGuard 在服务端取好。
  */
-export default async function ResearchLayout({ children }: { children: React.ReactNode }) {
-  if (!(await hasModuleAccess('research'))) {
-    return <ModuleNoAccess moduleName="研发管理" />
-  }
-  return <>{children}</>
+export default function ResearchLayout({ children }: { children: React.ReactNode }) {
+  return (
+    <ModuleGuard moduleCode="research" moduleLabel="研发管理">
+      {children}
+    </ModuleGuard>
+  )
 }

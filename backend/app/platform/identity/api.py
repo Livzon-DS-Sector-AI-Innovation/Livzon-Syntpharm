@@ -818,7 +818,23 @@ async def list_login_logs(
         page_size=page_size,
     )
 
-    items = [LoginLogResponse.model_validate(log).model_dump() for log in logs]
+    # 头像一次性批量取（登录记录表只存 user_name，头像在 identity.users 上）：
+    # 失败登录可能没有 user_id，此时留空由前端按姓名首字兜底。
+    from sqlalchemy import select
+
+    log_user_ids = {log.user_id for log in logs if log.user_id is not None}
+    avatar_by_user_id: dict[uuid.UUID, str | None] = {}
+    if log_user_ids:
+        avatar_rows = await db.execute(
+            select(User.id, User.avatar_thumb, User.avatar_url).where(User.id.in_(log_user_ids))
+        )
+        avatar_by_user_id = {row[0]: row[1] or row[2] for row in avatar_rows.all()}
+
+    items = []
+    for log in logs:
+        payload = LoginLogResponse.model_validate(log).model_dump()
+        payload["avatar_url"] = avatar_by_user_id.get(log.user_id) if log.user_id else None
+        items.append(payload)
     resp = LoginLogListResponse(
         items=items,
         total=total,

@@ -27,6 +27,7 @@ from app.core.config import get_settings
 from app.core.exceptions import AppException
 from app.core.response import error_response
 from app.platform.audit import AuditMiddleware
+from app.platform.audit.access_service import record_denied_access
 from app.platform.permission.middleware import PermissionBindingMiddleware
 from app.platform.system.api_switch_middleware import ApiSwitchMiddleware
 from app.shared.ocr_service import init_ocr
@@ -395,6 +396,9 @@ async def app_exception_handler(request: Request, exc: AppException) -> JSONResp
             request.url.path,
             exc.message,
         )
+    if exc.status_code == 403:
+        # 访问记录：谁在哪个页面尝试访问了哪个被拒接口（独立会话写入，失败不影响 403 返回）
+        await record_denied_access(request)
     return error_response(
         message=exc.message,
         detail=exc.detail_msg,

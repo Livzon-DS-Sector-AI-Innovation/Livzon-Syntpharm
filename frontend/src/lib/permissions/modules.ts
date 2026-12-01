@@ -88,6 +88,7 @@ export const SUBMENU_ACCESS_PERMS: Record<string, readonly PermissionCode[]> = {
   // 页面内部再按权限渲染可用的功能卡片。
   users: [PERM.userRead],
   'login-logs': [PERM.auditRead],
+  'access-records': [PERM.auditRead],
   audit: [PERM.auditRead],
   // 页面已支持按 Tab 权限过滤：只有 grant 权限的账号应看到「授权管理」Tab
   permission: [PERM.roleRead, PERM.grantRead, PERM.grantManage],

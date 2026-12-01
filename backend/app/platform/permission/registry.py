@@ -1335,6 +1335,9 @@ API_BINDINGS: tuple[ApiBindingDef, ...] = (
     ApiBindingDef("platform:user:read", "GET", "/api/v1/identity/personnel"),
     # 登录记录（审计类）
     ApiBindingDef("platform:audit:read", "GET", "/api/v1/identity/login-logs"),
+    # 访问记录（审计类）：查询与导出复用「操作记录查看」权限码
+    ApiBindingDef("platform:audit:read", "GET", "/api/v1/audit/access-events"),
+    ApiBindingDef("platform:audit:read", "GET", "/api/v1/audit/access-events/export"),
     # HR 人员/部门目录（统一人员选择器 PersonSelect / DepartmentTreeSelect 的数据源）
     # 与 identity/users/lookup 同口径：只要求登录，不挂权限码 —— 端点实现（
     # modules/hr/directory_api.py）只有 RequiredUser，这里若登记绑定，
@@ -1383,6 +1386,8 @@ API_BINDINGS: tuple[ApiBindingDef, ...] = (
     ApiBindingDef("platform:grant:read", "GET", "/api/v1/permission/preview/{user_id}"),
     ApiBindingDef("platform:grant:manage", "POST", "/api/v1/permission/grants"),
     ApiBindingDef("platform:grant:manage", "POST", "/api/v1/permission/grants/batch-create"),
+    # 全员授权：入口是 require_module_management（超管 / 负责人），与 batch-create 同组登记
+    ApiBindingDef("platform:grant:manage", "POST", "/api/v1/permission/grants/batch-create-all"),
     ApiBindingDef("platform:grant:manage", "PUT", "/api/v1/permission/grants/{id}"),
     ApiBindingDef("platform:grant:manage", "DELETE", "/api/v1/permission/grants/{id}"),
     ApiBindingDef("platform:grant:manage", "POST", "/api/v1/permission/grants/batch-status"),
@@ -3438,9 +3443,15 @@ EXEMPT_ROUTES: tuple[tuple[str, str], ...] = (
     ("GET", "/api/v1/hr/directory/people"),
     # 菜单栏配置读取：每个登录用户的导航渲染都要读，只要求已登录（写操作用 ops:manage）
     ("GET", "/api/v1/system/menus/config"),
+    # 模块联系人（无权限页「找谁申请」）：调用方就是无该模块权限的用户，
+    # 不能要求任何业务/平台权限码；返回内容已收口为模块代表与负责人的姓名。
+    ("GET", "/api/v1/permission/module-contacts/{module_code}"),
     # 飞书审批完成回调：由飞书服务器发起，不可能携带用户 JWT，
     # 鉴权改为「verification token + 签名校验」（见 hr/api.py 的回调校验）。
     ("POST", "/api/v1/hr/webhook/feishu-approval"),
+    # 访问记录上报：所有登录用户都会产生页面访问，不挂权限码；
+    # 查询与导出在 api_bindings 里挂 platform:audit:read。
+    ("POST", "/api/v1/audit/access-events"),
     # 首页工作台：登录用户只读自己的待办 / 流程，不挂模块权限码；
     # 内部按 effective_permission_codes 逐数据源门控（无权限的源不返回数据）。
     ("GET", "/api/v1/workbench/overview"),

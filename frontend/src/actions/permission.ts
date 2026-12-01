@@ -7,6 +7,7 @@ import { normalizeBatchResult } from '@/lib/api/batch'
 import {
   assignModuleAdmin as assignModuleAdminApi,
   batchCreateGrants as batchCreateGrantsApi,
+  batchCreateGrantsAll as grantAllUsersApi,
   batchDeleteGrants as batchDeleteGrantsApi,
   batchDeleteRoles as batchDeleteRolesApi,
   batchUpdateGrantStatus as batchUpdateGrantStatusApi,
@@ -36,6 +37,8 @@ import type {
   ApiBindingItem,
   BatchResult,
   DepartmentOption,
+  GrantAllInput,
+  GrantAllResult,
   GrantBatchCreateInput,
   GrantCreateInput,
   GrantItem,
@@ -222,6 +225,24 @@ export async function batchCreateGrants(data: GrantBatchCreateInput): Promise<Pe
     return { ok: true, data: result }
   } catch (error) {
     return { ok: false, message: error instanceof Error ? error.message : '批量授权失败' }
+  }
+}
+
+/**
+ * 全员授权：把角色一次性授予当前全部启用账号。
+ * `dry_run=true` 只返回计数（供二次确认展示真实人数），不写库。
+ */
+export async function grantAllUsers(data: GrantAllInput): Promise<PermissionActionResult<GrantAllResult>> {
+  const token = await getAuthToken()
+  try {
+    const result = unwrapResponse(await grantAllUsersApi(data, token))
+    if (!result) {
+      return { ok: false, message: '全员授权失败' }
+    }
+    revalidatePath(PERMISSION_PATH)
+    return { ok: true, data: result }
+  } catch (error) {
+    return { ok: false, message: error instanceof Error ? error.message : '全员授权失败' }
   }
 }
 

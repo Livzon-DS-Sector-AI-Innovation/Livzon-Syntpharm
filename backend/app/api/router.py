@@ -45,6 +45,7 @@ from app.modules.registration.regulatory_tracker import (
 from app.modules.research import router as research_router
 from app.modules.safety import router as safety_router
 from app.modules.warehouse import router as warehouse_router
+from app.platform.audit.access_api import router as access_events_router
 from app.platform.audit.api import router as audit_router
 from app.platform.identity.api import (
     auth_router,
@@ -75,6 +76,7 @@ api_router.include_router(system_ops_router, prefix="/system", tags=["系统运�
 api_router.include_router(system_menu_router, prefix="/system", tags=["菜单管理"])
 api_router.include_router(permission_router, prefix="/permission", tags=["权限管理"])
 api_router.include_router(audit_router, prefix="/audit", tags=["操作记录"])
+api_router.include_router(access_events_router, prefix="/audit", tags=["访问记录"])
 api_router.include_router(workbench_router, prefix="/workbench", tags=["工作台"])
 api_router.include_router(production_router, prefix="/production", tags=["生产管理"])
 api_router.include_router(equipment_router, prefix="/equipment", tags=["设备管理"])

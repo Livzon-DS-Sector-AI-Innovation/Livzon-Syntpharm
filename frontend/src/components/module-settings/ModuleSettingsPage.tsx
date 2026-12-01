@@ -1,7 +1,7 @@
 import { getCurrentUser } from '@/actions/auth'
 import { NoAccessResult, SettingsPageHeader } from '@/components/settings'
 import { ADMIN_ENTRY_PERM } from '@/lib/permissions/codes'
-import { getPermissionView, hasPermission } from '@/lib/permissions/server'
+import { getModuleContacts, getPermissionView, hasPermission } from '@/lib/permissions/server'
 import ModuleSettingsTabs from './ModuleSettingsTabs'
 import { getModuleSettings } from './settingsRegistry'
 
@@ -35,13 +35,13 @@ export default async function ModuleSettingsPage({ moduleCode }: ModuleSettingsP
 
   const [view, allowed] = await Promise.all([getPermissionView(), hasPermission(adminPerm)])
   if (!allowed) {
-    return (
-      <NoAccessResult
-        subTitle={`查看或修改「${definition.moduleLabel}」的配置需要模块管理权限。`}
-        requiredPermission={adminPerm}
-        moduleLabel={definition.moduleLabel}
-      />
-    )
+    // 联系人只在拒绝分支查：有权限用户不多发请求。
+    // 只认模块代表，不做负责人兜底；无代表时提示找系统管理员。
+    const contacts = await getModuleContacts(moduleCode)
+    const delegateNames = contacts?.delegates ?? []
+    const base = `查看或修改「${definition.moduleLabel}」的配置需要模块管理权限。`
+    const subTitle = delegateNames.length > 0 ? base : `${base}请联系系统管理员为你的账号分配。`
+    return <NoAccessResult subTitle={subTitle} contactNames={delegateNames} />
   }
 
   return (
