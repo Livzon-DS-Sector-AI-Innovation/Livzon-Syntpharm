@@ -17,6 +17,7 @@ from app.platform.identity.service import ensure_identity_user as _ensure_identi
 
 __all__ = [
     "ensure_identity_user",
+    "list_grantable_user_ids",
     "resolve_person_user_id",
     "resolve_user_names",
     "verify_feishu_callback_signature",
@@ -54,6 +55,21 @@ async def resolve_user_names(db: AsyncSession, user_ids: Iterable[UUID]) -> dict
         return {}
     result = await db.execute(select(User).where(User.id.in_(ids)))
     return {user.id: user.name for user in result.scalars().all()}
+
+
+async def list_grantable_user_ids(
+    session: AsyncSession,
+    *,
+    exclude_user_ids: list[UUID] | None = None,
+) -> list[UUID]:
+    """「全员授权」目标人群：启用账号 + HR 在册，与选人下拉完全同口径。
+
+    只返回 ``identity.users.id``；未建号的 HR 员工、离职/调出档案、停用账号
+    都不参与，避免一次全员操作隐式产生大量账号。
+    """
+    from app.platform.identity.repository import UserRepository
+
+    return await UserRepository().list_active_user_ids(session, exclude_user_ids=exclude_user_ids)
 
 
 async def ensure_identity_user(session: AsyncSession, employee_profile_id: UUID) -> UUID:

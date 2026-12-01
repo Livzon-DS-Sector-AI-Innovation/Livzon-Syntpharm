@@ -1383,6 +1383,8 @@ API_BINDINGS: tuple[ApiBindingDef, ...] = (
     ApiBindingDef("platform:grant:read", "GET", "/api/v1/permission/preview/{user_id}"),
     ApiBindingDef("platform:grant:manage", "POST", "/api/v1/permission/grants"),
     ApiBindingDef("platform:grant:manage", "POST", "/api/v1/permission/grants/batch-create"),
+    # 全员授权：入口是 require_module_management（超管 / 负责人），与 batch-create 同组登记
+    ApiBindingDef("platform:grant:manage", "POST", "/api/v1/permission/grants/batch-create-all"),
     ApiBindingDef("platform:grant:manage", "PUT", "/api/v1/permission/grants/{id}"),
     ApiBindingDef("platform:grant:manage", "DELETE", "/api/v1/permission/grants/{id}"),
     ApiBindingDef("platform:grant:manage", "POST", "/api/v1/permission/grants/batch-status"),

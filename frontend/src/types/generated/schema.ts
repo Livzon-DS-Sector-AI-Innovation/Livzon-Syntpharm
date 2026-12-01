@@ -1253,6 +1253,32 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/permission/grants/batch-create-all": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * 全员授权（全部启用账号）
+         * @description 把角色一次性授予全部启用账号（与选人下拉同口径，不含未建号员工）。
+         *
+         *     与 `batch-create` 的差别：目标人群由后端取全量，不受单次 100 人上限约束；
+         *     允许模块负责人调用，但只限本模块岗位角色。系统管理员角色、模块负责人、
+         *     模块代表一律拒绝全员授予（没有业务含义，且是提权风险）。已存在的组合
+         *     幂等跳过，操作者本人与超管账号跳过并计数。审计合并为一条汇总记录，
+         *     避免一次写入数百条日志。
+         */
+        post: operations["batch_create_grants_all_api_v1_permission_grants_batch_create_all_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/permission/grants/{grant_id}": {
         parameters: {
             query?: never;
@@ -1430,7 +1456,7 @@ export interface paths {
          *
          *     系统管理员授权不在此处处理：超管降级受「保底两人」约束，需单独操作。
          *     模块代表/负责人授权随账号收权一并停用：这是账号级离职处理，不是模块内的
-         *     任命调整，因此不走「只有本模块负责人可移除代表」的委派守卫。
+         *     任命调整，因此不走「模块代表仅超管或本模块负责人可移除」的委派守卫。
          */
         post: operations["disable_user_access_api_v1_permission_user_access__user_id__disable_post"];
         delete?: never;
@@ -37690,6 +37716,104 @@ export interface components {
              */
             clear_global_guide: boolean;
         };
+        /** GrantAllApiResponse */
+        GrantAllApiResponse: {
+            /**
+             * Code
+             * @default 200
+             */
+            code: number;
+            /**
+             * Message
+             * @default success
+             */
+            message: string;
+            data: components["schemas"]["GrantAllResultData"];
+        };
+        /**
+         * GrantAllCreate
+         * @description 全员授权：把角色一次性授予当前全部启用账号（与选人下拉同口径）。
+         *
+         *     目标是「后端重新取全量人群」，不接受前端传人；`module_code` 非空时只允许
+         *     该模块的角色（模块配置页），`dry_run=true` 只做校验与计数、不写库，
+         *     供前端二次确认展示真实受影响人数。
+         */
+        GrantAllCreate: {
+            /**
+             * Role Ids
+             * @description 单次最多 20 个角色
+             */
+            role_ids: string[];
+            /**
+             * Module Code
+             * @description 模块配置页传入，限定只接受该模块的角色
+             */
+            module_code?: string | null;
+            /**
+             * Scope Type
+             * @default all
+             */
+            scope_type: string;
+            /** Scope Dept Codes */
+            scope_dept_codes?: string[] | null;
+            /**
+             * Dry Run
+             * @description 只校验并返回计数，不写库
+             * @default false
+             */
+            dry_run: boolean;
+        };
+        /**
+         * GrantAllResultData
+         * @description 全员授权结果：只给汇总计数，不返回数百条授权 id。
+         */
+        GrantAllResultData: {
+            /**
+             * Target Total
+             * @description 命中口径的启用账号总数（含本人与超管）
+             * @default 0
+             */
+            target_total: number;
+            /**
+             * Created
+             * @description 本次新建的授权条数；dry_run 时为预计新建数
+             * @default 0
+             */
+            created: number;
+            /**
+             * Existing
+             * @description 已拥有该角色、幂等跳过的条数
+             * @default 0
+             */
+            existing: number;
+            /**
+             * Skipped Self
+             * @description 跳过操作者本人（不能给自己授权）
+             * @default 0
+             */
+            skipped_self: number;
+            /**
+             * Skipped Superadmin
+             * @description 跳过超管账号（不由全员授权覆盖）
+             * @default 0
+             */
+            skipped_superadmin: number;
+            /**
+             * Failed
+             * @description 被拒绝的角色及原因
+             */
+            failed?: components["schemas"]["BatchFailure"][];
+            /**
+             * Role Codes
+             * @description 本次实际生效的角色编码
+             */
+            role_codes?: string[];
+            /**
+             * Dry Run
+             * @default false
+             */
+            dry_run: boolean;
+        };
         /**
          * GrantBatchCreate
          * @description 批量授权：多用户 × 多角色，统一套用同一个数据范围。
@@ -68317,6 +68441,41 @@ export interface operations {
                 };
                 content: {
                     "application/json; charset=utf-8": components["schemas"]["app__platform__permission__schemas__BatchResultApiResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    batch_create_grants_all_api_v1_permission_grants_batch_create_all_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: {
+                auth_token?: string | null;
+            };
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["GrantAllCreate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json; charset=utf-8": components["schemas"]["GrantAllApiResponse"];
                 };
             };
             /** @description Validation Error */

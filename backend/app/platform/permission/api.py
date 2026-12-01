@@ -28,7 +28,12 @@ from app.core.response import ApiResponse, build_response
 from app.platform.audit.service import record_audit_log
 from app.platform.identity.models import User
 from app.platform.permission.cache import evict_user_permission_cache
-from app.platform.permission.constants import RETIRED_ROLE_TYPES, ROLE_TYPE_OWNER
+from app.platform.permission.constants import (
+    RETIRED_ROLE_TYPES,
+    ROLE_TYPE_DELEGATE,
+    ROLE_TYPE_OWNER,
+    ROLE_TYPE_SYSTEM,
+)
 from app.platform.permission.models import (
     GRANT_ACTIVE,
     Permission,
@@ -50,6 +55,9 @@ from app.platform.permission.schemas import (
     BatchResultData,
     DepartmentOption,
     DepartmentOptionListResponse,
+    GrantAllApiResponse,
+    GrantAllCreate,
+    GrantAllResultData,
     GrantBatchCreate,
     GrantCreate,
     GrantDetailApiResponse,
@@ -969,6 +977,156 @@ async def batch_create_grants(
         await _evict_user_cache(user_id)
 
     return build_response(data=BatchResultData(succeeded=succeeded, failed=failed).model_dump())
+
+
+@router.post(
+    "/grants/batch-create-all",
+    response_model=GrantAllApiResponse,
+    summary="全员授权（全部启用账号）",
+)
+async def batch_create_grants_all(
+    payload: GrantAllCreate,
+    ctx: PermissionContext = Depends(require_module_management()),
+    db: AsyncSession = Depends(get_db),
+) -> ApiResponse:
+    """把角色一次性授予全部启用账号（与选人下拉同口径，不含未建号员工）。
+
+    与 `batch-create` 的差别：目标人群由后端取全量，不受单次 100 人上限约束；
+    允许模块负责人调用，但只限本模块岗位角色。系统管理员角色、模块负责人、
+    模块代表一律拒绝全员授予（没有业务含义，且是提权风险）。已存在的组合
+    幂等跳过，操作者本人与超管账号跳过并计数。审计合并为一条汇总记录，
+    避免一次写入数百条日志。
+    """
+    _validate_scope(payload.scope_type, payload.scope_dept_codes)
+    await _validate_department_codes(db, payload.scope_dept_codes)
+
+    scope = await resolve_module_scope(db, ctx.user)
+    # 全员操作覆盖全公司：只允许系统管理员或模块负责人发起。仅持
+    # `platform:grant:manage` 的平台管理员仍可用单条 / 批量授权，但不开放全员。
+    if not scope.is_system_admin and not scope.owner_modules:
+        raise ForbiddenException("全员授权仅限系统管理员或模块负责人")
+    if not scope.is_system_admin and payload.scope_type != "all":
+        raise ForbiddenException("模块内授权不支持自定义数据范围")
+
+    await assert_actor_can_grant_scope(
+        db,
+        actor=ctx.user,
+        scope_type=payload.scope_type,
+        scope_dept_codes=payload.scope_dept_codes,
+    )
+
+    # 1) 逐角色预检：任一角色不通过只拒绝该角色，不影响其他角色
+    roles: dict[uuid.UUID, Role] = {}
+    failed: list[BatchFailure] = []
+    for role_id in dict.fromkeys(payload.role_ids):
+        role = await get_role(db, role_id)
+        if role is None:
+            failed.append(BatchFailure(key=str(role_id), reason="角色不存在或已删除"))
+            continue
+        if role.is_superuser or role.role_type == ROLE_TYPE_SYSTEM:
+            failed.append(BatchFailure(key=str(role_id), label=role.name, reason="系统管理员角色不支持全员授权"))
+            continue
+        if role.role_type in (ROLE_TYPE_OWNER, ROLE_TYPE_DELEGATE):
+            failed.append(
+                BatchFailure(key=str(role_id), label=role.name, reason="模块负责人/代表角色不支持全员授权")
+            )
+            continue
+        if payload.module_code and role.module_code != payload.module_code:
+            failed.append(BatchFailure(key=str(role_id), label=role.name, reason="角色不属于该模块"))
+            continue
+        try:
+            assert_target_role_operable(scope, role)
+            assert_module_manageable(scope, role.module_code)
+            if scope.is_system_admin:
+                await assert_actor_can_grant_role(db, actor=ctx.user, role=role)
+        except ForbiddenException as exc:
+            failed.append(BatchFailure(key=str(role_id), label=role.name, reason=exc.message or "无权授予该角色"))
+            continue
+        roles[role_id] = role
+
+    # 2) 目标人群：启用账号 + HR 在册（与选人下拉同口径）
+    from app.platform.identity.public_api import list_grantable_user_ids
+
+    target_ids = await list_grantable_user_ids(db)
+    superadmin_ids = set(await GrantRepository().list_superuser_user_ids(db))
+    skipped_self = sum(1 for user_id in target_ids if user_id == ctx.user.id)
+    skipped_superadmin = sum(
+        1 for user_id in target_ids if user_id in superadmin_ids and user_id != ctx.user.id
+    )
+    candidate_ids = [user_id for user_id in target_ids if user_id != ctx.user.id and user_id not in superadmin_ids]
+
+    # 3) 幂等：一次 IN 查询已生效的 (用户, 角色) 组合
+    existing: dict[tuple[uuid.UUID, uuid.UUID], uuid.UUID] = {}
+    if candidate_ids and roles:
+        stmt = select(UserRoleGrant.id, UserRoleGrant.user_id, UserRoleGrant.role_id).where(
+            UserRoleGrant.user_id.in_(candidate_ids),
+            UserRoleGrant.role_id.in_(set(roles)),
+            UserRoleGrant.status == GRANT_ACTIVE,
+            UserRoleGrant.is_deleted == False,  # noqa: E712
+        )
+        for grant_id, user_id, role_id in (await db.execute(stmt)).all():
+            existing[(user_id, role_id)] = grant_id
+
+    # 4) 组装待写入行：跳过已拥有的组合，避免重复授权
+    pending: list[UserRoleGrant] = []
+    affected_users: set[uuid.UUID] = set()
+    for user_id in candidate_ids:
+        for role_id in roles:
+            if (user_id, role_id) in existing:
+                continue
+            pending.append(
+                UserRoleGrant(
+                    user_id=user_id,
+                    role_id=role_id,
+                    scope_type=payload.scope_type,
+                    scope_dept_codes=payload.scope_dept_codes,
+                    status=GRANT_ACTIVE,
+                    granted_by=ctx.user.id,
+                    version=1,
+                )
+            )
+            affected_users.add(user_id)
+
+    created = len(pending)
+    result = GrantAllResultData(
+        target_total=len(target_ids),
+        created=created,
+        existing=len(candidate_ids) * len(roles) - created,
+        skipped_self=skipped_self,
+        skipped_superadmin=skipped_superadmin,
+        failed=failed,
+        role_codes=[role.code for role in roles.values()],
+        dry_run=payload.dry_run,
+    )
+    if payload.dry_run or not pending:
+        return build_response(data=result.model_dump())
+
+    db.add_all(pending)
+    await db.flush()
+    await record_audit_log(
+        db,
+        user=ctx.user,
+        action="grant.batch_all",
+        resource_type="grant",
+        new_value={
+            "all_users": True,
+            "module_code": payload.module_code,
+            "role_codes": result.role_codes,
+            "scope_type": payload.scope_type,
+            "scope_dept_codes": payload.scope_dept_codes,
+            "target_total": result.target_total,
+            "created": result.created,
+            "existing": result.existing,
+            "skipped_self": result.skipped_self,
+            "skipped_superadmin": result.skipped_superadmin,
+            "failed_roles": [item.key for item in failed],
+        },
+    )
+    await db.commit()
+    for user_id in affected_users:
+        await _evict_user_cache(user_id)
+
+    return build_response(data=result.model_dump())
 
 
 @router.put("/grants/{grant_id}", response_model=GrantDetailApiResponse)

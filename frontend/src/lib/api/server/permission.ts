@@ -141,6 +141,15 @@ export function batchCreateGrants(data: Schemas['GrantBatchCreate'], token?: str
   })
 }
 
+/** 全员授权：目标人群由后端取（启用账号 + HR 在册），dry_run 只返回计数。 */
+export function batchCreateGrantsAll(data: Schemas['GrantAllCreate'], token?: string) {
+  return apiFetch<Schemas['GrantAllApiResponse']>(P('/grants/batch-create-all'), {
+    method: 'POST',
+    headers: auth(token),
+    body: JSON.stringify(data),
+  })
+}
+
 export function updateGrant(id: string, data: Schemas['GrantUpdate'], token?: string) {
   return apiFetch<Schemas['GrantDetailApiResponse']>(P(`/grants/${id}`), {
     method: 'PUT',

@@ -73,6 +73,7 @@ export default function ModulePermissionPanel({
   const [roleKeyword, setRoleKeyword] = useState('')
   const [grantKeyword, setGrantKeyword] = useState('')
   const [grantStatus, setGrantStatus] = useState('all')
+  const [grantRole, setGrantRole] = useState('all')
   const [delegateCandidates, setDelegateCandidates] = useState<Array<{ id: string; name: string }>>([])
   const [assigningDelegate, setAssigningDelegate] = useState(false)
 
@@ -168,16 +169,34 @@ export default function ModulePermissionPanel({
     return jobRoles.filter((role) => [role.name, role.code].some((value) => value?.toLowerCase().includes(keyword)))
   }, [jobRoles, roleKeyword])
 
+  /**
+   * 授权表按角色筛选：全员授权会一次写入上百行，撤销前必须先能筛出
+   * 「某次全员授权」的行，否则只能靠翻页逐条勾选。
+   */
+  const grantRoleOptions = useMemo(() => {
+    const seen = new Map<string, string>()
+    for (const grant of grants) {
+      const name =
+        grant.role_name ?? roleById.get(grant.role_id)?.name ?? grant.role_code ?? grant.role_id
+      seen.set(grant.role_id, name)
+    }
+    return [
+      { value: 'all', label: '全部角色' },
+      ...[...seen].map(([value, label]) => ({ value, label })),
+    ]
+  }, [grants, roleById])
+
   const visibleGrants = useMemo(() => {
     const keyword = grantKeyword.trim().toLowerCase()
     return grants.filter((grant) => {
       if (grantStatus !== 'all' && grant.status !== grantStatus) return false
+      if (grantRole !== 'all' && grant.role_id !== grantRole) return false
       if (!keyword) return true
       return [grant.user_name, grant.username, grant.role_name, grant.role_code].some((value) =>
         value?.toLowerCase().includes(keyword),
       )
     })
-  }, [grants, grantKeyword, grantStatus])
+  }, [grants, grantKeyword, grantStatus, grantRole])
 
   const openCreateRole = () => {
     setEditingRole(null)
@@ -638,6 +657,14 @@ export default function ModulePermissionPanel({
                 onChange={setGrantStatus}
                 style={{ width: 140 }}
               />
+              <Select
+                value={grantRole}
+                options={grantRoleOptions}
+                onChange={setGrantRole}
+                style={{ width: 180 }}
+                showSearch
+                optionFilterProp="label"
+              />
               <span className="text-[12px] text-[var(--color-steel)]">筛选出 {visibleGrants.length} 条</span>
             </div>
             <div className="ml-auto">
@@ -694,6 +721,7 @@ export default function ModulePermissionPanel({
 
       <GrantCreateModal
         open={grantModalOpen}
+        moduleCode={moduleCode}
         grantableRoles={grantableRoles}
         onClose={() => setGrantModalOpen(false)}
         onSaved={refreshGrants}
