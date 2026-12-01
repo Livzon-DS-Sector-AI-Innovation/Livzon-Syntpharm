@@ -1378,6 +1378,30 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/permission/module-contacts/{module_code}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Module Contacts
+         * @description 返回某业务模块的模块代表与模块负责人姓名。
+         *
+         *     用途：无权限页把「请联系管理员」换成具体联系人，让用户知道该找谁申请。
+         *     鉴权只要求登录（登记在 registry.EXEMPT_ROUTES）：无权限用户正是调用方，
+         *     不可能持有该模块的业务权限码；返回内容已收口为姓名，不含账号与联系方式。
+         */
+        get: operations["get_module_contacts_api_v1_permission_module_contacts__module_code__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/permission/module-admins": {
         parameters: {
             query?: never;
@@ -45403,6 +45427,60 @@ export interface components {
             role_type: string;
         };
         /**
+         * ModuleContactItem
+         * @description 模块联系人条目：只给姓名，不含账号与联系方式。
+         */
+        ModuleContactItem: {
+            /**
+             * User Id
+             * Format: uuid
+             * @description 用户 ID
+             */
+            user_id: string;
+            /**
+             * Name
+             * @description 姓名
+             */
+            name: string;
+        };
+        /** ModuleContactsData */
+        ModuleContactsData: {
+            /**
+             * Module Code
+             * @description 模块编码，如 hr
+             */
+            module_code: string;
+            /**
+             * Module Name
+             * @description 模块中文名，如 人事管理
+             */
+            module_name: string;
+            /**
+             * Delegates
+             * @description 模块代表（无权限页优先展示）
+             */
+            delegates?: components["schemas"]["ModuleContactItem"][];
+            /**
+             * Owners
+             * @description 模块负责人（无代表时回退展示）
+             */
+            owners?: components["schemas"]["ModuleContactItem"][];
+        };
+        /** ModuleContactsResponse */
+        ModuleContactsResponse: {
+            /**
+             * Code
+             * @default 200
+             */
+            code: number;
+            /**
+             * Message
+             * @default success
+             */
+            message: string;
+            data: components["schemas"]["ModuleContactsData"];
+        };
+        /**
          * ModuleSettingApiResponse
          * @description Single-item envelope (404 returns data=None).
          */
@@ -68862,6 +68940,39 @@ export interface operations {
                 };
                 content: {
                     "application/json; charset=utf-8": components["schemas"]["MyPermissionsResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_module_contacts_api_v1_permission_module_contacts__module_code__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                module_code: string;
+            };
+            cookie?: {
+                auth_token?: string | null;
+            };
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json; charset=utf-8": components["schemas"]["ModuleContactsResponse"];
                 };
             };
             /** @description Validation Error */

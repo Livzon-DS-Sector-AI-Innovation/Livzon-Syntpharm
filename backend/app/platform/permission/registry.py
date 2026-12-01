@@ -3443,6 +3443,9 @@ EXEMPT_ROUTES: tuple[tuple[str, str], ...] = (
     ("GET", "/api/v1/hr/directory/people"),
     # 菜单栏配置读取：每个登录用户的导航渲染都要读，只要求已登录（写操作用 ops:manage）
     ("GET", "/api/v1/system/menus/config"),
+    # 模块联系人（无权限页「找谁申请」）：调用方就是无该模块权限的用户，
+    # 不能要求任何业务/平台权限码；返回内容已收口为模块代表与负责人的姓名。
+    ("GET", "/api/v1/permission/module-contacts/{module_code}"),
     # 飞书审批完成回调：由飞书服务器发起，不可能携带用户 JWT，
     # 鉴权改为「verification token + 签名校验」（见 hr/api.py 的回调校验）。
     ("POST", "/api/v1/hr/webhook/feishu-approval"),

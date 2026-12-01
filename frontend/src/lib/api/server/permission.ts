@@ -204,3 +204,12 @@ export function batchDeleteGrants(data: Schemas['IdsBatchRequest'], token?: stri
 export function getMyPermissions(token?: string) {
   return apiFetch<Schemas['MyPermissionsResponse']>(P('/my-permissions'), { headers: auth(token) })
 }
+
+// ── 模块联系人（无权限页「找谁申请」）──────────────────────────────
+
+export function getModuleContactsApi(moduleCode: string, token?: string) {
+  return apiFetch<Schemas['ModuleContactsResponse']>(
+    P(`/module-contacts/${encodeURIComponent(moduleCode)}`),
+    { headers: auth(token) },
+  )
+}

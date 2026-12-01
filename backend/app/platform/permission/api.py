@@ -70,6 +70,9 @@ from app.platform.permission.schemas import (
     ModuleAdminGroup,
     ModuleAdminListResponse,
     ModuleAdminUser,
+    ModuleContactItem,
+    ModuleContactsData,
+    ModuleContactsResponse,
     MyPermissionsData,
     MyPermissionsResponse,
     PermissionApiBindingItem,
@@ -97,6 +100,7 @@ from app.platform.permission.service.catalog import (
     build_permission_tree,
     count_permission_leaves,
 )
+from app.platform.permission.service.contacts import list_module_contacts
 from app.platform.permission.service.delegation import (
     MANAGE_ENTRY_SUFFIX,
     assert_can_create_role,
@@ -1420,6 +1424,35 @@ async def preview_user_access(
 # ── 模块负责人（系统管理员侧；模块代表由负责人在模块配置页指派）──────────
 
 _MODULE_NAME_BY_CODE = {module.code: module.name for module in BUSINESS_MODULES}
+
+
+# ── 模块联系人（无权限页展示「找谁申请」；登录即可）────────────────
+
+
+@router.get("/module-contacts/{module_code}", response_model=ModuleContactsResponse)
+async def get_module_contacts(
+    module_code: str,
+    _user: User = Depends(require_current_user),
+    db: AsyncSession = Depends(get_db),
+) -> ApiResponse:
+    """返回某业务模块的模块代表与模块负责人姓名。
+
+    用途：无权限页把「请联系管理员」换成具体联系人，让用户知道该找谁申请。
+    鉴权只要求登录（登记在 registry.EXEMPT_ROUTES）：无权限用户正是调用方，
+    不可能持有该模块的业务权限码；返回内容已收口为姓名，不含账号与联系方式。
+    """
+    module_name = _MODULE_NAME_BY_CODE.get(module_code)
+    if module_name is None:
+        raise NotFoundException("模块", module_code)
+
+    contacts = await list_module_contacts(db, module_code)
+    data = ModuleContactsData(
+        module_code=module_code,
+        module_name=module_name,
+        delegates=[ModuleContactItem(user_id=item.user_id, name=item.name) for item in contacts.delegates],
+        owners=[ModuleContactItem(user_id=item.user_id, name=item.name) for item in contacts.owners],
+    )
+    return build_response(data=data)
 
 
 @router.get("/module-admins", response_model=ModuleAdminListResponse)

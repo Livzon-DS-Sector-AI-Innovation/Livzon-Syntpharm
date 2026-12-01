@@ -207,6 +207,29 @@ class MyPermissionsResponse(BaseModel):
     data: MyPermissionsData
 
 
+# ── 模块联系人（无权限页「找谁申请」）─────────────────────────────
+
+
+class ModuleContactItem(BaseModel):
+    """模块联系人条目：只给姓名，不含账号与联系方式。"""
+
+    user_id: UUID = Field(..., description="用户 ID")
+    name: str = Field(..., description="姓名")
+
+
+class ModuleContactsData(BaseModel):
+    module_code: str = Field(..., description="模块编码，如 hr")
+    module_name: str = Field(..., description="模块中文名，如 人事管理")
+    delegates: list[ModuleContactItem] = Field(default_factory=list, description="模块代表（无权限页优先展示）")
+    owners: list[ModuleContactItem] = Field(default_factory=list, description="模块负责人（无代表时回退展示）")
+
+
+class ModuleContactsResponse(BaseModel):
+    code: int = 200
+    message: str = "success"
+    data: ModuleContactsData
+
+
 # ── 通用消息 ──────────────────────────────────────────────────────
 
 
