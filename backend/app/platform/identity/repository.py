@@ -335,6 +335,33 @@ class UserRepository:
         )
         return list(result.scalars().all()), total
 
+    async def list_active_user_ids(
+        self,
+        session: AsyncSession,
+        *,
+        hr_in_service_only: bool = True,
+        exclude_user_ids: list[UUID] | None = None,
+    ) -> list[UUID]:
+        """全部启用账号 id（全员授权等批量操作的目标人群）。
+
+        口径与选人下拉 `identity/users/lookup` 一致：账号未删除、状态启用；
+        `hr_in_service_only=True` 时还要求存在 HR 在册档案（`is_current=true`），
+        没有档案的本地账号（admin、测试账号）不参与。只返回 id，避免把上千个
+        User 实体拉进内存。
+        """
+        stmt = select(User.id).where(
+            User.is_deleted == False,  # noqa: E712
+            User.status == "active",
+        )
+        if hr_in_service_only:
+            from app.modules.hr.public_api import in_service_profile_open_id_select
+
+            stmt = stmt.where(User.feishu_open_id.in_(in_service_profile_open_id_select()))
+        if exclude_user_ids:
+            stmt = stmt.where(User.id.not_in(exclude_user_ids))
+        result = await session.execute(stmt)
+        return list(result.scalars().all())
+
     async def get_roles_for_users(
         self,
         session: AsyncSession,

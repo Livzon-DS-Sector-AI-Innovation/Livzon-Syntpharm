@@ -11,6 +11,13 @@ from datetime import UTC, datetime, timedelta
 
 import pytest
 
+from app.modules.quality.qms.deviation_flow import (
+    STEP_DEFS,
+    HandlerDirectory,
+    HandlerRef,
+    allowed_actors,
+    resolve_step_handlers,
+)
 from app.modules.quality.qms.deviation_ledger_constants import LedgerStatus
 from app.modules.quality.qms.deviation_ledger_models import DeviationLedger
 from app.modules.quality.qms.workbench_query import _deviation_item, _deviation_step
@@ -103,6 +110,49 @@ def test_deviation_item_marks_overdue_by_status_threshold() -> None:
     # 所属QA审核阈值为 5 天
     assert item.overdue is True
     assert item.path == f"/quality/deviation/{row.id}"
+
+
+# ── 偏差：AI 分析环节的处理人口径 ──────────────────────────────────────
+
+
+def _directory(*user_ids: uuid.UUID) -> HandlerDirectory:
+    """按 UUID 构造处理人索引（不连库），姓名只用于展示。"""
+    return HandlerDirectory(
+        {user_id: HandlerRef(id=user_id, name=f"用户{index}") for index, user_id in enumerate(user_ids, start=1)}
+    )
+
+
+def test_ai_analysis_handlers_include_reporter_and_investigator() -> None:
+    """AI 分析环节必须锁定「上报人 + 调查人」，否则工作台会降级成同角色广播。"""
+    reporter = uuid.uuid4()
+    investigator_a = uuid.uuid4()
+    investigator_b = uuid.uuid4()
+    row = _ledger(reporter_id=reporter, handler_ids=[investigator_b, investigator_a, investigator_b])
+
+    handlers = resolve_step_handlers(row, {}, _directory(reporter, investigator_a, investigator_b))
+
+    # 去重且保序：上报人在前，调查人维持原顺序
+    assert handlers["ai_analysis"] == [reporter, investigator_b, investigator_a]
+    assert len(handlers["ai_analysis"]) == len(set(handlers["ai_analysis"]))
+
+
+def test_ai_analysis_not_role_fallback() -> None:
+    """只有确实没有预置处理人的环节才允许按权限码广播，AI 分析明确不广播。"""
+    assert STEP_DEFS["ai_analysis"].role_fallback is False
+    assert STEP_DEFS["dept_head_review"].role_fallback is True
+    assert STEP_DEFS["qa_review"].role_fallback is True
+
+
+def test_allowed_actors_unchanged_for_ai_analysis() -> None:
+    """处理人补齐后 allowed_actors 仍是同一集合（接口门禁口径不变）。"""
+    reporter = uuid.uuid4()
+    investigator_a = uuid.uuid4()
+    investigator_b = uuid.uuid4()
+    row = _ledger(reporter_id=reporter, handler_ids=[investigator_a, investigator_b])
+
+    handlers = resolve_step_handlers(row, {}, _directory(reporter, investigator_a, investigator_b))
+
+    assert allowed_actors(row, "ai_analysis", handlers) == {reporter, investigator_a, investigator_b}
 
 
 # ── 隐患：复核级别推导 ────────────────────────────────────────────

@@ -3,6 +3,8 @@
  * 提供增强的错误处理，避免 JSON 解析错误导致页面崩溃
  */
 
+import { locateMenu } from '@/lib/menu/locate'
+
 export class ApiError extends Error {
   constructor(
     public status: number,
@@ -45,6 +47,25 @@ export function redirectToLogin(): void {
 }
 
 /**
+ * 来源页面上下文头：当前页面路由 + 「模块 / 功能栏」名称快照。
+ *
+ * 供操作记录标注来源页面使用，仅供展示与筛选，不参与鉴权。
+ * 中文名必须 encodeURIComponent（HTTP header 只允许 latin-1）。
+ */
+function getClientContextHeaders(): Record<string, string> {
+  if (typeof window === 'undefined') return {}
+  const route = window.location.pathname
+  if (!route) return {}
+
+  const contextHeaders: Record<string, string> = { 'X-Client-Route': encodeURIComponent(route) }
+  const location = locateMenu(route)
+  if (location) {
+    contextHeaders['X-Client-Page'] = encodeURIComponent(location.pageLabel)
+  }
+  return contextHeaders
+}
+
+/**
  * 增强的 fetch 函数
  * - 检查 HTTP 状态码
  * - 检查 Content-Type
@@ -62,6 +83,7 @@ export async function fetchApi<T>(
   const headers: Record<string, string> = {
     'Content-Type': 'application/json',
     ...(authToken ? { 'Authorization': `Bearer ${authToken}` } : {}),
+    ...getClientContextHeaders(),
     ...(options?.headers as Record<string, string> || {}),
   }
 
@@ -195,7 +217,10 @@ export async function apiUpload<T>(url: string, formData: FormData): Promise<T> 
       method: 'POST',
       body: formData,
       cache: 'no-store',
-      headers: authToken ? { Authorization: `Bearer ${authToken}` } : undefined,
+      headers: {
+        ...(authToken ? { Authorization: `Bearer ${authToken}` } : {}),
+        ...getClientContextHeaders(),
+      },
     })
   } catch (error) {
     console.error('[API] Upload network error:', url, error)

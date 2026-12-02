@@ -4,6 +4,7 @@ import { useEffect, useMemo, useState } from "react"
 import { App, Drawer } from "antd"
 import { useQueryClient } from "@tanstack/react-query"
 import { TopNav } from "./TopNav"
+import { PageViewTracker } from "./PageViewTracker"
 import { Sidebar } from "./Sidebar"
 import { resolveMenus } from "@/lib/menu/resolve"
 import type { PermissionView } from "@/lib/permissions/modules"
@@ -55,6 +56,7 @@ export function AppShell({
 
   return (
     <App>
+      <PageViewTracker />
       <div className="h-screen flex flex-col overflow-hidden">
         <TopNav
           menus={resolvedMenus}

@@ -14,4 +14,6 @@ export interface AuditLogQuery {
   action?: string
   resource_type?: string
   keyword?: string
+  /** 按来源板块筛选，传模块 path，如 /settings 或 /production */
+  page_prefix?: string
 }

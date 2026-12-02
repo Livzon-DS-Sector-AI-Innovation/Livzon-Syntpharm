@@ -46,7 +46,7 @@ import {
   updateUser,
 } from '@/actions/users'
 import { createGrant, fetchRoles } from '@/actions/permission'
-import { UserLabel } from '@/components/common/UserAvatar'
+import { UserAvatar, UserLabel } from '@/components/common/UserAvatar'
 import type {
   LocalUserCreate,
   UserBatchStatusResult,
@@ -122,6 +122,8 @@ export default function UserManagementClient() {
     name: string
     username: string
     password: string
+    /** 头像地址：创建/重置密码两处都取当前用户记录里的飞书头像 */
+    avatarSrc: string | null
   } | null>(null)
   const [keyword, setKeyword] = useState('')
   const [authSource, setAuthSource] = useState<AuthSourceValue | undefined>()
@@ -205,7 +207,16 @@ export default function UserManagementClient() {
     const found = users.find((user) => user.id === String(key))
     return {
       key: String(key),
-      label: found ? `${found.name}${found.username ? `（${found.username}）` : ''}` : String(key),
+      label: found ? (
+        <UserLabel
+          name={found.name}
+          src={found.avatar_thumb || found.avatar_url}
+          secondary={found.username || undefined}
+          avatarSize={22}
+        />
+      ) : (
+        String(key)
+      ),
     }
   })
 
@@ -356,6 +367,7 @@ export default function UserManagementClient() {
             name: result.data.name,
             username: result.data.username || '-',
             password: result.data.initial_password,
+            avatarSrc: result.data.avatar_thumb || result.data.avatar_url || null,
           })
         }
       }
@@ -471,6 +483,7 @@ export default function UserManagementClient() {
         name: editingUser.name,
         username: editingUser.username || '-',
         password: generated,
+        avatarSrc: editingUser.avatar_thumb || editingUser.avatar_url || null,
       })
       invalidateUserDirectoryQueries(queryClient)
     } finally {
@@ -1130,9 +1143,17 @@ export default function UserManagementClient() {
           description="该账号本人再次用飞书登录时，系统会自动恢复这个账号，但不再有任何权限，需管理员重新授予角色。如需彻底禁止登录，请改用「禁用」。历史单据仍保留其姓名，账号名不会被释放。"
           className="mb-4"
         />
-        <div className="text-[13px]">
-          请输入{deleteTarget?.username ? '账号' : '姓名'}{' '}
-          <Text code>{deleteTarget?.username || deleteTarget?.name || '-'}</Text> 以确认删除：
+        <div className="flex flex-wrap items-center gap-1 text-[13px]">
+          <span>请输入{deleteTarget?.username ? '账号' : '姓名'}</span>
+          {!deleteTarget?.username && deleteTarget?.name ? (
+            <UserAvatar
+              name={deleteTarget.name}
+              src={deleteTarget.avatar_thumb || deleteTarget.avatar_url}
+              size={18}
+            />
+          ) : null}
+          <Text code>{deleteTarget?.username || deleteTarget?.name || '-'}</Text>
+          <span>以确认删除：</span>
         </div>
         <Input
           className="mt-2"
@@ -1166,7 +1187,11 @@ export default function UserManagementClient() {
         {oneTimePassword && (
           <div className="space-y-2">
             <div className="text-[13px] text-[var(--color-steel)]">
-              账号：<Text strong>{oneTimePassword.name}</Text>
+              <span className="mr-1">账号：</span>
+              <UserAvatar name={oneTimePassword.name} src={oneTimePassword.avatarSrc} size={22} />
+              <Text strong className="ml-1.5">
+                {oneTimePassword.name}
+              </Text>
               <Text className="ml-2" code>
                 {oneTimePassword.username}
               </Text>
@@ -1189,7 +1214,20 @@ export default function UserManagementClient() {
 
       {/* 在线会话管理：会话列表 + 单条踢下线 */}
       <Modal
-        title={sessionUser ? `在线会话 — ${sessionUser.name}` : '在线会话'}
+        title={
+          sessionUser ? (
+            <span className="inline-flex items-center gap-2">
+              <UserAvatar
+                name={sessionUser.name}
+                src={sessionUser.avatar_thumb || sessionUser.avatar_url}
+                size={22}
+              />
+              在线会话 — {sessionUser.name}
+            </span>
+          ) : (
+            '在线会话'
+          )
+        }
         open={!!sessionUser}
         onCancel={() => setSessionUser(null)}
         footer={[

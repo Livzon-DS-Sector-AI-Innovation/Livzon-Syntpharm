@@ -5,6 +5,8 @@ import { useQuery } from '@tanstack/react-query'
 import { Button, Empty, Input, Result, Select, Table, Tag } from 'antd'
 import { ReloadOutlined, SearchOutlined } from '@ant-design/icons'
 import { getLoginLogs } from '@/actions/identity'
+import { UserLabel } from '@/components/common/UserAvatar'
+import type { LoginLog } from '@/types/identity'
 import { SettingsListCard } from './SettingsListCard'
 
 const LOGIN_TYPE_LABEL: Record<string, string> = {
@@ -53,8 +55,10 @@ export default function LoginLogsClient() {
       title: '用户',
       dataIndex: 'user_name',
       key: 'user_name',
-      width: 120,
-      render: (text: string | null) => text || '-',
+      width: 160,
+      render: (_: unknown, record: LoginLog) => (
+        <UserLabel name={record.user_name} src={record.avatar_url} avatarSize={24} />
+      ),
     },
     {
       title: '登录方式',

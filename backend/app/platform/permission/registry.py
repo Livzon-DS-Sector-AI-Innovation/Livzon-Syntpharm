@@ -219,6 +219,7 @@ RESOURCE_LABELS: dict[str, str] = {
     "quality:label-verification": "标签复核",
     "quality:material-report": "原料报告单",
     "quality:problem": "问题管理",
+    "quality:qc-report": "质量检验台账",
     "quality:reagent": "试剂管理",
     "quality:reagent-reminder": "试剂提醒",
     "quality:record": "校验记录",
@@ -932,6 +933,12 @@ QUALITY_PERMISSIONS: tuple[PermissionDef, ...] = (
     PermissionDef("quality:cpv:import", "持续工艺验证(CPV) - 导入", "quality", "cpv", "import"),
     PermissionDef("quality:cpv:read", "持续工艺验证(CPV) - 查看", "quality", "cpv", "read"),
     PermissionDef("quality:cpv:update", "持续工艺验证(CPV) - 编辑", "quality", "cpv", "update"),
+    PermissionDef("quality:qc-report:create", "质量检验台账 - 新增", "quality", "qc-report", "create"),
+    PermissionDef("quality:qc-report:delete", "质量检验台账 - 删除", "quality", "qc-report", "delete"),
+    PermissionDef("quality:qc-report:export", "质量检验台账 - 导出", "quality", "qc-report", "export"),
+    PermissionDef("quality:qc-report:import", "质量检验台账 - 导入", "quality", "qc-report", "import"),
+    PermissionDef("quality:qc-report:read", "质量检验台账 - 查看", "quality", "qc-report", "read"),
+    PermissionDef("quality:qc-report:update", "质量检验台账 - 编辑", "quality", "qc-report", "update"),
     PermissionDef("quality:deviation:approve", "偏差台账 - 审批", "quality", "deviation", "approve"),
     PermissionDef("quality:deviation:create", "偏差台账 - 新增", "quality", "deviation", "create"),
     PermissionDef("quality:deviation:delete", "偏差台账 - 删除", "quality", "deviation", "delete"),
@@ -1328,6 +1335,9 @@ API_BINDINGS: tuple[ApiBindingDef, ...] = (
     ApiBindingDef("platform:user:read", "GET", "/api/v1/identity/personnel"),
     # 登录记录（审计类）
     ApiBindingDef("platform:audit:read", "GET", "/api/v1/identity/login-logs"),
+    # 访问记录（审计类）：查询与导出复用「操作记录查看」权限码
+    ApiBindingDef("platform:audit:read", "GET", "/api/v1/audit/access-events"),
+    ApiBindingDef("platform:audit:read", "GET", "/api/v1/audit/access-events/export"),
     # HR 人员/部门目录（统一人员选择器 PersonSelect / DepartmentTreeSelect 的数据源）
     # 与 identity/users/lookup 同口径：只要求登录，不挂权限码 —— 端点实现（
     # modules/hr/directory_api.py）只有 RequiredUser，这里若登记绑定，
@@ -1376,6 +1386,8 @@ API_BINDINGS: tuple[ApiBindingDef, ...] = (
     ApiBindingDef("platform:grant:read", "GET", "/api/v1/permission/preview/{user_id}"),
     ApiBindingDef("platform:grant:manage", "POST", "/api/v1/permission/grants"),
     ApiBindingDef("platform:grant:manage", "POST", "/api/v1/permission/grants/batch-create"),
+    # 全员授权：入口是 require_module_management（超管 / 负责人），与 batch-create 同组登记
+    ApiBindingDef("platform:grant:manage", "POST", "/api/v1/permission/grants/batch-create-all"),
     ApiBindingDef("platform:grant:manage", "PUT", "/api/v1/permission/grants/{id}"),
     ApiBindingDef("platform:grant:manage", "DELETE", "/api/v1/permission/grants/{id}"),
     ApiBindingDef("platform:grant:manage", "POST", "/api/v1/permission/grants/batch-status"),
@@ -2470,6 +2482,30 @@ API_BINDINGS: tuple[ApiBindingDef, ...] = (
     ApiBindingDef("quality:cpv:create", "POST", "/api/v1/quality/cpv/products/{product_id}/parameters"),
     ApiBindingDef("quality:cpv:read", "GET", "/api/v1/quality/cpv/products/{product_id}/statistics"),
     ApiBindingDef("quality:cpv:read", "GET", "/api/v1/quality/cpv/products/{product_id}/trend"),
+    # 质量检验台账（qc-report）：接口本期只挂 RequiredUser，但绑定必须登记，
+    # 否则 PermissionBindingMiddleware 对 /api/v1/quality/* 是 fail-closed 直接 403。
+    ApiBindingDef("quality:qc-report:read", "GET", "/api/v1/quality/qc-report/products"),
+    ApiBindingDef("quality:qc-report:create", "POST", "/api/v1/quality/qc-report/products"),
+    ApiBindingDef("quality:qc-report:read", "GET", "/api/v1/quality/qc-report/products/{product_id}"),
+    ApiBindingDef("quality:qc-report:update", "PUT", "/api/v1/quality/qc-report/products/{product_id}"),
+    ApiBindingDef("quality:qc-report:delete", "DELETE", "/api/v1/quality/qc-report/products/{product_id}"),
+    ApiBindingDef("quality:qc-report:read", "GET", "/api/v1/quality/qc-report/products/{product_id}/items"),
+    ApiBindingDef("quality:qc-report:update", "PUT", "/api/v1/quality/qc-report/items/{item_id}"),
+    ApiBindingDef("quality:qc-report:update", "POST", "/api/v1/quality/qc-report/products/{product_id}/rejudge"),
+    ApiBindingDef("quality:qc-report:import", "POST", "/api/v1/quality/qc-report/import/preview"),
+    ApiBindingDef("quality:qc-report:import", "POST", "/api/v1/quality/qc-report/import/commit"),
+    ApiBindingDef("quality:qc-report:read", "GET", "/api/v1/quality/qc-report/products/{product_id}/batches"),
+    ApiBindingDef("quality:qc-report:create", "POST", "/api/v1/quality/qc-report/products/{product_id}/batches"),
+    # 注意：具体路径要排在带参数的同级路径之后仍能命中，
+    # /batches/import 比 /batches 更具体，中间件按完整路径匹配，顺序不影响结果。
+    ApiBindingDef(
+        "quality:qc-report:create",
+        "POST",
+        "/api/v1/quality/qc-report/products/{product_id}/batches/import",
+    ),
+    ApiBindingDef("quality:qc-report:read", "GET", "/api/v1/quality/qc-report/products/{product_id}/stats"),
+    ApiBindingDef("quality:qc-report:read", "GET", "/api/v1/quality/qc-report/attention-batches"),
+    ApiBindingDef("quality:qc-report:export", "GET", "/api/v1/quality/qc-report/products/{product_id}/export"),
     ApiBindingDef("quality:deviation:read", "GET", "/api/v1/quality/deviation/ledger"),
     ApiBindingDef("quality:deviation:create", "POST", "/api/v1/quality/deviation/ledger"),
     ApiBindingDef("quality:deviation:read", "GET", "/api/v1/quality/deviation/ledger/statistics"),
@@ -2486,6 +2522,21 @@ API_BINDINGS: tuple[ApiBindingDef, ...] = (
     ApiBindingDef("quality:deviation:delete", "DELETE", "/api/v1/quality/deviation/ledger/{id}"),
     ApiBindingDef("quality:deviation:update", "PATCH", "/api/v1/quality/deviation/ledger/batch-status"),
     ApiBindingDef("quality:deviation:update", "POST", "/api/v1/quality/deviation/ledger/{id}/ai-analysis"),
+    ApiBindingDef(
+        "quality:deviation:read",
+        "GET",
+        "/api/v1/quality/deviation/ledger/{id}/ai-analysis-records",
+    ),
+    ApiBindingDef(
+        "quality:deviation:read",
+        "GET",
+        "/api/v1/quality/deviation/ledger/{id}/ai-analysis-records/compare",
+    ),
+    ApiBindingDef(
+        "quality:deviation:read",
+        "GET",
+        "/api/v1/quality/deviation/ledger/{id}/ai-analysis-records/{record_id}",
+    ),
     ApiBindingDef("quality:deviation:read", "GET", "/api/v1/quality/deviation/ledger/jobs/{job_id}"),
     ApiBindingDef(
         "quality:deviation:update",
@@ -3407,9 +3458,15 @@ EXEMPT_ROUTES: tuple[tuple[str, str], ...] = (
     ("GET", "/api/v1/hr/directory/people"),
     # 菜单栏配置读取：每个登录用户的导航渲染都要读，只要求已登录（写操作用 ops:manage）
     ("GET", "/api/v1/system/menus/config"),
+    # 模块联系人（无权限页「找谁申请」）：调用方就是无该模块权限的用户，
+    # 不能要求任何业务/平台权限码；返回内容已收口为模块代表与负责人的姓名。
+    ("GET", "/api/v1/permission/module-contacts/{module_code}"),
     # 飞书审批完成回调：由飞书服务器发起，不可能携带用户 JWT，
     # 鉴权改为「verification token + 签名校验」（见 hr/api.py 的回调校验）。
     ("POST", "/api/v1/hr/webhook/feishu-approval"),
+    # 访问记录上报：所有登录用户都会产生页面访问，不挂权限码；
+    # 查询与导出在 api_bindings 里挂 platform:audit:read。
+    ("POST", "/api/v1/audit/access-events"),
     # 首页工作台：登录用户只读自己的待办 / 流程，不挂模块权限码；
     # 内部按 effective_permission_codes 逐数据源门控（无权限的源不返回数据）。
     ("GET", "/api/v1/workbench/overview"),

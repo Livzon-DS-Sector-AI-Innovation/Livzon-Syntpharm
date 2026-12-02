@@ -171,7 +171,11 @@ def validate_migration_scope(
 # Architecture-approved cross-module migrations (core/infrastructure changes).
 # These are exceptions to the single-module rule per AGENTS.md:
 # "跨模块外键、platform/core/shared 级变更可以跨 schema，但必须由架构负责人审批"
-ARCHITECTURE_APPROVED_EXCEPTIONS: frozenset[str] = frozenset()
+#
+# 0233_audit_access_events: 新建 audit.access_events，user_id 外键指向 identity.users.id
+# （与既有 audit.logs.user_id 同模式，审计流水需保留操作者引用）。
+# 批准记录：PR #256 架构评审，2026-12-01。
+ARCHITECTURE_APPROVED_EXCEPTIONS: frozenset[str] = frozenset({"0233_audit_access_events"})
 
 
 def is_baseline_migration(file_path: str) -> bool:
@@ -209,7 +213,7 @@ def main() -> None:
     # Check 2: Scope (single-module principle, judged per module not per schema)
     # Baseline migrations are allowed to touch multiple schemas
     if is_baseline_migration(migration_file):
-        print(f"✓ {migration_file}: Baseline migration (multi-schema allowed)")
+        print(f"✓ {migration_file}: Baseline / architecture-approved migration (multi-schema allowed)")
         sys.exit(0)
 
     schemas = extract_schemas_from_migration(migration_file)

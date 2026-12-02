@@ -138,12 +138,11 @@ def test_owner_of_other_module_cannot_assign_delegate() -> None:
         assert_target_role_operable(scope, _role("quality:delegate", "delegate", "quality"))
 
 
-def test_system_admin_can_touch_owner_but_not_delegate() -> None:
-    """超管负责换负责人；模块代表必须先由负责人接手，超管不再直接指派。"""
+def test_system_admin_can_touch_owner_and_delegate() -> None:
+    """2026-11-30 口径：超管既负责换负责人，也可直接指派/移除模块代表。"""
     scope = _scope(is_system_admin=True)
     assert_target_role_operable(scope, _role("quality:owner", "owner", "quality"))
-    with pytest.raises(ForbiddenException):
-        assert_target_role_operable(scope, _role("quality:delegate", "delegate", "quality"))
+    assert_target_role_operable(scope, _role("quality:delegate", "delegate", "quality"))
 
 
 def test_non_admin_can_touch_job_roles() -> None:
@@ -275,8 +274,8 @@ async def test_system_admin_who_owns_module_can_assign_delegate(monkeypatch: pyt
     assert_target_role_operable(scope, _role("quality:delegate", "delegate", "quality"))
 
 
-async def test_system_admin_without_owner_grant_cannot_assign_delegate(monkeypatch: pytest.MonkeyPatch) -> None:
-    """纯超管（未挂 owner 授权）仍不代劳：owner_modules 为空，指派被拒。"""
+async def test_system_admin_without_owner_grant_can_assign_delegate(monkeypatch: pytest.MonkeyPatch) -> None:
+    """2026-11-30 口径：纯超管（未挂 owner 授权）可直接指派代表，不再要求兼任负责人。"""
     monkeypatch.setattr(delegation_module, "is_superuser_with_cache", _always_superuser)
     scope = await delegation_module.resolve_module_scope(
         cast(Any, _ScopeSession([])),
@@ -284,8 +283,20 @@ async def test_system_admin_without_owner_grant_cannot_assign_delegate(monkeypat
     )
     assert scope.is_system_admin is True
     assert scope.owner_modules == frozenset()
+    assert scope.can_assign_delegates("quality") is True
+    assert_target_role_operable(scope, _role("quality:delegate", "delegate", "quality"))
+
+
+async def test_system_admin_cannot_assign_delegate_without_module(monkeypatch: pytest.MonkeyPatch) -> None:
+    """超管也救不了无归属模块的 delegate 角色：module_code 空判在超管捷径之前。"""
+    monkeypatch.setattr(delegation_module, "is_superuser_with_cache", _always_superuser)
+    scope = await delegation_module.resolve_module_scope(
+        cast(Any, _ScopeSession([])),
+        cast(Any, _UserStub()),
+    )
+    assert scope.can_assign_delegates(None) is False
     with pytest.raises(ForbiddenException):
-        assert_target_role_operable(scope, _role("quality:delegate", "delegate", "quality"))
+        assert_target_role_operable(scope, _role("delegate", "delegate", None))
 
 
 async def test_module_admin_scope_derived_from_admin_entry(monkeypatch: pytest.MonkeyPatch) -> None:

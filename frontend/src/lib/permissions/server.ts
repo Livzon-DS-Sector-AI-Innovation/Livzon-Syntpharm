@@ -2,7 +2,7 @@ import { cache } from 'react'
 import { cookies } from 'next/headers'
 import { unwrapResponse } from '@/lib/api/server/base'
 import { getMenuConfigApi } from '@/lib/api/server/menu'
-import { getMyPermissions } from '@/lib/api/server/permission'
+import { getModuleContactsApi, getMyPermissions } from '@/lib/api/server/permission'
 import { resolveMenus } from '@/lib/menu/resolve'
 import { MODULE_ACCESS_PERMS, type PermissionView } from '@/lib/permissions/modules'
 import type { PermissionCode } from '@/lib/permissions/codes'
@@ -133,3 +133,42 @@ export async function hasModuleAccess(moduleKey: string): Promise<boolean> {
   if (!codes || codes.length === 0) return true
   return hasAnyPermission(codes)
 }
+
+/** 模块联系人（无权限页「找谁申请」）：只取姓名，不取账号与联系方式。 */
+export interface ModuleContacts {
+  moduleCode: string
+  moduleName: string
+  delegates: string[]
+  owners: string[]
+}
+
+function contactNames(items: { name: string }[] | undefined): string[] {
+  return (items ?? []).map(item => item.name).filter(Boolean)
+}
+
+/**
+ * 拉取某模块的代表与负责人姓名（无权限页展示用）。
+ *
+ * **fail-soft**：未登录、后端不可用、接口异常都返回 null，页面回退到
+ * 「请联系管理员」的旧文案；准入判定 `hasModuleAccess` 仍是 fail-closed，
+ * 两者语义不同，不要合并处理。
+ *
+ * 用 `cache()` 按 moduleCode 做单请求去重：模块 layout 与页面级守卫同一次
+ * 渲染里重复调用只会发一次后端请求。
+ */
+export const getModuleContacts = cache(async (moduleCode: string): Promise<ModuleContacts | null> => {
+  const token = (await cookies()).get('auth_token')?.value
+  if (!token) return null
+  try {
+    const data = unwrapResponse(await getModuleContactsApi(moduleCode, token))
+    if (!data) return null
+    return {
+      moduleCode: data.module_code,
+      moduleName: data.module_name,
+      delegates: contactNames(data.delegates),
+      owners: contactNames(data.owners),
+    }
+  } catch {
+    return null
+  }
+})

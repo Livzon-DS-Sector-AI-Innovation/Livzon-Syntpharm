@@ -32,6 +32,7 @@ class AuditLog(Base):
         Index("idx_audit_logs_user_id", "user_id"),
         Index("idx_audit_logs_resource", "resource_type", "resource_id"),
         Index("idx_audit_logs_created_at", "created_at"),
+        Index("idx_audit_logs_client_route", "client_route"),
         {"schema": "audit"},
     )
 
@@ -59,6 +60,14 @@ class AuditLog(Base):
     new_value: Mapped[dict[str, Any] | None] = mapped_column(JSON, nullable=True)
     ip_address: Mapped[str | None] = mapped_column(String(64), nullable=True)
     user_agent: Mapped[str | None] = mapped_column(Text, nullable=True)
+    # 来源页面：原始前端路由（硬事实，用于筛选与回溯）
+    client_route: Mapped[str | None] = mapped_column(
+        String(255), nullable=True, comment="来源前端页面路由（如 /settings/users）"
+    )
+    # 来源页面名称快照（如「系统管理 / 用户管理」），保留操作发生时的显示名
+    client_page_label: Mapped[str | None] = mapped_column(
+        String(255), nullable=True, comment="来源页面名称快照（如 系统管理 / 用户管理）"
+    )
     extra: Mapped[dict[str, Any] | None] = mapped_column(JSON, nullable=True)
     created_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True),

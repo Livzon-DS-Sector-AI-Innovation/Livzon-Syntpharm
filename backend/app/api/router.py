@@ -33,6 +33,7 @@ from app.modules.quality import (
 )
 from app.modules.quality.ai.logs_api import router as ai_logs_router
 from app.modules.quality.label_verification import router as label_verification_router
+from app.modules.quality.qc_report import router as qc_report_router
 from app.modules.quality.qms.material_report_api import router as material_report_router
 from app.modules.quality.sop_ai import router as sop_ai_router
 from app.modules.registration import router as registration_router
@@ -44,6 +45,7 @@ from app.modules.registration.regulatory_tracker import (
 from app.modules.research import router as research_router
 from app.modules.safety import router as safety_router
 from app.modules.warehouse import router as warehouse_router
+from app.platform.audit.access_api import router as access_events_router
 from app.platform.audit.api import router as audit_router
 from app.platform.identity.api import (
     auth_router,
@@ -74,6 +76,7 @@ api_router.include_router(system_ops_router, prefix="/system", tags=["系统运�
 api_router.include_router(system_menu_router, prefix="/system", tags=["菜单管理"])
 api_router.include_router(permission_router, prefix="/permission", tags=["权限管理"])
 api_router.include_router(audit_router, prefix="/audit", tags=["操作记录"])
+api_router.include_router(access_events_router, prefix="/audit", tags=["访问记录"])
 api_router.include_router(workbench_router, prefix="/workbench", tags=["工作台"])
 api_router.include_router(production_router, prefix="/production", tags=["生产管理"])
 api_router.include_router(equipment_router, prefix="/equipment", tags=["设备管理"])
@@ -113,6 +116,8 @@ api_router.include_router(instrument_router, prefix="/quality", tags=["质量管
 api_router.include_router(capa_router, prefix="/quality", tags=["质量管理 - CAPA"])
 # CPV router
 api_router.include_router(cpv_router, prefix="/quality", tags=["质量管理 - CPV"])
+# 质量检验台账（检验管理 > 质量检验）
+api_router.include_router(qc_report_router, prefix="/quality/qc-report", tags=["质量管理 - 质量检验"])
 api_router.include_router(sop_ai_router, prefix="/quality/sop-ai", tags=["SOP AI"])
 api_router.include_router(ai_logs_router, prefix="/quality/ai", tags=["质量管理 - AI 交互日志"])
 api_router.include_router(label_verification_router, prefix="/quality", tags=["质量管理 - 标签复核"])

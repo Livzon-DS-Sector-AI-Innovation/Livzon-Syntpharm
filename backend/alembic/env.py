@@ -146,23 +146,24 @@ def process_revision_directives(context, revision, directives):
     if not directives:
         return
 
+    from alembic.operations import ops
+
     migration_script = directives[0]
     upgrade_ops = migration_script.upgrade_ops_list
 
-    # Collect all schemas that need to be created
+    # Collect all schemas that need to be created.
+    # 只认 create_table：AlterColumnOp（改注释等）同样带 schema/table_name 属性，
+    # 按属性判断会把注释变更误判成新表，从而在 alembic check / autogenerate 时
+    # 凭空生成 `CREATE SCHEMA IF NOT EXISTS`，导致 check 恒失败。
     schemas_to_create = set()
 
     for op_list in upgrade_ops:
         for op in op_list.ops:
-            # Check for create_table operations
-            if hasattr(op, "table_name") and hasattr(op, "schema"):
-                if op.schema and op.schema not in ("public", "pg_catalog"):
-                    schemas_to_create.add(op.schema)
+            if isinstance(op, ops.CreateTableOp) and op.schema and op.schema not in ("public", "pg_catalog"):
+                schemas_to_create.add(op.schema)
 
     # If we found new schemas, prepend CREATE SCHEMA statements
     if schemas_to_create:
-        from alembic.operations import ops
-
         create_schema_ops = []
 
         for schema in sorted(schemas_to_create):

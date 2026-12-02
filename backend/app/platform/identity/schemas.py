@@ -464,6 +464,7 @@ class LoginLogResponse(BaseModel):
     id: UUID
     user_id: UUID | None = None
     user_name: str | None = None
+    avatar_url: str | None = Field(default=None, description="头像 URL（avatar_thumb → avatar_url 归一）")
     login_type: str
     status: str
     ip_address: str | None = None

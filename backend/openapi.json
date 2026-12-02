@@ -4084,6 +4084,67 @@
         }
       }
     },
+    "/api/v1/permission/grants/batch-create-all": {
+      "post": {
+        "tags": [
+          "\u6743\u9650\u7ba1\u7406",
+          "\u6743\u9650\u7ba1\u7406"
+        ],
+        "summary": "\u5168\u5458\u6388\u6743\uff08\u5168\u90e8\u542f\u7528\u8d26\u53f7\uff09",
+        "description": "\u628a\u89d2\u8272\u4e00\u6b21\u6027\u6388\u4e88\u5168\u90e8\u542f\u7528\u8d26\u53f7\uff08\u4e0e\u9009\u4eba\u4e0b\u62c9\u540c\u53e3\u5f84\uff0c\u4e0d\u542b\u672a\u5efa\u53f7\u5458\u5de5\uff09\u3002\n\n\u4e0e `batch-create` \u7684\u5dee\u522b\uff1a\u76ee\u6807\u4eba\u7fa4\u7531\u540e\u7aef\u53d6\u5168\u91cf\uff0c\u4e0d\u53d7\u5355\u6b21 100 \u4eba\u4e0a\u9650\u7ea6\u675f\uff1b\n\u5141\u8bb8\u6a21\u5757\u8d1f\u8d23\u4eba\u8c03\u7528\uff0c\u4f46\u53ea\u9650\u672c\u6a21\u5757\u5c97\u4f4d\u89d2\u8272\u3002\u7cfb\u7edf\u7ba1\u7406\u5458\u89d2\u8272\u3001\u6a21\u5757\u8d1f\u8d23\u4eba\u3001\n\u6a21\u5757\u4ee3\u8868\u4e00\u5f8b\u62d2\u7edd\u5168\u5458\u6388\u4e88\uff08\u6ca1\u6709\u4e1a\u52a1\u542b\u4e49\uff0c\u4e14\u662f\u63d0\u6743\u98ce\u9669\uff09\u3002\u5df2\u5b58\u5728\u7684\u7ec4\u5408\n\u5e42\u7b49\u8df3\u8fc7\uff0c\u64cd\u4f5c\u8005\u672c\u4eba\u4e0e\u8d85\u7ba1\u8d26\u53f7\u8df3\u8fc7\u5e76\u8ba1\u6570\u3002\u5ba1\u8ba1\u5408\u5e76\u4e3a\u4e00\u6761\u6c47\u603b\u8bb0\u5f55\uff0c\n\u907f\u514d\u4e00\u6b21\u5199\u5165\u6570\u767e\u6761\u65e5\u5fd7\u3002",
+        "operationId": "batch_create_grants_all_api_v1_permission_grants_batch_create_all_post",
+        "parameters": [
+          {
+            "name": "auth_token",
+            "in": "cookie",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Auth Token"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/GrantAllCreate"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json; charset=utf-8": {
+                "schema": {
+                  "$ref": "#/components/schemas/GrantAllApiResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/permission/grants/{grant_id}": {
       "put": {
         "tags": [
@@ -4445,6 +4506,66 @@
         }
       }
     },
+    "/api/v1/permission/module-contacts/{module_code}": {
+      "get": {
+        "tags": [
+          "\u6743\u9650\u7ba1\u7406",
+          "\u6743\u9650\u7ba1\u7406"
+        ],
+        "summary": "Get Module Contacts",
+        "description": "\u8fd4\u56de\u67d0\u4e1a\u52a1\u6a21\u5757\u7684\u6a21\u5757\u4ee3\u8868\u4e0e\u6a21\u5757\u8d1f\u8d23\u4eba\u59d3\u540d\u3002\n\n\u7528\u9014\uff1a\u65e0\u6743\u9650\u9875\u628a\u300c\u8bf7\u8054\u7cfb\u7ba1\u7406\u5458\u300d\u6362\u6210\u5177\u4f53\u8054\u7cfb\u4eba\uff0c\u8ba9\u7528\u6237\u77e5\u9053\u8be5\u627e\u8c01\u7533\u8bf7\u3002\n\u9274\u6743\u53ea\u8981\u6c42\u767b\u5f55\uff08\u767b\u8bb0\u5728 registry.EXEMPT_ROUTES\uff09\uff1a\u65e0\u6743\u9650\u7528\u6237\u6b63\u662f\u8c03\u7528\u65b9\uff0c\n\u4e0d\u53ef\u80fd\u6301\u6709\u8be5\u6a21\u5757\u7684\u4e1a\u52a1\u6743\u9650\u7801\uff1b\u8fd4\u56de\u5185\u5bb9\u5df2\u6536\u53e3\u4e3a\u59d3\u540d\uff0c\u4e0d\u542b\u8d26\u53f7\u4e0e\u8054\u7cfb\u65b9\u5f0f\u3002",
+        "operationId": "get_module_contacts_api_v1_permission_module_contacts__module_code__get",
+        "parameters": [
+          {
+            "name": "module_code",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Module Code"
+            }
+          },
+          {
+            "name": "auth_token",
+            "in": "cookie",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Auth Token"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json; charset=utf-8": {
+                "schema": {
+                  "$ref": "#/components/schemas/ModuleContactsResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/permission/module-admins": {
       "get": {
         "tags": [
@@ -4683,7 +4804,7 @@
           "\u6743\u9650\u7ba1\u7406"
         ],
         "summary": "Disable User Access",
-        "description": "\u505c\u7528\u67d0\u7528\u6237\u7684\u5168\u90e8\u6a21\u5757\u6388\u6743\uff08\u79bb\u804c/\u8c03\u5c97\u6536\u6743\uff09\u3002\n\n\u7cfb\u7edf\u7ba1\u7406\u5458\u6388\u6743\u4e0d\u5728\u6b64\u5904\u5904\u7406\uff1a\u8d85\u7ba1\u964d\u7ea7\u53d7\u300c\u4fdd\u5e95\u4e24\u4eba\u300d\u7ea6\u675f\uff0c\u9700\u5355\u72ec\u64cd\u4f5c\u3002\n\u6a21\u5757\u4ee3\u8868/\u8d1f\u8d23\u4eba\u6388\u6743\u968f\u8d26\u53f7\u6536\u6743\u4e00\u5e76\u505c\u7528\uff1a\u8fd9\u662f\u8d26\u53f7\u7ea7\u79bb\u804c\u5904\u7406\uff0c\u4e0d\u662f\u6a21\u5757\u5185\u7684\n\u4efb\u547d\u8c03\u6574\uff0c\u56e0\u6b64\u4e0d\u8d70\u300c\u53ea\u6709\u672c\u6a21\u5757\u8d1f\u8d23\u4eba\u53ef\u79fb\u9664\u4ee3\u8868\u300d\u7684\u59d4\u6d3e\u5b88\u536b\u3002",
+        "description": "\u505c\u7528\u67d0\u7528\u6237\u7684\u5168\u90e8\u6a21\u5757\u6388\u6743\uff08\u79bb\u804c/\u8c03\u5c97\u6536\u6743\uff09\u3002\n\n\u7cfb\u7edf\u7ba1\u7406\u5458\u6388\u6743\u4e0d\u5728\u6b64\u5904\u5904\u7406\uff1a\u8d85\u7ba1\u964d\u7ea7\u53d7\u300c\u4fdd\u5e95\u4e24\u4eba\u300d\u7ea6\u675f\uff0c\u9700\u5355\u72ec\u64cd\u4f5c\u3002\n\u6a21\u5757\u4ee3\u8868/\u8d1f\u8d23\u4eba\u6388\u6743\u968f\u8d26\u53f7\u6536\u6743\u4e00\u5e76\u505c\u7528\uff1a\u8fd9\u662f\u8d26\u53f7\u7ea7\u79bb\u804c\u5904\u7406\uff0c\u4e0d\u662f\u6a21\u5757\u5185\u7684\n\u4efb\u547d\u8c03\u6574\uff0c\u56e0\u6b64\u4e0d\u8d70\u300c\u6a21\u5757\u4ee3\u8868\u4ec5\u8d85\u7ba1\u6216\u672c\u6a21\u5757\u8d1f\u8d23\u4eba\u53ef\u79fb\u9664\u300d\u7684\u59d4\u6d3e\u5b88\u536b\u3002",
         "operationId": "disable_user_access_api_v1_permission_user_access__user_id__disable_post",
         "parameters": [
           {
@@ -4819,6 +4940,24 @@
               "title": "Keyword"
             },
             "description": "\u6309\u64cd\u4f5c\u8005\u59d3\u540d/\u8d26\u53f7\u6a21\u7cca\u641c\u7d22"
+          },
+          {
+            "name": "page_prefix",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "\u6309\u6765\u6e90\u677f\u5757\u7b5b\u9009\uff0c\u5982 /settings \u6216 /production",
+              "title": "Page Prefix"
+            },
+            "description": "\u6309\u6765\u6e90\u677f\u5757\u7b5b\u9009\uff0c\u5982 /settings \u6216 /production"
           },
           {
             "name": "page",
@@ -4966,6 +5105,428 @@
               "title": "Keyword"
             },
             "description": "\u6309\u64cd\u4f5c\u8005\u59d3\u540d/\u8d26\u53f7\u6a21\u7cca\u641c\u7d22"
+          },
+          {
+            "name": "page_prefix",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "\u6309\u6765\u6e90\u677f\u5757\u7b5b\u9009",
+              "title": "Page Prefix"
+            },
+            "description": "\u6309\u6765\u6e90\u677f\u5757\u7b5b\u9009"
+          },
+          {
+            "name": "auth_token",
+            "in": "cookie",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Auth Token"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json; charset=utf-8": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/audit/access-events": {
+      "post": {
+        "tags": [
+          "\u8bbf\u95ee\u8bb0\u5f55",
+          "\u8bbf\u95ee\u8bb0\u5f55"
+        ],
+        "summary": "\u4e0a\u62a5\u8bbf\u95ee\u4e8b\u4ef6",
+        "description": "\u524d\u7aef\u4e0a\u62a5\u9875\u9762\u8bbf\u95ee / \u5916\u90e8\u8df3\u8f6c\u3002\n\n\u53bb\u91cd\u4e0e\u9650\u6d41\u547d\u4e2d\u65f6\u540c\u6837\u8fd4\u56de 200\uff08`recorded=false`\uff09\uff0c\u524d\u7aef\u65e0\u9700\u533a\u5206\u3001\u4e5f\u4e0d\u5e94\u91cd\u8bd5\u3002",
+        "operationId": "create_access_event_api_v1_audit_access_events_post",
+        "parameters": [
+          {
+            "name": "auth_token",
+            "in": "cookie",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Auth Token"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AccessEventCreate"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json; charset=utf-8": {
+                "schema": {
+                  "$ref": "#/components/schemas/AccessEventCreateResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "get": {
+        "tags": [
+          "\u8bbf\u95ee\u8bb0\u5f55",
+          "\u8bbf\u95ee\u8bb0\u5f55"
+        ],
+        "summary": "\u67e5\u8be2\u8bbf\u95ee\u8bb0\u5f55",
+        "description": "\u5206\u9875\u67e5\u8be2\u8bbf\u95ee\u8bb0\u5f55\uff0c\u6309\u65f6\u95f4\u5012\u5e8f\u3002",
+        "operationId": "list_access_events_api_v1_audit_access_events_get",
+        "parameters": [
+          {
+            "name": "user_id",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "\u6309\u64cd\u4f5c\u8005\u7b5b\u9009",
+              "title": "User Id"
+            },
+            "description": "\u6309\u64cd\u4f5c\u8005\u7b5b\u9009"
+          },
+          {
+            "name": "event_type",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "\u4e8b\u4ef6\u7c7b\u578b\uff1apage_view / download / denied / external_link",
+              "title": "Event Type"
+            },
+            "description": "\u4e8b\u4ef6\u7c7b\u578b\uff1apage_view / download / denied / external_link"
+          },
+          {
+            "name": "page_prefix",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "\u6309\u6765\u6e90\u677f\u5757\u7b5b\u9009\uff0c\u5982 /settings \u6216 /production",
+              "title": "Page Prefix"
+            },
+            "description": "\u6309\u6765\u6e90\u677f\u5757\u7b5b\u9009\uff0c\u5982 /settings \u6216 /production"
+          },
+          {
+            "name": "keyword",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "\u6309\u64cd\u4f5c\u8005\u59d3\u540d/\u8d26\u53f7\u6a21\u7cca\u641c\u7d22",
+              "title": "Keyword"
+            },
+            "description": "\u6309\u64cd\u4f5c\u8005\u59d3\u540d/\u8d26\u53f7\u6a21\u7cca\u641c\u7d22"
+          },
+          {
+            "name": "start_time",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "date-time"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "\u8d77\u59cb\u65f6\u95f4\uff08\u542b\uff09",
+              "title": "Start Time"
+            },
+            "description": "\u8d77\u59cb\u65f6\u95f4\uff08\u542b\uff09"
+          },
+          {
+            "name": "end_time",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "date-time"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "\u7ed3\u675f\u65f6\u95f4\uff08\u542b\uff09",
+              "title": "End Time"
+            },
+            "description": "\u7ed3\u675f\u65f6\u95f4\uff08\u542b\uff09"
+          },
+          {
+            "name": "page",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "default": 1,
+              "title": "Page"
+            }
+          },
+          {
+            "name": "page_size",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 100,
+              "minimum": 1,
+              "default": 20,
+              "title": "Page Size"
+            }
+          },
+          {
+            "name": "auth_token",
+            "in": "cookie",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Auth Token"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json; charset=utf-8": {
+                "schema": {
+                  "$ref": "#/components/schemas/AccessEventListResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/audit/access-events/export": {
+      "get": {
+        "tags": [
+          "\u8bbf\u95ee\u8bb0\u5f55",
+          "\u8bbf\u95ee\u8bb0\u5f55"
+        ],
+        "summary": "\u5bfc\u51fa\u8bbf\u95ee\u8bb0\u5f55\uff08CSV\uff09",
+        "description": "\u6309\u5f53\u524d\u7b5b\u9009\u6761\u4ef6\u5bfc\u51fa\u8bbf\u95ee\u8bb0\u5f55\u4e3a CSV\uff08\u6700\u591a 10000 \u6761\uff0c\u6309\u65f6\u95f4\u5012\u5e8f\uff09\u3002",
+        "operationId": "export_access_events_api_v1_audit_access_events_export_get",
+        "parameters": [
+          {
+            "name": "user_id",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "\u6309\u64cd\u4f5c\u8005\u7b5b\u9009",
+              "title": "User Id"
+            },
+            "description": "\u6309\u64cd\u4f5c\u8005\u7b5b\u9009"
+          },
+          {
+            "name": "event_type",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "\u4e8b\u4ef6\u7c7b\u578b",
+              "title": "Event Type"
+            },
+            "description": "\u4e8b\u4ef6\u7c7b\u578b"
+          },
+          {
+            "name": "page_prefix",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "\u6309\u6765\u6e90\u677f\u5757\u7b5b\u9009",
+              "title": "Page Prefix"
+            },
+            "description": "\u6309\u6765\u6e90\u677f\u5757\u7b5b\u9009"
+          },
+          {
+            "name": "keyword",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "\u6309\u64cd\u4f5c\u8005\u59d3\u540d/\u8d26\u53f7\u6a21\u7cca\u641c\u7d22",
+              "title": "Keyword"
+            },
+            "description": "\u6309\u64cd\u4f5c\u8005\u59d3\u540d/\u8d26\u53f7\u6a21\u7cca\u641c\u7d22"
+          },
+          {
+            "name": "start_time",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "date-time"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "\u8d77\u59cb\u65f6\u95f4\uff08\u542b\uff09",
+              "title": "Start Time"
+            },
+            "description": "\u8d77\u59cb\u65f6\u95f4\uff08\u542b\uff09"
+          },
+          {
+            "name": "end_time",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "date-time"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "\u7ed3\u675f\u65f6\u95f4\uff08\u542b\uff09",
+              "title": "End Time"
+            },
+            "description": "\u7ed3\u675f\u65f6\u95f4\uff08\u542b\uff09"
           },
           {
             "name": "auth_token",
@@ -68196,7 +68757,7 @@
           "\u8d28\u91cf\u7ba1\u7406 - \u504f\u5dee\u53f0\u8d26"
         ],
         "summary": "\u5220\u9664\u504f\u5dee",
-        "description": "\u8f6f\u5220\u9664\uff1a\u4efb\u610f\u72b6\u6001\u5747\u53ef\u5220\u9664\uff0c\u4ec5\u6807\u8bb0\u5220\u9664\u4f4d\uff0c\u6570\u636e\u4ecd\u53ef\u8ffd\u6eaf\u3002",
+        "description": "\u8f6f\u5220\u9664\uff1a\u6309\u72b6\u6001 + \u4eba\u5458\u77e9\u9635\u5224\u5b9a\uff0c\u5fc5\u987b\u586b\u5199\u539f\u56e0\u5e76\u8bb0\u5165\u5ba1\u8ba1\u3002",
         "operationId": "delete_ledger_api_v1_quality_deviation_ledger__ledger_id__delete",
         "parameters": [
           {
@@ -68208,6 +68769,19 @@
               "format": "uuid",
               "title": "Ledger Id"
             }
+          },
+          {
+            "name": "reason",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "minLength": 4,
+              "maxLength": 200,
+              "description": "\u5220\u9664\u539f\u56e0\uff08\u5fc5\u586b\uff0c\u8bb0\u5165\u5ba1\u8ba1\uff09",
+              "title": "Reason"
+            },
+            "description": "\u5220\u9664\u539f\u56e0\uff08\u5fc5\u586b\uff0c\u8bb0\u5165\u5ba1\u8ba1\uff09"
           },
           {
             "name": "auth_token",
@@ -68332,6 +68906,24 @@
             }
           },
           {
+            "name": "analysis_type",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "\u5206\u6790\u7c7b\u578b logic / regulation / proofread",
+              "title": "Analysis Type"
+            },
+            "description": "\u5206\u6790\u7c7b\u578b logic / regulation / proofread"
+          },
+          {
             "name": "auth_token",
             "in": "cookie",
             "required": false,
@@ -68426,6 +69018,283 @@
               "application/json; charset=utf-8": {
                 "schema": {
                   "$ref": "#/components/schemas/LedgerDetailApiResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/quality/deviation/ledger/{ledger_id}/ai-analysis-records": {
+      "get": {
+        "tags": [
+          "\u8d28\u91cf\u7ba1\u7406 - \u504f\u5dee\u53f0\u8d26",
+          "\u8d28\u91cf\u7ba1\u7406 - \u504f\u5dee\u53f0\u8d26"
+        ],
+        "summary": "AI \u5206\u6790\u8bb0\u5f55\u5217\u8868",
+        "description": "\u6309\u65f6\u95f4\u5012\u5e8f\u8fd4\u56de\u5206\u6790\u8bb0\u5f55\uff08\u6c38\u4e45\u4fdd\u7559\uff09\uff0c\u5e76\u7ed9\u51fa\u7248\u672c\u5217\u8868\u4f9b\u524d\u7aef\u5207\u6362\u3002",
+        "operationId": "list_ai_analysis_records_api_v1_quality_deviation_ledger__ledger_id__ai_analysis_records_get",
+        "parameters": [
+          {
+            "name": "ledger_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Ledger Id"
+            }
+          },
+          {
+            "name": "analysis_type",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "\u6309\u5206\u6790\u7c7b\u578b\u7b5b\u9009",
+              "title": "Analysis Type"
+            },
+            "description": "\u6309\u5206\u6790\u7c7b\u578b\u7b5b\u9009"
+          },
+          {
+            "name": "document_version",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "integer",
+                  "minimum": 1
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "\u6309\u6587\u6863\u7248\u672c\u7b5b\u9009",
+              "title": "Document Version"
+            },
+            "description": "\u6309\u6587\u6863\u7248\u672c\u7b5b\u9009"
+          },
+          {
+            "name": "page",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "default": 1,
+              "title": "Page"
+            }
+          },
+          {
+            "name": "page_size",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 100,
+              "minimum": 1,
+              "default": 20,
+              "title": "Page Size"
+            }
+          },
+          {
+            "name": "auth_token",
+            "in": "cookie",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Auth Token"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json; charset=utf-8": {
+                "schema": {
+                  "$ref": "#/components/schemas/AiAnalysisRecordListApiResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/quality/deviation/ledger/{ledger_id}/ai-analysis-records/compare": {
+      "get": {
+        "tags": [
+          "\u8d28\u91cf\u7ba1\u7406 - \u504f\u5dee\u53f0\u8d26",
+          "\u8d28\u91cf\u7ba1\u7406 - \u504f\u5dee\u53f0\u8d26"
+        ],
+        "summary": "AI \u5206\u6790\u8bb0\u5f55\u5bf9\u6bd4",
+        "description": "\u6309\u95ee\u9898\u6e05\u5355\u505a\u5dee\u96c6\uff1a\u65b0\u589e / \u5df2\u6574\u6539 / \u4ecd\u5b58\u5728\uff0c\u5e76\u7ed9\u56db\u6bb5\u6587\u672c\u5dee\u5f02\u3002",
+        "operationId": "compare_ai_analysis_records_api_v1_quality_deviation_ledger__ledger_id__ai_analysis_records_compare_get",
+        "parameters": [
+          {
+            "name": "ledger_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Ledger Id"
+            }
+          },
+          {
+            "name": "base_id",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "description": "\u5bf9\u6bd4\u57fa\u51c6\u8bb0\u5f55",
+              "title": "Base Id"
+            },
+            "description": "\u5bf9\u6bd4\u57fa\u51c6\u8bb0\u5f55"
+          },
+          {
+            "name": "target_id",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "description": "\u5bf9\u6bd4\u5bf9\u8c61\u8bb0\u5f55",
+              "title": "Target Id"
+            },
+            "description": "\u5bf9\u6bd4\u5bf9\u8c61\u8bb0\u5f55"
+          },
+          {
+            "name": "auth_token",
+            "in": "cookie",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Auth Token"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json; charset=utf-8": {
+                "schema": {
+                  "$ref": "#/components/schemas/AiAnalysisCompareApiResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/quality/deviation/ledger/{ledger_id}/ai-analysis-records/{record_id}": {
+      "get": {
+        "tags": [
+          "\u8d28\u91cf\u7ba1\u7406 - \u504f\u5dee\u53f0\u8d26",
+          "\u8d28\u91cf\u7ba1\u7406 - \u504f\u5dee\u53f0\u8d26"
+        ],
+        "summary": "AI \u5206\u6790\u8bb0\u5f55\u8be6\u60c5",
+        "description": "\u5355\u6761\u5206\u6790\u8bb0\u5f55\u8be6\u60c5\uff08\u542b\u95ee\u9898\u6e05\u5355\u4e0e\u6587\u6863\u7248\u672c\uff09\u3002",
+        "operationId": "get_ai_analysis_record_api_v1_quality_deviation_ledger__ledger_id__ai_analysis_records__record_id__get",
+        "parameters": [
+          {
+            "name": "ledger_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Ledger Id"
+            }
+          },
+          {
+            "name": "record_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Record Id"
+            }
+          },
+          {
+            "name": "auth_token",
+            "in": "cookie",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Auth Token"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json; charset=utf-8": {
+                "schema": {
+                  "$ref": "#/components/schemas/AiAnalysisRecordApiResponse"
                 }
               }
             }
@@ -69308,7 +70177,7 @@
           "\u8d28\u91cf\u7ba1\u7406 - \u504f\u5dee\u53f0\u8d26"
         ],
         "summary": "\u4e0a\u4f20\u9644\u4ef6",
-        "description": "\u5355\u4e2a\u9644\u4ef6\u4e0a\u9650 20MB\uff0c\u4e8c\u8fdb\u5236\u8fdb\u5bf9\u8c61\u5b58\u50a8\uff0cDB \u53ea\u5b58\u5143\u6570\u636e\u3002",
+        "description": "\u5355\u4e2a\u9644\u4ef6\u4e0a\u9650 20MB\uff1b\u8c03\u67e5\u62a5\u544a\u5fc5\u987b\u5148\u6709\u5df2\u4fdd\u5b58\u7684 AI \u5206\u6790\u3002",
         "operationId": "upload_attachment_api_v1_quality_deviation_ledger__ledger_id__attachments_post",
         "parameters": [
           {
@@ -81337,6 +82206,1119 @@
                 "schema": {
                   "$ref": "#/components/schemas/DataResponse_CpvImportTaskResponse_"
                 }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/quality/qc-report/products": {
+      "get": {
+        "tags": [
+          "\u8d28\u91cf\u7ba1\u7406 - \u8d28\u91cf\u68c0\u9a8c"
+        ],
+        "summary": "\u54c1\u79cd\u5217\u8868\uff08\u542b\u6279\u6b21\u7edf\u8ba1\uff09",
+        "operationId": "list_products_api_api_v1_quality_qc_report_products_get",
+        "parameters": [
+          {
+            "name": "keyword",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "\u54c1\u79cd\u540d\u79f0\u6216\u7f29\u5199",
+              "title": "Keyword"
+            },
+            "description": "\u54c1\u79cd\u540d\u79f0\u6216\u7f29\u5199"
+          },
+          {
+            "name": "category",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "\u7269\u6599\u5206\u7c7b",
+              "title": "Category"
+            },
+            "description": "\u7269\u6599\u5206\u7c7b"
+          },
+          {
+            "name": "top_level",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "\u6700\u9ad8\u7b49\u7ea7\u7b5b\u9009",
+              "title": "Top Level"
+            },
+            "description": "\u6700\u9ad8\u7b49\u7ea7\u7b5b\u9009"
+          },
+          {
+            "name": "auth_token",
+            "in": "cookie",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Auth Token"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json; charset=utf-8": {
+                "schema": {
+                  "$ref": "#/components/schemas/QcProductListApiResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "\u8d28\u91cf\u7ba1\u7406 - \u8d28\u91cf\u68c0\u9a8c"
+        ],
+        "summary": "\u65b0\u5efa\u54c1\u79cd\uff08\u4e0d\u542b\u6587\u4ef6\uff09",
+        "operationId": "create_product_api_api_v1_quality_qc_report_products_post",
+        "parameters": [
+          {
+            "name": "auth_token",
+            "in": "cookie",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Auth Token"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/QcProductCreate"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json; charset=utf-8": {
+                "schema": {
+                  "$ref": "#/components/schemas/QcProductApiResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/quality/qc-report/products/{product_id}": {
+      "get": {
+        "tags": [
+          "\u8d28\u91cf\u7ba1\u7406 - \u8d28\u91cf\u68c0\u9a8c"
+        ],
+        "summary": "\u54c1\u79cd\u8be6\u60c5",
+        "operationId": "get_product_api_api_v1_quality_qc_report_products__product_id__get",
+        "parameters": [
+          {
+            "name": "product_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Product Id"
+            }
+          },
+          {
+            "name": "auth_token",
+            "in": "cookie",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Auth Token"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json; charset=utf-8": {
+                "schema": {
+                  "$ref": "#/components/schemas/QcProductApiResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "put": {
+        "tags": [
+          "\u8d28\u91cf\u7ba1\u7406 - \u8d28\u91cf\u68c0\u9a8c"
+        ],
+        "summary": "\u4fee\u6539\u54c1\u79cd",
+        "operationId": "update_product_api_api_v1_quality_qc_report_products__product_id__put",
+        "parameters": [
+          {
+            "name": "product_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Product Id"
+            }
+          },
+          {
+            "name": "auth_token",
+            "in": "cookie",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Auth Token"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/QcProductUpdate"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json; charset=utf-8": {
+                "schema": {
+                  "$ref": "#/components/schemas/QcProductApiResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "\u8d28\u91cf\u7ba1\u7406 - \u8d28\u91cf\u68c0\u9a8c"
+        ],
+        "summary": "\u5220\u9664\u54c1\u79cd\uff08\u8f6f\u5220\uff09",
+        "operationId": "delete_product_api_api_v1_quality_qc_report_products__product_id__delete",
+        "parameters": [
+          {
+            "name": "product_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Product Id"
+            }
+          },
+          {
+            "name": "auth_token",
+            "in": "cookie",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Auth Token"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json; charset=utf-8": {
+                "schema": {
+                  "$ref": "#/components/schemas/QcDeleteApiResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/quality/qc-report/products/{product_id}/items": {
+      "get": {
+        "tags": [
+          "\u8d28\u91cf\u7ba1\u7406 - \u8d28\u91cf\u68c0\u9a8c"
+        ],
+        "summary": "\u68c0\u9a8c\u9879\u76ee\u6e05\u5355",
+        "operationId": "list_items_api_api_v1_quality_qc_report_products__product_id__items_get",
+        "parameters": [
+          {
+            "name": "product_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Product Id"
+            }
+          },
+          {
+            "name": "auth_token",
+            "in": "cookie",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Auth Token"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json; charset=utf-8": {
+                "schema": {
+                  "$ref": "#/components/schemas/QcItemListApiResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/quality/qc-report/items/{item_id}": {
+      "put": {
+        "tags": [
+          "\u8d28\u91cf\u7ba1\u7406 - \u8d28\u91cf\u68c0\u9a8c"
+        ],
+        "summary": "\u4fee\u6539\u9879\u76ee\u6807\u51c6\u6216 3\u03c3",
+        "operationId": "update_item_api_api_v1_quality_qc_report_items__item_id__put",
+        "parameters": [
+          {
+            "name": "item_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Item Id"
+            }
+          },
+          {
+            "name": "auth_token",
+            "in": "cookie",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Auth Token"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/QcItemUpdate"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json; charset=utf-8": {
+                "schema": {
+                  "$ref": "#/components/schemas/QcItemApiResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/quality/qc-report/products/{product_id}/rejudge": {
+      "post": {
+        "tags": [
+          "\u8d28\u91cf\u7ba1\u7406 - \u8d28\u91cf\u68c0\u9a8c"
+        ],
+        "summary": "\u6807\u51c6\u53d8\u66f4\u540e\u91cd\u7b97\u5168\u90e8\u6279\u6b21",
+        "operationId": "rejudge_api_api_v1_quality_qc_report_products__product_id__rejudge_post",
+        "parameters": [
+          {
+            "name": "product_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Product Id"
+            }
+          },
+          {
+            "name": "auth_token",
+            "in": "cookie",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Auth Token"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json; charset=utf-8": {
+                "schema": {
+                  "$ref": "#/components/schemas/QcRejudgeApiResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/quality/qc-report/import/preview": {
+      "post": {
+        "tags": [
+          "\u8d28\u91cf\u7ba1\u7406 - \u8d28\u91cf\u68c0\u9a8c"
+        ],
+        "summary": "\u89e3\u6790\u4e24\u4e2a\u6587\u4ef6\u5e76\u9884\u89c8",
+        "operationId": "preview_import_api_api_v1_quality_qc_report_import_preview_post",
+        "parameters": [
+          {
+            "name": "auth_token",
+            "in": "cookie",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Auth Token"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "multipart/form-data": {
+              "schema": {
+                "$ref": "#/components/schemas/Body_preview_import_api_api_v1_quality_qc_report_import_preview_post"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json; charset=utf-8": {
+                "schema": {
+                  "$ref": "#/components/schemas/QcImportPreviewApiResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/quality/qc-report/import/commit": {
+      "post": {
+        "tags": [
+          "\u8d28\u91cf\u7ba1\u7406 - \u8d28\u91cf\u68c0\u9a8c"
+        ],
+        "summary": "\u786e\u8ba4\u5bfc\u5165\u5e76\u5165\u5e93",
+        "description": "\u5bfc\u5165\u63d0\u4ea4\u3002\u8fd4\u56de text/event-stream\uff0c\u8fb9\u5199\u5e93\u8fb9\u63a8\u771f\u5b9e\u8fdb\u5ea6\u3002\n\n\u6240\u6709\u53ef\u80fd\u5931\u8d25\u7684\u6821\u9a8c\uff08\u6587\u4ef6\u683c\u5f0f\u3001\u672a\u88c1\u51b3\u51b2\u7a81\uff09\u90fd\u5728\u6d41\u5f00\u59cb\u524d\u5b8c\u6210\uff0c\n\u4ecd\u4ee5\u666e\u901a JSON + \u72b6\u6001\u7801\u8fd4\u56de\uff1b\u6d41\u91cc\u53ea\u51fa\u73b0\u8fdb\u5ea6\u3001done\u3001error \u4e09\u7c7b\u4e8b\u4ef6\u3002",
+        "operationId": "commit_import_api_api_v1_quality_qc_report_import_commit_post",
+        "parameters": [
+          {
+            "name": "auth_token",
+            "in": "cookie",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Auth Token"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "multipart/form-data": {
+              "schema": {
+                "$ref": "#/components/schemas/Body_commit_import_api_api_v1_quality_qc_report_import_commit_post"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json; charset=utf-8": {
+                "schema": {
+                  "$ref": "#/components/schemas/QcImportCommitApiResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/quality/qc-report/products/{product_id}/batches": {
+      "get": {
+        "tags": [
+          "\u8d28\u91cf\u7ba1\u7406 - \u8d28\u91cf\u68c0\u9a8c"
+        ],
+        "summary": "\u6279\u6b21\u5206\u9875",
+        "operationId": "list_batches_api_api_v1_quality_qc_report_products__product_id__batches_get",
+        "parameters": [
+          {
+            "name": "product_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Product Id"
+            }
+          },
+          {
+            "name": "page",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "default": 1,
+              "title": "Page"
+            }
+          },
+          {
+            "name": "page_size",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 200,
+              "minimum": 1,
+              "default": 50,
+              "title": "Page Size"
+            }
+          },
+          {
+            "name": "batch_no",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "\u6279\u53f7\u6a21\u7cca\u641c\u7d22",
+              "title": "Batch No"
+            },
+            "description": "\u6279\u53f7\u6a21\u7cca\u641c\u7d22"
+          },
+          {
+            "name": "level",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "\u5224\u5b9a\u7b49\u7ea7",
+              "title": "Level"
+            },
+            "description": "\u5224\u5b9a\u7b49\u7ea7"
+          },
+          {
+            "name": "auth_token",
+            "in": "cookie",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Auth Token"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json; charset=utf-8": {
+                "schema": {
+                  "$ref": "#/components/schemas/QcBatchPageApiResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "\u8d28\u91cf\u7ba1\u7406 - \u8d28\u91cf\u68c0\u9a8c"
+        ],
+        "summary": "\u624b\u5de5\u65b0\u589e\u4e00\u6279",
+        "operationId": "create_batch_api_api_v1_quality_qc_report_products__product_id__batches_post",
+        "parameters": [
+          {
+            "name": "product_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Product Id"
+            }
+          },
+          {
+            "name": "auth_token",
+            "in": "cookie",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Auth Token"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/QcBatchCreate"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json; charset=utf-8": {
+                "schema": {
+                  "$ref": "#/components/schemas/QcBatchApiResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/quality/qc-report/products/{product_id}/batches/import": {
+      "post": {
+        "tags": [
+          "\u8d28\u91cf\u7ba1\u7406 - \u8d28\u91cf\u68c0\u9a8c"
+        ],
+        "summary": "\u4ece Excel \u6279\u91cf\u65b0\u589e\u68c0\u9a8c\u6279\u6b21",
+        "description": "\u4e0a\u4f20\u7ed3\u679c\u8868\u6279\u91cf\u65b0\u589e\u6279\u6b21\u3002\n\n\u5217\u6309\u4f4d\u7f6e\u5bf9\u5e94\u5df2\u6709\u9879\u76ee\uff0c\u5217\u6570\u6216\u8868\u5934\u5bf9\u4e0d\u4e0a\u76f4\u63a5\u62d2\u7edd\uff1b\u6279\u53f7\u91cd\u590d\u7684\u884c\u8df3\u8fc7\u3002",
+        "operationId": "import_batches_api_api_v1_quality_qc_report_products__product_id__batches_import_post",
+        "parameters": [
+          {
+            "name": "product_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Product Id"
+            }
+          },
+          {
+            "name": "auth_token",
+            "in": "cookie",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Auth Token"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "multipart/form-data": {
+              "schema": {
+                "$ref": "#/components/schemas/Body_import_batches_api_api_v1_quality_qc_report_products__product_id__batches_import_post"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json; charset=utf-8": {
+                "schema": {
+                  "$ref": "#/components/schemas/QcBatchImportApiResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/quality/qc-report/products/{product_id}/stats": {
+      "get": {
+        "tags": [
+          "\u8d28\u91cf\u7ba1\u7406 - \u8d28\u91cf\u68c0\u9a8c"
+        ],
+        "summary": "\u4e94\u7ea7\u7edf\u8ba1",
+        "operationId": "get_stats_api_api_v1_quality_qc_report_products__product_id__stats_get",
+        "parameters": [
+          {
+            "name": "product_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Product Id"
+            }
+          },
+          {
+            "name": "auth_token",
+            "in": "cookie",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Auth Token"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json; charset=utf-8": {
+                "schema": {
+                  "$ref": "#/components/schemas/QcStatsApiResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/quality/qc-report/attention-batches": {
+      "get": {
+        "tags": [
+          "\u8d28\u91cf\u7ba1\u7406 - \u8d28\u91cf\u68c0\u9a8c"
+        ],
+        "summary": "\u5168\u54c1\u79cd\u9700\u5173\u6ce8\u6279\u53f7",
+        "operationId": "attention_batches_api_api_v1_quality_qc_report_attention_batches_get",
+        "parameters": [
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 100,
+              "minimum": 1,
+              "default": 20,
+              "title": "Limit"
+            }
+          },
+          {
+            "name": "auth_token",
+            "in": "cookie",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Auth Token"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json; charset=utf-8": {
+                "schema": {
+                  "$ref": "#/components/schemas/QcAttentionBatchListApiResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/quality/qc-report/products/{product_id}/export": {
+      "get": {
+        "tags": [
+          "\u8d28\u91cf\u7ba1\u7406 - \u8d28\u91cf\u68c0\u9a8c"
+        ],
+        "summary": "\u5bfc\u51fa\u5f53\u524d\u7b5b\u9009\u7ed3\u679c\u4e3a Excel",
+        "operationId": "export_api_api_v1_quality_qc_report_products__product_id__export_get",
+        "parameters": [
+          {
+            "name": "product_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Product Id"
+            }
+          },
+          {
+            "name": "batch_no",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Batch No"
+            }
+          },
+          {
+            "name": "level",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Level"
+            }
+          },
+          {
+            "name": "auth_token",
+            "in": "cookie",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Auth Token"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json; charset=utf-8": {
+                "schema": {}
               }
             }
           },
@@ -94929,6 +96911,361 @@
         "title": "AIWorkflowConfigUpdate",
         "description": "\u66f4\u65b0 AI \u5de5\u4f5c\u6d41\u914d\u7f6e"
       },
+      "AccessEventCreate": {
+        "properties": {
+          "event_type": {
+            "type": "string",
+            "enum": [
+              "page_view",
+              "external_link"
+            ],
+            "title": "Event Type"
+          },
+          "client_route": {
+            "type": "string",
+            "maxLength": 255,
+            "minLength": 1,
+            "title": "Client Route"
+          },
+          "page_label": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 255
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Page Label"
+          },
+          "module_path": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 64
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Module Path"
+          },
+          "referrer_route": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 255
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Referrer Route"
+          },
+          "target": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 512
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Target"
+          },
+          "duration_ms": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "maximum": 86400000.0,
+                "minimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Duration Ms"
+          }
+        },
+        "type": "object",
+        "required": [
+          "event_type",
+          "client_route"
+        ],
+        "title": "AccessEventCreate",
+        "description": "\u524d\u7aef\u4e0a\u62a5\u4f53\uff08\u53ea\u5141\u8bb8\u9875\u9762\u8bbf\u95ee\u4e0e\u5916\u90e8\u8df3\u8f6c\uff09\u3002"
+      },
+      "AccessEventCreateData": {
+        "properties": {
+          "recorded": {
+            "type": "boolean",
+            "title": "Recorded"
+          }
+        },
+        "type": "object",
+        "required": [
+          "recorded"
+        ],
+        "title": "AccessEventCreateData"
+      },
+      "AccessEventCreateResponse": {
+        "properties": {
+          "code": {
+            "type": "integer",
+            "title": "Code",
+            "default": 200
+          },
+          "message": {
+            "type": "string",
+            "title": "Message",
+            "default": "success"
+          },
+          "data": {
+            "$ref": "#/components/schemas/AccessEventCreateData"
+          }
+        },
+        "type": "object",
+        "required": [
+          "data"
+        ],
+        "title": "AccessEventCreateResponse"
+      },
+      "AccessEventItem": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "event_type": {
+            "type": "string",
+            "title": "Event Type"
+          },
+          "user_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "User Id"
+          },
+          "user_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "User Name"
+          },
+          "username": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Username"
+          },
+          "avatar_url": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Avatar Url"
+          },
+          "client_route": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Client Route"
+          },
+          "page_label": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Page Label"
+          },
+          "module_path": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Module Path"
+          },
+          "referrer_route": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Referrer Route"
+          },
+          "target": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Target"
+          },
+          "method": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Method"
+          },
+          "api_path": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Api Path"
+          },
+          "status_code": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Status Code"
+          },
+          "duration_ms": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Duration Ms"
+          },
+          "ip_address": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Ip Address"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Created At"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "event_type",
+          "created_at"
+        ],
+        "title": "AccessEventItem",
+        "description": "\u5355\u6761\u8bbf\u95ee\u8bb0\u5f55\uff08\u542b\u64cd\u4f5c\u8005\u59d3\u540d / \u8d26\u53f7 / \u5934\u50cf\uff09\u3002"
+      },
+      "AccessEventListData": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/AccessEventItem"
+            },
+            "type": "array",
+            "title": "Items"
+          },
+          "total": {
+            "type": "integer",
+            "title": "Total"
+          },
+          "page": {
+            "type": "integer",
+            "title": "Page"
+          },
+          "page_size": {
+            "type": "integer",
+            "title": "Page Size"
+          }
+        },
+        "type": "object",
+        "required": [
+          "items",
+          "total",
+          "page",
+          "page_size"
+        ],
+        "title": "AccessEventListData"
+      },
+      "AccessEventListResponse": {
+        "properties": {
+          "code": {
+            "type": "integer",
+            "title": "Code",
+            "default": 200
+          },
+          "message": {
+            "type": "string",
+            "title": "Message",
+            "default": "success"
+          },
+          "data": {
+            "$ref": "#/components/schemas/AccessEventListData"
+          }
+        },
+        "type": "object",
+        "required": [
+          "data"
+        ],
+        "title": "AccessEventListResponse"
+      },
       "AccidentApiResponse": {
         "properties": {
           "code": {
@@ -96077,6 +98414,105 @@
         "title": "AccidentUpdate",
         "description": "\u66f4\u65b0\u4e8b\u6545"
       },
+      "AiAnalysisCompareApiResponse": {
+        "properties": {
+          "code": {
+            "type": "integer",
+            "title": "Code",
+            "default": 200
+          },
+          "message": {
+            "type": "string",
+            "title": "Message",
+            "default": "success"
+          },
+          "data": {
+            "$ref": "#/components/schemas/AiAnalysisCompareData"
+          },
+          "meta": {
+            "anyOf": [
+              {
+                "additionalProperties": true,
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Meta"
+          }
+        },
+        "type": "object",
+        "required": [
+          "data"
+        ],
+        "title": "AiAnalysisCompareApiResponse"
+      },
+      "AiAnalysisCompareData": {
+        "properties": {
+          "base_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Base Id"
+          },
+          "target_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Target Id"
+          },
+          "base_label": {
+            "type": "string",
+            "title": "Base Label",
+            "description": "\u5bf9\u6bd4\u57fa\u51c6\uff1a\u65f6\u95f4 + \u64cd\u4f5c\u4eba + \u7248\u672c",
+            "default": ""
+          },
+          "target_label": {
+            "type": "string",
+            "title": "Target Label",
+            "description": "\u5bf9\u6bd4\u5bf9\u8c61\uff1a\u65f6\u95f4 + \u64cd\u4f5c\u4eba + \u7248\u672c",
+            "default": ""
+          },
+          "added": {
+            "items": {
+              "$ref": "#/components/schemas/AiIssueItem"
+            },
+            "type": "array",
+            "title": "Added",
+            "description": "\u672c\u6b21\u65b0\u589e\u7684\u95ee\u9898"
+          },
+          "resolved": {
+            "items": {
+              "$ref": "#/components/schemas/AiIssueItem"
+            },
+            "type": "array",
+            "title": "Resolved",
+            "description": "\u5df2\u6574\u6539\u7684\u95ee\u9898"
+          },
+          "persisting": {
+            "items": {
+              "$ref": "#/components/schemas/AiIssueItem"
+            },
+            "type": "array",
+            "title": "Persisting",
+            "description": "\u4ecd\u7136\u5b58\u5728\u7684\u95ee\u9898"
+          },
+          "field_diff": {
+            "items": {
+              "$ref": "#/components/schemas/AiFieldDiffItem"
+            },
+            "type": "array",
+            "title": "Field Diff",
+            "description": "\u56db\u6bb5\u7ed3\u8bba\u6587\u672c\u5dee\u5f02"
+          }
+        },
+        "type": "object",
+        "required": [
+          "base_id",
+          "target_id"
+        ],
+        "title": "AiAnalysisCompareData",
+        "description": "\u4e24\u6b21\u5206\u6790\u7684\u5bf9\u6bd4\u7ed3\u679c\uff1a\u65b0\u589e / \u5df2\u6574\u6539 / \u4ecd\u5b58\u5728\u3002"
+      },
       "AiAnalysisData": {
         "properties": {
           "description": {
@@ -96098,6 +98534,26 @@
             "type": "string",
             "title": "Capa Suggestion",
             "default": ""
+          },
+          "issues": {
+            "items": {
+              "$ref": "#/components/schemas/AiIssueItem"
+            },
+            "type": "array",
+            "title": "Issues",
+            "description": "\u95ee\u9898\u6e05\u5355\uff08\u5bf9\u6bd4\u4e0e\u5dee\u5f02\u9ad8\u4eae\u7528\uff09"
+          },
+          "analysis_type": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Analysis Type",
+            "description": "\u5206\u6790\u7c7b\u578b logic / regulation / proofread"
           },
           "model": {
             "anyOf": [
@@ -96126,6 +98582,245 @@
         "type": "object",
         "title": "AiAnalysisData",
         "description": "AI \u7ed3\u6784\u5316\u5206\u6790\u7ed3\u679c\u3002"
+      },
+      "AiAnalysisRecordApiResponse": {
+        "properties": {
+          "code": {
+            "type": "integer",
+            "title": "Code",
+            "default": 200
+          },
+          "message": {
+            "type": "string",
+            "title": "Message",
+            "default": "success"
+          },
+          "data": {
+            "$ref": "#/components/schemas/AiAnalysisRecordItem"
+          },
+          "meta": {
+            "anyOf": [
+              {
+                "additionalProperties": true,
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Meta"
+          }
+        },
+        "type": "object",
+        "required": [
+          "data"
+        ],
+        "title": "AiAnalysisRecordApiResponse"
+      },
+      "AiAnalysisRecordItem": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "ledger_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Ledger Id"
+          },
+          "analysis_type": {
+            "type": "string",
+            "title": "Analysis Type"
+          },
+          "analysis_type_label": {
+            "type": "string",
+            "title": "Analysis Type Label",
+            "description": "\u5206\u6790\u7c7b\u578b\u4e2d\u6587\u6807\u7b7e",
+            "default": "-"
+          },
+          "result": {
+            "$ref": "#/components/schemas/AiAnalysisData"
+          },
+          "model": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Model"
+          },
+          "prompt_version": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Prompt Version"
+          },
+          "document_file_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Document File Id"
+          },
+          "document_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Document Name"
+          },
+          "document_version": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Document Version",
+            "description": "\u6587\u6863\u7248\u672c\u5e8f\u53f7\uff081 \u8d77\uff09"
+          },
+          "actor_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Actor Id"
+          },
+          "actor_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Actor Name"
+          },
+          "actor_avatar": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Actor Avatar",
+            "description": "\u64cd\u4f5c\u4eba\u5934\u50cf\u5730\u5740"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Created At"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "ledger_id",
+          "analysis_type",
+          "result",
+          "created_at"
+        ],
+        "title": "AiAnalysisRecordItem",
+        "description": "\u4e00\u6761 AI \u5206\u6790\u5386\u53f2\u8bb0\u5f55\u3002"
+      },
+      "AiAnalysisRecordListApiResponse": {
+        "properties": {
+          "code": {
+            "type": "integer",
+            "title": "Code",
+            "default": 200
+          },
+          "message": {
+            "type": "string",
+            "title": "Message",
+            "default": "success"
+          },
+          "data": {
+            "$ref": "#/components/schemas/AiAnalysisRecordListData"
+          },
+          "meta": {
+            "anyOf": [
+              {
+                "additionalProperties": true,
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Meta"
+          }
+        },
+        "type": "object",
+        "required": [
+          "data"
+        ],
+        "title": "AiAnalysisRecordListApiResponse"
+      },
+      "AiAnalysisRecordListData": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/AiAnalysisRecordItem"
+            },
+            "type": "array",
+            "title": "Items"
+          },
+          "total": {
+            "type": "integer",
+            "title": "Total",
+            "default": 0
+          },
+          "page": {
+            "type": "integer",
+            "title": "Page",
+            "default": 1
+          },
+          "page_size": {
+            "type": "integer",
+            "title": "Page Size",
+            "default": 20
+          },
+          "versions": {
+            "items": {
+              "type": "integer"
+            },
+            "type": "array",
+            "title": "Versions",
+            "description": "\u8be5\u53f0\u8d26\u51fa\u73b0\u8fc7\u7684\u6587\u6863\u7248\u672c\u5e8f\u53f7\uff08\u964d\u5e8f\uff09"
+          }
+        },
+        "type": "object",
+        "title": "AiAnalysisRecordListData",
+        "description": "\u5206\u6790\u8bb0\u5f55\u5206\u9875\u5217\u8868\u3002"
       },
       "AiConfigCreateRequest": {
         "properties": {
@@ -96501,6 +99196,68 @@
         },
         "type": "object",
         "title": "AiConfigUpdateRequest"
+      },
+      "AiFieldDiffItem": {
+        "properties": {
+          "field": {
+            "type": "string",
+            "title": "Field"
+          },
+          "base": {
+            "type": "string",
+            "title": "Base",
+            "default": ""
+          },
+          "target": {
+            "type": "string",
+            "title": "Target",
+            "default": ""
+          }
+        },
+        "type": "object",
+        "required": [
+          "field"
+        ],
+        "title": "AiFieldDiffItem",
+        "description": "\u5355\u5b57\u6bb5\u5dee\u5f02\uff08\u65e0 issues \u65f6\u7684\u515c\u5e95\u5bf9\u6bd4\uff09\u3002"
+      },
+      "AiIssueItem": {
+        "properties": {
+          "issue_type": {
+            "type": "string",
+            "maxLength": 32,
+            "title": "Issue Type",
+            "description": "\u95ee\u9898\u7c7b\u578b\uff1alogic / regulation / typo",
+            "default": "logic"
+          },
+          "severity": {
+            "type": "string",
+            "maxLength": 16,
+            "title": "Severity",
+            "description": "\u4e25\u91cd\u7a0b\u5ea6 high / medium / low",
+            "default": "medium"
+          },
+          "quote": {
+            "type": "string",
+            "maxLength": 1000,
+            "minLength": 1,
+            "title": "Quote",
+            "description": "\u539f\u6587\u6458\u5f55\u6216\u95ee\u9898\u5b9a\u4f4d"
+          },
+          "suggestion": {
+            "type": "string",
+            "maxLength": 2000,
+            "title": "Suggestion",
+            "description": "\u4fee\u6539\u5efa\u8bae",
+            "default": ""
+          }
+        },
+        "type": "object",
+        "required": [
+          "quote"
+        ],
+        "title": "AiIssueItem",
+        "description": "AI \u5206\u6790\u53d1\u73b0\u7684\u4e00\u6761\u95ee\u9898\uff08\u7528\u4e8e\u591a\u6b21\u5206\u6790\u7684\u7ed3\u6784\u5316\u5bf9\u6bd4\uff09\u3002"
       },
       "AiLogDetailApiResponse": {
         "properties": {
@@ -98522,6 +101279,152 @@
         ],
         "title": "AsyncJobStateResponse"
       },
+      "AttachmentAnchor": {
+        "properties": {
+          "page_no": {
+            "type": "integer",
+            "minimum": 1.0,
+            "title": "Page No",
+            "description": "\u9875\u7801\uff081 \u8d77\uff09"
+          },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "pdf_text",
+              "docx_paragraph"
+            ],
+            "title": "Kind",
+            "description": "\u5b9a\u4f4d\u65b9\u5f0f",
+            "default": "pdf_text"
+          },
+          "text": {
+            "type": "string",
+            "maxLength": 500,
+            "minLength": 1,
+            "title": "Text",
+            "description": "\u9009\u4e2d\u6587\u672c"
+          },
+          "prefix": {
+            "type": "string",
+            "maxLength": 200,
+            "title": "Prefix",
+            "description": "\u524d\u6587\u4e0a\u4e0b\u6587",
+            "default": ""
+          },
+          "suffix": {
+            "type": "string",
+            "maxLength": 200,
+            "title": "Suffix",
+            "description": "\u540e\u6587\u4e0a\u4e0b\u6587",
+            "default": ""
+          },
+          "start": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "minimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Start",
+            "description": "\u9875 / \u6bb5\u5185\u8d77\u59cb\u504f\u79fb"
+          },
+          "end": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "minimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "End",
+            "description": "\u9875 / \u6bb5\u5185\u7ed3\u675f\u504f\u79fb"
+          },
+          "fingerprint": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 64
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Fingerprint",
+            "description": "\u6bb5\u843d\u6587\u672c\u54c8\u5e0c\uff08\u91cd\u951a\u7528\uff09"
+          },
+          "rects": {
+            "items": {
+              "$ref": "#/components/schemas/AttachmentAnchorRect"
+            },
+            "type": "array",
+            "maxItems": 50,
+            "title": "Rects",
+            "description": "\u9ad8\u4eae\u77e9\u5f62"
+          },
+          "scale": {
+            "anyOf": [
+              {
+                "type": "number",
+                "exclusiveMinimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Scale",
+            "description": "\u9009\u533a\u65f6\u7684\u9875\u9762\u7f29\u653e\u6bd4"
+          }
+        },
+        "type": "object",
+        "required": [
+          "page_no",
+          "text"
+        ],
+        "title": "AttachmentAnchor",
+        "description": "\u6279\u6ce8\u951a\u70b9\uff1a\u5b9a\u4f4d\u5230\u6bb5\u843d / \u53e5\u5b50\uff0c\u6362\u7248\u6216\u7f29\u653e\u540e\u6309\u6587\u672c\u6307\u7eb9\u91cd\u951a\u3002"
+      },
+      "AttachmentAnchorRect": {
+        "properties": {
+          "x": {
+            "type": "number",
+            "maximum": 1.0,
+            "minimum": 0.0,
+            "title": "X"
+          },
+          "y": {
+            "type": "number",
+            "maximum": 1.0,
+            "minimum": 0.0,
+            "title": "Y"
+          },
+          "w": {
+            "type": "number",
+            "maximum": 1.0,
+            "minimum": 0.0,
+            "title": "W"
+          },
+          "h": {
+            "type": "number",
+            "maximum": 1.0,
+            "minimum": 0.0,
+            "title": "H"
+          }
+        },
+        "type": "object",
+        "required": [
+          "x",
+          "y",
+          "w",
+          "h"
+        ],
+        "title": "AttachmentAnchorRect",
+        "description": "\u951a\u70b9\u77e9\u5f62\uff1a\u76f8\u5bf9\u9875\u9762\u5bb9\u5668\u7684 0-1 \u5f52\u4e00\u5316\u5750\u6807\u3002"
+      },
       "AttachmentCommentApiResponse": {
         "properties": {
           "code": {
@@ -98589,7 +101492,18 @@
               }
             ],
             "title": "Anchor Text",
-            "description": "\u9009\u4e2d\u6587\u672c\u951a\u70b9\uff08\u9884\u7559\uff09"
+            "description": "\u9009\u4e2d\u6587\u672c\u951a\u70b9\uff08\u65e7\u5b57\u6bb5\uff0c\u517c\u5bb9\uff09"
+          },
+          "anchor": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/AttachmentAnchor"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "\u7ed3\u6784\u5316\u951a\u70b9\uff08\u6bb5\u843d / \u53e5\u5b50\u7ea7\u5b9a\u4f4d\uff09"
           }
         },
         "type": "object",
@@ -98642,6 +101556,17 @@
               }
             ],
             "title": "Anchor Text"
+          },
+          "anchor": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/AttachmentAnchor"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "\u7ed3\u6784\u5316\u951a\u70b9"
           },
           "content": {
             "type": "string",
@@ -98988,6 +101913,12 @@
               }
             ],
             "title": "Uploaded At"
+          },
+          "kind": {
+            "type": "string",
+            "title": "Kind",
+            "description": "\u9644\u4ef6\u7c7b\u522b report\uff08\u8c03\u67e5\u62a5\u544a\uff09/ evidence\uff08\u4f50\u8bc1\u6750\u6599\uff09",
+            "default": "report"
           }
         },
         "type": "object",
@@ -99171,6 +102102,50 @@
               }
             ],
             "title": "Ip Address"
+          },
+          "client_route": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Client Route"
+          },
+          "client_page_label": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Client Page Label"
+          },
+          "method": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Method"
+          },
+          "path": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Path"
           },
           "created_at": {
             "type": "string",
@@ -101308,6 +104283,82 @@
         ],
         "title": "Body_analyze_literature_api_v1_research_literature_analyze_post"
       },
+      "Body_commit_import_api_api_v1_quality_qc_report_import_commit_post": {
+        "properties": {
+          "standard_file": {
+            "type": "string",
+            "contentMediaType": "application/octet-stream",
+            "title": "Standard File",
+            "description": "\u6807\u51c6\u8868\uff08docx\uff09"
+          },
+          "result_file": {
+            "type": "string",
+            "contentMediaType": "application/octet-stream",
+            "title": "Result File",
+            "description": "\u7ed3\u679c\u8868\uff08xlsx\uff09"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name",
+            "description": "\u54c1\u79cd\u540d\u79f0"
+          },
+          "abbr": {
+            "type": "string",
+            "title": "Abbr",
+            "description": "\u54c1\u540d\u7f29\u5199"
+          },
+          "category": {
+            "type": "string",
+            "title": "Category",
+            "description": "\u7269\u6599\u5206\u7c7b"
+          },
+          "quality_standard": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Quality Standard",
+            "description": "\u8d28\u91cf\u6807\u51c6"
+          },
+          "manual_mapping": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Manual Mapping",
+            "description": "\u4eba\u5de5\u6307\u8ba4\u7684 JSON\uff1a{\u9879\u76ee\u540d: \u5217\u540d}"
+          },
+          "resolutions": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Resolutions",
+            "description": "\u51b2\u7a81\u88c1\u51b3 JSON\uff1a{\"\u5217\u53f7|\u5c42\": \"docx\"|\"excel\"|\"none\"}"
+          }
+        },
+        "type": "object",
+        "required": [
+          "standard_file",
+          "result_file",
+          "name",
+          "abbr",
+          "category"
+        ],
+        "title": "Body_commit_import_api_api_v1_quality_qc_report_import_commit_post"
+      },
       "Body_confirm_import_api_v1_quality_cpv_import_confirm_post": {
         "properties": {
           "file": {
@@ -101871,6 +104922,21 @@
           "file"
         ],
         "title": "Body_handler_api_v1_safety_revisions__revision_id__manual_complete_post"
+      },
+      "Body_import_batches_api_api_v1_quality_qc_report_products__product_id__batches_import_post": {
+        "properties": {
+          "file": {
+            "type": "string",
+            "contentMediaType": "application/octet-stream",
+            "title": "File",
+            "description": "\u68c0\u9a8c\u7ed3\u679c\u8868 xlsx"
+          }
+        },
+        "type": "object",
+        "required": [
+          "file"
+        ],
+        "title": "Body_import_batches_api_api_v1_quality_qc_report_products__product_id__batches_import_post"
       },
       "Body_import_excel_api_v1_equipment_equipments_import__post": {
         "properties": {
@@ -102501,6 +105567,53 @@
         ],
         "title": "Body_post_api_v1_registration_reference_standards_parse_coa_post"
       },
+      "Body_preview_import_api_api_v1_quality_qc_report_import_preview_post": {
+        "properties": {
+          "standard_file": {
+            "type": "string",
+            "contentMediaType": "application/octet-stream",
+            "title": "Standard File",
+            "description": "\u6807\u51c6\u8868\uff08docx\uff09"
+          },
+          "result_file": {
+            "type": "string",
+            "contentMediaType": "application/octet-stream",
+            "title": "Result File",
+            "description": "\u7ed3\u679c\u8868\uff08xlsx\uff09"
+          },
+          "product_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Product Id",
+            "description": "\u518d\u6b21\u5bfc\u5165\u65f6\u4f20\u5165\u5df2\u6709\u54c1\u79cd\uff0c\u590d\u7528\u5386\u53f2\u6620\u5c04"
+          },
+          "manual_mapping": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Manual Mapping",
+            "description": "\u672c\u6b21\u4eba\u5de5\u6307\u5b9a\u7684\u5bf9\u5e94\u5173\u7cfb JSON\uff1a{\"\u9879\u76ee\u540d\": \"\u5217\u5b57\u6bcd\"}"
+          }
+        },
+        "type": "object",
+        "required": [
+          "standard_file",
+          "result_file"
+        ],
+        "title": "Body_preview_import_api_api_v1_quality_qc_report_import_preview_post"
+      },
       "Body_preview_import_api_v1_production_product_output_import_preview_post": {
         "properties": {
           "file": {
@@ -102647,6 +105760,12 @@
             "contentMediaType": "application/octet-stream",
             "title": "File",
             "description": "\u9644\u4ef6\u6587\u4ef6"
+          },
+          "attachment_kind": {
+            "type": "string",
+            "title": "Attachment Kind",
+            "description": "\u9644\u4ef6\u7c7b\u522b report\uff08\u8c03\u67e5\u62a5\u544a\uff09/ evidence\uff08\u4f50\u8bc1\u6750\u6599\uff09",
+            "default": "report"
           }
         },
         "type": "object",
@@ -106926,6 +110045,44 @@
         "properties": {
           "ai_analysis": {
             "$ref": "#/components/schemas/AiAnalysisData"
+          },
+          "analysis_type": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Analysis Type",
+            "description": "\u5206\u6790\u7c7b\u578b\uff0c\u7f3a\u7701\u6309\u5f53\u524d\u73af\u8282\u9ed8\u8ba4\u7c7b\u578b"
+          },
+          "document_file_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Document File Id",
+            "description": "\u672c\u6b21\u5206\u6790\u9488\u5bf9\u7684\u62a5\u544a\u9644\u4ef6 file_id"
+          },
+          "model": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 128
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Model",
+            "description": "\u751f\u6210\u6a21\u578b\u6807\u8bc6\uff08\u7f3a\u7701\u6309\u5feb\u7167/\u9ed8\u8ba4\u503c\uff09"
           }
         },
         "type": "object",
@@ -106933,7 +110090,7 @@
           "ai_analysis"
         ],
         "title": "CompleteAiAnalysisRequest",
-        "description": "\u4fdd\u5b58 AI \u5206\u6790\u7ed3\u679c\uff1a\u53ea\u843d\u5e93\uff0c\u4e0d\u6d41\u8f6c\u6d41\u7a0b\u3002"
+        "description": "\u4fdd\u5b58 AI \u5206\u6790\u7ed3\u679c\uff1a\u53ea\u843d\u5e93\uff08\u5386\u53f2 + \u5feb\u7167\uff09\uff0c\u4e0d\u6d41\u8f6c\u6d41\u7a0b\u3002"
       },
       "CompletionMethod": {
         "type": "string",
@@ -134710,6 +137867,145 @@
         "title": "GlobalAiSettingsRequest",
         "description": "\u5168\u5c40\u9ed8\u8ba4\u6a21\u578b\u4e0e\u5168\u5c40\u63d0\u793a\u8bcd\u6307\u5357\uff08\u9700\u6a21\u5757\u914d\u7f6e\u7ba1\u7406\u6743\u9650\uff09\u3002"
       },
+      "GrantAllApiResponse": {
+        "properties": {
+          "code": {
+            "type": "integer",
+            "title": "Code",
+            "default": 200
+          },
+          "message": {
+            "type": "string",
+            "title": "Message",
+            "default": "success"
+          },
+          "data": {
+            "$ref": "#/components/schemas/GrantAllResultData"
+          }
+        },
+        "type": "object",
+        "required": [
+          "data"
+        ],
+        "title": "GrantAllApiResponse"
+      },
+      "GrantAllCreate": {
+        "properties": {
+          "role_ids": {
+            "items": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "type": "array",
+            "maxItems": 20,
+            "minItems": 1,
+            "title": "Role Ids",
+            "description": "\u5355\u6b21\u6700\u591a 20 \u4e2a\u89d2\u8272"
+          },
+          "module_code": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Module Code",
+            "description": "\u6a21\u5757\u914d\u7f6e\u9875\u4f20\u5165\uff0c\u9650\u5b9a\u53ea\u63a5\u53d7\u8be5\u6a21\u5757\u7684\u89d2\u8272"
+          },
+          "scope_type": {
+            "type": "string",
+            "pattern": "^(self|department|department_and_children|all)$",
+            "title": "Scope Type",
+            "default": "all"
+          },
+          "scope_dept_codes": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "string"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Scope Dept Codes"
+          },
+          "dry_run": {
+            "type": "boolean",
+            "title": "Dry Run",
+            "description": "\u53ea\u6821\u9a8c\u5e76\u8fd4\u56de\u8ba1\u6570\uff0c\u4e0d\u5199\u5e93",
+            "default": false
+          }
+        },
+        "type": "object",
+        "required": [
+          "role_ids"
+        ],
+        "title": "GrantAllCreate",
+        "description": "\u5168\u5458\u6388\u6743\uff1a\u628a\u89d2\u8272\u4e00\u6b21\u6027\u6388\u4e88\u5f53\u524d\u5168\u90e8\u542f\u7528\u8d26\u53f7\uff08\u4e0e\u9009\u4eba\u4e0b\u62c9\u540c\u53e3\u5f84\uff09\u3002\n\n\u76ee\u6807\u662f\u300c\u540e\u7aef\u91cd\u65b0\u53d6\u5168\u91cf\u4eba\u7fa4\u300d\uff0c\u4e0d\u63a5\u53d7\u524d\u7aef\u4f20\u4eba\uff1b`module_code` \u975e\u7a7a\u65f6\u53ea\u5141\u8bb8\n\u8be5\u6a21\u5757\u7684\u89d2\u8272\uff08\u6a21\u5757\u914d\u7f6e\u9875\uff09\uff0c`dry_run=true` \u53ea\u505a\u6821\u9a8c\u4e0e\u8ba1\u6570\u3001\u4e0d\u5199\u5e93\uff0c\n\u4f9b\u524d\u7aef\u4e8c\u6b21\u786e\u8ba4\u5c55\u793a\u771f\u5b9e\u53d7\u5f71\u54cd\u4eba\u6570\u3002"
+      },
+      "GrantAllResultData": {
+        "properties": {
+          "target_total": {
+            "type": "integer",
+            "title": "Target Total",
+            "description": "\u547d\u4e2d\u53e3\u5f84\u7684\u542f\u7528\u8d26\u53f7\u603b\u6570\uff08\u542b\u672c\u4eba\u4e0e\u8d85\u7ba1\uff09",
+            "default": 0
+          },
+          "created": {
+            "type": "integer",
+            "title": "Created",
+            "description": "\u672c\u6b21\u65b0\u5efa\u7684\u6388\u6743\u6761\u6570\uff1bdry_run \u65f6\u4e3a\u9884\u8ba1\u65b0\u5efa\u6570",
+            "default": 0
+          },
+          "existing": {
+            "type": "integer",
+            "title": "Existing",
+            "description": "\u5df2\u62e5\u6709\u8be5\u89d2\u8272\u3001\u5e42\u7b49\u8df3\u8fc7\u7684\u6761\u6570",
+            "default": 0
+          },
+          "skipped_self": {
+            "type": "integer",
+            "title": "Skipped Self",
+            "description": "\u8df3\u8fc7\u64cd\u4f5c\u8005\u672c\u4eba\uff08\u4e0d\u80fd\u7ed9\u81ea\u5df1\u6388\u6743\uff09",
+            "default": 0
+          },
+          "skipped_superadmin": {
+            "type": "integer",
+            "title": "Skipped Superadmin",
+            "description": "\u8df3\u8fc7\u8d85\u7ba1\u8d26\u53f7\uff08\u4e0d\u7531\u5168\u5458\u6388\u6743\u8986\u76d6\uff09",
+            "default": 0
+          },
+          "failed": {
+            "items": {
+              "$ref": "#/components/schemas/BatchFailure"
+            },
+            "type": "array",
+            "title": "Failed",
+            "description": "\u88ab\u62d2\u7edd\u7684\u89d2\u8272\u53ca\u539f\u56e0"
+          },
+          "role_codes": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Role Codes",
+            "description": "\u672c\u6b21\u5b9e\u9645\u751f\u6548\u7684\u89d2\u8272\u7f16\u7801"
+          },
+          "dry_run": {
+            "type": "boolean",
+            "title": "Dry Run",
+            "default": false
+          }
+        },
+        "type": "object",
+        "title": "GrantAllResultData",
+        "description": "\u5168\u5458\u6388\u6743\u7ed3\u679c\uff1a\u53ea\u7ed9\u6c47\u603b\u8ba1\u6570\uff0c\u4e0d\u8fd4\u56de\u6570\u767e\u6761\u6388\u6743 id\u3002"
+      },
       "GrantBatchCreate": {
         "properties": {
           "user_ids": {
@@ -148660,6 +151956,71 @@
             ],
             "title": "Returned Step Label"
           },
+          "returned_by": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Returned By",
+            "description": "\u9000\u56de\u4eba"
+          },
+          "returned_by_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Returned By Name"
+          },
+          "returned_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Returned At"
+          },
+          "returned_from_step": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Returned From Step",
+            "description": "\u9000\u56de\u4eba\u6240\u5728\u73af\u8282\uff08\u91cd\u63d0\u540e\u56de\u5230\u8be5\u73af\u8282\uff09"
+          },
+          "returned_from_step_label": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Returned From Step Label"
+          },
+          "can_delete": {
+            "type": "boolean",
+            "title": "Can Delete",
+            "description": "\u5f53\u524d\u767b\u5f55\u4eba\u662f\u5426\u53ef\u5220\u9664\u672c\u6761\uff08\u524d\u7aef\u636e\u6b64\u663e\u793a\u5220\u9664\u5165\u53e3\uff09",
+            "default": false
+          },
           "created_at": {
             "type": "string",
             "format": "date-time",
@@ -148852,6 +152213,12 @@
             "title": "Allowed Actions",
             "description": "\u5f53\u524d\u767b\u5f55\u4eba\u53ef\u6267\u884c\u7684\u52a8\u4f5c"
           },
+          "viewer_is_quality_head": {
+            "type": "boolean",
+            "title": "Viewer Is Quality Head",
+            "description": "\u5f53\u524d\u767b\u5f55\u4eba\u662f\u5426\u8d28\u91cf\u8d1f\u8d23\u4eba\uff08\u53ef\u8de8\u8282\u70b9\u5ba1\u6838\uff09",
+            "default": false
+          },
           "viewer_is_superuser": {
             "type": "boolean",
             "title": "Viewer Is Superuser",
@@ -148881,6 +152248,37 @@
             "title": "Can Delete Attachment",
             "description": "\u662f\u5426\u53ef\u5220\u9664\u53f0\u8d26\u9644\u4ef6\uff08\u4ec5\u8c03\u67e5\u8282\u70b9\u3001\u672c\u4eba\u63d0\u4ea4\u524d\u5f00\u653e\uff1b\u63d0\u4ea4\u540e\u9644\u4ef6\u53ea\u80fd\u9884\u89c8\u4e0e\u4e0b\u8f7d\uff09",
             "default": false
+          },
+          "ai_analysis_saved": {
+            "type": "boolean",
+            "title": "Ai Analysis Saved",
+            "description": "\u662f\u5426\u5df2\u6709\u4fdd\u5b58\u6210\u529f\u7684 AI \u5206\u6790\uff08\u4e0a\u4f20/\u63d0\u4ea4\u524d\u7f6e\u6821\u9a8c\uff09",
+            "default": false
+          },
+          "can_upload_report": {
+            "type": "boolean",
+            "title": "Can Upload Report",
+            "description": "\u5f53\u524d\u767b\u5f55\u4eba\u6b64\u523b\u662f\u5426\u80fd\u4e0a\u4f20\u8c03\u67e5\u62a5\u544a\uff08\u53d7 AI \u524d\u7f6e\u6821\u9a8c\u7ea6\u675f\uff09",
+            "default": false
+          },
+          "default_analysis_type": {
+            "type": "string",
+            "title": "Default Analysis Type",
+            "description": "\u5f53\u524d\u73af\u8282\u9ed8\u8ba4 AI \u5206\u6790\u7c7b\u578b",
+            "default": "logic"
+          },
+          "last_analysis_record_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Last Analysis Record Id",
+            "description": "\u672c\u6b21\u4fdd\u5b58\u751f\u6210\u7684 AI \u5206\u6790\u8bb0\u5f55 ID"
           },
           "investigation_drafts": {
             "items": {
@@ -149270,6 +152668,71 @@
               }
             ],
             "title": "Returned Step Label"
+          },
+          "returned_by": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Returned By",
+            "description": "\u9000\u56de\u4eba"
+          },
+          "returned_by_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Returned By Name"
+          },
+          "returned_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Returned At"
+          },
+          "returned_from_step": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Returned From Step",
+            "description": "\u9000\u56de\u4eba\u6240\u5728\u73af\u8282\uff08\u91cd\u63d0\u540e\u56de\u5230\u8be5\u73af\u8282\uff09"
+          },
+          "returned_from_step_label": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Returned From Step Label"
+          },
+          "can_delete": {
+            "type": "boolean",
+            "title": "Can Delete",
+            "description": "\u5f53\u524d\u767b\u5f55\u4eba\u662f\u5426\u53ef\u5220\u9664\u672c\u6761\uff08\u6309\u72b6\u6001 + \u89d2\u8272\u77e9\u9635\u8ba1\u7b97\uff09",
+            "default": false
           },
           "created_at": {
             "type": "string",
@@ -150216,6 +153679,18 @@
               }
             ],
             "title": "User Name"
+          },
+          "avatar_url": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Avatar Url",
+            "description": "\u5934\u50cf URL\uff08avatar_thumb \u2192 avatar_url \u5f52\u4e00\uff09"
           },
           "login_type": {
             "type": "string",
@@ -152026,6 +155501,18 @@
             ],
             "title": "Username"
           },
+          "avatar_url": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Avatar Url",
+            "description": "\u5934\u50cf URL\uff08avatar_thumb \u2192 avatar_url \u5f52\u4e00\uff09"
+          },
           "role_code": {
             "type": "string",
             "title": "Role Code"
@@ -152044,6 +155531,86 @@
         ],
         "title": "ModuleAdminUser",
         "description": "\u67d0\u4e2a\u6a21\u5757\u4e0b\u7684\u4e00\u540d\u8d1f\u8d23\u4eba/\u7ba1\u7406\u4eba\u3002"
+      },
+      "ModuleContactItem": {
+        "properties": {
+          "user_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "User Id",
+            "description": "\u7528\u6237 ID"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name",
+            "description": "\u59d3\u540d"
+          }
+        },
+        "type": "object",
+        "required": [
+          "user_id",
+          "name"
+        ],
+        "title": "ModuleContactItem",
+        "description": "\u6a21\u5757\u8054\u7cfb\u4eba\u6761\u76ee\uff1a\u53ea\u7ed9\u59d3\u540d\uff0c\u4e0d\u542b\u8d26\u53f7\u4e0e\u8054\u7cfb\u65b9\u5f0f\u3002"
+      },
+      "ModuleContactsData": {
+        "properties": {
+          "module_code": {
+            "type": "string",
+            "title": "Module Code",
+            "description": "\u6a21\u5757\u7f16\u7801\uff0c\u5982 hr"
+          },
+          "module_name": {
+            "type": "string",
+            "title": "Module Name",
+            "description": "\u6a21\u5757\u4e2d\u6587\u540d\uff0c\u5982 \u4eba\u4e8b\u7ba1\u7406"
+          },
+          "delegates": {
+            "items": {
+              "$ref": "#/components/schemas/ModuleContactItem"
+            },
+            "type": "array",
+            "title": "Delegates",
+            "description": "\u6a21\u5757\u4ee3\u8868\uff08\u65e0\u6743\u9650\u9875\u4f18\u5148\u5c55\u793a\uff09"
+          },
+          "owners": {
+            "items": {
+              "$ref": "#/components/schemas/ModuleContactItem"
+            },
+            "type": "array",
+            "title": "Owners",
+            "description": "\u6a21\u5757\u8d1f\u8d23\u4eba\uff08\u65e0\u4ee3\u8868\u65f6\u56de\u9000\u5c55\u793a\uff09"
+          }
+        },
+        "type": "object",
+        "required": [
+          "module_code",
+          "module_name"
+        ],
+        "title": "ModuleContactsData"
+      },
+      "ModuleContactsResponse": {
+        "properties": {
+          "code": {
+            "type": "integer",
+            "title": "Code",
+            "default": 200
+          },
+          "message": {
+            "type": "string",
+            "title": "Message",
+            "default": "success"
+          },
+          "data": {
+            "$ref": "#/components/schemas/ModuleContactsData"
+          }
+        },
+        "type": "object",
+        "required": [
+          "data"
+        ],
+        "title": "ModuleContactsResponse"
       },
       "ModuleSettingApiResponse": {
         "properties": {
@@ -164333,6 +167900,1780 @@
         "type": "object",
         "title": "PurchaseRequestUpdate"
       },
+      "QcAttentionBatch": {
+        "properties": {
+          "product_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Product Id"
+          },
+          "product_name": {
+            "type": "string",
+            "title": "Product Name"
+          },
+          "batch_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Batch Id"
+          },
+          "batch_no": {
+            "type": "string",
+            "title": "Batch No"
+          },
+          "level": {
+            "type": "string",
+            "title": "Level"
+          },
+          "reason": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reason"
+          }
+        },
+        "type": "object",
+        "required": [
+          "product_id",
+          "product_name",
+          "batch_id",
+          "batch_no",
+          "level"
+        ],
+        "title": "QcAttentionBatch"
+      },
+      "QcAttentionBatchListApiResponse": {
+        "properties": {
+          "code": {
+            "type": "integer",
+            "title": "Code",
+            "default": 200
+          },
+          "message": {
+            "type": "string",
+            "title": "Message",
+            "default": "success"
+          },
+          "data": {
+            "items": {
+              "$ref": "#/components/schemas/QcAttentionBatch"
+            },
+            "type": "array",
+            "title": "Data"
+          }
+        },
+        "type": "object",
+        "required": [
+          "data"
+        ],
+        "title": "QcAttentionBatchListApiResponse"
+      },
+      "QcBatchApiResponse": {
+        "properties": {
+          "code": {
+            "type": "integer",
+            "title": "Code",
+            "default": 200
+          },
+          "message": {
+            "type": "string",
+            "title": "Message",
+            "default": "success"
+          },
+          "data": {
+            "$ref": "#/components/schemas/QcBatchRow"
+          }
+        },
+        "type": "object",
+        "required": [
+          "data"
+        ],
+        "title": "QcBatchApiResponse"
+      },
+      "QcBatchCreate": {
+        "properties": {
+          "batch_no": {
+            "type": "string",
+            "maxLength": 64,
+            "minLength": 1,
+            "title": "Batch No"
+          },
+          "note": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Note"
+          },
+          "values": {
+            "additionalProperties": {
+              "type": "string"
+            },
+            "type": "object",
+            "title": "Values",
+            "description": "item_id -> \u5b9e\u6d4b\u503c"
+          }
+        },
+        "type": "object",
+        "required": [
+          "batch_no"
+        ],
+        "title": "QcBatchCreate",
+        "description": "\u624b\u5de5\u65b0\u589e\u4e00\u6279\u3002"
+      },
+      "QcBatchImportApiResponse": {
+        "properties": {
+          "code": {
+            "type": "integer",
+            "title": "Code",
+            "default": 200
+          },
+          "message": {
+            "type": "string",
+            "title": "Message",
+            "default": "success"
+          },
+          "data": {
+            "$ref": "#/components/schemas/QcBatchImportResult"
+          }
+        },
+        "type": "object",
+        "required": [
+          "data"
+        ],
+        "title": "QcBatchImportApiResponse"
+      },
+      "QcBatchImportResult": {
+        "properties": {
+          "created_count": {
+            "type": "integer",
+            "title": "Created Count",
+            "default": 0
+          },
+          "skipped_count": {
+            "type": "integer",
+            "title": "Skipped Count",
+            "default": 0
+          },
+          "skipped_batch_nos": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Skipped Batch Nos"
+          },
+          "level_counts": {
+            "additionalProperties": {
+              "type": "integer"
+            },
+            "type": "object",
+            "title": "Level Counts"
+          }
+        },
+        "type": "object",
+        "title": "QcBatchImportResult"
+      },
+      "QcBatchPageApiResponse": {
+        "properties": {
+          "code": {
+            "type": "integer",
+            "title": "Code",
+            "default": 200
+          },
+          "message": {
+            "type": "string",
+            "title": "Message",
+            "default": "success"
+          },
+          "data": {
+            "$ref": "#/components/schemas/QcBatchPageData"
+          }
+        },
+        "type": "object",
+        "required": [
+          "data"
+        ],
+        "title": "QcBatchPageApiResponse"
+      },
+      "QcBatchPageData": {
+        "properties": {
+          "total": {
+            "type": "integer",
+            "title": "Total"
+          },
+          "page": {
+            "type": "integer",
+            "title": "Page"
+          },
+          "page_size": {
+            "type": "integer",
+            "title": "Page Size"
+          },
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/QcBatchRow"
+            },
+            "type": "array",
+            "title": "Items"
+          }
+        },
+        "type": "object",
+        "required": [
+          "total",
+          "page",
+          "page_size",
+          "items"
+        ],
+        "title": "QcBatchPageData"
+      },
+      "QcBatchRow": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "batch_no": {
+            "type": "string",
+            "title": "Batch No"
+          },
+          "level": {
+            "type": "string",
+            "title": "Level"
+          },
+          "note": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Note"
+          },
+          "entered_by_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Entered By Name"
+          },
+          "source": {
+            "type": "string",
+            "title": "Source"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Created At"
+          },
+          "values": {
+            "additionalProperties": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "type": "object",
+            "title": "Values"
+          },
+          "levels": {
+            "additionalProperties": {
+              "type": "string"
+            },
+            "type": "object",
+            "title": "Levels"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "batch_no",
+          "level",
+          "note",
+          "entered_by_name",
+          "source",
+          "created_at"
+        ],
+        "title": "QcBatchRow",
+        "description": "\u4e00\u884c\u6279\u6b21\uff0cvalues/levels \u4ee5 item_id \u4e3a\u952e\uff0c\u524d\u7aef\u6309\u9879\u76ee\u987a\u5e8f\u6e32\u67d3\u5217\u3002"
+      },
+      "QcDeleteApiResponse": {
+        "properties": {
+          "code": {
+            "type": "integer",
+            "title": "Code",
+            "default": 200
+          },
+          "message": {
+            "type": "string",
+            "title": "Message",
+            "default": "success"
+          },
+          "data": {
+            "$ref": "#/components/schemas/QcDeleteResponse"
+          }
+        },
+        "type": "object",
+        "required": [
+          "data"
+        ],
+        "title": "QcDeleteApiResponse"
+      },
+      "QcDeleteResponse": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "deleted": {
+            "type": "boolean",
+            "title": "Deleted",
+            "default": true
+          }
+        },
+        "type": "object",
+        "required": [
+          "id"
+        ],
+        "title": "QcDeleteResponse"
+      },
+      "QcImportCommitApiResponse": {
+        "properties": {
+          "code": {
+            "type": "integer",
+            "title": "Code",
+            "default": 200
+          },
+          "message": {
+            "type": "string",
+            "title": "Message",
+            "default": "success"
+          },
+          "data": {
+            "$ref": "#/components/schemas/QcImportCommitResponse"
+          }
+        },
+        "type": "object",
+        "required": [
+          "data"
+        ],
+        "title": "QcImportCommitApiResponse"
+      },
+      "QcImportCommitResponse": {
+        "properties": {
+          "product_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Product Id"
+          },
+          "product_name": {
+            "type": "string",
+            "title": "Product Name"
+          },
+          "item_count": {
+            "type": "integer",
+            "title": "Item Count"
+          },
+          "record_only_count": {
+            "type": "integer",
+            "title": "Record Only Count"
+          },
+          "batch_count": {
+            "type": "integer",
+            "title": "Batch Count"
+          },
+          "value_count": {
+            "type": "integer",
+            "title": "Value Count"
+          },
+          "unrecognized_items": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Unrecognized Items"
+          },
+          "skipped_standard_items": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Skipped Standard Items",
+            "description": "\u6807\u51c6\u8868\u91cc\u6709\u3001\u4f46\u7ed3\u679c\u8868\u627e\u4e0d\u5230\u5bf9\u5e94\u5217\u7684\u9879\u76ee\uff0c\u672a\u5efa\u6863"
+          },
+          "resolved_conflicts": {
+            "type": "integer",
+            "title": "Resolved Conflicts",
+            "description": "\u672c\u6b21\u6309\u4eba\u5de5\u9009\u62e9\u843d\u5730\u7684\u51b2\u7a81\u5c42\u6570",
+            "default": 0
+          },
+          "standard_sources": {
+            "items": {
+              "$ref": "#/components/schemas/QcStandardSourceItem"
+            },
+            "type": "array",
+            "title": "Standard Sources",
+            "description": "\u4e24\u4efd\u6587\u4ef6\u4e0d\u4e00\u81f4\u7684\u5c42\uff0c\u6700\u7ec8\u7528\u4e86\u54ea\u4efd\u7684\u503c\u3001\u662f\u5426\u4eba\u5de5\u88c1\u51b3"
+          }
+        },
+        "type": "object",
+        "required": [
+          "product_id",
+          "product_name",
+          "item_count",
+          "record_only_count",
+          "batch_count",
+          "value_count",
+          "unrecognized_items"
+        ],
+        "title": "QcImportCommitResponse"
+      },
+      "QcImportExtraColumn": {
+        "properties": {
+          "column_index": {
+            "type": "integer",
+            "title": "Column Index"
+          },
+          "column_name": {
+            "type": "string",
+            "title": "Column Name"
+          }
+        },
+        "type": "object",
+        "required": [
+          "column_index",
+          "column_name"
+        ],
+        "title": "QcImportExtraColumn",
+        "description": "\u7ed3\u679c\u8868\u6709\u3001\u6807\u51c6\u8868\u6ca1\u6709\u7684\u5217\uff0c\u5c06\u5efa\u6210\u300c\u4ec5\u8bb0\u5f55\u300d\u9879\u76ee\u3002"
+      },
+      "QcImportPreviewApiResponse": {
+        "properties": {
+          "code": {
+            "type": "integer",
+            "title": "Code",
+            "default": 200
+          },
+          "message": {
+            "type": "string",
+            "title": "Message",
+            "default": "success"
+          },
+          "data": {
+            "$ref": "#/components/schemas/QcImportPreviewResponse"
+          }
+        },
+        "type": "object",
+        "required": [
+          "data"
+        ],
+        "title": "QcImportPreviewApiResponse"
+      },
+      "QcImportPreviewItem": {
+        "properties": {
+          "item_no": {
+            "type": "integer",
+            "title": "Item No"
+          },
+          "item_name": {
+            "type": "string",
+            "title": "Item Name"
+          },
+          "value_type": {
+            "type": "string",
+            "title": "Value Type"
+          },
+          "unit": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Unit"
+          },
+          "legal_text": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Legal Text"
+          },
+          "internal_text": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Internal Text"
+          },
+          "sigma_text": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Sigma Text"
+          },
+          "matched_column": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Matched Column",
+            "description": "\u81ea\u52a8\u5339\u914d\u5230\u7684\u7ed3\u679c\u8868\u5217\u540d"
+          },
+          "match_kind": {
+            "type": "string",
+            "title": "Match Kind",
+            "description": "saved / exact / contain / pending",
+            "default": "pending"
+          },
+          "candidates": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Candidates",
+            "description": "\u9700\u8981\u4eba\u5de5\u6307\u8ba4\u65f6\u7684\u5019\u9009\u5217"
+          }
+        },
+        "type": "object",
+        "required": [
+          "item_no",
+          "item_name",
+          "value_type",
+          "unit",
+          "legal_text",
+          "internal_text",
+          "sigma_text"
+        ],
+        "title": "QcImportPreviewItem",
+        "description": "\u89e3\u6790\u51fa\u7684\u68c0\u9a8c\u9879\u76ee\u53ca\u5176\u5339\u914d\u60c5\u51b5\u3002"
+      },
+      "QcImportPreviewResponse": {
+        "properties": {
+          "docx_file_name": {
+            "type": "string",
+            "title": "Docx File Name"
+          },
+          "xlsx_file_name": {
+            "type": "string",
+            "title": "Xlsx File Name"
+          },
+          "sheet_title": {
+            "type": "string",
+            "title": "Sheet Title"
+          },
+          "batch_count": {
+            "type": "integer",
+            "title": "Batch Count"
+          },
+          "data_start_row": {
+            "type": "integer",
+            "title": "Data Start Row"
+          },
+          "column_count": {
+            "type": "integer",
+            "title": "Column Count"
+          },
+          "product_name_suggestion": {
+            "type": "string",
+            "title": "Product Name Suggestion"
+          },
+          "abbr_suggestion": {
+            "type": "string",
+            "title": "Abbr Suggestion"
+          },
+          "quality_standard_suggestion": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Quality Standard Suggestion"
+          },
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/QcImportPreviewItem"
+            },
+            "type": "array",
+            "title": "Items"
+          },
+          "extra_columns": {
+            "items": {
+              "$ref": "#/components/schemas/QcImportExtraColumn"
+            },
+            "type": "array",
+            "title": "Extra Columns"
+          },
+          "batch_no_samples": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Batch No Samples"
+          },
+          "sample_values": {
+            "items": {
+              "additionalProperties": {
+                "anyOf": [
+                  {
+                    "type": "string"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "type": "object"
+            },
+            "type": "array",
+            "title": "Sample Values"
+          },
+          "unrecognized_items": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Unrecognized Items",
+            "description": "\u4e09\u5c42\u6807\u51c6\u90fd\u89e3\u6790\u4e0d\u51fa\u6570\u503c\u7684\u9879\u76ee\uff0c\u9700\u4eba\u5de5\u8865"
+          },
+          "conflicts": {
+            "items": {
+              "$ref": "#/components/schemas/QcStandardConflict"
+            },
+            "type": "array",
+            "title": "Conflicts",
+            "description": "\u4e24\u4efd\u6587\u4ef6\u5199\u6cd5\u4e0d\u4e00\u81f4\u3001\u9700\u4eba\u5de5\u9010\u6761\u5224\u65ad\u7684\u6807\u51c6"
+          },
+          "unmatched_items": {
+            "items": {
+              "$ref": "#/components/schemas/QcUnmatchedItem"
+            },
+            "type": "array",
+            "title": "Unmatched Items",
+            "description": "\u6807\u51c6\u8868\u6709\u3001\u4f46\u6ca1\u80fd\u81ea\u52a8\u5bf9\u4e0a\u7ed3\u679c\u8868\u5217\u7684\u9879\u76ee"
+          },
+          "summary": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/QcImportSummary"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "\u4ea4\u53c9\u5370\u8bc1\u7edf\u8ba1\uff1a\u4e00\u81f4 / \u5f85\u786e\u8ba4 / \u4ec5\u7ed3\u679c\u8868\u6709"
+          }
+        },
+        "type": "object",
+        "required": [
+          "docx_file_name",
+          "xlsx_file_name",
+          "sheet_title",
+          "batch_count",
+          "data_start_row",
+          "column_count",
+          "product_name_suggestion",
+          "abbr_suggestion",
+          "quality_standard_suggestion",
+          "items",
+          "extra_columns",
+          "batch_no_samples",
+          "sample_values"
+        ],
+        "title": "QcImportPreviewResponse"
+      },
+      "QcImportSummary": {
+        "properties": {
+          "total_columns": {
+            "type": "integer",
+            "title": "Total Columns"
+          },
+          "same_count": {
+            "type": "integer",
+            "title": "Same Count"
+          },
+          "conflict_count": {
+            "type": "integer",
+            "title": "Conflict Count"
+          },
+          "only_excel_count": {
+            "type": "integer",
+            "title": "Only Excel Count"
+          },
+          "skipped_standard_items": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Skipped Standard Items"
+          }
+        },
+        "type": "object",
+        "required": [
+          "total_columns",
+          "same_count",
+          "conflict_count",
+          "only_excel_count"
+        ],
+        "title": "QcImportSummary"
+      },
+      "QcItemApiResponse": {
+        "properties": {
+          "code": {
+            "type": "integer",
+            "title": "Code",
+            "default": 200
+          },
+          "message": {
+            "type": "string",
+            "title": "Message",
+            "default": "success"
+          },
+          "data": {
+            "$ref": "#/components/schemas/QcItemResponse"
+          }
+        },
+        "type": "object",
+        "required": [
+          "data"
+        ],
+        "title": "QcItemApiResponse"
+      },
+      "QcItemListApiResponse": {
+        "properties": {
+          "code": {
+            "type": "integer",
+            "title": "Code",
+            "default": 200
+          },
+          "message": {
+            "type": "string",
+            "title": "Message",
+            "default": "success"
+          },
+          "data": {
+            "items": {
+              "$ref": "#/components/schemas/QcItemResponse"
+            },
+            "type": "array",
+            "title": "Data"
+          }
+        },
+        "type": "object",
+        "required": [
+          "data"
+        ],
+        "title": "QcItemListApiResponse"
+      },
+      "QcItemResponse": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "product_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Product Id"
+          },
+          "item_no": {
+            "type": "integer",
+            "title": "Item No"
+          },
+          "item_name": {
+            "type": "string",
+            "title": "Item Name"
+          },
+          "standard_item_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Standard Item Name"
+          },
+          "standard_source": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Standard Source"
+          },
+          "column_group_start": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Column Group Start"
+          },
+          "sub_label": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Sub Label"
+          },
+          "value_type": {
+            "type": "string",
+            "title": "Value Type"
+          },
+          "unit": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Unit"
+          },
+          "legal_text": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Legal Text"
+          },
+          "internal_text": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Internal Text"
+          },
+          "sigma_text": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Sigma Text"
+          },
+          "source_column": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Source Column"
+          },
+          "is_record_only": {
+            "type": "boolean",
+            "title": "Is Record Only"
+          },
+          "sigma_basis_period": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Sigma Basis Period"
+          },
+          "sigma_updated_by": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Sigma Updated By"
+          },
+          "sigma_updated_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Sigma Updated At"
+          },
+          "sort_order": {
+            "type": "integer",
+            "title": "Sort Order"
+          },
+          "is_enabled": {
+            "type": "boolean",
+            "title": "Is Enabled"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "product_id",
+          "item_no",
+          "item_name",
+          "value_type",
+          "unit",
+          "legal_text",
+          "internal_text",
+          "sigma_text",
+          "source_column",
+          "is_record_only",
+          "sigma_basis_period",
+          "sigma_updated_by",
+          "sigma_updated_at",
+          "sort_order",
+          "is_enabled"
+        ],
+        "title": "QcItemResponse"
+      },
+      "QcItemUpdate": {
+        "properties": {
+          "legal_text": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Legal Text"
+          },
+          "internal_text": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Internal Text"
+          },
+          "sigma_text": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Sigma Text"
+          },
+          "sigma_basis_period": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 32
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Sigma Basis Period"
+          },
+          "is_enabled": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Is Enabled"
+          }
+        },
+        "type": "object",
+        "title": "QcItemUpdate",
+        "description": "\u4fee\u6539\u6807\u51c6\u539f\u6587\uff08\u9650\u503c\u4ee5\u6587\u672c\u4fdd\u5b58\uff0c\u4e0d\u62c6\u4e0a\u4e0b\u9650\uff09\u3002"
+      },
+      "QcProductApiResponse": {
+        "properties": {
+          "code": {
+            "type": "integer",
+            "title": "Code",
+            "default": 200
+          },
+          "message": {
+            "type": "string",
+            "title": "Message",
+            "default": "success"
+          },
+          "data": {
+            "$ref": "#/components/schemas/QcProductResponse"
+          }
+        },
+        "type": "object",
+        "required": [
+          "data"
+        ],
+        "title": "QcProductApiResponse"
+      },
+      "QcProductCreate": {
+        "properties": {
+          "name": {
+            "type": "string",
+            "maxLength": 200,
+            "minLength": 1,
+            "title": "Name",
+            "description": "\u54c1\u79cd\u540d\u79f0"
+          },
+          "abbr": {
+            "type": "string",
+            "maxLength": 16,
+            "minLength": 2,
+            "title": "Abbr",
+            "description": "\u54c1\u540d\u7f29\u5199\uff0c\u6279\u53f7\u524d\u7f00"
+          },
+          "category": {
+            "type": "string",
+            "enum": [
+              "raw",
+              "intermediate",
+              "finished"
+            ],
+            "title": "Category",
+            "description": "\u7269\u6599\u5206\u7c7b"
+          },
+          "quality_standard": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 255
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Quality Standard",
+            "description": "\u8d28\u91cf\u6807\u51c6"
+          },
+          "status": {
+            "type": "string",
+            "title": "Status",
+            "description": "\u72b6\u6001",
+            "default": "active"
+          }
+        },
+        "type": "object",
+        "required": [
+          "name",
+          "abbr",
+          "category"
+        ],
+        "title": "QcProductCreate",
+        "description": "\u4ec5\u5efa\u54c1\u79cd\uff08\u4e0d\u4e0a\u4f20\u6587\u4ef6\uff09\u3002"
+      },
+      "QcProductListApiResponse": {
+        "properties": {
+          "code": {
+            "type": "integer",
+            "title": "Code",
+            "default": 200
+          },
+          "message": {
+            "type": "string",
+            "title": "Message",
+            "default": "success"
+          },
+          "data": {
+            "items": {
+              "$ref": "#/components/schemas/QcProductListItem"
+            },
+            "type": "array",
+            "title": "Data"
+          },
+          "meta": {
+            "anyOf": [
+              {
+                "additionalProperties": true,
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Meta"
+          }
+        },
+        "type": "object",
+        "required": [
+          "data"
+        ],
+        "title": "QcProductListApiResponse"
+      },
+      "QcProductListItem": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "abbr": {
+            "type": "string",
+            "title": "Abbr"
+          },
+          "category": {
+            "type": "string",
+            "title": "Category"
+          },
+          "quality_standard": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Quality Standard"
+          },
+          "status": {
+            "type": "string",
+            "title": "Status"
+          },
+          "last_inspected_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Last Inspected At"
+          },
+          "batch_count": {
+            "type": "integer",
+            "title": "Batch Count",
+            "default": 0
+          },
+          "normal_count": {
+            "type": "integer",
+            "title": "Normal Count",
+            "default": 0
+          },
+          "oos_count": {
+            "type": "integer",
+            "title": "Oos Count",
+            "default": 0
+          },
+          "internal_count": {
+            "type": "integer",
+            "title": "Internal Count",
+            "default": 0
+          },
+          "trend_count": {
+            "type": "integer",
+            "title": "Trend Count",
+            "default": 0
+          },
+          "pending_count": {
+            "type": "integer",
+            "title": "Pending Count",
+            "default": 0
+          },
+          "pass_rate": {
+            "type": "number",
+            "title": "Pass Rate",
+            "default": 0.0
+          },
+          "top_level": {
+            "type": "string",
+            "title": "Top Level",
+            "default": "pending"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "name",
+          "abbr",
+          "category",
+          "quality_standard",
+          "status",
+          "last_inspected_at"
+        ],
+        "title": "QcProductListItem",
+        "description": "\u54c1\u79cd\u5217\u8868\u884c\uff0c\u542b\u6279\u6b21\u7edf\u8ba1\u3002"
+      },
+      "QcProductResponse": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "abbr": {
+            "type": "string",
+            "title": "Abbr"
+          },
+          "category": {
+            "type": "string",
+            "title": "Category"
+          },
+          "quality_standard": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Quality Standard"
+          },
+          "source_file_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Source File Name"
+          },
+          "status": {
+            "type": "string",
+            "title": "Status"
+          },
+          "last_inspected_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Last Inspected At"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Created At"
+          },
+          "updated_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Updated At"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "name",
+          "abbr",
+          "category",
+          "quality_standard",
+          "source_file_name",
+          "status",
+          "last_inspected_at",
+          "created_at",
+          "updated_at"
+        ],
+        "title": "QcProductResponse"
+      },
+      "QcProductUpdate": {
+        "properties": {
+          "name": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 200,
+                "minLength": 1
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Name"
+          },
+          "abbr": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 16,
+                "minLength": 2
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Abbr"
+          },
+          "category": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "raw",
+                  "intermediate",
+                  "finished"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Category"
+          },
+          "quality_standard": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 255
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Quality Standard"
+          },
+          "status": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Status"
+          }
+        },
+        "type": "object",
+        "title": "QcProductUpdate"
+      },
+      "QcRejudgeApiResponse": {
+        "properties": {
+          "code": {
+            "type": "integer",
+            "title": "Code",
+            "default": 200
+          },
+          "message": {
+            "type": "string",
+            "title": "Message",
+            "default": "success"
+          },
+          "data": {
+            "$ref": "#/components/schemas/QcRejudgeResponse"
+          }
+        },
+        "type": "object",
+        "required": [
+          "data"
+        ],
+        "title": "QcRejudgeApiResponse"
+      },
+      "QcRejudgeResponse": {
+        "properties": {
+          "product_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Product Id"
+          },
+          "batch_count": {
+            "type": "integer",
+            "title": "Batch Count"
+          },
+          "value_count": {
+            "type": "integer",
+            "title": "Value Count"
+          },
+          "changed_batch_count": {
+            "type": "integer",
+            "title": "Changed Batch Count",
+            "description": "\u6709\u4efb\u4e00\u5355\u5143\u683c\u5224\u5b9a\u53d8\u5316\u7684\u6279\u6b21\u6570"
+          },
+          "changed_value_count": {
+            "type": "integer",
+            "title": "Changed Value Count",
+            "description": "\u5224\u5b9a\u53d1\u751f\u53d8\u5316\u7684\u68c0\u9a8c\u503c\u6761\u6570",
+            "default": 0
+          }
+        },
+        "type": "object",
+        "required": [
+          "product_id",
+          "batch_count",
+          "value_count",
+          "changed_batch_count"
+        ],
+        "title": "QcRejudgeResponse"
+      },
+      "QcStandardConflict": {
+        "properties": {
+          "column_index": {
+            "type": "integer",
+            "title": "Column Index"
+          },
+          "column_letter": {
+            "type": "string",
+            "title": "Column Letter"
+          },
+          "item_name": {
+            "type": "string",
+            "title": "Item Name"
+          },
+          "layer": {
+            "type": "string",
+            "title": "Layer",
+            "description": "legal / internal / sigma"
+          },
+          "layer_label": {
+            "type": "string",
+            "title": "Layer Label"
+          },
+          "excel_text": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Excel Text"
+          },
+          "docx_text": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Docx Text"
+          },
+          "note": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Note"
+          },
+          "severity": {
+            "type": "string",
+            "title": "Severity",
+            "description": "numeric \u6570\u503c\u8303\u56f4\u4e0d\u540c\uff08\u5fc5\u987b\u786e\u8ba4\uff09/ text \u4ec5\u6587\u5b57\u8868\u8ff0\u4e0d\u540c\uff08\u9ed8\u8ba4\u91c7\u7528\u7ed3\u679c\u8868\uff09",
+            "default": "text"
+          }
+        },
+        "type": "object",
+        "required": [
+          "column_index",
+          "column_letter",
+          "item_name",
+          "layer",
+          "layer_label"
+        ],
+        "title": "QcStandardConflict",
+        "description": "\u4e24\u4efd\u6587\u4ef6\u5bf9\u540c\u4e00\u5c42\u6807\u51c6\u7684\u5199\u6cd5\u4e0d\u4e00\u81f4\uff0c\u4ea4\u7531\u4eba\u5de5\u5224\u65ad\u3002"
+      },
+      "QcStandardSourceItem": {
+        "properties": {
+          "column_letter": {
+            "type": "string",
+            "title": "Column Letter"
+          },
+          "item_name": {
+            "type": "string",
+            "title": "Item Name"
+          },
+          "layer": {
+            "type": "string",
+            "title": "Layer"
+          },
+          "layer_label": {
+            "type": "string",
+            "title": "Layer Label"
+          },
+          "final_text": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Final Text"
+          },
+          "source": {
+            "type": "string",
+            "title": "Source",
+            "description": "excel \u7ed3\u679c\u8868 / docx \u6807\u51c6\u8868 / none \u7559\u7a7a"
+          },
+          "from_choice": {
+            "type": "boolean",
+            "title": "From Choice",
+            "description": "True=\u6309\u4eba\u5de5\u88c1\u51b3\uff0cFalse=\u9ed8\u8ba4\u53d6\u503c",
+            "default": false
+          }
+        },
+        "type": "object",
+        "required": [
+          "column_letter",
+          "item_name",
+          "layer",
+          "layer_label",
+          "source"
+        ],
+        "title": "QcStandardSourceItem",
+        "description": "\u67d0\u4e00\u5c42\u7684\u6807\u51c6\u6700\u7ec8\u53d6\u81ea\u54ea\u4efd\u6587\u4ef6\uff0c\u4f9b\u5bfc\u5165\u5b8c\u6210\u9875\u6838\u5bf9\u3002"
+      },
+      "QcStatsApiResponse": {
+        "properties": {
+          "code": {
+            "type": "integer",
+            "title": "Code",
+            "default": 200
+          },
+          "message": {
+            "type": "string",
+            "title": "Message",
+            "default": "success"
+          },
+          "data": {
+            "$ref": "#/components/schemas/QcStatsResponse"
+          }
+        },
+        "type": "object",
+        "required": [
+          "data"
+        ],
+        "title": "QcStatsApiResponse"
+      },
+      "QcStatsResponse": {
+        "properties": {
+          "total": {
+            "type": "integer",
+            "title": "Total",
+            "default": 0
+          },
+          "oos": {
+            "type": "integer",
+            "title": "Oos",
+            "default": 0
+          },
+          "internal": {
+            "type": "integer",
+            "title": "Internal",
+            "default": 0
+          },
+          "trend": {
+            "type": "integer",
+            "title": "Trend",
+            "default": 0
+          },
+          "normal": {
+            "type": "integer",
+            "title": "Normal",
+            "default": 0
+          },
+          "skip": {
+            "type": "integer",
+            "title": "Skip",
+            "default": 0
+          },
+          "pending": {
+            "type": "integer",
+            "title": "Pending",
+            "default": 0
+          }
+        },
+        "type": "object",
+        "title": "QcStatsResponse"
+      },
+      "QcUnmatchedCandidate": {
+        "properties": {
+          "letter": {
+            "type": "string",
+            "title": "Letter"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          }
+        },
+        "type": "object",
+        "required": [
+          "letter",
+          "name"
+        ],
+        "title": "QcUnmatchedCandidate",
+        "description": "\u5f85\u6307\u5b9a\u7684\u5019\u9009\u5217\u3002\u7528\u5217\u5b57\u6bcd\u533a\u5206\u540c\u540d\u5217\u3002"
+      },
+      "QcUnmatchedItem": {
+        "properties": {
+          "item_name": {
+            "type": "string",
+            "title": "Item Name"
+          },
+          "candidates": {
+            "items": {
+              "$ref": "#/components/schemas/QcUnmatchedCandidate"
+            },
+            "type": "array",
+            "title": "Candidates"
+          },
+          "docx_legal_text": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Docx Legal Text"
+          },
+          "docx_internal_text": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Docx Internal Text"
+          },
+          "docx_sigma_text": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Docx Sigma Text"
+          },
+          "matched_column_letter": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Matched Column Letter",
+            "description": "\u5f53\u524d\u5df2\u5bf9\u5e94\u7684\u5217\u5b57\u6bcd\uff1b\u672a\u5bf9\u5e94\u4e3a None"
+          },
+          "matched_column_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Matched Column Name",
+            "description": "\u5f53\u524d\u5df2\u5bf9\u5e94\u7684\u5217\u540d"
+          }
+        },
+        "type": "object",
+        "required": [
+          "item_name"
+        ],
+        "title": "QcUnmatchedItem",
+        "description": "\u6807\u51c6\u8868\u91cc\u6709\u3001\u4f46\u6ca1\u80fd\u81ea\u52a8\u5bf9\u4e0a\u7ed3\u679c\u8868\u5217\u7684\u9879\u76ee\uff0c\u53ef\u7531\u4eba\u5de5\u70b9\u4e00\u6b21\u6307\u5b9a\u3002"
+      },
       "QualificationLevelEnum": {
         "type": "string",
         "enum": [
@@ -173750,8 +179091,20 @@
           "is_override": {
             "type": "boolean",
             "title": "Is Override",
-            "description": "\u662f\u5426\u7ba1\u7406\u5458\u4ee3\u5ba1",
+            "description": "\u662f\u5426\u4ee3\u5ba1\uff08\u8d85\u7ba1 / \u8d28\u91cf\u8d1f\u8d23\u4eba\u8de8\u8282\u70b9\uff09",
             "default": false
+          },
+          "override_kind": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Override Kind",
+            "description": "\u4ee3\u5ba1\u7c7b\u578b superuser / quality_head"
           },
           "override_reason": {
             "anyOf": [
@@ -173763,7 +179116,7 @@
               }
             ],
             "title": "Override Reason",
-            "description": "\u7ba1\u7406\u5458\u4ee3\u5ba1\u539f\u56e0"
+            "description": "\u4ee3\u5ba1\u539f\u56e0"
           },
           "create_time": {
             "anyOf": [
@@ -192427,6 +197780,18 @@
               }
             ],
             "title": "Username"
+          },
+          "avatar_url": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Avatar Url",
+            "description": "\u5934\u50cf URL\uff08avatar_thumb \u2192 avatar_url \u5f52\u4e00\uff09"
           },
           "is_superuser": {
             "type": "boolean",

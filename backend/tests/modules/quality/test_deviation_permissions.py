@@ -118,6 +118,7 @@ def test_review_actions_only_for_step_handler() -> None:
     assert _allowed_actions(row, "dept_head_review", flow, viewer_id=handler, viewer_is_superuser=False) == [
         "approve",
         "reject",
+        "analyze",
     ]
     stranger = uuid.uuid4()
     assert _allowed_actions(row, "dept_head_review", flow, viewer_id=stranger, viewer_is_superuser=False) == []

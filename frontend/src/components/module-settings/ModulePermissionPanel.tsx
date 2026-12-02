@@ -42,7 +42,7 @@ interface ModulePermissionPanelProps {
   canManage: boolean
   /** 当前登录账号 id（用于判断"我是不是本模块负责人"） */
   currentUserId: string
-  /** 是否系统管理员（模块负责人由超管在系统管理页指派；代表不在此列） */
+  /** 是否系统管理员（模块负责人由超管在系统管理页指派；代表由超管或负责人指派） */
   isSystemAdmin: boolean
 }
 
@@ -50,9 +50,9 @@ interface ModulePermissionPanelProps {
  * 模块配置页的「权限管理」页签。
  *
  * 职责：本模块的岗位角色（新建/编辑/删除）+ 授权（授予/移除）+ 模块代表指派。
- * - 「模块代表」区域**只有本模块负责人可见**（2026-11-19 需求），超管也不渲染；
+ * - 「模块代表」区域对**系统管理员与模块负责人**可见（2026-11-30 口径）；
  * - 负责人/代表这两个内置角色的授权行按身份只读（负责人授权仅超管可动，
- *   代表授权仅本模块负责人可动，见后端 R2）；
+ *   代表授权仅超管或本模块负责人可动，见后端 R2）；
  * - 权限树按模块过滤，模块管理入口码置灰不可勾选（后端另有硬校验）；
  * - 数据范围当前休眠，界面不暴露（统一 `all`）。
  *
@@ -73,6 +73,7 @@ export default function ModulePermissionPanel({
   const [roleKeyword, setRoleKeyword] = useState('')
   const [grantKeyword, setGrantKeyword] = useState('')
   const [grantStatus, setGrantStatus] = useState('all')
+  const [grantRole, setGrantRole] = useState('all')
   const [delegateCandidates, setDelegateCandidates] = useState<Array<{ id: string; name: string }>>([])
   const [assigningDelegate, setAssigningDelegate] = useState(false)
 
@@ -129,9 +130,8 @@ export default function ModulePermissionPanel({
   /**
    * 当前登录人是否为本模块负责人。
    *
-   * 只认「持有 owner 角色且授权生效」：系统管理员也不算（需求：指派区只有负责人看得到，
-   * 超管若要指派代表，先把负责人换给自己或让对方操作）。后端 `can_assign_delegates`
-   * 是同一口径的最终守卫。
+   * 只认「持有 owner 角色且授权生效」；系统管理员不写入该判定，另由
+   * `canAssignDelegates` 单独放开。后端 `can_assign_delegates` 是同一口径的最终守卫。
    */
   const isModuleOwner = useMemo(() => {
     if (!ownerRole) return false
@@ -140,15 +140,18 @@ export default function ModulePermissionPanel({
     )
   }, [ownerRole, grants, currentUserId])
 
-  /** 可授予的角色：岗位角色；负责人另外可以授予「模块代表」 */
+  /** 可管理模块代表：系统管理员与模块负责人同权（2026-11-30 口径） */
+  const canAssignDelegates = isSystemAdmin || isModuleOwner
+
+  /** 可授予的角色：岗位角色；系统管理员 / 负责人另外可以授予「模块代表」 */
   const grantableRoles = useMemo(
     () =>
       roles.filter((role) => {
         if (role.role_type === 'job') return true
-        if (isDelegateRoleType(role.role_type)) return isModuleOwner
+        if (isDelegateRoleType(role.role_type)) return canAssignDelegates
         return false
       }),
-    [roles, isModuleOwner],
+    [roles, canAssignDelegates],
   )
 
   /** 已指派的模块代表（含已停用，停用态只读展示，便于追溯） */
@@ -166,16 +169,34 @@ export default function ModulePermissionPanel({
     return jobRoles.filter((role) => [role.name, role.code].some((value) => value?.toLowerCase().includes(keyword)))
   }, [jobRoles, roleKeyword])
 
+  /**
+   * 授权表按角色筛选：全员授权会一次写入上百行，撤销前必须先能筛出
+   * 「某次全员授权」的行，否则只能靠翻页逐条勾选。
+   */
+  const grantRoleOptions = useMemo(() => {
+    const seen = new Map<string, string>()
+    for (const grant of grants) {
+      const name =
+        grant.role_name ?? roleById.get(grant.role_id)?.name ?? grant.role_code ?? grant.role_id
+      seen.set(grant.role_id, name)
+    }
+    return [
+      { value: 'all', label: '全部角色' },
+      ...[...seen].map(([value, label]) => ({ value, label })),
+    ]
+  }, [grants, roleById])
+
   const visibleGrants = useMemo(() => {
     const keyword = grantKeyword.trim().toLowerCase()
     return grants.filter((grant) => {
       if (grantStatus !== 'all' && grant.status !== grantStatus) return false
+      if (grantRole !== 'all' && grant.role_id !== grantRole) return false
       if (!keyword) return true
       return [grant.user_name, grant.username, grant.role_name, grant.role_code].some((value) =>
         value?.toLowerCase().includes(keyword),
       )
     })
-  }, [grants, grantKeyword, grantStatus])
+  }, [grants, grantKeyword, grantStatus, grantRole])
 
   const openCreateRole = () => {
     setEditingRole(null)
@@ -212,7 +233,7 @@ export default function ModulePermissionPanel({
 
   /**
    * 指派模块代表：支持一次选多人，逐个复用单条授权接口（后端按 role_type=delegate
-   * 做「仅本模块负责人」校验；批量接口要求平台级权限码，模块负责人走不了）。
+   * 做「系统管理员或本模块负责人」校验；批量接口要求平台级权限码，模块负责人走不了）。
    */
   const assignDelegate = async () => {
     if (!delegateRole) {
@@ -391,14 +412,14 @@ export default function ModulePermissionPanel({
         const role = roleById.get(grant.role_id)
         const isDelegateGrant = isDelegateRoleType(role?.role_type)
         const isOwnerGrant = isOwnerRoleType(role?.role_type) || role?.role_type === 'system'
-        // 模块代表：只有本模块负责人可移除；模块负责人：只有系统管理员可动
-        const readonly = isOwnerGrant ? !isSystemAdmin : isDelegateGrant ? !isModuleOwner : false
+        // 模块代表：系统管理员或本模块负责人可移除；模块负责人：只有系统管理员可动
+        const readonly = isOwnerGrant ? !isSystemAdmin : isDelegateGrant ? !canAssignDelegates : false
         if (readonly) {
           return (
             <Tooltip
               title={
                 isDelegateGrant
-                  ? '只有本模块负责人可以调整模块代表'
+                  ? '只有系统管理员或本模块负责人可以调整模块代表'
                   : '模块负责人由系统管理员在「系统管理 → 权限管理」中指派'
               }
             >
@@ -514,11 +535,11 @@ export default function ModulePermissionPanel({
       <Alert
         type="info"
         showIcon
-        message={`这里是「${moduleLabel}」的权限管理：模块负责人由系统管理员指派，模块代表由本模块负责人指派；你可以维护岗位角色并授权给本模块员工。`}
+        message={`这里是「${moduleLabel}」的权限管理：模块负责人由系统管理员指派，模块代表由系统管理员或本模块负责人指派；你可以维护岗位角色并授权给本模块员工。`}
       />
 
-      {/* 模块代表指派区：只有本模块负责人可见（超管也不渲染） */}
-      {isModuleOwner && (
+      {/* 模块代表指派区：系统管理员与模块负责人可见（2026-11-30 口径） */}
+      {canAssignDelegates && (
         <SettingsListCard
           title="模块代表"
           extra={
@@ -636,6 +657,14 @@ export default function ModulePermissionPanel({
                 onChange={setGrantStatus}
                 style={{ width: 140 }}
               />
+              <Select
+                value={grantRole}
+                options={grantRoleOptions}
+                onChange={setGrantRole}
+                style={{ width: 180 }}
+                showSearch
+                optionFilterProp="label"
+              />
               <span className="text-[12px] text-[var(--color-steel)]">筛选出 {visibleGrants.length} 条</span>
             </div>
             <div className="ml-auto">
@@ -687,11 +716,16 @@ export default function ModulePermissionPanel({
         treeError={treeError}
         editingRole={editingRole}
         onClose={() => setRoleModalOpen(false)}
-        onSaved={refreshRoles}
+        onSaved={() => {
+          //: 授权表展示角色名/类型快照，角色改名后必须同步失效
+          void refreshRoles()
+          void refreshGrants()
+        }}
       />
 
       <GrantCreateModal
         open={grantModalOpen}
+        moduleCode={moduleCode}
         grantableRoles={grantableRoles}
         onClose={() => setGrantModalOpen(false)}
         onSaved={refreshGrants}

@@ -85,7 +85,19 @@ class DeviationLedger(BaseModel):
         server_default=text("'pending_ai_analysis'"),
         comment="状态（12 态）",
     )
-    returned_step: Mapped[str | None] = mapped_column(String(40), nullable=True, comment="退回时所在环节")
+    returned_step: Mapped[str | None] = mapped_column(
+        String(40), nullable=True, comment="退回时所在环节（修改责任环节）"
+    )
+    returned_by: Mapped[uuid.UUID | None] = mapped_column(
+        PG_UUID(as_uuid=True),
+        nullable=True,
+        comment="退回人（点对点回流目标）",
+    )
+    returned_by_name: Mapped[str | None] = mapped_column(String(255), nullable=True, comment="退回人姓名快照")
+    returned_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True, comment="退回时间")
+    returned_from_step: Mapped[str | None] = mapped_column(
+        String(40), nullable=True, comment="退回人所在环节（重提后直接回到该环节）"
+    )
     status_updated_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True),
         nullable=False,
@@ -199,7 +211,12 @@ class DeviationAttachmentComment(BaseModel):
     anchor_text: Mapped[str | None] = mapped_column(
         String(500),
         nullable=True,
-        comment="选中文本锚点（预留，Phase 2 高亮用）",
+        comment="选中文本锚点（兼容旧数据，新批注写 anchor）",
+    )
+    anchor: Mapped[dict[str, Any] | None] = mapped_column(
+        JSONB,
+        nullable=True,
+        comment="结构化锚点 {page_no, kind, text, prefix, suffix, start, end, fingerprint, rects[], scale}",
     )
     content: Mapped[str] = mapped_column(Text, nullable=False, comment="批注正文")
     status: Mapped[str] = mapped_column(

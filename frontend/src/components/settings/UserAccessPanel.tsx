@@ -5,6 +5,7 @@ import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { Alert, App, Button, Card, Empty, Popconfirm, Skeleton, Space, Table, Tag, Tooltip, Typography } from 'antd'
 import type { ColumnsType } from 'antd/es/table'
 import PersonSelect from '@/components/common/PersonSelect'
+import { UserAvatar } from '@/components/common/UserAvatar'
 import { disableAllUserAccess, fetchUserAccess } from '@/actions/permission'
 import { ROLE_TYPE_META } from './roleMeta'
 import type { UserAccessItem } from '@/types/permission'
@@ -109,7 +110,12 @@ export default function UserAccessPanel() {
       ) : data ? (
         <Card
           size="small"
-          title={`${data.name || data.username || data.user_id} 的模块权限（${items.length} 项）`}
+          title={
+            <span className="inline-flex items-center gap-2">
+              <UserAvatar name={data.name || data.username} src={data.avatar_url} size={24} />
+              <span>{`${data.name || data.username || data.user_id} 的模块权限（${items.length} 项）`}</span>
+            </span>
+          }
           extra={
             <Popconfirm
               title="停用该员工的全部模块授权？"

@@ -1,4 +1,5 @@
 import { PermissionDeniedError } from '@/lib/api/errors'
+import { locateMenu } from '@/lib/menu/locate'
 
 export function getApiBaseUrl(): string {
   if (process.env.API_BASE_URL) {
@@ -25,6 +26,53 @@ async function getAuthHeaders(): Promise<Record<string, string>> {
   return {}
 }
 
+function stripQuery(pathname: string): string {
+  const cut = pathname.search(/[?#]/)
+  return cut >= 0 ? pathname.slice(0, cut) : pathname
+}
+
+/**
+ * 解析当前页面路由：优先取 `proxy.ts` 注入的 `x-client-route`，
+ * 缺失时退回 `Referer` 的 pathname（同源请求默认带完整 Referer）。
+ */
+function resolveClientRoute(injected: string | null, referer: string | null): string | null {
+  if (injected && injected.startsWith('/')) return stripQuery(injected)
+  if (!referer) return null
+  try {
+    const url = new URL(referer)
+    if (url.host && url.pathname) return stripQuery(url.pathname)
+    return null
+  } catch {
+    return null
+  }
+}
+
+/**
+ * 来源页面上下文头：页面路由 + 「模块 / 功能栏」名称快照。
+ *
+ * 操作记录据此标注「这个操作发生在哪个板块的哪个功能栏」。中文名必须
+ * `encodeURIComponent`（HTTP header 只允许 latin-1），后端负责 unquote。
+ * 仅供展示与筛选，不参与鉴权；拿不到上下文时返回空对象，不影响业务请求。
+ */
+async function getClientContextHeaders(): Promise<Record<string, string>> {
+  try {
+    const { headers } = await import('next/headers')
+    const headerStore = await headers()
+    const route = resolveClientRoute(headerStore.get('x-client-route'), headerStore.get('referer'))
+    if (!route) return {}
+
+    const contextHeaders: Record<string, string> = { 'X-Client-Route': encodeURIComponent(route) }
+    const location = locateMenu(route)
+    if (location) {
+      contextHeaders['X-Client-Page'] = encodeURIComponent(location.pageLabel)
+    }
+    return contextHeaders
+  } catch {
+    // Not in a request context（构建期预渲染、脚本调用等）
+    return {}
+  }
+}
+
 async function fetchWithRetry(url: string, options: RequestInit, maxRetries = 2): Promise<Response> {
   for (let attempt = 0; attempt <= maxRetries; attempt++) {
     try {
@@ -40,6 +88,7 @@ async function fetchWithRetry(url: string, options: RequestInit, maxRetries = 2)
 // eslint-disable-next-line @typescript-eslint/no-explicit-any -- apiFetch is used by 755+ call sites; changing default from any to unknown would require updating all call sites with explicit type parameters or assertions
 export async function apiFetch<T = any>(url: string, options?: RequestInit): Promise<T> {
   const authHeaders = await getAuthHeaders()
+  const clientContextHeaders = await getClientContextHeaders()
 
   // 当 body 是 FormData 时，不设置 Content-Type，让浏览器自动设置 multipart/form-data
   const isFormData = options?.body instanceof FormData || 
@@ -49,6 +98,7 @@ export async function apiFetch<T = any>(url: string, options?: RequestInit): Pro
     headers: {
       ...(isFormData ? {} : { 'Content-Type': 'application/json' }),
       ...authHeaders,
+      ...clientContextHeaders,
       ...options?.headers,
     },
     cache: options?.cache ?? 'no-store',
@@ -91,6 +141,7 @@ export async function apiFetchData<T>(url: string, options?: RequestInit): Promi
 
 export async function apiFetchRaw(url: string, options?: RequestInit): Promise<Response> {
   const authHeaders = await getAuthHeaders()
+  const clientContextHeaders = await getClientContextHeaders()
 
   // 当 body 是 FormData 时，不设置 Content-Type，让浏览器自动设置 multipart/form-data
   const isFormData = options?.body instanceof FormData || 
@@ -100,6 +151,7 @@ export async function apiFetchRaw(url: string, options?: RequestInit): Promise<R
     headers: {
       ...(isFormData ? {} : { 'Content-Type': 'application/json' }),
       ...authHeaders,
+      ...clientContextHeaders,
       ...options?.headers,
     },
     cache: options?.cache ?? 'no-store',
@@ -116,6 +168,7 @@ export async function safeApiFetch<T>(
   options?: RequestInit,
 ): Promise<{ code: number; message: string; data: T; meta?: { page?: number; page_size?: number; total?: number } }> {
   const authHeaders = await getAuthHeaders()
+  const clientContextHeaders = await getClientContextHeaders()
 
   let response: Response
   try {
@@ -123,6 +176,7 @@ export async function safeApiFetch<T>(
       ...options,
       headers: {
         ...authHeaders,
+        ...clientContextHeaders,
         ...options?.headers,
       },
     })
