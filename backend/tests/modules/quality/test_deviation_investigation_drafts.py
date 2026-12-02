@@ -258,7 +258,7 @@ async def test_delete_draft_only_clears_own() -> None:
 
 async def test_submit_investigation_clears_own_draft(monkeypatch: pytest.MonkeyPatch) -> None:
     investigator = uuid.uuid4()
-    row = _row_ledger(handler_ids=[investigator])
+    row = _row_ledger(handler_ids=[investigator], ai_analysis={"description": "已完成 AI 分析"})
     row.investigation_drafts = [{"author_id": str(investigator), "department": None, "nonconformity_description": "d"}]
     service = _service(row)
 

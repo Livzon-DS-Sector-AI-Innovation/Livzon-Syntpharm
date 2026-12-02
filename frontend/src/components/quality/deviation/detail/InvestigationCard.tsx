@@ -230,6 +230,10 @@ export function InvestigationCard({ ledger, onUpdated, prefill, onPrefillApplied
     ) || (ledger.attachments ?? []).length > 0
 
   const handleSubmitForReview = async () => {
+    if (ledger.ai_analysis_saved !== true) {
+      message.warning('请先完成 AI 分析并保存，再提交审核')
+      return
+    }
     setSubmitting(true)
     const result = await submitDeviationInvestigationForReview(ledger.id, {
       content: submitInfo.trim() || null,

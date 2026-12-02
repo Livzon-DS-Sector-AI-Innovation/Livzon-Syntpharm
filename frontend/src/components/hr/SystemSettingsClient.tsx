@@ -10,20 +10,22 @@ import { Button,
   Divider,
 } from 'antd'
 import { SaveOutlined } from '@ant-design/icons'
-import { useQuery } from '@tanstack/react-query'
+import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { updateSystemSettings } from '@/actions/admin'
 import { apiGet } from '@/lib/api/client'
+import { queryKeys } from '@/lib/query/keys'
 import type { components } from '@/types/generated/schema'
 
 type HrSystemSettingsValues = components['schemas']['HrSystemSettingsApiResponse']['data']
 
 export default function SystemSettingsClient() {
   const { message } = useAppError()
+  const queryClient = useQueryClient()
   const [form] = Form.useForm()
   const [saving, setSaving] = useState(false)
 
   const { isLoading: loading } = useQuery({
-    queryKey: ['hr-system-settings'],
+    queryKey: queryKeys.hrSystemSettings,
     queryFn: async () => {
       const data = await apiGet<HrSystemSettingsValues>('/api/v1/hr/system-settings')
       form.setFieldsValue(data)
@@ -42,6 +44,7 @@ export default function SystemSettingsClient() {
     try {
       const json = await updateSystemSettings(values)
       if (json.code === 200) {
+        await queryClient.invalidateQueries({ queryKey: queryKeys.hrSystemSettings })
         message.success(json.message || '已保存')
       } else {
         message.error(formatError({ message: json.message }, '保存失败'))

@@ -75,6 +75,7 @@ export function RoleManagePanel({ roles }: Props) {
       await deleteRole(id)
       message.success('角色已删除')
       queryClient.invalidateQueries({ queryKey: ['equipment-roles'] })
+      queryClient.invalidateQueries({ queryKey: ['equipment-personnel'] })
     } catch {
       message.error('删除失败')
     }
@@ -97,6 +98,7 @@ export function RoleManagePanel({ roles }: Props) {
         message.success('角色已创建')
       }
       queryClient.invalidateQueries({ queryKey: ['equipment-roles'] })
+      queryClient.invalidateQueries({ queryKey: ['equipment-personnel'] })
       setModalOpen(false)
     } catch (e) {
       if (e instanceof Error && e.message) {

@@ -467,6 +467,8 @@ export const dynamic = 'force-dynamic'
 
 原因：Server Actions 自动处理 CSRF、revalidation 和错误边界，客户端 fetch 写操作会绕过这些安全机制。
 
+**边界**：`revalidatePath` 只让 Server Component 重新取数，不会让客户端 React Query 缓存失效。列表页的新增/编辑/删除成功后，必须在客户端调用 `invalidateQueries`（见「React Hooks 与 React Compiler」第 6 条）。
+
 **`'use server'` 类型定义**：不要定义并导出类型（`export type` / `export interface`），类型集中到 `types/<模块>.ts`；禁止 `export type { ... }` 再导出。例外：仅在本 action 文件内使用、且未在 `types/` 重复定义的 interface 可以保留。
 
 详见 [examples/server-actions.md](examples/server-actions.md)。
@@ -618,6 +620,7 @@ React Compiler 已启用（`reactCompiler: true`），编写代码时必须遵�
 3. **useEffect 依赖**: 必须完整，禁止省略或抑制
 4. **不可变状态**: 禁止直接修改，使用展开运算符
 5. **依赖稳定化**: 使用 useCallback/useRef
+6. **写后失效**: 客户端列表（useQuery/useQueries）在新增、编辑、删除成功后必须失效对应 queryKey（统一走 `hooks/useListRefresh.ts`，key 登记在 `lib/query/keys.ts`）。`router.refresh()` 只重跑 Server Component，`revalidatePath` 也只影响 RSC，二者都不会刷新客户端缓存；只写这两个调用属于未完成。
 
 详细示例和说明参见 [`examples/react-hooks-pattern.md`](examples/react-hooks-pattern.md)。
 

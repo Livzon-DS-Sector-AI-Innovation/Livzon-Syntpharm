@@ -4,6 +4,7 @@ import { formatError } from '@/lib/errors'
 
 import { useState, useEffect } from 'react'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
+import { queryKeys } from '@/lib/query/keys'
 import {
   Card,
   Form,
@@ -54,7 +55,7 @@ export default function ReagentReminderPage({ embedded = false }: { embedded?: b
 
   // 加载配置
   const { data: configData, isLoading: loading } = useQuery({
-    queryKey: ['reagent-reminder-config'],
+    queryKey: queryKeys.reagentReminderConfig,
     queryFn: fetchReagentReminderConfig,
   })
 
@@ -70,10 +71,12 @@ export default function ReagentReminderPage({ embedded = false }: { embedded?: b
     }
   }, [configData, form])
 
-  // 加载库存不足列表
+  // 加载库存不足列表：阈值参与 key，配置变化后自动按新阈值重取，避免首屏用默认值误取
+  const lowStockThreshold = configData?.low_stock_threshold ?? 2
   const { data: lowStockList = [], isLoading: lowStockLoading, refetch: refetchLowStock } = useQuery({
-    queryKey: ['reagent-reminder-low-stock'],
-    queryFn: () => fetchReagentLowStock(form.getFieldValue('low_stock_threshold') || 2),
+    queryKey: [...queryKeys.reagentLowStock, lowStockThreshold],
+    queryFn: () => fetchReagentLowStock(lowStockThreshold),
+    enabled: configData != null,
   })
 
   // 保存配置
@@ -83,7 +86,8 @@ export default function ReagentReminderPage({ embedded = false }: { embedded?: b
       setSaving(true)
       const data = await saveReagentReminderConfig(values)
       if (data.code === 200) {
-        queryClient.invalidateQueries({ queryKey: ['reagent-reminder-config'] })
+        queryClient.invalidateQueries({ queryKey: queryKeys.reagentReminderConfig })
+        queryClient.invalidateQueries({ queryKey: queryKeys.reagentLowStock })
         message.success('保存成功')
       } else {
         message.error(formatError({ message: data.message }, '保存失败'))
@@ -119,7 +123,7 @@ export default function ReagentReminderPage({ embedded = false }: { embedded?: b
       const data = await setReagentItemReminder(reagentName, isEnabled)
       if (data.code === 200) {
         message.success(isEnabled ? '已开启提醒' : '已关闭提醒')
-        queryClient.invalidateQueries({ queryKey: ['low-stock-reagents'] })
+        queryClient.invalidateQueries({ queryKey: queryKeys.reagentLowStock })
       } else {
         message.error(formatError({ message: data.message }, '设置失败'))
       }

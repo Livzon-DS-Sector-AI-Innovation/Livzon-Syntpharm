@@ -12,7 +12,8 @@ import { Alert,
   Button,
   Empty,
   Grid,
-  Popconfirm,
+  Input,
+  Modal,
   Select,
   Space,
   Table,
@@ -186,11 +187,25 @@ export function DeviationLedgerTable({
     })
   }
 
-  const handleDelete = async (row: DeviationLedgerItem) => {
-    const result = await deleteDeviationLedger(row.id)
+  const [deleteTarget, setDeleteTarget] = useState<DeviationLedgerItem | null>(null)
+  const [deleteReason, setDeleteReason] = useState('')
+  const [deleting, setDeleting] = useState(false)
+
+  const handleDelete = async () => {
+    if (!deleteTarget) return
+    const reason = deleteReason.trim()
+    if (reason.length < 4) {
+      message.warning('请填写删除原因（不少于 4 个字）')
+      return
+    }
+    setDeleting(true)
+    const result = await deleteDeviationLedger(deleteTarget.id, reason)
+    setDeleting(false)
     if (result.code === 200) {
       message.success('偏差已删除')
-      setSelectedKeys((prev) => prev.filter((key) => key !== row.id))
+      setSelectedKeys((prev) => prev.filter((key) => key !== deleteTarget.id))
+      setDeleteTarget(null)
+      setDeleteReason('')
       router.refresh()
     } else {
       message.error(formatError(result))
@@ -328,18 +343,20 @@ export function DeviationLedgerTable({
               查看
             </Button>
           </Link>
-          <Popconfirm
-            title="删除该偏差？"
-            description="删除后不再出现在台账中（软删除，数据仍可追溯）。"
-            okText="删除"
-            okButtonProps={{ danger: true }}
-            cancelText="取消"
-            onConfirm={() => handleDelete(row)}
-          >
-            <Button type="link" size="small" danger icon={<DeleteOutlined />}>
+          {row.can_delete && (
+            <Button
+              type="link"
+              size="small"
+              danger
+              icon={<DeleteOutlined />}
+              onClick={() => {
+                setDeleteTarget(row)
+                setDeleteReason('')
+              }}
+            >
               删除
             </Button>
-          </Popconfirm>
+          )}
         </Space>
       ),
     },
@@ -457,6 +474,30 @@ export function DeviationLedgerTable({
           }}
         />
       </section>
+      <Modal
+        open={deleteTarget !== null}
+        title="删除偏差"
+        okText="确认删除"
+        cancelText="取消"
+        okButtonProps={{ danger: true, loading: deleting }}
+        onOk={handleDelete}
+        onCancel={() => setDeleteTarget(null)}
+      >
+        <div className="space-y-3">
+          <p className="text-[13px] text-[var(--color-slate,#5d5b54)]">
+            将删除「{deleteTarget?.display_code} {deleteTarget?.title}」。删除后不再出现在台账中（软删除，
+            数据仍可追溯），删除人与原因会记入审计日志。
+          </p>
+          <Input.TextArea
+            rows={3}
+            maxLength={200}
+            showCount
+            value={deleteReason}
+            placeholder="请填写删除原因（不少于 4 个字）"
+            onChange={(event) => setDeleteReason(event.target.value)}
+          />
+        </div>
+      </Modal>
     </div>
   )
 }

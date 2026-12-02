@@ -731,7 +731,11 @@ export default function ModulePermissionPanel({
         treeError={treeError}
         editingRole={editingRole}
         onClose={() => setRoleModalOpen(false)}
-        onSaved={refreshRoles}
+        onSaved={() => {
+          //: 授权表展示角色名/类型快照，角色改名后必须同步失效
+          void refreshRoles()
+          void refreshGrants()
+        }}
       />
 
       <GrantCreateModal

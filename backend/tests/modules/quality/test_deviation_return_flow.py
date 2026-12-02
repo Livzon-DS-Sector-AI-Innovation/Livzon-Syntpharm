@@ -549,6 +549,7 @@ async def test_submit_for_review_passes_content_and_skips_new_record(monkeypatch
     row = _row_ledger(
         status=LedgerStatus.PENDING_INVESTIGATION.value,
         investigation_records=[{"nonconformity_description": "不符合事项"}],
+        ai_analysis={"description": "已完成的 AI 分析"},
     )
     service, _ = _service(row)
     calls: list[tuple[str, str]] = []
@@ -586,6 +587,7 @@ async def test_submit_for_review_default_content(monkeypatch: pytest.MonkeyPatch
     row = _row_ledger(
         status=LedgerStatus.PENDING_INVESTIGATION.value,
         investigation_records=[{"nonconformity_description": "不符合事项"}],
+        ai_analysis={"description": "已完成的 AI 分析"},
     )
     service, _ = _service(row)
     contents: list[str] = []
@@ -618,7 +620,11 @@ async def test_submit_for_review_default_content(monkeypatch: pytest.MonkeyPatch
 
 
 async def test_submit_investigation_uses_submit_content(monkeypatch: pytest.MonkeyPatch) -> None:
-    row = _row_ledger(status=LedgerStatus.PENDING_INVESTIGATION.value, handler_ids=[])
+    row = _row_ledger(
+        status=LedgerStatus.PENDING_INVESTIGATION.value,
+        handler_ids=[],
+        ai_analysis={"description": "已完成的 AI 分析"},
+    )
     service, _ = _service(row)
     contents: list[str] = []
 

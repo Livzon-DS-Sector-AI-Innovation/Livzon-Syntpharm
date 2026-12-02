@@ -33,6 +33,8 @@ import { PeopleNamesInline, PersonInline } from './deviation/PersonInline'
 import type { PersonSnapshot } from './deviation/CrossDeptReviewerFields'
 import { NotifySettingsCard } from '@/components/quality/deviation'
 import { fetchDepartmentLeader } from '@/lib/api/client/quality'
+import { useListRefresh } from '@/hooks/useListRefresh'
+import { queryKeys } from '@/lib/query/keys'
 import type { DepartmentContact, DeviationNotifySettings } from '@/types/quality'
 
 interface DepartmentContactPageProps {
@@ -83,6 +85,7 @@ export function DepartmentContactPage({
 }: DepartmentContactPageProps) {
   const router = useRouter()
   const { message, modal } = useAppError()
+  const refreshQueries = useListRefresh()
   /** 窄屏收起次要列，避免固定操作列把可视区挤到只剩两列 */
   const screens = Grid.useBreakpoint()
   const [form] = Form.useForm<ContactFormValues>()
@@ -269,6 +272,8 @@ export function DepartmentContactPage({
         message.success('部门联系人已创建')
       }
       setOpen(false)
+      //: 列表来自父级 React Query 缓存，必须失效后才会立即重取；router.refresh 只覆盖 RSC 侧
+      await refreshQueries([queryKeys.departmentContacts, queryKeys.deviationStatistics])
       router.refresh()
     } catch (error) {
       console.error('部门联系人保存失败', error)
@@ -289,6 +294,7 @@ export function DepartmentContactPage({
         try {
           await deleteDepartmentContact(record.id)
           message.success('已删除')
+          await refreshQueries([queryKeys.departmentContacts, queryKeys.deviationStatistics])
           router.refresh()
         } catch (error) {
           console.error('部门联系人删除失败', error)
