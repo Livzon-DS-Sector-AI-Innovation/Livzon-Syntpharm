@@ -1,19 +1,8 @@
 'use client'
 
-import { useAppError } from '@/components/common/AppErrorProvider'
-import { formatError } from '@/lib/errors'
-import { useEffect,
-  useState } from 'react'
+import { useEffect, useState } from 'react'
 import {
-  Button,
-  Modal,
-  Form,
-  Input,
-  Select,
-  Switch,
-  Popconfirm,
-  Tag,
-  Typography,
+  App, Button, Modal, Form, Input, Select, Switch, Popconfirm, Tag, Typography,
 } from 'antd'
 import { PlusOutlined, EditOutlined, DeleteOutlined, SafetyCertificateOutlined } from '@ant-design/icons'
 import { useQueryClient } from '@tanstack/react-query'
@@ -42,7 +31,7 @@ function tintForIndex(i: number): string {
 }
 
 export function RoleManagePanel({ roles }: Props) {
-  const { message } = useAppError()
+  const { message } = App.useApp()
   const queryClient = useQueryClient()
   const [modalOpen, setModalOpen] = useState(false)
   const [editingRole, setEditingRole] = useState<EquipmentRole | null>(null)
@@ -100,7 +89,7 @@ export function RoleManagePanel({ roles }: Props) {
       setModalOpen(false)
     } catch (e) {
       if (e instanceof Error && e.message) {
-        message.error(formatError(e))
+        message.error(e.message)
       }
     } finally {
       setSubmitting(false)

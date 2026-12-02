@@ -1,17 +1,9 @@
 'use client'
 
-import { useAppError } from '@/components/common/AppErrorProvider'
-import {
-  useMemo,
-  useState } from 'react'
+import { useMemo, useState } from 'react'
 import Link from 'next/link'
-import { useQuery,
-  useQueryClient } from '@tanstack/react-query'
-import {
-  Dropdown,
-  Empty,
-  Skeleton,
-} from 'antd'
+import { useQuery, useQueryClient } from '@tanstack/react-query'
+import { App, Dropdown, Empty, Skeleton } from 'antd'
 import { CheckOutlined, ReloadOutlined } from '@ant-design/icons'
 import { BellIcon } from '@/components/Icons'
 import { WorkbenchItemRow } from '@/components/home'
@@ -47,7 +39,7 @@ export function TopNavNotifications() {
   const [open, setOpen] = useState(false)
   const [markingAll, setMarkingAll] = useState(false)
   const queryClient = useQueryClient()
-  const { message } = useAppError()
+  const { message } = App.useApp()
 
   const { data, isLoading, isError, isFetching, refetch } = useQuery({
     queryKey: QUERY_KEY,

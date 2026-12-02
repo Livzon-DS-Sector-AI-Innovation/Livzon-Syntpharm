@@ -1,6 +1,5 @@
 'use client'
 
-import { formatError } from '@/lib/errors'
 import { useEffect, useState, useSyncExternalStore } from 'react'
 import { Button, Card, Spin, Typography } from 'antd'
 import type { components } from '@/types/generated/schema'
@@ -91,8 +90,8 @@ export default function FeishuLoginPanel({
         return
       } catch (err) {
         if (cancelled) return
-        console.warn('[feishu-h5] auto login failed', formatError(err, '自动登录失败'))
-        setAutoError(formatError(err, '自动登录失败'))
+        console.warn('[feishu-h5] auto login failed', err instanceof Error ? err.message : err)
+        setAutoError(err instanceof Error ? err.message : '自动登录失败')
       }
     }
 

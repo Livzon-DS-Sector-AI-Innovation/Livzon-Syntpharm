@@ -1,10 +1,7 @@
 'use client'
 
-import { useAppError } from '@/components/common/AppErrorProvider'
-import { formatError } from '@/lib/errors'
-import { useMemo,
-  useState } from 'react'
-import {
+import { useMemo, useState } from 'react'
+import { App,
   Button,
   Card,
   DatePicker,
@@ -12,7 +9,7 @@ import {
   Input,
   Select,
   Space,
-  TimePicker,
+  TimePicker
 } from 'antd'
 import { FileTextOutlined, DownloadOutlined, PrinterOutlined, EyeOutlined } from '@ant-design/icons'
 import dayjs from 'dayjs'
@@ -22,7 +19,7 @@ import { fetchDepartments, fetchEmployees } from '@/lib/api/client/hr'
 import { generateTrainingSignInSheet } from '@/actions/hr'
 
 export default function SignInSheetClient() {
-  const { message } = useAppError()
+  const { message } = App.useApp()
   const [form] = Form.useForm()
   const [submitting, setSubmitting] = useState(false)
   const [selectedDepts, setSelectedDepts] = useState<string[]>([])
@@ -86,7 +83,7 @@ export default function SignInSheetClient() {
       await generateTrainingSignInSheet(payload)
       message.success('培训签到表已生成')
     } catch (err: unknown) {
-      message.error(formatError(err, '生成失败'))
+      message.error(err instanceof Error ? err.message : '生成失败')
     } finally {
       setSubmitting(false)
     }

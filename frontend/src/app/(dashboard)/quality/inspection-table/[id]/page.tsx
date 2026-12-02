@@ -1,7 +1,5 @@
 'use client'
-import { useAppError } from '@/components/common/AppErrorProvider'
 
-import { formatError } from '@/lib/errors'
 import { useState, use, useRef, useCallback, useMemo } from 'react'
 import { useQuery } from '@tanstack/react-query'
 import {
@@ -13,6 +11,7 @@ import {
   DatePicker,
   Select,
   Tag,
+  message,
   Spin,
   Modal,
   Upload,
@@ -55,7 +54,6 @@ export default function InspectionTableDetailPage({
 }: {
   params: Promise<{ id: string }>
 }) {
-  const { message } = useAppError()
   const resolvedParams = use(params)
   const {
     data: tableDetail,
@@ -110,7 +108,7 @@ export default function InspectionTableDetailPage({
       message.success('模板上传成功')
       void refetchTable()
     } catch (error: unknown) {
-      message.error((formatError(error, "模板上传失败")) || '模板上传失败')
+      message.error((error instanceof Error ? error.message : "模板上传失败") || '模板上传失败')
     } finally {
       setUploadingTemplate(false)
     }
@@ -126,7 +124,7 @@ export default function InspectionTableDetailPage({
       message.success('模板删除成功')
       void refetchTable()
     } catch (error: unknown) {
-      message.error((formatError(error, "操作失败")) || '模板删除失败')
+      message.error((error instanceof Error ? error.message : "操作失败") || '模板删除失败')
     }
   }
 
@@ -144,7 +142,7 @@ export default function InspectionTableDetailPage({
       document.body.removeChild(link)
       message.success('导出开始')
     } catch (error: unknown) {
-      message.error((formatError(error, "操作失败")) || '导出失败')
+      message.error((error instanceof Error ? error.message : "操作失败") || '导出失败')
     } finally {
       setExporting(false)
     }
@@ -165,7 +163,7 @@ export default function InspectionTableDetailPage({
       document.body.removeChild(link)
       message.success(`开始导出 ${selectedRowKeys.length} 条数据`)
     } catch (error: unknown) {
-      message.error((formatError(error, "操作失败")) || '导出失败')
+      message.error((error instanceof Error ? error.message : "操作失败") || '导出失败')
     } finally {
       setExporting(false)
     }
@@ -185,7 +183,7 @@ export default function InspectionTableDetailPage({
       document.body.removeChild(link)
       message.success('开始导出全部数据')
     } catch (error: unknown) {
-      message.error((formatError(error, "操作失败")) || '导出失败')
+      message.error((error instanceof Error ? error.message : "操作失败") || '导出失败')
     } finally {
       setExporting(false)
     }
@@ -232,7 +230,7 @@ export default function InspectionTableDetailPage({
       setRecognizeModalVisible(true)
     } catch (error: unknown) {
       console.error('识别失败:', error)
-      message.error((formatError(error, "操作失败")) || '识别失败，请查看控制台获取详情')
+      message.error((error instanceof Error ? error.message : "操作失败") || '识别失败，请查看控制台获取详情')
     } finally {
       setRecognizing(false)
       recognizingRef.current = false
@@ -351,7 +349,7 @@ export default function InspectionTableDetailPage({
       setHasChanges(false)
       void refetchTable()
     } catch (error: unknown) {
-      message.error((formatError(error, "操作失败")) || '保存失败')
+      message.error((error instanceof Error ? error.message : "操作失败") || '保存失败')
     } finally {
       setSaving(false)
     }

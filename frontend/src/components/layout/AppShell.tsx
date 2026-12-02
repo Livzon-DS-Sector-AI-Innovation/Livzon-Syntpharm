@@ -5,7 +5,6 @@ import { App, Drawer } from "antd"
 import { useQueryClient } from "@tanstack/react-query"
 import { TopNav } from "./TopNav"
 import { PageViewTracker } from "./PageViewTracker"
-import { AppErrorBoundary } from "@/components/common/AppErrorBoundary"
 import { Sidebar } from "./Sidebar"
 import { resolveMenus } from "@/lib/menu/resolve"
 import type { PermissionView } from "@/lib/permissions/modules"
@@ -85,8 +84,7 @@ export function AppShell({
             />
           </Drawer>
           <main className="flex-1 overflow-y-auto bg-[var(--color-surface)] p-3 md:p-6">
-            {/* 内容区局部兜底：组件渲染崩溃时保留侧边导航，并给统一中文错误页 + 重试 */}
-            <AppErrorBoundary>{children}</AppErrorBoundary>
+            {children}
           </main>
         </div>
       </div>

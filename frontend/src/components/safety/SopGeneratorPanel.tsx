@@ -1,20 +1,9 @@
 'use client'
-import { formatError } from '@/lib/errors'
 
-import { useAppError } from '@/components/common/AppErrorProvider'
 import type { components } from '@/types/generated/schema'
 
-import React,
-  { useState,
-  useCallback,
-  useRef } from 'react'
-import { Table,
-  Button,
-  Typography,
-  Empty,
-  Spin,
-  App,
-} from 'antd'
+import React, { useState, useCallback, useRef } from 'react'
+import {App, Table, Button, Typography, Empty, Spin} from 'antd'
 import type { ColumnsType } from 'antd/es/table'
 import {
   InboxOutlined,
@@ -62,7 +51,7 @@ export default function SopGeneratorPanel({
   onOpenEditor,
   onGenerated
 }: SopGeneratorPanelProps) {
-  const { message } = useAppError()
+  const { message } = App.useApp()
 
   const [file, setFile] = useState<File | null>(null)
   const [uploading, setUploading] = useState(false)
@@ -175,7 +164,7 @@ export default function SopGeneratorPanel({
       setFile(null)
       loadGeneratedSops()
     } catch (err: unknown) {
-      const msg = formatError(err, '生成失败，请重试')
+      const msg = err instanceof Error ? (err instanceof Error ? err.message : null) : '生成失败，请重试'
       setErrorMsg(msg)
     } finally {
       setUploading(false)

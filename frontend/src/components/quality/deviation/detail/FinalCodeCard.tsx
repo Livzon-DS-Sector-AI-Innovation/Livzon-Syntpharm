@@ -1,14 +1,7 @@
 'use client'
 
-import { useAppError } from '@/components/common/AppErrorProvider'
-import { formatError } from '@/lib/errors'
 import { useState } from 'react'
-import { Alert,
-  Button,
-  Descriptions,
-  Input,
-  Tag,
-} from 'antd'
+import { Alert, App, Button, Descriptions, Input, Tag } from 'antd'
 import { NumberOutlined } from '@ant-design/icons'
 import { submitDeviationFinalCode } from '@/actions/quality'
 import type { DeviationLedgerDetail } from '@/types/quality'
@@ -22,7 +15,7 @@ interface FinalCodeCardProps {
 
 /** 最终编号：质量负责人归档前填写，写入后偏差关闭 */
 export function FinalCodeCard({ ledger, onUpdated }: FinalCodeCardProps) {
-  const { message } = useAppError()
+  const { message } = App.useApp()
   const [finalCode, setFinalCode] = useState('')
   const [content, setContent] = useState('')
   const [overrideReason, setOverrideReason] = useState('')
@@ -54,7 +47,7 @@ export function FinalCodeCard({ ledger, onUpdated }: FinalCodeCardProps) {
       onUpdated(response.data)
       message.success('最终编号已保存，偏差已关闭')
     } else {
-      message.error(formatError(response))
+      message.error(response.message)
     }
   }
 

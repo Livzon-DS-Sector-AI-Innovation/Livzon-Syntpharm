@@ -1,15 +1,7 @@
 'use client'
 
-import { useAppError } from '@/components/common/AppErrorProvider'
-import {
-  useEffect,
-  useRef,
-  useCallback,
-  useState } from 'react'
-import { Spin,
-  Empty,
-  Button,
-} from 'antd'
+import { useEffect, useRef, useCallback, useState } from 'react'
+import { Spin, Empty, Button, App } from 'antd'
 import { DownloadOutlined, ReloadOutlined, FileWordOutlined } from '@ant-design/icons'
 import { fetchChapterDocx } from '@/lib/api/client/dossier-writer'
 
@@ -21,7 +13,7 @@ interface DocxPreviewProps {
 }
 
 export function DocxPreview({ chapterId, chapterTitle, onDownload, refreshKey }: DocxPreviewProps) {
-  const { message: _message } = useAppError()
+  const { message: _message } = App.useApp()
   const containerRef = useRef<HTMLDivElement>(null)
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState<string | null>(null)

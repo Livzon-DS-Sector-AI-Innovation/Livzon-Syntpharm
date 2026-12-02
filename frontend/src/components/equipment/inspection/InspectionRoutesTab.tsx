@@ -1,16 +1,7 @@
 'use client'
-import { formatError } from '@/lib/errors'
 
-import { useAppError } from '@/components/common/AppErrorProvider'
-import {
-  useEffect,
-  useCallback } from 'react'
-import {
-  Button,
-  Space,
-  Table,
-  Input,
-} from 'antd'
+import { useEffect, useCallback } from 'react'
+import { App, Button, Space, Table, Input } from 'antd'
 import { PlusOutlined, EditOutlined, DeleteOutlined, ApartmentOutlined, ClockCircleOutlined } from '@ant-design/icons'
 import type { ColumnsType } from 'antd/es/table'
 import { useInspectionStore } from '@/stores/inspection'
@@ -26,7 +17,7 @@ interface Props {
 }
 
 export function InspectionRoutesTab({ templates: _templates, equipments: _equipments }: Props) {
-  const { message, modal } = useAppError()
+  const { message, modal } = App.useApp()
   const {
     routes, routesTotal, routesPage, routesPageSize, routesLoading, routesKeyword, routesRefreshKey: _routesRefreshKey,
     setRoutes, setRoutesTotal, setRoutesLoading, setRoutesPage, setRoutesPageSize, setRoutesKeyword,
@@ -42,7 +33,7 @@ export function InspectionRoutesTab({ templates: _templates, equipments: _equipm
       })
       setRoutes(res.items); setRoutesTotal(res.total)
     } catch (err: unknown) {
-      message.error(formatError(err, '加载失败'))
+      message.error((err as Error).message || '加载失败')
     } finally { setRoutesLoading(false) }
   }, [routesKeyword, routesPage, routesPageSize, setRoutes, setRoutesTotal, setRoutesLoading, message])
 
@@ -56,7 +47,7 @@ export function InspectionRoutesTab({ templates: _templates, equipments: _equipm
       okButtonProps: { danger: true },
       onOk: async () => {
         try { await deleteInspectionRoute(r.id); message.success('已删除'); load() }
-        catch (err: unknown) { message.error(formatError(err, '删除失败')) }
+        catch (err: unknown) { message.error((err as Error).message || '删除失败') }
       },
     })
   }, [modal, message, load])

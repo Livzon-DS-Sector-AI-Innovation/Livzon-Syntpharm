@@ -1,19 +1,7 @@
 'use client'
 
-import { useAppError } from '@/components/common/AppErrorProvider'
-import { formatError } from '@/lib/errors'
 import { useState } from 'react'
-import {
-  Button,
-  Form,
-  Input,
-  InputNumber,
-  Popconfirm,
-  Select,
-  Space,
-  Tag,
-  Typography,
-} from 'antd'
+import { App, Button, Form, Input, InputNumber, Popconfirm, Select, Space, Tag, Typography } from 'antd'
 import { ApiOutlined, DeleteOutlined, EditOutlined, PlusOutlined, ThunderboltOutlined } from '@ant-design/icons'
 
 import {
@@ -80,7 +68,7 @@ const MAX_MODEL_TAGS = 4
  * 明文 Key 只在提交时出现一次，回显一律用后端掩码。
  */
 export default function AiKeyPanel({ items, onChanged }: Props) {
-  const { message } = useAppError()
+  const { message } = App.useApp()
   const [form] = Form.useForm<AiConfigFormValue>()
   const [editingId, setEditingId] = useState<string | null>(null)
   const [formOpen, setFormOpen] = useState(false)
@@ -162,7 +150,7 @@ export default function AiKeyPanel({ items, onChanged }: Props) {
       : await createAiConfig(toCreatePayload(values))
     setBusy(false)
     if (!result.success) {
-      message.error(formatError(result))
+      message.error(result.message)
       return
     }
     message.success(result.message)
@@ -194,7 +182,7 @@ export default function AiKeyPanel({ items, onChanged }: Props) {
     const result = await deleteAiConfig(item.id)
     setBusy(false)
     if (!result.success) {
-      message.error(formatError(result))
+      message.error(result.message)
       return
     }
     message.success(result.message)

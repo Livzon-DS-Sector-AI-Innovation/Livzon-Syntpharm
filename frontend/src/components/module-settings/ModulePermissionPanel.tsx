@@ -1,23 +1,8 @@
 'use client'
 
-import { useAppError } from '@/components/common/AppErrorProvider'
-import { formatError } from '@/lib/errors'
-import { useMemo,
-  useState } from 'react'
-import { useQuery,
-  useQueryClient } from '@tanstack/react-query'
-import { Alert,
-  Button,
-  Empty,
-  Input,
-  Popconfirm,
-  Select,
-  Space,
-  Table,
-  Tag,
-  Tooltip,
-  Typography,
-} from 'antd'
+import { useMemo, useState } from 'react'
+import { useQuery, useQueryClient } from '@tanstack/react-query'
+import { Alert, App, Button, Empty, Input, Popconfirm, Select, Space, Table, Tag, Tooltip, Typography } from 'antd'
 import type { ColumnsType } from 'antd/es/table'
 import { PlusOutlined, SearchOutlined } from '@ant-design/icons'
 import GrantCreateModal from './GrantCreateModal'
@@ -80,7 +65,7 @@ export default function ModulePermissionPanel({
   currentUserId,
   isSystemAdmin,
 }: ModulePermissionPanelProps) {
-  const { message } = useAppError()
+  const { message } = App.useApp()
   const queryClient = useQueryClient()
   const [roleModalOpen, setRoleModalOpen] = useState(false)
   const [editingRole, setEditingRole] = useState<RoleDetail | null>(null)
@@ -229,7 +214,7 @@ export default function ModulePermissionPanel({
   const removeRole = async (role: RoleDetail) => {
     const result = await deleteRole(role.id)
     if (!result.ok) {
-      message.error(formatError(result))
+      message.error(result.message)
       return
     }
     message.success('角色已删除，其授权已停用（可在授权管理中恢复）')
@@ -242,7 +227,7 @@ export default function ModulePermissionPanel({
       message.success('已移除授权')
       await refreshGrants()
     } catch (error) {
-      message.error(formatError(error, '移除失败'))
+      message.error(error instanceof Error ? error.message : '移除失败')
     }
   }
 
@@ -268,7 +253,7 @@ export default function ModulePermissionPanel({
           await createGrant({ user_id: person.id, role_id: delegateRole.id, scope_type: 'all' })
           succeeded.push(person.name)
         } catch (error) {
-          failed.push(`${person.name}（${formatError(error, '失败')}）`)
+          failed.push(`${person.name}（${error instanceof Error ? error.message : '失败'}）`)
         }
       }
       if (succeeded.length > 0) {

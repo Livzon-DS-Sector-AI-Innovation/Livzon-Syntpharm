@@ -1,12 +1,9 @@
 'use client'
 
-import { useAppError } from '@/components/common/AppErrorProvider'
-import {
-  useEffect,
-  useState,
-  useCallback } from 'react'
+import { useEffect, useState, useCallback } from 'react'
 import { useQuery } from '@tanstack/react-query'
 import {
+  App,
   Drawer,
   Form,
   Input,
@@ -80,7 +77,7 @@ function SectionLabel({ icon, text }: { icon: React.ReactNode; text: string }) {
 
 export function DeviceDrawer({ onRefresh }: DeviceDrawerProps) {
   const [form] = Form.useForm()
-  const { message } = useAppError()
+  const { message } = App.useApp()
   const [loading, setLoading] = useState(false)
 
   const {

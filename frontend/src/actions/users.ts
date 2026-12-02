@@ -1,7 +1,5 @@
 'use server'
 
-import { formatError } from '@/lib/errors'
-
 import { cookies } from 'next/headers'
 import { revalidatePath } from 'next/cache'
 import { unwrapResponse } from '@/lib/api/server/base'
@@ -66,7 +64,7 @@ export async function createUser(data: LocalUserCreate): Promise<UsersActionResu
     revalidatePath('/settings/users')
     return { ok: true, data: created }
   } catch (error) {
-    return { ok: false, message: formatError(error, '创建用户失败') }
+    return { ok: false, message: error instanceof Error ? error.message : '创建用户失败' }
   }
 }
 
@@ -80,7 +78,7 @@ export async function updateUser(
     revalidatePath('/settings/users')
     return { ok: true, data: updated }
   } catch (error) {
-    return { ok: false, message: formatError(error, '更新用户失败') }
+    return { ok: false, message: error instanceof Error ? error.message : '更新用户失败' }
   }
 }
 
@@ -94,7 +92,7 @@ export async function batchUpdateUserStatus(
     revalidatePath('/settings/users')
     return { ok: true, data: result }
   } catch (error) {
-    return { ok: false, message: formatError(error, '批量操作失败') }
+    return { ok: false, message: error instanceof Error ? error.message : '批量操作失败' }
   }
 }
 
@@ -108,7 +106,7 @@ export async function batchDeleteUsers(
     revalidatePath('/settings/users')
     return { ok: true, data: result }
   } catch (error) {
-    return { ok: false, message: formatError(error, '批量删除失败') }
+    return { ok: false, message: error instanceof Error ? error.message : '批量删除失败' }
   }
 }
 
@@ -120,7 +118,7 @@ export async function deleteUser(id: string): Promise<UsersActionResult<UserDele
     revalidatePath('/settings/users')
     return { ok: true, data: result }
   } catch (error) {
-    return { ok: false, message: formatError(error, '删除用户失败') }
+    return { ok: false, message: error instanceof Error ? error.message : '删除用户失败' }
   }
 }
 
@@ -138,7 +136,7 @@ export async function resetUserPassword(
     revalidatePath('/settings/users')
     return { ok: true, data: result }
   } catch (error) {
-    return { ok: false, message: formatError(error, '重置密码失败') }
+    return { ok: false, message: error instanceof Error ? error.message : '重置密码失败' }
   }
 }
 
@@ -153,7 +151,7 @@ export async function changeMyPassword(
     revalidatePath('/', 'layout')
     return { ok: true, data: result }
   } catch (error) {
-    return { ok: false, message: formatError(error, '修改密码失败') }
+    return { ok: false, message: error instanceof Error ? error.message : '修改密码失败' }
   }
 }
 
@@ -164,7 +162,7 @@ export async function unbindFeishuUser(id: string): Promise<UsersActionResult<Us
     revalidatePath('/settings/users')
     return { ok: true, data: result }
   } catch (error) {
-    return { ok: false, message: formatError(error, '解绑飞书账号失败') }
+    return { ok: false, message: error instanceof Error ? error.message : '解绑飞书账号失败' }
   }
 }
 
@@ -179,7 +177,7 @@ export async function revokeUserSessions(
     const revoked = typeof result.revoked === 'number' ? result.revoked : result.revoked ? 1 : 0
     return { ok: true, data: { revoked } }
   } catch (error) {
-    return { ok: false, message: formatError(error, '强制下线失败') }
+    return { ok: false, message: error instanceof Error ? error.message : '强制下线失败' }
   }
 }
 
@@ -197,6 +195,6 @@ export async function revokeSession(jti: string): Promise<UsersActionResult<{ re
     const result = unwrapResponse(await revokeSessionServer(jti, token))
     return { ok: true, data: { revoked: Boolean(result.revoked) } }
   } catch (error) {
-    return { ok: false, message: formatError(error, '踢下线失败') }
+    return { ok: false, message: error instanceof Error ? error.message : '踢下线失败' }
   }
 }

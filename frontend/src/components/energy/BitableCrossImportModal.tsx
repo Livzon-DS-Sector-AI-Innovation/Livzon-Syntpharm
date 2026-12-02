@@ -1,22 +1,7 @@
 'use client'
 
-import { useAppError } from '@/components/common/AppErrorProvider'
-import {
-  useEffect,
-  useRef,
-  useState } from 'react'
-import { Modal,
-  Form,
-  Input,
-  InputNumber,
-  Select,
-  Button,
-  Steps,
-  Result,
-  Space,
-  Alert,
-  Typography,
-} from 'antd'
+import { useEffect, useRef, useState } from 'react'
+import { Modal, Form, Input, InputNumber, Select, Button, Steps, Result, Space, App, Alert, Typography } from 'antd'
 import { crossImportFromBitableAction } from '@/actions/energy'
 import { useEnergySyncJob } from '@/hooks/useEnergySyncJob'
 
@@ -31,7 +16,7 @@ interface BitableCrossImportModalProps {
 type ImportStep = 'input' | 'result'
 
 export function BitableCrossImportModal({ open, onClose, onSuccess }: BitableCrossImportModalProps) {
-  const { message } = useAppError()
+  const { message } = App.useApp()
   const [form] = Form.useForm()
   const [step, setStep] = useState<ImportStep>('input')
   const [loading, setLoading] = useState(false)

@@ -1,7 +1,6 @@
 'use client'
 
 import { useEffect } from 'react'
-import { PAGE_COPY, TRACE_LABEL } from '@/lib/errors'
 
 /**
  * 根布局崩溃兜底（`global-error`）。
@@ -20,8 +19,6 @@ export default function GlobalError({
   useEffect(() => {
     console.error('[app/global-error]', error)
   }, [error])
-
-  const copy = PAGE_COPY.error
 
   return (
     <html lang="zh-CN">
@@ -44,12 +41,12 @@ export default function GlobalError({
             textAlign: 'center',
           }}
         >
-          <h2 style={{ margin: 0, fontSize: 20 }}>{copy.title}</h2>
-          <p style={{ margin: 0, color: '#6b7280', maxWidth: 520 }}>{copy.description}</p>
+          <h2 style={{ margin: 0, fontSize: 20 }}>应用暂时无法加载</h2>
+          <p style={{ margin: 0, color: '#6b7280', maxWidth: 520 }}>
+            页面初始化时发生错误。可以先重试；若持续出现，请把下面的编号发给管理员。
+          </p>
           {error.digest && (
-            <code style={{ color: '#9ca3af', fontSize: 12 }}>
-              {TRACE_LABEL}：{error.digest}
-            </code>
+            <code style={{ color: '#9ca3af', fontSize: 12 }}>错误编号：{error.digest}</code>
           )}
           <div style={{ display: 'flex', gap: 12, marginTop: 8 }}>
             <button

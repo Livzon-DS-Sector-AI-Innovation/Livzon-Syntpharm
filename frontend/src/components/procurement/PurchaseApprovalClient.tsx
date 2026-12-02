@@ -1,11 +1,9 @@
 'use client'
-import { formatError } from '@/lib/errors'
 
-import { useAppError } from '@/components/common/AppErrorProvider'
-import {
-  useState } from 'react'
+import { useState } from 'react'
 import dayjs from 'dayjs'
 import {
+  App,
   Button,
   Descriptions,
   Form,
@@ -66,7 +64,7 @@ export function PurchaseApprovalClient({
   initialRequests,
   initialTotal,
 }: PurchaseApprovalClientProps) {
-  const { message } = useAppError()
+  const { message } = App.useApp()
   const [form] = Form.useForm<ApprovalFormValues>()
   const [records, setRecords] = useState(initialRequests)
   const [total, setTotal] = useState(initialTotal)
@@ -140,7 +138,7 @@ export function PurchaseApprovalClient({
           : await rejectPurchaseRequest(reviewRecord.id, payload)
 
       if (response.code !== 200) {
-        message.error(formatError({ message: response.message }, '审批失败'))
+        message.error(response.message || '审批失败')
         return
       }
       message.success(reviewResult === 'approved' ? '审批已通过' : '审批已驳回')

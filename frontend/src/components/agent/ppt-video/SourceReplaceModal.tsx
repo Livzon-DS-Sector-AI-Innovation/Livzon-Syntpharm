@@ -1,16 +1,7 @@
 'use client'
 
-import { useAppError } from '@/components/common/AppErrorProvider'
-import { formatError } from '@/lib/errors'
 import { useState } from 'react'
-import { Alert,
-  Button,
-  Modal,
-  Space,
-  Tag,
-  Typography,
-  Upload,
-} from 'antd'
+import { Alert, App, Button, Modal, Space, Tag, Typography, Upload } from 'antd'
 import { InboxOutlined } from '@ant-design/icons'
 
 import { applySourceReplace, previewSourceReplace } from '@/actions/agent/ppt-video'
@@ -62,7 +53,7 @@ function pageLabel(entry: SourceDiffEntry): string {
  * 比对阶段不改任何数据；应用后未变页的讲稿与音频保留，只有变更页与新增页进重写队列。
  */
 export default function SourceReplaceModal({ open, projectId, onClose, onApplied }: Props) {
-  const { message } = useAppError()
+  const { message } = App.useApp()
   const [diff, setDiff] = useState<SourceDiffSummary | null>(null)
   const [filename, setFilename] = useState('')
   const [busy, setBusy] = useState(false)
@@ -85,7 +76,7 @@ export default function SourceReplaceModal({ open, projectId, onClose, onApplied
     try {
       const result = await previewSourceReplace(projectId, file)
       if (!result.success || !result.data) {
-        message.error(formatError(result))
+        message.error(result.message)
         return
       }
       // 比对在 worker 里跑（202 受理），等到终态再从任务产物取差异
@@ -102,7 +93,7 @@ export default function SourceReplaceModal({ open, projectId, onClose, onApplied
       setFilename(file.name)
       setDiff(summary)
     } catch (error) {
-      message.error(formatError(error, 'PPT 比对失败，请稍后重试'))
+      message.error(error instanceof Error ? error.message : 'PPT 比对失败，请稍后重试')
     } finally {
       setBusy(false)
     }
@@ -113,7 +104,7 @@ export default function SourceReplaceModal({ open, projectId, onClose, onApplied
     const result = await applySourceReplace(projectId, true)
     setApplying(false)
     if (!result.success || !result.data) {
-      message.error(formatError(result))
+      message.error(result.message)
       return
     }
     message.success(result.message)

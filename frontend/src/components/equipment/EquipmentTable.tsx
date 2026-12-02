@@ -1,13 +1,7 @@
 'use client'
 
-import { useAppError } from '@/components/common/AppErrorProvider'
-import {
-  useState } from 'react'
-import {
-  Table,
-  Space,
-  Button,
-} from 'antd'
+import { useState } from 'react'
+import { App, Table, Space, Button } from 'antd'
 import type { ColumnsType } from 'antd/es/table'
 import dayjs from 'dayjs'
 import { EditOutlined, DeleteOutlined, ToolOutlined, EyeOutlined } from '@ant-design/icons'
@@ -52,7 +46,7 @@ export function EquipmentTable({
   equipments, loading = false, page, pageSize, sortBy, sortOrder, onQueryChange, onRefreshStatistics, onRefresh,
   visibleColumns,
 }: EquipmentTableProps) {
-  const { message, modal } = useAppError()
+  const { message, modal } = App.useApp()
   const {
     openEquipmentDrawer, openRepairDrawer,
   } = useEquipmentStore()

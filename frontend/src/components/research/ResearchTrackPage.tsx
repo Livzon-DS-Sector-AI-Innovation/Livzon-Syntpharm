@@ -1,29 +1,8 @@
 'use client'
 
-import { useAppError } from '@/components/common/AppErrorProvider'
-import { formatError } from '@/lib/errors'
 import { useState } from 'react'
-import { useQuery,
-  useQueryClient } from '@tanstack/react-query'
-import {
-  Card,
-  Table,
-  Button,
-  Drawer,
-  Form,
-  Input,
-  Select,
-  Tag,
-  Space,
-  Popconfirm,
-  Tabs,
-  Row,
-  Col,
-  Descriptions,
-  Timeline,
-  Modal,
-  DatePicker,
-} from 'antd'
+import { useQuery, useQueryClient } from '@tanstack/react-query'
+import {App, Card, Table, Button, Drawer, Form, Input, Select, Tag, Space, Popconfirm, Tabs, Row, Col, Descriptions, Timeline, Modal, DatePicker} from 'antd'
 import { PlusOutlined, EditOutlined, DeleteOutlined, HistoryOutlined, ExperimentOutlined, FileTextOutlined, DownloadOutlined } from '@ant-design/icons'
 import {fetchTracks, fetchTrackDetail} from '@/lib/api/client/research/rd-project'
 import { publishConclusionVersion } from '@/actions/research/rd-project'
@@ -118,7 +97,7 @@ const typeColorMap: Record<string, string> = {
 }
 
 export function ResearchTrackPage({ projectId, trackTypeFilter }: Props) {
-  const { message: msgApi, modal: _modal } = useAppError()
+  const { message: msgApi, modal: _modal } = App.useApp()
   const queryClient = useQueryClient()
   
   // Track detail
@@ -201,7 +180,7 @@ export function ResearchTrackPage({ projectId, trackTypeFilter }: Props) {
       }
     } catch (e: unknown) {
       if (e && typeof e === "object" && "errorFields" in e) return
-      msgApi.error(formatError(e, '保存失败'))
+      msgApi.error(e instanceof Error ? e.message : '保存失败')
     }
   }
 
@@ -212,7 +191,7 @@ export function ResearchTrackPage({ projectId, trackTypeFilter }: Props) {
       if (selectedTrack?.id === id) setSelectedTrackId(null)
       queryClient.invalidateQueries({ queryKey: ['research-tracks', projectId] })
     } catch (e: unknown) {
-      msgApi.error(formatError(e, '删除失败'))
+      msgApi.error(e instanceof Error ? e.message : '删除失败')
     }
   }
 
@@ -306,7 +285,7 @@ export function ResearchTrackPage({ projectId, trackTypeFilter }: Props) {
       if (selectedTrack) loadTrackDetail(selectedTrack.id)
     } catch (e: unknown) {
       if (e && typeof e === "object" && "errorFields" in e) return
-      msgApi.error(formatError(e, '保存失败'))
+      msgApi.error(e instanceof Error ? e.message : '保存失败')
     }
   }
 
@@ -316,7 +295,7 @@ export function ResearchTrackPage({ projectId, trackTypeFilter }: Props) {
       msgApi.success('删除成功')
       if (selectedTrack) loadTrackDetail(selectedTrack.id)
     } catch (e: unknown) {
-      msgApi.error(formatError(e, '删除失败'))
+      msgApi.error(e instanceof Error ? e.message : '删除失败')
     }
   }
 
@@ -345,7 +324,7 @@ export function ResearchTrackPage({ projectId, trackTypeFilter }: Props) {
       queryClient.invalidateQueries({ queryKey: ['research-tracks', projectId] })
     } catch (e: unknown) {
       if (e && typeof e === "object" && "errorFields" in e) return
-      msgApi.error(formatError(e, '发布失败'))
+      msgApi.error(e instanceof Error ? e.message : '发布失败')
     }
   }
 

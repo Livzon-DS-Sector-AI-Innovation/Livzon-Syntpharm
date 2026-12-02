@@ -1,6 +1,4 @@
 'use client'
-import { useAppError } from '@/components/common/AppErrorProvider'
-import { formatError } from '@/lib/errors'
 
 import { useState, useTransition } from 'react'
 import { useRouter } from 'next/navigation'
@@ -16,6 +14,7 @@ import {
   Select,
   Switch,
   TimePicker,
+  message,
 } from 'antd'
 import type { Dayjs } from 'dayjs'
 import { createDeviationLedger } from '@/actions/quality'
@@ -62,7 +61,6 @@ export function DeviationCreateForm({
   currentUserName,
   currentUserAvatar,
 }: DeviationCreateFormProps) {
-  const { message } = useAppError()
   const router = useRouter()
   const [form] = Form.useForm<FormValues>()
   const [submitting, setSubmitting] = useState(false)
@@ -107,7 +105,7 @@ export function DeviationCreateForm({
       return
     }
 
-    message.error(formatError({ message: result.message }, '偏差创建失败，请稍后重试'))
+    message.error(result.message || '偏差创建失败，请稍后重试')
     setSubmitting(false)
   }
 

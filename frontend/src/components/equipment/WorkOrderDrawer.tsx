@@ -1,17 +1,7 @@
 'use client'
 
-import { useAppError } from '@/components/common/AppErrorProvider'
-import {
-  useEffect,
-  useMemo } from 'react'
-import {
-  Drawer,
-  Form,
-  Input,
-  Select,
-  Button,
-  Space,
-} from 'antd'
+import { useEffect, useMemo } from 'react'
+import { App, Drawer, Form, Input, Select, Button, Space } from 'antd'
 import { useEquipmentStore } from '@/stores/equipment'
 import { createWorkOrder, updateWorkOrder } from '@/actions/equipment'
 import PersonSelect from '@/components/common/PersonSelect'
@@ -36,7 +26,7 @@ interface WorkOrderDrawerProps {
 }
 
 export function WorkOrderDrawer({ equipments, symptoms, onRefresh }: WorkOrderDrawerProps) {
-  const { message } = useAppError()
+  const { message } = App.useApp()
   const [form] = Form.useForm()
   const { workOrderDrawerOpen, editingWorkOrder, closeWorkOrderDrawer } = useEquipmentStore()
 

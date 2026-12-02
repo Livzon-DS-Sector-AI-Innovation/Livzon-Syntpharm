@@ -1,6 +1,4 @@
 'use client'
-import { useAppError } from '@/components/common/AppErrorProvider'
-import { formatError } from '@/lib/errors'
 
 import { useState, useRef } from 'react'
 import { useQuery } from '@tanstack/react-query'
@@ -20,6 +18,7 @@ import {
   Table,
   Tag,
   Modal,
+  message,
   Divider,
   Alert,
   Popconfirm,
@@ -112,7 +111,6 @@ const RECORDS_PAGE = 1
 const RECORDS_PAGE_SIZE = 10
 
 export default function DocCheckPage() {
-  const { message } = useAppError()
   // ============ 状态管理 ============
 
   // 上传相关状态
@@ -386,7 +384,7 @@ export default function DocCheckPage() {
           setCheckResult({ ...checkResult, problems: updatedProblems })
         }
       } else {
-        message.error(formatError({ message: data.message }, '处理失败'))
+        message.error(data.message || '处理失败')
       }
     } catch (_error) {
       message.error('处理失败')
@@ -430,7 +428,7 @@ export default function DocCheckPage() {
         // 刷新记录
         void refetchRecords()
       } else {
-        message.error(formatError({ message: data.message }, '确认失败'))
+        message.error(data.message || '确认失败')
       }
     } catch (_error) {
       message.error('确认失败')

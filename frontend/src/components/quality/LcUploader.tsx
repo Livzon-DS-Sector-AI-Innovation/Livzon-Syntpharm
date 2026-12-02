@@ -1,12 +1,7 @@
 'use client'
 
-import { useAppError } from '@/components/common/AppErrorProvider'
-import {
-  useState,
-  useCallback } from 'react'
-import {Upload,
-  Typography,
-} from 'antd'
+import { useState, useCallback } from 'react'
+import {Upload, App, Typography} from 'antd'
 import { InboxOutlined, FileExcelOutlined } from '@ant-design/icons'
 import type { UploadFile } from 'antd'
 import { uploadLcExcel } from '@/actions/quality'
@@ -22,7 +17,7 @@ interface Props {
 export default function LcUploader({ onResult }: Props) {
   const [uploading, setUploading] = useState(false)
   const [fileList, setFileList] = useState<UploadFile[]>([])
-  const { message } = useAppError()
+  const { message } = App.useApp()
 
   const handleUpload = useCallback(async (file: File) => {
     setUploading(true)

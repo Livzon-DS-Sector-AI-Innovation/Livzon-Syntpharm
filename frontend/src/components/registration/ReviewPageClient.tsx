@@ -1,6 +1,5 @@
 'use client'
 
-import { useAppError } from '@/components/common/AppErrorProvider'
 /**
  * 申报进度查询（审评进度）
  * 视觉按 review-progress-redesign.html 原型实现：
@@ -11,27 +10,12 @@ import { useAppError } from '@/components/common/AppErrorProvider'
  */
 
 import type { components } from '@/types/generated/schema'
-import {
-  usePathname,
-  useRouter } from 'next/navigation'
-import { useCallback,
-  useEffect,
-  useMemo,
-  useState } from 'react'
+import { usePathname, useRouter } from 'next/navigation'
+import { useCallback, useEffect, useMemo, useState } from 'react'
 import Link from 'next/link'
-import { useQuery,
-  useQueryClient } from '@tanstack/react-query'
+import { useQuery, useQueryClient } from '@tanstack/react-query'
 import {
-  Modal,
-  Form,
-  Input,
-  Select,
-  DatePicker,
-  Popconfirm,
-  Drawer,
-  Empty,
-  Spin,
-  Switch,
+  Modal, App, Form, Input, Select, DatePicker, Popconfirm, Drawer, Empty, Spin, Switch,
 } from 'antd'
 import type { Dayjs } from 'dayjs'
 import {
@@ -133,7 +117,7 @@ function CountUp({ value, delay = 0 }: { value: number; delay?: number }) {
 export function ReviewPageClient() {
   const router = useRouter()
   const pathname = usePathname()
-  const { message } = useAppError()
+  const { message } = App.useApp()
   const [search, setSearch] = useState('')
   const [typeFilter, setTypeFilter] = useState<string>('全部')
   const [yearFilter, setYearFilter] = useState<string>('全部')

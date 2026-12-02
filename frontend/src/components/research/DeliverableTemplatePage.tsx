@@ -1,25 +1,8 @@
 'use client'
 
-import { useAppError } from '@/components/common/AppErrorProvider'
-import { formatError } from '@/lib/errors'
-import { useState,
-  useCallback } from 'react'
-import { useQuery,
-  useQueryClient } from '@tanstack/react-query'
-import {
-  Card,
-  Table,
-  Button,
-  Drawer,
-  Form,
-  Input,
-  Select,
-  Tag,
-  Space,
-  Popconfirm,
-  Switch,
-  Upload,
-} from 'antd'
+import { useState, useCallback } from 'react'
+import { useQuery, useQueryClient } from '@tanstack/react-query'
+import { App, Card, Table, Button, Drawer, Form, Input, Select, Tag, Space, Popconfirm, Switch, Upload } from 'antd'
 import { PlusOutlined, EditOutlined, DeleteOutlined, UploadOutlined, DownloadOutlined, InboxOutlined } from '@ant-design/icons'
 import { fetchDeliverableTemplates } from '@/lib/api/client/research/rd-project'
 import { RdDeliverableTemplate, STAGE_LABELS, DELIVERABLE_TYPES, RdProjectStage } from '@/types/research/rd-project'
@@ -30,7 +13,7 @@ import { PERM } from '@/lib/permissions/codes'
 const { TextArea } = Input
 
 export function DeliverableTemplatePage() {
-  const { message: msgApi } = useAppError()
+  const { message: msgApi } = App.useApp()
   const [drawerOpen, setDrawerOpen] = useState(false)
   const [editingTemplate, setEditingTemplate] = useState<RdDeliverableTemplate | null>(null)
   const [form] = Form.useForm()
@@ -46,7 +29,7 @@ export function DeliverableTemplatePage() {
         const data = await fetchDeliverableTemplates()
         return data
       } catch (e: unknown) {
-        msgApi.error(formatError(e, '加载失败'))
+        msgApi.error(e instanceof Error ? e.message : '加载失败')
         return []
       }
     },
@@ -67,7 +50,7 @@ export function DeliverableTemplatePage() {
         msgApi.success(`模板 "${fileName}" 创建成功`)
         queryClient.invalidateQueries({ queryKey: ['deliverable-templates'] })
       } catch (err: unknown) {
-        msgApi.error(`创建失败: ${formatError(err, "未知错误")}`)
+        msgApi.error(`创建失败: ${err instanceof Error ? err.message : "未知错误"}`)
       } finally {
         setBatchUploading(false)
       }
@@ -137,7 +120,7 @@ export function DeliverableTemplatePage() {
       queryClient.invalidateQueries({ queryKey: ['deliverable-templates'] })
     } catch (e: unknown) {
       if (e && typeof e === "object" && "errorFields" in e) return
-      msgApi.error(formatError(e, '保存失败'))
+      msgApi.error(e instanceof Error ? e.message : '保存失败')
     }
   }
 
@@ -147,7 +130,7 @@ export function DeliverableTemplatePage() {
     msgApi.success('删除成功')
       queryClient.invalidateQueries({ queryKey: ['deliverable-templates'] })
     } catch (e: unknown) {
-      msgApi.error(formatError(e, '删除失败'))
+      msgApi.error(e instanceof Error ? e.message : '删除失败')
     }
   }
 

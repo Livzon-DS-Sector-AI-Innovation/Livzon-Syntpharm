@@ -1,15 +1,8 @@
 'use client'
 
-import { useAppError } from '@/components/common/AppErrorProvider'
-import { formatError } from '@/lib/errors'
 import { useState } from 'react'
-import { keepPreviousData,
-  useQuery,
-  useQueryClient } from '@tanstack/react-query'
-import {
-  Input,
-  Table,
-} from 'antd'
+import { keepPreviousData, useQuery, useQueryClient } from '@tanstack/react-query'
+import { App, Input, Table } from 'antd'
 import type { ColumnsType } from 'antd/es/table'
 import dayjs from 'dayjs'
 import {
@@ -123,7 +116,7 @@ interface Props {
 }
 
 export function DocxTranslatorHistory({ active, onOpenLive }: Props) {
-  const { message } = useAppError()
+  const { message } = App.useApp()
   const queryClient = useQueryClient()
   const [keyword, setKeyword] = useState('')
   const [page, setPage] = useState(1)
@@ -165,7 +158,7 @@ export function DocxTranslatorHistory({ active, onOpenLive }: Props) {
       await queryClient.invalidateQueries({ queryKey: ['docx-tasks'] })
       onOpenLive(accepted.job_id)
     } catch (error) {
-      message.error(formatError(error, '再次翻译失败'))
+      message.error(error instanceof Error ? error.message : '再次翻译失败')
     } finally {
       setBusyId(null)
     }

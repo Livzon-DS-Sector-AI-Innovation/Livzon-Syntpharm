@@ -1,13 +1,10 @@
 'use client'
 
-import { useAppError } from '@/components/common/AppErrorProvider'
-import { formatError } from '@/lib/errors'
-import { useMemo,
-  useRef,
-  useState } from 'react'
+import { useMemo, useRef, useState } from 'react'
 import { useRouter } from 'next/navigation'
 import {
   Alert,
+  App,
   Button,
   Card,
   Empty,
@@ -82,7 +79,7 @@ export function DepartmentContactPage({
   unconfiguredDepartments = [],
 }: DepartmentContactPageProps) {
   const router = useRouter()
-  const { message, modal } = useAppError()
+  const { message, modal } = App.useApp()
   /** 窄屏收起次要列，避免固定操作列把可视区挤到只剩两列 */
   const screens = Grid.useBreakpoint()
   const [form] = Form.useForm<ContactFormValues>()
@@ -272,7 +269,7 @@ export function DepartmentContactPage({
       router.refresh()
     } catch (error) {
       console.error('部门联系人保存失败', error)
-      message.error(formatError(error, '保存失败'))
+      message.error(error instanceof Error ? error.message : '保存失败')
     } finally {
       setSubmitting(false)
     }
@@ -292,7 +289,7 @@ export function DepartmentContactPage({
           router.refresh()
         } catch (error) {
           console.error('部门联系人删除失败', error)
-          message.error(formatError(error, '删除失败'))
+          message.error(error instanceof Error ? error.message : '删除失败')
         }
       },
     })

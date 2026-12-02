@@ -1,6 +1,4 @@
 'use client'
-import { useAppError } from '@/components/common/AppErrorProvider'
-import { formatError } from '@/lib/errors'
 
 import { useState, useEffect } from 'react'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
@@ -12,6 +10,7 @@ import {
   Switch,
   Button,
   Space,
+  message,
   Table,
   Tag,
   Divider,
@@ -44,7 +43,6 @@ const { Title: _Title, Text } = Typography
 type LowStockItem = components['schemas']['LowStockItem']
 
 export default function ReagentReminderPage({ embedded = false }: { embedded?: boolean }) {
-  const { message } = useAppError()
   const [form] = Form.useForm()
   const [saving, setSaving] = useState(false)
   const [checking, setChecking] = useState(false)
@@ -86,7 +84,7 @@ export default function ReagentReminderPage({ embedded = false }: { embedded?: b
         queryClient.invalidateQueries({ queryKey: ['reagent-reminder-config'] })
         message.success('保存成功')
       } else {
-        message.error(formatError({ message: data.message }, '保存失败'))
+        message.error(data.message || '保存失败')
       }
     } catch (_error) {
       message.error('保存失败')
@@ -104,7 +102,7 @@ export default function ReagentReminderPage({ embedded = false }: { embedded?: b
         message.success(data.message || '检查完成')
         refetchLowStock()
       } else {
-        message.error(formatError({ message: data.message }, '检查失败'))
+        message.error(data.message || '检查失败')
       }
     } catch (_error) {
       message.error('检查失败')
@@ -121,7 +119,7 @@ export default function ReagentReminderPage({ embedded = false }: { embedded?: b
         message.success(isEnabled ? '已开启提醒' : '已关闭提醒')
         queryClient.invalidateQueries({ queryKey: ['low-stock-reagents'] })
       } else {
-        message.error(formatError({ message: data.message }, '设置失败'))
+        message.error(data.message || '设置失败')
       }
     } catch (_error) {
       message.error('设置失败')

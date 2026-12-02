@@ -1,16 +1,7 @@
 'use client'
-import { formatError } from '@/lib/errors'
-import { useAppError } from '@/components/common/AppErrorProvider'
 
-import {
-  useState } from 'react'
-import {Button,
-  Input,
-  Space,
-  Tag,
-  Empty,
-  Tooltip,
-} from 'antd'
+import { useState } from 'react'
+import {Button, Input, Space, Tag, Empty, message, Tooltip} from 'antd'
 import {
   RobotOutlined,
   SaveOutlined,
@@ -53,7 +44,6 @@ export default function KnowledgeCardEditor({
   onRefresh,
   onPreviewInjection,
 }: Props) {
-  const { message } = useAppError()
   const [saving, setSaving] = useState(false)
   const [generating, setGenerating] = useState(false)
   const [editing, setEditing] = useState<Record<string, string>>({})
@@ -100,7 +90,7 @@ export default function KnowledgeCardEditor({
         setEditing({})
         onRefresh()
       } else {
-        message.error(formatError({ message: res.message }, '保存失败'))
+        message.error(res.message || '保存失败')
       }
     } catch {
       message.error('保存失败')
@@ -117,7 +107,7 @@ export default function KnowledgeCardEditor({
         message.success(res.data.message || '知识卡片生成成功')
         onRefresh()
       } else {
-        message.error(formatError({ message: res.message }, '生成失败'))
+        message.error(res.message || '生成失败')
       }
     } catch {
       message.error('生成失败，请稍后重试')

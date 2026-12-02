@@ -1,7 +1,6 @@
 'use client'
 
-import { useAppError } from '@/components/common/AppErrorProvider'
-import { Table, Button, Space, Tag, Popconfirm } from 'antd'
+import { Table, Button, Space, Tag, Popconfirm, App } from 'antd'
 import { EditOutlined, DeleteOutlined, EyeOutlined } from '@ant-design/icons'
 import type { ColumnsType } from 'antd/es/table'
 import { deleteRouteAction } from '@/actions/research'
@@ -17,7 +16,7 @@ interface RouteTableProps {
 }
 
 export function RouteTable({ routes, loading, onEdit, onRefresh }: RouteTableProps) {
-  const { message } = useAppError()
+  const { message } = App.useApp()
 
   const handleDelete = async (id: string) => {
     const result = await deleteRouteAction(id)

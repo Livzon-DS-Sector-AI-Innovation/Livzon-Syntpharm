@@ -1,23 +1,7 @@
 'use client'
 
-import { useAppError } from '@/components/common/AppErrorProvider'
-import {
-  useState } from 'react'
-import { Card,
-  Button,
-  Space,
-  Tag,
-  Table,
-  Form,
-  Input,
-  Select,
-  Tabs,
-  Alert,
-  Row,
-  Col,
-  Statistic,
-  Radio,
-} from 'antd'
+import { useState } from 'react'
+import { Card, Button, Space, Tag, Table, Form, Input, Select, App, Tabs, Alert, Row, Col, Statistic, Radio } from 'antd'
 import { CheckCircleOutlined, PlusOutlined, DeleteOutlined, ExperimentOutlined } from '@ant-design/icons'
 import type { CrystalFormStudy, CrystalFormRecord, CrystalFormType } from '@/types/research'
 
@@ -36,7 +20,7 @@ const formTypeMap: Record<CrystalFormType, { color: string; label: string }> = {
 }
 
 export function ModuleCrystalForm({ optimizationId, initialData, onComplete }: ModuleCrystalFormProps) {
-  const { message } = useAppError()
+  const { message } = App.useApp()
   const [activeTab, setActiveTab] = useState('screening')
   const [records, setRecords] = useState<CrystalFormRecord[]>(initialData?.records || [
     {

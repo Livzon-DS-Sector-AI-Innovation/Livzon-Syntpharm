@@ -1,19 +1,14 @@
 
 'use client'
-import { formatError } from '@/lib/errors'
-import { useAppError } from '@/components/common/AppErrorProvider'
 
-import {
-  useState,
-  useEffect } from 'react'
-import { useQuery,
-  useQueryClient } from '@tanstack/react-query'
-import { useRouter,
-  useParams } from 'next/navigation'
+import { useState, useEffect } from 'react'
+import { useQuery, useQueryClient } from '@tanstack/react-query'
+import { useRouter, useParams } from 'next/navigation'
 import {
   Button,
   Space,
   Typography,
+  App,
   Spin,
   Image,
   Row,
@@ -435,7 +430,7 @@ export default function HazardDetailClient() {
   const router = useRouter()
   const params = useParams()
   const id = params.id as string
-  const { message } = useAppError()
+  const { message } = App.useApp()
 
 
   // 编辑状态
@@ -600,7 +595,7 @@ export default function HazardDetailClient() {
         setEditSection(null)
         setEdits({})
       } else {
-        message.error(formatError({ message: res.message }, '保存失败'))
+        message.error(res.message || '保存失败')
       }
     } catch {
       message.error('保存失败')
@@ -657,7 +652,7 @@ export default function HazardDetailClient() {
         setEdits({})
         setReplyFiles([])
       } else {
-        message.error(formatError({ message: res.message }, '保存失败'))
+        message.error(res.message || '保存失败')
       }
     } catch (err) {
       message.error(err instanceof Error && err.message ? err.message : '保存失败')

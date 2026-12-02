@@ -1,6 +1,5 @@
 'use client'
 
-import { formatError } from '@/lib/errors'
 import { useState, useEffect, useCallback, useMemo } from 'react'
 import { Button, Alert, Divider } from 'antd'
 import { BulbOutlined, ReloadOutlined } from '@ant-design/icons'
@@ -136,7 +135,7 @@ export default function TurnoverAnalysisPanel() {
         }
       }
     } catch (err: unknown) {
-      setErrorMsg(formatError(err, '分析失败，请稍后重试'))
+      setErrorMsg(err instanceof Error ? err.message : '分析失败，请稍后重试')
       setStage('error')
     }
   }, [])

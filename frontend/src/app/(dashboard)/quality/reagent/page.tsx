@@ -1,6 +1,4 @@
 'use client'
-import { useAppError } from '@/components/common/AppErrorProvider'
-import { formatError } from '@/lib/errors'
 
 import { useState } from 'react'
 import { useIsMobile } from '@/hooks/useMediaQuery'
@@ -14,6 +12,7 @@ import {
   Tag,
   Drawer,
   Form,
+  message,
   Popconfirm,
   Card,
   Image,
@@ -180,7 +179,6 @@ const initialFilters = {
 }
 
 export default function QualityReagentPage() {
-  const { message } = useAppError()
   const [page, setPage] = useState(1)
   const [pageSize, setPageSize] = useState(20)
   const [filters, setFilters] = useState(initialFilters)
@@ -301,7 +299,7 @@ export default function QualityReagentPage() {
         setUploadedUrls(response.data.reagent_label_urls || [])
         setEditDrawerVisible(true)
       } else {
-        message.error(formatError({ message: response.message }, '获取数据失败'))
+        message.error(response.message || '获取数据失败')
       }
     } catch (_error) {
       message.error('获取数据失败')
@@ -315,7 +313,7 @@ export default function QualityReagentPage() {
         setViewRecord(response.data)
         setViewDrawerVisible(true)
       } else {
-        message.error(formatError({ message: response.message }, '获取数据失败'))
+        message.error(response.message || '获取数据失败')
       }
     } catch (_error) {
       message.error('获取数据失败')
@@ -329,7 +327,7 @@ export default function QualityReagentPage() {
         message.success('删除成功')
         queryClient.invalidateQueries({ queryKey: ['reagent-list'] })
       } else {
-        message.error(formatError({ message: response.message }, '删除失败'))
+        message.error(response.message || '删除失败')
       }
     } catch (_error) {
       message.error('删除失败')
@@ -383,7 +381,7 @@ export default function QualityReagentPage() {
         }
         message.success(`AI识别完成，置信度: ${(data.confidence * 100).toFixed(0)}%`)
       } else {
-        message.error(formatError({ message: response.message }, 'AI识别失败'))
+        message.error(response.message || 'AI识别失败')
       }
     } catch (_error) {
       message.error('AI识别失败，请重试')
@@ -417,11 +415,11 @@ export default function QualityReagentPage() {
         setCreateDrawerVisible(false)
         queryClient.invalidateQueries({ queryKey: ['reagent-list'] })
       } else {
-        message.error(formatError({ message: response.message }, '创建失败'))
+        message.error(response.message || '创建失败')
       }
     } catch (error: unknown) {
       if ((error as { errorFields?: unknown }).errorFields) return
-      message.error(formatError(error, '操作失败'))
+      message.error((error as Error).message || '操作失败')
     } finally {
       setSubmitLoading(false)
     }
@@ -453,11 +451,11 @@ export default function QualityReagentPage() {
         setEditDrawerVisible(false)
         queryClient.invalidateQueries({ queryKey: ['reagent-list'] })
       } else {
-        message.error(formatError({ message: response.message }, '更新失败'))
+        message.error(response.message || '更新失败')
       }
     } catch (error: unknown) {
       if ((error as { errorFields?: unknown }).errorFields) return
-      message.error(formatError(error, '操作失败'))
+      message.error((error as Error).message || '操作失败')
     } finally {
       setSubmitLoading(false)
     }

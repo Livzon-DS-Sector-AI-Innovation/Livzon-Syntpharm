@@ -1,22 +1,8 @@
 'use client'
-import { formatError } from '@/lib/errors'
 
-import { useAppError } from '@/components/common/AppErrorProvider'
-import {
-  useCallback,
-  useState } from 'react'
+import { useCallback, useState } from 'react'
 import { useQuery } from '@tanstack/react-query'
-import {
-  Button,
-  Empty,
-  Input,
-  List,
-  Modal,
-  Popconfirm,
-  Space,
-  Tag,
-  Typography,
-} from 'antd'
+import { App, Button, Empty, Input, List, Modal, Popconfirm, Space, Tag, Typography } from 'antd'
 import { CheckOutlined, CloseOutlined, DeleteOutlined, EditOutlined, LockOutlined, PlusOutlined } from '@ant-design/icons'
 import { createHazardCategory, deleteHazardCategory, updateHazardCategory } from '@/actions/safety'
 import { fetchHazardCategories, invalidateHazardCategoryCache } from '@/lib/api/client/safety'
@@ -49,7 +35,7 @@ export default function HazardCategoryModal({ open, onClose, onChanged }: Props)
 }
 
 function CategoryManager({ onChanged }: Pick<Props, 'onChanged'>) {
-  const { message } = useAppError()
+  const { message } = App.useApp()
   const [newName, setNewName] = useState('')
   const [creating, setCreating] = useState(false)
   const [editingId, setEditingId] = useState<string | null>(null)
@@ -86,7 +72,7 @@ function CategoryManager({ onChanged }: Pick<Props, 'onChanged'>) {
     try {
       const response = await createHazardCategory(name)
       if (response.code !== 200) {
-        message.error(formatError({ message: response.message }, '新增类别失败'))
+        message.error(response.message || '新增类别失败')
         return
       }
       setNewName('')
@@ -110,7 +96,7 @@ function CategoryManager({ onChanged }: Pick<Props, 'onChanged'>) {
       try {
         const response = await updateHazardCategory(id, name)
         if (response.code !== 200) {
-          message.error(formatError({ message: response.message }, '修改类别失败'))
+          message.error(response.message || '修改类别失败')
           return
         }
         setEditingId(null)
@@ -132,7 +118,7 @@ function CategoryManager({ onChanged }: Pick<Props, 'onChanged'>) {
       try {
         const response = await deleteHazardCategory(id)
         if (response.code !== 200) {
-          message.error(formatError({ message: response.message }, '删除类别失败'))
+          message.error(response.message || '删除类别失败')
           return
         }
         message.success('已删除该隐患类别')

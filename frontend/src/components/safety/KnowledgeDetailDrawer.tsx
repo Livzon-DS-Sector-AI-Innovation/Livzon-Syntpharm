@@ -1,6 +1,4 @@
 'use client'
-import { useAppError } from '@/components/common/AppErrorProvider'
-import { formatError } from '@/lib/errors'
 
 import Image from 'next/image'
 import { useState } from 'react'
@@ -15,6 +13,7 @@ import {
   Spin,
   Empty,
   Typography,
+  message,
 } from 'antd'
 import {
   FilePdfOutlined,
@@ -52,7 +51,6 @@ export default function KnowledgeDetailDrawer({
   onClose,
   onNewVersion,
 }: Props) {
-  const { message } = useAppError()
   const queryClient = useQueryClient()
   const [injectionPreviewOpen, setInjectionPreviewOpen] = useState(false)
   const [generatingSummary, setGeneratingSummary] = useState(false)
@@ -106,7 +104,7 @@ export default function KnowledgeDetailDrawer({
         message.success(res.data.message || '摘要生成成功')
         queryClient.invalidateQueries({ queryKey: ['knowledge-article'] })
       } else {
-        message.error(formatError({ message: res.message }, '摘要生成失败'))
+        message.error(res.message || '摘要生成失败')
       }
     } catch {
       message.error('摘要生成失败')

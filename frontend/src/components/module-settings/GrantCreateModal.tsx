@@ -1,15 +1,7 @@
 'use client'
 
-import { useAppError } from '@/components/common/AppErrorProvider'
-import { formatError } from '@/lib/errors'
 import { useState } from 'react'
-import {
-  Form,
-  Modal,
-  Segmented,
-  Select,
-  Typography,
-} from 'antd'
+import { App, Form, Modal, Segmented, Select, Typography } from 'antd'
 import PersonSelect from '@/components/common/PersonSelect'
 import { createGrant, grantAllUsers } from '@/actions/permission'
 import type { RoleDetail } from '@/types/permission'
@@ -49,7 +41,7 @@ export default function GrantCreateModal({
   onClose,
   onSaved,
 }: GrantCreateModalProps) {
-  const { message, modal } = useAppError()
+  const { message, modal } = App.useApp()
   const [form] = Form.useForm()
   const [granting, setGranting] = useState(false)
   const [mode, setMode] = useState<GrantMode>('person')
@@ -62,7 +54,7 @@ export default function GrantCreateModal({
       dry_run: true,
     })
     if (!preflight.ok) {
-      message.error(formatError(preflight))
+      message.error(preflight.message)
       return
     }
     const summary = preflight.data
@@ -101,7 +93,7 @@ export default function GrantCreateModal({
           dry_run: false,
         })
         if (!result.ok) {
-          message.error(formatError(result))
+          message.error(result.message)
           return
         }
         message.success(
@@ -134,7 +126,7 @@ export default function GrantCreateModal({
       onClose()
       onSaved()
     } catch (error) {
-      message.error(formatError(error, '授权失败'))
+      message.error(error instanceof Error ? error.message : '授权失败')
     } finally {
       setGranting(false)
     }

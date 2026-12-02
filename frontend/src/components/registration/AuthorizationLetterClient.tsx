@@ -1,27 +1,9 @@
 'use client'
 
-import { useAppError } from '@/components/common/AppErrorProvider'
-import { formatError } from '@/lib/errors'
-import { useEffect,
-  useState } from 'react'
-import { useQuery,
-  useQueryClient,
-  keepPreviousData } from '@tanstack/react-query'
+import { useEffect, useState } from 'react'
+import { useQuery, useQueryClient, keepPreviousData } from '@tanstack/react-query'
 import { DataUnavailable } from '@/components/common/DataUnavailable'
-import { Table,
-  Input,
-  Select,
-  AutoComplete,
-  Modal,
-  Form,
-  Upload,
-  Radio,
-  Drawer,
-  Spin,
-  Empty,
-  Popconfirm,
-  Pagination,
-} from 'antd'
+import { Table, Input, Select, AutoComplete, App, Modal, Form, Upload, Radio, Drawer, Spin, Empty, Popconfirm, Pagination } from 'antd'
 import type { UploadFile } from 'antd'
 import type { ColumnsType } from 'antd/es/table'
 import { UploadOutlined, SearchOutlined } from '@ant-design/icons'
@@ -81,7 +63,7 @@ export default function AuthorizationLetterClient({
   initialFilterOptions,
   initialProducts,
 }: AuthorizationLetterClientProps) {
-  const { message } = useAppError()
+  const { message } = App.useApp()
   const queryClient = useQueryClient()
 
   // 筛选输入态（关键词输入框即时编辑，300ms 防抖后提交查询）
@@ -223,7 +205,7 @@ export default function AuthorizationLetterClient({
         setReplacements([{ old: '', new: '' }])
         refreshAll()
       } else {
-        message.error(formatError(result))
+        message.error(result.message)
       }
     } catch (err: unknown) {
       message.error((err instanceof Error ? err.message : null) || '生成失败')

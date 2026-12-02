@@ -1,6 +1,4 @@
 'use client'
-import { useAppError } from '@/components/common/AppErrorProvider'
-import { formatError } from '@/lib/errors'
 
 import { useState } from 'react'
 import {
@@ -12,6 +10,7 @@ import {
   Input,
   Select,
   DatePicker,
+  message,
   Row,
   Col,
   Steps,
@@ -41,7 +40,6 @@ interface Props {
 }
 
 export default function SmartImportModal({ open, onClose, onSuccess }: Props) {
-  const { message } = useAppError()
   const [form] = Form.useForm()
   const [step, setStep] = useState<'upload' | 'parsing' | 'review' | 'success'>('upload')
   const [fileList, setFileList] = useState<UploadFile[]>([])
@@ -86,7 +84,7 @@ export default function SmartImportModal({ open, onClose, onSuccess }: Props) {
         setStep('review')
         message.success('文档解析完成，请审核信息')
       } else {
-        message.error(formatError({ message: response.message }, '解析失败'))
+        message.error(response.message || '解析失败')
         setStep('upload')
       }
     } catch {
@@ -141,7 +139,7 @@ export default function SmartImportModal({ open, onClose, onSuccess }: Props) {
       if (response.code === 200) {
         setStep('success')
       } else {
-        message.error(formatError({ message: response.message }, '保存失败'))
+        message.error(response.message || '保存失败')
       }
     } catch {
       message.error('表单验证失败')

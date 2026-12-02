@@ -1,16 +1,8 @@
 'use client'
 
-import { useAppError } from '@/components/common/AppErrorProvider'
+import { useState } from 'react'
 import {
-  useState } from 'react'
-import {
-  Drawer,
-  TreeSelect,
-  Select,
-  Button,
-  Tag,
-  Typography,
-  Tooltip,
+  App, Drawer, TreeSelect, Select, Button, Tag, Typography, Tooltip,
 } from 'antd'
 import {
   PlusOutlined, DeleteOutlined, SafetyCertificateOutlined,
@@ -44,7 +36,7 @@ interface TreeOption {
 export function PersonnelCategoryDrawer({
   open, onClose, personnelId, personnelName, roles, existingCategories,
 }: Props) {
-  const { message } = useAppError()
+  const { message } = App.useApp()
   const queryClient = useQueryClient()
   const [items, setItems] = useState<CategoryAssignItem[]>([])
   const [submitting, setSubmitting] = useState(false)

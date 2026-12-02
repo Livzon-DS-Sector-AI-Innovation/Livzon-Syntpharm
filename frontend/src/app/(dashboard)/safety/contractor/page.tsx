@@ -1,28 +1,14 @@
 
 
 "use client"
-import { formatError } from '@/lib/errors'
-import { useAppError } from '@/components/common/AppErrorProvider'
 
 
-import {
-  useState } from 'react'
-import { useQuery,
-  useQueryClient } from '@tanstack/react-query'
+import { useState } from 'react'
+import { useQuery, useQueryClient } from '@tanstack/react-query'
 import dayjs from 'dayjs'
 import {
-  Table,
-  Button,
-  Space,
-  Input,
-  Select,
-  Modal,
-  Form,
-  DatePicker,
-  Tag,
-  Card,
-  Row,
-  Col,
+  Table, Button, Space, Input, Select, Modal, Form, DatePicker, Tag, Card, Row, Col,
+  App,
 } from 'antd'
 import type { ColumnsType } from 'antd/es/table'
 import {
@@ -39,7 +25,7 @@ import {
 
 
 export default function ContractorPage() {
-  const { message, modal } = useAppError()
+  const { message, modal } = App.useApp()
   const [form] = Form.useForm()
   const [modalVisible, setModalVisible] = useState(false)
   const [editingRecord, setEditingRecord] = useState<Contractor | null>(null)
@@ -98,11 +84,11 @@ export default function ContractorPage() {
       if (editingRecord) {
         const response = await updateContractor(editingRecord.id, formattedValues)
         if (response.code === 200) { message.success('更新成功'); setModalVisible(false); refetch() }
-        else message.error(formatError({ message: response.message }, '更新失败'))
+        else message.error(response.message || '更新失败')
       } else {
         const response = await createContractor(formattedValues as ContractorFormData)
         if (response.code === 200) { message.success('创建成功'); setModalVisible(false); form.resetFields(); refetch() }
-        else message.error(formatError({ message: response.message }, '创建失败'))
+        else message.error(response.message || '创建失败')
       }
     } catch { /* validation error */ }
   }
@@ -113,7 +99,7 @@ export default function ContractorPage() {
       onOk: async () => {
         const response = await deleteContractor(id)
         if (response.code === 200) { message.success('删除成功'); refetch() }
-        else message.error(formatError({ message: response.message }, '删除失败'))
+        else message.error(response.message || '删除失败')
       },
     })
   }
@@ -121,19 +107,19 @@ export default function ContractorPage() {
   const handleBlacklist = async (id: string) => {
     const response = await blacklistContractor(id)
     if (response.code === 200) { message.success('已加入黑名单'); refetch() }
-    else message.error(formatError({ message: response.message }, '操作失败'))
+    else message.error(response.message || '操作失败')
   }
 
   const handleActivate = async (id: string) => {
     const response = await activateContractor(id)
     if (response.code === 200) { message.success('已激活'); refetch() }
-    else message.error(formatError({ message: response.message }, '操作失败'))
+    else message.error(response.message || '操作失败')
   }
 
   const handleTrainingUpdate = async (id: string, trainingStatus: string) => {
     const response = await updateContractorTraining(id, trainingStatus)
     if (response.code === 200) { message.success('培训状态已更新'); refetch() }
-    else message.error(formatError({ message: response.message }, '操作失败'))
+    else message.error(response.message || '操作失败')
   }
 
   const columns: ColumnsType<Contractor> = [

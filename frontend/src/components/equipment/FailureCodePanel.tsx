@@ -1,15 +1,7 @@
 'use client'
 
-import { useAppError } from '@/components/common/AppErrorProvider'
-import {
-  useCallback } from 'react'
-import {
-  Table,
-  Tag,
-  Button,
-  Space,
-  Tabs,
-} from 'antd'
+import { useCallback } from 'react'
+import { App, Table, Tag, Button, Space, Tabs } from 'antd'
 import { PlusOutlined, EditOutlined, DeleteOutlined } from '@ant-design/icons'
 import type { ColumnsType } from 'antd/es/table'
 import { FailureCode } from '@/types/equipment/generated-bridge'
@@ -27,7 +19,7 @@ interface FailureCodePanelProps {
 }
 
 export function FailureCodePanel({ onRefresh }: FailureCodePanelProps) {
-  const { message, modal } = useAppError()
+  const { message, modal } = App.useApp()
   const { failureCodes, failureCodeLoading, openFailureCodeDrawer } = useEquipmentStore()
 
   const handleDelete = useCallback((path: 'symptoms' | 'causes' | 'actions', record: FailureCode) => {

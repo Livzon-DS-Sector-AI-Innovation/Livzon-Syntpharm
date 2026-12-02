@@ -1,7 +1,5 @@
 
 'use client'
-import { useAppError } from '@/components/common/AppErrorProvider'
-import { formatError } from '@/lib/errors'
 
 import { useState } from 'react'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
@@ -15,6 +13,7 @@ import {
   Form,
   DatePicker,
   InputNumber,
+  message,
   Tag,
   Card,
   Row,
@@ -57,7 +56,6 @@ import dayjs from 'dayjs'
 
 
 export default function AccidentPage() {
-  const { message } = useAppError()
   const [form] = Form.useForm()
   const [editForm] = Form.useForm()
   const [modalVisible, setModalVisible] = useState(false)
@@ -139,7 +137,7 @@ export default function AccidentPage() {
             message.success('删除成功')
             queryClient.invalidateQueries({ queryKey: ['safety-accidents'] })
           } else {
-            message.error(formatError({ message: response.message }, '删除失败'))
+            message.error(response.message || '删除失败')
           }
         } catch {
           message.error('删除失败')
@@ -164,7 +162,7 @@ export default function AccidentPage() {
           queryClient.invalidateQueries({ queryKey: ['safety-accidents'] })
           setModalVisible(false)
         } else {
-          message.error(formatError({ message: response.message }, '更新失败'))
+          message.error(response.message || '更新失败')
         }
       } else {
         const response = await createAccident(formattedValues as AccidentFormData)
@@ -174,7 +172,7 @@ export default function AccidentPage() {
           setModalVisible(false)
           form.resetFields()
         } else {
-          message.error(formatError({ message: response.message }, '创建失败'))
+          message.error(response.message || '创建失败')
         }
       }
     } catch {
@@ -189,7 +187,7 @@ export default function AccidentPage() {
         message.success('已开始调查')
         queryClient.invalidateQueries({ queryKey: ['safety-accidents'] })
       } else {
-        message.error(formatError({ message: response.message }, '操作失败'))
+        message.error(response.message || '操作失败')
       }
     } catch {
       message.error('操作失败')
@@ -218,7 +216,7 @@ export default function AccidentPage() {
         queryClient.invalidateQueries({ queryKey: ['safety-accidents'] })
         setResolveModalVisible(false)
       } else {
-        message.error(formatError({ message: response.message }, '操作失败'))
+        message.error(response.message || '操作失败')
       }
     } catch {
       console.error('表单验证失败')
@@ -245,7 +243,7 @@ export default function AccidentPage() {
         queryClient.invalidateQueries({ queryKey: ['safety-accidents'] })
         setCapaModalVisible(false)
       } else {
-        message.error(formatError({ message: response.message }, '操作失败'))
+        message.error(response.message || '操作失败')
       }
     } catch {
       console.error('表单验证失败')
@@ -259,7 +257,7 @@ export default function AccidentPage() {
         message.success('CAPA已验证，事故已关闭')
         queryClient.invalidateQueries({ queryKey: ['safety-accidents'] })
       } else {
-        message.error(formatError({ message: response.message }, '操作失败'))
+        message.error(response.message || '操作失败')
       }
     } catch {
       message.error('操作失败')
@@ -276,7 +274,7 @@ export default function AccidentPage() {
           message.success('事故已关闭')
           queryClient.invalidateQueries({ queryKey: ['safety-accidents'] })
         } else {
-          message.error(formatError({ message: response.message }, '关闭失败'))
+          message.error(response.message || '关闭失败')
         }
       },
     })

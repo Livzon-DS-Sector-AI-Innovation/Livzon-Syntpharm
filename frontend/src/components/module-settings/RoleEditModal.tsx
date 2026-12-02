@@ -1,14 +1,7 @@
 'use client'
 
-import { useAppError } from '@/components/common/AppErrorProvider'
-import { formatError } from '@/lib/errors'
-import { useEffect,
-  useState } from 'react'
-import { Alert,
-  Form,
-  Input,
-  Modal,
-} from 'antd'
+import { useEffect, useState } from 'react'
+import { Alert, App, Form, Input, Modal } from 'antd'
 import { PermissionTreePanel } from '@/components/settings'
 import { createRole, updateRole } from '@/actions/permission'
 import type { PermissionTreeNode, RoleDetail } from '@/types/permission'
@@ -40,7 +33,7 @@ export default function RoleEditModal({
   onClose,
   onSaved,
 }: RoleEditModalProps) {
-  const { message } = useAppError()
+  const { message } = App.useApp()
   const [form] = Form.useForm()
   const [saving, setSaving] = useState(false)
 
@@ -65,7 +58,7 @@ export default function RoleEditModal({
           permission_codes: permissionCodes,
         })
         if (!result.ok) {
-          message.error(formatError(result))
+          message.error(result.message)
           return
         }
         message.success('角色已更新')
@@ -77,7 +70,7 @@ export default function RoleEditModal({
           permission_codes: permissionCodes,
         })
         if (!result.ok) {
-          message.error(formatError(result))
+          message.error(result.message)
           return
         }
         message.success('角色已创建')
@@ -115,7 +108,7 @@ export default function RoleEditModal({
               type="error"
               showIcon
               message="权限目录加载失败"
-              description={formatError(treeError, '请刷新页面重试')}
+              description={treeError instanceof Error ? treeError.message : '请刷新页面重试'}
             />
           ) : (
             <PermissionTreePanel tree={moduleTree} />

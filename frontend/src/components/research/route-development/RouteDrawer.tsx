@@ -1,7 +1,6 @@
 'use client'
 
-import { useAppError } from '@/components/common/AppErrorProvider'
-import { Drawer, Form, Input, Select, Button, Space } from 'antd'
+import {Drawer, Form, Input, Select, Button, Space, App} from 'antd'
 import { createRouteAction, updateRouteAction } from '@/actions/research'
 import { PermissionGate } from '@/components/auth/PermissionGate'
 import { PERM } from '@/lib/permissions/codes'
@@ -16,7 +15,7 @@ interface RouteDrawerProps {
 }
 
 export function RouteDrawer({ open, route, onClose, onRefresh }: RouteDrawerProps) {
-  const { message } = useAppError()
+  const { message } = App.useApp()
   const [form] = Form.useForm()
   const isEditing = !!route
 

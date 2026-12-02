@@ -1,8 +1,6 @@
 'use client'
 
-import { useAppError } from '@/components/common/AppErrorProvider'
-import {
-  useState } from 'react'
+import { useState } from 'react'
 import {
   Card,
   Button,
@@ -12,6 +10,7 @@ import {
   Input,
   Row,
   Col,
+  App,
 } from 'antd'
 import {
   CheckCircleOutlined,
@@ -60,7 +59,7 @@ export default function HazardAIResultPanel({
   onConfirm,
   onRerun,
 }: Props) {
-  const { message: _message, modal } = useAppError()
+  const { message: _message, modal } = App.useApp()
   const [editing, setEditing] = useState(false)
   const [edits, setEdits] = useState<Partial<EditableFields>>({})
 

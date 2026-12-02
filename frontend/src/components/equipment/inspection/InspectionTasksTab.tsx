@@ -1,16 +1,7 @@
 'use client'
-import { formatError } from '@/lib/errors'
 
-import { useAppError } from '@/components/common/AppErrorProvider'
-import {
-  useEffect,
-  useCallback,
-  useState } from 'react'
-import {
-  Button,
-  Space,
-  Table,
-} from 'antd'
+import { useEffect, useCallback, useState } from 'react'
+import {App, Button, Space, Table} from 'antd'
 import { PlayCircleOutlined, CloseCircleOutlined, PlusOutlined } from '@ant-design/icons'
 import type { ColumnsType } from 'antd/es/table'
 import { useInspectionStore } from '@/stores/inspection'
@@ -38,7 +29,7 @@ const STATUS_MAP: Record<string, { label: string; color: string; bg: string; ico
 const ALL_STATUSES: InspectionTaskStatus[] = ['待执行', '执行中', '已完成']
 
 export function InspectionTasksTab({ templates: _templates, equipments: allEquipments }: Props) {
-  const { message, modal } = useAppError()
+  const { message, modal } = App.useApp()
   const {
     tasks, tasksTotal, tasksPage, tasksPageSize, tasksLoading, tasksStatusFilter, tasksRefreshKey: _tasksRefreshKey,
     setTasks, setTasksTotal, setTasksLoading, setTasksPage, setTasksPageSize, setTasksStatusFilter,
@@ -59,7 +50,7 @@ export function InspectionTasksTab({ templates: _templates, equipments: allEquip
       setTasks(result.items)
       setTasksTotal(result.total)
     } catch (err: unknown) {
-      message.error(formatError(err, '加载任务失败'))
+      message.error((err as Error).message || '加载任务失败')
     } finally {
       setTasksLoading(false)
     }
@@ -137,7 +128,7 @@ export function InspectionTasksTab({ templates: _templates, equipments: allEquip
       }
       await enterExecuteView(record)
     } catch (err: unknown) {
-      message.error(formatError(err, '操作失败'))
+      message.error((err as Error).message || '操作失败')
     } finally {
       setStartingIds(prev => { const next = new Set(prev); next.delete(record.id); return next })
     }
@@ -159,7 +150,7 @@ export function InspectionTasksTab({ templates: _templates, equipments: allEquip
           message.success(isCancelling ? '任务已取消' : '任务已关闭')
           loadTasks()
         } catch (err: unknown) {
-          message.error(formatError(err, '操作失败'))
+          message.error((err as Error).message || '操作失败')
         }
       },
     })

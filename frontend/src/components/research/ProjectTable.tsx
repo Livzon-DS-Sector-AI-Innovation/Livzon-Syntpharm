@@ -1,16 +1,7 @@
 'use client'
 
-import { useAppError } from '@/components/common/AppErrorProvider'
-import { formatError } from '@/lib/errors'
 import { useCallback } from 'react'
-import {
-  Table,
-  Tag,
-  Space,
-  Button,
-  Input,
-  Select,
-} from 'antd'
+import {App, Table, Tag, Space, Button, Input, Select} from 'antd'
 import { EditOutlined, DeleteOutlined, SearchOutlined } from '@ant-design/icons'
 import { ResearchProject, ResearchProjectStage, ResearchProjectStatus } from '@/types/research'
 import { useResearchStore } from '@/stores/research'
@@ -49,7 +40,7 @@ interface ProjectTableProps {
 }
 
 export function ProjectTable({ loading = false, onRefresh }: ProjectTableProps) {
-  const { message, modal } = useAppError()
+  const { message, modal } = App.useApp()
 
   const {
     projects,
@@ -110,7 +101,7 @@ export function ProjectTable({ loading = false, onRefresh }: ProjectTableProps) 
               message.success('删除成功')
               onRefresh?.()
             } catch (error: unknown) {
-              message.error(formatError(error, '删除失败'))
+              message.error(error instanceof Error ? error.message : '删除失败')
             }
           }
         })

@@ -1,18 +1,7 @@
 'use client'
 
-import { useAppError } from '@/components/common/AppErrorProvider'
-import {
-  useState,
-  useEffect } from 'react'
-import {
-  Drawer,
-  Form,
-  Select,
-  InputNumber,
-  Button,
-  Space,
-  Empty,
-} from 'antd'
+import { useState, useEffect } from 'react'
+import { App, Drawer, Form, Select, InputNumber, Button, Space, Empty } from 'antd'
 import { PlusOutlined, MinusCircleOutlined } from '@ant-design/icons'
 import { consumeMaterials } from '@/actions/equipment'
 import { SparePart } from '@/types/equipment/generated-bridge'
@@ -25,7 +14,7 @@ interface MaterialConsumeDrawerProps {
 }
 
 export function MaterialConsumeDrawer({ workOrderId, spareParts, onRefresh }: MaterialConsumeDrawerProps) {
-  const { message } = useAppError()
+  const { message } = App.useApp()
   const [open, setOpen] = useState(false)
   const [loading, setLoading] = useState(false)
   const [form] = Form.useForm()

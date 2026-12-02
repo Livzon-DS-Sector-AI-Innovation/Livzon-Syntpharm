@@ -1,14 +1,10 @@
 'use client'
 
-import { useAppError } from '@/components/common/AppErrorProvider'
-import {
-  useCallback,
-  useMemo,
-  useRef,
-  useState } from 'react'
+import { useCallback, useMemo, useRef, useState } from 'react'
 import { useQuery } from '@tanstack/react-query'
 import {
   Alert,
+  App,
   Button,
   ColorPicker,
   Drawer,
@@ -68,7 +64,7 @@ const isManual = (id: string) => id.startsWith(RECT_PREFIX)
  * 其它字段一起覆盖回去。
  */
 export default function HighlightRegionsDrawer({ open, projectId, slide, value, onClose, onChange }: Props) {
-  const { message } = useAppError()
+  const { message } = App.useApp()
   const [regions, setRegions] = useState<HighlightRegionItem[]>(value?.regions ?? [])
   const [sentences, setSentences] = useState<HighlightSentenceItem[]>(value?.sentences ?? [])
   const [drawing, setDrawing] = useState(false)

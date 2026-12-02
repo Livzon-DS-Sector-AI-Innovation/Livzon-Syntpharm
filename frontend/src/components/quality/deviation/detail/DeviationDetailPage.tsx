@@ -1,18 +1,9 @@
 'use client'
 
-import { useAppError } from '@/components/common/AppErrorProvider'
-import { formatError } from '@/lib/errors'
-import { useCallback,
-  useRef,
-  useState } from 'react'
+import { useCallback, useRef, useState } from 'react'
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
-import { Alert,
-  Breadcrumb,
-  Button,
-  FloatButton,
-  Popconfirm,
-} from 'antd'
+import { Alert, App, Breadcrumb, Button, FloatButton, Popconfirm } from 'antd'
 import { ArrowLeftOutlined, DeleteOutlined, ReloadOutlined, VerticalAlignTopOutlined } from '@ant-design/icons'
 import { deleteDeviationLedger } from '@/actions/quality'
 import type {
@@ -51,7 +42,7 @@ export function DeviationDetailPage({
   optionsError = false,
 }: DeviationDetailPageProps) {
   const router = useRouter()
-  const { message } = useAppError()
+  const { message } = App.useApp()
   // 页面根节点：用于定位真正的滚动容器（AppShell 的 <main>）
   const pageRef = useRef<HTMLDivElement>(null)
   const [ledger, setLedger] = useState(initialLedger)
@@ -90,7 +81,7 @@ export function DeviationDetailPage({
       router.push(DEVIATION_LEDGER_PATH)
       router.refresh()
     } else {
-      message.error(formatError(result))
+      message.error(result.message)
     }
   }
 

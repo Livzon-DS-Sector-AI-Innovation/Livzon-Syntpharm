@@ -1,7 +1,5 @@
 'use client'
-import { useAppError } from '@/components/common/AppErrorProvider'
 
-import { formatError } from '@/lib/errors'
 import { useState, useEffect, use, useRef, useMemo } from 'react'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { useRouter, useSearchParams } from 'next/navigation'
@@ -11,6 +9,7 @@ import {
   Input,
   Select,
   Button,
+  message,
   Table,
   Space,
   Descriptions,
@@ -74,7 +73,6 @@ interface ReportImage {
 
 
 export default function ReportDetailPage({ params }: { params: Promise<{ id: string }> }) {
-  const { message } = useAppError()
   const resolvedParams = use(params)
   const router = useRouter()
   const searchParams = useSearchParams()
@@ -128,7 +126,7 @@ export default function ReportDetailPage({ params }: { params: Promise<{ id: str
         message.error((result.message as string) || '上传失败')
       }
     } catch (error: unknown) {
-      message.error(formatError(error, '上传失败'))
+      message.error(error instanceof Error ? error.message : '上传失败')
     } finally {
       setUploading(false)
     }
@@ -263,7 +261,7 @@ export default function ReportDetailPage({ params }: { params: Promise<{ id: str
       setHasChanges(false)
       queryClient.invalidateQueries({ queryKey: ['report-detail'] })
     } catch (error: unknown) {
-      message.error(formatError(error, '保存失败'))
+      message.error(error instanceof Error ? error.message : '保存失败')
     } finally {
       setSaving(false)
     }

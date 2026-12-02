@@ -1,18 +1,7 @@
 'use client'
 
-import { useAppError } from '@/components/common/AppErrorProvider'
-import {
-  useEffect,
-  useState } from 'react'
-import {
-  Drawer,
-  Form,
-  Input,
-  Select,
-  Button,
-  Space,
-  Upload,
-} from 'antd'
+import { useEffect, useState } from 'react'
+import { App, Drawer, Form, Input, Select, Button, Space, Upload } from 'antd'
 import { PlusOutlined } from '@ant-design/icons'
 import type { UploadFile } from 'antd/es/upload'
 import { useEquipmentStore } from '@/stores/equipment'
@@ -36,7 +25,7 @@ interface RepairDrawerProps {
 }
 
 export function RepairDrawer({ equipments, symptoms, onRefresh }: RepairDrawerProps) {
-  const { message } = useAppError()
+  const { message } = App.useApp()
   const [form] = Form.useForm()
   const [fileList, setFileList] = useState<UploadFile[]>([])
   const [submitting, setSubmitting] = useState(false)
