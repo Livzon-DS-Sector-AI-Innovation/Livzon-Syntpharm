@@ -1,8 +1,20 @@
 'use client'
+import { useAppError } from '@/components/common/AppErrorProvider'
 
-import { useEffect, useMemo, useRef, useState } from 'react'
+import { formatError } from '@/lib/errors'
+import { useEffect,
+  useMemo,
+  useRef,
+  useState } from 'react'
 import { useRouter } from 'next/navigation'
-import { Avatar, Button, Drawer, Empty, Input, Table, Tag, message } from 'antd'
+import { Avatar,
+  Button,
+  Drawer,
+  Empty,
+  Input,
+  Table,
+  Tag,
+} from 'antd'
 import type { ColumnsType } from 'antd/es/table'
 import { SearchOutlined } from '@ant-design/icons'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
@@ -68,6 +80,7 @@ function DetailRow({ label, value }: { label: string; value: React.ReactNode }) 
 }
 
 export default function DepartmentOrgClient({ initialTree, initialStatus }: DepartmentOrgClientProps) {
+  const { message } = useAppError()
   const router = useRouter()
   const [keyword, setKeyword] = useState('')
   const [expandedKeys, setExpandedKeys] = useState<string[]>(() =>
@@ -105,7 +118,7 @@ export default function DepartmentOrgClient({ initialTree, initialStatus }: Depa
       queryClient.setQueryData(['hr-org-sync-status'], result)
       message.success(result.status === 'running' ? '组织架构同步已开始' : '组织架构同步完成')
     } catch (error: unknown) {
-      message.error(error instanceof Error ? error.message : '组织架构同步失败')
+      message.error(formatError(error, '组织架构同步失败'))
       await queryClient.invalidateQueries({ queryKey: ['hr-org-sync-status'] })
     } finally {
       setSubmitting(false)

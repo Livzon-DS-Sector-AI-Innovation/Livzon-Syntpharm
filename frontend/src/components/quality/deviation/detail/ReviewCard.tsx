@@ -1,7 +1,16 @@
 'use client'
 
-import { useMemo, useState } from 'react'
-import { Alert, App, Button, Input, Modal, Select, Tag } from 'antd'
+import { useAppError } from '@/components/common/AppErrorProvider'
+import { formatError } from '@/lib/errors'
+import { useMemo,
+  useState } from 'react'
+import { Alert,
+  Button,
+  Input,
+  Modal,
+  Select,
+  Tag,
+} from 'antd'
 import { CheckOutlined, RollbackOutlined, SendOutlined } from '@ant-design/icons'
 import { resubmitDeviation, reviewDeviation } from '@/actions/quality'
 import type { DeviationLedgerDetail } from '@/types/quality'
@@ -16,7 +25,7 @@ interface ReviewCardProps {
 
 /** 审核动作卡：意见 + 通过/退回、QA 审核原因分类、QA 负责人分级、退回后重新提交（历史数据） */
 export function ReviewCard({ ledger, onUpdated }: ReviewCardProps) {
-  const { message } = App.useApp()
+  const { message } = useAppError()
   const [content, setContent] = useState('')
   const [overrideReason, setOverrideReason] = useState('')
   const [reasonCategory, setReasonCategory] = useState<string | undefined>(ledger.reason_category ?? undefined)
@@ -84,7 +93,7 @@ export function ReviewCard({ ledger, onUpdated }: ReviewCardProps) {
         message.success(label ? `已退回到「${label}」` : '已退回')
       }
     } else {
-      message.error(response.message)
+      message.error(formatError(response))
     }
   }
 
@@ -127,7 +136,7 @@ export function ReviewCard({ ledger, onUpdated }: ReviewCardProps) {
       onUpdated(response.data)
       message.success('已重新提交')
     } else {
-      message.error(response.message)
+      message.error(formatError(response))
     }
   }
 

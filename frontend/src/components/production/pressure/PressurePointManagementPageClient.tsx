@@ -1,7 +1,10 @@
 'use client'
+import { formatError } from '@/lib/errors'
 
-import { useState } from 'react'
-import { App,
+import { useAppError } from '@/components/common/AppErrorProvider'
+import {
+  useState } from 'react'
+import {
   Table,
   Button,
   Space,
@@ -12,7 +15,7 @@ import { App,
   Form,
   Input,
   InputNumber,
-  Popconfirm
+  Popconfirm,
 } from 'antd'
 import type { ColumnsType } from 'antd/es/table'
 import { PlusOutlined, ReloadOutlined, EditOutlined, DeleteOutlined } from '@ant-design/icons'
@@ -30,7 +33,7 @@ import type { PointMapping } from '@/types/pressure'
 const { Title } = Typography
 
 export function PressurePointManagementPageClient() {
-  const { message } = App.useApp()
+  const { message } = useAppError()
   const queryClient = useQueryClient()
   const [page, setPage] = useState(1)
   const [pageSize, setPageSize] = useState(20)
@@ -65,7 +68,7 @@ export function PressurePointManagementPageClient() {
         if (res.code === 200) {
           message.success('更新成功')
         } else {
-          message.error(res.message || '更新失败')
+          message.error(formatError({ message: res.message }, '更新失败'))
         }
       } else {
         const check = await checkPointIdUnique(values.point_id)
@@ -77,7 +80,7 @@ export function PressurePointManagementPageClient() {
         if (res.code === 200) {
           message.success('创建成功')
         } else {
-          message.error(res.message || '创建失败')
+          message.error(formatError({ message: res.message }, '创建失败'))
         }
       }
       setModalOpen(false)

@@ -1,8 +1,9 @@
 'use client'
 
+import { useAppError } from '@/components/common/AppErrorProvider'
+import { formatError } from '@/lib/errors'
 import { useState } from 'react'
 import {
-  App,
   Button,
   ColorPicker,
   Drawer,
@@ -51,7 +52,7 @@ function prefersDrawer(setting: ModuleSetting): boolean {
  * - 密钥：服务端只下发掩码，因此不提供「查看明文」，只能「重新设置」。
  */
 export default function SettingValueEditor({ setting, canManage, onSaved }: SettingValueEditorProps) {
-  const { message, modal } = App.useApp()
+  const { message, modal } = useAppError()
   const [saving, setSaving] = useState(false)
   const [inlineEditing, setInlineEditing] = useState(false)
   const [draft, setDraft] = useState('')
@@ -74,7 +75,7 @@ export default function SettingValueEditor({ setting, canManage, onSaved }: Sett
       setSecretDraft('')
       onSaved()
     } catch (error) {
-      message.error(error instanceof Error ? error.message : '保存失败')
+      message.error(formatError(error, '保存失败'))
     } finally {
       setSaving(false)
     }
@@ -350,7 +351,7 @@ function JsonHint({ value }: { value: string }) {
 
 /** 把原生 JSON 报错换算成「第 X 行第 Y 列」，便于直接定位 */
 function describeJsonError(value: string, error: unknown): string {
-  const raw = error instanceof Error ? error.message : '格式不正确'
+  const raw = formatError(error, '格式不正确')
   const position = /position (\d+)/.exec(raw)
   if (!position) return raw
   const index = Math.min(Number(position[1]), value.length)

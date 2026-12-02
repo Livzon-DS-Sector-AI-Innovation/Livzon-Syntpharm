@@ -1,8 +1,22 @@
 'use client'
+import { useAppError } from '@/components/common/AppErrorProvider'
 
-import { useState, useRef } from 'react'
-import { useQuery, } from '@tanstack/react-query'
-import { Button, Input, Tag, Modal, Form, message, Popconfirm, Upload, Image, Card, Empty } from 'antd'
+import { formatError } from '@/lib/errors'
+import { useState,
+  useRef } from 'react'
+import { useQuery,
+  } from '@tanstack/react-query'
+import { Button,
+  Input,
+  Tag,
+  Modal,
+  Form,
+  Popconfirm,
+  Upload,
+  Image,
+  Card,
+  Empty,
+} from 'antd'
 import { PlusOutlined, SearchOutlined, DeleteOutlined, EditOutlined, UploadOutlined, ImportOutlined, DownloadOutlined } from '@ant-design/icons'
 import { DevelopmentNotice } from '@/components/administration'
 import { fetchVehicles } from '@/lib/api/client/administration/vehicle'
@@ -42,6 +56,7 @@ interface Vehicle {
 }
 
 export default function VehiclePage() {
+  const { message } = useAppError()
   const [keyword, setKeyword] = useState('')
   const [modalOpen, setModalOpen] = useState(false)
   const [editing, setEditing] = useState<Vehicle | null>(null)
@@ -84,7 +99,7 @@ export default function VehiclePage() {
       setFileList([])
       load(pagination.current)
     } catch (err: unknown) {
-      message.error(err instanceof Error ? err.message : '保存失败')
+      message.error(formatError(err, '保存失败'))
     }
   }
 
@@ -94,7 +109,7 @@ export default function VehiclePage() {
       message.success('删除成功')
       load(pagination.current)
     } catch (err: unknown) {
-      message.error(err instanceof Error ? err.message : '删除失败')
+      message.error(formatError(err, '删除失败'))
     }
   }
 
@@ -115,7 +130,7 @@ export default function VehiclePage() {
       }
       load(1)
     } catch (err: unknown) {
-      message.error(err instanceof Error ? err.message : '批量导入失败')
+      message.error(formatError(err, '批量导入失败'))
     } finally {
       if (importInputRef.current) importInputRef.current.value = ''
     }

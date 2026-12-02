@@ -1,5 +1,7 @@
 'use client'
+import { useAppError } from '@/components/common/AppErrorProvider'
 
+import { formatError } from '@/lib/errors'
 import { useState } from 'react'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import {
@@ -8,7 +10,6 @@ import {
   Input,
   Form,
   Tag,
-  message,
   Popconfirm,
   Drawer,
   Row,
@@ -54,6 +55,7 @@ const STATUS_META: Record<number, { label: string; color: string }> = {
 }
 
 export default function StorageConditionPage() {
+  const { message } = useAppError()
   const [page, setPage] = useState(1)
   const [pageSize, setPageSize] = useState(20)
   const [viewMode, setViewMode] = useState<'card' | 'table'>('card')
@@ -176,7 +178,7 @@ export default function StorageConditionPage() {
       queryClient.invalidateQueries({ queryKey: ['storage-condition-list'] })
       queryClient.invalidateQueries({ queryKey: ['storage-condition-stats'] })
     } catch (e: unknown) {
-      message.error((e instanceof Error ? e.message : '删除失败'))
+      message.error((formatError(e, '删除失败')))
     }
   }
 
@@ -188,7 +190,7 @@ export default function StorageConditionPage() {
       queryClient.invalidateQueries({ queryKey: ['storage-condition-list'] })
       queryClient.invalidateQueries({ queryKey: ['storage-condition-stats'] })
     } catch (e: unknown) {
-      message.error((e as Error).message || '操作失败')
+      message.error(formatError(e, '操作失败'))
     }
   }
 

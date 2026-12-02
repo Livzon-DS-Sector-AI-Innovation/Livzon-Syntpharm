@@ -1,5 +1,7 @@
 'use server'
 
+import { formatError } from '@/lib/errors'
+
 import { revalidatePath } from 'next/cache'
 import type { components } from '@/types/generated/schema'
 import type { ApiResponse } from '@/types/common'
@@ -734,7 +736,7 @@ async function runDeviationAction(
     console.error(fallbackMessage, error)
     return {
       code: 500,
-      message: error instanceof Error ? error.message : fallbackMessage,
+      message: formatError(error, fallbackMessage),
       data: null,
     }
   }
@@ -762,7 +764,7 @@ export async function startDeviationAiAnalysis(id: string): Promise<DeviationJob
     console.error('AI 分析提交失败', error)
     return {
       code: 500,
-      message: error instanceof Error ? error.message : 'AI 分析提交失败',
+      message: formatError(error, 'AI 分析提交失败'),
       data: null,
     }
   }
@@ -777,7 +779,7 @@ export async function getDeviationJobStatus(jobId: string): Promise<DeviationJob
     console.error('查询 AI 分析任务状态失败', error)
     return {
       code: 500,
-      message: error instanceof Error ? error.message : '查询任务状态失败',
+      message: formatError(error, '查询任务状态失败'),
       data: null,
     }
   }
@@ -929,7 +931,7 @@ async function runAttachmentCommentAction<T>(
     console.error(fallbackMessage, error)
     return {
       code: 500,
-      message: error instanceof Error ? error.message : fallbackMessage,
+      message: formatError(error, fallbackMessage),
       data: null,
     }
   }
@@ -984,7 +986,7 @@ export async function batchUpdateDeviationStatus(
     console.error('偏差批量更新失败', error)
     return {
       code: 500,
-      message: error instanceof Error ? error.message : '批量更新失败',
+      message: formatError(error, '批量更新失败'),
       data: null,
     }
   }
@@ -1000,7 +1002,7 @@ export async function deleteDeviationLedger(id: string): Promise<ApiResponse<nul
     console.error('偏差删除失败', error)
     return {
       code: 500,
-      message: error instanceof Error ? error.message : '删除失败',
+      message: formatError(error, '删除失败'),
       data: null,
     }
   }
@@ -1017,7 +1019,7 @@ export async function updateDeviationNotifySettingsAction(
     console.error('通知设置保存失败', error)
     return {
       code: 500,
-      message: error instanceof Error ? error.message : '通知设置保存失败',
+      message: formatError(error, '通知设置保存失败'),
       data: null,
     }
   }
@@ -1033,7 +1035,7 @@ export async function sendDeviationNotifyTestAction(): Promise<
     console.error('偏差通知测试失败', error)
     return {
       code: 500,
-      message: error instanceof Error ? error.message : '偏差通知测试失败',
+      message: formatError(error, '偏差通知测试失败'),
       data: null,
     }
   }
@@ -1051,7 +1053,7 @@ export async function submitWeeklyConfirmation(
     console.error('部门周确认提交失败', error)
     return {
       code: 500,
-      message: error instanceof Error ? error.message : '确认失败',
+      message: formatError(error, '确认失败'),
       data: null,
     }
   }

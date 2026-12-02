@@ -1,7 +1,17 @@
 'use client'
+import { formatError } from '@/lib/errors'
 
-import { useEffect, useCallback, useMemo, useState } from 'react'
-import {App, Table, DatePicker, Input} from 'antd'
+import { useAppError } from '@/components/common/AppErrorProvider'
+import {
+  useEffect,
+  useCallback,
+  useMemo,
+  useState } from 'react'
+import {
+  Table,
+  DatePicker,
+  Input,
+} from 'antd'
 import { EyeOutlined, SearchOutlined } from '@ant-design/icons'
 import type { ColumnsType } from 'antd/es/table'
 import dayjs from 'dayjs'
@@ -19,7 +29,7 @@ interface Props {
 }
 
 export function InspectionHistoryTab({ equipments }: Props) {
-  const { message } = App.useApp()
+  const { message } = useAppError()
   const {
     historyItems, historyTotal, historyPage, historyPageSize, historyLoading,
     historyDateFrom, historyDateTo, historyEquipmentId, historyResult,
@@ -41,7 +51,7 @@ export function InspectionHistoryTab({ equipments }: Props) {
       setHistoryItems(res.items)
       setHistoryTotal(res.total)
     } catch (err: unknown) {
-      message.error((err as Error).message || '加载失败')
+      message.error(formatError(err, '加载失败'))
     } finally { setHistoryLoading(false) }
   }, [historyDateFrom, historyDateTo, historyEquipmentId, historyResult, historyPage, historyPageSize, setHistoryItems, setHistoryTotal, setHistoryLoading, message])
 

@@ -1,7 +1,18 @@
 'use client'
 
-import { useState, useEffect, useCallback } from 'react'
-import {App, ConfigProvider, Tabs, Button, Collapse, InputNumber, Space} from 'antd'
+import { useAppError } from '@/components/common/AppErrorProvider'
+import {
+  useState,
+  useEffect,
+  useCallback } from 'react'
+import {App,
+  ConfigProvider,
+  Tabs,
+  Button,
+  Collapse,
+  InputNumber,
+  Space,
+} from 'antd'
 import zhCN from 'antd/locale/zh_CN'
 import { PlusOutlined } from '@ant-design/icons'
 import {
@@ -82,7 +93,7 @@ export function MaintenancePage({
     fetchClaimTimeoutConfigClient().then(setClaimTimeoutConfig).catch(() => {})
   }, [])
 
-  const { message: configMsg } = App.useApp()
+  const { message: configMsg } = useAppError()
 
   const handleSaveConfig = async () => {
     try {

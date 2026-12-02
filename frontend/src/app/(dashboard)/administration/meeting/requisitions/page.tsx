@@ -1,8 +1,17 @@
 'use client'
+import { useAppError } from '@/components/common/AppErrorProvider'
 
+import { formatError } from '@/lib/errors'
 import { useState } from 'react'
 import { useQuery } from '@tanstack/react-query'
-import { Table, Button, Input, Space, Modal, Form, message, Popconfirm } from 'antd'
+import { Table,
+  Button,
+  Input,
+  Space,
+  Modal,
+  Form,
+  Popconfirm,
+} from 'antd'
 import { PlusOutlined, SearchOutlined, DeleteOutlined, EditOutlined } from '@ant-design/icons'
 import { DevelopmentNotice } from '@/components/administration'
 import { fetchGiftRequisitions } from '@/lib/api/client/administration/gift-requisition'
@@ -22,6 +31,7 @@ interface GiftRequisition {
 }
 
 export default function RequisitionPage() {
+  const { message } = useAppError()
   const [department, setDepartment] = useState('')
   const [itemName, setItemName] = useState('')
   const [recipient, setRecipient] = useState('')
@@ -67,7 +77,7 @@ export default function RequisitionPage() {
       setEditing(null)
       load(pagination.current)
     } catch (err: unknown) {
-      message.error(err instanceof Error ? err.message : '保存失败')
+      message.error(formatError(err, '保存失败'))
     }
   }
 
@@ -77,7 +87,7 @@ export default function RequisitionPage() {
       message.success('删除成功')
       load(pagination.current)
     } catch (err: unknown) {
-      message.error(err instanceof Error ? err.message : '删除失败')
+      message.error(formatError(err, '删除失败'))
     }
   }
 

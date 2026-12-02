@@ -1,7 +1,10 @@
 'use client'
 
-import { useState, useCallback } from 'react'
-import { App,
+import { useAppError } from '@/components/common/AppErrorProvider'
+import { formatError } from '@/lib/errors'
+import { useState,
+  useCallback } from 'react'
+import {
   Card,
   Button,
   Upload,
@@ -51,7 +54,7 @@ interface ScopeComponent {
 }
 
 export function BayesianOptimizationPage() {
-  const { message } = App.useApp()
+  const { message } = useAppError()
   const [file, setFile] = useState<File | null>(null)
   const [columns, setColumns] = useState<string[]>([])
   const [objectives, setObjectives] = useState<ObjectiveConfig[]>([
@@ -198,7 +201,7 @@ export function BayesianOptimizationPage() {
       message.success(`优化完成，共 ${rows.length} 条结果`)
     } catch (error: unknown) {
       console.error('Optimization error:', error)
-      message.error(error instanceof Error ? error.message : '优化失败')
+      message.error(formatError(error, '优化失败'))
     } finally {
       setLoading(false)
     }
@@ -333,7 +336,7 @@ export function BayesianOptimizationPage() {
       }
     } catch (error: unknown) {
       console.error('Generate scope error:', error)
-      message.error(error instanceof Error ? error.message : '生成反应范围失败')
+      message.error(formatError(error, '生成反应范围失败'))
     } finally {
       setGeneratingScope(false)
     }

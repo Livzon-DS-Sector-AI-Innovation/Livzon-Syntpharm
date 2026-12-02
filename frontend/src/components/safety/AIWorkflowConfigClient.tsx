@@ -1,7 +1,12 @@
 'use client'
 
-import { useState, useCallback } from 'react'
-import { App, Typography, } from 'antd'
+import { useAppError } from '@/components/common/AppErrorProvider'
+import {
+  useState,
+  useCallback } from 'react'
+import {
+  Typography,
+} from 'antd'
 import { ApiOutlined, CheckCircleOutlined } from '@ant-design/icons'
 import type { AIWorkflowConfig } from '@/types/safety'
 import { WORKFLOW_MENU_MAP } from '@/types/safety'
@@ -26,7 +31,7 @@ export default function AIWorkflowConfigClient({
   apiConnected,
   apiModelLabel
 }: Props) {
-  const { message } = App.useApp()
+  const { message } = useAppError()
 
   const [workflows, setWorkflows] = useState<AIWorkflowConfig[]>(
     () => initialWorkflows.filter((w) => !EXCLUDED_MODULE_CODES.has(w.module_code)),

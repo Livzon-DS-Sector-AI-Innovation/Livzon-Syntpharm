@@ -1,6 +1,9 @@
 'use client'
+import { formatError } from '@/lib/errors'
 
-import { useState } from 'react'
+import { useAppError } from '@/components/common/AppErrorProvider'
+import {
+  useState } from 'react'
 import { useQuery } from '@tanstack/react-query'
 import { useRouter } from 'next/navigation'
 import {
@@ -12,7 +15,6 @@ import {
   Typography,
   Row,
   Col,
-  App,
 } from 'antd'
 import {
   FileTextOutlined,
@@ -41,7 +43,7 @@ export default function HazardIdentificationDrawer({ open, onClose, onDone }: Pr
   const [form] = Form.useForm()
   const [loading, setLoading] = useState(false)
   const [submitType, setSubmitType] = useState<'save' | 'submit'>('save')
-  const { message } = App.useApp()
+  const { message } = useAppError()
 
   const { data: regulationsData, isLoading: regsLoading } = useQuery({
     queryKey: ['regulations-for-identification'],
@@ -71,7 +73,7 @@ export default function HazardIdentificationDrawer({ open, onClose, onDone }: Pr
       })
 
       if (createRes.code !== 200) {
-        message.error(createRes.message || '创建失败')
+        message.error(formatError({ message: createRes.message }, '创建失败'))
         setLoading(false)
         return
       }
@@ -89,7 +91,7 @@ export default function HazardIdentificationDrawer({ open, onClose, onDone }: Pr
       if (!saveOnly) {
         const submitRes = await submitHazardIdentification(recordId)
         if (submitRes.code !== 200) {
-          message.error(submitRes.message || '提交失败')
+          message.error(formatError({ message: submitRes.message }, '提交失败'))
           setLoading(false)
           return
         }

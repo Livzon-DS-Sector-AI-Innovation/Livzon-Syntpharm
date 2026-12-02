@@ -1,7 +1,18 @@
 'use client'
 
-import { useCallback, useImperativeHandle, useState, type Ref } from 'react'
-import { App, Button, Empty, Input, Modal, Space } from 'antd'
+import { useAppError } from '@/components/common/AppErrorProvider'
+import { formatError } from '@/lib/errors'
+import { useCallback,
+  useImperativeHandle,
+  useState,
+  type Ref } from 'react'
+import {
+  Button,
+  Empty,
+  Input,
+  Modal,
+  Space,
+} from 'antd'
 import { DownloadOutlined, FileTextOutlined, SendOutlined, WarningOutlined } from '@ant-design/icons'
 import { submitDeviationInvestigationForReview } from '@/actions/quality'
 import type {
@@ -173,7 +184,7 @@ function RecordBody({
  * 附件只在调查记录内维护：未提交时在表单中上传/删除，提交后只能预览与下载。
  */
 export function InvestigationCard({ ledger, onUpdated, prefill, onPrefillApplied, ref }: InvestigationCardProps) {
-  const { message } = App.useApp()
+  const { message } = useAppError()
   // 结构化调查表单：submit=提交调查（流转），append=追加记录（不流转），null=收起
   const [formMode, setFormMode] = useState<'submit' | 'append' | null>(null)
   // 卡片快捷提交：调查记录已填写后可直接提交审核（不新建记录）
@@ -231,7 +242,7 @@ export function InvestigationCard({ ledger, onUpdated, prefill, onPrefillApplied
       message.success('调查已提交审核，进入部门负责人审核')
       onUpdated(result.data)
     } else {
-      message.error(result.message)
+      message.error(formatError(result))
     }
   }
 
