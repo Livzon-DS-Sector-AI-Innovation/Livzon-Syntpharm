@@ -1,7 +1,13 @@
 'use client'
 
-import { useState } from 'react'
-import {Modal, InputNumber, Typography, Space, App} from 'antd'
+import { useAppError } from '@/components/common/AppErrorProvider'
+import {
+  useState } from 'react'
+import {Modal,
+  InputNumber,
+  Typography,
+  Space,
+} from 'antd'
 import {createTarget, updateTarget, type UnitConsumptionTarget} from '@/lib/api/client/energy'
 
 const { Text } = Typography
@@ -25,7 +31,7 @@ export default function TargetModal({
   onClose,
   onSuccess,
 }: TargetModalProps) {
-  const { message } = App.useApp()
+  const { message } = useAppError()
   const [loading, setLoading] = useState(false)
   const [targetValue, setTargetValue] = useState<number | null>(() => {
     if (open && existingTarget) {

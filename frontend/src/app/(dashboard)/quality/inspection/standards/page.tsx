@@ -1,4 +1,6 @@
 'use client'
+import { useAppError } from '@/components/common/AppErrorProvider'
+import { formatError } from '@/lib/errors'
 
 import { useState } from 'react'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
@@ -10,7 +12,6 @@ import {
   Select,
   Modal,
   Form,
-  message,
   Tag,
   Card,
   Row,
@@ -87,6 +88,7 @@ const exportStandardsToCsv = (standards: InspectionStandard[]) => {
 }
 
 export default function InspectionStandardsPage() {
+  const { message } = useAppError()
   const [form] = Form.useForm()
   const [editForm] = Form.useForm()
   const [modalVisible, setModalVisible] = useState(false)
@@ -178,7 +180,7 @@ export default function InspectionStandardsPage() {
             message.success('删除成功')
             queryClient.invalidateQueries({ queryKey: ['inspection-standards'] })
           } else {
-            message.error(response.message || '删除失败')
+            message.error(formatError({ message: response.message }, '删除失败'))
           }
         } catch {
           message.error('删除失败')
@@ -194,7 +196,7 @@ export default function InspectionStandardsPage() {
         message.success('已提交审批')
         queryClient.invalidateQueries({ queryKey: ['inspection-standards'] })
       } else {
-        message.error(response.message || '提交失败')
+        message.error(formatError({ message: response.message }, '提交失败'))
       }
     } catch {
       message.error('提交失败')
@@ -217,7 +219,7 @@ export default function InspectionStandardsPage() {
         setNewVersion('')
         queryClient.invalidateQueries({ queryKey: ['inspection-standards'] })
       } else {
-        message.error(response.message || '复制失败')
+        message.error(formatError({ message: response.message }, '复制失败'))
       }
     } catch {
       message.error('复制失败')
@@ -237,7 +239,7 @@ export default function InspectionStandardsPage() {
         setObsoleteReason('')
         queryClient.invalidateQueries({ queryKey: ['inspection-standards'] })
       } else {
-        message.error(response.message || '作废失败')
+        message.error(formatError({ message: response.message }, '作废失败'))
       }
     } catch {
       message.error('作废失败')
@@ -272,7 +274,7 @@ export default function InspectionStandardsPage() {
           setModalVisible(false)
           queryClient.invalidateQueries({ queryKey: ['inspection-standards'] })
         } else {
-          message.error(response.message || '更新失败')
+          message.error(formatError({ message: response.message }, '更新失败'))
         }
       } else {
         const response = await createStandard(formData)
@@ -281,7 +283,7 @@ export default function InspectionStandardsPage() {
           setModalVisible(false)
           queryClient.invalidateQueries({ queryKey: ['inspection-standards'] })
         } else {
-          message.error(response.message || '创建失败')
+          message.error(formatError({ message: response.message }, '创建失败'))
         }
       }
     } catch (error) {

@@ -1,8 +1,22 @@
 'use client'
 
-import { useEffect, useRef, useState } from 'react'
-import { useQuery, useQueryClient } from '@tanstack/react-query'
-import { Alert, App, Button, Input, Progress, Segmented, Select, Space, Tag, Typography } from 'antd'
+import { useAppError } from '@/components/common/AppErrorProvider'
+import { formatError } from '@/lib/errors'
+import { useEffect,
+  useRef,
+  useState } from 'react'
+import { useQuery,
+  useQueryClient } from '@tanstack/react-query'
+import { Alert,
+  Button,
+  Input,
+  Progress,
+  Segmented,
+  Select,
+  Space,
+  Tag,
+  Typography,
+} from 'antd'
 import { HistoryOutlined, ReloadOutlined, ThunderboltOutlined } from '@ant-design/icons'
 
 import RevisionDrawer from './RevisionDrawer'
@@ -47,7 +61,7 @@ interface Props {
  * 完成再拉一次详情——比按页猜进度可靠。
  */
 export default function ScriptDraftBanner({ detail, onDetailChange }: Props) {
-  const { message } = App.useApp()
+  const { message } = useAppError()
   const state = detail.script_ai ?? IDLE_STATE
   const status = state.status
   const active = ACTIVE.has(status)
@@ -103,7 +117,7 @@ export default function ScriptDraftBanner({ detail, onDetailChange }: Props) {
     const result = await regenerateScriptDraft(detail.id)
     setRetrying(false)
     if (!result.success) {
-      message.error(result.message)
+      message.error(formatError(result))
       return
     }
     if (result.data) onDetailChange(result.data)
@@ -124,7 +138,7 @@ export default function ScriptDraftBanner({ detail, onDetailChange }: Props) {
     })
     if (!result.success || !result.data) {
       setRewriting(false)
-      message.error(result.message)
+      message.error(formatError(result))
       return
     }
     if (!result.data.revision_id) {

@@ -1,7 +1,14 @@
 'use client'
+import { formatError } from '@/lib/errors'
 
-import { useState } from 'react'
-import { Modal, Upload, Button, App, Steps } from 'antd'
+import { useAppError } from '@/components/common/AppErrorProvider'
+import {
+  useState } from 'react'
+import { Modal,
+  Upload,
+  Button,
+  Steps,
+} from 'antd'
 import { InboxOutlined, CheckCircleOutlined } from '@ant-design/icons'
 import * as XLSX from 'xlsx'
 import { previewEquipmentImport, batchImportEquipment } from '@/actions/equipment'
@@ -42,7 +49,7 @@ function normalizeCellValue(value: unknown): EquipmentImportRow[string] {
 }
 
 export function EquipmentImportModal({ open, onClose, onSuccess }: EquipmentImportModalProps) {
-  const { message } = App.useApp()
+  const { message } = useAppError()
   const [currentStep, setCurrentStep] = useState(0)
   const [rawData, setRawData] = useState<EquipmentImportRow[]>([])
   const [previewData, setPreviewData] = useState<ImportPreviewItem[]>([])
@@ -104,7 +111,7 @@ export function EquipmentImportModal({ open, onClose, onSuccess }: EquipmentImpo
         setPreviewHeaders(result.data.headers || []);
         setCurrentStep(2)
       } else {
-        message.error(result.message || '预览失败')
+        message.error(formatError({ message: result.message }, '预览失败'))
         setCurrentStep(0)
       }
     } catch {
@@ -125,7 +132,7 @@ export function EquipmentImportModal({ open, onClose, onSuccess }: EquipmentImpo
         message.success(`成功导入 ${result.data.created_count} 条记录`)
         onSuccess()
       } else {
-        message.error(result.message || '导入失败')
+        message.error(formatError({ message: result.message }, '导入失败'))
       }
     } catch {
       message.error('导入请求失败')

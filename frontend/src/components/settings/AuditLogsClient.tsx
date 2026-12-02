@@ -1,8 +1,18 @@
 'use client'
 
-import { useState } from 'react'
+import { useAppError } from '@/components/common/AppErrorProvider'
+import {
+  useState } from 'react'
 import { useQuery } from '@tanstack/react-query'
-import { App, Button, Empty, Input, Result, Select, Table, Tag } from 'antd'
+import {
+  Button,
+  Empty,
+  Input,
+  Result,
+  Select,
+  Table,
+  Tag,
+} from 'antd'
 import { DownloadOutlined, ReloadOutlined, SearchOutlined } from '@ant-design/icons'
 import { getAuditLogs } from '@/actions/audit'
 import type { AuditLogItem } from '@/types/audit'
@@ -76,7 +86,7 @@ function SourceLine({ record }: { record: AuditLogItem }) {
  * 页面级守卫在 `app/(dashboard)/settings/audit/page.tsx`（RSC）。
  */
 export default function AuditLogsClient() {
-  const { message } = App.useApp()
+  const { message } = useAppError()
   const [page, setPage] = useState(1)
   const [pageSize, setPageSize] = useState(20)
   const [action, setAction] = useState<string | undefined>()

@@ -1,7 +1,20 @@
 'use client'
 
+import { useAppError } from '@/components/common/AppErrorProvider'
+import { formatError } from '@/lib/errors'
 import { useState } from 'react'
-import { App, Card, Table, Tag, Button, Input, Select, Space, Modal, Form, DatePicker } from 'antd'
+import {
+  Card,
+  Table,
+  Tag,
+  Button,
+  Input,
+  Select,
+  Space,
+  Modal,
+  Form,
+  DatePicker,
+} from 'antd'
 import { PlusOutlined, SearchOutlined, DownloadOutlined } from '@ant-design/icons'
 import { useRouter } from 'next/navigation'
 import {
@@ -36,7 +49,7 @@ const statusColorMap: Record<string, { color: string; bg: string }> = {
 }
 
 export function ProjectListPage({ initialProjects, initialTotal }: Props) {
-  const { modal, message } = App.useApp()
+  const { modal, message } = useAppError()
   const router = useRouter()
   const [projects, setProjects] = useState<RdProject[]>(initialProjects)
   const [total, setTotal] = useState(initialTotal)
@@ -54,7 +67,7 @@ export function ProjectListPage({ initialProjects, initialTotal }: Props) {
       setProjects(result.items)
       setTotal(result.total)
     } catch (e: unknown) {
-      message.error(e instanceof Error ? e.message : '加载失败')
+      message.error(formatError(e, '加载失败'))
     } finally {
       setLoading(false)
     }
@@ -73,7 +86,7 @@ export function ProjectListPage({ initialProjects, initialTotal }: Props) {
       createForm.resetFields()
       loadData()
     } catch (e: unknown) {
-      message.error(e instanceof Error ? e.message : '创建失败')
+      message.error(formatError(e, '创建失败'))
     }
   }
 
@@ -118,7 +131,7 @@ export function ProjectListPage({ initialProjects, initialTotal }: Props) {
               message.success('删除成功')
               loadData()
             } catch (e: unknown) {
-              message.error(e instanceof Error ? e.message : '删除失败')
+              message.error(formatError(e, '删除失败'))
             }
           },
         })

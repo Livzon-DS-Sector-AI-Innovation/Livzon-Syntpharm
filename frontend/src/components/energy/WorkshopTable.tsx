@@ -1,7 +1,15 @@
 'use client'
 
-import { useEffect, useState } from 'react'
-import { App, Table, Button, Space, Select } from 'antd'
+import { useAppError } from '@/components/common/AppErrorProvider'
+import {
+  useEffect,
+  useState } from 'react'
+import {
+  Table,
+  Button,
+  Space,
+  Select,
+} from 'antd'
 import { EditOutlined, DeleteOutlined, PlusOutlined } from '@ant-design/icons'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import type { TableColumnsType } from 'antd'
@@ -90,7 +98,7 @@ const actionLink = {
 }
 
 export function WorkshopTable() {
-  const { message, modal } = App.useApp()
+  const { message, modal } = useAppError()
   const queryClient = useQueryClient()
   const [page, setPage] = useState(1)
   const [pageSize, setPageSize] = useState(20)

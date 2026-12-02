@@ -1,9 +1,12 @@
 'use client'
+import { formatError } from '@/lib/errors'
 
-import { useMemo, useState } from 'react'
+import { useAppError } from '@/components/common/AppErrorProvider'
+import {
+  useMemo,
+  useState } from 'react'
 import {
   Alert,
-  App,
   Button,
   Input,
   Select,
@@ -74,7 +77,7 @@ export function SupplierManagementClient({
   initialColumns,
   initialLoadFailed = false,
 }: SupplierManagementClientProps) {
-  const { message } = App.useApp()
+  const { message } = useAppError()
   const [records, setRecords] = useState(initialRecords)
   const [columns, setColumns] = useState(
     initialColumns.length ? initialColumns : FALLBACK_COLUMNS
@@ -157,7 +160,7 @@ export function SupplierManagementClient({
           setColumns(importedColumns.length ? importedColumns : columns)
           await loadRecords(1, { resetFilters: true })
         } else {
-          message.error(response.message || '供应商清单导入失败')
+          message.error(formatError({ message: response.message }, '供应商清单导入失败'))
         }
       })
       .catch(() => {

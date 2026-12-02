@@ -1,10 +1,22 @@
 'use client'
+import { formatError } from '@/lib/errors'
 
+import { useAppError } from '@/components/common/AppErrorProvider'
 // EquipmentCheckCard 已内嵌在 InspectionExecuteView.tsx 中
 // 此文件为单独导出，供需要的场景使用
 
-import { useState } from 'react'
-import { App, Button, Card, Form, Input, Select, Space, Tag, Typography } from 'antd'
+import {
+  useState } from 'react'
+import {
+  Button,
+  Card,
+  Form,
+  Input,
+  Select,
+  Space,
+  Tag,
+  Typography,
+} from 'antd'
 import { CheckOutlined, CameraOutlined } from '@ant-design/icons'
 import { InspectionTemplateItem } from '@/types/equipment/generated-bridge'
 import { InspectionRecordItem } from '@/types/inspection'
@@ -35,7 +47,7 @@ export function EquipmentCheckCard({
   onSubmit,
   disabled,
 }: EquipmentCheckCardProps) {
-  const { message } = App.useApp()
+  const { message } = useAppError()
   const [form] = Form.useForm()
   const [loading, setLoading] = useState(false)
 
@@ -55,7 +67,7 @@ export function EquipmentCheckCard({
       form.resetFields()
     } catch (err: unknown) {
       if ((err as { errorFields?: unknown[] })?.errorFields) return
-      message.error((err as Error).message || '提交失败')
+      message.error(formatError(err, '提交失败'))
     } finally {
       setLoading(false)
     }

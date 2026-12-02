@@ -1,7 +1,16 @@
 'use client'
 
-import { useState } from 'react'
-import { App, Drawer, Form, Input, Select, Button, Space } from 'antd'
+import { useAppError } from '@/components/common/AppErrorProvider'
+import {
+  useState } from 'react'
+import {
+  Drawer,
+  Form,
+  Input,
+  Select,
+  Button,
+  Space,
+} from 'antd'
 import { useEffect } from 'react'
 import { useEquipmentStore } from '@/stores/equipment'
 import { useEquipmentTaxonomyQuery } from '@/hooks/useEquipmentLedger'
@@ -11,7 +20,7 @@ const { TextArea } = Input
 
 export function CategoryDrawer({ onRefresh }: { onRefresh?: () => void }) {
   const [form] = Form.useForm()
-  const { message } = App.useApp()
+  const { message } = useAppError()
   const [submitting, setSubmitting] = useState(false)
   const {
     categoryDrawerOpen,

@@ -1,7 +1,18 @@
 'use client'
 
-import { useEffect } from 'react'
-import { App, Drawer, Form, Input, Select, InputNumber, DatePicker, Button, Space } from 'antd'
+import { useAppError } from '@/components/common/AppErrorProvider'
+import {
+  useEffect } from 'react'
+import {
+  Drawer,
+  Form,
+  Input,
+  Select,
+  InputNumber,
+  DatePicker,
+  Button,
+  Space,
+} from 'antd'
 import dayjs from 'dayjs'
 import { useEquipmentStore } from '@/stores/equipment'
 import { createMaintenancePlan, updateMaintenancePlan } from '@/actions/equipment'
@@ -23,7 +34,7 @@ interface MaintenancePlanDrawerProps {
 }
 
 export function MaintenancePlanDrawer({ equipments, onRefresh }: MaintenancePlanDrawerProps) {
-  const { message } = App.useApp()
+  const { message } = useAppError()
   const [form] = Form.useForm()
   const { maintenancePlanDrawerOpen, editingMaintenancePlan, closeMaintenancePlanDrawer } = useEquipmentStore()
 

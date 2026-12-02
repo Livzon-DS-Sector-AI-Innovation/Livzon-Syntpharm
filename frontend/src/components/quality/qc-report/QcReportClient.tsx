@@ -1,5 +1,6 @@
 'use client'
 
+import { formatError } from '@/lib/errors'
 import { useEffect, useRef, useState } from 'react'
 import Link from 'next/link'
 import { fetchQcBatchesClient, fetchQcStatsClient, qcExportUrl } from '@/lib/api/client/qc-report'
@@ -128,7 +129,7 @@ export function QcReportClient({
       setStats(statsData)
       setPage(nextPage)
     } catch (err: unknown) {
-      setError(err instanceof Error ? err.message : '数据加载失败')
+      setError(formatError(err, '数据加载失败'))
     } finally {
       setLoading(false)
     }

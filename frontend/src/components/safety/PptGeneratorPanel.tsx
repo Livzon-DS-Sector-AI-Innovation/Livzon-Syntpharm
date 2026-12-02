@@ -1,4 +1,6 @@
 'use client'
+import { useAppError } from '@/components/common/AppErrorProvider'
+import { formatError } from '@/lib/errors'
 
 import { useState, useCallback } from 'react'
 import {
@@ -6,7 +8,6 @@ import {
   Select,
   Card,
   Space,
-  message,
   Spin,
   Empty,
   List,
@@ -50,6 +51,7 @@ export default function PptGeneratorPanel({
   articleTitle: _articleTitle,
   hasContent,
 }: Props) {
+  const { message } = useAppError()
   const [template, setTemplate] = useState<string>('training')
   const [style, setStyle] = useState<string>('professional')
   const [generating, setGenerating] = useState(false)
@@ -86,7 +88,7 @@ export default function PptGeneratorPanel({
         message.success(res.data.message || 'PPT 生成成功')
         loadHistory()
       } else {
-        message.error(res.message || 'PPT 生成失败')
+        message.error(formatError({ message: res.message }, 'PPT 生成失败'))
       }
     } catch {
       message.error('PPT 生成失败，请稍后重试')

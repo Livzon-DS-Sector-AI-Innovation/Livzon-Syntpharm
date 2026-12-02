@@ -1,7 +1,13 @@
 'use client'
 
-import { useState, useMemo, useCallback, useRef } from 'react'
-import { useQuery, useQueryClient } from '@tanstack/react-query'
+import { useAppError } from '@/components/common/AppErrorProvider'
+import {
+  useState,
+  useMemo,
+  useCallback,
+  useRef } from 'react'
+import { useQuery,
+  useQueryClient } from '@tanstack/react-query'
 import { useRouter } from 'next/navigation'
 import {
   Table,
@@ -9,7 +15,6 @@ import {
   Button,
   Space,
   Tag,
-  App,
   Typography,
   Modal,
   Descriptions,
@@ -117,7 +122,7 @@ const EMPTY_LEDGER_STATS: HazardLedgerStats = {
 export default function HazardLedgerPanel() {
   const queryClient = useQueryClient()
   const router = useRouter()
-  const { message: msgApi } = App.useApp()
+  const { message: msgApi } = useAppError()
   const [queryParams, setQueryParams] = useState({ page: 1, page_size: 20 })
   const [keyword, setKeyword] = useState('')
   const [searchApplied, setSearchApplied] = useState(false)

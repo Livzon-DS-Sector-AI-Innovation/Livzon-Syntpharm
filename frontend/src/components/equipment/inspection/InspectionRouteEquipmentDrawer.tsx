@@ -1,8 +1,16 @@
 'use client'
+import { formatError } from '@/lib/errors'
 
-import { useState, useRef } from 'react'
+import { useAppError } from '@/components/common/AppErrorProvider'
+import {
+  useState,
+  useRef } from 'react'
 import { useQuery } from '@tanstack/react-query'
-import { App, Drawer, Select, InputNumber } from 'antd'
+import {
+  Drawer,
+  Select,
+  InputNumber,
+} from 'antd'
 import {
   PlusOutlined, DeleteOutlined, EnvironmentOutlined,
   ToolOutlined, FileTextOutlined, DownOutlined, RightOutlined,
@@ -59,7 +67,7 @@ const C = {
 }
 
 export function InspectionRouteEquipmentDrawer({ equipments, locations, templates }: Props) {
-  const { message } = App.useApp()
+  const { message } = useAppError()
   const { routeEquipmentDrawerOpen, editingRouteId, closeRouteEquipmentDrawer, triggerRoutesRefresh } = useInspectionStore()
   const [saving, setSaving] = useState(false)
   const listRef = useRef<HTMLDivElement>(null)
@@ -142,7 +150,7 @@ export function InspectionRouteEquipmentDrawer({ equipments, locations, template
     try {
       await setRouteLocations(editingRouteId, items)
       message.success('路线配置已保存'); closeRouteEquipmentDrawer(); triggerRoutesRefresh()
-    } catch (err: unknown) { message.error((err as Error).message || '保存失败') }
+    } catch (err: unknown) { message.error(formatError(err, '保存失败')) }
     finally { setSaving(false) }
   }
 

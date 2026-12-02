@@ -1,5 +1,6 @@
 'use client'
 
+import { formatError } from '@/lib/errors'
 import { useEffect, useRef, useState } from 'react'
 import { Button, Empty, Spin } from 'antd'
 import { DownloadOutlined, FileTextOutlined } from '@ant-design/icons'
@@ -228,7 +229,7 @@ export function DocumentViewer({
         if (disposed) return
         if (error instanceof DOMException && error.name === 'AbortError') return
         console.error('文档预览失败', error)
-        setErrorMessage(error instanceof Error ? error.message : '文档渲染失败')
+        setErrorMessage(formatError(error, '文档渲染失败'))
         setState('error')
       }
     }
