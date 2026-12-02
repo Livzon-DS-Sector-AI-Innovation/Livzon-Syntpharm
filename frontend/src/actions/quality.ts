@@ -20,6 +20,7 @@ import type {
   DeviationAiAnalysisCompare,
   DeviationAiAnalysisInput,
   DeviationAiAnalysisRecordList,
+  DeviationAiAnalysisRecordQuery,
   DeviationAttachmentComment,
   DeviationAttachmentCommentCreateInput,
   DeviationAttachmentCommentUpdateInput,
@@ -792,7 +793,7 @@ export async function getDeviationJobStatus(jobId: string): Promise<DeviationJob
 /** AI 分析记录列表（时间倒序，可按类型 / 文档版本切换） */
 export async function listDeviationAiAnalysisRecords(
   id: string,
-  params: { page?: number; page_size?: number; analysis_type?: string; document_version?: number } = {},
+  params: DeviationAiAnalysisRecordQuery = {},
 ): Promise<ApiResponse<DeviationAiAnalysisRecordList | null>> {
   try {
     const data = await QualityServer.fetchDeviationAiAnalysisRecords(id, params)

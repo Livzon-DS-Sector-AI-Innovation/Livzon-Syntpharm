@@ -26,6 +26,7 @@ import type {
   DeviationAiAnalysisCompare,
   DeviationAiAnalysisInput,
   DeviationAiAnalysisRecordList,
+  DeviationAiAnalysisRecordQuery,
   DeviationAttachmentComment,
   DeviationAttachmentCommentCreateInput,
   DeviationAttachmentCommentUpdateInput,
@@ -850,7 +851,7 @@ export async function fetchCompleteDeviationAiAnalysis(
 /** AI 分析记录列表（时间倒序，可按类型 / 文档版本筛选） */
 export async function fetchDeviationAiAnalysisRecords(
   id: string,
-  params: { page?: number; page_size?: number; analysis_type?: string; document_version?: number } = {},
+  params: DeviationAiAnalysisRecordQuery = {},
 ): Promise<DeviationAiAnalysisRecordList> {
   const query = new URLSearchParams()
   if (params.page) query.set('page', String(params.page))

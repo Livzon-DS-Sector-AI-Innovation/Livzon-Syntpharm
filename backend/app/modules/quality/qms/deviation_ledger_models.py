@@ -90,7 +90,6 @@ class DeviationLedger(BaseModel):
     )
     returned_by: Mapped[uuid.UUID | None] = mapped_column(
         PG_UUID(as_uuid=True),
-        ForeignKey("identity.users.id"),
         nullable=True,
         comment="退回人（点对点回流目标）",
     )

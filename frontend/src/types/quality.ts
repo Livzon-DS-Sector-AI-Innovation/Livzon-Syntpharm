@@ -537,6 +537,12 @@ export type DeviationAiAnalysisData = components['schemas']['AiAnalysisData']
 export type DeviationAiAnalysisRecord = components['schemas']['AiAnalysisRecordItem']
 export type DeviationAiAnalysisRecordList = components['schemas']['AiAnalysisRecordListData']
 export type DeviationAiAnalysisCompare = components['schemas']['AiAnalysisCompareData']
+
+type AiAnalysisRecordListOperation =
+  operations['list_ai_analysis_records_api_v1_quality_deviation_ledger__ledger_id__ai_analysis_records_get']
+
+/** 分析记录列表查询参数（取自生成契约，避免手写重复字段） */
+export type DeviationAiAnalysisRecordQuery = NonNullable<AiAnalysisRecordListOperation['parameters']['query']>
 export type DeviationAiIssue = components['schemas']['AiIssueItem']
 export type DeviationAttachmentAnchor = components['schemas']['AttachmentAnchor']
 export type DeviationAttachmentAnchorRect = components['schemas']['AttachmentAnchorRect']

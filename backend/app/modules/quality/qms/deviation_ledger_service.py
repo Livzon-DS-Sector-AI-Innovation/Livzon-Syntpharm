@@ -28,7 +28,7 @@ from app.core import storage
 from app.core.exceptions import BadRequestException, ForbiddenException, NotFoundException
 from app.core.llm import llm_client
 from app.modules.hr import public_api as hr_public_api
-from app.platform.audit.service import record_audit_log
+from app.platform.audit.public_api import record_audit_log
 from app.platform.identity.models import User
 from app.shared.file_conversion import get_file_conversion
 

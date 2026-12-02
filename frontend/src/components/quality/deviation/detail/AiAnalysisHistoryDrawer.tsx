@@ -1,14 +1,12 @@
 'use client'
 
-import { useCallback, useEffect, useMemo, useState } from 'react'
+import { useState } from 'react'
+import { useQuery } from '@tanstack/react-query'
 import { App, Button, Drawer, Empty, Select, Space, Spin, Tag, Tooltip } from 'antd'
 import { DiffOutlined, ReloadOutlined } from '@ant-design/icons'
 import { compareDeviationAiAnalysis, listDeviationAiAnalysisRecords } from '@/actions/quality'
-import type {
-  DeviationAiAnalysisCompare,
-  DeviationAiAnalysisRecord,
-  DeviationAiAnalysisRecordList,
-} from '@/types/quality'
+import { queryKeys } from '@/lib/query/keys'
+import type { DeviationAiAnalysisCompare, DeviationAiAnalysisRecord } from '@/types/quality'
 
 interface AiAnalysisHistoryDrawerProps {
   open: boolean
@@ -34,37 +32,29 @@ const TYPE_COLORS: Record<string, string> = {
  */
 export function AiAnalysisHistoryDrawer({ open, ledgerId, onClose }: AiAnalysisHistoryDrawerProps) {
   const { message } = App.useApp()
-  const [data, setData] = useState<DeviationAiAnalysisRecordList | null>(null)
-  const [loading, setLoading] = useState(false)
   const [analysisType, setAnalysisType] = useState<string | undefined>()
   const [version, setVersion] = useState<number | undefined>()
   const [selected, setSelected] = useState<string[]>([])
   const [compare, setCompare] = useState<DeviationAiAnalysisCompare | null>(null)
   const [comparing, setComparing] = useState(false)
 
-  const load = useCallback(async () => {
-    setLoading(true)
-    const result = await listDeviationAiAnalysisRecords(ledgerId, {
-      page_size: 50,
-      analysis_type: analysisType,
-      document_version: version,
-    })
-    setLoading(false)
-    if (result.code !== 200 || !result.data) {
-      message.error(result.message || '分析记录加载失败')
-      return
-    }
-    setData(result.data)
-  }, [analysisType, ledgerId, message, version])
+  const { data, error, isFetching, isLoading, refetch } = useQuery({
+    queryKey: queryKeys.deviationAiAnalysisRecords(ledgerId, analysisType, version),
+    queryFn: async () => {
+      const result = await listDeviationAiAnalysisRecords(ledgerId, {
+        page_size: 50,
+        analysis_type: analysisType,
+        document_version: version,
+      })
+      if (result.code !== 200 || !result.data) {
+        throw new Error(result.message || '分析记录加载失败')
+      }
+      return result.data
+    },
+    enabled: open,
+  })
 
-  useEffect(() => {
-    if (!open) return
-    // 打开抽屉时按当前筛选拉取；load 内部只在请求前后切换 loading/data
-    // eslint-disable-next-line react-hooks/set-state-in-effect
-    void load()
-  }, [load, open])
-
-  const items = useMemo(() => data?.items ?? [], [data])
+  const items = data?.items ?? []
 
   const toggleSelect = (id: string) => {
     setCompare(null)
@@ -98,7 +88,7 @@ export function AiAnalysisHistoryDrawer({ open, ledgerId, onClose }: AiAnalysisH
       title="AI 分析记录"
       extra={
         <Space size={6} wrap>
-          <Button size="small" icon={<ReloadOutlined />} onClick={() => void load()} loading={loading}>
+          <Button size="small" icon={<ReloadOutlined />} onClick={() => void refetch()} loading={isFetching}>
             刷新
           </Button>
           <Button
@@ -138,10 +128,15 @@ export function AiAnalysisHistoryDrawer({ open, ledgerId, onClose }: AiAnalysisH
         </span>
       </div>
 
-      {loading && items.length === 0 ? (
+      {isLoading && items.length === 0 ? (
         <div className="flex h-40 items-center justify-center">
           <Spin />
         </div>
+      ) : error && items.length === 0 ? (
+        <Empty
+          image={Empty.PRESENTED_IMAGE_SIMPLE}
+          description={error instanceof Error ? error.message : '分析记录加载失败'}
+        />
       ) : items.length === 0 ? (
         <Empty image={Empty.PRESENTED_IMAGE_SIMPLE} description="暂无分析记录" />
       ) : (
