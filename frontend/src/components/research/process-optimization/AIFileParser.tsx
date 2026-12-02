@@ -1,15 +1,7 @@
 'use client'
 
-import { useAppError } from '@/components/common/AppErrorProvider'
-import { formatError } from '@/lib/errors'
 import { useState } from 'react'
-import { Upload,
-  Button,
-  Card,
-  Alert,
-  Space,
-  Typography,
-} from 'antd'
+import { Upload, Button, Card, Alert, Space, App, Typography } from 'antd'
 import { UploadOutlined, RobotOutlined, FileTextOutlined } from '@ant-design/icons'
 import type { UploadFile } from 'antd/es/upload/interface'
 import { parseExperimentRecord, parseProcessParameters } from '@/actions/ai-parse'
@@ -33,7 +25,7 @@ export function AIFileParser({
   supportTextParse = true,
   hint 
 }: AIFileParserProps) {
-  const { message } = useAppError()
+  const { message } = App.useApp()
   const [fileList, setFileList] = useState<UploadFile[]>([])
   const [parsing, setParsing] = useState(false)
   const [textContent, setTextContent] = useState('')
@@ -47,7 +39,7 @@ export function AIFileParser({
       onParseComplete(result)
       return false // 阻止自动上传
     } catch (err: unknown) {
-      message.error(formatError(err, '文件解析失败'))
+      message.error(err instanceof Error ? err.message : '文件解析失败')
       return false
     } finally {
       setParsing(false)
@@ -68,7 +60,7 @@ export function AIFileParser({
       setTextContent('')
       setShowTextInput(false)
     } catch (err: unknown) {
-      message.error(formatError(err, '内容解析失败'))
+      message.error(err instanceof Error ? err.message : '内容解析失败')
     } finally {
       setParsing(false)
     }

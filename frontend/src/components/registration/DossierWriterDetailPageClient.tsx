@@ -1,25 +1,10 @@
 'use client'
 
-import { useAppError } from '@/components/common/AppErrorProvider'
-import { formatError } from '@/lib/errors'
-import { useEffect,
-  useState,
-  useCallback } from 'react'
-import { useParams,
-  useRouter } from 'next/navigation'
+import { useEffect, useState, useCallback } from 'react'
+import { useParams, useRouter } from 'next/navigation'
 import {
-  App,
-  Tree,
-  Space,
-  Upload,
-  Spin,
-  Empty,
-  Popconfirm,
-  Typography,
-  Tabs,
-  Modal,
-  Select,
-  Checkbox,
+  App, Tree, Space, Upload, Spin, Empty,
+  Popconfirm, Typography, Tabs, Modal, Select, Checkbox,
 } from 'antd'
 import {
   ArrowLeftOutlined, FileWordOutlined, UploadOutlined, DeleteOutlined,
@@ -81,7 +66,7 @@ interface ChapterWithAssets extends Chapter {
 }
 
 export function DossierWriterDetailPageClient() {
-  const { message } = useAppError()
+  const { message } = App.useApp()
   const params = useParams()
   const router = useRouter()
   const dossierId = params.id as string
@@ -364,7 +349,7 @@ export function DossierWriterDetailPageClient() {
         const downloadUrl = getDownloadUrl(currentDossier.id, result.filename!)
         window.open(downloadUrl, '_blank')
       } else {
-        message.error(formatError(result))
+        message.error(result.message)
       }
     } catch (err: unknown) {
       message.error((err instanceof Error ? err.message : null) || '导出失败')
@@ -383,7 +368,7 @@ export function DossierWriterDetailPageClient() {
         const downloadUrl = getDownloadUrl(currentDossier.id, result.filename!)
         window.open(downloadUrl, '_blank')
       } else {
-        message.error(formatError(result))
+        message.error(result.message)
       }
     } catch (err: unknown) {
       message.error((err instanceof Error ? err.message : null) || '导出失败')
@@ -415,7 +400,7 @@ export function DossierWriterDetailPageClient() {
         setPreviewRefreshKey(prev => prev + 1)
         if (dossierId) await loadDossier(dossierId)
       } else {
-        message.warning(formatError({ message: result.message }, '生成失败'))
+        message.warning(result.message)
       }
     } catch (error: unknown) {
       message.destroy('filling')

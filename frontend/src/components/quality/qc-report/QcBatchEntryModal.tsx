@@ -1,6 +1,5 @@
 'use client'
 
-import { formatError } from '@/lib/errors'
 import { useRef, useState } from 'react'
 import { importQcBatchesAction } from '@/actions/qc-report'
 import type { QcBatchImportResult } from '@/types/qc-report'
@@ -57,7 +56,7 @@ export function QcBatchEntryModal({ open, productId, onClose, onCreated }: Props
       setResult(data)
       onCreated()
     } catch (err: unknown) {
-      setError(formatError(err, '导入失败'))
+      setError(err instanceof Error ? err.message : '导入失败')
     } finally {
       setBusy(false)
     }

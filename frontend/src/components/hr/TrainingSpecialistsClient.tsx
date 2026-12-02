@@ -1,20 +1,7 @@
 'use client'
-import { useAppError } from '@/components/common/AppErrorProvider'
 
-import { formatError } from '@/lib/errors'
-import { useEffect,
-  useState } from 'react'
-import { Button,
-  Card,
-  Form,
-  Input,
-  Modal,
-  Popconfirm,
-  Select,
-  Space,
-  Table,
-  Tabs,
-} from 'antd'
+import { useEffect, useState } from 'react'
+import { Button, Card, Form, Input, Modal, Popconfirm, Select, Space, Table, Tabs, message } from 'antd'
 import { PlusOutlined, DeleteOutlined, EditOutlined, SyncOutlined } from '@ant-design/icons'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import type {
@@ -39,7 +26,6 @@ import { RemoteEmployeeSelect, type RemoteEmployeeOption } from '@/components/hr
 
 
 export default function TrainingSpecialistsClient() {
-  const { message } = useAppError()
   const queryClient = useQueryClient()
   // ── Specialist state ──
   const [modalOpen, setModalOpen] = useState(false)
@@ -76,13 +62,13 @@ export default function TrainingSpecialistsClient() {
       message.success(`同步完成: ${result?.synced ?? 0} 人已更新, ${result?.failed ?? 0} 人未找到`)
       queryClient.invalidateQueries({ queryKey: ['hr-training-specialists'] })
     } else if (syncJob.phase === 'failed') {
-      message.error(formatError({ message: syncJob.errorMessage }, '同步失败'))
+      message.error(syncJob.errorMessage || '同步失败')
     } else if (syncJob.phase === 'timeout') {
       message.error('同步超时，请稍后在列表中确认结果')
     } else if (syncJob.phase === 'unavailable') {
       message.warning('任务状态不可用（服务可能已重启），请刷新列表确认结果')
     }
-  }, [syncJob.phase, syncJob.errorMessage, syncJob.result, queryClient, message])
+  }, [syncJob.phase, syncJob.errorMessage, syncJob.result, queryClient])
 
   const { data: specialistsData, isLoading: loading, refetch: loadData } = useQuery<TrainingSpecialist[]>({
     queryKey: ['hr-training-specialists'],
@@ -118,7 +104,7 @@ export default function TrainingSpecialistsClient() {
       setSyncStartedAt(Date.now())
       message.info('同步任务已提交，正在后台处理…')
     } catch (err: unknown) {
-      message.error(formatError(err, '同步失败'))
+      message.error('同步失败: ' + (err instanceof Error ? err.message : '未知错误'))
     }
   }
 
@@ -146,7 +132,7 @@ export default function TrainingSpecialistsClient() {
       message.success('已删除')
       queryClient.invalidateQueries({ queryKey: ['hr-training-specialists'] })
     } catch (err: unknown) {
-      message.error(formatError(err, '删除失败'))
+      message.error(err instanceof Error ? err.message : '删除失败')
     }
   }
 
@@ -164,7 +150,7 @@ export default function TrainingSpecialistsClient() {
       setModalOpen(false)
       queryClient.invalidateQueries({ queryKey: ['hr-training-specialists'] })
     } catch (err: unknown) {
-      message.error(formatError(err, '保存失败'))
+      message.error(err instanceof Error ? err.message : '保存失败')
     } finally {
       setSaving(false)
     }
@@ -212,7 +198,7 @@ export default function TrainingSpecialistsClient() {
       message.success('已删除')
       queryClient.invalidateQueries({ queryKey: ['hr-training-teams'] })
     } catch (err: unknown) {
-      message.error(formatError(err, '删除失败'))
+      message.error(err instanceof Error ? err.message : '删除失败')
     }
   }
 
@@ -239,7 +225,7 @@ export default function TrainingSpecialistsClient() {
       setTeamModalOpen(false)
       queryClient.invalidateQueries({ queryKey: ['hr-training-teams'] })
     } catch (err: unknown) {
-      message.error(formatError(err, '保存失败'))
+      message.error(err instanceof Error ? err.message : '保存失败')
     } finally {
       setTeamSaving(false)
     }

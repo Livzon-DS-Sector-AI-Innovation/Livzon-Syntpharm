@@ -1,18 +1,7 @@
 'use client'
 
-import { useAppError } from '@/components/common/AppErrorProvider'
-import {
-  useState } from 'react'
-import {Card,
-  Button,
-  Space,
-  Tag,
-  Divider,
-  Row,
-  Col,
-  Modal,
-  Input,
-} from 'antd'
+import { useState } from 'react'
+import {Card, Button, Space, Tag, Divider, Row, Col, App, Modal, Input} from 'antd'
 import { CheckCircleOutlined, DownloadOutlined, EditOutlined, SendOutlined, FileTextOutlined } from '@ant-design/icons'
 import type {
   LabConfirmationStudy,
@@ -47,7 +36,7 @@ export function ModuleReport({
   scaleUpStudy,
   onComplete,
 }: ModuleReportProps) {
-  const { message } = useAppError()
+  const { message } = App.useApp()
   const now = new Date()
   const reportNo = `PO-${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}${String(now.getDate()).padStart(2, '0')}-${String(now.getHours()).padStart(2, '0')}${String(now.getMinutes()).padStart(2, '0')}`
   const reportTime = now.toLocaleString('zh-CN')

@@ -1,22 +1,8 @@
 'use client'
 
-import { useAppError } from '@/components/common/AppErrorProvider'
-import { formatError } from '@/lib/errors'
 import { useState } from 'react'
-import { useQuery,
-  useQueryClient } from '@tanstack/react-query'
-import { Button,
-  Input,
-  Table,
-  Tag,
-  Card,
-  Upload,
-  Alert,
-  Progress,
-  Tooltip,
-  Space,
-  Popconfirm,
-} from 'antd'
+import { useQuery, useQueryClient } from '@tanstack/react-query'
+import { Button, Input, Table, Tag, Card, Upload, App, Alert, Progress, Tooltip, Space, Popconfirm } from 'antd'
 import {PlayCircleOutlined, UploadOutlined, FilePdfOutlined, DeleteOutlined} from '@ant-design/icons'
 import { RouteWorkflowPage } from './RouteWorkflowPage'
 import { fetchRoutes } from '@/lib/api/client/research'
@@ -33,7 +19,7 @@ interface RouteDevelopmentPageProps {
 }
 
 export function RouteDevelopmentPage({ initialRoutes, initialTotal, projectId }: RouteDevelopmentPageProps) {
-  const { message } = useAppError()
+  const { message } = App.useApp()
   const queryClient = useQueryClient()
   const [page, setPage] = useState(1)
   const [pageSize, setPageSize] = useState(10)
@@ -130,7 +116,7 @@ export function RouteDevelopmentPage({ initialRoutes, initialTotal, projectId }:
       setWorkflowRoute(newRoute)
       message.success('工作流已创建，开始文献解析')
     } catch (error) {
-      message.error(formatError(error, '创建路线失败'))
+      message.error('创建路线失败: ' + (error instanceof Error ? error.message : '未知错误'))
     } finally {
       setCreating(false)
     }

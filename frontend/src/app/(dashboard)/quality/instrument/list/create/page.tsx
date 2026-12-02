@@ -1,7 +1,5 @@
 'use client'
-import { useAppError } from '@/components/common/AppErrorProvider'
 
-import { formatError } from '@/lib/errors'
 import Image from 'next/image'
 import { useState, useRef } from 'react'
 import {
@@ -13,6 +11,7 @@ import {
   Button,
   Row,
   Col,
+  message,
   Divider,
   InputNumber,
   Space,
@@ -57,7 +56,6 @@ const unitOptions = [
 ]
 
 export default function CreateInstrumentPage() {
-  const { message } = useAppError()
   const router = useRouter()
   const [loading, setLoading] = useState(false)
   const [form] = Form.useForm()
@@ -118,7 +116,7 @@ export default function CreateInstrumentPage() {
 
       message.success('识别完成，请核对结果')
     } catch (error) {
-      const errorMsg = formatError(error, '识别失败')
+      const errorMsg = error instanceof Error ? error.message : '识别失败'
       setRecognitionError(errorMsg)
       message.error(errorMsg)
     } finally {

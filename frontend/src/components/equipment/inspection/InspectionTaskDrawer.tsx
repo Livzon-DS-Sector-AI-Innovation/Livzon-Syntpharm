@@ -1,18 +1,7 @@
 'use client'
-import { formatError } from '@/lib/errors'
 
-import { useAppError } from '@/components/common/AppErrorProvider'
-import {
-  useQuery } from '@tanstack/react-query'
-import {
-  Card,
-  DatePicker,
-  Drawer,
-  Form,
-  Select,
-  Tag,
-  Typography,
-} from 'antd'
+import { useQuery } from '@tanstack/react-query'
+import { App, Card, DatePicker, Drawer, Form, Select, Tag, Typography } from 'antd'
 import { UserOutlined, CheckSquareOutlined, CalendarOutlined } from '@ant-design/icons'
 import { UserAvatar } from '@/components/common/UserAvatar'
 import { useInspectionStore } from '@/stores/inspection'
@@ -35,7 +24,7 @@ const C = { navy: '#0a1530', purple: '#5645d4', ink: '#1a1a1a', slate: '#5d5b54'
   stone: '#a4a097', hairline: '#e5e3df', surface: '#f6f5f4', canvas: '#ffffff' }
 
 export function InspectionTaskDrawer({ templates, equipments }: Props) {
-  const { message } = useAppError()
+  const { message } = App.useApp()
   const { taskDrawerOpen, closeTaskDrawer, triggerTasksRefresh } = useInspectionStore()
   const [form] = Form.useForm()
   // 抽屉打开时才拉线路模板与人员名单（React Query 负责缓存与去重）
@@ -83,7 +72,7 @@ export function InspectionTaskDrawer({ templates, equipments }: Props) {
       triggerTasksRefresh()
     } catch (err: unknown) {
       if ((err as { errorFields?: unknown[] })?.errorFields) return
-      message.error(formatError(err, '创建失败'))
+      message.error((err as Error).message || '创建失败')
     }
   }
 

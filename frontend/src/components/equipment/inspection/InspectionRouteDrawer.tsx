@@ -1,14 +1,7 @@
 'use client'
-import { formatError } from '@/lib/errors'
 
-import { useAppError } from '@/components/common/AppErrorProvider'
-import {
-  useEffect } from 'react'
-import {
-  Drawer,
-  Form,
-  Input,
-} from 'antd'
+import { useEffect } from 'react'
+import { App, Drawer, Form, Input } from 'antd'
 import { EnvironmentOutlined, FileTextOutlined } from '@ant-design/icons'
 import { useInspectionStore } from '@/stores/inspection'
 import { createInspectionRoute, updateInspectionRoute } from '@/actions/inspection'
@@ -27,7 +20,7 @@ const C = {
 }
 
 export function InspectionRouteDrawer() {
-  const { message } = useAppError()
+  const { message } = App.useApp()
   const { routeDrawerOpen, editingRoute, closeRouteDrawer, triggerRoutesRefresh } = useInspectionStore()
   const [form] = Form.useForm()
   const isEdit = !!editingRoute
@@ -60,7 +53,7 @@ export function InspectionRouteDrawer() {
       triggerRoutesRefresh()
     } catch (err: unknown) {
       if ((err as { errorFields?: unknown[] })?.errorFields) return
-      message.error(formatError(err, '操作失败'))
+      message.error((err as Error).message || '操作失败')
     }
   }
 

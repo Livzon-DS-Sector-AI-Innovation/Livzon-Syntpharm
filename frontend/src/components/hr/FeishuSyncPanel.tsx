@@ -1,17 +1,7 @@
 'use client'
 
-import { useAppError } from '@/components/common/AppErrorProvider'
-import { formatError } from '@/lib/errors'
 import { useState } from 'react'
-import {
-  Card,
-  Button,
-  Statistic,
-  Row,
-  Col,
-  Tag,
-  Spin,
-} from 'antd'
+import { App, Card, Button, Statistic, Row, Col, Tag, Spin } from 'antd'
 import {SyncOutlined, CloudSyncOutlined, ExclamationCircleOutlined} from '@ant-design/icons'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { fetchSyncStatus } from '@/lib/api/client/hr'
@@ -27,7 +17,7 @@ interface SyncStatus {
 }
 
 export default function FeishuSyncPanel({ onSynced }: { onSynced?: () => void }) {
-  const { message } = useAppError()
+  const { message } = App.useApp()
   const queryClient = useQueryClient()
   const [syncing, setSyncing] = useState(false)
 
@@ -48,7 +38,7 @@ export default function FeishuSyncPanel({ onSynced }: { onSynced?: () => void })
       queryClient.invalidateQueries({ queryKey: ['hr-sync-status'] })
       onSynced?.()
     } catch (err: unknown) {
-      message.error(formatError(err, '同步失败'))
+      message.error(err instanceof Error ? err.message : '同步失败')
     } finally {
       setSyncing(false)
     }

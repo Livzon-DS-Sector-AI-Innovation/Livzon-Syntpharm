@@ -1,22 +1,8 @@
 'use client'
 
-import { useAppError } from '@/components/common/AppErrorProvider'
-import {
-  useCallback,
-  useEffect,
-  useMemo,
-  useRef,
-  useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { useQuery } from '@tanstack/react-query'
-import { Alert,
-  Button,
-  Drawer,
-  Empty,
-  Input,
-  Spin,
-  Typography,
-  Upload,
-} from 'antd'
+import { Alert, App, Button, Drawer, Empty, Input, Spin, Typography, Upload } from 'antd'
 import { PictureOutlined, ReloadOutlined, UploadOutlined } from '@ant-design/icons'
 
 import { editSlideImage, editSlideText, loadEditableShapes } from '@/actions/agent/ppt-video'
@@ -71,7 +57,7 @@ export default function SlideContentEditor({
   onDetailChange,
   onSaved,
 }: Props) {
-  const { message } = useAppError()
+  const { message } = App.useApp()
   const [textDrafts, setTextDrafts] = useState<Record<number, string>>({})
   const [imageDrafts, setImageDrafts] = useState<Record<number, ImageDraft>>({})
   const [saving, setSaving] = useState(false)

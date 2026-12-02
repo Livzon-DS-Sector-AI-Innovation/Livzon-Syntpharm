@@ -1,23 +1,8 @@
 'use client'
 
-import { useAppError } from '@/components/common/AppErrorProvider'
-import {
-  useEffect,
-  useMemo,
-  useRef,
-  useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { useRouter } from 'next/navigation'
-import { Alert,
-  Button,
-  Form,
-  Input,
-  Modal,
-  Select,
-  Slider,
-  Space,
-  Typography,
-  Upload,
-} from 'antd'
+import { Alert, App, Button, Form, Input, Modal, Select, Slider, Space, Typography, Upload } from 'antd'
 import type { UploadFile } from 'antd'
 import { InboxOutlined } from '@ant-design/icons'
 
@@ -51,7 +36,7 @@ type Phase = 'form' | UploadPhase
  * 停止、出错、关页都视为取消本次新建，服务端靠断连检测回滚，不留半成品。
  */
 export default function PptUploadModal({ open, voices, onClose }: Props) {
-  const { message } = useAppError()
+  const { message } = App.useApp()
   const router = useRouter()
   const [form] = Form.useForm<FormValues>()
   const [pptFiles, setPptFiles] = useState<UploadFile[]>([])

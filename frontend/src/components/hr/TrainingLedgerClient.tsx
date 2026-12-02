@@ -1,10 +1,8 @@
 'use client'
 
-import { useAppError } from '@/components/common/AppErrorProvider'
-import { formatError } from '@/lib/errors'
 import { useState } from 'react'
 import { useRouter } from 'next/navigation'
-import {
+import { App,
   Button,
   Card,
   DatePicker,
@@ -12,7 +10,7 @@ import {
   Input,
   Select,
   Space,
-  Popconfirm,
+  Popconfirm
 } from 'antd'
 import {
   PrinterOutlined,
@@ -44,7 +42,7 @@ export default function TrainingLedgerClient({
   employeeNumber
 }: TrainingLedgerClientProps) {
   const router = useRouter()
-  const { message } = useAppError()
+  const { message } = App.useApp()
   const queryClient = useQueryClient()
   const [dateFrom, setDateFrom] = useState<string | null>(null)
   const [dateTo, setDateTo] = useState<string | null>(null)
@@ -103,7 +101,7 @@ export default function TrainingLedgerClient({
       await exportTrainingLedger(employeeNumber)
       message.success('导出成功')
     } catch (err: unknown) {
-      message.error(formatError(err, '导出失败'))
+      message.error(err instanceof Error ? err.message : '导出失败')
     }
   }
 
@@ -171,7 +169,7 @@ export default function TrainingLedgerClient({
       setEditForm({})
       queryClient.invalidateQueries({ queryKey: ['hr-training-ledgers'] })
     } catch (err: unknown) {
-      message.error(formatError(err, '保存失败'))
+      message.error(err instanceof Error ? err.message : '保存失败')
     } finally {
       setSaving(false)
     }
@@ -189,7 +187,7 @@ export default function TrainingLedgerClient({
       queryClient.invalidateQueries({ queryKey: ['hr-training-ledgers'] })
       message.success('删除成功')
     } catch (err: unknown) {
-      message.error(formatError(err, '删除失败'))
+      message.error(err instanceof Error ? err.message : '删除失败')
     }
   }
 

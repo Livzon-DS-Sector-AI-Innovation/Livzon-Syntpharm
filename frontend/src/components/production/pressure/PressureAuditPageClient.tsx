@@ -1,9 +1,7 @@
 'use client'
 
-import { useAppError } from '@/components/common/AppErrorProvider'
-import {
-  useState } from 'react'
-import {
+import { useState } from 'react'
+import { App,
   Table,
   Button,
   Space,
@@ -17,7 +15,7 @@ import {
   Modal,
   Row,
   Col,
-  Statistic,
+  Statistic
 } from 'antd'
 import type { ColumnsType } from 'antd/es/table'
 import {
@@ -40,7 +38,7 @@ const { Title, Text } = Typography
 const { RangePicker } = DatePicker
 
 export function PressureAuditPageClient() {
-  const { message } = useAppError()
+  const { message } = App.useApp()
   const queryClient = useQueryClient()
   const [page, setPage] = useState(1)
   const [pageSize, setPageSize] = useState(20)

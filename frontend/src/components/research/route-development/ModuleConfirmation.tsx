@@ -1,21 +1,8 @@
 'use client'
 
-import { useAppError } from '@/components/common/AppErrorProvider'
-import {
-  useState } from 'react'
+import { useState } from 'react'
 
-import { Card,
-  Button,
-  Space,
-  Tag,
-  Divider,
-  Row,
-  Col,
-  Descriptions,
-  Table,
-  Modal,
-  Input,
-} from 'antd'
+import { Card, Button, Space, Tag, Divider, Row, Col, Descriptions, Table, App, Modal, Input } from 'antd'
 import { CheckCircleOutlined, DownloadOutlined, EditOutlined, SendOutlined, FileTextOutlined } from '@ant-design/icons'
 import type { DimensionAssessment, ExperimentRecord, CandidateRoute } from '@/types/research'
 
@@ -40,7 +27,7 @@ export function ModuleConfirmation({
   literatureSource = '',
   onComplete
 }: ModuleConfirmationProps) {
-  const { message } = useAppError()
+  const { message } = App.useApp()
   const now = new Date()
   const reportNo = `RD-${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}${String(now.getDate()).padStart(2, '0')}-${String(now.getHours()).padStart(2, '0')}${String(now.getMinutes()).padStart(2, '0')}`
   const reportTime = now.toLocaleString('zh-CN')

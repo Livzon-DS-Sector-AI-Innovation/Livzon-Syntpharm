@@ -1,16 +1,7 @@
 'use client'
 
-import { useAppError } from '@/components/common/AppErrorProvider'
-import {
-  useState } from 'react'
-import {Card,
-  Button,
-  Form,
-  Input,
-  InputNumber,
-  Descriptions,
-  Alert,
-} from 'antd'
+import { useState } from 'react'
+import {Card, Button, Form, Input, InputNumber, App, Descriptions, Alert} from 'antd'
 import { CheckCircleOutlined, ExperimentOutlined } from '@ant-design/icons'
 import type { LabConfirmationStudy, LabConfirmationBatch, DOEExperiment, QualityStandardSet } from '@/types/research'
 import { AIFileParser } from './AIFileParser'
@@ -50,7 +41,7 @@ export function ModuleLabConfirmation({
   initialData,
   onComplete,
 }: ModuleLabConfirmationProps) {
-  const { message } = useAppError()
+  const { message } = App.useApp()
   const [form] = Form.useForm()
   const [study, setStudy] = useState<LabConfirmationStudy | undefined>(initialData)
   const [editing, setEditing] = useState(!initialData)

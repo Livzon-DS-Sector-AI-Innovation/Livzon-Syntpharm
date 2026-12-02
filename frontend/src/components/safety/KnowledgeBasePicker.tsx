@@ -1,10 +1,7 @@
 'use client'
 
-import { useAppError } from '@/components/common/AppErrorProvider'
-import {
-  useState,
-  useCallback } from 'react'
-import {
+import { useState, useCallback } from 'react'
+import { App,
   Modal,
   Input,
   Select,
@@ -14,7 +11,7 @@ import {
   Typography,
   Space,
   Empty,
-  Spin,
+  Spin
 } from 'antd'
 import { SearchOutlined, FileTextOutlined } from '@ant-design/icons'
 import { getKnowledgeArticles } from '@/actions/safety'
@@ -39,7 +36,7 @@ const CATEGORY_OPTIONS = [
 const PAGE_SIZE = 50
 
 export default function KnowledgeBasePicker({ open, onClose, onSelect, excludeIds = [] }: Props) {
-  const { message } = useAppError()
+  const { message } = App.useApp()
   const [articles, setArticles] = useState<SafetyKnowledgeArticle[]>([])
   const [loading, setLoading] = useState(false)
   const [keyword, setKeyword] = useState('')

@@ -1,26 +1,11 @@
+
 'use client'
-import { useAppError } from '@/components/common/AppErrorProvider'
-
-import { formatError } from '@/lib/errors'
-
-
 
 import type { Dayjs } from 'dayjs'
 
-import { useEffect,
-  useRef,
-  useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { useQuery } from '@tanstack/react-query'
-import {Button,
-  Space,
-  Tabs,
-  DatePicker,
-  Select,
-  Card,
-  Modal,
-  Form,
-  Input,
-} from 'antd'
+import {Button, Space, App, Tabs, DatePicker, Select, Card, Modal, Form, Input} from 'antd'
 import type { FormInstance } from 'antd'
 import { PlusOutlined, ReloadOutlined, ImportOutlined } from '@ant-design/icons'
 import { AlertRuleTable, AlertConfigDrawer, AlertRecordTable } from '@/components/energy'
@@ -96,7 +81,7 @@ const ProcessModal = ({
 )
 
 export default function AlertsPage() {
-  const { message, modal } = useAppError()
+  const { message, modal } = App.useApp()
   const { openAlertConfigDrawer } = useEnergyStore()
   
   // 预警规则状态
@@ -233,7 +218,7 @@ export default function AlertsPage() {
       fetchRecords()
     } catch (error: unknown) {
       if (error && typeof error === 'object' && 'errorFields' in error) return // 表单验证错误
-      message.error(formatError(error, '处理失败'))
+      message.error('处理失败：' + (error instanceof Error ? error.message : '未知错误'))
     } finally {
       setProcessing(false)
     }
@@ -255,7 +240,7 @@ export default function AlertsPage() {
       setSyncJobId(job.job_id)
       setSyncStartedAt(Date.now())
     } catch (error: unknown) {
-      message.error(formatError(error, '导入任务提交失败'))
+      message.error('导入任务提交失败：' + (error instanceof Error ? error.message : '未知错误'))
     }
   }
 

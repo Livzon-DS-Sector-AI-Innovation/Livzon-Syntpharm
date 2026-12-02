@@ -1,18 +1,8 @@
 'use client'
 
-import { useAppError } from '@/components/common/AppErrorProvider'
-import { formatError } from '@/lib/errors'
-import { useState,
-  useMemo,
-  ReactNode } from 'react'
+import { useState, useMemo, ReactNode } from 'react'
 import { useQuery } from '@tanstack/react-query'
-import {
-  Card,
-  Table,
-  Tag,
-  Button,
-  Input,
-} from 'antd'
+import {App, Card, Table, Tag, Button, Input} from 'antd'
 import { ArrowLeftOutlined, SearchOutlined, EnterOutlined } from '@ant-design/icons'
 import { fetchRdProjects } from '@/lib/api/client/research/rd-project'
 import {
@@ -43,7 +33,7 @@ interface StageModuleLayoutProps {
 }
 
 export function StageModuleLayout({ title, description, stage, children }: StageModuleLayoutProps) {
-  const { message: msgApi } = useAppError()
+  const { message: msgApi } = App.useApp()
   const [selectedProjectId, setSelectedProjectId] = useState<string | null>(null)
   const [keyword, setKeyword] = useState('')
 
@@ -54,7 +44,7 @@ export function StageModuleLayout({ title, description, stage, children }: Stage
         const result = await fetchRdProjects({ page_size: 100, stage })
         return { items: result.items, total: result.total }
       } catch (e: unknown) {
-        msgApi.error(formatError(e, '加载项目列表失败'))
+        msgApi.error(e instanceof Error ? e.message : '加载项目列表失败')
         return { items: [], total: 0 }
       }
     },

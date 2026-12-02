@@ -1,4 +1,3 @@
-import { formatError } from '@/lib/errors'
 import { create } from 'zustand'
 import {
   fetchRegulations,
@@ -47,7 +46,7 @@ export const useRegulationStore = create<RegulationState>((set, get) => ({
       })
       set({ regulations: res.data, total: res.meta?.total || 0 })
     } catch (err: unknown) {
-      set({ error: formatError(err, '加载失败') })
+      set({ error: err instanceof Error ? err.message : '加载失败' })
     } finally {
       set({ loading: false })
     }

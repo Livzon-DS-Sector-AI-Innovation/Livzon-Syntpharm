@@ -1,17 +1,7 @@
 'use client'
 
-import { useAppError } from '@/components/common/AppErrorProvider'
-import { formatError } from '@/lib/errors'
-import { useState,
-  useEffect } from 'react'
-import {
-  Drawer,
-  Form,
-  Input,
-  Select,
-  DatePicker,
-  Button,
-} from 'antd'
+import { useState, useEffect } from 'react'
+import { App, Drawer, Form, Input, Select, DatePicker, Button, } from 'antd'
 import dayjs from 'dayjs'
 import { useResearchStore } from '@/stores/research'
 import { ResearchProjectStage, ResearchProjectStatus } from '@/types/research'
@@ -41,7 +31,7 @@ interface ProjectDrawerProps {
 }
 
 export function ProjectDrawer({ onRefresh }: ProjectDrawerProps) {
-  const { message } = useAppError()
+  const { message } = App.useApp()
 
   const [form] = Form.useForm()
   const [submitting, setSubmitting] = useState(false)
@@ -87,7 +77,7 @@ export function ProjectDrawer({ onRefresh }: ProjectDrawerProps) {
       closeDrawer()
       onRefresh?.()
     } catch (error: unknown) {
-      if (error instanceof Error) message.error(formatError(error))
+      if (error instanceof Error) message.error(error.message)
     } finally {
       setSubmitting(false)
     }

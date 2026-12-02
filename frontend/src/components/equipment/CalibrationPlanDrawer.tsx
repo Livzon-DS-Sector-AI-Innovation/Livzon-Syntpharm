@@ -1,18 +1,7 @@
 'use client'
 
-import { useAppError } from '@/components/common/AppErrorProvider'
-import {
-  useEffect } from 'react'
-import {
-  Drawer,
-  Form,
-  Input,
-  Select,
-  InputNumber,
-  DatePicker,
-  Button,
-  Space,
-} from 'antd'
+import { useEffect } from 'react'
+import { App, Drawer, Form, Input, Select, InputNumber, DatePicker, Button, Space } from 'antd'
 import dayjs from 'dayjs'
 import { useEquipmentStore } from '@/stores/equipment'
 import { createCalibrationPlan, updateCalibrationPlan } from '@/actions/equipment'
@@ -28,7 +17,7 @@ interface CalibrationPlanDrawerProps {
 }
 
 export function CalibrationPlanDrawer({ equipments, onRefresh }: CalibrationPlanDrawerProps) {
-  const { message } = useAppError()
+  const { message } = App.useApp()
   const [form] = Form.useForm()
   const { calibrationPlanDrawerOpen, editingCalibrationPlan, closeCalibrationPlanDrawer } = useEquipmentStore()
 

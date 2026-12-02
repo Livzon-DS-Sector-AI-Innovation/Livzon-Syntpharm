@@ -1,11 +1,6 @@
 'use client'
-import { formatError } from '@/lib/errors'
 
-import { useAppError } from '@/components/common/AppErrorProvider'
-import {
-  fetchPreviewPush,
-  fetchPreviewPull,
-  fetchUndoLastSync } from '@/actions/product-sync'
+import { fetchPreviewPush, fetchPreviewPull, fetchUndoLastSync } from '@/actions/product-sync'
 import { useState } from 'react'
 import {
   Table,
@@ -19,6 +14,7 @@ import {
   DatePicker,
   Typography,
   Upload,
+  App,
   Row,
   Col,
   Statistic,
@@ -98,7 +94,7 @@ export default function ProductOutputRecordsPage() {
   const params = useParams()
   const workshop = decodeURIComponent(params.workshop as string)
   const productId = params.productId as string
-  const { message } = useAppError()
+  const { message } = App.useApp()
 
   const queryClient = useQueryClient()
   const [page, setPage] = useState(1)
@@ -233,7 +229,7 @@ export default function ProductOutputRecordsPage() {
             queryClient.invalidateQueries({ queryKey: ['product-outputs'] })
             queryClient.invalidateQueries({ queryKey: ['product-output-summary'] })
           } else {
-            message.error(formatError({ message: response.message }, '删除失败'))
+            message.error(response.message || '删除失败')
           }
         } catch {
           message.error('删除失败')
@@ -271,7 +267,7 @@ export default function ProductOutputRecordsPage() {
         queryClient.invalidateQueries({ queryKey: ['product-outputs'] })
         queryClient.invalidateQueries({ queryKey: ['product-output-summary'] })
       } else {
-        message.error(formatError({ message: response.message }, '操作失败'))
+        message.error(response.message || '操作失败')
       }
     } catch {
       message.error('操作失败')
@@ -291,7 +287,7 @@ export default function ProductOutputRecordsPage() {
         setPreviewData(respData)
         message.info(`预览完成：共 ${respData.total_rows} 行，可导入 ${respData.new_records} 行`)
       } else {
-        message.error(formatError({ message: response.message }, '预览失败'))
+        message.error(response.message || '预览失败')
       }
     } catch {
       message.error('预览失败')
@@ -315,7 +311,7 @@ export default function ProductOutputRecordsPage() {
         queryClient.invalidateQueries({ queryKey: ['product-outputs'] })
         queryClient.invalidateQueries({ queryKey: ['product-output-summary'] })
       } else {
-        message.error(formatError({ message: response.message }, '导入失败'))
+        message.error(response.message || '导入失败')
       }
     } catch {
       message.error('导入失败')
@@ -344,7 +340,7 @@ export default function ProductOutputRecordsPage() {
             queryClient.invalidateQueries({ queryKey: ['product-outputs'] })
             queryClient.invalidateQueries({ queryKey: ['product-output-summary'] })
           } else {
-            message.error(formatError({ message: response.message }, '撤销失败'))
+            message.error(response.message || '撤销失败')
           }
         } catch {
           message.error('撤销失败')
@@ -373,7 +369,7 @@ export default function ProductOutputRecordsPage() {
             queryClient.invalidateQueries({ queryKey: ['product-outputs'] })
             queryClient.invalidateQueries({ queryKey: ['product-output-summary'] })
           } else {
-            message.error(formatError({ message: response.message }, '批量删除失败'))
+            message.error(response.message || '批量删除失败')
           }
         } catch {
           message.error('批量删除失败')
@@ -390,7 +386,7 @@ export default function ProductOutputRecordsPage() {
         message.success(res.data?.message || '推送成功')
         queryClient.invalidateQueries({ queryKey: ['product-outputs'] })
       } else {
-        message.error(formatError({ message: res.message }, '推送失败'))
+        message.error(res.message || '推送失败')
       }
     } catch {
       message.error('推送失败')
@@ -407,7 +403,7 @@ export default function ProductOutputRecordsPage() {
         message.success(res.data?.message || '拉取成功')
         queryClient.invalidateQueries({ queryKey: ['product-outputs'] })
       } else {
-        message.error(formatError({ message: res.message }, '拉取失败'))
+        message.error(res.message || '拉取失败')
       }
     } catch {
       message.error('拉取失败')
@@ -433,7 +429,7 @@ export default function ProductOutputRecordsPage() {
           onOk: () => handlePushToFeishu(),
         })
       } else {
-        message.error(formatError({ message: data.message }, '预览失败'))
+        message.error(data.message || '预览失败')
       }
     } catch {
       message.error('预览失败')
@@ -455,7 +451,7 @@ export default function ProductOutputRecordsPage() {
           onOk: () => handlePullFromFeishu(),
         })
       } else {
-        message.error(formatError({ message: data.message }, '预览失败'))
+        message.error(data.message || '预览失败')
       }
     } catch {
       message.error('预览失败')
@@ -473,7 +469,7 @@ export default function ProductOutputRecordsPage() {
             message.success(data.message || '撤销成功')
             queryClient.invalidateQueries({ queryKey: ['product-outputs'] })
           } else {
-            message.error(formatError({ message: data.message }, '撤销失败'))
+            message.error(data.message || '撤销失败')
           }
         } catch {
           message.error('撤销失败')
@@ -537,7 +533,7 @@ export default function ProductOutputRecordsPage() {
         queryClient.invalidateQueries({ queryKey: ['product-outputs'] })
         queryClient.invalidateQueries({ queryKey: ['product-output-summary'] })
       } else {
-        message.error(formatError({ message: response.message }, '从飞书导入失败'))
+        message.error(response.message || '从飞书导入失败')
       }
     } catch {
       message.error('从飞书导入失败')

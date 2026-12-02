@@ -1,9 +1,6 @@
 'use client'
-import { formatError } from '@/lib/errors'
 
-import { useAppError } from '@/components/common/AppErrorProvider'
-import {
-  useState } from 'react'
+import { useState } from 'react'
 import dayjs from 'dayjs'
 import {
   Table,
@@ -19,6 +16,7 @@ import {
   Row,
   Col,
   DatePicker,
+  App,
 } from 'antd'
 import type { ColumnsType } from 'antd/es/table'
 import {
@@ -41,7 +39,7 @@ import type {
 
 
 export function RecordsPageClient() {
-  const { message, modal } = useAppError()
+  const { message, modal } = App.useApp()
   const queryClient = useQueryClient()
   const [form] = Form.useForm()
   const [modalVisible, setModalVisible] = useState(false)
@@ -126,7 +124,7 @@ export function RecordsPageClient() {
             message.success('删除成功')
             queryClient.invalidateQueries({ queryKey: ['production-records'] })
           } else {
-            message.error(formatError({ message: response.message }, '删除失败'))
+            message.error(response.message || '删除失败')
           }
         } catch {
           message.error('删除失败')
@@ -167,7 +165,7 @@ export function RecordsPageClient() {
           setModalVisible(false)
           queryClient.invalidateQueries({ queryKey: ['production-records'] })
         } else {
-          message.error(formatError({ message: response.message }, '更新失败'))
+          message.error(response.message || '更新失败')
         }
       } else {
         const response = await createProductionRecord({ ...submitData, batch_id: selectedBatchId })
@@ -177,7 +175,7 @@ export function RecordsPageClient() {
           form.resetFields()
           queryClient.invalidateQueries({ queryKey: ['production-records'] })
         } else {
-          message.error(formatError({ message: response.message }, '创建失败'))
+          message.error(response.message || '创建失败')
         }
       }
     } catch (error) {

@@ -1,17 +1,7 @@
 'use client'
 
-import { useAppError } from '@/components/common/AppErrorProvider'
-import { formatError } from '@/lib/errors'
-import { useMemo,
-  useState } from 'react'
-import {
-  Button,
-  DatePicker,
-  Form,
-  Input,
-  Select,
-  Switch,
-} from 'antd'
+import { useMemo, useState } from 'react'
+import { App, Button, DatePicker, Form, Input, Select, Switch } from 'antd'
 import dayjs from 'dayjs'
 import { updateDeviationLedger } from '@/actions/quality'
 import { PersonMultiSelect } from '@/components/common/PersonSelect'
@@ -59,7 +49,7 @@ export function BasicInfoCard({
   onUpdated,
 }: BasicInfoCardProps) {
   const [form] = Form.useForm<BasicFormValues>()
-  const { message } = useAppError()
+  const { message } = App.useApp()
   const [saving, setSaving] = useState(false)
   const crossReview = Form.useWatch('needs_cross_dept_review', form)
 
@@ -123,7 +113,7 @@ export function BasicInfoCard({
       message.success('基础信息已保存')
       onUpdated(result.data)
     } else {
-      message.error(formatError(result))
+      message.error(result.message)
     }
   }
 

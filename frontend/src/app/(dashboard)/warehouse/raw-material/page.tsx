@@ -1,4 +1,3 @@
-import { formatError } from '@/lib/errors'
 import { redirect } from 'next/navigation'
 
 import { FeishuDomainMonitorClient } from '@/components/warehouse'
@@ -41,7 +40,7 @@ export default async function RawMaterialPage({ searchParams }: PageProps) {
       enabled: true,
     })
   } catch (error) {
-    loadError = formatError(error, '成品飞书数据加载失败')
+    loadError = error instanceof Error ? error.message : '成品飞书数据加载失败'
     console.warn('成品飞书表目录加载失败:', error)
   }
 
@@ -61,7 +60,7 @@ export default async function RawMaterialPage({ searchParams }: PageProps) {
         page_size: pageSize,
       })
     } catch (error) {
-      loadError = formatError(error, '成品飞书数据加载失败')
+      loadError = error instanceof Error ? error.message : '成品飞书数据加载失败'
       console.warn('成品飞书数据加载失败:', error)
     }
   }

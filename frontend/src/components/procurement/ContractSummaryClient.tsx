@@ -1,12 +1,9 @@
 'use client'
 
-import { useAppError } from '@/components/common/AppErrorProvider'
-import {
-  useMemo,
-  useRef,
-  useState } from 'react'
+import { useMemo, useRef, useState } from 'react'
 import {
   Alert,
+  App,
   Button,
   Descriptions,
   Drawer,
@@ -75,7 +72,7 @@ export function ContractSummaryClient({
   initialTotal,
   initialLoadFailed = false,
 }: ContractSummaryClientProps) {
-  const { message } = useAppError()
+  const { message } = App.useApp()
   const previewRef = useRef<HTMLDivElement>(null)
   const [records, setRecords] = useState(initialRecords)
   const [total, setTotal] = useState(initialTotal)

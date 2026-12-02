@@ -1,25 +1,8 @@
 'use client'
 
-import { useAppError } from '@/components/common/AppErrorProvider'
-import { formatError } from '@/lib/errors'
 import { useState } from 'react'
-import { useQuery,
-  useQueryClient } from '@tanstack/react-query'
-import {
-  Card,
-  Table,
-  Button,
-  Drawer,
-  Form,
-  Input,
-  Select,
-  Tag,
-  Space,
-  Popconfirm,
-  Tabs,
-  Row,
-  Col,
-} from 'antd'
+import { useQuery, useQueryClient } from '@tanstack/react-query'
+import { App, Card, Table, Button, Drawer, Form, Input, Select, Tag, Space, Popconfirm, Tabs, Row, Col } from 'antd'
 import { PlusOutlined, EditOutlined, DeleteOutlined } from '@ant-design/icons'
 import { fetchReports } from '@/lib/api/client/research/rd-project'
 import { deleteReport } from '@/actions/research/modules'
@@ -55,7 +38,7 @@ const typeColorMap: Record<string, string> = {
 }
 
 export function ReportPage({ projectId }: Props) {
-  const { message: msgApi } = useAppError()
+  const { message: msgApi } = App.useApp()
   const queryClient = useQueryClient()
   const [drawerOpen, setDrawerOpen] = useState(false)
   const [editingRecord, setEditingRecord] = useState<RdReport | null>(null)
@@ -131,7 +114,7 @@ export function ReportPage({ projectId }: Props) {
       form.resetFields()
       queryClient.invalidateQueries({ queryKey: ['reports', projectId] })
     } catch (e: unknown) {
-      msgApi.error(formatError(e, '保存失败'))
+      msgApi.error(e instanceof Error ? e.message : '保存失败')
     }
   }
 
@@ -141,7 +124,7 @@ export function ReportPage({ projectId }: Props) {
       msgApi.success('删除成功')
       queryClient.invalidateQueries({ queryKey: ['reports', projectId] })
     } catch (e: unknown) {
-      msgApi.error(formatError(e, '删除失败'))
+      msgApi.error(e instanceof Error ? e.message : '删除失败')
     }
   }
 

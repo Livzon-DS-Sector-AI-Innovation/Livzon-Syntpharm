@@ -1,21 +1,8 @@
 'use client'
 
-import { useAppError } from '@/components/common/AppErrorProvider'
-import {
-  useEffect,
-  useState } from 'react'
-import { useQuery,
-  useQueryClient } from '@tanstack/react-query'
-import {
-  Drawer,
-  Table,
-  Form,
-  Input,
-  InputNumber,
-  Typography,
-  Empty,
-  Popconfirm,
-} from 'antd'
+import { useEffect, useState } from 'react'
+import { useQuery, useQueryClient } from '@tanstack/react-query'
+import {App, Drawer, Table, Form, Input, InputNumber, Typography, Empty, Popconfirm} from 'antd'
 import {PlusOutlined, EditOutlined, DeleteOutlined, OrderedListOutlined} from '@ant-design/icons'
 import type { ColumnsType } from 'antd/es/table'
 import { useEquipmentStore } from '@/stores/equipment'
@@ -32,7 +19,7 @@ interface ItemFormValues { item_name: string; item_description: string; expected
 function ItemForm({ mode, templateId, itemsCount, initialValues, onSuccess, onCancel }: {
   mode: 'create' | string; templateId: string; itemsCount: number; initialValues?: ItemFormValues; onSuccess: () => void; onCancel: () => void
 }) {
-  const { message } = useAppError()
+  const { message } = App.useApp()
   const [form] = Form.useForm<ItemFormValues>()
   const [s, setS] = useState(false)
   useEffect(() => {
@@ -80,7 +67,7 @@ function ItemForm({ mode, templateId, itemsCount, initialValues, onSuccess, onCa
 }
 
 export function InspectionItemDrawer() {
-  const { message } = useAppError()
+  const { message } = App.useApp()
   const { inspectionItemDrawerOpen, inspectionItemTemplateId, editingInspectionItem, closeInspectionItemDrawer } = useEquipmentStore()
   const queryClient = useQueryClient()
   const [formMode, setFormMode] = useState<'create' | string | null>(null)

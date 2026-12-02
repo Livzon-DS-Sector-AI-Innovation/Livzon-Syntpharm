@@ -1,8 +1,6 @@
 'use client'
-import { formatError } from '@/lib/errors'
 
-import { useAppError } from '@/components/common/AppErrorProvider'
-import { Card, Switch, Button, Dropdown, Tag, Typography, Popconfirm } from 'antd'
+import { Card, Switch, Button, Dropdown, Tag, Typography, Popconfirm, App } from 'antd'
 import {
   EditOutlined,
   MoreOutlined,
@@ -34,7 +32,7 @@ const CARD_STYLE: React.CSSProperties = {
 
 export default function AIWorkflowCard({
  workflow, onEdit, onRefresh }: Props) {
-  const { message } = useAppError()
+  const { message } = App.useApp()
 
   const menuInfo = WORKFLOW_MENU_MAP[workflow.module_code]
   const icon = WORKFLOW_ICONS[workflow.module_code] || '🤖'
@@ -47,7 +45,7 @@ export default function AIWorkflowCard({
       message.success(checked ? '已启用' : '已停用')
       onRefresh()
     } else {
-      message.error(formatError({ message: res.message }, '操作失败'))
+      message.error(res.message || '操作失败')
     }
   }
 
@@ -57,7 +55,7 @@ export default function AIWorkflowCard({
       message.success('已删除')
       onRefresh()
     } else {
-      message.error(formatError({ message: res.message }, '删除失败'))
+      message.error(res.message || '删除失败')
     }
   }
 

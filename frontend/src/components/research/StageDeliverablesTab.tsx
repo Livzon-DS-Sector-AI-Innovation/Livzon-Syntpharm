@@ -1,26 +1,8 @@
 'use client'
 
-import { useAppError } from '@/components/common/AppErrorProvider'
-import { formatError } from '@/lib/errors'
 import { useState } from 'react'
-import { useQuery,
-  useQueryClient } from '@tanstack/react-query'
-import {
-  Card,
-  Table,
-  Tag,
-  Button,
-  Modal,
-  Form,
-  Input,
-  Select,
-  Collapse,
-  Space,
-  Popconfirm,
-  Progress,
-  Empty,
-  Upload,
-} from 'antd'
+import { useQuery, useQueryClient } from '@tanstack/react-query'
+import { App, Card, Table, Tag, Button, Modal, Form, Input, Select, Collapse, Space, Popconfirm, Progress, Empty, Upload } from 'antd'
 import {EditOutlined, DeleteOutlined, FileTextOutlined, CheckCircleOutlined, UploadOutlined, DownloadOutlined, HistoryOutlined, RobotOutlined} from '@ant-design/icons'
 import {
   RdStageDeliverable, RdProjectStage, RdDeliverableStatus,
@@ -71,7 +53,7 @@ const formatFileSize = (bytes: number | null) => {
 }
 
 export function StageDeliverablesTab({ projectId, currentStage }: Props) {
-  const { message: msgApi } = useAppError()
+  const { message: msgApi } = App.useApp()
   const queryClient = useQueryClient()
 
   const { data: deliverables = [], isLoading: loading } = useQuery({
@@ -191,7 +173,7 @@ export function StageDeliverablesTab({ projectId, currentStage }: Props) {
       form.resetFields()
       invalidateDeliverables()
     } catch (e: unknown) {
-      msgApi.error(formatError(e, '保存失败'))
+      msgApi.error(e instanceof Error ? e.message : '保存失败')
     }
   }
 
@@ -201,7 +183,7 @@ export function StageDeliverablesTab({ projectId, currentStage }: Props) {
       msgApi.success('已删除')
       invalidateDeliverables()
     } catch (e: unknown) {
-      msgApi.error(formatError(e, '删除失败'))
+      msgApi.error(e instanceof Error ? e.message : '删除失败')
     }
   }
 
@@ -214,7 +196,7 @@ export function StageDeliverablesTab({ projectId, currentStage }: Props) {
       msgApi.success('上传成功')
       invalidateDeliverables()
     } catch (e: unknown) {
-      msgApi.error(formatError(e, '上传失败'))
+      msgApi.error(e instanceof Error ? e.message : '上传失败')
     } finally {
       setUploadingId(null)
     }
@@ -263,7 +245,7 @@ export function StageDeliverablesTab({ projectId, currentStage }: Props) {
       setAiGenerateModalOpen(false)
       invalidateDeliverables()
     } catch (e: unknown) {
-      msgApi.error(formatError(e, '保存失败'))
+      msgApi.error(e instanceof Error ? e.message : '保存失败')
     }
   }
 
@@ -309,7 +291,7 @@ export function StageDeliverablesTab({ projectId, currentStage }: Props) {
         }
       }
     } catch (e: unknown) {
-      msgApi.error(formatError(e, 'AI 生成失败'))
+      msgApi.error(e instanceof Error ? e.message : 'AI 生成失败')
     } finally {
       setAiGenerating(false)
     }

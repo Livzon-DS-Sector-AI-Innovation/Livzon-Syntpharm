@@ -1,17 +1,7 @@
 'use client'
 
-import { useAppError } from '@/components/common/AppErrorProvider'
-import {
-  useState,
-  useEffect } from 'react'
-import {
-  Drawer,
-  Form,
-  Input,
-  Select,
-  Button,
-  Space,
-} from 'antd'
+import { useState, useEffect } from 'react'
+import { App, Drawer, Form, Input, Select, Button, Space } from 'antd'
 import { useEquipmentStore } from '@/stores/equipment'
 import { useEquipmentTaxonomyQuery } from '@/hooks/useEquipmentLedger'
 import { createLocation, updateLocation } from '@/actions/equipment'
@@ -20,7 +10,7 @@ const { TextArea } = Input
 
 export function LocationDrawer({ onRefresh }: { onRefresh?: () => void }) {
   const [form] = Form.useForm()
-  const { message } = useAppError()
+  const { message } = App.useApp()
   const [submitting, setSubmitting] = useState(false)
   const {
     locationDrawerOpen,

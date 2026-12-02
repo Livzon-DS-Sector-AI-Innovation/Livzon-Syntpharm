@@ -1,19 +1,7 @@
 'use client'
 
-import { useAppError } from '@/components/common/AppErrorProvider'
-import {
-  useState,
-  useEffect,
-  useMemo,
-  useCallback } from 'react'
-import { Steps,
-  Card,
-  Button,
-  Space,
-  Tag,
-  Tabs,
-  Alert,
-} from 'antd'
+import { useState, useEffect, useMemo, useCallback } from 'react'
+import { Steps, Card, Button, Space, Tag, App, Tabs, Alert } from 'antd'
 import { SaveOutlined, CheckCircleFilled, ClockCircleFilled } from '@ant-design/icons'
 import { ModuleDOE } from './ModuleDOE'
 import { ModuleImpurity } from './ModuleImpurity'
@@ -76,7 +64,7 @@ export function ProcessOptimizationWorkflowPage({
   onComplete,
   onBack,
 }: ProcessOptimizationWorkflowPageProps) {
-  const { message } = useAppError()
+  const { message } = App.useApp()
 
   const savedState = typeof window !== 'undefined'
     ? localStorage.getItem(`optimization-workflow-${optimizationId}`)

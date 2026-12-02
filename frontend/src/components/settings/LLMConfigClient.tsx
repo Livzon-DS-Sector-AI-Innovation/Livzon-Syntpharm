@@ -1,12 +1,10 @@
 'use client'
 
-import { useAppError } from '@/components/common/AppErrorProvider'
-import { formatError } from '@/lib/errors'
 import { useState } from 'react'
-import { useQuery,
-  useQueryClient } from '@tanstack/react-query'
+import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { useRouter } from 'next/navigation'
 import {
+  App,
   Button,
   Empty,
   Form,
@@ -54,7 +52,7 @@ interface LLMConfigClientProps {
 }
 
 export default function LLMConfigClient({ embedded = false }: LLMConfigClientProps) {
-  const { message } = useAppError()
+  const { message } = App.useApp()
 
   // 权限：无「配置管理」权限时隐藏全部写操作入口
   // （前端隐藏只是体验优化，后端 require_permission 仍会拦截绕过前端的调用）
@@ -111,7 +109,7 @@ export default function LLMConfigClient({ embedded = false }: LLMConfigClientPro
       message.success('删除成功')
       queryClient.invalidateQueries({ queryKey: ['llm-configs'] })
     } catch (error) {
-      message.error(formatError(error, '删除失败'))
+      message.error(error instanceof Error ? error.message : '删除失败')
     }
   }
 
@@ -134,7 +132,7 @@ export default function LLMConfigClient({ embedded = false }: LLMConfigClientPro
       queryClient.invalidateQueries({ queryKey: ['llm-configs'] })
     } catch (error) {
       console.error('Save failed:', error)
-      message.error(formatError(error, '保存失败'))
+      message.error(error instanceof Error ? error.message : '保存失败')
     } finally {
       setSaving(false)
     }
@@ -147,7 +145,7 @@ export default function LLMConfigClient({ embedded = false }: LLMConfigClientPro
       message.success('已激活，所有 AI 调用将使用此配置')
       queryClient.invalidateQueries({ queryKey: ['llm-configs'] })
     } catch (error) {
-      message.error(formatError(error, '激活失败'))
+      message.error(error instanceof Error ? error.message : '激活失败')
     } finally {
       setTestingId(null)
     }
@@ -162,7 +160,7 @@ export default function LLMConfigClient({ embedded = false }: LLMConfigClientPro
         message.error(res.data?.detail || '连接测试失败')
       }
     } catch (error) {
-      message.error(formatError(error, '连接测试失败'))
+      message.error(error instanceof Error ? error.message : '连接测试失败')
     }
   }
 

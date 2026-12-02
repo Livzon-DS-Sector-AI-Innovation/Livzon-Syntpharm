@@ -1,15 +1,7 @@
 'use client'
 
-import { useAppError } from '@/components/common/AppErrorProvider'
-import { formatError } from '@/lib/errors'
 import { useState } from 'react'
-import {
-  Button,
-  Input,
-  Modal,
-  Space,
-  Typography,
-} from 'antd'
+import { App, Button, Input, Modal, Space, Typography } from 'antd'
 import { DeleteOutlined, PlusOutlined } from '@ant-design/icons'
 
 import { updateProjectSettings } from '@/actions/agent/ppt-video'
@@ -39,7 +31,7 @@ function rowsFromDetail(detail: ProjectDetail): DictRow[] {
  * 保存后词条指纹变化，受影响页面的旧音频会自动失效，试听即重新合成。
  */
 export default function PronunciationDictModal({ open, detail, onClose, onSaved }: Props) {
-  const { message } = useAppError()
+  const { message } = App.useApp()
   // 每次打开由父组件用 key 重新挂载，草稿直接从最新 detail 初始化（不在 effect 里 setState）
   const [rows, setRows] = useState<DictRow[]>(() => rowsFromDetail(detail))
   const [saving, setSaving] = useState(false)
@@ -64,7 +56,7 @@ export default function PronunciationDictModal({ open, detail, onClose, onSaved 
     })
     setSaving(false)
     if (!result.success || !result.data) {
-      message.error(formatError(result))
+      message.error(result.message)
       return
     }
     onSaved(result.data)

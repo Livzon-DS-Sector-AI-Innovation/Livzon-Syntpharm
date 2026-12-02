@@ -1,14 +1,7 @@
 'use client'
-import { formatError } from '@/lib/errors'
-import { useAppError } from '@/components/common/AppErrorProvider'
 
-import {
-  useState } from 'react'
-import { Button,
-  Upload,
-  Modal,
-  Checkbox,
-} from 'antd'
+import { useState } from 'react'
+import { Button, Upload, message, Modal, Checkbox } from 'antd'
 import { UploadOutlined } from '@ant-design/icons'
 import type { UploadProps } from 'antd'
 import { syncEquipmentExcel } from '@/lib/api/client/equipment'
@@ -17,7 +10,6 @@ const ALLOWED_TYPES = ['application/vnd.ms-excel', 'application/vnd.openxmlforma
 const ALLOWED_EXTENSIONS = ['.xls', '.xlsx']
 
 export function ExcelSyncButton() {
-  const { message } = useAppError()
   const [loading, setLoading] = useState(false)
   const [dryRun, setDryRun] = useState(false)
 
@@ -65,7 +57,7 @@ export function ExcelSyncButton() {
       onSuccess?.({ updated, inserted, migrated, deleted, warnings })
     } catch (e: unknown) {
       const error = e instanceof Error ? e : new Error(String(e))
-      message.error(formatError(error, '网络请求失败，请检查连接'))
+      message.error(error.message || '网络请求失败，请检查连接')
       onError?.(error)
     } finally {
       setLoading(false)

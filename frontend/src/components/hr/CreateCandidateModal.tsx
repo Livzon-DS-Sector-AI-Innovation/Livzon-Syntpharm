@@ -1,16 +1,7 @@
 'use client'
 
-import { useAppError } from '@/components/common/AppErrorProvider'
-import { formatError } from '@/lib/errors'
 import { useState } from 'react'
-import {
-  Modal,
-  Button,
-  Input,
-  Upload,
-  Form,
-  Select,
-} from 'antd'
+import { App, Modal, Button, Input, Upload, Form, Select } from 'antd'
 import { UploadOutlined } from '@ant-design/icons'
 import type { UploadFile } from 'antd/es/upload/interface'
 import { parseResumePreviewAction, createCandidateAction } from '@/actions/hr'
@@ -25,7 +16,7 @@ export default function CreateCandidateModal({
   open,
   onClose,
   onSuccess }: CreateCandidateModalProps) {
-  const { message } = useAppError()
+  const { message } = App.useApp()
   const [form] = Form.useForm()
   const [fileList, setFileList] = useState<UploadFile[]>([])
   const [parsing, setParsing] = useState(false)
@@ -65,7 +56,7 @@ export default function CreateCandidateModal({
       setParsed(true)
       message.success('简历解析完成，请确认以下信息')
     } catch (err: unknown) {
-      message.error(formatError(err, '解析失败'))
+      message.error(err instanceof Error ? err.message : '解析失败')
     } finally {
       setParsing(false)
     }
@@ -99,7 +90,7 @@ export default function CreateCandidateModal({
       onSuccess()
       handleReset()
     } catch (err: unknown) {
-      message.error(formatError(err, '创建失败'))
+      message.error(err instanceof Error ? err.message : '创建失败')
     } finally {
       setCreating(false)
     }

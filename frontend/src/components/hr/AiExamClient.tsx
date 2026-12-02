@@ -1,19 +1,16 @@
 'use client'
 
-import { useAppError } from '@/components/common/AppErrorProvider'
-import { formatError } from '@/lib/errors'
 import { useState } from 'react'
-import {
+import { App,
   Button,
   Card,
   Input,
   InputNumber,
-  Upload,
-  Switch,
+  Upload, Switch,
   Space,
   Divider,
   Typography,
-  Spin,
+  Spin
 } from 'antd'
 import {
   UploadOutlined,
@@ -39,7 +36,7 @@ const _BORDER_STYLE = { border: '1px solid #1f2937', padding: '8px' } as React.C
 const _BORDER_STYLE_CENTER = { border: '1px solid #1f2937', padding: '8px', textAlign: 'center' } as React.CSSProperties
 
 export default function AiExamClient() {
-  const { message } = useAppError()
+  const { message } = App.useApp()
   // 手动输入字段
   const [title, setTitle] = useState('')
   const [examiner, setExaminer] = useState('')
@@ -118,7 +115,7 @@ export default function AiExamClient() {
         }
       }
     } catch (err: unknown) {
-      message.error(formatError(err, '出题失败'))
+      message.error(err instanceof Error ? err.message : '出题失败')
     } finally {
       setGenerating(false)
     }
@@ -160,7 +157,7 @@ export default function AiExamClient() {
       window.URL.revokeObjectURL(url)
       message.success('试卷导出成功')
     } catch (err: unknown) {
-      message.error(formatError(err, '导出失败'))
+      message.error(err instanceof Error ? err.message : '导出失败')
     } finally {
       setExporting(false)
     }

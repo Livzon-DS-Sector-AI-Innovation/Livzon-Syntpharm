@@ -1,23 +1,8 @@
 'use client'
 
-import { useAppError } from '@/components/common/AppErrorProvider'
-import { formatError } from '@/lib/errors'
 import { useState } from 'react'
-import { useQuery,
-  useQueryClient } from '@tanstack/react-query'
-import {
-  Card,
-  Tabs,
-  Tag,
-  Button,
-  Descriptions,
-  Table,
-  Modal,
-  Form,
-  Input,
-  Select,
-  DatePicker,
-} from 'antd'
+import { useQuery, useQueryClient } from '@tanstack/react-query'
+import {App, Card, Tabs, Tag, Button, Descriptions, Table, Modal, Form, Input, Select, DatePicker} from 'antd'
 import { ArrowRightOutlined, PlusOutlined } from '@ant-design/icons'
 import {
   RdProject, RdProjectStage,
@@ -52,7 +37,7 @@ const statusColorMap: Record<string, { color: string; bg: string }> = {
 }
 
 export function ProjectDetailPage({ project }: Props) {
-  const { modal, message: msgApi } = useAppError()
+  const { modal, message: msgApi } = App.useApp()
   const queryClient = useQueryClient()
   const [tab, setTab] = useState('overview')
 
@@ -93,7 +78,7 @@ export function ProjectDetailPage({ project }: Props) {
             msgApi.error('阶段流转失败')
           }
         } catch (e: unknown) {
-          msgApi.error(formatError(e, '阶段流转失败'))
+          msgApi.error(e instanceof Error ? e.message : '阶段流转失败')
         }
       },
     })
@@ -115,7 +100,7 @@ export function ProjectDetailPage({ project }: Props) {
       msgApi.success('里程碑创建成功')
       setMilestoneModalOpen(false)
       queryClient.invalidateQueries({ queryKey: ['milestones', project.id] })
-    } catch (e: unknown) { msgApi.error(formatError(e, "保存失败")) }
+    } catch (e: unknown) { msgApi.error(e instanceof Error ? e.message : "保存失败") }
   }
 
   const tabs = [

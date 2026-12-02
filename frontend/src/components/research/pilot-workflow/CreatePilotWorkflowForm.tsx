@@ -1,17 +1,8 @@
 'use client'
 
-import { useAppError } from '@/components/common/AppErrorProvider'
-import { formatError } from '@/lib/errors'
 import { useState } from 'react'
 import { useRouter } from 'next/navigation'
-import { Form,
-  Input,
-  InputNumber,
-  Select,
-  Button,
-  Card,
-  Space,
-} from 'antd'
+import { Form, Input, InputNumber, Select, Button, Card, Space, App } from 'antd'
 import { createPilotWorkflow } from '@/actions/research'
 import { PermissionGate } from '@/components/auth/PermissionGate'
 import { PERM } from '@/lib/permissions/codes'
@@ -24,7 +15,7 @@ const EQUIPMENT_TYPES = [
 
 export function CreatePilotWorkflowForm() {
   const router = useRouter()
-  const { message } = useAppError()
+  const { message } = App.useApp()
   const [loading, setLoading] = useState(false)
   const [form] = Form.useForm()
 
@@ -40,7 +31,7 @@ export function CreatePilotWorkflowForm() {
       message.success('工作流创建成功')
       router.push(`/research/pilot-workflow/${workflow.id}`)
     } catch (err) {
-      message.error(formatError(err, '创建失败'))
+      message.error('创建失败: ' + (err instanceof Error ? err.message : '未知错误'))
     } finally {
       setLoading(false)
     }

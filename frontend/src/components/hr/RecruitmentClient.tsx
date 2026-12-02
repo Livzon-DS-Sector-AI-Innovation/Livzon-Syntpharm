@@ -1,14 +1,7 @@
 'use client'
 
-import { useAppError } from '@/components/common/AppErrorProvider'
-import { formatError } from '@/lib/errors'
 import { useState } from 'react'
-import {
-  Button,
-  Radio,
-  Input,
-  Tabs,
-} from 'antd'
+import { App, Button, Radio, Input, Tabs } from 'antd'
 import {
   SearchOutlined,
   AppstoreOutlined,
@@ -32,7 +25,7 @@ interface RecruitmentClientProps {
 export default function RecruitmentClient({
   initialCandidates,
   initialTotal }: RecruitmentClientProps) {
-  const { message } = useAppError()
+  const { message } = App.useApp()
   const queryClient = useQueryClient()
   const [viewMode, setViewMode] = useState<'list' | 'card'>('list')
   const [page, setPage] = useState(1)
@@ -67,7 +60,7 @@ export default function RecruitmentClient({
       message.success('删除成功')
       queryClient.invalidateQueries({ queryKey: ['hr-candidates'] })
     } catch (err: unknown) {
-      message.error(formatError(err, '删除失败'))
+      message.error(err instanceof Error ? err.message : '删除失败')
     }
   }
 

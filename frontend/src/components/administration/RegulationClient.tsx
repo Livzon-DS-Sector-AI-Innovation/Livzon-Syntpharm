@@ -1,12 +1,11 @@
 'use client'
-import { useAppError } from '@/components/common/AppErrorProvider'
-import { formatError } from '@/lib/errors'
 
 import {useState, useRef, useEffect} from 'react'
 import {
   Table,
   Button,
   Input,
+  message,
   Modal,
   Form,
   Tag,
@@ -51,7 +50,6 @@ const CATEGORY_COLORS: Record<string, string> = {
 }
 
 export default function RegulationClient() {
-  const { message } = useAppError()
   const {
     regulations,
     loading,
@@ -161,7 +159,7 @@ export default function RegulationClient() {
         message.warning('未能提取到文本，请手动输入')
       }
     } catch (err: unknown) {
-      message.error(formatError(err, '识别失败'))
+      message.error((err instanceof Error ? (err instanceof Error ? err.message : null) : null) || '识别失败')
     } finally {
       setPendingFiles((prev) =>
         prev.map((f) => (f.id === id ? { ...f, extracting: false } : f))
@@ -192,7 +190,7 @@ export default function RegulationClient() {
       setUploadModalOpen(false)
       setPendingFiles([])
     } catch (err: unknown) {
-      message.error(formatError(err, '上传失败'))
+      message.error((err instanceof Error ? (err instanceof Error ? err.message : null) : null) || '上传失败')
     } finally {
       setUploading(false)
     }
@@ -216,7 +214,7 @@ export default function RegulationClient() {
       await removeRegulation(record.id)
       message.success('已删除')
     } catch (err: unknown) {
-      message.error(formatError(err, '删除失败'))
+      message.error((err instanceof Error ? (err instanceof Error ? err.message : null) : null) || '删除失败')
     }
   }
 

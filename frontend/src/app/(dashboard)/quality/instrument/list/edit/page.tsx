@@ -1,5 +1,4 @@
 'use client'
-import { useAppError } from '@/components/common/AppErrorProvider'
 
 import { useState, useEffect } from 'react'
 import { useQuery } from '@tanstack/react-query'
@@ -12,6 +11,7 @@ import {
   Button,
   Row,
   Col,
+  message,
   Divider,
   Space,
   Spin,
@@ -54,7 +54,6 @@ const unitOptions = [
 ]
 
 export default function EditInstrumentPage() {
-  const { message } = useAppError()
   const router = useRouter()
   const searchParams = useSearchParams()
   const instrumentId = searchParams.get('id')

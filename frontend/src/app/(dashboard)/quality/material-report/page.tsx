@@ -1,11 +1,9 @@
 'use client'
 
-import { useAppError } from '@/components/common/AppErrorProvider'
+import { useState } from 'react'
+import { useQuery, useQueryClient } from '@tanstack/react-query'
 import {
-  useState } from 'react'
-import { useQuery,
-  useQueryClient } from '@tanstack/react-query'
-import {
+  App,
   Table,
   Button,
   Space,
@@ -48,7 +46,7 @@ import {
 const { RangePicker } = DatePicker
 
 export default function MaterialReportPage() {
-  const { message } = useAppError()
+  const { message } = App.useApp()
   const [pagination, setPagination] = useState({ total: 0, page: 1, pageSize: 20 })
   const [filters, setFilters] = useState<{
     status?: string

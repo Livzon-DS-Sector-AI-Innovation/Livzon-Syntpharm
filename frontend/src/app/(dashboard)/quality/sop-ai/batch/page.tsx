@@ -1,6 +1,4 @@
 'use client'
-import { useAppError } from '@/components/common/AppErrorProvider'
-import { formatError } from '@/lib/errors'
 import type { UploadFile } from 'antd'
 
 import React, { useState } from 'react'
@@ -10,6 +8,7 @@ import {
   Input,
   Button,
   Upload,
+  message,
   Space,
   Divider,
   Table,
@@ -36,7 +35,6 @@ type SopAiBatchPageProps = Record<string, never>
  * 批量巡检页面
  */
 export default function SopAiBatchPage(_props: SopAiBatchPageProps) {
-  const { message } = useAppError()
   const [form] = Form.useForm()
   const [loading, setLoading] = useState(false)
   const [result, setResult] = useState<BatchResultType | null>(null)
@@ -70,7 +68,7 @@ export default function SopAiBatchPage(_props: SopAiBatchPageProps) {
 
       setResult(response)
     } catch (error: unknown) {
-      message.error((formatError(error, "操作失败")) || '批量巡检失败')
+      message.error((error instanceof Error ? error.message : "操作失败") || '批量巡检失败')
     } finally {
       setLoading(false)
     }

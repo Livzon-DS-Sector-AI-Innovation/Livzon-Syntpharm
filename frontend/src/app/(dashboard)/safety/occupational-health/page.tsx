@@ -1,15 +1,10 @@
 
 
 "use client"
-import { formatError } from '@/lib/errors'
-import { useAppError } from '@/components/common/AppErrorProvider'
 
 
-import {
-  useState,
-  } from 'react'
-import { useQuery,
-  useQueryClient } from '@tanstack/react-query'
+import { useState, } from 'react'
+import { useQuery, useQueryClient } from '@tanstack/react-query'
 import {
   Table,
   Button,
@@ -30,6 +25,7 @@ import {
   Row,
   Col,
   Divider,
+  App,
 } from 'antd'
 import {
   PlusOutlined,
@@ -124,7 +120,7 @@ const conclusionColorMap: Record<string, string> = {
 }
 
 export default function OccupationalHealthPage() {
-  const { message } = useAppError()
+  const { message } = App.useApp()
   /* ======================== Monitor State ======================== */
   const [monitorModalOpen, setMonitorModalOpen] = useState(false)
   const [editingMonitor, setEditingMonitor] = useState<OhHazardMonitor | null>(null)
@@ -230,7 +226,7 @@ export default function OccupationalHealthPage() {
         setMonitorModalOpen(false)
         refetchMonitors()
       } else {
-        message.error(formatError({ message: res.message }, '操作失败'))
+        message.error(res.message || '操作失败')
       }
     } catch (error: unknown) {
       if (error && typeof error === 'object' && 'errorFields' in error) {
@@ -250,7 +246,7 @@ export default function OccupationalHealthPage() {
       message.success('已开始监测')
       refetchMonitors()
     } else {
-      message.error(formatError({ message: res.message }, '操作失败'))
+      message.error(res.message || '操作失败')
     }
   }
 
@@ -260,7 +256,7 @@ export default function OccupationalHealthPage() {
       message.success('监测已完成，已自动计算OEL合规状态')
       refetchMonitors()
     } else {
-      message.error(formatError({ message: res.message }, '操作失败'))
+      message.error(res.message || '操作失败')
     }
   }
 
@@ -270,7 +266,7 @@ export default function OccupationalHealthPage() {
       message.success('监测已验证')
       refetchMonitors()
     } else {
-      message.error(formatError({ message: res.message }, '操作失败'))
+      message.error(res.message || '操作失败')
     }
   }
 
@@ -280,7 +276,7 @@ export default function OccupationalHealthPage() {
       message.success('已删除')
       refetchMonitors()
     } else {
-      message.error(formatError({ message: res.message }, '删除失败'))
+      message.error(res.message || '删除失败')
     }
   }
 
@@ -337,7 +333,7 @@ export default function OccupationalHealthPage() {
         setExamModalOpen(false)
         refetchExams()
       } else {
-        message.error(formatError({ message: res.message }, '操作失败'))
+        message.error(res.message || '操作失败')
       }
     } catch (error: unknown) {
       if (error && typeof error === 'object' && 'errorFields' in error) {
@@ -357,7 +353,7 @@ export default function OccupationalHealthPage() {
       message.success('已开始体检')
       refetchExams()
     } else {
-      message.error(formatError({ message: res.message }, '操作失败'))
+      message.error(res.message || '操作失败')
     }
   }
 
@@ -367,7 +363,7 @@ export default function OccupationalHealthPage() {
       message.success('体检已完成')
       refetchExams()
     } else {
-      message.error(formatError({ message: res.message }, '操作失败'))
+      message.error(res.message || '操作失败')
     }
   }
 
@@ -377,7 +373,7 @@ export default function OccupationalHealthPage() {
       message.success('体检已归档')
       refetchExams()
     } else {
-      message.error(formatError({ message: res.message }, '操作失败'))
+      message.error(res.message || '操作失败')
     }
   }
 
@@ -387,7 +383,7 @@ export default function OccupationalHealthPage() {
       message.success('已删除')
       refetchExams()
     } else {
-      message.error(formatError({ message: res.message }, '删除失败'))
+      message.error(res.message || '删除失败')
     }
   }
 
@@ -1000,7 +996,7 @@ function MonitorResultsTab({
   const [adding, setAdding] = useState(false)
   const [form] = Form.useForm()
 
-  const { message } = useAppError()
+  const { message } = App.useApp()
   const handleAdd = async () => {
     try {
       const values = await form.validateFields()
@@ -1011,7 +1007,7 @@ function MonitorResultsTab({
         form.resetFields()
         onRefresh()
       } else {
-        message.error(formatError({ message: res.message }, '添加失败'))
+        message.error(res.message || '添加失败')
       }
     } catch {
       // form validation
@@ -1125,7 +1121,7 @@ function ExamItemsTab({
 }) {
   const [adding, setAdding] = useState(false)
   const [form] = Form.useForm()
-  const { message } = useAppError()
+  const { message } = App.useApp()
   const [conclusionForm] = Form.useForm()
 
   const handleAdd = async () => {
@@ -1138,7 +1134,7 @@ function ExamItemsTab({
         form.resetFields()
         onRefresh()
       } else {
-        message.error(formatError({ message: res.message }, '添加失败'))
+        message.error(res.message || '添加失败')
       }
     } catch {
       // form validation
@@ -1153,7 +1149,7 @@ function ExamItemsTab({
         message.success('已设置体检结论')
         onRefresh()
       } else {
-        message.error(formatError({ message: res.message }, '设置失败'))
+        message.error(res.message || '设置失败')
       }
     } catch {
       // form validation

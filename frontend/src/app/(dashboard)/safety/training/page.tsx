@@ -1,7 +1,5 @@
 
 'use client'
-import { useAppError } from '@/components/common/AppErrorProvider'
-import { formatError } from '@/lib/errors'
 
 import { useState } from 'react'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
@@ -15,6 +13,7 @@ import {
   Form,
   DatePicker,
   InputNumber,
+  message,
   Tag,
   Card,
   Row,
@@ -65,7 +64,6 @@ import {
 import dayjs from 'dayjs'
 
 export default function TrainingPage() {
-  const { message } = useAppError()
   const [form] = Form.useForm()
   const [editForm] = Form.useForm()
   const [modalVisible, setModalVisible] = useState(false)
@@ -154,7 +152,7 @@ export default function TrainingPage() {
             message.success('删除成功')
             queryClient.invalidateQueries({ queryKey: ['safety-trainings'] })
           } else {
-            message.error(formatError({ message: response.message }, '删除失败'))
+            message.error(response.message || '删除失败')
           }
         } catch {
           message.error('删除失败')
@@ -178,7 +176,7 @@ export default function TrainingPage() {
           queryClient.invalidateQueries({ queryKey: ['safety-trainings'] })
           setModalVisible(false)
         } else {
-          message.error(formatError({ message: response.message }, '更新失败'))
+          message.error(response.message || '更新失败')
         }
       } else {
         const response = await createTraining(formattedValues as SafetyTrainingFormData)
@@ -188,7 +186,7 @@ export default function TrainingPage() {
           setModalVisible(false)
           form.resetFields()
         } else {
-          message.error(formatError({ message: response.message }, '创建失败'))
+          message.error(response.message || '创建失败')
         }
       }
     } catch {
@@ -203,7 +201,7 @@ export default function TrainingPage() {
         message.success('培训已开始')
         queryClient.invalidateQueries({ queryKey: ['safety-trainings'] })
       } else {
-        message.error(formatError({ message: response.message }, '操作失败'))
+        message.error(response.message || '操作失败')
       }
     } catch {
       message.error('操作失败')
@@ -217,7 +215,7 @@ export default function TrainingPage() {
         message.success('培训已完成')
         queryClient.invalidateQueries({ queryKey: ['safety-trainings'] })
       } else {
-        message.error(formatError({ message: response.message }, '操作失败'))
+        message.error(response.message || '操作失败')
       }
     } catch {
       message.error('操作失败')
@@ -315,7 +313,7 @@ export default function TrainingPage() {
             message.success('删除成功')
             setRecords(records.filter((r) => r.id !== recordId))
           } else {
-            message.error(formatError({ message: response.message }, '删除失败'))
+            message.error(response.message || '删除失败')
           }
         } catch {
           message.error('删除失败')
@@ -342,7 +340,7 @@ export default function TrainingPage() {
           recordForm.resetFields()
           setEditingRecordItem(null)
         } else {
-          message.error(formatError({ message: response.message }, '更新失败'))
+          message.error(response.message || '更新失败')
         }
       } else {
         const response = await createTrainingRecord(currentTrainingId, payload as TrainingRecordFormData)
@@ -351,7 +349,7 @@ export default function TrainingPage() {
           loadRecords(currentTrainingId)
           recordForm.resetFields()
         } else {
-          message.error(formatError({ message: response.message }, '添加失败'))
+          message.error(response.message || '添加失败')
         }
       }
     } catch {

@@ -1,7 +1,5 @@
 
 'use client'
-import { useAppError } from '@/components/common/AppErrorProvider'
-import { formatError } from '@/lib/errors'
 
 import { useState, } from 'react'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
@@ -13,6 +11,7 @@ import {
   Form,
   Input,
   Select,
+
   Typography,
   Space,
   Tag,
@@ -20,6 +19,7 @@ import {
   Descriptions,
   Drawer,
   Tabs,
+  message,
   Tooltip,
   Badge,
   Timeline,
@@ -96,7 +96,6 @@ const statusLabelMap: Record<string, string> = {
 }
 
 export default function EhsChangePage() {
-  const { message } = useAppError()
   const [modalOpen, setModalOpen] = useState(false)
   const [editingChange, setEditingChange] = useState<EhsChange | null>(null)
   const [saving, setSaving] = useState(false)
@@ -198,7 +197,7 @@ export default function EhsChangePage() {
         setSelectedChange(res.data || null)
       }
     } else {
-      message.error(formatError({ message: res.message }, '提交失败'))
+      message.error(res.message || '提交失败')
     }
   }
 
@@ -211,7 +210,7 @@ export default function EhsChangePage() {
         setSelectedChange(res.data || null)
       }
     } else {
-      message.error(formatError({ message: res.message }, '操作失败'))
+      message.error(res.message || '操作失败')
     }
   }
 
@@ -224,7 +223,7 @@ export default function EhsChangePage() {
         setSelectedChange(res.data || null)
       }
     } else {
-      message.error(formatError({ message: res.message }, '驳回失败'))
+      message.error(res.message || '驳回失败')
     }
   }
 
@@ -237,7 +236,7 @@ export default function EhsChangePage() {
         setSelectedChange(res.data || null)
       }
     } else {
-      message.error(formatError({ message: res.message }, '操作失败'))
+      message.error(res.message || '操作失败')
     }
   }
 
@@ -250,7 +249,7 @@ export default function EhsChangePage() {
         setSelectedChange(res.data || null)
       }
     } else {
-      message.error(formatError({ message: res.message }, '操作失败'))
+      message.error(res.message || '操作失败')
     }
   }
 
@@ -263,7 +262,7 @@ export default function EhsChangePage() {
         setSelectedChange(res.data || null)
       }
     } else {
-      message.error(formatError({ message: res.message }, '关闭失败'))
+      message.error(res.message || '关闭失败')
     }
   }
 
@@ -276,7 +275,7 @@ export default function EhsChangePage() {
         setSelectedChange(res.data || null)
       }
     } else {
-      message.error(formatError({ message: res.message }, '取消失败'))
+      message.error(res.message || '取消失败')
     }
   }
 
@@ -286,7 +285,7 @@ export default function EhsChangePage() {
       message.success('删除成功')
       refetch()
     } else {
-      message.error(formatError({ message: res.message }, '删除失败'))
+      message.error(res.message || '删除失败')
     }
   }
 
@@ -733,7 +732,6 @@ function BasicInfoTab({ change }: { change: EhsChange }) {
 // ── Tab: Risk Assessment ──
 
 function RiskAssessmentTab({ change, onRefresh }: { change: EhsChange; onRefresh: () => void }) {
-  const { message } = useAppError()
   const [adding, setAdding] = useState(false)
   const [assessmentForm] = Form.useForm()
 
@@ -747,7 +745,7 @@ function RiskAssessmentTab({ change, onRefresh }: { change: EhsChange; onRefresh
         assessmentForm.resetFields()
         onRefresh()
       } else {
-        message.error(formatError({ message: res.message }, '添加失败'))
+        message.error(res.message || '添加失败')
       }
     } catch {
       // form validation
@@ -856,7 +854,6 @@ function ApprovalChainTab({ change }: { change: EhsChange }) {
 // ── Tab: Action Items ──
 
 function ActionItemsTab({ change, onRefresh }: { change: EhsChange; onRefresh: () => void }) {
-  const { message } = useAppError()
   const items = change.action_items || []
 
   const handleToggleStatus = async (index: number, currentStatus: string) => {
@@ -869,7 +866,7 @@ function ActionItemsTab({ change, onRefresh }: { change: EhsChange; onRefresh: (
       }
       onRefresh()
     } else {
-      message.error(formatError({ message: res.message }, '更新失败'))
+      message.error(res.message || '更新失败')
     }
   }
 
@@ -912,7 +909,6 @@ function ActionItemsTab({ change, onRefresh }: { change: EhsChange; onRefresh: (
 // ── Tab: PSSR ──
 
 function PSSRTab({ change, onRefresh }: { change: EhsChange; onRefresh: () => void }) {
-  const { message } = useAppError()
   const items = change.pssr_checklist || []
 
   const handleToggleResult = async (index: number, currentResult: string) => {
@@ -925,7 +921,7 @@ function PSSRTab({ change, onRefresh }: { change: EhsChange; onRefresh: () => vo
       message.success('PSSR检查结果已更新')
       onRefresh()
     } else {
-      message.error(formatError({ message: res.message }, '更新失败'))
+      message.error(res.message || '更新失败')
     }
   }
 
@@ -962,7 +958,6 @@ function PSSRTab({ change, onRefresh }: { change: EhsChange; onRefresh: () => vo
 // ── Tab: Verification & Closure ──
 
 function VerificationTab({ change, onRefresh }: { change: EhsChange; onRefresh: () => void }) {
-  const { message } = useAppError()
   const [saving, setSaving] = useState(false)
   const [form] = Form.useForm()
 
@@ -978,7 +973,7 @@ function VerificationTab({ change, onRefresh }: { change: EhsChange; onRefresh: 
         message.success('验证数据已保存')
         onRefresh()
       } else {
-        message.error(formatError({ message: res.message }, '保存失败'))
+        message.error(res.message || '保存失败')
       }
     } catch {
       // validation error

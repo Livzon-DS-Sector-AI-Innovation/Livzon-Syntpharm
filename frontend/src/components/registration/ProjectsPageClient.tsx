@@ -1,7 +1,5 @@
 'use client'
 
-import { useAppError } from '@/components/common/AppErrorProvider'
-import { formatError } from '@/lib/errors'
 /**
  * 注册项目页（按 registration-project-redesign 原型实现）
  * - KPI：申报前（蓝）/ 已受理·审评中（紫）/ 临期未递交（橙）/ 已获批（绿）
@@ -11,25 +9,11 @@ import { formatError } from '@/lib/errors'
  * 数据全部来自真实接口：/registration/projects（列表/KPI/阶段/进展记录）
  */
 
-import { useMemo,
-  useState } from 'react'
+import { useMemo, useState } from 'react'
 import Link from 'next/link'
 import { useSearchParams } from 'next/navigation'
-import { useQuery,
-  useQueryClient } from '@tanstack/react-query'
-import {
-  DatePicker,
-  Drawer,
-  Empty,
-  Form,
-  Input,
-  Modal,
-  Pagination,
-  Popconfirm,
-  Select,
-  Spin,
-  Table,
-} from 'antd'
+import { useQuery, useQueryClient } from '@tanstack/react-query'
+import { App, DatePicker, Drawer, Empty, Form, Input, Modal, Pagination, Popconfirm, Select, Spin, Table } from 'antd'
 import { SearchOutlined } from '@ant-design/icons'
 import type { ColumnsType } from 'antd/es/table'
 import dayjs from 'dayjs'
@@ -146,7 +130,7 @@ function SystemLogText({ content }: { content: string }) {
 }
 
 export function ProjectsPageClient() {
-  const { message } = useAppError()
+  const { message } = App.useApp()
   const queryClient = useQueryClient()
 
   const [search, setSearch] = useState('')
@@ -295,7 +279,7 @@ export function ProjectsPageClient() {
         drug_id: values.drug_id ?? null,
       })
       if (result.code !== 200) {
-        message.error(formatError({ message: result.message }, '创建失败'))
+        message.error(result.message || '创建失败')
         return
       }
       message.success('项目已创建，初始状态：草稿')
@@ -303,7 +287,7 @@ export function ProjectsPageClient() {
       createForm.resetFields()
       refreshAll()
     } catch (error) {
-      if (error instanceof Error) message.error(formatError(error))
+      if (error instanceof Error) message.error(error.message)
     } finally {
       setSubmitting(false)
     }
@@ -324,7 +308,7 @@ export function ProjectsPageClient() {
     try {
       const result = await advanceProjectStage(activeProject.id, stageKey)
       if (!result.success) {
-        message.error(formatError(result))
+        message.error(result.message)
         return
       }
       if (result.data) setSelected(result.data as RegistrationProject)
@@ -342,7 +326,7 @@ export function ProjectsPageClient() {
     try {
       const result = await addProjectProgressLog(activeProject.id, content)
       if (!result.success) {
-        message.error(formatError(result))
+        message.error(result.message)
         return
       }
       message.success('记录已添加')
@@ -367,7 +351,7 @@ export function ProjectsPageClient() {
     try {
       const result = await updateRegistrationProject(activeProject.id, { drug_id: drugId })
       if (result.code !== 200) {
-        message.error(formatError({ message: result.message }, '操作失败'))
+        message.error(result.message || '操作失败')
         return
       }
       if (result.data) setSelected(result.data as RegistrationProject)
@@ -377,7 +361,7 @@ export function ProjectsPageClient() {
       )
       refreshAll()
     } catch (error) {
-      if (error instanceof Error) message.error(formatError(error))
+      if (error instanceof Error) message.error(error.message)
     } finally {
       setLinkSaving(false)
     }
