@@ -15,7 +15,6 @@ means entities majority-owned or otherwise controlled by Livzon Pharmaceutical G
 
 - No external distribution
 - No commercial use outside Livzon Pharmaceutical Group Inc. and its controlled subsidiaries
-- No reverse engineering
 
 ## OWNERSHIP
 
@@ -27,11 +26,11 @@ AS IS, without warranty of any kind.
 
 ## CONTACT
 
-Contact AI Innovation Department of Livzon Syntpharm Co., Ltd., a subsidiary of Livzon Pharmaceutical Group.
+Contact AI Innovation Department of Livzon Syntpharm Co., Ltd., a controlled subsidiary of Livzon Pharmaceutical Group Inc.
 
 ---
 
-This license applies only to the original code owned by Livzon Pharmaceutical Group.
+This license applies only to the original code owned by Livzon Syntpharm Co., Ltd.
 This software includes third-party open-source components. Each third-party component
 is governed by its own license terms. Refer to the respective source distributions
 and package configuration files (`pyproject.toml`, `package.json`) for license texts
