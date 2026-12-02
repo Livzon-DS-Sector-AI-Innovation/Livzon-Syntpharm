@@ -1,8 +1,8 @@
 'use client'
 
 import { useEffect, useMemo, useRef, useState } from 'react'
-import { App, Button, Empty, Input, Space, Tag } from 'antd'
-import { FormOutlined } from '@ant-design/icons'
+import { App, Button, Empty, Input, Select, Space, Tag } from 'antd'
+import { FormOutlined, HistoryOutlined } from '@ant-design/icons'
 import {
   completeDeviationAiAnalysis,
   getDeviationJobStatus,
@@ -14,6 +14,7 @@ import type {
   DeviationJobState,
   DeviationLedgerDetail,
 } from '@/types/quality'
+import { AiAnalysisHistoryDrawer } from './AiAnalysisHistoryDrawer'
 import { AiAnalysisProgress } from './AiAnalysisProgress'
 import { ANALYSIS_FINISH_HOLD_MS, ANALYSIS_TICK_INTERVAL_MS, progressFromElapsed } from './aiAnalysisProgress'
 import { buildInvestigationPrefill } from './aiPrefill'
@@ -64,6 +65,10 @@ export function AiAnalysisCard({ ledger, onUpdated, onFillInvestigation }: AiAna
   const [edit, setEdit] = useState<{ key: string; draft: Draft }>(() => ({ key: savedKey, draft: savedDraft }))
   const [busy, setBusy] = useState<'save' | null>(null)
   const [run, setRun] = useState<AnalysisRun | null>(null)
+  const [historyOpen, setHistoryOpen] = useState(false)
+  const [analysisType, setAnalysisType] = useState<string>(
+    ledger.ai_analysis?.analysis_type || ledger.default_analysis_type || 'logic',
+  )
   // 「100% 定格」定时器：卸载时清理，避免卸载后写状态
   const finishTimer = useRef<ReturnType<typeof setTimeout> | null>(null)
 
@@ -105,7 +110,7 @@ export function AiAnalysisCard({ ledger, onUpdated, onFillInvestigation }: AiAna
     const fail = (error: string) => setRun((prev) => (prev ? { ...prev, phase: 'failed', error } : prev))
 
     try {
-      const submitted = await startDeviationAiAnalysis(ledger.id)
+      const submitted = await startDeviationAiAnalysis(ledger.id, analysisType)
       if (submitted.code !== 200 || !submitted.data) {
         fail(submitted.message || '提交 AI 分析任务失败')
         return
@@ -138,7 +143,10 @@ export function AiAnalysisCard({ ledger, onUpdated, onFillInvestigation }: AiAna
 
   const handleSave = async () => {
     setBusy('save')
-    const result = await completeDeviationAiAnalysis(ledger.id, { ai_analysis: { ...draft } })
+    const result = await completeDeviationAiAnalysis(ledger.id, {
+      ai_analysis: { ...draft },
+      analysis_type: analysisType,
+    })
     setBusy(null)
     if (result.code === 200 && result.data) {
       onUpdated(result.data)
@@ -174,6 +182,21 @@ export function AiAnalysisCard({ ledger, onUpdated, onFillInvestigation }: AiAna
       }
       extra={
         <Space wrap size={4}>
+          <Select
+            size="small"
+            style={{ width: 124 }}
+            value={analysisType}
+            onChange={setAnalysisType}
+            disabled={!editable}
+            options={[
+              { value: 'logic', label: '逻辑完整性' },
+              { value: 'regulation', label: '法规符合性' },
+              { value: 'proofread', label: '错别字校对' },
+            ]}
+          />
+          <Button size="small" icon={<HistoryOutlined />} onClick={() => setHistoryOpen(true)}>
+            分析记录
+          </Button>
           {canAnalyze && (
             <Button size="small" loading={running} disabled={running} onClick={handleGenerate}>
               {running ? '分析中…' : run?.phase === 'failed' ? '重试分析' : hasContent ? '重新分析' : '开始分析'}
@@ -241,6 +264,7 @@ export function AiAnalysisCard({ ledger, onUpdated, onFillInvestigation }: AiAna
           ))}
         </div>
       )}
+      <AiAnalysisHistoryDrawer open={historyOpen} ledgerId={ledger.id} onClose={() => setHistoryOpen(false)} />
     </SectionCard>
   )
 }

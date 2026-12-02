@@ -126,6 +126,8 @@ export function InvestigationRecordForm({
   const [busy, setBusy] = useState(false)
   const [savingDraft, setSavingDraft] = useState(false)
   const [uploading, setUploading] = useState(false)
+  const [uploadKind, setUploadKind] = useState<'report' | 'evidence'>('report')
+  const aiAnalysisSaved = ledger.ai_analysis_saved === true
   const [draftSavedAt, setDraftSavedAt] = useState<string | null>(initialDraft?.updated_at ?? null)
   //: 提交审核二次确认：确认弹窗内可填写提交信息（选填，写入流转记录）
   const [submitConfirmOpen, setSubmitConfirmOpen] = useState(false)
@@ -390,9 +392,14 @@ export function InvestigationRecordForm({
       message.error('单个文档不能超过 20MB')
       return
     }
+    if (uploadKind === 'report' && !aiAnalysisSaved) {
+      message.warning('请先完成 AI 分析并保存，再上传调查报告；佐证材料可先上传')
+      return
+    }
     const knownIds = new Set(attachments.map((item) => item.file_id))
     const formData = new FormData()
     formData.append('file', file)
+    formData.append('attachment_kind', uploadKind)
     setUploading(true)
     const result = await uploadDeviationAttachment(ledger.id, formData)
     setUploading(false)
@@ -618,11 +625,31 @@ export function InvestigationRecordForm({
         </div>
       )}
 
-      <Upload showUploadList={false} beforeUpload={(file) => { void handleUpload(file); return false }}>
-        <Button size="small" icon={<UploadOutlined />} loading={uploading} className="mb-3">
-          上传并挂到本记录
-        </Button>
-      </Upload>
+      <Space size={8} className="mb-3" wrap>
+        <Select
+          size="small"
+          style={{ width: 130 }}
+          value={uploadKind}
+          onChange={(value) => setUploadKind(value)}
+          options={[
+            { value: 'report', label: '调查报告' },
+            { value: 'evidence', label: '佐证材料' },
+          ]}
+        />
+        <Upload showUploadList={false} beforeUpload={(file) => { void handleUpload(file); return false }}>
+          <Button
+            size="small"
+            icon={<UploadOutlined />}
+            loading={uploading}
+            disabled={uploadKind === 'report' && !aiAnalysisSaved}
+          >
+            上传并挂到本记录
+          </Button>
+        </Upload>
+        {uploadKind === 'report' && !aiAnalysisSaved && (
+          <span className="text-[12px] text-[#d46b08]">请先在上方完成 AI 分析并保存</span>
+        )}
+      </Space>
 
       <Space className="w-full justify-end" size={8} wrap>
         <Button onClick={handleCancel} disabled={busy}>

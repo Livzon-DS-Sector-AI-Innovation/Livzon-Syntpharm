@@ -13999,7 +13999,7 @@ export interface paths {
         post?: never;
         /**
          * 删除偏差
-         * @description 软删除：任意状态均可删除，仅标记删除位，数据仍可追溯。
+         * @description 软删除：按状态 + 人员矩阵判定，必须填写原因并记入审计。
          */
         delete: operations["delete_ledger_api_v1_quality_deviation_ledger__ledger_id__delete"];
         options?: never;
@@ -14064,6 +14064,66 @@ export interface paths {
          * @description 保存分析结果：只写库、不推进流程，流程由「提交调查报告」驱动。
          */
         post: operations["complete_ai_analysis_api_v1_quality_deviation_ledger__ledger_id__complete_ai_analysis_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/quality/deviation/ledger/{ledger_id}/ai-analysis-records": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * AI 分析记录列表
+         * @description 按时间倒序返回分析记录（永久保留），并给出版本列表供前端切换。
+         */
+        get: operations["list_ai_analysis_records_api_v1_quality_deviation_ledger__ledger_id__ai_analysis_records_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/quality/deviation/ledger/{ledger_id}/ai-analysis-records/compare": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * AI 分析记录对比
+         * @description 按问题清单做差集：新增 / 已整改 / 仍存在，并给四段文本差异。
+         */
+        get: operations["compare_ai_analysis_records_api_v1_quality_deviation_ledger__ledger_id__ai_analysis_records_compare_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/quality/deviation/ledger/{ledger_id}/ai-analysis-records/{record_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * AI 分析记录详情
+         * @description 单条分析记录详情（含问题清单与文档版本）。
+         */
+        get: operations["get_ai_analysis_record_api_v1_quality_deviation_ledger__ledger_id__ai_analysis_records__record_id__get"];
+        put?: never;
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -14309,7 +14369,7 @@ export interface paths {
         put?: never;
         /**
          * 上传附件
-         * @description 单个附件上限 20MB，二进制进对象存储，DB 只存元数据。
+         * @description 单个附件上限 20MB；调查报告必须先有已保存的 AI 分析。
          */
         post: operations["upload_attachment_api_v1_quality_deviation_ledger__ledger_id__attachments_post"];
         delete?: never;
@@ -20767,6 +20827,72 @@ export interface components {
              */
             notes?: string | null;
         };
+        /** AiAnalysisCompareApiResponse */
+        AiAnalysisCompareApiResponse: {
+            /**
+             * Code
+             * @default 200
+             */
+            code: number;
+            /**
+             * Message
+             * @default success
+             */
+            message: string;
+            data: components["schemas"]["AiAnalysisCompareData"];
+            /** Meta */
+            meta?: {
+                [key: string]: unknown;
+            } | null;
+        };
+        /**
+         * AiAnalysisCompareData
+         * @description 两次分析的对比结果：新增 / 已整改 / 仍存在。
+         */
+        AiAnalysisCompareData: {
+            /**
+             * Base Id
+             * Format: uuid
+             */
+            base_id: string;
+            /**
+             * Target Id
+             * Format: uuid
+             */
+            target_id: string;
+            /**
+             * Base Label
+             * @description 对比基准：时间 + 操作人 + 版本
+             * @default
+             */
+            base_label: string;
+            /**
+             * Target Label
+             * @description 对比对象：时间 + 操作人 + 版本
+             * @default
+             */
+            target_label: string;
+            /**
+             * Added
+             * @description 本次新增的问题
+             */
+            added?: components["schemas"]["AiIssueItem"][];
+            /**
+             * Resolved
+             * @description 已整改的问题
+             */
+            resolved?: components["schemas"]["AiIssueItem"][];
+            /**
+             * Persisting
+             * @description 仍然存在的问题
+             */
+            persisting?: components["schemas"]["AiIssueItem"][];
+            /**
+             * Field Diff
+             * @description 四段结论文本差异
+             */
+            field_diff?: components["schemas"]["AiFieldDiffItem"][];
+        };
         /**
          * AiAnalysisData
          * @description AI 结构化分析结果。
@@ -20792,10 +20918,136 @@ export interface components {
              * @default
              */
             capa_suggestion: string;
+            /**
+             * Issues
+             * @description 问题清单（对比与差异高亮用）
+             */
+            issues?: components["schemas"]["AiIssueItem"][];
+            /**
+             * Analysis Type
+             * @description 分析类型 logic / regulation / proofread
+             */
+            analysis_type?: string | null;
             /** Model */
             model?: string | null;
             /** Generated At */
             generated_at?: string | null;
+        };
+        /** AiAnalysisRecordApiResponse */
+        AiAnalysisRecordApiResponse: {
+            /**
+             * Code
+             * @default 200
+             */
+            code: number;
+            /**
+             * Message
+             * @default success
+             */
+            message: string;
+            data: components["schemas"]["AiAnalysisRecordItem"];
+            /** Meta */
+            meta?: {
+                [key: string]: unknown;
+            } | null;
+        };
+        /**
+         * AiAnalysisRecordItem
+         * @description 一条 AI 分析历史记录。
+         */
+        AiAnalysisRecordItem: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /**
+             * Ledger Id
+             * Format: uuid
+             */
+            ledger_id: string;
+            /** Analysis Type */
+            analysis_type: string;
+            /**
+             * Analysis Type Label
+             * @description 分析类型中文标签
+             * @default -
+             */
+            analysis_type_label: string;
+            result: components["schemas"]["AiAnalysisData"];
+            /** Model */
+            model?: string | null;
+            /** Prompt Version */
+            prompt_version?: string | null;
+            /** Document File Id */
+            document_file_id?: string | null;
+            /** Document Name */
+            document_name?: string | null;
+            /**
+             * Document Version
+             * @description 文档版本序号（1 起）
+             */
+            document_version?: number | null;
+            /** Actor Id */
+            actor_id?: string | null;
+            /** Actor Name */
+            actor_name?: string | null;
+            /**
+             * Actor Avatar
+             * @description 操作人头像地址
+             */
+            actor_avatar?: string | null;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+        };
+        /** AiAnalysisRecordListApiResponse */
+        AiAnalysisRecordListApiResponse: {
+            /**
+             * Code
+             * @default 200
+             */
+            code: number;
+            /**
+             * Message
+             * @default success
+             */
+            message: string;
+            data: components["schemas"]["AiAnalysisRecordListData"];
+            /** Meta */
+            meta?: {
+                [key: string]: unknown;
+            } | null;
+        };
+        /**
+         * AiAnalysisRecordListData
+         * @description 分析记录分页列表。
+         */
+        AiAnalysisRecordListData: {
+            /** Items */
+            items?: components["schemas"]["AiAnalysisRecordItem"][];
+            /**
+             * Total
+             * @default 0
+             */
+            total: number;
+            /**
+             * Page
+             * @default 1
+             */
+            page: number;
+            /**
+             * Page Size
+             * @default 20
+             */
+            page_size: number;
+            /**
+             * Versions
+             * @description 该台账出现过的文档版本序号（降序）
+             */
+            versions?: number[];
         };
         /** AiConfigCreateRequest */
         AiConfigCreateRequest: {
@@ -20937,6 +21189,53 @@ export interface components {
             timeout_seconds?: number | null;
             /** Notes */
             notes?: string | null;
+        };
+        /**
+         * AiFieldDiffItem
+         * @description 单字段差异（无 issues 时的兜底对比）。
+         */
+        AiFieldDiffItem: {
+            /** Field */
+            field: string;
+            /**
+             * Base
+             * @default
+             */
+            base: string;
+            /**
+             * Target
+             * @default
+             */
+            target: string;
+        };
+        /**
+         * AiIssueItem
+         * @description AI 分析发现的一条问题（用于多次分析的结构化对比）。
+         */
+        AiIssueItem: {
+            /**
+             * Issue Type
+             * @description 问题类型：logic / regulation / typo
+             * @default logic
+             */
+            issue_type: string;
+            /**
+             * Severity
+             * @description 严重程度 high / medium / low
+             * @default medium
+             */
+            severity: string;
+            /**
+             * Quote
+             * @description 原文摘录或问题定位
+             */
+            quote: string;
+            /**
+             * Suggestion
+             * @description 修改建议
+             * @default
+             */
+            suggestion: string;
         };
         /**
          * AiLogDetailApiResponse
@@ -21908,6 +22207,80 @@ export interface components {
             message: string;
             data: components["schemas"]["AsyncJobState"];
         };
+        /**
+         * AttachmentAnchor
+         * @description 批注锚点：定位到段落 / 句子，换版或缩放后按文本指纹重锚。
+         */
+        AttachmentAnchor: {
+            /**
+             * Page No
+             * @description 页码（1 起）
+             */
+            page_no: number;
+            /**
+             * Kind
+             * @description 定位方式
+             * @default pdf_text
+             * @enum {string}
+             */
+            kind: "pdf_text" | "docx_paragraph";
+            /**
+             * Text
+             * @description 选中文本
+             */
+            text: string;
+            /**
+             * Prefix
+             * @description 前文上下文
+             * @default
+             */
+            prefix: string;
+            /**
+             * Suffix
+             * @description 后文上下文
+             * @default
+             */
+            suffix: string;
+            /**
+             * Start
+             * @description 页 / 段内起始偏移
+             */
+            start?: number | null;
+            /**
+             * End
+             * @description 页 / 段内结束偏移
+             */
+            end?: number | null;
+            /**
+             * Fingerprint
+             * @description 段落文本哈希（重锚用）
+             */
+            fingerprint?: string | null;
+            /**
+             * Rects
+             * @description 高亮矩形
+             */
+            rects?: components["schemas"]["AttachmentAnchorRect"][];
+            /**
+             * Scale
+             * @description 选区时的页面缩放比
+             */
+            scale?: number | null;
+        };
+        /**
+         * AttachmentAnchorRect
+         * @description 锚点矩形：相对页面容器的 0-1 归一化坐标。
+         */
+        AttachmentAnchorRect: {
+            /** X */
+            x: number;
+            /** Y */
+            y: number;
+            /** W */
+            w: number;
+            /** H */
+            h: number;
+        };
         /** AttachmentCommentApiResponse */
         AttachmentCommentApiResponse: {
             /**
@@ -21943,9 +22316,11 @@ export interface components {
             page_no?: number | null;
             /**
              * Anchor Text
-             * @description 选中文本锚点（预留）
+             * @description 选中文本锚点（旧字段，兼容）
              */
             anchor_text?: string | null;
+            /** @description 结构化锚点（段落 / 句子级定位） */
+            anchor?: components["schemas"]["AttachmentAnchor"] | null;
         };
         /**
          * AttachmentCommentItem
@@ -21976,6 +22351,8 @@ export interface components {
             page_no?: number | null;
             /** Anchor Text */
             anchor_text?: string | null;
+            /** @description 结构化锚点 */
+            anchor?: components["schemas"]["AttachmentAnchor"] | null;
             /** Content */
             content: string;
             /**
@@ -22139,6 +22516,12 @@ export interface components {
             uploaded_by_avatar?: string | null;
             /** Uploaded At */
             uploaded_at?: string | null;
+            /**
+             * Kind
+             * @description 附件类别 report（调查报告）/ evidence（佐证材料）
+             * @default report
+             */
+            kind: string;
         };
         /** AttachmentListApiResponse */
         AttachmentListApiResponse: {
@@ -23950,6 +24333,12 @@ export interface components {
              * @description 附件文件
              */
             file: string;
+            /**
+             * Attachment Kind
+             * @description 附件类别 report（调查报告）/ evidence（佐证材料）
+             * @default report
+             */
+            attachment_kind: string;
         };
         /** Body_upload_deliverable_file_api_v1_research_rd_stage_deliverables__deliverable_id__upload_post */
         Body_upload_deliverable_file_api_v1_research_rd_stage_deliverables__deliverable_id__upload_post: {
@@ -25632,10 +26021,25 @@ export interface components {
         };
         /**
          * CompleteAiAnalysisRequest
-         * @description 保存 AI 分析结果：只落库，不流转流程。
+         * @description 保存 AI 分析结果：只落库（历史 + 快照），不流转流程。
          */
         CompleteAiAnalysisRequest: {
             ai_analysis: components["schemas"]["AiAnalysisData"];
+            /**
+             * Analysis Type
+             * @description 分析类型，缺省按当前环节默认类型
+             */
+            analysis_type?: string | null;
+            /**
+             * Document File Id
+             * @description 本次分析针对的报告附件 file_id
+             */
+            document_file_id?: string | null;
+            /**
+             * Model
+             * @description 生成模型标识（缺省按快照/默认值）
+             */
+            model?: string | null;
         };
         /**
          * CompletionMethod
@@ -43876,6 +44280,28 @@ export interface components {
             /** Returned Step Label */
             returned_step_label?: string | null;
             /**
+             * Returned By
+             * @description 退回人
+             */
+            returned_by?: string | null;
+            /** Returned By Name */
+            returned_by_name?: string | null;
+            /** Returned At */
+            returned_at?: string | null;
+            /**
+             * Returned From Step
+             * @description 退回人所在环节（重提后回到该环节）
+             */
+            returned_from_step?: string | null;
+            /** Returned From Step Label */
+            returned_from_step_label?: string | null;
+            /**
+             * Can Delete
+             * @description 当前登录人是否可删除本条（前端据此显示删除入口）
+             * @default false
+             */
+            can_delete: boolean;
+            /**
              * Created At
              * Format: date-time
              */
@@ -43945,6 +44371,12 @@ export interface components {
              */
             allowed_actions?: string[];
             /**
+             * Viewer Is Quality Head
+             * @description 当前登录人是否质量负责人（可跨节点审核）
+             * @default false
+             */
+            viewer_is_quality_head: boolean;
+            /**
              * Viewer Is Superuser
              * @description 当前登录人是否超级管理员：为 true 时非本环节处理人操作需填「管理员代审原因」
              * @default false
@@ -43974,6 +44406,29 @@ export interface components {
              * @default false
              */
             can_delete_attachment: boolean;
+            /**
+             * Ai Analysis Saved
+             * @description 是否已有保存成功的 AI 分析（上传/提交前置校验）
+             * @default false
+             */
+            ai_analysis_saved: boolean;
+            /**
+             * Can Upload Report
+             * @description 当前登录人此刻是否能上传调查报告（受 AI 前置校验约束）
+             * @default false
+             */
+            can_upload_report: boolean;
+            /**
+             * Default Analysis Type
+             * @description 当前环节默认 AI 分析类型
+             * @default logic
+             */
+            default_analysis_type: string;
+            /**
+             * Last Analysis Record Id
+             * @description 本次保存生成的 AI 分析记录 ID
+             */
+            last_analysis_record_id?: string | null;
             /**
              * Investigation Drafts
              * @description 当前查看人本人的调查记录草稿（按人隔离，提交后由服务端清除）
@@ -44181,6 +44636,28 @@ export interface components {
             returned_step?: string | null;
             /** Returned Step Label */
             returned_step_label?: string | null;
+            /**
+             * Returned By
+             * @description 退回人
+             */
+            returned_by?: string | null;
+            /** Returned By Name */
+            returned_by_name?: string | null;
+            /** Returned At */
+            returned_at?: string | null;
+            /**
+             * Returned From Step
+             * @description 退回人所在环节（重提后回到该环节）
+             */
+            returned_from_step?: string | null;
+            /** Returned From Step Label */
+            returned_from_step_label?: string | null;
+            /**
+             * Can Delete
+             * @description 当前登录人是否可删除本条（按状态 + 角色矩阵计算）
+             * @default false
+             */
+            can_delete: boolean;
             /**
              * Created At
              * Format: date-time
@@ -55525,13 +56002,18 @@ export interface components {
             content: string;
             /**
              * Is Override
-             * @description 是否管理员代审
+             * @description 是否代审（超管 / 质量负责人跨节点）
              * @default false
              */
             is_override: boolean;
             /**
+             * Override Kind
+             * @description 代审类型 superuser / quality_head
+             */
+            override_kind?: string | null;
+            /**
              * Override Reason
-             * @description 管理员代审原因
+             * @description 代审原因
              */
             override_reason?: string | null;
             /** Create Time */
@@ -100830,7 +101312,10 @@ export interface operations {
     };
     delete_ledger_api_v1_quality_deviation_ledger__ledger_id__delete: {
         parameters: {
-            query?: never;
+            query: {
+                /** @description 删除原因（必填，记入审计） */
+                reason: string;
+            };
             header?: never;
             path: {
                 ledger_id: string;
@@ -100896,7 +101381,10 @@ export interface operations {
     };
     generate_ai_analysis_api_v1_quality_deviation_ledger__ledger_id__ai_analysis_post: {
         parameters: {
-            query?: never;
+            query?: {
+                /** @description 分析类型 logic / regulation / proofread */
+                analysis_type?: string | null;
+            };
             header?: never;
             path: {
                 ledger_id: string;
@@ -100951,6 +101439,118 @@ export interface operations {
                 };
                 content: {
                     "application/json; charset=utf-8": components["schemas"]["LedgerDetailApiResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_ai_analysis_records_api_v1_quality_deviation_ledger__ledger_id__ai_analysis_records_get: {
+        parameters: {
+            query?: {
+                /** @description 按分析类型筛选 */
+                analysis_type?: string | null;
+                /** @description 按文档版本筛选 */
+                document_version?: number | null;
+                page?: number;
+                page_size?: number;
+            };
+            header?: never;
+            path: {
+                ledger_id: string;
+            };
+            cookie?: {
+                auth_token?: string | null;
+            };
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json; charset=utf-8": components["schemas"]["AiAnalysisRecordListApiResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    compare_ai_analysis_records_api_v1_quality_deviation_ledger__ledger_id__ai_analysis_records_compare_get: {
+        parameters: {
+            query: {
+                /** @description 对比基准记录 */
+                base_id: string;
+                /** @description 对比对象记录 */
+                target_id: string;
+            };
+            header?: never;
+            path: {
+                ledger_id: string;
+            };
+            cookie?: {
+                auth_token?: string | null;
+            };
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json; charset=utf-8": components["schemas"]["AiAnalysisCompareApiResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_ai_analysis_record_api_v1_quality_deviation_ledger__ledger_id__ai_analysis_records__record_id__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                ledger_id: string;
+                record_id: string;
+            };
+            cookie?: {
+                auth_token?: string | null;
+            };
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json; charset=utf-8": components["schemas"]["AiAnalysisRecordApiResponse"];
                 };
             };
             /** @description Validation Error */

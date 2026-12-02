@@ -10,6 +10,7 @@
 from __future__ import annotations
 
 import asyncio
+import hashlib
 import logging
 import os
 import threading
@@ -27,17 +28,20 @@ from app.core import storage
 from app.core.exceptions import BadRequestException, ForbiddenException, NotFoundException
 from app.core.llm import llm_client
 from app.modules.hr import public_api as hr_public_api
+from app.platform.audit.public_api import record_audit_log
 from app.platform.identity.models import User
 from app.shared.file_conversion import get_file_conversion
 
 from . import deviation_ledger_constants as constants
 from . import deviation_notify as notify
+from .deviation_ai_models import DeviationAiAnalysisRecord
 from .deviation_flow import (
     CROSS_DEPT_ROW_APPROVED,
     CROSS_DEPT_ROW_PENDING,
     CROSS_DEPT_STEP,
     REJECTED,
     RESUBMITTED,
+    REVIEW_STEPS,
     STATUS_TO_STEP,
     STEP_DEFS,
     FlowContext,
@@ -69,9 +73,19 @@ from .deviation_ledger_constants import (
     LedgerStatus,
 )
 from .deviation_ledger_models import DeviationAttachmentComment, DeviationLedger
-from .deviation_ledger_repository import DeviationAttachmentCommentRepository, DeviationLedgerRepository
+from .deviation_ledger_repository import (
+    DeviationAiAnalysisRepository,
+    DeviationAttachmentCommentRepository,
+    DeviationLedgerRepository,
+)
 from .deviation_ledger_schemas import (
+    AiAnalysisCompareData,
     AiAnalysisData,
+    AiAnalysisRecordItem,
+    AiAnalysisRecordListData,
+    AiFieldDiffItem,
+    AiIssueItem,
+    AttachmentAnchor,
     AttachmentCommentCreateRequest,
     AttachmentCommentItem,
     AttachmentCommentListData,
@@ -151,6 +165,11 @@ _AI_ANALYSIS_FROZEN_STATUSES: tuple[str, ...] = (LedgerStatus.CLOSED.value, Ledg
 _COMMENT_STATUS_OPEN = "open"
 _COMMENT_STATUS_RESOLVED = "resolved"
 
+#: 附件类别：调查报告受 AI 分析前置校验约束，佐证材料不受限
+_ATTACHMENT_KIND_REPORT = "report"
+_ATTACHMENT_KIND_EVIDENCE = "evidence"
+_ATTACHMENT_KINDS: tuple[str, ...] = (_ATTACHMENT_KIND_REPORT, _ATTACHMENT_KIND_EVIDENCE)
+
 #: 可直接在线预览的图片类型
 _PREVIEW_IMAGE_TYPES: tuple[str, ...] = ("image/png", "image/jpeg", "image/gif", "image/webp", "image/bmp")
 _PREVIEW_IMAGE_SUFFIXES: tuple[str, ...] = (".png", ".jpg", ".jpeg", ".gif", ".webp", ".bmp")
@@ -179,13 +198,7 @@ def _preview_lock(key: str) -> asyncio.Lock:
 #: 可编辑基础信息的状态
 _EDITABLE_STATUSES = (LedgerStatus.PENDING_AI_ANALYSIS.value, LedgerStatus.RETURNED.value)
 
-_REVIEW_STEPS = (
-    "dept_head_review",
-    "cross_dept_head_review",
-    "qa_review",
-    "qa_head_review",
-    "quality_head_review",
-)
+_REVIEW_STEPS = REVIEW_STEPS
 
 #: 允许调查人补录调查记录 / 维护调查文档的环节（调查中 + 全部审核环节）
 _INVESTIGATION_EDIT_STEPS: tuple[str, ...] = ("investigation", *_REVIEW_STEPS)
@@ -274,6 +287,7 @@ class DeviationLedgerService:
         self.db = db
         self.repo = DeviationLedgerRepository(db)
         self.comment_repo = DeviationAttachmentCommentRepository(db)
+        self.ai_repo = DeviationAiAnalysisRepository(db)
 
     # ── 列表 / 详情 ───────────────────────────────────────────────────
 
@@ -287,6 +301,8 @@ class DeviationLedgerService:
         end_date: date | None = None,
         page: int = 1,
         page_size: int = 20,
+        viewer_id: uuid.UUID | None = None,
+        viewer_is_superuser: bool = False,
     ) -> tuple[list[LedgerItem], int]:
         rows, total = await self.repo.list_items(
             status=status,
@@ -310,7 +326,19 @@ class DeviationLedgerService:
         }
         names = {key: profile.name for key, profile in profiles.items()}
         now = datetime.now(UTC)
-        items = [self._to_item(row, names, profiles, contacts, directory, now) for row in rows]
+        items = [
+            self._to_item(
+                row,
+                names,
+                profiles,
+                contacts,
+                directory,
+                now,
+                viewer_id=viewer_id,
+                viewer_is_superuser=viewer_is_superuser,
+            )
+            for row in rows
+        ]
         return items, total
 
     async def get_detail(
@@ -458,20 +486,52 @@ class DeviationLedgerService:
         row = await self.repo.get_by_id_for_update(ledger_id)
         if row is None:
             raise NotFoundException("偏差记录不存在")
-        #: 除已关闭 / 已取消外任意节点都可保存（允许覆盖旧结论，变更痕迹靠审计日志）
+        #: 除已关闭 / 已取消外任意节点都可保存（历史追加、最新快照覆盖）
         if row.status in _AI_ANALYSIS_FROZEN_STATUSES:
             raise BadRequestException("已关闭或已取消的偏差不再提供 AI 分析")
-        if not self._can_edit_analysis(row, actor_id, actor_is_superuser):
-            raise ForbiddenException("仅上报人或调查人可保存 AI 分析结果")
-        row.ai_analysis = payload.ai_analysis.model_dump(mode="json")
+        if not await self._can_edit_analysis(row, actor_id, actor_is_superuser):
+            raise ForbiddenException("当前环节无 AI 分析权限")
+        analysis_type = payload.analysis_type or constants.default_analysis_type(_current_step(row))
+        if analysis_type not in constants.AI_ANALYSIS_TYPES:
+            raise BadRequestException("分析类型不合法")
+        now = datetime.now(UTC)
+        data = payload.ai_analysis.model_dump(mode="json")
+        data["analysis_type"] = analysis_type
+        data["model"] = data.get("model") or payload.model or "default"
+        data["generated_at"] = data.get("generated_at") or now.isoformat()
+        document = _resolve_analysis_document(row, payload.document_file_id)
+        row.ai_analysis = data
         row.updated_by = actor_id
+        record = await self.ai_repo.create(
+            ledger_id=ledger_id,
+            analysis_type=analysis_type,
+            result=data,
+            model=data.get("model"),
+            prompt_version=constants.AI_ANALYSIS_PROMPT_VERSION,
+            document_file_id=document.file_id if document else None,
+            document_name=document.name if document else None,
+            document_version=document.version if document else None,
+            document_hash=document.hash if document else None,
+            actor_id=actor_id,
+            actor_name=actor_name,
+            created_by=actor_id,
+            updated_by=actor_id,
+        )
         await self.db.commit()
         await self.db.refresh(row)
         logger.info(
             "deviation ai analysis saved",
-            extra={"app_module": "quality", "ledger_id": str(ledger_id), "actor": actor_name},
+            extra={
+                "app_module": "quality",
+                "ledger_id": str(ledger_id),
+                "actor": actor_name,
+                "analysis_type": analysis_type,
+                "analysis_record_id": str(record.id),
+            },
         )
-        return await self._build_detail(row, viewer_id=actor_id, viewer_is_superuser=actor_is_superuser)
+        detail = await self._build_detail(row, viewer_id=actor_id, viewer_is_superuser=actor_is_superuser)
+        detail.last_analysis_record_id = record.id
+        return detail
 
     async def submit_investigation(
         self,
@@ -488,6 +548,8 @@ class DeviationLedgerService:
             raise NotFoundException("偏差记录不存在")
         #: 先构造记录以完成附件/字段校验，再有写库动作，避免校验失败后留下已流转状态
         record = self._build_investigation_record(row, payload, actor_id=actor_id, actor_name=actor_name)
+        if not _has_saved_ai_analysis(row):
+            raise BadRequestException("请先完成 AI 分析并保存，再提交调查报告")
         if row.status == LedgerStatus.PENDING_AI_ANALYSIS.value:
             #: AI 分析不再单独流转，随调查报告一并确认，形成完整的审计痕迹
             await transition(
@@ -504,11 +566,13 @@ class DeviationLedgerService:
         row.investigation_records = [*(row.investigation_records or []), record]
         #: 提交成功后清掉本人主调查草稿（与记录写入同一次 commit）
         row.investigation_drafts = _drop_investigation_draft(row.investigation_drafts, actor_id, None)
+        #: 退回目标是调查环节时按「重新提交」处理，点对点回到原退回人环节
+        submit_result = RESUBMITTED if row.returned_by and row.returned_step == "investigation" else "approved"
         outcome = await transition(
             self.db,
             ledger_id=ledger_id,
             step="investigation",
-            result="approved",
+            result=submit_result,
             content=payload.submit_content or record["nonconformity_description"] or _ATTACHMENT_ONLY_CONTENT,
             actor_id=actor_id,
             actor_name=actor_name,
@@ -541,6 +605,8 @@ class DeviationLedgerService:
             raise BadRequestException("当前状态不在调查环节，不能提交审核")
         if not _has_investigation_material(row):
             raise BadRequestException("请先填写调查记录或上传调查报告附件后再提交审核")
+        if not _has_saved_ai_analysis(row):
+            raise BadRequestException("请先完成 AI 分析并保存，再提交审核")
         if row.status == LedgerStatus.PENDING_AI_ANALYSIS.value:
             await transition(
                 self.db,
@@ -553,11 +619,12 @@ class DeviationLedgerService:
                 actor_is_superuser=actor_is_superuser,
                 override_reason=payload.override_reason,
             )
+        submit_result = RESUBMITTED if row.returned_by and row.returned_step == "investigation" else "approved"
         outcome = await transition(
             self.db,
             ledger_id=ledger_id,
             step="investigation",
-            result="approved",
+            result=submit_result,
             content=payload.content or _INVESTIGATION_SUBMIT_CONTENT,
             actor_id=actor_id,
             actor_name=actor_name,
@@ -756,6 +823,7 @@ class DeviationLedgerService:
                     "uploaded_by": entry.get("uploaded_by"),
                     "uploaded_by_name": entry.get("uploaded_by_name"),
                     "uploaded_at": entry.get("uploaded_at"),
+                    "kind": str(entry.get("kind") or "report"),
                 }
             )
         return snapshots
@@ -976,7 +1044,7 @@ class DeviationLedgerService:
         row = await self.repo.get_by_id(ledger_id)
         if row is None:
             raise NotFoundException("偏差记录不存在")
-        if row.status != LedgerStatus.RETURNED.value or not row.returned_step:
+        if not row.returned_step or (row.status != LedgerStatus.RETURNED.value and row.returned_by is None):
             raise BadRequestException("当前状态不允许重新提交")
         outcome = await transition(
             self.db,
@@ -1031,20 +1099,25 @@ class DeviationLedgerService:
         *,
         actor_id: uuid.UUID | None = None,
         actor_is_superuser: bool = False,
+        analysis_type: str | None = None,
     ) -> AiAnalysisData:
         """调用大模型生成结构化分析（只返回不落库，由确认动作保存）。
 
-        除已关闭 / 已取消外任意节点可用；人员范围与保存一致（上报人 / 调查人 / 超管）。
+        除已关闭 / 已取消外任意节点可用；人员范围与保存一致（上报人 / 调查人 / 当前环节处理人 /
+        质量负责人 / 超管）。分析类型缺省按当前环节默认值。
         """
         row = await self.repo.get_by_id(ledger_id)
         if row is None:
             raise NotFoundException("偏差记录不存在")
         if row.status in _AI_ANALYSIS_FROZEN_STATUSES:
             raise BadRequestException("已关闭或已取消的偏差不再提供 AI 分析")
-        if not actor_is_superuser and (actor_id is None or not self._can_edit_analysis(row, actor_id, False)):
-            raise ForbiddenException("仅上报人或调查人可生成 AI 分析")
+        if not actor_is_superuser and (actor_id is None or not await self._can_edit_analysis(row, actor_id, False)):
+            raise ForbiddenException("当前环节无 AI 分析权限")
+        kind = analysis_type or constants.default_analysis_type(_current_step(row))
+        if kind not in constants.AI_ANALYSIS_TYPES:
+            raise BadRequestException("分析类型不合法")
 
-        messages = _build_ai_messages(row)
+        messages = _build_ai_messages(row, kind)
         result = await llm_client.chat_json(
             messages,
             expected_keys=["description", "reason", "risk_assessment", "capa_suggestion"],
@@ -1054,6 +1127,8 @@ class DeviationLedgerService:
             reason=_text(result.get("reason")),
             risk_assessment=_text(result.get("risk_assessment")),
             capa_suggestion=_text(result.get("capa_suggestion")),
+            issues=_normalize_issues(result.get("issues")),
+            analysis_type=kind,
             model="default",
             generated_at=datetime.now(UTC),
         )
@@ -1108,12 +1183,20 @@ class DeviationLedgerService:
         actor_id: uuid.UUID,
         actor_name: str,
         actor_is_superuser: bool = False,
+        kind: str = "report",
     ) -> LedgerDetail:
-        """上传附件：二进制进 MinIO，DB 只存元数据。"""
+        """上传附件：二进制进 MinIO，DB 只存元数据。
+
+        ``kind=report``（调查报告）必须已有保存成功的 AI 分析；``kind=evidence``（佐证材料）不受限。
+        """
+        if kind not in _ATTACHMENT_KINDS:
+            raise BadRequestException("附件类别不合法")
         row = await self.repo.get_by_id_for_update(ledger_id)
         if row is None:
             raise NotFoundException("偏差记录不存在")
         self._assert_can_edit_investigation(row, actor_id, actor_is_superuser=actor_is_superuser)
+        if kind == _ATTACHMENT_KIND_REPORT and not _has_saved_ai_analysis(row):
+            raise BadRequestException("请先完成 AI 分析并保存，再上传调查报告")
 
         filename = os.path.basename((upload.filename or "attachment").strip()) or "attachment"
         content = await upload.read()
@@ -1148,6 +1231,7 @@ class DeviationLedgerService:
                 "uploaded_by": str(actor_id),
                 "uploaded_by_name": actor_name,
                 "uploaded_at": datetime.now(UTC).isoformat(),
+                "kind": kind,
             },
         ]
         row.updated_by = actor_id
@@ -1346,7 +1430,8 @@ class DeviationLedgerService:
             file_id=file_id,
             file_name=str(target.get("file_name") or "attachment")[:255],
             page_no=payload.page_no,
-            anchor_text=payload.anchor_text,
+            anchor_text=payload.anchor_text or (payload.anchor.text if payload.anchor else None),
+            anchor=payload.anchor.model_dump(mode="json") if payload.anchor else None,
             content=payload.content,
             status=_COMMENT_STATUS_OPEN,
             author_name=actor_name,
@@ -1485,6 +1570,7 @@ class DeviationLedgerService:
             file_name=comment.file_name,
             page_no=comment.page_no,
             anchor_text=comment.anchor_text,
+            anchor=AttachmentAnchor(**comment.anchor) if comment.anchor else None,
             content=comment.content,
             status=comment.status,
             author_id=comment.created_by,
@@ -1521,17 +1607,47 @@ class DeviationLedgerService:
         await self.db.commit()
         return int(cast(CursorResult[Any], result).rowcount or 0)
 
-    async def delete(self, ledger_id: uuid.UUID, *, actor_id: uuid.UUID) -> None:
-        """软删除：任意状态均可删除，数据仅标记 ``is_deleted``，仍可追溯。"""
+    async def delete(
+        self,
+        ledger_id: uuid.UUID,
+        *,
+        actor_id: uuid.UUID,
+        reason: str,
+        actor_is_superuser: bool = False,
+    ) -> None:
+        """软删除：按「状态 + 人员」矩阵判定，必须填写原因并落审计。"""
+        cleaned = (reason or "").strip()
+        if len(cleaned) < 4:
+            raise BadRequestException("删除必须填写原因（不少于 4 个字）")
+        if len(cleaned) > 200:
+            raise BadRequestException("删除原因不能超过 200 个字")
         row = await self.repo.get_by_id_for_update(ledger_id)
         if row is None:
             raise NotFoundException("偏差记录不存在")
+        flow = await build_flow_context(self.db, row)
+        if not _can_delete_ledger(row, actor_id, actor_is_superuser, set(flow.handlers.get("quality_head_review", []))):
+            raise ForbiddenException("当前状态下你无权删除该偏差（创建人仅草稿可删，质量负责人可删草稿/已关闭/已取消）")
         row.is_deleted = True
         row.updated_by = actor_id
+        await record_audit_log(
+            self.db,
+            action="deviation.delete",
+            user_id=actor_id,
+            resource_type="quality.deviation_ledger",
+            resource_id=row.id,
+            old_value={"status": row.status, "code": row.code, "title": row.title},
+            new_value={"is_deleted": True, "reason": cleaned},
+            extra={"app_module": "quality"},
+        )
         await self.db.commit()
         logger.info(
             "deviation ledger soft deleted",
-            extra={"app_module": "quality", "ledger_id": str(ledger_id), "status": row.status},
+            extra={
+                "app_module": "quality",
+                "ledger_id": str(ledger_id),
+                "status": row.status,
+                "reason": cleaned,
+            },
         )
 
     # ── 看盘统计 ──────────────────────────────────────────────────────
@@ -1675,8 +1791,10 @@ class DeviationLedgerService:
             and not any(is_cross_dept_row_approved(entry) for entry in cross_dept_review_rows(row))
         )
 
+        item_fields = item.model_dump()
+        item_fields.pop("can_delete", None)
         return LedgerDetail(
-            **item.model_dump(),
+            **item_fields,
             discovery_time=row.discovery_time,
             discovery_location=row.discovery_location,
             discoverer_name=names.get(str(row.discoverer_id)),
@@ -1701,6 +1819,7 @@ class DeviationLedgerService:
                     uploaded_by_name=entry.get("uploaded_by_name") or names.get(str(entry.get("uploaded_by"))),
                     uploaded_by_avatar=_avatar_of(profiles, entry.get("uploaded_by")),
                     uploaded_at=_as_datetime(entry.get("uploaded_at")),
+                    kind=str(entry.get("kind") or "report"),
                 )
                 for entry in (row.attachments or [])
                 if _is_uuid(entry.get("file_id"))
@@ -1728,6 +1847,7 @@ class DeviationLedgerService:
                             uploaded_by=_as_uuid(att.get("uploaded_by")),
                             uploaded_by_name=att.get("uploaded_by_name"),
                             uploaded_at=_as_datetime(att.get("uploaded_at")),
+                            kind=str(att.get("kind") or "report"),
                         )
                         for att in (entry.get("attachments") or [])
                         if isinstance(att, dict) and _is_uuid(att.get("file_id"))
@@ -1750,6 +1870,7 @@ class DeviationLedgerService:
                     author_avatar=_avatar_of(profiles, entry.get("author_id")),
                     content=str(entry.get("content") or ""),
                     is_override=bool(entry.get("is_override")),
+                    override_kind=entry.get("override_kind"),
                     override_reason=entry.get("override_reason"),
                     create_time=_as_datetime(entry.get("create_time")),
                 )
@@ -1773,11 +1894,22 @@ class DeviationLedgerService:
             status_updated_at=row.status_updated_at,
             can_operate=bool(actions),
             allowed_actions=actions,
+            viewer_is_quality_head=viewer_id is not None
+            and viewer_id in set(flow.handlers.get("quality_head_review", [])),
             viewer_is_superuser=viewer_is_superuser,
             editable=editable,
             can_edit_investigation=can_edit_investigation,
             can_edit_cross_dept=can_edit_cross_dept,
             can_delete_attachment=_can_delete_attachment(row, viewer_id, viewer_is_superuser),
+            can_delete=_can_delete_ledger(
+                row,
+                viewer_id,
+                viewer_is_superuser,
+                set(flow.handlers.get("quality_head_review", [])),
+            ),
+            ai_analysis_saved=_has_saved_ai_analysis(row),
+            can_upload_report=can_edit_investigation and _has_saved_ai_analysis(row),
+            default_analysis_type=constants.default_analysis_type(current_step),
             investigation_drafts=[
                 InvestigationDraftItem(
                     author_id=_as_uuid(entry.get("author_id")),
@@ -1843,6 +1975,7 @@ class DeviationLedgerService:
         investigated = is_cross_dept_row_investigated(entry)
         dept_head_id = _as_uuid(entry.get("dept_head_id"))
         in_cross_step = row.status == LedgerStatus.PENDING_CROSS_DEPT_HEAD_REVIEW.value
+        is_quality_head = viewer_id is not None and viewer_id in set(flow.handlers.get("quality_head_review", []))
         return CrossDeptReviewerItem(
             department=str(entry.get("department") or ""),
             investigator_ids=[uuid.UUID(token) for token in (entry.get("investigator_ids") or []) if _is_uuid(token)],
@@ -1865,10 +1998,12 @@ class DeviationLedgerService:
                 and (not cross_dept_row_requires_investigation(entry) or investigated)
                 and in_cross_step
                 and viewer_id is not None
-                and (viewer_is_superuser or viewer_id in set(reviewer_ids))
+                and (viewer_is_superuser or is_quality_head or viewer_id in set(reviewer_ids))
             ),
             can_reject=bool(
-                in_cross_step and viewer_id is not None and (viewer_is_superuser or viewer_id in set(reviewer_ids))
+                in_cross_step
+                and viewer_id is not None
+                and (viewer_is_superuser or is_quality_head or viewer_id in set(reviewer_ids))
             ),
             can_investigate=bool(
                 not approved
@@ -1934,8 +2069,12 @@ class DeviationLedgerService:
         contacts: dict[str, Any],
         directory: HandlerDirectory,
         now: datetime,
+        *,
+        viewer_id: uuid.UUID | None = None,
+        viewer_is_superuser: bool = False,
     ) -> LedgerItem:
         is_overdue, overdue_days = self._overdue(row, now)
+        handlers = resolve_step_handlers(row, contacts, directory)
         handler_names = [names.get(str(handler_id), "-") for handler_id in (row.handler_ids or [])]
         return LedgerItem(
             id=row.id,
@@ -1963,6 +2102,17 @@ class DeviationLedgerService:
             ],
             returned_step=row.returned_step,
             returned_step_label=_step_label(row.returned_step),
+            returned_by=row.returned_by,
+            returned_by_name=row.returned_by_name,
+            returned_at=row.returned_at,
+            returned_from_step=row.returned_from_step,
+            returned_from_step_label=_step_label(row.returned_from_step),
+            can_delete=_can_delete_ledger(
+                row,
+                viewer_id,
+                viewer_is_superuser,
+                set(handlers.get("quality_head_review", [])),
+            ),
             created_at=row.created_at,
         )
 
@@ -2061,16 +2211,110 @@ class DeviationLedgerService:
             return row.returned_step or ""
         return STATUS_TO_STEP.get(row.status, "")
 
-    def _can_edit_analysis(
+    async def _can_edit_analysis(
         self,
         row: DeviationLedger,
         actor_id: uuid.UUID,
         actor_is_superuser: bool,
     ) -> bool:
-        """AI 分析结论的编辑范围与调查记录一致：上报人与调查人，超管放行。"""
+        """AI 分析权限：上报人 / 调查人 / 当前环节处理人 / 质量负责人，超管放行。"""
         if actor_is_superuser or actor_id == row.reporter_id:
             return True
-        return actor_id in set(row.handler_ids or [])
+        if actor_id in set(row.handler_ids or []):
+            return True
+        flow = await build_flow_context(self.db, row)
+        step = _current_step(row)
+        return actor_id in set(flow.handlers.get(step or "", [])) or actor_id in set(
+            flow.handlers.get("quality_head_review", [])
+        )
+
+    # ── AI 分析历史 ────────────────────────────────────────────────────
+
+    async def list_ai_analysis_records(
+        self,
+        ledger_id: uuid.UUID,
+        *,
+        analysis_type: str | None = None,
+        document_version: int | None = None,
+        page: int = 1,
+        page_size: int = 20,
+    ) -> AiAnalysisRecordListData:
+        """按时间倒序返回分析记录，支持按类型 / 文档版本切换。"""
+        row = await self.repo.get_by_id(ledger_id)
+        if row is None:
+            raise NotFoundException("偏差记录不存在")
+        records, total = await self.ai_repo.list_by_ledger(
+            ledger_id,
+            analysis_type=analysis_type,
+            document_version=document_version,
+            page=page,
+            page_size=page_size,
+        )
+        profiles = await self._load_record_profiles(records)
+        versions = await self.ai_repo.versions(ledger_id)
+        return AiAnalysisRecordListData(
+            items=[_ai_record_item(record, profiles) for record in records],
+            total=total,
+            page=page,
+            page_size=page_size,
+            versions=versions,
+        )
+
+    async def get_ai_analysis_record(self, ledger_id: uuid.UUID, record_id: uuid.UUID) -> AiAnalysisRecordItem:
+        """单条分析记录详情。"""
+        record = await self.ai_repo.get(ledger_id, record_id)
+        if record is None:
+            raise NotFoundException("分析记录不存在")
+        profiles = await self._load_record_profiles([record])
+        return _ai_record_item(record, profiles)
+
+    async def compare_ai_analysis_records(
+        self,
+        ledger_id: uuid.UUID,
+        base_id: uuid.UUID,
+        target_id: uuid.UUID,
+    ) -> AiAnalysisCompareData:
+        """两次分析对比：按问题清单做差集（新增 / 已整改 / 仍存在），并给出四段文本差异。"""
+        if base_id == target_id:
+            raise BadRequestException("请选择两条不同的分析记录进行对比")
+        base = await self.ai_repo.get(ledger_id, base_id)
+        target = await self.ai_repo.get(ledger_id, target_id)
+        if base is None or target is None:
+            raise NotFoundException("分析记录不存在")
+        base_data = _analysis_result(base)
+        target_data = _analysis_result(target)
+        base_issues = _issue_map(base_data)
+        target_issues = _issue_map(target_data)
+        added = [target_issues[key] for key in target_issues.keys() - base_issues.keys()]
+        resolved = [base_issues[key] for key in base_issues.keys() - target_issues.keys()]
+        persisting = [target_issues[key] for key in target_issues.keys() & base_issues.keys()]
+        field_diff = [
+            AiFieldDiffItem(field=field, base=_text(base_data.get(field)), target=_text(target_data.get(field)))
+            for field in ("description", "reason", "risk_assessment", "capa_suggestion")
+            if _text(base_data.get(field)) != _text(target_data.get(field))
+        ]
+        return AiAnalysisCompareData(
+            base_id=base.id,
+            target_id=target.id,
+            base_label=_record_label(base),
+            target_label=_record_label(target),
+            added=added,
+            resolved=resolved,
+            persisting=persisting,
+            field_diff=field_diff,
+        )
+
+    async def _load_record_profiles(self, records: Sequence[DeviationAiAnalysisRecord]) -> dict[str, _UserProfile]:
+        ids: set[uuid.UUID] = {record.actor_id for record in records if record.actor_id is not None}
+        if not ids:
+            return {}
+        result = await self.db.execute(
+            select(User.id, User.name, User.avatar_thumb, User.avatar_url).where(User.id.in_(ids))
+        )
+        return {
+            str(user_id): _UserProfile(id=user_id, name=name or "-", avatar_url=avatar_thumb or avatar_url)
+            for user_id, name, avatar_thumb, avatar_url in result.all()
+        }
 
     def _assert_can_edit_investigation(
         self,
@@ -2121,6 +2365,158 @@ class DeviationLedgerService:
 
 
 # ── 模块级辅助 ────────────────────────────────────────────────────────
+
+
+# ── AI 分析 / 删除矩阵辅助 ────────────────────────────────────────────
+
+
+class _AnalysisDocument(NamedTuple):
+    """分析所针对的报告附件上下文。"""
+
+    file_id: uuid.UUID
+    name: str
+    version: int
+    hash: str
+
+
+def _current_step(row: DeviationLedger) -> str | None:
+    """当前所处环节（退回后取修改责任环节）。"""
+    if row.status == LedgerStatus.RETURNED.value:
+        return row.returned_step
+    return STATUS_TO_STEP.get(row.status)
+
+
+def _has_saved_ai_analysis(row: DeviationLedger) -> bool:
+    """是否已有保存成功的 AI 分析（上传调查报告 / 提交审核的前置条件）。"""
+    data = row.ai_analysis or {}
+    if any(_text(data.get(field)) for field in ("description", "reason", "risk_assessment", "capa_suggestion")):
+        return True
+    return bool(_normalize_issues(data.get("issues")))
+
+
+def _resolve_analysis_document(
+    row: DeviationLedger,
+    file_id: uuid.UUID | None = None,
+) -> _AnalysisDocument | None:
+    """定位分析针对的报告附件：显式 file_id 优先，缺省取最新一份报告。"""
+    reports = [
+        entry
+        for entry in (row.attachments or [])
+        if isinstance(entry, dict) and str(entry.get("kind") or "report") == "report" and _is_uuid(entry.get("file_id"))
+    ]
+    reports.sort(key=lambda entry: str(entry.get("uploaded_at") or ""))
+    target: dict[str, Any] | None = None
+    if file_id is not None:
+        target = next((entry for entry in reports if str(entry.get("file_id")) == str(file_id)), None)
+        if target is None:
+            raise BadRequestException("分析所针对的报告附件不存在")
+    elif reports:
+        target = reports[-1]
+    if target is None:
+        return None
+    raw = "|".join(str(target.get(key) or "") for key in ("file_id", "file_name", "size", "uploaded_at"))
+    return _AnalysisDocument(
+        file_id=uuid.UUID(str(target["file_id"])),
+        name=str(target.get("file_name") or "attachment"),
+        version=reports.index(target) + 1,
+        hash=hashlib.sha256(raw.encode("utf-8")).hexdigest(),
+    )
+
+
+def _normalize_issues(value: Any) -> list[AiIssueItem]:
+    """把 LLM 返回的问题清单归一化为固定结构（最多 50 条）。"""
+    if not isinstance(value, list):
+        return []
+    issues: list[AiIssueItem] = []
+    for item in value[:50]:
+        if isinstance(item, dict):
+            quote = str(item.get("quote") or item.get("text") or "").strip()
+            if not quote:
+                continue
+            issues.append(
+                AiIssueItem(
+                    issue_type=str(item.get("issue_type") or item.get("type") or "logic")[:32] or "logic",
+                    severity=str(item.get("severity") or "medium")[:16] or "medium",
+                    quote=quote[:1000],
+                    suggestion=str(item.get("suggestion") or "")[:2000],
+                )
+            )
+        elif isinstance(item, str) and item.strip():
+            issues.append(AiIssueItem(quote=item.strip()[:1000]))
+    return issues
+
+
+def _analysis_result(record: DeviationAiAnalysisRecord) -> dict[str, Any]:
+    """分析记录的结果字典（容错非 dict 脏数据）。"""
+    return record.result if isinstance(record.result, dict) else {}
+
+
+def _issue_map(data: Mapping[str, Any]) -> dict[tuple[str, str], AiIssueItem]:
+    """问题清单的归一化索引：类型 + 去空白小写引文。"""
+    result: dict[tuple[str, str], AiIssueItem] = {}
+    for issue in _normalize_issues(data.get("issues")):
+        key = (issue.issue_type, " ".join(issue.quote.split()).lower())
+        result.setdefault(key, issue)
+    return result
+
+
+def _record_label(record: DeviationAiAnalysisRecord) -> str:
+    created = record.created_at
+    stamp = created.strftime("%Y-%m-%d %H:%M") if created else "-"
+    version = f"V{record.document_version}" if record.document_version else "无版本"
+    return f"{stamp} · {record.actor_name or '-'} · {version}"
+
+
+def _ai_record_item(
+    record: DeviationAiAnalysisRecord,
+    profiles: Mapping[str, _UserProfile],
+) -> AiAnalysisRecordItem:
+    data = _analysis_result(record)
+    profile = profiles.get(str(record.actor_id)) if record.actor_id else None
+    return AiAnalysisRecordItem(
+        id=record.id,
+        ledger_id=record.ledger_id,
+        analysis_type=record.analysis_type,
+        analysis_type_label=constants.analysis_type_label(record.analysis_type),
+        result=AiAnalysisData(
+            description=_text(data.get("description")),
+            reason=_text(data.get("reason")),
+            risk_assessment=_text(data.get("risk_assessment")),
+            capa_suggestion=_text(data.get("capa_suggestion")),
+            issues=_normalize_issues(data.get("issues")),
+            analysis_type=str(data.get("analysis_type") or record.analysis_type),
+            model=record.model,
+            generated_at=_as_datetime(data.get("generated_at")),
+        ),
+        model=record.model,
+        prompt_version=record.prompt_version,
+        document_file_id=record.document_file_id,
+        document_name=record.document_name,
+        document_version=record.document_version,
+        actor_id=record.actor_id,
+        actor_name=record.actor_name or (profile.name if profile else None),
+        actor_avatar=profile.avatar_url if profile else None,
+        created_at=record.created_at,
+    )
+
+
+def _can_delete_ledger(
+    row: DeviationLedger,
+    viewer_id: uuid.UUID | None,
+    viewer_is_superuser: bool,
+    quality_head_ids: set[uuid.UUID],
+) -> bool:
+    """删除矩阵：创建者仅草稿；质量负责人可删草稿/已关闭/已取消；超管任意状态。"""
+    if viewer_id is None:
+        return False
+    if viewer_is_superuser:
+        return True
+    deletable = (LedgerStatus.DRAFT.value, LedgerStatus.CLOSED.value, LedgerStatus.CANCELLED.value)
+    if row.status not in deletable:
+        return False
+    if row.status == LedgerStatus.DRAFT.value and viewer_id in {row.reporter_id, row.created_by}:
+        return True
+    return viewer_id in quality_head_ids
 
 
 def _investigation_stage(row: DeviationLedger) -> str:
@@ -2209,15 +2605,17 @@ def _allowed_actions(
     is_handler = viewer_is_superuser or (viewer_id in handler_ids if handler_ids else False)
     is_reporter = viewer_id == row.reporter_id
     is_investigator = viewer_id in set(row.handler_ids or [])
+    is_quality_head = viewer_id in set(flow.handlers.get("quality_head_review", []))
 
-    can_edit_analysis = viewer_is_superuser or is_reporter or is_investigator
+    #: AI 分析：填报/调查人 + 当前环节处理人 + 质量负责人（跨节点）+ 超管，满足各环节入口一致
+    can_edit_analysis = viewer_is_superuser or is_reporter or is_investigator or is_handler or is_quality_head
     actions: list[str] = []
     if status == LedgerStatus.PENDING_AI_ANALYSIS.value:
         #: 分析只保存不流转，调查报告的提交才是流程推进入口，故此处同时放行调查
         if can_edit_analysis:
             actions = ["investigate"]
     elif status == LedgerStatus.RETURNED.value:
-        #: 退回后既要重新提交，也要允许重新分析并保存结论
+        #: 历史 returned 态：重新提交 + 重新分析
         if can_edit_analysis:
             actions = ["resubmit", "edit"]
     elif status == LedgerStatus.PENDING_INVESTIGATION.value:
@@ -2226,7 +2624,7 @@ def _allowed_actions(
     elif status == LedgerStatus.PENDING_FINAL_CODE.value:
         if is_handler:
             actions = ["final_code"]
-    elif current_step in _REVIEW_STEPS and is_handler:
+    elif current_step in _REVIEW_STEPS and (is_handler or is_quality_head):
         definition = STEP_DEFS[current_step]
         #: 跨部门环节改由逐行审批（cross_dept_reviewers[].can_approve），整环节只保留退回
         actions = [] if current_step == CROSS_DEPT_STEP else ["approve"]
@@ -2237,7 +2635,17 @@ def _allowed_actions(
         if "reason_category" in definition.requires:
             actions.append("reason_category")
 
-    #: 除已关闭 / 已取消外，任意节点都保留 AI 分析入口（人员范围沿用上报人 / 调查人 / 超管）
+    #: 新语义退回：状态落在修改责任环节，退回人非空即视为「未消费退回」，允许点对点重提
+    if (
+        status not in _AI_ANALYSIS_FROZEN_STATUSES
+        and row.returned_by is not None
+        and row.returned_step
+        and current_step in _REVIEW_STEPS + ("investigation",)
+        and (is_reporter or is_investigator or is_handler)
+        and "resubmit" not in actions
+    ):
+        actions.append("resubmit")
+
     if can_edit_analysis and status not in _AI_ANALYSIS_FROZEN_STATUSES:
         actions.append("analyze")
     return actions
@@ -2289,13 +2697,23 @@ def _collect_detail_user_ids(
     return opinion_ids, investigation_ids, uploader_ids, version_ids
 
 
-def _build_ai_messages(row: DeviationLedger) -> list[dict[str, Any]]:
-    """构造 AI 结构化分析提示词，输出四个固定字段。"""
+_ANALYSIS_TYPE_INSTRUCTIONS: dict[str, str] = {
+    "logic": "重点检查偏差描述的完整性、时间线、逻辑自洽与因果链，指出缺失信息与矛盾点。",
+    "regulation": "重点检查是否符合 GMP 与相关法规要求，指出缺失的合规要素与整改方向。",
+    "proofread": "重点做文字校对：错别字、术语不一致、日期/数量/单位错误、语句不通顺，不改变审核结论。",
+}
+
+
+def _build_ai_messages(row: DeviationLedger, analysis_type: str = "logic") -> list[dict[str, Any]]:
+    """构造 AI 结构化分析提示词：四段结论 + 问题清单，按分析类型切换侧重点。"""
+    focus = _ANALYSIS_TYPE_INSTRUCTIONS.get(analysis_type, _ANALYSIS_TYPE_INSTRUCTIONS["logic"])
     system = (
-        "你是制药企业GMP质量管理专家，负责偏差结构化分析。"
-        "请严格输出 JSON 对象，包含 description（偏差描述）、reason（可能原因分析）、"
-        "risk_assessment（风险评估）、capa_suggestion（CAPA建议）四个字段，使用简体中文，"
-        "内容具体、可执行，不要输出多余字段。"
+        "你是制药企业GMP质量管理专家，负责偏差结构化分析与报告审核辅助。"
+        f"本次任务类型：{constants.analysis_type_label(analysis_type)}。{focus}"
+        "请严格输出 JSON 对象，包含 description（偏差描述复核）、reason（可能原因分析）、"
+        "risk_assessment（风险评估）、capa_suggestion（CAPA建议）、"
+        "issues（问题清单，数组，每项含 issue_type / severity / quote / suggestion）五个字段，"
+        "使用简体中文，内容具体、可执行，不要输出多余字段；issues 为空数组表示未发现问题。"
     )
     user = (
         f"偏差标题：{row.title}\n"
@@ -2305,6 +2723,9 @@ def _build_ai_messages(row: DeviationLedger) -> list[dict[str, Any]]:
         f"涉及物料/批次：{row.affected_items} / {row.batch_number}\n"
         f"偏差描述：{row.description}"
     )
+    report = (row.report_content or "").strip()
+    if report:
+        user += f"\n调查报告正文（节选）：\n{report[:6000]}"
     return [
         {"role": "system", "content": system},
         {"role": "user", "content": user},

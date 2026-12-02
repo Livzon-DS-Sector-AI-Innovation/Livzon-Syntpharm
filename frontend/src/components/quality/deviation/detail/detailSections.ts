@@ -183,7 +183,7 @@ export function isSectionVisible(key: DeviationSectionKey, ledger: DeviationLedg
       return (
         actions.includes('approve') ||
         actions.includes('reject') ||
-        (actions.includes('resubmit') && ledger.status === 'returned')
+        actions.includes('resubmit')
       )
     case 'final-code':
       return actions.includes('final_code') || Boolean(ledger.final_code)
@@ -225,7 +225,7 @@ export function isSectionActionable(key: DeviationSectionKey, ledger: DeviationL
       return (
         actions.includes('approve') ||
         actions.includes('reject') ||
-        (actions.includes('resubmit') && ledger.status === 'returned')
+        actions.includes('resubmit')
       )
     case 'final-code':
       return actions.includes('final_code')
