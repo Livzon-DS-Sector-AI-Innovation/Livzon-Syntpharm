@@ -1,7 +1,14 @@
 'use client'
 
-import { useState } from 'react'
-import { App, Button, Modal, Select, Tabs } from 'antd'
+import { useAppError } from '@/components/common/AppErrorProvider'
+import {
+  useState } from 'react'
+import {
+  Button,
+  Modal,
+  Select,
+  Tabs,
+} from 'antd'
 import { PlusOutlined, SyncOutlined, TeamOutlined, SafetyCertificateOutlined } from '@ant-design/icons'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { fetchRoles } from '@/lib/api/client/equipment-personnel'
@@ -13,7 +20,7 @@ import { PersonnelCategoryDrawer } from './PersonnelCategoryDrawer'
 import type { Personnel } from '@/types/equipment-personnel'
 
 export function PersonnelPage({ embedded = false }: { embedded?: boolean } = {}) {
-  const { message } = App.useApp()
+  const { message } = useAppError()
   const queryClient = useQueryClient()
   const [activeTab, setActiveTab] = useState<'personnel' | 'roles'>('personnel')
   const [drawerOpen, setDrawerOpen] = useState(false)

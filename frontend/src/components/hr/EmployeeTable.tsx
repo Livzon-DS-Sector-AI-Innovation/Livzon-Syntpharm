@@ -1,7 +1,18 @@
 'use client'
 
+import { useAppError } from '@/components/common/AppErrorProvider'
+import { formatError } from '@/lib/errors'
 import { useState } from 'react'
-import { App, Table, Button, Space, Tag, Input, Select, Popconfirm, Modal } from 'antd'
+import {
+  Table,
+  Button,
+  Space,
+  Tag,
+  Input,
+  Select,
+  Popconfirm,
+  Modal,
+} from 'antd'
 import { SearchOutlined, EditOutlined, DeleteOutlined, EyeOutlined } from '@ant-design/icons'
 import { Employee } from '@/types/hr'
 import { useHrStore } from '@/stores/hr'
@@ -31,7 +42,7 @@ export default function EmployeeTable({
   onPageChange,
   onRefresh,
   onEdit }: EmployeeTableProps) {
-  const { message } = App.useApp()
+  const { message } = useAppError()
   const [loading, setLoading] = useState(false)
   const [detailOpen, setDetailOpen] = useState(false)
   const [detailEmp, setDetailEmp] = useState<Employee | null>(null)
@@ -44,7 +55,7 @@ export default function EmployeeTable({
       message.success('删除成功')
       onRefresh()
     } catch (err: unknown) {
-      message.error(err instanceof Error ? err.message : '删除失败')
+      message.error(formatError(err, '删除失败'))
     } finally {
       setLoading(false)
     }

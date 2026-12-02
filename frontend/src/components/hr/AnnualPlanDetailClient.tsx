@@ -1,8 +1,10 @@
 'use client'
+import { useAppError } from '@/components/common/AppErrorProvider'
+import { formatError } from '@/lib/errors'
 import { SendOutlined } from "@ant-design/icons"
 
 import { useState } from 'react'
-import { App,
+import {
   Button,
   Card,
   Input,
@@ -11,7 +13,7 @@ import { App,
   Select,
   Spin,
   Space,
-  Popconfirm
+  Popconfirm,
 } from 'antd'
 import {
   PlusOutlined,
@@ -40,7 +42,7 @@ export default function AnnualPlanDetailClient({
   planId,
   plan
 }: AnnualPlanDetailClientProps) {
-  const { message } = App.useApp()
+  const { message } = useAppError()
   const queryClient = useQueryClient()
   const [saving, setSaving] = useState(false)
   const [editingId, setEditingId] = useState<string | null>(null)
@@ -87,7 +89,7 @@ export default function AnnualPlanDetailClient({
       window.URL.revokeObjectURL(url)
       message.success('导出成功')
     } catch (err: unknown) {
-      message.error(err instanceof Error ? err.message : '导出失败')
+      message.error(formatError(err, '导出失败'))
     }
   }
 
@@ -173,7 +175,7 @@ export default function AnnualPlanDetailClient({
       setEditForm({})
       queryClient.invalidateQueries({ queryKey: ['hr-plan-items', planId] })
     } catch (err: unknown) {
-      message.error(err instanceof Error ? err.message : '保存失败')
+      message.error(formatError(err, '保存失败'))
     } finally {
       setSaving(false)
     }
@@ -189,7 +191,7 @@ export default function AnnualPlanDetailClient({
       queryClient.invalidateQueries({ queryKey: ['hr-plan-items', planId] })
       message.success('删除成功')
     } catch (err: unknown) {
-      message.error(err instanceof Error ? err.message : '删除失败')
+      message.error(formatError(err, '删除失败'))
     }
   }
 

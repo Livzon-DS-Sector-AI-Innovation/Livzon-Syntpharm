@@ -1,6 +1,9 @@
 'use client'
+import { formatError } from '@/lib/errors'
 
-import { useState } from 'react'
+import { useAppError } from '@/components/common/AppErrorProvider'
+import {
+  useState } from 'react'
 import {
   Table,
   Button,
@@ -13,7 +16,6 @@ import {
   Card,
   Row,
   Col,
-  App,
 } from 'antd'
 import type { ColumnsType } from 'antd/es/table'
 import {
@@ -38,7 +40,7 @@ const getStatusLabel = (status: PlanStatus) => {
 }
 
 export function PlanPageClient() {
-  const { message, modal } = App.useApp()
+  const { message, modal } = useAppError()
   const queryClient = useQueryClient()
   const [form] = Form.useForm()
   const [editForm] = Form.useForm()
@@ -96,7 +98,7 @@ export function PlanPageClient() {
             message.success('删除成功')
             queryClient.invalidateQueries({ queryKey: ['production-plans'] })
           } else {
-            message.error(response.message || '删除失败')
+            message.error(formatError({ message: response.message }, '删除失败'))
           }
         } catch {
           message.error('删除失败')
@@ -116,7 +118,7 @@ export function PlanPageClient() {
           setModalVisible(false)
           queryClient.invalidateQueries({ queryKey: ['production-plans'] })
         } else {
-          message.error(response.message || '更新失败')
+          message.error(formatError({ message: response.message }, '更新失败'))
         }
       } else {
         const response = await createPlan(values as ProductionPlanFormData)
@@ -126,7 +128,7 @@ export function PlanPageClient() {
           form.resetFields()
           queryClient.invalidateQueries({ queryKey: ['production-plans'] })
         } else {
-          message.error(response.message || '创建失败')
+          message.error(formatError({ message: response.message }, '创建失败'))
         }
       }
     } catch (error) {

@@ -2,14 +2,17 @@
 
 import { useEffect } from 'react'
 import Link from 'next/link'
+import { PAGE_COPY, TRACE_LABEL } from '@/lib/errors'
 
 /**
  * 路由级错误页（RSC / 渲染抛错时渲染）。
  *
- * 相比旧版修了两处：
- * 1. **不再把 `error.message` 原样丢给用户** —— 内部报错（SQL、文件路径、接口细节）
- *    会泄露实现细节；改为只展示可复制的 `digest` 编号，原始信息仅开发环境展开。
- * 2. **补上「返回首页」** —— 旧版只有「重试」，出错后用户无路可走。
+ * 设计要点：
+ * 1. **不把 `error.message` 原样丢给用户** —— 内部报错（SQL、文件路径、接口细节）
+ *    会泄露实现细节；生产环境 Next 也会脱敏 message。只展示可复制的 `digest` 编号，
+ *    原始信息仅开发环境展开（且不再承诺是中文）。
+ * 2. **文案与其它边界页同源** —— 统一取自 `lib/errors/copy.ts`，避免各页面各说各话。
+ * 3. **给出下一步** —— 「重试」+「返回首页」。
  *
  * ⚠️ 与 `not-found.tsx` 一致，这里手写 Tailwind 而不用 antd：错误页同样走 Next 的
  * **边界渲染通道**，该通道下客户端组件不会输出 SSR 内容（会得到空白页）。
@@ -27,16 +30,17 @@ export default function ErrorPage({
   }, [error])
 
   const isDev = process.env.NODE_ENV !== 'production'
+  const copy = PAGE_COPY.error
 
   return (
     <div className="flex min-h-[70vh] flex-col items-center justify-center px-6 text-center">
       <div className="text-[52px] font-semibold leading-none text-[var(--color-steel)]">500</div>
-      <h2 className="mt-4 text-[20px] font-semibold text-[var(--color-charcoal)]">服务出错了</h2>
-      <p className="mt-2 max-w-[560px] text-[13px] text-[var(--color-steel)]">
-        可重试或返回首页；若反复出现，请把错误编号发给管理员。
-      </p>
+      <h2 className="mt-4 text-[20px] font-semibold text-[var(--color-charcoal)]">{copy.title}</h2>
+      <p className="mt-2 max-w-[560px] text-[13px] text-[var(--color-steel)]">{copy.description}</p>
       {error.digest && (
-        <code className="mt-2 text-[12px] text-[var(--color-steel)]">错误编号：{error.digest}</code>
+        <code className="mt-2 text-[12px] text-[var(--color-steel)]">
+          {TRACE_LABEL}：{error.digest}
+        </code>
       )}
       <div className="mt-6 flex gap-3">
         <button

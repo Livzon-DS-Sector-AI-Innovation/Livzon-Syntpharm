@@ -1,6 +1,12 @@
 'use client'
 
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { useAppError } from '@/components/common/AppErrorProvider'
+import { formatError } from '@/lib/errors'
+import { useCallback,
+  useEffect,
+  useMemo,
+  useRef,
+  useState } from 'react'
 import {
   ReactFlow,
   Background,
@@ -14,9 +20,11 @@ import {
   MarkerType,
   BackgroundVariant,
   Panel,
-} from '@xyflow/react'
+  } from '@xyflow/react'
 import '@xyflow/react/dist/style.css'
-import { App, Space } from 'antd'
+import {
+  Space,
+} from 'antd'
 import {
   ReloadOutlined,
 } from '@ant-design/icons'
@@ -264,7 +272,7 @@ function mapEdgeToFlowEdge(e: GraphEdgeData): Edge {
 // ── 主组件 ──────────────────────────────────────────────
 
 export default function KnowledgeGraphPanel() {
-  const { message } = App.useApp()
+  const { message } = useAppError()
   const messageRef = useRef(message)
   useEffect(() => {
     messageRef.current = message
@@ -306,7 +314,7 @@ export default function KnowledgeGraphPanel() {
       })
       setLoading(false)
     } catch (e) {
-      const errMsg = e instanceof Error ? e.message : '加载图谱失败'
+      const errMsg = formatError(e, '加载图谱失败')
       useKnowledgeGraphStore.setState({ error: errMsg })
       setLoading(false)
       messageRef.current.error(`加载图谱数据失败: ${errMsg}`)

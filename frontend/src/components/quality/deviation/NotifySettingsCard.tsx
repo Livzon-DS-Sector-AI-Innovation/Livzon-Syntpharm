@@ -1,7 +1,16 @@
 'use client'
 
+import { useAppError } from '@/components/common/AppErrorProvider'
+import { formatError } from '@/lib/errors'
 import { useState } from 'react'
-import { Alert, App, Button, Card, Form, Input, Switch, Tag } from 'antd'
+import { Alert,
+  Button,
+  Card,
+  Form,
+  Input,
+  Switch,
+  Tag,
+} from 'antd'
 import {
   sendDeviationNotifyTestAction,
   updateDeviationNotifySettingsAction,
@@ -32,7 +41,7 @@ const EVENT_FIELDS: { name: keyof Omit<NotifyFormValues, 'enabled' | 'chat_id'>;
 
 /** 偏差通知设置：总开关 + 群 chat_id + 各类事件开关 + 测试发送自检 */
 export function NotifySettingsCard({ initialSettings }: NotifySettingsCardProps) {
-  const { message } = App.useApp()
+  const { message } = useAppError()
   const [saving, setSaving] = useState(false)
   const [testing, setTesting] = useState(false)
   const [testResult, setTestResult] = useState<DeviationNotifyTestResult | null>(null)
@@ -66,7 +75,7 @@ export function NotifySettingsCard({ initialSettings }: NotifySettingsCardProps)
     if (result.code === 200) {
       message.success('通知设置已保存')
     } else {
-      message.error(result.message)
+      message.error(formatError(result))
     }
   }
 
@@ -79,11 +88,11 @@ export function NotifySettingsCard({ initialSettings }: NotifySettingsCardProps)
       if (result.data.sent) {
         message.success(result.data.message)
       } else {
-        message.error(result.data.message)
+        message.error(formatError({ message: result.data.message }, '保存失败'))
       }
       return
     }
-    message.error(result.message)
+    message.error(formatError(result))
   }
 
   const unboundContacts = testResult?.contacts?.filter((item) => !item.bound) ?? []

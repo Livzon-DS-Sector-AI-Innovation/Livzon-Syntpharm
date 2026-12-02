@@ -1,7 +1,17 @@
 'use client'
+import { formatError } from '@/lib/errors'
+import { useAppError } from '@/components/common/AppErrorProvider'
 
-import { useEffect } from 'react'
-import { Button, DatePicker, Drawer, Form, Input, InputNumber, Select, message } from 'antd'
+import {
+  useEffect } from 'react'
+import { Button,
+  DatePicker,
+  Drawer,
+  Form,
+  Input,
+  InputNumber,
+  Select,
+} from 'antd'
 import dayjs from 'dayjs'
 
 import { createOnboardingRecord, updateOnboardingRecord } from '@/actions/hr'
@@ -67,6 +77,7 @@ export default function OnboardingRecordFormDrawer({
   onClose,
   onSaved,
 }: OnboardingRecordFormDrawerProps) {
+  const { message } = useAppError()
   const [form] = Form.useForm<FormValues>()
   const editing = Boolean(record)
 
@@ -96,7 +107,7 @@ export default function OnboardingRecordFormDrawer({
       onSaved()
       onClose()
     } catch (error) {
-      if (error instanceof Error) message.error(error.message || '保存失败')
+      if (error instanceof Error) message.error(formatError({ message: error.message }, '保存失败'))
     }
   }
 

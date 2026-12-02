@@ -1,4 +1,5 @@
 'use client'
+import { useAppError } from '@/components/common/AppErrorProvider'
 
 import { useState, useRef } from 'react'
 import { useRouter } from 'next/navigation'
@@ -14,7 +15,6 @@ import {
   Space,
   Upload,
   Divider,
-  message,
   Progress,
   Result,
 } from 'antd'
@@ -54,6 +54,7 @@ interface UploadResponse {
 
 
 export default function DocCheckNewPage() {
+  const { message } = useAppError()
   const router = useRouter()
   const pollRef = useRef<NodeJS.Timeout | null>(null)
 

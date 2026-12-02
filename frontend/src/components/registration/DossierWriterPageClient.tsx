@@ -1,8 +1,18 @@
 'use client'
 
-import { useEffect, useState } from 'react'
+import { useAppError } from '@/components/common/AppErrorProvider'
 import {
-  Table, Space, Modal, Form, Input, Select, Popconfirm, App,
+  useEffect,
+  useState } from 'react'
+import {
+  Table,
+  Space,
+  Modal,
+  Form,
+  Input,
+  Select,
+  Popconfirm,
+  App,
 } from 'antd'
 import { FileWordOutlined } from '@ant-design/icons'
 import { useRouter } from 'next/navigation'
@@ -42,7 +52,7 @@ const PARSE_STATUS_MAP: Record<string, { className: string; label: string }> = {
 }
 
 export function DossierWriterPageClient() {
-  const { message } = App.useApp()
+  const { message } = useAppError()
   const router = useRouter()
   const { dossiers, dossiersTotal, dossiersLoading, loadDossiers } = useDossierWriterStore()
   

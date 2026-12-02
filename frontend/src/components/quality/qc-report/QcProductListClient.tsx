@@ -1,5 +1,6 @@
 'use client'
 
+import { formatError } from '@/lib/errors'
 import { useMemo, useState } from 'react'
 import { useQuery } from '@tanstack/react-query'
 import Link from 'next/link'
@@ -133,7 +134,7 @@ export function QcProductListClient({ initialProducts, initialAttention, loadFai
 
     } catch (err: unknown) {
       console.error('删除品种失败', err)
-      window.alert(err instanceof Error ? err.message : '删除失败')
+      window.alert(formatError(err, '删除失败'))
     } finally {
       setDeletingId(null)
     }

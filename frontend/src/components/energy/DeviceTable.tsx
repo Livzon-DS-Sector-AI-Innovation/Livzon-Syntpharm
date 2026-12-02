@@ -1,7 +1,12 @@
 'use client'
 
-import { useCallback } from 'react'
-import { App, Table, Button } from 'antd'
+import { useAppError } from '@/components/common/AppErrorProvider'
+import {
+  useCallback } from 'react'
+import {
+  Table,
+  Button,
+} from 'antd'
 import { EditOutlined, DeleteOutlined } from '@ant-design/icons'
 import type { TableColumnsType } from 'antd'
 import { EnergyDeviceConfig, EnergyType } from '@/types/energy'
@@ -146,7 +151,7 @@ export function DeviceTable({
   total = 0,
   onRefresh,
 }: DeviceTableProps) {
-  const { message, modal } = App.useApp()
+  const { message, modal } = useAppError()
   const { deviceFilters, setDeviceFilters, openDeviceDrawer } = useEnergyStore()
 
   const handleDelete = useCallback(

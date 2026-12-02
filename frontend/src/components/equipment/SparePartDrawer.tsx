@@ -1,7 +1,17 @@
 'use client'
 
-import { useEffect } from 'react'
-import { App, Drawer, Form, Input, InputNumber, Switch, Button, Space } from 'antd'
+import { useAppError } from '@/components/common/AppErrorProvider'
+import {
+  useEffect } from 'react'
+import {
+  Drawer,
+  Form,
+  Input,
+  InputNumber,
+  Switch,
+  Button,
+  Space,
+} from 'antd'
 import { useEquipmentStore } from '@/stores/equipment'
 import { createSparePart, updateSparePart } from '@/actions/equipment'
 import { CreateSparePartInput, UpdateSparePartInput } from '@/types/equipment/generated-bridge'
@@ -11,7 +21,7 @@ interface SparePartDrawerProps {
 }
 
 export function SparePartDrawer({ onRefresh }: SparePartDrawerProps) {
-  const { message } = App.useApp()
+  const { message } = useAppError()
   const [form] = Form.useForm()
   const { sparePartDrawerOpen, editingSparePart, closeSparePartDrawer } = useEquipmentStore()
 

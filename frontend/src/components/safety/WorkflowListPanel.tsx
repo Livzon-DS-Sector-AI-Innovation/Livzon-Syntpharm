@@ -1,14 +1,20 @@
 'use client'
 
-import { useState, useMemo, useCallback, useRef } from 'react'
-import { useQuery, useQueryClient } from '@tanstack/react-query'
-import { useRouter, useSearchParams } from 'next/navigation'
+import { useAppError } from '@/components/common/AppErrorProvider'
+import {
+  useState,
+  useMemo,
+  useCallback,
+  useRef } from 'react'
+import { useQuery,
+  useQueryClient } from '@tanstack/react-query'
+import { useRouter,
+  useSearchParams } from 'next/navigation'
 import {
   Table,
   Input,
   Button,
   Space,
-  App,
   Modal,
   Typography,
   Checkbox,
@@ -105,7 +111,7 @@ const FILTER_FIELDS: FilterFieldConfig[] = [
 export default function WorkflowListPanel() {
   const queryClient = useQueryClient()
   const router = useRouter()
-  const { message: msgApi } = App.useApp()
+  const { message: msgApi } = useAppError()
   // ── 状态计数：随组件挂载即加载，删除/新建后失效重取 ──
   const { data: stats = EMPTY_STATS } = useQuery({
     queryKey: ['hazard-identifications-stats'],
@@ -118,7 +124,7 @@ export default function WorkflowListPanel() {
   const [statusFilter, setStatusFilter] = useState<string | undefined>()
   const [progressFilter, setProgressFilter] = useState<string | undefined>()
   const [deptFilter, setDeptFilter] = useState<string | undefined>()
-  const { message: _message, modal } = App.useApp()
+  const { message: _message, modal } = useAppError()
 
   // ── 排序状态 ──
   const [sortField, setSortField] = useState<string | undefined>()

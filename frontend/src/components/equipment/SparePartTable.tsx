@@ -1,7 +1,15 @@
 'use client'
 
-import { useCallback } from 'react'
-import { App, Table, Button, Space, Input, Badge } from 'antd'
+import { useAppError } from '@/components/common/AppErrorProvider'
+import {
+  useCallback } from 'react'
+import {
+  Table,
+  Button,
+  Space,
+  Input,
+  Badge,
+} from 'antd'
 import { PlusOutlined, EditOutlined, DeleteOutlined, ImportOutlined, WarningOutlined } from '@ant-design/icons'
 import type { ColumnsType } from 'antd/es/table'
 import { SparePart } from '@/types/equipment/generated-bridge'
@@ -12,7 +20,7 @@ import {pillSuccess, pillNeutral, linkPrimary, linkDanger, linkPurple} from '@/c
 interface Props { onRefresh?: () => void }
 
 export function SparePartTable({ onRefresh }: Props) {
-  const { message, modal } = App.useApp()
+  const { message, modal } = useAppError()
   const {
     spareParts, sparePartTotal, sparePartPage, sparePartPageSize,
     sparePartLoading, sparePartKeyword,

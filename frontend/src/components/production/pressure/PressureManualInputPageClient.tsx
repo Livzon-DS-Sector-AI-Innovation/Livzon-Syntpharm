@@ -1,7 +1,13 @@
 'use client'
+import { formatError } from '@/lib/errors'
 
-import { useState, useEffect, useRef } from 'react'
-import { useQuery, useQueryClient } from '@tanstack/react-query'
+import { useAppError } from '@/components/common/AppErrorProvider'
+import {
+  useState,
+  useEffect,
+  useRef } from 'react'
+import { useQuery,
+  useQueryClient } from '@tanstack/react-query'
 import {
   Card,
   Typography,
@@ -16,7 +22,6 @@ import {
   Form,
   Input,
   Empty,
-  App,
 } from 'antd'
 import { SendOutlined, ReloadOutlined, PlusOutlined } from '@ant-design/icons'
 import {
@@ -32,7 +37,7 @@ import dayjs from 'dayjs'
 const { Title, Text } = Typography
 
 export function PressureManualInputPageClient() {
-  const { message } = App.useApp()
+  const { message } = useAppError()
   const [submitting, setSubmitting] = useState(false)
   const [area, setArea] = useState<string>('无菌区')
   const [selectedDate, setSelectedDate] = useState<dayjs.Dayjs>(dayjs())
@@ -89,7 +94,7 @@ export function PressureManualInputPageClient() {
         addForm.resetFields()
         queryClient.invalidateQueries({ queryKey: ['point-mappings', area] })
       } else {
-        message.error(res.message || '添加失败')
+        message.error(formatError({ message: res.message }, '添加失败'))
       }
     } catch {
       // validation error
@@ -125,7 +130,7 @@ export function PressureManualInputPageClient() {
         }
         setValues(cleared)
       } else {
-        message.error(res.message || '提交失败')
+        message.error(formatError({ message: res.message }, '提交失败'))
       }
     } catch {
       message.error('提交失败')

@@ -2,6 +2,16 @@
 
 import { Button, Result } from 'antd'
 import { ExclamationCircleOutlined } from '@ant-design/icons'
+import {
+  DATA_UNAVAILABLE_DESCRIPTION,
+  DATA_UNAVAILABLE_TITLE,
+  RETRY_LABEL,
+  TRACE_LABEL,
+  normalizeError,
+} from '@/lib/errors'
+
+// 兼容既有引用：文案唯一来源已迁到 lib/errors/copy.ts
+export { DATA_UNAVAILABLE_DESCRIPTION, DATA_UNAVAILABLE_TITLE }
 
 /**
  * 数据区块的降级占位（取数失败 / 后端不可用）。
@@ -15,14 +25,13 @@ import { ExclamationCircleOutlined } from '@ant-design/icons'
  * 界面上与「确实没有数据」完全一样，故障被伪装成空表（#169）。
  * 文案遵循项目降级约定：外部数据源不可用 → 显示「数据暂时不可用」，不阻塞其他功能。
  */
-export const DATA_UNAVAILABLE_TITLE = '数据暂时不可用'
-export const DATA_UNAVAILABLE_DESCRIPTION = '请稍后重试；若反复出现，请联系管理员。'
-
 export interface DataUnavailableProps {
   /** 覆盖默认文案，默认「数据暂时不可用」 */
   title?: string
   /** 补充说明，默认提示稍后重试 */
   description?: string
+  /** 原始异常：仅用于展示错误编号，不会展示其英文原文 */
+  error?: unknown
   /** 重试回调，通常传 React Query 的 `refetch` */
   onRetry: () => void
   /** 紧凑模式：用于表格内嵌 / `Table.locale.emptyText`，而非整块区域 */
@@ -40,10 +49,14 @@ export interface DataUnavailableProps {
 export function DataUnavailable({
   title = DATA_UNAVAILABLE_TITLE,
   description = DATA_UNAVAILABLE_DESCRIPTION,
+  error,
   onRetry,
   compact = false,
   className,
 }: DataUnavailableProps) {
+  // 只取编号：异常原文（可能是英文/SQL）一律不上屏
+  const traceId = error === undefined ? undefined : normalizeError(error).traceId
+
   if (compact) {
     return (
       <div
@@ -54,8 +67,9 @@ export function DataUnavailable({
         <ExclamationCircleOutlined style={{ fontSize: 20, color: '#faad14' }} />
         <span className="text-[13px] text-gray-600">{title}</span>
         <span className="text-[12px] text-gray-400">{description}</span>
+        {traceId && <span className="text-[12px] text-gray-400">{`${TRACE_LABEL}：${traceId}`}</span>}
         <Button size="small" onClick={onRetry}>
-          重试
+          {RETRY_LABEL}
         </Button>
       </div>
     )
@@ -65,11 +79,16 @@ export function DataUnavailable({
     <Result
       status="warning"
       title={title}
-      subTitle={description}
+      subTitle={
+        <>
+          <span>{description}</span>
+          {traceId && <div className="mt-1 text-[12px]">{`${TRACE_LABEL}：${traceId}`}</div>}
+        </>
+      }
       className={className}
       extra={
         <Button type="primary" onClick={onRetry}>
-          重试
+          {RETRY_LABEL}
         </Button>
       }
     />
