@@ -1,7 +1,6 @@
 'use client'
 
-import { useAppError } from '@/components/common/AppErrorProvider'
-import { Collapse, Space, Tag, Tooltip } from 'antd'
+import { App, Collapse, Space, Tag, Tooltip } from 'antd'
 import type { ModuleSetting } from '@/types/module-settings'
 import SettingValueEditor from './SettingValueEditor'
 import {
@@ -34,7 +33,7 @@ export default function RuntimeSettingGroups({
   onSaved,
   onGroupBatch,
 }: RuntimeSettingGroupsProps) {
-  const { message } = useAppError()
+  const { message } = App.useApp()
 
   const items = groups.map((group) => {
     const switches = boolSettings(group.items)

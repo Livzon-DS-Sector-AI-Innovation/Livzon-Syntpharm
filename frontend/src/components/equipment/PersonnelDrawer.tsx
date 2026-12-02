@@ -1,13 +1,7 @@
 'use client'
 
-import { useAppError } from '@/components/common/AppErrorProvider'
-import {
-  useState } from 'react'
-import {
-  Button,
-  Drawer,
-  Typography,
-} from 'antd'
+import { useState } from 'react'
+import {App, Button, Drawer, Typography} from 'antd'
 import { UserOutlined, SearchOutlined } from '@ant-design/icons'
 import { useQueryClient } from '@tanstack/react-query'
 import { addPersonnel } from '@/actions/equipment-personnel'
@@ -23,7 +17,7 @@ interface Props {
 }
 
 export function PersonnelDrawer({ open, onClose, roles: _roles }: Props) {
-  const { message } = useAppError()
+  const { message } = App.useApp()
   const queryClient = useQueryClient()
   const [selectedIds, setSelectedIds] = useState<string[]>([])
   const [submitting, setSubmitting] = useState(false)

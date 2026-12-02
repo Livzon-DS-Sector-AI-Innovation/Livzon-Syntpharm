@@ -1,6 +1,5 @@
 'use client'
 
-import { formatError } from '@/lib/errors'
 import { useQuery } from '@tanstack/react-query'
 import { Alert, Descriptions, Drawer, Space, Spin, Table, Tag, Typography } from 'antd'
 import type { ColumnsType } from 'antd/es/table'
@@ -89,7 +88,7 @@ export default function ManifestDrawer({ open, versionId, versionNo, onClose }: 
     enabled: open && Boolean(versionId),
   })
 
-  const error = queryError ? (formatError(queryError, '沿用记录加载失败')) : null
+  const error = queryError ? (queryError instanceof Error ? queryError.message : '沿用记录加载失败') : null
   const loading = open && Boolean(versionId) && isPending
 
   const reuse = manifest?.reuse

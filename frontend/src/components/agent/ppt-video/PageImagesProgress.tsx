@@ -1,17 +1,8 @@
 'use client'
 
-import { useAppError } from '@/components/common/AppErrorProvider'
-import { formatError } from '@/lib/errors'
-import { useEffect,
-  useRef,
-  useState } from 'react'
-import { useQuery,
-  useQueryClient } from '@tanstack/react-query'
-import {
-  Button,
-  Progress,
-  Typography,
-} from 'antd'
+import { useEffect, useRef, useState } from 'react'
+import { useQuery, useQueryClient } from '@tanstack/react-query'
+import { App, Button, Progress, Typography } from 'antd'
 import { ReloadOutlined } from '@ant-design/icons'
 
 import { regeneratePageImages } from '@/actions/agent/ppt-video'
@@ -43,7 +34,7 @@ interface Props {
  * 状态为空闲或已完成时不占位——生成中或失败时才出现。
  */
 export default function PageImagesProgress({ detail }: Props) {
-  const { message } = useAppError()
+  const { message } = App.useApp()
   const queryClient = useQueryClient()
   const [optimistic, setOptimistic] = useState<PageImagesState | null>(null)
   const [retrying, setRetrying] = useState(false)
@@ -91,7 +82,7 @@ export default function PageImagesProgress({ detail }: Props) {
     const result = await regeneratePageImages(detail.id)
     setRetrying(false)
     if (!result.success) {
-      message.error(formatError(result))
+      message.error(result.message)
       return
     }
     // 提交后项目行还没被后台任务认领，先给个乐观态，轮询到 running 会自然覆盖

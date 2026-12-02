@@ -1,15 +1,7 @@
 'use client'
 
-import { useAppError } from '@/components/common/AppErrorProvider'
-import {
-  useState } from 'react'
-import {
-  Button,
-  Space,
-  Popconfirm,
-  Empty,
-  Tooltip,
-} from 'antd'
+import { useState } from 'react'
+import { App, Button, Space, Popconfirm, Empty, Tooltip } from 'antd'
 import { PlusOutlined, EditOutlined, DeleteOutlined, InfoCircleOutlined } from '@ant-design/icons'
 import { Location } from '@/types/equipment/generated-bridge'
 import { useEquipmentStore } from '@/stores/equipment'
@@ -195,7 +187,7 @@ function TreeNode({
 
 export function LocationTree({ locations, selectedId, onSelect, onRefresh }: LocationTreeProps) {
   const [editorOpen, setEditorOpen] = useState(false)
-  const { message } = useAppError()
+  const { message } = App.useApp()
   const { openLocationDrawer } = useEquipmentStore()
 
   const handleDelete = async (node: TreeNodeData) => {

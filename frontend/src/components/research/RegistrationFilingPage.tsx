@@ -1,23 +1,8 @@
 'use client'
 
-import { useAppError } from '@/components/common/AppErrorProvider'
-import { formatError } from '@/lib/errors'
 import { useState } from 'react'
-import { useQuery,
-  useQueryClient } from '@tanstack/react-query'
-import {
-  Card,
-  Table,
-  Button,
-  Drawer,
-  Form,
-  Input,
-  Select,
-  Tag,
-  Space,
-  Popconfirm,
-  Tabs,
-} from 'antd'
+import { useQuery, useQueryClient } from '@tanstack/react-query'
+import {App, Card, Table, Button, Drawer, Form, Input, Select, Tag, Space, Popconfirm, Tabs} from 'antd'
 import { PlusOutlined, EditOutlined, DeleteOutlined } from '@ant-design/icons'
 import { fetchFilings } from '@/lib/api/client/research/rd-project'
 import { RdRegistrationFiling } from '@/types/research/rd-project'
@@ -49,7 +34,7 @@ const statusLabelMap: Record<string, string> = {
 }
 
 export function RegistrationFilingPage({ projectId }: Props) {
-  const { message: msgApi } = useAppError()
+  const { message: msgApi } = App.useApp()
   const queryClient = useQueryClient()
   const [drawerOpen, setDrawerOpen] = useState(false)
   const [editingRecord, setEditingRecord] = useState<RdRegistrationFiling | null>(null)
@@ -143,7 +128,7 @@ export function RegistrationFilingPage({ projectId }: Props) {
       form.resetFields()
       queryClient.invalidateQueries({ queryKey: ['registration-filings', projectId] })
     } catch (e: unknown) {
-      msgApi.error(formatError(e, '保存失败'))
+      msgApi.error(e instanceof Error ? e.message : '保存失败')
     }
   }
 
@@ -154,7 +139,7 @@ export function RegistrationFilingPage({ projectId }: Props) {
       msgApi.success('删除成功')
       queryClient.invalidateQueries({ queryKey: ['registration-filings', projectId] })
     } catch (e: unknown) {
-      msgApi.error(formatError(e, '删除失败'))
+      msgApi.error(e instanceof Error ? e.message : '删除失败')
     }
   }
 

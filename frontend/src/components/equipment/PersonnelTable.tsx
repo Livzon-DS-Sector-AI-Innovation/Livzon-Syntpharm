@@ -1,16 +1,7 @@
 'use client'
 
-import { useAppError } from '@/components/common/AppErrorProvider'
-import {
-  useState } from 'react'
-import {
-  Table,
-  Tag,
-  Button,
-  Input,
-  Popconfirm,
-  Typography,
-} from 'antd'
+import { useState } from 'react'
+import { App, Table, Tag, Button, Input, Popconfirm, Typography } from 'antd'
 import { DeleteOutlined, TeamOutlined, ApartmentOutlined, SearchOutlined } from '@ant-design/icons'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { fetchPersonnelList } from '@/lib/api/client/equipment-personnel'
@@ -44,7 +35,7 @@ const STATUS_PILL: Record<string, React.CSSProperties> = {
 }
 
 export function PersonnelTable({ roles: _roles, onAddClick: _onAddClick, onRoleClick, onCategoryClick }: Props) {
-  const { message } = useAppError()
+  const { message } = App.useApp()
   const queryClient = useQueryClient()
   const [keyword, setKeyword] = useState('')
   const [page, setPage] = useState(1)

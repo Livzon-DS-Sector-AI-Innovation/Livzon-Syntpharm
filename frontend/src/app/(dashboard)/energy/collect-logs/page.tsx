@@ -1,27 +1,18 @@
+
+
 "use client"
-
-import { formatError } from '@/lib/errors'
-
-
-
 
 
 import { useState } from 'react'
 import { useQuery } from '@tanstack/react-query'
-import { Select, Button } from 'antd'
+import { Select, Button, message } from 'antd'
 import { ThunderboltOutlined } from '@ant-design/icons'
 import { useEnergyStore } from '@/stores/energy'
-import { useAppError } from '@/components/common/AppErrorProvider'
 import { CollectLogTable, CollectLogDetailDrawer } from '@/components/energy'
 import { getCollectLogs, triggerCollect } from '@/actions/energy'
 import type { PlatformCollectResult } from '@/types/energy'
 
-type AppMessage = ReturnType<typeof useAppError>['message']
-
-function reportCollectResult(
-  message: AppMessage,
-  results: Record<string, PlatformCollectResult> | undefined
-) {
+function reportCollectResult(results: Record<string, PlatformCollectResult> | undefined) {
   const entries = Object.entries(results || {})
   if (entries.length === 0) {
     message.warning('没有可用的采集平台')
@@ -36,8 +27,7 @@ function reportCollectResult(
     return
   }
   if (failed.length === entries.length) {
-    // 平台编码与后端原始报错可能是英文，不上屏；给出可行动的中文说明
-    message.error(`全部 ${failed.length} 个平台采集失败，请查看采集日志排查原因。`)
+    message.error(failed.map(([code, r]) => `${code}: ${r.error || '采集失败'}`).join('；'))
     return
   }
   if (failed.length > 0 || partiallyFailed.length > 0) {
@@ -48,7 +38,6 @@ function reportCollectResult(
 }
 
 export default function CollectLogsPage() {
-  const { message } = useAppError()
   const {
     logFilters,
     setLogFilters,
@@ -83,10 +72,10 @@ export default function CollectLogsPage() {
     setTriggerLoading(true)
     try {
       const result = await triggerCollect()
-      reportCollectResult(message, result)
+      reportCollectResult(result)
       fetchData()
     } catch (error) {
-      message.error(formatError(error, '触发采集失败'))
+      message.error(error instanceof Error ? error.message : '触发采集失败')
     } finally {
       setTriggerLoading(false)
     }
@@ -95,10 +84,10 @@ export default function CollectLogsPage() {
   const handleRetry = async (platformCode: string) => {
     try {
       const result = await triggerCollect(platformCode)
-      reportCollectResult(message, result)
+      reportCollectResult(result)
       fetchData()
     } catch (error) {
-      message.error(formatError(error, '触发重试失败'))
+      message.error(error instanceof Error ? error.message : '触发重试失败')
     }
   }
 

@@ -1,21 +1,7 @@
 'use client'
-import { useAppError } from '@/components/common/AppErrorProvider'
 
-import { formatError } from '@/lib/errors'
-import { useDeferredValue,
-  useEffect,
-  useMemo,
-  useRef,
-  useState } from 'react'
-import { Avatar,
-  Drawer,
-  Empty,
-  Input,
-  Spin,
-  Table,
-  Tag,
-  Tree,
-} from 'antd'
+import { useDeferredValue, useEffect, useMemo, useRef, useState } from 'react'
+import { Avatar, Drawer, Empty, Input, Spin, Table, Tag, Tree, message } from 'antd'
 import type { ColumnsType } from 'antd/es/table'
 import type { DataNode } from 'antd/es/tree'
 import { SearchOutlined } from '@ant-design/icons'
@@ -210,7 +196,6 @@ export default function EmployeeDirectoryClient({
   initialStatus,
   initialOpenId,
 }: EmployeeDirectoryClientProps) {
-  const { message } = useAppError()
   const router = useRouter()
   const queryClient = useQueryClient()
   const [selectedDepartment, setSelectedDepartment] = useState<string | null>(null)
@@ -246,7 +231,7 @@ export default function EmployeeDirectoryClient({
       queryClient.setQueryData(['hr-org-sync-status'], result)
       message.success(result.status === 'running' ? '组织架构同步已开始' : '组织架构同步完成')
     } catch (error: unknown) {
-      message.error(formatError(error, '组织架构同步失败'))
+      message.error(error instanceof Error ? error.message : '组织架构同步失败')
       await queryClient.invalidateQueries({ queryKey: ['hr-org-sync-status'] })
     } finally {
       setSubmitting(false)

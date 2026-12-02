@@ -1,27 +1,8 @@
 'use client'
-import { formatError } from '@/lib/errors'
 
-import { useAppError } from '@/components/common/AppErrorProvider'
-import {
-  useState,
-  useEffect,
-  useRef,
-  useCallback,
-  useMemo } from 'react'
+import { useState, useEffect, useRef, useCallback, useMemo } from 'react'
 import { useQuery } from '@tanstack/react-query'
-import {
-  Form,
-  Input,
-  DatePicker,
-  Select,
-  Button,
-  Space,
-  Card,
-  Typography,
-  Row,
-  Col,
-  Divider,
-} from 'antd'
+import { App, Form, Input, DatePicker, Select, Button, Space, Card, Typography, Row, Col, Divider } from 'antd'
 import { CheckOutlined, SaveOutlined, SearchOutlined, PlusOutlined, SettingOutlined } from '@ant-design/icons'
 import {
   HAZARD_CATEGORY_OPTIONS,
@@ -132,7 +113,7 @@ function ResponsiblesField({
 
 export default function HazardInspectionForm({ initialValues, loading, onSubmit, onSaveDraft }: Props) {
   const [form] = Form.useForm<InspectionFormValues>()
-  const { message } = useAppError()
+  const { message } = App.useApp()
 
   // 组件卸载标记：异步回填不再 setState
   const mountedRef = useRef(true)
@@ -194,7 +175,7 @@ export default function HazardInspectionForm({ initialValues, loading, onSubmit,
     try {
       const response = await createHazardCategory(name)
       if (response.code !== 200) {
-        message.error(formatError({ message: response.message }, '新增类别失败'))
+        message.error(response.message || '新增类别失败')
         return
       }
       invalidateHazardCategoryCache()

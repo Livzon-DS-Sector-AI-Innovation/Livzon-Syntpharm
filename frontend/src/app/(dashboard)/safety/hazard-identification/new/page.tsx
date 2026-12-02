@@ -1,10 +1,7 @@
 
 'use client'
-import { formatError } from '@/lib/errors'
-import { useAppError } from '@/components/common/AppErrorProvider'
 
-import {
-  useState } from 'react'
+import { useState } from 'react'
 import { useQuery } from '@tanstack/react-query'
 import { useRouter } from 'next/navigation'
 import {
@@ -17,6 +14,7 @@ import {
   Row,
   Col,
   Steps,
+  App,
 } from 'antd'
 import {
   ArrowLeftOutlined,
@@ -40,7 +38,7 @@ export default function NewHazardIdentificationPage() {
   const [form] = Form.useForm()
   const [loading, setLoading] = useState(false)
   const [submitType, setSubmitType] = useState<'save' | 'submit'>('save')
-  const { message } = useAppError()
+  const { message } = App.useApp()
 
   // React Query for regulations
   const { data: regulations = [], isLoading: regsLoading } = useQuery({
@@ -68,7 +66,7 @@ export default function NewHazardIdentificationPage() {
       })
 
       if (createRes.code !== 200) {
-        message.error(formatError({ message: createRes.message }, '创建失败'))
+        message.error(createRes.message || '创建失败')
         setLoading(false)
         return
       }
@@ -86,7 +84,7 @@ export default function NewHazardIdentificationPage() {
       if (!saveOnly) {
         const submitRes = await submitHazardIdentification(recordId)
         if (submitRes.code !== 200) {
-          message.error(formatError({ message: submitRes.message }, '提交失败'))
+          message.error(submitRes.message || '提交失败')
           setLoading(false)
           return
         }

@@ -1,9 +1,6 @@
 'use client'
-import { formatError } from '@/lib/errors'
 
-import { useAppError } from '@/components/common/AppErrorProvider'
-import {
-  useState } from 'react'
+import { useState } from 'react'
 import {
   Table,
   Button,
@@ -19,6 +16,7 @@ import {
   Col,
   Typography,
   Tooltip,
+  App,
 } from 'antd'
 import type { ColumnsType } from 'antd/es/table'
 import {
@@ -90,7 +88,7 @@ const exportBatchesToCsv = (batches: Batch[]) => {
 }
 
 export function BatchesPageClient() {
-  const { message, modal } = useAppError()
+  const { message, modal } = App.useApp()
   const queryClient = useQueryClient()
   const [form] = Form.useForm()
   const [editForm] = Form.useForm()
@@ -150,7 +148,7 @@ export function BatchesPageClient() {
             message.success('删除成功')
             queryClient.invalidateQueries({ queryKey: ['production-batches'] })
           } else {
-            message.error(formatError({ message: response.message }, '删除失败'))
+            message.error(response.message || '删除失败')
           }
         } catch {
           message.error('删除失败')
@@ -166,7 +164,7 @@ export function BatchesPageClient() {
         message.success('状态更新成功')
         queryClient.invalidateQueries({ queryKey: ['production-batches'] })
       } else {
-        message.error(formatError({ message: response.message }, '状态更新失败'))
+        message.error(response.message || '状态更新失败')
       }
     } catch {
       message.error('状态更新失败')
@@ -184,7 +182,7 @@ export function BatchesPageClient() {
           setModalVisible(false)
           queryClient.invalidateQueries({ queryKey: ['production-batches'] })
         } else {
-          message.error(formatError({ message: response.message }, '更新失败'))
+          message.error(response.message || '更新失败')
         }
       } else {
         const response = await createBatch(values as BatchFormData)
@@ -194,7 +192,7 @@ export function BatchesPageClient() {
           form.resetFields()
           queryClient.invalidateQueries({ queryKey: ['production-batches'] })
         } else {
-          message.error(formatError({ message: response.message }, '创建失败'))
+          message.error(response.message || '创建失败')
         }
       }
     } catch (error) {
@@ -214,7 +212,7 @@ export function BatchesPageClient() {
       while (all.length < total) {
         const response = await getBatches({ page, page_size: pageSize })
         if (response.code !== 200) {
-          message.error(formatError({ message: response.message }, '导出失败'))
+          message.error(response.message || '导出失败')
           return
         }
         const items = response.data || []

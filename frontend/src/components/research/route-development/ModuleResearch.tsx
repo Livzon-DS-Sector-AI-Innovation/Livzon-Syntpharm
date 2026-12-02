@@ -1,23 +1,8 @@
 'use client'
-import { useAppError } from '@/components/common/AppErrorProvider'
-import { formatError } from '@/lib/errors'
 import { analyzeLiterature } from '@/actions/research'
 
-import { useState,
-  useEffect,
-  useRef } from 'react'
-import {Card,
-  Button,
-  Space,
-  Tag,
-  Collapse,
-  Alert,
-  Progress,
-  Spin,
-  Tabs,
-  Descriptions,
-  Divider,
-} from 'antd'
+import { useState, useEffect, useRef } from 'react'
+import {Card, Button, Space, Tag, Collapse, App, Alert, Progress, Spin, Tabs, Descriptions, Divider} from 'antd'
 import { ExperimentOutlined, FileTextOutlined, DownloadOutlined, EditOutlined, SaveOutlined, CheckCircleOutlined } from '@ant-design/icons'
 import type { CandidateRoute, ExperimentPlan } from '@/types/research'
 import { updateRouteAction } from '@/actions/research/route-development'
@@ -47,7 +32,7 @@ interface ModuleResearchProps {
 }
 
 export function ModuleResearch({ routeId, literatureSource = '', literatureFile, initialData, onComplete, onSaveAndExit }: ModuleResearchProps) {
-  const { message } = useAppError()
+  const { message } = App.useApp()
   // 只有在没有初始数据且有文件需要解析时，才显示解析界面
   const [isParsing, setIsParsing] = useState(!initialData && !!literatureFile)
   const [parseProgress, setParseProgress] = useState(0)
@@ -201,7 +186,7 @@ export function ModuleResearch({ routeId, literatureSource = '', literatureFile,
         
       } catch (error) {
         console.error('文献解析失败:', error)
-        setParseError(formatError(error, '解析失败'))
+        setParseError(error instanceof Error ? error.message : '解析失败')
         setIsParsing(false)
         setParseComplete(true)
         message.error('文献解析失败，请检查 AI 配置或稍后重试')

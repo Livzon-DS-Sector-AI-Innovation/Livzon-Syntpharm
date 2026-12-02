@@ -1,21 +1,10 @@
 
 'use client'
-import { formatError } from '@/lib/errors'
-import { useAppError } from '@/components/common/AppErrorProvider'
 
-import {
-  useState,
-  useCallback } from 'react'
-import { useQuery,
-  useQueryClient } from '@tanstack/react-query'
+import { useState, useCallback } from 'react'
+import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { useRouter } from 'next/navigation'
-import {
-  Button,
-  Input,
-  Select,
-  Modal,
-  Tooltip,
-} from 'antd'
+import { App, Button, Input, Select, Modal, Tooltip } from 'antd'
 import {
   SearchOutlined,
   RobotOutlined,
@@ -44,7 +33,7 @@ import { filterByMenuKey } from '@/components/safety'
 
 export default function KnowledgeBasePage() {
   // ── Antd App hook ──────────────────────────────────
-  const { message } = useAppError()
+  const { message } = App.useApp()
   const router = useRouter()
 
   // ── Store ──────────────────────────────────────────
@@ -153,7 +142,7 @@ export default function KnowledgeBasePage() {
         )
         refetch()
       } else {
-        message.error(formatError({ message: res.message }, '同步失败'))
+        message.error(res.message || '同步失败')
       }
     } catch {
       message.error('同步请求失败')
@@ -181,7 +170,7 @@ export default function KnowledgeBasePage() {
       setDetailId(response.data.new_article.id)
       refetch()
     } else {
-      message.error(formatError({ message: response.message }, '创建新版本失败'))
+      message.error(response.message || '创建新版本失败')
     }
   }
 
@@ -197,7 +186,7 @@ export default function KnowledgeBasePage() {
       message.success(res.data.message || '知识卡片生成成功')
       refetch()
     } else {
-      message.error(formatError({ message: res.message }, '生成失败'))
+      message.error(res.message || '生成失败')
     }
   }
 
@@ -217,7 +206,7 @@ export default function KnowledgeBasePage() {
           setSelectedRowKeys([])
           refetch()
         } else {
-          message.error(formatError({ message: res.message }, '批量生成失败'))
+          message.error(res.message || '批量生成失败')
         }
       },
     })
@@ -231,7 +220,7 @@ export default function KnowledgeBasePage() {
         window.open(`/api/v1/safety/files/${encodeURIComponent(res.data.download_url)}`, '_blank')
       }
     } else {
-      message.error(formatError({ message: res.message }, 'PPT 生成失败'))
+      message.error(res.message || 'PPT 生成失败')
     }
   }
 
@@ -241,7 +230,7 @@ export default function KnowledgeBasePage() {
       message.success(res.data.message || '摘要生成成功')
       refetch()
     } else {
-      message.error(formatError({ message: res.message }, '摘要生成失败'))
+      message.error(res.message || '摘要生成失败')
     }
   }
 

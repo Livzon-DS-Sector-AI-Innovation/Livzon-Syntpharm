@@ -1,15 +1,13 @@
 'use client'
 
-import { useAppError } from '@/components/common/AppErrorProvider'
-import {
-  useCallback } from 'react'
+import { useCallback } from 'react'
 import { useRouter } from 'next/navigation'
-
+import { App } from 'antd'
 import SopGeneratorPanel from '../SopGeneratorPanel'
 import type { OperationRegulation } from '@/types/safety'
 
 export function RegulationGeneratorPageClient() {
-  const { message } = useAppError()
+  const { message } = App.useApp()
 
   const router = useRouter()
 

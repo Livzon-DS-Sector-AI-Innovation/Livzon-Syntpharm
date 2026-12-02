@@ -1,5 +1,4 @@
 'use client'
-import { useAppError } from '@/components/common/AppErrorProvider'
 
 import { useState } from 'react'
 import { useIsMobile } from '@/hooks/useMediaQuery'
@@ -15,6 +14,7 @@ import {
   Drawer,
   Form,
   DatePicker,
+  message,
   Popconfirm,
   Empty,
   Spin,
@@ -86,7 +86,6 @@ const methodColorMap: Record<string, string> = {
 }
 
 export default function CalibrationRecordsPage() {
-  const { message } = useAppError()
   const [page, setPage] = useState(1)
   const [pageSize, setPageSize] = useState(20)
   const isMobile = useIsMobile()

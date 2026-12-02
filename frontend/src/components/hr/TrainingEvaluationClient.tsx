@@ -1,9 +1,7 @@
 'use client'
 
-import { useAppError } from '@/components/common/AppErrorProvider'
-import { formatError } from '@/lib/errors'
 import { useState } from 'react'
-import {
+import { App,
   Button,
   Card,
   DatePicker,
@@ -13,7 +11,7 @@ import {
   Radio,
   Select,
   Space,
-  TimePicker,
+  TimePicker
 } from 'antd'
 import {
   DownloadOutlined,
@@ -24,7 +22,7 @@ import dayjs from 'dayjs'
 import { generateTrainingEvaluation } from '@/actions/hr'
 
 export default function TrainingEvaluationClient() {
-  const { message } = useAppError()
+  const { message } = App.useApp()
   const [form] = Form.useForm()
   const [submitting, setSubmitting] = useState(false)
 
@@ -76,7 +74,7 @@ export default function TrainingEvaluationClient() {
       await generateTrainingEvaluation(payload)
       message.success('培训效果评估表已生成')
     } catch (err: unknown) {
-      message.error(formatError(err, '生成失败'))
+      message.error(err instanceof Error ? err.message : '生成失败')
     } finally {
       setSubmitting(false)
     }

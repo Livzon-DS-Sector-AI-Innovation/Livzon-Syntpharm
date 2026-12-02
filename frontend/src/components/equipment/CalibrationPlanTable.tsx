@@ -1,14 +1,7 @@
 'use client'
 
-import { useAppError } from '@/components/common/AppErrorProvider'
-import {
-  useCallback } from 'react'
-import {
-  Table,
-  Button,
-  Space,
-  Select,
-} from 'antd'
+import { useCallback } from 'react'
+import { App, Table, Button, Space, Select } from 'antd'
 import { PlusOutlined, EditOutlined, DeleteOutlined, FileTextOutlined } from '@ant-design/icons'
 import type { ColumnsType } from 'antd/es/table'
 import { CalibrationPlan } from '@/types/equipment/generated-bridge'
@@ -29,7 +22,7 @@ const statusMap: Record<CalibrationPlanStatus, React.CSSProperties> = {
 interface Props { onRefresh?: () => void; onRecordRefresh?: () => void }
 
 export function CalibrationPlanTable({ onRefresh, onRecordRefresh: _onRecordRefresh }: Props) {
-  const { message, modal } = useAppError()
+  const { message, modal } = App.useApp()
   const {
     calibrationPlans, calibrationPlanTotal, calibrationPlanPage, calibrationPlanPageSize,
     calibrationPlanLoading, calibrationPlanStatusFilter,

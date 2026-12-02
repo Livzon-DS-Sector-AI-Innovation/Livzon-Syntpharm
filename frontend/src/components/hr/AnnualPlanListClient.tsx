@@ -1,21 +1,8 @@
 'use client'
-import { useAppError } from '@/components/common/AppErrorProvider'
-import { formatError } from '@/lib/errors'
 import { uploadAnnualTrainingPlan } from '@/actions/hr'
 
 import { useState } from 'react'
-import {
-  Button,
-  Card,
-  Row,
-  Col,
-  Popconfirm,
-  Spin,
-  Modal,
-  Form,
-  Select,
-  Upload,
-} from 'antd'
+import {App, Button, Card, Row, Col, Popconfirm, Spin, Modal, Form, Select, Upload} from 'antd'
 import { PlusOutlined, DeleteOutlined, EditOutlined, FileTextOutlined, UploadOutlined } from '@ant-design/icons'
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
@@ -28,7 +15,7 @@ const YEAR_OPTIONS = [2024, 2025, 2026, 2027, 2028]
 
 export default function AnnualPlanListClient() {
   const router = useRouter()
-  const { message } = useAppError()
+  const { message } = App.useApp()
   const queryClient = useQueryClient()
 
   const [selectedYear, setSelectedYear] = useState<number | undefined>(2026)
@@ -63,7 +50,7 @@ export default function AnnualPlanListClient() {
       queryClient.invalidateQueries({ queryKey: ['hr-annual-plans'] })
       message.success('删除成功')
     } catch (err: unknown) {
-      message.error(formatError(err, '删除失败'))
+      message.error(err instanceof Error ? err.message : '删除失败')
     }
   }
 
@@ -89,7 +76,7 @@ export default function AnnualPlanListClient() {
         queryClient.invalidateQueries({ queryKey: ['hr-annual-plans'] })
       }
     } catch (err: unknown) {
-      const msg = (formatError(err, ''))
+      const msg = (err instanceof Error ? err.message : '')
       if (msg.includes('已存在') || msg.includes('Duplicate')) {
         message.error('该部门年度培训计划已存在')
       } else {

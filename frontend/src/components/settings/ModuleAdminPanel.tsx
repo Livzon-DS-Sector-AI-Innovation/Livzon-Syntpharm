@@ -1,20 +1,8 @@
 'use client'
 
-import { useAppError } from '@/components/common/AppErrorProvider'
-import { formatError } from '@/lib/errors'
-import { useMemo,
-  useState } from 'react'
-import { useQuery,
-  useQueryClient } from '@tanstack/react-query'
-import {
-  Button,
-  Card,
-  Empty,
-  Skeleton,
-  Space,
-  Tag,
-  Typography,
-} from 'antd'
+import { useMemo, useState } from 'react'
+import { useQuery, useQueryClient } from '@tanstack/react-query'
+import { App, Button, Card, Empty, Skeleton, Space, Tag, Typography } from 'antd'
 import { UserAddOutlined } from '@ant-design/icons'
 import PersonSelect from '@/components/common/PersonSelect'
 import { UserAvatar } from '@/components/common/UserAvatar'
@@ -31,7 +19,7 @@ const { Text } = Typography
  * 模块代表不在本页维护，由系统管理员在「授权管理」页或负责人在模块配置页指派。
  */
 export default function ModuleAdminPanel() {
-  const { message } = useAppError()
+  const { message } = App.useApp()
   const queryClient = useQueryClient()
   const [picked, setPicked] = useState<Record<string, string | undefined>>({})
   const [pending, setPending] = useState<string | null>(null)
@@ -58,7 +46,7 @@ export default function ModuleAdminPanel() {
     try {
       const result = await assignModuleAdmin({ module_code: moduleCode, role_type: 'owner', user_id: userId })
       if (!result.ok) {
-        message.error(formatError(result))
+        message.error(result.message)
         return
       }
       message.success('已指派为模块负责人')
@@ -78,7 +66,7 @@ export default function ModuleAdminPanel() {
         user_id: user.user_id,
       })
       if (!result.ok) {
-        message.error(formatError(result))
+        message.error(result.message)
         return
       }
       message.success('已移除')

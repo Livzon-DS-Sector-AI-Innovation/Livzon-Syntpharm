@@ -1,22 +1,7 @@
 'use client'
 
-import { useAppError } from '@/components/common/AppErrorProvider'
-import {
-  useState } from 'react'
-import { Card,
-  Row,
-  Col,
-  Typography,
-  Spin,
-  Empty,
-  Button,
-  Modal,
-  Form,
-  Input,
-  Breadcrumb,
-  Select,
-  DatePicker,
-} from 'antd'
+import { useState } from 'react'
+import { Card, Row, Col, Typography, Spin, Empty, Button, Modal, Form, Input, App, Breadcrumb, Select, DatePicker } from 'antd'
 const { RangePicker } = DatePicker
 import { PlusOutlined, AppstoreOutlined, HomeOutlined } from '@ant-design/icons'
 import { useRouter, useParams } from 'next/navigation'
@@ -54,7 +39,7 @@ export default function WorkshopProductsPage() {
   const router = useRouter()
   const params = useParams()
   const workshop = decodeURIComponent(params.workshop as string)
-  const { message, modal } = useAppError()
+  const { message, modal } = App.useApp()
 
   const queryClient = useQueryClient()
     const [viewMode, setViewMode] = useState<ViewMode>('month')

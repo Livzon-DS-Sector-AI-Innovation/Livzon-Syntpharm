@@ -1,17 +1,8 @@
 'use client'
 
-import { useAppError } from '@/components/common/AppErrorProvider'
-import { formatError } from '@/lib/errors'
-import { useEffect,
-  useRef,
-  useState } from 'react'
-import { useQuery,
-  useQueryClient } from '@tanstack/react-query'
-import {
-  Button,
-  Progress,
-  Typography,
-} from 'antd'
+import { useEffect, useRef, useState } from 'react'
+import { useQuery, useQueryClient } from '@tanstack/react-query'
+import { App, Button, Progress, Typography } from 'antd'
 import { ReloadOutlined } from '@ant-design/icons'
 
 import { requestParse } from '@/actions/agent/ppt-video'
@@ -46,7 +37,7 @@ interface Props {
  * 空闲/已解析完成的历史项目不占位。
  */
 export default function ParseProgress({ detail }: Props) {
-  const { message } = useAppError()
+  const { message } = App.useApp()
   const queryClient = useQueryClient()
   const [retrying, setRetrying] = useState(false)
   const notifiedRef = useRef<string | null>(null)
@@ -86,7 +77,7 @@ export default function ParseProgress({ detail }: Props) {
     const result = await requestParse(detail.id)
     setRetrying(false)
     if (!result.success) {
-      message.error(formatError(result))
+      message.error(result.message)
       return
     }
     void refetch()

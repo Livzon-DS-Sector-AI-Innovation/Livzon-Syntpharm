@@ -1,11 +1,9 @@
 'use client'
 
-import { useAppError } from '@/components/common/AppErrorProvider'
-import { formatError } from '@/lib/errors'
-import { useMemo,
-  useState } from 'react'
+import { useMemo, useState } from 'react'
 import {
   Alert,
+  App,
   Button,
   Checkbox,
   ColorPicker,
@@ -76,7 +74,7 @@ interface Props {
  * 页级覆盖留空即跟随项目默认；清空用「跟随默认」按钮，避免把空串写进库。
  */
 export default function SlideEditor({ detail, slide, voices, onDetailChange }: Props) {
-  const { message } = useAppError()
+  const { message } = App.useApp()
   const [contentOpen, setContentOpen] = useState(false)
   const [rewritePromptOpen, setRewritePromptOpen] = useState(false)
   const [scriptText, setScriptText] = useState(slide.script_text ?? '')
@@ -156,7 +154,7 @@ export default function SlideEditor({ detail, slide, voices, onDetailChange }: P
     )
     setSaving(false)
     if (!result.success) {
-      message.error(formatError(result))
+      message.error(result.message)
       return
     }
     if (result.data) onDetailChange(result.data)
@@ -185,7 +183,7 @@ export default function SlideEditor({ detail, slide, voices, onDetailChange }: P
     const result = await recheckCoverage(detail.id, slide.slide_uid)
     setRechecking(false)
     if (!result.success || !result.data) {
-      message.error(formatError(result))
+      message.error(result.message)
       return
     }
     onDetailChange(result.data)
@@ -197,7 +195,7 @@ export default function SlideEditor({ detail, slide, voices, onDetailChange }: P
     const result = await completeMissing(detail.id, slide.slide_uid, slide.coverage_missing ?? [])
     if (!result.success || !result.data) {
       setCompleting(false)
-      message.error(formatError(result))
+      message.error(result.message)
       return
     }
     if (!result.data.revision_id) {
@@ -219,7 +217,7 @@ export default function SlideEditor({ detail, slide, voices, onDetailChange }: P
     })
     if (!result.success || !result.data) {
       setRewriting(false)
-      message.error(formatError(result))
+      message.error(result.message)
       return
     }
     if (!result.data.revision_id) {
@@ -246,7 +244,7 @@ export default function SlideEditor({ detail, slide, voices, onDetailChange }: P
     try {
       const result = await previewSlide(detail.id, slide.slide_uid)
       if (!result.success || !result.data) {
-        message.error(formatError(result))
+        message.error(result.message)
         return
       }
       // 试听合成在 worker 里跑（202 受理），这里等到终态再放音
@@ -263,7 +261,7 @@ export default function SlideEditor({ detail, slide, voices, onDetailChange }: P
       setAudioOverride(audio.audio_url)
       message.success(`旁白已就绪，时长 ${formatDuration(audio.duration_ms)}，可试听确认`)
     } catch (error) {
-      message.error(formatError(error, '试听失败，请稍后重试'))
+      message.error(error instanceof Error ? error.message : '试听失败，请稍后重试')
     } finally {
       setPreviewing(false)
     }

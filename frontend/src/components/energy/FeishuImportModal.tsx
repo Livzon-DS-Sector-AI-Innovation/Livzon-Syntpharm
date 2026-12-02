@@ -1,18 +1,7 @@
 'use client'
 
-import { useAppError } from '@/components/common/AppErrorProvider'
-import {
-  useState } from 'react'
-import {Modal,
-  Form,
-  Input,
-  Button,
-  Steps,
-  Result,
-  Space,
-  Alert,
-  Typography,
-} from 'antd'
+import { useState } from 'react'
+import {Modal, Form, Input, Button, Steps, Result, Space, App, Alert, Typography} from 'antd'
 import { importFromFeishuAction } from '@/actions/energy'
 import type { FeishuImportResult } from '@/types/energy'
 
@@ -27,7 +16,7 @@ interface FeishuImportModalProps {
 type ImportStep = 'input' | 'preview' | 'result'
 
 export function FeishuImportModal({ open, onClose, onSuccess }: FeishuImportModalProps) {
-  const { message } = useAppError()
+  const { message } = App.useApp()
   const [form] = Form.useForm()
   const [step, setStep] = useState<ImportStep>('input')
   const [loading, setLoading] = useState(false)

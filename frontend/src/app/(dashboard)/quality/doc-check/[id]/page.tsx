@@ -1,6 +1,4 @@
 'use client'
-import { useAppError } from '@/components/common/AppErrorProvider'
-import { formatError } from '@/lib/errors'
 
 import { useState, use } from 'react'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
@@ -19,6 +17,7 @@ import {
   Input,
   Divider,
   Alert,
+  message,
   Spin,
   Tabs,
   Popconfirm,
@@ -83,7 +82,6 @@ interface PageProps {
 }
 
 export default function DocCheckDetailPage({ params }: PageProps) {
-  const { message } = useAppError()
   const resolvedParams = use(params)
   const router = useRouter()
   const [activeTab, setActiveTab] = useState<string>('duplicate')
@@ -106,7 +104,7 @@ export default function DocCheckDetailPage({ params }: PageProps) {
       if (data.code === 200) {
         return data.data as CheckMainDetail
       }
-      message.error(formatError({ message: data.message }, '加载详情失败'))
+      message.error(data.message || '加载详情失败')
       return null
     },
   })
@@ -137,7 +135,7 @@ export default function DocCheckDetailPage({ params }: PageProps) {
         setProblemModalVisible(false)
         queryClient.invalidateQueries({ queryKey: ['doc-check-detail'] })
       } else {
-        message.error(formatError({ message: data.message }, '处理失败'))
+        message.error(data.message || '处理失败')
       }
     } catch (_error) {
       message.error('处理失败')
@@ -179,7 +177,7 @@ export default function DocCheckDetailPage({ params }: PageProps) {
         message.success('确认通过成功')
         queryClient.invalidateQueries({ queryKey: ['doc-check-detail'] })
       } else {
-        message.error(formatError({ message: data.message }, '确认失败'))
+        message.error(data.message || '确认失败')
       }
     } catch (_error) {
       message.error('确认失败')

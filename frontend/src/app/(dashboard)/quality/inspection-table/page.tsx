@@ -1,7 +1,5 @@
 'use client'
-import { useAppError } from '@/components/common/AppErrorProvider'
 
-import { formatError } from '@/lib/errors'
 import { useState } from 'react'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import {
@@ -11,6 +9,7 @@ import {
   Space,
   Input,
   Tag,
+  message,
   Modal,
   Form,
   Popconfirm,
@@ -33,7 +32,6 @@ import {
 import type { TableListItem, ColumnConfig } from '@/types/inspection-table'
 
 export default function InspectionTableListPage() {
-  const { message } = useAppError()
   const [page, setPage] = useState(1)
   const [pageSize, setPageSize] = useState(10)
   const [keyword, setKeyword] = useState('')
@@ -80,7 +78,7 @@ export default function InspectionTableListPage() {
       setColumns([])
       queryClient.invalidateQueries({ queryKey: ['inspection-tables'] })
     } catch (error: unknown) {
-      message.error((formatError(error, "操作失败")) || '创建失败')
+      message.error((error instanceof Error ? error.message : "操作失败") || '创建失败')
     } finally {
       setSaving(false)
     }
@@ -111,7 +109,7 @@ export default function InspectionTableListPage() {
       setEditModalVisible(false)
       queryClient.invalidateQueries({ queryKey: ['inspection-tables'] })
     } catch (error: unknown) {
-      message.error((formatError(error, "操作失败")) || '更新失败')
+      message.error((error instanceof Error ? error.message : "操作失败") || '更新失败')
     } finally {
       setSaving(false)
     }
@@ -124,7 +122,7 @@ export default function InspectionTableListPage() {
       message.success('删除成功')
       queryClient.invalidateQueries({ queryKey: ['inspection-tables'] })
     } catch (error: unknown) {
-      message.error((formatError(error, "操作失败")) || '删除失败')
+      message.error((error instanceof Error ? error.message : "操作失败") || '删除失败')
     }
   }
 

@@ -1,18 +1,8 @@
 'use client'
 
-import { useAppError } from '@/components/common/AppErrorProvider'
-import { formatError } from '@/lib/errors'
-import { useEffect,
-  useRef,
-  useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { useQuery } from '@tanstack/react-query'
-import { Alert,
-  Button,
-  Drawer,
-  Space,
-  Tabs,
-  Typography,
-} from 'antd'
+import { Alert, App, Button, Drawer, Space, Tabs, Typography } from 'antd'
 import { RobotOutlined } from '@ant-design/icons'
 
 import AiGuidePanel from './AiGuidePanel'
@@ -73,7 +63,7 @@ export default function AiConfigDrawer({
   onConfigsChange,
   onDetailChange,
 }: Props) {
-  const { message, modal } = useAppError()
+  const { message, modal } = App.useApp()
   // 首屏数据来自 RSC/props；项目视图没有 RSC 数据时用 React Query 取一次
   const [localData, setLocalData] = useState<AiConfigListResponse | null>(null)
   const { data: fetchedData } = useQuery<AiConfigListResponse>({
@@ -132,7 +122,7 @@ export default function AiConfigDrawer({
   const refresh = async () => {
     const result = await loadAiConfigs()
     if (!result.success || !result.data) {
-      message.error(formatError({ message: result.message }, '读取模型配置失败'))
+      message.error(result.message || '读取模型配置失败')
       return
     }
     setData(result.data)
@@ -175,7 +165,7 @@ export default function AiConfigDrawer({
     )
     setSaving(false)
     if (!result.success || !result.data) {
-      message.error(formatError(result))
+      message.error(result.message)
       return
     }
     setData(result.data)
@@ -199,7 +189,7 @@ export default function AiConfigDrawer({
     )
     setSaving(false)
     if (!result.success || !result.data) {
-      message.error(formatError(result))
+      message.error(result.message)
       return
     }
     onDetailChange?.(result.data)
@@ -221,7 +211,7 @@ export default function AiConfigDrawer({
       })
       setSaving(false)
       if (!result.success || !result.data) {
-        message.error(formatError(result))
+        message.error(result.message)
         return
       }
       onDetailChange?.(result.data)
@@ -236,7 +226,7 @@ export default function AiConfigDrawer({
     })
     setSaving(false)
     if (!result.success || !result.data) {
-      message.error(formatError(result))
+      message.error(result.message)
       return
     }
     setData(result.data)
@@ -250,7 +240,7 @@ export default function AiConfigDrawer({
     const result = await saveProjectAiSettings(detail.id, { clear_config: true, clear_guide: true })
     setSaving(false)
     if (!result.success || !result.data) {
-      message.error(formatError(result))
+      message.error(result.message)
       return
     }
     setGuideDraft(null)
@@ -273,7 +263,7 @@ export default function AiConfigDrawer({
     const result = await updateProjectSettings(detail.id, buildProjectUpdatePayload(draft))
     setSaving(false)
     if (!result.success || !result.data) {
-      message.error(formatError(result))
+      message.error(result.message)
       return
     }
     onDetailChange?.(result.data)

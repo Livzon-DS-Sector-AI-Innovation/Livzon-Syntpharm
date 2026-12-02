@@ -1,21 +1,8 @@
 'use client'
 
-import { useAppError } from '@/components/common/AppErrorProvider'
-import { formatError } from '@/lib/errors'
-import { useMemo,
-  useState } from 'react'
-import { useQuery,
-  useQueryClient } from '@tanstack/react-query'
-import {
-  Button,
-  Empty,
-  Input,
-  Select,
-  Skeleton,
-  Switch,
-  Tag,
-  Tooltip,
-} from 'antd'
+import { useMemo, useState } from 'react'
+import { useQuery, useQueryClient } from '@tanstack/react-query'
+import { App, Button, Empty, Input, Select, Skeleton, Switch, Tag, Tooltip } from 'antd'
 import {
   DownloadOutlined,
   ReloadOutlined,
@@ -76,7 +63,7 @@ export default function ModuleSettingsClient({
   moduleDescription,
   embedded = false,
 }: ModuleSettingsClientProps) {
-  const { message } = useAppError()
+  const { message } = App.useApp()
   const queryClient = useQueryClient()
 
   // hook 必须写在任何 early return 之前
@@ -127,7 +114,7 @@ export default function ModuleSettingsClient({
       })
       await refresh()
     } catch (error) {
-      message.error(formatError(error, '批量保存失败'))
+      message.error(error instanceof Error ? error.message : '批量保存失败')
     } finally {
       setBatchLoading(false)
     }

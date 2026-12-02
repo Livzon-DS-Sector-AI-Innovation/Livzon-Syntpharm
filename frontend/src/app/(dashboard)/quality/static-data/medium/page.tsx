@@ -1,7 +1,5 @@
 'use client'
-import { useAppError } from '@/components/common/AppErrorProvider'
 
-import { formatError } from '@/lib/errors'
 import { useState, useCallback } from 'react'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import {
@@ -10,6 +8,7 @@ import {
   Input,
   Form,
   Tag,
+  message,
   Popconfirm,
   DatePicker,
   Drawer,
@@ -67,7 +66,6 @@ const VERIFY_STATUS_META: Record<string, { label: string; color: string; icon: R
 }
 
 export default function MediumPage() {
-  const { message } = useAppError()
   const [page, setPage] = useState(1)
   const [pageSize, setPageSize] = useState(20)
   const [viewMode, setViewMode] = useState<'card' | 'table'>('card')
@@ -163,7 +161,7 @@ export default function MediumPage() {
       fetchData()
       fetchStats()
     } catch (e: unknown) {
-      message.error((formatError(e, '删除失败')))
+      message.error((e instanceof Error ? e.message : '删除失败'))
     }
   }
 
@@ -210,7 +208,7 @@ export default function MediumPage() {
       fetchStats()
     } catch (e: unknown) {
       if (e && typeof e === "object" && "errorFields" in e) return
-      message.error((formatError(e, '保存失败')))
+      message.error((e instanceof Error ? e.message : '保存失败'))
     } finally {
       setDrawerLoading(false)
     }
@@ -235,7 +233,7 @@ export default function MediumPage() {
       }
     } catch (e: unknown) {
       if (e && typeof e === "object" && "errorFields" in e) return
-      message.error((formatError(e, '调整失败')))
+      message.error((e instanceof Error ? e.message : '调整失败'))
     }
   }
 

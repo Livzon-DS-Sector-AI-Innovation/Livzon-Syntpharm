@@ -1,7 +1,5 @@
 'use client'
 
-import { useAppError } from '@/components/common/AppErrorProvider'
-import { formatError } from '@/lib/errors'
 /**
  * Livzon Skill 管理（**待后端接入**）。
  *
@@ -17,6 +15,7 @@ import { formatError } from '@/lib/errors'
 import { useState } from 'react'
 import { useQuery } from '@tanstack/react-query'
 import {
+  App,
   Button,
   Form,
   Input,
@@ -63,7 +62,7 @@ function splitKeywords(value: string | undefined): string[] {
 }
 
 export default function AgentSkillManagementClient() {
-  const { message } = useAppError()
+  const { message } = App.useApp()
 
   // 权限：无「平台配置管理」权限时隐藏全部写操作入口
   // （前端隐藏只是体验优化，后端 require_permission 仍会拦截绕过前端的调用；
@@ -132,7 +131,7 @@ export default function AgentSkillManagementClient() {
       setModalOpen(false)
       void refetchSkills()
     } catch (error) {
-      message.error(formatError(error, '保存失败'))
+      message.error(error instanceof Error ? error.message : '保存失败')
     } finally {
       setSaving(false)
     }

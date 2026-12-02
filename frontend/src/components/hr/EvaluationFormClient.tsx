@@ -1,18 +1,8 @@
 'use client'
-import { useAppError } from '@/components/common/AppErrorProvider'
 
-import { formatError } from '@/lib/errors'
 import { useState } from 'react'
-import { useQuery,
-  useQueryClient } from '@tanstack/react-query'
-import { Card,
-  Form,
-  Input,
-  InputNumber,
-  Select,
-  Button,
-  Alert,
-} from 'antd'
+import { useQuery, useQueryClient } from '@tanstack/react-query'
+import { Card, Form, Input, InputNumber, Select, Button, message, Alert } from 'antd'
 import { DownloadOutlined } from '@ant-design/icons'
 import EvaluationPreview from '@/components/hr/EvaluationPreview'
 import { apiGet } from '@/lib/api/client'
@@ -32,7 +22,6 @@ interface PendingEvaluation {
 }
 
 export default function EvaluationFormClient() {
-  const { message } = useAppError()
   const queryClient = useQueryClient()
   const [form] = Form.useForm()
   const [loading, setLoading] = useState(false)
@@ -104,7 +93,7 @@ export default function EvaluationFormClient() {
       message.success('评估表已生成，台账已更新')
       // 刷新待评估列表
       queryClient.invalidateQueries({ queryKey: ['hr-pending-evaluations'] })
-    } catch (err: unknown) { message.error(formatError(err, '生成失败')) }
+    } catch (err: unknown) { message.error(err instanceof Error ? err.message : '生成失败') }
     finally { setLoading(false) }
   }
 

@@ -1,20 +1,8 @@
 'use client'
 
-import { useAppError } from '@/components/common/AppErrorProvider'
-import { formatError } from '@/lib/errors'
-import { useState,
-  useEffect } from 'react'
+import { useState, useEffect } from 'react'
 import Link from 'next/link'
-import {
-  Card,
-  Row,
-  Col,
-  Statistic,
-  Table,
-  Tag,
-  Progress,
-  Spin,
-} from 'antd'
+import { App, Card, Row, Col, Statistic, Table, Tag, Progress, Spin } from 'antd'
 import {ProjectOutlined, ExperimentOutlined, CheckCircleOutlined} from '@ant-design/icons'
 import { fetchStatsOverview, fetchProjectProgress, RdStatsOverview, RdProjectProgress } from '@/lib/api/client/research/rd-project'
 import { STAGE_LABELS, TRACK_TYPE_LABELS } from '@/types/research/rd-project'
@@ -37,7 +25,7 @@ const _typeColorMap: Record<string, string> = {
 }
 
 export function StatsPage() {
-  const { message: msgApi } = useAppError()
+  const { message: msgApi } = App.useApp()
   const [stats, setStats] = useState<RdStatsOverview | null>(null)
   const [progress, setProgress] = useState<RdProjectProgress[]>([])
   const [loading, setLoading] = useState(true)
@@ -53,7 +41,7 @@ export function StatsPage() {
         setStats(s)
         setProgress(p)
       } catch (e: unknown) {
-        msgApi.error(formatError(e, '加载统计数据失败'))
+        msgApi.error(e instanceof Error ? e.message : '加载统计数据失败')
       } finally {
         setLoading(false)
       }

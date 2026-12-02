@@ -4,7 +4,7 @@ import { Button, Result, Space } from 'antd'
 import Link from 'next/link'
 import { usePathname } from 'next/navigation'
 import { logout } from '@/actions/auth'
-import { PAGE_COPY, TRACE_LABEL } from '@/lib/errors'
+import { PERMISSION_DENIED_HINT, PERMISSION_DENIED_TITLE } from '@/lib/permissions/codes'
 
 /**
  * 统一的边界页容器（未登录 / 无权限 / 找不到 / 服务错误 / 维护中）。
@@ -29,10 +29,8 @@ export interface BoundaryResultProps {
   title?: string
   /** 覆盖默认说明 */
   subTitle?: string
-  /** 细节补充：出错路径等（不得传英文原文或状态码） */
+  /** 细节补充：权限码 / 错误编号 / 出错路径等 */
   detail?: string
-  /** 错误编号（后端 request id / Next digest），以次要样式展示 */
-  traceId?: string
   /** 提供则显示「重试」按钮（错误场景） */
   onRetry?: () => void
   /** 是否显示「去菜单管理」（调用方在服务端判好权限再传） */
@@ -50,11 +48,26 @@ const STATUS: Record<BoundaryKind, '403' | '404' | '500' | 'warning'> = {
 }
 
 const DEFAULTS: Record<BoundaryKind, { title: string; subTitle: string }> = {
-  unauthorized: { title: PAGE_COPY.unauthorized.title, subTitle: PAGE_COPY.unauthorized.description },
-  forbidden: { title: PAGE_COPY.forbidden.title, subTitle: PAGE_COPY.forbidden.description },
-  notFound: { title: PAGE_COPY.notFound.title, subTitle: PAGE_COPY.notFound.description },
-  error: { title: PAGE_COPY.error.title, subTitle: PAGE_COPY.error.description },
-  maintenance: { title: PAGE_COPY.maintenance.title, subTitle: PAGE_COPY.maintenance.description },
+  unauthorized: {
+    title: '登录已过期',
+    subTitle: '为保护数据安全，请重新登录后继续。',
+  },
+  forbidden: {
+    title: PERMISSION_DENIED_TITLE,
+    subTitle: PERMISSION_DENIED_HINT,
+  },
+  notFound: {
+    title: '页面不存在',
+    subTitle: '若你是从菜单点进来的，可能是该菜单的跳转路径配置有误。',
+  },
+  error: {
+    title: '服务出错了',
+    subTitle: '可重试或返回首页；若反复出现，请把错误编号发给管理员。',
+  },
+  maintenance: {
+    title: '系统维护中',
+    subTitle: '系统正在升级维护，请稍后再试。',
+  },
 }
 
 /** 记住当前地址，登录后跳回（由 `proxy.ts` 在落地页消费） */
@@ -70,7 +83,6 @@ export function BoundaryResult({
   title,
   subTitle,
   detail,
-  traceId,
   onRetry,
   showMenuAdmin = false,
   extra,
@@ -147,11 +159,6 @@ export function BoundaryResult({
           <span>{subTitle ?? preset.subTitle}</span>
           {kind === 'notFound' && <div className="mt-1 text-[12px]">未找到：{pathname}</div>}
           {detail && <div className="mt-1 text-[12px] break-all">{detail}</div>}
-          {traceId && (
-            <div className="mt-1 text-[12px] break-all">
-              {TRACE_LABEL}：{traceId}
-            </div>
-          )}
         </>
       }
       extra={actions.length > 0 ? <Space wrap>{actions}</Space> : undefined}

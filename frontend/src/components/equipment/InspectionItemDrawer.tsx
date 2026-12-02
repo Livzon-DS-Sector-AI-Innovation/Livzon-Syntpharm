@@ -1,22 +1,8 @@
 'use client'
-import { formatError } from '@/lib/errors'
 
-import { useAppError } from '@/components/common/AppErrorProvider'
-import {
-  useEffect,
-  useState } from 'react'
-import { useQuery,
-  useQueryClient } from '@tanstack/react-query'
-import {
-  Drawer,
-  Table,
-  Form,
-  Input,
-  InputNumber,
-  Typography,
-  Empty,
-  Popconfirm,
-} from 'antd'
+import { useEffect, useState } from 'react'
+import { useQuery, useQueryClient } from '@tanstack/react-query'
+import {App, Drawer, Table, Form, Input, InputNumber, Typography, Empty, Popconfirm} from 'antd'
 import {PlusOutlined, EditOutlined, DeleteOutlined, OrderedListOutlined} from '@ant-design/icons'
 import type { ColumnsType } from 'antd/es/table'
 import { useEquipmentStore } from '@/stores/equipment'
@@ -33,7 +19,7 @@ interface ItemFormValues { item_name: string; item_description: string; expected
 function ItemForm({ mode, templateId, itemsCount, initialValues, onSuccess, onCancel }: {
   mode: 'create' | string; templateId: string; itemsCount: number; initialValues?: ItemFormValues; onSuccess: () => void; onCancel: () => void
 }) {
-  const { message } = useAppError()
+  const { message } = App.useApp()
   const [form] = Form.useForm<ItemFormValues>()
   const [s, setS] = useState(false)
   useEffect(() => {
@@ -46,7 +32,7 @@ function ItemForm({ mode, templateId, itemsCount, initialValues, onSuccess, onCa
       if (mode === 'create') { await createInspectionTemplateItem(templateId, { item_name: v.item_name, item_description: v.item_description || undefined, expected_result: v.expected_result || undefined, check_method: v.check_method || undefined, sort_order: v.sort_order }); message.success('已添加') }
       else { await updateInspectionTemplateItem(mode, { item_name: v.item_name, item_description: v.item_description || undefined, expected_result: v.expected_result || undefined, check_method: v.check_method || undefined, sort_order: v.sort_order }); message.success('已更新') }
       onSuccess()
-    } catch (e: unknown) { if ((e as { errorFields?: unknown[] })?.errorFields) return; message.error(formatError(e, '操作失败')) }
+    } catch (e: unknown) { if ((e as { errorFields?: unknown[] })?.errorFields) return; message.error((e as Error).message || '操作失败') }
     finally { setS(false) }
   }
 
@@ -73,7 +59,7 @@ function ItemForm({ mode, templateId, itemsCount, initialValues, onSuccess, onCa
 }
 
 export function InspectionItemDrawer() {
-  const { message } = useAppError()
+  const { message } = App.useApp()
   const { inspectionItemDrawerOpen, inspectionItemTemplateId, editingInspectionItem, closeInspectionItemDrawer } = useEquipmentStore()
   const queryClient = useQueryClient()
   const [formMode, setFormMode] = useState<'create' | string | null>(null)
@@ -106,7 +92,7 @@ export function InspectionItemDrawer() {
   const startEdit = (item: InspectionTemplateItem) => { setEditingData(item); setFormMode(item.id) }
   const cancelEdit = () => { setFormMode(null); setEditingData(null) }
   const onFormSuccess = () => { setFormMode(null); setEditingData(null); queryClient.invalidateQueries({ queryKey: ['inspection-template-items'] }) }
-  const handleDelete = async (item: InspectionTemplateItem) => { try { await deleteInspectionTemplateItem(item.id); message.success('已删除'); queryClient.invalidateQueries({ queryKey: ['inspection-template-items'] }) } catch (e: unknown) { message.error(formatError(e, '删除失败')) } }
+  const handleDelete = async (item: InspectionTemplateItem) => { try { await deleteInspectionTemplateItem(item.id); message.success('已删除'); queryClient.invalidateQueries({ queryKey: ['inspection-template-items'] }) } catch (e: unknown) { message.error((e as Error).message || '删除失败') } }
 
   const editInit: ItemFormValues | undefined = editingData && formMode === editingData.id ? {
     item_name: editingData.item_name, item_description: editingData.item_description || '', expected_result: editingData.expected_result || '', check_method: editingData.check_method || '', sort_order: editingData.sort_order,

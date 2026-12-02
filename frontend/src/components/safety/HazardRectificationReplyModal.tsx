@@ -1,16 +1,8 @@
 'use client'
-import { formatError } from '@/lib/errors'
 
-import { useAppError } from '@/components/common/AppErrorProvider'
 import NextImage from 'next/image'
-import {
-  useState } from 'react'
-import { Modal,
-  Form,
-  Input,
-  Upload,
-  Image,
-} from 'antd'
+import { useState } from 'react'
+import { Modal, Form, Input, Upload, App, Image } from 'antd'
 import { InboxOutlined } from '@ant-design/icons'
 import { replyRectification, reworkRectification, uploadRectificationPhoto } from '@/actions/safety'
 import { fileProxyUrl } from '@/lib/file-url'
@@ -43,7 +35,7 @@ export default function HazardRectificationReplyModal({
   const [submitting, setSubmitting] = useState(false)
   const [fileList, setFileList] = useState<UploadFile[]>([])
   const [uploading, setUploading] = useState(false)
-  const { message } = useAppError()
+  const { message } = App.useApp()
 
   const handleSubmit = async () => {
     try {
@@ -86,7 +78,7 @@ export default function HazardRectificationReplyModal({
               }
             }
           } catch (err) {
-            const detail = formatError(err, '请稍后重试')
+            const detail = err instanceof Error ? (err instanceof Error ? err.message : null) : '请稍后重试'
             message.error(`图片上传失败：${detail}`)
           }
         }
@@ -113,7 +105,7 @@ export default function HazardRectificationReplyModal({
         setFileList([])
         onClose()
       } else {
-        message.error(formatError({ message: response.message }, '操作失败'))
+        message.error(response.message || '操作失败')
       }
     } catch {
       // validation error

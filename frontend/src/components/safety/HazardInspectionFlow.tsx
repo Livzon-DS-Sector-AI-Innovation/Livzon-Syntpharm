@@ -1,18 +1,8 @@
 'use client'
 
-import { useAppError } from '@/components/common/AppErrorProvider'
-import { formatError } from '@/lib/errors'
-import { useState,
-  useCallback } from 'react'
+import { useState, useCallback } from 'react'
 import { useRouter } from 'next/navigation'
-import { Button,
-  Space,
-  Typography,
-  Drawer,
-  Empty,
-  Spin,
-  Divider,
-} from 'antd'
+import { Button, Space, Typography, App, Drawer, Empty, Spin, Divider } from 'antd'
 import {
   EditOutlined,
   InboxOutlined,
@@ -75,7 +65,7 @@ function StatusPill({
 
 export default function HazardInspectionFlow({ variant = 'page', onDone }: Props) {
   const router = useRouter()
-  const { message } = useAppError()
+  const { message } = App.useApp()
 
   const [submitting, setSubmitting] = useState(false)
 
@@ -139,14 +129,14 @@ export default function HazardInspectionFlow({ variant = 'page', onDone }: Props
       if (currentHazard) {
         const updateRes = await updateHazard(currentHazard.id, payload)
         if (updateRes.code !== 200) {
-          message.error(formatError({ message: updateRes.message }, '更新失败'))
+          message.error(updateRes.message || '更新失败')
           return
         }
         hazard = updateRes.data as HazardReport
       } else {
         const createRes = await createHazard({ hazard_no: '', ...payload } as HazardReportFormData)
         if (createRes.code !== 200) {
-          message.error(formatError({ message: createRes.message }, '创建失败'))
+          message.error(createRes.message || '创建失败')
           return
         }
         hazard = createRes.data as HazardReport
@@ -155,7 +145,7 @@ export default function HazardInspectionFlow({ variant = 'page', onDone }: Props
       message.success('隐患已登记')
       goToDetail(hazard.id)
     } catch (err) {
-      const errMsg = formatError(err, '请重试')
+      const errMsg = err instanceof Error ? err.message : '请重试'
       message.error(`提交失败：${errMsg}`)
     } finally {
       setSubmitting(false)
@@ -172,7 +162,7 @@ export default function HazardInspectionFlow({ variant = 'page', onDone }: Props
           overall_status: 'draft',
         })
         if (updateRes.code !== 200) {
-          message.error(formatError({ message: updateRes.message }, '保存草稿失败'))
+          message.error(updateRes.message || '保存草稿失败')
           return
         }
       } else {
@@ -182,7 +172,7 @@ export default function HazardInspectionFlow({ variant = 'page', onDone }: Props
           overall_status: 'draft',
         } as HazardReportFormData)
         if (createRes.code !== 200) {
-          message.error(formatError({ message: createRes.message }, '保存草稿失败'))
+          message.error(createRes.message || '保存草稿失败')
           return
         }
       }
@@ -235,7 +225,7 @@ export default function HazardInspectionFlow({ variant = 'page', onDone }: Props
         message.success('草稿已删除')
         await loadDrafts()
       } else {
-        message.error(formatError({ message: res.message }, '删除失败'))
+        message.error(res.message || '删除失败')
       }
     } catch {
       message.error('删除失败')

@@ -1,9 +1,6 @@
 'use client'
-import { formatError } from '@/lib/errors'
 
-import { useAppError } from '@/components/common/AppErrorProvider'
-import {
-  useState } from 'react'
+import { useState } from 'react'
 import {
   Card,
   Typography,
@@ -14,6 +11,7 @@ import {
   Input,
   Space,
   Spin,
+  App,
   Steps,
 } from 'antd'
 import {SendOutlined, CameraOutlined} from '@ant-design/icons'
@@ -23,7 +21,7 @@ import type { OcrResultRecord } from '@/types/pressure'
 const { Title, Text } = Typography
 
 export function PressureOcrInputPageClient() {
-  const { message } = useAppError()
+  const { message } = App.useApp()
   const [currentStep, setCurrentStep] = useState(0)
   const [uploading, setUploading] = useState(false)
   const [submitting, setSubmitting] = useState(false)
@@ -51,7 +49,7 @@ export function PressureOcrInputPageClient() {
           setCurrentStep(1)
           message.success('OCR 识别完成，请核对结果')
         } else {
-          message.error(formatError({ message: res.message }, '识别失败'))
+          message.error(res.message || '识别失败')
         }
         setUploading(false)
       }
@@ -80,7 +78,7 @@ export function PressureOcrInputPageClient() {
         message.success(`成功提交 ${res.data?.success_count || 0} 条记录`)
         setCurrentStep(2)
       } else {
-        message.error(formatError({ message: res.message }, '提交失败'))
+        message.error(res.message || '提交失败')
       }
     } catch {
       message.error('提交失败')

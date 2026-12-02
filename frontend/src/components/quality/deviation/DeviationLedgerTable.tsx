@@ -1,23 +1,9 @@
 'use client'
 
-import { useAppError } from '@/components/common/AppErrorProvider'
-import { formatError } from '@/lib/errors'
-import { useState,
-  useTransition } from 'react'
+import { useState, useTransition } from 'react'
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
-import { Alert,
-  AutoComplete,
-  Breadcrumb,
-  Button,
-  Empty,
-  Grid,
-  Popconfirm,
-  Select,
-  Space,
-  Table,
-  Tag,
-} from 'antd'
+import { Alert, App, AutoComplete, Breadcrumb, Button, Empty, Grid, Popconfirm, Select, Space, Table, Tag } from 'antd'
 import type { ColumnsType } from 'antd/es/table'
 import { DeleteOutlined, PlusOutlined, ReloadOutlined, SearchOutlined } from '@ant-design/icons'
 import { batchUpdateDeviationStatus, deleteDeviationLedger } from '@/actions/quality'
@@ -100,7 +86,7 @@ export function DeviationLedgerTable({
   const [selectedKeys, setSelectedKeys] = useState<string[]>([])
   const [batchStatus, setBatchStatus] = useState<string | undefined>(undefined)
   const [batchPending, setBatchPending] = useState(false)
-  const { message, modal } = useAppError()
+  const { message, modal } = App.useApp()
 
   // 浏览器前进/后退会换掉 URL：把控件回填成当前 URL 的条件
   const filterSignature = JSON.stringify(filters)
@@ -163,7 +149,7 @@ export function DeviationLedgerTable({
       setBatchStatus(undefined)
       router.refresh()
     } else {
-      message.error(formatError(result))
+      message.error(result.message)
     }
   }
 
@@ -193,7 +179,7 @@ export function DeviationLedgerTable({
       setSelectedKeys((prev) => prev.filter((key) => key !== row.id))
       router.refresh()
     } else {
-      message.error(formatError(result))
+      message.error(result.message)
     }
   }
 

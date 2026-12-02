@@ -1,14 +1,7 @@
 'use client'
 
-import { useAppError } from '@/components/common/AppErrorProvider'
-import { formatError } from '@/lib/errors'
 import { useState } from 'react'
-import {
-  Button,
-  Card,
-  Select,
-  Space,
-} from 'antd'
+import { App, Button, Card, Select, Space, } from 'antd'
 import { FileTextOutlined, PrinterOutlined, DownloadOutlined } from '@ant-design/icons'
 import { useQuery } from '@tanstack/react-query'
 import { Employee } from '@/types/hr'
@@ -26,7 +19,7 @@ const DEPT_CONTENT_MAP: Record<string, string[]> = {
 }
 
 export default function PreJobPlanClient() {
-  const { message } = useAppError()
+  const { message } = App.useApp()
 
   const [selectedEmployeeId, setSelectedEmployeeId] = useState<string | null>(null)
   const [downloading, setDownloading] = useState(false)
@@ -51,7 +44,7 @@ export default function PreJobPlanClient() {
       await fetchPrejobTrainingPlan(selectedEmployee.id, selectedEmployee.name)
       message.success('岗前培训计划已导出')
     } catch (err: unknown) {
-      message.error(formatError(err, '导出失败'))
+      message.error(err instanceof Error ? err.message : '导出失败')
     } finally {
       setDownloading(false)
     }

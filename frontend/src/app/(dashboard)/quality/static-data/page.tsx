@@ -1,7 +1,5 @@
 'use client'
-import { useAppError } from '@/components/common/AppErrorProvider'
 
-import { formatError } from '@/lib/errors'
 import { useState, useEffect, useRef } from 'react'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import {
@@ -14,6 +12,7 @@ import {
   Select,
   Form,
   Tag,
+  message,
   Popconfirm,
   DatePicker,
   Upload,
@@ -112,7 +111,6 @@ interface ListPageProps {
 }
 
 function ListPanel({ tabKey, columns, rowKey, deleteFn, clientListFn, searchForm, onTemplateDownload, onBatchImport, importModule: _importModule }: ListPageProps) {
-  const { message } = useAppError()
   const [page, setPage] = useState(1)
   const [pageSize, setPageSize] = useState(20)
   const [searchValues, setSearchValues] = useState<Record<string, unknown>>({})
@@ -169,7 +167,7 @@ function ListPanel({ tabKey, columns, rowKey, deleteFn, clientListFn, searchForm
       message.success('删除成功')
       queryClient.invalidateQueries({ queryKey: ['static-data-list', tabKey] })
     } catch (e: unknown) {
-      message.error((formatError(e, '删除失败')))
+      message.error((e instanceof Error ? e.message : '删除失败'))
     }
   }
 
@@ -215,7 +213,7 @@ function ListPanel({ tabKey, columns, rowKey, deleteFn, clientListFn, searchForm
       setImportModalOpen(false)
       queryClient.invalidateQueries({ queryKey: ['static-data-list', tabKey] })
     } catch (e: unknown) {
-      message.error((formatError(e, '导入失败')))
+      message.error((e instanceof Error ? e.message : '导入失败'))
     } finally {
       setImportLoading(false)
     }

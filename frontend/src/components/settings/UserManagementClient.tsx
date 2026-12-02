@@ -1,15 +1,11 @@
 'use client'
 
-import { useAppError } from '@/components/common/AppErrorProvider'
-import { formatError } from '@/lib/errors'
-import { useState,
-  type Key,
-  type PointerEvent as ReactPointerEvent } from 'react'
+import { useState, type Key, type PointerEvent as ReactPointerEvent } from 'react'
 import Link from 'next/link'
-import { useQuery,
-  useQueryClient } from '@tanstack/react-query'
+import { useQuery, useQueryClient } from '@tanstack/react-query'
 import {
   Alert,
+  App,
   Button,
   Dropdown,
   Empty,
@@ -103,7 +99,7 @@ const authSourceOptions = (['local', 'feishu'] as const).map((value) => ({
 }))
 
 export default function UserManagementClient() {
-  const { message } = useAppError()
+  const { message } = App.useApp()
   const queryClient = useQueryClient()
 
   // 权限：无「用户管理」权限时隐藏全部写操作入口
@@ -201,7 +197,7 @@ export default function UserManagementClient() {
       <Result
         status="403"
         title="无权限访问用户管理"
-        subTitle={formatError(error, '请联系管理员为你授权')}
+        subTitle={error instanceof Error ? error.message : '请联系管理员为你授权'}
       />
     )
   }
@@ -336,7 +332,7 @@ export default function UserManagementClient() {
         }
         const result = await updateUser(editingUser.id, updateData)
         if (!result.ok) {
-          message.error(formatError(result))
+          message.error(result.message)
           return
         }
         message.success('用户已更新')
@@ -347,7 +343,7 @@ export default function UserManagementClient() {
         delete createData.role_ids
         const result = await createUser(createData)
         if (!result.ok) {
-          message.error(formatError(result))
+          message.error(result.message)
           return
         }
         let grantFailed = false
@@ -361,7 +357,7 @@ export default function UserManagementClient() {
             })
           } catch (e) {
             grantFailed = true
-            message.error(formatError(e, '授权失败'))
+            message.error(e instanceof Error ? e.message : '授权失败')
           }
         }
         message.success(grantFailed ? '用户已创建，但部分角色授权失败' : '用户已创建')
@@ -386,7 +382,7 @@ export default function UserManagementClient() {
     const nextStatus = record.status === 'active' ? 'disabled' : 'active'
     const result = await updateUser(record.id, { status: nextStatus })
     if (!result.ok) {
-      message.error(formatError(result))
+      message.error(result.message)
       return
     }
     message.success(nextStatus === 'active' ? '用户已启用' : '用户已禁用')
@@ -403,7 +399,7 @@ export default function UserManagementClient() {
         status,
       })
       if (!result.ok) {
-        message.error(formatError(result))
+        message.error(result.message)
         return
       }
       setBatchResult(result.data)
@@ -424,7 +420,7 @@ export default function UserManagementClient() {
     try {
       const result = await batchDeleteUsers({ user_ids: selectedRowKeys.map(String) })
       if (!result.ok) {
-        message.error(formatError(result))
+        message.error(result.message)
         return
       }
       setBatchDeleteOpen(false)
@@ -451,7 +447,7 @@ export default function UserManagementClient() {
     try {
       const result = await deleteUser(deleteTarget.id)
       if (!result.ok) {
-        message.error(formatError(result))
+        message.error(result.message)
         return
       }
       message.success(`账号「${deleteTarget.username || deleteTarget.name}」已删除`)
@@ -474,7 +470,7 @@ export default function UserManagementClient() {
     try {
       const result = await resetUserPassword(editingUser.id, {})
       if (!result.ok) {
-        message.error(formatError(result))
+        message.error(result.message)
         return
       }
       const generated = result.data.password
@@ -502,7 +498,7 @@ export default function UserManagementClient() {
     try {
       const result = await unbindFeishuUser(userId)
       if (!result.ok) {
-        message.error(formatError(result))
+        message.error(result.message)
         return
       }
       message.success(
@@ -537,7 +533,7 @@ export default function UserManagementClient() {
     try {
       const result = await revokeUserSessions(editingUser.id)
       if (!result.ok) {
-        message.error(formatError(result))
+        message.error(result.message)
         return
       }
       message.success(
@@ -567,7 +563,7 @@ export default function UserManagementClient() {
   const handleKickSession = async (jti: string) => {
     const result = await revokeSession(jti)
     if (!result.ok) {
-      message.error(formatError(result))
+      message.error(result.message)
       return
     }
     message.success('已踢下线')
@@ -579,7 +575,7 @@ export default function UserManagementClient() {
     if (!sessionUser) return
     const result = await revokeUserSessions(sessionUser.id)
     if (!result.ok) {
-      message.error(formatError(result))
+      message.error(result.message)
       return
     }
     message.success(

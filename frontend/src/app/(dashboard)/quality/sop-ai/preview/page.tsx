@@ -1,6 +1,4 @@
 'use client'
-import { useAppError } from '@/components/common/AppErrorProvider'
-import { formatError } from '@/lib/errors'
 import type { UploadFile } from 'antd'
 
 interface UploadFileWithPath extends UploadFile {
@@ -14,6 +12,7 @@ import {
   Input,
   Button,
   Upload,
+  message,
   Space,
   Divider,
   Spin,
@@ -40,7 +39,6 @@ type SopAiPreviewPageProps = Record<string, never>
  * 单文件预审页面
  */
 export default function SopAiPreviewPage(_props: SopAiPreviewPageProps) {
-  const { message } = useAppError()
   const [form] = Form.useForm()
   const [loading, setLoading] = useState(false)
   const [result, setResult] = useState<CheckTaskResponse | null>(null)
@@ -71,7 +69,7 @@ export default function SopAiPreviewPage(_props: SopAiPreviewPageProps) {
 
       setResult(response)
     } catch (error: unknown) {
-      message.error((formatError(error, "操作失败")) || '预审失败')
+      message.error((error instanceof Error ? error.message : "操作失败") || '预审失败')
     } finally {
       setLoading(false)
     }

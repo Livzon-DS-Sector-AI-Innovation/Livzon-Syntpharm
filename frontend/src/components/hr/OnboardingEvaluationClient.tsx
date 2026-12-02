@@ -1,9 +1,7 @@
 'use client'
 
-import { useAppError } from '@/components/common/AppErrorProvider'
-import { formatError } from '@/lib/errors'
 import { useState } from 'react'
-import {
+import { App,
   Button,
   Card,
   DatePicker,
@@ -11,7 +9,7 @@ import {
   Input,
   Radio,
   Select,
-  Space,
+  Space
 } from 'antd'
 import {
   DownloadOutlined,
@@ -21,7 +19,7 @@ import {
 import { generateOnboardingEvaluation } from '@/actions/hr'
 
 export default function OnboardingEvaluationClient() {
-  const { message } = useAppError()
+  const { message } = App.useApp()
   const [form] = Form.useForm()
   const [submitting, setSubmitting] = useState(false)
 
@@ -84,7 +82,7 @@ export default function OnboardingEvaluationClient() {
       await generateOnboardingEvaluation(payload)
       message.success('员工上岗评估表已生成')
     } catch (err: unknown) {
-      message.error(formatError(err, '生成失败'))
+      message.error(err instanceof Error ? err.message : '生成失败')
     } finally {
       setSubmitting(false)
     }

@@ -1,15 +1,9 @@
 'use client'
 
-import { useAppError } from '@/components/common/AppErrorProvider'
-import {
-  useState } from 'react'
-import { useQuery,
-  useQueryClient } from '@tanstack/react-query'
+import { useState } from 'react'
+import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { useRouter } from 'next/navigation'
-import { Space,
-  Spin,
-  Badge,
-} from 'antd'
+import { Space, App, Spin, Badge } from 'antd'
 import {
   CheckCircleOutlined, CalendarOutlined,
   FileTextOutlined, AlertOutlined,
@@ -47,7 +41,7 @@ function accentStyle(accent: string, accentBg: string): React.CSSProperties {
 
 export default function RegulationDashboardClient() {
   const router = useRouter()
-  const { message } = useAppError()
+  const { message } = App.useApp()
   const [secondaryExpanded, setSecondaryExpanded] = useState(false)
   const queryClient = useQueryClient()
 

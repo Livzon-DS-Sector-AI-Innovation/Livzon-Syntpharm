@@ -1,7 +1,5 @@
 'use server'
 
-import { formatError } from '@/lib/errors'
-
 import { revalidatePath } from 'next/cache'
 import { getAuthHeaders } from '@/lib/auth'
 import * as safetyApi from '@/lib/api/server/safety'
@@ -781,7 +779,7 @@ export async function generateSop(file: File) {
     revalidatePath('/safety/regulation')
     return response
   } catch (err: unknown) {
-    const msg = formatError(err, '生成失败')
+    const msg = err instanceof Error ? err.message : '生成失败'
     return { code: 500, message: msg, data: null }
   }
 }

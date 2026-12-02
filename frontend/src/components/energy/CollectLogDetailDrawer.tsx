@@ -1,14 +1,7 @@
 'use client'
 
-import { useAppError } from '@/components/common/AppErrorProvider'
-import {
-  useQuery } from '@tanstack/react-query'
-import { Drawer,
-  Table,
-  Spin,
-  Empty,
-  Button,
-} from 'antd'
+import { useQuery } from '@tanstack/react-query'
+import { Drawer, Table, Spin, Empty, App, Button } from 'antd'
 import {
   InfoCircleOutlined,
   ThunderboltOutlined,
@@ -168,7 +161,7 @@ export function CollectLogDetailDrawer({
   open,
   onClose,
 }: CollectLogDetailDrawerProps) {
-  const { message: _message } = useAppError()
+  const { message: _message } = App.useApp()
   const { isLoading: loading, data: detail = null } = useQuery({
     queryKey: ['collect-log-detail', logId],
     queryFn: async () => {

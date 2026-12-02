@@ -1,16 +1,8 @@
 'use client'
 
-import { useAppError } from '@/components/common/AppErrorProvider'
-import { formatError } from '@/lib/errors'
 import { useState } from 'react'
 import { useRouter } from 'next/navigation'
-import {
-  Button,
-  Card,
-  Form,
-  Select,
-  Spin,
-} from 'antd'
+import { App, Button, Card, Form, Select, Spin, } from 'antd'
 import { PlusOutlined } from '@ant-design/icons'
 import { useQuery } from '@tanstack/react-query'
 import { fetchDepartments, fetchEmployees } from '@/lib/api/client/hr'
@@ -19,7 +11,7 @@ import type { Employee } from '@/types/hr'
 
 export default function TrainingLedgerNewClient() {
   const router = useRouter()
-  const { message } = useAppError()
+  const { message } = App.useApp()
 
   const [form] = Form.useForm()
   const [submitting, setSubmitting] = useState(false)
@@ -65,11 +57,11 @@ export default function TrainingLedgerNewClient() {
       message.success('培训台账创建成功')
       router.push(`/hr/training/ledger?employee_number=${emp.employee_number}`)
     } catch (err: unknown) {
-      if ((formatError(err, ''))?.includes('Duplicate') || (formatError(err, ''))?.includes('已存在')) {
+      if ((err instanceof Error ? err.message : '')?.includes('Duplicate') || (err instanceof Error ? err.message : '')?.includes('已存在')) {
         message.warning('该员工的培训台账已存在')
         router.push(`/hr/training/ledger?employee_number=${emp.employee_number}`)
       } else {
-        message.error(formatError(err, '创建失败'))
+        message.error(err instanceof Error ? err.message : '创建失败')
       }
     } finally {
       setSubmitting(false)

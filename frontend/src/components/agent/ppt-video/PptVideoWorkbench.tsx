@@ -1,20 +1,9 @@
 'use client'
 
-import { useAppError } from '@/components/common/AppErrorProvider'
-import { formatError } from '@/lib/errors'
-import { useCallback,
-  useEffect,
-  useMemo,
-  useRef,
-  useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import Link from 'next/link'
-import { useQuery,
-  useQueryClient } from '@tanstack/react-query'
-import {
-  Space,
-  Tag,
-  Typography,
-} from 'antd'
+import { useQuery, useQueryClient } from '@tanstack/react-query'
+import { App, Space, Tag, Typography } from 'antd'
 import { ArrowLeftOutlined } from '@ant-design/icons'
 
 import AiConfigDrawer from './AiConfigDrawer'
@@ -43,7 +32,7 @@ interface Props {
  * 出现左侧已配音、右侧还是旧版本的错位。
  */
 export default function PptVideoWorkbench({ initialDetail, voices }: Props) {
-  const { message } = useAppError()
+  const { message } = App.useApp()
   const queryClient = useQueryClient()
   const detailKey = useMemo(() => ['ppt-video', initialDetail.id] as const, [initialDetail.id])
   /**
@@ -121,7 +110,7 @@ export default function PptVideoWorkbench({ initialDetail, voices }: Props) {
   const handleSourceApplied = async () => {
     const result = await reloadPptVideoProject(detail.id)
     if (!result.success || !result.data) {
-      message.error(formatError(result))
+      message.error(result.message)
       return
     }
     setDetail(result.data)
