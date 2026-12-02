@@ -3,6 +3,7 @@
 import { useEffect, useMemo, useState } from "react"
 import { App, Drawer } from "antd"
 import { useQueryClient } from "@tanstack/react-query"
+import { usePathname } from "next/navigation"
 import { TopNav } from "./TopNav"
 import { PageViewTracker } from "./PageViewTracker"
 import { AppErrorBoundary } from "@/components/common/AppErrorBoundary"
@@ -34,6 +35,7 @@ export function AppShell({
 }: AppShellProps) {
   const [sidebarOpen, setSidebarOpen] = useState(false)
   const queryClient = useQueryClient()
+  const pathname = usePathname()
 
   // 菜单树只解析一次：TopNav 与两处 Sidebar（桌面 + 移动抽屉）共用同一份结果，
   // 以前每处各自 resolveMenus，同一次渲染里要算 3 遍。
@@ -86,7 +88,7 @@ export function AppShell({
           </Drawer>
           <main className="flex-1 overflow-y-auto bg-[var(--color-surface)] p-3 md:p-6">
             {/* 内容区局部兜底：组件渲染崩溃时保留侧边导航，并给统一中文错误页 + 重试 */}
-            <AppErrorBoundary>{children}</AppErrorBoundary>
+            <AppErrorBoundary resetKey={pathname}>{children}</AppErrorBoundary>
           </main>
         </div>
       </div>

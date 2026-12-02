@@ -7,6 +7,7 @@ import {
   displayText,
   isUserReadable,
   normalizeError,
+  truncate,
   type DisplayableError,
   type NotifyOptions,
 } from '@/lib/errors'
@@ -86,10 +87,19 @@ export function useAppError() {
 
   return useMemo(() => {
     const notifyError = (input: unknown, options?: NotifyOptions): MessageHandle => {
+      const duration = options?.duration ?? DEFAULT_DURATION_MS
+      // 可读中文字符串 = 调用方已经拼好的成品文案（`formatError(...)` 结果、业务提示），
+      // 必须原样展示。若再次归一会被当成「未知异常」，标题变成「操作失败」，
+      // 上屏表现为「操作失败：删除失败」。英文 / SQL / 错误码字符串不满足可读性，
+      // 仍走下面的归一兜底。
+      if (typeof input === 'string' && isUserReadable(input)) {
+        const text = truncate(input.trim())
+        if (shouldSkip(options?.key ?? `text:${text}`)) return NOOP_HANDLE
+        return message.error(toNode(text, options?.traceId), duration)
+      }
       const display = withOverrides(normalizeError(input), options)
       const text = displayText(display)
       const traceId = options?.traceId ?? display.traceId
-      const duration = options?.duration ?? DEFAULT_DURATION_MS
       if (shouldSkip(options?.key ?? `${display.kind}:${text}`)) return NOOP_HANDLE
       return message.error(toNode(text, traceId), duration)
     }

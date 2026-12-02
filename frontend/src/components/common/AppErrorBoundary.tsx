@@ -6,6 +6,11 @@ import { BoundaryResult } from './BoundaryResult'
 
 interface AppErrorBoundaryProps {
   children: ReactNode
+  /**
+   * 路由标识（通常是 pathname）。变化时自动清空错误态，
+   * 避免一次渲染崩溃后用户点击其它菜单仍停留在错误页。
+   */
+  resetKey?: string
   /** 自定义兜底渲染；默认渲染统一的「服务出错了」整页边界 */
   fallback?: (error: DisplayableError, reset: () => void) => ReactNode
 }
@@ -30,6 +35,12 @@ export class AppErrorBoundary extends Component<AppErrorBoundaryProps, AppErrorB
 
   componentDidCatch(error: unknown, info: ErrorInfo): void {
     console.error('[AppErrorBoundary]', error, info.componentStack)
+  }
+
+  componentDidUpdate(prevProps: AppErrorBoundaryProps): void {
+    if (this.state.error && prevProps.resetKey !== this.props.resetKey) {
+      this.setState({ error: null })
+    }
   }
 
   private readonly reset = (): void => {

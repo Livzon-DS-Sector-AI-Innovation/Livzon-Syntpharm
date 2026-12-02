@@ -64,6 +64,13 @@ const config = [
             "CallExpression[callee.property.name=/^(error|warning|success)$/] > CallExpression[callee.name='String']",
           message: "不要把异常对象直接转字符串上屏，请使用 formatError(...)。",
         },
+        // 3) 唯一入口：`App.useApp()` 拿到的是未归一的 antd 原生实例，
+        //    绕开它才能保证 error/warning 一定经过语义层。
+        {
+          selector: "CallExpression[callee.object.name='App'][callee.property.name='useApp']",
+          message:
+            "请改用 useAppError()（@/components/common/AppErrorProvider）；唯一豁免是 AppErrorProvider 自身。",
+        },
       ],
     },
   },
@@ -81,6 +88,27 @@ const config = [
     rules: {
       "no-restricted-syntax": "off",
       "no-restricted-imports": "off",
+    },
+  },
+  // 唯一入口必须直连 App.useApp()：只豁免「禁用 App.useApp」这一条，
+  // err.message / String(err) 两条门禁在该文件内继续生效。
+  {
+    files: ["src/components/common/AppErrorProvider.tsx"],
+    rules: {
+      "no-restricted-syntax": [
+        "error",
+        {
+          selector:
+            "CallExpression[callee.property.name=/^(error|warning)$/] > MemberExpression[property.name='message']",
+          message:
+            "不要把 err.message 直接上屏，请使用 formatError(err, '操作失败') 或 useAppError().showError(err)。",
+        },
+        {
+          selector:
+            "CallExpression[callee.property.name=/^(error|warning|success)$/] > CallExpression[callee.name='String']",
+          message: "不要把异常对象直接转字符串上屏，请使用 formatError(...)。",
+        },
+      ],
     },
   },
 ];
