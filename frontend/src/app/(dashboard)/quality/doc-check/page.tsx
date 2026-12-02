@@ -219,7 +219,7 @@ export default function DocCheckPage() {
       if ((error as { errorFields?: unknown }).errorFields) {
         return
       }
-      message.error({ content: (error as Error).message || '文件上传失败', key: 'upload' })
+      message.error({ content: formatError(error, '文件上传失败'), key: 'upload' })
     }
   }
 

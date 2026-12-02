@@ -31,8 +31,10 @@ export const ERROR_COPY: Record<ErrorKind, ErrorCopy> = {
     description: '可能已被他人删除，请刷新列表后重试。',
   },
   conflict: {
-    title: '数据重复，无法保存',
-    description: '该记录已存在，请修改后重试。',
+    // 409 既可能是「已存在」，也可能是「当前状态不允许此操作」（如组织架构同步进行中），
+    // 标题必须取通用措辞，否则与后端返回的业务原因（detail）拼在一起会自相矛盾。
+    title: '数据冲突，无法保存',
+    description: '该记录可能已存在，或当前状态不允许此操作，请刷新后重试。',
   },
   validation: {
     title: '提交内容有误',

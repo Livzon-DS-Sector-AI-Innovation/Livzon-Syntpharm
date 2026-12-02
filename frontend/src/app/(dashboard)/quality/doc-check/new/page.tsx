@@ -1,5 +1,6 @@
 'use client'
 import { useAppError } from '@/components/common/AppErrorProvider'
+import { formatError } from '@/lib/errors'
 
 import { useState, useRef } from 'react'
 import { useRouter } from 'next/navigation'
@@ -136,7 +137,7 @@ export default function DocCheckNewPage() {
       if ((error as { errorFields?: unknown }).errorFields) {
         return
       }
-      message.error({ content: (error as Error).message || '文件上传失败', key: 'upload' })
+      message.error({ content: formatError(error, '文件上传失败'), key: 'upload' })
     }
   }
 

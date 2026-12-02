@@ -59,6 +59,15 @@ const config = [
           message:
             "不要把 err.message 直接上屏，请使用 formatError(err, '操作失败') 或 useAppError().showError(err)。",
         },
+        // 对象形式：`message.error({ content: err.message })` /
+        // `notification.error({ description: err.message })` 的 MemberExpression
+        // 藏在 ObjectExpression 里，上面那条直接子级选择器匹配不到。
+        {
+          selector:
+            "CallExpression[callee.property.name=/^(error|warning)$/] > ObjectExpression > Property > MemberExpression[property.name='message']",
+          message:
+            "不要把 err.message 直接上屏，请使用 formatError(err, '操作失败') 或 useAppError().showError(err)。",
+        },
         {
           selector:
             "CallExpression[callee.property.name=/^(error|warning|success)$/] > CallExpression[callee.name='String']",
@@ -100,6 +109,15 @@ const config = [
         {
           selector:
             "CallExpression[callee.property.name=/^(error|warning)$/] > MemberExpression[property.name='message']",
+          message:
+            "不要把 err.message 直接上屏，请使用 formatError(err, '操作失败') 或 useAppError().showError(err)。",
+        },
+        // 对象形式：`message.error({ content: err.message })` /
+        // `notification.error({ description: err.message })` 的 MemberExpression
+        // 藏在 ObjectExpression 里，上面那条直接子级选择器匹配不到。
+        {
+          selector:
+            "CallExpression[callee.property.name=/^(error|warning)$/] > ObjectExpression > Property > MemberExpression[property.name='message']",
           message:
             "不要把 err.message 直接上屏，请使用 formatError(err, '操作失败') 或 useAppError().showError(err)。",
         },

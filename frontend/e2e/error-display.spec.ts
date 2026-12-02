@@ -1,5 +1,5 @@
 import { test, expect } from '@playwright/test'
-import { normalizeError } from '../src/lib/errors/normalize'
+import { displayText, formatError, normalizeError } from '../src/lib/errors/normalize'
 import { isUserReadable, sanitizeTraceId } from '../src/lib/errors/copy'
 
 /**
@@ -69,6 +69,36 @@ test.describe('错误归一（不上屏技术内容）', () => {
     expect(isUserReadable('产品批次已锁定')).toBe(true)
     expect(isUserReadable('Operation failed')).toBe(false)
     expect(isUserReadable('HTTP 500')).toBe(false)
+  })
+
+  test('统一 Action 失败回执（{ ok:false, error }）走同一归一', () => {
+    const display = normalizeError({
+      ok: false,
+      error: { kind: 'validation', message: '批号不能为空', status: 422 },
+    })
+    expect(display.kind).toBe('validation')
+    expect(display.detail).toBe('批号不能为空')
+    expect(display.description).not.toContain('422')
+  })
+
+  test('重复归一不叠加标题', () => {
+    const once = normalizeError({ status: 500, message: '数据库连接失败' })
+    const twice = normalizeError(once)
+    expect(twice.title).toBe(once.title)
+    expect(displayText(twice)).toBe('服务暂时异常：数据库连接失败')
+    // 正文已带「标题：」前缀时不再二次拼接
+    expect(displayText({ ...once, title: '操作失败', detail: '操作失败：数据库连接失败' })).toBe(
+      '操作失败：数据库连接失败',
+    )
+  })
+
+  test('formatError 保留中文业务原因、丢弃英文原文', () => {
+    expect(formatError(new Error('该批次已锁定，不能修改'), '保存失败')).toBe(
+      '保存失败：该批次已锁定，不能修改',
+    )
+    const technical = formatError(new Error('duplicate key value violates unique constraint'), '保存失败')
+    expect(technical).not.toContain('duplicate key')
+    expect(technical).toBe('保存失败：请稍后重试；若反复出现，请联系管理员。')
   })
 })
 
