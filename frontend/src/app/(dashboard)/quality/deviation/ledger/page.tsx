@@ -16,7 +16,7 @@ export const dynamic = 'force-dynamic'
 
 export const metadata: Metadata = { title: '偏差台账' }
 
-const DEFAULT_PAGE_SIZE = 20
+const DEFAULT_PAGE_SIZE = 10
 const MAX_PAGE_SIZE = 100
 
 interface PageProps {
@@ -38,6 +38,7 @@ function pickPositiveInt(value: string | undefined, fallback: number, max?: numb
 export default async function DeviationLedgerPage({ searchParams }: PageProps) {
   const params = await searchParams
   const filters: DeviationLedgerFilters = {
+    title: pickString(params.title),
     reason_category: pickString(params.reason_category),
     status: pickString(params.status),
     department: pickString(params.department),

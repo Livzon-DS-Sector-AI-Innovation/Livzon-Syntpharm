@@ -590,6 +590,8 @@ export type DeviationJobState = components['schemas']['AsyncJobState']
 
 /** 台账查询参数：只在前端 URL / 请求 query 上使用 */
 export interface DeviationLedgerFilters {
+  /** 偏差名称模糊匹配 */
+  title?: string
   reason_category?: string
   status?: string
   department?: string
