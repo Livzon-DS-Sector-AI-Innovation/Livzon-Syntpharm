@@ -1,8 +1,12 @@
 
 'use client'
+import { formatError } from '@/lib/errors'
+import { useAppError } from '@/components/common/AppErrorProvider'
 
-import { useState } from 'react'
-import { useQuery, useQueryClient } from '@tanstack/react-query'
+import {
+  useState } from 'react'
+import { useQuery,
+  useQueryClient } from '@tanstack/react-query'
 import { useRouter } from 'next/navigation'
 import {
   Table,
@@ -19,7 +23,6 @@ import {
   Divider,
   Spin,
   Tooltip,
-  App,
 } from 'antd'
 import type { ColumnsType } from 'antd/es/table'
 import type { UploadProps } from 'antd'
@@ -88,7 +91,7 @@ const $muted = actionLink('#787671')
 
 export default function RegulationPage() {
   const [activeTab, setActiveTab] = useState('regulations')
-  const { modal, message } = App.useApp()
+  const { modal, message } = useAppError()
 
   // ========== Regulation States ==========
   const [regForm] = Form.useForm()
@@ -227,7 +230,7 @@ export default function RegulationPage() {
             message.success('删除成功')
             queryClient.invalidateQueries({ queryKey: ['safety-regulations'] })
           } else {
-            message.error(response.message || '删除失败')
+            message.error(formatError({ message: response.message }, '删除失败'))
           }
         } catch {
           message.error('删除失败')
@@ -271,7 +274,7 @@ export default function RegulationPage() {
           queryClient.invalidateQueries({ queryKey: ['safety-regulations'] })
           setRegDrawerOpen(false)
         } else {
-          message.error(response.message || '更新失败')
+          message.error(formatError({ message: response.message }, '更新失败'))
         }
       } else {
         const response = await createRegulation(values as OperationRegulationFormData)
@@ -281,7 +284,7 @@ export default function RegulationPage() {
           setRegDrawerOpen(false)
           regForm.resetFields()
         } else {
-          message.error(response.message || '创建失败')
+          message.error(formatError({ message: response.message }, '创建失败'))
         }
       }
     } catch {
@@ -295,7 +298,7 @@ export default function RegulationPage() {
     try {
       const result = await exportRegulationPdfBase64(record.id)
       if (result.code !== 0 || !result.data) {
-        message.error(result.message || '导出 PDF 失败')
+        message.error(formatError({ message: result.message }, '导出 PDF 失败'))
         return
       }
       const byteCharacters = atob(result.data)
@@ -338,7 +341,7 @@ export default function RegulationPage() {
         setRevDrawerOpen(false)
         revForm.resetFields()
       } else {
-        message.error(response.message || '创建失败')
+        message.error(formatError({ message: response.message }, '创建失败'))
       }
     } catch {
       // form validation error
@@ -361,7 +364,7 @@ export default function RegulationPage() {
             message.success('删除成功')
             queryClient.invalidateQueries({ queryKey: ['safety-revisions'] })
           } else {
-            message.error(response.message || '删除失败')
+            message.error(formatError({ message: response.message }, '删除失败'))
           }
         } catch {
           message.error('删除失败')
@@ -379,7 +382,7 @@ export default function RegulationPage() {
         refetchRevisions()
         refetchRegulations()
       } else {
-        message.error(response.message || '修订失败')
+        message.error(formatError({ message: response.message }, '修订失败'))
       }
     } catch {
       message.error('修订失败')
@@ -406,7 +409,7 @@ export default function RegulationPage() {
       if (response.code === 200) {
         setAiContent((response.data as { generated_content: string }).generated_content)
       } else {
-        message.error(response.message || 'AI生成失败')
+        message.error(formatError({ message: response.message }, 'AI生成失败'))
         setAiModalVisible(false)
       }
     } catch {
@@ -430,7 +433,7 @@ export default function RegulationPage() {
         refetchRevisions()
         refetchRegulations()
       } else {
-        message.error(response.message || '确认失败')
+        message.error(formatError({ message: response.message }, '确认失败'))
       }
     } catch {
       message.error('确认失败')
@@ -448,7 +451,7 @@ export default function RegulationPage() {
         message.success('修订范围识别完成')
         refetchRevisions()
       } else {
-        message.error(response.message || '识别失败')
+        message.error(formatError({ message: response.message }, '识别失败'))
       }
     } catch {
       message.error('识别失败')

@@ -1,9 +1,13 @@
 'use client'
 
-import { useMemo, useState, type Key } from 'react'
-import { useQuery, useQueryClient } from '@tanstack/react-query'
+import { useAppError } from '@/components/common/AppErrorProvider'
+import { formatError } from '@/lib/errors'
+import { useMemo,
+  useState,
+  type Key } from 'react'
+import { useQuery,
+  useQueryClient } from '@tanstack/react-query'
 import {
-  App,
   Button,
   Card,
   Descriptions,
@@ -193,7 +197,7 @@ function ResourcesTab() {
 // ── Tab 3：缓存管理 ───────────────────────────────────────────────
 
 function RedisTab() {
-  const { message } = App.useApp()
+  const { message } = useAppError()
   const queryClient = useQueryClient()
   const [prefix, setPrefix] = useState('')
   const [queryPrefix, setQueryPrefix] = useState('')
@@ -219,7 +223,7 @@ function RedisTab() {
       queryClient.invalidateQueries({ queryKey: ['ops-redis'] })
       queryClient.invalidateQueries({ queryKey: ['ops-redis-keys'] })
     } catch (error) {
-      if (error instanceof Error) message.error(error.message)
+      if (error instanceof Error) message.error(formatError(error))
     }
   }
 
@@ -306,7 +310,7 @@ const kindLabel: Record<string, { label: string; color: string }> = {
 
 function TasksTab() {
   const queryClient = useQueryClient()
-  const { message } = App.useApp()
+  const { message } = useAppError()
   const { can, loading: permissionLoading } = usePermission()
   const canManage = !permissionLoading && can(PERM.opsManage)
   const [keyword, setKeyword] = useState('')
@@ -325,7 +329,7 @@ function TasksTab() {
       message.success(enabled ? '已启用' : '已禁用')
       queryClient.invalidateQueries({ queryKey: ['ops-tasks'] })
     } catch (e) {
-      message.error(e instanceof Error ? e.message : '切换失败')
+      message.error(formatError(e, '切换失败'))
     }
   }
 
@@ -341,7 +345,7 @@ function TasksTab() {
         message.success(`已${enabled ? '启用' : '禁用'} ${result.succeeded.length} 个任务`)
       }
     } catch (error) {
-      message.error(error instanceof Error ? error.message : '批量切换失败')
+      message.error(formatError(error, '批量切换失败'))
     } finally {
       setBatching(false)
     }
@@ -464,7 +468,7 @@ function TasksTab() {
 // ── Tab 5：API 管理（启停开关）───────────────────────────────────
 
 function ApiTab() {
-  const { message } = App.useApp()
+  const { message } = useAppError()
   const queryClient = useQueryClient()
 
   // 权限：无「系统运维管理」权限时隐藏接口启停入口（只读信息仍可查看）
@@ -510,7 +514,7 @@ function ApiTab() {
       setReason('')
       queryClient.invalidateQueries({ queryKey: ['ops-api-routes'] })
     } catch (error) {
-      if (error instanceof Error) message.error(error.message)
+      if (error instanceof Error) message.error(formatError(error))
     } finally {
       setSaving(false)
     }
@@ -522,7 +526,7 @@ function ApiTab() {
       message.success(`已启用 ${record.method} ${record.route}`)
       queryClient.invalidateQueries({ queryKey: ['ops-api-routes'] })
     } catch (error) {
-      if (error instanceof Error) message.error(error.message)
+      if (error instanceof Error) message.error(formatError(error))
     }
   }
 
@@ -543,7 +547,7 @@ function ApiTab() {
         message.success(`已${enabled ? '启用' : '禁用'} ${result.succeeded.length} 个接口`)
       }
     } catch (error) {
-      message.error(error instanceof Error ? error.message : '批量切换失败')
+      message.error(formatError(error, '批量切换失败'))
     } finally {
       setBatching(false)
     }
@@ -731,7 +735,7 @@ const levelColor: Record<string, string> = {
 }
 
 function LogsTab() {
-  const { message } = App.useApp()
+  const { message } = useAppError()
   const queryClient = useQueryClient()
   const [levels, setLevels] = useState<string[]>([])
   const [keyword, setKeyword] = useState('')
@@ -751,7 +755,7 @@ function LogsTab() {
       message.success(`已清空 ${result.cleared} 条缓冲日志`)
       queryClient.invalidateQueries({ queryKey: ['ops-logs'] })
     } catch (error) {
-      if (error instanceof Error) message.error(error.message)
+      if (error instanceof Error) message.error(formatError(error))
     }
   }
 

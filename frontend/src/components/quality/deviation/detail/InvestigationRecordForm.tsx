@@ -1,7 +1,23 @@
 'use client'
 
-import { useEffect, useMemo, useRef, useState } from 'react'
-import { App, Button, Checkbox, DatePicker, Form, Input, Modal, Popconfirm, Select, Space, Upload } from 'antd'
+import { useAppError } from '@/components/common/AppErrorProvider'
+import { formatError } from '@/lib/errors'
+import { useEffect,
+  useMemo,
+  useRef,
+  useState } from 'react'
+import {
+  Button,
+  Checkbox,
+  DatePicker,
+  Form,
+  Input,
+  Modal,
+  Popconfirm,
+  Select,
+  Space,
+  Upload,
+} from 'antd'
 import {
   DeleteOutlined,
   DownloadOutlined,
@@ -121,7 +137,7 @@ export function InvestigationRecordForm({
   onPreviewAttachment,
   onCancel,
 }: InvestigationRecordFormProps) {
-  const { message, modal } = App.useApp()
+  const { message, modal } = useAppError()
   const [form] = Form.useForm<FormValues>()
   const [busy, setBusy] = useState(false)
   const [savingDraft, setSavingDraft] = useState(false)
@@ -251,7 +267,7 @@ export function InvestigationRecordForm({
       message.success('草稿已暂存')
       onLedgerChange(result.data)
     } else {
-      message.error(result.message)
+      message.error(formatError(result))
     }
   }
 
@@ -272,7 +288,7 @@ export function InvestigationRecordForm({
           message.success('草稿已清除')
           onLedgerChange(result.data)
         } else {
-          message.error(result.message)
+          message.error(formatError(result))
         }
       },
     })
@@ -314,7 +330,7 @@ export function InvestigationRecordForm({
       setDraftSavedAt(null)
       onSubmitted(result.data)
     } else {
-      message.error(result.message)
+      message.error(formatError(result))
     }
   }
 
@@ -412,7 +428,7 @@ export function InvestigationRecordForm({
       form.setFieldValue('attachment_file_ids', [...current, ...newIds])
       onLedgerChange(result.data)
     } else {
-      message.error(result.message)
+      message.error(formatError(result))
     }
   }
 
@@ -427,7 +443,7 @@ export function InvestigationRecordForm({
       message.success('附件已删除')
       onLedgerChange(result.data)
     } else {
-      message.error(result.message)
+      message.error(formatError(result))
     }
   }
 

@@ -68066,7 +68066,7 @@
           "\u8d28\u91cf\u7ba1\u7406 - \u504f\u5dee\u53f0\u8d26"
         ],
         "summary": "\u504f\u5dee\u53f0\u8d26\u5217\u8868",
-        "description": "\u6309\u539f\u56e0\u5206\u7c7b / \u72b6\u6001 / \u53d1\u751f\u90e8\u95e8\u7b5b\u9009\uff0c\u6309\u53d1\u73b0\u65e5\u671f\u5012\u5e8f\u3002",
+        "description": "\u6309\u504f\u5dee\u540d\u79f0 / \u539f\u56e0\u5206\u7c7b / \u72b6\u6001 / \u53d1\u751f\u90e8\u95e8\u7b5b\u9009\uff0c\u6309\u53d1\u73b0\u65e5\u671f\u5012\u5e8f\u3002",
         "operationId": "list_ledger_api_v1_quality_deviation_ledger_get",
         "parameters": [
           {
@@ -68104,6 +68104,25 @@
               "title": "Department"
             },
             "description": "\u53d1\u751f\u90e8\u95e8"
+          },
+          {
+            "name": "title",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "maxLength": 200
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "\u504f\u5dee\u540d\u79f0\uff08\u6a21\u7cca\u5339\u914d\uff09",
+              "title": "Title"
+            },
+            "description": "\u504f\u5dee\u540d\u79f0\uff08\u6a21\u7cca\u5339\u914d\uff09"
           },
           {
             "name": "reason_category",
@@ -68183,7 +68202,7 @@
               "maximum": 100,
               "minimum": 1,
               "description": "\u6bcf\u9875\u6570\u91cf",
-              "default": 20,
+              "default": 10,
               "title": "Page Size"
             },
             "description": "\u6bcf\u9875\u6570\u91cf"

@@ -106,6 +106,25 @@ def test_superuser_can_delete_any_status_but_stranger_cannot() -> None:
     assert _can_delete_ledger(_row_with(status="closed"), uuid.uuid4(), False, set()) is False
 
 
+def test_module_owner_or_delegate_can_delete_any_status() -> None:
+    """模块负责人/代表（权限体系 owner/delegate）可删任意状态，与部门质量负责人矩阵无关。"""
+    module_admin = uuid.uuid4()
+    statuses = ("draft", "pending_qa_review", "pending_investigation", "pending_qa_head_review", "closed", "cancelled")
+    for status in statuses:
+        assert (
+            _can_delete_ledger(
+                _row_with(status=status),
+                module_admin,
+                False,
+                set(),
+                viewer_is_module_admin=True,
+            )
+            is True
+        )
+    # 未持有模块负责人/代表角色时仍按原矩阵拒绝流程中的记录
+    assert _can_delete_ledger(_row_with(status="pending_qa_review"), module_admin, False, set()) is False
+
+
 # ── 需求 2-1：AI 前置校验 ───────────────────────────────────────────────
 
 

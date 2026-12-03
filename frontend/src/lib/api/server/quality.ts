@@ -26,6 +26,7 @@ import type {
   DeviationAiAnalysisCompare,
   DeviationAiAnalysisInput,
   DeviationAiAnalysisRecordList,
+  DeviationAiAnalysisRecordQuery,
   DeviationAttachmentComment,
   DeviationAttachmentCommentCreateInput,
   DeviationAttachmentCommentUpdateInput,
@@ -745,11 +746,12 @@ export async function uploadLcExcel(formData: FormData): Promise<UploadLcRespons
 
 // ============ 偏差台账 ============
 
-/** 台账列表：状态 / 发生部门 / 发现日期区间筛选，按发现日期倒序 */
+/** 台账列表：偏差名称 / 状态 / 发生部门 / 发现日期区间筛选，按发现日期倒序 */
 export async function fetchDeviationLedgerList(
   params: DeviationLedgerFilters = {},
 ): Promise<DeviationLedgerListResult> {
   const searchParams = new URLSearchParams()
+  if (params.title) searchParams.set('title', params.title)
   if (params.reason_category) searchParams.set('reason_category', params.reason_category)
   if (params.status) searchParams.set('status', params.status)
   if (params.department) searchParams.set('department', params.department)
@@ -850,7 +852,7 @@ export async function fetchCompleteDeviationAiAnalysis(
 /** AI 分析记录列表（时间倒序，可按类型 / 文档版本筛选） */
 export async function fetchDeviationAiAnalysisRecords(
   id: string,
-  params: { page?: number; page_size?: number; analysis_type?: string; document_version?: number } = {},
+  params: DeviationAiAnalysisRecordQuery = {},
 ): Promise<DeviationAiAnalysisRecordList> {
   const query = new URLSearchParams()
   if (params.page) query.set('page', String(params.page))

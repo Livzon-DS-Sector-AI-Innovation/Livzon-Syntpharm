@@ -1,5 +1,7 @@
 'use client'
+import { useAppError } from '@/components/common/AppErrorProvider'
 
+import { formatError } from '@/lib/errors'
 import { useState, useCallback } from 'react'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import {
@@ -8,7 +10,6 @@ import {
   Input,
   Form,
   Tag,
-  message,
   Popconfirm,
   DatePicker,
   Upload,
@@ -78,6 +79,7 @@ const getUsageLevel = (used: number, max: number): 'low' | 'mid' | 'high' | 'cri
 }
 
 export default function ChromColumnPage() {
+  const { message } = useAppError()
   const [page, setPage] = useState(1)
   const [pageSize, setPageSize] = useState(20)
   const [viewMode, setViewMode] = useState<'card' | 'table'>('card')
@@ -191,7 +193,7 @@ export default function ChromColumnPage() {
       queryClient.invalidateQueries({ queryKey: ['chrom-column-list'] })
       queryClient.invalidateQueries({ queryKey: ['chrom-column-stats'] })
     } catch (e: unknown) {
-      message.error((e instanceof Error ? e.message : '删除失败'))
+      message.error((formatError(e, '删除失败')))
     }
   }
 
@@ -202,7 +204,7 @@ export default function ChromColumnPage() {
       queryClient.invalidateQueries({ queryKey: ['chrom-column-list'] })
       queryClient.invalidateQueries({ queryKey: ['chrom-column-stats'] })
     } catch (e: unknown) {
-      message.error((e as Error).message || '操作失败')
+      message.error(formatError(e, '操作失败'))
     }
   }
 
@@ -251,7 +253,7 @@ export default function ChromColumnPage() {
       queryClient.invalidateQueries({ queryKey: ['chrom-column-stats'] })
     } catch (e: unknown) {
       if (e && typeof e === "object" && "errorFields" in e) return
-      message.error((e instanceof Error ? e.message : '保存失败'))
+      message.error((formatError(e, '保存失败')))
     } finally {
       setDrawerLoading(false)
     }
@@ -262,7 +264,7 @@ export default function ChromColumnPage() {
       await downloadChromColumnTemplate()
       message.success('模板下载成功')
     } catch (e: unknown) {
-      message.error((e as Error).message || '模板下载失败')
+      message.error(formatError(e, '模板下载失败'))
     }
   }
 
@@ -273,7 +275,7 @@ export default function ChromColumnPage() {
       queryClient.invalidateQueries({ queryKey: ['chrom-column-list'] })
       queryClient.invalidateQueries({ queryKey: ['chrom-column-stats'] })
     } catch (e: unknown) {
-      message.error((e instanceof Error ? e.message : '导入失败'))
+      message.error((formatError(e, '导入失败')))
     }
     return false
   }

@@ -1,10 +1,12 @@
 'use client'
 
-import { useMemo, useState } from 'react'
+import { useAppError } from '@/components/common/AppErrorProvider'
+import { formatError } from '@/lib/errors'
+import { useMemo,
+  useState } from 'react'
 import { useRouter } from 'next/navigation'
 import { useQuery } from '@tanstack/react-query'
 import {
-  App,
   Button,
   Empty,
   Form,
@@ -281,7 +283,7 @@ function collectParentKeys(rows: MenuRow[]): string[] {
 }
 
 export default function MenuManagerClient() {
-  const { message, modal } = App.useApp()
+  const { message, modal } = useAppError()
   const router = useRouter()
   // 注意：hook 必须写在任何 early return 之前
   const { can, loading: permissionLoading } = usePermission()
@@ -383,7 +385,7 @@ export default function MenuManagerClient() {
     try {
       const result = await saveMenuConfig(next)
       if (!result.ok) {
-        message.error(result.message)
+        message.error(formatError(result))
         return false
       }
       message.success(successMsg)

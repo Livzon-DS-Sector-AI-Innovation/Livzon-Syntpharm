@@ -1,6 +1,15 @@
 'use client'
 
-import { App, Button, Card, Row, Col, Popconfirm, Spin, } from 'antd'
+import { useAppError } from '@/components/common/AppErrorProvider'
+import { formatError } from '@/lib/errors'
+import {
+  Button,
+  Card,
+  Row,
+  Col,
+  Popconfirm,
+  Spin,
+} from 'antd'
 import { PlusOutlined, DeleteOutlined, EditOutlined, FileTextOutlined } from '@ant-design/icons'
 import Link from 'next/link'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
@@ -13,7 +22,7 @@ interface AnnualPlanDeptClientProps {
 }
 
 export default function AnnualPlanDeptClient({ department }: AnnualPlanDeptClientProps) {
-  const { message } = App.useApp()
+  const { message } = useAppError()
   const queryClient = useQueryClient()
 
   const { data: plans = [], isLoading: loading } = useQuery<AnnualTrainingPlan[]>({
@@ -33,7 +42,7 @@ export default function AnnualPlanDeptClient({ department }: AnnualPlanDeptClien
       queryClient.invalidateQueries({ queryKey: ['hr-annual-plans'] })
       message.success('删除成功')
     } catch (err: unknown) {
-      message.error(err instanceof Error ? err.message : '删除失败')
+      message.error(formatError(err, '删除失败'))
     }
   }
 

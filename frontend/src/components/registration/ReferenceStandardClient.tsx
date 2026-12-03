@@ -1,9 +1,24 @@
 'use client'
 
+import { useAppError } from '@/components/common/AppErrorProvider'
+import { formatError } from '@/lib/errors'
 import { useState } from 'react'
-import { useQuery, keepPreviousData } from '@tanstack/react-query'
+import { useQuery,
+  keepPreviousData } from '@tanstack/react-query'
 import { DataUnavailable } from '@/components/common/DataUnavailable'
-import { UploadFile, Table, Input, Button, Space, App, Modal, Form, Upload, Row, Col, Spin, Alert } from 'antd'
+import { UploadFile,
+  Table,
+  Input,
+  Button,
+  Space,
+  Modal,
+  Form,
+  Upload,
+  Row,
+  Col,
+  Spin,
+  Alert,
+} from 'antd'
 import { FileSearchOutlined } from '@ant-design/icons'
 import { ReferenceStandardListItem } from '@/types/registration'
 import { fetchReferenceStandards, fetchReferenceStandardDownloadUrl } from '@/lib/api/client/registration'
@@ -23,7 +38,7 @@ export default function ReferenceStandardClient({
   initialRecords,
   initialTotal,
 }: ReferenceStandardClientProps) {
-  const { message } = App.useApp()
+  const { message } = useAppError()
   const [drugName, setDrugName] = useState('')
   // 已提交的查询条件：输入框内容不直接触发请求，点「搜索」才提交
   const [query, setQuery] = useState<{ page: number; pageSize: number; drugName: string }>({
@@ -152,7 +167,7 @@ export default function ReferenceStandardClient({
         setParsedInfo('')
         void recordsQuery.refetch()
       } else {
-        message.error(result.message)
+        message.error(formatError(result))
       }
     } catch (err: unknown) {
       message.error((err instanceof Error ? err.message : null) || '生成失败')

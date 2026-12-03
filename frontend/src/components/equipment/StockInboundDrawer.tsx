@@ -1,7 +1,16 @@
 'use client'
 
-import { useEffect } from 'react'
-import { App, Drawer, Form, Input, InputNumber, Button, Space } from 'antd'
+import { useAppError } from '@/components/common/AppErrorProvider'
+import {
+  useEffect } from 'react'
+import {
+  Drawer,
+  Form,
+  Input,
+  InputNumber,
+  Button,
+  Space,
+} from 'antd'
 import { useEquipmentStore } from '@/stores/equipment'
 import { stockInbound } from '@/actions/equipment'
 import { StockInboundInput } from '@/types/equipment/generated-bridge'
@@ -13,7 +22,7 @@ interface StockInboundDrawerProps {
 }
 
 export function StockInboundDrawer({ onRefresh }: StockInboundDrawerProps) {
-  const { message } = App.useApp()
+  const { message } = useAppError()
   const [form] = Form.useForm()
   const { stockInboundDrawerOpen, stockInboundSparePartId, closeStockInboundDrawer } = useEquipmentStore()
 

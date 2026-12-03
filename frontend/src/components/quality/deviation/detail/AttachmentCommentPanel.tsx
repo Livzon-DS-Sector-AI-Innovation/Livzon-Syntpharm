@@ -1,8 +1,24 @@
 'use client'
+import { formatError } from '@/lib/errors'
 
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { useAppError } from '@/components/common/AppErrorProvider'
+import {
+  useCallback,
+  useEffect,
+  useMemo,
+  useRef,
+  useState } from 'react'
 import { useQuery } from '@tanstack/react-query'
-import { App, Avatar, Button, Empty, Input, Popconfirm, Segmented, Spin, Tooltip } from 'antd'
+import {
+  Avatar,
+  Button,
+  Empty,
+  Input,
+  Popconfirm,
+  Segmented,
+  Spin,
+  Tooltip,
+} from 'antd'
 import { CheckCircleOutlined, DeleteOutlined, ReloadOutlined, SendOutlined } from '@ant-design/icons'
 import {
   createDeviationAttachmentComment,
@@ -176,7 +192,7 @@ export function AttachmentCommentPanel({
   onHighlightChange,
   onCountChange,
 }: AttachmentCommentPanelProps) {
-  const { message } = App.useApp()
+  const { message } = useAppError()
   const { user, isSuperuser } = usePermission()
   const [filter, setFilter] = useState<CommentFilter>('all')
   const [draft, setDraft] = useState('')
@@ -250,7 +266,7 @@ export function AttachmentCommentPanel({
     })
     setPending(false)
     if (result.code !== 200 || !result.data) {
-      message.error(result.message || '批注提交失败')
+      message.error(formatError({ message: result.message }, '批注提交失败'))
       return
     }
     setDraft('')
@@ -264,7 +280,7 @@ export function AttachmentCommentPanel({
         status: comment.status === 'open' ? 'resolved' : 'open',
       })
       if (result.code !== 200) {
-        message.error(result.message || '批注更新失败')
+        message.error(formatError({ message: result.message }, '批注更新失败'))
         return
       }
       await refetch()
@@ -276,7 +292,7 @@ export function AttachmentCommentPanel({
     async (comment: DeviationAttachmentComment) => {
       const result = await deleteDeviationAttachmentComment(ledgerId, fileId, comment.id)
       if (result.code !== 200) {
-        message.error(result.message || '批注删除失败')
+        message.error(formatError({ message: result.message }, '批注删除失败'))
         return
       }
       message.success('批注已删除')

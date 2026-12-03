@@ -52,6 +52,23 @@ async def test_ledger_list_returns_envelope(auth_client: AsyncClient) -> None:
     assert payload["meta"]["page"] == 1
 
 
+async def test_ledger_list_defaults_to_ten_and_accepts_title_keyword(auth_client: AsyncClient) -> None:
+    """默认每页 10 条；偏差名称模糊查询参数不改变响应结构。"""
+    default_response = await auth_client.get("/api/v1/quality/deviation/ledger")
+    assert default_response.status_code == 200
+    assert default_response.json()["data"]["page_size"] == 10
+
+    filtered_response = await auth_client.get(
+        "/api/v1/quality/deviation/ledger",
+        params={"page": 1, "page_size": 10, "title": "偏差"},
+    )
+    assert filtered_response.status_code == 200
+    payload = filtered_response.json()
+    assert payload["code"] == 200
+    assert payload["data"]["page_size"] == 10
+    assert isinstance(payload["data"]["items"], list)
+
+
 async def test_ledger_statistics_shape(auth_client: AsyncClient) -> None:
     response = await auth_client.get("/api/v1/quality/deviation/ledger/statistics")
     assert response.status_code == 200

@@ -1,7 +1,18 @@
 'use client'
 
-import { useState, useMemo } from 'react'
-import {Card, Slider, Button, Space, Alert, Select, Row, Col, App} from 'antd'
+import { useAppError } from '@/components/common/AppErrorProvider'
+import {
+  useState,
+  useMemo } from 'react'
+import {Card,
+  Slider,
+  Button,
+  Space,
+  Alert,
+  Select,
+  Row,
+  Col,
+} from 'antd'
 import {CheckCircleOutlined, ReloadOutlined, DownloadOutlined} from '@ant-design/icons'
 import ReactECharts from 'echarts-for-react'
 import type { DimensionAssessment, DimensionWeights, ExperimentRecord } from '@/types/research'
@@ -14,7 +25,7 @@ interface ModuleAssessmentProps {
 }
 
 export function ModuleAssessment({ routeId: _routeId, selectedRouteName, experiments = [], onComplete }: ModuleAssessmentProps) {
-  const { message } = App.useApp()
+  const { message } = useAppError()
   const [weights, setWeights] = useState<DimensionWeights>({
     safety: 30,
     environmental: 20,

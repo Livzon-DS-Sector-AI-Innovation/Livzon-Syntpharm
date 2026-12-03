@@ -1,8 +1,16 @@
 'use client'
 
+import { useAppError } from '@/components/common/AppErrorProvider'
+import { formatError } from '@/lib/errors'
 import { useState } from 'react'
 import { useRouter } from 'next/navigation'
-import { Alert, App, Button, Card, Form, Input, Typography } from 'antd'
+import { Alert,
+  Button,
+  Card,
+  Form,
+  Input,
+  Typography,
+} from 'antd'
 import { changeMyPassword } from '@/actions/users'
 
 const { Text, Title } = Typography
@@ -21,7 +29,7 @@ interface ChangePasswordClientProps {
  * - 已改密的用户可从右上角用户菜单主动进入，修改自己的密码。
  */
 export function ChangePasswordClient({ userName, forced = false }: ChangePasswordClientProps) {
-  const { message } = App.useApp()
+  const { message } = useAppError()
   const router = useRouter()
   const [form] = Form.useForm()
   const [submitting, setSubmitting] = useState(false)
@@ -37,7 +45,7 @@ export function ChangePasswordClient({ userName, forced = false }: ChangePasswor
         new_password: values.new_password,
       })
       if (!result.ok) {
-        message.error(result.message)
+        message.error(formatError(result))
         return
       }
       message.success('密码已修改')

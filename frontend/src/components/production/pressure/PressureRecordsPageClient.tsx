@@ -1,7 +1,9 @@
 'use client'
 
-import { useState } from 'react'
-import { App,
+import { useAppError } from '@/components/common/AppErrorProvider'
+import {
+  useState } from 'react'
+import {
   Table,
   Button,
   Space,
@@ -35,7 +37,7 @@ const { Title, Text } = Typography
 const { RangePicker } = DatePicker
 
 export function PressureRecordsPageClient() {
-  const { message } = App.useApp()
+  const { message } = useAppError()
   const queryClient = useQueryClient()
   const [page, setPage] = useState(1)
   const [pageSize, setPageSize] = useState(20)

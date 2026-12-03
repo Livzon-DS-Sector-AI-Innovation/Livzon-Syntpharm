@@ -1,7 +1,13 @@
 'use client'
 
-import { useEffect } from 'react'
-import { App, Form, Input, Modal } from 'antd'
+import { useAppError } from '@/components/common/AppErrorProvider'
+import {
+  useEffect } from 'react'
+import {
+  Form,
+  Input,
+  Modal,
+} from 'antd'
 import { createLocation, updateLocation } from '@/actions/equipment'
 import { Location } from '@/types/equipment/generated-bridge'
 
@@ -18,7 +24,7 @@ interface LocationEditorProps {
 
 export function LocationEditor({ mode, parentId, initialData, open, onOpenChange, onSuccess }: LocationEditorProps) {
   const [form] = Form.useForm()
-  const { message } = App.useApp()
+  const { message } = useAppError()
 
   useEffect(() => {
     if (open) {

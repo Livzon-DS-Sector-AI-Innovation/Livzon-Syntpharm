@@ -1,5 +1,7 @@
 'use server'
 
+import { formatError } from '@/lib/errors'
+
 import { revalidatePath } from 'next/cache'
 import {
   AuthorizationLetterCreateInput,
@@ -87,7 +89,7 @@ export async function generateAuthorizationLetter(
   } catch (error) {
     return {
       success: false,
-      message: error instanceof Error ? error.message : '生成授权书失败',
+      message: formatError(error, '生成授权书失败'),
     }
   }
 }
@@ -132,7 +134,7 @@ export async function generateReferenceStandard(
   } catch (error) {
     return {
       success: false,
-      message: error instanceof Error ? error.message : '生成对照物质说明表失败',
+      message: formatError(error, '生成对照物质说明表失败'),
     }
   }
 }
@@ -232,7 +234,7 @@ export async function advanceProjectStage(
     revalidatePath('/registration/projects')
     return { success: true, message: '阶段已更新', data: dataPayload }
   } catch (error) {
-    return { success: false, message: error instanceof Error ? error.message : '阶段推进失败' }
+    return { success: false, message: formatError(error, '阶段推进失败') }
   }
 }
 
@@ -246,6 +248,6 @@ export async function addProjectProgressLog(
     revalidatePath('/registration/projects')
     return { success: true, message: '记录已添加', data: dataPayload }
   } catch (error) {
-    return { success: false, message: error instanceof Error ? error.message : '添加记录失败' }
+    return { success: false, message: formatError(error, '添加记录失败') }
   }
 }

@@ -1,10 +1,13 @@
 'use client'
 
-import { useState, type Key } from 'react'
-import { useQuery, useQueryClient } from '@tanstack/react-query'
+import { useAppError } from '@/components/common/AppErrorProvider'
+import { formatError } from '@/lib/errors'
+import { useState,
+  type Key } from 'react'
+import { useQuery,
+  useQueryClient } from '@tanstack/react-query'
 import {
   Alert,
-  App,
   Button,
   Empty,
   Form,
@@ -41,7 +44,7 @@ const categoryOptions = [
 ]
 
 export default function RoleManagementClient() {
-  const { message } = App.useApp()
+  const { message } = useAppError()
 
   // 权限：无「角色管理」权限时隐藏全部写操作入口
   // （前端隐藏只是体验优化，后端 require_permission 仍会拦截绕过前端的调用）
@@ -80,7 +83,7 @@ export default function RoleManagementClient() {
         status="403"
         title="无权限访问角色管理"
         subTitle={
-          permissionError instanceof Error ? permissionError.message : '请联系管理员为你授权'
+          formatError(permissionError, '请联系管理员为你授权')
         }
       />
     )
@@ -138,7 +141,7 @@ export default function RoleManagementClient() {
         if (!permissionsReadonly) payload.permission_codes = values.permission_codes ?? []
         const result = await updateRole(editing.id, payload)
         if (!result.ok) {
-          message.error(result.message)
+          message.error(formatError(result))
           return
         }
         message.success('角色已更新')
@@ -154,7 +157,7 @@ export default function RoleManagementClient() {
         }
         const result = await createRole(payload)
         if (!result.ok) {
-          message.error(result.message)
+          message.error(formatError(result))
           return
         }
         message.success('角色已创建')
@@ -169,7 +172,7 @@ export default function RoleManagementClient() {
   const handleResetDefault = async (record: RoleDetail) => {
     const result = await resetRoleToDefault(record.id)
     if (!result.ok) {
-      message.error(result.message)
+      message.error(formatError(result))
       return
     }
     message.success('已恢复为默认权限，并重新纳入自动同步')
@@ -179,7 +182,7 @@ export default function RoleManagementClient() {
   const handleDelete = async (record: RoleDetail) => {
     const result = await deleteRole(record.id)
     if (!result.ok) {
-      message.error(result.message)
+      message.error(formatError(result))
       return
     }
     message.success('角色已删除')
@@ -195,7 +198,7 @@ export default function RoleManagementClient() {
     try {
       const result = await batchUpdateRoleStatus(selectedRowKeys.map(String), status)
       if (!result.ok) {
-        message.error(result.message)
+        message.error(formatError(result))
         return
       }
       setBatchResult(result.data)
@@ -217,7 +220,7 @@ export default function RoleManagementClient() {
     try {
       const result = await batchDeleteRoles(selectedRowKeys.map(String))
       if (!result.ok) {
-        message.error(result.message)
+        message.error(formatError(result))
         return
       }
       setDeleteConfirmOpen(false)

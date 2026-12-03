@@ -1,5 +1,7 @@
 'use client'
+import { useAppError } from '@/components/common/AppErrorProvider'
 
+import { formatError } from '@/lib/errors'
 import { useState, useEffect } from 'react'
 import { useRouter } from 'next/navigation'
 import {
@@ -9,7 +11,6 @@ import {
   Select,
   DatePicker,
   Button,
-  message,
   Table,
   Space,
   Popconfirm,
@@ -38,6 +39,7 @@ interface TableRow {
 }
 
 export default function CreateReportPage() {
+  const { message } = useAppError()
   const router = useRouter()
   const [form] = Form.useForm()
   const [loading, setLoading] = useState(false)
@@ -57,8 +59,8 @@ export default function CreateReportPage() {
         message.error('获取模板列表失败')
       }
     }
-    fetchTemplates()
-  }, [])
+    void fetchTemplates()
+  }, [message])
 
   // 选择模板后加载字段配置
   const handleTemplateChange = async (templateId: string) => {
@@ -145,7 +147,7 @@ export default function CreateReportPage() {
       if (error && typeof error === 'object' && 'errorFields' in error) {
         message.error('请填写必填字段')
       } else {
-        message.error(error instanceof Error ? error.message : '保存失败')
+        message.error(formatError(error, '保存失败'))
       }
     } finally {
       setLoading(false)
