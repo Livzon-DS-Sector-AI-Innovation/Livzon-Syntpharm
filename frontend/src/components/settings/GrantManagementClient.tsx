@@ -1,10 +1,13 @@
 'use client'
 
-import { useState, type Key } from 'react'
+import { useAppError } from '@/components/common/AppErrorProvider'
+import { formatError } from '@/lib/errors'
+import { useState,
+  type Key } from 'react'
 import { useRouter } from 'next/navigation'
-import { useQuery, useQueryClient } from '@tanstack/react-query'
+import { useQuery,
+  useQueryClient } from '@tanstack/react-query'
 import {
-  App,
   Button,
   Checkbox,
   Form,
@@ -51,7 +54,7 @@ const scopeOptions: Array<{ value: ScopeType; label: string }> = [
 ]
 
 export default function GrantManagementClient() {
-  const { message, modal } = App.useApp()
+  const { message, modal } = useAppError()
 
   // 权限：无「授权管理」权限时隐藏全部写操作入口
   // （前端隐藏只是体验优化，后端 require_permission 仍会拦截绕过前端的调用）
@@ -189,7 +192,7 @@ export default function GrantManagementClient() {
         const roleNames = roleIds.map((id) => roles.find((r) => r.id === id)?.name ?? id)
         const preflight = await grantAllUsers({ role_ids: roleIds, scope_type: 'all', dry_run: true })
         if (!preflight.ok) {
-          message.error(preflight.message)
+          message.error(formatError(preflight))
           return
         }
         const summary = preflight.data
@@ -231,7 +234,7 @@ export default function GrantManagementClient() {
           onOk: async () => {
             const result = await grantAllUsers({ role_ids: roleIds, scope_type: 'all', dry_run: false })
             if (!result.ok) {
-              message.error(result.message)
+              message.error(formatError(result))
               return
             }
             message.success(
@@ -270,7 +273,7 @@ export default function GrantManagementClient() {
             await deleteGrant(g.id)
             removed += 1
           } catch (error) {
-            failures.push(`移除「${g.role_name || roleNameOf(g.role_id)}」：${error instanceof Error ? error.message : '失败'}`)
+            failures.push(`移除「${g.role_name || roleNameOf(g.role_id)}」：${formatError(error, '失败')}`)
           }
         }
 
@@ -284,7 +287,7 @@ export default function GrantManagementClient() {
             })
             added += 1
           } catch (error) {
-            failures.push(`新增「${roleNameOf(roleId)}」：${error instanceof Error ? error.message : '失败'}`)
+            failures.push(`新增「${roleNameOf(roleId)}」：${formatError(error, '失败')}`)
           }
         }
 
@@ -302,7 +305,7 @@ export default function GrantManagementClient() {
             })
             updated += 1
           } catch (error) {
-            failures.push(`更新「${g.role_name || roleNameOf(g.role_id)}」：${error instanceof Error ? error.message : '失败'}`)
+            failures.push(`更新「${g.role_name || roleNameOf(g.role_id)}」：${formatError(error, '失败')}`)
           }
         }
 
@@ -325,7 +328,7 @@ export default function GrantManagementClient() {
           scope_dept_codes: scopeCodes,
         })
         if (!result.ok) {
-          message.error(result.message)
+          message.error(formatError(result))
           return
         }
         if (!result.data.succeeded.length && result.data.failed.length) {
@@ -350,7 +353,7 @@ export default function GrantManagementClient() {
       queryClient.invalidateQueries({ queryKey: ['users'] })
       router.refresh()
     } catch (error) {
-      if (error instanceof Error) message.error(error.message)
+      if (error instanceof Error) message.error(formatError(error))
     } finally {
       setSaving(false)
     }
@@ -362,7 +365,7 @@ export default function GrantManagementClient() {
       message.success('授权已删除')
       queryClient.invalidateQueries({ queryKey: ['permission-grants'] })
     } catch (error) {
-      if (error instanceof Error) message.error(error.message)
+      if (error instanceof Error) message.error(formatError(error))
     }
   }
 
@@ -375,7 +378,7 @@ export default function GrantManagementClient() {
     try {
       const result = await batchUpdateGrantStatus(selectedRowKeys.map(String), status)
       if (!result.ok) {
-        message.error(result.message)
+        message.error(formatError(result))
         return
       }
       setBatchResult(result.data)
@@ -396,7 +399,7 @@ export default function GrantManagementClient() {
     try {
       const result = await batchDeleteGrants(selectedRowKeys.map(String))
       if (!result.ok) {
-        message.error(result.message)
+        message.error(formatError(result))
         return
       }
       setDeleteConfirmOpen(false)

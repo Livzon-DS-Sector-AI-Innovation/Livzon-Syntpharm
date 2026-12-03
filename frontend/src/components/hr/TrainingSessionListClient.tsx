@@ -1,7 +1,23 @@
 'use client'
+import { useAppError } from '@/components/common/AppErrorProvider'
 
-import { useCallback, useEffect, useRef, useState } from 'react'
-import {Button, Card, DatePicker, Dropdown, Form, Input, Modal, Select, Space, Table, Tag, message} from 'antd'
+import { formatError } from '@/lib/errors'
+import { useCallback,
+  useEffect,
+  useRef,
+  useState } from 'react'
+import {Button,
+  Card,
+  DatePicker,
+  Dropdown,
+  Form,
+  Input,
+  Modal,
+  Select,
+  Space,
+  Table,
+  Tag,
+} from 'antd'
 import { PlusOutlined, EditOutlined, DeleteOutlined, DownOutlined, FileWordOutlined, FileExcelOutlined, BookOutlined, CheckCircleOutlined, ReloadOutlined, CopyOutlined, SendOutlined } from '@ant-design/icons'
 import dayjs from 'dayjs'
 import TrainingSessionDetailModal from './TrainingSessionDetailModal'
@@ -49,6 +65,7 @@ export default function TrainingSessionListClient({
   initialData,
   initialMeta,
 }: TrainingSessionListClientProps) {
+  const { message } = useAppError()
   const [data, setData] = useState<TrainingSession[]>(initialData)
   const [meta, setMeta] = useState(initialMeta)
   const [loading, setLoading] = useState(false)
@@ -127,11 +144,11 @@ export default function TrainingSessionListClient({
       setData(res.data || [])
       setMeta(res.meta)
     } catch (err: unknown) {
-      message.error(err instanceof Error ? err.message : '加载失败')
+      message.error(formatError(err, '加载失败'))
     } finally {
       setLoading(false)
     }
-  }, [filters, page, pageSize])
+  }, [filters, page, pageSize, message])
 
   // Keep the job-phase effect dependent only on the job state while still
   // calling the latest refresh handler (no exhaustive-deps suppression).
@@ -146,13 +163,13 @@ export default function TrainingSessionListClient({
       message.success('已发送选人任务给培训专员')
       void refreshRef.current()
     } else if (selectJob.phase === 'failed') {
-      message.error(selectJob.errorMessage || '发送失败')
+      message.error(formatError({ message: selectJob.errorMessage }, '发送失败'))
     } else if (selectJob.phase === 'timeout') {
       message.error('发送超时，请稍后刷新列表确认')
     } else if (selectJob.phase === 'unavailable') {
       message.warning('任务状态不可用（服务可能已重启），请刷新列表确认')
     }
-  }, [selectJob.phase, selectJob.errorMessage, selectJobId])
+  }, [selectJob.phase, selectJob.errorMessage, selectJobId, message])
 
   const handleCreate = () => {
     setDetailRecord(null)
@@ -187,7 +204,7 @@ export default function TrainingSessionListClient({
           message.success('删除成功')
           handleRefresh()
         } catch (err: unknown) {
-          message.error(err instanceof Error ? err.message : '删除失败')
+          message.error(formatError(err, '删除失败'))
         }
       },
     })
@@ -199,7 +216,7 @@ export default function TrainingSessionListClient({
       message.success(`状态更新为：${STATUS_MAP[status]?.label || status}`)
       handleRefresh()
     } catch (err: unknown) {
-      message.error(err instanceof Error ? err.message : '状态更新失败')
+      message.error(formatError(err, '状态更新失败'))
     }
   }
 
@@ -224,7 +241,7 @@ export default function TrainingSessionListClient({
       await generateTrainingNotification({ ...payload, factory: (record.factory as 'old' | 'new') || 'old' })
       message.success('培训通知已导出')
     } catch (err: unknown) {
-      message.error(err instanceof Error ? err.message : '生成失败')
+      message.error(formatError(err, '生成失败'))
     }
   }
 
@@ -267,7 +284,7 @@ export default function TrainingSessionListClient({
       await generateTrainingSignInSheet({ ...payload, factory })
       message.success('签到表已生成')
     } catch (err: unknown) {
-      message.error(err instanceof Error ? err.message : '生成失败')
+      message.error(formatError(err, '生成失败'))
     }
   }
 
@@ -317,7 +334,7 @@ export default function TrainingSessionListClient({
       message.success('培训效果评估表已生成')
       await handleStatusChange(record, 'evaluated')
     } catch (err: unknown) {
-      message.error(err instanceof Error ? err.message : '生成失败')
+      message.error(formatError(err, '生成失败'))
     }
   }
 
@@ -448,7 +465,7 @@ export default function TrainingSessionListClient({
       await handleStatusChange(record, 'archived')
       setTimeout(() => window.location.reload(), 1500)
     } catch (err: unknown) {
-      message.error(err instanceof Error ? err.message : '添加失败')
+      message.error(formatError(err, '添加失败'))
     }
   }
 
@@ -485,7 +502,7 @@ export default function TrainingSessionListClient({
       }
       handleRefresh()
     } catch (err: unknown) {
-      message.error(err instanceof Error ? err.message : '刷新失败')
+      message.error(formatError(err, '刷新失败'))
     }
   }
 
@@ -500,7 +517,7 @@ export default function TrainingSessionListClient({
           setSelectStartedAt(Date.now())
           message.info('选人任务已提交，正在后台发送…')
         } catch (err: unknown) {
-          message.error(err instanceof Error ? err.message : '发送失败')
+          message.error(formatError(err, '发送失败'))
         }
       },
     })

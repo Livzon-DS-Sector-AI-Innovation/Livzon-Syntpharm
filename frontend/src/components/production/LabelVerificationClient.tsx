@@ -1,7 +1,27 @@
 'use client'
 
-import { useState } from 'react'
-import {Table, Input, Select, DatePicker, Button, Space, Tag, Card, Statistic, Row, Col, Modal, App, Form, InputNumber, Checkbox, Upload, Alert, Descriptions} from 'antd'
+import { useAppError } from '@/components/common/AppErrorProvider'
+import {
+  useState } from 'react'
+import {Table,
+  Input,
+  Select,
+  DatePicker,
+  Button,
+  Space,
+  Tag,
+  Card,
+  Statistic,
+  Row,
+  Col,
+  Modal,
+  Form,
+  InputNumber,
+  Checkbox,
+  Upload,
+  Alert,
+  Descriptions,
+} from 'antd'
 import {SearchOutlined, CheckCircleOutlined, CloseCircleOutlined, BarChartOutlined, PlusOutlined, UploadOutlined, LoadingOutlined, RobotOutlined} from '@ant-design/icons'
 import { LabelVerification, LabelVerificationCreateInput } from '@/types/label-verification'
 import { fetchLabelVerifications, fetchLabelVerificationStatistics } from '@/lib/api/client/label-verification'
@@ -108,7 +128,7 @@ export default function LabelVerificationClient({
   initialVerifications,
   initialTotal,
 }: LabelVerificationClientProps) {
-  const { message } = App.useApp()
+  const { message } = useAppError()
 
   const queryClient = useQueryClient()
   const [page, setPage] = useState(1)

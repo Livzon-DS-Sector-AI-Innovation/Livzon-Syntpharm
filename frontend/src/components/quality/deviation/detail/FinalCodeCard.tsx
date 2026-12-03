@@ -1,7 +1,14 @@
 'use client'
 
+import { useAppError } from '@/components/common/AppErrorProvider'
+import { formatError } from '@/lib/errors'
 import { useState } from 'react'
-import { Alert, App, Button, Descriptions, Input, Tag } from 'antd'
+import { Alert,
+  Button,
+  Descriptions,
+  Input,
+  Tag,
+} from 'antd'
 import { NumberOutlined } from '@ant-design/icons'
 import { submitDeviationFinalCode } from '@/actions/quality'
 import type { DeviationLedgerDetail } from '@/types/quality'
@@ -15,7 +22,7 @@ interface FinalCodeCardProps {
 
 /** 最终编号：质量负责人归档前填写，写入后偏差关闭 */
 export function FinalCodeCard({ ledger, onUpdated }: FinalCodeCardProps) {
-  const { message } = App.useApp()
+  const { message, modal } = useAppError()
   const [finalCode, setFinalCode] = useState('')
   const [content, setContent] = useState('')
   const [overrideReason, setOverrideReason] = useState('')
@@ -29,14 +36,10 @@ export function FinalCodeCard({ ledger, onUpdated }: FinalCodeCardProps) {
     return null
   }
 
-  const handleSubmit = async () => {
-    if (!finalCode.trim()) {
-      message.warning('请输入最终编号')
-      return
-    }
+  const submitFinalCode = async (code: string) => {
     setSubmitting(true)
     const response = await submitDeviationFinalCode(ledger.id, {
-      final_code: finalCode.trim(),
+      final_code: code,
       content: content.trim(),
       override_reason: overrideReason.trim() || undefined,
     })
@@ -47,8 +50,35 @@ export function FinalCodeCard({ ledger, onUpdated }: FinalCodeCardProps) {
       onUpdated(response.data)
       message.success('最终编号已保存，偏差已关闭')
     } else {
-      message.error(response.message)
+      message.error(formatError(response))
     }
+  }
+
+  const handleSubmit = () => {
+    const code = finalCode.trim()
+    if (!code) {
+      message.warning('请输入最终编号')
+      return
+    }
+    // 编号写入即关闭偏差，提交前再让用户核对一次，避免错号进入归档
+    modal.confirm({
+      title: '请再次确认最终编号',
+      content: (
+        <div className="space-y-2 text-[13px]">
+          <p>
+            即将提交的最终编号：
+            <span className="ml-1 font-mono text-[14px] font-semibold text-[var(--color-ink)]">{code}</span>
+          </p>
+          <p className="text-[var(--color-slate)]">
+            提交后偏差将关闭；如编号有误，仅系统管理员可修改台账数据。
+          </p>
+        </div>
+      ),
+      okText: '确认提交',
+      cancelText: '返回核对',
+      okButtonProps: { danger: true },
+      onOk: () => submitFinalCode(code),
+    })
   }
 
   return (

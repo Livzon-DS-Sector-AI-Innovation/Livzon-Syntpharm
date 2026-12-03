@@ -64,6 +64,36 @@ async def assert_superadmin_disable_allowed(db: AsyncSession, target_user_id: uu
         raise ForbiddenException(f"系统管理员至少保留 {MIN_ACTIVE_SUPERADMINS} 名，无法停用该账号")
 
 
+async def user_is_module_owner_or_delegate(
+    db: AsyncSession,
+    user_id: uuid.UUID,
+    module_code: str,
+) -> bool:
+    """目标用户是否持有指定模块的模块负责人(owner)或模块代表(delegate)角色。
+
+    只统计生效中的授权（status=active 且未软删），供业务模块把「模块负责人/代表」
+    纳入数据权限矩阵（例如偏差台账任意状态可删除）。角色变更即时生效，不复用
+    权限码缓存。
+    """
+    from app.platform.permission.constants import ROLE_TYPE_DELEGATE, ROLE_TYPE_OWNER
+    from app.platform.permission.models import GRANT_ACTIVE, Role, UserRoleGrant
+
+    stmt = (
+        select(Role.id)
+        .join(UserRoleGrant, UserRoleGrant.role_id == Role.id)
+        .where(
+            Role.module_code == module_code,
+            Role.role_type.in_((ROLE_TYPE_OWNER, ROLE_TYPE_DELEGATE)),
+            Role.is_deleted == False,  # noqa: E712
+            UserRoleGrant.user_id == user_id,
+            UserRoleGrant.status == GRANT_ACTIVE,
+            UserRoleGrant.is_deleted == False,  # noqa: E712
+        )
+        .limit(1)
+    )
+    return await db.scalar(stmt) is not None
+
+
 async def get_role_names_by_user_ids(
     db: AsyncSession,
     user_ids: list[uuid.UUID],
@@ -211,5 +241,6 @@ __all__ = [
     "list_superuser_user_ids",
     "migrate_user_grants",
     "revoke_all_user_grants",
+    "user_is_module_owner_or_delegate",
     "user_is_superuser",
 ]

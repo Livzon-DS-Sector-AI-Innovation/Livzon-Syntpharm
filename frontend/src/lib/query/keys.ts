@@ -33,4 +33,12 @@ export const queryKeys = {
   equipmentRoles: ['equipment-roles'] as QueryKey,
   equipmentPersonnel: (...params: unknown[]): QueryKey =>
     params.length > 0 ? ['equipment-personnel', ...params] : ['equipment-personnel'],
+
+  // 偏差 · AI 分析记录（按台账 + 筛选条件缓存）
+  deviationAiAnalysisRecords: (ledgerId: string, analysisType?: string, version?: number): QueryKey => [
+    'deviation-ai-analysis-records',
+    ledgerId,
+    analysisType ?? null,
+    version ?? null,
+  ],
 } as const

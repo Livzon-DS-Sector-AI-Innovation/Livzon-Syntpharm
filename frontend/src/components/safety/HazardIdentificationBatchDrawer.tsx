@@ -1,6 +1,9 @@
 'use client'
+import { formatError } from '@/lib/errors'
 
-import { useState } from 'react'
+import { useAppError } from '@/components/common/AppErrorProvider'
+import {
+  useState } from 'react'
 import { useQuery } from '@tanstack/react-query'
 import { useRouter } from 'next/navigation'
 import {
@@ -12,7 +15,6 @@ import {
   Typography,
   Row,
   Col,
-  App,
   Steps,
   Divider,
   Tag,
@@ -50,7 +52,7 @@ export default function HazardIdentificationBatchDrawer({
   const [form] = Form.useForm()
   const [loading, setLoading] = useState(false)
   const [submitType, setSubmitType] = useState<'save' | 'submit'>('save')
-  const { message } = App.useApp()
+  const { message } = useAppError()
 
   // Step tracking (0-indexed internally)
   const [currentStep, setCurrentStep] = useState(0)
@@ -131,7 +133,7 @@ export default function HazardIdentificationBatchDrawer({
       })
 
       if (res.code !== 200) {
-        message.error(res.message || '批量创建失败')
+        message.error(formatError({ message: res.message }, '批量创建失败'))
         setLoading(false)
         return
       }

@@ -1,6 +1,9 @@
 'use client'
+import { formatError } from '@/lib/errors'
 
-import { useState } from 'react'
+import { useAppError } from '@/components/common/AppErrorProvider'
+import {
+  useState } from 'react'
 import {
   Button,
   Space,
@@ -14,7 +17,6 @@ import {
   InputNumber,
   Alert,
   Switch,
-  App,
 } from 'antd'
 import {
   CalculatorOutlined,
@@ -28,7 +30,7 @@ import type { Batch } from '@/types/production'
 const { Text } = Typography
 
 export function BalancePageClient() {
-  const { message } = App.useApp()
+  const { message } = useAppError()
   const queryClient = useQueryClient()
   const [selectedBatchId, setSelectedBatchId] = useState<string | undefined>()
   const [minBalanceRate, setMinBalanceRate] = useState<number>(95)
@@ -88,7 +90,7 @@ export function BalancePageClient() {
           })
         }
       } else {
-        message.error(response.message || '计算失败')
+        message.error(formatError({ message: response.message }, '计算失败'))
       }
     } catch {
       message.error('计算失败')

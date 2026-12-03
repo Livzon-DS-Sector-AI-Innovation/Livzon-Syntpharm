@@ -1,7 +1,12 @@
 'use client'
+import { formatError } from '@/lib/errors'
 
-import { useState, useEffect, useMemo } from 'react'
-import { App,
+import { useAppError } from '@/components/common/AppErrorProvider'
+import {
+  useState,
+  useEffect,
+  useMemo } from 'react'
+import {
   Button,
   Card,
   Checkbox,
@@ -11,7 +16,7 @@ import { App,
   Row,
   Select,
   Space,
-  Switch
+  Switch,
 } from 'antd'
 import { SaveOutlined, ArrowLeftOutlined } from '@ant-design/icons'
 import { useRouter } from 'next/navigation'
@@ -40,7 +45,7 @@ interface ScheduledTaskFormProps {
 }
 
 export default function ScheduledTaskForm({ editData }: ScheduledTaskFormProps) {
-  const { message } = App.useApp()
+  const { message } = useAppError()
   const router = useRouter()
   const [form] = Form.useForm<ScheduledTaskFormData>()
   const [loading, setLoading] = useState(false)
@@ -181,7 +186,7 @@ export default function ScheduledTaskForm({ editData }: ScheduledTaskFormProps) 
         message.success(isEdit ? '已更新' : '已创建')
         router.push('/safety/scheduled-tasks')
       } else {
-        message.error(res.message || '操作失败')
+        message.error(formatError({ message: res.message }, '操作失败'))
       }
     } catch {
       // validation error handled by form

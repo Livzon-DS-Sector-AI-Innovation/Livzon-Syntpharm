@@ -1,7 +1,19 @@
 'use client'
 
-import { useEffect, useMemo, useRef, useState } from 'react'
-import { App, Button, Empty, Input, Select, Space, Tag } from 'antd'
+import { useAppError } from '@/components/common/AppErrorProvider'
+import { formatError } from '@/lib/errors'
+import { useEffect,
+  useMemo,
+  useRef,
+  useState } from 'react'
+import {
+  Button,
+  Empty,
+  Input,
+  Select,
+  Space,
+  Tag,
+} from 'antd'
 import { FormOutlined, HistoryOutlined } from '@ant-design/icons'
 import {
   completeDeviationAiAnalysis,
@@ -58,7 +70,7 @@ const FIELDS: { key: keyof Draft; label: string; rows: number; placeholder: stri
  * 分析期间（后端异步任务最长约 180 秒）卡片内容区整体替换为过程区：阶段文案闪烁 + 进度条 + 已耗时。
  */
 export function AiAnalysisCard({ ledger, onUpdated, onFillInvestigation }: AiAnalysisCardProps) {
-  const { message } = App.useApp()
+  const { message } = useAppError()
   // 已保存结果的指纹：外部刷新（保存成功 / 重新拉取详情）后草稿自动回落到最新保存值
   const savedDraft = useMemo(() => toDraft(ledger.ai_analysis), [ledger.ai_analysis])
   const savedKey = useMemo(() => JSON.stringify(savedDraft), [savedDraft])
@@ -152,7 +164,7 @@ export function AiAnalysisCard({ ledger, onUpdated, onFillInvestigation }: AiAna
       onUpdated(result.data)
       message.success('分析结果已保存')
     } else {
-      message.error(result.message)
+      message.error(formatError(result))
     }
   }
 

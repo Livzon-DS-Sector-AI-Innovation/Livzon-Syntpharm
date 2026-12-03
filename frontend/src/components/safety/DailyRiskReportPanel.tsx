@@ -1,7 +1,11 @@
 'use client'
+import { formatError } from '@/lib/errors'
 
-import { useEffect, useState } from 'react'
-import { App,
+import { useAppError } from '@/components/common/AppErrorProvider'
+import {
+  useEffect,
+  useState } from 'react'
+import {
   Table,
   Button,
   Space,
@@ -13,7 +17,7 @@ import { App,
   Tag,
   Row,
   Col,
-  Typography
+  Typography,
 } from 'antd'
 import type { ColumnsType } from 'antd/es/table'
 import {
@@ -50,7 +54,7 @@ const { Text: _Text } = Typography
 const { TextArea } = Input
 
 export default function DailyRiskReportPanel() {
-  const { message, modal } = App.useApp()
+  const { message, modal } = useAppError()
   const [form] = Form.useForm()
   const [editForm] = Form.useForm()
   const [modalVisible, setModalVisible] = useState(false)
@@ -127,7 +131,7 @@ export default function DailyRiskReportPanel() {
       onOk: async () => {
         const response = await deleteDailyRiskReport(id)
         if (response.code === 200) { message.success('删除成功'); invalidate() }
-        else { message.error(response.message || '删除失败') }
+        else { message.error(formatError({ message: response.message }, '删除失败')) }
       }
     })
   }
@@ -146,11 +150,11 @@ export default function DailyRiskReportPanel() {
       if (editingRecord) {
         const response = await updateDailyRiskReport(editingRecord.id, formattedValues)
         if (response.code === 200) { message.success('更新成功'); invalidate(); setModalVisible(false) }
-        else { message.error(response.message || '更新失败') }
+        else { message.error(formatError({ message: response.message }, '更新失败')) }
       } else {
         const response = await createDailyRiskReport(formattedValues as DailyRiskReportFormData)
         if (response.code === 200) { message.success('创建成功'); invalidate(); setModalVisible(false); form.resetFields() }
-        else { message.error(response.message || '创建失败') }
+        else { message.error(formatError({ message: response.message }, '创建失败')) }
       }
     } catch { message.warning('表单验证失败，请检查填写内容') }
   }
@@ -158,13 +162,13 @@ export default function DailyRiskReportPanel() {
   const handleSubmitFlow = async (id: string) => {
     const response = await submitDailyRiskReport(id)
     if (response.code === 200) { message.success('已提交'); invalidate() }
-    else { message.error(response.message || '提交失败') }
+    else { message.error(formatError({ message: response.message }, '提交失败')) }
   }
 
   const handleApprove = async (id: string) => {
     const response = await approveDailyRiskReport(id)
     if (response.code === 200) { message.success('已审批'); invalidate() }
-    else { message.error(response.message || '审批失败') }
+    else { message.error(formatError({ message: response.message }, '审批失败')) }
   }
 
   const handleOpenReject = (id: string) => {
@@ -177,7 +181,7 @@ export default function DailyRiskReportPanel() {
     if (!rejectReason.trim()) { message.error('请填写驳回原因'); return }
     const response = await rejectDailyRiskReport(rejectId, rejectReason)
     if (response.code === 200) { message.success('已驳回'); invalidate(); setRejectVisible(false) }
-    else { message.error(response.message || '驳回失败') }
+    else { message.error(formatError({ message: response.message }, '驳回失败')) }
   }
 
   const columns: ColumnsType<DailyRiskReport> = [

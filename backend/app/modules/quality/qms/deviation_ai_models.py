@@ -62,9 +62,7 @@ class DeviationAiAnalysisRecord(BaseModel):
         Integer, nullable=True, comment="文档版本序号（按报告上传顺序，1 起）"
     )
     document_hash: Mapped[str | None] = mapped_column(String(64), nullable=True, comment="报告内容哈希（换版识别）")
-    actor_id: Mapped[uuid.UUID | None] = mapped_column(
-        PG_UUID(as_uuid=True), ForeignKey("identity.users.id"), nullable=True, comment="操作人"
-    )
+    actor_id: Mapped[uuid.UUID | None] = mapped_column(PG_UUID(as_uuid=True), nullable=True, comment="操作人")
     actor_name: Mapped[str | None] = mapped_column(String(255), nullable=True, comment="操作人姓名快照")
 
 

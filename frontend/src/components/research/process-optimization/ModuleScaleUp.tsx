@@ -1,7 +1,23 @@
 'use client'
 
-import { useState } from 'react'
-import {Card, Button, Space, Tag, Table, Form, Input, InputNumber, App, Tabs, Alert, Row, Col, Statistic, Descriptions} from 'antd'
+import { useAppError } from '@/components/common/AppErrorProvider'
+import {
+  useState } from 'react'
+import {Card,
+  Button,
+  Space,
+  Tag,
+  Table,
+  Form,
+  Input,
+  InputNumber,
+  Tabs,
+  Alert,
+  Row,
+  Col,
+  Statistic,
+  Descriptions,
+} from 'antd'
 import {CheckCircleOutlined, ExpandOutlined} from '@ant-design/icons'
 import type { ScaleUpStudy, ScaleUpBatch, DOEExperiment, LabConfirmationStudy } from '@/types/research'
 import { AIFileParser } from './AIFileParser'
@@ -30,7 +46,7 @@ interface ModuleScaleUpProps {
 }
 
 export function ModuleScaleUp({ optimizationId, doeExperiment: _doeExperiment, labConfirmationStudy, initialData, onComplete }: ModuleScaleUpProps) {
-  const { message } = App.useApp()
+  const { message } = useAppError()
   const [activeTab, setActiveTab] = useState('plan')
   const [targetScale, setTargetScale] = useState(initialData?.target_scale_kg || 5)
   const [materialBalance, setMaterialBalance] = useState(initialData?.material_balance || '')

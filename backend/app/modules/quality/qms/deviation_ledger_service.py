@@ -28,8 +28,9 @@ from app.core import storage
 from app.core.exceptions import BadRequestException, ForbiddenException, NotFoundException
 from app.core.llm import llm_client
 from app.modules.hr import public_api as hr_public_api
-from app.platform.audit.service import record_audit_log
+from app.platform.audit.public_api import record_audit_log
 from app.platform.identity.models import User
+from app.platform.permission.public_api import user_is_module_owner_or_delegate
 from app.shared.file_conversion import get_file_conversion
 
 from . import deviation_ledger_constants as constants
@@ -288,6 +289,8 @@ class DeviationLedgerService:
         self.repo = DeviationLedgerRepository(db)
         self.comment_repo = DeviationAttachmentCommentRepository(db)
         self.ai_repo = DeviationAiAnalysisRepository(db)
+        #: 模块负责人/代表判定结果按查看人缓存，列表内只查一次
+        self._module_admin_cache: dict[uuid.UUID, bool] = {}
 
     # ── 列表 / 详情 ───────────────────────────────────────────────────
 
@@ -296,6 +299,7 @@ class DeviationLedgerService:
         *,
         status: str | None = None,
         department: str | None = None,
+        title: str | None = None,
         reason_category: str | None = None,
         start_date: date | None = None,
         end_date: date | None = None,
@@ -304,15 +308,18 @@ class DeviationLedgerService:
         viewer_id: uuid.UUID | None = None,
         viewer_is_superuser: bool = False,
     ) -> tuple[list[LedgerItem], int]:
+        keyword = (title or "").strip() or None
         rows, total = await self.repo.list_items(
             status=status,
             department=department,
+            title=keyword,
             reason_category=reason_category,
             start_date=start_date,
             end_date=end_date,
             page=page,
             page_size=page_size,
         )
+        viewer_is_module_admin = await self._viewer_is_module_admin(viewer_id)
         contacts = await load_contacts(self.db)
         user_ids: set[uuid.UUID] = set()
         for row in rows:
@@ -336,10 +343,19 @@ class DeviationLedgerService:
                 now,
                 viewer_id=viewer_id,
                 viewer_is_superuser=viewer_is_superuser,
+                viewer_is_module_admin=viewer_is_module_admin,
             )
             for row in rows
         ]
         return items, total
+
+    async def _viewer_is_module_admin(self, viewer_id: uuid.UUID | None) -> bool:
+        """查看人是否为质量模块负责人/代表（内置角色，任意状态可删除台账）。"""
+        if viewer_id is None:
+            return False
+        if viewer_id not in self._module_admin_cache:
+            self._module_admin_cache[viewer_id] = await user_is_module_owner_or_delegate(self.db, viewer_id, "quality")
+        return self._module_admin_cache[viewer_id]
 
     async def get_detail(
         self,
@@ -1625,8 +1641,18 @@ class DeviationLedgerService:
         if row is None:
             raise NotFoundException("偏差记录不存在")
         flow = await build_flow_context(self.db, row)
-        if not _can_delete_ledger(row, actor_id, actor_is_superuser, set(flow.handlers.get("quality_head_review", []))):
-            raise ForbiddenException("当前状态下你无权删除该偏差（创建人仅草稿可删，质量负责人可删草稿/已关闭/已取消）")
+        actor_is_module_admin = await self._viewer_is_module_admin(actor_id)
+        if not _can_delete_ledger(
+            row,
+            actor_id,
+            actor_is_superuser,
+            set(flow.handlers.get("quality_head_review", [])),
+            viewer_is_module_admin=actor_is_module_admin,
+        ):
+            raise ForbiddenException(
+                "当前状态下你无权删除该偏差（创建人仅草稿可删，部门质量负责人可删草稿/已关闭/已取消，"
+                "模块负责人与模块代表可删任意状态）"
+            )
         row.is_deleted = True
         row.updated_by = actor_id
         await record_audit_log(
@@ -1727,6 +1753,7 @@ class DeviationLedgerService:
         viewer_is_superuser: bool = False,
     ) -> LedgerDetail:
         flow: FlowContext = await build_flow_context(self.db, row)
+        viewer_is_module_admin = await self._viewer_is_module_admin(viewer_id)
         opinion_ids, investigation_ids, uploader_ids, version_ids = _collect_detail_user_ids(row)
         extra_ids = set(opinion_ids) | set(investigation_ids) | set(uploader_ids) | set(version_ids)
         profiles = await self._load_user_profiles(row, extra_ids)
@@ -1906,6 +1933,7 @@ class DeviationLedgerService:
                 viewer_id,
                 viewer_is_superuser,
                 set(flow.handlers.get("quality_head_review", [])),
+                viewer_is_module_admin=viewer_is_module_admin,
             ),
             ai_analysis_saved=_has_saved_ai_analysis(row),
             can_upload_report=can_edit_investigation and _has_saved_ai_analysis(row),
@@ -2072,6 +2100,7 @@ class DeviationLedgerService:
         *,
         viewer_id: uuid.UUID | None = None,
         viewer_is_superuser: bool = False,
+        viewer_is_module_admin: bool = False,
     ) -> LedgerItem:
         is_overdue, overdue_days = self._overdue(row, now)
         handlers = resolve_step_handlers(row, contacts, directory)
@@ -2112,6 +2141,7 @@ class DeviationLedgerService:
                 viewer_id,
                 viewer_is_superuser,
                 set(handlers.get("quality_head_review", [])),
+                viewer_is_module_admin=viewer_is_module_admin,
             ),
             created_at=row.created_at,
         )
@@ -2505,11 +2535,12 @@ def _can_delete_ledger(
     viewer_id: uuid.UUID | None,
     viewer_is_superuser: bool,
     quality_head_ids: set[uuid.UUID],
+    viewer_is_module_admin: bool = False,
 ) -> bool:
-    """删除矩阵：创建者仅草稿；质量负责人可删草稿/已关闭/已取消；超管任意状态。"""
+    """删除矩阵：超管/模块负责人/代表任意状态；创建者仅草稿；部门质量负责人可删草稿/已关闭/已取消。"""
     if viewer_id is None:
         return False
-    if viewer_is_superuser:
+    if viewer_is_superuser or viewer_is_module_admin:
         return True
     deletable = (LedgerStatus.DRAFT.value, LedgerStatus.CLOSED.value, LedgerStatus.CANCELLED.value)
     if row.status not in deletable:

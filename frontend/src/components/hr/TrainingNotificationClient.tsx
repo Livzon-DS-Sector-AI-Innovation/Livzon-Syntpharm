@@ -1,9 +1,12 @@
 'use client'
+import { useAppError } from '@/components/common/AppErrorProvider'
+import { formatError } from '@/lib/errors'
 import { useSearchParams } from "next/navigation"
 
-import { useEffect, useState } from 'react'
+import { useEffect,
+  useState } from 'react'
 import type { SubMenuItem } from '@/lib/menu-config'
-import { App,
+import {
   Button,
   Card,
   DatePicker,
@@ -11,7 +14,7 @@ import { App,
   Input,
   Select,
   Space,
-  TimePicker
+  TimePicker,
 } from 'antd'
 import {
   DownloadOutlined,
@@ -76,7 +79,7 @@ async function getExistingLedgerNumbers(): Promise<Set<string>> {
 }
 
 export default function TrainingNotificationClient() {
-  const { message, modal } = App.useApp()
+  const { message, modal } = useAppError()
   const [form] = Form.useForm()
   const [nameToNumberMap, setNameToNumberMap] = useState<Record<string, string>>({})
   const [submittingWord, setSubmittingWord] = useState(false)
@@ -184,7 +187,7 @@ export default function TrainingNotificationClient() {
       await generateTrainingNotification(payload)
       message.success('培训通知已生成')
     } catch (err: unknown) {
-      message.error(err instanceof Error ? err.message : '生成失败')
+      message.error(formatError(err, '生成失败'))
     } finally {
       setSubmittingWord(false)
     }
@@ -215,7 +218,7 @@ export default function TrainingNotificationClient() {
       await generateTrainingSignInSheet(payload)
       message.success('签到表已生成')
     } catch (err: unknown) {
-      message.error(err instanceof Error ? err.message : '生成失败')
+      message.error(formatError(err, '生成失败'))
     } finally {
       setSubmittingExcel(false)
     }
@@ -247,7 +250,7 @@ export default function TrainingNotificationClient() {
       await generateTrainingEvaluation(payload)
       message.success('效果评估表已生成')
     } catch (err: unknown) {
-      message.error(err instanceof Error ? err.message : '生成失败')
+      message.error(formatError(err, '生成失败'))
     } finally {
       setSubmittingEval(false)
     }
@@ -287,7 +290,7 @@ export default function TrainingNotificationClient() {
       await sendTrainingNotification(payload)
       message.success('培训通知已发送')
     } catch (err: unknown) {
-      message.error(err instanceof Error ? err.message : '发送失败')
+      message.error(formatError(err, '发送失败'))
     } finally {
       setSendingNotify(false)
     }
@@ -333,7 +336,7 @@ export default function TrainingNotificationClient() {
         await createLedgerForNewEmployees(newEmployees, values)
       }
     } catch (err: unknown) {
-      message.error(err instanceof Error ? err.message : '操作失败')
+      message.error(formatError(err, '操作失败'))
     } finally {
       setAddingToLedger(false)
     }
@@ -379,7 +382,7 @@ export default function TrainingNotificationClient() {
           ledger_type: "event",
         })
       } catch (err: unknown) {
-        message.error(`为 ${name} 创建台账失败: ${err instanceof Error ? err.message : '未知错误'}`)
+        message.error(`为 ${name} 创建台账失败: ${formatError(err, '未知错误')}`)
       }
     }
     message.success(`已为 ${newEmployees.length} 名员工创建培训台账`)

@@ -1,11 +1,14 @@
 'use client'
+import { formatError } from '@/lib/errors'
 
-import { useMemo, useState } from 'react'
+import { useAppError } from '@/components/common/AppErrorProvider'
+import {
+  useMemo,
+  useState } from 'react'
 import type { Key } from 'react'
 import { useQuery } from '@tanstack/react-query'
 import {
   Alert,
-  App,
   Button,
   Input,
   Popconfirm,
@@ -129,7 +132,7 @@ export function InvoiceRecognitionClient({
   initialTotal: number
   initialLoadFailed?: boolean
 }) {
-  const { message } = App.useApp()
+  const { message } = useAppError()
   const [pendingCount, setPendingCount] = useState(0)
   const [includeDetails, setIncludeDetails] = useState(false)
   const [uploadRecords, setUploadRecords] = useState<InvoiceRecognitionRecord[]>([])
@@ -362,7 +365,7 @@ export function InvoiceRecognitionClient({
           : await deleteInvoiceRecognitionRecords(deletableIds)
 
       if (response.code !== 200) {
-        message.error(response.message || '识别记录删除失败')
+        message.error(formatError({ message: response.message }, '识别记录删除失败'))
         return
       }
 
