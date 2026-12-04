@@ -44802,6 +44802,12 @@ export interface components {
              */
             auto_skip: boolean;
             /**
+             * System
+             * @description 该环节由系统自动完成（无人工待办）
+             * @default false
+             */
+            system: boolean;
+            /**
              * Sub Items
              * @description 跨部门环节逐行子节点（其余环节为空）
              */
