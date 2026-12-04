@@ -4,7 +4,8 @@
 - `preview_import` 只解析、不写库，返回项目清单与映射建议供人工确认
 - `commit_import` 携带人工指认结果再次解析，在一个事务里写品种/项目/批次/值
 
-不落中间态（不建草稿表、不写临时文件），重解析成本约 1 秒，换来零残留。
+不落中间态（不建草稿表、不写临时文件），重解析成本随结果表规模增长
+（数万行需数十秒），换来零残留。
 """
 
 from __future__ import annotations
@@ -113,19 +114,39 @@ def suggest_from_filename(file_name: str) -> tuple[str, str]:
     return product_name, abbr
 
 
+ProgressFn = Callable[[str, int, str], None]
+"""解析阶段的同步进度回调：`(stage, percent, message)`。
+
+解析跑在 `asyncio.to_thread` 的线程里，因此回调**不能**是协程；
+调用方负责把它投递回事件循环（如 `loop.call_soon_threadsafe`）。
+"""
+
+
+def _notify(on_progress: ProgressFn | None, stage: str, percent: int, message: str) -> None:
+    if on_progress is not None:
+        on_progress(stage, percent, message)
+
+
 def _parse_both(
-    docx_bytes: bytes, docx_name: str, xlsx_bytes: bytes, xlsx_name: str
+    docx_bytes: bytes,
+    docx_name: str,
+    xlsx_bytes: bytes,
+    xlsx_name: str,
+    on_progress: ProgressFn | None = None,
 ) -> tuple[ParsedStandard, ParsedSheet]:
     _ensure_size(docx_bytes, docx_name)
     _ensure_size(xlsx_bytes, xlsx_name)
+    _notify(on_progress, "parsing", 10, "正在解析标准表")
     try:
         standard = parse_standard_docx(docx_bytes)
     except DocxParseError as exc:
         raise AppException(status_code=400, message=f"标准表解析失败：{exc}") from exc
+    _notify(on_progress, "parsing", 30, "标准表解析完成，正在解析结果表")
     try:
         sheet = parse_result_xlsx(xlsx_bytes)
     except XlsxParseError as exc:
         raise AppException(status_code=400, message=f"结果表解析失败：{exc}") from exc
+    _notify(on_progress, "parsing", 80, "结果表解析完成，正在比对标准")
     return standard, sheet
 
 
@@ -309,15 +330,18 @@ def preview_import(
     xlsx_name: str,
     saved_mapping: dict[str, str] | None = None,
     manual_mapping: dict[str, str] | None = None,
+    on_progress: ProgressFn | None = None,
 ) -> QcImportPreviewResponse:
     """解析两个文件，返回项目清单与待指定项（不写库）。
 
-    `manual_mapping` 让前端在选完对应关系后重新核对，无需重新上传文件。
+    `manual_mapping` 让前端在选完对应关系后重新核对，无需重新上传文件；
+    `on_progress` 用于把解析阶段推给前端（同步回调，见 `ProgressFn`）。
     """
-    standard, sheet = _parse_both(docx_bytes, docx_name, xlsx_bytes, xlsx_name)
+    standard, sheet = _parse_both(docx_bytes, docx_name, xlsx_bytes, xlsx_name, on_progress=on_progress)
     preview_items, extra, unrecognized, conflicts, unmatched_items, summary = _build_preview(
         standard, sheet, saved_mapping, manual_mapping
     )
+    _notify(on_progress, "parsing", 95, "比对完成")
     product_name, abbr = suggest_from_filename(xlsx_name or docx_name)
 
     logger.info(
@@ -436,6 +460,7 @@ def prepare_import(
     manual_mapping: dict[str, str] | None = None,
     saved_mapping: dict[str, str] | None = None,
     resolutions: dict[str, str] | None = None,
+    on_progress: ProgressFn | None = None,
 ) -> PreparedImport:
     """解析两份文件、比对标准、校验冲突、构建待写入行；全程不碰数据库。
 
@@ -449,7 +474,7 @@ def prepare_import(
     if not (quality_standard or "").strip():
         raise AppException(status_code=400, message="质量标准不能为空，例如 ChP 2025 / QS-C011014-08")
 
-    standard, sheet = _parse_both(docx_bytes, docx_name, xlsx_bytes, xlsx_name)
+    standard, sheet = _parse_both(docx_bytes, docx_name, xlsx_bytes, xlsx_name, on_progress=on_progress)
     resolved_columns = _resolve_column_by_item(standard, sheet, manual_mapping or {}, saved_mapping)
     columns = [header for header in sheet.headers if header.index != sheet.batch_column]
 
@@ -590,6 +615,7 @@ def prepare_import(
         )
 
     unrecognized = [item.item_name for item in standard.items if _is_unrecognized(item)]
+    _notify(on_progress, "parsing", 95, "标准与冲突校验完成，准备写入")
     return PreparedImport(
         product_id=product_id,
         product_name=name.strip(),
