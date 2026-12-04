@@ -11,7 +11,6 @@ import { Alert,
   Breadcrumb,
   Button,
   Empty,
-  Grid,
   Input,
   Modal,
   Select,
@@ -41,11 +40,12 @@ import { PersonInline } from './PersonInline'
 const BATCH_TARGET_STATUSES = ['cancelled', 'pending_ai_analysis']
 
 /**
- * 列宽策略：不给列写死 px，交给 `scroll.x = 'max-content'` 按内容自适应。
- * 注意 rc-table 只要任一列配置 `ellipsis`（或固定列 + 数字 scroll.x）就会强制
- * `table-layout: fixed`、按 px 死板分配导致截断；因此这里不配 ellipsis，
- * 只对超长文本列用 CSS max-width + truncate 兜底。
+ * 列宽策略：表格按容器宽度自适应（auto layout）。
+ * - 偏差名称列有默认宽度，随页面压缩到最小值后不再缩，文字在列宽内换行；
+ * - 其余列以内容宽度为下限（单元格 nowrap），保证内容完整不截断；
+ * - 所有列任何宽度都不隐藏；容器小于列最小宽度之和时由 `scroll.x` 出横向滚动条。
  */
+const nowrapCell = () => ({ style: { whiteSpace: 'nowrap' as const } })
 
 interface DeviationLedgerTableProps {
   items: DeviationLedgerItem[]
@@ -208,14 +208,12 @@ export function DeviationLedgerTable({
     }
   }
 
-  const screens = Grid.useBreakpoint()
-
   const columns: ColumnsType<DeviationLedgerItem> = [
     {
       title: '序号',
       key: 'index',
       align: 'center',
-      responsive: ['sm'],
+      onCell: nowrapCell,
       render: (_: unknown, __: DeviationLedgerItem, index: number) => (
         <span className="whitespace-nowrap tabular-nums text-[13px] text-[var(--color-slate)]">
           {(page - 1) * pageSize + index + 1}
@@ -226,38 +224,39 @@ export function DeviationLedgerTable({
       title: '偏差名称',
       dataIndex: 'title',
       key: 'title',
+      width: 220,
+      onCell: () => ({ style: { minWidth: 110, maxWidth: 280 } }),
       render: (value: string, row) => (
-        <Link
-          href={deviationDetailPath(row.id)}
-          className="block max-w-[420px] truncate text-[13px] leading-5 text-[var(--color-ink)] hover:text-[var(--color-primary)]"
-          title={value}
-        >
-          {value}
-        </Link>
+        // 名称列宽度随页面伸缩（110~280px），文字按列宽换行（最多两行），悬停显示全称
+        <Tooltip title={value} placement="topLeft">
+          <Link
+            href={deviationDetailPath(row.id)}
+            className="mx-auto line-clamp-2 max-w-full break-words text-center text-[13px] leading-5 text-[var(--color-ink)] hover:text-[var(--color-primary)]"
+          >
+            {value}
+          </Link>
+        </Tooltip>
       ),
     },
     {
       title: '发生部门',
       dataIndex: 'department',
       key: 'department',
-      responsive: ['lg'],
-      render: (value: string) => (
-        <span className="block max-w-[180px] truncate" title={value}>
-          {value}
-        </span>
-      ),
+      onCell: nowrapCell,
+      render: (value: string) => <span className="whitespace-nowrap">{value}</span>,
     },
     {
       title: '发现日期',
       dataIndex: 'discovery_date',
       key: 'discovery_date',
-      responsive: ['lg'],
+      onCell: nowrapCell,
       render: (value: string | null) => <span className="whitespace-nowrap">{value || '-'}</span>,
     },
     {
       title: '状态',
       dataIndex: 'status',
       key: 'status',
+      onCell: nowrapCell,
       render: (_: string, row) => {
         // 状态列固定两行：首行「状态 + 超期 + 退回信息」，次行当前处理人（头像+姓名）
         const handlers = (row.current_handlers ?? []).filter((person) => Boolean(person.name))
@@ -265,7 +264,7 @@ export function DeviationLedgerTable({
         const restHandlerNames = handlers.slice(2).map((person) => person.name as string)
         const handlerFallback = handlers.length === 0 ? row.current_handler : null
         return (
-          <div className="flex h-[47px] w-max min-w-[180px] flex-col justify-center gap-0.5">
+          <div className="mx-auto flex h-[47px] w-max min-w-[180px] flex-col items-center justify-center gap-0.5">
             <div className="flex min-w-0 items-center gap-1.5 whitespace-nowrap text-[12px] leading-4">
               <Tag color={DEVIATION_STATUS_COLORS[row.status] ?? 'default'}>{row.status_label}</Tag>
               {row.is_overdue && (
@@ -275,16 +274,14 @@ export function DeviationLedgerTable({
                 <span className="shrink-0 text-[var(--color-stone)]">·</span>
               )}
               {row.returned_step_label && (
-                <Tooltip title={`已退回至：${row.returned_step_label}`}>
-                  <span className="min-w-0 max-w-[180px] truncate text-[var(--color-error)]">
-                    已退回至：{row.returned_step_label}
-                  </span>
+                <Tooltip title={`退回：${row.returned_step_label}`}>
+                  <span className="min-w-0 text-[var(--color-error)]">退回：{row.returned_step_label}</span>
                 </Tooltip>
               )}
             </div>
             <div className="flex min-w-0 items-center gap-2 whitespace-nowrap">
               {(visibleHandlers.length > 0 || handlerFallback) && (
-                <span className="shrink-0 text-[12px] text-[var(--color-stone)]">节点处理人：</span>
+                <span className="shrink-0 text-[12px] text-[var(--color-stone)]">处理人：</span>
               )}
               {visibleHandlers.map((person, index) => (
                 <PersonInline
@@ -310,7 +307,7 @@ export function DeviationLedgerTable({
       title: '分级',
       dataIndex: 'deviation_level',
       key: 'deviation_level',
-      responsive: ['lg'],
+      onCell: nowrapCell,
       render: (_: string | null, row) =>
         row.deviation_level ? (
           <Tag color={DEVIATION_LEVEL_COLORS[row.deviation_level] ?? 'default'}>{row.level_label}</Tag>
@@ -322,7 +319,7 @@ export function DeviationLedgerTable({
       title: '上报人',
       dataIndex: 'reporter_name',
       key: 'reporter_name',
-      responsive: ['xl'],
+      onCell: nowrapCell,
       render: (_: string | null, row) =>
         row.reporter?.name ? (
           <PersonInline person={row.reporter} avatarSize={22} />
@@ -334,26 +331,19 @@ export function DeviationLedgerTable({
       title: '调查人',
       dataIndex: 'handler_names',
       key: 'handler_names',
-      responsive: ['xl'],
+      onCell: nowrapCell,
       render: (value: string[], row) => {
         const people = (row.handlers ?? []).filter((person) => Boolean(person.name))
         if (people.length > 0) {
-          const visible = people.slice(0, 2)
-          const rest = people.slice(2)
           return (
-            <span className="flex items-center gap-2 whitespace-nowrap">
-              {visible.map((person, index) => (
+            <span className="flex items-center justify-center gap-2 whitespace-nowrap">
+              {people.map((person, index) => (
                 <PersonInline
                   key={person.id ?? `${person.name}-${index}`}
                   person={person}
                   avatarSize={22}
                 />
               ))}
-              {rest.length > 0 && (
-                <Tooltip title={people.map((person) => person.name).join('、')}>
-                  <span className="text-[12px] text-[var(--color-stone)]">+{rest.length}</span>
-                </Tooltip>
-              )}
             </span>
           )
         }
@@ -367,8 +357,7 @@ export function DeviationLedgerTable({
     {
       title: '操作',
       key: 'action',
-      /* 窄屏不固定操作列：固定列会遮住仅剩的内容列，改为随表格横向滚动 */
-      fixed: screens.lg ? 'right' : undefined,
+      onCell: nowrapCell,
       render: (_: unknown, row) => (
         <Space size={4}>
           <Link href={deviationDetailPath(row.id)}>
@@ -502,8 +491,11 @@ export function DeviationLedgerTable({
             preserveSelectedRowKeys: true,
             onChange: (keys) => setSelectedKeys(keys.map((key) => String(key))),
           }}
-          scroll={{ x: 'max-content' }}
-          styles={{ header: { cell: { textAlign: 'center' } } }}
+          scroll={{ x: 1020 }}
+          styles={{
+            header: { cell: { textAlign: 'center', whiteSpace: 'nowrap' } },
+            body: { cell: { textAlign: 'center' } },
+          }}
           locale={{ emptyText: <Empty image={Empty.PRESENTED_IMAGE_SIMPLE} description="暂无偏差记录" /> }}
           pagination={{
             current: page,
@@ -516,7 +508,7 @@ export function DeviationLedgerTable({
             onChange: (nextPage, nextPageSize) =>
               navigate(buildQuery({ page: nextPage, page_size: nextPageSize })),
           }}
-        />
+          />
       </section>
       <Modal
         open={deleteTarget !== null}
