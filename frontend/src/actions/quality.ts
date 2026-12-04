@@ -18,7 +18,6 @@ import type {
   AiLogItem,
   AiLogListResponse,
   AiLogFilter,
-  UploadLcResponse,
   DeviationAiAnalysisCompare,
   DeviationAiAnalysisInput,
   DeviationAiAnalysisRecordList,
@@ -662,14 +661,6 @@ export async function confirmDeptHead(capaId: string, data: unknown) {
   revalidatePath('/quality')
   revalidatePath('/quality/capas')
   revalidatePath(`/quality/capas/${capaId}`)
-  return result
-}
-
-export async function uploadLcExcel(file: File): Promise<UploadLcResponse> {
-  const formData = new FormData()
-  formData.append('file', file)
-  const result = await QualityServer.uploadLcExcel(formData)
-  revalidatePath('/quality')
   return result
 }
 

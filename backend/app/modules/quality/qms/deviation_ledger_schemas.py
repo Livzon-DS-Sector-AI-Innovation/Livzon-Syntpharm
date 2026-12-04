@@ -335,7 +335,10 @@ class CapaProposalItem(BaseModel):
 
     sequence: int = Field(0, ge=0, description="序号，请求方不传时由服务端按顺序回填")
     summary: str = Field(..., min_length=1, max_length=2000, description="CAPA 内容简述")
-    executor: str | None = Field(None, max_length=255, description="执行人")
+    executor_id: UUID | None = Field(None, description="执行人账号 ID（identity.users.id）；历史记录无此字段")
+    executor: str | None = Field(
+        None, max_length=255, description="执行人姓名（由执行人 ID 回显；历史记录为姓名字面值）"
+    )
     expected_completion_date: date | None = Field(None, description="预计完成日期")
 
     @field_validator("summary")
@@ -409,6 +412,7 @@ class LedgerStep(BaseModel):
     applicable: bool = Field(True, description="本单是否需要经过该环节（步骤条仍展示，仅标注不适用）")
     skip_reason: str | None = Field(None, description="不适用原因（applicable 为 False 时）")
     auto_skip: bool = Field(False, description="该环节无处理人时由系统自动跳过")
+    system: bool = Field(False, description="该环节由系统自动完成（无人工待办）")
     sub_items: list[CrossDeptStepSubItem] = Field(
         default_factory=list,
         description="跨部门环节逐行子节点（其余环节为空）",
@@ -696,7 +700,8 @@ class DraftCapaItem(BaseModel):
 
     sequence: int = Field(0, ge=0, description="序号，请求方不传时按顺序回填")
     summary: str = Field("", max_length=2000, description="CAPA 内容简述（草稿可空）")
-    executor: str | None = Field(None, max_length=255, description="执行人")
+    executor_id: UUID | None = Field(None, description="执行人账号 ID（identity.users.id）")
+    executor: str | None = Field(None, max_length=255, description="执行人姓名快照")
     expected_completion_date: date | None = Field(None, description="预计完成日期")
 
 

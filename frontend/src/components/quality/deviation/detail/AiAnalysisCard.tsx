@@ -265,7 +265,7 @@ export function AiAnalysisCard({ ledger, onUpdated, onFillInvestigation }: AiAna
                 {field.label}
               </label>
               <Input.TextArea
-                rows={field.rows}
+                autoSize={{ minRows: field.rows }}
                 value={draft[field.key]}
                 placeholder={field.placeholder}
                 disabled={!editable}

@@ -13844,7 +13844,7 @@ export interface paths {
         };
         /**
          * 偏差台账列表
-         * @description 按原因分类 / 状态 / 发生部门筛选，按发现日期倒序。
+         * @description 按偏差名称 / 原因分类 / 状态 / 发生部门筛选，按发现日期倒序。
          */
         get: operations["list_ledger_api_v1_quality_deviation_ledger_get"];
         put?: never;
@@ -24969,8 +24969,13 @@ export interface components {
              */
             summary: string;
             /**
+             * Executor Id
+             * @description 执行人账号 ID（identity.users.id）；历史记录无此字段
+             */
+            executor_id?: string | null;
+            /**
              * Executor
-             * @description 执行人
+             * @description 执行人姓名（由执行人 ID 回显；历史记录为姓名字面值）
              */
             executor?: string | null;
             /**
@@ -33301,8 +33306,13 @@ export interface components {
              */
             summary: string;
             /**
+             * Executor Id
+             * @description 执行人账号 ID（identity.users.id）
+             */
+            executor_id?: string | null;
+            /**
              * Executor
-             * @description 执行人
+             * @description 执行人姓名快照
              */
             executor?: string | null;
             /**
@@ -44808,6 +44818,12 @@ export interface components {
              * @default false
              */
             auto_skip: boolean;
+            /**
+             * System
+             * @description 该环节由系统自动完成（无人工待办）
+             * @default false
+             */
+            system: boolean;
             /**
              * Sub Items
              * @description 跨部门环节逐行子节点（其余环节为空）
@@ -100980,6 +100996,8 @@ export interface operations {
                 status?: string | null;
                 /** @description 发生部门 */
                 department?: string | null;
+                /** @description 偏差名称（模糊匹配） */
+                title?: string | null;
                 /** @description 原因分类 */
                 reason_category?: string | null;
                 /** @description 发现日期起 */
