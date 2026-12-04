@@ -308,7 +308,7 @@ export const moduleMenus: ModuleMenu[] = [
       },
       // ── 其他 ──
       { key: "calculator", label: "计算器", path: "/quality/calculator" },
-      { key: "cpv", label: "持续工艺验证", path: "/quality/cpv" },
+      { key: "cpv", label: "持续工艺确认", path: "/quality/cpv" },
       { key: "quality-settings", label: "模块配置", path: "/quality/settings" },
     ],
   },

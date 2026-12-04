@@ -20,6 +20,7 @@ import io
 import logging
 import re
 from dataclasses import dataclass, field
+from datetime import date, datetime
 
 import openpyxl
 from openpyxl.utils import get_column_letter
@@ -34,6 +35,20 @@ logger = logging.getLogger(__name__)
 _MARKER_KEYWORDS = ("法定标准", "企业内控", "考核标准", "年版", "药典", "标准依据")
 
 _BATCH_COLUMN_CANDIDATES = ("批号", "batch_no", "批 号", "lot_no")
+
+# 生产日期列候选：命中后该列不建参数、不参与列位置匹配，只写入 qc_batches
+_DATE_COLUMN_CANDIDATES = (
+    "生产日期",
+    "制造日期",
+    "生产时间",
+    "productiondate",
+    "mfdate",
+    "mfg.date",
+    "mfgdate",
+    "mfg",
+    "mfd",
+    "manufacture",
+)
 
 
 class XlsxParseError(ValueError):
@@ -67,6 +82,7 @@ class ParsedBatchRow:
     row_number: int
     batch_no: str
     values: dict[int, str | None] = field(default_factory=dict)  # 列号 -> 原文
+    production_date: date | None = None  # 生产日期（仅 CPV 使用，台账不展示）
 
 
 @dataclass
@@ -76,6 +92,24 @@ class ParsedSheet:
     sheet_title: str
     batch_column: int
     data_start_row: int
+    production_date_column: int | None = None
+
+    @property
+    def data_columns(self) -> list[ColumnHeader]:
+        """参与「按列位置对应项目」的列：剔除批号列与生产日期列。"""
+        excluded = {self.batch_column}
+        if self.production_date_column is not None:
+            excluded.add(self.production_date_column)
+        return [header for header in self.headers if header.index not in excluded]
+
+
+def data_columns(sheet: ParsedSheet) -> list[ColumnHeader]:
+    """返回参与项目匹配的列（剔除批号列与生产日期列）。
+
+    导入按列位置对应项目且会校验列数，生产日期列必须先从列集合中剔除，
+    否则整表列数对不上会被拒绝，或数据整体错位。
+    """
+    return sheet.data_columns
 
 
 def _stringify(value: object) -> str | None:
@@ -217,6 +251,42 @@ def _locate_batch_column(headers: list[ColumnHeader]) -> int:
     return headers[0].index if headers else 1
 
 
+def _locate_date_column(headers: list[ColumnHeader], batch_column: int) -> int | None:
+    """定位生产日期列；找不到返回 None（不阻塞导入）。
+
+    表头写法不固定（`生产日期`、`生产日期/Mfg. Date`、`Mfg Date` 等），
+    这里用包含匹配，命中即视为日期列并从项目列中剔除。
+    """
+    for header in headers:
+        if header.index == batch_column:
+            continue
+        compact = header.name.replace(" ", "").replace("（", "(").replace("）", ")").lower()
+        for candidate in _DATE_COLUMN_CANDIDATES:
+            key = candidate.replace(" ", "").lower()
+            if key and key in compact:
+                return header.index
+    return None
+
+
+def _parse_date(value: object) -> date | None:
+    """把单元格解析成日期；无法解析返回 None。"""
+    if value is None:
+        return None
+    if isinstance(value, datetime):
+        return value.date()
+    if isinstance(value, date):
+        return value
+    text = str(value).strip()
+    if not text:
+        return None
+    for fmt in ("%Y-%m-%d", "%Y/%m/%d", "%Y%m%d", "%Y.%m.%d", "%Y年%m月%d日"):
+        try:
+            return datetime.strptime(text, fmt).date()
+        except ValueError:
+            continue
+    return None
+
+
 def _locate_data_start(ws: Worksheet, batch_col: int) -> int:
     """跳过药典来源行与三层标准行，找到第一条数据行的行号。
 
@@ -289,10 +359,13 @@ def parse_result_xlsx(content: bytes) -> ParsedSheet:
         if start_row > ws.max_row:
             raise XlsxParseError("结果表里没有找到数据行（批号列全为空或只有标准行）")
 
+        # 生产日期列：不建项目、不参与列位置匹配
+        date_col = _locate_date_column(headers, batch_col)
+
         # 每列读自己那一列的法定 / 3σ / 内控标准
         standard_rows = _locate_standard_rows(ws, start_row)
         for header in headers:
-            if header.index == batch_col:
+            if header.index == batch_col or header.index == date_col:
                 continue
             if "legal" in standard_rows:
                 header.legal_text = _merged_value(ws, standard_rows["legal"], header.index)
@@ -310,10 +383,20 @@ def parse_result_xlsx(content: bytes) -> ParsedSheet:
                 continue
             values: dict[int, str | None] = {}
             for header in headers:
-                if header.index == batch_col:
+                if header.index == batch_col or header.index == date_col:
                     continue
                 values[header.index] = _stringify(ws.cell(row, header.index).value)
-            rows.append(ParsedBatchRow(row_number=row, batch_no=batch_no, values=values))
+            production_date = None
+            if date_col is not None:
+                production_date = _parse_date(ws.cell(row, date_col).value)
+            rows.append(
+                ParsedBatchRow(
+                    row_number=row,
+                    batch_no=batch_no,
+                    values=values,
+                    production_date=production_date,
+                )
+            )
 
         if not rows:
             raise XlsxParseError("结果表里没有解析到任何批次数据")
@@ -336,6 +419,7 @@ def parse_result_xlsx(content: bytes) -> ParsedSheet:
         sheet_title=ws.title,
         batch_column=batch_col,
         data_start_row=start_row,
+        production_date_column=date_col,
     )
 
 
@@ -344,5 +428,6 @@ __all__ = [
     "ParsedBatchRow",
     "ParsedSheet",
     "XlsxParseError",
+    "data_columns",
     "parse_result_xlsx",
 ]

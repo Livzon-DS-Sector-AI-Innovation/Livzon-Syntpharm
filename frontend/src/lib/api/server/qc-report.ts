@@ -143,9 +143,11 @@ export async function deleteQcProduct(productId: string): Promise<void> {
 export async function importQcBatches(
   productId: string,
   file: File,
+  mode: 'append' | 'update' = 'append',
 ): Promise<QcBatchImportResult> {
   const form = new FormData()
   form.append('file', file)
+  form.append('mode', mode)
   const raw = await apiFetch<Schemas['QcBatchImportApiResponse']>(
     `${BASE}/products/${productId}/batches/import`,
     { method: 'POST', body: form },

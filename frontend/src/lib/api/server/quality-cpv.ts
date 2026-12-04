@@ -1,51 +1,71 @@
-import {apiFetch, getApiBaseUrl, unwrapResponse} from '@/lib/api/server/base'
+import { apiFetchData, apiFetchPaginated, getApiBaseUrl } from '@/lib/api/server/base'
 import type {
-  CreateCpvProductInput,
-  UpdateCpvProductInput,
   CreateCpvParameterInput,
-  CpvProduct,
+  CreateCpvProductPayload,
+  CpvBatch,
+  CpvBatchListResponse,
+  CpvBatchWide,
+  CpvCqaAiAnalysis,
+  CpvCqaAnalysis,
+  CpvCqaChipsData,
+  CpvImportPreview,
+  CpvImportTask,
+  CpvOverview,
   CpvParameter,
+  CpvProduct,
+  CpvProductListResponse,
+  CpvProductWithStats,
+  CpvQcProductCandidate,
+  QcProductItemOption,
+  UpdateCpvProductInput,
 } from '@/types/quality-cpv'
-import type { components } from '@/types/generated/schema'
 
-type CpvProductListApiResponse = components['schemas']['CpvProductListApiResponse']
-
-export async function createCpvProduct(data: CreateCpvProductInput) {
-  return apiFetch(`${getApiBaseUrl()}/api/v1/quality/cpv/products`, {
+export async function createCpvProduct(data: CreateCpvProductPayload): Promise<CpvProduct> {
+  return apiFetchData<CpvProduct>(`${getApiBaseUrl()}/api/v1/quality/cpv/products`, {
     method: 'POST',
     body: JSON.stringify(data),
   })
 }
 
-export async function updateCpvProduct(productId: string, data: UpdateCpvProductInput) {
-  return apiFetch(`${getApiBaseUrl()}/api/v1/quality/cpv/products/${productId}`, {
+export async function updateCpvProduct(productId: string, data: UpdateCpvProductInput): Promise<CpvProduct> {
+  return apiFetchData<CpvProduct>(`${getApiBaseUrl()}/api/v1/quality/cpv/products/${productId}`, {
     method: 'PUT',
     body: JSON.stringify(data),
   })
 }
 
-export async function deleteCpvProduct(productId: string) {
-  return apiFetch(`${getApiBaseUrl()}/api/v1/quality/cpv/products/${productId}`, {
+export async function fetchCpvOverview(productId: string): Promise<CpvOverview> {
+  return apiFetchData<CpvOverview>(`${getApiBaseUrl()}/api/v1/quality/cpv/products/${productId}/overview`)
+}
+
+export async function deleteCpvProduct(productId: string): Promise<void> {
+  await apiFetchData<null>(`${getApiBaseUrl()}/api/v1/quality/cpv/products/${productId}`, {
     method: 'DELETE',
   })
 }
 
-export async function createCpvParameter(productId: string, data: CreateCpvParameterInput) {
-  return apiFetch(`${getApiBaseUrl()}/api/v1/quality/cpv/products/${productId}/parameters`, {
+export async function createCpvParameter(
+  productId: string,
+  data: CreateCpvParameterInput,
+): Promise<CpvParameter> {
+  return apiFetchData<CpvParameter>(`${getApiBaseUrl()}/api/v1/quality/cpv/products/${productId}/parameters`, {
     method: 'POST',
     body: JSON.stringify(data),
   })
 }
 
-export async function updateCpvParameter(parameterId: string, data: Partial<CreateCpvParameterInput>) {
-  return apiFetch(`${getApiBaseUrl()}/api/v1/quality/cpv/parameters/${parameterId}`, {
+export async function updateCpvParameter(
+  parameterId: string,
+  data: Partial<CreateCpvParameterInput>,
+): Promise<CpvParameter> {
+  return apiFetchData<CpvParameter>(`${getApiBaseUrl()}/api/v1/quality/cpv/parameters/${parameterId}`, {
     method: 'PUT',
     body: JSON.stringify(data),
   })
 }
 
-export async function deleteCpvParameter(parameterId: string) {
-  return apiFetch(`${getApiBaseUrl()}/api/v1/quality/cpv/parameters/${parameterId}`, {
+export async function deleteCpvParameter(parameterId: string): Promise<void> {
+  await apiFetchData<null>(`${getApiBaseUrl()}/api/v1/quality/cpv/parameters/${parameterId}`, {
     method: 'DELETE',
   })
 }
@@ -55,11 +75,15 @@ export async function previewCpvImport(
   productId: string,
   dataType: 'CPP' | 'CQA',
   importMode: string,
-) {
-  return apiFetch(`${getApiBaseUrl()}/api/v1/quality/cpv/import/preview?product_id=${productId}&data_type=${dataType}&import_mode=${importMode}`, {
-    method: 'POST',
-    body: formData,
-  })
+): Promise<CpvImportPreview> {
+  const query = new URLSearchParams({ product_id: productId, data_type: dataType, import_mode: importMode })
+  return apiFetchData<CpvImportPreview>(
+    `${getApiBaseUrl()}/api/v1/quality/cpv/import/preview?${query.toString()}`,
+    {
+      method: 'POST',
+      body: formData,
+    },
+  )
 }
 
 export async function confirmCpvImport(
@@ -69,34 +93,143 @@ export async function confirmCpvImport(
   importMode: string,
   fileName: string,
   skipErrors: boolean,
-) {
-  const params = new URLSearchParams()
-  params.set('product_id', productId)
-  params.set('data_type', dataType)
-  params.set('import_mode', importMode)
-  params.set('file_name', fileName)
-  params.set('skip_errors', String(skipErrors))
-  return apiFetch(`${getApiBaseUrl()}/api/v1/quality/cpv/import/confirm?${params}`, {
+  columnsJson?: string,
+): Promise<CpvImportTask> {
+  // 后端这些字段声明为 Form(...)，必须与文件一起放在 multipart body 中，不能拼 query
+  formData.append('product_id', productId)
+  formData.append('data_type', dataType)
+  formData.append('import_mode', importMode)
+  formData.append('file_name', fileName)
+  formData.append('skip_errors', String(skipErrors))
+  if (columnsJson) {
+    formData.append('columns_json', columnsJson)
+  }
+
+  return apiFetchData<CpvImportTask>(`${getApiBaseUrl()}/api/v1/quality/cpv/import/confirm`, {
     method: 'POST',
     body: formData,
   })
 }
 
-export async function fetchCpvProducts(params?: { page?: number; page_size?: number }) {
+export async function fetchCpvProducts(params?: {
+  page?: number
+  page_size?: number
+}): Promise<CpvProductListResponse> {
   const searchParams = new URLSearchParams()
   if (params?.page) searchParams.set('page', params.page.toString())
   if (params?.page_size) searchParams.set('page_size', params.page_size.toString())
   const query = searchParams.toString()
   const url = `${getApiBaseUrl()}/api/v1/quality/cpv/products${query ? `?${query}` : ''}`
-  const raw = await apiFetch<CpvProductListApiResponse>(url)
-  const data = unwrapResponse(raw)
-  return { items: Array.isArray(data) ? data : [], total: Array.isArray(data) ? data.length : 0 }
+
+  return apiFetchPaginated<CpvProductWithStats>(url)
 }
 
-export async function fetchCpvProduct(productId: string) {
-  return apiFetch<CpvProduct>(`${getApiBaseUrl()}/api/v1/quality/cpv/products/${productId}`)
+export async function fetchCpvProduct(productId: string): Promise<CpvProduct> {
+  return apiFetchData<CpvProduct>(`${getApiBaseUrl()}/api/v1/quality/cpv/products/${productId}`)
 }
 
-export async function fetchCpvParameters(productId: string, type: 'CPP' | 'CQA') {
-  return apiFetch<CpvParameter[]>(`${getApiBaseUrl()}/api/v1/quality/cpv/products/${productId}/parameters?type=${type}`)
+export async function fetchCpvParameters(productId: string, type: 'CPP' | 'CQA'): Promise<CpvParameter[]> {
+  return apiFetchData<CpvParameter[]>(
+    `${getApiBaseUrl()}/api/v1/quality/cpv/products/${productId}/parameters?type=${type}`,
+  )
+}
+
+export async function fetchCpvBatches(
+  productId: string,
+  params?: { data_type?: 'CPP' | 'CQA'; page?: number; page_size?: number },
+): Promise<CpvBatchListResponse> {
+  const searchParams = new URLSearchParams()
+  if (params?.data_type) searchParams.set('data_type', params.data_type)
+  if (params?.page) searchParams.set('page', String(params.page))
+  if (params?.page_size) searchParams.set('page_size', String(params.page_size))
+  const query = searchParams.toString()
+
+  return apiFetchPaginated<CpvBatch>(
+    `${getApiBaseUrl()}/api/v1/quality/cpv/products/${productId}/batches${query ? `?${query}` : ''}`,
+  )
+}
+
+export async function fetchCpvWide(
+  productId: string,
+  dataType: 'CPP' | 'CQA',
+  pageSize = 2000,
+): Promise<{ items: CpvBatchWide[]; total: number }> {
+  const query = `?page=1&page_size=${pageSize}`
+  return apiFetchPaginated<CpvBatchWide>(
+    `${getApiBaseUrl()}/api/v1/quality/cpv/products/${productId}/${dataType.toLowerCase()}${query}`,
+  )
+}
+
+export async function searchQcProductsServer(keyword?: string): Promise<CpvQcProductCandidate[]> {
+  const query = keyword ? `?keyword=${encodeURIComponent(keyword)}` : ''
+  return apiFetchData<CpvQcProductCandidate[]>(
+    `${getApiBaseUrl()}/api/v1/quality/cpv/qc-products${query}`,
+  )
+}
+
+export async function fetchQcProductItems(qcProductId: string): Promise<QcProductItemOption[]> {
+  return apiFetchData<QcProductItemOption[]>(
+    `${getApiBaseUrl()}/api/v1/quality/qc/products/${qcProductId}/items`,
+  )
+}
+
+export async function fetchCqaChips(
+  productId: string,
+  standardId?: string | null,
+): Promise<CpvCqaChipsData> {
+  const query = standardId ? `?standard_id=${standardId}` : ''
+  return apiFetchData<CpvCqaChipsData>(
+    `${getApiBaseUrl()}/api/v1/quality/cpv/products/${productId}/cqa/chips${query}`,
+  )
+}
+
+export async function fetchCqaAnalysis(
+  productId: string,
+  params: {
+    cqa_name: string
+    standard_id?: string | null
+    item_id?: string | null
+    batch_from?: string
+    batch_to?: string
+    date_from?: string
+    date_to?: string
+  },
+): Promise<CpvCqaAnalysis> {
+  const searchParams = new URLSearchParams({ cqa_name: params.cqa_name })
+  if (params.standard_id) searchParams.set('standard_id', params.standard_id)
+  if (params.item_id) searchParams.set('item_id', params.item_id)
+  if (params.batch_from) searchParams.set('batch_from', params.batch_from)
+  if (params.batch_to) searchParams.set('batch_to', params.batch_to)
+  if (params.date_from) searchParams.set('date_from', params.date_from)
+  if (params.date_to) searchParams.set('date_to', params.date_to)
+
+  return apiFetchData<CpvCqaAnalysis>(
+    `${getApiBaseUrl()}/api/v1/quality/cpv/products/${productId}/cqa/analysis?${searchParams.toString()}`,
+  )
+}
+
+export async function generateCqaAiAnalysis(
+  productId: string,
+  params: {
+    cqa_name: string
+    standard_id?: string | null
+    item_id?: string | null
+    batch_from?: string
+    batch_to?: string
+    date_from?: string
+    date_to?: string
+  },
+): Promise<CpvCqaAiAnalysis> {
+  const searchParams = new URLSearchParams({ cqa_name: params.cqa_name })
+  if (params.standard_id) searchParams.set('standard_id', params.standard_id)
+  if (params.item_id) searchParams.set('item_id', params.item_id)
+  if (params.batch_from) searchParams.set('batch_from', params.batch_from)
+  if (params.batch_to) searchParams.set('batch_to', params.batch_to)
+  if (params.date_from) searchParams.set('date_from', params.date_from)
+  if (params.date_to) searchParams.set('date_to', params.date_to)
+
+  return apiFetchData<CpvCqaAiAnalysis>(
+    `${getApiBaseUrl()}/api/v1/quality/cpv/products/${productId}/cqa/ai-analysis?${searchParams.toString()}`,
+    { method: 'POST' },
+  )
 }

@@ -5,7 +5,7 @@ from __future__ import annotations
 import logging
 import uuid
 
-from fastapi import APIRouter, Depends, File, Query, UploadFile
+from fastapi import APIRouter, Depends, File, Form, Query, UploadFile
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.database import get_db
@@ -63,6 +63,7 @@ async def import_batches_api(
     product_id: uuid.UUID,
     current_user: RequiredUser,
     file: UploadFile = File(..., description="检验结果表 xlsx"),
+    mode: str = Form("append", description="append=跳过已存在批次并补日期；update=用新表覆盖已存在批次"),
     db: AsyncSession = Depends(get_db),
 ) -> QcBatchImportApiResponse:
     """上传结果表批量新增批次。
@@ -79,12 +80,16 @@ async def import_batches_api(
     if len(content) > MAX_FILE_BYTES:
         raise AppException(status_code=400, message=f"文件超过 {MAX_FILE_BYTES // (1024 * 1024)}MB，请拆分后再上传")
 
+    if mode not in ("append", "update"):
+        raise AppException(status_code=400, message="导入模式只能是 append 或 update")
+
     result = await batch_service.import_batches_from_xlsx(
         db,
         product_id,
         content,
         user_id=current_user.id,
         user_name=current_user.name,
+        mode=mode,
     )
     await db.commit()
     return QcBatchImportApiResponse(data=QcBatchImportResult(**result.__dict__))

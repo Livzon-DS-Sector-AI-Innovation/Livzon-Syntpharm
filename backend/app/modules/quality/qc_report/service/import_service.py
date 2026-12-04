@@ -80,6 +80,7 @@ from app.modules.quality.qc_report.service.xlsx_parser import (
     ColumnHeader,
     ParsedSheet,
     XlsxParseError,
+    data_columns,
     parse_result_xlsx,
 )
 
@@ -159,7 +160,7 @@ def _build_preview(
 
     `manual_mapping` 是本次人工指定的「项目名 -> 列字母」，优先于历史映射。
     """
-    columns = [header for header in sheet.headers if header.index != sheet.batch_column]
+    columns = data_columns(sheet)
     item_names = [item.item_name for item in standard.items]
     docx_by_name = {item.item_name: item for item in standard.items}
     letter_by_index = {column.index: column.letter for column in columns}
@@ -356,7 +357,7 @@ def _resolve_column_by_item(
     saved_mapping: dict[str, str] | None,
 ) -> dict[str, int]:
     """最终的项目名 → 列号映射（人工指认优先，其次自动匹配）。"""
-    columns = [header for header in sheet.headers if header.index != sheet.batch_column]
+    columns = data_columns(sheet)
     by_name = {header.name: header.index for header in columns}
     merged_mapping: dict[str, str] = {}
     if saved_mapping:
@@ -451,7 +452,7 @@ def prepare_import(
 
     standard, sheet = _parse_both(docx_bytes, docx_name, xlsx_bytes, xlsx_name)
     resolved_columns = _resolve_column_by_item(standard, sheet, manual_mapping or {}, saved_mapping)
-    columns = [header for header in sheet.headers if header.index != sheet.batch_column]
+    columns = data_columns(sheet)
 
     # 先把「标准表项目 → 结果表列」定下来，供比对与取值共用
     std_by_name = {item.item_name: item for item in standard.items}
@@ -682,6 +683,7 @@ async def write_prepared(
                 "level": aggregate_level(levels),
                 "source": SOURCE_IMPORT,
                 "entered_by_name": user_name,
+                "production_date": sheet_row.production_date,
                 "created_by": user_id,
                 "updated_by": user_id,
             }

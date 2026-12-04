@@ -30,6 +30,7 @@ export function QcBatchEntryModal({ open, productId, onClose, onCreated }: Props
   const [file, setFile] = useState<File | null>(null)
   const [dragging, setDragging] = useState(false)
   const [busy, setBusy] = useState(false)
+  const [mode, setMode] = useState<'append' | 'update'>('append')
   const [result, setResult] = useState<QcBatchImportResult | null>(null)
   const [error, setError] = useState<string | null>(null)
   const inputRef = useRef<HTMLInputElement>(null)
@@ -52,7 +53,7 @@ export function QcBatchEntryModal({ open, productId, onClose, onCreated }: Props
     setBusy(true)
     setError(null)
     try {
-      const data = await importQcBatchesAction(productId, file)
+      const data = await importQcBatchesAction(productId, file, mode)
       setResult(data)
       onCreated()
     } catch (err: unknown) {
@@ -105,6 +106,16 @@ export function QcBatchEntryModal({ open, productId, onClose, onCreated }: Props
                 新增 {result.created_count} 批检验数据
               </p>
 
+              {(() => {
+                const filled = (result as { date_filled_count?: number }).date_filled_count ?? 0
+                if (filled <= 0) return null
+                return (
+                  <p className="mt-1.5 text-[12px] text-[#3A3F55]">
+                    为 {filled} 批已存在批次补记了生产日期（检验值不变）
+                  </p>
+                )
+              })()}
+
               {result.skipped_count > 0 && (
                 <p className="mt-1.5 text-[12px] text-[#6B7280]">
                   跳过 {result.skipped_count} 批（批号已存在：
@@ -137,6 +148,33 @@ export function QcBatchEntryModal({ open, productId, onClose, onCreated }: Props
             </div>
           ) : (
             <>
+              <div className="mb-3 flex flex-wrap items-center gap-2">
+                <span className="text-[10.5px] font-bold tracking-[0.08em] text-[#9CA3AF]">导入方式</span>
+                {(
+                  [
+                    { value: 'append', label: '追加（跳过已存在）', hint: '已存在批次只补生产日期' },
+                    { value: 'update', label: '更新（覆盖已存在）', hint: '用新表的检验值、判定、日期覆盖' },
+                  ] as const
+                ).map((option) => {
+                  const active = mode === option.value
+                  return (
+                    <button
+                      key={option.value}
+                      type="button"
+                      onClick={() => setMode(option.value)}
+                      title={option.hint}
+                      className="h-[30px] cursor-pointer rounded-lg border bg-white px-3 text-[12px] font-semibold transition-colors"
+                      style={{
+                        color: active ? '#4F46C9' : '#6B7280',
+                        borderColor: active ? '#4F46C9' : '#E9EAF2',
+                      }}
+                    >
+                      {option.label}
+                    </button>
+                  )
+                })}
+              </div>
+
               <label
                 onDragOver={(event) => {
                   event.preventDefault()

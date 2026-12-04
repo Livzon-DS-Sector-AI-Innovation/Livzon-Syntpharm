@@ -1,5 +1,4 @@
 'use client'
-"use client"
 
 import { useState } from "react"
 import { useQuery, useQueryClient } from '@tanstack/react-query'
@@ -15,9 +14,17 @@ interface Props {
   initialParameters: CpvParameter[]
 }
 
+/** 工艺参数统一保留两位小数；非数字原样返回 */
+function fmtNum(value: unknown): string {
+  if (value === null || value === undefined || value === '') return '-'
+  const num = Number(value)
+  if (!Number.isFinite(num)) return String(value)
+  return String(Math.round(num * 100) / 100)
+}
+
 export function CppBatchDataClient({ productId, initialProduct, initialParameters }: Props) {
   const queryClient = useQueryClient()
-  const [parameters] = useState<CpvParameter[]>(initialParameters)
+  const [parameters] = useState<CpvParameter[]>(initialParameters ?? [])
   const [page, setPage] = useState(1)
   const [exporting, setExporting] = useState(false)
   const [batchNo, setBatchNo] = useState("")
@@ -72,7 +79,7 @@ export function CppBatchDataClient({ productId, initialProduct, initialParameter
       const rows = allItems.map(b => [
         b.batch_no,
         b.production_date,
-        ...parameters.map(p => b.parameters[p.name]?.value ?? "-"),
+        ...parameters.map(p => fmtNum(b.parameters[p.name]?.value)),
         b.has_abnormal ? "异常" : "正常"
       ]);
       const ws = XLSX.utils.aoa_to_sheet([headers, ...rows]);
@@ -159,7 +166,7 @@ export function CppBatchDataClient({ productId, initialProduct, initialParameter
                     const d = batch.parameters[p.name]
                     return (
                       <td key={p.id} className={`px-4 py-3 whitespace-nowrap ${d?.is_abnormal ? "text-red-600 font-semibold bg-red-50" : ""}`}>
-                        {d?.value ?? "-"}
+                        {fmtNum(d?.value)}
                       </td>
                     )
                   })}

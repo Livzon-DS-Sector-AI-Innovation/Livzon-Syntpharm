@@ -1,9 +1,8 @@
 'use client'
-"use client"
 
 import { useState, useRef } from "react"
 import { previewCpvImport, confirmCpvImport } from "@/actions/quality-cpv"
-import { CpvImportPreview } from "@/types/quality-cpv"
+import { CpvImportColumn, CpvImportPreview } from "@/types/quality-cpv"
 
 interface CpvImportDrawerProps {
   isOpen: boolean
@@ -14,18 +13,19 @@ interface CpvImportDrawerProps {
   onSuccess: () => void
 }
 
-const modeLabels: Record<"create" | "update" | "overwrite", { label: string; desc: string }> = {
-  create: { label: "新增", desc: "仅导入新批次，已存在的批号将被跳过" },
-  update: { label: "更新", desc: "新批次新增，已存在的批次追加参数值" },
-  overwrite: { label: "覆盖", desc: "删除该产品下所有当前类型数据后重新导入" },
+const modeLabels: Record<"create" | "overwrite", { label: string; desc: string }> = {
+  create: { label: "追加导入", desc: "仅导入新批次，已存在的批号将被跳过" },
+  overwrite: { label: "覆盖导入", desc: "清空该产品当前类型的历史批次后重新导入" },
 }
 
 export function CpvImportDrawer({ isOpen, onClose, productId, productName, dataType, onSuccess }: CpvImportDrawerProps) {
-  const [importMode, setImportMode] = useState<"create" | "update" | "overwrite">("create")
+  const [importMode, setImportMode] = useState<"create" | "overwrite">("create")
   const [file, setFile] = useState<File | null>(null)
   const [preview, setPreview] = useState<CpvImportPreview | null>(null)
+  const [columns, setColumns] = useState<CpvImportColumn[]>([])
   const [previewing, setPreviewing] = useState(false)
   const [importing, setImporting] = useState(false)
+  const [skipErrors, setSkipErrors] = useState(false)
   const [errorMsg, setErrorMsg] = useState("")
   const [successMsg, setSuccessMsg] = useState("")
   const fileInputRef = useRef<HTMLInputElement>(null)
@@ -35,6 +35,7 @@ export function CpvImportDrawer({ isOpen, onClose, productId, productName, dataT
     setPreview(null)
     setPreviewing(false)
     setImporting(false)
+    setSkipErrors(false)
     setErrorMsg("")
     setSuccessMsg("")
     if (fileInputRef.current) fileInputRef.current.value = ""
@@ -64,6 +65,7 @@ export function CpvImportDrawer({ isOpen, onClose, productId, productName, dataT
     try {
       const result = await previewCpvImport(file, productId, dataType, importMode)
       setPreview(result)
+      setColumns(result.columns ?? [])
     } catch (err: unknown) {
       setErrorMsg((err instanceof Error ? err.message : null) || "预览失败")
     } finally {
@@ -76,7 +78,15 @@ export function CpvImportDrawer({ isOpen, onClose, productId, productName, dataT
     setImporting(true)
     setErrorMsg("")
     try {
-      const task = await confirmCpvImport(file, productId, dataType, importMode, file.name, false)
+      const task = await confirmCpvImport(
+        file,
+        productId,
+        dataType,
+        importMode,
+        file.name,
+        skipErrors,
+        columns.length ? JSON.stringify(columns) : undefined
+      )
       setSuccessMsg(`导入成功：${task.success_rows} 行成功，${task.failed_rows} 行失败`)
       setTimeout(() => {
         handleClose()
@@ -89,13 +99,17 @@ export function CpvImportDrawer({ isOpen, onClose, productId, productName, dataT
     }
   }
 
+  function patchColumn(index: number, values: Partial<CpvImportColumn>) {
+    setColumns((prev) => prev.map((column, i) => (i === index ? { ...column, ...values } : column)))
+  }
+
   return (
     <>
       {isOpen && (
         <div className="fixed inset-0 bg-black/30 z-40 transition-opacity" onClick={handleClose} />
       )}
 
-      <div className={`fixed top-0 right-0 h-full w-[480px] bg-white shadow-2xl z-50 transform transition-transform duration-300 ${isOpen ? "translate-x-0" : "translate-x-full"}`}>
+      <div className={`fixed top-0 right-0 h-full w-[min(880px,96vw)] bg-white shadow-2xl z-50 transform transition-transform duration-300 ${isOpen ? "translate-x-0" : "translate-x-full"}`}>
         <div className="flex flex-col h-full">
           {/* Header */}
           <div className="flex items-center justify-between px-6 py-4 border-b border-gray-200">
@@ -200,7 +214,133 @@ export function CpvImportDrawer({ isOpen, onClose, productId, productName, dataT
                     <span className="text-gray-500">可导入行数</span>
                     <span className="font-bold text-green-700">{preview.valid_rows}</span>
                   </div>
+                  {preview.error_rows.length > 0 && (
+                    <div className="flex justify-between">
+                      <span className="text-gray-500">错误行数</span>
+                      <span className="font-bold text-red-600">{preview.error_rows.length}</span>
+                    </div>
+                  )}
+                  <div className="flex justify-between">
+                    <span className="text-gray-500">将新建 / 复用参数</span>
+                    <span className="font-bold text-gray-900">
+                      {preview.will_create_count} / {preview.will_reuse_count}
+                    </span>
+                  </div>
                 </div>
+
+                <div>
+                  <h4 className="text-sm font-semibold text-gray-900">列映射</h4>
+                  <p className="mt-0.5 text-[11px] text-[#9CA3AF]">
+                    系统已自动识别下表各列，无需修改、直接确认即可导入；如需修正可改名、改单位或取消勾选。
+                  </p>
+                </div>
+                <div className="max-h-[48vh] min-h-[280px] overflow-auto rounded-lg border border-gray-200">
+                  <table className="w-full min-w-[820px] text-[12.5px]">
+                    <thead className="sticky top-0 z-10 bg-[#FAFAFE] text-gray-500">
+                      <tr>
+                        <th className="px-3 py-2.5 text-center whitespace-nowrap">启用</th>
+                        <th className="px-3 py-2.5 text-center whitespace-nowrap">原表头</th>
+                        <th className="px-3 py-2.5 text-center whitespace-nowrap">参数名</th>
+                        <th className="px-3 py-2.5 text-center whitespace-nowrap">单位</th>
+                        <th className="px-3 py-2.5 text-center whitespace-nowrap">动作</th>
+                        <th className="px-3 py-2.5 text-center whitespace-nowrap">限值</th>
+                        <th className="px-3 py-2.5 text-center whitespace-nowrap">样本值</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {columns.map((column, index) => {
+                        const isMeasure = column.kind === 'measure'
+                        const actionLabel =
+                          column.action === 'create'
+                            ? '新建'
+                            : column.action === 'reuse'
+                              ? '复用'
+                              : column.action === 'limit'
+                                ? '限值列'
+                                : column.action === 'batch'
+                                  ? '批号'
+                                  : column.action === 'date'
+                                    ? '日期'
+                                    : '忽略'
+                        return (
+                          <tr key={column.column_index} className={column.enabled ? '' : 'opacity-40'}>
+                            <td className="px-2 py-1 text-center">
+                              <input
+                                type="checkbox"
+                                checked={column.enabled}
+                                disabled={!isMeasure}
+                                onChange={(event) => patchColumn(index, { enabled: event.target.checked })}
+                                className="accent-[#4F46C9]"
+                              />
+                            </td>
+                            <td className="min-w-[160px] break-words px-3 py-2 text-center" title={column.raw_header}>
+                              {column.raw_header}
+                            </td>
+                            <td className="px-3 py-2 text-center">
+                              {isMeasure ? (
+                                <input
+                                  value={column.param_name ?? ''}
+                                  onChange={(event) => patchColumn(index, { param_name: event.target.value })}
+                                  className="h-8 w-[120px] rounded border border-gray-200 px-1.5 text-center"
+                                />
+                              ) : (
+                                '—'
+                              )}
+                            </td>
+                            <td className="px-3 py-2 text-center">
+                              {isMeasure ? (
+                                <input
+                                  value={column.unit ?? ''}
+                                  onChange={(event) => patchColumn(index, { unit: event.target.value })}
+                                  className="h-8 w-[72px] rounded border border-gray-200 px-1.5 text-center"
+                                />
+                              ) : (
+                                '—'
+                              )}
+                            </td>
+                            <td className="whitespace-nowrap px-3 py-2 text-center">{actionLabel}</td>
+                            <td className="min-w-[110px] whitespace-nowrap px-3 py-2 text-center text-gray-600">
+                              {isMeasure ? `${column.lower_limit ?? '—'} ~ ${column.upper_limit ?? '—'}` : '—'}
+                            </td>
+                            <td
+                              className="max-w-[240px] break-words px-3 py-2 text-center text-gray-500"
+                              title={column.sample_values.join(' / ')}
+                            >
+                              {column.sample_values.slice(0, 3).join(' / ') || '—'}
+                            </td>
+                          </tr>
+                        )
+                      })}
+                    </tbody>
+                  </table>
+                </div>
+
+                {preview.unmatched_columns.length > 0 && (
+                  <div className="bg-amber-50 border border-amber-200 text-amber-800 text-sm rounded-lg p-3">
+                    未匹配的列：{preview.unmatched_columns.join("、")}
+                  </div>
+                )}
+
+                {preview.error_rows.length > 0 && (
+                  <div className="bg-red-50 border border-red-200 text-red-700 text-sm rounded-lg p-3 space-y-1">
+                    <div>以下行存在错误，修正后可重新预览：</div>
+                    {preview.error_rows.slice(0, 5).map((row) => (
+                      <div key={row.row_number}>
+                        第 {row.row_number} 行：{row.error_message}
+                      </div>
+                    ))}
+                    {preview.error_rows.length > 5 && <div>……共 {preview.error_rows.length} 行有误</div>}
+                    <label className="flex items-center gap-2 pt-1 text-gray-700">
+                      <input
+                        type="checkbox"
+                        checked={skipErrors}
+                        onChange={(e) => setSkipErrors(e.target.checked)}
+                        className="accent-red-600"
+                      />
+                      跳过错误行，仅导入可用的 {preview.valid_rows} 行
+                    </label>
+                  </div>
+                )}
 
                 {importMode === "overwrite" && (
                   <div className="bg-amber-50 border border-amber-300 text-amber-800 text-sm rounded-lg p-3">
@@ -223,7 +363,8 @@ export function CpvImportDrawer({ isOpen, onClose, productId, productName, dataT
             <button
               onClick={handlePreview}
               disabled={!file || previewing || importing}
-              className="flex-1 px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 text-sm font-medium disabled:opacity-50 disabled:cursor-not-allowed"
+              className="flex-1 rounded-lg bg-blue-600 px-4 py-2 text-sm font-bold !text-white hover:bg-blue-700 disabled:cursor-not-allowed disabled:opacity-50"
+              style={{ color: '#ffffff' }}
             >
               {previewing ? "预览中..." : "预览数据"}
             </button>
@@ -231,9 +372,10 @@ export function CpvImportDrawer({ isOpen, onClose, productId, productName, dataT
               <button
                 onClick={handleConfirm}
                 disabled={importing}
-                className={`flex-1 px-4 py-2 text-white rounded-lg text-sm font-medium disabled:opacity-50 disabled:cursor-not-allowed ${
+                className={`flex-1 rounded-lg px-4 py-2 text-sm font-bold !text-white disabled:cursor-not-allowed disabled:opacity-50 ${
                   importMode === "overwrite" ? "bg-red-600 hover:bg-red-700" : "bg-green-600 hover:bg-green-700"
                 }`}
+                style={{ color: '#ffffff' }}
               >
                 {importing ? "导入中..." : "确认导入"}
               </button>

@@ -95,9 +95,11 @@ class QcStandardSourceItem(BaseModel):
 
 class QcBatchImportResult(BaseModel):
     created_count: int = 0
+    updated_count: int = 0
     skipped_count: int = 0
     skipped_batch_nos: list[str] = Field(default_factory=list)
     level_counts: dict[str, int] = Field(default_factory=dict)
+    date_filled_count: int = 0
 
 
 class QcBatchImportApiResponse(BaseModel):
