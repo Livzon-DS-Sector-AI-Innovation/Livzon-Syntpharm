@@ -15,11 +15,17 @@ import type {
   QcStats,
 } from '@/types/qc-report'
 
-import { apiGet } from '@/lib/api/client'
+import { apiGet, apiUpload } from '@/lib/api/client'
 
 const BASE = '/api/v1/quality/qc-report'
 
-/** 读请求统一走共享 apiGet：错误体、401 跳转、token 注入都由它处理 */
+/**
+ * 只读请求统一走共享 apiGet：错误体、401 跳转、token 注入都由它处理。
+ *
+ * 上传不能走这里：apiGet 会强制 GET + `Content-Type: application/json`，
+ * 浏览器会直接抛 `Request with GET/HEAD method cannot have body`。
+ * 上传请使用 `apiUpload`（见下方 postFiles）。
+ */
 async function qcRequest<T>(path: string, init?: RequestInit): Promise<T> {
   return apiGet<T>(path, init)
 }
@@ -68,7 +74,10 @@ async function postFiles(
   Object.entries(extra).forEach(([key, value]) => {
     if (value !== undefined && value !== null && value !== '') form.append(key, value)
   })
-  return qcRequest<QcImportPreview | QcImportCommitResult>(path, { method: 'POST', body: form })
+  // 必须走 apiUpload：它用真实的 POST multipart/form-data 发送，
+  // 并让浏览器自动生成 boundary。曾经复用 qcRequest → apiGet，
+  // 请求在发出前就因「GET 不能携带 body」被浏览器拒绝，前端统一包装成网络错误。
+  return apiUpload<QcImportPreview | QcImportCommitResult>(path, form)
 }
 
 export async function previewQcImport(

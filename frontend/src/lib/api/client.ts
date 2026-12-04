@@ -187,6 +187,15 @@ export function safeJsonParse<T>(text: string, fallback: T): T {
 }
 
 export async function apiGet<T>(url: string, options?: RequestInit): Promise<T> {
+  // 快速失败守卫：GET 不允许请求体。历史上上传误用 apiGet 时，
+  // 浏览器抛出的 TypeError 会被统一包装成「网络连接失败」，掩盖真实的调用错误。
+  if (options?.body !== undefined) {
+    throw new ApiError(0, 'Invalid Request', {
+      kind: 'validation',
+      title: '请求方式不正确',
+      description: '只读接口不支持提交请求体；文件上传请使用 apiUpload。',
+    })
+  }
   const json = await fetchApi<{ code: number; data: T; message?: string; meta?: unknown }>(url, { ...options, method: 'GET' })
   return json.data
 }
