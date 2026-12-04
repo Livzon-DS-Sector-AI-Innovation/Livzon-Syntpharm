@@ -127,7 +127,35 @@ def _read_sub_label(ws: Worksheet, col: int, row: int = 5) -> str | None:
     return value[:64]
 
 
-def _build_headers(ws: Worksheet) -> list[ColumnHeader]:
+def _header_upper_column(ws: Worksheet, probe_rows: int = 6) -> int:
+    """表头区真实用到的最后一列（仅用于识别「样式列膨胀」）。
+
+    正常表直接返回 `ws.max_column`，保持与历史行为完全一致（避免漏掉
+    表头为空但有数据的列）。只有 `max_column` 明显远超表头实际宽度
+    （>4 倍且 >256 列）时，才判定为纯样式列膨胀并收窄到表头宽度。
+    """
+    header_upper = 0
+    for row_values in ws.iter_rows(min_row=1, max_row=min(probe_rows, ws.max_row), values_only=True):
+        for index, value in enumerate(row_values, start=1):
+            if _stringify(value) is not None:
+                header_upper = max(header_upper, index)
+    for merged in ws.merged_cells.ranges:
+        if merged.min_row <= probe_rows:
+            header_upper = max(header_upper, int(merged.max_col))
+
+    max_column = int(ws.max_column)
+    if header_upper and max_column > max(header_upper * 4, 256):
+        logger.warning(
+            "qc_report result xlsx has many blank styled columns: max_col=%s header_col=%s; "
+            "按表头宽度收窄，避免为纯样式列建表头",
+            max_column,
+            header_upper,
+        )
+        return header_upper
+    return max_column
+
+
+def _build_headers(ws: Worksheet, upper_column: int | None = None) -> list[ColumnHeader]:
     """构建每列的表头。
 
     列名一律取 Excel 表头原文，不自造 `-2`、`（AC列）` 这类后缀：
@@ -137,6 +165,9 @@ def _build_headers(ws: Worksheet) -> list[ColumnHeader]:
       续列从第 5 行读子列名（毛 / 点 / 备注）
     - 表头为空且不在合并区：沿用上一列表头名（Excel 里是视觉延续），
       `group_start` = 自身列号，因此**不会被并进上一组**（如不溶性微粒的 AB / AC）
+
+    `upper_column` 为表头区真实最右列，缺省时退化为 `ws.max_column`
+    （调用方应传 `_header_upper_column()` 的结果，避免样式列膨胀）。
     """
     merged_anchor: dict[int, tuple[str, int, int]] = {}
     for merged in ws.merged_cells.ranges:
@@ -150,7 +181,7 @@ def _build_headers(ws: Worksheet) -> list[ColumnHeader]:
 
     headers: list[ColumnHeader] = []
     last_name: str | None = None
-    for col in range(1, ws.max_column + 1):
+    for col in range(1, (upper_column or ws.max_column) + 1):
         raw = _stringify(ws.cell(1, col).value)
         sub_label: str | None = None
         if raw:
@@ -280,14 +311,50 @@ def _locate_standard_rows(ws: Worksheet, data_start_row: int) -> dict[str, int]:
     return found
 
 
+def _cell_value(ws: Worksheet, row: int, column: int) -> object:
+    """读取已存在单元格的值，不新建 Cell 对象。
+
+    `ws.cell(row, col)` 会为不存在的坐标创建并注册 Cell，遍历大范围空行时
+    既慢又涨内存。这里只查 openpyxl 已解析出的单元格表（`_cells`），
+    读不到就返回 None —— 语义与「空格子」一致。
+    """
+    cells = getattr(ws, "_cells", None)
+    if not isinstance(cells, dict):
+        return None
+    cell = cells.get((row, column))
+    return cell.value if cell is not None else None
+
+
+def _batch_row_numbers(ws: Worksheet, batch_col: int, start_row: int) -> list[int] | None:
+    """批号列真实有值的行号（升序）。
+
+    结果表常把整片区域套上格式，导致 `ws.max_row` 远大于真实数据行
+    （例如只有 1140 行数据但 max_row 是几十万），逐行迭代会在空行上空转几十秒。
+    这里直接按批号列已有单元格定位候选行，行数等于真实批次数。
+
+    返回 None 表示拿不到 openpyxl 内部表（版本差异），调用方回退到逐行迭代。
+    """
+    cells = getattr(ws, "_cells", None)
+    if not isinstance(cells, dict):
+        return None
+    return sorted(
+        row
+        for (row, column), cell in cells.items()
+        if column == batch_col and row >= start_row and _stringify(cell.value) is not None
+    )
+
+
 def parse_result_xlsx(content: bytes) -> ParsedSheet:
     """解析检验结果表。"""
     load_started = time.perf_counter()
     workbook, ws = _load_first_sheet(content)
     load_ms = int((time.perf_counter() - load_started) * 1000)
     rows_started = time.perf_counter()
+    # 整表单元格数：与「真实数据行 × 列数」差异悬殊时说明存在大量空白格式单元格，
+    # 这是解析慢的典型原因（加载阶段要为每个单元格建对象）。
+    cell_count = len(getattr(ws, "_cells", {}) or {})
     try:
-        headers = _build_headers(ws)
+        headers = _build_headers(ws, _header_upper_column(ws))
         batch_col = _locate_batch_column(headers)
         start_row = _locate_data_start(ws, batch_col)
         if start_row > ws.max_row:
@@ -305,53 +372,73 @@ def parse_result_xlsx(content: bytes) -> ParsedSheet:
             if "internal" in standard_rows:
                 header.internal_text = _merged_value(ws, standard_rows["internal"], header.index)
 
-        # 逐格 `ws.cell(row, col)` 是 openpyxl 里最慢的随机访问方式：数万行 × 数十列
-        # 就是上百万次调用。改为按行批量取值（values_only 不构造 Cell 对象），
-        # 语义与逐格读取一致，且内层循环只做元组下标访问。
-        # 预先把「列号 → 行元组下标」算好，避免内层循环里反复做减法。
-        target_columns = [(header.index, header.index - 1) for header in headers if header.index != batch_col]
-        batch_position = batch_col - 1
+        target_columns = [header.index for header in headers if header.index != batch_col]
         rows: list[ParsedBatchRow] = []
-        row_stream = ws.iter_rows(
-            min_row=start_row,
-            max_row=ws.max_row,
-            min_col=1,
-            max_col=ws.max_column,
-            values_only=True,
-        )
-        for offset, row_values in enumerate(row_stream):
-            width = len(row_values)
-            batch_no = _stringify(row_values[batch_position]) if batch_position < width else None
-            if not batch_no:
-                continue
-            if any(keyword in batch_no for keyword in _MARKER_KEYWORDS):
-                continue
-            values: dict[int, str | None] = {
-                column: (_stringify(row_values[position]) if position < width else None)
-                for column, position in target_columns
-            }
-            rows.append(ParsedBatchRow(row_number=start_row + offset, batch_no=batch_no, values=values))
+        row_numbers = _batch_row_numbers(ws, batch_col, start_row)
+        if row_numbers is None:
+            # 回退路径：拿不到内部单元格表时，按行区间迭代（行为与改造前一致）
+            row_stream = ws.iter_rows(
+                min_row=start_row,
+                max_row=ws.max_row,
+                min_col=1,
+                max_col=ws.max_column,
+                values_only=True,
+            )
+            batch_position = batch_col - 1
+            for offset, row_values in enumerate(row_stream):
+                width = len(row_values)
+                batch_no = _stringify(row_values[batch_position]) if batch_position < width else None
+                if not batch_no:
+                    continue
+                if any(keyword in batch_no for keyword in _MARKER_KEYWORDS):
+                    continue
+                values: dict[int, str | None] = {
+                    column: (_stringify(row_values[column - 1]) if column - 1 < width else None)
+                    for column in target_columns
+                }
+                rows.append(ParsedBatchRow(row_number=start_row + offset, batch_no=batch_no, values=values))
+        else:
+            # 只遍历批号列真实有值的行：空白行原本就会被跳过，结果集不变
+            for row_number in row_numbers:
+                batch_no = _stringify(_cell_value(ws, row_number, batch_col))
+                if not batch_no:
+                    continue
+                if any(keyword in batch_no for keyword in _MARKER_KEYWORDS):
+                    continue
+                values = {column: _stringify(_cell_value(ws, row_number, column)) for column in target_columns}
+                rows.append(ParsedBatchRow(row_number=row_number, batch_no=batch_no, values=values))
 
         if not rows:
             raise XlsxParseError("结果表里没有解析到任何批次数据")
     finally:
         workbook.close()
 
+    rows_ms = int((time.perf_counter() - rows_started) * 1000)
+    # 关键观测值放进消息正文：开发环境 ConsoleFormatter 不打印 extra 字段
     logger.info(
-        "qc_report result xlsx parsed",
-        extra={
-            "sheet": ws.title,
-            "column_count": len(headers),
-            "row_count": len(rows),
-            "data_start_row": start_row,
-            "sheet_max_row": ws.max_row,
-            "standard_rows": standard_rows,
-            # 分段耗时：load_ms 是整簿加载，rows_ms 是表头/标准行/数据行处理。
-            # 结果表变大后先看这两个数，才知道该优化加载还是优化遍历。
-            "load_ms": load_ms,
-            "rows_ms": int((time.perf_counter() - rows_started) * 1000),
-        },
+        "qc_report result xlsx parsed sheet=%s max_row=%s max_col=%s cells=%s "
+        "data_start_row=%s rows=%s cols=%s load_ms=%s rows_ms=%s",
+        ws.title,
+        ws.max_row,
+        ws.max_column,
+        cell_count,
+        start_row,
+        len(rows),
+        len(headers),
+        load_ms,
+        rows_ms,
     )
+    # 膨胀检测：单元格数远超真实数据规模，说明整片空白区域被套了格式
+    if cell_count > 10 * max(len(rows), 1) * max(len(headers), 1) and cell_count > 50000:
+        logger.warning(
+            "qc_report result xlsx has many blank styled cells: cells=%s rows=%s cols=%s max_row=%s load_ms=%s; "
+            "整片空白格式会显著拖慢解析，建议清理结果表的多余格式或仅保留数据区域",
+            cell_count,
+            len(rows),
+            len(headers),
+            ws.max_row,
+            load_ms,
+        )
     return ParsedSheet(
         headers=headers,
         rows=rows,
