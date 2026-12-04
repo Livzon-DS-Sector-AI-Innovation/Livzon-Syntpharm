@@ -1,9 +1,22 @@
 'use client'
 
-import { useState, Suspense } from 'react'
-import { useQuery, useQueryClient } from '@tanstack/react-query'
-import { useRouter, useSearchParams } from 'next/navigation'
-import { Select, Table, Upload, Modal, Form, Input, DatePicker, InputNumber, App } from 'antd'
+import { useAppError } from '@/components/common/AppErrorProvider'
+import { formatError } from '@/lib/errors'
+import { useState,
+  Suspense } from 'react'
+import { useQuery,
+  useQueryClient } from '@tanstack/react-query'
+import { useRouter,
+  useSearchParams } from 'next/navigation'
+import { Select,
+  Table,
+  Upload,
+  Modal,
+  Form,
+  Input,
+  DatePicker,
+  InputNumber,
+} from 'antd'
 import type { ColumnsType } from 'antd/es/table'
 import { RegistrationPageHeader } from '@/components/registration'
 import ui from '@/components/registration/registration-ui.module.css'
@@ -53,7 +66,7 @@ const NODE_NAMES = [
 ]
 
 function LedgerContent() {
-  const { message } = App.useApp()
+  const { message } = useAppError()
   const router = useRouter()
   const searchParams = useSearchParams()
   const queryClient = useQueryClient()
@@ -101,7 +114,7 @@ function LedgerContent() {
         message.error(`导入有 ${data.errors.length} 条错误，请检查文件内容后重试`)
       }
     } catch (err: unknown) {
-      message.error(err instanceof Error ? err.message : '导入失败')
+      message.error(formatError(err, '导入失败'))
     }
     return false
   }

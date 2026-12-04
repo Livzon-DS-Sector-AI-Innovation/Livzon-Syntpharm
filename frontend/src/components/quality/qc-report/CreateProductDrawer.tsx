@@ -1,5 +1,6 @@
 'use client'
 
+import { formatError } from '@/lib/errors'
 import { useRef, useState } from 'react'
 import { commitQcImportWithProgress, previewQcImport } from '@/lib/api/client/qc-report'
 import { ImportPreviewSummary } from './ImportPreviewSummary'
@@ -188,7 +189,7 @@ export function CreateProductDrawer({ open, onClose, onCreated }: Props) {
       }
       setPhase('ready')
     } catch (err: unknown) {
-      setError(err instanceof Error ? err.message : '解析失败')
+      setError(formatError(err, '解析失败'))
       setPhase('idle')
     }
   }
@@ -227,7 +228,7 @@ export function CreateProductDrawer({ open, onClose, onCreated }: Props) {
           setPreview(data)
         })
         .catch((err: unknown) => {
-          setError(err instanceof Error ? err.message : '重新核对失败')
+          setError(formatError(err, '重新核对失败'))
         })
         .finally(() => setRematching(false))
     }, 300)
@@ -280,7 +281,7 @@ export function CreateProductDrawer({ open, onClose, onCreated }: Props) {
         stage: 'error',
         percent: 100,
         result: null,
-        error: err instanceof Error ? err.message : '导入失败',
+        error: formatError(err, '导入失败'),
       })
     }
   }

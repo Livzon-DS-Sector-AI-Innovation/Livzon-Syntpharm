@@ -1,7 +1,19 @@
 'use client'
+import { formatError } from '@/lib/errors'
+import { useAppError } from '@/components/common/AppErrorProvider'
 
-import { useEffect, useState } from 'react'
-import { Card, Row, Col, Typography, Spin, Empty, Breadcrumb, Input, message } from 'antd'
+import {
+  useEffect,
+  useState } from 'react'
+import { Card,
+  Row,
+  Col,
+  Typography,
+  Spin,
+  Empty,
+  Breadcrumb,
+  Input,
+} from 'antd'
 import { HomeOutlined, AppstoreOutlined, SearchOutlined } from '@ant-design/icons'
 import { useRouter } from 'next/navigation'
 import Link from 'next/link'
@@ -23,13 +35,17 @@ interface ProductInfo {
 }
 
 export default function AllProductsPage() {
+  const { message } = useAppError()
   const router = useRouter()
   const [products, setProducts] = useState<ProductInfo[]>([])
   const [loading, setLoading] = useState(true)
   const [searchText, setSearchText] = useState('')
 
   useEffect(() => {
-    loadAllProducts()
+    // 只在首次挂载时加载全量产品：loadAllProducts 每次渲染都是新引用，
+    // 放进依赖会导致无限重取，这里显式声明「只跑一次」。
+    void loadAllProducts()
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [])
 
   const loadAllProducts = async () => {
@@ -80,7 +96,7 @@ export default function AllProductsPage() {
         setProducts(productList)
       } else {
         console.error('API 返回错误:', response)
-        message.error(response.message || '加载数据失败')
+        message.error(formatError({ message: response.message }, '加载数据失败'))
       }
     } catch (error) {
       console.error('加载产品数据失败:', error)

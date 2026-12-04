@@ -1,4 +1,11 @@
 import { PermissionDeniedError } from '@/lib/api/errors'
+import {
+  AppError,
+  displayText,
+  normalizeError,
+  normalizeHttpError,
+  sanitizeTraceId,
+} from '@/lib/errors'
 import { locateMenu } from '@/lib/menu/locate'
 
 export function getApiBaseUrl(): string {
@@ -104,19 +111,21 @@ export async function apiFetch<T = any>(url: string, options?: RequestInit): Pro
     cache: options?.cache ?? 'no-store',
   })
   if (!response.ok) {
-    let errorMessage = `请求失败: ${response.status} ${response.statusText}`
+    let errorPayload: unknown = null
     try {
-      const errorJson = await response.json()
-      if (errorJson.message) errorMessage = errorJson.message
-      else if (errorJson.detail) errorMessage = typeof errorJson.detail === 'string' ? errorJson.detail : JSON.stringify(errorJson.detail)
+      errorPayload = await response.json()
     } catch {
-      // 非 JSON 响应，保留默认文案
+      // 非 JSON 响应：由状态码映射兜底
     }
-    // 403 单独语义化：由调用方统一提示「当前用户权限不足」，不把技术状态码抛给用户
+    console.error('[API:server] HTTP error:', response.status, url, errorPayload)
+    // 后端 message / detail 只有通过中文可读性校验才会展示，技术原文一律丢弃
+    const traceId = sanitizeTraceId(response.headers.get('x-request-id'))
+    const display = normalizeHttpError(response.status, errorPayload, traceId)
+    // 403 单独语义化：页面守卫据此渲染「权限不足」边界页
     if (response.status === 403) {
-      throw new PermissionDeniedError(errorMessage)
+      throw new PermissionDeniedError(display)
     }
-    throw new Error(errorMessage)
+    throw new AppError(display)
   }
   // 204 No Content（如软删除接口）或空响应体：没有 JSON 可解析，直接返回 null。
   // 否则 response.json() 会抛 "Unexpected end of JSON input"，调用方误报「操作失败」，
@@ -157,8 +166,10 @@ export async function apiFetchRaw(url: string, options?: RequestInit): Promise<R
     cache: options?.cache ?? 'no-store',
   })
   if (!response.ok) {
-    const errorBody = await response.text().catch(() => '')
-    throw new Error(`请求失败: ${response.status} - ${errorBody}`)
+    // 响应体可能是 HTML/纯文本，一律不展示；仅保留状态码归类的可读文案
+    console.error('[API:server] raw HTTP error:', response.status, url)
+    const traceId = sanitizeTraceId(response.headers.get('x-request-id'))
+    throw new AppError(normalizeHttpError(response.status, null, traceId))
   }
   return response
 }
@@ -183,31 +194,36 @@ export async function safeApiFetch<T>(
   } catch {
     return {
       code: -1,
-      message: '网络请求失败，无法连接到后端服务',
+      message: displayText(normalizeError({ status: 0 })),
       data: null as unknown as T,
     }
   }
 
   if (!response.ok) {
-    let errorMessage = `HTTP ${response.status}`
+    let errorPayload: unknown = null
     try {
-      const errorBody = await response.text()
-      try {
-        const errorJson = JSON.parse(errorBody)
-        if (errorJson.message) errorMessage = errorJson.message
-        else if (errorJson.detail) errorMessage = errorJson.detail
-      } catch {
-        errorMessage = errorBody.substring(0, 200)
-      }
-    } catch {}
-    return { code: response.status, message: errorMessage, data: null as unknown as T }
+      errorPayload = await response.json()
+    } catch {
+      // 非 JSON 响应体：由状态码映射兜底
+    }
+    const traceId = sanitizeTraceId(response.headers.get('x-request-id'))
+    const display = normalizeHttpError(response.status, errorPayload, traceId)
+    return { code: response.status, message: displayText(display), data: null as unknown as T }
   }
 
   try {
     return await response.json()
   } catch {
-    const text = await response.text().catch(() => '无法读取响应')
-    return { code: -1, message: `响应解析失败: ${text.substring(0, 200)}`, data: null as unknown as T }
+    return {
+      code: -1,
+      message: displayText(
+        normalizeError(null, {
+          fallbackTitle: '服务响应异常',
+          fallbackDescription: '返回的数据无法识别，请稍后重试；若持续出现，请联系管理员。',
+        }),
+      ),
+      data: null as unknown as T,
+    }
   }
 }
 

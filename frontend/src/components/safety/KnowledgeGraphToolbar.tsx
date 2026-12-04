@@ -1,7 +1,17 @@
 'use client'
 
-import { useState, useCallback, useRef, useEffect } from 'react'
-import { Button, Input, Select, Space, Tooltip, App } from 'antd'
+import { useAppError } from '@/components/common/AppErrorProvider'
+import {
+  useState,
+  useCallback,
+  useRef,
+  useEffect } from 'react'
+import { Button,
+  Input,
+  Select,
+  Space,
+  Tooltip,
+} from 'antd'
 import {
   ReloadOutlined,
   ExpandOutlined,
@@ -23,7 +33,7 @@ export default function KnowledgeGraphToolbar({
   loading,
   onFitView,
 }: ToolbarProps) {
-  const { message } = App.useApp()
+  const { message } = useAppError()
   const messageRef = useRef(message)
   useEffect(() => {
     messageRef.current = message

@@ -1,8 +1,20 @@
 'use client'
 
-import { useCallback, useState } from 'react'
+import { useAppError } from '@/components/common/AppErrorProvider'
+import { formatError } from '@/lib/errors'
+import { useCallback,
+  useState } from 'react'
 import { useRouter } from 'next/navigation'
-import { Alert, App, Button, Input, Select, Space, Table, Tag, Tooltip, Typography } from 'antd'
+import { Alert,
+  Button,
+  Input,
+  Select,
+  Space,
+  Table,
+  Tag,
+  Tooltip,
+  Typography,
+} from 'antd'
 import type { ColumnsType } from 'antd/es/table'
 import {
   CloudDownloadOutlined,
@@ -81,7 +93,7 @@ export default function PptVideoTable({
   initialError,
   initialAiConfigs,
 }: Props) {
-  const { message, modal } = App.useApp()
+  const { message, modal } = useAppError()
   const router = useRouter()
 
   const [items, setItems] = useState<ProjectSummary[]>(initialItems)
@@ -115,7 +127,7 @@ export default function PptVideoTable({
         setItems(result.items)
         setTotal(result.total)
       } catch (err) {
-        setError(err instanceof Error ? err.message : '加载项目列表失败')
+        setError(formatError(err, '加载项目列表失败'))
       } finally {
         setLoading(false)
       }
@@ -133,7 +145,7 @@ export default function PptVideoTable({
       onOk: async () => {
         const result = await deletePptVideoProject(record.id)
         if (!result.success) {
-          message.error(result.message)
+          message.error(formatError(result))
           return
         }
         message.success(result.message)

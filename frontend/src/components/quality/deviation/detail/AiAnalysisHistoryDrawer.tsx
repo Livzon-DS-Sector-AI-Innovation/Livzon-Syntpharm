@@ -2,9 +2,10 @@
 
 import { useState } from 'react'
 import { useQuery } from '@tanstack/react-query'
-import { App, Button, Drawer, Empty, Select, Space, Spin, Tag, Tooltip } from 'antd'
+import { Button, Drawer, Empty, Select, Space, Spin, Tag, Tooltip } from 'antd'
 import { DiffOutlined, ReloadOutlined } from '@ant-design/icons'
 import { compareDeviationAiAnalysis, listDeviationAiAnalysisRecords } from '@/actions/quality'
+import { useAppError } from '@/components/common/AppErrorProvider'
 import { queryKeys } from '@/lib/query/keys'
 import type { DeviationAiAnalysisCompare, DeviationAiAnalysisRecord } from '@/types/quality'
 
@@ -31,7 +32,7 @@ const TYPE_COLORS: Record<string, string> = {
  * 可按文档版本切换查看。记录永久保留，不覆盖。
  */
 export function AiAnalysisHistoryDrawer({ open, ledgerId, onClose }: AiAnalysisHistoryDrawerProps) {
-  const { message } = App.useApp()
+  const { message } = useAppError()
   const [analysisType, setAnalysisType] = useState<string | undefined>()
   const [version, setVersion] = useState<number | undefined>()
   const [selected, setSelected] = useState<string[]>([])

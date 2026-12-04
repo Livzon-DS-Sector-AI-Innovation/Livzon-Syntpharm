@@ -1,11 +1,29 @@
 'use client'
+import { formatError } from '@/lib/errors'
 
-import { useState, useEffect } from 'react'
-import { useQuery, useQueryClient } from '@tanstack/react-query'
+import { useAppError } from '@/components/common/AppErrorProvider'
 import {
-  Table, Button, Space, Input, Select, DatePicker, Tag, Card,
-  Typography, Drawer, App, Tooltip, Modal,
-  Form, Row, Col, Switch,
+  useState,
+  useEffect } from 'react'
+import { useQuery,
+  useQueryClient } from '@tanstack/react-query'
+import {
+  Table,
+  Button,
+  Space,
+  Input,
+  Select,
+  DatePicker,
+  Tag,
+  Card,
+  Typography,
+  Drawer,
+  Tooltip,
+  Modal,
+  Form,
+  Row,
+  Col,
+  Switch,
 } from 'antd'
 import type { ColumnsType } from 'antd/es/table'
 import {
@@ -40,7 +58,7 @@ const { TextArea } = Input
 // ═══════════════════════════════════════════════════════════
 
 export default function SpecialOpsReportPanel() {
-  const { message, modal } = App.useApp()
+  const { message, modal } = useAppError()
   const [form] = Form.useForm()
 
   // ── Data State ──
@@ -126,7 +144,7 @@ export default function SpecialOpsReportPanel() {
           setReportDrawerOpen(false)
           refresh()
         } else {
-          message.error(r.message || '更新失败')
+          message.error(formatError({ message: r.message }, '更新失败'))
         }
       } else {
         const r = await createSpecialOperationReport(formatted as SpecialOperationReportFormData)
@@ -136,7 +154,7 @@ export default function SpecialOpsReportPanel() {
           form.resetFields()
           refresh()
         } else {
-          message.error(r.message || '创建失败')
+          message.error(formatError({ message: r.message }, '创建失败'))
         }
       }
     } catch {
@@ -153,7 +171,7 @@ export default function SpecialOpsReportPanel() {
       onOk: async () => {
         const r = await deleteSpecialOperationReport(id)
         if (r.code === 200) { message.success('已删除'); refresh() }
-        else { message.error(r.message || '删除失败') }
+        else { message.error(formatError({ message: r.message }, '删除失败')) }
       },
     })
   }
@@ -170,13 +188,13 @@ export default function SpecialOpsReportPanel() {
       }
       refresh()
     }
-    else { message.error(r.message || '提交失败') }
+    else { message.error(formatError({ message: r.message }, '提交失败')) }
   }
 
   const handleApprove = async (id: string) => {
     const r = await approveSpecialOperationReport(id)
     if (r.code === 200) { message.success('已审批'); refresh() }
-    else { message.error(r.message || '审批失败') }
+    else { message.error(formatError({ message: r.message }, '审批失败')) }
   }
 
   const handleOpenReject = (id: string) => { setRejectId(id); setRejectReason(''); setRejectVisible(true) }
@@ -185,7 +203,7 @@ export default function SpecialOpsReportPanel() {
     if (!rejectReason.trim()) { message.error('请填写驳回原因'); return }
     const r = await rejectSpecialOperationReport(rejectId, rejectReason)
     if (r.code === 200) { message.success('已驳回'); setRejectVisible(false); refresh() }
-    else { message.error(r.message || '驳回失败') }
+    else { message.error(formatError({ message: r.message }, '驳回失败')) }
   }
 
   const handleToggleCritical = async (id: string, checked: boolean) => {
@@ -194,7 +212,7 @@ export default function SpecialOpsReportPanel() {
       message.success(checked ? '已标记为关键作业' : '已取消关键作业标记')
       refresh()
     }
-    else { message.error(r.message || '操作失败') }
+    else { message.error(formatError({ message: r.message }, '操作失败')) }
   }
 
   // ── Shared card style ──
