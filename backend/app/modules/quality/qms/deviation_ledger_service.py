@@ -1744,9 +1744,7 @@ class DeviationLedgerService:
     async def investigator_options(self, keyword: str | None = None, limit: int = 50) -> list[OptionItem]:
         """调查人候选：平台用户档案（姓名 + 部门）。"""
         entries = await identity_public_api.search_user_directory(self.db, keyword, limit)
-        return [
-            OptionItem(value=str(entry.id), label=entry.name, description=entry.department) for entry in entries
-        ]
+        return [OptionItem(value=str(entry.id), label=entry.name, description=entry.department) for entry in entries]
 
     # ── 内部：详情组装 ────────────────────────────────────────────────
 
@@ -2617,11 +2615,7 @@ def _capa_item(entry: dict[str, Any], names: Mapping[str, str]) -> CapaProposalI
 
 def _live_attachments(row: DeviationLedger) -> list[dict[str, Any]]:
     """台账当前有效（未软删）的附件元数据。"""
-    return [
-        entry
-        for entry in (row.attachments or [])
-        if isinstance(entry, dict) and not entry.get("is_deleted")
-    ]
+    return [entry for entry in (row.attachments or []) if isinstance(entry, dict) and not entry.get("is_deleted")]
 
 
 def _can_delete_attachment(
