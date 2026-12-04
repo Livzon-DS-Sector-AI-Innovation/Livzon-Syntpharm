@@ -1089,7 +1089,7 @@ class DeviationLedgerService:
         actor_name: str,
         actor_is_superuser: bool = False,
     ) -> LedgerDetail:
-        """录入最终编号并关闭偏差。"""
+        """录入最终编号并关闭偏差（仅历史待确认单据；新流程由质量负责人通过后系统自动关闭）。"""
         outcome = await submit_final_code(
             self.db,
             ledger_id=ledger_id,
@@ -1099,12 +1099,7 @@ class DeviationLedgerService:
             actor_is_superuser=actor_is_superuser,
             override_reason=payload.override_reason,
         )
-        notice = notify.to_notice(outcome.ledger, reporter_name=self._name_of(outcome, outcome.ledger.reporter_id))
-        targets = outcome.directory.refs(list(outcome.ledger.handler_ids or []))
-        reporter = outcome.directory.ref(outcome.ledger.reporter_id)
-        if reporter is not None and all(ref.id != reporter.id for ref in targets):
-            targets.append(reporter)
-        notify.spawn(notify.notify_closed(notice, actor_name=actor_name, recipients=targets))
+        self._schedule_closed_notice(outcome)
         return await self._build_detail(outcome.ledger, viewer_id=actor_id, viewer_is_superuser=actor_is_superuser)
 
     # ── AI 分析 ──────────────────────────────────────────────────────
@@ -1788,6 +1783,7 @@ class DeviationLedgerService:
                     applicable=applicable,
                     skip_reason=skip_reason,
                     auto_skip=auto_skip,
+                    system=definition.system,
                     sub_items=[
                         CrossDeptStepSubItem(**payload)
                         for payload in cross_dept_row_payloads(row, flow.contacts, flow.directory)
@@ -2164,11 +2160,25 @@ class DeviationLedgerService:
     def _name_of(self, outcome: TransitionOutcome, user_id: uuid.UUID) -> str:
         return outcome.directory.name(user_id) or "-"
 
+    def _schedule_closed_notice(self, outcome: TransitionOutcome) -> None:
+        """关闭通知：上报人 + 调查人 + 群聊（系统自动确认 / 历史手工录编号共用）。"""
+        ledger = outcome.ledger
+        notice = notify.to_notice(ledger, reporter_name=self._name_of(outcome, ledger.reporter_id))
+        targets = outcome.directory.refs(list(ledger.handler_ids or []))
+        reporter = outcome.directory.ref(ledger.reporter_id)
+        if reporter is not None and all(ref.id != reporter.id for ref in targets):
+            targets.append(reporter)
+        notify.spawn(notify.notify_closed(notice, actor_name=outcome.actor_name, recipients=targets))
+
     def _schedule_transition_notice(self, outcome: TransitionOutcome) -> None:
         """提交成功后异步发送流转通知（不阻塞接口、不影响事务）。
 
         退回通知发给「目标环节」处理人（新语义下状态已落到该环节待办），并抄送上报人。
+        质量负责人通过后流程直接关闭，改发「偏差已关闭」通知。
         """
+        if outcome.next_status == LedgerStatus.CLOSED.value:
+            self._schedule_closed_notice(outcome)
+            return
         ledger = outcome.ledger
         next_step = STATUS_TO_STEP.get(outcome.next_status)
         deadline_days: int | None
@@ -2653,6 +2663,7 @@ def _allowed_actions(
         if is_handler or is_investigator:
             actions = ["investigate"]
     elif status == LedgerStatus.PENDING_FINAL_CODE.value:
+        #: 仅历史遗留单据可能停在该状态；新流程由系统自动确认编号，不再产生人工待办
         if is_handler:
             actions = ["final_code"]
     elif current_step in _REVIEW_STEPS and (is_handler or is_quality_head):
