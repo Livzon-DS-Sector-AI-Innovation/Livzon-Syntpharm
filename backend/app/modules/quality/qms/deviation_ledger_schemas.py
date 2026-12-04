@@ -409,6 +409,7 @@ class LedgerStep(BaseModel):
     applicable: bool = Field(True, description="本单是否需要经过该环节（步骤条仍展示，仅标注不适用）")
     skip_reason: str | None = Field(None, description="不适用原因（applicable 为 False 时）")
     auto_skip: bool = Field(False, description="该环节无处理人时由系统自动跳过")
+    system: bool = Field(False, description="该环节由系统自动完成（无人工待办）")
     sub_items: list[CrossDeptStepSubItem] = Field(
         default_factory=list,
         description="跨部门环节逐行子节点（其余环节为空）",
