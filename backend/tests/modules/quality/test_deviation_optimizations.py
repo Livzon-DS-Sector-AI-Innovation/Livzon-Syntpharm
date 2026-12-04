@@ -9,6 +9,7 @@ from app.modules.quality.qms.deviation_ledger_models import DeviationLedger
 from app.modules.quality.qms.deviation_ledger_service import (
     _allowed_actions,
     _can_delete_ledger,
+    _capa_item,
     _has_saved_ai_analysis,
     _normalize_issues,
     _resolve_analysis_document,
@@ -188,3 +189,21 @@ def test_normalize_issues_keeps_structured_items_and_drops_empty() -> None:
     assert [item.quote for item in issues] == ["错别字", "纯文本问题", "缺少时间"]
     assert issues[0].issue_type == "typo"
     assert issues[2].issue_type == "logic"
+
+
+def test_capa_item_resolves_executor_name_from_account_id() -> None:
+    executor_id = uuid.uuid4()
+    item = _capa_item(
+        {"summary": "整改", "executor_id": str(executor_id), "executor": "旧姓名快照"},
+        {str(executor_id): "张三"},
+    )
+
+    assert item.executor_id == executor_id
+    assert item.executor == "张三"
+
+
+def test_capa_item_keeps_legacy_executor_name_without_account_id() -> None:
+    item = _capa_item({"summary": "整改", "executor": "李四"}, {})
+
+    assert item.executor_id is None
+    assert item.executor == "李四"

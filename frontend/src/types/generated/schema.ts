@@ -24962,8 +24962,13 @@ export interface components {
              */
             summary: string;
             /**
+             * Executor Id
+             * @description 执行人账号 ID（identity.users.id）；历史记录无此字段
+             */
+            executor_id?: string | null;
+            /**
              * Executor
-             * @description 执行人
+             * @description 执行人姓名（由执行人 ID 回显；历史记录为姓名字面值）
              */
             executor?: string | null;
             /**
@@ -33294,8 +33299,13 @@ export interface components {
              */
             summary: string;
             /**
+             * Executor Id
+             * @description 执行人账号 ID（identity.users.id）
+             */
+            executor_id?: string | null;
+            /**
              * Executor
-             * @description 执行人
+             * @description 执行人姓名快照
              */
             executor?: string | null;
             /**
