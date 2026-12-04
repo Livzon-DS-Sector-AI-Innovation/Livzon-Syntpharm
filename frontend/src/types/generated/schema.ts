@@ -16830,7 +16830,14 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** 解析两个文件并预览 */
+        /**
+         * 解析两个文件并预览（流式）
+         * @description 解析两个文件并返回预览（SSE）。
+         *
+         *     结果表动辄数万行，解析要几十秒。同步返回会让响应头也等几十秒，
+         *     撞上代理/网关的空闲超时（实测 Next dev 30s 就断流）。所以改成：
+         *     先回响应头 → 解析放进后台任务 → 进度与结果通过事件推送。
+         */
         post: operations["preview_import_api_api_v1_quality_qc_report_import_preview_post"];
         delete?: never;
         options?: never;
@@ -16849,10 +16856,10 @@ export interface paths {
         put?: never;
         /**
          * 确认导入并入库
-         * @description 导入提交。返回 text/event-stream，边写库边推真实进度。
+         * @description 导入提交。返回 text/event-stream，边解析边写库并推真实进度。
          *
-         *     所有可能失败的校验（文件格式、未裁决冲突）都在流开始前完成，
-         *     仍以普通 JSON + 状态码返回；流里只出现进度、done、error 三类事件。
+         *     文件后缀等入参校验仍在流开始前完成（普通 JSON + 状态码）；
+         *     解析结果表要几十秒，所以解析也移入后台任务，失败原因通过 error 事件回传。
          */
         post: operations["commit_import_api_api_v1_quality_qc_report_import_commit_post"];
         delete?: never;
