@@ -2,7 +2,7 @@
 
 import { formatError } from '@/lib/errors'
 import { useRef, useState } from 'react'
-import { commitQcImportWithProgress, previewQcImportWithProgress } from '@/lib/api/client/qc-report'
+import { fetchQcImportCommit, fetchQcImportPreview } from '@/lib/api/client/qc-report'
 import { ImportPreviewSummary } from './ImportPreviewSummary'
 import { ImportProgressModal } from './ImportProgressModal'
 import type { ImportStage } from './ImportProgressModal'
@@ -184,7 +184,7 @@ export function CreateProductDrawer({ open, onClose, onCreated }: Props) {
     setError(null)
     setParseMessage('')
     try {
-      const data = await previewQcImportWithProgress(standard, result, undefined, (event) => {
+      const data = await fetchQcImportPreview(standard, result, undefined, (event) => {
         if (event.message) setParseMessage(event.message)
       })
       setPreview(data)
@@ -228,7 +228,7 @@ export function CreateProductDrawer({ open, onClose, onCreated }: Props) {
     if (rematchTimer.current) clearTimeout(rematchTimer.current)
     rematchTimer.current = setTimeout(() => {
       setRematching(true)
-      previewQcImportWithProgress(standardFile, resultFile, { mapping: next }, (event) => {
+      fetchQcImportPreview(standardFile, resultFile, { mapping: next }, (event) => {
         if (event.message) setParseMessage(event.message)
       })
         .then((data) => {
@@ -267,7 +267,7 @@ export function CreateProductDrawer({ open, onClose, onCreated }: Props) {
     const resolutions = { ...choices }
 
     try {
-      const result = await commitQcImportWithProgress(
+      const result = await fetchQcImportCommit(
         {
           standardFile,
           resultFile,

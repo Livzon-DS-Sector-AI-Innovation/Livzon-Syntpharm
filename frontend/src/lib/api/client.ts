@@ -65,8 +65,10 @@ export function redirectToLogin(): void {
  *
  * 供操作记录标注来源页面使用，仅供展示与筛选，不参与鉴权。
  * 中文名必须 encodeURIComponent（HTTP header 只允许 latin-1）。
+ *
+ * 导出给 XHR 通道（`streamImport`）复用，保证上传类写请求同样带来源页面。
  */
-function getClientContextHeaders(): Record<string, string> {
+export function getClientContextHeaders(): Record<string, string> {
   if (typeof window === 'undefined') return {}
   const route = window.location.pathname
   if (!route) return {}

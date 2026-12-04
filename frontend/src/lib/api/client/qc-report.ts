@@ -15,7 +15,7 @@ import type {
   QcStats,
 } from '@/types/qc-report'
 
-import { apiGet } from '@/lib/api/client'
+import { apiGet, getAuthToken, getClientContextHeaders, redirectToLogin } from '@/lib/api/client'
 
 const BASE = '/api/v1/quality/qc-report'
 
@@ -68,7 +68,7 @@ export async function fetchQcStatsClient(productId: string): Promise<QcStats> {
  * 解析结果表要几十秒，后端改成「先回响应头 → 后台解析 → 事件推进度」，
  * 这里用 XHR 增量读取流，把上传字节进度与服务端解析阶段实时交给界面。
  */
-export function previewQcImportWithProgress(
+export function fetchQcImportPreview(
   standardFile: File,
   resultFile: File,
   options?: { productId?: string; mapping?: Record<string, string> },
@@ -82,16 +82,6 @@ export function previewQcImportWithProgress(
     form.append('manual_mapping', JSON.stringify(options.mapping))
   }
   return streamImport<QcImportPreview>(`${BASE}/import/preview`, form, onProgress)
-}
-
-/** 只关心结果的预览（重新核对等场景），进度由内部丢弃。 */
-export function previewQcImport(
-  standardFile: File,
-  resultFile: File,
-  productId?: string,
-  mapping?: Record<string, string>,
-): Promise<QcImportPreview> {
-  return previewQcImportWithProgress(standardFile, resultFile, { productId, mapping })
 }
 
 
@@ -161,6 +151,13 @@ function streamImport<T>(
     const report = (progress: QcImportProgress) => onProgress?.(progress)
     const request = new XMLHttpRequest()
     request.open('POST', path)
+    // 与 apiUpload 保持一致：token 注入 + 来源页面上下文头（不设 Content-Type，
+    // 交给浏览器为 FormData 生成 boundary）。这两个头只用于鉴权与操作记录展示。
+    const authToken = getAuthToken()
+    if (authToken) request.setRequestHeader('Authorization', `Bearer ${authToken}`)
+    for (const [header, value] of Object.entries(getClientContextHeaders())) {
+      request.setRequestHeader(header, value)
+    }
     // 结果表解析实测约 50 秒，留足余量
     request.timeout = 300000
 
@@ -228,6 +225,12 @@ function streamImport<T>(
         reject(new Error('服务端未返回结果，请刷新后查看'))
         return
       }
+      // 会话过期：与 apiUpload 一致，先跳登录页再报错
+      if (request.status === 401) {
+        redirectToLogin()
+        reject(new Error('登录已过期，请重新登录'))
+        return
+      }
       // 入参错误（文件后缀、JSON 格式）仍是普通 JSON + 4xx
       let message = `处理失败（${request.status}）`
       try {
@@ -247,7 +250,7 @@ function streamImport<T>(
 }
 
 /** 带真实进度的导入：解析与写库进度都由服务端推送。 */
-export function commitQcImportWithProgress(
+export function fetchQcImportCommit(
   payload: Parameters<typeof buildCommitForm>[0],
   onProgress: (progress: QcImportProgress) => void,
 ): Promise<QcImportCommitResult> {
