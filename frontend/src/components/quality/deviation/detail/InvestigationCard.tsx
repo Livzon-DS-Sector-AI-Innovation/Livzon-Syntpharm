@@ -388,7 +388,7 @@ export function InvestigationCard({ ledger, onUpdated, prefill, onPrefillApplied
             已填写的调查记录将提交部门负责人审核，本次提交说明会记录在「审核记录」中。
           </p>
           <Input.TextArea
-            rows={3}
+            autoSize={{ minRows: 3 }}
             value={submitInfo}
             maxLength={500}
             showCount
