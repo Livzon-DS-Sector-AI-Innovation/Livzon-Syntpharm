@@ -15,7 +15,7 @@ import type {
   QcStats,
 } from '@/types/qc-report'
 
-import { apiGet, apiUpload } from '@/lib/api/client'
+import { apiGet } from '@/lib/api/client'
 
 const BASE = '/api/v1/quality/qc-report'
 
@@ -23,8 +23,8 @@ const BASE = '/api/v1/quality/qc-report'
  * 只读请求统一走共享 apiGet：错误体、401 跳转、token 注入都由它处理。
  *
  * 上传不能走这里：apiGet 会强制 GET + `Content-Type: application/json`，
- * 浏览器会直接抛 `Request with GET/HEAD method cannot have body`。
- * 上传请使用 `apiUpload`（见下方 postFiles）。
+ * 浏览器会直接抛 `Request with GET/HEAD method cannot have body`；
+ * 上传且有进度的场景走下方 `streamImport`（XHR + SSE）。
  */
 async function qcRequest<T>(path: string, init?: RequestInit): Promise<T> {
   return apiGet<T>(path, init)
@@ -62,36 +62,36 @@ export async function fetchQcStatsClient(productId: string): Promise<QcStats> {
   return qcRequest<QcStats>(`${BASE}/products/${productId}/stats`)
 }
 
-async function postFiles(
-  path: string,
+/**
+ * 上传两份文件并读取解析进度（SSE）。
+ *
+ * 解析结果表要几十秒，后端改成「先回响应头 → 后台解析 → 事件推进度」，
+ * 这里用 XHR 增量读取流，把上传字节进度与服务端解析阶段实时交给界面。
+ */
+export function previewQcImportWithProgress(
   standardFile: File,
   resultFile: File,
-  extra: Record<string, string>,
-): Promise<QcImportPreview | QcImportCommitResult> {
+  options?: { productId?: string; mapping?: Record<string, string> },
+  onProgress?: (progress: QcImportProgress) => void,
+): Promise<QcImportPreview> {
   const form = new FormData()
   form.append('standard_file', standardFile)
   form.append('result_file', resultFile)
-  Object.entries(extra).forEach(([key, value]) => {
-    if (value !== undefined && value !== null && value !== '') form.append(key, value)
-  })
-  // 必须走 apiUpload：它用真实的 POST multipart/form-data 发送，
-  // 并让浏览器自动生成 boundary。曾经复用 qcRequest → apiGet，
-  // 请求在发出前就因「GET 不能携带 body」被浏览器拒绝，前端统一包装成网络错误。
-  return apiUpload<QcImportPreview | QcImportCommitResult>(path, form)
+  if (options?.productId) form.append('product_id', options.productId)
+  if (options?.mapping && Object.keys(options.mapping).length > 0) {
+    form.append('manual_mapping', JSON.stringify(options.mapping))
+  }
+  return streamImport<QcImportPreview>(`${BASE}/import/preview`, form, onProgress)
 }
 
-export async function previewQcImport(
+/** 只关心结果的预览（重新核对等场景），进度由内部丢弃。 */
+export function previewQcImport(
   standardFile: File,
   resultFile: File,
   productId?: string,
   mapping?: Record<string, string>,
 ): Promise<QcImportPreview> {
-  const extra: Record<string, string> = {}
-  if (productId) extra.product_id = productId
-  if (mapping && Object.keys(mapping).length > 0) {
-    extra.manual_mapping = JSON.stringify(mapping)
-  }
-  return (await postFiles(`${BASE}/import/preview`, standardFile, resultFile, extra)) as QcImportPreview
+  return previewQcImportWithProgress(standardFile, resultFile, { productId, mapping })
 }
 
 
@@ -104,15 +104,15 @@ export interface QcImportProgress {
 }
 
 /**
- * 导入进度流的服务端事件体。
+ * 导入 / 预览进度流的服务端事件体。
  *
  * OpenAPI 只描述 HTTP 响应，无法描述 SSE 的事件负载，因此这里必须手写；
- * 唯一与后端契约相关的 `result` 直接复用生成类型 QcImportCommitResult，
- * 后端改字段时会在类型检查阶段暴露。
+ * 唯一与后端契约相关的 `result` 用泛型绑定到生成类型（QcImportPreview /
+ * QcImportCommitResult），后端改字段时会在类型检查阶段暴露。
  */
-type ServerProgressEvent =
+type ImportStreamEvent<T> =
   | { stage: 'parsing' | 'writing'; percent?: number; message?: string }
-  | { stage: 'done'; percent?: number; message?: string; result?: QcImportCommitResult }
+  | { stage: 'done'; percent?: number; message?: string; result?: T }
   | { stage: 'error'; percent?: number; message?: string }
 
 function buildCommitForm(payload: {
@@ -142,24 +142,31 @@ function buildCommitForm(payload: {
 }
 
 /**
- * 带真实进度的导入。
+ * 上传并读取 SSE 进度流：预览与导入共用的唯一实现。
  *
- * 后端以 text/event-stream 边写库边推进度，这里用 XMLHttpRequest 增量读取：
- * - upload.onprogress 拿上传字节进度（映射到 0–5%）
- * - onprogress 里按 `\n\n` 切分事件，把服务端的真实百分比透传给界面
+ * - `upload.onprogress` 拿上传字节进度（映射到 0–5%）
+ * - `onprogress` 里按 `\n\n` 切分事件，把服务端百分比透传给界面
+ * - `done` 事件取 `result`；`error` 事件转成中文业务错误抛出
+ *
+ * 为什么必须是 XHR 而不是 fetch：需要读上传字节进度，且要在响应未结束时
+ * 增量读取 `responseText`。后端在解析期间会发 `: ping` 注释帧保活，
+ * 这里按 `data: ` 前缀过滤，注释帧自然被忽略。
  */
-export function commitQcImportWithProgress(
-  payload: Parameters<typeof buildCommitForm>[0],
-  onProgress: (progress: QcImportProgress) => void,
-): Promise<QcImportCommitResult> {
+function streamImport<T>(
+  path: string,
+  form: FormData,
+  onProgress?: (progress: QcImportProgress) => void,
+): Promise<T> {
   return new Promise((resolve, reject) => {
+    const report = (progress: QcImportProgress) => onProgress?.(progress)
     const request = new XMLHttpRequest()
-    request.open('POST', `${BASE}/import/commit`)
+    request.open('POST', path)
+    // 结果表解析实测约 50 秒，留足余量
     request.timeout = 300000
 
     let cursor = 0
     let buffer = ''
-    let finalResult: QcImportCommitResult | null = null
+    let finalResult: T | null = null
     let failure: string | null = null
 
     const pump = () => {
@@ -172,18 +179,18 @@ export function commitQcImportWithProgress(
         buffer = buffer.slice(cut + 2)
         for (const line of block.split('\n')) {
           if (!line.startsWith('data: ')) continue
-          let event: ServerProgressEvent
+          let event: ImportStreamEvent<T>
           try {
-            event = JSON.parse(line.slice(6)) as ServerProgressEvent
+            event = JSON.parse(line.slice(6)) as ImportStreamEvent<T>
           } catch {
             continue
           }
           if (event.stage === 'done') {
             finalResult = event.result ?? null
           } else if (event.stage === 'error') {
-            failure = event.message ?? '导入失败'
+            failure = event.message ?? '处理失败'
           } else {
-            onProgress({
+            report({
               stage: event.stage,
               percent: event.percent ?? 0,
               message: event.message,
@@ -196,13 +203,12 @@ export function commitQcImportWithProgress(
 
     request.upload.onprogress = (event) => {
       if (!event.lengthComputable) return
-      onProgress({
+      report({
         stage: 'uploading',
         percent: Math.min(5, Math.round((event.loaded / event.total) * 5)),
       })
     }
-    request.upload.onload = () =>
-      onProgress({ stage: 'parsing', percent: 5, message: '正在解析两份文件' })
+    request.upload.onload = () => report({ stage: 'parsing', percent: 5, message: '文件已上传，正在解析' })
     request.upload.onerror = () => reject(new Error('文件上传中断，请检查网络后重试'))
 
     request.onprogress = pump
@@ -219,11 +225,11 @@ export function commitQcImportWithProgress(
           resolve(result)
           return
         }
-        reject(new Error('导入未返回结果，请刷新后查看'))
+        reject(new Error('服务端未返回结果，请刷新后查看'))
         return
       }
-      // 409 / 400 仍是普通 JSON
-      let message = `导入失败（${request.status}）`
+      // 入参错误（文件后缀、JSON 格式）仍是普通 JSON + 4xx
+      let message = `处理失败（${request.status}）`
       try {
         const body = JSON.parse(request.responseText) as { message?: string }
         if (body?.message) message = body.message
@@ -232,12 +238,20 @@ export function commitQcImportWithProgress(
       }
       reject(new Error(message))
     }
-    request.onerror = () => reject(new Error('网络异常，导入中断'))
-    request.ontimeout = () => reject(new Error('导入超时，请稍后重试'))
+    request.onerror = () => reject(new Error('网络异常，处理中断'))
+    request.ontimeout = () => reject(new Error('处理超时，请稍后重试'))
 
-    onProgress({ stage: 'uploading', percent: 0 })
-    request.send(buildCommitForm(payload))
+    report({ stage: 'uploading', percent: 0 })
+    request.send(form)
   })
+}
+
+/** 带真实进度的导入：解析与写库进度都由服务端推送。 */
+export function commitQcImportWithProgress(
+  payload: Parameters<typeof buildCommitForm>[0],
+  onProgress: (progress: QcImportProgress) => void,
+): Promise<QcImportCommitResult> {
+  return streamImport<QcImportCommitResult>(`${BASE}/import/commit`, buildCommitForm(payload), onProgress)
 }
 
 export function qcExportUrl(productId: string, params?: { batch_no?: string; level?: string }): string {
