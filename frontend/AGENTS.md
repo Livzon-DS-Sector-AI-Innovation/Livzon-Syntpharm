@@ -103,18 +103,41 @@ export const dynamic = 'force-dynamic'
 ✓ import { BatchTable } from '@/components/production'
 ```
 
-## 人员与部门选择
+## 公共组件与共享 Hook
 
-**人员**统一使用 `components/common/PersonSelect.tsx`（默认导出 `PersonSelect`，多选具名导出 `PersonMultiSelect`），数据源是**系统用户名单**（`identity.users` 中的启用账号，由 HR 名单同步而来，接口 `identity/users/lookup`），返回值是 `identity.users.id`；**部门**统一使用 `components/common/DepartmentTreeSelect.tsx`，数据源是 **HR 组织树**（`/api/v1/hr/directory/departments`），返回值是 `hr.departments.id`。
+跨模块共享组件统一放在 `components/common/`，共享 Hook 放在 `hooks/`。以下场景**必须**复用现有公共实现，禁止在业务模块内重复造轮子（新增或修改 `components/common/` 需先获批准，见根目录 `AGENTS.md`「禁止修改的文件」）：
 
-- `PersonSelect`：展开即取首批（50 条/页）、300ms 防抖的服务端姓名搜索、请求序号防竞态、滚动续载、选项「头像 + 姓名 + 部门 · 职务」、已选标签小头像。
-- `DepartmentTreeSelect`：下拉内顶部搜索框 + **始终全展开**的组织树（无折叠），任意层级（公司 / 一级 / 二级）可选，输入即过滤并自动展开命中路径，行内显示完整层级路径。
+| 场景 | 必须使用 | 导入路径 | 禁止 |
+|---|---|---|---|
+| 展示人名（表格、详情、列表、卡片、审批记录） | `UserLabel`（纯头像用 `UserAvatar`） | `@/components/common/UserAvatar` | 裸渲染纯文本人名；自拼 antd `<Avatar>` 或手写首字色块 |
+| 选人（单选 / 多选） | `PersonSelect` / `PersonMultiSelect` | `@/components/common/PersonSelect` | 全量 `options={userOptions}` 下拉；使用已废弃的 `RemoteUserSelect` |
+| 选部门 | `DepartmentTreeSelect` | `@/components/common/DepartmentTreeSelect` | 自写部门 `Select`；Client 组件直连部门接口 |
+| 页内数据区块取数失败降级 | `DataUnavailable` | `@/components/common/DataUnavailable` | `catch` 里只弹 toast 并置空列表（把故障伪装成空表） |
+| 整页边界（401/403/404/500/维护中） | `BoundaryResult` | `@/components/common/BoundaryResult` | 各页面自写不同的错误页或无下一步按钮 |
+| RSC 服务端数据边界（含 `RetryRefreshButton`） | `PageBoundary` | `@/components/common/PageBoundary` | 服务端取数失败直接抛白屏或绕过统一降级 |
+| 表单 / 卡片行内错误提示 | `ErrorAlert` | `@/components/common/ErrorAlert` | 自拼错误横幅、忽略 `normalizeError` 与 traceId |
+| 客户端列表写后刷新 | `useListRefresh` | `@/hooks/useListRefresh` | 只调 `router.refresh()` / `revalidatePath` 或全局 `invalidateQueries()` |
+| 异步任务轮询 | `usePollingJob` | `@/hooks/usePollingJob` | 在组件内手写 `setInterval` / `useEffect` 轮询 |
+| 客户端权限判断 | `usePermission` | `@/hooks/usePermission` | `loading` 为 `true` 时渲染受控按钮导致闪烁 |
+
+后续每新增一个要求全站复用的公共组件或 Hook，必须同步在本表登记一行。
+
+### 人员展示（人名左侧必须带头像）
+
+- 所有展示系统用户或员工姓名的位置（表格列、详情页、列表项、卡片、审批与流转记录、下拉选项），**必须**在人名左侧显示头像，统一使用 `UserLabel`（纯头像用 `UserAvatar`）
+- 头像地址优先传 `avatar_thumb`，其次 `avatar_url`；接口未返回或为空时仍传 `name`，组件自动用确定性色块 + 姓名首字兜底，**不得**因缺少头像 URL 退回纯文本人名
+- **禁止**裸渲染纯文本人名、禁止自己拼 antd `<Avatar>` 或手写随机背景色 / 首字逻辑
+
+### 人员与部门选择
+
+**人员**统一使用 `components/common/PersonSelect.tsx`（数据源：`identity.users` 启用账号，接口 `identity/users/lookup`，返回值：`identity.users.id`）；**部门**统一使用 `components/common/DepartmentTreeSelect.tsx`（数据源：HR 组织树 `/api/v1/hr/directory/departments`，返回值：`hr.departments.id`）。
 
 **禁止**：
 
 - 再写页面级 `options={userOptions}` 的全量人员 `Select`
 - 在 Client 组件里自己 `fetch` 人员 / 部门接口（人员走 `PersonSelect`；部门走 `lib/api/client/hr.ts` 的 `fetchDirectoryDepartments`）
 - 在页面里自己拼 `identity.users` / `hr.employees` 的全量下拉，或在 Client 组件直连人员表；人员选择必须走 `PersonSelect`（内部已封装系统用户名单的搜索与分页）
+- 新代码继续导入已废弃的 `components/common/RemoteUserSelect.tsx`
 
 **必须**：
 
@@ -123,17 +146,7 @@ export const dynamic = 'force-dynamic'
 - 历史表以**部门名称**为业务键的字段（安全台账、质量偏差、部门联系人等）使用 `DepartmentTreeSelect valueField="name"`：UI 走组织树，写回值仍是部门名；树中缺失的历史部门名原样保留，不做迁移、不强制清空
 - 多选场景使用 `PersonMultiSelect`
 
-```tsx
-import PersonSelect, { PersonMultiSelect } from '@/components/common/PersonSelect'
-import DepartmentTreeSelect from '@/components/common/DepartmentTreeSelect'
-
-// 单选人员
-<PersonSelect placeholder="搜索姓名选择人员" label={personNameFallback} />
-// 多选人员
-<PersonMultiSelect placeholder="搜索姓名选择人员，可多选" labels={personNameFallbacks} />
-// 部门（任意层级可选）
-<DepartmentTreeSelect placeholder="选择部门" label={departmentNameFallback} />
-```
+组件交互细节与代码示例详见 [examples/person-department-select.md](../examples/person-department-select.md)。
 
 ## 命名规范
 
