@@ -27,7 +27,12 @@ _SCHEMA = "quality"
 def upgrade() -> None:
     op.add_column(
         "qc_batches",
-        sa.Column("production_date", sa.Date(), nullable=True, comment="生产日期（仅 CPV 筛选使用，台账不展示）"),
+        sa.Column(
+            "production_date",
+            sa.Date(),
+            nullable=True,
+            comment="生产日期（仅 CPV 筛选使用，质量检验台账不展示）",
+        ),
         schema=_SCHEMA,
     )
     op.create_index(
