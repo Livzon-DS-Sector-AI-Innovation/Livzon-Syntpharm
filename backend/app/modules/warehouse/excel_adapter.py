@@ -15,7 +15,6 @@ from __future__ import annotations
 import io
 import logging
 import os
-import shutil
 import tempfile
 from dataclasses import dataclass, field
 from datetime import date, datetime
@@ -89,7 +88,6 @@ class LocalMountExcelStore:
     def read_bytes(self) -> bytes:
         if not self.exists():
             raise ExcelWriteError("请验表不存在，请检查共享盘路径配置")
-        self._check_lock()
         try:
             with open(self.path, "rb") as handle:
                 return bytes(handle.read())
@@ -144,8 +142,6 @@ class SmbExcelStore:
 
     def read_bytes(self) -> bytes:
         client = self._smbclient()
-        if os.path.exists(_lock_file_path(self.path)):
-            raise ExcelWriteError("请验表正被他人打开，请关闭后重试", status_code=409)
         try:
             with client.open_file(self.path, mode="rb") as handle:
                 return bytes(handle.read())
@@ -158,13 +154,28 @@ class SmbExcelStore:
     def write_bytes(self, data: bytes) -> None:
         client = self._smbclient()
         try:
-            with client.open_file(self.path, mode="wb") as handle:
+            if client.path.exists(_lock_file_path(self.path)):
+                raise ExcelWriteError("请验表正被他人打开，请关闭后重试", status_code=409)
+            temp_path = f"{self.path}.tmp-{os.getpid()}"
+            with client.open_file(temp_path, mode="wb") as handle:
                 handle.write(data)
+            try:
+                client.replace(temp_path, self.path)
+            except AttributeError:  # 旧版 smbclient 无 replace
+                client.rename(temp_path, self.path)
+        except ExcelWriteError:
+            raise
         except PermissionError as exc:
             raise ExcelWriteError("请验表正被他人打开，请关闭后重试", status_code=409) from exc
         except Exception as exc:  # noqa: BLE001
             logger.exception("smb write failed")
             raise ExcelWriteError("请验表写入失败，请检查共享盘连接与账号权限") from exc
+        finally:
+            try:
+                if "temp_path" in locals() and client.path.exists(temp_path):
+                    client.remove(temp_path)
+            except Exception:  # noqa: BLE001 - 清理失败不影响主流程
+                logger.debug("smb temp cleanup failed", exc_info=True)
 
 
 def build_excel_store(config: Any) -> ExcelStore:
@@ -397,9 +408,3 @@ def parse_excel_date(value: Any) -> date | None:
         except ValueError:
             continue
     return None
-
-
-def ensure_backup_dir_removable(path: str) -> None:  # pragma: no cover - 运维辅助
-    """删除备份目录（仅测试/运维脚本使用）。"""
-    if os.path.isdir(path):
-        shutil.rmtree(path, ignore_errors=True)

@@ -5,7 +5,6 @@
 
 from __future__ import annotations
 
-import asyncio
 from datetime import date
 from typing import Any
 from uuid import UUID
@@ -20,15 +19,12 @@ from app.core.deps import PermissionContext, RequiredUser, require_permission
 from app.core.exceptions import AppException, NotFoundException
 from app.core.jobs import submit_job
 from app.core.response import build_response
-from app.modules.warehouse import excel_adapter, report_extraction
+from app.modules.warehouse import report_extraction
 from app.modules.warehouse.excel_sync import sync_excel_to_feishu
-from app.modules.warehouse.inbound_config import load_excel_config
 from app.modules.warehouse.inbound_sync import sync_inbound_from_feishu
 from app.modules.warehouse.repository import WarehouseRepository
 from app.modules.warehouse.schemas import (
-    ExcelWriteApiResponse,
     ExcelWriteRequest,
-    ExcelWriteResultResponse,
     InboundRecordListApiResponse,
     InboundRecordResponse,
     InboundSyncLogApiResponse,
@@ -165,7 +161,7 @@ async def confirm_supplier_report(
 @router.post(
     "/reports/{report_id}/write-excel",
     summary="将校对结果写入内网 Excel 请验表",
-    response_model=ExcelWriteApiResponse,
+    response_model=InboundSyncTriggerApiResponse,
 )
 async def write_supplier_report_to_excel(
     current_user: RequiredUser,
@@ -182,25 +178,17 @@ async def write_supplier_report_to_excel(
     if record.status == report_extraction.STATUS_WRITTEN and not row_key:
         raise AppException(message="该报告单已写入请验表，如需重写请提供行定位键")
 
-    values = report_extraction.confirmed_values(record)
-    values.setdefault("inbound_date", date.today())
-    config = await load_excel_config()
-    result = await asyncio.to_thread(
-        excel_adapter.write_confirmed_values,
-        config,
-        values,
-        row_key_value=row_key,
+    record.excel_write_status = "pending"
+    record.error_message = None
+    await session.flush()
+    job_id = await submit_job(
+        report_extraction.EXCEL_WRITE_JOB_NAME,
+        lambda jid: report_extraction.run_excel_write(jid, report_id, row_key),
     )
-    record = await report_extraction.mark_written_to_excel(session, report_id, row_ref=str(result.row_number))
     await session.commit()
-
-    data = ExcelWriteResultResponse(
-        row_number=result.row_number,
-        updated_fields=result.updated_fields,
-        skipped_fields=result.skipped_fields,
-        backup_path=result.backup_path,
-        extraction=SupplierReportExtractionResponse.model_validate(record),
-    ).model_dump(mode="json")
+    data = InboundSyncTriggerResponse(
+        job_id=job_id, direction="write_excel", message="写表任务已提交，完成后状态自动刷新"
+    )
 
     return build_response(data=data)
 

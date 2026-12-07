@@ -37014,24 +37014,6 @@ export interface components {
              */
             fill_blank_questions: components["schemas"]["TrueFalseQuestion"][];
         };
-        /** ExcelWriteApiResponse */
-        ExcelWriteApiResponse: {
-            /**
-             * Code
-             * @default 200
-             */
-            code: number;
-            /**
-             * Message
-             * @default success
-             */
-            message: string;
-            data: components["schemas"]["ExcelWriteResultResponse"];
-            /** Meta */
-            meta?: {
-                [key: string]: number;
-            } | null;
-        };
         /** ExcelWriteRequest */
         ExcelWriteRequest: {
             /**
@@ -37039,18 +37021,6 @@ export interface components {
              * @description 按行唯一键定位已有行
              */
             row_key?: string | null;
-        };
-        /** ExcelWriteResultResponse */
-        ExcelWriteResultResponse: {
-            /** Row Number */
-            row_number: number;
-            /** Updated Fields */
-            updated_fields?: string[];
-            /** Skipped Fields */
-            skipped_fields?: string[];
-            /** Backup Path */
-            backup_path?: string | null;
-            extraction: components["schemas"]["SupplierReportExtractionResponse"];
         };
         /**
          * ExecutionConfirm
@@ -88428,7 +88398,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json; charset=utf-8": components["schemas"]["ExcelWriteApiResponse"];
+                    "application/json; charset=utf-8": components["schemas"]["InboundSyncTriggerApiResponse"];
                 };
             };
             /** @description Validation Error */

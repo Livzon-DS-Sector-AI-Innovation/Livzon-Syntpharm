@@ -143,3 +143,16 @@ def test_read_rows_maps_configured_columns(tmp_path: Path) -> None:
     assert rows[0]["material_name"] == "对乙酰氨基酚"
     assert rows[0]["quantity"] == 10
     assert rows[0]["row_key"] == "KEEP-001"
+
+
+def test_read_rows_allowed_while_file_open(tmp_path: Path) -> None:
+    """仓库人员打开请验表时，定时同步仍应能读取（锁只约束写入）。"""
+    table = tmp_path / "请验表.xlsx"
+    _make_table(table)
+    config = _config(table, tmp_path / "backup")
+    write_confirmed_values(config, {"material_name": "可读行"})
+    (tmp_path / "~$请验表.xlsx").write_bytes(b"locked")
+
+    rows = read_rows(config)
+
+    assert rows and rows[0]["material_name"] == "可读行"

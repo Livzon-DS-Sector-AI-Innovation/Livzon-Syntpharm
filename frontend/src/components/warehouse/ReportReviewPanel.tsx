@@ -108,8 +108,10 @@ export function ReportReviewPanel({ report, onSaved }: ReportReviewPanelProps) {
         setFeedback({ type: 'error', text: response.message || '写入请验表失败' })
         return
       }
-      const row = response.data?.row_number
-      setFeedback({ type: 'success', text: `已写入请验表第 ${row ?? '—'} 行，原有前置列未改动` })
+      setFeedback({
+        type: 'info',
+        text: response.data?.message || '写表任务已提交，完成后状态自动刷新',
+      })
       onSaved()
     })
   }

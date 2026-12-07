@@ -36,11 +36,17 @@ export default async function InboundRawMaterialsPage({ searchParams }: PageProp
 
   const result = await loadPageData(() => fetchInboundRawMaterials(query))
   let latestLog: InboundSyncLog | null = null
+  let latestExcelLog: InboundSyncLog | null = null
   try {
-    const logs = await fetchInboundSyncLogs({ direction: 'feishu_to_inbound', limit: 1 })
-    latestLog = logs[0] ?? null
+    const [inboundLogs, excelLogs] = await Promise.all([
+      fetchInboundSyncLogs({ direction: 'feishu_to_inbound', limit: 1 }),
+      fetchInboundSyncLogs({ direction: 'excel_to_feishu', limit: 1 }),
+    ])
+    latestLog = inboundLogs[0] ?? null
+    latestExcelLog = excelLogs[0] ?? null
   } catch {
     latestLog = null
+    latestExcelLog = null
   }
 
   return (
@@ -56,6 +62,12 @@ export default async function InboundRawMaterialsPage({ searchParams }: PageProp
         lastLog={latestLog}
         direction="feishu_to_inbound"
         description="从飞书多维表同步入库记录，已存在的记录不会重复生成厂内批号"
+      />
+
+      <InboundSyncBar
+        lastLog={latestExcelLog}
+        direction="excel_to_feishu"
+        description="请验表补录数据同步到飞书多维表（每日 16:00 自动执行，16:20 失败补偿）"
       />
 
       <InboundFilterBar

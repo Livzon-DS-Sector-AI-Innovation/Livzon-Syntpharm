@@ -53,7 +53,6 @@ export type InboundSyncLogListResponse =
   components['schemas']['InboundSyncLogListApiResponse']
 export type InboundSyncTrigger =
   components['schemas']['InboundSyncTriggerResponse']
-export type ExcelWriteResult = components['schemas']['ExcelWriteResultResponse']
 export type ExcelWriteRequest = components['schemas']['ExcelWriteRequest']
 export type TankerMaterialRule =
   components['schemas']['TankerMaterialRuleResponse']

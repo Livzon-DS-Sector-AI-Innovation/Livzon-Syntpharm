@@ -50,7 +50,13 @@ export function ReportUploadClient({
     initialData: { items: initialReports, total: initialTotal },
     refetchInterval: (query) => {
       const items = query.state.data?.items ?? []
-      return items.some((item) => RUNNING_STATUSES.has(item.status)) ? 4000 : false
+      const busy = items.some(
+        (item) =>
+          RUNNING_STATUSES.has(item.status) ||
+          item.excel_write_status === 'pending' ||
+          item.excel_write_status === 'running',
+      )
+      return busy ? 4000 : false
     },
   })
 

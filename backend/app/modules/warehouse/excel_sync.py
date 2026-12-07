@@ -65,6 +65,7 @@ def _row_key(values: dict[str, Any], row_number: int) -> str:
         str(values.get("internal_batch_no") or "").strip(),
         str(values.get("material_name") or "").strip(),
         str(values.get("supplier_batch_no") or "").strip(),
+        str(values.get("spec") or "").strip(),
     ]
     key = "|".join(part for part in parts if part)
     return key or f"row:{row_number}"
@@ -123,7 +124,7 @@ def _existing_key(record: dict[str, Any], config: InboundSyncConfig) -> str:
     if not isinstance(raw_fields, dict):
         return ""
     values: dict[str, Any] = {}
-    for business_field in ("internal_batch_no", "material_name", "supplier_batch_no"):
+    for business_field in ("internal_batch_no", "material_name", "supplier_batch_no", "spec"):
         feishu_field = config.field_mapping.get(business_field)
         if isinstance(feishu_field, str):
             raw = raw_fields.get(feishu_field)
@@ -235,37 +236,31 @@ async def _sync_rows(
     existing = await _fetch_existing_keys(client, inbound_config)
 
     counts = {"total": len(rows), "inserted": 0, "updated": 0, "tanker": 0, "skipped": 0}
+    creates: list[dict[str, Any]] = []
+    updates: list[dict[str, Any]] = []
+    seen: set[str] = set()
+
     for row in rows:
         fields = _build_feishu_fields(row, inbound_config)
         if not fields:
             counts["skipped"] += 1
             continue
         key = _row_key(row, int(row.get("row_number") or 0))
+        if key in seen:
+            # 同一份请验表里重复的行只同步第一条，避免重复建记录
+            counts["skipped"] += 1
+            continue
+        seen.add(key)
+
         record_id = existing.get(key)
-        try:
-            if record_id:
-                await client.request(
-                    "PUT",
-                    f"/bitable/v1/apps/{inbound_config.app_token}/tables/{inbound_config.table_id}/records/{record_id}",
-                    json_body={"fields": fields},
-                )
-                counts["updated"] += 1
-            else:
-                created = await client.request(
-                    "POST",
-                    f"/bitable/v1/apps/{inbound_config.app_token}/tables/{inbound_config.table_id}/records",
-                    json_body={"fields": fields},
-                )
-                new_id = str((created.get("record") or {}).get("record_id") or "")
-                if new_id:
-                    existing[key] = new_id
-                counts["inserted"] += 1
-        except Exception as exc:  # noqa: BLE001 - 单条失败中断整批
-            logger.exception(
-                "feishu record write failed",
-                extra={"biz_module": MODULE, "row": row.get("row_number"), "key": key},
-            )
-            raise AppException(message=f"第 {row.get('row_number')} 行写入飞书失败：{_error_message(exc)}") from exc
+        if record_id:
+            updates.append({"record_id": record_id, "fields": fields})
+        else:
+            creates.append({"fields": fields})
+
+    await _batch_write(client, inbound_config, creates=creates, updates=updates)
+    counts["inserted"] = len(creates)
+    counts["updated"] = len(updates)
 
     async with async_session_factory() as session:
         log_row = await session.get(InboundSyncLog, log_id)
@@ -280,6 +275,32 @@ async def _sync_rows(
             )
             await session.commit()
     return counts
+
+
+async def _batch_write(
+    client: WarehouseFeishuClient,
+    config: InboundSyncConfig,
+    *,
+    creates: list[dict[str, Any]],
+    updates: list[dict[str, Any]],
+) -> None:
+    """按飞书批量接口写入，减少逐条失败造成的半截数据。"""
+    base = f"/bitable/v1/apps/{config.app_token}/tables/{config.table_id}/records"
+    for start in range(0, len(creates), PAGE_SIZE):
+        chunk = creates[start : start + PAGE_SIZE]
+        try:
+            await client.request("POST", f"{base}/batch_create", json_body={"records": chunk})
+        except Exception as exc:  # noqa: BLE001
+            logger.exception("feishu batch create failed", extra={"biz_module": MODULE, "offset": start})
+            raise AppException(message=f"写入飞书失败（新增第 {start + 1} 条起）：{_error_message(exc)}") from exc
+
+    for start in range(0, len(updates), PAGE_SIZE):
+        chunk = updates[start : start + PAGE_SIZE]
+        try:
+            await client.request("PUT", f"{base}/batch_update", json_body={"records": chunk})
+        except Exception as exc:  # noqa: BLE001
+            logger.exception("feishu batch update failed", extra={"biz_module": MODULE, "offset": start})
+            raise AppException(message=f"更新飞书失败（第 {start + 1} 条起）：{_error_message(exc)}") from exc
 
 
 async def _mark_failed(log_id: UUID, message: str) -> None:

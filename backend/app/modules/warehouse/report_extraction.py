@@ -10,6 +10,7 @@
 from __future__ import annotations
 
 import base64
+import io
 import json
 import logging
 import os
@@ -218,15 +219,21 @@ async def create_extraction(
     )
     session.add(record)
     await session.flush()
+    record_id = record.id
+    # 先提交再提交任务：后台任务用独立会话读记录，未提交会读不到而永久停在 pending
+    await session.commit()
 
-    job_id = await submit_job(JOB_NAME, lambda jid: run_extraction(jid, record.id))
-    record.job_id = job_id
+    job_id = await submit_job(JOB_NAME, lambda jid: run_extraction(jid, record_id))
+    stored = await session.get(SupplierReportExtraction, record_id)
+    if stored is None:
+        raise AppException(message="报告单记录已丢失，请重新上传")
+    stored.job_id = job_id
     await session.flush()
     logger.info(
         "supplier report extraction submitted",
-        extra={"biz_module": MODULE, "extraction_id": str(record.id), "job_id": str(job_id)},
+        extra={"biz_module": MODULE, "extraction_id": str(record_id), "job_id": str(job_id)},
     )
-    return record
+    return stored
 
 
 async def run_extraction(job_id: UUID, extraction_id: UUID) -> dict[str, Any]:
@@ -310,6 +317,13 @@ async def _extract_payload(data: bytes, mime: str, file_name: str) -> SupplierRe
         return await _extract_by_text(text)
 
     if mime == "application/pdf":
+        try:
+            return await _vision_from_pdf(data)
+        except Exception as exc:  # noqa: BLE001 - 视觉不可用时回退文本/OCR
+            logger.warning(
+                "pdf vision extraction unavailable, fallback to text",
+                extra={"biz_module": MODULE, "error_type": exc.__class__.__name__},
+            )
         text = _pdf_text(data, file_name)
         if text.strip():
             return await _extract_by_text(text)
@@ -328,6 +342,18 @@ async def _extract_by_vision(data: bytes, mime: str) -> SupplierReportExtraction
         expected_keys=["material_name", "supplier_batch_no", "quantity", "supplier_name"],
     )
     return SupplierReportExtractionPayload.model_validate(raw)
+
+
+async def _vision_from_pdf(data: bytes) -> SupplierReportExtractionPayload:
+    """扫描版 PDF：首页转图片后走视觉模型。"""
+    from pdf2image import convert_from_bytes
+
+    images = convert_from_bytes(data, first_page=1, last_page=1, fmt="png", dpi=200)
+    if not images:
+        raise AppException(message="PDF 无法渲染为图片")
+    buffer = io.BytesIO()
+    images[0].save(buffer, format="PNG")
+    return await _extract_by_vision(buffer.getvalue(), "image/png")
 
 
 async def _extract_by_text(text: str) -> SupplierReportExtractionPayload:
@@ -463,3 +489,62 @@ def confirmed_values(record: SupplierReportExtraction) -> dict[str, Any]:
 def serialize_extraction_data(data: dict[str, Any] | None) -> str:
     """调试用：安全序列化（不输出文件内容）。"""
     return json.dumps(data or {}, ensure_ascii=False)[:2000]
+
+
+EXCEL_WRITE_JOB_NAME = "warehouse.report-write-excel"
+
+
+async def run_excel_write(
+    job_id: UUID,
+    extraction_id: UUID,
+    row_key: str | None,
+) -> dict[str, Any]:
+    """后台写请验表：避免在 HTTP 请求内操作共享盘文件。"""
+    import asyncio
+
+    from app.modules.warehouse import excel_adapter
+    from app.modules.warehouse.inbound_config import load_excel_config
+
+    async with async_session_factory() as session:
+        record = await session.get(SupplierReportExtraction, extraction_id)
+        if record is None or record.is_deleted:
+            return {"status": "skipped"}
+        if record.status not in (STATUS_CONFIRMED, STATUS_WRITTEN):
+            return {"status": "skipped", "reason": "not_confirmed"}
+        record.excel_write_status = "running"
+        record.error_message = None
+        values = confirmed_values(record)
+        values.setdefault("inbound_date", datetime.now().date())
+        await session.commit()
+
+    config = await load_excel_config()
+    try:
+        result = await asyncio.to_thread(
+            excel_adapter.write_confirmed_values,
+            config,
+            values,
+            row_key_value=row_key,
+        )
+    except Exception as exc:  # noqa: BLE001 - 失败原因要回写给页面
+        logger.exception(
+            "excel write failed",
+            extra={"biz_module": MODULE, "extraction_id": str(extraction_id), "job_id": str(job_id)},
+        )
+        message = _readable_error(exc)
+        async with async_session_factory() as session:
+            record = await session.get(SupplierReportExtraction, extraction_id)
+            if record is not None:
+                record.excel_write_status = "failed"
+                record.error_message = message
+                await session.commit()
+        return {"status": "failed", "message": message}
+
+    async with async_session_factory() as session:
+        record = await session.get(SupplierReportExtraction, extraction_id)
+        if record is not None:
+            record.status = STATUS_WRITTEN
+            record.excel_write_status = "success"
+            record.excel_row_ref = str(result.row_number)
+            record.error_message = None
+            await session.commit()
+    return {"status": "success", "row": result.row_number, "backup": result.backup_path}

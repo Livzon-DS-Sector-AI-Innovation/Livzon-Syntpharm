@@ -41934,7 +41934,7 @@
             "content": {
               "application/json; charset=utf-8": {
                 "schema": {
-                  "$ref": "#/components/schemas/ExcelWriteApiResponse"
+                  "$ref": "#/components/schemas/InboundSyncTriggerApiResponse"
                 }
               }
             }
@@ -135721,42 +135721,6 @@
         "type": "object",
         "title": "ExamExportRequest"
       },
-      "ExcelWriteApiResponse": {
-        "properties": {
-          "code": {
-            "type": "integer",
-            "title": "Code",
-            "default": 200
-          },
-          "message": {
-            "type": "string",
-            "title": "Message",
-            "default": "success"
-          },
-          "data": {
-            "$ref": "#/components/schemas/ExcelWriteResultResponse"
-          },
-          "meta": {
-            "anyOf": [
-              {
-                "additionalProperties": {
-                  "type": "integer"
-                },
-                "type": "object"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Meta"
-          }
-        },
-        "type": "object",
-        "required": [
-          "data"
-        ],
-        "title": "ExcelWriteApiResponse"
-      },
       "ExcelWriteRequest": {
         "properties": {
           "row_key": {
@@ -135775,48 +135739,6 @@
         },
         "type": "object",
         "title": "ExcelWriteRequest"
-      },
-      "ExcelWriteResultResponse": {
-        "properties": {
-          "row_number": {
-            "type": "integer",
-            "title": "Row Number"
-          },
-          "updated_fields": {
-            "items": {
-              "type": "string"
-            },
-            "type": "array",
-            "title": "Updated Fields"
-          },
-          "skipped_fields": {
-            "items": {
-              "type": "string"
-            },
-            "type": "array",
-            "title": "Skipped Fields"
-          },
-          "backup_path": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Backup Path"
-          },
-          "extraction": {
-            "$ref": "#/components/schemas/SupplierReportExtractionResponse"
-          }
-        },
-        "type": "object",
-        "required": [
-          "row_number",
-          "extraction"
-        ],
-        "title": "ExcelWriteResultResponse"
       },
       "ExecutionConfirm": {
         "properties": {

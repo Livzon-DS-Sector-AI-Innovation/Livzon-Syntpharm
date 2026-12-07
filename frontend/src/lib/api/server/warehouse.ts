@@ -16,7 +16,6 @@ import type {
   WarehouseFeishuTableSyncResult,
   WarehouseFeishuWsStatus,
   ExcelWriteRequest,
-  ExcelWriteResult,
   InboundRecord,
   InboundRecordListResponse,
   InboundSyncLog,
@@ -332,8 +331,8 @@ export async function writeSupplierReportToExcel(
   authToken: string | undefined,
   reportId: string,
   payload?: ExcelWriteRequest,
-): Promise<ApiResponse<ExcelWriteResult>> {
-  return apiFetch<ApiResponse<ExcelWriteResult>>(
+): Promise<ApiResponse<InboundSyncTrigger>> {
+  return apiFetch<ApiResponse<InboundSyncTrigger>>(
     `${BASE}/inbound/reports/${reportId}/write-excel`,
     {
       method: 'POST',
