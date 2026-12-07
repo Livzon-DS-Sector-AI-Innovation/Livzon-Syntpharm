@@ -6,13 +6,20 @@ CPV 种子数据导入脚本
 
 import asyncio
 import json
+import os
 import uuid
 from datetime import datetime
 from pathlib import Path
 
 import asyncpg
 
-DATABASE_URL = "postgresql://postgres:postgres@localhost:5432/dazah"
+# asyncpg 只接受 postgresql:// 前缀，应用侧 DATABASE_URL 可能是 postgresql+asyncpg://
+DATABASE_URL = os.environ.get(
+    "DATABASE_URL",
+    "postgresql://postgres:postgres@localhost:5432/erp",
+).replace("postgresql+asyncpg://", "postgresql://")
+
+SEED_DATA_DIR = Path(os.environ.get("CPV_SEED_DATA_DIR", "/tmp/CPV"))
 
 PRODUCT_NAME = "头孢曲松钠原料药"
 PRODUCT_SPEC = "1.0g"
@@ -306,7 +313,7 @@ async def main():
         print(f"✓ CQA 参数创建成功: {len(CQA_PARAMETERS)} 个")
 
         # 4. 导入 CPP 批次数据
-        cpp_json_path = Path("/tmp/CPV/q2_2025_cpp.json")
+        cpp_json_path = SEED_DATA_DIR / "q2_2025_cpp.json"
         if cpp_json_path.exists():
             with open(cpp_json_path, encoding="utf-8") as f:
                 cpp_data = json.load(f)
@@ -369,7 +376,7 @@ async def main():
             print(f"✗ CPP 数据文件不存在: {cpp_json_path}")
 
         # 5. 导入 CQA 批次数据
-        cqa_json_path = Path("/tmp/CPV/q2_2025_cqa.json")
+        cqa_json_path = SEED_DATA_DIR / "q2_2025_cqa.json"
         if cqa_json_path.exists():
             with open(cqa_json_path, encoding="utf-8") as f:
                 cqa_data = json.load(f)

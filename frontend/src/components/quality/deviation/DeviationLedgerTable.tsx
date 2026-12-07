@@ -69,10 +69,10 @@ interface FilterDraft {
 
 function draftFromFilters(filters: DeviationLedgerFilters): FilterDraft {
   return {
-    title: filters.title,
-    reasonCategory: filters.reason_category,
-    status: filters.status,
-    department: filters.department,
+    title: filters.title ?? undefined,
+    reasonCategory: filters.reason_category ?? undefined,
+    status: filters.status ?? undefined,
+    department: filters.department ?? undefined,
   }
 }
 
@@ -108,10 +108,10 @@ export function DeviationLedgerTable({
   const buildQuery = (patch: Record<string, string | number | undefined>) => {
     const params = new URLSearchParams()
     const merged: Record<string, string | number | undefined> = {
-      title: filters.title,
-      reason_category: filters.reason_category,
-      status: filters.status,
-      department: filters.department,
+      title: filters.title ?? undefined,
+      reason_category: filters.reason_category ?? undefined,
+      status: filters.status ?? undefined,
+      department: filters.department ?? undefined,
       page: 1,
       page_size: pageSize,
       ...patch,

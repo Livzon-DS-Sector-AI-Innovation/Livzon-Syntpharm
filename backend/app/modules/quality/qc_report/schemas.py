@@ -95,9 +95,11 @@ class QcStandardSourceItem(BaseModel):
 
 class QcBatchImportResult(BaseModel):
     created_count: int = 0
+    updated_count: int = 0
     skipped_count: int = 0
     skipped_batch_nos: list[str] = Field(default_factory=list)
     level_counts: dict[str, int] = Field(default_factory=dict)
+    date_filled_count: int = 0
 
 
 class QcBatchImportApiResponse(BaseModel):
@@ -139,6 +141,7 @@ class QcItemResponse(BaseModel):
     sigma_updated_at: datetime | None
     sort_order: int
     is_enabled: bool
+    cqa_group: str | None = None
 
 
 class QcItemUpdate(BaseModel):
@@ -155,6 +158,46 @@ class QcItemListApiResponse(BaseModel):
     code: int = 200
     message: str = "success"
     data: list[QcItemResponse]
+
+
+class CqaGroupRuleBase(BaseModel):
+    """CQA 大项映射规则公共字段。"""
+
+    product_id: uuid.UUID | None = Field(default=None, description="生效品种；空表示全局规则")
+    pattern: str = Field(min_length=1, max_length=64, description="项目名匹配关键字")
+    group_name: str = Field(min_length=1, max_length=64, description="考察项（大项）名")
+    priority: int = Field(default=50, description="判定优先级，越小越先匹配")
+    sort_order: int = Field(default=0, description="大项展示顺序")
+    is_enabled: bool = Field(default=True, description="是否启用")
+
+
+class CqaGroupRuleCreate(CqaGroupRuleBase):
+    pass
+
+
+class CqaGroupRuleUpdate(BaseModel):
+    product_id: uuid.UUID | None = None
+    pattern: str | None = Field(default=None, min_length=1, max_length=64)
+    group_name: str | None = Field(default=None, min_length=1, max_length=64)
+    priority: int | None = None
+    sort_order: int | None = None
+    is_enabled: bool | None = None
+
+
+class CqaGroupRuleResponse(CqaGroupRuleBase):
+    id: uuid.UUID
+
+
+class CqaGroupRuleApiResponse(BaseModel):
+    code: int = 200
+    message: str = "success"
+    data: CqaGroupRuleResponse
+
+
+class CqaGroupRuleListApiResponse(BaseModel):
+    code: int = 200
+    message: str = "success"
+    data: list[CqaGroupRuleResponse]
 
 
 class QcItemApiResponse(BaseModel):

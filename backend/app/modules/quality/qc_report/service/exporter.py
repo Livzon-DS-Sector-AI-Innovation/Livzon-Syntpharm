@@ -6,11 +6,12 @@ import asyncio
 import io
 import logging
 import uuid
-from datetime import datetime
+from datetime import date, datetime
 
 import openpyxl
 from openpyxl.styles import Alignment, Font, PatternFill
 from openpyxl.utils import get_column_letter
+from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.exceptions import NotFoundException
@@ -23,7 +24,6 @@ from app.modules.quality.qc_report.constants import (
 )
 from app.modules.quality.qc_report.models import QcBatch, QcItem
 from app.modules.quality.qc_report.repository import (
-    get_batches_page,
     get_product,
     get_values_by_batch_ids,
     list_items,
@@ -52,14 +52,39 @@ async def export_product_xlsx(
     product_id: uuid.UUID,
     batch_no: str | None = None,
     level: str | None = None,
+    batch_from: str | None = None,
+    batch_to: str | None = None,
+    date_from: date | None = None,
+    date_to: date | None = None,
 ) -> tuple[bytes, str]:
-    """导出当前筛选结果为 xlsx，返回 (文件内容, 建议文件名)。"""
+    """导出当前筛选结果为 xlsx，返回 (文件内容, 建议文件名)。
+
+    支持按批号模糊、批号范围、生产日期范围与判定等级筛选，和页面筛选口径一致。
+    """
     product = await get_product(db, product_id)
     if product is None:
         raise NotFoundException("品种", str(product_id))
 
     items = [item for item in await list_items(db, product_id) if item.is_enabled]
-    batches, total = await get_batches_page(db, product_id, 1, MAX_EXPORT_ROWS, batch_no, level)
+
+    stmt = select(QcBatch).where(
+        QcBatch.product_id == product_id,
+        QcBatch.is_deleted == False,  # noqa: E712
+    )
+    if batch_no:
+        stmt = stmt.where(QcBatch.batch_no.ilike(f"%{batch_no}%"))
+    if batch_from:
+        stmt = stmt.where(QcBatch.batch_no >= batch_from)
+    if batch_to:
+        stmt = stmt.where(QcBatch.batch_no <= batch_to)
+    if date_from:
+        stmt = stmt.where(QcBatch.production_date >= date_from)
+    if date_to:
+        stmt = stmt.where(QcBatch.production_date <= date_to)
+    if level:
+        stmt = stmt.where(QcBatch.level == level)
+    batches = (await db.execute(stmt.order_by(QcBatch.batch_no).limit(MAX_EXPORT_ROWS))).scalars().all()
+    total = len(batches)
     values = await get_values_by_batch_ids(db, [batch.id for batch in batches])
     grouped: dict[uuid.UUID, dict[uuid.UUID, tuple[str | None, str]]] = {}
     for value in values:

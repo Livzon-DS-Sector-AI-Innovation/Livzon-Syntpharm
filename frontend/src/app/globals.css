@@ -1,5 +1,33 @@
+@import url('https://fonts.googleapis.com/css2?family=Manrope:wght@500;600;700;800&display=swap');
 @import "tailwindcss";
 @import "antd/dist/reset.css";
+
+/* CPV 设计稿：数字用 Manrope + 等宽数字，卡片入场动画 riseIn */
+.cpv-num {
+  font-family: "Manrope", "Inter", "PingFang SC", "Microsoft YaHei", system-ui, sans-serif;
+  font-variant-numeric: tabular-nums;
+}
+
+@keyframes cpvRiseIn {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+.cpv-rise {
+  animation: cpvRiseIn 0.45s cubic-bezier(0.22, 0.8, 0.3, 1) both;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .cpv-rise {
+    animation-duration: 0.01ms !important;
+  }
+}
 
 :root {
   /* Brand & Primary */

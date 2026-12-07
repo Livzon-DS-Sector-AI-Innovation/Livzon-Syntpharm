@@ -5,6 +5,7 @@ from __future__ import annotations
 import asyncio
 import logging
 import uuid
+from datetime import date
 from urllib.parse import quote
 
 from fastapi import APIRouter, Depends, Query
@@ -54,11 +55,24 @@ async def export_api(
     current_user: RequiredUser,
     batch_no: str | None = Query(default=None),
     level: str | None = Query(default=None),
+    batch_from: str | None = Query(default=None, description="起始批号（含）"),
+    batch_to: str | None = Query(default=None, description="结束批号（含）"),
+    date_from: date | None = Query(default=None, description="生产日期起"),
+    date_to: date | None = Query(default=None, description="生产日期止"),
     db: AsyncSession = Depends(get_db),
 ) -> Response:
     # 样式化写表在 service 内部走线程池；这里再加硬超时，避免超大导出拖住连接
     content, file_name = await asyncio.wait_for(
-        export_product_xlsx(db, product_id, batch_no=batch_no, level=level),
+        export_product_xlsx(
+            db,
+            product_id,
+            batch_no=batch_no,
+            level=level,
+            batch_from=batch_from,
+            batch_to=batch_to,
+            date_from=date_from,
+            date_to=date_to,
+        ),
         timeout=EXPORT_TIMEOUT_SECONDS,
     )
     # 文件下载需要直接控制响应头，属规范允许绕过 response_model 的场景

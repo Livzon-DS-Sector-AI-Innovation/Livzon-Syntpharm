@@ -1,133 +1,257 @@
 'use client'
-"use client"
 
-import { useEffect, useState } from "react"
-import Link from "next/link"
-import { fetchCpvStatistics, fetchCpvTrend } from "@/lib/api/client/quality-cpv"
-import { CpvProduct, CpvParameter, CpvStatistics, CpvTrendResponse } from "@/types/quality-cpv"
-import { CpvTrendChart } from "@/components/quality/CpvTrendChart"
+import Link from 'next/link'
+import { CpvOverviewCqa } from '@/components/quality/CpvOverviewCqa'
+import { CpvOverviewCpp } from '@/components/quality/CpvOverviewCpp'
+import type { CpvCqaChipsData, CpvOverview, CpvParameter, CpvProduct, CpvProductWithStats } from '@/types/quality-cpv'
 
-interface Props {
+interface CpvProductDetailClientProps {
   productId: string
-  initialProduct: CpvProduct
-  initialCppParams: CpvParameter[]
-  initialCqaParams: CpvParameter[]
+  product: CpvProduct
+  cppParams: CpvParameter[]
+  cppBatchCount: number
+  cppLastBatch: string | null
+  cqaChips: CpvCqaChipsData | null
+  stats: CpvProductWithStats | null
+  overview: CpvOverview | null
 }
 
-export function CpvProductDetailClient({ productId, initialProduct, initialCppParams, initialCqaParams }: Props) {
-  const [cppParams] = useState<CpvParameter[]>(initialCppParams)
-  const [cqaParams] = useState<CpvParameter[]>(initialCqaParams)
-  const [selectedType, setSelectedType] = useState<"CPP" | "CQA">("CPP")
-  const [selectedParamId, setSelectedParamId] = useState<string>(initialCppParams[0]?.id || "")
-  const [statistics, setStatistics] = useState<CpvStatistics | null>(null)
-  const [trend, setTrend] = useState<CpvTrendResponse | null>(null)
-  const [startDate, setStartDate] = useState("")
-  const [endDate, setEndDate] = useState("")
-
-  const allParams = selectedType === "CPP" ? cppParams : cqaParams
-
-  useEffect(() => {
-    if (!selectedParamId) return
-    let cancelled = false
-    const load = async () => {
-      try {
-        const [stats, trendData] = await Promise.all([
-          fetchCpvStatistics(productId, selectedParamId, { start_date: startDate || undefined, end_date: endDate || undefined }),
-          fetchCpvTrend(productId, selectedParamId, { start_date: startDate || undefined, end_date: endDate || undefined }),
-        ])
-        if (!cancelled) {
-          setStatistics(stats)
-          setTrend(trendData)
-        }
-      } catch (err) {
-        console.error(err)
-      }
-    }
-    load()
-    return () => { cancelled = true }
-  }, [selectedParamId, startDate, endDate, productId])
+export function CpvProductDetailClient({
+  productId,
+  product,
+  cppParams,
+  cppBatchCount,
+  cppLastBatch,
+  cqaChips,
+  stats,
+  overview,
+}: CpvProductDetailClientProps) {
+  const abbr = stats?.abbr ?? product.name.slice(0, 2)
+  const stdCodes = stats?.std_codes ?? []
+  const batchCount = stats?.batch_count ?? 0
+  const lastBatch = stats?.last_batch_no ?? '—'
+  const cqaCount = cqaChips?.chips.length ?? 0
+  const hasData = batchCount > 0 || cppParams.length > 0
 
   return (
-    <div className="p-6 space-y-6">
-      {/* 面包屑 */}
-      <div className="text-sm text-gray-500">
-        <Link href="/quality/cpv" className="hover:text-purple-600">持续工艺验证</Link>
-        <span className="mx-2">/</span>
-        <span className="text-gray-900">{initialProduct.name}</span>
-      </div>
-
-      {/* 区域1: 产品基础信息 */}
-      <div className="bg-white rounded-xl border border-gray-200 p-6">
-        <h2 className="text-lg font-semibold text-gray-900 mb-4">产品基础信息</h2>
-        <div className="grid grid-cols-2 md:grid-cols-5 gap-4 text-sm">
-          <div><span className="text-gray-500">产品名称</span><div className="font-medium text-gray-900 mt-1">{initialProduct.name}</div></div>
-          <div><span className="text-gray-500">规格</span><div className="font-medium text-gray-900 mt-1">{initialProduct.specification || "-"}</div></div>
-          <div><span className="text-gray-500">工艺版本</span><div className="font-medium text-gray-900 mt-1">{initialProduct.process_version || "-"}</div></div>
-          <div><span className="text-gray-500">状态</span><div className="mt-1"><span className={`px-2 py-1 text-xs rounded-full font-semibold ${initialProduct.status === "active" ? "bg-green-100 text-green-800" : "bg-gray-100 text-gray-800"}`}>{initialProduct.status === "active" ? "启用" : "停用"}</span></div></div>
-          <div><span className="text-gray-500">创建时间</span><div className="font-medium text-gray-900 mt-1">{new Date(initialProduct.created_at).toLocaleDateString("zh-CN")}</div></div>
-        </div>
-      </div>
-
-      {/* 区域2: 统计指标卡 */}
-      <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
-        <div className="bg-white rounded-xl border border-gray-200 p-4">
-          <div className="text-sm text-gray-500">批次数量</div>
-          <div className="text-2xl font-bold mt-1 text-gray-900">{statistics?.total_batches ?? "-"}</div>
-        </div>
-        <div className="bg-white rounded-xl border border-gray-200 p-4">
-          <div className="text-sm text-gray-500">平均值</div>
-          <div className="text-2xl font-bold mt-1 text-gray-900">{statistics?.avg_value != null ? statistics.avg_value.toFixed(2) : "-"}</div>
-        </div>
-        <div className="bg-white rounded-xl border border-gray-200 p-4">
-          <div className="text-sm text-gray-500">CPK值</div>
-          <div className={`text-2xl font-bold mt-1 ${statistics && statistics.cpk_value < 1.33 ? "text-red-600" : "text-green-600"}`}>{statistics?.cpk_value != null ? statistics.cpk_value.toFixed(2) : "-"}</div>
-        </div>
-        <div className="bg-white rounded-xl border border-gray-200 p-4">
-          <div className="text-sm text-gray-500">异常批次数</div>
-          <div className={`text-2xl font-bold mt-1 ${statistics && statistics.abnormal_count > 0 ? "text-red-600" : "text-gray-900"}`}>{statistics?.abnormal_count ?? "-"}</div>
-        </div>
-      </div>
-
-      {/* 区域3: 趋势分析图 */}
-      <div className="bg-white rounded-xl border border-gray-200 p-6">
-        <div className="flex justify-between items-center mb-4">
-          <h2 className="text-lg font-semibold text-gray-900">趋势分析</h2>
-          <div className="flex gap-3 items-center">
-            <select value={selectedType} onChange={(e) => setSelectedType(e.target.value as "CPP" | "CQA")} className="px-3 py-1.5 border border-gray-300 rounded-lg text-sm">
-              <option value="CPP">CPP</option>
-              <option value="CQA">CQA</option>
-            </select>
-            <select value={selectedParamId} onChange={(e) => setSelectedParamId(e.target.value)} className="px-3 py-1.5 border border-gray-300 rounded-lg text-sm">
-              {allParams.map((p) => <option key={p.id} value={p.id}>{p.name} {p.unit ? `(${p.unit})` : ""}</option>)}
-            </select>
-            <input type="date" value={startDate} onChange={(e) => setStartDate(e.target.value)} className="px-3 py-1.5 border border-gray-300 rounded-lg text-sm" />
-            <input type="date" value={endDate} onChange={(e) => setEndDate(e.target.value)} className="px-3 py-1.5 border border-gray-300 rounded-lg text-sm" />
-          </div>
-        </div>
-        <CpvTrendChart trend={trend} avgValue={statistics?.avg_value ?? null} />
-      </div>
-
-      {/* 区域4: 子模块入口 */}
-      <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-        <Link href={`/quality/cpv/${productId}/cpp`} className="block bg-white rounded-xl border border-gray-200 p-6 hover:shadow-lg hover:border-blue-300 transition-all">
-          <div className="flex items-center gap-4">
-            <div className="w-12 h-12 bg-blue-100 rounded-lg flex items-center justify-center text-blue-600 text-xl font-bold">P</div>
-            <div>
-              <h3 className="text-lg font-semibold text-gray-900">CPP 工艺参数</h3>
-              <p className="text-sm text-gray-500 mt-1">关键工艺参数批次数据查看与分析</p>
-            </div>
-          </div>
+    <div className="space-y-3">
+      <nav className="flex items-center gap-1.5 text-xs text-[#9CA3AF]">
+        <Link href="/quality/cpv" className="font-semibold text-[#4F46C9] hover:opacity-75">
+          持续工艺确认
         </Link>
-        <Link href={`/quality/cpv/${productId}/cqa`} className="block bg-white rounded-xl border border-gray-200 p-6 hover:shadow-lg hover:border-green-300 transition-all">
-          <div className="flex items-center gap-4">
-            <div className="w-12 h-12 bg-green-100 rounded-lg flex items-center justify-center text-green-600 text-xl font-bold">Q</div>
-            <div>
-              <h3 className="text-lg font-semibold text-gray-900">CQA 质量属性</h3>
-              <p className="text-sm text-gray-500 mt-1">关键质量属性批次数据查看与分析</p>
-            </div>
+        <span>›</span>
+        <b className="text-[#6B7280]">{product.name}</b>
+      </nav>
+
+      <section className="cpv-rise flex flex-wrap items-center gap-4 rounded-[14px] border border-[#E9EAF2] bg-white px-5 py-3.5 shadow-[0_1px_2px_rgba(31,41,55,0.05),0_4px_14px_rgba(31,41,55,0.04)]">
+        <span
+          className="flex h-[46px] w-[46px] items-center justify-center rounded-xl text-[15px] font-extrabold text-white"
+          style={{ background: 'linear-gradient(135deg,#4F46C9,#7C72F0)' }}
+        >
+          {abbr}
+        </span>
+        <div>
+          <div className="flex flex-wrap items-center gap-2.5 text-lg font-extrabold tracking-tight text-[#1F2937]">
+            {product.name}
+            <span
+              className={`rounded-full border px-2.5 py-[3px] text-[10.5px] font-bold ${
+                hasData
+                  ? 'border-[#BFE6D2] bg-[#E9F7EF] text-[#1E8E5A]'
+                  : 'border-[#E5E7EB] bg-[#F3F4F6] text-[#9CA3AF]'
+              }`}
+            >
+              {hasData ? '数据在库' : '数据待补充'}
+            </span>
+            <span className="flex gap-[7px]">
+              {stdCodes.map((code) => (
+                <span
+                  key={code}
+                  className="rounded-[7px] border border-[#E4E1FA] bg-[#F0EFFC] px-2.5 py-1 text-[11px] font-bold tracking-[0.04em] text-[#4F46C9]"
+                >
+                  {code}
+                </span>
+              ))}
+            </span>
           </div>
-        </Link>
+        </div>
+
+        <div className="ml-auto flex flex-wrap gap-[26px]">
+          <Meta value={batchCount} unit=" 批" label="在库批次" />
+          <Meta value={cppParams.length} unit=" 项" label="CPP" />
+          <Meta value={cqaCount} unit=" 项" label="CQA" />
+          <Meta value={lastBatch} label="最近入库批次" />
+        </div>
+      </section>
+
+      <div className="grid grid-cols-1 gap-3.5 min-[1100px]:grid-cols-2">
+        <GateCard
+          href={`/quality/cpv/${productId}/cpp`}
+          title="CPP 工艺参数"
+          en="CRITICAL PROCESS PARAMETERS"
+          desc="车间生产参数的上传、管理与趋势监控。数据来自车间 Excel 导入，自动识别批号、生产日期与控制限列。"
+          color="linear-gradient(135deg,#5B54D1,#7C72F0)"
+          icon={<CppIcon />}
+          metrics={[
+            { value: cppParams.length, unit: ' 项', label: '考核项目' },
+            { value: cppBatchCount, unit: ' 批', label: 'CPP 批次' },
+            { value: cppLastBatch ?? '—', label: 'CPP 最近批次' },
+          ]}
+          actionLabel="进入管理"
+          extraHref={`/quality/cpv/${productId}/cpp?upload=1`}
+          extraLabel="上传 Excel"
+        >
+          {overview?.cpp ? (
+            <CpvOverviewCpp
+              productId={productId}
+              batchCount={overview.cpp.batch_count}
+              rows={overview.cpp.rows}
+            />
+          ) : null}
+        </GateCard>
+
+        <GateCard
+          href={`/quality/cpv/${productId}/cqa`}
+          title="CQA 质量属性"
+          en="CRITICAL QUALITY ATTRIBUTES"
+          desc="按关键质量属性逐项输出描述性统计、过程能力评级、趋势图与 AI 分析报告。数据自动同步自检验台账。"
+          color="linear-gradient(135deg,#4F46C9,#6D64E8)"
+          icon={<CqaIcon />}
+          metrics={[
+            { value: cqaCount, unit: ' 项', label: '考核项目' },
+            { value: batchCount, unit: ' 批', label: 'CQA 批次' },
+            { value: lastBatch, label: 'CQA 最近批次' },
+          ]}
+          actionLabel="进入 CQA 参数"
+        >
+          {overview?.cqa ? (
+            <CpvOverviewCqa
+              productId={productId}
+              standardCode={overview.cqa.standard_code}
+              batchCount={overview.cqa.batch_count}
+              rows={overview.cqa.rows}
+            />
+          ) : null}
+        </GateCard>
       </div>
     </div>
+  )
+}
+
+function Meta({ value, unit, label }: { value: number | string; unit?: string; label: string }) {
+  return (
+    <div>
+      <div className="text-[17px] font-extrabold leading-tight tracking-tight text-[#1F2937]">
+        {value}
+        {unit && <small className="ml-0.5 text-[11px] font-semibold text-[#9CA3AF]">{unit}</small>}
+      </div>
+      <div className="mt-0.5 text-[10.5px] text-[#9CA3AF]">{label}</div>
+    </div>
+  )
+}
+
+function GateCard({
+  href,
+  title,
+  en,
+  desc,
+  color,
+  icon,
+  metrics,
+  actionLabel,
+  extraHref,
+  extraLabel,
+  children,
+}: {
+  href: string
+  title: string
+  en: string
+  desc: string
+  color: string
+  icon: React.ReactNode
+  metrics: Array<{ value: number | string; unit?: string; label: string }>
+  actionLabel: string
+  extraHref?: string
+  extraLabel?: string
+  /** 三字段统计行与按钮区之间的速览插槽 */
+  children?: React.ReactNode
+}) {
+  return (
+    <section className="cpv-rise group relative flex h-full flex-col overflow-hidden rounded-[14px] border border-[#E9EAF2] bg-white px-5 pb-3.5 pt-4 shadow-[0_1px_2px_rgba(31,41,55,0.05),0_4px_14px_rgba(31,41,55,0.04)] transition hover:-translate-y-0.5 hover:border-[#D9D4F5] hover:shadow-[0_2px_4px_rgba(31,41,55,0.05),0_12px_28px_rgba(31,41,55,0.08)]">
+      {/* 设计稿：hover 时左侧渐变竖条显现 */}
+      <span className="absolute inset-y-0 left-0 w-[3.5px] bg-gradient-to-b from-[#4F46C9] to-[#7C72F0] opacity-0 transition-opacity duration-150 group-hover:opacity-100" />
+      <div className="flex items-center gap-3">
+        <span
+          className="flex h-11 w-11 flex-none items-center justify-center rounded-xl text-white"
+          style={{ background: color }}
+        >
+          {icon}
+        </span>
+        <div>
+          <h2
+            className="text-[17px] font-black tracking-tight text-black"
+            style={{ fontWeight: 900, WebkitTextStroke: '0.2px currentColor' }}
+          >
+            {title}
+          </h2>
+          <div className="mt-0.5 text-[10px] font-bold tracking-[0.09em] text-[#9CA3AF]">{en}</div>
+        </div>
+      </div>
+
+      <p className="mb-4 mt-2.5 text-[12.5px] leading-relaxed text-[#6B7280]">{desc}</p>
+
+      <div className="mb-3 flex gap-[26px] border-t border-dashed border-[#EFEDF8] py-3">
+        {metrics.map((metric) => (
+          <div key={metric.label}>
+            <div className="text-[16.5px] font-extrabold tracking-tight text-[#1F2937]">
+              {metric.value}
+              {metric.unit && <small className="ml-0.5 text-[11px] font-semibold text-[#9CA3AF]">{metric.unit}</small>}
+            </div>
+            <div className="mt-0.5 text-[10.5px] text-[#9CA3AF]">{metric.label}</div>
+          </div>
+        ))}
+      </div>
+
+      {/* 速览区吃掉中间剩余高度，行在其中均匀分布；按钮始终贴底 */}
+      <div className="min-h-0 flex-1">{children}</div>
+
+      <div className="mt-auto flex items-center gap-2.5">
+        <Link
+          href={href}
+          className="inline-flex h-9 items-center rounded-[10px] bg-[#4F46C9] px-4 text-[13px] font-semibold !text-white shadow-[0_5px_15px_rgba(79,70,201,0.28)] transition-all hover:-translate-y-[1.5px] hover:shadow-[0_9px_20px_rgba(79,70,201,0.34)]"
+          style={{ background: 'linear-gradient(135deg,#5B54D1,#4F46C9)', color: '#ffffff' }}
+        >
+          {actionLabel}
+        </Link>
+        {extraHref && (
+          <Link
+            href={extraHref}
+            className="inline-flex h-9 items-center rounded-[10px] border border-[#E9EAF2] bg-white px-4 text-[13px] font-semibold text-[#6B7280] transition-all hover:border-[#C9C3F2] hover:bg-[#FBFAFF] hover:text-[#4F46C9]"
+          >
+            {extraLabel}
+          </Link>
+        )}
+        <span className="ml-auto text-sm font-bold text-[#C4C9D4] transition group-hover:translate-x-1 group-hover:text-[#4F46C9]">
+          →
+        </span>
+      </div>
+    </section>
+  )
+}
+
+function CppIcon() {
+  return (
+    <svg width="21" height="21" viewBox="0 0 20 20" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round">
+      <circle cx="10" cy="10" r="2.6" />
+      <path d="M10 2.5v2M10 15.5v2M2.5 10h2M15.5 10h2M4.7 4.7l1.4 1.4M13.9 13.9l1.4 1.4M15.3 4.7l-1.4 1.4M6.1 13.9l-1.4 1.4" />
+    </svg>
+  )
+}
+
+function CqaIcon() {
+  return (
+    <svg width="21" height="21" viewBox="0 0 20 20" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round">
+      <path d="M8 2.5h4M9 2.5v5.2L4.2 15a2 2 0 0 0 1.8 2.9h8a2 2 0 0 0 1.8-2.9L11 7.7V2.5" />
+      <path d="M6.5 13h7" />
+    </svg>
   )
 }

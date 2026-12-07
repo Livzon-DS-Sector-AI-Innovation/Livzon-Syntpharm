@@ -17,8 +17,8 @@ from collections.abc import Sequence
 from alembic import op
 
 # revision identifiers, used by Alembic.
-revision: str = "0235_drop_deviation_actor_fks"
-down_revision: str | None = "0234_deviation_ai_history_and_return_flow"
+revision: str = "0249_deviation_drop_actor_fks"
+down_revision: str | None = "0248_deviation_ai_history_and_return_flow"
 branch_labels: str | Sequence[str] | None = None
 depends_on: str | Sequence[str] | None = None
 

@@ -22,12 +22,18 @@ _KEYWORD_USER_LIMIT = 2000
 
 __all__ = [
     "UserBrief",
+    "UserDirectoryEntry",
+    "UserHandle",
     "ensure_identity_user",
     "find_user_ids_by_keyword",
     "list_grantable_user_ids",
+    "list_user_departments",
     "resolve_person_user_id",
     "resolve_user_briefs",
+    "resolve_user_handles",
     "resolve_user_names",
+    "search_user_directory",
+    "user_exists",
     "verify_feishu_callback_signature",
 ]
 
@@ -172,3 +178,110 @@ async def resolve_person_user_id(session: AsyncSession, person_id: UUID) -> UUID
         return await ensure_identity_user(session, person_id)
     except AppException:
         return None
+
+
+async def user_exists(session: AsyncSession, user_id: UUID) -> bool:
+    """账号是否存在且未软删（跨模块校验人员引用时使用，不要直接查 ORM 模型）。"""
+    stmt = select(User.id).where(User.id == user_id, User.is_deleted == False)  # noqa: E712
+    return await session.scalar(stmt) is not None
+
+
+async def list_user_departments(session: AsyncSession) -> list[str]:
+    """用户档案里出现过的部门名（去重，排除停用/软删账号与空值）。
+
+    供其他模块的「发生部门」等筛选项在 HR 部门表无数据时回落使用。
+    """
+    stmt = (
+        select(User.department)
+        .where(
+            User.is_deleted == False,  # noqa: E712
+            User.department.isnot(None),
+            User.department != "",
+        )
+        .distinct()
+    )
+    rows = await session.execute(stmt)
+    return [str(value) for value in rows.scalars().all() if value]
+
+
+@dataclass(frozen=True)
+class UserDirectoryEntry:
+    """人员候选（姓名 + 部门），用于业务侧选人下拉。"""
+
+    id: UUID
+    name: str
+    department: str | None
+
+
+async def search_user_directory(
+    session: AsyncSession,
+    keyword: str | None = None,
+    limit: int = 50,
+) -> list[UserDirectoryEntry]:
+    """按姓名模糊搜索可选人员（LIKE 元字符已转义），只返回启用账号。"""
+    stmt = select(User.id, User.name, User.department).where(User.is_deleted == False)  # noqa: E712
+    value = (keyword or "").strip()
+    if value:
+        stmt = stmt.where(User.name.ilike(contains_pattern(value), escape=LIKE_ESCAPE))
+    stmt = stmt.order_by(User.name.asc()).limit(max(1, limit))
+    rows = (await session.execute(stmt)).all()
+    return [UserDirectoryEntry(id=row.id, name=row.name or "-", department=row.department) for row in rows]
+
+
+@dataclass(frozen=True)
+class UserHandle:
+    """处理人解析结果：账号信息 + 飞书标识（历史数据可能只有 open_id 或 user_id）。"""
+
+    id: UUID
+    name: str
+    feishu_open_id: str | None
+    feishu_user_id: str | None
+    avatar_url: str | None
+
+
+async def resolve_user_handles(
+    session: AsyncSession,
+    *,
+    user_ids: Iterable[UUID] = (),
+    feishu_tokens: Iterable[str] = (),
+) -> list[UserHandle]:
+    """按账号 ID 或飞书标识（open_id / 历史 user_id）批量解析处理人。
+
+    只返回启用账号；两个集合都为空时不查库。供流程类模块回显节点处理人、
+    发送飞书通知时使用，替代直接查询 identity ORM 模型。
+    """
+    ids = {value for value in user_ids if value is not None}
+    tokens = {str(value).strip() for value in feishu_tokens if str(value or "").strip()}
+    if not ids and not tokens:
+        return []
+    conditions = []
+    if ids:
+        conditions.append(User.id.in_(ids))
+    if tokens:
+        conditions.append(User.feishu_open_id.in_(tokens))
+        conditions.append(User.feishu_user_id.in_(tokens))
+    rows = (
+        await session.execute(
+            select(
+                User.id,
+                User.name,
+                User.feishu_open_id,
+                User.feishu_user_id,
+                User.avatar_thumb,
+                User.avatar_url,
+            ).where(
+                User.is_deleted == False,  # noqa: E712
+                or_(*conditions),
+            )
+        )
+    ).all()
+    return [
+        UserHandle(
+            id=row.id,
+            name=row.name or "-",
+            feishu_open_id=row.feishu_open_id,
+            feishu_user_id=row.feishu_user_id,
+            avatar_url=row.avatar_thumb or row.avatar_url,
+        )
+        for row in rows
+    ]

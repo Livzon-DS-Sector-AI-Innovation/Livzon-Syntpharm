@@ -1,5 +1,6 @@
 """CPV Import API routes."""
 
+import json
 import uuid
 
 from fastapi import APIRouter, Depends, File, Form, Query, UploadFile
@@ -11,6 +12,7 @@ from app.core.exceptions import BadRequestException
 from app.core.response import DataResponse
 from app.modules.quality.cpv import service
 from app.modules.quality.cpv.schemas import (
+    CpvImportColumn,
     CpvImportConfirmRequest,
     CpvImportPreviewResponse,
     CpvImportTaskResponse,
@@ -20,7 +22,11 @@ from app.shared.schemas import PaginationMeta
 router = APIRouter()
 
 
-@router.post("/import/preview", summary="上传Excel预览", response_model=None)
+@router.post(
+    "/import/preview",
+    summary="上传Excel预览",
+    response_model=DataResponse[CpvImportPreviewResponse],
+)
 async def preview_import(
     current_user: RequiredUser,
     ctx: PermissionContext = Depends(require_permission("quality:cpv:import")),
@@ -37,14 +43,16 @@ async def preview_import(
 
     file_content = await file.read()
 
-    preview = await service.preview_import(  # type: ignore[attr-defined]
-        db, file_content, product_id, data_type, import_mode
-    )
+    preview = await service.preview_import(db, file_content, product_id, data_type, import_mode)
 
     return DataResponse[CpvImportPreviewResponse](data=preview)
 
 
-@router.post("/import/confirm", summary="确认导入")
+@router.post(
+    "/import/confirm",
+    summary="确认导入",
+    response_model=DataResponse[CpvImportTaskResponse],
+)
 async def confirm_import(
     current_user: RequiredUser,
     ctx: PermissionContext = Depends(require_permission("quality:cpv:import")),
@@ -54,6 +62,7 @@ async def confirm_import(
     import_mode: str = Form("create", description="导入模式: create/update/overwrite"),
     file_name: str = Form(..., description="文件名"),
     skip_errors: bool = Form(False, description="跳过错误行"),
+    columns_json: str | None = Form(None, description="列映射 JSON（预览确认后的映射）"),
     db: AsyncSession = Depends(get_db),
 ) -> DataResponse[CpvImportTaskResponse]:
     """确认导入Excel数据"""
@@ -65,20 +74,33 @@ async def confirm_import(
     if current_user:
         current_user_id = current_user.id
 
+    columns: list[CpvImportColumn] | None = None
+    if columns_json:
+        try:
+            payload = json.loads(columns_json)
+            columns = [CpvImportColumn.model_validate(item) for item in payload]
+        except (ValueError, TypeError) as exc:
+            raise BadRequestException("列映射格式错误，请重新预览后再导入") from exc
+
     request = CpvImportConfirmRequest(
         product_id=product_id,
         data_type=data_type,
         import_mode=import_mode,
         file_name=file_name,
         skip_errors=skip_errors,
+        columns=columns,
     )
 
-    task = await service.confirm_import(db, file_content, request, current_user_id)  # type: ignore[attr-defined]
+    task = await service.confirm_import(db, file_content, request, current_user_id)
 
     return DataResponse[CpvImportTaskResponse](data=task)
 
 
-@router.get("/import/tasks", summary="获取导入任务列表")
+@router.get(
+    "/import/tasks",
+    summary="获取导入任务列表",
+    response_model=DataResponse[list[CpvImportTaskResponse]],
+)
 async def get_import_tasks(
     current_user: RequiredUser,
     ctx: PermissionContext = Depends(require_permission("quality:cpv:import")),
@@ -89,7 +111,7 @@ async def get_import_tasks(
 ) -> DataResponse[list[CpvImportTaskResponse]]:
     """获取导入任务列表"""
 
-    tasks, total = await service.get_import_tasks(db, product_id, page, page_size)  # type: ignore[attr-defined]
+    tasks, total = await service.get_import_tasks(db, product_id, page, page_size)
 
     return DataResponse[list[CpvImportTaskResponse]](
         data=tasks,
@@ -97,7 +119,11 @@ async def get_import_tasks(
     )
 
 
-@router.get("/import/tasks/{task_id}", summary="获取导入任务详情")
+@router.get(
+    "/import/tasks/{task_id}",
+    summary="获取导入任务详情",
+    response_model=DataResponse[CpvImportTaskResponse],
+)
 async def get_import_task(
     current_user: RequiredUser,
     task_id: uuid.UUID,
@@ -106,6 +132,6 @@ async def get_import_task(
 ) -> DataResponse[CpvImportTaskResponse]:
     """获取导入任务详情"""
 
-    task = await service.get_import_task_by_id(db, task_id)  # type: ignore[attr-defined]
+    task = await service.get_import_task_by_id(db, task_id)
 
     return DataResponse[CpvImportTaskResponse](data=task)
