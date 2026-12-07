@@ -247,3 +247,59 @@ export interface SaReactionInput {
 
 /** Server Action 统一返回结构：不让异常穿透到客户端组件 */
 export type SaActionResult = { ok: true; message?: string } | { ok: false; message: string }
+
+/* ------------------------------------------------------------ GB/T 42300 五项评级 */
+
+/** 五项评级的键，顺序与后端 `GBT_RATINGS` 一致 */
+export type SaGbtRatingKey = 'decomposition' | 'severity' | 'likelihood' | 'matrix' | 'hazard'
+
+/** 单项评级，对应后端 `schemas.GbtRatingItem` */
+export interface SaGbtRatingItem {
+  key: SaGbtRatingKey
+  label: string
+  /** 等级文案，如「1级」「I」；参数不足时为 null */
+  level: string | null
+  /** 等级数值（I 记为 1），供配色与排序使用 */
+  level_index: number | null
+  value: number | null
+  unit: string | null
+  hint: string | null
+  basis: string | null
+  /** 该项评级缺少的参数键 */
+  missing_params: string[]
+}
+
+/** 热释放维度的五项评级结果，对应后端 `schemas.GbtThermalResult` */
+export interface SaGbtThermalResult {
+  has_params: boolean
+  params: Record<string, number> | null
+  ratings: SaGbtRatingItem[]
+  /** 由风险矩阵映射的风险色 */
+  risk_grade: SaRiskGrade | null
+  /** MTSR > MTT：存在冲料（二次反应）风险 */
+  mtsr_over_mtt: boolean
+  /** 全部缺失的参数键 */
+  missing: string[]
+  note: string
+}
+
+/** 等级 1~5 对应的功能色（1 级最轻 → 5 级最重） */
+export const GBT_LEVEL_COLORS: readonly string[] = ['#52C41A', '#FAAD14', '#FA8C16', '#F5222D', '#A8071A']
+
+/** 等级 1~5 对应的 antd Tag 色板名 */
+export const GBT_LEVEL_TAG_COLORS: readonly string[] = ['green', 'gold', 'orange', 'red', 'magenta']
+
+/** 参数不足时用中性灰 */
+export const GBT_UNKNOWN_COLOR = '#D9D9D9'
+
+/** 按等级取颜色；参数不足返回灰色 */
+export function gbtLevelColor(levelIndex: number | null): string {
+  if (levelIndex == null) return GBT_UNKNOWN_COLOR
+  return GBT_LEVEL_COLORS[Math.min(Math.max(levelIndex, 1), GBT_LEVEL_COLORS.length) - 1]
+}
+
+/** 按等级取 antd Tag 色板名；参数不足返回 default */
+export function gbtLevelTagColor(levelIndex: number | null): string {
+  if (levelIndex == null) return 'default'
+  return GBT_LEVEL_TAG_COLORS[Math.min(Math.max(levelIndex, 1), GBT_LEVEL_TAG_COLORS.length) - 1]
+}

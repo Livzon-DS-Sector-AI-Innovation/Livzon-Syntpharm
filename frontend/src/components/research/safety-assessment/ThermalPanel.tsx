@@ -1,17 +1,27 @@
 'use client'
 
 import { useState, useTransition } from 'react'
-import { Alert, App, Button, Card, Col, Descriptions, Form, Input, InputNumber, Row, Space } from 'antd'
-import { SaveOutlined } from '@ant-design/icons'
+import { Alert, App, Button, Card, Col, Descriptions, Form, Input, InputNumber, Row, Space, Tag } from 'antd'
+import { ReloadOutlined, SaveOutlined } from '@ant-design/icons'
 
-import { saveThermalAction } from '@/actions/research/safety-assessment'
-import type { SaThermalParams, SaThermalStudyRead } from '@/types/research/safety-assessment'
+import { fetchThermalGradingAction, saveThermalAction } from '@/actions/research/safety-assessment'
+import {
+  SA_GRADE_LABELS,
+  gbtLevelColor,
+  gbtLevelTagColor,
+  normalizeGrade,
+  type SaGbtRatingItem,
+  type SaGbtThermalResult,
+  type SaThermalParams,
+  type SaThermalStudyRead,
+} from '@/types/research/safety-assessment'
 
 import { formatDateTime } from './format'
 
 interface ThermalPanelProps {
   reactionId: string
   thermal: SaThermalStudyRead | null
+  grading: SaGbtThermalResult | null
   canUpdate: boolean
 }
 
@@ -32,19 +42,68 @@ const FIELDS: Array<{ key: keyof SaThermalParams; label: string; unit: string; h
   { key: 'decomposition_heat', label: '物质分解热', unit: 'J/g', hint: '单位质量分解放热', step: 1 },
 ]
 
+/** 缺失参数的中文短名，用于「缺少 X 无法评级」提示 */
+const PARAM_SHORT_LABELS: Record<string, string> = {
+  tp: 'Tp',
+  mtt: 'MTT',
+  mtsr: 'MTSR',
+  tmrad: 'TMRad',
+  td24: 'TD24',
+  delta_tad: 'ΔTad',
+  delta_h: 'ΔH',
+  decomposition_heat: '分解热',
+}
+
+function RatingCard({ item }: { item: SaGbtRatingItem }) {
+  const lacking = item.missing_params.length > 0
+  return (
+    <Card
+      size="small"
+      style={{ height: '100%', borderTop: `3px solid ${gbtLevelColor(item.level_index)}`, borderRadius: 8 }}
+      styles={{ body: { padding: 12 } }}
+    >
+      <div style={{ fontSize: 13, color: '#4E5969', marginBottom: 8 }}>{item.label}</div>
+      <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
+        {lacking ? (
+          <Tag>缺参数</Tag>
+        ) : (
+          <Tag color={gbtLevelTagColor(item.level_index)} style={{ fontSize: 14, paddingInline: 10 }}>
+            {item.level ?? '无法评级'}
+          </Tag>
+        )}
+        {item.unit && item.value != null && (
+          <span style={{ fontSize: 12, color: '#86909C' }}>
+            {item.value}
+            {item.unit}
+          </span>
+        )}
+      </div>
+      <div style={{ fontSize: 12, color: '#86909C', marginTop: 8, minHeight: 18 }}>{item.basis}</div>
+      {lacking && (
+        <div style={{ fontSize: 12, color: '#FA8C16', marginTop: 4 }}>
+          缺少：{item.missing_params.map((key) => PARAM_SHORT_LABELS[key] ?? key).join('、')}
+        </div>
+      )}
+      <div style={{ fontSize: 11, color: '#C9CDD4', marginTop: 6, lineHeight: 1.5 }}>{item.hint}</div>
+    </Card>
+  )
+}
+
 /**
- * 热释放参数（对应原系统 `ReactionHeat.vue`）。
+ * 热释放参数与 GB/T 42300 五项评级（对应原系统 `ReactionHeat.vue`）。
  *
- * 本期只支持手工录入与保存；放热报告 PDF 自动解析、Tp/MTT/MTSR/TD24
- * 排序评级与「一键评估」在第 3 期接入。
+ * 本期：手工录入 + 保存参数 + 五项评级即时展示（纯计算，不改写反应的评估等级）。
+ * 后续：放热报告 PDF 自动解析（第 3 期）、综合评估（含投料与 HAZOP）。
  */
-export function ThermalPanel({ reactionId, thermal, canUpdate }: ThermalPanelProps) {
+export function ThermalPanel({ reactionId, thermal, grading, canUpdate }: ThermalPanelProps) {
   const { message } = App.useApp()
   const [saved, setSaved] = useState<SaThermalStudyRead | null>(thermal)
+  const [result, setResult] = useState<SaGbtThermalResult | null>(grading)
   const [pending, startTransition] = useTransition()
   const [form] = Form.useForm<ThermalFormValues>()
 
   const params = saved?.params ?? {}
+  const matrixGrade = normalizeGrade(result?.risk_grade ?? null)
 
   function handleSubmit(values: ThermalFormValues) {
     const nextParams: SaThermalParams = {
@@ -58,13 +117,35 @@ export function ThermalPanel({ reactionId, thermal, canUpdate }: ThermalPanelPro
       decomposition_heat: values.decomposition_heat ?? null,
     }
     startTransition(async () => {
-      const result = await saveThermalAction(reactionId, nextParams, values.study_ref?.trim() || null, values.notes?.trim() || null)
-      if (!result.ok) {
-        message.error(result.message)
+      const saveResult = await saveThermalAction(
+        reactionId,
+        nextParams,
+        values.study_ref?.trim() || null,
+        values.notes?.trim() || null,
+      )
+      if (!saveResult.ok) {
+        message.error(saveResult.message)
         return
       }
-      setSaved(result.data)
-      message.success('放热参数已保存')
+      setSaved(saveResult.data.study)
+      if (saveResult.data.grading) {
+        setResult(saveResult.data.grading)
+        message.success('放热参数已保存，评级已更新')
+      } else {
+        message.success('放热参数已保存')
+      }
+    })
+  }
+
+  function handleRecompute() {
+    startTransition(async () => {
+      const next = await fetchThermalGradingAction(reactionId)
+      if (!next.ok) {
+        message.error(next.message)
+        return
+      }
+      setResult(next.data)
+      message.success('评级已重新计算')
     })
   }
 
@@ -74,9 +155,59 @@ export function ThermalPanel({ reactionId, thermal, canUpdate }: ThermalPanelPro
         type="info"
         showIcon
         style={{ marginBottom: 16 }}
-        message="本期支持手工录入八个参数"
-        description="放热报告 PDF 自动解析、失控严重度/可能性评级与「一键评估」将在第 3 期接入。"
+        message="热释放评级（GB/T 42300-2022 五项），不含投料风险与 HAZOP"
+        description="评级按表 2.3~2.5 与图 2.2、2.3 即时计算，只做展示，不改写反应的评估等级；正式综合结论需第 3 期完整评估。"
       />
+
+      {result?.mtsr_over_mtt && (
+        <Alert
+          type="error"
+          showIcon
+          style={{ marginBottom: 16 }}
+          message="MTSR 超过 MTT，存在冲料（二次反应）风险"
+          description="按 GB/T 42300-2022，MTSR > MTT 时体系可能因溶剂汽化或二次分解发生物料喷出，工艺危险度不低于 4 级，需重新核算冷却与加料条件。"
+        />
+      )}
+
+      {result && result.has_params ? (
+        <>
+          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 8 }}>
+            <span style={{ fontSize: 13, color: '#86909C' }}>
+              风险矩阵结论：
+              <Tag color={matrixGrade === 'unknown' ? 'default' : undefined} style={{ marginLeft: 6 }}>
+                {matrixGrade === 'unknown' && result.ratings.find((r) => r.key === 'matrix')?.level == null
+                  ? '参数不足，未形成结论'
+                  : SA_GRADE_LABELS[matrixGrade]}
+              </Tag>
+            </span>
+            <Button size="small" icon={<ReloadOutlined />} onClick={handleRecompute} loading={pending}>
+              重新计算
+            </Button>
+          </div>
+
+          <Row gutter={[12, 12]} style={{ marginBottom: 16 }}>
+            {result.ratings.map((item) => (
+              <Col xs={24} sm={12} lg={8} xxl={4} key={item.key} style={{ minWidth: 0 }}>
+                <RatingCard item={item} />
+              </Col>
+            ))}
+          </Row>
+
+          {result.missing.length > 0 && (
+            <div style={{ fontSize: 12, color: '#86909C', marginBottom: 16 }}>
+              尚未录入：{result.missing.join('、')}
+            </div>
+          )}
+        </>
+      ) : (
+        <Alert
+          type="warning"
+          showIcon
+          style={{ marginBottom: 16 }}
+          message="尚未录入放热参数，无法评级"
+          description="在下方填入八个参数并保存后，这里会显示物质分解热、失控严重度、失控可能性、风险矩阵与工艺危险度五项评级。"
+        />
+      )}
 
       {saved && (
         <Card size="small" style={{ marginBottom: 16 }} styles={{ body: { padding: 12 } }}>
@@ -135,7 +266,7 @@ export function ThermalPanel({ reactionId, thermal, canUpdate }: ThermalPanelPro
         {canUpdate && (
           <Space>
             <Button type="primary" icon={<SaveOutlined />} htmlType="submit" loading={pending}>
-              保存参数
+              保存参数并重算评级
             </Button>
           </Space>
         )}

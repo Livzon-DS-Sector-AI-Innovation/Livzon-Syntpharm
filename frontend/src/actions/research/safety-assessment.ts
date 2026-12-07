@@ -7,11 +7,13 @@ import {
   createSaReaction,
   deleteSaMaterial,
   deleteSaReaction,
+  fetchSaThermalGrading,
   updateSaMaterial,
   updateSaReaction,
   upsertSaThermal,
 } from '@/lib/api/server/research/safety-assessment'
 import type {
+  SaGbtThermalResult,
   SaMaterialInput,
   SaMaterialRead,
   SaReactionInput,
@@ -112,17 +114,43 @@ export async function deleteMaterialAction(reactionId: string, materialId: strin
   }
 }
 
+/** 保存放热参数后返回的结果：记录本体 + 重新算出的五项评级 */
+export interface SaThermalSavePayload {
+  study: SaThermalStudyRead
+  /** 评级计算失败时为 null：参数已保存成功，不应因此回报失败 */
+  grading: SaGbtThermalResult | null
+}
+
 export async function saveThermalAction(
   reactionId: string,
   params: SaThermalParams,
   studyRef?: string | null,
   notes?: string | null,
-): Promise<SaWriteResult<SaThermalStudyRead>> {
+): Promise<SaWriteResult<SaThermalSavePayload>> {
+  let study: SaThermalStudyRead
   try {
-    const data = await upsertSaThermal(reactionId, params, studyRef, notes)
-    revalidatePath(LIST_PATH)
-    return { ok: true, data }
+    study = await upsertSaThermal(reactionId, params, studyRef, notes)
   } catch (error) {
     return { ok: false, message: toMessage(error, '保存放热参数失败') }
+  }
+
+  // 参数已落库，评级只是派生展示：算不出来时降级为 null，不让保存显示为失败。
+  let grading: SaGbtThermalResult | null = null
+  try {
+    grading = await fetchSaThermalGrading(reactionId)
+  } catch {
+    grading = null
+  }
+
+  revalidatePath(LIST_PATH)
+  return { ok: true, data: { study, grading } }
+}
+
+/** 单独重算评级（页面上「重新计算」按钮用） */
+export async function fetchThermalGradingAction(reactionId: string): Promise<SaWriteResult<SaGbtThermalResult>> {
+  try {
+    return { ok: true, data: await fetchSaThermalGrading(reactionId) }
+  } catch (error) {
+    return { ok: false, message: toMessage(error, '评级计算失败') }
   }
 }

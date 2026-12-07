@@ -1,5 +1,6 @@
 import { apiFetchData, getApiBaseUrl } from '@/lib/api/server/base'
 import type {
+  SaGbtThermalResult,
   SaMaterialInput,
   SaMaterialRead,
   SaOverviewResponse,
@@ -99,4 +100,9 @@ export async function upsertSaThermal(
     method: 'PUT',
     body: JSON.stringify({ params, study_ref: studyRef ?? null, notes: notes ?? null }),
   })
+}
+
+/** GB/T 42300 五项评级（纯计算，不写库） */
+export async function fetchSaThermalGrading(reactionId: string): Promise<SaGbtThermalResult> {
+  return apiFetchData<SaGbtThermalResult>(saUrl(`/reactions/${reactionId}/thermal/grading`))
 }

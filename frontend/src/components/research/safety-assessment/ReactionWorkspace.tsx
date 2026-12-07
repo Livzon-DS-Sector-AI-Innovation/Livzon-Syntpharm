@@ -11,6 +11,7 @@ import {
   SA_REACTION_STATUS_TAG_COLORS,
   normalizeGrade,
   normalizeReactionStatus,
+  type SaGbtThermalResult,
   type SaReactionDetail,
 } from '@/types/research/safety-assessment'
 
@@ -21,6 +22,8 @@ import { ThermalPanel } from './ThermalPanel'
 
 interface ReactionWorkspaceProps {
   reaction: SaReactionDetail
+  /** 首屏已算好的 GB/T 42300 五项评级（热释放页签用）；算不出时为 null */
+  thermalGrading: SaGbtThermalResult | null
   canCreate: boolean
   canUpdate: boolean
   canDelete: boolean
@@ -32,7 +35,7 @@ interface ReactionWorkspaceProps {
  * 与原系统的差异：原系统每个分节一个 URL，平台本期用 Tab 单页承载
  * （详情一次取全，切页不发请求）；后续如需分享链接再拆子路由。
  */
-export function ReactionWorkspace({ reaction, canCreate, canUpdate, canDelete }: ReactionWorkspaceProps) {
+export function ReactionWorkspace({ reaction, thermalGrading, canCreate, canUpdate, canDelete }: ReactionWorkspaceProps) {
   const status = normalizeReactionStatus(reaction.status)
   const grade = normalizeGrade(reaction.latest_grade)
 
@@ -149,7 +152,14 @@ export function ReactionWorkspace({ reaction, canCreate, canUpdate, canDelete }:
           {
             key: 'heat',
             label: '热释放',
-            children: <ThermalPanel reactionId={reaction.id} thermal={reaction.thermal} canUpdate={canUpdate} />,
+            children: (
+              <ThermalPanel
+                reactionId={reaction.id}
+                thermal={reaction.thermal}
+                grading={thermalGrading}
+                canUpdate={canUpdate}
+              />
+            ),
           },
           {
             key: 'charging',

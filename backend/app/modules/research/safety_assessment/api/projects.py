@@ -12,6 +12,7 @@ from app.core.database import get_db
 from app.core.deps import PermissionContext, RequiredUser, require_permission
 from app.modules.research.safety_assessment import schemas
 from app.modules.research.safety_assessment.service import reaction as reaction_service
+from app.modules.research.safety_assessment.service import thermal as thermal_service
 
 logger = logging.getLogger(__name__)
 
@@ -163,6 +164,23 @@ async def upsert_thermal_api(
     row = await reaction_service.upsert_thermal(db, reaction_id, data, current_user.id)
     await db.commit()
     return schemas.SaThermalStudyApiResponse(data=row)
+
+
+@router.get(
+    "/reactions/{reaction_id}/thermal/grading",
+    response_model=schemas.SaThermalGradingApiResponse,
+    summary="按 GB/T 42300 计算热释放五项评级",
+)
+async def get_thermal_grading_api(
+    reaction_id: uuid.UUID,
+    current_user: RequiredUser,
+    ctx: PermissionContext = Depends(require_permission(_PERM_READ)),
+    db: AsyncSession = Depends(get_db),
+) -> schemas.SaThermalGradingApiResponse:
+    """只做计算，不写库：结果用于热释放页签展示，不改写反应的评估等级。"""
+    detail = await reaction_service.get_detail(db, reaction_id)
+    params = detail.thermal.params if detail.thermal else None
+    return schemas.SaThermalGradingApiResponse(data=thermal_service.derive_gbt_ratings(params))
 
 
 __all__ = ["router"]

@@ -203,3 +203,82 @@ THERMAL_PARAM_LABELS: Final[dict[str, str]] = {
     "delta_h": "反应热 ΔH",
     "decomposition_heat": "分解热",
 }
+
+# ---------------------------------------------------------------- GB/T 42300 五项评级
+# 与上面三档判定（THERMAL_THRESHOLDS）并存，用途不同：
+# - 三档判定（low/medium/high）供「一键评估」汇总为卡片上的综合等级；
+# - 五项评级（1~4 级 / I~III / 1~5 级）供热释放页签按国标表 2.3~2.5、图 2.2、图 2.3 展示明细。
+# 两者阈值口径不同，不要互相替代。
+
+GBT_RATING_DECOMPOSITION: Final = "decomposition"
+GBT_RATING_SEVERITY: Final = "severity"
+GBT_RATING_LIKELIHOOD: Final = "likelihood"
+GBT_RATING_MATRIX: Final = "matrix"
+GBT_RATING_HAZARD: Final = "hazard"
+
+# 五项评级的展示顺序
+GBT_RATINGS: Final = (
+    GBT_RATING_DECOMPOSITION,
+    GBT_RATING_SEVERITY,
+    GBT_RATING_LIKELIHOOD,
+    GBT_RATING_MATRIX,
+    GBT_RATING_HAZARD,
+)
+
+GBT_RATING_LABELS: Final[dict[str, str]] = {
+    GBT_RATING_DECOMPOSITION: "物质分解热评估",
+    GBT_RATING_SEVERITY: "失控严重度评估",
+    GBT_RATING_LIKELIHOOD: "失控可能性评估",
+    GBT_RATING_MATRIX: "风险矩阵评估",
+    GBT_RATING_HAZARD: "工艺危险度评估",
+}
+
+# 每项评级依据的参数（用于「缺参数所以评不出」的提示）
+GBT_RATING_PARAMS: Final[dict[str, tuple[str, ...]]] = {
+    GBT_RATING_DECOMPOSITION: ("decomposition_heat",),
+    GBT_RATING_SEVERITY: ("delta_tad",),
+    GBT_RATING_LIKELIHOOD: ("tmrad",),
+    GBT_RATING_MATRIX: ("delta_tad", "tmrad"),
+    GBT_RATING_HAZARD: ("tp", "mtt", "mtsr", "td24"),
+}
+
+# 物质分解热 ΔH (J/g)：<400 → 1级，≤1200 → 2级，<3000 → 3级，否则 4级
+GBT_DECOMPOSITION_THRESHOLDS: Final = (400.0, 1200.0, 3000.0)
+# 失控严重度 ΔTad (K)：≤50 → 1级，<200 → 2级，<400 → 3级，否则 4级
+GBT_SEVERITY_THRESHOLDS: Final = (50.0, 200.0, 400.0)
+# 失控可能性 TMRad (h)：≥24 → 1级，>8 → 2级，>1 → 3级，否则 4级
+GBT_LIKELIHOOD_THRESHOLDS: Final = (24.0, 8.0, 1.0)
+
+GBT_LEVEL_LABELS: Final = ("1级", "2级", "3级", "4级", "5级")
+
+# 风险矩阵 I~III：键为 (失控可能性等级, 失控严重度等级)，源自国标图 2.2
+GBT_RISK_MATRIX: Final[dict[tuple[int, int], str]] = {
+    (1, 1): "I", (1, 2): "I", (1, 3): "I", (1, 4): "II",
+    (2, 1): "I", (2, 2): "II", (2, 3): "II", (2, 4): "III",
+    (3, 1): "I", (3, 2): "II", (3, 3): "III", (3, 4): "III",
+    (4, 1): "II", (4, 2): "III", (4, 3): "III", (4, 4): "III",
+}
+
+# 风险矩阵等级 → 展示用风险色（与总览卡片的等级色板对齐）
+GBT_MATRIX_SEVERITY: Final[dict[str, str]] = {
+    "I": "low",
+    "II": "medium",
+    "III": "high",
+}
+
+# 每项评级的判级口径说明（前端展示，帮助使用者理解为什么是这个等级）
+GBT_RATING_HINTS: Final[dict[str, str]] = {
+    GBT_RATING_DECOMPOSITION: "ΔH <400 → 1级；≤1200 → 2级；<3000 → 3级；≥3000 → 4级",
+    GBT_RATING_SEVERITY: "ΔTad ≤50 → 1级；<200 → 2级；<400 → 3级；≥400 → 4级",
+    GBT_RATING_LIKELIHOOD: "TMRad ≥24h → 1级；>8h → 2级；>1h → 3级；≤1h → 4级",
+    GBT_RATING_MATRIX: "严重度 × 可能性 查图 2.2 得 I / II / III",
+    GBT_RATING_HAZARD: "按 Tp、MTT、MTSR、TD24 的大小关系判 1~5 级（图 2.3）",
+}
+
+GBT_RATING_UNITS: Final[dict[str, str]] = {
+    GBT_RATING_DECOMPOSITION: "J/g",
+    GBT_RATING_SEVERITY: "K",
+    GBT_RATING_LIKELIHOOD: "h",
+    GBT_RATING_MATRIX: "",
+    GBT_RATING_HAZARD: "",
+}

@@ -1,10 +1,10 @@
 import { getCurrentUser } from '@/actions/auth'
 import { ReactionWorkspace } from '@/components/research'
 import { NoAccessResult } from '@/components/settings'
-import { fetchSaReactionDetail } from '@/lib/api/server/research/safety-assessment'
+import { fetchSaReactionDetail, fetchSaThermalGrading } from '@/lib/api/server/research/safety-assessment'
 import { PERM } from '@/lib/permissions/codes'
 import { hasPermission } from '@/lib/permissions/server'
-import type { SaReactionDetail } from '@/types/research/safety-assessment'
+import type { SaGbtThermalResult, SaReactionDetail } from '@/types/research/safety-assessment'
 
 export const dynamic = 'force-dynamic'
 
@@ -46,7 +46,21 @@ export default async function SafetyAssessmentReactionPage({ params }: { params:
     return <NoAccessResult title="反应不存在" subTitle="该反应可能已被删除，或你的账号没有查看权限。" />
   }
 
+  // 评级是派生展示：算不出来不影响进入工作台
+  let thermalGrading: SaGbtThermalResult | null = null
+  try {
+    thermalGrading = await fetchSaThermalGrading(id)
+  } catch (error) {
+    console.warn('热释放评级计算失败:', error)
+  }
+
   return (
-    <ReactionWorkspace reaction={reaction} canCreate={canCreate} canUpdate={canUpdate} canDelete={canDelete} />
+    <ReactionWorkspace
+      reaction={reaction}
+      thermalGrading={thermalGrading}
+      canCreate={canCreate}
+      canUpdate={canUpdate}
+      canDelete={canDelete}
+    />
   )
 }

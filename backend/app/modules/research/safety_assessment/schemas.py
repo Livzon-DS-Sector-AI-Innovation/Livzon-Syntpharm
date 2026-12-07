@@ -151,6 +151,36 @@ class ThermalGrading(BaseModel):
     mtsr_over_mtt: bool = Field(default=False, description="MTSR > MTT，需警惕二次反应")
 
 
+# ------------------------------------------------------------ GB/T 42300 五项评级
+class GbtRatingItem(BaseModel):
+    """单项评级结果（物质分解热 / 失控严重度 / 失控可能性 / 风险矩阵 / 工艺危险度）。"""
+
+    key: str
+    label: str
+    level: str | None = Field(default=None, description="等级文案，如「1级」「I」；参数不足时为 None")
+    level_index: int | None = Field(default=None, description="等级数值（I 记为 1），供排序与配色使用")
+    value: float | None = Field(default=None, description="参与判定的参数值")
+    unit: str | None = Field(default=None, description="参数单位，如 J/g、K、h")
+    hint: str | None = Field(default=None, description="判级口径说明")
+    basis: str | None = Field(default=None, description="依据参数的实测值说明")
+    missing_params: list[str] = Field(default_factory=list, description="该项评级缺少的参数键")
+
+
+class GbtThermalResult(BaseModel):
+    """热释放维度的国标五项评级结果。"""
+
+    has_params: bool = Field(default=False, description="该反应是否已录入放热参数")
+    params: dict[str, Any] | None = Field(default=None, description="已录入的放热参数原值")
+    ratings: list[GbtRatingItem] = Field(default_factory=list)
+    risk_grade: str | None = Field(default=None, description="由风险矩阵映射的风险色 low/medium/high")
+    mtsr_over_mtt: bool = Field(default=False, description="MTSR > MTT，存在冲料（二次反应）风险")
+    missing: list[str] = Field(default_factory=list, description="全部缺失的参数键")
+    note: str = Field(
+        default="热释放评级（不含投料风险与 HAZOP），不等同于综合风险等级",
+        description="口径说明，避免被误当成最终结论",
+    )
+
+
 # ------------------------------------------------------------------ 总览
 class ReactionSummary(BaseModel):
     model_config = _ORM
@@ -396,6 +426,12 @@ class SaThermalStudyApiResponse(BaseModel):
     code: int = 200
     message: str = "success"
     data: ThermalStudyRead
+
+
+class SaThermalGradingApiResponse(BaseModel):
+    code: int = 200
+    message: str = "success"
+    data: GbtThermalResult
 
 
 class SaIdApiResponse(BaseModel):
