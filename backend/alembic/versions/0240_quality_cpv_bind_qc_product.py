@@ -17,8 +17,8 @@ import sqlalchemy as sa
 
 from alembic import op
 
-revision: str = "0237_quality_cpv_bind_qc_product"
-down_revision: str = "0236_quality_qc_batch_production_date"
+revision: str = "0240_quality_cpv_bind_qc_product"
+down_revision: str = "0239_quality_qc_batch_production_date"
 branch_labels: str | Sequence[str] | None = None
 depends_on: str | Sequence[str] | None = None
 
