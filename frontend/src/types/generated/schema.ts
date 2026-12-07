@@ -16505,6 +16505,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/quality/cpv/products/{product_id}/overview": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * 品种详情速览（CQA 能力 + CPP 参数监控）
+         * @description 详情页双卡速览：考察项最差 Cpk 与定性符合率、参数最近值与超限统计。
+         */
+        get: operations["get_product_overview_api_v1_quality_cpv_products__product_id__overview_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/quality/cpv/products/{product_id}/parameters": {
         parameters: {
             query?: never;
@@ -16653,6 +16673,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/quality/cpv/products/{product_id}/export": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * 导出批次宽表 Excel
+         * @description 导出真实入库的批次宽表，支持与页面一致的批号/日期筛选，超限单元格带底色。
+         */
+        get: operations["export_batches_api_v1_quality_cpv_products__product_id__export_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/quality/cpv/import/preview": {
         parameters: {
             query?: never;
@@ -16727,6 +16767,94 @@ export interface paths {
         get: operations["get_import_task_api_v1_quality_cpv_import_tasks__task_id__get"];
         put?: never;
         post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/quality/cpv/qc-products": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** 可绑定的质量检验品种（新建品种检索用） */
+        get: operations["search_qc_products_api_v1_quality_cpv_qc_products_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/quality/cpv/products/{cpv_product_id}/cqa/chips": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** CQA 考察项胶囊清单 */
+        get: operations["get_cqa_chips_api_v1_quality_cpv_products__cpv_product_id__cqa_chips_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/quality/cpv/products/{cpv_product_id}/cqa/analysis": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** CQA 考察项分析（统计、过程能力、趋势、定性汇总） */
+        get: operations["get_cqa_analysis_api_v1_quality_cpv_products__cpv_product_id__cqa_analysis_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/quality/cpv/products/{cpv_product_id}/cqa/export": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * 导出 CQA 明细 Excel（批次 × 检验项目）
+         * @description 导出当前筛选范围内的 CQA 明细，不设筛选即全量。
+         */
+        get: operations["export_cqa_detail_api_v1_quality_cpv_products__cpv_product_id__cqa_export_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/quality/cpv/products/{cpv_product_id}/cqa/ai-analysis": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** CQA 趋势分析（大模型生成，失败回退规则文本） */
+        post: operations["generate_cqa_ai_analysis_api_v1_quality_cpv_products__cpv_product_id__cqa_ai_analysis_post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -16954,6 +17082,45 @@ export interface paths {
         put?: never;
         post?: never;
         delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/quality/qc-report/cqa-group-rules": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * CQA 大项映射规则清单
+         * @description 按优先级返回规则；传 product_id 时同时返回该品种的专属规则。
+         */
+        get: operations["list_cqa_group_rules_api_api_v1_quality_qc_report_cqa_group_rules_get"];
+        put?: never;
+        /** 新增 CQA 大项映射规则 */
+        post: operations["create_cqa_group_rule_api_api_v1_quality_qc_report_cqa_group_rules_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/quality/qc-report/cqa-group-rules/{rule_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** 修改 CQA 大项映射规则 */
+        put: operations["update_cqa_group_rule_api_api_v1_quality_qc_report_cqa_group_rules__rule_id__put"];
+        post?: never;
+        /** 删除 CQA 大项映射规则 */
+        delete: operations["delete_cqa_group_rule_api_api_v1_quality_qc_report_cqa_group_rules__rule_id__delete"];
         options?: never;
         head?: never;
         patch?: never;
@@ -23680,6 +23847,11 @@ export interface components {
              * @default false
              */
             skip_errors: boolean;
+            /**
+             * Columns Json
+             * @description 列映射 JSON（预览确认后的映射）
+             */
+            columns_json?: string | null;
         };
         /** Body_create_candidate_api_v1_hr_candidates_post */
         Body_create_candidate_api_v1_hr_candidates_post: {
@@ -23935,6 +24107,12 @@ export interface components {
              * @description 检验结果表 xlsx
              */
             file: string;
+            /**
+             * Mode
+             * @description append=跳过已存在批次并补日期；update=用新表覆盖已存在批次
+             * @default append
+             */
+            mode: string;
         };
         /** Body_import_excel_api_v1_equipment_equipments_import__post */
         Body_import_excel_api_v1_equipment_equipments_import__post: {
@@ -27367,6 +27545,424 @@ export interface components {
             updated_at: string;
         };
         /**
+         * CpvBatchResponse
+         * @description 批次响应
+         */
+        CpvBatchResponse: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /**
+             * Product Id
+             * Format: uuid
+             */
+            product_id: string;
+            /** Batch No */
+            batch_no: string;
+            /**
+             * Production Date
+             * Format: date
+             */
+            production_date: string;
+            /** Data Type */
+            data_type: string;
+            /** Source */
+            source: string;
+            /** Import Task Id */
+            import_task_id: string | null;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /**
+             * Updated At
+             * Format: date-time
+             */
+            updated_at: string;
+        };
+        /**
+         * CpvBatchWideResponse
+         * @description 批次宽表响应（参数值展开）
+         */
+        CpvBatchWideResponse: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Batch No */
+            batch_no: string;
+            /**
+             * Production Date
+             * Format: date
+             */
+            production_date: string;
+            /** Data Type */
+            data_type: string;
+            /** Source */
+            source: string;
+            /** Parameters */
+            parameters: {
+                [key: string]: {
+                    [key: string]: unknown;
+                };
+            };
+            /**
+             * Has Abnormal
+             * @default false
+             */
+            has_abnormal: boolean;
+        };
+        /**
+         * CpvCqaAiAnalysis
+         * @description AI 趋势分析结果。
+         *
+         *     source=llm 表示大模型生成；source=rule 表示规则文本（degraded=True 说明是大模型失败后回退）。
+         */
+        CpvCqaAiAnalysis: {
+            /** Cqa Name */
+            cqa_name: string;
+            /** Item Name */
+            item_name: string;
+            /**
+             * Generated At
+             * Format: date-time
+             */
+            generated_at: string;
+            /** Source */
+            source: string;
+            /**
+             * Degraded
+             * @default false
+             */
+            degraded: boolean;
+            /** Reason */
+            reason?: string | null;
+            /** Paragraphs */
+            paragraphs?: string[];
+        };
+        /** CpvCqaAiAnalysisApiResponse */
+        CpvCqaAiAnalysisApiResponse: {
+            /**
+             * Code
+             * @default 200
+             */
+            code: number;
+            /**
+             * Message
+             * @default success
+             */
+            message: string;
+            data?: components["schemas"]["CpvCqaAiAnalysis"] | null;
+            meta?: components["schemas"]["PaginationMeta"] | null;
+        };
+        /**
+         * CpvCqaAnalysis
+         * @description 一次 CQA 分析的完整结果。
+         */
+        CpvCqaAnalysis: {
+            /** Cqa Name */
+            cqa_name: string;
+            /** Standard Code */
+            standard_code: string;
+            /** Standard Id */
+            standard_id?: string | null;
+            item: components["schemas"]["CpvCqaItem"];
+            /** Items */
+            items: components["schemas"]["CpvCqaItem"][];
+            stats?: components["schemas"]["CpvCqaStats"] | null;
+            /** Series */
+            series?: components["schemas"]["CpvCqaPoint"][];
+            /**
+             * Qual Items
+             * @description 该标准下全部定性项目（汇总表列）
+             */
+            qual_items?: components["schemas"]["CpvCqaItem"][];
+            /** Qual Rows */
+            qual_rows?: components["schemas"]["CpvCqaQualRow"][];
+            /**
+             * Batch Count
+             * @default 0
+             */
+            batch_count: number;
+            /**
+             * Truncated
+             * @default false
+             */
+            truncated: boolean;
+            /**
+             * Missing Date Count
+             * @default 0
+             */
+            missing_date_count: number;
+        };
+        /** CpvCqaAnalysisApiResponse */
+        CpvCqaAnalysisApiResponse: {
+            /**
+             * Code
+             * @default 200
+             */
+            code: number;
+            /**
+             * Message
+             * @default success
+             */
+            message: string;
+            data?: components["schemas"]["CpvCqaAnalysis"] | null;
+            meta?: components["schemas"]["PaginationMeta"] | null;
+        };
+        /**
+         * CpvCqaChip
+         * @description CQA 考察项胶囊；items 为同名子项集合。
+         */
+        CpvCqaChip: {
+            /** Name */
+            name: string;
+            /** Order */
+            order: number;
+            /** Item Count */
+            item_count: number;
+            /** Items */
+            items: components["schemas"]["CpvCqaItem"][];
+        };
+        /** CpvCqaChipsApiResponse */
+        CpvCqaChipsApiResponse: {
+            /**
+             * Code
+             * @default 200
+             */
+            code: number;
+            /**
+             * Message
+             * @default success
+             */
+            message: string;
+            data?: components["schemas"]["CpvCqaChipsData"] | null;
+            meta?: components["schemas"]["PaginationMeta"] | null;
+        };
+        /** CpvCqaChipsData */
+        CpvCqaChipsData: {
+            /** Standard Code */
+            standard_code: string;
+            /** Standard Id */
+            standard_id?: string | null;
+            /** Standards */
+            standards?: components["schemas"]["CpvQcStandardOption"][];
+            /** Chips */
+            chips: components["schemas"]["CpvCqaChip"][];
+        };
+        /**
+         * CpvCqaItem
+         * @description 一个检验项目（子项）。
+         */
+        CpvCqaItem: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Name */
+            name: string;
+            /** Unit */
+            unit?: string | null;
+            /** Value Type */
+            value_type: string;
+            /** Is Quant */
+            is_quant: boolean;
+            /** Usl */
+            usl?: number | null;
+            /** Lsl */
+            lsl?: number | null;
+            /** Internal Upper */
+            internal_upper?: number | null;
+            /** Internal Lower */
+            internal_lower?: number | null;
+            /**
+             * Stage
+             * @description 检验阶段：初检 / 复检
+             */
+            stage?: string | null;
+            /**
+             * Sub Label
+             * @description 合并表头下的子列名，如 毛 / 点 / 备注
+             */
+            sub_label?: string | null;
+            /**
+             * Sort Order
+             * @default 0
+             */
+            sort_order: number;
+        };
+        /**
+         * CpvCqaPoint
+         * @description 趋势图上的一个批次点。
+         */
+        CpvCqaPoint: {
+            /** Batch No */
+            batch_no: string;
+            /** Production Date */
+            production_date?: string | null;
+            /** Value */
+            value?: number | null;
+            /** Actual Value */
+            actual_value?: string | null;
+            /** Judge */
+            judge: string;
+        };
+        /**
+         * CpvCqaQualRow
+         * @description 定性项的批次汇总行。
+         */
+        CpvCqaQualRow: {
+            /** Batch No */
+            batch_no: string;
+            /** Production Date */
+            production_date?: string | null;
+            /** Values */
+            values?: {
+                [key: string]: string | null;
+            };
+        };
+        /**
+         * CpvCqaStats
+         * @description 定量项统计与过程能力。
+         */
+        CpvCqaStats: {
+            /** Sample Count */
+            sample_count: number;
+            /** Minimum */
+            minimum?: number | null;
+            /** Maximum */
+            maximum?: number | null;
+            /** Median */
+            median?: number | null;
+            /** Mean */
+            mean?: number | null;
+            /** Std Dev */
+            std_dev?: number | null;
+            /** Usl */
+            usl?: number | null;
+            /** Lsl */
+            lsl?: number | null;
+            /** Internal Upper */
+            internal_upper?: number | null;
+            /** Internal Lower */
+            internal_lower?: number | null;
+            /** Cp */
+            cp?: number | null;
+            /** Cpk */
+            cpk?: number | null;
+            /** Grade */
+            grade?: string | null;
+            /** Grade Reason */
+            grade_reason?: string | null;
+            /**
+             * Over Internal Count
+             * @default 0
+             */
+            over_internal_count: number;
+            /**
+             * Over Legal Count
+             * @default 0
+             */
+            over_legal_count: number;
+            /**
+             * Trend Direction
+             * @default 平稳
+             */
+            trend_direction: string;
+            /**
+             * Missing Date Count
+             * @default 0
+             */
+            missing_date_count: number;
+        };
+        /**
+         * CpvImportColumn
+         * @description 列映射：预览时由后端识别，确认时前端可改名/改单位/取消勾选后回传。
+         */
+        CpvImportColumn: {
+            /** Column Index */
+            column_index: number;
+            /** Raw Header */
+            raw_header: string;
+            /**
+             * Kind
+             * @description measure/control_lower/control_upper/batch/date/ignore
+             */
+            kind: string;
+            /** Param Name */
+            param_name?: string | null;
+            /** Unit */
+            unit?: string | null;
+            /** Lower Limit */
+            lower_limit?: number | null;
+            /** Upper Limit */
+            upper_limit?: number | null;
+            /**
+             * Action
+             * @description create/reuse/limit/batch/date/measure
+             * @default measure
+             */
+            action: string;
+            /** Sample Values */
+            sample_values?: string[];
+            /**
+             * Enabled
+             * @default true
+             */
+            enabled: boolean;
+        };
+        /**
+         * CpvImportErrorRow
+         * @description 导入预览中的错误行
+         */
+        CpvImportErrorRow: {
+            /** Row Number */
+            row_number: number;
+            /** Error Message */
+            error_message: string;
+            /** Row Data */
+            row_data?: {
+                [key: string]: unknown;
+            };
+        };
+        /**
+         * CpvImportPreviewResponse
+         * @description 导入预览响应
+         */
+        CpvImportPreviewResponse: {
+            /** Total Rows */
+            total_rows: number;
+            /** Valid Rows */
+            valid_rows: number;
+            /** Error Rows */
+            error_rows: components["schemas"]["CpvImportErrorRow"][];
+            /** Matched Parameters */
+            matched_parameters: string[];
+            /** Unmatched Columns */
+            unmatched_columns: string[];
+            /** Columns */
+            columns?: components["schemas"]["CpvImportColumn"][];
+            /** Batch Column */
+            batch_column?: number | null;
+            /** Date Column */
+            date_column?: number | null;
+            /**
+             * Will Create Count
+             * @default 0
+             */
+            will_create_count: number;
+            /**
+             * Will Reuse Count
+             * @default 0
+             */
+            will_reuse_count: number;
+        };
+        /**
          * CpvImportTaskResponse
          * @description 导入任务响应
          */
@@ -27398,7 +27994,7 @@ export interface components {
             /** Error Details */
             error_details: {
                 [key: string]: unknown;
-            } | null;
+            }[] | null;
             /**
              * Created At
              * Format: date-time
@@ -27406,6 +28002,140 @@ export interface components {
             created_at: string;
             /** Created By */
             created_by: string | null;
+        };
+        /** CpvOverview */
+        CpvOverview: {
+            cqa?: components["schemas"]["CpvOverviewCqa"] | null;
+            cpp?: components["schemas"]["CpvOverviewCpp"] | null;
+        };
+        /** CpvOverviewApiResponse */
+        CpvOverviewApiResponse: {
+            /**
+             * Code
+             * @default 200
+             */
+            code: number;
+            /**
+             * Message
+             * @default success
+             */
+            message: string;
+            data?: components["schemas"]["CpvOverview"] | null;
+            meta?: components["schemas"]["PaginationMeta"] | null;
+        };
+        /** CpvOverviewCpp */
+        CpvOverviewCpp: {
+            /**
+             * Batch Count
+             * @default 0
+             */
+            batch_count: number;
+            /** Rows */
+            rows?: components["schemas"]["CpvOverviewCppRow"][];
+        };
+        /**
+         * CpvOverviewCppRow
+         * @description 工艺参数速览行。
+         */
+        CpvOverviewCppRow: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Name */
+            name: string;
+            /** Unit */
+            unit?: string | null;
+            /** Lower Limit */
+            lower_limit?: number | null;
+            /** Upper Limit */
+            upper_limit?: number | null;
+            /** Control Lower */
+            control_lower?: number | null;
+            /** Control Upper */
+            control_upper?: number | null;
+            /** Last Value */
+            last_value?: string | null;
+            /** Last Batch No */
+            last_batch_no?: string | null;
+            /**
+             * Over Control
+             * @default 0
+             */
+            over_control: number;
+            /**
+             * Over Internal
+             * @default 0
+             */
+            over_internal: number;
+            /**
+             * Status
+             * @default 正常
+             */
+            status: string;
+        };
+        /** CpvOverviewCqa */
+        CpvOverviewCqa: {
+            /**
+             * Batch Count
+             * @default 0
+             */
+            batch_count: number;
+            /**
+             * Standard Code
+             * @default
+             */
+            standard_code: string;
+            /** Rows */
+            rows?: components["schemas"]["CpvOverviewCqaRow"][];
+        };
+        /**
+         * CpvOverviewCqaRow
+         * @description 考察项速览行。
+         */
+        CpvOverviewCqaRow: {
+            /** Name */
+            name: string;
+            /** Order */
+            order: number;
+            /**
+             * Item Count
+             * @default 1
+             */
+            item_count: number;
+            /**
+             * Is Quant
+             * @default true
+             */
+            is_quant: boolean;
+            /** Item Id */
+            item_id?: string | null;
+            /** Item Name */
+            item_name?: string | null;
+            /** Cp */
+            cp?: number | null;
+            /** Cpk */
+            cpk?: number | null;
+            /** Grade */
+            grade?: string | null;
+            /** Reason */
+            reason?: string | null;
+            /**
+             * Qual Total
+             * @default 0
+             */
+            qual_total: number;
+            /**
+             * Qual Ok
+             * @default 0
+             */
+            qual_ok: number;
+            /**
+             * Qual Bad
+             * @default 0
+             */
+            qual_bad: number;
         };
         /**
          * CpvParameterCreate
@@ -27472,6 +28202,54 @@ export interface components {
             sort_order: number;
         };
         /**
+         * CpvParameterResponse
+         * @description 参数响应
+         */
+        CpvParameterResponse: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /**
+             * Product Id
+             * Format: uuid
+             */
+            product_id: string;
+            /** Parameter Type */
+            parameter_type: string;
+            /** Name */
+            name: string;
+            /** Code */
+            code: string | null;
+            /** Unit */
+            unit: string | null;
+            /** Lower Limit */
+            lower_limit: number | null;
+            /** Upper Limit */
+            upper_limit: number | null;
+            /** Control Lower */
+            control_lower: number | null;
+            /** Control Upper */
+            control_upper: number | null;
+            /** Target Value */
+            target_value: number | null;
+            /** Is Enabled */
+            is_enabled: boolean;
+            /** Sort Order */
+            sort_order: number;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /**
+             * Updated At
+             * Format: date-time
+             */
+            updated_at: string;
+        };
+        /**
          * CpvParameterUpdate
          * @description 更新参数请求
          */
@@ -27529,22 +28307,32 @@ export interface components {
         };
         /**
          * CpvProductCreate
-         * @description 创建产品请求
+         * @description 创建品种请求：绑定质量检验品种，勾选启用的标准。
          */
         CpvProductCreate: {
             /**
-             * Name
-             * @description 产品名称
+             * Qc Product Id
+             * @description 绑定的质量检验品种（新流程必填）
              */
-            name: string;
+            qc_product_id?: string | null;
+            /**
+             * Standard Ids
+             * @description 启用的质量标准
+             */
+            standard_ids?: string[];
+            /**
+             * Name
+             * @description 产品名称，缺省取 QC 品种名
+             */
+            name?: string | null;
             /**
              * Specification
-             * @description 规格
+             * @description 规格（保留字段，不再展示）
              */
             specification?: string | null;
             /**
              * Process Version
-             * @description 工艺版本
+             * @description 工艺版本（保留字段）
              */
             process_version?: string | null;
             /**
@@ -27559,6 +28347,11 @@ export interface components {
              * @description 备注描述
              */
             description?: string | null;
+            /**
+             * Cqa Item Ids
+             * @description 纳入 CQA 的检验项目；不传表示不改动既有标记
+             */
+            cqa_item_ids?: string[] | null;
         };
         /**
          * CpvProductListApiResponse
@@ -27577,14 +28370,11 @@ export interface components {
             message: string;
             /** Data */
             data: components["schemas"]["CpvProductListResponse"][];
-            /** Meta */
-            meta?: {
-                [key: string]: unknown;
-            } | null;
+            meta?: components["schemas"]["PaginationMeta"] | null;
         };
         /**
          * CpvProductListResponse
-         * @description 产品列表响应（带统计）
+         * @description 品种列表响应：卡片所需的实时统计。
          */
         CpvProductListResponse: {
             /**
@@ -27594,6 +28384,8 @@ export interface components {
             id: string;
             /** Name */
             name: string;
+            /** Qc Product Id */
+            qc_product_id?: string | null;
             /** Specification */
             specification: string | null;
             /** Process Version */
@@ -27616,6 +28408,20 @@ export interface components {
             created_by: string | null;
             /** Updated By */
             updated_by: string | null;
+            /** Abbr */
+            abbr?: string | null;
+            /** Std Codes */
+            std_codes?: string[];
+            /**
+             * Batch Count
+             * @default 0
+             */
+            batch_count: number;
+            /**
+             * Cqa Item Count
+             * @default 0
+             */
+            cqa_item_count: number;
             /**
              * Cpp Parameter Count
              * @default 0
@@ -27636,6 +28442,8 @@ export interface components {
              * @default 0
              */
             cqa_batch_count: number;
+            /** Last Batch No */
+            last_batch_no?: string | null;
             /** Avg Value */
             avg_value?: number | null;
             /** Cpk Value */
@@ -27645,6 +28453,43 @@ export interface components {
              * @default 0
              */
             abnormal_batch_count: number;
+        };
+        /**
+         * CpvProductResponse
+         * @description 产品响应
+         */
+        CpvProductResponse: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Name */
+            name: string;
+            /** Qc Product Id */
+            qc_product_id?: string | null;
+            /** Specification */
+            specification: string | null;
+            /** Process Version */
+            process_version: string | null;
+            /** Status */
+            status: string;
+            /** Description */
+            description: string | null;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /**
+             * Updated At
+             * Format: date-time
+             */
+            updated_at: string;
+            /** Created By */
+            created_by: string | null;
+            /** Updated By */
+            updated_by: string | null;
         };
         /**
          * CpvProductUpdate
@@ -27676,6 +28521,263 @@ export interface components {
              * @description 备注描述
              */
             description?: string | null;
+        };
+        /**
+         * CpvQcProductCandidate
+         * @description 新建品种时可绑定的质量检验品种。
+         */
+        CpvQcProductCandidate: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Name */
+            name: string;
+            /** Abbr */
+            abbr: string;
+            /** Category */
+            category: string;
+            /** Std Codes */
+            std_codes?: string[];
+            /** Standards */
+            standards?: components["schemas"]["CpvQcStandardOption"][];
+            /**
+             * Batch Count
+             * @default 0
+             */
+            batch_count: number;
+        };
+        /** CpvQcProductCandidateApiResponse */
+        CpvQcProductCandidateApiResponse: {
+            /**
+             * Code
+             * @default 200
+             */
+            code: number;
+            /**
+             * Message
+             * @default success
+             */
+            message: string;
+            /** Data */
+            data?: components["schemas"]["CpvQcProductCandidate"][] | null;
+            meta?: components["schemas"]["PaginationMeta"] | null;
+        };
+        /**
+         * CpvQcStandardOption
+         * @description 可选的质量标准（新建时勾选用）。
+         */
+        CpvQcStandardOption: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Code */
+            code: string;
+        };
+        /**
+         * CpvStatisticsResponse
+         * @description 统计响应
+         */
+        CpvStatisticsResponse: {
+            /**
+             * Total Batches
+             * @description 批次总数
+             */
+            total_batches: number;
+            /**
+             * Min Value
+             * @description 最小值
+             */
+            min_value: number;
+            /**
+             * Max Value
+             * @description 最大值
+             */
+            max_value: number;
+            /**
+             * Avg Value
+             * @description 平均值
+             */
+            avg_value: number;
+            /**
+             * Std Dev
+             * @description 标准差
+             */
+            std_dev: number;
+            /**
+             * Cpk Value
+             * @description CPK值
+             */
+            cpk_value: number;
+            /**
+             * Abnormal Count
+             * @description 异常批次数
+             */
+            abnormal_count: number;
+            /**
+             * Lower Limit
+             * @description 控制下限
+             */
+            lower_limit: number;
+            /**
+             * Upper Limit
+             * @description 控制上限
+             */
+            upper_limit: number;
+        };
+        /**
+         * CpvTrendItem
+         * @description 趋势数据项
+         */
+        CpvTrendItem: {
+            /** Batch No */
+            batch_no: string;
+            /** Production Date */
+            production_date: string;
+            /** Value */
+            value: number;
+            /** Lower Limit */
+            lower_limit: number;
+            /** Upper Limit */
+            upper_limit: number;
+            /** Is Abnormal */
+            is_abnormal: boolean;
+        };
+        /**
+         * CpvTrendResponse
+         * @description 趋势响应
+         */
+        CpvTrendResponse: {
+            /** Parameter Name */
+            parameter_name: string;
+            /** Parameter Unit */
+            parameter_unit: string | null;
+            /** Items */
+            items: components["schemas"]["CpvTrendItem"][];
+        };
+        /** CqaGroupRuleApiResponse */
+        CqaGroupRuleApiResponse: {
+            /**
+             * Code
+             * @default 200
+             */
+            code: number;
+            /**
+             * Message
+             * @default success
+             */
+            message: string;
+            data: components["schemas"]["CqaGroupRuleResponse"];
+        };
+        /** CqaGroupRuleCreate */
+        CqaGroupRuleCreate: {
+            /**
+             * Product Id
+             * @description 生效品种；空表示全局规则
+             */
+            product_id?: string | null;
+            /**
+             * Pattern
+             * @description 项目名匹配关键字
+             */
+            pattern: string;
+            /**
+             * Group Name
+             * @description 考察项（大项）名
+             */
+            group_name: string;
+            /**
+             * Priority
+             * @description 判定优先级，越小越先匹配
+             * @default 50
+             */
+            priority: number;
+            /**
+             * Sort Order
+             * @description 大项展示顺序
+             * @default 0
+             */
+            sort_order: number;
+            /**
+             * Is Enabled
+             * @description 是否启用
+             * @default true
+             */
+            is_enabled: boolean;
+        };
+        /** CqaGroupRuleListApiResponse */
+        CqaGroupRuleListApiResponse: {
+            /**
+             * Code
+             * @default 200
+             */
+            code: number;
+            /**
+             * Message
+             * @default success
+             */
+            message: string;
+            /** Data */
+            data: components["schemas"]["CqaGroupRuleResponse"][];
+        };
+        /** CqaGroupRuleResponse */
+        CqaGroupRuleResponse: {
+            /**
+             * Product Id
+             * @description 生效品种；空表示全局规则
+             */
+            product_id?: string | null;
+            /**
+             * Pattern
+             * @description 项目名匹配关键字
+             */
+            pattern: string;
+            /**
+             * Group Name
+             * @description 考察项（大项）名
+             */
+            group_name: string;
+            /**
+             * Priority
+             * @description 判定优先级，越小越先匹配
+             * @default 50
+             */
+            priority: number;
+            /**
+             * Sort Order
+             * @description 大项展示顺序
+             * @default 0
+             */
+            sort_order: number;
+            /**
+             * Is Enabled
+             * @description 是否启用
+             * @default true
+             */
+            is_enabled: boolean;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+        };
+        /** CqaGroupRuleUpdate */
+        CqaGroupRuleUpdate: {
+            /** Product Id */
+            product_id?: string | null;
+            /** Pattern */
+            pattern?: string | null;
+            /** Group Name */
+            group_name?: string | null;
+            /** Priority */
+            priority?: number | null;
+            /** Sort Order */
+            sort_order?: number | null;
+            /** Is Enabled */
+            is_enabled?: boolean | null;
         };
         /** CreateManualRecordRequest */
         CreateManualRecordRequest: {
@@ -28789,6 +29891,21 @@ export interface components {
             data?: components["schemas"]["ConclusionPublishResult"] | null;
             meta?: components["schemas"]["PaginationMeta"] | null;
         };
+        /** DataResponse[CpvImportPreviewResponse] */
+        DataResponse_CpvImportPreviewResponse_: {
+            /**
+             * Code
+             * @default 200
+             */
+            code: number;
+            /**
+             * Message
+             * @default success
+             */
+            message: string;
+            data?: components["schemas"]["CpvImportPreviewResponse"] | null;
+            meta?: components["schemas"]["PaginationMeta"] | null;
+        };
         /** DataResponse[CpvImportTaskResponse] */
         DataResponse_CpvImportTaskResponse_: {
             /**
@@ -28802,6 +29919,66 @@ export interface components {
              */
             message: string;
             data?: components["schemas"]["CpvImportTaskResponse"] | null;
+            meta?: components["schemas"]["PaginationMeta"] | null;
+        };
+        /** DataResponse[CpvParameterResponse] */
+        DataResponse_CpvParameterResponse_: {
+            /**
+             * Code
+             * @default 200
+             */
+            code: number;
+            /**
+             * Message
+             * @default success
+             */
+            message: string;
+            data?: components["schemas"]["CpvParameterResponse"] | null;
+            meta?: components["schemas"]["PaginationMeta"] | null;
+        };
+        /** DataResponse[CpvProductResponse] */
+        DataResponse_CpvProductResponse_: {
+            /**
+             * Code
+             * @default 200
+             */
+            code: number;
+            /**
+             * Message
+             * @default success
+             */
+            message: string;
+            data?: components["schemas"]["CpvProductResponse"] | null;
+            meta?: components["schemas"]["PaginationMeta"] | null;
+        };
+        /** DataResponse[CpvStatisticsResponse] */
+        DataResponse_CpvStatisticsResponse_: {
+            /**
+             * Code
+             * @default 200
+             */
+            code: number;
+            /**
+             * Message
+             * @default success
+             */
+            message: string;
+            data?: components["schemas"]["CpvStatisticsResponse"] | null;
+            meta?: components["schemas"]["PaginationMeta"] | null;
+        };
+        /** DataResponse[CpvTrendResponse] */
+        DataResponse_CpvTrendResponse_: {
+            /**
+             * Code
+             * @default 200
+             */
+            code: number;
+            /**
+             * Message
+             * @default success
+             */
+            message: string;
+            data?: components["schemas"]["CpvTrendResponse"] | null;
             meta?: components["schemas"]["PaginationMeta"] | null;
         };
         /** DataResponse[DashboardSummaryResponse] */
@@ -30434,6 +31611,38 @@ export interface components {
             data?: components["schemas"]["CoppCertificateResponse"][] | null;
             meta?: components["schemas"]["PaginationMeta"] | null;
         };
+        /** DataResponse[list[CpvBatchResponse]] */
+        DataResponse_list_CpvBatchResponse__: {
+            /**
+             * Code
+             * @default 200
+             */
+            code: number;
+            /**
+             * Message
+             * @default success
+             */
+            message: string;
+            /** Data */
+            data?: components["schemas"]["CpvBatchResponse"][] | null;
+            meta?: components["schemas"]["PaginationMeta"] | null;
+        };
+        /** DataResponse[list[CpvBatchWideResponse]] */
+        DataResponse_list_CpvBatchWideResponse__: {
+            /**
+             * Code
+             * @default 200
+             */
+            code: number;
+            /**
+             * Message
+             * @default success
+             */
+            message: string;
+            /** Data */
+            data?: components["schemas"]["CpvBatchWideResponse"][] | null;
+            meta?: components["schemas"]["PaginationMeta"] | null;
+        };
         /** DataResponse[list[CpvImportTaskResponse]] */
         DataResponse_list_CpvImportTaskResponse__: {
             /**
@@ -30448,6 +31657,22 @@ export interface components {
             message: string;
             /** Data */
             data?: components["schemas"]["CpvImportTaskResponse"][] | null;
+            meta?: components["schemas"]["PaginationMeta"] | null;
+        };
+        /** DataResponse[list[CpvParameterResponse]] */
+        DataResponse_list_CpvParameterResponse__: {
+            /**
+             * Code
+             * @default 200
+             */
+            code: number;
+            /**
+             * Message
+             * @default success
+             */
+            message: string;
+            /** Data */
+            data?: components["schemas"]["CpvParameterResponse"][] | null;
             meta?: components["schemas"]["PaginationMeta"] | null;
         };
         /** DataResponse[list[DepartmentResponse]] */
@@ -51779,6 +53004,11 @@ export interface components {
              */
             created_count: number;
             /**
+             * Updated Count
+             * @default 0
+             */
+            updated_count: number;
+            /**
              * Skipped Count
              * @default 0
              */
@@ -51789,6 +53019,11 @@ export interface components {
             level_counts?: {
                 [key: string]: number;
             };
+            /**
+             * Date Filled Count
+             * @default 0
+             */
+            date_filled_count: number;
         };
         /** QcBatchPageApiResponse */
         QcBatchPageApiResponse: {
@@ -52124,6 +53359,8 @@ export interface components {
             sort_order: number;
             /** Is Enabled */
             is_enabled: boolean;
+            /** Cqa Group */
+            cqa_group?: string | null;
         };
         /**
          * QcItemUpdate
@@ -107239,7 +108476,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json; charset=utf-8": components["schemas"]["ApiResponse"];
+                    "application/json; charset=utf-8": components["schemas"]["DataResponse_CpvProductResponse_"];
                 };
             };
             /** @description Validation Error */
@@ -107272,7 +108509,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json; charset=utf-8": components["schemas"]["ApiResponse"];
+                    "application/json; charset=utf-8": components["schemas"]["DataResponse_CpvProductResponse_"];
                 };
             };
             /** @description Validation Error */
@@ -107309,7 +108546,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json; charset=utf-8": components["schemas"]["ApiResponse"];
+                    "application/json; charset=utf-8": components["schemas"]["DataResponse_CpvProductResponse_"];
                 };
             };
             /** @description Validation Error */
@@ -107342,7 +108579,40 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json; charset=utf-8": components["schemas"]["ApiResponse"];
+                    "application/json; charset=utf-8": components["schemas"]["app__shared__schemas__MessageApiResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_product_overview_api_v1_quality_cpv_products__product_id__overview_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                product_id: string;
+            };
+            cookie?: {
+                auth_token?: string | null;
+            };
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json; charset=utf-8": components["schemas"]["CpvOverviewApiResponse"];
                 };
             };
             /** @description Validation Error */
@@ -107378,7 +108648,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json; charset=utf-8": components["schemas"]["ApiResponse"];
+                    "application/json; charset=utf-8": components["schemas"]["DataResponse_list_CpvParameterResponse__"];
                 };
             };
             /** @description Validation Error */
@@ -107415,7 +108685,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json; charset=utf-8": components["schemas"]["ApiResponse"];
+                    "application/json; charset=utf-8": components["schemas"]["DataResponse_CpvParameterResponse_"];
                 };
             };
             /** @description Validation Error */
@@ -107452,7 +108722,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json; charset=utf-8": components["schemas"]["ApiResponse"];
+                    "application/json; charset=utf-8": components["schemas"]["DataResponse_CpvParameterResponse_"];
                 };
             };
             /** @description Validation Error */
@@ -107485,7 +108755,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json; charset=utf-8": components["schemas"]["ApiResponse"];
+                    "application/json; charset=utf-8": components["schemas"]["app__shared__schemas__MessageApiResponse"];
                 };
             };
             /** @description Validation Error */
@@ -107531,7 +108801,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json; charset=utf-8": components["schemas"]["ApiResponse"];
+                    "application/json; charset=utf-8": components["schemas"]["DataResponse_list_CpvBatchResponse__"];
                 };
             };
             /** @description Validation Error */
@@ -107556,7 +108826,7 @@ export interface operations {
                 end_date?: string | null;
                 /** @description 页码 */
                 page?: number;
-                /** @description 每页数量 */
+                /** @description 每页数量（宽表取全量时传 2000） */
                 page_size?: number;
             };
             header?: never;
@@ -107575,7 +108845,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json; charset=utf-8": components["schemas"]["ApiResponse"];
+                    "application/json; charset=utf-8": components["schemas"]["DataResponse_list_CpvBatchWideResponse__"];
                 };
             };
             /** @description Validation Error */
@@ -107600,7 +108870,7 @@ export interface operations {
                 end_date?: string | null;
                 /** @description 页码 */
                 page?: number;
-                /** @description 每页数量 */
+                /** @description 每页数量（宽表取全量时传 2000） */
                 page_size?: number;
             };
             header?: never;
@@ -107619,7 +108889,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json; charset=utf-8": components["schemas"]["ApiResponse"];
+                    "application/json; charset=utf-8": components["schemas"]["DataResponse_list_CpvBatchWideResponse__"];
                 };
             };
             /** @description Validation Error */
@@ -107661,7 +108931,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json; charset=utf-8": components["schemas"]["ApiResponse"];
+                    "application/json; charset=utf-8": components["schemas"]["DataResponse_CpvStatisticsResponse_"];
                 };
             };
             /** @description Validation Error */
@@ -107703,7 +108973,51 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json; charset=utf-8": components["schemas"]["ApiResponse"];
+                    "application/json; charset=utf-8": components["schemas"]["DataResponse_CpvTrendResponse_"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    export_batches_api_v1_quality_cpv_products__product_id__export_get: {
+        parameters: {
+            query?: {
+                /** @description 数据类型: CPP/CQA */
+                data_type?: string;
+                /** @description 生产日期起 */
+                start_date?: string | null;
+                /** @description 生产日期止 */
+                end_date?: string | null;
+                /** @description 起始批号（含） */
+                batch_from?: string | null;
+                /** @description 结束批号（含） */
+                batch_to?: string | null;
+            };
+            header?: never;
+            path: {
+                product_id: string;
+            };
+            cookie?: {
+                auth_token?: string | null;
+            };
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json; charset=utf-8": unknown;
                 };
             };
             /** @description Validation Error */
@@ -107745,7 +109059,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json; charset=utf-8": unknown;
+                    "application/json; charset=utf-8": components["schemas"]["DataResponse_CpvImportPreviewResponse_"];
                 };
             };
             /** @description Validation Error */
@@ -107852,6 +109166,213 @@ export interface operations {
                 };
                 content: {
                     "application/json; charset=utf-8": components["schemas"]["DataResponse_CpvImportTaskResponse_"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    search_qc_products_api_v1_quality_cpv_qc_products_get: {
+        parameters: {
+            query?: {
+                /** @description 品种名称或缩写 */
+                keyword?: string | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: {
+                auth_token?: string | null;
+            };
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json; charset=utf-8": components["schemas"]["CpvQcProductCandidateApiResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_cqa_chips_api_v1_quality_cpv_products__cpv_product_id__cqa_chips_get: {
+        parameters: {
+            query?: {
+                standard_id?: string | null;
+            };
+            header?: never;
+            path: {
+                cpv_product_id: string;
+            };
+            cookie?: {
+                auth_token?: string | null;
+            };
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json; charset=utf-8": components["schemas"]["CpvCqaChipsApiResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_cqa_analysis_api_v1_quality_cpv_products__cpv_product_id__cqa_analysis_get: {
+        parameters: {
+            query: {
+                /** @description CQA 考察项名称，如 残留溶剂 */
+                cqa_name: string;
+                standard_id?: string | null;
+                /** @description 子项；缺省取组内第一个定量项 */
+                item_id?: string | null;
+                /** @description 起始批号 */
+                batch_from?: string | null;
+                /** @description 结束批号 */
+                batch_to?: string | null;
+                /** @description 生产日期起 */
+                date_from?: string | null;
+                /** @description 生产日期止 */
+                date_to?: string | null;
+            };
+            header?: never;
+            path: {
+                cpv_product_id: string;
+            };
+            cookie?: {
+                auth_token?: string | null;
+            };
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json; charset=utf-8": components["schemas"]["CpvCqaAnalysisApiResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    export_cqa_detail_api_v1_quality_cpv_products__cpv_product_id__cqa_export_get: {
+        parameters: {
+            query?: {
+                /** @description CQA 考察项；缺省导出全部 */
+                cqa_name?: string | null;
+                standard_id?: string | null;
+                /** @description 起始批号 */
+                batch_from?: string | null;
+                /** @description 结束批号 */
+                batch_to?: string | null;
+                /** @description 生产日期起 */
+                date_from?: string | null;
+                /** @description 生产日期止 */
+                date_to?: string | null;
+            };
+            header?: never;
+            path: {
+                cpv_product_id: string;
+            };
+            cookie?: {
+                auth_token?: string | null;
+            };
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json; charset=utf-8": unknown;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    generate_cqa_ai_analysis_api_v1_quality_cpv_products__cpv_product_id__cqa_ai_analysis_post: {
+        parameters: {
+            query: {
+                /** @description CQA 考察项名称 */
+                cqa_name: string;
+                standard_id?: string | null;
+                item_id?: string | null;
+                /** @description 起始批号 */
+                batch_from?: string | null;
+                /** @description 结束批号 */
+                batch_to?: string | null;
+                /** @description 生产日期起 */
+                date_from?: string | null;
+                /** @description 生产日期止 */
+                date_to?: string | null;
+            };
+            header?: never;
+            path: {
+                cpv_product_id: string;
+            };
+            cookie?: {
+                auth_token?: string | null;
+            };
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json; charset=utf-8": components["schemas"]["CpvCqaAiAnalysisApiResponse"];
                 };
             };
             /** @description Validation Error */
@@ -108399,6 +109920,14 @@ export interface operations {
             query?: {
                 batch_no?: string | null;
                 level?: string | null;
+                /** @description 起始批号（含） */
+                batch_from?: string | null;
+                /** @description 结束批号（含） */
+                batch_to?: string | null;
+                /** @description 生产日期起 */
+                date_from?: string | null;
+                /** @description 生产日期止 */
+                date_to?: string | null;
             };
             header?: never;
             path: {
@@ -108417,6 +109946,144 @@ export interface operations {
                 };
                 content: {
                     "application/json; charset=utf-8": unknown;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_cqa_group_rules_api_api_v1_quality_qc_report_cqa_group_rules_get: {
+        parameters: {
+            query?: {
+                product_id?: string | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: {
+                auth_token?: string | null;
+            };
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json; charset=utf-8": components["schemas"]["CqaGroupRuleListApiResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    create_cqa_group_rule_api_api_v1_quality_qc_report_cqa_group_rules_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: {
+                auth_token?: string | null;
+            };
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CqaGroupRuleCreate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json; charset=utf-8": components["schemas"]["CqaGroupRuleApiResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    update_cqa_group_rule_api_api_v1_quality_qc_report_cqa_group_rules__rule_id__put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                rule_id: string;
+            };
+            cookie?: {
+                auth_token?: string | null;
+            };
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CqaGroupRuleUpdate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json; charset=utf-8": components["schemas"]["CqaGroupRuleApiResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    delete_cqa_group_rule_api_api_v1_quality_qc_report_cqa_group_rules__rule_id__delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                rule_id: string;
+            };
+            cookie?: {
+                auth_token?: string | null;
+            };
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json; charset=utf-8": components["schemas"]["CqaGroupRuleApiResponse"];
                 };
             };
             /** @description Validation Error */
