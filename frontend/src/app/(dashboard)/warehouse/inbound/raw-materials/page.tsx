@@ -1,5 +1,13 @@
 import { PageBoundary } from '@/components/common/PageBoundary'
-import { InboundFilterBar, InboundRecordTable, InboundSyncBar } from '@/components/warehouse'
+import {
+  InboundColumnSetting,
+  InboundColumnsProvider,
+  InboundFilterBar,
+  InboundNav,
+  InboundPageHeader,
+  InboundRecordTable,
+  InboundSyncBar,
+} from '@/components/warehouse'
 import { loadPageData } from '@/lib/api/server/page-data'
 import { fetchInboundRawMaterials, fetchInboundSyncLogs } from '@/lib/api/server/warehouse'
 import type { InboundSyncLog } from '@/types/warehouse'
@@ -34,59 +42,50 @@ export default async function InboundRawMaterialsPage({ searchParams }: PageProp
     page_size: pageSize,
   }
 
-  const result = await loadPageData(() => fetchInboundRawMaterials(query))
-  let latestLog: InboundSyncLog | null = null
-  let latestExcelLog: InboundSyncLog | null = null
-  try {
-    const [inboundLogs, excelLogs] = await Promise.all([
-      fetchInboundSyncLogs({ direction: 'feishu_to_inbound', limit: 1 }),
-      fetchInboundSyncLogs({ direction: 'excel_to_feishu', limit: 1 }),
-    ])
-    latestLog = inboundLogs[0] ?? null
-    latestExcelLog = excelLogs[0] ?? null
-  } catch {
-    latestLog = null
-    latestExcelLog = null
-  }
+  // 台账与同步日志互不依赖：并行发起，避免串行等待把首屏拖长；
+  // 日志只用于顶部横幅，取失败降级为空，不影响台账渲染
+  const [result, inboundLogs] = await Promise.all([
+    loadPageData(() => fetchInboundRawMaterials(query)),
+    fetchInboundSyncLogs({ direction: 'feishu_to_inbound', limit: 1 }).catch((): InboundSyncLog[] => []),
+  ])
+  const latestLog: InboundSyncLog | null = inboundLogs[0] ?? null
 
   return (
     <div className="space-y-4">
-      <div>
-        <h1 className="mb-1 text-[22px] font-semibold text-[var(--color-charcoal)]">原料入库台账</h1>
-        <p className="text-[13px] text-[var(--color-steel)]">
-          飞书多维表同步生成的常规原料入库记录；槽车物料只进入槽车专用表。
-        </p>
-      </div>
-
-      <InboundSyncBar
-        lastLog={latestLog}
-        direction="feishu_to_inbound"
-        description="从飞书多维表同步入库记录，已存在的记录不会重复生成厂内批号"
+      <InboundPageHeader
+        title="原料入库台账"
+        description="飞书多维表同步生成的常规原料入库记录；槽车物料只进入槽车溶剂表。"
       />
+      <InboundNav />
 
-      <InboundSyncBar
-        lastLog={latestExcelLog}
-        direction="excel_to_feishu"
-        description="请验表补录数据同步到飞书多维表（每日 16:00 自动执行，16:20 失败补偿）"
-      />
+      <InboundColumnsProvider>
+        <InboundColumnSetting />
 
-      <InboundFilterBar
-        action="/warehouse/inbound/raw-materials"
-        variant="raw"
-        values={{
-          keyword: query.keyword,
-          batch_no: query.batch_no,
-          material_name: query.material_name,
-          start_date: query.start_date,
-          end_date: query.end_date,
-        }}
-      />
+        <InboundFilterBar
+          path="/warehouse/inbound/raw-materials"
+          variant="raw"
+          values={{
+            keyword: query.keyword,
+            batch_no: query.batch_no,
+            material_name: query.material_name,
+            start_date: query.start_date,
+            end_date: query.end_date,
+          }}
+        />
 
-      <PageBoundary result={result} level="block">
-        {(data) => (
-          <InboundRecordTable items={data.items} total={data.total} page={page} pageSize={pageSize} />
-        )}
-      </PageBoundary>
+        {/* 本条链路只有「飞书多维表 → 入库台账」一个方向；请验表→飞书属另一条链路，不在此页展示 */}
+        <InboundSyncBar
+          lastLog={latestLog}
+          direction="feishu_to_inbound"
+          description="从飞书多维表同步入库记录（每日 16:25 自动执行），已存在的记录不会重复生成厂内批号"
+        />
+
+        <PageBoundary result={result} level="block">
+          {(data) => (
+            <InboundRecordTable items={data.items} total={data.total} page={page} pageSize={pageSize} />
+          )}
+        </PageBoundary>
+      </InboundColumnsProvider>
     </div>
   )
 }

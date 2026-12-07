@@ -193,7 +193,7 @@ async def write_supplier_report_to_excel(
     return build_response(data=data)
 
 
-# ── 入库台账 / 槽车专用表 ─────────────────────────────────────────────
+# ── 入库台账 / 槽车溶剂台账 ───────────────────────────────────────────
 
 
 @router.get(
@@ -230,7 +230,7 @@ async def list_inbound_raw_materials(
 
 @router.get(
     "/tankers",
-    summary="槽车专用管理表",
+    summary="槽车溶剂台账",
     response_model=TankerRecordListApiResponse,
 )
 async def list_inbound_tankers(

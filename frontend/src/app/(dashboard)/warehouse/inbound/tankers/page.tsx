@@ -1,5 +1,11 @@
 import { PageBoundary } from '@/components/common/PageBoundary'
-import { InboundFilterBar, InboundSyncBar, TankerRecordTable } from '@/components/warehouse'
+import {
+  InboundFilterBar,
+  InboundNav,
+  InboundPageHeader,
+  InboundSyncBar,
+  TankerRecordTable,
+} from '@/components/warehouse'
 import { loadPageData } from '@/lib/api/server/page-data'
 import { fetchInboundSyncLogs, fetchInboundTankers } from '@/lib/api/server/warehouse'
 import type { InboundSyncLog } from '@/types/warehouse'
@@ -28,7 +34,6 @@ export default async function InboundTankersPage({ searchParams }: PageProps) {
     keyword: asText(params.keyword),
     batch_no: asText(params.batch_no),
     material_name: asText(params.material_name),
-    vehicle_no: asText(params.vehicle_no),
     start_date: asText(params.start_date),
     end_date: asText(params.end_date),
     page,
@@ -46,30 +51,28 @@ export default async function InboundTankersPage({ searchParams }: PageProps) {
 
   return (
     <div className="space-y-4">
-      <div>
-        <h1 className="mb-1 text-[22px] font-semibold text-[var(--color-charcoal)]">槽车专用管理表</h1>
-        <p className="text-[13px] text-[var(--color-steel)]">
-          命中槽车物料规则的入库记录仅在本表呈现，不进入常规原料入库台账。
-        </p>
-      </div>
-
-      <InboundSyncBar
-        lastLog={latestLog}
-        direction="feishu_to_inbound"
-        description="槽车记录与常规台账由同一次飞书同步产生，分流结果按槽车物料规则判定"
+      <InboundPageHeader
+        title="槽车溶剂"
+        description="飞书「槽车溶剂」多维表整表同步的记录；命中槽车物料规则的入库记录也会分流到本表，不进入常规原料入库台账。"
       />
+      <InboundNav />
 
       <InboundFilterBar
-        action="/warehouse/inbound/tankers"
+        path="/warehouse/inbound/tankers"
         variant="tanker"
         values={{
           keyword: query.keyword,
           batch_no: query.batch_no,
           material_name: query.material_name,
-          vehicle_no: query.vehicle_no,
           start_date: query.start_date,
           end_date: query.end_date,
         }}
+      />
+
+      <InboundSyncBar
+        lastLog={latestLog}
+        direction="feishu_to_inbound"
+        description="槽车溶剂表整表同步到本表；入库台账中命中槽车物料规则的记录也在此呈现"
       />
 
       <PageBoundary result={result} level="block">

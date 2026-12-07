@@ -8708,7 +8708,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** 槽车专用管理表 */
+        /** 槽车溶剂台账 */
         get: operations["list_inbound_tankers_api_v1_warehouse_inbound_tankers_get"];
         put?: never;
         post?: never;
@@ -42321,18 +42321,34 @@ export interface components {
             spec?: string | null;
             /** Supplier Name */
             supplier_name?: string | null;
+            /** Producer Name */
+            producer_name?: string | null;
             /** Supplier Batch No */
             supplier_batch_no?: string | null;
             /** Quantity */
             quantity?: number | null;
+            /** Batch Balance */
+            batch_balance?: number | null;
             /** Unit */
             unit?: string | null;
             /** Warehouse Location */
             warehouse_location?: string | null;
             /** Material Attribute */
             material_attribute?: string | null;
+            /** Belongs To */
+            belongs_to?: string | null;
+            /** Quality Status */
+            quality_status?: string | null;
             /** Inbound Date */
             inbound_date?: string | null;
+            /** Production Date */
+            production_date?: string | null;
+            /** Expiry Date */
+            expiry_date?: string | null;
+            /** Retest Date */
+            retest_date?: string | null;
+            /** Operator Name */
+            operator_name?: string | null;
             /** Workshop Code */
             workshop_code?: string | null;
             /** Feishu Record Id */
@@ -62884,18 +62900,34 @@ export interface components {
             spec?: string | null;
             /** Supplier Name */
             supplier_name?: string | null;
+            /** Producer Name */
+            producer_name?: string | null;
             /** Supplier Batch No */
             supplier_batch_no?: string | null;
             /** Quantity */
             quantity?: number | null;
+            /** Batch Balance */
+            batch_balance?: number | null;
             /** Unit */
             unit?: string | null;
             /** Warehouse Location */
             warehouse_location?: string | null;
             /** Material Attribute */
             material_attribute?: string | null;
+            /** Belongs To */
+            belongs_to?: string | null;
+            /** Quality Status */
+            quality_status?: string | null;
             /** Inbound Date */
             inbound_date?: string | null;
+            /** Production Date */
+            production_date?: string | null;
+            /** Expiry Date */
+            expiry_date?: string | null;
+            /** Retest Date */
+            retest_date?: string | null;
+            /** Operator Name */
+            operator_name?: string | null;
             /** Workshop Code */
             workshop_code?: string | null;
             /** Feishu Record Id */

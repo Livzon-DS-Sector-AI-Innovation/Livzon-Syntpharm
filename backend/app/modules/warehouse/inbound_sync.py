@@ -3,16 +3,20 @@
 要点：
 - 先把全部分页拉完再进数据库事务：任何一页失败都整批放弃，不留半截数据；
 - 以 ``feishu_record_id`` 幂等：已存在只更新可变更字段，绝不重新生成厂内批号；
-- 槽车物料命中 ``tanker_material_rules`` 只写槽车表，其余只写常规台账，两表互斥；
-- 首次建记录才分配厂内批号（复用 ``batch_no.next_batch_no`` 的原子递增）。
+- 两个数据源：原料入库表按 ``tanker_material_rules`` 分流（命中只写槽车表），
+  槽车溶剂表整表写入槽车表，不做规则判定；两表互斥；
+- 厂内批号优先沿用飞书「批号」列（历史数据保持与多维表一致），缺失才用
+  ``batch_no.next_batch_no`` 原子递增生成；批号冲突的记录跳过并计入日志，不静默改号。
 """
 
 from __future__ import annotations
 
 import logging
+from collections.abc import Sequence
 from datetime import datetime
 from typing import Any
 from uuid import UUID
+from zoneinfo import ZoneInfo
 
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -37,38 +41,57 @@ DIRECTION = "feishu_to_inbound"
 PAGE_SIZE = 500
 MAX_PAGES = 200
 
+#: 飞书多维表日期字段是毫秒时间戳，按多维表时区（北京时间）解释；
+#: 容器默认 UTC 时直接 fromtimestamp 会整体早一天，必须显式换算。
+FEISHU_TIMEZONE = ZoneInfo("Asia/Shanghai")
+
 _TEXT_FIELDS = (
+    "internal_batch_no",
     "material_name",
     "material_code",
     "spec",
     "supplier_name",
+    "producer_name",
     "supplier_batch_no",
     "unit",
     "warehouse_location",
     "material_attribute",
+    "belongs_to",
+    "quality_status",
+    "operator_name",
     "workshop_code",
     "vehicle_no",
     "tank_no",
 )
-_NUMBER_FIELDS = ("quantity", "gross_weight", "tare_weight", "net_weight")
+_NUMBER_FIELDS = ("quantity", "batch_balance", "gross_weight", "tare_weight", "net_weight")
+_DATE_FIELDS = ("inbound_date", "production_date", "expiry_date", "retest_date")
 _ALLOWED_FIELDS = frozenset(
     (
+        "internal_batch_no",
         "material_name",
         "material_code",
         "spec",
         "supplier_name",
+        "producer_name",
         "supplier_batch_no",
         "unit",
         "warehouse_location",
         "material_attribute",
+        "belongs_to",
+        "quality_status",
+        "operator_name",
         "workshop_code",
         "vehicle_no",
         "tank_no",
         "quantity",
+        "batch_balance",
         "gross_weight",
         "tare_weight",
         "net_weight",
         "inbound_date",
+        "production_date",
+        "expiry_date",
+        "retest_date",
     )
 )
 
@@ -95,6 +118,14 @@ def _extract_text(value: Any) -> str | None:
 
 
 def _extract_number(value: Any) -> float | None:
+    # Lookup/公式数值字段形如 {"type":2,"value":[0]}，value 是数组；
+    # 多值直接拼接会得到错误数字，这里只取首个数值。
+    if isinstance(value, dict):
+        inner = value.get("value")
+        if isinstance(inner, list):
+            numbers = [item for item in inner if isinstance(item, int | float)]
+            if numbers:
+                return float(numbers[0])
     text = _extract_text(value)
     if not text:
         return None
@@ -113,7 +144,7 @@ def _extract_date(value: Any) -> Any:
         return None
     if isinstance(value, int | float):
         try:
-            return datetime.fromtimestamp(float(value) / 1000).date()
+            return datetime.fromtimestamp(float(value) / 1000, tz=FEISHU_TIMEZONE).date()
         except (OverflowError, OSError, ValueError):
             return None
     text = _extract_text(value)
@@ -128,10 +159,43 @@ def _extract_date(value: Any) -> Any:
     return None
 
 
-def build_record_values(fields: dict[str, Any], config: InboundSyncConfig) -> dict[str, Any]:
-    """按字段映射把飞书字段转成入库字段（缺失键不出现在结果里）。"""
+def resolve_record_kind(
+    material_name: str | None,
+    rules: Sequence[Any],
+    *,
+    force_tanker: bool = False,
+) -> tuple[bool, str | None]:
+    """返回 (是否写入槽车表, 命中的规则名称)。
+
+    ``force_tanker`` 为 True 时（槽车溶剂数据源）无条件进槽车表，规则名记空；
+    否则按槽车物料规则分流，命中即进槽车表。
+    """
+    if force_tanker:
+        return True, None
+    rule = match_tanker_material(material_name, rules)
+    if rule is None:
+        return False, None
+    return True, rule.material_name
+
+
+def needs_tanker_migration(current: Any, *, force_tanker: bool) -> bool:
+    """槽车源接管前落在常规台账的同一条记录，需要迁到槽车表而不是就地更新。"""
+    return force_tanker and isinstance(current, RawMaterialInboundRecord)
+
+
+def build_record_values(
+    fields: dict[str, Any],
+    config: InboundSyncConfig,
+    *,
+    field_mapping: dict[str, str] | None = None,
+) -> dict[str, Any]:
+    """按字段映射把飞书字段转成入库字段（缺失键不出现在结果里）。
+
+    ``field_mapping`` 缺省用入库表映射；槽车溶剂源传入 ``config.tanker_field_mapping``。
+    """
     values: dict[str, Any] = {}
-    for business_field, feishu_field in config.field_mapping.items():
+    mapping = field_mapping if field_mapping is not None else config.field_mapping
+    for business_field, feishu_field in mapping.items():
         if not isinstance(feishu_field, str) or not feishu_field:
             continue
         raw_value = fields.get(feishu_field)
@@ -139,7 +203,7 @@ def build_record_values(fields: dict[str, Any], config: InboundSyncConfig) -> di
             number = _extract_number(raw_value)
             if number is not None:
                 values[business_field] = number
-        elif business_field == "inbound_date":
+        elif business_field in _DATE_FIELDS:
             parsed_date = _extract_date(raw_value)
             if parsed_date is not None:
                 values[business_field] = parsed_date
@@ -164,41 +228,46 @@ def resolve_workshop_code(values: dict[str, Any], config: InboundSyncConfig) -> 
     return None
 
 
-async def _load_client(session: AsyncSession, config: InboundSyncConfig) -> WarehouseFeishuClient:
-    if not config.configured:
-        raise AppException(message="入库多维表未配置，请先在仓储模块配置中填写 App Token 与 Table ID")
+async def _load_client(session: AsyncSession, app_token: str) -> WarehouseFeishuClient:
     feishu_config = await WarehouseRepository(session).get_active_feishu_config()
     if feishu_config is None or not feishu_config.app_id or not feishu_config.encrypted_app_secret:
         raise AppException(message="仓储飞书应用凭证未配置，无法同步入库多维表")
     return WarehouseFeishuClient(
         app_id=feishu_config.app_id,
         app_secret=decrypt_secret(feishu_config.encrypted_app_secret),
-        app_token=config.app_token,
+        app_token=app_token,
     )
 
 
-async def _fetch_all_records(config: InboundSyncConfig) -> list[dict[str, Any]]:
+async def _fetch_all_records(
+    app_token: str,
+    table_id: str,
+    *,
+    source_label: str,
+) -> list[dict[str, Any]]:
     """预检连通性后分页拉取全部记录；失败即抛错，不返回部分结果。"""
     async with async_session_factory() as session:
-        client = await _load_client(session, config)
+        client = await _load_client(session, app_token)
         await client.get_tenant_access_token(force_refresh=True)
-        await client.list_fields(config.table_id, page_size=1)
+        await client.list_fields(table_id, page_size=1)
 
         records: list[dict[str, Any]] = []
         page_token: str | None = None
         for page in range(MAX_PAGES):
             try:
                 data = await client.search_records(
-                    config.table_id,
+                    table_id,
                     page_size=PAGE_SIZE,
                     page_token=page_token,
                 )
             except Exception as exc:  # noqa: BLE001 - 统一转业务错误，保留失败页码
                 logger.exception(
                     "fetch inbound feishu records failed",
-                    extra={"biz_module": MODULE, "page": page},
+                    extra={"biz_module": MODULE, "page": page, "source_label": source_label},
                 )
-                raise AppException(message=f"飞书多维表拉取失败（第 {page + 1} 页）：{_error_message(exc)}") from exc
+                raise AppException(
+                    message=f"飞书{source_label}拉取失败（第 {page + 1} 页）：{_error_message(exc)}"
+                ) from exc
             items = data.get("items") or []
             records.extend(item for item in items if isinstance(item, dict))
             if not data.get("has_more"):
@@ -207,7 +276,7 @@ async def _fetch_all_records(config: InboundSyncConfig) -> list[dict[str, Any]]:
             if not page_token:
                 break
         else:
-            raise AppException(message="飞书多维表记录过多，单次同步超过上限，请联系管理员分批处理")
+            raise AppException(message=f"飞书{source_label}记录过多，单次同步超过上限，请联系管理员分批处理")
         return records
 
 
@@ -226,14 +295,28 @@ async def sync_inbound_from_feishu(*, trigger_type: str = "manual") -> UUID:
         log_id = log.id
 
     config = await load_inbound_sync_config()
+    if not config.any_configured:
+        await _mark_failed(log_id, "入库多维表未配置，请先在仓储模块配置中填写 App Token 与 Table ID")
+        raise AppException(message="入库多维表未配置，请先在仓储模块配置中填写 App Token 与 Table ID")
+
     try:
-        records = await _fetch_all_records(config)
+        # 先全部拉完再落库：任一数据源失败整批放弃，避免半截数据
+        raw_records = (
+            await _fetch_all_records(config.app_token, config.table_id, source_label="原料入库表")
+            if config.configured
+            else []
+        )
+        tanker_records = (
+            await _fetch_all_records(config.tanker_app_token, config.tanker_table_id, source_label="槽车溶剂表")
+            if config.tanker_configured
+            else []
+        )
     except Exception as exc:  # noqa: BLE001 - 拉取失败直接落失败日志
         await _mark_failed(log_id, _error_message(exc))
         raise
 
     try:
-        counts = await _persist_records(records, config)
+        counts = await _persist_records(raw_records, tanker_records, config)
     except Exception as exc:  # noqa: BLE001 - 整批回滚后落失败日志
         logger.exception("persist inbound records failed", extra={"biz_module": MODULE, "log_id": str(log_id)})
         await _mark_failed(log_id, _error_message(exc))
@@ -273,82 +356,167 @@ async def _mark_failed(log_id: UUID, message: str) -> None:
         logger.exception("mark inbound sync failed log error", extra={"biz_module": MODULE, "log_id": str(log_id)})
 
 
-async def _persist_records(records: list[dict[str, Any]], config: InboundSyncConfig) -> dict[str, int]:
-    """单事务写入：任一条失败整批回滚。"""
-    counts = {"total": len(records), "inserted": 0, "updated": 0, "tanker": 0, "skipped": 0}
+async def _persist_records(
+    raw_records: list[dict[str, Any]],
+    tanker_records: list[dict[str, Any]],
+    config: InboundSyncConfig,
+) -> dict[str, int]:
+    """单事务写入两个数据源：任一条失败整批回滚。"""
+    counts = {
+        "total": len(raw_records) + len(tanker_records),
+        "inserted": 0,
+        "updated": 0,
+        "tanker": 0,
+        "skipped": 0,
+    }
 
     async with async_session_factory() as session:
         repo = WarehouseRepository(session)
         rules = [rule for rule in await repo.list_tanker_rules(active_only=True)]
 
-        record_ids = [str(item.get("record_id")) for item in records if item.get("record_id")]
-        existing_raw = await repo.list_by_feishu_record_ids(RawMaterialInboundRecord, record_ids)
-        existing_tanker = await repo.list_by_feishu_record_ids(TankerInboundRecord, record_ids)
-        existing: dict[str, RawMaterialInboundRecord | TankerInboundRecord] = {**existing_raw, **existing_tanker}
+        raw_ids = [str(item.get("record_id")) for item in raw_records if item.get("record_id")]
+        tanker_ids = [str(item.get("record_id")) for item in tanker_records if item.get("record_id")]
+        existing: dict[str, RawMaterialInboundRecord | TankerInboundRecord] = {
+            **await repo.list_by_feishu_record_ids(RawMaterialInboundRecord, raw_ids),
+            **await repo.list_by_feishu_record_ids(TankerInboundRecord, tanker_ids),
+        }
+        used_batch_nos = await repo.list_inbound_batch_nos()
 
-        for item in records:
-            record_id = str(item.get("record_id") or "").strip()
-            fields = item.get("fields") or {}
-            if not record_id or not isinstance(fields, dict):
-                counts["skipped"] += 1
-                continue
+        await _upsert_records(
+            session,
+            records=raw_records,
+            config=config,
+            field_mapping=config.field_mapping,
+            source_table_id=config.table_id,
+            rules=rules,
+            existing=existing,
+            used_batch_nos=used_batch_nos,
+            counts=counts,
+        )
+        await _upsert_records(
+            session,
+            records=tanker_records,
+            config=config,
+            field_mapping=config.tanker_field_mapping,
+            source_table_id=config.tanker_table_id,
+            rules=rules,
+            existing=existing,
+            used_batch_nos=used_batch_nos,
+            counts=counts,
+            force_tanker=True,
+        )
 
-            values = build_record_values(fields, config)
-            material_name = str(values.get("material_name") or "").strip()
-            if not material_name:
-                logger.warning(
-                    "inbound record without material name skipped",
-                    extra={"biz_module": MODULE, "feishu_record_id": record_id},
+        await session.commit()
+    return counts
+
+
+async def _upsert_records(
+    session: AsyncSession,
+    *,
+    records: list[dict[str, Any]],
+    config: InboundSyncConfig,
+    field_mapping: dict[str, str],
+    source_table_id: str,
+    rules: Sequence[Any],
+    existing: dict[str, RawMaterialInboundRecord | TankerInboundRecord],
+    used_batch_nos: set[str],
+    counts: dict[str, int],
+    force_tanker: bool = False,
+) -> None:
+    for item in records:
+        record_id = str(item.get("record_id") or "").strip()
+        fields = item.get("fields") or {}
+        if not record_id or not isinstance(fields, dict):
+            counts["skipped"] += 1
+            continue
+
+        values = build_record_values(fields, config, field_mapping=field_mapping)
+        material_name = str(values.get("material_name") or "").strip()
+        if not material_name:
+            logger.warning(
+                "inbound record without material name skipped",
+                extra={"biz_module": MODULE, "feishu_record_id": record_id, "source_table_id": source_table_id},
+            )
+            counts["skipped"] += 1
+            continue
+
+        if values.get("quantity") is not None and not values.get("unit"):
+            values["unit"] = config.quantity_unit
+        values["workshop_code"] = resolve_workshop_code(values, config)
+        values["raw_fields"] = fields
+        values["last_synced_at"] = datetime.now().astimezone()
+
+        migrated_batch_no: str | None = None
+        current = existing.get(record_id)
+        if current is not None:
+            if needs_tanker_migration(current, force_tanker=force_tanker):
+                # 槽车溶剂表接入前，这些记录曾落在常规台账；改由槽车源接管时迁到槽车表，
+                # 避免同一批货在两本台账各留一份。
+                migrated_batch_no = str(current.internal_batch_no)
+                used_batch_nos.discard(migrated_batch_no)
+                current.is_deleted = True
+                existing.pop(record_id, None)
+                logger.info(
+                    "inbound record migrated to tanker table",
+                    extra={"biz_module": MODULE, "feishu_record_id": record_id, "batch_no": migrated_batch_no},
                 )
-                counts["skipped"] += 1
-                continue
-
-            values["workshop_code"] = resolve_workshop_code(values, config)
-            values["raw_fields"] = fields
-            values["last_synced_at"] = datetime.now().astimezone()
-
-            current = existing.get(record_id)
-            if current is not None:
+            else:
                 _apply_updates(current, values)
                 counts["updated"] += 1
                 continue
 
-            rule = match_tanker_material(material_name, rules)
+        # 飞书已有批号（历史数据）直接沿用，缺失才按规则生成，避免同一物料两套批号
+        declared_batch_no = str(values.pop("internal_batch_no", "") or "").strip() or (migrated_batch_no or "")
+        if declared_batch_no:
+            if declared_batch_no in used_batch_nos:
+                logger.warning(
+                    "inbound record batch no duplicated, skipped",
+                    extra={
+                        "biz_module": MODULE,
+                        "feishu_record_id": record_id,
+                        "batch_no": declared_batch_no,
+                        "source_table_id": source_table_id,
+                    },
+                )
+                counts["skipped"] += 1
+                continue
+            batch_no = declared_batch_no
+        else:
             batch_no = await next_batch_no(session)
-            record: TankerInboundRecord | RawMaterialInboundRecord
-            if rule is not None:
-                record = TankerInboundRecord(
-                    internal_batch_no=batch_no,
-                    feishu_record_id=record_id,
-                    source_table_id=config.table_id,
-                    matched_rule_name=rule.material_name,
-                    status="inbound",
-                    **values,
-                )
-                counts["tanker"] += 1
-            else:
-                record = RawMaterialInboundRecord(
-                    internal_batch_no=batch_no,
-                    feishu_record_id=record_id,
-                    source_table_id=config.table_id,
-                    status="inbound",
-                    **values,
-                )
-            session.add(record)
-            the_rule_name = rule.material_name if rule is not None else None
-            logger.info(
-                "inbound record created",
-                extra={
-                    "biz_module": MODULE,
-                    "feishu_record_id": record_id,
-                    "batch_no": batch_no,
-                    "tanker_rule": the_rule_name,
-                },
-            )
-            counts["inserted"] += 1
+        used_batch_nos.add(batch_no)
 
-        await session.commit()
-    return counts
+        is_tanker, matched_rule_name = resolve_record_kind(material_name, rules, force_tanker=force_tanker)
+        record: TankerInboundRecord | RawMaterialInboundRecord
+        if is_tanker:
+            record = TankerInboundRecord(
+                internal_batch_no=batch_no,
+                feishu_record_id=record_id,
+                source_table_id=source_table_id,
+                matched_rule_name=matched_rule_name,
+                status="inbound",
+                **values,
+            )
+            counts["tanker"] += 1
+        else:
+            record = RawMaterialInboundRecord(
+                internal_batch_no=batch_no,
+                feishu_record_id=record_id,
+                source_table_id=source_table_id,
+                status="inbound",
+                **values,
+            )
+        session.add(record)
+        logger.info(
+            "inbound record created",
+            extra={
+                "biz_module": MODULE,
+                "feishu_record_id": record_id,
+                "batch_no": batch_no,
+                "tanker_rule": matched_rule_name,
+                "source_table_id": source_table_id,
+            },
+        )
+        counts["inserted"] += 1
 
 
 def _apply_updates(record: RawMaterialInboundRecord | TankerInboundRecord, values: dict[str, Any]) -> None:

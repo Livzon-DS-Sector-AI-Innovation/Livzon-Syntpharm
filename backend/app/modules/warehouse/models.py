@@ -310,12 +310,22 @@ class InboundRecordMixin:
     material_name: Mapped[str] = mapped_column(String(255), nullable=False, comment="物料名称")
     spec: Mapped[str | None] = mapped_column(String(255), nullable=True, comment="规格")
     supplier_name: Mapped[str | None] = mapped_column(String(255), nullable=True, comment="供应商名称")
+    producer_name: Mapped[str | None] = mapped_column(String(255), nullable=True, comment="生产商")
     supplier_batch_no: Mapped[str | None] = mapped_column(String(128), nullable=True, comment="供应商批号")
     quantity: Mapped[Decimal | None] = mapped_column(Numeric(18, 4), nullable=True, comment="到货数量")
+    batch_balance: Mapped[Decimal | None] = mapped_column(
+        Numeric(18, 4), nullable=True, comment="批结存量（飞书实时结存，每次同步刷新）"
+    )
     unit: Mapped[str | None] = mapped_column(String(32), nullable=True, comment="单位")
     warehouse_location: Mapped[str | None] = mapped_column(String(128), nullable=True, comment="库位")
-    material_attribute: Mapped[str | None] = mapped_column(String(128), nullable=True, comment="物料属性")
+    material_attribute: Mapped[str | None] = mapped_column(String(128), nullable=True, comment="物态/物料属性")
+    belongs_to: Mapped[str | None] = mapped_column(String(64), nullable=True, comment="所属（头孢/非头孢等）")
+    quality_status: Mapped[str | None] = mapped_column(String(32), nullable=True, comment="质量状态（合格/放行等）")
     inbound_date: Mapped[date | None] = mapped_column(Date, nullable=True, comment="入库日期")
+    production_date: Mapped[date | None] = mapped_column(Date, nullable=True, comment="生产日期")
+    expiry_date: Mapped[date | None] = mapped_column(Date, nullable=True, comment="有效期至")
+    retest_date: Mapped[date | None] = mapped_column(Date, nullable=True, comment="复验期至")
+    operator_name: Mapped[str | None] = mapped_column(String(64), nullable=True, comment="操作人")
     workshop_code: Mapped[str | None] = mapped_column(String(64), nullable=True, comment="车间编码（库存权限范围预留）")
     feishu_record_id: Mapped[str | None] = mapped_column(String(128), nullable=True, comment="飞书记录 ID（幂等键）")
     source_table_id: Mapped[str | None] = mapped_column(String(128), nullable=True, comment="来源飞书 table_id")
@@ -358,12 +368,13 @@ class RawMaterialInboundRecord(InboundRecordMixin, BaseModel):
         ),
         Index("ix_warehouse_raw_inbound_material_name", "material_name"),
         Index("ix_warehouse_raw_inbound_inbound_date", "inbound_date"),
+        Index("ix_warehouse_raw_inbound_quality_status", "quality_status"),
         {"schema": "warehouse", "comment": "原料入库-常规原料入库台账"},
     )
 
 
 class TankerInboundRecord(InboundRecordMixin, BaseModel):
-    """槽车专用管理表。与常规入库表解耦，避免槽车物料混入常规台账。"""
+    """槽车溶剂台账。与常规入库表解耦，避免槽车物料混入常规台账。"""
 
     __tablename__ = "tanker_inbound_records"
     __table_args__ = (
@@ -381,6 +392,7 @@ class TankerInboundRecord(InboundRecordMixin, BaseModel):
         ),
         Index("ix_warehouse_tanker_inbound_material_name", "material_name"),
         Index("ix_warehouse_tanker_inbound_inbound_date", "inbound_date"),
+        Index("ix_warehouse_tanker_inbound_quality_status", "quality_status"),
         {"schema": "warehouse", "comment": "原料入库-槽车专用管理表"},
     )
 
@@ -393,7 +405,7 @@ class TankerInboundRecord(InboundRecordMixin, BaseModel):
 
 
 class TankerMaterialRule(BaseModel):
-    """槽车物料名称规则：命中即分配到槽车专用表。"""
+    """槽车物料名称规则：命中即分配到槽车溶剂台账。"""
 
     __tablename__ = "tanker_material_rules"
     __table_args__ = (

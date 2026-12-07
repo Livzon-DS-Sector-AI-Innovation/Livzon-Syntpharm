@@ -432,9 +432,9 @@ DEFAULT_SETTINGS = [
     (
         "warehouse",
         "WAREHOUSE_BATCH_NO_YEAR_DIGITS",
-        "4",
+        "2",
         "int",
-        "厂内批号年份位数：4（2026）或 2（26）",
+        "厂内批号年份位数：2（26，与飞书历史批号一致）或 4（2026）",
     ),
     (
         "warehouse",
@@ -548,13 +548,23 @@ DEFAULT_SETTINGS = [
     (
         "warehouse",
         "WAREHOUSE_INBOUND_FIELD_MAPPING",
-        '{"material_name":"物料名称","material_code":"物料编码","spec":"规格",'
-        '"supplier_name":"供应商","supplier_batch_no":"供应商批号","quantity":"数量","unit":"单位",'
-        '"warehouse_location":"库位","material_attribute":"物料属性","inbound_date":"入库日期",'
-        '"workshop_code":"车间","vehicle_no":"车牌号","tank_no":"罐号","gross_weight":"毛重",'
-        '"tare_weight":"皮重","net_weight":"净重"}',
+        '{"internal_batch_no":"批号","material_name":"物料名称","material_code":"物料代码","spec":"规格",'
+        '"supplier_name":"供应商","producer_name":"生产商","supplier_batch_no":"供应商批号",'
+        '"quantity":"数量（kg)","batch_balance":"批结存量","unit":"单位","warehouse_location":"库位",'
+        '"material_attribute":"物态",'
+        '"belongs_to":"所属","quality_status":"状态","inbound_date":"入库日期",'
+        '"production_date":"生产日期","expiry_date":"有效期至","retest_date":"复验期至",'
+        '"operator_name":"操作人","workshop_code":"车间","vehicle_no":"车牌号","tank_no":"罐号",'
+        '"gross_weight":"毛重","tare_weight":"皮重","net_weight":"净重"}',
         "string",
         "业务字段到飞书字段名的映射（JSON）",
+    ),
+    (
+        "warehouse",
+        "WAREHOUSE_INBOUND_QUANTITY_UNIT",
+        "kg",
+        "string",
+        "多维表没有单位列时的默认数量单位",
     ),
     (
         "warehouse",
@@ -562,6 +572,31 @@ DEFAULT_SETTINGS = [
         "{}",
         "string",
         "物料名称到车间编码的映射（JSON），用于车间范围过滤",
+    ),
+    # 仓储管理 - 槽车溶剂多维表（第二数据源，整表写入槽车溶剂台账）
+    (
+        "warehouse",
+        "WAREHOUSE_TANKER_TABLE_ID",
+        "",
+        "string",
+        "槽车溶剂飞书多维表 Table ID（留空则不同步槽车溶剂表）",
+    ),
+    (
+        "warehouse",
+        "WAREHOUSE_TANKER_APP_TOKEN",
+        "",
+        "string",
+        "槽车溶剂飞书多维表 App Token（留空复用入库表 App Token）",
+    ),
+    (
+        "warehouse",
+        "WAREHOUSE_TANKER_FIELD_MAPPING",
+        '{"internal_batch_no":"批号","material_name":"物料名称","supplier_batch_no":"供应商批号",'
+        '"spec":"规格","quantity":"数量（kg)","supplier_name":"供应商","producer_name":"生产商",'
+        '"inbound_date":"入库日期","production_date":"生产日期","expiry_date":"有效期至",'
+        '"retest_date":"复验期至","operator_name":"操作人"}',
+        "string",
+        "槽车溶剂表业务字段到飞书字段名的映射（JSON）",
     ),
     # Platform-level AI settings
     (
@@ -881,6 +916,24 @@ SETTING_METADATA: dict[tuple[str, str], tuple[str, str, bool, str | None]] = {
         "同步设置",
         False,
         "物料名称到车间编码的 JSON，用于车间只读范围过滤",
+    ),
+    ("warehouse", "WAREHOUSE_TANKER_TABLE_ID"): (
+        "槽车溶剂多维表 Table ID",
+        "同步设置",
+        False,
+        "槽车溶剂飞书多维表 Table ID，留空则不同步该表",
+    ),
+    ("warehouse", "WAREHOUSE_TANKER_APP_TOKEN"): (
+        "槽车溶剂多维表 App Token",
+        "同步设置",
+        False,
+        "槽车溶剂飞书多维表 App Token，留空复用入库表",
+    ),
+    ("warehouse", "WAREHOUSE_TANKER_FIELD_MAPPING"): (
+        "槽车溶剂字段映射",
+        "同步设置",
+        False,
+        "槽车溶剂表业务字段到飞书字段名的 JSON 映射",
     ),
 }
 

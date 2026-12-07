@@ -13,6 +13,7 @@ import logging
 
 from app.core.database import async_session_factory
 from app.modules.warehouse.excel_sync import sync_excel_to_feishu
+from app.modules.warehouse.inbound_config import load_excel_config
 from app.modules.warehouse.inbound_sync import sync_inbound_from_feishu
 from app.modules.warehouse.repository import WarehouseRepository
 from app.platform.scheduler import ScheduleConfig, ScheduleStrategy, TaskDefinition
@@ -27,8 +28,19 @@ INBOUND_SYNC_TASK = "warehouse.feishu_to_inbound_sync"
 EXCEL_DIRECTION = "excel_to_feishu"
 
 
+async def _excel_configured() -> bool:
+    """请验表路径未配置时直接跳过，避免每天写一条必然失败的同步日志污染「最近一次」。"""
+    config = await load_excel_config()
+    if config.configured:
+        return True
+    logger.info("excel path not configured, skip scheduled excel sync", extra={"biz_module": MODULE})
+    return False
+
+
 async def run_excel_sync() -> None:
     try:
+        if not await _excel_configured():
+            return
         await sync_excel_to_feishu(trigger_type="scheduled")
     except Exception:  # noqa: BLE001 - 定时任务不允许抛到调度器
         logger.exception("scheduled excel sync failed", extra={"biz_module": MODULE})
@@ -36,6 +48,8 @@ async def run_excel_sync() -> None:
 
 async def run_excel_compensation() -> None:
     try:
+        if not await _excel_configured():
+            return
         async with async_session_factory() as session:
             has_success = await WarehouseRepository(session).has_successful_sync_today(direction=EXCEL_DIRECTION)
         if has_success:

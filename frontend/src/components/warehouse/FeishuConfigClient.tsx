@@ -50,6 +50,8 @@ const { TextArea } = Input
 interface FeishuConfigClientProps {
   initialConfig: WarehouseFeishuConfig
   initialTables: WarehouseFeishuTable[]
+  /** 嵌入模块配置页签时隐藏自带页头，避免与「模块配置 · 仓储管理」重复 */
+  embedded?: boolean
 }
 
 const domains: Array<{
@@ -114,6 +116,7 @@ function formatDate(value?: string | null) {
 export function FeishuConfigClient({
   initialConfig,
   initialTables,
+  embedded = false,
 }: FeishuConfigClientProps) {
   const { message } = useAppError()
   const [form] = Form.useForm<WarehouseFeishuConfigUpsert>()
@@ -380,17 +383,21 @@ export function FeishuConfigClient({
 
   return (
     <div className="max-w-[1180px]">
-      <div className="mb-6 flex flex-wrap items-start justify-between gap-3">
-        <div>
-          <h1 className="mb-2 text-[22px] font-semibold text-[var(--color-charcoal)]">
-            飞书配置
-          </h1>
-          <div className="flex items-center gap-2 text-[14px] text-[var(--color-steel)]">
-            <ApiOutlined />
-            <span>仓储管理</span>
-            {initialConfig.app_secret_configured && <Tag color="success">密钥已配置</Tag>}
+      <div
+        className={`mb-6 flex flex-wrap items-start justify-between gap-3${embedded ? ' justify-end' : ''}`}
+      >
+        {!embedded && (
+          <div>
+            <h1 className="mb-2 text-[22px] font-semibold text-[var(--color-charcoal)]">
+              飞书配置
+            </h1>
+            <div className="flex items-center gap-2 text-[14px] text-[var(--color-steel)]">
+              <ApiOutlined />
+              <span>仓储管理</span>
+              {initialConfig.app_secret_configured && <Tag color="success">密钥已配置</Tag>}
+            </div>
           </div>
-        </div>
+        )}
         <Space wrap>
           <PermissionGate code={PERM.warehouseFeishuConfigCreate}>
             <Button icon={<SyncOutlined />} loading={testing} onClick={handleTest}>

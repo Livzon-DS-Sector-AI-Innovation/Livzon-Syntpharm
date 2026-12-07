@@ -708,7 +708,7 @@ WAREHOUSE_PERMISSIONS: tuple[PermissionDef, ...] = (
     PermissionDef("warehouse:inbound:create", "新增原料入库记录", "warehouse", "inbound", "create"),
     PermissionDef("warehouse:inbound:update", "修改原料入库记录", "warehouse", "inbound", "update"),
     PermissionDef("warehouse:inbound:submit", "触发飞书入库同步", "warehouse", "inbound", "submit"),
-    PermissionDef("warehouse:tanker:read", "查看槽车专用管理表", "warehouse", "tanker", "read"),
+    PermissionDef("warehouse:tanker:read", "查看槽车溶剂台账", "warehouse", "tanker", "read"),
     PermissionDef("warehouse:tanker:update", "修改槽车入库记录", "warehouse", "tanker", "update"),
     PermissionDef("warehouse:report-extract:read", "查看供应商报告单识别记录", "warehouse", "report-extract", "read"),
     PermissionDef("warehouse:report-extract:create", "上传供应商报告单", "warehouse", "report-extract", "create"),

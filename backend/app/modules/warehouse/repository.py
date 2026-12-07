@@ -539,10 +539,25 @@ class WarehouseRepository:
         )
         return {str(item.feishu_record_id): item for item in result.scalars().all() if item.feishu_record_id}
 
+    async def list_inbound_batch_nos(self) -> set[str]:
+        """两张入库表已占用的厂内批号，供同步时校验飞书批号冲突。"""
+        batch_nos: set[str] = set()
+        for model in (RawMaterialInboundRecord, TankerInboundRecord):
+            result = await self.session.execute(select(model.internal_batch_no).where(model.is_deleted.is_(False)))
+            batch_nos.update(str(item) for item in result.scalars().all())
+        return batch_nos
+
     # ── 同步日志 ────────────────────────────────────────────────────
 
     async def create_sync_log(self, *, direction: str, trigger_type: str) -> InboundSyncLog:
-        log = InboundSyncLog(direction=direction, trigger_type=trigger_type, status="running")
+        log = InboundSyncLog(
+            direction=direction,
+            trigger_type=trigger_type,
+            status="running",
+            # 之前漏写 started_at，导致「最近一次同步」按 started_at 排序失效、
+            # 当日成功判定 has_successful_sync_today 永远为假
+            started_at=datetime.now(UTC),
+        )
         self.session.add(log)
         await self.session.flush()
         return log
@@ -574,8 +589,18 @@ class WarehouseRepository:
         conditions = [InboundSyncLog.is_deleted.is_(False)]
         if direction:
             conditions.append(InboundSyncLog.direction == direction)
+        # 历史行 started_at 为空，用 finished_at / created_at 兜底，避免旧失败记录串到第一条
         result = await self.session.execute(
-            select(InboundSyncLog).where(*conditions).order_by(InboundSyncLog.started_at.desc()).limit(limit)
+            select(InboundSyncLog)
+            .where(*conditions)
+            .order_by(
+                func.coalesce(
+                    InboundSyncLog.started_at,
+                    InboundSyncLog.finished_at,
+                    InboundSyncLog.created_at,
+                ).desc()
+            )
+            .limit(limit)
         )
         return list(result.scalars().all())
 

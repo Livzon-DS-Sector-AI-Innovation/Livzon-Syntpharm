@@ -438,12 +438,20 @@ class InboundRecordResponse(BaseModel):
     material_name: str
     spec: str | None = None
     supplier_name: str | None = None
+    producer_name: str | None = None
     supplier_batch_no: str | None = None
     quantity: float | None = None
+    batch_balance: float | None = None
     unit: str | None = None
     warehouse_location: str | None = None
     material_attribute: str | None = None
+    belongs_to: str | None = None
+    quality_status: str | None = None
     inbound_date: date | None = None
+    production_date: date | None = None
+    expiry_date: date | None = None
+    retest_date: date | None = None
+    operator_name: str | None = None
     workshop_code: str | None = None
     feishu_record_id: str | None = None
     source_table_id: str | None = None

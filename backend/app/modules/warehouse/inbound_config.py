@@ -17,6 +17,13 @@
 - ``WAREHOUSE_INBOUND_APP_TOKEN`` / ``WAREHOUSE_INBOUND_TABLE_ID``：入库多维表
 - ``WAREHOUSE_INBOUND_FIELD_MAPPING``：业务字段 → 飞书字段名的 JSON 对象
 - ``WAREHOUSE_INBOUND_WORKSHOP_MAPPING``：物料名称 → 车间编码的 JSON 对象
+- ``WAREHOUSE_INBOUND_QUANTITY_UNIT``：多维表无单位列时的默认单位，默认 ``kg``
+- ``WAREHOUSE_TANKER_TABLE_ID``：槽车溶剂多维表 Table ID（留空则不同步槽车源）
+- ``WAREHOUSE_TANKER_APP_TOKEN``：槽车溶剂多维表 App Token（留空复用入库表 App Token）
+- ``WAREHOUSE_TANKER_FIELD_MAPPING``：槽车溶剂表业务字段 → 飞书字段名的 JSON 对象
+
+槽车溶剂表是独立的第二数据源，整表写入 ``tanker_inbound_records``，不再按物料规则分流；
+物料规则只负责把「入库表」里的槽车物料分流出来。
 """
 
 from __future__ import annotations
@@ -47,17 +54,27 @@ DEFAULT_COLUMN_MAPPING: dict[str, str] = {
     "spec": "G",
     "inbound_date": "H",
 }
+#: 与飞书「原料入库管理」多维表字段一一对应（字段名含全角括号，勿随手改）
 DEFAULT_FIELD_MAPPING: dict[str, str] = {
+    "internal_batch_no": "批号",
     "material_name": "物料名称",
-    "material_code": "物料编码",
+    "material_code": "物料代码",
     "spec": "规格",
     "supplier_name": "供应商",
+    "producer_name": "生产商",
     "supplier_batch_no": "供应商批号",
-    "quantity": "数量",
+    "quantity": "数量（kg)",
+    "batch_balance": "批结存量",
     "unit": "单位",
     "warehouse_location": "库位",
-    "material_attribute": "物料属性",
+    "material_attribute": "物态",
+    "belongs_to": "所属",
+    "quality_status": "状态",
     "inbound_date": "入库日期",
+    "production_date": "生产日期",
+    "expiry_date": "有效期至",
+    "retest_date": "复验期至",
+    "operator_name": "操作人",
     "workshop_code": "车间",
     "vehicle_no": "车牌号",
     "tank_no": "罐号",
@@ -65,6 +82,25 @@ DEFAULT_FIELD_MAPPING: dict[str, str] = {
     "tare_weight": "皮重",
     "net_weight": "净重",
 }
+
+#: 槽车溶剂表字段（飞书表无 物料代码/所属/物态/状态/批结存量，数量列名与入库表一致）
+DEFAULT_TANKER_FIELD_MAPPING: dict[str, str] = {
+    "internal_batch_no": "批号",
+    "material_name": "物料名称",
+    "supplier_batch_no": "供应商批号",
+    "spec": "规格",
+    "quantity": "数量（kg)",
+    "supplier_name": "供应商",
+    "producer_name": "生产商",
+    "inbound_date": "入库日期",
+    "production_date": "生产日期",
+    "expiry_date": "有效期至",
+    "retest_date": "复验期至",
+    "operator_name": "操作人",
+}
+
+#: 多维表没有单位列时（如「数量（kg)」），统一按此单位落库
+DEFAULT_QUANTITY_UNIT = "kg"
 
 #: Excel 写入字段与业务字段同名，便于确认页直接复用
 EXCEL_WRITABLE_FIELDS = (
@@ -137,16 +173,28 @@ class ExcelConfig:
 
 @dataclass(frozen=True)
 class InboundSyncConfig:
-    """飞书入库多维表配置。"""
+    """飞书入库多维表配置（原料入库表 + 可选的槽车溶剂表第二数据源）。"""
 
     app_token: str = ""
     table_id: str = ""
     field_mapping: dict[str, str] = field(default_factory=lambda: dict(DEFAULT_FIELD_MAPPING))
     workshop_mapping: dict[str, str] = field(default_factory=dict)
+    quantity_unit: str = DEFAULT_QUANTITY_UNIT
+    tanker_table_id: str = ""
+    tanker_app_token: str = ""
+    tanker_field_mapping: dict[str, str] = field(default_factory=lambda: dict(DEFAULT_TANKER_FIELD_MAPPING))
 
     @property
     def configured(self) -> bool:
         return bool(self.app_token.strip() and self.table_id.strip())
+
+    @property
+    def tanker_configured(self) -> bool:
+        return bool(self.tanker_table_id.strip() and self.tanker_app_token.strip())
+
+    @property
+    def any_configured(self) -> bool:
+        return self.configured or self.tanker_configured
 
 
 async def load_excel_config() -> ExcelConfig:
@@ -190,8 +238,12 @@ async def load_excel_config() -> ExcelConfig:
 async def load_inbound_sync_config() -> InboundSyncConfig:
     field_mapping_raw = await get_module_setting(MODULE, "WAREHOUSE_INBOUND_FIELD_MAPPING", "")
     workshop_raw = await get_module_setting(MODULE, "WAREHOUSE_INBOUND_WORKSHOP_MAPPING", "")
+    tanker_mapping_raw = await get_module_setting(MODULE, "WAREHOUSE_TANKER_FIELD_MAPPING", "")
+    app_token = (await get_module_setting(MODULE, "WAREHOUSE_INBOUND_APP_TOKEN", "")).strip()
+    # 槽车表与入库表同属一个多维表时无需重复填写 App Token
+    tanker_app_token = (await get_module_setting(MODULE, "WAREHOUSE_TANKER_APP_TOKEN", "")).strip() or app_token
     return InboundSyncConfig(
-        app_token=(await get_module_setting(MODULE, "WAREHOUSE_INBOUND_APP_TOKEN", "")).strip(),
+        app_token=app_token,
         table_id=(await get_module_setting(MODULE, "WAREHOUSE_INBOUND_TABLE_ID", "")).strip(),
         field_mapping=_load_json_object(
             field_mapping_raw,
@@ -202,5 +254,16 @@ async def load_inbound_sync_config() -> InboundSyncConfig:
             workshop_raw,
             key="WAREHOUSE_INBOUND_WORKSHOP_MAPPING",
             default={},
+        ),
+        quantity_unit=(
+            await get_module_setting(MODULE, "WAREHOUSE_INBOUND_QUANTITY_UNIT", DEFAULT_QUANTITY_UNIT)
+        ).strip()
+        or DEFAULT_QUANTITY_UNIT,
+        tanker_table_id=(await get_module_setting(MODULE, "WAREHOUSE_TANKER_TABLE_ID", "")).strip(),
+        tanker_app_token=tanker_app_token,
+        tanker_field_mapping=_load_json_object(
+            tanker_mapping_raw,
+            key="WAREHOUSE_TANKER_FIELD_MAPPING",
+            default=DEFAULT_TANKER_FIELD_MAPPING,
         ),
     )

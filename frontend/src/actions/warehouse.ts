@@ -9,6 +9,8 @@ import type {
   WarehouseFeishuConfigUpsert,
 } from '@/types/warehouse'
 import {
+  fetchWarehouseFeishuConfig as fetchWarehouseFeishuConfigServer,
+  fetchWarehouseFeishuTables as fetchWarehouseFeishuTablesServer,
   saveWarehouseFeishuConfig as saveWarehouseFeishuConfigServer,
   testWarehouseFeishuConfig as testWarehouseFeishuConfigServer,
   refreshWarehouseFeishuTables as refreshWarehouseFeishuTablesServer,
@@ -31,12 +33,21 @@ async function getAuthToken(): Promise<string | undefined> {
   return cookieStore.get('auth_token')?.value
 }
 
+// 飞书配置已并入「模块配置 → 飞书配置」页签，页签为客户端组件，数据经此 action 取。
+export async function getWarehouseFeishuConfig() {
+  return fetchWarehouseFeishuConfigServer()
+}
+
+export async function getWarehouseFeishuTables() {
+  return fetchWarehouseFeishuTablesServer()
+}
+
 export async function saveWarehouseFeishuConfig(
   data: WarehouseFeishuConfigUpsert,
 ) {
   const token = await getAuthToken()
   const response = await saveWarehouseFeishuConfigServer(token, data)
-  revalidatePath('/warehouse/feishu-config')
+  revalidatePath('/warehouse/settings')
   return response
 }
 
@@ -50,7 +61,7 @@ export async function testWarehouseFeishuConfig(
 export async function refreshWarehouseFeishuTables() {
   const token = await getAuthToken()
   const response = await refreshWarehouseFeishuTablesServer(token)
-  revalidatePath('/warehouse/feishu-config')
+  revalidatePath('/warehouse/settings')
   revalidatePath('/warehouse/raw-material')
   revalidatePath('/warehouse/packaging')
   revalidatePath('/warehouse/product')
@@ -63,7 +74,7 @@ export async function setWarehouseFeishuTableEnabled(
 ) {
   const token = await getAuthToken()
   const response = await setWarehouseFeishuTableEnabledServer(token, tableId, isEnabled)
-  revalidatePath('/warehouse/feishu-config')
+  revalidatePath('/warehouse/settings')
   revalidatePath('/warehouse/raw-material')
   revalidatePath('/warehouse/packaging')
   revalidatePath('/warehouse/product')
@@ -76,7 +87,7 @@ export async function setWarehouseFeishuTablesEnabled(
 ) {
   const token = await getAuthToken()
   const response = await setWarehouseFeishuTablesEnabledServer(token, tableIds, isEnabled)
-  revalidatePath('/warehouse/feishu-config')
+  revalidatePath('/warehouse/settings')
   revalidatePath('/warehouse/raw-material')
   revalidatePath('/warehouse/packaging')
   revalidatePath('/warehouse/product')
@@ -86,7 +97,7 @@ export async function setWarehouseFeishuTablesEnabled(
 export async function syncWarehouseFeishuTable(tableId: string) {
   const token = await getAuthToken()
   const response = await syncWarehouseFeishuTableServer(token, tableId)
-  revalidatePath('/warehouse/feishu-config')
+  revalidatePath('/warehouse/settings')
   revalidatePath('/warehouse/raw-material')
   revalidatePath('/warehouse/packaging')
   revalidatePath('/warehouse/product')

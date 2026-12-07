@@ -1,7 +1,7 @@
 'use client'
 
 import { useState, useTransition } from 'react'
-import { Alert, Button, Form, Input, Modal, Popconfirm, Select, Switch, Table, Tag, Typography } from 'antd'
+import { Alert, Button, Empty, Form, Input, Modal, Popconfirm, Select, Switch, Table, Tag, Typography } from 'antd'
 
 import { createTankerRule, deleteTankerRule, updateTankerRule } from '@/actions/warehouse'
 import { usePermission } from '@/hooks/usePermission'
@@ -93,10 +93,7 @@ export function TankerRulesClient({ rules }: TankerRulesClientProps) {
 
   return (
     <div className="space-y-4">
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <div className="text-[13px] text-[var(--color-steel)]">
-          命中规则的物料只进入槽车专用管理表，不会写入常规原料入库台账。
-        </div>
+      <div className="flex flex-wrap items-center justify-end gap-3">
         {!loading && canCreate ? (
           <Button type="primary" onClick={openCreate}>
             新增规则
@@ -109,76 +106,82 @@ export function TankerRulesClient({ rules }: TankerRulesClientProps) {
         <Alert type="info" showIcon message="当前账号只能查看规则，维护请联系仓储管理员" />
       ) : null}
 
-      <Table<TankerMaterialRule>
-        rowKey="id"
-        size="middle"
-        dataSource={rules}
-        pagination={false}
-        locale={{ emptyText: '暂无槽车物料规则' }}
-        columns={[
-          { title: '物料名称', dataIndex: 'material_name', key: 'material_name', width: 180 },
-          {
-            title: '匹配方式',
-            dataIndex: 'match_mode',
-            key: 'match_mode',
-            width: 110,
-            render: (value: string) => (value === 'contains' ? '包含' : '精确'),
-          },
-          {
-            title: '别名',
-            dataIndex: 'aliases',
-            key: 'aliases',
-            render: (aliases: string[]) =>
-              aliases?.length ? aliases.map((alias) => <Tag key={alias}>{alias}</Tag>) : '—',
-          },
-          {
-            title: '启用',
-            dataIndex: 'is_active',
-            key: 'is_active',
-            width: 90,
-            render: (value: boolean) => (value ? <Tag color="green">启用</Tag> : <Tag>停用</Tag>),
-          },
-          { title: '备注', dataIndex: 'remark', key: 'remark', render: (value: string | null) => value || '—' },
-          {
-            title: '更新时间',
-            dataIndex: 'updated_at',
-            key: 'updated_at',
-            width: 170,
-            render: (value: string | null) => (value ? new Date(value).toLocaleString('zh-CN') : '—'),
-          },
-          {
-            title: '操作',
-            key: 'actions',
-            width: 130,
-            render: (_, record) => (
-              <div className="flex items-center gap-2">
-                {!loading && canUpdate ? (
-                  <button
-                    type="button"
-                    className="cursor-pointer text-[13px] text-[var(--color-primary)] hover:underline"
-                    onClick={() => openEdit(record)}
-                  >
-                    编辑
-                  </button>
-                ) : null}
-                {!loading && canDelete ? (
-                  <Popconfirm
-                    title="删除规则"
-                    description="仅停止后续分流，历史入库记录不受影响"
-                    okText="删除"
-                    cancelText="取消"
-                    onConfirm={() => remove(record)}
-                  >
-                    <button type="button" className="cursor-pointer text-[13px] text-[var(--color-error)] hover:underline">
-                      删除
+      <section className="rounded-xl border border-[var(--color-hairline)] bg-[var(--color-canvas)] p-4">
+        <Table<TankerMaterialRule>
+          rowKey="id"
+          size="middle"
+          dataSource={rules}
+          pagination={false}
+          styles={{
+            header: { cell: { textAlign: 'center', whiteSpace: 'nowrap' } },
+            body: { cell: { textAlign: 'center' } },
+          }}
+          locale={{ emptyText: <Empty image={Empty.PRESENTED_IMAGE_SIMPLE} description="暂无槽车物料规则" /> }}
+          columns={[
+            { title: '物料名称', dataIndex: 'material_name', key: 'material_name', width: 180 },
+            {
+              title: '匹配方式',
+              dataIndex: 'match_mode',
+              key: 'match_mode',
+              width: 110,
+              render: (value: string) => (value === 'contains' ? '包含' : '精确'),
+            },
+            {
+              title: '别名',
+              dataIndex: 'aliases',
+              key: 'aliases',
+              render: (aliases: string[]) =>
+                aliases?.length ? aliases.map((alias) => <Tag key={alias}>{alias}</Tag>) : '—',
+            },
+            {
+              title: '启用',
+              dataIndex: 'is_active',
+              key: 'is_active',
+              width: 90,
+              render: (value: boolean) => (value ? <Tag color="green">启用</Tag> : <Tag>停用</Tag>),
+            },
+            { title: '备注', dataIndex: 'remark', key: 'remark', render: (value: string | null) => value || '—' },
+            {
+              title: '更新时间',
+              dataIndex: 'updated_at',
+              key: 'updated_at',
+              width: 170,
+              render: (value: string | null) => (value ? new Date(value).toLocaleString('zh-CN') : '—'),
+            },
+            {
+              title: '操作',
+              key: 'actions',
+              width: 130,
+              render: (_, record) => (
+                <div className="flex items-center gap-2">
+                  {!loading && canUpdate ? (
+                    <button
+                      type="button"
+                      className="cursor-pointer text-[13px] text-[var(--color-primary)] hover:underline"
+                      onClick={() => openEdit(record)}
+                    >
+                      编辑
                     </button>
-                  </Popconfirm>
-                ) : null}
-              </div>
-            ),
-          },
-        ]}
-      />
+                  ) : null}
+                  {!loading && canDelete ? (
+                    <Popconfirm
+                      title="删除规则"
+                      description="仅停止后续分流，历史入库记录不受影响"
+                      okText="删除"
+                      cancelText="取消"
+                      onConfirm={() => remove(record)}
+                    >
+                      <button type="button" className="cursor-pointer text-[13px] text-[var(--color-error)] hover:underline">
+                        删除
+                      </button>
+                    </Popconfirm>
+                  ) : null}
+                </div>
+              ),
+            },
+          ]}
+        />
+      </section>
 
       <Modal
         title={editing ? '编辑槽车物料规则' : '新增槽车物料规则'}

@@ -14,13 +14,12 @@ interface QuickEntry {
 }
 
 const QUICK_ENTRIES: QuickEntry[] = [
-  { href: '/warehouse/inbound/raw-materials', label: '入库管理', description: '原料入库台账、槽车专用表与报告单识别' },
+  { href: '/warehouse/inbound/raw-materials', label: '入库管理', description: '原料入库台账、槽车溶剂与报告单识别' },
   { href: '/warehouse/outbound', label: '出库管理', description: '出库记录与单据（本期未开放）' },
   { href: '/warehouse/raw-material', label: '原料管理', description: '原料飞书多维表同步快照' },
   { href: '/warehouse/packaging', label: '包装管理', description: '原辅料及包材飞书同步快照' },
   { href: '/warehouse/product', label: '成品管理', description: '成品与五金飞书同步快照' },
-  { href: '/warehouse/feishu-config', label: '飞书配置', description: '应用凭证、数据表启用与同步' },
-  { href: '/warehouse/settings', label: '模块配置', description: '仓储运行时参数与批号规则' },
+  { href: '/warehouse/settings', label: '模块配置', description: '仓储运行时参数、飞书配置与批号规则' },
 ]
 
 function formatDateTime(value?: string | null): string {

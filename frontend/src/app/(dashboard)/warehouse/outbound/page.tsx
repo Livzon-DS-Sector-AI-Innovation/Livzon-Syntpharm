@@ -16,7 +16,7 @@ export default function WarehouseOutboundPage() {
         </div>
         <div className="text-[16px] font-medium text-[var(--color-charcoal)]">本期暂未开放</div>
         <div className="max-w-[420px] text-[13px] leading-6 text-[var(--color-steel)]">
-          出库记录与出库单据将在后续版本上线。当前可先在入库管理中查看原料入库台账与槽车专用表。
+          出库记录与出库单据将在后续版本上线。当前可先在入库管理中查看原料入库台账与槽车溶剂。
         </div>
         <div className="mt-2 flex items-center gap-3">
           <Link

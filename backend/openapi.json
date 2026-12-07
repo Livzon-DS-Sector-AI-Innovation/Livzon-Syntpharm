@@ -42113,7 +42113,7 @@
           "\u4ed3\u50a8\u7ba1\u7406",
           "warehouse-inbound"
         ],
-        "summary": "\u69fd\u8f66\u4e13\u7528\u7ba1\u7406\u8868",
+        "summary": "\u69fd\u8f66\u6eb6\u5242\u53f0\u8d26",
         "operationId": "list_inbound_tankers_api_v1_warehouse_inbound_tankers_get",
         "parameters": [
           {
@@ -148568,6 +148568,17 @@
             ],
             "title": "Supplier Name"
           },
+          "producer_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Producer Name"
+          },
           "supplier_batch_no": {
             "anyOf": [
               {
@@ -148589,6 +148600,17 @@
               }
             ],
             "title": "Quantity"
+          },
+          "batch_balance": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Batch Balance"
           },
           "unit": {
             "anyOf": [
@@ -148623,6 +148645,28 @@
             ],
             "title": "Material Attribute"
           },
+          "belongs_to": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Belongs To"
+          },
+          "quality_status": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Quality Status"
+          },
           "inbound_date": {
             "anyOf": [
               {
@@ -148634,6 +148678,53 @@
               }
             ],
             "title": "Inbound Date"
+          },
+          "production_date": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Production Date"
+          },
+          "expiry_date": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Expiry Date"
+          },
+          "retest_date": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Retest Date"
+          },
+          "operator_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Operator Name"
           },
           "workshop_code": {
             "anyOf": [
@@ -195363,6 +195454,17 @@
             ],
             "title": "Supplier Name"
           },
+          "producer_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Producer Name"
+          },
           "supplier_batch_no": {
             "anyOf": [
               {
@@ -195384,6 +195486,17 @@
               }
             ],
             "title": "Quantity"
+          },
+          "batch_balance": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Batch Balance"
           },
           "unit": {
             "anyOf": [
@@ -195418,6 +195531,28 @@
             ],
             "title": "Material Attribute"
           },
+          "belongs_to": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Belongs To"
+          },
+          "quality_status": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Quality Status"
+          },
           "inbound_date": {
             "anyOf": [
               {
@@ -195429,6 +195564,53 @@
               }
             ],
             "title": "Inbound Date"
+          },
+          "production_date": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Production Date"
+          },
+          "expiry_date": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Expiry Date"
+          },
+          "retest_date": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Retest Date"
+          },
+          "operator_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Operator Name"
           },
           "workshop_code": {
             "anyOf": [

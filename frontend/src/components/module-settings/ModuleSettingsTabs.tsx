@@ -31,6 +31,9 @@ const CUSTOM_COMPONENTS: Record<ModuleSettingsCustomComponent, React.ComponentTy
     loading: TAB_FALLBACK,
   }),
   'hr-system': dynamic(() => import('./legacy/HrSystemSettings'), { loading: TAB_FALLBACK }),
+  'warehouse-feishu': dynamic(() => import('./legacy/WarehouseFeishuSettings'), {
+    loading: TAB_FALLBACK,
+  }),
 }
 
 /**

@@ -1,7 +1,7 @@
 'use client'
 
 import { useRouter, useSearchParams } from 'next/navigation'
-import { Drawer, Table, Tag, Typography } from 'antd'
+import { Drawer, Empty, Table, Typography } from 'antd'
 import type { ColumnsType } from 'antd/es/table'
 import { useState } from 'react'
 
@@ -23,10 +23,15 @@ function formatDate(value?: string | null): string {
   return parsed.toLocaleDateString('zh-CN')
 }
 
-function formatWeight(value?: number | null): string {
+function formatQuantity(value?: number | null): string {
   return value === null || value === undefined ? '—' : `${value} kg`
 }
 
+function textOrDash(value?: string | null): string {
+  return value || '—'
+}
+
+/** 列顺序对齐飞书「槽车溶剂」多维表：批号 → 物料 → 规格 → 数量 → 供应商 → 供应商批号 → 生产商 → 日期 → 操作人 */
 export function TankerRecordTable({ items, total, page, pageSize }: TankerRecordTableProps) {
   const router = useRouter()
   const searchParams = useSearchParams()
@@ -34,36 +39,72 @@ export function TankerRecordTable({ items, total, page, pageSize }: TankerRecord
 
   const columns: ColumnsType<TankerInboundRecord> = [
     {
-      title: '厂内批号',
+      title: '批号',
       dataIndex: 'internal_batch_no',
       key: 'internal_batch_no',
-      width: 150,
+      width: 140,
       render: (value: string) => <Text code>{value}</Text>,
     },
     { title: '物料名称', dataIndex: 'material_name', key: 'material_name', width: 150 },
-    { title: '车牌号', dataIndex: 'vehicle_no', key: 'vehicle_no', width: 120, render: (value) => value || '—' },
-    { title: '罐号', dataIndex: 'tank_no', key: 'tank_no', width: 120, render: (value) => value || '—' },
-    { title: '毛重', dataIndex: 'gross_weight', key: 'gross_weight', width: 120, align: 'right', render: formatWeight },
-    { title: '皮重', dataIndex: 'tare_weight', key: 'tare_weight', width: 120, align: 'right', render: formatWeight },
-    { title: '净重', dataIndex: 'net_weight', key: 'net_weight', width: 120, align: 'right', render: formatWeight },
+    { title: '规格', dataIndex: 'spec', key: 'spec', width: 120, render: textOrDash },
+    { title: '数量（kg）', dataIndex: 'quantity', key: 'quantity', width: 120, render: formatQuantity },
     {
-      title: '命中规则',
-      dataIndex: 'matched_rule_name',
-      key: 'matched_rule_name',
-      width: 140,
-      render: (value: string | null) => (value ? <Tag color="purple">{value}</Tag> : '—'),
+      title: '供应商',
+      dataIndex: 'supplier_name',
+      key: 'supplier_name',
+      width: 200,
+      ellipsis: true,
+      render: textOrDash,
+    },
+    { title: '供应商批号', dataIndex: 'supplier_batch_no', key: 'supplier_batch_no', width: 140, render: textOrDash },
+    {
+      title: '生产商',
+      dataIndex: 'producer_name',
+      key: 'producer_name',
+      width: 200,
+      ellipsis: true,
+      render: textOrDash,
+    },
+    {
+      title: '生产日期',
+      dataIndex: 'production_date',
+      key: 'production_date',
+      width: 110,
+      render: (value: string | null) => formatDate(value),
+    },
+    {
+      title: '有效期至',
+      dataIndex: 'expiry_date',
+      key: 'expiry_date',
+      width: 110,
+      render: (value: string | null) => formatDate(value),
+    },
+    {
+      title: '复验期至',
+      dataIndex: 'retest_date',
+      key: 'retest_date',
+      width: 110,
+      render: (value: string | null) => formatDate(value),
     },
     {
       title: '入库日期',
       dataIndex: 'inbound_date',
       key: 'inbound_date',
-      width: 120,
+      width: 110,
       render: (value: string | null) => formatDate(value),
+    },
+    {
+      title: '操作人',
+      dataIndex: 'operator_name',
+      key: 'operator_name',
+      width: 100,
+      render: textOrDash,
     },
     {
       title: '操作',
       key: 'action',
-      width: 90,
+      width: 80,
+      fixed: 'right',
       render: (_, record) => (
         <button
           type="button"
@@ -85,32 +126,41 @@ export function TankerRecordTable({ items, total, page, pageSize }: TankerRecord
 
   return (
     <>
-      <Table<TankerInboundRecord>
-        rowKey="id"
-        size="middle"
-        columns={columns}
-        dataSource={items}
-        scroll={{ x: 1320 }}
-        locale={{ emptyText: '暂无槽车入库记录；命中槽车规则的物料只在本表呈现' }}
-        pagination={{
-          current: page,
-          pageSize,
-          total,
-          showSizeChanger: true,
-          showTotal: (count) => `共 ${count} 条`,
-          onChange: changePage,
-        }}
-      />
+      <section className="rounded-xl border border-[var(--color-hairline)] bg-[var(--color-canvas)] p-4">
+        <Table<TankerInboundRecord>
+          rowKey="id"
+          size="middle"
+          columns={columns}
+          dataSource={items}
+          scroll={{ x: 1680 }}
+          styles={{
+            header: { cell: { textAlign: 'center', whiteSpace: 'nowrap' } },
+            body: { cell: { textAlign: 'center' } },
+          }}
+          locale={{
+            emptyText: <Empty image={Empty.PRESENTED_IMAGE_SIMPLE} description="暂无槽车溶剂入库记录" />,
+          }}
+          pagination={{
+            current: page,
+            pageSize,
+            total,
+            showSizeChanger: true,
+            pageSizeOptions: ['10', '20', '50', '100'],
+            showQuickJumper: true,
+            showTotal: (count) => `共 ${count} 条`,
+            onChange: changePage,
+          }}
+        />
+      </section>
       <Drawer
-        title="槽车入库详情"
-        width={420}
+        title="槽车溶剂入库详情"
         open={selected !== null}
         onClose={() => setSelected(null)}
       >
         {selected ? (
           <div className="space-y-2 text-[13px] text-[var(--color-charcoal)]">
             <Paragraph>
-              <Text strong>厂内批号：</Text>
+              <Text strong>批号：</Text>
               {selected.internal_batch_no}
             </Paragraph>
             <Paragraph>
@@ -118,25 +168,44 @@ export function TankerRecordTable({ items, total, page, pageSize }: TankerRecord
               {selected.material_name}
             </Paragraph>
             <Paragraph>
+              <Text strong>规格：</Text>
+              {textOrDash(selected.spec)}
+            </Paragraph>
+            <Paragraph>
+              <Text strong>数量：</Text>
+              {formatQuantity(selected.quantity)}
+            </Paragraph>
+            <Paragraph>
               <Text strong>供应商：</Text>
-              {selected.supplier_name || '—'}
+              {textOrDash(selected.supplier_name)}
             </Paragraph>
             <Paragraph>
               <Text strong>供应商批号：</Text>
-              {selected.supplier_batch_no || '—'}
+              {textOrDash(selected.supplier_batch_no)}
             </Paragraph>
             <Paragraph>
-              <Text strong>车牌 / 罐号：</Text>
-              {selected.vehicle_no || '—'} / {selected.tank_no || '—'}
+              <Text strong>生产商：</Text>
+              {textOrDash(selected.producer_name)}
             </Paragraph>
             <Paragraph>
-              <Text strong>毛重 / 皮重 / 净重：</Text>
-              {formatWeight(selected.gross_weight)} / {formatWeight(selected.tare_weight)} /{' '}
-              {formatWeight(selected.net_weight)}
+              <Text strong>生产日期：</Text>
+              {formatDate(selected.production_date)}
             </Paragraph>
             <Paragraph>
-              <Text strong>命中规则：</Text>
-              {selected.matched_rule_name || '—'}
+              <Text strong>有效期至：</Text>
+              {formatDate(selected.expiry_date)}
+            </Paragraph>
+            <Paragraph>
+              <Text strong>复验期至：</Text>
+              {formatDate(selected.retest_date)}
+            </Paragraph>
+            <Paragraph>
+              <Text strong>入库日期：</Text>
+              {formatDate(selected.inbound_date)}
+            </Paragraph>
+            <Paragraph>
+              <Text strong>操作人：</Text>
+              {textOrDash(selected.operator_name)}
             </Paragraph>
             <Paragraph>
               <Text strong>最近同步：</Text>
