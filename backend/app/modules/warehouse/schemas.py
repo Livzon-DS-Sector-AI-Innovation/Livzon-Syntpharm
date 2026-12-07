@@ -308,3 +308,70 @@ class WarehouseFeishuConnectivityApiResponse(BaseModel):
     message: str = "success"
     data: WarehouseFeishuConnectivityResult
     meta: dict[str, int] | None = None
+
+
+TankerMaterialMatchMode = Literal["exact", "contains"]
+
+
+class TankerMaterialRuleUpsert(BaseModel):
+    """槽车物料规则新增/修改入参。"""
+
+    material_name: str = Field(..., max_length=255)
+    match_mode: TankerMaterialMatchMode = "exact"
+    aliases: list[str] = Field(default_factory=list)
+    is_active: bool = True
+    remark: str | None = None
+
+    @field_validator("material_name", mode="before")
+    @classmethod
+    def normalize_material_name(cls, value: str | None) -> str | None:
+        return _strip_text(value)
+
+    @field_validator("aliases", mode="before")
+    @classmethod
+    def normalize_aliases(cls, value: list[str] | None) -> list[str]:
+        if not value:
+            return []
+        cleaned: list[str] = []
+        for item in value:
+            text_value = _strip_text(item)
+            if text_value:
+                cleaned.append(text_value)
+        return cleaned
+
+    @field_validator("remark", mode="before")
+    @classmethod
+    def normalize_remark(cls, value: str | None) -> str | None:
+        return _clean_text(value)
+
+
+class TankerMaterialRuleResponse(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    id: UUID
+    material_name: str
+    match_mode: str
+    aliases: list[str] = Field(default_factory=list)
+    is_active: bool = True
+    remark: str | None = None
+    created_at: datetime | None = None
+    updated_at: datetime | None = None
+
+    @field_validator("aliases", mode="before")
+    @classmethod
+    def coerce_aliases(cls, value: list[str] | None) -> list[str]:
+        return value or []
+
+
+class TankerMaterialRuleListApiResponse(BaseModel):
+    code: int = 200
+    message: str = "success"
+    data: list[TankerMaterialRuleResponse]
+    meta: dict[str, int] | None = None
+
+
+class TankerMaterialRuleApiResponse(BaseModel):
+    code: int = 200
+    message: str = "success"
+    data: TankerMaterialRuleResponse
+    meta: dict[str, int] | None = None

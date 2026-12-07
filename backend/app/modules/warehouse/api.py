@@ -14,6 +14,10 @@ from app.modules.warehouse.schemas import (
     ProductInventoryResponse,
     RawMaterialListResponse,
     RawMaterialResponse,
+    TankerMaterialRuleApiResponse,
+    TankerMaterialRuleListApiResponse,
+    TankerMaterialRuleResponse,
+    TankerMaterialRuleUpsert,
     WarehouseFeishuConfigApiResponse,
     WarehouseFeishuConfigUpsert,
     WarehouseFeishuConnectivityApiResponse,
@@ -28,6 +32,7 @@ from app.modules.warehouse.schemas import (
     WarehouseFeishuWsStatusApiResponse,
 )
 from app.modules.warehouse.service import WarehouseService
+from app.modules.warehouse.tanker_rules import TankerRuleService
 from app.shared.module_api import create_module_router
 from app.shared.module_registry import MODULES_BY_CODE
 
@@ -331,3 +336,78 @@ async def restart_feishu_ws(
     from app.modules.warehouse.ws_client import restart_ws_from_db
 
     return build_response(data=(await restart_ws_from_db()).model_dump(mode="json"))
+
+
+def get_tanker_rule_service(
+    session: AsyncSession = Depends(get_db),
+) -> TankerRuleService:
+    return TankerRuleService(session)
+
+
+@router.get(
+    "/inbound/tanker-rules",
+    summary="槽车物料规则列表",
+    response_model=TankerMaterialRuleListApiResponse,
+)
+async def list_tanker_rules(
+    current_user: RequiredUser,
+    ctx: PermissionContext = Depends(require_permission("warehouse:tanker-rule:read")),
+    active_only: bool = Query(default=False, description="仅返回启用规则"),
+    service: TankerRuleService = Depends(get_tanker_rule_service),
+) -> Any:
+    rules = await service.list_rules(active_only=active_only)
+    data = [TankerMaterialRuleResponse.model_validate(rule).model_dump(mode="json") for rule in rules]
+
+    return build_response(data=data)
+
+
+@router.post(
+    "/inbound/tanker-rules",
+    summary="新增槽车物料规则",
+    response_model=TankerMaterialRuleApiResponse,
+)
+async def create_tanker_rule(
+    current_user: RequiredUser,
+    payload: TankerMaterialRuleUpsert,
+    ctx: PermissionContext = Depends(require_permission("warehouse:tanker-rule:create")),
+    service: TankerRuleService = Depends(get_tanker_rule_service),
+) -> Any:
+    rule = await service.create_rule(payload)
+    data = TankerMaterialRuleResponse.model_validate(rule).model_dump(mode="json")
+
+    return build_response(data=data)
+
+
+@router.put(
+    "/inbound/tanker-rules/{rule_id}",
+    summary="修改槽车物料规则",
+    response_model=TankerMaterialRuleApiResponse,
+)
+async def update_tanker_rule(
+    current_user: RequiredUser,
+    rule_id: UUID,
+    payload: TankerMaterialRuleUpsert,
+    ctx: PermissionContext = Depends(require_permission("warehouse:tanker-rule:update")),
+    service: TankerRuleService = Depends(get_tanker_rule_service),
+) -> Any:
+    rule = await service.update_rule(rule_id, payload)
+    data = TankerMaterialRuleResponse.model_validate(rule).model_dump(mode="json")
+
+    return build_response(data=data)
+
+
+@router.delete(
+    "/inbound/tanker-rules/{rule_id}",
+    summary="删除槽车物料规则",
+    response_model=TankerMaterialRuleApiResponse,
+)
+async def delete_tanker_rule(
+    current_user: RequiredUser,
+    rule_id: UUID,
+    ctx: PermissionContext = Depends(require_permission("warehouse:tanker-rule:delete")),
+    service: TankerRuleService = Depends(get_tanker_rule_service),
+) -> Any:
+    rule = await service.delete_rule(rule_id)
+    data = TankerMaterialRuleResponse.model_validate(rule).model_dump(mode="json")
+
+    return build_response(data=data)

@@ -704,6 +704,22 @@ WAREHOUSE_PERMISSIONS: tuple[PermissionDef, ...] = (
     PermissionDef("warehouse:feishu-record:read", "查看仓储飞书记录快照", "warehouse", "feishu-record", "read"),
     PermissionDef("warehouse:feishu-ws:read", "查看仓储飞书 WS 状态", "warehouse", "feishu-ws", "read"),
     PermissionDef("warehouse:feishu-ws:submit", "重启仓储飞书 WS 长连接", "warehouse", "feishu-ws", "submit"),
+    PermissionDef("warehouse:inbound:read", "查看原料入库台账", "warehouse", "inbound", "read"),
+    PermissionDef("warehouse:inbound:create", "新增原料入库记录", "warehouse", "inbound", "create"),
+    PermissionDef("warehouse:inbound:update", "修改原料入库记录", "warehouse", "inbound", "update"),
+    PermissionDef("warehouse:inbound:submit", "触发飞书入库同步", "warehouse", "inbound", "submit"),
+    PermissionDef("warehouse:tanker:read", "查看槽车专用管理表", "warehouse", "tanker", "read"),
+    PermissionDef("warehouse:tanker:update", "修改槽车入库记录", "warehouse", "tanker", "update"),
+    PermissionDef("warehouse:report-extract:read", "查看供应商报告单识别记录", "warehouse", "report-extract", "read"),
+    PermissionDef("warehouse:report-extract:create", "上传供应商报告单", "warehouse", "report-extract", "create"),
+    PermissionDef(
+        "warehouse:report-extract:update", "校对供应商报告单识别结果", "warehouse", "report-extract", "update"
+    ),
+    PermissionDef("warehouse:report-extract:submit", "写入请验表", "warehouse", "report-extract", "submit"),
+    PermissionDef("warehouse:tanker-rule:read", "查看槽车物料规则", "warehouse", "tanker-rule", "read"),
+    PermissionDef("warehouse:tanker-rule:create", "新增槽车物料规则", "warehouse", "tanker-rule", "create"),
+    PermissionDef("warehouse:tanker-rule:update", "修改槽车物料规则", "warehouse", "tanker-rule", "update"),
+    PermissionDef("warehouse:tanker-rule:delete", "删除槽车物料规则", "warehouse", "tanker-rule", "delete"),
 )
 
 # ── 业务模块细粒度权限码：procurement（采购管理）─────────────────
@@ -2001,6 +2017,10 @@ API_BINDINGS: tuple[ApiBindingDef, ...] = (
     ApiBindingDef("warehouse:feishu-record:read", "GET", "/api/v1/warehouse/feishu/domains/{business_domain}/records"),
     ApiBindingDef("warehouse:feishu-ws:read", "GET", "/api/v1/warehouse/feishu/ws/status"),
     ApiBindingDef("warehouse:feishu-ws:submit", "POST", "/api/v1/warehouse/feishu/ws/restart"),
+    ApiBindingDef("warehouse:tanker-rule:read", "GET", "/api/v1/warehouse/inbound/tanker-rules"),
+    ApiBindingDef("warehouse:tanker-rule:create", "POST", "/api/v1/warehouse/inbound/tanker-rules"),
+    ApiBindingDef("warehouse:tanker-rule:update", "PUT", "/api/v1/warehouse/inbound/tanker-rules/{rule_id}"),
+    ApiBindingDef("warehouse:tanker-rule:delete", "DELETE", "/api/v1/warehouse/inbound/tanker-rules/{rule_id}"),
     # ── procurement 业务接口 ──
     ApiBindingDef("procurement:invoice:create", "POST", "/api/v1/procurement/invoices/recognize"),
     ApiBindingDef("procurement:supplier:read", "GET", "/api/v1/procurement/suppliers"),

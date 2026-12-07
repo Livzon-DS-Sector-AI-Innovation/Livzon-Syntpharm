@@ -10,6 +10,7 @@ from app.modules.warehouse.models import (
     PackagingMaterialInventory,
     ProductInventory,
     RawMaterialInventory,
+    TankerMaterialRule,
     WarehouseFeishuConfig,
     WarehouseFeishuField,
     WarehouseFeishuRecord,
@@ -127,6 +128,35 @@ class WarehouseRepository:
         self.session.add(item)
         await self.session.flush()
         return item
+
+    async def list_tanker_rules(self, *, active_only: bool = False) -> list[TankerMaterialRule]:
+        conditions = [TankerMaterialRule.is_deleted.is_(False)]
+        if active_only:
+            conditions.append(TankerMaterialRule.is_active.is_(True))
+        result = await self.session.execute(
+            select(TankerMaterialRule)
+            .where(*conditions)
+            .order_by(asc(TankerMaterialRule.material_name), asc(TankerMaterialRule.created_at))
+        )
+        return list(result.scalars().all())
+
+    async def get_tanker_rule(self, rule_id: UUID) -> TankerMaterialRule | None:
+        result = await self.session.execute(
+            select(TankerMaterialRule).where(
+                TankerMaterialRule.is_deleted.is_(False),
+                TankerMaterialRule.id == rule_id,
+            )
+        )
+        return result.scalar_one_or_none()
+
+    async def get_tanker_rule_by_name(self, material_name: str) -> TankerMaterialRule | None:
+        result = await self.session.execute(
+            select(TankerMaterialRule).where(
+                TankerMaterialRule.is_deleted.is_(False),
+                TankerMaterialRule.material_name == material_name,
+            )
+        )
+        return result.scalar_one_or_none()
 
     async def get_active_feishu_config(self) -> WarehouseFeishuConfig | None:
         result = await self.session.execute(

@@ -8837,6 +8837,42 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/warehouse/inbound/tanker-rules": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** 槽车物料规则列表 */
+        get: operations["list_tanker_rules_api_v1_warehouse_inbound_tanker_rules_get"];
+        put?: never;
+        /** 新增槽车物料规则 */
+        post: operations["create_tanker_rule_api_v1_warehouse_inbound_tanker_rules_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/warehouse/inbound/tanker-rules/{rule_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** 修改槽车物料规则 */
+        put: operations["update_tanker_rule_api_v1_warehouse_inbound_tanker_rules__rule_id__put"];
+        post?: never;
+        /** 删除槽车物料规则 */
+        delete: operations["delete_tanker_rule_api_v1_warehouse_inbound_tanker_rules__rule_id__delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/procurement/": {
         parameters: {
             query?: never;
@@ -62362,6 +62398,91 @@ export interface components {
             message: string;
             data: components["schemas"]["SystemInfoData"];
         };
+        /** TankerMaterialRuleApiResponse */
+        TankerMaterialRuleApiResponse: {
+            /**
+             * Code
+             * @default 200
+             */
+            code: number;
+            /**
+             * Message
+             * @default success
+             */
+            message: string;
+            data: components["schemas"]["TankerMaterialRuleResponse"];
+            /** Meta */
+            meta?: {
+                [key: string]: number;
+            } | null;
+        };
+        /** TankerMaterialRuleListApiResponse */
+        TankerMaterialRuleListApiResponse: {
+            /**
+             * Code
+             * @default 200
+             */
+            code: number;
+            /**
+             * Message
+             * @default success
+             */
+            message: string;
+            /** Data */
+            data: components["schemas"]["TankerMaterialRuleResponse"][];
+            /** Meta */
+            meta?: {
+                [key: string]: number;
+            } | null;
+        };
+        /** TankerMaterialRuleResponse */
+        TankerMaterialRuleResponse: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Material Name */
+            material_name: string;
+            /** Match Mode */
+            match_mode: string;
+            /** Aliases */
+            aliases?: string[];
+            /**
+             * Is Active
+             * @default true
+             */
+            is_active: boolean;
+            /** Remark */
+            remark?: string | null;
+            /** Created At */
+            created_at?: string | null;
+            /** Updated At */
+            updated_at?: string | null;
+        };
+        /**
+         * TankerMaterialRuleUpsert
+         * @description 槽车物料规则新增/修改入参。
+         */
+        TankerMaterialRuleUpsert: {
+            /** Material Name */
+            material_name: string;
+            /**
+             * Match Mode
+             * @default exact
+             * @enum {string}
+             */
+            match_mode: "exact" | "contains";
+            /** Aliases */
+            aliases?: string[];
+            /**
+             * Is Active
+             * @default true
+             */
+            is_active: boolean;
+            /** Remark */
+            remark?: string | null;
+        };
         /** TaskBatchToggleRequest */
         TaskBatchToggleRequest: {
             /** Names */
@@ -88033,6 +88154,145 @@ export interface operations {
                 };
                 content: {
                     "application/json; charset=utf-8": components["schemas"]["WarehouseFeishuWsStatusApiResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_tanker_rules_api_v1_warehouse_inbound_tanker_rules_get: {
+        parameters: {
+            query?: {
+                /** @description 仅返回启用规则 */
+                active_only?: boolean;
+            };
+            header?: never;
+            path?: never;
+            cookie?: {
+                auth_token?: string | null;
+            };
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json; charset=utf-8": components["schemas"]["TankerMaterialRuleListApiResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    create_tanker_rule_api_v1_warehouse_inbound_tanker_rules_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: {
+                auth_token?: string | null;
+            };
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["TankerMaterialRuleUpsert"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json; charset=utf-8": components["schemas"]["TankerMaterialRuleApiResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    update_tanker_rule_api_v1_warehouse_inbound_tanker_rules__rule_id__put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                rule_id: string;
+            };
+            cookie?: {
+                auth_token?: string | null;
+            };
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["TankerMaterialRuleUpsert"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json; charset=utf-8": components["schemas"]["TankerMaterialRuleApiResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    delete_tanker_rule_api_v1_warehouse_inbound_tanker_rules__rule_id__delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                rule_id: string;
+            };
+            cookie?: {
+                auth_token?: string | null;
+            };
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json; charset=utf-8": components["schemas"]["TankerMaterialRuleApiResponse"];
                 };
             };
             /** @description Validation Error */

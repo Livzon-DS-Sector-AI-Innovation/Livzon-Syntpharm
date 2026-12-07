@@ -421,6 +421,28 @@ DEFAULT_SETTINGS = [
         "int",
         "页图拆图每批页数（1~32）；越大进程越少、内存占用越高",
     ),
+    # 仓储管理 - 原料入库厂内批号规则
+    (
+        "warehouse",
+        "WAREHOUSE_BATCH_NO_SEQ_SCOPE",
+        "daily",
+        "string",
+        "厂内批号流水重置周期：daily 按日重置，yearly 按年重置",
+    ),
+    (
+        "warehouse",
+        "WAREHOUSE_BATCH_NO_YEAR_DIGITS",
+        "4",
+        "int",
+        "厂内批号年份位数：4（2026）或 2（26）",
+    ),
+    (
+        "warehouse",
+        "WAREHOUSE_BATCH_NO_SEQ_WIDTH",
+        "3",
+        "int",
+        "厂内批号流水位数（1~6），不足补零",
+    ),
     # Platform-level AI settings
     (
         "core",
@@ -624,6 +646,25 @@ SETTING_METADATA: dict[tuple[str, str], tuple[str, str, bool, str | None]] = {
         "视频讲稿",
         False,
         "整段覆盖，留空使用内置",
+    ),
+    # ── 仓储入库 ──
+    ("warehouse", "WAREHOUSE_BATCH_NO_SEQ_SCOPE"): (
+        "厂内批号流水周期",
+        "功能开关",
+        False,
+        "daily 按日重置（20261207001）/ yearly 按年重置（2026001）",
+    ),
+    ("warehouse", "WAREHOUSE_BATCH_NO_YEAR_DIGITS"): (
+        "厂内批号年份位数",
+        "功能开关",
+        False,
+        "4 或 2；修改后只影响新生成的批号",
+    ),
+    ("warehouse", "WAREHOUSE_BATCH_NO_SEQ_WIDTH"): (
+        "厂内批号流水位数",
+        "功能开关",
+        False,
+        "1~6，默认 3；超出位数时按实际位数输出",
     ),
 }
 
