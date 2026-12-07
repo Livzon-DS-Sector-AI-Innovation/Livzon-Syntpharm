@@ -115,64 +115,9 @@ export interface ExecutionTrack {
   qaConfirmDate?: string;
 }
 
-export interface CapaListItem {
-  id: string;
-  capa_code: string;
-  final_code: string | null;
-  title: string;
-  status: CapaWorkflowStatus;
-  source: string | null;
-  source_code: string | null;
-  category: CapaCategory | null;
-  root_cause_category: ReasonCategory | null;
-  deviation_id: string | null;
-  expected_completion_date: string | null;
-  status_updated_at: string | null;
-  created_at: string;
-}
+export type CapaListItem = components['schemas']['CapaResponse']
 
-export interface CapaDetail {
-  id: string;
-  capa_code: string;
-  final_code: string | null;
-  title: string;
-  status: CapaWorkflowStatus;
-  deviation_id: string | null;
-  source: string | null;
-  source_code: string | null;
-  category: CapaCategory | null;
-  root_cause_category: ReasonCategory | null;
-  non_conformity_description: string | null;
-  root_cause_analysis: string | null;
-  capa_content: string | null;
-  capa_items: CapaItem[] | null;
-  executors: string[] | null;
-  expected_completion_date: string | null;
-  qa_reviewer_id: string | null;
-  qa_review_opinion: string | null;
-  qa_review_time: string | null;
-  q_head_approver_id: string | null;
-  q_head_approval_opinion: string | null;
-  q_head_approval_time: string | null;
-  execution_status: string | null;
-  execution_tracks: ExecutionTrack[] | null;
-  dept_head_confirmations: DeptHeadConfirmation[] | null;
-  evaluation_result: string | null;
-  evaluation_target: string | null;
-  evaluation_deadline: string | null;
-  evaluation_confirmer_id: string | null;
-  evaluation_confirm_date: string | null;
-  closure_date: string | null;
-  closure_remark: string | null;
-  report_content: string | null;
-  report_versions: unknown[] | null;
-  returned_step: string | null;
-  status_updated_at: string | null;
-  reporter: string | null;
-  reason_category: string | null;
-  created_at: string;
-  updated_at: string;
-}
+export type CapaDetail = components['schemas']['CapaResponse']
 
 // ============ Department Contact Types ============
 export type DepartmentContact = components['schemas']['DepartmentContactItem']
@@ -289,54 +234,61 @@ export interface LcReportData {
   [key: string]: unknown
 }
 
-export interface UploadLcResponse {
-  success: boolean
-  report?: LcReportData
-  message: string
-}
+
 // quality module TypeScript types
 
 // ============ Enums ============
 
-export enum MaterialCategory {
-  RAW_MATERIAL = 'raw_material',       // 原料
-  EXCIPIENT = 'excipient',            // 辅料
-  PACKAGING_MATERIAL = 'packaging_material',  // 包装材料
-  INTERMEDIATE = 'intermediate',      // 中间体
-  FINISHED_PRODUCT = 'finished_product',    // 原料药成品
-}
+/** 枚举取值与后端生成类型保持一致：type 供类型标注，const 供选项常量引用 */
+export type MaterialCategory = components['schemas']['app__modules__quality__qms__schemas__MaterialCategory']
 
-export enum Pharmacopeia {
-  CHP = 'ChP',       // 中国药典
-  USP = 'USP',       // 美国药典
-  EP = 'EP',         // 欧洲药典
-  BP = 'BP',         // 英国药典
-  INTERNAL = 'internal',  // 企业内控
-}
+export const MaterialCategory = {
+  RAW_MATERIAL: 'raw_material', // 原料
+  EXCIPIENT: 'excipient', // 辅料
+  PACKAGING_MATERIAL: 'packaging_material', // 包装材料
+  INTERMEDIATE: 'intermediate', // 中间体
+  FINISHED_PRODUCT: 'finished_product', // 原料药成品
+} as const satisfies Record<string, MaterialCategory>
 
-export enum StandardStatus {
-  DRAFT = 'draft',           // 草稿
-  TECH_REVIEW = 'tech_review',     // 技术部门审核
-  QA_REVIEW = 'qa_review',         // QA审核
-  APPROVED = 'approved',           // 已批准
-  EFFECTIVE = 'effective',         // 已生效
-  OBSOLETE = 'obsolete',           // 已作废
-  REJECTED = 'rejected',           // 已驳回
-}
+export type Pharmacopeia = components['schemas']['Pharmacopeia']
 
-export enum LimitType {
-  UPPER_LIMIT = 'upper_limit',     // 上限
-  LOWER_LIMIT = 'lower_limit',     // 下限
-  RANGE = 'range',                 // 区间
-  NOT_DETECTABLE = 'not_detectable', // 不得检出
-}
+export const Pharmacopeia = {
+  CHP: 'ChP', // 中国药典
+  USP: 'USP', // 美国药典
+  EP: 'EP', // 欧洲药典
+  BP: 'BP', // 英国药典
+  INTERNAL: 'internal', // 企业内控
+} as const satisfies Record<string, Pharmacopeia>
 
-export enum ItemCategory {
-  PHYSICAL_CHEMICAL = 'physical_chemical',   // 理化
-  RELATED_SUBSTANCES = 'related_substances',  // 有关物质
-  RESIDUAL_SOLVENTS = 'residual_solvents',    // 残留溶剂
-  MICROBIAL = 'microbial',                    // 微生物
-}
+export type StandardStatus = components['schemas']['StandardStatus']
+
+export const StandardStatus = {
+  DRAFT: 'draft', // 草稿
+  TECH_REVIEW: 'tech_review', // 技术部门审核
+  QA_REVIEW: 'qa_review', // QA审核
+  APPROVED: 'approved', // 已批准
+  EFFECTIVE: 'effective', // 已生效
+  OBSOLETE: 'obsolete', // 已作废
+  REJECTED: 'rejected', // 已驳回
+} as const satisfies Record<string, StandardStatus>
+
+export type LimitType = components['schemas']['LimitType']
+
+export const LimitType = {
+  UPPER_LIMIT: 'upper_limit', // 上限
+  LOWER_LIMIT: 'lower_limit', // 下限
+  RANGE: 'range', // 区间
+  NOT_DETECTABLE: 'not_detectable', // 不得检出
+} as const satisfies Record<string, LimitType>
+
+export type ItemCategory = components['schemas']['ItemCategory']
+
+export const ItemCategory = {
+  PHYSICAL_CHEMICAL: 'physical_chemical', // 理化
+  RELATED_SUBSTANCES: 'related_substances', // 有关物质
+  RESIDUAL_SOLVENTS: 'residual_solvents', // 残留溶剂
+  MICROBIAL: 'microbial', // 微生物
+} as const satisfies Record<string, ItemCategory>
 
 export const MATERIAL_CATEGORY_OPTIONS = [
   { value: MaterialCategory.RAW_MATERIAL, label: '原料' },
@@ -380,82 +332,17 @@ export const ITEM_CATEGORY_OPTIONS = [
 
 // ============ InspectionStandard Types ============
 
-export interface InspectionStandardItem {
-  id: string
-  standard_id: string
-  item_no: number
-  item_name: string
-  test_method?: string
-  instrument_code?: string
-  reference_materials?: string
-  limit_type: LimitType
-  limit_value?: string
-  item_category?: ItemCategory
-  is_critical: boolean
-  notes?: string
-  created_at: string
-  updated_at: string
-}
+export type InspectionStandardItem = components['schemas']['InspectionStandardItemResponse']
 
-export interface InspectionStandard {
-  id: string
-  standard_no: string
-  material_code: string
-  material_name?: string
-  cas_no?: string
-  material_category: MaterialCategory
-  pharmacopeia?: Pharmacopeia
-  version: string
-  status: StandardStatus
-  effective_date?: string
-  obsolete_date?: string
-  is_obsolete: boolean
-  obsolete_reason?: string
-  sop_no?: string
-  attachment_urls?: string
-  notes?: string
-  source_version?: string
-  items: InspectionStandardItem[]
-  created_at: string
-  updated_at: string
-}
+export type InspectionStandard = components['schemas']['InspectionStandardResponse']
 
-export interface InspectionStandardFormData {
-  material_code: string
-  material_name?: string
-  cas_no?: string
-  material_category: MaterialCategory
-  pharmacopeia?: Pharmacopeia
-  version?: string
-  effective_date?: string
-  obsolete_date?: string
-  sop_no?: string
-  attachment_urls?: string
-  notes?: string
-  items?: InspectionStandardItemFormData[]
-}
+export type InspectionStandardFormData = components['schemas']['InspectionStandardCreate']
 
-export interface InspectionStandardItemFormData {
-  item_no: number
-  item_name: string
-  test_method?: string
-  instrument_code?: string
-  reference_materials?: string
-  limit_type: LimitType
-  limit_value?: string
-  item_category?: ItemCategory
-  is_critical?: boolean
-  notes?: string
-}
+export type InspectionStandardItemFormData = components['schemas']['InspectionStandardItemCreate']
 
-export interface StandardCopyData {
-  source_id: string
-  new_version: string
-}
+export type StandardCopyData = components['schemas']['InspectionStandardCopy']
 
-export interface ObsoleteData {
-  obsolete_reason: string
-}
+export type ObsoleteData = components['schemas']['ObsoleteSubmit']
 
 // ============ ApprovalRecord Types ============
 
@@ -475,17 +362,9 @@ export interface ApprovalRecord {
 
 // ============ Query Parameters ============
 
-export interface StandardQueryParams {
-  page?: number
-  page_size?: number
-  status?: StandardStatus
-  material_code?: string
-  material_name?: string
-  material_category?: MaterialCategory
-  pharmacopeia?: Pharmacopeia
-  version?: string
-  is_effective?: boolean
-}
+export type StandardQueryParams = NonNullable<
+  operations['get_api_v1_quality_standards_get']['parameters']['query']
+>
 
 // ============ AI 交互日志 ============
 
@@ -588,11 +467,7 @@ export type DeviationDeleteResult = components['schemas']['DeleteResultData']
 export type DeviationMemberOptionResult = components['schemas']['MemberOptionListData']
 export type DeviationJobState = components['schemas']['AsyncJobState']
 
-/** 台账查询参数：只在前端 URL / 请求 query 上使用 */
-export interface DeviationLedgerFilters {
-  reason_category?: string
-  status?: string
-  department?: string
-  page?: number
-  page_size?: number
-}
+/** 台账查询参数：直接取后端生成类型，避免与 OpenAPI 契约漂移 */
+export type DeviationLedgerFilters = NonNullable<
+  operations['list_ledger_api_v1_quality_deviation_ledger_get']['parameters']['query']
+>

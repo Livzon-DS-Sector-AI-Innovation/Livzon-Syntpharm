@@ -21,7 +21,6 @@ const ACTION_ANCHORS: Record<string, { href: string; label: string; type: 'prima
   approve: { href: '#review', label: '审核处理', type: 'primary' },
   reject: { href: '#review', label: '审核处理', type: 'primary' },
   resubmit: { href: '#review', label: '重新提交', type: 'primary' },
-  final_code: { href: '#final-code', label: '录入最终编号', type: 'primary' },
 }
 
 export function DetailSummaryBar({ ledger, busy = false }: DetailSummaryBarProps) {

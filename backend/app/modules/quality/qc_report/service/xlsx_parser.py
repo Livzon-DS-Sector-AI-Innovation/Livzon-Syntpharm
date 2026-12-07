@@ -19,6 +19,7 @@ from __future__ import annotations
 import io
 import logging
 import re
+import time
 from dataclasses import dataclass, field
 
 import openpyxl
@@ -281,7 +282,10 @@ def _locate_standard_rows(ws: Worksheet, data_start_row: int) -> dict[str, int]:
 
 def parse_result_xlsx(content: bytes) -> ParsedSheet:
     """解析检验结果表。"""
+    load_started = time.perf_counter()
     workbook, ws = _load_first_sheet(content)
+    load_ms = int((time.perf_counter() - load_started) * 1000)
+    rows_started = time.perf_counter()
     try:
         headers = _build_headers(ws)
         batch_col = _locate_batch_column(headers)
@@ -301,19 +305,32 @@ def parse_result_xlsx(content: bytes) -> ParsedSheet:
             if "internal" in standard_rows:
                 header.internal_text = _merged_value(ws, standard_rows["internal"], header.index)
 
+        # 逐格 `ws.cell(row, col)` 是 openpyxl 里最慢的随机访问方式：数万行 × 数十列
+        # 就是上百万次调用。改为按行批量取值（values_only 不构造 Cell 对象），
+        # 语义与逐格读取一致，且内层循环只做元组下标访问。
+        # 预先把「列号 → 行元组下标」算好，避免内层循环里反复做减法。
+        target_columns = [(header.index, header.index - 1) for header in headers if header.index != batch_col]
+        batch_position = batch_col - 1
         rows: list[ParsedBatchRow] = []
-        for row in range(start_row, ws.max_row + 1):
-            batch_no = _stringify(ws.cell(row, batch_col).value)
+        row_stream = ws.iter_rows(
+            min_row=start_row,
+            max_row=ws.max_row,
+            min_col=1,
+            max_col=ws.max_column,
+            values_only=True,
+        )
+        for offset, row_values in enumerate(row_stream):
+            width = len(row_values)
+            batch_no = _stringify(row_values[batch_position]) if batch_position < width else None
             if not batch_no:
                 continue
             if any(keyword in batch_no for keyword in _MARKER_KEYWORDS):
                 continue
-            values: dict[int, str | None] = {}
-            for header in headers:
-                if header.index == batch_col:
-                    continue
-                values[header.index] = _stringify(ws.cell(row, header.index).value)
-            rows.append(ParsedBatchRow(row_number=row, batch_no=batch_no, values=values))
+            values: dict[int, str | None] = {
+                column: (_stringify(row_values[position]) if position < width else None)
+                for column, position in target_columns
+            }
+            rows.append(ParsedBatchRow(row_number=start_row + offset, batch_no=batch_no, values=values))
 
         if not rows:
             raise XlsxParseError("结果表里没有解析到任何批次数据")
@@ -327,7 +344,12 @@ def parse_result_xlsx(content: bytes) -> ParsedSheet:
             "column_count": len(headers),
             "row_count": len(rows),
             "data_start_row": start_row,
+            "sheet_max_row": ws.max_row,
             "standard_rows": standard_rows,
+            # 分段耗时：load_ms 是整簿加载，rows_ms 是表头/标准行/数据行处理。
+            # 结果表变大后先看这两个数，才知道该优化加载还是优化遍历。
+            "load_ms": load_ms,
+            "rows_ms": int((time.perf_counter() - rows_started) * 1000),
         },
     )
     return ParsedSheet(

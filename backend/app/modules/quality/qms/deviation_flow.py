@@ -28,13 +28,13 @@ from dataclasses import dataclass
 from datetime import UTC, datetime
 from typing import Any
 
-from sqlalchemy import or_, select
+from sqlalchemy import select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.exceptions import BadRequestException, ForbiddenException, NotFoundException
-from app.platform.audit.service import record_audit_log
-from app.platform.identity.models import User
+from app.platform.audit.public_api import record_audit_log
+from app.platform.identity.public_api import resolve_user_handles
 
 from . import deviation_ledger_constants as constants
 from .deviation_department_models import DepartmentContact
@@ -96,6 +96,7 @@ class StepDef:
     requires: tuple[str, ...] = ()
     allow_reject: bool = True
     role_fallback: bool = False  #: 解析不出处理人时，是否允许向持有该环节权限码的用户广播待办
+    system: bool = False  #: 系统自动完成的环节（不解析处理人、无人工待办）
 
 
 STEP_DEFS: dict[str, StepDef] = {
@@ -162,11 +163,11 @@ STEP_DEFS: dict[str, StepDef] = {
     "final_code_input": StepDef(
         step="final_code_input",
         status=LedgerStatus.PENDING_FINAL_CODE.value,
-        label="输入最终编号",
-        role_label="所属QA",
+        label="系统确认关闭",
+        role_label="系统自动",
         permission="quality:deviation:update",
         allow_reject=False,
-        role_fallback=True,
+        system=True,
     ),
 }
 
@@ -264,38 +265,19 @@ class HandlerDirectory:
             if entry.get("dept_head_id"):
                 cls._collect_token(entry.get("dept_head_id"), resolved_ids, text_ids)
 
-        conditions = []
-        if resolved_ids:
-            conditions.append(User.id.in_(resolved_ids))
-        if text_ids:
-            # 联系人的历史文本 token 可能是 open_id，也可能落在 feishu_user_id，两边都查
-            conditions.append(User.feishu_open_id.in_(text_ids))
-            conditions.append(User.feishu_user_id.in_(text_ids))
-        if not conditions:
+        if not resolved_ids and not text_ids:
             return cls({})
 
-        rows = await db.execute(
-            select(
-                User.id,
-                User.name,
-                User.feishu_open_id,
-                User.feishu_user_id,
-                User.avatar_thumb,
-                User.avatar_url,
-            ).where(
-                User.is_deleted.is_(False),  # noqa: E712
-                or_(*conditions),
-            )
-        )
+        handles = await resolve_user_handles(db, user_ids=resolved_ids, feishu_tokens=text_ids)
         users = {
-            row.id: HandlerRef(
-                id=row.id,
-                name=row.name or "-",
-                feishu_open_id=row.feishu_open_id,
-                feishu_user_id=row.feishu_user_id,
-                avatar_url=row.avatar_thumb or row.avatar_url,
+            handle.id: HandlerRef(
+                id=handle.id,
+                name=handle.name,
+                feishu_open_id=handle.feishu_open_id,
+                feishu_user_id=handle.feishu_user_id,
+                avatar_url=handle.avatar_url,
             )
-            for row in rows.all()
+            for handle in handles
         }
         return cls(users)
 
@@ -477,7 +459,8 @@ def resolve_step_handlers(
     handlers["qa_head_review"] = _qa_head_ids(own, qa_dept, directory)
     handlers["quality_head_review"] = _quality_head_ids(own, qa_dept)
 
-    handlers["final_code_input"] = list(handlers["qa_review"])
+    #: 第 8 环由系统自动确认最终编号，不解析人工处理人（步骤条按 system 标记展示）
+    handlers["final_code_input"] = []
     #: AI 分析与「提交调查报告」同责：上报人 + 调查人，与 allowed_actors/_can_edit_analysis 保持一致；
     #: 不置空，避免工作台把它当成「解析不出处理人」而向全体持码人广播
     handlers["ai_analysis"] = [
@@ -784,6 +767,33 @@ def _next_status_on_approve(ledger: DeviationLedger, step: str) -> str:
     raise BadRequestException("该环节不支持通过操作")
 
 
+def _auto_confirm_final_code(
+    ledger: DeviationLedger,
+    *,
+    actor_id: uuid.UUID,
+    actor_name: str,
+) -> None:
+    """系统自动确认最终编号：取系统编号写入 ``final_code``，第 8 环留痕后流程终结。
+
+    第 8 环「系统确认关闭」仅保留在步骤条与审核记录中，不再由人工录入编号；
+    触发动作的质量负责人作为意见作者落库，作者名标记为「系统自动」以便审计区分。
+    """
+    final_code = (ledger.code or "").strip()
+    if final_code:
+        ledger.final_code = final_code
+        content = f"系统自动确认最终编号：{final_code}，流程终结"
+    else:
+        content = "系统自动确认关闭，流程终结"
+    _append_opinion(
+        ledger,
+        step="final_code_input",
+        result=APPROVED,
+        actor_id=actor_id,
+        actor_name="系统自动",
+        content=content,
+    )
+
+
 def _apply_auto_skip(
     next_status: str,
     handlers: Mapping[str, list[uuid.UUID]],
@@ -929,6 +939,8 @@ async def transition(
     #: 先算出目标状态（退回目标校验失败时不写入任何审核意见）
     skipped: list[str] = []
     return_target: str | None = None
+    #: 质量负责人通过后不再停留「待输入最终编号」，由系统确认编号并终结流程
+    auto_close = False
     if result == REJECTED:
         candidates = returnable_steps(ledger, step, context.handlers)
         if not candidates:
@@ -949,6 +961,9 @@ async def transition(
         next_status, skipped = _apply_auto_skip(next_status, context.handlers)
         next_status, cross_skipped = _advance_if_cross_dept_complete(ledger, next_status, context.handlers)
         skipped.extend(cross_skipped)
+        if next_status == LedgerStatus.PENDING_FINAL_CODE.value:
+            auto_close = True
+            next_status = LedgerStatus.CLOSED.value
 
     _append_opinion(
         ledger,
@@ -960,6 +975,9 @@ async def transition(
         override_reason=override,
         override_kind=override_kind,
     )
+    if auto_close:
+        #: 意见顺序保持「质量负责人通过」在前、「系统确认关闭」在后，便于时间线阅读
+        _auto_confirm_final_code(ledger, actor_id=actor_id, actor_name=actor_name)
 
     now = datetime.now(UTC)
     if return_target is not None:
@@ -1350,6 +1368,7 @@ def step_payloads(context: FlowContext, ledger: DeviationLedger) -> list[dict[st
             "applicable": applicable,
             "skip_reason": skip_reason,
             "auto_skip": auto_skip,
+            "system": definition.system,
         }
         if definition.step == CROSS_DEPT_STEP and applicable:
             payload["sub_items"] = cross_dept_row_payloads(ledger, context.contacts, context.directory)

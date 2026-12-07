@@ -1,6 +1,7 @@
 'use client'
 
 import { useAppError } from '@/components/common/AppErrorProvider'
+import PersonSelect from '@/components/common/PersonSelect'
 import { formatError } from '@/lib/errors'
 import { useEffect,
   useMemo,
@@ -52,8 +53,26 @@ const { TextArea } = Input
 
 interface CapaRowValue {
   summary?: string
+  executor_id?: string
   executor?: string
   due?: Dayjs
+}
+
+/** CAPA 执行人：值为账号 UUID，姓名只作为回显快照写回同行的 executor */
+function CapaExecutorPicker({ index }: { index: number }) {
+  const form = Form.useFormInstance<FormValues>()
+  const executorName = Form.useWatch(['capa_proposals', index, 'executor'], form)
+  return (
+    <Form.Item name={['capa_proposals', index, 'executor_id']} className="!mb-0 w-full sm:w-[150px]">
+      <PersonSelect
+        placeholder="执行人"
+        label={executorName}
+        onSelect={(person) => {
+          form.setFieldValue(['capa_proposals', index, 'executor'], person?.name ?? undefined)
+        }}
+      />
+    </Form.Item>
+  )
 }
 
 interface FormValues {
@@ -64,6 +83,24 @@ interface FormValues {
   has_urgent?: boolean
   urgent_measures?: string
   attachment_file_ids?: string[]
+}
+
+/** 表单内容快照：用于「取消时是否有未保存改动」与草稿基线判断（无组件状态依赖） */
+function buildSnapshot(values: FormValues): string {
+  return JSON.stringify({
+    nonconformity_description: values.nonconformity_description ?? '',
+    root_cause_analysis: values.root_cause_analysis ?? '',
+    risk_assessment: values.risk_assessment ?? '',
+    capa_proposals: (values.capa_proposals ?? []).map((row) => ({
+      summary: row.summary ?? '',
+      executor_id: row.executor_id ?? '',
+      executor: row.executor ?? '',
+      due: row.due ? row.due.format('YYYY-MM-DD') : '',
+    })),
+    has_urgent: Boolean(values.has_urgent),
+    urgent_measures: values.urgent_measures ?? '',
+    attachment_file_ids: values.attachment_file_ids ?? [],
+  })
 }
 
 interface InvestigationRecordFormProps {
@@ -163,21 +200,6 @@ export function InvestigationRecordForm({
   // 已消费的 AI 填充载荷 nonce：同一份载荷只填一次，避免重复渲染覆盖
   const appliedPrefillRef = useRef<string | null>(null)
 
-  const buildSnapshot = (values: FormValues): string =>
-    JSON.stringify({
-      nonconformity_description: values.nonconformity_description ?? '',
-      root_cause_analysis: values.root_cause_analysis ?? '',
-      risk_assessment: values.risk_assessment ?? '',
-      capa_proposals: (values.capa_proposals ?? []).map((row) => ({
-        summary: row.summary ?? '',
-        executor: row.executor ?? '',
-        due: row.due ? row.due.format('YYYY-MM-DD') : '',
-      })),
-      has_urgent: Boolean(values.has_urgent),
-      urgent_measures: values.urgent_measures ?? '',
-      attachment_file_ids: values.attachment_file_ids ?? [],
-    })
-
   useEffect(() => {
     const key = initialDraft ? `${initialDraft.updated_at ?? ''}|${initialDraft.department ?? ''}` : null
     if (!initialDraft || !key || restoredDraftRef.current === key) {
@@ -193,6 +215,7 @@ export function InvestigationRecordForm({
       risk_assessment: initialDraft.risk_assessment || undefined,
       capa_proposals: (initialDraft.capa_proposals ?? []).map((capa) => ({
         summary: capa.summary,
+        executor_id: capa.executor_id ?? undefined,
         executor: capa.executor ?? undefined,
         due: capa.expected_completion_date ? dayjs(capa.expected_completion_date) : undefined,
       })),
@@ -242,6 +265,7 @@ export function InvestigationRecordForm({
       capa_proposals: (values.capa_proposals ?? []).map((row, index) => ({
         sequence: index + 1,
         summary: (row.summary ?? '').trim(),
+        executor_id: row.executor_id ?? null,
         executor: row.executor?.trim() || null,
         expected_completion_date: row.due ? row.due.format('YYYY-MM-DD') : null,
       })),
@@ -345,6 +369,7 @@ export function InvestigationRecordForm({
       capa_proposals: capaRows.map((row, index) => ({
         sequence: index + 1,
         summary: (row.summary ?? '').trim(),
+        executor_id: row.executor_id ?? null,
         executor: row.executor?.trim() || null,
         expected_completion_date: row.due ? row.due.format('YYYY-MM-DD') : null,
       })),
@@ -491,7 +516,12 @@ export function InvestigationRecordForm({
         label="不符合事项描述"
         rules={viaAttachment ? [] : [{ required: true, whitespace: true, message: '请填写不符合事项描述' }]}
       >
-        <TextArea rows={3} maxLength={4000} showCount placeholder="客观描述偏差事实：发生了什么、何时何地、涉及什么" />
+        <TextArea
+          autoSize={{ minRows: 3 }}
+          maxLength={4000}
+          showCount
+          placeholder="客观描述偏差事实：发生了什么、何时何地、涉及什么"
+        />
       </Form.Item>
 
       <Form.Item
@@ -499,7 +529,12 @@ export function InvestigationRecordForm({
         label="根本原因分析"
         rules={viaAttachment ? [] : [{ required: true, whitespace: true, message: '请填写根本原因分析' }]}
       >
-        <TextArea rows={3} maxLength={4000} showCount placeholder="说明导致偏差的根本原因（人/机/料/法/环）" />
+        <TextArea
+          autoSize={{ minRows: 3 }}
+          maxLength={4000}
+          showCount
+          placeholder="说明导致偏差的根本原因（人/机/料/法/环）"
+        />
       </Form.Item>
 
       <Form.Item
@@ -507,7 +542,12 @@ export function InvestigationRecordForm({
         label="风险评估"
         rules={viaAttachment ? [] : [{ required: true, whitespace: true, message: '请填写风险评估' }]}
       >
-        <TextArea rows={3} maxLength={4000} showCount placeholder="评估对本批次/后续批次/患者与合规的影响" />
+        <TextArea
+          autoSize={{ minRows: 3 }}
+          maxLength={4000}
+          showCount
+          placeholder="评估对本批次/后续批次/患者与合规的影响"
+        />
       </Form.Item>
 
       <div className="mb-1 text-[13px] font-medium">改进建议（CAPA）{viaAttachment ? '（可空）' : '，至少一条'}</div>
@@ -527,29 +567,33 @@ export function InvestigationRecordForm({
         {(fields, { add, remove }) => (
           <div className="mb-2 flex flex-col gap-2">
             {fields.map((field, index) => (
-              <div key={field.key} className="flex flex-col gap-2 rounded-lg border border-[var(--color-hairline)] p-2 sm:flex-row sm:items-start">
-                <span className="mt-1 w-5 shrink-0 text-center text-[12px] text-[var(--color-slate)]">{index + 1}</span>
-                <Form.Item
-                  name={[field.name, 'summary']}
-                  rules={viaAttachment ? [] : [{ required: true, whitespace: true, message: '请填写 CAPA 内容简述' }]}
-                  className="!mb-0 min-w-0 flex-1"
-                >
-                  <Input placeholder="CAPA 内容简述" maxLength={500} />
-                </Form.Item>
-                <Form.Item name={[field.name, 'executor']} className="!mb-0 w-full sm:w-[140px]">
-                  <Input placeholder="执行人" maxLength={100} />
-                </Form.Item>
-                <Form.Item name={[field.name, 'due']} className="!mb-0 w-full sm:w-[150px]">
-                  <DatePicker className="w-full" placeholder="预计完成日期" />
-                </Form.Item>
-                <Button
-                  type="text"
-                  danger
-                  icon={<DeleteOutlined />}
-                  aria-label="删除该条 CAPA"
-                  onClick={() => remove(field.name)}
-                  disabled={fields.length === 1}
-                />
+              <div key={field.key} className="rounded-lg border border-[var(--color-hairline)] p-2">
+                <div className="flex items-start gap-2">
+                  <span className="mt-1.5 w-5 shrink-0 text-center text-[12px] text-[var(--color-slate)]">
+                    {index + 1}
+                  </span>
+                  <Form.Item
+                    name={[field.name, 'summary']}
+                    rules={viaAttachment ? [] : [{ required: true, whitespace: true, message: '请填写 CAPA 内容简述' }]}
+                    className="!mb-0 min-w-0 flex-1"
+                  >
+                    <TextArea autoSize={{ minRows: 1 }} placeholder="CAPA 内容简述" maxLength={500} />
+                  </Form.Item>
+                  <Button
+                    type="text"
+                    danger
+                    icon={<DeleteOutlined />}
+                    aria-label="删除该条 CAPA"
+                    onClick={() => remove(field.name)}
+                    disabled={fields.length === 1}
+                  />
+                </div>
+                <div className="mt-2 flex flex-col gap-2 pl-7 sm:flex-row sm:items-center">
+                  <CapaExecutorPicker index={field.name} />
+                  <Form.Item name={[field.name, 'due']} className="!mb-0 w-full sm:w-[150px]">
+                    <DatePicker className="w-full" placeholder="预计完成日期" />
+                  </Form.Item>
+                </div>
               </div>
             ))}
             <Button type="dashed" icon={<PlusOutlined />} onClick={() => add({})}>
@@ -575,7 +619,12 @@ export function InvestigationRecordForm({
             rules={[{ required: true, whitespace: true, message: '勾选后请填写紧急处理措施' }]}
             className="!mb-0"
           >
-            <TextArea rows={2} maxLength={2000} showCount placeholder="为防止偏差扩大已立即采取的措施" />
+            <TextArea
+              autoSize={{ minRows: 2 }}
+              maxLength={2000}
+              showCount
+              placeholder="为防止偏差扩大已立即采取的措施"
+            />
           </Form.Item>
         </div>
       )}
@@ -694,7 +743,7 @@ export function InvestigationRecordForm({
             提交后进入部门负责人审核，本次提交说明会记录在「审核记录」中。
           </p>
           <TextArea
-            rows={3}
+            autoSize={{ minRows: 3 }}
             value={submitInfo}
             maxLength={500}
             showCount
