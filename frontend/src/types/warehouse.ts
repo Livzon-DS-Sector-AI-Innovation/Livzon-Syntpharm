@@ -58,3 +58,13 @@ export type TankerMaterialRule =
   components['schemas']['TankerMaterialRuleResponse']
 export type TankerMaterialRuleUpsert =
   components['schemas']['TankerMaterialRuleUpsert']
+
+// ── 物料档案（物料主数据）────────────────────────────────────────────
+
+export type MaterialMaster = components['schemas']['MaterialMasterResponse']
+export type MaterialMasterUpsert = components['schemas']['MaterialMasterUpsert']
+export type MaterialMasterListResponse =
+  components['schemas']['MaterialMasterListApiResponse']
+export type MaterialOcrJobState = components['schemas']['MaterialOcrJobState']
+export type MaterialOcrResult = components['schemas']['MaterialOcrResultPayload']
+export type MaterialOcrAccepted = components['schemas']['AsyncJobAccepted']

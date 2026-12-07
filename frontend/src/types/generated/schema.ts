@@ -8786,6 +8786,76 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/warehouse/inbound/materials": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** 物料档案列表 */
+        get: operations["list_material_masters_api_v1_warehouse_inbound_materials_get"];
+        put?: never;
+        /** 新增物料档案 */
+        post: operations["create_material_master_api_v1_warehouse_inbound_materials_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/warehouse/inbound/materials/{material_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** 修改物料档案 */
+        put: operations["update_material_master_api_v1_warehouse_inbound_materials__material_id__put"];
+        post?: never;
+        /** 删除物料档案（软删除） */
+        delete: operations["delete_material_master_api_v1_warehouse_inbound_materials__material_id__delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/warehouse/inbound/materials/ocr": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** 上传报告单/图片识别物料信息 */
+        post: operations["submit_material_ocr_api_v1_warehouse_inbound_materials_ocr_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/warehouse/inbound/materials/ocr/{job_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** 查询物料 OCR 识别结果 */
+        get: operations["get_material_ocr_job_api_v1_warehouse_inbound_materials_ocr__job_id__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/warehouse/raw-materials": {
         parameters: {
             query?: never;
@@ -24544,6 +24614,14 @@ export interface components {
             /**
              * File
              * @description 电子发票 PDF 文件
+             */
+            file: string;
+        };
+        /** Body_submit_material_ocr_api_v1_warehouse_inbound_materials_ocr_post */
+        Body_submit_material_ocr_api_v1_warehouse_inbound_materials_ocr_post: {
+            /**
+             * File
+             * @description 报告单或物料标签（PDF/JPG/PNG/WEBP）
              */
             file: string;
         };
@@ -45982,6 +46060,168 @@ export interface components {
              * @description 领料清单
              */
             items: components["schemas"]["MaterialConsumeItem"][];
+        };
+        /** MaterialMasterApiResponse */
+        MaterialMasterApiResponse: {
+            /**
+             * Code
+             * @default 200
+             */
+            code: number;
+            /**
+             * Message
+             * @default success
+             */
+            message: string;
+            data: components["schemas"]["MaterialMasterResponse"];
+            /** Meta */
+            meta?: {
+                [key: string]: number;
+            } | null;
+        };
+        /** MaterialMasterListApiResponse */
+        MaterialMasterListApiResponse: {
+            /**
+             * Code
+             * @default 200
+             */
+            code: number;
+            /**
+             * Message
+             * @default success
+             */
+            message: string;
+            /** Data */
+            data: components["schemas"]["MaterialMasterResponse"][];
+            /** Meta */
+            meta?: {
+                [key: string]: number;
+            } | null;
+        };
+        /** MaterialMasterResponse */
+        MaterialMasterResponse: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Material Code */
+            material_code?: string | null;
+            /** Name */
+            name: string;
+            /** Spec */
+            spec?: string | null;
+            /** Unit */
+            unit?: string | null;
+            /** Supplier Name */
+            supplier_name?: string | null;
+            /** Producer Name */
+            producer_name?: string | null;
+            /** Material Attribute */
+            material_attribute?: string | null;
+            /** Belongs To */
+            belongs_to?: string | null;
+            /** Source */
+            source: string;
+            /** Is Active */
+            is_active: boolean;
+            /** Remark */
+            remark?: string | null;
+            /** Created At */
+            created_at?: string | null;
+            /** Updated At */
+            updated_at?: string | null;
+        };
+        /**
+         * MaterialMasterUpsert
+         * @description 物料档案新增/修改入参。
+         */
+        MaterialMasterUpsert: {
+            /** Material Code */
+            material_code?: string | null;
+            /** Name */
+            name: string;
+            /** Spec */
+            spec?: string | null;
+            /** Unit */
+            unit?: string | null;
+            /** Supplier Name */
+            supplier_name?: string | null;
+            /** Producer Name */
+            producer_name?: string | null;
+            /** Material Attribute */
+            material_attribute?: string | null;
+            /** Belongs To */
+            belongs_to?: string | null;
+            /**
+             * Source
+             * @default manual
+             * @enum {string}
+             */
+            source: "manual" | "ocr";
+            /**
+             * Is Active
+             * @default true
+             */
+            is_active: boolean;
+            /** Remark */
+            remark?: string | null;
+        };
+        /** MaterialOcrJobState */
+        MaterialOcrJobState: {
+            /** Job Id */
+            job_id: string;
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "running" | "done" | "failed";
+            result?: components["schemas"]["MaterialOcrResultPayload"] | null;
+            /** Error */
+            error?: string | null;
+        };
+        /** MaterialOcrJobStateApiResponse */
+        MaterialOcrJobStateApiResponse: {
+            /**
+             * Code
+             * @default 200
+             */
+            code: number;
+            /**
+             * Message
+             * @default success
+             */
+            message: string;
+            data: components["schemas"]["MaterialOcrJobState"];
+            /** Meta */
+            meta?: {
+                [key: string]: number;
+            } | null;
+        };
+        /**
+         * MaterialOcrResultPayload
+         * @description 物料档案 OCR 预填字段（只用于表单回填，不直接落库）。
+         */
+        MaterialOcrResultPayload: {
+            /** Name */
+            name?: string | null;
+            /** Material Code */
+            material_code?: string | null;
+            /** Spec */
+            spec?: string | null;
+            /** Unit */
+            unit?: string | null;
+            /** Supplier Name */
+            supplier_name?: string | null;
+            /** Producer Name */
+            producer_name?: string | null;
+            /** Material Attribute */
+            material_attribute?: string | null;
+            /**
+             * Confidence
+             * @default 0
+             */
+            confidence: number;
         };
         /**
          * MediumCreate
@@ -88639,6 +88879,214 @@ export interface operations {
                 };
                 content: {
                     "application/json; charset=utf-8": components["schemas"]["InboundSyncLogApiResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_material_masters_api_v1_warehouse_inbound_materials_get: {
+        parameters: {
+            query?: {
+                keyword?: string | null;
+                page?: number;
+                page_size?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: {
+                auth_token?: string | null;
+            };
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json; charset=utf-8": components["schemas"]["MaterialMasterListApiResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    create_material_master_api_v1_warehouse_inbound_materials_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: {
+                auth_token?: string | null;
+            };
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["MaterialMasterUpsert"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json; charset=utf-8": components["schemas"]["MaterialMasterApiResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    update_material_master_api_v1_warehouse_inbound_materials__material_id__put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                material_id: string;
+            };
+            cookie?: {
+                auth_token?: string | null;
+            };
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["MaterialMasterUpsert"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json; charset=utf-8": components["schemas"]["MaterialMasterApiResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    delete_material_master_api_v1_warehouse_inbound_materials__material_id__delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                material_id: string;
+            };
+            cookie?: {
+                auth_token?: string | null;
+            };
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json; charset=utf-8": components["schemas"]["MaterialMasterApiResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    submit_material_ocr_api_v1_warehouse_inbound_materials_ocr_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: {
+                auth_token?: string | null;
+            };
+        };
+        requestBody: {
+            content: {
+                "multipart/form-data": components["schemas"]["Body_submit_material_ocr_api_v1_warehouse_inbound_materials_ocr_post"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json; charset=utf-8": components["schemas"]["AsyncJobAcceptedResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_material_ocr_job_api_v1_warehouse_inbound_materials_ocr__job_id__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                job_id: string;
+            };
+            cookie?: {
+                auth_token?: string | null;
+            };
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json; charset=utf-8": components["schemas"]["MaterialOcrJobStateApiResponse"];
                 };
             };
             /** @description Validation Error */

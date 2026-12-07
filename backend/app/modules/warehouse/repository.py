@@ -9,6 +9,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.modules.warehouse.models import (
     InboundSyncLog,
+    MaterialMaster,
     PackagingMaterialInventory,
     ProductInventory,
     RawMaterialInboundRecord,
@@ -163,6 +164,67 @@ class WarehouseRepository:
             )
         )
         return result.scalar_one_or_none()
+
+    async def list_material_masters(
+        self,
+        *,
+        keyword: str | None = None,
+        page: int = 1,
+        page_size: int = 20,
+    ) -> tuple[list[MaterialMaster], int]:
+        conditions: list[Any] = [MaterialMaster.is_deleted.is_(False)]
+        if keyword:
+            pattern = f"%{keyword.strip()}%"
+            conditions.append(
+                or_(
+                    MaterialMaster.name.ilike(pattern),
+                    MaterialMaster.material_code.ilike(pattern),
+                    MaterialMaster.spec.ilike(pattern),
+                    MaterialMaster.supplier_name.ilike(pattern),
+                )
+            )
+        total = await self.session.scalar(select(func.count()).select_from(MaterialMaster).where(*conditions))
+        result = await self.session.execute(
+            select(MaterialMaster)
+            .where(*conditions)
+            .order_by(MaterialMaster.created_at.desc())
+            .offset((page - 1) * page_size)
+            .limit(page_size)
+        )
+        return list(result.scalars().all()), int(total or 0)
+
+    async def get_material_master(self, material_id: UUID) -> MaterialMaster | None:
+        result = await self.session.execute(
+            select(MaterialMaster).where(
+                MaterialMaster.is_deleted.is_(False),
+                MaterialMaster.id == material_id,
+            )
+        )
+        return result.scalar_one_or_none()
+
+    async def get_material_master_by_code(self, material_code: str) -> MaterialMaster | None:
+        result = await self.session.execute(
+            select(MaterialMaster).where(
+                MaterialMaster.is_deleted.is_(False),
+                MaterialMaster.material_code == material_code,
+            )
+        )
+        return result.scalar_one_or_none()
+
+    async def get_material_master_by_name_spec(self, name: str, spec: str | None) -> MaterialMaster | None:
+        result = await self.session.execute(
+            select(MaterialMaster).where(
+                MaterialMaster.is_deleted.is_(False),
+                func.lower(MaterialMaster.name) == name.strip().lower(),
+                func.coalesce(MaterialMaster.spec, "") == (spec or ""),
+            )
+        )
+        return result.scalar_one_or_none()
+
+    async def create_material_master(self, item: MaterialMaster) -> MaterialMaster:
+        self.session.add(item)
+        await self.session.flush()
+        return item
 
     async def get_active_feishu_config(self) -> WarehouseFeishuConfig | None:
         result = await self.session.execute(

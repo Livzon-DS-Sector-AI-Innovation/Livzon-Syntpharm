@@ -19,6 +19,10 @@ import type {
   InboundRecord,
   InboundRecordListResponse,
   InboundSyncLog,
+  MaterialMaster,
+  MaterialMasterListResponse,
+  MaterialMasterUpsert,
+  MaterialOcrAccepted,
   InboundSyncLogListResponse,
   InboundSyncTrigger,
   SupplierReportConfirmPayload,
@@ -399,6 +403,73 @@ export async function deleteTankerRule(
 ): Promise<ApiResponse<TankerMaterialRule>> {
   return apiFetch<ApiResponse<TankerMaterialRule>>(`${BASE}/inbound/tanker-rules/${ruleId}`, {
     method: 'DELETE',
+    headers: authToken ? { Authorization: `Bearer ${authToken}` } : {},
+  })
+}
+
+// ── 物料档案（物料主数据）────────────────────────────────────────────
+
+export async function fetchMaterialMasters(params?: {
+  keyword?: string
+  page?: number
+  page_size?: number
+}): Promise<{ items: MaterialMaster[]; total: number }> {
+  const search = new URLSearchParams()
+  Object.entries(params ?? {}).forEach(([key, value]) => {
+    if (value !== undefined && value !== null && value !== '') {
+      search.set(key, String(value))
+    }
+  })
+  const suffix = search.toString() ? `?${search.toString()}` : ''
+  const response = await apiFetch<MaterialMasterListResponse>(
+    `${BASE}/inbound/materials${suffix}`,
+  )
+  return {
+    items: (unwrapResponse(response) as MaterialMaster[] | null) ?? [],
+    total: Number(response.meta?.total ?? 0),
+  }
+}
+
+export async function createMaterialMaster(
+  authToken: string | undefined,
+  payload: MaterialMasterUpsert,
+): Promise<ApiResponse<MaterialMaster>> {
+  return apiFetch<ApiResponse<MaterialMaster>>(`${BASE}/inbound/materials`, {
+    method: 'POST',
+    body: JSON.stringify(payload),
+    headers: authToken ? { Authorization: `Bearer ${authToken}` } : {},
+  })
+}
+
+export async function updateMaterialMaster(
+  authToken: string | undefined,
+  materialId: string,
+  payload: MaterialMasterUpsert,
+): Promise<ApiResponse<MaterialMaster>> {
+  return apiFetch<ApiResponse<MaterialMaster>>(`${BASE}/inbound/materials/${materialId}`, {
+    method: 'PUT',
+    body: JSON.stringify(payload),
+    headers: authToken ? { Authorization: `Bearer ${authToken}` } : {},
+  })
+}
+
+export async function deleteMaterialMaster(
+  authToken: string | undefined,
+  materialId: string,
+): Promise<ApiResponse<MaterialMaster>> {
+  return apiFetch<ApiResponse<MaterialMaster>>(`${BASE}/inbound/materials/${materialId}`, {
+    method: 'DELETE',
+    headers: authToken ? { Authorization: `Bearer ${authToken}` } : {},
+  })
+}
+
+export async function recognizeMaterialDocument(
+  authToken: string | undefined,
+  formData: FormData,
+): Promise<ApiResponse<MaterialOcrAccepted>> {
+  return apiFetch<ApiResponse<MaterialOcrAccepted>>(`${BASE}/inbound/materials/ocr`, {
+    method: 'POST',
+    body: formData,
     headers: authToken ? { Authorization: `Bearer ${authToken}` } : {},
   })
 }

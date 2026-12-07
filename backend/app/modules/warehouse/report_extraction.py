@@ -305,20 +305,94 @@ def _readable_error(exc: Exception) -> str:
 
 
 async def _extract_payload(data: bytes, mime: str, file_name: str) -> SupplierReportExtractionPayload:
+    return await extract_document_payload(
+        data,
+        mime,
+        file_name,
+        prompt=_EXTRACTION_PROMPT,
+        payload_model=SupplierReportExtractionPayload,
+        expected_keys=["material_name", "supplier_batch_no", "quantity", "supplier_name"],
+    )
+
+
+def _payload_is_empty(payload: BaseModel) -> bool:
+    """所有业务字段都为空视为「模型没看到内容」。
+
+    视觉模型不支持图片时可能仍返回 200 + 全空 JSON（不抛异常），
+    必须在管线里识别出来并降级，否则前端会拿到「识别成功但全是空」。
+    """
+    for key, value in payload.model_dump().items():
+        if key == "confidence":
+            continue
+        if value not in (None, "", [], {}):
+            return False
+    return True
+
+
+def _reject_empty[T: BaseModel](payload: T) -> T:
+    if _payload_is_empty(payload):
+        raise AppException(message="未识别到有效字段，请上传更清晰的原件或手工录入")
+    return payload
+
+
+async def extract_document_payload[T: BaseModel](
+    data: bytes,
+    mime: str,
+    file_name: str,
+    *,
+    prompt: str,
+    payload_model: type[T],
+    expected_keys: list[str],
+) -> T:
+    """单据识别通用管线：视觉模型优先，OCR + 文本模型兜底。
+
+    报告单识别与物料档案 OCR 共用；prompt 与输出模型由调用方传入。
+    视觉返回全空字段时视为不可用，继续走 OCR + 文本模型。
+    """
     if mime.startswith("image/"):
         try:
-            return await _extract_by_vision(data, mime)
+            vision_payload = await _extract_by_vision(
+                data,
+                mime,
+                prompt=prompt,
+                payload_model=payload_model,
+                expected_keys=expected_keys,
+            )
+            if not _payload_is_empty(vision_payload):
+                return vision_payload
+            logger.warning(
+                "vision extraction returned empty payload, fallback to ocr",
+                extra={"biz_module": MODULE},
+            )
         except Exception as exc:  # noqa: BLE001 - 视觉不可用时降级 OCR
             logger.warning(
                 "vision extraction unavailable, fallback to ocr",
                 extra={"biz_module": MODULE, "error_type": exc.__class__.__name__},
             )
         text = await _ocr_text(data, file_name)
-        return await _extract_by_text(text)
+        return _reject_empty(
+            await _extract_by_text(
+                text,
+                prompt=prompt,
+                payload_model=payload_model,
+                expected_keys=expected_keys,
+            )
+        )
 
     if mime == "application/pdf":
         try:
-            return await _vision_from_pdf(data)
+            vision_payload = await _vision_from_pdf(
+                data,
+                prompt=prompt,
+                payload_model=payload_model,
+                expected_keys=expected_keys,
+            )
+            if not _payload_is_empty(vision_payload):
+                return vision_payload
+            logger.warning(
+                "pdf vision extraction returned empty payload, fallback to text",
+                extra={"biz_module": MODULE},
+            )
         except Exception as exc:  # noqa: BLE001 - 视觉不可用时回退文本/OCR
             logger.warning(
                 "pdf vision extraction unavailable, fallback to text",
@@ -326,25 +400,48 @@ async def _extract_payload(data: bytes, mime: str, file_name: str) -> SupplierRe
             )
         text = _pdf_text(data, file_name)
         if text.strip():
-            return await _extract_by_text(text)
+            return _reject_empty(
+                await _extract_by_text(
+                    text,
+                    prompt=prompt,
+                    payload_model=payload_model,
+                    expected_keys=expected_keys,
+                )
+            )
         text = await _ocr_text(data, file_name)
-        return await _extract_by_text(text)
+        return _reject_empty(
+            await _extract_by_text(
+                text,
+                prompt=prompt,
+                payload_model=payload_model,
+                expected_keys=expected_keys,
+            )
+        )
 
     raise AppException(message="不支持的文件类型，请上传 PDF 或图片")
 
 
-async def _extract_by_vision(data: bytes, mime: str) -> SupplierReportExtractionPayload:
+async def _extract_by_vision[T: BaseModel](
+    data: bytes,
+    mime: str,
+    *,
+    prompt: str,
+    payload_model: type[T],
+    expected_keys: list[str],
+) -> T:
     encoded = base64.b64encode(data).decode("ascii")
     image_url = f"data:{mime};base64,{encoded}"
-    raw = await llm_client.chat_vision_json(
-        _EXTRACTION_PROMPT,
-        [image_url],
-        expected_keys=["material_name", "supplier_batch_no", "quantity", "supplier_name"],
-    )
-    return SupplierReportExtractionPayload.model_validate(raw)
+    raw = await llm_client.chat_vision_json(prompt, [image_url], expected_keys=expected_keys)
+    return payload_model.model_validate(raw)
 
 
-async def _vision_from_pdf(data: bytes) -> SupplierReportExtractionPayload:
+async def _vision_from_pdf[T: BaseModel](
+    data: bytes,
+    *,
+    prompt: str,
+    payload_model: type[T],
+    expected_keys: list[str],
+) -> T:
     """扫描版 PDF：首页转图片后走视觉模型。"""
     from pdf2image import convert_from_bytes
 
@@ -353,21 +450,30 @@ async def _vision_from_pdf(data: bytes) -> SupplierReportExtractionPayload:
         raise AppException(message="PDF 无法渲染为图片")
     buffer = io.BytesIO()
     images[0].save(buffer, format="PNG")
-    return await _extract_by_vision(buffer.getvalue(), "image/png")
-
-
-async def _extract_by_text(text: str) -> SupplierReportExtractionPayload:
-    if not text.strip():
-        raise AppException(message="未能从报告中提取到文字，请上传更清晰的原件")
-    messages = [
-        {"role": "system", "content": _EXTRACTION_PROMPT},
-        {"role": "user", "content": f"以下是报告单识别出的文本：\n{text[:12000]}"},
-    ]
-    raw = await llm_client.chat_json(
-        messages,
-        expected_keys=["material_name", "supplier_batch_no", "quantity", "supplier_name"],
+    return await _extract_by_vision(
+        buffer.getvalue(),
+        "image/png",
+        prompt=prompt,
+        payload_model=payload_model,
+        expected_keys=expected_keys,
     )
-    return SupplierReportExtractionPayload.model_validate(raw)
+
+
+async def _extract_by_text[T: BaseModel](
+    text: str,
+    *,
+    prompt: str,
+    payload_model: type[T],
+    expected_keys: list[str],
+) -> T:
+    if not text.strip():
+        raise AppException(message="未能从文档中提取到文字，请上传更清晰的原件")
+    messages = [
+        {"role": "system", "content": prompt},
+        {"role": "user", "content": f"以下是文档识别出的文本：\n{text[:12000]}"},
+    ]
+    raw = await llm_client.chat_json(messages, expected_keys=expected_keys)
+    return payload_model.model_validate(raw)
 
 
 def _pdf_text(data: bytes, file_name: str) -> str:
@@ -399,7 +505,7 @@ async def _ocr_text(data: bytes, file_name: str) -> str:
         return get_ocr_service().extract_text(temp_path)
     except Exception as exc:  # noqa: BLE001 - OCR 失败转业务错误
         logger.exception("ocr extraction failed", extra={"biz_module": MODULE})
-        raise AppException(message="报告单 OCR 识别失败，请上传更清晰的原件或人工录入") from exc
+        raise AppException(message="文档 OCR 识别失败，请上传更清晰的原件或人工录入") from exc
     finally:
         try:
             os.unlink(temp_path)

@@ -444,6 +444,47 @@ class TankerMaterialRule(BaseModel):
     remark: Mapped[str | None] = mapped_column(Text, nullable=True, comment="备注")
 
 
+class MaterialMaster(BaseModel):
+    """物料档案（物料主数据）：独立维护，不进入库台账、不同步飞书。"""
+
+    __tablename__ = "material_masters"
+    __table_args__ = (
+        Index(
+            "uq_warehouse_material_masters_code",
+            "material_code",
+            unique=True,
+            postgresql_where=text("is_deleted = false AND material_code IS NOT NULL"),
+        ),
+        Index("ix_warehouse_material_masters_name", "name"),
+        Index("ix_warehouse_material_masters_active", "is_active"),
+        {"schema": "warehouse", "comment": "物料档案（物料主数据）"},
+    )
+
+    material_code: Mapped[str | None] = mapped_column(String(64), nullable=True, comment="物料编码")
+    name: Mapped[str] = mapped_column(String(255), nullable=False, comment="物料名称")
+    spec: Mapped[str | None] = mapped_column(String(255), nullable=True, comment="规格")
+    unit: Mapped[str | None] = mapped_column(String(32), nullable=True, comment="单位")
+    supplier_name: Mapped[str | None] = mapped_column(String(255), nullable=True, comment="供应商名称")
+    producer_name: Mapped[str | None] = mapped_column(String(255), nullable=True, comment="生产商")
+    material_attribute: Mapped[str | None] = mapped_column(String(128), nullable=True, comment="物态/物料属性")
+    belongs_to: Mapped[str | None] = mapped_column(String(64), nullable=True, comment="所属（头孢/非头孢等）")
+    source: Mapped[str] = mapped_column(
+        String(16),
+        nullable=False,
+        default="manual",
+        server_default="manual",
+        comment="创建来源：manual/ocr",
+    )
+    is_active: Mapped[bool] = mapped_column(
+        Boolean,
+        nullable=False,
+        default=True,
+        server_default="true",
+        comment="是否启用",
+    )
+    remark: Mapped[str | None] = mapped_column(Text, nullable=True, comment="备注")
+
+
 class InboundBatchSequence(BaseModel):
     """厂内批号流水序列。按 sequence_key 原子递增，作废不回收。"""
 

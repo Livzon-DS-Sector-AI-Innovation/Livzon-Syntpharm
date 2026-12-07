@@ -156,6 +156,7 @@ RESOURCE_LABELS: dict[str, str] = {
     "feishu-table": "仓储飞书数据表",
     "feishu-record": "仓储飞书记录",
     "feishu-ws": "仓储飞书 WS",
+    "material-master": "物料档案",
     # ── procurement（采购管理）资源 ──
     "invoice": "采购发票",
     "supplier": "供应商清单",
@@ -720,6 +721,10 @@ WAREHOUSE_PERMISSIONS: tuple[PermissionDef, ...] = (
     PermissionDef("warehouse:tanker-rule:create", "新增槽车物料规则", "warehouse", "tanker-rule", "create"),
     PermissionDef("warehouse:tanker-rule:update", "修改槽车物料规则", "warehouse", "tanker-rule", "update"),
     PermissionDef("warehouse:tanker-rule:delete", "删除槽车物料规则", "warehouse", "tanker-rule", "delete"),
+    PermissionDef("warehouse:material-master:read", "查看物料档案", "warehouse", "material-master", "read"),
+    PermissionDef("warehouse:material-master:create", "新增物料档案", "warehouse", "material-master", "create"),
+    PermissionDef("warehouse:material-master:update", "修改物料档案", "warehouse", "material-master", "update"),
+    PermissionDef("warehouse:material-master:delete", "删除物料档案", "warehouse", "material-master", "delete"),
 )
 
 # ── 业务模块细粒度权限码：procurement（采购管理）─────────────────
@@ -2035,6 +2040,12 @@ API_BINDINGS: tuple[ApiBindingDef, ...] = (
     ApiBindingDef("warehouse:inbound:read", "GET", "/api/v1/warehouse/inbound/sync/logs/latest"),
     ApiBindingDef("warehouse:inbound:submit", "POST", "/api/v1/warehouse/inbound/sync/excel-to-feishu"),
     ApiBindingDef("warehouse:inbound:submit", "POST", "/api/v1/warehouse/inbound/sync/feishu-to-inbound"),
+    ApiBindingDef("warehouse:material-master:read", "GET", "/api/v1/warehouse/inbound/materials"),
+    ApiBindingDef("warehouse:material-master:create", "POST", "/api/v1/warehouse/inbound/materials"),
+    ApiBindingDef("warehouse:material-master:update", "PUT", "/api/v1/warehouse/inbound/materials/{material_id}"),
+    ApiBindingDef("warehouse:material-master:delete", "DELETE", "/api/v1/warehouse/inbound/materials/{material_id}"),
+    ApiBindingDef("warehouse:material-master:create", "POST", "/api/v1/warehouse/inbound/materials/ocr"),
+    ApiBindingDef("warehouse:material-master:create", "GET", "/api/v1/warehouse/inbound/materials/ocr/{job_id}"),
     # ── procurement 业务接口 ──
     ApiBindingDef("procurement:invoice:create", "POST", "/api/v1/procurement/invoices/recognize"),
     ApiBindingDef("procurement:supplier:read", "GET", "/api/v1/procurement/suppliers"),

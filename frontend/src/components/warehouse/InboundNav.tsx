@@ -8,9 +8,10 @@ const ITEMS = [
   { href: '/warehouse/inbound/tankers', label: '槽车溶剂' },
   { href: '/warehouse/inbound/reports', label: '报告单识别' },
   { href: '/warehouse/inbound/tanker-rules', label: '槽车物料规则' },
+  { href: '/warehouse/inbound/materials', label: '新增物料' },
 ]
 
-/** 入库管理的四个子页签：路由型 Tabs，切换即跳转到对应子路由 */
+/** 入库管理的五个子页签：路由型 Tabs，切换即跳转到对应子路由 */
 export function InboundNav() {
   const pathname = usePathname()
   const router = useRouter()

@@ -4,6 +4,7 @@ import { revalidatePath } from 'next/cache'
 import { cookies } from 'next/headers'
 
 import type {
+  MaterialMasterUpsert,
   SupplierReportConfirmPayload,
   TankerMaterialRuleUpsert,
   WarehouseFeishuConfigUpsert,
@@ -26,6 +27,10 @@ import {
   createTankerRule as createTankerRuleServer,
   updateTankerRule as updateTankerRuleServer,
   deleteTankerRule as deleteTankerRuleServer,
+  createMaterialMaster as createMaterialMasterServer,
+  updateMaterialMaster as updateMaterialMasterServer,
+  deleteMaterialMaster as deleteMaterialMasterServer,
+  recognizeMaterialDocument as recognizeMaterialDocumentServer,
 } from '@/lib/api/server/warehouse'
 
 async function getAuthToken(): Promise<string | undefined> {
@@ -177,4 +182,35 @@ export async function deleteTankerRule(ruleId: string) {
   const response = await deleteTankerRuleServer(token, ruleId)
   revalidatePath('/warehouse/inbound/tanker-rules')
   return response
+}
+
+// ── 物料档案（物料主数据）────────────────────────────────────────────
+
+export async function createMaterialMaster(payload: MaterialMasterUpsert) {
+  const token = await getAuthToken()
+  const response = await createMaterialMasterServer(token, payload)
+  revalidatePath('/warehouse/inbound/materials')
+  return response
+}
+
+export async function updateMaterialMaster(
+  materialId: string,
+  payload: MaterialMasterUpsert,
+) {
+  const token = await getAuthToken()
+  const response = await updateMaterialMasterServer(token, materialId, payload)
+  revalidatePath('/warehouse/inbound/materials')
+  return response
+}
+
+export async function deleteMaterialMaster(materialId: string) {
+  const token = await getAuthToken()
+  const response = await deleteMaterialMasterServer(token, materialId)
+  revalidatePath('/warehouse/inbound/materials')
+  return response
+}
+
+export async function recognizeMaterialDocument(formData: FormData) {
+  const token = await getAuthToken()
+  return recognizeMaterialDocumentServer(token, formData)
 }

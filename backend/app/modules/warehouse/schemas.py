@@ -546,3 +546,132 @@ class InboundSyncTriggerApiResponse(BaseModel):
     message: str = "success"
     data: InboundSyncTriggerResponse
     meta: dict[str, int] | None = None
+
+
+# ── 物料档案（物料主数据）─────────────────────────────────────────────
+
+MaterialSource = Literal["manual", "ocr"]
+
+
+class MaterialMasterUpsert(BaseModel):
+    """物料档案新增/修改入参。"""
+
+    material_code: str | None = Field(default=None, max_length=64)
+    name: str = Field(..., max_length=255)
+    spec: str | None = Field(default=None, max_length=255)
+    unit: str | None = Field(default=None, max_length=32)
+    supplier_name: str | None = Field(default=None, max_length=255)
+    producer_name: str | None = Field(default=None, max_length=255)
+    material_attribute: str | None = Field(default=None, max_length=128)
+    belongs_to: str | None = Field(default=None, max_length=64)
+    source: MaterialSource = "manual"
+    is_active: bool = True
+    remark: str | None = None
+
+    @field_validator("name", mode="before")
+    @classmethod
+    def normalize_name(cls, value: str | None) -> str:
+        cleaned = _strip_text(value)
+        if not cleaned:
+            raise ValueError("物料名称不能为空")
+        return cleaned
+
+    @field_validator(
+        "material_code",
+        "spec",
+        "unit",
+        "supplier_name",
+        "producer_name",
+        "material_attribute",
+        "belongs_to",
+        "remark",
+        mode="before",
+    )
+    @classmethod
+    def normalize_optional_text(cls, value: str | None) -> str | None:
+        return _clean_text(value)
+
+
+class MaterialMasterResponse(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    id: UUID
+    material_code: str | None = None
+    name: str
+    spec: str | None = None
+    unit: str | None = None
+    supplier_name: str | None = None
+    producer_name: str | None = None
+    material_attribute: str | None = None
+    belongs_to: str | None = None
+    source: str
+    is_active: bool
+    remark: str | None = None
+    created_at: datetime | None = None
+    updated_at: datetime | None = None
+
+
+class MaterialMasterListApiResponse(BaseModel):
+    code: int = 200
+    message: str = "success"
+    data: list[MaterialMasterResponse]
+    meta: dict[str, int] | None = None
+
+
+class MaterialMasterApiResponse(BaseModel):
+    code: int = 200
+    message: str = "success"
+    data: MaterialMasterResponse
+    meta: dict[str, int] | None = None
+
+
+class MaterialOcrResultPayload(BaseModel):
+    """物料档案 OCR 预填字段（只用于表单回填，不直接落库）。"""
+
+    name: str | None = None
+    material_code: str | None = None
+    spec: str | None = None
+    unit: str | None = None
+    supplier_name: str | None = None
+    producer_name: str | None = None
+    material_attribute: str | None = None
+    confidence: float = 0.0
+
+    @field_validator(
+        "name",
+        "material_code",
+        "spec",
+        "unit",
+        "supplier_name",
+        "producer_name",
+        "material_attribute",
+        mode="before",
+    )
+    @classmethod
+    def clean_text(cls, value: Any) -> str | None:
+        return _clean_text(value)
+
+    @field_validator("confidence", mode="before")
+    @classmethod
+    def clean_confidence(cls, value: Any) -> float:
+        try:
+            number = float(value)
+        except (TypeError, ValueError):
+            return 0.0
+        if number > 1:
+            number = number / 100 if number <= 100 else 1.0
+        return round(max(0.0, min(1.0, number)), 4)
+
+
+class MaterialOcrJobState(BaseModel):
+    job_id: str
+    status: Literal["running", "done", "failed"]
+    result: MaterialOcrResultPayload | None = None
+    error: str | None = None
+
+
+class MaterialOcrJobStateApiResponse(BaseModel):
+    code: int = 200
+    message: str = "success"
+    data: MaterialOcrJobState
+    meta: dict[str, int] | None = None

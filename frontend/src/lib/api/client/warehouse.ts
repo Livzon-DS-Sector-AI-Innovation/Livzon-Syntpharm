@@ -1,5 +1,6 @@
 import type { ModuleInfo } from '@/types'
 import type {
+  MaterialOcrJobState,
   PackagingMaterial,
   ProductInventory,
   RawMaterial,
@@ -128,6 +129,12 @@ export async function fetchWarehouseFeishuWsStatus(): Promise<WarehouseFeishuWsS
 
 // ── 原料入库自动化（一期）─────────────────────────────────────────────
 
+
+export async function fetchMaterialOcrJob(jobId: string): Promise<MaterialOcrJobState> {
+  return apiGet<MaterialOcrJobState>(
+    buildWarehouseUrl(`/inbound/materials/ocr/${jobId}`),
+  )
+}
 
 export async function fetchSupplierReportsClient(params?: {
   status?: string

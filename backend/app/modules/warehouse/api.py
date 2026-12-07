@@ -8,6 +8,7 @@ from app.core.database import get_db
 from app.core.deps import PermissionContext, RequiredUser, require_permission
 from app.core.response import build_response
 from app.modules.warehouse.inbound_api import router as inbound_router
+from app.modules.warehouse.material_api import router as material_router
 from app.modules.warehouse.schemas import (
     PackagingMaterialListResponse,
     PackagingMaterialResponse,
@@ -39,6 +40,7 @@ from app.shared.module_registry import MODULES_BY_CODE
 
 router = create_module_router(MODULES_BY_CODE["warehouse"])
 router.include_router(inbound_router)
+router.include_router(material_router)
 
 
 def get_warehouse_service(
