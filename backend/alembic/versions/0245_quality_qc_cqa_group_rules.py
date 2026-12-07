@@ -69,7 +69,7 @@ def upgrade() -> None:
         ),
         sa.Column("pattern", sa.String(64), nullable=False, comment="项目名匹配关键字"),
         sa.Column("group_name", sa.String(64), nullable=False, comment="考察项（大项）名"),
-        sa.Column("priority", sa.Integer(), nullable=False, server_default="50", comment="判定优先级"),
+        sa.Column("priority", sa.Integer(), nullable=False, server_default="50", comment="判定优先级，越小越先匹配"),
         sa.Column("sort_order", sa.Integer(), nullable=False, server_default="0", comment="大项展示顺序"),
         sa.Column("is_enabled", sa.Boolean(), nullable=False, server_default="true", comment="是否启用"),
         sa.Column("created_at", sa.DateTime(timezone=True), server_default=sa.func.now(), nullable=False),

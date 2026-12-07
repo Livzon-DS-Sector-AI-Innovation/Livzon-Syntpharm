@@ -70,7 +70,13 @@ def upgrade() -> None:
     op.create_table(
         "qc_standards",
         sa.Column("id", sa.Uuid(as_uuid=True), primary_key=True),
-        sa.Column("product_id", sa.Uuid(as_uuid=True), sa.ForeignKey(f"{_SCHEMA}.qc_products.id"), nullable=False),
+        sa.Column(
+            "product_id",
+            sa.Uuid(as_uuid=True),
+            sa.ForeignKey(f"{_SCHEMA}.qc_products.id"),
+            nullable=False,
+            comment="品种ID",
+        ),
         sa.Column("code", sa.String(32), nullable=False, comment="标准代码：ChP/USP/EP/企业标准"),
         sa.Column("name", sa.String(128), nullable=False, comment="标准名称"),
         sa.Column("version", sa.String(64), nullable=True, comment="标准版本，如 2020"),
@@ -97,8 +103,16 @@ def upgrade() -> None:
     op.create_table(
         "qc_standard_items",
         sa.Column("id", sa.Uuid(as_uuid=True), primary_key=True),
-        sa.Column("standard_id", sa.Uuid(as_uuid=True), sa.ForeignKey(f"{_SCHEMA}.qc_standards.id"), nullable=False),
-        sa.Column("item_id", sa.Uuid(as_uuid=True), sa.ForeignKey(f"{_SCHEMA}.qc_items.id"), nullable=False),
+        sa.Column(
+            "standard_id",
+            sa.Uuid(as_uuid=True),
+            sa.ForeignKey(f"{_SCHEMA}.qc_standards.id"),
+            nullable=False,
+            comment="标准ID",
+        ),
+        sa.Column(
+            "item_id", sa.Uuid(as_uuid=True), sa.ForeignKey(f"{_SCHEMA}.qc_items.id"), nullable=False, comment="项目ID"
+        ),
         sa.Column("legal_text", sa.Text(), nullable=True, comment="法定标准原文"),
         sa.Column("internal_text", sa.Text(), nullable=True, comment="企业内控标准原文"),
         sa.Column("sigma_text", sa.String(255), nullable=True, comment="3σ 标准原文"),
@@ -131,7 +145,7 @@ def upgrade() -> None:
     )
     op.add_column(
         "qc_items",
-        sa.Column("cqa_name", sa.String(200), nullable=True, comment="CQA 考察项显示名（同名子项共用）"),
+        sa.Column("cqa_name", sa.String(200), nullable=True, comment="CQA 考察项显示名（同名子项共用，形成一簇）"),
         schema=_SCHEMA,
     )
     op.add_column(
