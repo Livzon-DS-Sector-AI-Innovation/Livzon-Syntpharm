@@ -35,6 +35,35 @@ async def handle_bitable_record_changed(
                 result.get("table_kind"),
                 result.get("status"),
             )
+    await _trigger_inbound_sync(table_id)
+
+
+async def _trigger_inbound_sync(table_id: str) -> None:
+    """入库多维表发生变更时触发一次同步（60 秒去抖，避免批量改表刷爆任务）。"""
+    from uuid import UUID
+
+    from app.core.jobs import submit_job_safe
+    from app.core.redis import redis_client
+    from app.modules.warehouse.inbound_config import load_inbound_sync_config
+    from app.modules.warehouse.inbound_sync import sync_inbound_from_feishu
+
+    try:
+        config = await load_inbound_sync_config()
+        if not config.configured or config.table_id != table_id:
+            return
+        debounce_key = f"warehouse:inbound:event-sync:{table_id}"
+        acquired = await redis_client.set(debounce_key, "1", ex=60, nx=True)
+        if not acquired:
+            logger.info("inbound sync debounced, skip event trigger: table=%s", table_id)
+            return
+
+        async def _runner(_job_id: UUID) -> dict[str, Any]:
+            log_id = await sync_inbound_from_feishu(trigger_type="event")
+            return {"log_id": str(log_id)}
+
+        await submit_job_safe("warehouse.feishu-to-inbound-sync", _runner)
+    except Exception:  # noqa: BLE001 - 事件副作用失败不得中断主流程
+        logger.exception("trigger inbound sync from feishu event failed: table=%s", table_id)
 
 
 async def _handle_bitable_record_changed_event(data: Any) -> None:

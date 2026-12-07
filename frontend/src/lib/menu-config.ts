@@ -472,7 +472,8 @@ export const moduleMenus: ModuleMenu[] = [
     children: [
       { key: "warehouse-overview", label: "仓储概览", path: "/warehouse" },
       { key: "inventory", label: "库存管理", path: "/warehouse/inventory" },
-      { key: "inout", label: "出入库记录", path: "/warehouse/inout" },
+      { key: "inbound", label: "入库管理", path: "/warehouse/inbound" },
+      { key: "outbound", label: "出库管理", path: "/warehouse/outbound" },
       { key: "stocktake", label: "库存盘点", path: "/warehouse/stocktake" },
       { key: "feishu-config", label: "飞书配置", path: "/warehouse/feishu-config" },
       { key: "packaging", label: "包装管理", path: "/warehouse/packaging" },

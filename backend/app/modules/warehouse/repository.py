@@ -1,5 +1,6 @@
 """Warehouse database queries live here."""
 
+from datetime import UTC, date, datetime
 from typing import Any
 from uuid import UUID
 
@@ -7,15 +8,20 @@ from sqlalchemy import Float, asc, case, cast, func, or_, select, update
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.modules.warehouse.models import (
+    InboundSyncLog,
     PackagingMaterialInventory,
     ProductInventory,
+    RawMaterialInboundRecord,
     RawMaterialInventory,
+    TankerInboundRecord,
     TankerMaterialRule,
     WarehouseFeishuConfig,
     WarehouseFeishuField,
     WarehouseFeishuRecord,
     WarehouseFeishuTable,
 )
+from app.platform.permission.service.authorization import PermissionContext
+from app.platform.permission.service.data_scope import apply_scope_filter
 
 
 class WarehouseRepository:
@@ -411,3 +417,178 @@ class WarehouseRepository:
             .limit(page_size)
         )
         return list(result.scalars().all()), total
+
+    # ── 原料入库台账（常规 / 槽车）──────────────────────────────────
+
+    async def list_inbound_records(
+        self,
+        *,
+        ctx: PermissionContext | None = None,
+        keyword: str | None = None,
+        batch_no: str | None = None,
+        material_name: str | None = None,
+        start_date: date | None = None,
+        end_date: date | None = None,
+        page: int = 1,
+        page_size: int = 20,
+    ) -> tuple[list[RawMaterialInboundRecord], int]:
+        conditions: list[Any] = [RawMaterialInboundRecord.is_deleted.is_(False)]
+        if batch_no:
+            conditions.append(RawMaterialInboundRecord.internal_batch_no.ilike(f"%{batch_no.strip()}%"))
+        if material_name:
+            conditions.append(RawMaterialInboundRecord.material_name.ilike(f"%{material_name.strip()}%"))
+        if start_date:
+            conditions.append(RawMaterialInboundRecord.inbound_date >= start_date)
+        if end_date:
+            conditions.append(RawMaterialInboundRecord.inbound_date <= end_date)
+        if keyword:
+            pattern = f"%{keyword.strip()}%"
+            conditions.append(
+                or_(
+                    RawMaterialInboundRecord.material_name.ilike(pattern),
+                    RawMaterialInboundRecord.supplier_name.ilike(pattern),
+                    RawMaterialInboundRecord.supplier_batch_no.ilike(pattern),
+                    RawMaterialInboundRecord.internal_batch_no.ilike(pattern),
+                )
+            )
+
+        query = select(RawMaterialInboundRecord).where(*conditions)
+        if ctx is not None:
+            query = apply_scope_filter(
+                query,
+                ctx,
+                dept_code_field=RawMaterialInboundRecord.workshop_code,
+            )
+        total = int(await self.session.scalar(select(func.count()).select_from(query.subquery())) or 0)
+        result = await self.session.execute(
+            query.order_by(
+                RawMaterialInboundRecord.inbound_date.desc().nullslast(),
+                RawMaterialInboundRecord.created_at.desc(),
+            )
+            .offset((page - 1) * page_size)
+            .limit(page_size)
+        )
+        return list(result.scalars().all()), total
+
+    async def list_tanker_records(
+        self,
+        *,
+        ctx: PermissionContext | None = None,
+        keyword: str | None = None,
+        batch_no: str | None = None,
+        material_name: str | None = None,
+        vehicle_no: str | None = None,
+        start_date: date | None = None,
+        end_date: date | None = None,
+        page: int = 1,
+        page_size: int = 20,
+    ) -> tuple[list[TankerInboundRecord], int]:
+        conditions: list[Any] = [TankerInboundRecord.is_deleted.is_(False)]
+        if batch_no:
+            conditions.append(TankerInboundRecord.internal_batch_no.ilike(f"%{batch_no.strip()}%"))
+        if material_name:
+            conditions.append(TankerInboundRecord.material_name.ilike(f"%{material_name.strip()}%"))
+        if vehicle_no:
+            conditions.append(TankerInboundRecord.vehicle_no.ilike(f"%{vehicle_no.strip()}%"))
+        if start_date:
+            conditions.append(TankerInboundRecord.inbound_date >= start_date)
+        if end_date:
+            conditions.append(TankerInboundRecord.inbound_date <= end_date)
+        if keyword:
+            pattern = f"%{keyword.strip()}%"
+            conditions.append(
+                or_(
+                    TankerInboundRecord.material_name.ilike(pattern),
+                    TankerInboundRecord.supplier_name.ilike(pattern),
+                    TankerInboundRecord.supplier_batch_no.ilike(pattern),
+                    TankerInboundRecord.internal_batch_no.ilike(pattern),
+                    TankerInboundRecord.vehicle_no.ilike(pattern),
+                )
+            )
+
+        query = select(TankerInboundRecord).where(*conditions)
+        if ctx is not None:
+            query = apply_scope_filter(
+                query,
+                ctx,
+                dept_code_field=TankerInboundRecord.workshop_code,
+            )
+        total = int(await self.session.scalar(select(func.count()).select_from(query.subquery())) or 0)
+        result = await self.session.execute(
+            query.order_by(
+                TankerInboundRecord.inbound_date.desc().nullslast(),
+                TankerInboundRecord.created_at.desc(),
+            )
+            .offset((page - 1) * page_size)
+            .limit(page_size)
+        )
+        return list(result.scalars().all()), total
+
+    async def list_by_feishu_record_ids(
+        self,
+        model: type[Any],
+        record_ids: list[str],
+    ) -> dict[str, Any]:
+        if not record_ids:
+            return {}
+        result = await self.session.execute(
+            select(model).where(
+                model.is_deleted.is_(False),
+                model.feishu_record_id.in_(record_ids),
+            )
+        )
+        return {str(item.feishu_record_id): item for item in result.scalars().all() if item.feishu_record_id}
+
+    # ── 同步日志 ────────────────────────────────────────────────────
+
+    async def create_sync_log(self, *, direction: str, trigger_type: str) -> InboundSyncLog:
+        log = InboundSyncLog(direction=direction, trigger_type=trigger_type, status="running")
+        self.session.add(log)
+        await self.session.flush()
+        return log
+
+    async def finish_sync_log(
+        self,
+        log: InboundSyncLog,
+        *,
+        status: str,
+        total_count: int = 0,
+        inserted_count: int = 0,
+        updated_count: int = 0,
+        tanker_count: int = 0,
+        skipped_count: int = 0,
+        error_message: str | None = None,
+    ) -> InboundSyncLog:
+        log.status = status
+        log.total_count = total_count
+        log.inserted_count = inserted_count
+        log.updated_count = updated_count
+        log.tanker_count = tanker_count
+        log.skipped_count = skipped_count
+        log.error_message = error_message
+        log.finished_at = datetime.now(UTC)
+        await self.session.flush()
+        return log
+
+    async def list_sync_logs(self, *, direction: str | None = None, limit: int = 20) -> list[InboundSyncLog]:
+        conditions = [InboundSyncLog.is_deleted.is_(False)]
+        if direction:
+            conditions.append(InboundSyncLog.direction == direction)
+        result = await self.session.execute(
+            select(InboundSyncLog).where(*conditions).order_by(InboundSyncLog.started_at.desc()).limit(limit)
+        )
+        return list(result.scalars().all())
+
+    async def has_successful_sync_today(self, *, direction: str) -> bool:
+        today = datetime.now(UTC).replace(hour=0, minute=0, second=0, microsecond=0)
+        count = await self.session.scalar(
+            select(func.count())
+            .select_from(InboundSyncLog)
+            .where(
+                InboundSyncLog.is_deleted.is_(False),
+                InboundSyncLog.direction == direction,
+                InboundSyncLog.status == "success",
+                InboundSyncLog.started_at >= today,
+            )
+        )
+        return bool(count)

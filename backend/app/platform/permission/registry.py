@@ -2021,6 +2021,20 @@ API_BINDINGS: tuple[ApiBindingDef, ...] = (
     ApiBindingDef("warehouse:tanker-rule:create", "POST", "/api/v1/warehouse/inbound/tanker-rules"),
     ApiBindingDef("warehouse:tanker-rule:update", "PUT", "/api/v1/warehouse/inbound/tanker-rules/{rule_id}"),
     ApiBindingDef("warehouse:tanker-rule:delete", "DELETE", "/api/v1/warehouse/inbound/tanker-rules/{rule_id}"),
+    ApiBindingDef("warehouse:report-extract:create", "POST", "/api/v1/warehouse/inbound/reports/upload"),
+    ApiBindingDef("warehouse:report-extract:read", "GET", "/api/v1/warehouse/inbound/reports"),
+    ApiBindingDef("warehouse:report-extract:read", "GET", "/api/v1/warehouse/inbound/reports/{report_id}"),
+    ApiBindingDef("warehouse:report-extract:read", "GET", "/api/v1/warehouse/inbound/reports/{report_id}/file"),
+    ApiBindingDef("warehouse:report-extract:update", "PUT", "/api/v1/warehouse/inbound/reports/{report_id}"),
+    ApiBindingDef(
+        "warehouse:report-extract:submit", "POST", "/api/v1/warehouse/inbound/reports/{report_id}/write-excel"
+    ),
+    ApiBindingDef("warehouse:inbound:read", "GET", "/api/v1/warehouse/inbound/raw-materials"),
+    ApiBindingDef("warehouse:tanker:read", "GET", "/api/v1/warehouse/inbound/tankers"),
+    ApiBindingDef("warehouse:inbound:read", "GET", "/api/v1/warehouse/inbound/sync/logs"),
+    ApiBindingDef("warehouse:inbound:read", "GET", "/api/v1/warehouse/inbound/sync/logs/latest"),
+    ApiBindingDef("warehouse:inbound:submit", "POST", "/api/v1/warehouse/inbound/sync/excel-to-feishu"),
+    ApiBindingDef("warehouse:inbound:submit", "POST", "/api/v1/warehouse/inbound/sync/feishu-to-inbound"),
     # ── procurement 业务接口 ──
     ApiBindingDef("procurement:invoice:create", "POST", "/api/v1/procurement/invoices/recognize"),
     ApiBindingDef("procurement:supplier:read", "GET", "/api/v1/procurement/suppliers"),

@@ -15,6 +15,20 @@ import type {
   WarehouseFeishuTableBatchEnablePayload,
   WarehouseFeishuTableSyncResult,
   WarehouseFeishuWsStatus,
+  ExcelWriteRequest,
+  ExcelWriteResult,
+  InboundRecord,
+  InboundRecordListResponse,
+  InboundSyncLog,
+  InboundSyncLogListResponse,
+  InboundSyncTrigger,
+  SupplierReportConfirmPayload,
+  SupplierReportExtraction,
+  SupplierReportExtractionListResponse,
+  TankerInboundRecord,
+  TankerMaterialRule,
+  TankerMaterialRuleUpsert,
+  TankerRecordListResponse,
 } from '@/types/warehouse'
 import { apiFetch, unwrapResponse } from './base'
 
@@ -190,6 +204,202 @@ export async function restartWarehouseFeishuWs(
 ): Promise<ApiResponse<WarehouseFeishuWsStatus>> {
   return apiFetch<ApiResponse<WarehouseFeishuWsStatus>>(`${BASE}/feishu/ws/restart`, {
     method: 'POST',
+    headers: authToken ? { Authorization: `Bearer ${authToken}` } : {},
+  })
+}
+// ── 原料入库自动化（一期）─────────────────────────────────────────────
+
+
+export interface InboundRecordQuery {
+  keyword?: string
+  batch_no?: string
+  material_name?: string
+  vehicle_no?: string
+  start_date?: string
+  end_date?: string
+  page?: number
+  page_size?: number
+}
+
+function buildInboundQuery(params?: InboundRecordQuery): string {
+  const search = new URLSearchParams()
+  Object.entries(params ?? {}).forEach(([key, value]) => {
+    if (value !== undefined && value !== null && value !== '') {
+      search.set(key, String(value))
+    }
+  })
+  const suffix = search.toString()
+  return suffix ? `?${suffix}` : ''
+}
+
+export async function fetchInboundRawMaterials(
+  params?: InboundRecordQuery,
+): Promise<{ items: InboundRecord[]; total: number }> {
+  const response = await apiFetch<InboundRecordListResponse>(
+    `${BASE}/inbound/raw-materials${buildInboundQuery(params)}`,
+  )
+  return {
+    items: (unwrapResponse(response) as InboundRecord[] | null) ?? [],
+    total: Number(response.meta?.total ?? 0),
+  }
+}
+
+export async function fetchInboundTankers(
+  params?: InboundRecordQuery,
+): Promise<{ items: TankerInboundRecord[]; total: number }> {
+  const response = await apiFetch<TankerRecordListResponse>(
+    `${BASE}/inbound/tankers${buildInboundQuery(params)}`,
+  )
+  return {
+    items: (unwrapResponse(response) as TankerInboundRecord[] | null) ?? [],
+    total: Number(response.meta?.total ?? 0),
+  }
+}
+
+export async function fetchSupplierReports(params?: {
+  status?: string
+  keyword?: string
+  page?: number
+  page_size?: number
+}): Promise<{ items: SupplierReportExtraction[]; total: number }> {
+  const search = new URLSearchParams()
+  Object.entries(params ?? {}).forEach(([key, value]) => {
+    if (value !== undefined && value !== null && value !== '') {
+      search.set(key, String(value))
+    }
+  })
+  const suffix = search.toString() ? `?${search.toString()}` : ''
+  const response = await apiFetch<SupplierReportExtractionListResponse>(
+    `${BASE}/inbound/reports${suffix}`,
+  )
+  return {
+    items: (unwrapResponse(response) as SupplierReportExtraction[] | null) ?? [],
+    total: Number(response.meta?.total ?? 0),
+  }
+}
+
+export async function fetchSupplierReport(
+  reportId: string,
+): Promise<SupplierReportExtraction> {
+  return unwrapResponse(
+    await apiFetch<{ code: number; data: SupplierReportExtraction; message?: string; meta?: unknown }>(
+      `${BASE}/inbound/reports/${reportId}`,
+    ),
+  )
+}
+
+export async function fetchInboundSyncLogs(params?: {
+  direction?: string
+  limit?: number
+}): Promise<InboundSyncLog[]> {
+  const search = new URLSearchParams()
+  if (params?.direction) search.set('direction', params.direction)
+  if (params?.limit) search.set('limit', String(params.limit))
+  const suffix = search.toString() ? `?${search.toString()}` : ''
+  const response = await apiFetch<InboundSyncLogListResponse>(
+    `${BASE}/inbound/sync/logs${suffix}`,
+  )
+  return (unwrapResponse(response) as InboundSyncLog[] | null) ?? []
+}
+
+export async function uploadSupplierReportRequest(
+  authToken: string | undefined,
+  formData: FormData,
+): Promise<ApiResponse<SupplierReportExtraction>> {
+  return apiFetch<ApiResponse<SupplierReportExtraction>>(`${BASE}/inbound/reports/upload`, {
+    method: 'POST',
+    body: formData,
+    headers: authToken ? { Authorization: `Bearer ${authToken}` } : {},
+  })
+}
+
+export async function confirmSupplierReport(
+  authToken: string | undefined,
+  reportId: string,
+  payload: SupplierReportConfirmPayload,
+): Promise<ApiResponse<SupplierReportExtraction>> {
+  return apiFetch<ApiResponse<SupplierReportExtraction>>(
+    `${BASE}/inbound/reports/${reportId}`,
+    {
+      method: 'PUT',
+      body: JSON.stringify(payload),
+      headers: authToken ? { Authorization: `Bearer ${authToken}` } : {},
+    },
+  )
+}
+
+export async function writeSupplierReportToExcel(
+  authToken: string | undefined,
+  reportId: string,
+  payload?: ExcelWriteRequest,
+): Promise<ApiResponse<ExcelWriteResult>> {
+  return apiFetch<ApiResponse<ExcelWriteResult>>(
+    `${BASE}/inbound/reports/${reportId}/write-excel`,
+    {
+      method: 'POST',
+      body: JSON.stringify(payload ?? {}),
+      headers: authToken ? { Authorization: `Bearer ${authToken}` } : {},
+    },
+  )
+}
+
+export async function triggerExcelToFeishu(
+  authToken: string | undefined,
+): Promise<ApiResponse<InboundSyncTrigger>> {
+  return apiFetch<ApiResponse<InboundSyncTrigger>>(
+    `${BASE}/inbound/sync/excel-to-feishu`,
+    { method: 'POST', headers: authToken ? { Authorization: `Bearer ${authToken}` } : {} },
+  )
+}
+
+export async function triggerFeishuToInbound(
+  authToken: string | undefined,
+): Promise<ApiResponse<InboundSyncTrigger>> {
+  return apiFetch<ApiResponse<InboundSyncTrigger>>(
+    `${BASE}/inbound/sync/feishu-to-inbound`,
+    { method: 'POST', headers: authToken ? { Authorization: `Bearer ${authToken}` } : {} },
+  )
+}
+
+export async function fetchTankerRules(): Promise<TankerMaterialRule[]> {
+  return (
+    unwrapResponse(
+      await apiFetch<{ code: number; data: TankerMaterialRule[]; message?: string; meta?: unknown }>(
+        `${BASE}/inbound/tanker-rules`,
+      ),
+    ) ?? []
+  )
+}
+
+export async function createTankerRule(
+  authToken: string | undefined,
+  payload: TankerMaterialRuleUpsert,
+): Promise<ApiResponse<TankerMaterialRule>> {
+  return apiFetch<ApiResponse<TankerMaterialRule>>(`${BASE}/inbound/tanker-rules`, {
+    method: 'POST',
+    body: JSON.stringify(payload),
+    headers: authToken ? { Authorization: `Bearer ${authToken}` } : {},
+  })
+}
+
+export async function updateTankerRule(
+  authToken: string | undefined,
+  ruleId: string,
+  payload: TankerMaterialRuleUpsert,
+): Promise<ApiResponse<TankerMaterialRule>> {
+  return apiFetch<ApiResponse<TankerMaterialRule>>(`${BASE}/inbound/tanker-rules/${ruleId}`, {
+    method: 'PUT',
+    body: JSON.stringify(payload),
+    headers: authToken ? { Authorization: `Bearer ${authToken}` } : {},
+  })
+}
+
+export async function deleteTankerRule(
+  authToken: string | undefined,
+  ruleId: string,
+): Promise<ApiResponse<TankerMaterialRule>> {
+  return apiFetch<ApiResponse<TankerMaterialRule>>(`${BASE}/inbound/tanker-rules/${ruleId}`, {
+    method: 'DELETE',
     headers: authToken ? { Authorization: `Bearer ${authToken}` } : {},
   })
 }

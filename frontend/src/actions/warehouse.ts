@@ -4,6 +4,8 @@ import { revalidatePath } from 'next/cache'
 import { cookies } from 'next/headers'
 
 import type {
+  SupplierReportConfirmPayload,
+  TankerMaterialRuleUpsert,
   WarehouseFeishuConfigUpsert,
 } from '@/types/warehouse'
 import {
@@ -14,6 +16,14 @@ import {
   setWarehouseFeishuTablesEnabled as setWarehouseFeishuTablesEnabledServer,
   syncWarehouseFeishuTable as syncWarehouseFeishuTableServer,
   restartWarehouseFeishuWs as restartWarehouseFeishuWsServer,
+  uploadSupplierReportRequest,
+  confirmSupplierReport as confirmSupplierReportServer,
+  writeSupplierReportToExcel as writeSupplierReportToExcelServer,
+  triggerExcelToFeishu,
+  triggerFeishuToInbound,
+  createTankerRule as createTankerRuleServer,
+  updateTankerRule as updateTankerRuleServer,
+  deleteTankerRule as deleteTankerRuleServer,
 } from '@/lib/api/server/warehouse'
 
 async function getAuthToken(): Promise<string | undefined> {
@@ -86,4 +96,74 @@ export async function syncWarehouseFeishuTable(tableId: string) {
 export async function restartWarehouseFeishuWs() {
   const token = await getAuthToken()
   return restartWarehouseFeishuWsServer(token)
+}
+// ── 原料入库自动化（一期）─────────────────────────────────────────────
+
+export async function uploadSupplierReport(formData: FormData) {
+  const token = await getAuthToken()
+  const response = await uploadSupplierReportRequest(token, formData)
+  revalidatePath('/warehouse/inbound/reports')
+  return response
+}
+
+export async function confirmSupplierReport(
+  reportId: string,
+  payload: SupplierReportConfirmPayload,
+) {
+  const token = await getAuthToken()
+  const response = await confirmSupplierReportServer(token, reportId, payload)
+  revalidatePath('/warehouse/inbound/reports')
+  return response
+}
+
+export async function writeSupplierReportToExcel(reportId: string, rowKey?: string) {
+  const token = await getAuthToken()
+  const response = await writeSupplierReportToExcelServer(
+    token,
+    reportId,
+    rowKey ? { row_key: rowKey } : {},
+  )
+  revalidatePath('/warehouse/inbound/reports')
+  return response
+}
+
+export async function triggerExcelToFeishuSync() {
+  const token = await getAuthToken()
+  const response = await triggerExcelToFeishu(token)
+  revalidatePath('/warehouse/inbound/raw-materials')
+  return response
+}
+
+export async function triggerFeishuToInboundSync() {
+  const token = await getAuthToken()
+  const response = await triggerFeishuToInbound(token)
+  revalidatePath('/warehouse/inbound/raw-materials')
+  revalidatePath('/warehouse/inbound/tankers')
+  return response
+}
+
+export async function createTankerRule(
+  payload: TankerMaterialRuleUpsert,
+) {
+  const token = await getAuthToken()
+  const response = await createTankerRuleServer(token, payload)
+  revalidatePath('/warehouse/inbound/tanker-rules')
+  return response
+}
+
+export async function updateTankerRule(
+  ruleId: string,
+  payload: TankerMaterialRuleUpsert,
+) {
+  const token = await getAuthToken()
+  const response = await updateTankerRuleServer(token, ruleId, payload)
+  revalidatePath('/warehouse/inbound/tanker-rules')
+  return response
+}
+
+export async function deleteTankerRule(ruleId: string) {
+  const token = await getAuthToken()
+  const response = await deleteTankerRuleServer(token, ruleId)
+  revalidatePath('/warehouse/inbound/tanker-rules')
+  return response
 }
