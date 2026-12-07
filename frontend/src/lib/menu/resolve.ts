@@ -26,6 +26,17 @@ export const CUSTOM_DEFAULT_SORT = 999
  */
 export const PROTECTED_MENU_KEYS = new Set(['settings', 'settings-overview', 'settings-menus'])
 
+/**
+ * 代码层默认隐藏的菜单 key：培训管理板块已停用（培训业务归口 eGMP TMS），
+ * 任何角色登录均不可见；「菜单管理」里显式配 visible=true 可临时恢复（回退开关）。
+ */
+/**
+ * 代码层默认隐藏的菜单 key：培训管理板块已停用（培训业务归口 eGMP TMS），任何角色不可见。
+ * 只登记父级 key：隐藏时整组消失；「菜单管理」把 training 切回 visible 即整组恢复，
+ * 无需逐个开子项（否则「子项全隐藏 → 父分组不显示」规则会把恢复一起吞掉）。
+ */
+export const DEFAULT_HIDDEN_MENU_KEYS = new Set(['training'])
+
 export interface ResolvedModule {
   key: string
   label: string
@@ -47,7 +58,10 @@ function resolveSort(config: MenuConfigData, key: string, fallback: number): num
 function isVisible(config: MenuConfigData, key: string): boolean {
   // 保护项始终可见（后端校验也会拒绝隐藏它们），避免管理员把自己锁在门外
   if (PROTECTED_MENU_KEYS.has(key)) return true
-  return config.items[key]?.visible !== false
+  const configured = config.items[key]?.visible
+  // 后台显式配置优先，便于临时回退；null/未配置走代码默认隐藏集合
+  if (configured !== undefined && configured !== null) return configured
+  return !DEFAULT_HIDDEN_MENU_KEYS.has(key)
 }
 
 /** 生效菜单名：配置里有非空覆盖就用覆盖值，否则用代码默认名 */
