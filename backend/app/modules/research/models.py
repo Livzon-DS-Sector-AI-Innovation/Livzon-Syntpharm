@@ -715,6 +715,11 @@ class RdDeliverableTemplate(BaseModel):
     description: Mapped[str | None] = mapped_column(Text, nullable=True, comment="模板描述")
     template_content: Mapped[str | None] = mapped_column(Text, nullable=True, comment="模板内容")
     template_structure: Mapped[dict[str, Any] | None] = mapped_column(JSON, nullable=True, comment="模板结构定义")
+    file_object_key: Mapped[str | None] = mapped_column(
+        String(500), nullable=True, comment="母本文件 MinIO 对象键"
+    )
+    file_name: Mapped[str | None] = mapped_column(String(500), nullable=True, comment="母本文件名")
+    file_size: Mapped[int | None] = mapped_column(Integer, nullable=True, comment="母本文件字节数")
     is_active: Mapped[bool] = mapped_column(Boolean, default=True, comment="是否启用")
     creator_id: Mapped[uuid.UUID | None] = mapped_column(
         UUID(as_uuid=True),

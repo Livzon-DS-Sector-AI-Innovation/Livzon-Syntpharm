@@ -1,0 +1,102 @@
+import { apiFetchData, getApiBaseUrl } from '@/lib/api/server/base'
+import type {
+  SaMaterialInput,
+  SaMaterialRead,
+  SaOverviewResponse,
+  SaProjectInfo,
+  SaReactionDetail,
+  SaReactionInput,
+  SaReactionRead,
+  SaThermalParams,
+  SaThermalStudyRead,
+} from '@/types/research/safety-assessment'
+
+/**
+ * 反应安全评估的服务端取数与写操作封装。
+ *
+ * 写操作只能从这里进（Server Action 调用），浏览器端只保留 GET，
+ * 与仓库「写操作必须走 Server Actions」的约定一致。
+ */
+
+const SA_PREFIX = '/api/v1/research/safety-assessment'
+
+function saUrl(path: string): string {
+  return `${getApiBaseUrl()}${SA_PREFIX}${path}`
+}
+
+/** 首屏总览（无筛选），筛选后的重新取数走 client 封装 */
+export async function fetchSafetyOverview(): Promise<SaOverviewResponse> {
+  return apiFetchData<SaOverviewResponse>(saUrl('/overview'))
+}
+
+/** 研发项目基本信息（工作台头部：项目名、编号、负责人、阶段） */
+export async function fetchSaProject(projectId: string): Promise<SaProjectInfo> {
+  return apiFetchData<SaProjectInfo>(`${getApiBaseUrl()}/api/v1/research/rd-projects/${projectId}`)
+}
+
+/** 项目下的反应步骤列表（按步骤号升序） */
+export async function fetchSaReactionList(projectId: string): Promise<SaReactionRead[]> {
+  return apiFetchData<SaReactionRead[]>(saUrl(`/projects/${projectId}/reactions`))
+}
+
+/** 单个反应的完整详情（含物料清单与放热记录） */
+export async function fetchSaReactionDetail(reactionId: string): Promise<SaReactionDetail> {
+  return apiFetchData<SaReactionDetail>(saUrl(`/reactions/${reactionId}`))
+}
+
+export async function createSaReaction(projectId: string, input: SaReactionInput): Promise<SaReactionRead> {
+  return apiFetchData<SaReactionRead>(saUrl('/reactions'), {
+    method: 'POST',
+    body: JSON.stringify({ project_id: projectId, ...input }),
+  })
+}
+
+export async function updateSaReaction(
+  reactionId: string,
+  input: Partial<SaReactionInput>,
+): Promise<SaReactionRead> {
+  return apiFetchData<SaReactionRead>(saUrl(`/reactions/${reactionId}`), {
+    method: 'PUT',
+    body: JSON.stringify(input),
+  })
+}
+
+export async function deleteSaReaction(reactionId: string): Promise<void> {
+  await apiFetchData<{ id: string }>(saUrl(`/reactions/${reactionId}`), { method: 'DELETE' })
+}
+
+export async function createSaMaterial(reactionId: string, input: SaMaterialInput): Promise<SaMaterialRead> {
+  return apiFetchData<SaMaterialRead>(saUrl(`/reactions/${reactionId}/materials`), {
+    method: 'POST',
+    body: JSON.stringify(input),
+  })
+}
+
+export async function updateSaMaterial(
+  reactionId: string,
+  materialId: string,
+  input: Partial<SaMaterialInput>,
+): Promise<SaMaterialRead> {
+  return apiFetchData<SaMaterialRead>(saUrl(`/reactions/${reactionId}/materials/${materialId}`), {
+    method: 'PUT',
+    body: JSON.stringify(input),
+  })
+}
+
+export async function deleteSaMaterial(reactionId: string, materialId: string): Promise<void> {
+  await apiFetchData<{ id: string }>(saUrl(`/reactions/${reactionId}/materials/${materialId}`), {
+    method: 'DELETE',
+  })
+}
+
+export async function upsertSaThermal(
+  reactionId: string,
+  params: SaThermalParams,
+  studyRef?: string | null,
+  notes?: string | null,
+): Promise<SaThermalStudyRead> {
+  return apiFetchData<SaThermalStudyRead>(saUrl(`/reactions/${reactionId}/thermal`), {
+    method: 'PUT',
+    body: JSON.stringify({ params, study_ref: studyRef ?? null, notes: notes ?? null }),
+  })
+}

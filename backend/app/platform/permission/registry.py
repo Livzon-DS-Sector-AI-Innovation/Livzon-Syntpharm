@@ -676,6 +676,19 @@ RESEARCH_PERMISSIONS: tuple[PermissionDef, ...] = (
     PermissionDef("research:route:delete", "删除工艺路线", "research", "route", "delete"),
     PermissionDef("research:route:read", "查看工艺路线", "research", "route", "read"),
     PermissionDef("research:route:update", "更新工艺路线", "research", "route", "update"),
+    # 反应安全评估（issue #255）：动作细分到「评估 / 导出 / 模板 / 法规清单」
+    PermissionDef("research:safety-assessment:assess", "发起反应安全评估", "research", "safety-assessment", "assess"),
+    PermissionDef("research:safety-assessment:create", "创建反应评估", "research", "safety-assessment", "create"),
+    PermissionDef("research:safety-assessment:delete", "删除反应评估", "research", "safety-assessment", "delete"),
+    PermissionDef("research:safety-assessment:export", "导出安全评估报告", "research", "safety-assessment", "export"),
+    PermissionDef("research:safety-assessment:read", "查看反应安全评估", "research", "safety-assessment", "read"),
+    PermissionDef(
+        "research:safety-assessment:regulatory", "维护法规清单", "research", "safety-assessment", "regulatory"
+    ),
+    PermissionDef(
+        "research:safety-assessment:template", "维护评估报告模板", "research", "safety-assessment", "template"
+    ),
+    PermissionDef("research:safety-assessment:update", "更新反应评估", "research", "safety-assessment", "update"),
     PermissionDef("research:stage-deliverable:create", "创建阶段交付物", "research", "stage-deliverable", "create"),
     PermissionDef("research:stage-deliverable:delete", "删除阶段交付物", "research", "stage-deliverable", "delete"),
     PermissionDef("research:stage-deliverable:read", "查看阶段交付物", "research", "stage-deliverable", "read"),
@@ -1563,6 +1576,80 @@ API_BINDINGS: tuple[ApiBindingDef, ...] = (
     ApiBindingDef("research:registration-filing:update", "PUT", "/api/v1/research/registration-filings/{filing_id}"),
     ApiBindingDef("research:report:update", "PUT", "/api/v1/research/reports/{report_id}"),
     ApiBindingDef("research:route:update", "PUT", "/api/v1/research/routes/{route_id}"),
+    # ── 研发·反应安全评估（issue #255）────────────────────────────
+    ApiBindingDef("research:safety-assessment:read", "GET", "/api/v1/research/safety-assessment/overview"),
+    ApiBindingDef(
+        "research:safety-assessment:read", "GET", "/api/v1/research/safety-assessment/projects/{project_id}/reactions"
+    ),
+    ApiBindingDef("research:safety-assessment:create", "POST", "/api/v1/research/safety-assessment/reactions"),
+    ApiBindingDef(
+        "research:safety-assessment:read", "GET", "/api/v1/research/safety-assessment/reactions/{reaction_id}"
+    ),
+    ApiBindingDef(
+        "research:safety-assessment:update", "PUT", "/api/v1/research/safety-assessment/reactions/{reaction_id}"
+    ),
+    ApiBindingDef(
+        "research:safety-assessment:delete", "DELETE", "/api/v1/research/safety-assessment/reactions/{reaction_id}"
+    ),
+    ApiBindingDef(
+        "research:safety-assessment:create",
+        "POST",
+        "/api/v1/research/safety-assessment/reactions/{reaction_id}/materials",
+    ),
+    ApiBindingDef(
+        "research:safety-assessment:update",
+        "PUT",
+        "/api/v1/research/safety-assessment/reactions/{reaction_id}/materials/{material_id}",
+    ),
+    ApiBindingDef(
+        "research:safety-assessment:delete",
+        "DELETE",
+        "/api/v1/research/safety-assessment/reactions/{reaction_id}/materials/{material_id}",
+    ),
+    ApiBindingDef(
+        "research:safety-assessment:update", "PUT", "/api/v1/research/safety-assessment/reactions/{reaction_id}/thermal"
+    ),
+    ApiBindingDef(
+        "research:safety-assessment:update",
+        "POST",
+        "/api/v1/research/safety-assessment/reactions/{reaction_id}/files/equation",
+    ),
+    ApiBindingDef(
+        "research:safety-assessment:update",
+        "POST",
+        "/api/v1/research/safety-assessment/reactions/{reaction_id}/files/thermal-report",
+    ),
+    ApiBindingDef(
+        "research:safety-assessment:update",
+        "POST",
+        "/api/v1/research/safety-assessment/reactions/{reaction_id}/files/process-description",
+    ),
+    ApiBindingDef(
+        "research:safety-assessment:update",
+        "POST",
+        "/api/v1/research/safety-assessment/reactions/{reaction_id}/files/sds",
+    ),
+    ApiBindingDef("research:safety-assessment:read", "GET", "/api/v1/research/safety-assessment/files/download"),
+    ApiBindingDef(
+        "research:safety-assessment:assess", "POST", "/api/v1/research/safety-assessment/reactions/{reaction_id}/assess"
+    ),
+    ApiBindingDef("research:safety-assessment:read", "GET", "/api/v1/research/safety-assessment/jobs/{run_id}"),
+    ApiBindingDef(
+        "research:safety-assessment:read", "GET", "/api/v1/research/safety-assessment/reactions/{reaction_id}/runs"
+    ),
+    ApiBindingDef("research:safety-assessment:read", "GET", "/api/v1/research/safety-assessment/runs/{run_id}"),
+    ApiBindingDef(
+        "research:safety-assessment:export",
+        "POST",
+        "/api/v1/research/safety-assessment/reactions/{reaction_id}/report/export",
+    ),
+    ApiBindingDef("research:safety-assessment:template", "GET", "/api/v1/research/safety-assessment/report-templates"),
+    ApiBindingDef("research:safety-assessment:template", "POST", "/api/v1/research/safety-assessment/report-templates"),
+    ApiBindingDef(
+        "research:safety-assessment:template",
+        "GET",
+        "/api/v1/research/safety-assessment/report-templates/{template_id}/download",
+    ),
     # ── environment / administration / warehouse / procurement 模板端点 ──
     ApiBindingDef("environment:module:read", "GET", "/api/v1/environment"),
     ApiBindingDef("environment:module:read", "GET", "/api/v1/environment/"),

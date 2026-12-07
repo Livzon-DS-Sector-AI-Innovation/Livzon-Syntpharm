@@ -1,0 +1,232 @@
+"""评估附件（结构文件、放热报告、工艺描述、SDS）的存取。
+
+存储策略：MinIO 可用时写对象存储，否则退回本地 ``UPLOAD_DIR/research``（与 research 现有附件一致）。
+对象键统一为 ``safety-assessment/{project_id}/{reaction_id}/{uuid}{ext}``，两种后端共用同一键。
+"""
+
+from __future__ import annotations
+
+import asyncio
+import logging
+import re
+import uuid
+from pathlib import Path
+
+from fastapi import UploadFile
+from sqlalchemy.ext.asyncio import AsyncSession
+
+from app.core import storage
+from app.core.config import get_settings
+from app.core.exceptions import AppException
+from app.modules.research.safety_assessment import repository as repo
+from app.modules.research.safety_assessment.constants import EQUATION_FORMATS
+from app.modules.research.safety_assessment.models import SaSdsFile, SaThermalStudy
+from app.modules.research.safety_assessment.schemas import SaUploadResult
+
+logger = logging.getLogger(__name__)
+
+MODULE = "research"
+KEY_PREFIX = "safety-assessment"
+
+MAX_BYTES = 50 * 1024 * 1024
+STRUCTURE_EXTS = frozenset({".cdxml", ".cdx", ".int"})
+PDF_EXTS = frozenset({".pdf"})
+DOCX_EXTS = frozenset({".docx"})
+
+_SAFE_NAME = re.compile(r"[^A-Za-z0-9._-]+")
+
+
+def _suffix(filename: str | None) -> str:
+    return Path(filename or "").suffix.lower()
+
+
+def _require_ext(filename: str | None, allowed: frozenset[str], hint: str) -> str:
+    suffix = _suffix(filename)
+    if suffix not in allowed:
+        allowed_text = " / ".join(sorted(allowed))
+        raise AppException(status_code=400, message=f"仅支持 {allowed_text} 格式，{hint}")
+    return suffix
+
+
+def build_object_key(project_id: uuid.UUID, reaction_id: uuid.UUID, filename: str | None) -> str:
+    safe_ext = _SAFE_NAME.sub("", _suffix(filename)) or ".bin"
+    return f"{KEY_PREFIX}/{project_id}/{reaction_id}/{uuid.uuid4().hex}{safe_ext}"
+
+
+def _local_path(object_key: str) -> Path:
+    base = Path(get_settings().UPLOAD_DIR) / MODULE
+    return base / object_key
+
+
+def _write(object_key: str, content: bytes, content_type: str) -> None:
+    if storage.is_enabled():
+        storage.upload_object(MODULE, object_key, content, len(content), content_type)
+        return
+    path = _local_path(object_key)
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_bytes(content)
+
+
+def _read(object_key: str) -> tuple[bytes, str] | None:
+    if storage.is_enabled():
+        return storage.get_object(MODULE, object_key)
+    path = _local_path(object_key)
+    if not path.exists():
+        return None
+    return path.read_bytes(), "application/octet-stream"
+
+
+async def store_object(object_key: str, content: bytes, content_type: str) -> None:
+    """按对象键写存储（报告、模板等由服务端生成的文件用）。"""
+    await asyncio.to_thread(_write, object_key, content, content_type)
+
+
+async def save_upload(
+    file: UploadFile,
+    project_id: uuid.UUID,
+    reaction_id: uuid.UUID,
+    allowed: frozenset[str],
+    hint: str,
+) -> tuple[SaUploadResult, bytes]:
+    """校验并落盘，返回（上传结果, 内容），内容留给调用方解析。"""
+    _require_ext(file.filename, allowed, hint)
+    content = await file.read()
+    if not content:
+        raise AppException(status_code=400, message="文件是空的")
+    if len(content) > MAX_BYTES:
+        raise AppException(status_code=400, message=f"文件超过 {MAX_BYTES // (1024 * 1024)}MB 上限")
+
+    object_key = build_object_key(project_id, reaction_id, file.filename)
+    content_type = file.content_type or "application/octet-stream"
+    await asyncio.to_thread(_write, object_key, content, content_type)
+    logger.info(
+        "safety assessment file stored",
+        extra={"reaction_id": str(reaction_id), "object_key": object_key, "biz_module": "research"},
+    )
+    result = SaUploadResult(
+        object_key=object_key,
+        file_name=file.filename or object_key.rsplit("/", 1)[-1],
+        file_size=len(content),
+        content_type=content_type,
+    )
+    return result, content
+
+
+async def load_object(object_key: str) -> tuple[bytes, str]:
+    if not object_key.startswith(f"{KEY_PREFIX}/"):
+        raise AppException(status_code=400, message="非法的文件键")
+    found = await asyncio.to_thread(_read, object_key)
+    if found is None:
+        raise AppException(status_code=404, message="文件不存在或已被清理")
+    return found
+
+
+def guess_equation_format(filename: str | None) -> str:
+    suffix = _suffix(filename).lstrip(".")
+    return suffix if suffix in EQUATION_FORMATS else "manual"
+
+
+async def attach_structure_file(
+    db: AsyncSession,
+    reaction_id: uuid.UUID,
+    file: UploadFile,
+    user_id: uuid.UUID | None,
+) -> SaUploadResult:
+    reaction = await repo.get_reaction(db, reaction_id)
+    if reaction is None:
+        raise AppException(status_code=404, message="反应评估不存在或已删除")
+
+    result, _content = await save_upload(
+        file, reaction.project_id, reaction_id, STRUCTURE_EXTS, "请把 ChemDraw 文件另存为 .cdxml 后再上传"
+    )
+    reaction.equation_object_key = result.object_key
+    reaction.equation_format = guess_equation_format(result.file_name)
+    reaction.updated_by = user_id
+    await db.flush()
+    return result
+
+
+async def attach_thermal_report(
+    db: AsyncSession,
+    reaction_id: uuid.UUID,
+    file: UploadFile,
+    user_id: uuid.UUID | None,
+) -> SaUploadResult:
+    reaction = await repo.get_reaction(db, reaction_id)
+    if reaction is None:
+        raise AppException(status_code=404, message="反应评估不存在或已删除")
+
+    result, _content = await save_upload(file, reaction.project_id, reaction_id, PDF_EXTS, "放热报告请上传 PDF")
+    study = SaThermalStudy(
+        reaction_id=reaction_id,
+        file_name=result.file_name,
+        object_key=result.object_key,
+        file_size=result.file_size,
+        source="pdf",
+        created_by=user_id,
+        updated_by=user_id,
+    )
+    db.add(study)
+    await db.flush()
+    return result
+
+
+async def attach_sds_file(
+    db: AsyncSession,
+    reaction_id: uuid.UUID,
+    file: UploadFile,
+    user_id: uuid.UUID | None,
+    cas_number: str | None,
+) -> SaUploadResult:
+    reaction = await repo.get_reaction(db, reaction_id)
+    if reaction is None:
+        raise AppException(status_code=404, message="反应评估不存在或已删除")
+
+    result, _content = await save_upload(file, reaction.project_id, reaction_id, PDF_EXTS, "SDS 请上传 PDF")
+    hazard = await repo.get_hazard_by_cas(db, cas_number) if cas_number else None
+    db.add(
+        SaSdsFile(
+            hazard_id=hazard.id if hazard else None,
+            cas_number=cas_number,
+            file_name=result.file_name,
+            object_key=result.object_key,
+            file_size=result.file_size,
+            content_type=result.content_type,
+            created_by=user_id,
+            updated_by=user_id,
+        )
+    )
+    await db.flush()
+    return result
+
+
+def extract_docx_text(content: bytes) -> str:
+    """抽取 .docx 正文，供工艺描述使用；失败返回空串由调用方提示。"""
+    from io import BytesIO
+
+    from docx import Document
+
+    document = Document(BytesIO(content))
+    return "\n".join(p.text for p in document.paragraphs if p.text.strip())
+
+
+async def attach_process_description(
+    db: AsyncSession,
+    reaction_id: uuid.UUID,
+    file: UploadFile,
+    user_id: uuid.UUID | None,
+) -> tuple[SaUploadResult, str]:
+    reaction = await repo.get_reaction(db, reaction_id)
+    if reaction is None:
+        raise AppException(status_code=404, message="反应评估不存在或已删除")
+
+    result, content = await save_upload(
+        file, reaction.project_id, reaction_id, DOCX_EXTS, "请上传 .docx（.doc 请先另存为 docx）"
+    )
+    text = await asyncio.to_thread(extract_docx_text, content)
+    if not text.strip():
+        raise AppException(status_code=400, message="未能从文档中读到正文，请确认为可复制的 .docx")
+    reaction.process_description = text
+    reaction.updated_by = user_id
+    await db.flush()
+    return result, text

@@ -1,0 +1,13 @@
+"""反应安全评估 API 汇总路由。"""
+
+from fastapi import APIRouter
+
+from app.modules.research.safety_assessment.api import assessment, files, projects, report
+
+router = APIRouter()
+router.include_router(projects.router)
+router.include_router(files.router)
+router.include_router(assessment.router)
+router.include_router(report.router)
+
+__all__ = ["router"]

@@ -1,0 +1,206 @@
+'use client'
+
+import Link from 'next/link'
+import { Button, Card, Descriptions, Space, Tabs, Tag, Typography } from 'antd'
+import { ArrowLeftOutlined } from '@ant-design/icons'
+
+import {
+  SA_GRADE_LABELS,
+  SA_GRADE_TAG_COLORS,
+  SA_REACTION_STATUS_LABELS,
+  SA_REACTION_STATUS_TAG_COLORS,
+  normalizeGrade,
+  normalizeReactionStatus,
+  type SaReactionDetail,
+} from '@/types/research/safety-assessment'
+
+import { formatDateTime } from './format'
+import { MaterialsPanel } from './MaterialsPanel'
+import { PlaceholderPanel } from './PlaceholderPanel'
+import { ThermalPanel } from './ThermalPanel'
+
+interface ReactionWorkspaceProps {
+  reaction: SaReactionDetail
+  canCreate: boolean
+  canUpdate: boolean
+  canDelete: boolean
+}
+
+/**
+ * 反应工作台（对应原系统 `ReactionWorkspace.vue` 的 8 个分节）。
+ *
+ * 与原系统的差异：原系统每个分节一个 URL，平台本期用 Tab 单页承载
+ * （详情一次取全，切页不发请求）；后续如需分享链接再拆子路由。
+ */
+export function ReactionWorkspace({ reaction, canCreate, canUpdate, canDelete }: ReactionWorkspaceProps) {
+  const status = normalizeReactionStatus(reaction.status)
+  const grade = normalizeGrade(reaction.latest_grade)
+
+  const overview = (
+    <div>
+      <Card size="small" styles={{ body: { padding: 12 } }}>
+        <Descriptions
+          size="small"
+          column={{ xs: 1, sm: 2, md: 3 }}
+          items={[
+            { key: 'step', label: '步骤', children: `第 ${reaction.step_no} 步 · ${reaction.step_name}` },
+            {
+              key: 'status',
+              label: '状态',
+              children: <Tag color={SA_REACTION_STATUS_TAG_COLORS[status]}>{SA_REACTION_STATUS_LABELS[status]}</Tag>,
+            },
+            {
+              key: 'grade',
+              label: '当前风险',
+              children: <Tag color={SA_GRADE_TAG_COLORS[grade]}>{SA_GRADE_LABELS[grade]}</Tag>,
+            },
+            { key: 'assessed', label: '最近评估', children: formatDateTime(reaction.assessed_at) },
+            { key: 'created', label: '创建时间', children: formatDateTime(reaction.created_at) },
+            { key: 'updated', label: '更新时间', children: formatDateTime(reaction.updated_at) },
+            {
+              key: 'balanced',
+              label: '配平校验',
+              children:
+                reaction.is_balanced == null ? (
+                  <span style={{ color: '#86909C' }}>未校验</span>
+                ) : reaction.is_balanced ? (
+                  <Tag color="green">已配平</Tag>
+                ) : (
+                  <Tag color="red">未配平</Tag>
+                ),
+            },
+          ]}
+        />
+      </Card>
+
+      <Card size="small" title="反应方程式" style={{ marginTop: 12 }} styles={{ body: { padding: 12 } }}>
+        <div style={{ fontFamily: 'monospace', fontSize: 13, whiteSpace: 'pre-wrap', color: reaction.equation_text ? '#1F2329' : '#86909C' }}>
+          {reaction.equation_text || '暂无方程式。结构文件（cdx/cdxml）解析将在第 2 期接入。'}
+        </div>
+        {reaction.balance_message && (
+          <div style={{ marginTop: 8, fontSize: 12, color: '#86909C' }}>{reaction.balance_message}</div>
+        )}
+      </Card>
+
+      <Card size="small" title="工艺描述" style={{ marginTop: 12 }} styles={{ body: { padding: 12 } }}>
+        <div style={{ fontSize: 13, whiteSpace: 'pre-wrap', color: reaction.process_description ? '#1F2329' : '#86909C' }}>
+          {reaction.process_description || '暂无工艺描述'}
+        </div>
+      </Card>
+
+      <Card size="small" style={{ marginTop: 12 }} styles={{ body: { padding: 12 } }}>
+        <Space size={24} wrap>
+          <span style={{ fontSize: 13 }}>
+            物料 <b>{reaction.materials.length}</b> 条
+          </span>
+          <span style={{ fontSize: 13 }}>
+            放热参数{' '}
+            <b>{reaction.thermal?.params ? '已录入' : '未录入'}</b>
+          </span>
+        </Space>
+      </Card>
+    </div>
+  )
+
+  return (
+    <div>
+      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: 16, flexWrap: 'wrap' }}>
+        <div>
+          <Typography.Title level={4} style={{ margin: 0 }}>
+            第 {reaction.step_no} 步 · {reaction.step_name}
+          </Typography.Title>
+          <div style={{ color: '#86909C', fontSize: 12, marginTop: 4 }}>反应安全评估工作台</div>
+        </div>
+        <Link href={`/research/safety-assessment/projects/${reaction.project_id}`}>
+          <Button icon={<ArrowLeftOutlined />}>返回项目</Button>
+        </Link>
+      </div>
+
+      <Tabs
+        style={{ marginTop: 12 }}
+        defaultActiveKey="overview"
+        items={[
+          { key: 'overview', label: '概览', children: overview },
+          {
+            key: 'materials',
+            label: `物料${reaction.materials.length > 0 ? ` (${reaction.materials.length})` : ''}`,
+            children: (
+              <MaterialsPanel
+                reactionId={reaction.id}
+                materials={reaction.materials}
+                canCreate={canCreate}
+                canUpdate={canUpdate}
+                canDelete={canDelete}
+              />
+            ),
+          },
+          {
+            key: 'process',
+            label: '工艺',
+            children: (
+              <PlaceholderPanel
+                title="工艺描述解析"
+                phase="第 2 期"
+                description="上传工艺描述文件（.docx/.doc），由 LLM 抽取溶剂、催化剂、试剂与工序，并生成工序表与三废线索。"
+                planned={['工艺描述文件上传与解析', '工序步骤表（温度、时间、投料顺序）', '三废（废气/废液/废固）初步推断']}
+              />
+            ),
+          },
+          {
+            key: 'heat',
+            label: '热释放',
+            children: <ThermalPanel reactionId={reaction.id} thermal={reaction.thermal} canUpdate={canUpdate} />,
+          },
+          {
+            key: 'charging',
+            label: '投料风险',
+            children: (
+              <PlaceholderPanel
+                title="投料风险评估"
+                phase="第 3 期"
+                description="由 LLM 从工艺描述生成投料关注点（顺序、温度窗口、加料速度），供工艺人员逐条确认。"
+                planned={['投料关注点自动生成', '人工确认与失效标记', '写入评估报告第 5 章']}
+              />
+            ),
+          },
+          {
+            key: 'hazop',
+            label: 'HAZOP',
+            children: (
+              <PlaceholderPanel
+                title="HAZOP 分析"
+                phase="第 3 期"
+                description="节点 → 引导词偏差 → 原因/后果/现有保护措施，按 5×5 矩阵在「削减前 / 削减后 / 建议后」三阶段评级。"
+                planned={['HAZOP 节点与偏差表（新增数据库表）', '偏差内容 LLM 起草与人工修订', '三阶段风险矩阵评级']}
+              />
+            ),
+          },
+          {
+            key: 'files',
+            label: '文件',
+            children: (
+              <PlaceholderPanel
+                title="附件管理"
+                phase="第 2 期"
+                description="管理该反应的化学方程式文件、放热报告 PDF、工艺描述与其他支撑材料。"
+                planned={['文件上传（方程式 / 放热报告 / 工艺描述）', '文件列表与下载', '删除与重新解析']}
+              />
+            ),
+          },
+          {
+            key: 'wastes',
+            label: '废料',
+            children: (
+              <PlaceholderPanel
+                title="三废清单"
+                phase="第 4 期"
+                description="从工艺描述推断废物流（废气/废液/废固），危害由组成物质继承，供环保与安环使用。"
+                planned={['废物流自动推断', '组成物质与危害继承', '进入评估报告与三废统计']}
+              />
+            ),
+          },
+        ]}
+      />
+    </div>
+  )
+}

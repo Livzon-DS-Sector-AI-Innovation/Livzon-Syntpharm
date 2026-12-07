@@ -1,0 +1,249 @@
+/**
+ * 反应安全评估 —— 与后端 `schemas.OverviewResponse` 一一对应的类型。
+ *
+ * 后端字段为 snake_case，前端不做重命名，避免与 OpenAPI 契约漂移。
+ */
+
+export type SaRiskGrade = 'low' | 'medium' | 'high' | 'unknown'
+
+/** 总览卡片里的单个反应步骤摘要 */
+export interface SaReactionSummary {
+  id: string
+  step_no: number
+  step_name: string
+  status: string
+  latest_grade: string | null
+  assessed_at: string | null
+}
+
+/** 总览卡片：一个研发项目及其下所有反应评分 */
+export interface SaProjectOverviewItem {
+  project_id: string
+  project_name: string
+  cas_number: string | null
+  reaction_count: number
+  assessed_count: number
+  max_grade: SaRiskGrade
+  last_assessed_at: string | null
+  reactions: SaReactionSummary[]
+}
+
+export interface SaOverviewStats {
+  project_total: number
+  reaction_total: number
+  high_risk_total: number
+  pending_total: number
+}
+
+export interface SaOverviewResponse {
+  stats: SaOverviewStats
+  items: SaProjectOverviewItem[]
+}
+
+/** 等级中文名。未知等级统一显示为「未评估」，避免卡片上出现 unknown。 */
+export const SA_GRADE_LABELS: Record<SaRiskGrade, string> = {
+  unknown: '未评估',
+  low: '低风险',
+  medium: '中风险',
+  high: '高风险',
+}
+
+/** 等级主色：灰 / 绿 / 黄 / 红，与设计规范的功能色一致 */
+export const SA_GRADE_COLORS: Record<SaRiskGrade, string> = {
+  unknown: '#D9D9D9',
+  low: '#52C41A',
+  medium: '#FAAD14',
+  high: '#F5222D',
+}
+
+/** antd Tag 的预设色板名 */
+export const SA_GRADE_TAG_COLORS: Record<SaRiskGrade, string> = {
+  unknown: 'default',
+  low: 'green',
+  medium: 'gold',
+  high: 'red',
+}
+
+/** 把后端可能返回的非枚举值收敛到 unknown，防止颜色映射取到 undefined */
+export function normalizeGrade(value: string | null | undefined): SaRiskGrade {
+  if (value === 'low' || value === 'medium' || value === 'high') return value
+  return 'unknown'
+}
+
+/* ------------------------------------------------------------------ 反应 */
+
+/** 反应在项目中的处理状态，对应后端 sa_reactions.status 检查约束 */
+export type SaReactionStatus = 'draft' | 'assessing' | 'assessed' | 'failed'
+
+export const SA_REACTION_STATUS_LABELS: Record<SaReactionStatus, string> = {
+  draft: '草稿',
+  assessing: '评估中',
+  assessed: '已评估',
+  failed: '评估失败',
+}
+
+export function normalizeReactionStatus(value: string | null | undefined): SaReactionStatus {
+  if (value === 'assessing' || value === 'assessed' || value === 'failed') return value
+  return 'draft'
+}
+
+export const SA_REACTION_STATUS_TAG_COLORS: Record<SaReactionStatus, string> = {
+  draft: 'default',
+  assessing: 'processing',
+  assessed: 'green',
+  failed: 'red',
+}
+
+/** 反应详情，对应后端 `schemas.ReactionRead` */
+export interface SaReactionRead {
+  id: string
+  project_id: string
+  step_no: number
+  step_name: string
+  equation_text: string | null
+  equation_format: string | null
+  is_balanced: boolean | null
+  balance_message: string | null
+  process_description: string | null
+  status: SaReactionStatus
+  latest_grade: string | null
+  latest_run_id: string | null
+  assessed_at: string | null
+  notes: string | null
+  created_at: string
+  updated_at: string
+}
+
+/* ------------------------------------------------------------------ 物料 */
+
+/** 物料在反应中的角色，对应后端 sa_materials.role 检查约束 */
+export type SaMaterialRole = 'reactant' | 'product' | 'reagent' | 'solvent' | 'catalyst' | 'impurity'
+
+export const SA_MATERIAL_ROLE_LABELS: Record<SaMaterialRole, string> = {
+  reactant: '反应物',
+  product: '产物',
+  reagent: '试剂',
+  solvent: '溶剂',
+  catalyst: '催化剂',
+  impurity: '杂质',
+}
+
+export const SA_MATERIAL_ROLE_OPTIONS = (Object.keys(SA_MATERIAL_ROLE_LABELS) as SaMaterialRole[]).map((value) => ({
+  value,
+  label: SA_MATERIAL_ROLE_LABELS[value],
+}))
+
+/** 物料条目，对应后端 `schemas.MaterialRead` */
+export interface SaMaterialRead {
+  id: string
+  reaction_id: string
+  role: SaMaterialRole
+  name: string
+  cas_number: string | null
+  molecular_formula: string | null
+  molecular_weight: number | null
+  equivalents: number | null
+  mass: number | null
+  is_limiting: boolean
+  sort_order: number
+  notes: string | null
+}
+
+/** 新增/编辑物料时提交的字段（编辑时全部可选） */
+export interface SaMaterialInput {
+  role: SaMaterialRole
+  name: string
+  cas_number?: string | null
+  molecular_formula?: string | null
+  molecular_weight?: number | null
+  equivalents?: number | null
+  mass?: number | null
+  is_limiting?: boolean
+  sort_order?: number
+  notes?: string | null
+}
+
+/* ------------------------------------------------------------------ 放热参数 */
+
+/** 热释放八参数，对应后端 `schemas.ThermalParams`（单位见字段注释） */
+export interface SaThermalParams {
+  /** 工艺温度 ℃ */
+  tp?: number | null
+  /** 技术原因最高温度 ℃ */
+  mtt?: number | null
+  /** 合成反应最高温度 ℃ */
+  mtsr?: number | null
+  /** 绝热最大反应速率到达时间 h */
+  tmrad?: number | null
+  /** TMRad = 24h 对应温度 ℃ */
+  td24?: number | null
+  /** 绝热温升 K */
+  delta_tad?: number | null
+  /** 反应放热量 J/g */
+  delta_h?: number | null
+  /** 分解放热量 J/g */
+  decomposition_heat?: number | null
+}
+
+/** 放热研究记录，对应后端 `schemas.ThermalStudyRead` */
+export interface SaThermalStudyRead {
+  id: string
+  reaction_id: string
+  file_name: string | null
+  object_key: string | null
+  file_size: number | null
+  params: SaThermalParams | null
+  source: string
+  study_ref: string | null
+  notes: string | null
+  created_at: string
+}
+
+/** 反应完整详情：基础字段 + 物料清单 + 放热记录 */
+export interface SaReactionDetail extends SaReactionRead {
+  materials: SaMaterialRead[]
+  thermal: SaThermalStudyRead | null
+}
+
+/* ------------------------------------------------------------------ 研发项目 */
+
+/** 安全评估工作台头部需要的研发项目字段（对应后端 `/research/rd-projects/{id}` 的返回） */
+export interface SaProjectInfo {
+  id: string
+  name: string
+  /** 品种名 */
+  api_name: string | null
+  cas_number: string | null
+  molecular_formula: string | null
+  molecular_weight: number | null
+  project_type: string | null
+  /** 当前阶段编码（如 route_dev） */
+  current_stage: string | null
+  status: string | null
+  priority: string | null
+  notes: string | null
+  start_date: string | null
+  target_filing_date: string | null
+}
+
+/** 研发项目阶段编码的中文名；未登记的阶段直接显示原编码 */
+export const SA_STAGE_LABELS: Record<string, string> = {
+  initiation: '立项',
+  route_dev: '路线开发',
+  process_dev: '工艺开发',
+  pilot: '中试',
+  validation: '验证',
+  filing: '申报',
+  closed: '已结项',
+}
+
+/** 新增/编辑反应时提交的字段 */
+export interface SaReactionInput {
+  step_no: number
+  step_name: string
+  process_description?: string | null
+  notes?: string | null
+}
+
+/** Server Action 统一返回结构：不让异常穿透到客户端组件 */
+export type SaActionResult = { ok: true; message?: string } | { ok: false; message: string }

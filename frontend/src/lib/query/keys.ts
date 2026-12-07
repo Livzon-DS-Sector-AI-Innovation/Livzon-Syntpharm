@@ -41,4 +41,11 @@ export const queryKeys = {
     analysisType ?? null,
     version ?? null,
   ],
+
+  // 研发 · 反应安全评估项目总览（按搜索词 + 风险等级缓存）
+  researchSafetyOverview: (keyword: string, grade: string): QueryKey => [
+    'research-safety-assessment-overview',
+    keyword || null,
+    grade,
+  ],
 } as const

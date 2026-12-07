@@ -1,0 +1,291 @@
+"""反应安全评估的数据访问层：只做 SQL，不含业务判断。"""
+
+from __future__ import annotations
+
+import uuid
+from collections.abc import Sequence
+
+from sqlalchemy import ColumnElement, Select, case, func, select
+from sqlalchemy.ext.asyncio import AsyncSession
+
+from app.modules.research.models import RdDeliverableTemplate, RdProject
+from app.modules.research.safety_assessment.constants import RUN_STATUS_RUNNING
+from app.modules.research.safety_assessment.models import (
+    SaAssessmentFinding,
+    SaAssessmentRun,
+    SaFeedingRisk,
+    SaMaterial,
+    SaMaterialHazard,
+    SaReaction,
+    SaRegulatoryHit,
+    SaRegulatoryList,
+    SaSdsFile,
+    SaThermalStudy,
+    SaWasteStream,
+)
+from app.platform.identity.models import User
+
+_ALIVE_MODELS = (
+    SaReaction,
+    SaMaterial,
+    SaMaterialHazard,
+    SaSdsFile,
+    SaThermalStudy,
+    SaAssessmentRun,
+    SaAssessmentFinding,
+    SaFeedingRisk,
+    SaWasteStream,
+    SaRegulatoryList,
+    SaRegulatoryHit,
+)
+
+
+def _alive(model: type) -> ColumnElement[bool]:
+    return model.is_deleted.is_(False)
+
+
+# ------------------------------------------------------------------ 反应
+async def get_reaction(db: AsyncSession, reaction_id: uuid.UUID) -> SaReaction | None:
+    stmt = select(SaReaction).where(SaReaction.id == reaction_id, _alive(SaReaction))
+    return (await db.execute(stmt)).scalar_one_or_none()
+
+
+async def get_reaction_by_step(db: AsyncSession, project_id: uuid.UUID, step_no: int) -> SaReaction | None:
+    stmt = select(SaReaction).where(
+        SaReaction.project_id == project_id,
+        SaReaction.step_no == step_no,
+        _alive(SaReaction),
+    )
+    return (await db.execute(stmt)).scalar_one_or_none()
+
+
+async def list_reactions(db: AsyncSession, project_id: uuid.UUID) -> Sequence[SaReaction]:
+    stmt = (
+        select(SaReaction).where(SaReaction.project_id == project_id, _alive(SaReaction)).order_by(SaReaction.step_no)
+    )
+    return (await db.execute(stmt)).scalars().all()
+
+
+async def list_reactions_of_projects(db: AsyncSession, project_ids: Sequence[uuid.UUID]) -> Sequence[SaReaction]:
+    if not project_ids:
+        return []
+    stmt = (
+        select(SaReaction)
+        .where(SaReaction.project_id.in_(project_ids), _alive(SaReaction))
+        .order_by(SaReaction.project_id, SaReaction.step_no)
+    )
+    return (await db.execute(stmt)).scalars().all()
+
+
+async def max_step_no(db: AsyncSession, project_id: uuid.UUID) -> int:
+    stmt = select(func.max(SaReaction.step_no)).where(SaReaction.project_id == project_id, _alive(SaReaction))
+    return int((await db.execute(stmt)).scalar() or 0)
+
+
+# ------------------------------------------------------------------ 总览
+async def get_project(db: AsyncSession, project_id: uuid.UUID) -> RdProject | None:
+    stmt = select(RdProject).where(RdProject.id == project_id, RdProject.is_deleted.is_(False))
+    return (await db.execute(stmt)).scalar_one_or_none()
+
+
+async def list_project_ids(db: AsyncSession, keyword: str | None = None) -> Sequence[RdProject]:
+    stmt: Select[tuple[RdProject]] = select(RdProject).where(RdProject.is_deleted.is_(False))
+    if keyword:
+        stmt = stmt.where(RdProject.name.ilike(f"%{keyword.strip()}%"))
+    stmt = stmt.order_by(RdProject.created_at.desc())
+    return (await db.execute(stmt)).scalars().all()
+
+
+async def count_reactions_by_project(
+    db: AsyncSession, project_ids: Sequence[uuid.UUID]
+) -> dict[uuid.UUID, dict[str, int]]:
+    """一次 GROUP BY 拿到每个项目的反应总数与已评估数，避免 N+1。"""
+    if not project_ids:
+        return {}
+    assessed = case((SaReaction.status == "assessed", 1), else_=0)
+    stmt = (
+        select(
+            SaReaction.project_id,
+            func.count().label("total"),
+            func.sum(assessed).label("assessed"),
+        )
+        .where(SaReaction.project_id.in_(project_ids), _alive(SaReaction))
+        .group_by(SaReaction.project_id)
+    )
+    rows = (await db.execute(stmt)).all()
+    return {row.project_id: {"total": int(row.total), "assessed": int(row.assessed or 0)} for row in rows}
+
+
+# ------------------------------------------------------------------ 物料
+async def list_materials(db: AsyncSession, reaction_id: uuid.UUID) -> Sequence[SaMaterial]:
+    stmt = (
+        select(SaMaterial)
+        .where(SaMaterial.reaction_id == reaction_id, _alive(SaMaterial))
+        .order_by(SaMaterial.sort_order, SaMaterial.created_at)
+    )
+    return (await db.execute(stmt)).scalars().all()
+
+
+# ------------------------------------------------------------------ 物质危害
+async def list_hazards_by_cas(db: AsyncSession, cas_list: Sequence[str]) -> Sequence[SaMaterialHazard]:
+    normalized = [c for c in {c.strip() for c in cas_list if c} if c]
+    if not normalized:
+        return []
+    stmt = select(SaMaterialHazard).where(SaMaterialHazard.cas_number.in_(normalized), _alive(SaMaterialHazard))
+    return (await db.execute(stmt)).scalars().all()
+
+
+async def get_hazard_by_cas(db: AsyncSession, cas: str) -> SaMaterialHazard | None:
+    stmt = select(SaMaterialHazard).where(SaMaterialHazard.cas_number == cas.strip(), _alive(SaMaterialHazard))
+    return (await db.execute(stmt)).scalar_one_or_none()
+
+
+async def list_sds_by_cas(db: AsyncSession, cas: str) -> Sequence[SaSdsFile]:
+    stmt = (
+        select(SaSdsFile)
+        .where(SaSdsFile.cas_number == cas.strip(), _alive(SaSdsFile))
+        .order_by(SaSdsFile.created_at.desc())
+    )
+    return (await db.execute(stmt)).scalars().all()
+
+
+# ------------------------------------------------------------------ 放热研究
+async def get_thermal_study(db: AsyncSession, reaction_id: uuid.UUID) -> SaThermalStudy | None:
+    stmt = (
+        select(SaThermalStudy)
+        .where(SaThermalStudy.reaction_id == reaction_id, _alive(SaThermalStudy))
+        .order_by(SaThermalStudy.created_at.desc())
+        .limit(1)
+    )
+    return (await db.execute(stmt)).scalar_one_or_none()
+
+
+# ------------------------------------------------------------------ 运行
+async def get_run(db: AsyncSession, run_id: uuid.UUID) -> SaAssessmentRun | None:
+    stmt = select(SaAssessmentRun).where(SaAssessmentRun.id == run_id, _alive(SaAssessmentRun))
+    return (await db.execute(stmt)).scalar_one_or_none()
+
+
+async def get_running_run(db: AsyncSession, reaction_id: uuid.UUID) -> SaAssessmentRun | None:
+    """幂等：同一反应只允许一个 running 运行（需求 #255 Q9）。"""
+    stmt = (
+        select(SaAssessmentRun)
+        .where(
+            SaAssessmentRun.reaction_id == reaction_id,
+            SaAssessmentRun.status == RUN_STATUS_RUNNING,
+            _alive(SaAssessmentRun),
+        )
+        .order_by(SaAssessmentRun.created_at.desc())
+        .limit(1)
+    )
+    return (await db.execute(stmt)).scalar_one_or_none()
+
+
+async def list_runs(db: AsyncSession, reaction_id: uuid.UUID, limit: int = 10) -> Sequence[SaAssessmentRun]:
+    stmt = (
+        select(SaAssessmentRun)
+        .where(SaAssessmentRun.reaction_id == reaction_id, _alive(SaAssessmentRun))
+        .order_by(SaAssessmentRun.created_at.desc())
+        .limit(limit)
+    )
+    return (await db.execute(stmt)).scalars().all()
+
+
+async def list_findings(db: AsyncSession, run_id: uuid.UUID) -> Sequence[SaAssessmentFinding]:
+    stmt = (
+        select(SaAssessmentFinding)
+        .where(SaAssessmentFinding.run_id == run_id, _alive(SaAssessmentFinding))
+        .order_by(SaAssessmentFinding.sort_order)
+    )
+    return (await db.execute(stmt)).scalars().all()
+
+
+async def list_feeding_risks(db: AsyncSession, run_id: uuid.UUID) -> Sequence[SaFeedingRisk]:
+    stmt = (
+        select(SaFeedingRisk)
+        .where(SaFeedingRisk.run_id == run_id, _alive(SaFeedingRisk))
+        .order_by(SaFeedingRisk.sort_order)
+    )
+    return (await db.execute(stmt)).scalars().all()
+
+
+async def list_waste_streams(db: AsyncSession, run_id: uuid.UUID) -> Sequence[SaWasteStream]:
+    stmt = (
+        select(SaWasteStream)
+        .where(SaWasteStream.run_id == run_id, _alive(SaWasteStream))
+        .order_by(SaWasteStream.sort_order)
+    )
+    return (await db.execute(stmt)).scalars().all()
+
+
+# ------------------------------------------------------------------ 法规清单
+async def list_regulatory_lists(db: AsyncSession, only_active: bool = False) -> Sequence[SaRegulatoryList]:
+    stmt = select(SaRegulatoryList).where(_alive(SaRegulatoryList))
+    if only_active:
+        stmt = stmt.where(SaRegulatoryList.is_active.is_(True))
+    stmt = stmt.order_by(SaRegulatoryList.sort_order, SaRegulatoryList.code)
+    return (await db.execute(stmt)).scalars().all()
+
+
+async def get_regulatory_list(db: AsyncSession, list_id: uuid.UUID) -> SaRegulatoryList | None:
+    stmt = select(SaRegulatoryList).where(SaRegulatoryList.id == list_id, _alive(SaRegulatoryList))
+    return (await db.execute(stmt)).scalar_one_or_none()
+
+
+async def get_regulatory_list_by_code(db: AsyncSession, code: str) -> SaRegulatoryList | None:
+    stmt = select(SaRegulatoryList).where(SaRegulatoryList.code == code, _alive(SaRegulatoryList))
+    return (await db.execute(stmt)).scalar_one_or_none()
+
+
+async def list_hits_by_cas(db: AsyncSession, cas_list: Sequence[str]) -> Sequence[SaRegulatoryHit]:
+    normalized = [c for c in {c.strip() for c in cas_list if c} if c]
+    if not normalized:
+        return []
+    stmt = select(SaRegulatoryHit).where(SaRegulatoryHit.cas_number.in_(normalized), _alive(SaRegulatoryHit))
+    return (await db.execute(stmt)).scalars().all()
+
+
+async def list_hits_by_list(db: AsyncSession, list_id: uuid.UUID) -> Sequence[SaRegulatoryHit]:
+    stmt = select(SaRegulatoryHit).where(SaRegulatoryHit.list_id == list_id, _alive(SaRegulatoryHit))
+    return (await db.execute(stmt)).scalars().all()
+
+
+# ------------------------------------------------------------------ 报告模板
+async def get_template_by_type(db: AsyncSession, deliverable_type: str) -> RdDeliverableTemplate | None:
+    stmt = (
+        select(RdDeliverableTemplate)
+        .where(
+            RdDeliverableTemplate.deliverable_type == deliverable_type,
+            RdDeliverableTemplate.is_deleted.is_(False),
+            RdDeliverableTemplate.is_active.is_(True),
+        )
+        .order_by(RdDeliverableTemplate.updated_at.desc())
+        .limit(1)
+    )
+    return (await db.execute(stmt)).scalar_one_or_none()
+
+
+async def get_template(db: AsyncSession, template_id: uuid.UUID) -> RdDeliverableTemplate | None:
+    stmt = select(RdDeliverableTemplate).where(
+        RdDeliverableTemplate.id == template_id, RdDeliverableTemplate.is_deleted.is_(False)
+    )
+    return (await db.execute(stmt)).scalar_one_or_none()
+
+
+async def list_templates(db: AsyncSession, deliverable_type: str) -> Sequence[RdDeliverableTemplate]:
+    stmt = (
+        select(RdDeliverableTemplate)
+        .where(
+            RdDeliverableTemplate.deliverable_type == deliverable_type,
+            RdDeliverableTemplate.is_deleted.is_(False),
+        )
+        .order_by(RdDeliverableTemplate.updated_at.desc())
+    )
+    return (await db.execute(stmt)).scalars().all()
+
+
+async def get_user_name(db: AsyncSession, user_id: uuid.UUID | None) -> str | None:
+    if user_id is None:
+        return None
+    stmt = select(User.name).where(User.id == user_id, User.is_deleted.is_(False))
+    return (await db.execute(stmt)).scalar_one_or_none()

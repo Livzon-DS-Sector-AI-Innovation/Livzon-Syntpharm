@@ -1,0 +1,470 @@
+"""反应安全评估的请求/响应模型（Pydantic v2）。"""
+
+import uuid
+from datetime import datetime
+from typing import Any, Literal
+
+from pydantic import BaseModel, ConfigDict, Field
+
+MaterialRole = Literal["reactant", "product", "reagent", "solvent", "catalyst", "impurity"]
+RiskGrade = Literal["low", "medium", "high", "unknown"]
+WasteType = Literal["gas", "liquid", "solid"]
+FindingCategory = Literal["thermal", "hazard", "feeding", "waste", "regulatory"]
+
+_ORM = ConfigDict(from_attributes=True)
+
+
+# ------------------------------------------------------------------ 物料
+class MaterialCreate(BaseModel):
+    role: MaterialRole
+    name: str = Field(max_length=200)
+    cas_number: str | None = Field(default=None, max_length=50)
+    molecular_formula: str | None = Field(default=None, max_length=200)
+    molecular_weight: float | None = None
+    equivalents: float | None = None
+    mass: float | None = None
+    is_limiting: bool = False
+    sort_order: int = 0
+    notes: str | None = None
+
+
+class MaterialUpdate(BaseModel):
+    role: MaterialRole | None = None
+    name: str | None = Field(default=None, max_length=200)
+    cas_number: str | None = Field(default=None, max_length=50)
+    molecular_formula: str | None = Field(default=None, max_length=200)
+    molecular_weight: float | None = None
+    equivalents: float | None = None
+    mass: float | None = None
+    is_limiting: bool | None = None
+    sort_order: int | None = None
+    notes: str | None = None
+
+
+class MaterialRead(BaseModel):
+    model_config = _ORM
+
+    id: uuid.UUID
+    reaction_id: uuid.UUID
+    role: MaterialRole
+    name: str
+    cas_number: str | None
+    molecular_formula: str | None
+    molecular_weight: float | None
+    equivalents: float | None
+    mass: float | None
+    is_limiting: bool
+    sort_order: int
+    notes: str | None
+
+
+# ------------------------------------------------------------------ 反应
+class ReactionCreate(BaseModel):
+    project_id: uuid.UUID
+    step_no: int = Field(ge=1)
+    step_name: str = Field(max_length=200)
+    process_description: str | None = None
+    notes: str | None = None
+
+
+class ReactionUpdate(BaseModel):
+    step_no: int | None = Field(default=None, ge=1)
+    step_name: str | None = Field(default=None, max_length=200)
+    equation_text: str | None = None
+    process_description: str | None = None
+    notes: str | None = None
+
+
+class ReactionRead(BaseModel):
+    model_config = _ORM
+
+    id: uuid.UUID
+    project_id: uuid.UUID
+    step_no: int
+    step_name: str
+    equation_text: str | None
+    equation_format: str | None
+    is_balanced: bool | None
+    balance_message: str | None
+    process_description: str | None
+    status: str
+    latest_grade: str | None
+    latest_run_id: uuid.UUID | None
+    assessed_at: datetime | None
+    notes: str | None
+    created_at: datetime
+    updated_at: datetime
+
+
+class ReactionDetail(ReactionRead):
+    materials: list[MaterialRead] = Field(default_factory=list)
+    thermal: "ThermalStudyRead | None" = None
+
+
+# ------------------------------------------------------------------ 放热
+class ThermalParams(BaseModel):
+    tp: float | None = None
+    mtt: float | None = None
+    mtsr: float | None = None
+    tmrad: float | None = None
+    td24: float | None = None
+    delta_tad: float | None = None
+    delta_h: float | None = None
+    decomposition_heat: float | None = None
+
+
+class ThermalStudyRead(BaseModel):
+    model_config = _ORM
+
+    id: uuid.UUID
+    reaction_id: uuid.UUID
+    file_name: str | None
+    object_key: str | None
+    file_size: int | None
+    params: dict[str, Any] | None
+    source: str
+    study_ref: str | None
+    notes: str | None
+    created_at: datetime
+
+
+class ThermalStudyUpsert(BaseModel):
+    params: ThermalParams
+    study_ref: str | None = Field(default=None, max_length=200)
+    notes: str | None = None
+
+
+# ------------------------------------------------------------------ 评级
+class IndicatorGrade(BaseModel):
+    key: str
+    label: str
+    value: float | None
+    grade: RiskGrade
+    threshold_hint: str | None = None
+
+
+class ThermalGrading(BaseModel):
+    grade: RiskGrade
+    grade_label: str
+    indicators: list[IndicatorGrade]
+    missing: list[str] = Field(default_factory=list, description="缺少的参数键")
+    mtsr_over_mtt: bool = Field(default=False, description="MTSR > MTT，需警惕二次反应")
+
+
+# ------------------------------------------------------------------ 总览
+class ReactionSummary(BaseModel):
+    model_config = _ORM
+
+    id: uuid.UUID
+    step_no: int
+    step_name: str
+    status: str
+    latest_grade: str | None
+    assessed_at: datetime | None
+
+
+class ProjectOverviewItem(BaseModel):
+    project_id: uuid.UUID
+    project_name: str
+    cas_number: str | None = None
+    reaction_count: int = 0
+    assessed_count: int = 0
+    max_grade: RiskGrade = "unknown"
+    last_assessed_at: datetime | None = None
+    reactions: list[ReactionSummary] = Field(default_factory=list)
+
+
+class OverviewStats(BaseModel):
+    project_total: int
+    reaction_total: int
+    high_risk_total: int
+    pending_total: int
+
+
+class OverviewResponse(BaseModel):
+    stats: OverviewStats
+    items: list[ProjectOverviewItem]
+
+
+# ------------------------------------------------------------------ 评估任务
+class AssessmentSubmitResponse(BaseModel):
+    run_id: uuid.UUID
+    job_id: uuid.UUID | None
+    reused: bool = Field(description="是否复用了正在运行的任务")
+
+
+class AssessmentJobStatus(BaseModel):
+    run_id: uuid.UUID
+    reaction_id: uuid.UUID
+    status: str
+    stage: str | None
+    stage_index: int
+    stage_total: int
+    grade: RiskGrade | None = None
+    error: str | None = None
+    finished: bool = False
+
+
+class FindingRead(BaseModel):
+    model_config = _ORM
+
+    id: uuid.UUID
+    category: FindingCategory
+    severity: str
+    title: str
+    detail: str | None
+    sort_order: int
+
+
+class FeedingRiskRead(BaseModel):
+    model_config = _ORM
+
+    id: uuid.UUID
+    step_desc: str
+    risk_level: str
+    reason: str | None
+    suggestion: str | None
+    source: str
+    sort_order: int
+
+
+class WasteStreamRead(BaseModel):
+    model_config = _ORM
+
+    id: uuid.UUID
+    waste_type: WasteType
+    component: str
+    amount: str | None
+    handling: str | None
+    sort_order: int
+
+
+class AssessmentRunRead(BaseModel):
+    model_config = _ORM
+
+    id: uuid.UUID
+    reaction_id: uuid.UUID
+    status: str
+    stage: str | None
+    grade: str | None
+    error: str | None
+    started_at: datetime | None
+    finished_at: datetime | None
+    created_at: datetime
+
+
+class AssessmentRunDetail(AssessmentRunRead):
+    thermal: ThermalGrading | None = None
+    findings: list[FindingRead] = Field(default_factory=list)
+    feeding_risks: list[FeedingRiskRead] = Field(default_factory=list)
+    wastes: list[WasteStreamRead] = Field(default_factory=list)
+
+
+# ------------------------------------------------------------------ 法规清单
+class RegulatoryListCreate(BaseModel):
+    code: str = Field(max_length=50)
+    name: str = Field(max_length=200)
+    authority: str | None = Field(default=None, max_length=100)
+    version: str | None = Field(default=None, max_length=50)
+    description: str | None = None
+    is_active: bool = True
+    sort_order: int = 0
+
+
+class RegulatoryListUpdate(BaseModel):
+    name: str | None = Field(default=None, max_length=200)
+    authority: str | None = Field(default=None, max_length=100)
+    version: str | None = Field(default=None, max_length=50)
+    description: str | None = None
+    is_active: bool | None = None
+    sort_order: int | None = None
+
+
+class RegulatoryListRead(BaseModel):
+    model_config = _ORM
+
+    id: uuid.UUID
+    code: str
+    name: str
+    authority: str | None
+    version: str | None
+    description: str | None
+    is_active: bool
+    sort_order: int
+
+
+class RegulatoryHitRead(BaseModel):
+    model_config = _ORM
+
+    id: uuid.UUID
+    list_id: uuid.UUID
+    cas_number: str
+    material_name: str
+    matched_item: str
+    category: str | None
+    limit_value: str | None
+    source: str
+
+
+class RegulatoryHitItemCreate(BaseModel):
+    cas_number: str = Field(max_length=50)
+    material_name: str = Field(max_length=200)
+    matched_item: str = Field(max_length=500)
+    category: str | None = Field(default=None, max_length=100)
+    limit_value: str | None = Field(default=None, max_length=200)
+
+
+# ------------------------------------------------------------------ 报告与模板
+class ReportExportResponse(BaseModel):
+    object_key: str
+    file_name: str
+    file_size: int | None = None
+
+
+class TemplateFileInfo(BaseModel):
+    model_config = _ORM
+
+    id: uuid.UUID
+    name: str
+    deliverable_type: str
+    file_name: str | None = None
+    file_size: int | None = None
+
+
+ReactionDetail.model_rebuild()
+
+
+# ------------------------------------------------------------------ 通用结果与统一信封
+class SaIdResult(BaseModel):
+    id: uuid.UUID
+
+
+class SaUploadResult(BaseModel):
+    object_key: str
+    file_name: str
+    file_size: int
+    content_type: str | None = None
+
+
+class SaProcessDescriptionResult(SaUploadResult):
+    text: str = Field(description="从 docx 抽取的正文")
+
+
+class SaProcessDescriptionApiResponse(BaseModel):
+    code: int = 200
+    message: str = "success"
+    data: SaProcessDescriptionResult
+
+
+class SaOverviewApiResponse(BaseModel):
+    code: int = 200
+    message: str = "success"
+    data: OverviewResponse
+
+
+class SaReactionListApiResponse(BaseModel):
+    code: int = 200
+    message: str = "success"
+    data: list[ReactionRead]
+
+
+class SaReactionApiResponse(BaseModel):
+    code: int = 200
+    message: str = "success"
+    data: ReactionDetail
+
+
+class SaReactionBriefApiResponse(BaseModel):
+    code: int = 200
+    message: str = "success"
+    data: ReactionRead
+
+
+class SaMaterialListApiResponse(BaseModel):
+    code: int = 200
+    message: str = "success"
+    data: list[MaterialRead]
+
+
+class SaMaterialApiResponse(BaseModel):
+    code: int = 200
+    message: str = "success"
+    data: MaterialRead
+
+
+class SaThermalStudyApiResponse(BaseModel):
+    code: int = 200
+    message: str = "success"
+    data: ThermalStudyRead
+
+
+class SaIdApiResponse(BaseModel):
+    code: int = 200
+    message: str = "success"
+    data: SaIdResult
+
+
+class SaUploadApiResponse(BaseModel):
+    code: int = 200
+    message: str = "success"
+    data: SaUploadResult
+
+
+class SaAssessmentSubmitApiResponse(BaseModel):
+    code: int = 200
+    message: str = "success"
+    data: AssessmentSubmitResponse
+
+
+class SaAssessmentJobApiResponse(BaseModel):
+    code: int = 200
+    message: str = "success"
+    data: AssessmentJobStatus
+
+
+class SaAssessmentRunListApiResponse(BaseModel):
+    code: int = 200
+    message: str = "success"
+    data: list[AssessmentRunRead]
+
+
+class SaAssessmentRunApiResponse(BaseModel):
+    code: int = 200
+    message: str = "success"
+    data: AssessmentRunDetail
+
+
+class SaRegulatoryListListApiResponse(BaseModel):
+    code: int = 200
+    message: str = "success"
+    data: list[RegulatoryListRead]
+
+
+class SaRegulatoryListApiResponse(BaseModel):
+    code: int = 200
+    message: str = "success"
+    data: RegulatoryListRead
+
+
+class SaRegulatoryHitListApiResponse(BaseModel):
+    code: int = 200
+    message: str = "success"
+    data: list[RegulatoryHitRead]
+
+
+class SaReportExportApiResponse(BaseModel):
+    code: int = 200
+    message: str = "success"
+    data: ReportExportResponse
+
+
+class SaTemplateFileApiResponse(BaseModel):
+    code: int = 200
+    message: str = "success"
+    data: TemplateFileInfo
+
+
+class SaTemplateFileListApiResponse(BaseModel):
+    code: int = 200
+    message: str = "success"
+    data: list[TemplateFileInfo]

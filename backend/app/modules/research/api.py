@@ -18,6 +18,7 @@ from app.core.exceptions import AppException, BadRequestException, NotFoundExcep
 from app.core.job_store import JobStore, get_job_state_or_404, start_job
 from app.core.response import DataResponse
 from app.modules.research import service
+from app.modules.research.safety_assessment.api import router as safety_assessment_router
 from app.modules.research.schemas import (
     ConclusionPublishResult,
     ConclusionVersionItem,
@@ -99,6 +100,12 @@ from app.shared.schemas import AsyncJobAccepted, AsyncJobAcceptedResponse, Async
 logger = logging.getLogger(__name__)
 
 router = create_module_router(MODULES_BY_CODE["research"])
+# 反应安全评估体量较大，路由单独放子包，避免继续膨胀本文件
+router.include_router(
+    safety_assessment_router,
+    prefix="/safety-assessment",
+    tags=["研发-反应安全评估"],
+)
 
 # 交付物附件目录：由配置派生，不再硬编码 /tmp（容器重启即丢）。
 # 历史版本写在 /tmp 下，读取时保留兜底（LEGACY_UPLOAD_DIR，可置空关闭），避免升级后旧附件直接 404。

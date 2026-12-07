@@ -1,0 +1,168 @@
+"""总览、反应、物料与放热参数接口。"""
+
+from __future__ import annotations
+
+import logging
+import uuid
+
+from fastapi import APIRouter, Depends, Query
+from sqlalchemy.ext.asyncio import AsyncSession
+
+from app.core.database import get_db
+from app.core.deps import PermissionContext, RequiredUser, require_permission
+from app.modules.research.safety_assessment import schemas
+from app.modules.research.safety_assessment.service import reaction as reaction_service
+
+logger = logging.getLogger(__name__)
+
+router = APIRouter()
+
+_PERM_READ = "research:safety-assessment:read"
+_PERM_CREATE = "research:safety-assessment:create"
+_PERM_UPDATE = "research:safety-assessment:update"
+_PERM_DELETE = "research:safety-assessment:delete"
+
+
+@router.get("/overview", response_model=schemas.SaOverviewApiResponse, summary="反应安全评估项目总览")
+async def get_overview_api(
+    current_user: RequiredUser,
+    ctx: PermissionContext = Depends(require_permission(_PERM_READ)),
+    keyword: str | None = Query(default=None, description="品种名模糊搜索"),
+    grade: str | None = Query(default=None, description="按最高风险等级筛选：low/medium/high/unknown"),
+    db: AsyncSession = Depends(get_db),
+) -> schemas.SaOverviewApiResponse:
+    data = await reaction_service.get_overview(db, keyword=keyword, grade=grade)
+    return schemas.SaOverviewApiResponse(data=data)
+
+
+@router.get(
+    "/projects/{project_id}/reactions",
+    response_model=schemas.SaReactionListApiResponse,
+    summary="项目下的反应列表",
+)
+async def list_reactions_api(
+    project_id: uuid.UUID,
+    current_user: RequiredUser,
+    ctx: PermissionContext = Depends(require_permission(_PERM_READ)),
+    db: AsyncSession = Depends(get_db),
+) -> schemas.SaReactionListApiResponse:
+    return schemas.SaReactionListApiResponse(data=await reaction_service.list_reactions(db, project_id))
+
+
+@router.post("/reactions", response_model=schemas.SaReactionBriefApiResponse, summary="新增反应评估")
+async def create_reaction_api(
+    data: schemas.ReactionCreate,
+    current_user: RequiredUser,
+    ctx: PermissionContext = Depends(require_permission(_PERM_CREATE)),
+    db: AsyncSession = Depends(get_db),
+) -> schemas.SaReactionBriefApiResponse:
+    row = await reaction_service.create_reaction(db, data, current_user.id)
+    await db.commit()
+    return schemas.SaReactionBriefApiResponse(data=row)
+
+
+@router.get("/reactions/{reaction_id}", response_model=schemas.SaReactionApiResponse, summary="反应详情")
+async def get_reaction_api(
+    reaction_id: uuid.UUID,
+    current_user: RequiredUser,
+    ctx: PermissionContext = Depends(require_permission(_PERM_READ)),
+    db: AsyncSession = Depends(get_db),
+) -> schemas.SaReactionApiResponse:
+    return schemas.SaReactionApiResponse(data=await reaction_service.get_detail(db, reaction_id))
+
+
+@router.put("/reactions/{reaction_id}", response_model=schemas.SaReactionBriefApiResponse, summary="更新反应")
+async def update_reaction_api(
+    reaction_id: uuid.UUID,
+    data: schemas.ReactionUpdate,
+    current_user: RequiredUser,
+    ctx: PermissionContext = Depends(require_permission(_PERM_UPDATE)),
+    db: AsyncSession = Depends(get_db),
+) -> schemas.SaReactionBriefApiResponse:
+    row = await reaction_service.update_reaction(db, reaction_id, data, current_user.id)
+    await db.commit()
+    return schemas.SaReactionBriefApiResponse(data=row)
+
+
+@router.delete("/reactions/{reaction_id}", response_model=schemas.SaIdApiResponse, summary="删除反应")
+async def delete_reaction_api(
+    reaction_id: uuid.UUID,
+    current_user: RequiredUser,
+    ctx: PermissionContext = Depends(require_permission(_PERM_DELETE)),
+    db: AsyncSession = Depends(get_db),
+) -> schemas.SaIdApiResponse:
+    deleted_id = await reaction_service.delete_reaction(db, reaction_id, current_user.id)
+    await db.commit()
+    return schemas.SaIdApiResponse(data=schemas.SaIdResult(id=deleted_id))
+
+
+@router.post(
+    "/reactions/{reaction_id}/materials",
+    response_model=schemas.SaMaterialApiResponse,
+    summary="新增物料",
+)
+async def create_material_api(
+    reaction_id: uuid.UUID,
+    data: schemas.MaterialCreate,
+    current_user: RequiredUser,
+    ctx: PermissionContext = Depends(require_permission(_PERM_CREATE)),
+    db: AsyncSession = Depends(get_db),
+) -> schemas.SaMaterialApiResponse:
+    row = await reaction_service.create_material(db, reaction_id, data, current_user.id)
+    await db.commit()
+    return schemas.SaMaterialApiResponse(data=row)
+
+
+@router.put(
+    "/reactions/{reaction_id}/materials/{material_id}",
+    response_model=schemas.SaMaterialApiResponse,
+    summary="更新物料",
+)
+async def update_material_api(
+    reaction_id: uuid.UUID,
+    material_id: uuid.UUID,
+    data: schemas.MaterialUpdate,
+    current_user: RequiredUser,
+    ctx: PermissionContext = Depends(require_permission(_PERM_UPDATE)),
+    db: AsyncSession = Depends(get_db),
+) -> schemas.SaMaterialApiResponse:
+    row = await reaction_service.update_material(db, reaction_id, material_id, data, current_user.id)
+    await db.commit()
+    return schemas.SaMaterialApiResponse(data=row)
+
+
+@router.delete(
+    "/reactions/{reaction_id}/materials/{material_id}",
+    response_model=schemas.SaIdApiResponse,
+    summary="删除物料",
+)
+async def delete_material_api(
+    reaction_id: uuid.UUID,
+    material_id: uuid.UUID,
+    current_user: RequiredUser,
+    ctx: PermissionContext = Depends(require_permission(_PERM_DELETE)),
+    db: AsyncSession = Depends(get_db),
+) -> schemas.SaIdApiResponse:
+    deleted_id = await reaction_service.delete_material(db, reaction_id, material_id, current_user.id)
+    await db.commit()
+    return schemas.SaIdApiResponse(data=schemas.SaIdResult(id=deleted_id))
+
+
+@router.put(
+    "/reactions/{reaction_id}/thermal",
+    response_model=schemas.SaThermalStudyApiResponse,
+    summary="保存手工放热参数",
+)
+async def upsert_thermal_api(
+    reaction_id: uuid.UUID,
+    data: schemas.ThermalStudyUpsert,
+    current_user: RequiredUser,
+    ctx: PermissionContext = Depends(require_permission(_PERM_UPDATE)),
+    db: AsyncSession = Depends(get_db),
+) -> schemas.SaThermalStudyApiResponse:
+    row = await reaction_service.upsert_thermal(db, reaction_id, data, current_user.id)
+    await db.commit()
+    return schemas.SaThermalStudyApiResponse(data=row)
+
+
+__all__ = ["router"]

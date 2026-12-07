@@ -1,0 +1,659 @@
+"""反应安全评估报告：21 个键位、母本生成、渲染与导出。
+
+取舍说明
+--------
+1. 不引入 docxtpl：当前内网无法安全重解析 ``uv.lock``（会把整份锁文件的源地址
+   改写为公网直连）。这里用已在依赖里的 python-docx 直接替换 ``{{ 键名 }}``。
+2. 表格用「模板行」约定：表格中含占位符的那一行视为模板行，占位符第一段必须是
+   列表键（如 ``{{ materials.name }}``），该行按数据条数复制；数据为空则删除该行，
+   文档里不会残留占位符。
+3. 母本双源：代码内置生成器保证任何环境都能导出；DB 里的母本文件可由用户上传
+   替换。播种幂等——DB 已有母本时不覆盖用户版本。
+"""
+
+from __future__ import annotations
+
+import copy
+import io
+import logging
+import re
+import uuid
+from collections.abc import Iterable, Mapping
+from dataclasses import dataclass
+from datetime import date, datetime
+from typing import Any
+
+from docx import Document
+from docx.document import Document as DocxDocument
+from docx.table import Table, _Cell
+from docx.text.paragraph import Paragraph
+from fastapi import UploadFile
+from sqlalchemy.ext.asyncio import AsyncSession
+
+from app.core.exceptions import AppException
+from app.modules.research.models import RdDeliverableTemplate
+from app.modules.research.safety_assessment import repository as repo
+from app.modules.research.safety_assessment.constants import (
+    FINDING_CATEGORY_LABELS,
+    GRADE_LABELS,
+    GRADE_UNKNOWN,
+    MATERIAL_ROLE_LABELS,
+    RUN_STATUS_SUCCEEDED,
+    SEVERITY_LABELS,
+    THERMAL_INDICATOR_LABELS,
+    THERMAL_PARAM_KEYS,
+    THERMAL_PARAM_LABELS,
+    WASTE_LABELS,
+)
+from app.modules.research.safety_assessment.schemas import ReportExportResponse, TemplateFileInfo
+from app.modules.research.safety_assessment.service import files
+
+logger = logging.getLogger(__name__)
+
+DOCX_CT = "application/vnd.openxmlformats-officedocument.wordprocessingml.document"
+DELIVERABLE_TYPE = "safety_assessment_report"
+TEMPLATE_NAME = "反应安全评估报告模板"
+DEFAULT_TEMPLATE_FILE = f"{TEMPLATE_NAME}.docx"
+TEMPLATE_KEY_PREFIX = f"{files.KEY_PREFIX}/templates"
+REPORT_KEY_PREFIX = f"{files.KEY_PREFIX}/reports"
+
+# 占位符形如 {{ key }} 或 {{ list.field }}；键名只允许字母数字下划线
+PLACEHOLDER_RE = re.compile(r"\{\{\s*([A-Za-z0-9_]+(?:\.[A-Za-z0-9_]+)*)\s*\}\}")
+
+
+@dataclass(frozen=True)
+class ReportKeyDef:
+    key: str
+    label: str
+    is_list: bool = False
+
+
+#: 报告母本必须提供的 21 个键（顺序即文档中出现顺序）
+REPORT_KEYS: tuple[ReportKeyDef, ...] = (
+    ReportKeyDef("project_name", "项目名称"),
+    ReportKeyDef("api_name", "品种"),
+    ReportKeyDef("cas_number", "CAS 号"),
+    ReportKeyDef("step_no", "步骤序号"),
+    ReportKeyDef("step_name", "步骤名称"),
+    ReportKeyDef("equation_text", "反应方程式"),
+    ReportKeyDef("is_balanced", "配平结论"),
+    ReportKeyDef("process_description", "工艺描述"),
+    ReportKeyDef("materials", "物料清单", True),
+    ReportKeyDef("thermal_params", "放热参数", True),
+    ReportKeyDef("grade", "综合评级", False),
+    ReportKeyDef("grade_label", "综合评级文字", False),
+    ReportKeyDef("indicators", "热风险指标", True),
+    ReportKeyDef("hazards", "物质危害", True),
+    ReportKeyDef("regulatory_hits", "法规命中", True),
+    ReportKeyDef("feeding_risks", "投料风险", True),
+    ReportKeyDef("wastes", "三废", True),
+    ReportKeyDef("findings", "评估发现", True),
+    ReportKeyDef("conclusion", "结论与建议"),
+    ReportKeyDef("assessor", "评估人"),
+    ReportKeyDef("assessed_at", "评估时间"),
+)
+
+REPORT_KEY_NAMES: tuple[str, ...] = tuple(k.key for k in REPORT_KEYS)
+LIST_KEY_NAMES: tuple[str, ...] = tuple(k.key for k in REPORT_KEYS if k.is_list)
+
+
+# ------------------------------------------------------------------ 渲染
+def _resolve(ctx: Mapping[str, Any], path: str) -> Any:
+    current: Any = ctx
+    for part in path.split("."):
+        if not isinstance(current, Mapping):
+            return None
+        current = current.get(part)
+    return current
+
+
+def _stringify(value: Any) -> str:
+    if value is None:
+        return ""
+    if isinstance(value, bool):
+        return "是" if value else "否"
+    if isinstance(value, float):
+        return f"{value:g}"
+    if isinstance(value, (list, tuple)):
+        return f"共 {len(value)} 条"
+    if isinstance(value, Mapping):
+        return ""
+    return str(value)
+
+
+def _fill_paragraph(paragraph: Paragraph, ctx: Mapping[str, Any]) -> None:
+    text = paragraph.text
+    if "{{" not in text:
+        return
+    rendered = PLACEHOLDER_RE.sub(lambda m: _stringify(_resolve(ctx, m.group(1))), text)
+    runs = paragraph.runs
+    if not runs:
+        paragraph.add_run(rendered)
+        return
+    # Word 常把 {{ key }} 拆到多个 run：整体写回首个 run，其余清空
+    runs[0].text = rendered
+    for run in runs[1:]:
+        run.text = ""
+
+
+def _iter_cells(table: Table) -> Iterable[_Cell]:
+    # 用 lxml 元素本身去重（合并单元格会被 row.cells 重复返回）；
+    # 不能用 id()——lxml 代理对象会被回收，id 复用会导致合法单元格被误跳过
+    seen: set[Any] = set()
+    for row in table.rows:
+        for cell in row.cells:
+            if cell._tc in seen:
+                continue
+            seen.add(cell._tc)
+            yield cell
+
+
+def _find_template_row(table: Table) -> tuple[int, str] | None:
+    for index, row in enumerate(table.rows):
+        for cell in row.cells:
+            for paragraph in cell.paragraphs:
+                match = PLACEHOLDER_RE.search(paragraph.text)
+                if match:
+                    return index, match.group(1).split(".")[0]
+    return None
+
+
+def _fill_table(table: Table, ctx: Mapping[str, Any]) -> None:
+    found = _find_template_row(table)
+    data: Any = None
+    if found is not None:
+        data = ctx.get(found[1])
+
+    if found is None or not isinstance(data, list):
+        # 无模板行，或占位符第一段不是列表键：按普通文本处理
+        for cell in _iter_cells(table):
+            for paragraph in cell.paragraphs:
+                _fill_paragraph(paragraph, ctx)
+        return
+
+    template_index, list_key = found
+    template_tr = table.rows[template_index]._tr
+    for _item in data:
+        template_tr.addnext(copy.deepcopy(template_tr))
+    template_tr.getparent().remove(template_tr)
+
+    for offset, item in enumerate(data):
+        row = table.rows[template_index + offset]
+        row_ctx: dict[str, Any] = {**ctx, list_key: item}
+        seen: set[Any] = set()
+        for cell in row.cells:
+            if cell._tc in seen:
+                continue
+            seen.add(cell._tc)
+            for paragraph in cell.paragraphs:
+                _fill_paragraph(paragraph, row_ctx)
+
+
+def _all_paragraphs(doc: DocxDocument) -> Iterable[Paragraph]:
+    yield from doc.paragraphs
+    for table in doc.tables:
+        for cell in _iter_cells(table):
+            yield from cell.paragraphs
+    for section in doc.sections:
+        parts = (section.header, section.footer, section.first_page_header, section.first_page_footer)
+        for part in parts:
+            if part is None:
+                continue
+            yield from part.paragraphs
+            for table in part.tables:
+                for cell in _iter_cells(table):
+                    yield from cell.paragraphs
+
+
+def document_text(doc: DocxDocument) -> str:
+    """取出文档全部文本（段落 + 表格），用于占位符体检。"""
+    return "\n".join(p.text for p in _all_paragraphs(doc))
+
+
+def render_report(template_bytes: bytes, context: Mapping[str, Any]) -> bytes:
+    """按 21 键上下文渲染母本，返回 docx 字节。"""
+    try:
+        doc = Document(io.BytesIO(template_bytes))
+    except Exception as exc:  # noqa: BLE001 - 上传文件可能是坏包，统一转 400
+        raise AppException(status_code=400, message="报告母本不是有效的 docx 文件") from exc
+
+    for table in doc.tables:
+        _fill_table(table, context)
+    for paragraph in _all_paragraphs(doc):
+        _fill_paragraph(paragraph, context)
+
+    buffer = io.BytesIO()
+    doc.save(buffer)
+    return buffer.getvalue()
+
+
+# ------------------------------------------------------------------ 内置母本
+def _add_kv_table(doc: DocxDocument, rows: list[tuple[str, str]]) -> None:
+    table = doc.add_table(rows=len(rows), cols=2)
+    table.style = "Table Grid"
+    for index, (label, value) in enumerate(rows):
+        table.cell(index, 0).text = label
+        table.cell(index, 1).text = value
+
+
+def _add_list_table(doc: DocxDocument, headers: list[str], placeholders: list[str]) -> None:
+    table = doc.add_table(rows=2, cols=len(headers))
+    table.style = "Table Grid"
+    for index, header in enumerate(headers):
+        table.cell(0, index).text = header
+        table.cell(1, index).text = placeholders[index]
+
+
+def build_default_template() -> bytes:
+    """生成内置母本（含全部 21 个键位）。"""
+    doc = Document()
+    doc.add_heading("反应安全评估报告", level=0)
+    doc.add_paragraph("本报告依据 GB/T 42300《精细化工反应安全风险评估规范》编制，综合评级取热释放评级。")
+
+    doc.add_heading("一、基本信息", level=1)
+    _add_kv_table(
+        doc,
+        [
+            ("项目名称", "{{ project_name }}"),
+            ("品种", "{{ api_name }}"),
+            ("CAS 号", "{{ cas_number }}"),
+            ("步骤序号", "{{ step_no }}"),
+            ("步骤名称", "{{ step_name }}"),
+            ("反应方程式", "{{ equation_text }}"),
+            ("配平结论", "{{ is_balanced }}"),
+            ("工艺描述", "{{ process_description }}"),
+        ],
+    )
+
+    doc.add_heading("二、物料清单", level=1)
+    _add_list_table(
+        doc,
+        ["序号", "物料名称", "角色", "CAS 号", "当量", "投料量(g)"],
+        [
+            "{{ materials.no }}",
+            "{{ materials.name }}",
+            "{{ materials.role_label }}",
+            "{{ materials.cas_number }}",
+            "{{ materials.equivalents }}",
+            "{{ materials.mass }}",
+        ],
+    )
+
+    doc.add_heading("三、放热参数", level=1)
+    _add_list_table(
+        doc,
+        ["参数", "数值"],
+        ["{{ thermal_params.label }}", "{{ thermal_params.value }}"],
+    )
+
+    doc.add_heading("四、热风险评级", level=1)
+    doc.add_paragraph("综合评级：{{ grade_label }}（{{ grade }}）")
+    _add_list_table(
+        doc,
+        ["指标", "数值", "评级", "判定说明"],
+        [
+            "{{ indicators.label }}",
+            "{{ indicators.value }}",
+            "{{ indicators.grade_label }}",
+            "{{ indicators.threshold_hint }}",
+        ],
+    )
+
+    doc.add_heading("五、物质危害", level=1)
+    _add_list_table(
+        doc,
+        ["物质", "CAS 号", "GHS 类别", "H 码描述"],
+        [
+            "{{ hazards.name }}",
+            "{{ hazards.cas_number }}",
+            "{{ hazards.ghs }}",
+            "{{ hazards.statements }}",
+        ],
+    )
+
+    doc.add_heading("六、法规比对", level=1)
+    _add_list_table(
+        doc,
+        ["清单", "物质", "命中条目", "类别", "限值"],
+        [
+            "{{ regulatory_hits.list_name }}",
+            "{{ regulatory_hits.material_name }}",
+            "{{ regulatory_hits.matched_item }}",
+            "{{ regulatory_hits.category }}",
+            "{{ regulatory_hits.limit_value }}",
+        ],
+    )
+
+    doc.add_heading("七、投料风险", level=1)
+    _add_list_table(
+        doc,
+        ["投料步骤", "风险等级", "原因", "控制建议"],
+        [
+            "{{ feeding_risks.step_desc }}",
+            "{{ feeding_risks.risk_level_label }}",
+            "{{ feeding_risks.reason }}",
+            "{{ feeding_risks.suggestion }}",
+        ],
+    )
+
+    doc.add_heading("八、三废", level=1)
+    _add_list_table(
+        doc,
+        ["类型", "主要成分", "估算量", "处置建议"],
+        [
+            "{{ wastes.type_label }}",
+            "{{ wastes.component }}",
+            "{{ wastes.amount }}",
+            "{{ wastes.handling }}",
+        ],
+    )
+
+    doc.add_heading("九、评估发现", level=1)
+    _add_list_table(
+        doc,
+        ["分类", "严重度", "标题", "详细说明"],
+        [
+            "{{ findings.category_label }}",
+            "{{ findings.severity_label }}",
+            "{{ findings.title }}",
+            "{{ findings.detail }}",
+        ],
+    )
+
+    doc.add_heading("十、结论与建议", level=1)
+    doc.add_paragraph("{{ conclusion }}")
+    doc.add_paragraph("评估人：{{ assessor }}")
+    doc.add_paragraph("评估时间：{{ assessed_at }}")
+
+    buffer = io.BytesIO()
+    doc.save(buffer)
+    return buffer.getvalue()
+
+
+# ------------------------------------------------------------------ 上下文
+def _fmt_dt(value: datetime | date | None) -> str:
+    if value is None:
+        return ""
+    if isinstance(value, datetime):
+        return value.strftime("%Y-%m-%d %H:%M")
+    return value.strftime("%Y-%m-%d")
+
+
+def _fmt_number(value: Any) -> str:
+    if value is None:
+        return ""
+    if isinstance(value, float):
+        return f"{value:g}"
+    return str(value)
+
+
+def _build_conclusion(grade: str, findings: list[Any]) -> str:
+    label = GRADE_LABELS.get(grade, GRADE_LABELS[GRADE_UNKNOWN])
+    text = f"综合评级：{label}（依据 GB/T 42300 热释放评级）。"
+    high = [f.title for f in findings if f.severity == "high"]
+    if high:
+        text += f"需重点关注 {len(high)} 项高风险：" + "；".join(high[:5]) + "。"
+    else:
+        text += "未发现高风险项。"
+    return text
+
+
+async def build_context(db: AsyncSession, reaction_id: uuid.UUID) -> dict[str, Any]:
+    """组装 21 键上下文；列表键的值是行字典列表。"""
+    reaction = await repo.get_reaction(db, reaction_id)
+    if reaction is None:
+        raise AppException(status_code=404, message="反应评估不存在或已删除")
+
+    project = await repo.get_project(db, reaction.project_id)
+    materials = list(await repo.list_materials(db, reaction_id))
+    study = await repo.get_thermal_study(db, reaction_id)
+
+    run = await repo.get_run(db, reaction.latest_run_id) if reaction.latest_run_id else None
+    if run is None:
+        runs = await repo.list_runs(db, reaction_id)
+        run = next((r for r in runs if r.status == RUN_STATUS_SUCCEEDED), None)
+
+    findings = list(await repo.list_findings(db, run.id)) if run else []
+    feeding = list(await repo.list_feeding_risks(db, run.id)) if run else []
+    wastes = list(await repo.list_waste_streams(db, run.id)) if run else []
+
+    cas_list = [m.cas_number for m in materials if m.cas_number]
+    hazards = list(await repo.list_hazards_by_cas(db, cas_list)) if cas_list else []
+    hits = list(await repo.list_hits_by_cas(db, cas_list)) if cas_list else []
+    list_names = {item.id: item.name for item in await repo.list_regulatory_lists(db)}
+
+    grade = (run.grade if run else None) or reaction.latest_grade or GRADE_UNKNOWN
+    snapshot = (run.snapshot or {}) if run else {}
+    thermal = snapshot.get("thermal") if isinstance(snapshot.get("thermal"), dict) else {}
+
+    assessor_id = (run.created_by if run else None) or reaction.updated_by
+    assessor = await repo.get_user_name(db, assessor_id) if assessor_id else None
+
+    material_rows = [
+        {
+            "no": index + 1,
+            "name": m.name,
+            "role_label": MATERIAL_ROLE_LABELS.get(m.role, m.role),
+            "cas_number": m.cas_number or "",
+            "equivalents": _fmt_number(m.equivalents),
+            "mass": _fmt_number(m.mass),
+        }
+        for index, m in enumerate(materials)
+    ]
+
+    params = (study.params or {}) if study else {}
+    thermal_param_rows = [
+        {"label": THERMAL_PARAM_LABELS.get(key, key), "value": _fmt_number(params.get(key))}
+        for key in THERMAL_PARAM_KEYS
+    ]
+
+    indicator_rows = [
+        {
+            "label": item.get("label") or THERMAL_INDICATOR_LABELS.get(item.get("key", ""), ""),
+            "value": _fmt_number(item.get("value")),
+            "grade_label": GRADE_LABELS.get(item.get("grade", ""), item.get("grade") or ""),
+            "threshold_hint": item.get("threshold_hint") or "",
+        }
+        for item in (thermal.get("indicators") or [])
+        if isinstance(item, dict)
+    ]
+
+    hazard_rows = [
+        {
+            "name": h.name,
+            "cas_number": h.cas_number or "",
+            "ghs": "、".join(h.ghs_codes or []),
+            "statements": "、".join(h.hazard_statements or []),
+        }
+        for h in hazards
+    ]
+
+    hit_rows = [
+        {
+            "list_name": list_names.get(h.list_id, ""),
+            "material_name": h.material_name,
+            "matched_item": h.matched_item,
+            "category": h.category or "",
+            "limit_value": h.limit_value or "",
+        }
+        for h in hits
+    ]
+
+    feeding_rows = [
+        {
+            "step_desc": f.step_desc,
+            "risk_level_label": GRADE_LABELS.get(f.risk_level, f.risk_level),
+            "reason": f.reason or "",
+            "suggestion": f.suggestion or "",
+        }
+        for f in feeding
+    ]
+
+    waste_rows = [
+        {
+            "type_label": WASTE_LABELS.get(w.waste_type, w.waste_type),
+            "component": w.component,
+            "amount": w.amount or "",
+            "handling": w.handling or "",
+        }
+        for w in wastes
+    ]
+
+    finding_rows = [
+        {
+            "category_label": FINDING_CATEGORY_LABELS.get(f.category, f.category),
+            "severity_label": SEVERITY_LABELS.get(f.severity, f.severity),
+            "title": f.title,
+            "detail": f.detail or "",
+        }
+        for f in findings
+    ]
+
+    return {
+        "project_name": project.name if project else "",
+        "api_name": project.api_name if project else "",
+        "cas_number": (project.cas_number if project else None) or "",
+        "step_no": reaction.step_no,
+        "step_name": reaction.step_name,
+        "equation_text": reaction.equation_text or "",
+        "is_balanced": reaction.is_balanced,
+        "process_description": reaction.process_description or "",
+        "materials": material_rows,
+        "thermal_params": thermal_param_rows,
+        "grade": grade,
+        "grade_label": GRADE_LABELS.get(grade, GRADE_LABELS[GRADE_UNKNOWN]),
+        "indicators": indicator_rows,
+        "hazards": hazard_rows,
+        "regulatory_hits": hit_rows,
+        "feeding_risks": feeding_rows,
+        "wastes": waste_rows,
+        "findings": finding_rows,
+        "conclusion": _build_conclusion(grade, findings),
+        "assessor": assessor or "",
+        "assessed_at": _fmt_dt(reaction.assessed_at or (run.finished_at if run else None)),
+    }
+
+
+# ------------------------------------------------------------------ 母本与导出
+async def ensure_template(db: AsyncSession) -> RdDeliverableTemplate:
+    """幂等播种：DB 已有可用母本时直接返回，不覆盖用户上传的版本。"""
+    existing = await repo.get_template_by_type(db, DELIVERABLE_TYPE)
+    if existing is not None and existing.file_object_key:
+        return existing
+
+    content = build_default_template()
+    object_key = f"{TEMPLATE_KEY_PREFIX}/{uuid.uuid4().hex}.docx"
+    await files.store_object(object_key, content, DOCX_CT)
+
+    if existing is None:
+        existing = RdDeliverableTemplate(
+            name=TEMPLATE_NAME,
+            deliverable_type=DELIVERABLE_TYPE,
+            stage="research",
+            description="内置母本，可在交付物模板页上传替换",
+            file_object_key=object_key,
+            file_name=DEFAULT_TEMPLATE_FILE,
+            file_size=len(content),
+            is_active=True,
+        )
+        db.add(existing)
+    else:
+        existing.file_object_key = object_key
+        existing.file_name = DEFAULT_TEMPLATE_FILE
+        existing.file_size = len(content)
+        existing.is_active = True
+    await db.flush()
+    logger.info("safety assessment template seeded", extra={"biz_module": "research"})
+    return existing
+
+
+async def replace_template(db: AsyncSession, file: UploadFile, user_id: uuid.UUID | None) -> TemplateFileInfo:
+    """上传替换母本：必须是 docx 且包含全部 21 个键位，否则拒收。"""
+    if not (file.filename or "").lower().endswith(".docx"):
+        raise AppException(status_code=400, message="报告母本仅支持 .docx 格式")
+    content = await file.read()
+    if not content:
+        raise AppException(status_code=400, message="文件是空的")
+    if len(content) > files.MAX_BYTES:
+        raise AppException(status_code=400, message=f"文件超过 {files.MAX_BYTES // (1024 * 1024)}MB 上限")
+
+    try:
+        probe = Document(io.BytesIO(content))
+    except Exception as exc:  # noqa: BLE001 - 坏包统一 400
+        raise AppException(status_code=400, message="报告母本不是有效的 docx 文件") from exc
+
+    found = {m.group(1).split(".")[0] for m in PLACEHOLDER_RE.finditer(document_text(probe))}
+    missing = [key for key in REPORT_KEY_NAMES if key not in found]
+    if missing:
+        raise AppException(status_code=400, message=f"母本缺少占位符：{'、'.join(missing)}")
+
+    object_key = f"{TEMPLATE_KEY_PREFIX}/{uuid.uuid4().hex}.docx"
+    await files.store_object(object_key, content, DOCX_CT)
+
+    template = await repo.get_template_by_type(db, DELIVERABLE_TYPE)
+    if template is None:
+        template = RdDeliverableTemplate(
+            name=TEMPLATE_NAME,
+            deliverable_type=DELIVERABLE_TYPE,
+            stage="research",
+            creator_id=user_id,
+        )
+        db.add(template)
+    template.file_object_key = object_key
+    template.file_name = file.filename or DEFAULT_TEMPLATE_FILE
+    template.file_size = len(content)
+    template.is_active = True
+    template.updated_by = user_id
+    await db.flush()
+    logger.info("safety assessment template replaced", extra={"biz_module": "research"})
+    return TemplateFileInfo.model_validate(template)
+
+
+async def list_templates(db: AsyncSession) -> list[TemplateFileInfo]:
+    await ensure_template(db)
+    return [TemplateFileInfo.model_validate(t) for t in await repo.list_templates(db, DELIVERABLE_TYPE)]
+
+
+async def load_template_file(db: AsyncSession, template_id: uuid.UUID) -> tuple[RdDeliverableTemplate, bytes, str]:
+    """读取母本文件内容，供下载接口使用。"""
+    template = await repo.get_template(db, template_id)
+    if template is None or not template.file_object_key:
+        raise AppException(status_code=404, message="报告母本不存在")
+    content, _content_type = await files.load_object(template.file_object_key)
+    return template, content, DOCX_CT
+
+
+def _safe_file_stem(text: str) -> str:
+    cleaned = re.sub(r'[\\/:*?"<>|\r\n\t]+', "_", text).strip("_ ")
+    return cleaned[:80] or "反应安全评估报告"
+
+
+async def export_report(db: AsyncSession, reaction_id: uuid.UUID, user_id: uuid.UUID | None) -> ReportExportResponse:
+    """渲染并落盘一份报告，返回对象键（下载走统一的附件下载接口）。"""
+    reaction = await repo.get_reaction(db, reaction_id)
+    if reaction is None:
+        raise AppException(status_code=404, message="反应评估不存在或已删除")
+
+    template = await repo.get_template_by_type(db, DELIVERABLE_TYPE)
+    if template is None or not template.file_object_key:
+        template = await ensure_template(db)
+    template_bytes, _ = await files.load_object(template.file_object_key or "")
+
+    context = await build_context(db, reaction_id)
+    content = render_report(template_bytes, context)
+
+    object_key = f"{REPORT_KEY_PREFIX}/{reaction_id}/{uuid.uuid4().hex}.docx"
+    await files.store_object(object_key, content, DOCX_CT)
+
+    stem = _safe_file_stem(f"{context['project_name']}-{context['step_name']}-反应安全评估报告")
+    file_name = f"{stem}-{datetime.now().strftime('%Y%m%d')}.docx"
+    logger.info(
+        "safety assessment report exported",
+        extra={
+            "reaction_id": str(reaction_id),
+            "object_key": object_key,
+            "user_id": str(user_id) if user_id else None,
+            "biz_module": "research",
+        },
+    )
+    return ReportExportResponse(object_key=object_key, file_name=file_name, file_size=len(content))
