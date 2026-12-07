@@ -1,6 +1,6 @@
 'use client'
 
-import { useEffect, useState } from 'react'
+import { useState } from 'react'
 import { createCpvParameter, updateCpvParameter } from '@/actions/quality-cpv'
 import type { CreateCpvParameterInput, CpvParameter } from '@/types/quality-cpv'
 
@@ -80,12 +80,15 @@ export function CpvParameterDrawer({
   const [saving, setSaving] = useState(false)
   const [errorMsg, setErrorMsg] = useState('')
 
-  useEffect(() => {
+  // 抽屉打开时重置表单：用渲染期比较代替 effect，避免提交阶段同步 setState
+  const [lastOpen, setLastOpen] = useState(open)
+  if (open !== lastOpen) {
+    setLastOpen(open)
     if (open) {
       setForm(toFormState(parameter))
       setErrorMsg('')
     }
-  }, [open, parameter])
+  }
 
   function update<K extends keyof FormState>(key: K, value: FormState[K]) {
     setForm((prev) => ({ ...prev, [key]: value }))

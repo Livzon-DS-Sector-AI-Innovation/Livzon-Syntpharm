@@ -22,7 +22,8 @@ export function CpvProductCreateDrawer({ isOpen, onClose, onSuccess }: CpvProduc
   const [candidates, setCandidates] = useState<CpvQcProductCandidate[]>([])
   const [picked, setPicked] = useState<CpvQcProductCandidate | null>(null)
   const [stdCodes, setStdCodes] = useState<string[]>([])
-  const [loading, setLoading] = useState(false)
+  // 初始视为「检索中」：打开的瞬间不会先闪一下「未找到匹配品种」
+  const [loading, setLoading] = useState(true)
   const [saving, setSaving] = useState(false)
   const [errorMsg, setErrorMsg] = useState('')
   const [items, setItems] = useState<QcProductItemOption[]>([])
@@ -30,17 +31,12 @@ export function CpvProductCreateDrawer({ isOpen, onClose, onSuccess }: CpvProduc
   const [itemsLoading, setItemsLoading] = useState(false)
   const [itemsError, setItemsError] = useState('')
 
-  // 选中品种后拉取其检验项目；新物种没有任何 CQA 标记，默认全选
+  // 选中品种后拉取其检验项目；新物种没有任何 CQA 标记，默认全选。
+  // 清空（更换/取消品种）在 pick/clearPicked 里做，避免 effect 里同步 setState。
   useEffect(() => {
     const qcProductId = picked?.id
-    if (!qcProductId) {
-      setItems([])
-      setSelectedItemIds([])
-      return
-    }
+    if (!qcProductId) return
     let cancelled = false
-    setItemsLoading(true)
-    setItemsError('')
     fetchQcProductItemsServer(qcProductId)
       .then((rows) => {
         if (cancelled) return
@@ -72,8 +68,10 @@ export function CpvProductCreateDrawer({ isOpen, onClose, onSuccess }: CpvProduc
   useEffect(() => {
     if (!isOpen) return
     let cancelled = false
-    setLoading(true)
     const timer = setTimeout(() => {
+      if (cancelled) return
+      // 放在异步回调里置位，避免 effect 提交阶段同步 setState
+      setLoading(true)
       searchQcProductsServer(keyword || undefined)
         .then((rows) => {
           if (!cancelled) setCandidates(rows)
@@ -100,6 +98,18 @@ export function CpvProductCreateDrawer({ isOpen, onClose, onSuccess }: CpvProduc
   function pick(candidate: CpvQcProductCandidate) {
     setPicked(candidate)
     setStdCodes(candidate.std_codes.slice(0, 1))
+    // 加载态由事件回调置位，effect 里只发请求
+    setItemsLoading(true)
+    setItemsError('')
+  }
+
+  /** 更换/取消品种：同时清掉上一个品种的检验项目，由这里负责而不是 effect */
+  function clearPicked() {
+    setPicked(null)
+    setItems([])
+    setSelectedItemIds([])
+    setItemsError('')
+    setItemsLoading(false)
   }
 
   function toggleStd(code: string) {
@@ -188,7 +198,7 @@ export function CpvProductCreateDrawer({ isOpen, onClose, onSuccess }: CpvProduc
               </div>
               <button
                 type="button"
-                onClick={() => setPicked(null)}
+                onClick={clearPicked}
                 className="ml-auto cursor-pointer rounded-md border border-[#E4E1FA] bg-white px-2.5 py-1 text-[11.5px] font-semibold text-[#4F46C9]"
               >
                 更换

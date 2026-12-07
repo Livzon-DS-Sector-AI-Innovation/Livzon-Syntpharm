@@ -44,6 +44,8 @@ export function CpvCqaTrendChart({ item, series, stats }: CpvCqaTrendChartProps)
 
   const points = useMemo(() => series.filter((point) => point.value !== null), [series])
   const zoom = useTrendZoom(points.length)
+  // 解构出 zoomAt 作为依赖项：它是 useCallback 稳定引用，避免每次缩放都重绑监听
+  const { zoomAt } = zoom
 
   const domain = useMemo(() => {
     const values: number[] = points.map((point) => point.value as number)
@@ -87,11 +89,11 @@ export function CpvCqaTrendChart({ item, series, stats }: CpvCqaTrendChartProps)
       const svg = svgRef.current
       const rect = (svg ?? container).getBoundingClientRect()
       const xInView = ((event.clientX - rect.left) / rect.width) * CW
-      zoom.zoomAt(clamp01((xInView - PL) / PLOT_W), event.deltaY < 0 ? 1.15 : 1 / 1.15)
+      zoomAt(clamp01((xInView - PL) / PLOT_W), event.deltaY < 0 ? 1.15 : 1 / 1.15)
     }
     container.addEventListener('wheel', handler, { passive: false })
     return () => container.removeEventListener('wheel', handler)
-  }, [zoom.zoomAt])
+  }, [zoomAt])
 
   const handlePointerDown = (event: React.PointerEvent<SVGSVGElement>) => {
     if (!zoom.isZoomed) return

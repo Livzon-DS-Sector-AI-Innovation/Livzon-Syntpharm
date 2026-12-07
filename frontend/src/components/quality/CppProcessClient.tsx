@@ -307,7 +307,6 @@ export function CppProcessClient({
 
       {adjustOpen && active && (
         <AdjustModal
-          productId={productId}
           parameters={parameters}
           onClose={() => setAdjustOpen(false)}
           onSaved={() => {
@@ -357,6 +356,8 @@ function TrendSvg({ points, parameter }: { points: TrendPoint[]; parameter?: Cpv
   const dragRef = useRef<{ active: boolean; lastX: number }>({ active: false, lastX: 0 })
   const [dragging, setDragging] = useState(false)
   const zoom = useTrendZoom(points.length)
+  // 解构出 zoomAt 作为依赖项：它是 useCallback 稳定引用，避免每次缩放都重绑监听
+  const { zoomAt } = zoom
 
   // 滚轮缩放：监听挂在整块图表容器上（含四周留白），依赖只用稳定的 zoomAt，
   // 避免每次缩放都解绑重绑导致事件落空；非 passive 才能阻止页面跟着滚。
@@ -368,11 +369,11 @@ function TrendSvg({ points, parameter }: { points: TrendPoint[]; parameter?: Cpv
       const svg = svgRef.current
       const rect = (svg ?? container).getBoundingClientRect()
       const xInView = ((event.clientX - rect.left) / rect.width) * 920
-      zoom.zoomAt(Math.min(1, Math.max(0, (xInView - 46) / (920 - 46 - 58))), event.deltaY < 0 ? 1.15 : 1 / 1.15)
+      zoomAt(Math.min(1, Math.max(0, (xInView - 46) / (920 - 46 - 58))), event.deltaY < 0 ? 1.15 : 1 / 1.15)
     }
     container.addEventListener('wheel', handler, { passive: false })
     return () => container.removeEventListener('wheel', handler)
-  }, [zoom.zoomAt])
+  }, [zoomAt])
 
   const handlePointerDown = (event: React.PointerEvent<SVGSVGElement>) => {
     if (!zoom.isZoomed) return
@@ -647,12 +648,10 @@ function TrendSvg({ points, parameter }: { points: TrendPoint[]; parameter?: Cpv
 }
 
 function AdjustModal({
-  productId,
   parameters,
   onClose,
   onSaved,
 }: {
-  productId: string
   parameters: CpvParameter[]
   onClose: () => void
   onSaved: () => void

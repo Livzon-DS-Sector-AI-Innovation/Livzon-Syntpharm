@@ -39,7 +39,9 @@ export function CqaGroupRuleDrawer({ isOpen, onClose }: CqaGroupRuleDrawerProps)
   }
 
   useEffect(() => {
-    if (isOpen) void reload()
+    if (!isOpen) return
+    // 放到微任务里执行：reload 内部的 setLoading 不再发生在 effect 提交阶段
+    void Promise.resolve().then(reload)
   }, [isOpen])
 
   function resetForm() {
