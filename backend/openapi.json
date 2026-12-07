@@ -83982,6 +83982,256 @@
         }
       }
     },
+    "/api/v1/quality/qc-report/cqa-group-rules": {
+      "get": {
+        "tags": [
+          "\u8d28\u91cf\u7ba1\u7406 - \u8d28\u91cf\u68c0\u9a8c"
+        ],
+        "summary": "CQA \u5927\u9879\u6620\u5c04\u89c4\u5219\u6e05\u5355",
+        "description": "\u6309\u4f18\u5148\u7ea7\u8fd4\u56de\u89c4\u5219\uff1b\u4f20 product_id \u65f6\u540c\u65f6\u8fd4\u56de\u8be5\u54c1\u79cd\u7684\u4e13\u5c5e\u89c4\u5219\u3002",
+        "operationId": "list_cqa_group_rules_api_api_v1_quality_qc_report_cqa_group_rules_get",
+        "parameters": [
+          {
+            "name": "product_id",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Product Id"
+            }
+          },
+          {
+            "name": "auth_token",
+            "in": "cookie",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Auth Token"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json; charset=utf-8": {
+                "schema": {
+                  "$ref": "#/components/schemas/CqaGroupRuleListApiResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "\u8d28\u91cf\u7ba1\u7406 - \u8d28\u91cf\u68c0\u9a8c"
+        ],
+        "summary": "\u65b0\u589e CQA \u5927\u9879\u6620\u5c04\u89c4\u5219",
+        "operationId": "create_cqa_group_rule_api_api_v1_quality_qc_report_cqa_group_rules_post",
+        "parameters": [
+          {
+            "name": "auth_token",
+            "in": "cookie",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Auth Token"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CqaGroupRuleCreate"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json; charset=utf-8": {
+                "schema": {
+                  "$ref": "#/components/schemas/CqaGroupRuleApiResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/quality/qc-report/cqa-group-rules/{rule_id}": {
+      "put": {
+        "tags": [
+          "\u8d28\u91cf\u7ba1\u7406 - \u8d28\u91cf\u68c0\u9a8c"
+        ],
+        "summary": "\u4fee\u6539 CQA \u5927\u9879\u6620\u5c04\u89c4\u5219",
+        "operationId": "update_cqa_group_rule_api_api_v1_quality_qc_report_cqa_group_rules__rule_id__put",
+        "parameters": [
+          {
+            "name": "rule_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Rule Id"
+            }
+          },
+          {
+            "name": "auth_token",
+            "in": "cookie",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Auth Token"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CqaGroupRuleUpdate"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json; charset=utf-8": {
+                "schema": {
+                  "$ref": "#/components/schemas/CqaGroupRuleApiResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "\u8d28\u91cf\u7ba1\u7406 - \u8d28\u91cf\u68c0\u9a8c"
+        ],
+        "summary": "\u5220\u9664 CQA \u5927\u9879\u6620\u5c04\u89c4\u5219",
+        "operationId": "delete_cqa_group_rule_api_api_v1_quality_qc_report_cqa_group_rules__rule_id__delete",
+        "parameters": [
+          {
+            "name": "rule_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Rule Id"
+            }
+          },
+          {
+            "name": "auth_token",
+            "in": "cookie",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Auth Token"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json; charset=utf-8": {
+                "schema": {
+                  "$ref": "#/components/schemas/CqaGroupRuleApiResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/quality/sop-ai/config": {
       "get": {
         "tags": [
@@ -115335,6 +115585,247 @@
         ],
         "title": "CpvTrendResponse",
         "description": "\u8d8b\u52bf\u54cd\u5e94"
+      },
+      "CqaGroupRuleApiResponse": {
+        "properties": {
+          "code": {
+            "type": "integer",
+            "title": "Code",
+            "default": 200
+          },
+          "message": {
+            "type": "string",
+            "title": "Message",
+            "default": "success"
+          },
+          "data": {
+            "$ref": "#/components/schemas/CqaGroupRuleResponse"
+          }
+        },
+        "type": "object",
+        "required": [
+          "data"
+        ],
+        "title": "CqaGroupRuleApiResponse"
+      },
+      "CqaGroupRuleCreate": {
+        "properties": {
+          "product_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Product Id",
+            "description": "\u751f\u6548\u54c1\u79cd\uff1b\u7a7a\u8868\u793a\u5168\u5c40\u89c4\u5219"
+          },
+          "pattern": {
+            "type": "string",
+            "maxLength": 64,
+            "minLength": 1,
+            "title": "Pattern",
+            "description": "\u9879\u76ee\u540d\u5339\u914d\u5173\u952e\u5b57"
+          },
+          "group_name": {
+            "type": "string",
+            "maxLength": 64,
+            "minLength": 1,
+            "title": "Group Name",
+            "description": "\u8003\u5bdf\u9879\uff08\u5927\u9879\uff09\u540d"
+          },
+          "priority": {
+            "type": "integer",
+            "title": "Priority",
+            "description": "\u5224\u5b9a\u4f18\u5148\u7ea7\uff0c\u8d8a\u5c0f\u8d8a\u5148\u5339\u914d",
+            "default": 50
+          },
+          "sort_order": {
+            "type": "integer",
+            "title": "Sort Order",
+            "description": "\u5927\u9879\u5c55\u793a\u987a\u5e8f",
+            "default": 0
+          },
+          "is_enabled": {
+            "type": "boolean",
+            "title": "Is Enabled",
+            "description": "\u662f\u5426\u542f\u7528",
+            "default": true
+          }
+        },
+        "type": "object",
+        "required": [
+          "pattern",
+          "group_name"
+        ],
+        "title": "CqaGroupRuleCreate"
+      },
+      "CqaGroupRuleListApiResponse": {
+        "properties": {
+          "code": {
+            "type": "integer",
+            "title": "Code",
+            "default": 200
+          },
+          "message": {
+            "type": "string",
+            "title": "Message",
+            "default": "success"
+          },
+          "data": {
+            "items": {
+              "$ref": "#/components/schemas/CqaGroupRuleResponse"
+            },
+            "type": "array",
+            "title": "Data"
+          }
+        },
+        "type": "object",
+        "required": [
+          "data"
+        ],
+        "title": "CqaGroupRuleListApiResponse"
+      },
+      "CqaGroupRuleResponse": {
+        "properties": {
+          "product_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Product Id",
+            "description": "\u751f\u6548\u54c1\u79cd\uff1b\u7a7a\u8868\u793a\u5168\u5c40\u89c4\u5219"
+          },
+          "pattern": {
+            "type": "string",
+            "maxLength": 64,
+            "minLength": 1,
+            "title": "Pattern",
+            "description": "\u9879\u76ee\u540d\u5339\u914d\u5173\u952e\u5b57"
+          },
+          "group_name": {
+            "type": "string",
+            "maxLength": 64,
+            "minLength": 1,
+            "title": "Group Name",
+            "description": "\u8003\u5bdf\u9879\uff08\u5927\u9879\uff09\u540d"
+          },
+          "priority": {
+            "type": "integer",
+            "title": "Priority",
+            "description": "\u5224\u5b9a\u4f18\u5148\u7ea7\uff0c\u8d8a\u5c0f\u8d8a\u5148\u5339\u914d",
+            "default": 50
+          },
+          "sort_order": {
+            "type": "integer",
+            "title": "Sort Order",
+            "description": "\u5927\u9879\u5c55\u793a\u987a\u5e8f",
+            "default": 0
+          },
+          "is_enabled": {
+            "type": "boolean",
+            "title": "Is Enabled",
+            "description": "\u662f\u5426\u542f\u7528",
+            "default": true
+          },
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          }
+        },
+        "type": "object",
+        "required": [
+          "pattern",
+          "group_name",
+          "id"
+        ],
+        "title": "CqaGroupRuleResponse"
+      },
+      "CqaGroupRuleUpdate": {
+        "properties": {
+          "product_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Product Id"
+          },
+          "pattern": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 64,
+                "minLength": 1
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Pattern"
+          },
+          "group_name": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 64,
+                "minLength": 1
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Group Name"
+          },
+          "priority": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Priority"
+          },
+          "sort_order": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Sort Order"
+          },
+          "is_enabled": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Is Enabled"
+          }
+        },
+        "type": "object",
+        "title": "CqaGroupRuleUpdate"
       },
       "CreateManualRecordRequest": {
         "properties": {
@@ -170974,6 +171465,17 @@
           "is_enabled": {
             "type": "boolean",
             "title": "Is Enabled"
+          },
+          "cqa_group": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Cqa Group"
           }
         },
         "type": "object",

@@ -189,7 +189,11 @@ async def _resolve_standard(
         for standard in standards:
             if standard.id == standard_id:
                 return standard.id, standard.code
-        raise NotFoundException("该品种下没有这个质量标准")
+        # 前端可能持有过期/虚拟的标准 id：回退到默认标准继续出图，而不是整页 404
+        logger.warning(
+            "cqa standard fallback",
+            extra={"qc_product": str(qc_product_id), "requested": str(standard_id)},
+        )
     default = next((item for item in standards if item.is_default), standards[0])
     return default.id, default.code
 

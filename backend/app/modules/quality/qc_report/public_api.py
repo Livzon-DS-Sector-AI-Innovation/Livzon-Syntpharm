@@ -11,22 +11,26 @@ CPV 侧只允许 import 本文件，不直接依赖 qc_report 的 repository/ser
 
 from __future__ import annotations
 
+import logging
 import uuid
 from dataclasses import dataclass
 from datetime import date, datetime
 from typing import Any
 
-from sqlalchemy import func, select
+from sqlalchemy import func, insert, or_, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.modules.quality.qc_report.models import (
     QcBatch,
+    QcCqaGroupRule,
     QcItem,
     QcProduct,
     QcStandard,
     QcStandardItem,
     QcValue,
 )
+
+logger = logging.getLogger(__name__)
 
 
 @dataclass(frozen=True)
@@ -54,6 +58,7 @@ class QcStandardBrief:
 class QcItemBrief:
     id: uuid.UUID
     item_name: str
+    standard_item_name: str | None
     value_type: str
     unit: str | None
     sub_label: str | None
@@ -197,7 +202,113 @@ async def list_standards(db: AsyncSession, product_id: uuid.UUID) -> list[QcStan
     if product is None:
         return []
     code = (product.quality_standard or "ChP").strip() or "ChP"
-    return [QcStandardBrief(id=uuid.uuid4(), code=code, name=code, version=None, is_default=True)]
+    # 兜底标准 id 必须可复现：同一品种同一代码任何时候都返回同一个 id，
+    # 否则前端把 chips 拿到的 id 传给 analysis 会查不到（历史 bug）。
+    virtual_id = uuid.uuid5(uuid.NAMESPACE_URL, f"qc-standard::{product_id}::{code}")
+    return [QcStandardBrief(id=virtual_id, code=code, name=code, version=None, is_default=True)]
+
+
+async def real_standard_ids(db: AsyncSession, product_id: uuid.UUID) -> set[uuid.UUID]:
+    """该品种已落库的真实标准 id 集合（不含兜底虚拟标准）。
+
+    CPV 侧绑定标准前用它校验，避免把临时虚拟 id 写进 cpv_product_standards。
+    """
+    rows = (
+        await db.execute(
+            select(QcStandard.id).where(
+                QcStandard.product_id == product_id,
+                QcStandard.is_deleted == False,  # noqa: E712
+            )
+        )
+    ).scalars().all()
+    return set(rows)
+
+
+async def ensure_default_standard(
+    db: AsyncSession,
+    product_id: uuid.UUID,
+) -> QcStandardBrief | None:
+    """确保品种存在一条真实默认标准，并把各项目的三层限值落库。
+
+    CPV 新建品种与质量结果导入都会调用，保证「品种 ↔ 标准 ↔ 限值」全部是真实外键，
+    不再依赖临时生成的虚拟标准。品种下没有检验项目时返回 None（不建空标准）。
+    """
+    existing = (
+        await db.execute(
+            select(QcStandard)
+            .where(QcStandard.product_id == product_id, QcStandard.is_deleted == False)  # noqa: E712
+            .order_by(QcStandard.sort_order, QcStandard.code)
+        )
+    ).scalars().all()
+    if existing:
+        default = next((row for row in existing if row.is_default), existing[0])
+        return QcStandardBrief(
+            id=default.id,
+            code=default.code,
+            name=default.name,
+            version=default.version,
+            is_default=default.is_default,
+        )
+
+    product = await db.get(QcProduct, product_id)
+    if product is None:
+        return None
+
+    items = (
+        await db.execute(
+            select(QcItem)
+            .where(QcItem.product_id == product_id, QcItem.is_deleted == False)  # noqa: E712
+            .order_by(QcItem.sort_order, QcItem.item_no)
+        )
+    ).scalars().all()
+    if not items:
+        return None
+
+    code = (product.quality_standard or "ChP").strip() or "ChP"
+    standard = QcStandard(
+        product_id=product_id,
+        code=code,
+        name=code,
+        version=None,
+        is_default=True,
+        sort_order=0,
+    )
+    db.add(standard)
+    await db.flush()
+
+    linked = set(
+        (
+            await db.execute(
+                select(QcStandardItem.item_id).where(
+                    QcStandardItem.standard_id == standard.id,
+                    QcStandardItem.is_deleted == False,  # noqa: E712
+                )
+            )
+        ).scalars().all()
+    )
+    rows = [
+        {
+            "id": uuid.uuid4(),
+            "standard_id": standard.id,
+            "item_id": item.id,
+            "legal_text": item.legal_text,
+            "internal_text": item.internal_text,
+            "sigma_text": item.sigma_text,
+            "is_applicable": True,
+            "sort_order": item.sort_order,
+        }
+        for item in items
+        if item.id not in linked
+    ]
+    if rows:
+        await db.execute(insert(QcStandardItem), rows)
+    await db.flush()
+
+    logger.info(
+        "qc default standard ensured",
+        extra={"qc_product": str(product_id), "code": code, "items": len(rows)},
+    )
+    return QcStandardBrief(id=standard.id, code=code, name=code, version=None, is_default=True)
 
 
 async def list_items(
@@ -236,6 +347,7 @@ async def list_items(
             QcItemBrief(
                 id=item.id,
                 item_name=item.item_name,
+                standard_item_name=item.standard_item_name,
                 value_type=item.value_type,
                 unit=item.unit,
                 sub_label=item.sub_label,
@@ -399,17 +511,72 @@ def item_limits(legal_text: str | None, internal_text: str | None) -> dict[str, 
     }
 
 
-def cqa_group_name(item_name: str) -> str:
-    """按检验项目名推导考察项名（自动归组，不需用户填分组）。
+# 考察项关键词映射与固定顺序：与迁移 0235 完全一致，
+# 保证新建品种与分析页、详情页速览的口径统一。顺序即判定优先级，
+@dataclass(frozen=True)
+class CqaGroupRuleBrief:
+    """一条大项映射规则（数据表 `qc_cqa_group_rules` 的只读投影）。"""
 
-    含「初检」的归到 `{基名}初检`、含「复检」的归到 `{基名}复检`，
-    同一组的多个物理列（结果/毛/点/备注）因此能合并成一个考察项。
-    子列描述（如 `初检-应符合规定`）不参与组名，保证同组各列同名。
+    pattern: str
+    group_name: str
+    priority: int
+    sort_order: int
+    product_id: uuid.UUID | None
+
+
+async def load_cqa_group_rules(db: AsyncSession, product_id: uuid.UUID) -> list[CqaGroupRuleBrief]:
+    """读取该品种可用的大项规则：品种专属优先，其次全局规则。"""
+    rows = (
+        await db.execute(
+            select(QcCqaGroupRule)
+            .where(
+                QcCqaGroupRule.is_deleted == False,  # noqa: E712
+                QcCqaGroupRule.is_enabled == True,  # noqa: E712
+                or_(QcCqaGroupRule.product_id == product_id, QcCqaGroupRule.product_id.is_(None)),
+            )
+            .order_by(QcCqaGroupRule.priority, QcCqaGroupRule.sort_order)
+        )
+    ).scalars().all()
+    # 品种专属规则整体优先于全局规则
+    return [
+        CqaGroupRuleBrief(
+            pattern=row.pattern,
+            group_name=row.group_name,
+            priority=row.priority,
+            sort_order=row.sort_order,
+            product_id=row.product_id,
+        )
+        for row in sorted(rows, key=lambda row: (row.product_id is None, row.priority, row.sort_order))
+    ]
+
+
+def resolve_cqa_group(
+    item_name: str,
+    standard_item_name: str | None,
+    rules: list[CqaGroupRuleBrief],
+) -> tuple[str, int]:
+    """解析项目所属考察项：`标准名前缀 → 规则表 → 项目名`，永不返回 None。
+
+    第一级解决「有关物质-硝酸根（%）」这类标准表已带层级的写法；
+    第二级解决「需氧菌总数 → 微生物」这类业务归组；
+    第三级兜底用项目名本身，保证勾选的项目一定落进某个考察项，不会被丢弃。
     """
-    for stage in ("初检", "复检"):
-        if stage in item_name:
-            base = item_name.split(stage)[0].strip(" -—")
-            return f"{base}{stage}" if base else item_name
+    order_by_group = {rule.group_name: rule.sort_order for rule in rules}
+
+    if standard_item_name and "-" in standard_item_name:
+        prefix = standard_item_name.split("-", 1)[0].strip()
+        if prefix:
+            return prefix, order_by_group.get(prefix, 900)
+
+    for rule in rules:
+        if rule.pattern in item_name:
+            return rule.group_name, rule.sort_order
+
+    return item_name, order_by_group.get(item_name, 900)
+
+
+def cqa_group_name(item_name: str) -> str:
+    """兼容旧调用：没有规则上下文时返回项目名本身。"""
     return item_name
 
 
@@ -418,9 +585,10 @@ async def assign_cqa_items(
     product_id: uuid.UUID,
     item_ids: list[uuid.UUID],
 ) -> int:
-    """按勾选结果重写该品种的 CQA 标记，返回生效的考察项对应项目数。
+    """按勾选结果重写该品种的 CQA 标记，返回纳入 CQA 的项目数。
 
-    只影响传入品种；空列表表示全部不纳入，不回落为默认值。
+    勾选的项目一律纳入 CQA，大项由 `resolve_cqa_group` 解析；
+    只有未勾选的项目才会被置为不纳入。
     """
     items = (
         await db.execute(
@@ -432,8 +600,11 @@ async def assign_cqa_items(
     if not items:
         return 0
 
+    rules = await load_cqa_group_rules(db, product_id)
     selected = set(item_ids)
-    order_map: dict[str, int] = {}
+
+    # 未进规则的考察项按名称排在最后，保证顺序稳定
+    fallback_groups: dict[str, int] = {}
     for item in items:
         if item.id not in selected:
             item.is_cqa = False
@@ -441,15 +612,20 @@ async def assign_cqa_items(
             item.cluster = None
             item.cqa_order = 99
             continue
-        group = cqa_group_name(item.item_name)
+        group_name, order = resolve_cqa_group(item.item_name, item.standard_item_name, rules)
+        if order >= 900 and group_name not in fallback_groups:
+            fallback_groups[group_name] = 900 + len(fallback_groups)
         item.is_cqa = True
-        item.cqa_name = group
-        item.cluster = group
-        if group not in order_map:
-            order_map[group] = len(order_map) + 1
-        item.cqa_order = order_map[group]
+        item.cqa_name = group_name
+        item.cluster = group_name
+        item.cqa_order = fallback_groups.get(group_name, order) if order >= 900 else order
 
     await db.flush()
+    groups = {item.cqa_name for item in items if item.is_cqa and item.cqa_name}
+    logger.info(
+        "cqa items assigned",
+        extra={"qc_product": str(product_id), "items": len(selected), "groups": len(groups)},
+    )
     return sum(1 for item in items if item.is_cqa)
 
 
@@ -461,10 +637,15 @@ __all__ = [
     "search_products",
     "get_product_brief",
     "list_standards",
+    "real_standard_ids",
+    "ensure_default_standard",
     "list_items",
     "get_series",
     "get_series_by_item",
     "item_limits",
+    "CqaGroupRuleBrief",
+    "load_cqa_group_rules",
+    "resolve_cqa_group",
     "cqa_group_name",
     "assign_cqa_items",
 ]

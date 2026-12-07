@@ -92,14 +92,19 @@ class ParsedSheet:
     sheet_title: str
     batch_column: int
     data_start_row: int
-    production_date_column: int | None = None
+    # 生产日期可能有多列（每个项目组各带一个同名表头），必须全部排除，
+    # 否则除第一列外都会被当成检验项目建出来，报表上出现一串同名列。
+    production_date_columns: list[int] = field(default_factory=list)
+
+    @property
+    def production_date_column(self) -> int | None:
+        """第一个生产日期列，供需要单值的调用方使用。"""
+        return self.production_date_columns[0] if self.production_date_columns else None
 
     @property
     def data_columns(self) -> list[ColumnHeader]:
-        """参与「按列位置对应项目」的列：剔除批号列与生产日期列。"""
-        excluded = {self.batch_column}
-        if self.production_date_column is not None:
-            excluded.add(self.production_date_column)
+        """参与「按列位置对应项目」的列：剔除批号列与所有生产日期列。"""
+        excluded = {self.batch_column, *self.production_date_columns}
         return [header for header in self.headers if header.index not in excluded]
 
 
@@ -251,12 +256,13 @@ def _locate_batch_column(headers: list[ColumnHeader]) -> int:
     return headers[0].index if headers else 1
 
 
-def _locate_date_column(headers: list[ColumnHeader], batch_column: int) -> int | None:
-    """定位生产日期列；找不到返回 None（不阻塞导入）。
+def _locate_date_columns(headers: list[ColumnHeader], batch_column: int) -> list[int]:
+    """返回所有生产日期列的列号；找不到返回空列表（不阻塞导入）。
 
-    表头写法不固定（`生产日期`、`生产日期/Mfg. Date`、`Mfg Date` 等），
-    这里用包含匹配，命中即视为日期列并从项目列中剔除。
+    表头写法不固定（`生产日期`、`生产日期/Mfg. Date`、`Mfg Date` 等），用包含匹配。
+    一张表里同名日期列可能出现多次，所以必须返回全部，不能命中一个就返回。
     """
+    found: list[int] = []
     for header in headers:
         if header.index == batch_column:
             continue
@@ -264,8 +270,9 @@ def _locate_date_column(headers: list[ColumnHeader], batch_column: int) -> int |
         for candidate in _DATE_COLUMN_CANDIDATES:
             key = candidate.replace(" ", "").lower()
             if key and key in compact:
-                return header.index
-    return None
+                found.append(header.index)
+                break
+    return found
 
 
 def _parse_date(value: object) -> date | None:
@@ -359,13 +366,14 @@ def parse_result_xlsx(content: bytes) -> ParsedSheet:
         if start_row > ws.max_row:
             raise XlsxParseError("结果表里没有找到数据行（批号列全为空或只有标准行）")
 
-        # 生产日期列：不建项目、不参与列位置匹配
-        date_col = _locate_date_column(headers, batch_col)
+        # 生产日期列：可能有多列，全部不建项目、不参与列位置匹配
+        date_cols = _locate_date_columns(headers, batch_col)
+        date_col_set = set(date_cols)
 
         # 每列读自己那一列的法定 / 3σ / 内控标准
         standard_rows = _locate_standard_rows(ws, start_row)
         for header in headers:
-            if header.index == batch_col or header.index == date_col:
+            if header.index == batch_col or header.index in date_col_set:
                 continue
             if "legal" in standard_rows:
                 header.legal_text = _merged_value(ws, standard_rows["legal"], header.index)
@@ -383,12 +391,11 @@ def parse_result_xlsx(content: bytes) -> ParsedSheet:
                 continue
             values: dict[int, str | None] = {}
             for header in headers:
-                if header.index == batch_col or header.index == date_col:
+                if header.index == batch_col or header.index in date_col_set:
                     continue
                 values[header.index] = _stringify(ws.cell(row, header.index).value)
-            production_date = None
-            if date_col is not None:
-                production_date = _parse_date(ws.cell(row, date_col).value)
+            # 取第一个日期列写入批次，供 CPV 使用；QC 报表不展示该列
+            production_date = _parse_date(ws.cell(row, date_cols[0]).value) if date_cols else None
             rows.append(
                 ParsedBatchRow(
                     row_number=row,
@@ -419,7 +426,7 @@ def parse_result_xlsx(content: bytes) -> ParsedSheet:
         sheet_title=ws.title,
         batch_column=batch_col,
         data_start_row=start_row,
-        production_date_column=date_col,
+        production_date_columns=date_cols,
     )
 
 

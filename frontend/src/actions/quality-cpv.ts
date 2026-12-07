@@ -2,6 +2,7 @@
 
 import { revalidatePath } from 'next/cache'
 import type {
+  CqaGroupRulePayload,
   CreateCpvProductPayload,
   UpdateCpvProductInput,
   CreateCpvParameterInput,
@@ -14,6 +15,10 @@ import {
   createCpvProduct as createCpvProductApi,
   updateCpvProduct as updateCpvProductApi,
   deleteCpvProduct as deleteCpvProductApi,
+  fetchCqaGroupRules as fetchCqaGroupRulesApi,
+  createCqaGroupRule as createCqaGroupRuleApi,
+  updateCqaGroupRule as updateCqaGroupRuleApi,
+  deleteCqaGroupRule as deleteCqaGroupRuleApi,
   createCpvParameter as createCpvParameterApi,
   updateCpvParameter as updateCpvParameterApi,
   deleteCpvParameter as deleteCpvParameterApi,
@@ -107,6 +112,28 @@ export async function searchQcProductsServer(keyword?: string) {
 
 export async function fetchQcProductItemsServer(qcProductId: string) {
   return fetchQcProductItemsApi(qcProductId)
+}
+
+export async function fetchCqaGroupRulesServer() {
+  return fetchCqaGroupRulesApi()
+}
+
+export async function createCqaGroupRuleServer(data: CqaGroupRulePayload) {
+  const result = await createCqaGroupRuleApi(data)
+  revalidatePath('/quality/cpv', 'layout')
+  return result
+}
+
+export async function updateCqaGroupRuleServer(id: string, data: Partial<CqaGroupRulePayload>) {
+  const result = await updateCqaGroupRuleApi(id, data)
+  revalidatePath('/quality/cpv', 'layout')
+  return result
+}
+
+export async function deleteCqaGroupRuleServer(id: string) {
+  const result = await deleteCqaGroupRuleApi(id)
+  revalidatePath('/quality/cpv', 'layout')
+  return result
 }
 
 export async function fetchCpvWideServer(productId: string, dataType: 'CPP' | 'CQA') {

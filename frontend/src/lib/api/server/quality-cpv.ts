@@ -1,5 +1,7 @@
 import { apiFetchData, apiFetchPaginated, getApiBaseUrl } from '@/lib/api/server/base'
 import type {
+  CqaGroupRule,
+  CqaGroupRulePayload,
   CreateCpvParameterInput,
   CreateCpvProductPayload,
   CpvBatch,
@@ -36,6 +38,30 @@ export async function updateCpvProduct(productId: string, data: UpdateCpvProduct
 
 export async function fetchCpvOverview(productId: string): Promise<CpvOverview> {
   return apiFetchData<CpvOverview>(`${getApiBaseUrl()}/api/v1/quality/cpv/products/${productId}/overview`)
+}
+
+export async function fetchCqaGroupRules(): Promise<CqaGroupRule[]> {
+  return apiFetchData<CqaGroupRule[]>(`${getApiBaseUrl()}/api/v1/quality/qc-report/cqa-group-rules`)
+}
+
+export async function createCqaGroupRule(data: CqaGroupRulePayload): Promise<CqaGroupRule> {
+  return apiFetchData<CqaGroupRule>(`${getApiBaseUrl()}/api/v1/quality/qc-report/cqa-group-rules`, {
+    method: 'POST',
+    body: JSON.stringify(data),
+  })
+}
+
+export async function updateCqaGroupRule(id: string, data: Partial<CqaGroupRulePayload>): Promise<CqaGroupRule> {
+  return apiFetchData<CqaGroupRule>(`${getApiBaseUrl()}/api/v1/quality/qc-report/cqa-group-rules/${id}`, {
+    method: 'PUT',
+    body: JSON.stringify(data),
+  })
+}
+
+export async function deleteCqaGroupRule(id: string): Promise<CqaGroupRule> {
+  return apiFetchData<CqaGroupRule>(`${getApiBaseUrl()}/api/v1/quality/qc-report/cqa-group-rules/${id}`, {
+    method: 'DELETE',
+  })
 }
 
 export async function deleteCpvProduct(productId: string): Promise<void> {
@@ -168,8 +194,9 @@ export async function searchQcProductsServer(keyword?: string): Promise<CpvQcPro
 }
 
 export async function fetchQcProductItems(qcProductId: string): Promise<QcProductItemOption[]> {
+  // 质量检验模块挂在 /quality/qc-report 前缀下（见 backend/app/api/router.py）
   return apiFetchData<QcProductItemOption[]>(
-    `${getApiBaseUrl()}/api/v1/quality/qc/products/${qcProductId}/items`,
+    `${getApiBaseUrl()}/api/v1/quality/qc-report/products/${qcProductId}/items`,
   )
 }
 

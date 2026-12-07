@@ -299,6 +299,45 @@ class QcStandardItem(BaseModel):
     item: Mapped[QcItem] = relationship("QcItem")
 
 
+class QcCqaGroupRule(BaseModel):
+    """CQA 大项映射规则：项目名关键字 → 考察项（大项）名。
+
+    替代写死在代码里的关键词白名单，新品种要加规则只需加一行数据。
+    `product_id` 为空表示全局规则；品种专属规则优先于全局规则。
+    """
+
+    __tablename__ = "qc_cqa_group_rules"
+    __table_args__ = (
+        # 同一作用域下同一关键字只能有一条有效规则；product_id 为 NULL 时用零 UUID 参与唯一判定
+        Index(
+            "uq_qc_cqa_group_rules_scope_pattern",
+            text("COALESCE(product_id, '00000000-0000-0000-0000-000000000000'::uuid)"),
+            "pattern",
+            unique=True,
+            postgresql_where=text("is_deleted = false"),
+        ),
+        Index("ix_qc_cqa_group_rules_order", "priority", "sort_order"),
+        {"schema": _SCHEMA, "comment": "质量检验-CQA 大项映射规则"},
+    )
+
+    product_id: Mapped[uuid.UUID | None] = mapped_column(
+        ForeignKey("quality.qc_products.id"),
+        nullable=True,
+        comment="生效品种；空表示全局规则",
+    )
+    pattern: Mapped[str] = mapped_column(String(64), nullable=False, comment="项目名匹配关键字")
+    group_name: Mapped[str] = mapped_column(String(64), nullable=False, comment="考察项（大项）名")
+    priority: Mapped[int] = mapped_column(
+        Integer, nullable=False, default=50, server_default="50", comment="判定优先级，越小越先匹配"
+    )
+    sort_order: Mapped[int] = mapped_column(
+        Integer, nullable=False, default=0, server_default="0", comment="大项展示顺序"
+    )
+    is_enabled: Mapped[bool] = mapped_column(
+        Boolean, nullable=False, default=True, server_default="true", comment="是否启用"
+    )
+
+
 __all__ = [
     "QcProduct",
     "QcItem",
@@ -306,4 +345,5 @@ __all__ = [
     "QcValue",
     "QcStandard",
     "QcStandardItem",
+    "QcCqaGroupRule",
 ]

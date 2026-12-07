@@ -23,8 +23,13 @@ export interface DataUnavailableProps {
   title?: string
   /** 补充说明，默认提示稍后重试 */
   description?: string
-  /** 重试回调，通常传 React Query 的 `refetch` */
-  onRetry: () => void
+  /**
+   * 重试回调，通常传 React Query 的 `refetch`。
+   *
+   * 服务端组件无法向客户端组件传函数（不可序列化），这类调用点省略即可，
+   * 组件内退化为整页刷新。
+   */
+  onRetry?: () => void
   /** 紧凑模式：用于表格内嵌 / `Table.locale.emptyText`，而非整块区域 */
   compact?: boolean
   /** 额外类名，用于局部间距微调 */
@@ -44,6 +49,9 @@ export function DataUnavailable({
   compact = false,
   className,
 }: DataUnavailableProps) {
+  // 服务端组件里没法传回调，退化为整页刷新；客户端调用方仍走各自的 refetch
+  const handleRetry = onRetry ?? (() => window.location.reload())
+
   if (compact) {
     return (
       <div
@@ -54,7 +62,7 @@ export function DataUnavailable({
         <ExclamationCircleOutlined style={{ fontSize: 20, color: '#faad14' }} />
         <span className="text-[13px] text-gray-600">{title}</span>
         <span className="text-[12px] text-gray-400">{description}</span>
-        <Button size="small" onClick={onRetry}>
+        <Button size="small" onClick={handleRetry}>
           重试
         </Button>
       </div>
@@ -68,7 +76,7 @@ export function DataUnavailable({
       subTitle={description}
       className={className}
       extra={
-        <Button type="primary" onClick={onRetry}>
+        <Button type="primary" onClick={handleRetry}>
           重试
         </Button>
       }

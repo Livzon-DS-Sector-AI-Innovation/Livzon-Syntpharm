@@ -12,15 +12,9 @@ interface CpvProductCreateDrawerProps {
 
 const BRAND = '#4F46C9'
 
-/** 考察项自动归组：初检/复检各成一组，其余项目单独成组（与后端规则一致） */
-function groupNameOf(itemName: string): string {
-  for (const stage of ['初检', '复检']) {
-    if (itemName.includes(stage)) {
-      const base = itemName.split(stage)[0].replace(/[-—\s]+$/, '').trim()
-      return base ? `${base}${stage}` : itemName
-    }
-  }
-  return itemName
+/** 考察项归组以后端下发的 cqa_group 为准，前端不再自行推断，避免两处口径分叉 */
+function groupNameOf(item: QcProductItemOption): string {
+  return item.cqa_group || item.item_name
 }
 
 export function CpvProductCreateDrawer({ isOpen, onClose, onSuccess }: CpvProductCreateDrawerProps) {
@@ -70,7 +64,7 @@ export function CpvProductCreateDrawer({ isOpen, onClose, onSuccess }: CpvProduc
     const groups = new Set<string>()
     for (const id of selectedItemIds) {
       const item = items.find((entry) => entry.id === id)
-      if (item) groups.add(groupNameOf(item.item_name))
+      if (item) groups.add(groupNameOf(item))
     }
     return groups.size
   }, [items, selectedItemIds])

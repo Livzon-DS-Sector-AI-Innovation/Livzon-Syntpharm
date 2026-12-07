@@ -3,6 +3,7 @@
 import { useState } from 'react'
 import { useRouter } from 'next/navigation'
 import { deleteCpvProduct } from '@/actions/quality-cpv'
+import { CqaGroupRuleDrawer } from '@/components/quality/CqaGroupRuleDrawer'
 import { CpvProductCreateDrawer } from '@/components/quality/CpvProductCreateDrawer'
 import type { CpvProductWithStats } from '@/types/quality-cpv'
 
@@ -13,6 +14,7 @@ interface CpvProductListClientProps {
 export function CpvProductListClient({ initialProducts }: CpvProductListClientProps) {
   const router = useRouter()
   const [drawerOpen, setDrawerOpen] = useState(false)
+  const [ruleOpen, setRuleOpen] = useState(false)
   const products = initialProducts ?? []
 
   function openProduct(productId: string) {
@@ -36,14 +38,23 @@ export function CpvProductListClient({ initialProducts }: CpvProductListClientPr
               共 <b className="font-extrabold text-[#6B7280]">{products.length}</b> 个品种 · 点击行进入品种详情，点击标准胶囊直达该标准 CQA 分析
             </p>
           </div>
-          <button
-            type="button"
-            onClick={() => setDrawerOpen(true)}
-            className="h-[34px] cursor-pointer rounded-[9px] px-3.5 text-[13px] font-semibold text-white shadow-[0_4px_14px_rgba(79,70,201,0.28)] transition hover:-translate-y-px"
-            style={{ background: 'linear-gradient(135deg,#5B54D1,#4F46C9)' }}
-          >
-            ＋ 新建品种
-          </button>
+          <div className="flex items-center gap-2">
+            <button
+              type="button"
+              onClick={() => setRuleOpen(true)}
+              className="h-[34px] cursor-pointer rounded-[9px] border border-[#E9EAF2] bg-white px-3.5 text-[13px] font-semibold text-[#6B7280] hover:border-[#C9C3F2] hover:text-[#4F46C9]"
+            >
+              CQA 大项映射
+            </button>
+            <button
+              type="button"
+              onClick={() => setDrawerOpen(true)}
+              className="h-[34px] cursor-pointer rounded-[9px] px-3.5 text-[13px] font-semibold text-white shadow-[0_4px_14px_rgba(79,70,201,0.28)] transition hover:-translate-y-px"
+              style={{ background: 'linear-gradient(135deg,#5B54D1,#4F46C9)' }}
+            >
+              ＋ 新建品种
+            </button>
+          </div>
         </header>
 
         <div className="flex flex-col gap-2.5 px-[18px] py-4">
@@ -171,6 +182,8 @@ export function CpvProductListClient({ initialProducts }: CpvProductListClientPr
         onClose={() => setDrawerOpen(false)}
         onSuccess={() => router.refresh()}
       />
+
+      <CqaGroupRuleDrawer isOpen={ruleOpen} onClose={() => setRuleOpen(false)} />
     </>
   )
 }

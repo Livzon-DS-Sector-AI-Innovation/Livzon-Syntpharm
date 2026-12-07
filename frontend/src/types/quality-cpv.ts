@@ -316,6 +316,26 @@ export interface CreateCpvProductPayload {
 }
 
 /** 新建品种时可选的质量检验项目 */
+/** CQA 大项映射规则 */
+export interface CqaGroupRule {
+  id: string
+  product_id: string | null
+  pattern: string
+  group_name: string
+  priority: number
+  sort_order: number
+  is_enabled: boolean
+}
+
+export interface CqaGroupRulePayload {
+  product_id?: string | null
+  pattern: string
+  group_name: string
+  priority: number
+  sort_order: number
+  is_enabled: boolean
+}
+
 export interface QcProductItemOption {
   id: string
   item_name: string
@@ -324,6 +344,8 @@ export interface QcProductItemOption {
   sub_label: string | null
   sort_order: number
   is_enabled: boolean
+  /** 后端按大项映射规则算好的考察项名，前端不再自行推断 */
+  cqa_group?: string | null
 }
 
 export type UpdateCpvProductInput = components['schemas']['CpvProductUpdate']

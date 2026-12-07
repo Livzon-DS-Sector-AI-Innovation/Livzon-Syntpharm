@@ -15,11 +15,17 @@ import type {
   QcStats,
 } from '@/types/qc-report'
 
-import { apiGet } from '@/lib/api/client'
+import { apiGet, apiUpload } from '@/lib/api/client'
 
 const BASE = '/api/v1/quality/qc-report'
 
-/** 读请求统一走共享 apiGet：错误体、401 跳转、token 注入都由它处理 */
+/**
+ * 读请求统一走共享 apiGet：错误体、401 跳转、token 注入都由它处理。
+ *
+ * 注意：apiGet 内部会强制 `method: 'GET'`，并强制 `Content-Type: application/json`。
+ * 因此它**只能用于读接口**；带文件上传的写请求必须用 apiUpload，
+ * 否则会变成「GET + 文件 body」被浏览器直接拒绝，前端只能报「网络连接失败」。
+ */
 async function qcRequest<T>(path: string, init?: RequestInit): Promise<T> {
   return apiGet<T>(path, init)
 }
@@ -68,7 +74,9 @@ async function postFiles(
   Object.entries(extra).forEach(([key, value]) => {
     if (value !== undefined && value !== null && value !== '') form.append(key, value)
   })
-  return qcRequest<QcImportPreview | QcImportCommitResult>(path, { method: 'POST', body: form })
+  // 必须用 apiUpload：它发 POST 且不设置 Content-Type，让浏览器自己带 multipart boundary。
+  // 走 qcRequest 会被 apiGet 强制改成 GET，带 body 的 GET 请求浏览器直接拒绝。
+  return apiUpload<QcImportPreview | QcImportCommitResult>(path, form)
 }
 
 export async function previewQcImport(

@@ -11,7 +11,7 @@ import { CpvCqaQualTable } from '@/components/quality/CpvCqaQualTable'
 import { CpvCqaStageTable } from '@/components/quality/CpvCqaStageTable'
 import { CpvCqaTrendChart } from '@/components/quality/CpvCqaTrendChart'
 import { buildAiParagraphs, exportCqaReport } from '@/lib/cpv/cqa-report'
-import type { CpvCqaAiAnalysis, CpvCqaAnalysis, CpvCqaChipsData } from '@/types/quality-cpv'
+import type { CpvCqaAiAnalysis, CpvCqaAnalysis, CpvCqaChipsData, CpvCqaItem } from '@/types/quality-cpv'
 
 interface CpvCqaAnalysisClientProps {
   productId: string
@@ -54,8 +54,11 @@ export function CpvCqaAnalysisClient({
   const [aiBusy, setAiBusy] = useState(false)
   const [aiError, setAiError] = useState<string | null>(null)
 
-  // 切换考察项或筛选后，旧的 AI 文本不再适用
+  // 切换考察项或筛选后，旧的 AI 文本不再适用。
+  // 这里是在重置派生状态（清掉上一个考察项的 AI 结果），不是同步外部系统，
+  // 因此允许在 effect 内同步 setState。
   useEffect(() => {
+    // eslint-disable-next-line react-hooks/set-state-in-effect
     setAiResult(null)
     setAiError(null)
   }, [chipName, itemId, standard, filters])
@@ -117,7 +120,6 @@ export function CpvCqaAnalysisClient({
     itemId?: string
     filters?: typeof filters
   }) {
-    const nextStandard = next.standard ?? standard
     const nextChip = next.chipName ?? chipName
     const nextItem = next.itemId ?? itemId
     const nextFilters = next.filters ?? filters

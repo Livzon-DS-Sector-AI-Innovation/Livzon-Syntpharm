@@ -47,14 +47,28 @@ async def create_product(
     if bound is not None:
         raise AppException(status_code=409, message="该检验品种已绑定过 CPV 品种，请勿重复创建")
 
+    # 真实绑定：品种没有质量标准时先落库建一条（含各项目限值），
+    # 否则只能拿到临时虚拟标准，写 cpv_product_standards 时会因外键校验被丢弃。
+    valid_ids = await qc_api.real_standard_ids(db, brief.id)
+    if not valid_ids:
+        ensured = await qc_api.ensure_default_standard(db, brief.id)
+        if ensured is not None:
+            logger.info(
+                "cpv product ensured default standard",
+                extra={"qc_product_id": str(brief.id), "standard": str(ensured.id)},
+            )
+        valid_ids = await qc_api.real_standard_ids(db, brief.id)
+
     standards = await qc_api.list_standards(db, brief.id)
-    valid_ids = await _real_standard_ids(db, standards)
     selected = [standard_id for standard_id in data.standard_ids if standard_id in valid_ids]
-    if not selected:
-        default = next((standard for standard in standards if standard.is_default), None)
-        if default is not None and default.id in valid_ids:
+    if not selected and valid_ids:
+        default = next(
+            (standard for standard in standards if standard.is_default and standard.id in valid_ids),
+            None,
+        )
+        if default is not None:
             selected = [default.id]
-        elif valid_ids:
+        else:
             selected = [next(iter(valid_ids))]
 
     payload = data.model_dump(exclude={"standard_ids", "qc_product_id", "cqa_item_ids"})
@@ -87,16 +101,9 @@ async def create_product(
     return product
 
 
-async def _real_standard_ids(db: AsyncSession, standards: Sequence[object]) -> set[uuid.UUID]:
-    """兜底虚拟标准不进库，只有真实标准才能被启用。"""
-    from app.modules.quality.qc_report.models import QcStandard
-
-    result: set[uuid.UUID] = set()
-    for standard in standards:
-        standard_id = getattr(standard, "id")
-        if await db.get(QcStandard, standard_id) is not None:
-            result.add(standard_id)
-    return result
+async def _standard_ids_for_display(standards: Sequence[object]) -> set[uuid.UUID]:
+    """仅供展示层做去重，不再用于校验真实标准（校验交给 qc_report.real_standard_ids）。"""
+    return {getattr(standard, "id") for standard in standards}
 
 
 async def get_product_by_id(
