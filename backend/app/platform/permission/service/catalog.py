@@ -116,7 +116,8 @@ def build_permission_tree() -> tuple[list[dict[str, Any]], int]:
     返回 (tree, total_permissions)。模块顺序：平台域 → 已接入的业务模块 → 未接入的业务模块（置灰）。
     """
     grouped: dict[str, dict[str, list[PermissionDef]]] = {}
-    for definition in ALL_PERMISSIONS:
+    visible_permissions = [p for p in ALL_PERMISSIONS if not p.deprecated]
+    for definition in visible_permissions:
         grouped.setdefault(definition.module, {}).setdefault(definition.resource, []).append(definition)
 
     binding_counts: Counter[str] = Counter(binding.permission_code for binding in API_BINDINGS)
@@ -156,4 +157,4 @@ def build_permission_tree() -> tuple[list[dict[str, Any]], int]:
                 }
             )
 
-    return tree, len(ALL_PERMISSIONS)
+    return tree, len(visible_permissions)
