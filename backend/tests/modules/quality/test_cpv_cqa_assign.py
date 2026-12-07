@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import uuid
+from collections.abc import Sequence
 from types import SimpleNamespace
 
 import pytest
@@ -76,23 +77,28 @@ def test_endotoxin_not_swallowed_by_microbe() -> None:
 
 
 class _FakeResult:
-    def __init__(self, items: list[SimpleNamespace]) -> None:
+    """同时承载检验项目与规则两类行，因此按 `Sequence[object]` 放宽（list 不可变，无法直接赋给 object）。"""
+
+    def __init__(self, items: Sequence[object]) -> None:
         self._items = items
 
     def scalars(self) -> _FakeResult:
         return self
 
-    def all(self) -> list[SimpleNamespace]:
+    def all(self) -> Sequence[object]:
         return self._items
 
 
 class _FakeSession:
     """按调用顺序返回：先规则、后检验项目。"""
 
-    def __init__(self, items: list[SimpleNamespace], rules: list[object] | None = None) -> None:
+    def __init__(self, items: list[SimpleNamespace], rules: Sequence[object] | None = None) -> None:
         self.items = items
         # assign 先查检验项目、再查规则
-        self._queue: list[object] = [_FakeResult(items), _FakeResult(rules or _RULES)]
+        self._queue: list[_FakeResult] = [
+            _FakeResult(items),
+            _FakeResult(rules if rules is not None else _RULES),
+        ]
         self.flushed = False
 
     async def execute(self, *_: object, **__: object) -> _FakeResult:

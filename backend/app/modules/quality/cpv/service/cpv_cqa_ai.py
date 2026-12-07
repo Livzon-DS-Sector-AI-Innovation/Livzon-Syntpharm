@@ -229,4 +229,4 @@ def _from_llm(payload: dict[str, object]) -> list[str]:
     return paragraphs
 
 
-__all__ = ["generate_analysis"]
+__all__ = ["generate_analysis", "llm_client"]

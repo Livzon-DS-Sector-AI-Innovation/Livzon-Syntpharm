@@ -1,6 +1,6 @@
 'use client'
 
-import { useCallback, useEffect, useState } from 'react'
+import { useCallback, useState } from 'react'
 
 interface ZoomWindow {
   /** 可见区间起点（points 数组下标） */
@@ -31,10 +31,13 @@ export interface TrendZoom {
 export function useTrendZoom(total: number, minVisible = 8): TrendZoom {
   const [window, setWindow] = useState<ZoomWindow>({ start: 0, visible: total })
 
-  // 切换考察项/参数导致点数变化时回到全览
-  useEffect(() => {
+  // 切换考察项/参数导致点数变化时回到全览。
+  // 用渲染期比较而不是 effect：避免提交阶段同步 setState 引发的级联渲染。
+  const [lastTotal, setLastTotal] = useState(total)
+  if (total !== lastTotal) {
+    setLastTotal(total)
     setWindow({ start: 0, visible: total })
-  }, [total])
+  }
 
   const clamp = useCallback(
     (next: ZoomWindow): ZoomWindow => {
