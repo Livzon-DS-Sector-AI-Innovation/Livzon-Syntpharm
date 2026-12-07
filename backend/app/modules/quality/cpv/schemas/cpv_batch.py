@@ -34,5 +34,6 @@ class CpvBatchWideResponse(BaseModel):
     data_type: str
     source: str
     parameters: dict[str, dict[str, Any]]  # {param_name: {value, is_abnormal, lower_limit, upper_limit}}
+    has_abnormal: bool = False
 
     model_config = {"from_attributes": True}

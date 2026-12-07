@@ -18,7 +18,6 @@ import type {
   StandardQueryParams,
   CreateDepartmentContactRequest,
   UpdateDepartmentContactRequest,
-  UploadLcResponse,
   AiLogFilter,
   DepartmentContact,
   DepartmentContactListData,
@@ -734,13 +733,6 @@ export async function confirmDeptHead(capaId: string, data: unknown): Promise<Ca
   return apiFetch<CapaApiResponse>(`${getApiBaseUrl()}/api/v1/quality/capas/${capaId}/confirm-dept-head`, {
     method: 'POST',
     body: JSON.stringify(data),
-  })
-}
-
-export async function uploadLcExcel(formData: FormData): Promise<UploadLcResponse> {
-  return apiFetch(`${getApiBaseUrl()}/api/v1/quality/lc-report/upload`, {
-    method: 'POST',
-    body: formData,
   })
 }
 

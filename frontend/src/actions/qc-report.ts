@@ -65,8 +65,9 @@ export async function deleteQcProductAction(productId: string): Promise<void> {
 export async function importQcBatchesAction(
   productId: string,
   file: File,
+  mode: 'append' | 'update' = 'append',
 ): Promise<QcBatchImportResult> {
-  const result = await importQcBatches(productId, file)
+  const result = await importQcBatches(productId, file, mode)
   revalidatePath(REVALIDATE_PATH)
   return result
 }

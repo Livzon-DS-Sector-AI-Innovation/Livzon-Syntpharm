@@ -335,7 +335,10 @@ class CapaProposalItem(BaseModel):
 
     sequence: int = Field(0, ge=0, description="序号，请求方不传时由服务端按顺序回填")
     summary: str = Field(..., min_length=1, max_length=2000, description="CAPA 内容简述")
-    executor: str | None = Field(None, max_length=255, description="执行人")
+    executor_id: UUID | None = Field(None, description="执行人账号 ID（identity.users.id）；历史记录无此字段")
+    executor: str | None = Field(
+        None, max_length=255, description="执行人姓名（由执行人 ID 回显；历史记录为姓名字面值）"
+    )
     expected_completion_date: date | None = Field(None, description="预计完成日期")
 
     @field_validator("summary")
@@ -697,7 +700,8 @@ class DraftCapaItem(BaseModel):
 
     sequence: int = Field(0, ge=0, description="序号，请求方不传时按顺序回填")
     summary: str = Field("", max_length=2000, description="CAPA 内容简述（草稿可空）")
-    executor: str | None = Field(None, max_length=255, description="执行人")
+    executor_id: UUID | None = Field(None, description="执行人账号 ID（identity.users.id）")
+    executor: str | None = Field(None, max_length=255, description="执行人姓名快照")
     expected_completion_date: date | None = Field(None, description="预计完成日期")
 
 

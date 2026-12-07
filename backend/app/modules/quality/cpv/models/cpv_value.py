@@ -1,6 +1,6 @@
 """CPV Value ORM model."""
 
-from sqlalchemy import Boolean, ForeignKey, String, UniqueConstraint
+from sqlalchemy import Boolean, ForeignKey, Index, String, text
 from sqlalchemy.orm import Mapped, mapped_column
 
 from app.shared.base_model import BaseModel
@@ -11,10 +11,12 @@ class CpvValue(BaseModel):
 
     __tablename__ = "cpv_values"
     __table_args__ = (
-        UniqueConstraint(
+        Index(
+            "uq_cpv_values_batch_parameter",
             "batch_id",
             "parameter_id",
-            name="uq_cpv_values_batch_parameter",
+            unique=True,
+            postgresql_where=text("is_deleted = false"),
         ),
         {"schema": "quality", "comment": "CPV参数值表"},
     )

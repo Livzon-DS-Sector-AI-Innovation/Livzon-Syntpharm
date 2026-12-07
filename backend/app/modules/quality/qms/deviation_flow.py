@@ -28,13 +28,13 @@ from dataclasses import dataclass
 from datetime import UTC, datetime
 from typing import Any
 
-from sqlalchemy import or_, select
+from sqlalchemy import select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.exceptions import BadRequestException, ForbiddenException, NotFoundException
-from app.platform.audit.service import record_audit_log
-from app.platform.identity.models import User
+from app.platform.audit.public_api import record_audit_log
+from app.platform.identity.public_api import resolve_user_handles
 
 from . import deviation_ledger_constants as constants
 from .deviation_department_models import DepartmentContact
@@ -265,38 +265,19 @@ class HandlerDirectory:
             if entry.get("dept_head_id"):
                 cls._collect_token(entry.get("dept_head_id"), resolved_ids, text_ids)
 
-        conditions = []
-        if resolved_ids:
-            conditions.append(User.id.in_(resolved_ids))
-        if text_ids:
-            # 联系人的历史文本 token 可能是 open_id，也可能落在 feishu_user_id，两边都查
-            conditions.append(User.feishu_open_id.in_(text_ids))
-            conditions.append(User.feishu_user_id.in_(text_ids))
-        if not conditions:
+        if not resolved_ids and not text_ids:
             return cls({})
 
-        rows = await db.execute(
-            select(
-                User.id,
-                User.name,
-                User.feishu_open_id,
-                User.feishu_user_id,
-                User.avatar_thumb,
-                User.avatar_url,
-            ).where(
-                User.is_deleted.is_(False),  # noqa: E712
-                or_(*conditions),
-            )
-        )
+        handles = await resolve_user_handles(db, user_ids=resolved_ids, feishu_tokens=text_ids)
         users = {
-            row.id: HandlerRef(
-                id=row.id,
-                name=row.name or "-",
-                feishu_open_id=row.feishu_open_id,
-                feishu_user_id=row.feishu_user_id,
-                avatar_url=row.avatar_thumb or row.avatar_url,
+            handle.id: HandlerRef(
+                id=handle.id,
+                name=handle.name,
+                feishu_open_id=handle.feishu_open_id,
+                feishu_user_id=handle.feishu_user_id,
+                avatar_url=handle.avatar_url,
             )
-            for row in rows.all()
+            for handle in handles
         }
         return cls(users)
 

@@ -13,6 +13,7 @@ from sqlalchemy import Table, bindparam, update
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.exceptions import AppException, NotFoundException
+from app.modules.quality.qc_report import public_api as qc_api
 from app.modules.quality.qc_report.constants import (
     LEVEL_INTERNAL,
     LEVEL_NORMAL,
@@ -232,7 +233,20 @@ async def get_items(db: AsyncSession, product_id: uuid.UUID) -> list[QcItemRespo
     if product is None:
         raise NotFoundException("品种", str(product_id))
     items = await list_items(db, product_id)
-    return [_to_item_response(item) for item in items]
+    # 归组与 CQA 落库共用同一套规则，前端展示的「将生成 N 个考察项」才与后端一致
+    rules = await qc_api.load_cqa_group_rules(db, product_id)
+    result: list[QcItemResponse] = []
+    for item in items:
+        response = _to_item_response(item)
+        # list_items 返回的是 brief，标准名与规则一起用来判定大项
+        group_name, _ = qc_api.resolve_cqa_group(
+            item.item_name,
+            getattr(item, "standard_item_name", None),
+            rules,
+        )
+        response.cqa_group = group_name
+        result.append(response)
+    return result
 
 
 async def update_item(

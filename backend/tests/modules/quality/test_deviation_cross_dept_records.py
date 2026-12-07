@@ -1155,4 +1155,5 @@ async def test_remove_attachment_blocked_when_referenced_by_record(monkeypatch: 
     other = uuid.uuid4()
     row.investigation_records = [{"nonconformity_description": "x", "attachments": [{"file_id": str(other)}]}]
     await service.remove_attachment(row.id, file_id, actor_id=investigator)
-    assert row.attachments == []
+    assert len(row.attachments or []) == 1
+    assert row.attachments[0]["is_deleted"] is True

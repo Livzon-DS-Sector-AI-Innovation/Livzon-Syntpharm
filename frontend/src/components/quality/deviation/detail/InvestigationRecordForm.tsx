@@ -1,6 +1,7 @@
 'use client'
 
 import { useAppError } from '@/components/common/AppErrorProvider'
+import PersonSelect from '@/components/common/PersonSelect'
 import { formatError } from '@/lib/errors'
 import { useEffect,
   useMemo,
@@ -52,8 +53,26 @@ const { TextArea } = Input
 
 interface CapaRowValue {
   summary?: string
+  executor_id?: string
   executor?: string
   due?: Dayjs
+}
+
+/** CAPA 执行人：值为账号 UUID，姓名只作为回显快照写回同行的 executor */
+function CapaExecutorPicker({ index }: { index: number }) {
+  const form = Form.useFormInstance<FormValues>()
+  const executorName = Form.useWatch(['capa_proposals', index, 'executor'], form)
+  return (
+    <Form.Item name={['capa_proposals', index, 'executor_id']} className="!mb-0 w-full sm:w-[150px]">
+      <PersonSelect
+        placeholder="执行人"
+        label={executorName}
+        onSelect={(person) => {
+          form.setFieldValue(['capa_proposals', index, 'executor'], person?.name ?? undefined)
+        }}
+      />
+    </Form.Item>
+  )
 }
 
 interface FormValues {
@@ -64,6 +83,24 @@ interface FormValues {
   has_urgent?: boolean
   urgent_measures?: string
   attachment_file_ids?: string[]
+}
+
+/** 表单内容快照：用于「取消时是否有未保存改动」与草稿基线判断（无组件状态依赖） */
+function buildSnapshot(values: FormValues): string {
+  return JSON.stringify({
+    nonconformity_description: values.nonconformity_description ?? '',
+    root_cause_analysis: values.root_cause_analysis ?? '',
+    risk_assessment: values.risk_assessment ?? '',
+    capa_proposals: (values.capa_proposals ?? []).map((row) => ({
+      summary: row.summary ?? '',
+      executor_id: row.executor_id ?? '',
+      executor: row.executor ?? '',
+      due: row.due ? row.due.format('YYYY-MM-DD') : '',
+    })),
+    has_urgent: Boolean(values.has_urgent),
+    urgent_measures: values.urgent_measures ?? '',
+    attachment_file_ids: values.attachment_file_ids ?? [],
+  })
 }
 
 interface InvestigationRecordFormProps {
@@ -163,21 +200,6 @@ export function InvestigationRecordForm({
   // 已消费的 AI 填充载荷 nonce：同一份载荷只填一次，避免重复渲染覆盖
   const appliedPrefillRef = useRef<string | null>(null)
 
-  const buildSnapshot = (values: FormValues): string =>
-    JSON.stringify({
-      nonconformity_description: values.nonconformity_description ?? '',
-      root_cause_analysis: values.root_cause_analysis ?? '',
-      risk_assessment: values.risk_assessment ?? '',
-      capa_proposals: (values.capa_proposals ?? []).map((row) => ({
-        summary: row.summary ?? '',
-        executor: row.executor ?? '',
-        due: row.due ? row.due.format('YYYY-MM-DD') : '',
-      })),
-      has_urgent: Boolean(values.has_urgent),
-      urgent_measures: values.urgent_measures ?? '',
-      attachment_file_ids: values.attachment_file_ids ?? [],
-    })
-
   useEffect(() => {
     const key = initialDraft ? `${initialDraft.updated_at ?? ''}|${initialDraft.department ?? ''}` : null
     if (!initialDraft || !key || restoredDraftRef.current === key) {
@@ -193,6 +215,7 @@ export function InvestigationRecordForm({
       risk_assessment: initialDraft.risk_assessment || undefined,
       capa_proposals: (initialDraft.capa_proposals ?? []).map((capa) => ({
         summary: capa.summary,
+        executor_id: capa.executor_id ?? undefined,
         executor: capa.executor ?? undefined,
         due: capa.expected_completion_date ? dayjs(capa.expected_completion_date) : undefined,
       })),
@@ -242,6 +265,7 @@ export function InvestigationRecordForm({
       capa_proposals: (values.capa_proposals ?? []).map((row, index) => ({
         sequence: index + 1,
         summary: (row.summary ?? '').trim(),
+        executor_id: row.executor_id ?? null,
         executor: row.executor?.trim() || null,
         expected_completion_date: row.due ? row.due.format('YYYY-MM-DD') : null,
       })),
@@ -345,6 +369,7 @@ export function InvestigationRecordForm({
       capa_proposals: capaRows.map((row, index) => ({
         sequence: index + 1,
         summary: (row.summary ?? '').trim(),
+        executor_id: row.executor_id ?? null,
         executor: row.executor?.trim() || null,
         expected_completion_date: row.due ? row.due.format('YYYY-MM-DD') : null,
       })),
@@ -564,9 +589,7 @@ export function InvestigationRecordForm({
                   />
                 </div>
                 <div className="mt-2 flex flex-col gap-2 pl-7 sm:flex-row sm:items-center">
-                  <Form.Item name={[field.name, 'executor']} className="!mb-0 w-full sm:w-[140px]">
-                    <Input placeholder="执行人" maxLength={100} />
-                  </Form.Item>
+                  <CapaExecutorPicker index={field.name} />
                   <Form.Item name={[field.name, 'due']} className="!mb-0 w-full sm:w-[150px]">
                     <DatePicker className="w-full" placeholder="预计完成日期" />
                   </Form.Item>

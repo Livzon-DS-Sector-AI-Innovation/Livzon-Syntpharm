@@ -24,8 +24,8 @@ import sqlalchemy as sa
 from alembic import op
 
 # revision identifiers, used by Alembic.
-revision: str = "0236_auto_close_pending_final_code_ledgers"
-down_revision: str | None = "0235_drop_deviation_actor_fks"
+revision: str = "0250_deviation_auto_close_ledgers"
+down_revision: str | None = "0249_deviation_drop_actor_fks"
 branch_labels: str | Sequence[str] | None = None
 depends_on: str | Sequence[str] | None = None
 
