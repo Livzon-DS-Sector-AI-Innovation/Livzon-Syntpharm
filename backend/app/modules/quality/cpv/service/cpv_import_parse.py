@@ -196,11 +196,7 @@ def _to_number(value: Any) -> float | None:
 
 def _samples_all_non_numeric(sample_rows: list[tuple[Any, ...]], index: int) -> bool:
     """前几行样本都取不到数字时判为描述列（空列不算，避免误杀后面才有值的参数）。"""
-    values = [
-        row[index]
-        for row in sample_rows[:5]
-        if index < len(row) and row[index] not in (None, "")
-    ]
+    values = [row[index] for row in sample_rows[:5] if index < len(row) and row[index] not in (None, "")]
     if not values:
         return False
     return all(_to_number(value) is None for value in values)

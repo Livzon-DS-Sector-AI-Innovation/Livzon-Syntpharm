@@ -46,8 +46,7 @@ def _rule_based(result: object) -> list[str]:
     batch_count = getattr(result, "batch_count", 0)
     if stats is None:
         return [
-            f"「{cqa_name}」为定性符合性项目，不做趋势与过程能力分析。"
-            f"当前范围 {batch_count} 批，结果见上方汇总表。"
+            f"「{cqa_name}」为定性符合性项目，不做趋势与过程能力分析。当前范围 {batch_count} 批，结果见上方汇总表。"
         ]
 
     item = getattr(result, "item")
@@ -66,13 +65,9 @@ def _rule_based(result: object) -> list[str]:
 
     if stats.grade and stats.grade != "不评级":
         advice = GRADE_ADVICE.get(stats.grade, "")
-        paragraphs.append(
-            f"过程能力 Cp {_fmt(stats.cp)}，Cpk {_fmt(stats.cpk)}。评级「{stats.grade}」。{advice}"
-        )
+        paragraphs.append(f"过程能力 Cp {_fmt(stats.cp)}，Cpk {_fmt(stats.cpk)}。评级「{stats.grade}」。{advice}")
     else:
-        paragraphs.append(
-            f"过程能力 Cpk {_fmt(stats.cpk)}。不评级：{stats.grade_reason or '限值或样本不足'}。"
-        )
+        paragraphs.append(f"过程能力 Cpk {_fmt(stats.cpk)}。不评级：{stats.grade_reason or '限值或样本不足'}。")
 
     if over_internal:
         names = "、".join(point.batch_no for point in over_internal[:8])

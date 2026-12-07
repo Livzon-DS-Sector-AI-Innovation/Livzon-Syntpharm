@@ -48,9 +48,7 @@ async def search_qc_products(
                 abbr=brief.abbr,
                 category=brief.category,
                 std_codes=[standard.code for standard in standards],
-                standards=[
-                    CpvQcStandardOption(id=standard.id, code=standard.code) for standard in standards
-                ],
+                standards=[CpvQcStandardOption(id=standard.id, code=standard.code) for standard in standards],
                 batch_count=brief.batch_count,
             )
         )

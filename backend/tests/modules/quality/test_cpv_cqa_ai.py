@@ -28,9 +28,7 @@ def _fake_analysis(sample_count: int = 100) -> SimpleNamespace:
         trend_direction="平稳",
     )
     item = SimpleNamespace(name="水分（%）", unit="%")
-    series = [
-        SimpleNamespace(batch_no=f"QS{i:04d}", value=5.0, judge="正常") for i in range(5)
-    ]
+    series = [SimpleNamespace(batch_no=f"QS{i:04d}", value=5.0, judge="正常") for i in range(5)]
     return SimpleNamespace(
         cqa_name="水分",
         item=item,

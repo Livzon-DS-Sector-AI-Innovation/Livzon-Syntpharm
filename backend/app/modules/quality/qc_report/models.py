@@ -149,9 +149,7 @@ class QcItem(BaseModel):
     cqa_order: Mapped[int] = mapped_column(
         Integer, nullable=False, default=99, server_default="99", comment="CQA 展示顺序"
     )
-    cluster: Mapped[str | None] = mapped_column(
-        String(200), nullable=True, comment="同组归簇标识，一般等于 cqa_name"
-    )
+    cluster: Mapped[str | None] = mapped_column(String(200), nullable=True, comment="同组归簇标识，一般等于 cqa_name")
 
     product: Mapped[QcProduct] = relationship("QcProduct", back_populates="items")
 
@@ -284,9 +282,7 @@ class QcStandardItem(BaseModel):
     standard_id: Mapped[uuid.UUID] = mapped_column(
         ForeignKey("quality.qc_standards.id"), nullable=False, comment="标准ID"
     )
-    item_id: Mapped[uuid.UUID] = mapped_column(
-        ForeignKey("quality.qc_items.id"), nullable=False, comment="项目ID"
-    )
+    item_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("quality.qc_items.id"), nullable=False, comment="项目ID")
     legal_text: Mapped[str | None] = mapped_column(Text, nullable=True, comment="法定标准原文")
     internal_text: Mapped[str | None] = mapped_column(Text, nullable=True, comment="企业内控标准原文")
     sigma_text: Mapped[str | None] = mapped_column(String(255), nullable=True, comment="3σ 标准原文")

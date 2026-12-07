@@ -313,9 +313,7 @@ async def analyze(
     # 定性汇总表覆盖：文字型项目 + 带子列的数值项（如「点」）+ 标为数值但实际没有数值的项目（如细菌内毒素）。
     # 真正有数值的项目（不溶性微粒、酸碱度等）只在趋势图里出现，不重复进表格
     all_qual_items = [
-        item
-        for item in candidates
-        if item.value_type != "quant" or bool(item.sub_label) or not _has_numeric(item.id)
+        item for item in candidates if item.value_type != "quant" or bool(item.sub_label) or not _has_numeric(item.id)
     ]
     all_qual_items.sort(key=lambda item: (item.cqa_order, item.sort_order))
     # 有检验阶段的按「阶段 + 子列名」展示；无阶段、无子列且同名的（如两个不溶性微粒）用序号区分，
@@ -352,13 +350,10 @@ async def analyze(
             )
         )
 
-
-
     # 未指定子项时，若默认子项数值最少（残留溶剂多数溶剂长期「未检出」），自动切到组内数值最多的子项；
     # 用户明确点了某个子项就尊重选择，不再自动切换
     numeric_counts = {
-        item.id: sum(1 for row in grouped_series.get(item.id, []) if row.numeric_value is not None)
-        for item in group
+        item.id: sum(1 for row in grouped_series.get(item.id, []) if row.numeric_value is not None) for item in group
     }
     if requested is None and numeric_counts:
         best_id = max(numeric_counts, key=lambda item_id: numeric_counts[item_id])

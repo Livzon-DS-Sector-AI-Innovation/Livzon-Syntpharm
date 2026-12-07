@@ -353,13 +353,17 @@ async def import_batches_from_xlsx(
     existing_values: dict[uuid.UUID, dict[uuid.UUID, QcValue]] = {}
     if mode == "update" and existing:
         value_rows = (
-            await db.execute(
-                select(QcValue).where(
-                    QcValue.batch_id.in_([batch.id for batch in existing.values()]),
-                    QcValue.is_deleted == False,  # noqa: E712
+            (
+                await db.execute(
+                    select(QcValue).where(
+                        QcValue.batch_id.in_([batch.id for batch in existing.values()]),
+                        QcValue.is_deleted == False,  # noqa: E712
+                    )
                 )
             )
-        ).scalars().all()
+            .scalars()
+            .all()
+        )
         for value in value_rows:
             existing_values.setdefault(value.batch_id, {})[value.item_id] = value
 

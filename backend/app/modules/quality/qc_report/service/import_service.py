@@ -662,7 +662,9 @@ async def _inherit_cqa_flags(db: AsyncSession, prepared: PreparedImport) -> int:
                     QcItem.is_cqa == True,  # noqa: E712
                 )
             )
-        ).scalars().all()
+        )
+        .scalars()
+        .all()
         if item.cqa_name
     }
     if not marks:

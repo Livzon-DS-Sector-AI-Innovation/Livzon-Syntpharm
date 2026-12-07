@@ -57,9 +57,7 @@ async def list_cqa_group_rules_api(
         stmt = stmt.where(
             (QcCqaGroupRule.product_id == product_id) | (QcCqaGroupRule.product_id.is_(None)),
         )
-    rows = (
-        await db.execute(stmt.order_by(QcCqaGroupRule.priority, QcCqaGroupRule.sort_order))
-    ).scalars().all()
+    rows = (await db.execute(stmt.order_by(QcCqaGroupRule.priority, QcCqaGroupRule.sort_order))).scalars().all()
     return CqaGroupRuleListApiResponse(data=[_to_response(row) for row in rows])
 
 

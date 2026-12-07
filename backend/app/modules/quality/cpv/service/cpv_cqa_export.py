@@ -61,11 +61,7 @@ async def export_cqa_xlsx(
     items = await qc_api.list_items(db, qc_product_id, resolved_standard_id)
 
     selected = [
-        item
-        for item in items
-        if item.is_cqa
-        and item.is_applicable
-        and (cqa_name is None or item.cqa_name == cqa_name)
+        item for item in items if item.is_cqa and item.is_applicable and (cqa_name is None or item.cqa_name == cqa_name)
     ]
     if not selected:
         raise AppException(status_code=400, message="当前条件下没有可导出的 CQA 项目")

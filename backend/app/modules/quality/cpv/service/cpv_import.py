@@ -414,9 +414,7 @@ async def confirm_import(
         existing_by_no = {batch.batch_no: batch for batch in existing_batches}
 
         existing_batch_ids = [batch.id for batch in existing_by_no.values()]
-        existing_values = (
-            await repo.get_values_by_batch_ids(db, existing_batch_ids) if existing_batch_ids else []
-        )
+        existing_values = await repo.get_values_by_batch_ids(db, existing_batch_ids) if existing_batch_ids else []
         # ORM 模型把 batch_id/parameter_id 标为 str，实际列是 UUID，这里用 Any 兼容
         value_map: dict[tuple[Any, Any], Any] = {
             (value.batch_id, value.parameter_id): value for value in existing_values

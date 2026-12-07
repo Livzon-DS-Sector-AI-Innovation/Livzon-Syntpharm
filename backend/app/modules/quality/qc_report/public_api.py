@@ -177,15 +177,19 @@ async def get_product_brief(db: AsyncSession, product_id: uuid.UUID) -> QcProduc
 async def list_standards(db: AsyncSession, product_id: uuid.UUID) -> list[QcStandardBrief]:
     """品种下的标准清单；没有标准时按 quality_standard 兜底返回一条虚拟标准。"""
     rows = (
-        await db.execute(
-            select(QcStandard)
-            .where(
-                QcStandard.product_id == product_id,
-                QcStandard.is_deleted == False,  # noqa: E712
+        (
+            await db.execute(
+                select(QcStandard)
+                .where(
+                    QcStandard.product_id == product_id,
+                    QcStandard.is_deleted == False,  # noqa: E712
+                )
+                .order_by(QcStandard.sort_order, QcStandard.code)
             )
-            .order_by(QcStandard.sort_order, QcStandard.code)
         )
-    ).scalars().all()
+        .scalars()
+        .all()
+    )
     if rows:
         return [
             QcStandardBrief(
@@ -214,13 +218,17 @@ async def real_standard_ids(db: AsyncSession, product_id: uuid.UUID) -> set[uuid
     CPV 侧绑定标准前用它校验，避免把临时虚拟 id 写进 cpv_product_standards。
     """
     rows = (
-        await db.execute(
-            select(QcStandard.id).where(
-                QcStandard.product_id == product_id,
-                QcStandard.is_deleted == False,  # noqa: E712
+        (
+            await db.execute(
+                select(QcStandard.id).where(
+                    QcStandard.product_id == product_id,
+                    QcStandard.is_deleted == False,  # noqa: E712
+                )
             )
         )
-    ).scalars().all()
+        .scalars()
+        .all()
+    )
     return set(rows)
 
 
@@ -234,12 +242,16 @@ async def ensure_default_standard(
     不再依赖临时生成的虚拟标准。品种下没有检验项目时返回 None（不建空标准）。
     """
     existing = (
-        await db.execute(
-            select(QcStandard)
-            .where(QcStandard.product_id == product_id, QcStandard.is_deleted == False)  # noqa: E712
-            .order_by(QcStandard.sort_order, QcStandard.code)
+        (
+            await db.execute(
+                select(QcStandard)
+                .where(QcStandard.product_id == product_id, QcStandard.is_deleted == False)  # noqa: E712
+                .order_by(QcStandard.sort_order, QcStandard.code)
+            )
         )
-    ).scalars().all()
+        .scalars()
+        .all()
+    )
     if existing:
         default = next((row for row in existing if row.is_default), existing[0])
         return QcStandardBrief(
@@ -255,12 +267,16 @@ async def ensure_default_standard(
         return None
 
     items = (
-        await db.execute(
-            select(QcItem)
-            .where(QcItem.product_id == product_id, QcItem.is_deleted == False)  # noqa: E712
-            .order_by(QcItem.sort_order, QcItem.item_no)
+        (
+            await db.execute(
+                select(QcItem)
+                .where(QcItem.product_id == product_id, QcItem.is_deleted == False)  # noqa: E712
+                .order_by(QcItem.sort_order, QcItem.item_no)
+            )
         )
-    ).scalars().all()
+        .scalars()
+        .all()
+    )
     if not items:
         return None
 
@@ -284,7 +300,9 @@ async def ensure_default_standard(
                     QcStandardItem.is_deleted == False,  # noqa: E712
                 )
             )
-        ).scalars().all()
+        )
+        .scalars()
+        .all()
     )
     rows = [
         {
@@ -318,26 +336,34 @@ async def list_items(
 ) -> list[QcItemBrief]:
     """标准下的检验项目与三层限值（标准维度优先，读不到回退项目旧列）。"""
     rows = (
-        await db.execute(
-            select(QcItem)
-            .where(
-                QcItem.product_id == product_id,
-                QcItem.is_deleted == False,  # noqa: E712
+        (
+            await db.execute(
+                select(QcItem)
+                .where(
+                    QcItem.product_id == product_id,
+                    QcItem.is_deleted == False,  # noqa: E712
+                )
+                .order_by(QcItem.sort_order, QcItem.item_no)
             )
-            .order_by(QcItem.sort_order, QcItem.item_no)
         )
-    ).scalars().all()
+        .scalars()
+        .all()
+    )
 
     limits: dict[uuid.UUID, QcStandardItem] = {}
     if standard_id is not None:
         standard_items = (
-            await db.execute(
-                select(QcStandardItem).where(
-                    QcStandardItem.standard_id == standard_id,
-                    QcStandardItem.is_deleted == False,  # noqa: E712
+            (
+                await db.execute(
+                    select(QcStandardItem).where(
+                        QcStandardItem.standard_id == standard_id,
+                        QcStandardItem.is_deleted == False,  # noqa: E712
+                    )
                 )
             )
-        ).scalars().all()
+            .scalars()
+            .all()
+        )
         limits = {row.item_id: row for row in standard_items}
 
     result: list[QcItemBrief] = []
@@ -357,9 +383,7 @@ async def list_items(
                 cqa_order=item.cqa_order,
                 cluster=item.cluster,
                 legal_text=(override.legal_text if override and override.legal_text else item.legal_text),
-                internal_text=(
-                    override.internal_text if override and override.internal_text else item.internal_text
-                ),
+                internal_text=(override.internal_text if override and override.internal_text else item.internal_text),
                 sigma_text=(override.sigma_text if override and override.sigma_text else item.sigma_text),
                 is_applicable=override.is_applicable if override else True,
             )
@@ -527,16 +551,20 @@ class CqaGroupRuleBrief:
 async def load_cqa_group_rules(db: AsyncSession, product_id: uuid.UUID) -> list[CqaGroupRuleBrief]:
     """读取该品种可用的大项规则：品种专属优先，其次全局规则。"""
     rows = (
-        await db.execute(
-            select(QcCqaGroupRule)
-            .where(
-                QcCqaGroupRule.is_deleted == False,  # noqa: E712
-                QcCqaGroupRule.is_enabled == True,  # noqa: E712
-                or_(QcCqaGroupRule.product_id == product_id, QcCqaGroupRule.product_id.is_(None)),
+        (
+            await db.execute(
+                select(QcCqaGroupRule)
+                .where(
+                    QcCqaGroupRule.is_deleted == False,  # noqa: E712
+                    QcCqaGroupRule.is_enabled == True,  # noqa: E712
+                    or_(QcCqaGroupRule.product_id == product_id, QcCqaGroupRule.product_id.is_(None)),
+                )
+                .order_by(QcCqaGroupRule.priority, QcCqaGroupRule.sort_order)
             )
-            .order_by(QcCqaGroupRule.priority, QcCqaGroupRule.sort_order)
         )
-    ).scalars().all()
+        .scalars()
+        .all()
+    )
     # 品种专属规则整体优先于全局规则
     return [
         CqaGroupRuleBrief(
@@ -591,12 +619,16 @@ async def assign_cqa_items(
     只有未勾选的项目才会被置为不纳入。
     """
     items = (
-        await db.execute(
-            select(QcItem)
-            .where(QcItem.product_id == product_id, QcItem.is_deleted == False)  # noqa: E712
-            .order_by(QcItem.sort_order, QcItem.item_no)
+        (
+            await db.execute(
+                select(QcItem)
+                .where(QcItem.product_id == product_id, QcItem.is_deleted == False)  # noqa: E712
+                .order_by(QcItem.sort_order, QcItem.item_no)
+            )
         )
-    ).scalars().all()
+        .scalars()
+        .all()
+    )
     if not items:
         return 0
 

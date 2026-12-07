@@ -38,9 +38,7 @@ async def cleanup(dry_run: bool = True) -> int:
     """返回被清理的项目行数。"""
     changed = 0
     async with async_session_factory() as session:
-        items = (
-            await session.execute(select(QcItem).where(QcItem.is_deleted.is_(False)))
-        ).scalars().all()
+        items = (await session.execute(select(QcItem).where(QcItem.is_deleted.is_(False)))).scalars().all()
 
         targets = [item for item in items if _is_date_item(item.item_name)]
         now = datetime.now(UTC)

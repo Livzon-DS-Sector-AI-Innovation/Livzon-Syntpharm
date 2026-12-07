@@ -83,9 +83,7 @@ async def export_product_xlsx(
         stmt = stmt.where(QcBatch.production_date <= date_to)
     if level:
         stmt = stmt.where(QcBatch.level == level)
-    batches = (
-        await db.execute(stmt.order_by(QcBatch.batch_no).limit(MAX_EXPORT_ROWS))
-    ).scalars().all()
+    batches = (await db.execute(stmt.order_by(QcBatch.batch_no).limit(MAX_EXPORT_ROWS))).scalars().all()
     total = len(batches)
     values = await get_values_by_batch_ids(db, [batch.id for batch in batches])
     grouped: dict[uuid.UUID, dict[uuid.UUID, tuple[str | None, str]]] = {}
