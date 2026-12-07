@@ -24,8 +24,8 @@ import sqlalchemy as sa
 
 from alembic import op
 
-revision: str = "0247_quality_cqa_group_rules_pharmacopoeia"
-down_revision: str = "0246_quality_recalc_bismuth_cqa_groups"
+revision: str = "0250_quality_cqa_group_rules_pharmacopoeia"
+down_revision: str = "0249_quality_recalc_bismuth_cqa_groups"
 branch_labels: str | Sequence[str] | None = None
 depends_on: str | Sequence[str] | None = None
 

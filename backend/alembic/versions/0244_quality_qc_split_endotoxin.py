@@ -12,8 +12,8 @@ from collections.abc import Sequence
 
 from alembic import op
 
-revision: str = "0241_quality_qc_split_endotoxin"
-down_revision: str = "0240_quality_qc_not_detected_zero"
+revision: str = "0244_quality_qc_split_endotoxin"
+down_revision: str = "0243_quality_qc_not_detected_zero"
 branch_labels: str | Sequence[str] | None = None
 depends_on: str | Sequence[str] | None = None
 
