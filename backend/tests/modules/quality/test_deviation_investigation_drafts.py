@@ -99,6 +99,7 @@ class _NoopResult:
 class _ServiceDB:
     def __init__(self) -> None:
         self.commits = 0
+        self.added: list[Any] = []
 
     async def commit(self) -> None:
         self.commits += 1
@@ -108,6 +109,13 @@ class _ServiceDB:
 
     async def execute(self, statement: Any) -> _NoopResult:
         return _NoopResult()
+
+    def add(self, obj: Any) -> None:
+        """审计日志落库走这里（测试不连真实数据库）。"""
+        self.added.append(obj)
+
+    async def flush(self) -> None:
+        return None
 
 
 def _service(row: DeviationLedger | None) -> _Service:
@@ -258,7 +266,7 @@ async def test_delete_draft_only_clears_own() -> None:
 
 async def test_submit_investigation_clears_own_draft(monkeypatch: pytest.MonkeyPatch) -> None:
     investigator = uuid.uuid4()
-    row = _row_ledger(handler_ids=[investigator])
+    row = _row_ledger(handler_ids=[investigator], ai_analysis={"description": "已完成 AI 分析"})
     row.investigation_drafts = [{"author_id": str(investigator), "department": None, "nonconformity_description": "d"}]
     service = _service(row)
 
@@ -393,7 +401,9 @@ async def test_remove_attachment_allowed_at_investigation_stage(monkeypatch: pyt
     service = _service(row)
 
     await service.remove_attachment(row.id, file_id, actor_id=investigator)
-    assert row.attachments == []
+    assert len(row.attachments) == 1
+    assert row.attachments[0]["is_deleted"] is True
+    assert row.attachments[0]["deleted_by"] == str(investigator)
 
 
 def test_drop_investigation_draft_matches_department_scope() -> None:

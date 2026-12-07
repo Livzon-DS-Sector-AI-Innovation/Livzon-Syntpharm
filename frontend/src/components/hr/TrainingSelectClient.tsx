@@ -1,8 +1,14 @@
 'use client'
+import { useAppError } from '@/components/common/AppErrorProvider'
 
+import { formatError } from '@/lib/errors'
 import { useState } from 'react'
 import { useQuery } from '@tanstack/react-query'
-import { Button, Card, message, Select, Tag } from 'antd'
+import { Button,
+  Card,
+  Select,
+  Tag,
+} from 'antd'
 import {
   CalendarOutlined,
   EnvironmentOutlined,
@@ -24,6 +30,7 @@ export default function TrainingSelectClient({
   token,
   initialData,
 }: TrainingSelectClientProps) {
+  const { message } = useAppError()
   const taskDept = initialData?.department || ''
   const [selectedDepts, setSelectedDepts] = useState<string[]>(taskDept ? [taskDept] : [])
   const [selectedEmployees, setSelectedEmployees] = useState<RemoteEmployeeOption[]>([])
@@ -56,7 +63,7 @@ export default function TrainingSelectClient({
       setSubmitted(true)
       message.success('选择结果已提交')
     } catch (err: unknown) {
-      message.error(err instanceof Error ? err.message : '提交失败')
+      message.error(formatError(err, '提交失败'))
     } finally {
       setSubmitting(false)
     }

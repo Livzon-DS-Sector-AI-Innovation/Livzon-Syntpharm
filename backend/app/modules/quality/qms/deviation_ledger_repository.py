@@ -11,6 +11,7 @@ from sqlalchemy import Select, func, select, update
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import load_only
 
+from .deviation_ai_models import DeviationAiAnalysisRecord
 from .deviation_ledger_constants import STEP_OVERDUE_DAYS, LedgerStatus
 from .deviation_ledger_models import DeviationAttachmentComment, DeviationLedger
 
@@ -45,6 +46,7 @@ class DeviationLedgerRepository:
         *,
         status: str | None,
         department: str | None,
+        title: str | None = None,
         reason_category: str | None = None,
         start_date: date | None = None,
         end_date: date | None = None,
@@ -60,6 +62,10 @@ class DeviationLedgerRepository:
             stmt = stmt.where(DeviationLedger.status == status)
         if department:
             stmt = stmt.where(DeviationLedger.department == department)
+        if title:
+            #: 名称模糊查询：转义 LIKE 通配符，避免用户输入的 % / _ 放大匹配范围
+            escaped = title.replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_")
+            stmt = stmt.where(DeviationLedger.title.ilike(f"%{escaped}%", escape="\\"))
         if reason_category:
             stmt = stmt.where(DeviationLedger.reason_category == reason_category)
         if start_date:
@@ -73,6 +79,7 @@ class DeviationLedgerRepository:
         *,
         status: str | None = None,
         department: str | None = None,
+        title: str | None = None,
         reason_category: str | None = None,
         start_date: date | None = None,
         end_date: date | None = None,
@@ -84,6 +91,7 @@ class DeviationLedgerRepository:
             select(DeviationLedger),
             status=status,
             department=department,
+            title=title,
             reason_category=reason_category,
             start_date=start_date,
             end_date=end_date,
@@ -93,6 +101,7 @@ class DeviationLedgerRepository:
                 select(func.count()).select_from(DeviationLedger),
                 status=status,
                 department=department,
+                title=title,
                 reason_category=reason_category,
                 start_date=start_date,
                 end_date=end_date,
@@ -110,6 +119,10 @@ class DeviationLedgerRepository:
                     DeviationLedger.status,
                     DeviationLedger.status_updated_at,
                     DeviationLedger.returned_step,
+                    DeviationLedger.returned_by,
+                    DeviationLedger.returned_by_name,
+                    DeviationLedger.returned_at,
+                    DeviationLedger.returned_from_step,
                     DeviationLedger.deviation_level,
                     DeviationLedger.discoverer_id,
                     DeviationLedger.reporter_id,
@@ -319,3 +332,80 @@ class DeviationAttachmentCommentRepository:
             .values(is_deleted=True, updated_by=actor_id)
         )
         return int(result.rowcount or 0)  # type: ignore[attr-defined]
+
+
+class DeviationAiAnalysisRepository:
+    """AI 分析历史仓储：按台账倒序分页、按版本筛选、两两对比。"""
+
+    def __init__(self, db: AsyncSession) -> None:
+        self.db = db
+
+    async def create(self, **fields: Any) -> DeviationAiAnalysisRecord:
+        item = DeviationAiAnalysisRecord(**fields)
+        self.db.add(item)
+        await self.db.flush()
+        return item
+
+    async def get(self, ledger_id: uuid.UUID, record_id: uuid.UUID) -> DeviationAiAnalysisRecord | None:
+        stmt = select(DeviationAiAnalysisRecord).where(
+            DeviationAiAnalysisRecord.id == record_id,
+            DeviationAiAnalysisRecord.ledger_id == ledger_id,
+            DeviationAiAnalysisRecord.is_deleted.is_(False),
+        )
+        return cast(DeviationAiAnalysisRecord | None, await self.db.scalar(stmt))
+
+    async def list_by_ledger(
+        self,
+        ledger_id: uuid.UUID,
+        *,
+        analysis_type: str | None = None,
+        document_version: int | None = None,
+        page: int = 1,
+        page_size: int = 20,
+    ) -> tuple[list[DeviationAiAnalysisRecord], int]:
+        """按时间倒序分页；可按分析类型 / 文档版本切换查看。"""
+        conditions = [
+            DeviationAiAnalysisRecord.ledger_id == ledger_id,
+            DeviationAiAnalysisRecord.is_deleted.is_(False),
+        ]
+        if analysis_type:
+            conditions.append(DeviationAiAnalysisRecord.analysis_type == analysis_type)
+        if document_version is not None:
+            conditions.append(DeviationAiAnalysisRecord.document_version == document_version)
+        total = await self.db.scalar(select(func.count()).select_from(DeviationAiAnalysisRecord).where(*conditions))
+        rows = (
+            await self.db.scalars(
+                select(DeviationAiAnalysisRecord)
+                .where(*conditions)
+                .order_by(DeviationAiAnalysisRecord.created_at.desc(), DeviationAiAnalysisRecord.id.desc())
+                .offset((page - 1) * page_size)
+                .limit(page_size)
+            )
+        ).all()
+        return list(rows), int(total or 0)
+
+    async def versions(self, ledger_id: uuid.UUID) -> list[int]:
+        """该台账出现过的文档版本序号（降序，忽略空值）。"""
+        stmt = (
+            select(DeviationAiAnalysisRecord.document_version)
+            .where(
+                DeviationAiAnalysisRecord.ledger_id == ledger_id,
+                DeviationAiAnalysisRecord.is_deleted.is_(False),
+                DeviationAiAnalysisRecord.document_version.isnot(None),
+            )
+            .distinct()
+            .order_by(DeviationAiAnalysisRecord.document_version.desc())
+        )
+        return [int(value) for value in (await self.db.scalars(stmt)).all() if value is not None]
+
+    async def latest_for_ledger(self, ledger_id: uuid.UUID) -> DeviationAiAnalysisRecord | None:
+        stmt = (
+            select(DeviationAiAnalysisRecord)
+            .where(
+                DeviationAiAnalysisRecord.ledger_id == ledger_id,
+                DeviationAiAnalysisRecord.is_deleted.is_(False),
+            )
+            .order_by(DeviationAiAnalysisRecord.created_at.desc())
+            .limit(1)
+        )
+        return cast(DeviationAiAnalysisRecord | None, await self.db.scalar(stmt))

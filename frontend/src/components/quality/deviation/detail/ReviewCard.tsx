@@ -1,7 +1,16 @@
 'use client'
 
-import { useMemo, useState } from 'react'
-import { Alert, App, Button, Input, Modal, Select, Tag } from 'antd'
+import { useAppError } from '@/components/common/AppErrorProvider'
+import { formatError } from '@/lib/errors'
+import { useMemo,
+  useState } from 'react'
+import { Alert,
+  Button,
+  Input,
+  Modal,
+  Select,
+  Tag,
+} from 'antd'
 import { CheckOutlined, RollbackOutlined, SendOutlined } from '@ant-design/icons'
 import { resubmitDeviation, reviewDeviation } from '@/actions/quality'
 import type { DeviationLedgerDetail } from '@/types/quality'
@@ -16,7 +25,7 @@ interface ReviewCardProps {
 
 /** 审核动作卡：意见 + 通过/退回、QA 审核原因分类、QA 负责人分级、退回后重新提交（历史数据） */
 export function ReviewCard({ ledger, onUpdated }: ReviewCardProps) {
-  const { message } = App.useApp()
+  const { message } = useAppError()
   const [content, setContent] = useState('')
   const [overrideReason, setOverrideReason] = useState('')
   const [reasonCategory, setReasonCategory] = useState<string | undefined>(ledger.reason_category ?? undefined)
@@ -28,7 +37,7 @@ export function ReviewCard({ ledger, onUpdated }: ReviewCardProps) {
   const actions = ledger.allowed_actions ?? []
   const canApprove = actions.includes('approve')
   const canReject = actions.includes('reject')
-  const canResubmit = actions.includes('resubmit') && ledger.status === 'returned'
+  const canResubmit = actions.includes('resubmit')
   const needReason = actions.includes('reason_category')
   const needLevel = actions.includes('grade')
   const returnTargets = ledger.return_targets ?? []
@@ -84,7 +93,7 @@ export function ReviewCard({ ledger, onUpdated }: ReviewCardProps) {
         message.success(label ? `已退回到「${label}」` : '已退回')
       }
     } else {
-      message.error(response.message)
+      message.error(formatError(response))
     }
   }
 
@@ -127,7 +136,7 @@ export function ReviewCard({ ledger, onUpdated }: ReviewCardProps) {
       onUpdated(response.data)
       message.success('已重新提交')
     } else {
-      message.error(response.message)
+      message.error(formatError(response))
     }
   }
 
@@ -142,7 +151,16 @@ export function ReviewCard({ ledger, onUpdated }: ReviewCardProps) {
       }
     >
       <div className="flex flex-col gap-3">
-        {(ledger.status === 'returned' || returnedTo) && lastReject && (
+        {ledger.viewer_is_quality_head && (canApprove || canReject) && (
+          <Alert
+            type="info"
+            showIcon
+            title="质量负责人跨节点审核"
+            description="你可以在当前环节直接通过（推进到下一环节）或退回；本次操作会标记为跨节点代审并记入审计日志。"
+          />
+        )}
+
+        {returnedTo && lastReject && (
           <Alert
             type="warning"
             showIcon
@@ -155,6 +173,9 @@ export function ReviewCard({ ledger, onUpdated }: ReviewCardProps) {
               <span className="whitespace-pre-wrap break-words">
                 {lastReject.content || '未填写退回意见'}
                 {lastReject.author_name ? `（${lastReject.author_name}）` : ''}
+                {ledger.returned_by_name && ledger.returned_at
+                  ? ` · ${ledger.returned_by_name} ${new Date(ledger.returned_at).toLocaleString('zh-CN', { hour12: false })} 退回`
+                  : ''}
               </span>
             }
           />
@@ -162,7 +183,9 @@ export function ReviewCard({ ledger, onUpdated }: ReviewCardProps) {
 
         {canResubmit && (
           <p className="text-[12px] text-[var(--color-slate)]">
-            修改后点击「重新提交」，将回到「{ledger.current_step_label ?? ledger.returned_step_label ?? '退回环节'}」继续处理。
+            修改后点击「重新提交」，将点对点回到
+            「{ledger.returned_from_step ? (ledger.returned_from_step_label ?? ledger.returned_from_step) : (ledger.returned_step_label ?? '退回环节')}」
+            继续审核，不再重走中间环节。
           </p>
         )}
 

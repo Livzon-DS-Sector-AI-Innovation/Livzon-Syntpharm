@@ -1,8 +1,18 @@
 'use client'
 
+import { useAppError } from '@/components/common/AppErrorProvider'
+import { formatError } from '@/lib/errors'
 import { useState } from 'react'
-import { useQuery, useQueryClient } from '@tanstack/react-query'
-import {Button, Input, Table, Tag, Card, App, Space, Popconfirm} from 'antd'
+import { useQuery,
+  useQueryClient } from '@tanstack/react-query'
+import {Button,
+  Input,
+  Table,
+  Tag,
+  Card,
+  Space,
+  Popconfirm,
+} from 'antd'
 import {PlayCircleOutlined, DeleteOutlined, PlusOutlined} from '@ant-design/icons'
 import { ProcessOptimizationWorkflowPage } from './ProcessOptimizationWorkflowPage'
 import { fetchOptimizations } from '@/lib/api/client/research'
@@ -35,7 +45,7 @@ const moduleMap: Record<string, string> = {
 }
 
 export function ProcessOptimizationPage({ initialOptimizations, initialTotal, projectId }: ProcessOptimizationPageProps) {
-  const { message } = App.useApp()
+  const { message } = useAppError()
   const queryClient = useQueryClient()
   const [page, setPage] = useState(1)
   const [pageSize, setPageSize] = useState(10)
@@ -117,7 +127,7 @@ export function ProcessOptimizationPage({ initialOptimizations, initialTotal, pr
       setNewDescription('')
       message.success('优化任务已创建，开始DOE实验设计')
     } catch (error) {
-      message.error('创建失败: ' + (error instanceof Error ? error.message : '未知错误'))
+      message.error(formatError(error, '创建失败'))
     } finally {
       setCreating(false)
     }

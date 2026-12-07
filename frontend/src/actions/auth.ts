@@ -1,5 +1,7 @@
 'use server'
 
+import { formatError } from '@/lib/errors'
+
 import { cookies, headers } from 'next/headers'
 import { redirect } from 'next/navigation'
 import { revalidatePath } from 'next/cache'
@@ -100,9 +102,7 @@ export async function loginWithPassword(
   } catch (error) {
     return {
       error:
-        error instanceof Error
-          ? error.message
-          : '网络异常，请稍后重试',
+        formatError(error, '网络异常，请稍后重试'),
     }
   }
 
@@ -146,7 +146,7 @@ export async function loginWithFeishuCode(code: string): Promise<FeishuLoginActi
     token = accessToken
   } catch (error) {
     return {
-      error: error instanceof Error ? error.message : '网络异常，请稍后重试',
+      error: formatError(error, '网络异常，请稍后重试'),
     }
   }
 

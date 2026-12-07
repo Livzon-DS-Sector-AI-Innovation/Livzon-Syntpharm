@@ -1,7 +1,16 @@
 'use client'
 
+import { useAppError } from '@/components/common/AppErrorProvider'
+import { formatError } from '@/lib/errors'
 import { useState } from 'react'
-import { Alert, App, Button, Empty, Modal, Switch, Tag, Typography } from 'antd'
+import { Alert,
+  Button,
+  Empty,
+  Modal,
+  Switch,
+  Tag,
+  Typography,
+} from 'antd'
 import { batchUpdateModuleSettings } from '@/actions/module-settings'
 import type { ModuleSetting, ModuleSettingBatchResult } from '@/types/module-settings'
 import { isBoolEnabled, settingGroup, settingTitle } from './runtimeSettingsMeta'
@@ -22,7 +31,7 @@ interface BatchToggleModalProps {
  * 因此草稿用 useState 初始化即可，不需要在 effect 里同步 props。
  */
 export default function BatchToggleModal({ settings, onClose, onSaved }: BatchToggleModalProps) {
-  const { message } = App.useApp()
+  const { message } = useAppError()
   const [draft, setDraft] = useState<Record<string, boolean>>(() => {
     const initial: Record<string, boolean> = {}
     for (const setting of settings) initial[setting.key] = isBoolEnabled(setting)
@@ -52,7 +61,7 @@ export default function BatchToggleModal({ settings, onClose, onSaved }: BatchTo
       setResult(result)
       onSaved()
     } catch (error) {
-      message.error(error instanceof Error ? error.message : '批量保存失败')
+      message.error(formatError(error, '批量保存失败'))
     } finally {
       setSaving(false)
     }

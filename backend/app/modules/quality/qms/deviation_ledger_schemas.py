@@ -8,7 +8,7 @@ from uuid import UUID
 
 from pydantic import BaseModel, Field, ValidationInfo, field_validator, model_validator
 
-from .deviation_ledger_constants import CROSS_DEPT_INVESTIGATION_PENDING, LEDGER_STATUSES
+from .deviation_ledger_constants import AI_ANALYSIS_TYPES, CROSS_DEPT_INVESTIGATION_PENDING, LEDGER_STATUSES
 
 
 class CrossDeptReviewerItem(BaseModel):
@@ -235,6 +235,12 @@ class LedgerItem(BaseModel):
     handlers: list[StepHandlerPerson] = Field(default_factory=list, description="调查人（含头像）")
     returned_step: str | None = None
     returned_step_label: str | None = None
+    returned_by: UUID | None = Field(None, description="退回人")
+    returned_by_name: str | None = None
+    returned_at: datetime | None = None
+    returned_from_step: str | None = Field(None, description="退回人所在环节（重提后回到该环节）")
+    returned_from_step_label: str | None = None
+    can_delete: bool = Field(False, description="当前登录人是否可删除本条（按状态 + 角色矩阵计算）")
     created_at: datetime
 
 
@@ -249,6 +255,16 @@ class AttachmentItem(BaseModel):
     uploaded_by_name: str | None = None
     uploaded_by_avatar: str | None = Field(None, description="上传人头像地址")
     uploaded_at: datetime | None = None
+    kind: str = Field("report", description="附件类别 report（调查报告）/ evidence（佐证材料）")
+
+
+class AiIssueItem(BaseModel):
+    """AI 分析发现的一条问题（用于多次分析的结构化对比）。"""
+
+    issue_type: str = Field("logic", max_length=32, description="问题类型：logic / regulation / typo")
+    severity: str = Field("medium", max_length=16, description="严重程度 high / medium / low")
+    quote: str = Field(..., min_length=1, max_length=1000, description="原文摘录或问题定位")
+    suggestion: str = Field("", max_length=2000, description="修改建议")
 
 
 class AiAnalysisData(BaseModel):
@@ -258,8 +274,60 @@ class AiAnalysisData(BaseModel):
     reason: str = ""
     risk_assessment: str = ""
     capa_suggestion: str = ""
+    issues: list[AiIssueItem] = Field(default_factory=list, description="问题清单（对比与差异高亮用）")
+    analysis_type: str | None = Field(None, description="分析类型 logic / regulation / proofread")
     model: str | None = None
     generated_at: datetime | None = None
+
+
+class AiAnalysisRecordItem(BaseModel):
+    """一条 AI 分析历史记录。"""
+
+    id: UUID
+    ledger_id: UUID
+    analysis_type: str
+    analysis_type_label: str = Field("-", description="分析类型中文标签")
+    result: AiAnalysisData
+    model: str | None = None
+    prompt_version: str | None = None
+    document_file_id: UUID | None = None
+    document_name: str | None = None
+    document_version: int | None = Field(None, description="文档版本序号（1 起）")
+    actor_id: UUID | None = None
+    actor_name: str | None = None
+    actor_avatar: str | None = Field(None, description="操作人头像地址")
+    created_at: datetime
+
+
+class AiAnalysisRecordListData(BaseModel):
+    """分析记录分页列表。"""
+
+    items: list[AiAnalysisRecordItem] = Field(default_factory=list)
+    total: int = 0
+    page: int = 1
+    page_size: int = 20
+    versions: list[int] = Field(default_factory=list, description="该台账出现过的文档版本序号（降序）")
+
+
+class AiFieldDiffItem(BaseModel):
+    """单字段差异（无 issues 时的兜底对比）。"""
+
+    field: str
+    base: str = ""
+    target: str = ""
+
+
+class AiAnalysisCompareData(BaseModel):
+    """两次分析的对比结果：新增 / 已整改 / 仍存在。"""
+
+    base_id: UUID
+    target_id: UUID
+    base_label: str = Field("", description="对比基准：时间 + 操作人 + 版本")
+    target_label: str = Field("", description="对比对象：时间 + 操作人 + 版本")
+    added: list[AiIssueItem] = Field(default_factory=list, description="本次新增的问题")
+    resolved: list[AiIssueItem] = Field(default_factory=list, description="已整改的问题")
+    persisting: list[AiIssueItem] = Field(default_factory=list, description="仍然存在的问题")
+    field_diff: list[AiFieldDiffItem] = Field(default_factory=list, description="四段结论文本差异")
 
 
 class CapaProposalItem(BaseModel):
@@ -267,7 +335,10 @@ class CapaProposalItem(BaseModel):
 
     sequence: int = Field(0, ge=0, description="序号，请求方不传时由服务端按顺序回填")
     summary: str = Field(..., min_length=1, max_length=2000, description="CAPA 内容简述")
-    executor: str | None = Field(None, max_length=255, description="执行人")
+    executor_id: UUID | None = Field(None, description="执行人账号 ID（identity.users.id）；历史记录无此字段")
+    executor: str | None = Field(
+        None, max_length=255, description="执行人姓名（由执行人 ID 回显；历史记录为姓名字面值）"
+    )
     expected_completion_date: date | None = Field(None, description="预计完成日期")
 
     @field_validator("summary")
@@ -313,8 +384,9 @@ class ReviewOpinionItem(BaseModel):
     author_name: str | None = None
     author_avatar: str | None = Field(None, description="作者头像地址")
     content: str = ""
-    is_override: bool = Field(False, description="是否管理员代审")
-    override_reason: str | None = Field(None, description="管理员代审原因")
+    is_override: bool = Field(False, description="是否代审（超管 / 质量负责人跨节点）")
+    override_kind: str | None = Field(None, description="代审类型 superuser / quality_head")
+    override_reason: str | None = Field(None, description="代审原因")
     create_time: datetime | None = None
 
 
@@ -340,6 +412,7 @@ class LedgerStep(BaseModel):
     applicable: bool = Field(True, description="本单是否需要经过该环节（步骤条仍展示，仅标注不适用）")
     skip_reason: str | None = Field(None, description="不适用原因（applicable 为 False 时）")
     auto_skip: bool = Field(False, description="该环节无处理人时由系统自动跳过")
+    system: bool = Field(False, description="该环节由系统自动完成（无人工待办）")
     sub_items: list[CrossDeptStepSubItem] = Field(
         default_factory=list,
         description="跨部门环节逐行子节点（其余环节为空）",
@@ -372,6 +445,7 @@ class LedgerDetail(LedgerItem):
     status_updated_at: datetime | None = None
     can_operate: bool = Field(False, description="当前登录人是否可操作当前环节")
     allowed_actions: list[str] = Field(default_factory=list, description="当前登录人可执行的动作")
+    viewer_is_quality_head: bool = Field(False, description="当前登录人是否质量负责人（可跨节点审核）")
     viewer_is_superuser: bool = Field(
         False,
         description="当前登录人是否超级管理员：为 true 时非本环节处理人操作需填「管理员代审原因」",
@@ -389,6 +463,11 @@ class LedgerDetail(LedgerItem):
         False,
         description="是否可删除台账附件（仅调查节点、本人提交前开放；提交后附件只能预览与下载）",
     )
+    can_delete: bool = Field(False, description="当前登录人是否可删除本条（前端据此显示删除入口）")
+    ai_analysis_saved: bool = Field(False, description="是否已有保存成功的 AI 分析（上传/提交前置校验）")
+    can_upload_report: bool = Field(False, description="当前登录人此刻是否能上传调查报告（受 AI 前置校验约束）")
+    default_analysis_type: str = Field("logic", description="当前环节默认 AI 分析类型")
+    last_analysis_record_id: UUID | None = Field(None, description="本次保存生成的 AI 分析记录 ID")
     investigation_drafts: list[InvestigationDraftItem] = Field(
         default_factory=list,
         description="当前查看人本人的调查记录草稿（按人隔离，提交后由服务端清除）",
@@ -496,9 +575,21 @@ class LedgerUpdateRequest(BaseModel):
 
 
 class CompleteAiAnalysisRequest(BaseModel):
-    """保存 AI 分析结果：只落库，不流转流程。"""
+    """保存 AI 分析结果：只落库（历史 + 快照），不流转流程。"""
 
     ai_analysis: AiAnalysisData
+    analysis_type: str | None = Field(None, description="分析类型，缺省按当前环节默认类型")
+    document_file_id: UUID | None = Field(None, description="本次分析针对的报告附件 file_id")
+    model: str | None = Field(None, max_length=128, description="生成模型标识（缺省按快照/默认值）")
+
+    @field_validator("analysis_type")
+    @classmethod
+    def _check_analysis_type(cls, value: str | None) -> str | None:
+        if value is None:
+            return None
+        if value not in AI_ANALYSIS_TYPES:
+            raise ValueError("非法分析类型")
+        return value
 
 
 class InvestigationRequest(BaseModel):
@@ -609,7 +700,8 @@ class DraftCapaItem(BaseModel):
 
     sequence: int = Field(0, ge=0, description="序号，请求方不传时按顺序回填")
     summary: str = Field("", max_length=2000, description="CAPA 内容简述（草稿可空）")
-    executor: str | None = Field(None, max_length=255, description="执行人")
+    executor_id: UUID | None = Field(None, description="执行人账号 ID（identity.users.id）")
+    executor: str | None = Field(None, max_length=255, description="执行人姓名快照")
     expected_completion_date: date | None = Field(None, description="预计完成日期")
 
 
@@ -766,12 +858,43 @@ class AttachmentListData(BaseModel):
     items: list[AttachmentItem] = Field(default_factory=list)
 
 
+class AttachmentAnchorRect(BaseModel):
+    """锚点矩形：相对页面容器的 0-1 归一化坐标。"""
+
+    x: float = Field(..., ge=0, le=1)
+    y: float = Field(..., ge=0, le=1)
+    w: float = Field(..., ge=0, le=1)
+    h: float = Field(..., ge=0, le=1)
+
+
+class AttachmentAnchor(BaseModel):
+    """批注锚点：定位到段落 / 句子，换版或缩放后按文本指纹重锚。"""
+
+    page_no: int = Field(..., ge=1, description="页码（1 起）")
+    kind: Literal["pdf_text", "docx_paragraph"] = Field("pdf_text", description="定位方式")
+    text: str = Field(..., min_length=1, max_length=500, description="选中文本")
+    prefix: str = Field("", max_length=200, description="前文上下文")
+    suffix: str = Field("", max_length=200, description="后文上下文")
+    start: int | None = Field(None, ge=0, description="页 / 段内起始偏移")
+    end: int | None = Field(None, ge=0, description="页 / 段内结束偏移")
+    fingerprint: str | None = Field(None, max_length=64, description="段落文本哈希（重锚用）")
+    rects: list[AttachmentAnchorRect] = Field(default_factory=list, max_length=50, description="高亮矩形")
+    scale: float | None = Field(None, gt=0, description="选区时的页面缩放比")
+
+    @model_validator(mode="after")
+    def _check_offsets(self) -> AttachmentAnchor:
+        if self.start is not None and self.end is not None and self.end < self.start:
+            raise ValueError("锚点结束偏移不能小于起始偏移")
+        return self
+
+
 class AttachmentCommentCreateRequest(BaseModel):
     """新增文档批注。"""
 
     content: str = Field(..., min_length=1, max_length=2000, description="批注正文")
     page_no: int | None = Field(None, ge=1, description="页码（1 起），文档级批注留空")
-    anchor_text: str | None = Field(None, max_length=500, description="选中文本锚点（预留）")
+    anchor_text: str | None = Field(None, max_length=500, description="选中文本锚点（旧字段，兼容）")
+    anchor: AttachmentAnchor | None = Field(None, description="结构化锚点（段落 / 句子级定位）")
 
     @field_validator("content")
     @classmethod
@@ -815,6 +938,7 @@ class AttachmentCommentItem(BaseModel):
     file_name: str
     page_no: int | None = Field(None, description="页码（1 起）")
     anchor_text: str | None = None
+    anchor: AttachmentAnchor | None = Field(None, description="结构化锚点")
     content: str
     status: str = Field("open", description="open / resolved")
     author_id: UUID | None = None
@@ -932,6 +1056,27 @@ class DeleteResultApiResponse(BaseModel):
     code: int = 200
     message: str = "success"
     data: DeleteResultData
+    meta: dict[str, Any] | None = None
+
+
+class AiAnalysisRecordListApiResponse(BaseModel):
+    code: int = 200
+    message: str = "success"
+    data: AiAnalysisRecordListData
+    meta: dict[str, Any] | None = None
+
+
+class AiAnalysisRecordApiResponse(BaseModel):
+    code: int = 200
+    message: str = "success"
+    data: AiAnalysisRecordItem
+    meta: dict[str, Any] | None = None
+
+
+class AiAnalysisCompareApiResponse(BaseModel):
+    code: int = 200
+    message: str = "success"
+    data: AiAnalysisCompareData
     meta: dict[str, Any] | None = None
 
 

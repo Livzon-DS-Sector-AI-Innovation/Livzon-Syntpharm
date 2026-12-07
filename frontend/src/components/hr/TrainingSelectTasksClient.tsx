@@ -1,7 +1,16 @@
 'use client'
+import { useAppError } from '@/components/common/AppErrorProvider'
 
+import { formatError } from '@/lib/errors'
 import { useState } from 'react'
-import { Button, Card, Table, Tag, Space, Modal, Input, message } from 'antd'
+import { Button,
+  Card,
+  Table,
+  Tag,
+  Space,
+  Modal,
+  Input,
+} from 'antd'
 import {ReloadOutlined, ImportOutlined, CopyOutlined} from '@ant-design/icons'
 import { fetchTrainingSelectTasks, fetchTrainingSelectTaskResult } from '@/lib/api/client/hr'
 import Link from 'next/link'
@@ -28,6 +37,7 @@ interface TrainingSelectTasksClientProps {
 }
 
 export default function TrainingSelectTasksClient({ initialTasks }: TrainingSelectTasksClientProps) {
+  const { message } = useAppError()
   const router = useRouter()
   const [tasks, setTasks] = useState<TaskItem[]>(initialTasks)
   const [loading, setLoading] = useState(false)
@@ -40,7 +50,7 @@ export default function TrainingSelectTasksClient({ initialTasks }: TrainingSele
       const res = await fetchTrainingSelectTasks("default")
       setTasks((res.data as TaskItem[]) || [])
     } catch (err: unknown) {
-      message.error(err instanceof Error ? err.message : '加载失败')
+      message.error(formatError(err, '加载失败'))
     } finally {
       setLoading(false)
     }
@@ -62,7 +72,7 @@ export default function TrainingSelectTasksClient({ initialTasks }: TrainingSele
       const url = `/hr/training/notification?token=${tokenInput.trim()}`
       router.push(url)
     } catch (err: unknown) {
-      message.error(err instanceof Error ? err.message : '导入失败')
+      message.error(formatError(err, '导入失败'))
     }
   }
 

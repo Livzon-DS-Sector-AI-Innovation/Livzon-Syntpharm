@@ -1,4 +1,6 @@
 'use client'
+import { useAppError } from '@/components/common/AppErrorProvider'
+import { formatError } from '@/lib/errors'
 
 import { useState } from 'react'
 import {
@@ -10,7 +12,6 @@ import {
   Upload,
   Row,
   Col,
-  message,
 } from 'antd'
 import {InboxOutlined} from '@ant-design/icons'
 import type { UploadFile } from 'antd/es/upload'
@@ -42,6 +43,7 @@ export default function KnowledgeFormModal({
   onClose,
   onSuccess,
 }: Props) {
+  const { message } = useAppError()
   const [form] = Form.useForm()
   const [saving, setSaving] = useState(false)
   const [fileList, setFileList] = useState<UploadFile[]>([])
@@ -125,7 +127,7 @@ export default function KnowledgeFormModal({
         resetForm()
         onSuccess()
       } else {
-        message.error(response.message || '保存失败')
+        message.error(formatError({ message: response.message }, '保存失败'))
       }
     } catch {
       // Form validation error

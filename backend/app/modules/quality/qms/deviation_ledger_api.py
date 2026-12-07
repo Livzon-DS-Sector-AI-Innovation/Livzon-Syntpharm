@@ -12,7 +12,7 @@ from typing import Any
 from urllib.parse import quote
 from uuid import UUID
 
-from fastapi import APIRouter, Depends, File, Query, UploadFile
+from fastapi import APIRouter, Depends, File, Form, Query, UploadFile
 from fastapi.responses import StreamingResponse
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -26,6 +26,9 @@ from app.core.response import ApiResponse, build_response
 from app.shared.schemas import AsyncJobState, AsyncJobStateResponse
 
 from .deviation_ledger_schemas import (
+    AiAnalysisCompareApiResponse,
+    AiAnalysisRecordApiResponse,
+    AiAnalysisRecordListApiResponse,
     AttachmentCommentApiResponse,
     AttachmentCommentCreateRequest,
     AttachmentCommentListApiResponse,
@@ -82,22 +85,26 @@ async def list_ledger(
     db: AsyncSession = Depends(get_db),
     status: str | None = Query(None, description="状态"),
     department: str | None = Query(None, description="发生部门"),
+    title: str | None = Query(None, max_length=200, description="偏差名称（模糊匹配）"),
     reason_category: str | None = Query(None, description="原因分类"),
     start_date: date | None = Query(None, description="发现日期起"),
     end_date: date | None = Query(None, description="发现日期止"),
     page: int = Query(1, ge=1, description="页码"),
-    page_size: int = Query(20, ge=1, le=100, description="每页数量"),
+    page_size: int = Query(10, ge=1, le=100, description="每页数量"),
 ) -> ApiResponse:
-    """按原因分类 / 状态 / 发生部门筛选，按发现日期倒序。"""
+    """按偏差名称 / 原因分类 / 状态 / 发生部门筛选，按发现日期倒序。"""
     service = DeviationLedgerService(db)
     items, total = await service.list_items(
         status=status,
         department=department,
+        title=title,
         reason_category=reason_category,
         start_date=start_date,
         end_date=end_date,
         page=page,
         page_size=page_size,
+        viewer_id=current_user.id,
+        viewer_is_superuser=_is_superuser(ctx),
     )
     return build_response(
         data=LedgerListData(items=items, total=total, page=page, page_size=page_size),
@@ -232,10 +239,16 @@ async def delete_ledger(
     current_user: RequiredUser,
     ctx: PermissionContext = Depends(require_permission(_DELETE)),
     db: AsyncSession = Depends(get_db),
+    reason: str = Query(..., min_length=4, max_length=200, description="删除原因（必填，记入审计）"),
 ) -> ApiResponse:
-    """软删除：任意状态均可删除，仅标记删除位，数据仍可追溯。"""
+    """软删除：按状态 + 人员矩阵判定，必须填写原因并记入审计。"""
     service = DeviationLedgerService(db)
-    await service.delete(ledger_id, actor_id=current_user.id)
+    await service.delete(
+        ledger_id,
+        actor_id=current_user.id,
+        reason=reason,
+        actor_is_superuser=_is_superuser(ctx),
+    )
     return build_response(data=DeleteResultData(id=ledger_id), message="删除成功")
 
 
@@ -271,6 +284,7 @@ async def generate_ai_analysis(
     current_user: RequiredUser,
     ctx: PermissionContext = Depends(require_permission(_UPDATE)),
     db: AsyncSession = Depends(get_db),
+    analysis_type: str | None = Query(None, description="分析类型 logic / regulation / proofread"),
 ) -> ApiResponse:
     """大模型耗时不可控，提交到任务队列异步执行（AGENTS.md：请求内不得执行超过 5s 的操作）。
 
@@ -287,7 +301,10 @@ async def generate_ai_analysis(
         async with async_session_factory() as job_db:
             job_service = DeviationLedgerService(job_db)
             analysis = await job_service.generate_ai_analysis(
-                ledger_id, actor_id=viewer_id, actor_is_superuser=viewer_is_superuser
+                ledger_id,
+                actor_id=viewer_id,
+                actor_is_superuser=viewer_is_superuser,
+                analysis_type=analysis_type,
             )
             detail = await job_service.get_detail(ledger_id, viewer_id=viewer_id)
             detail.ai_analysis = analysis
@@ -322,6 +339,69 @@ async def complete_ai_analysis(
         actor_is_superuser=_is_superuser(ctx),
     )
     return build_response(data=detail, message="分析结果已保存")
+
+
+@router.get(
+    "/{ledger_id}/ai-analysis-records",
+    response_model=AiAnalysisRecordListApiResponse,
+    summary="AI 分析记录列表",
+)
+async def list_ai_analysis_records(
+    ledger_id: UUID,
+    current_user: RequiredUser,
+    ctx: PermissionContext = Depends(require_permission(_READ)),
+    db: AsyncSession = Depends(get_db),
+    analysis_type: str | None = Query(None, description="按分析类型筛选"),
+    document_version: int | None = Query(None, ge=1, description="按文档版本筛选"),
+    page: int = Query(1, ge=1),
+    page_size: int = Query(20, ge=1, le=100),
+) -> ApiResponse:
+    """按时间倒序返回分析记录（永久保留），并给出版本列表供前端切换。"""
+    service = DeviationLedgerService(db)
+    data = await service.list_ai_analysis_records(
+        ledger_id,
+        analysis_type=analysis_type,
+        document_version=document_version,
+        page=page,
+        page_size=page_size,
+    )
+    return build_response(data=data, meta={"page": page, "page_size": page_size, "total": data.total})
+
+
+@router.get(
+    "/{ledger_id}/ai-analysis-records/compare",
+    response_model=AiAnalysisCompareApiResponse,
+    summary="AI 分析记录对比",
+)
+async def compare_ai_analysis_records(
+    ledger_id: UUID,
+    current_user: RequiredUser,
+    ctx: PermissionContext = Depends(require_permission(_READ)),
+    db: AsyncSession = Depends(get_db),
+    base_id: UUID = Query(..., description="对比基准记录"),
+    target_id: UUID = Query(..., description="对比对象记录"),
+) -> ApiResponse:
+    """按问题清单做差集：新增 / 已整改 / 仍存在，并给四段文本差异。"""
+    service = DeviationLedgerService(db)
+    data = await service.compare_ai_analysis_records(ledger_id, base_id, target_id)
+    return build_response(data=data)
+
+
+@router.get(
+    "/{ledger_id}/ai-analysis-records/{record_id}",
+    response_model=AiAnalysisRecordApiResponse,
+    summary="AI 分析记录详情",
+)
+async def get_ai_analysis_record(
+    ledger_id: UUID,
+    record_id: UUID,
+    current_user: RequiredUser,
+    ctx: PermissionContext = Depends(require_permission(_READ)),
+    db: AsyncSession = Depends(get_db),
+) -> ApiResponse:
+    """单条分析记录详情（含问题清单与文档版本）。"""
+    service = DeviationLedgerService(db)
+    return build_response(data=await service.get_ai_analysis_record(ledger_id, record_id))
 
 
 @router.post("/{ledger_id}/investigation", response_model=LedgerDetailApiResponse, summary="提交调查")
@@ -600,8 +680,9 @@ async def upload_attachment(
     ctx: PermissionContext = Depends(require_permission(_UPDATE)),
     db: AsyncSession = Depends(get_db),
     file: UploadFile = File(..., description="附件文件"),
+    attachment_kind: str = Form("report", description="附件类别 report（调查报告）/ evidence（佐证材料）"),
 ) -> ApiResponse:
-    """单个附件上限 20MB，二进制进对象存储，DB 只存元数据。"""
+    """单个附件上限 20MB；调查报告必须先有已保存的 AI 分析。"""
     service = DeviationLedgerService(db)
     detail = await service.add_attachment(
         ledger_id,
@@ -609,6 +690,7 @@ async def upload_attachment(
         actor_id=current_user.id,
         actor_name=current_user.name or "-",
         actor_is_superuser=_is_superuser(ctx),
+        kind=attachment_kind,
     )
     return build_response(data=detail, message="附件已上传")
 

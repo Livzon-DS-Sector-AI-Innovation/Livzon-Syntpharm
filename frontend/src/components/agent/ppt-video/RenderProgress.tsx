@@ -1,8 +1,19 @@
 'use client'
 
-import { useEffect, useRef, useState } from 'react'
-import { useQuery, useQueryClient } from '@tanstack/react-query'
-import { Alert, App, Button, Progress, Space, Tag, Typography } from 'antd'
+import { useAppError } from '@/components/common/AppErrorProvider'
+import { formatError } from '@/lib/errors'
+import { useEffect,
+  useRef,
+  useState } from 'react'
+import { useQuery,
+  useQueryClient } from '@tanstack/react-query'
+import { Alert,
+  Button,
+  Progress,
+  Space,
+  Tag,
+  Typography,
+} from 'antd'
 import { PlayCircleOutlined, ReloadOutlined } from '@ant-design/icons'
 
 import { requestRender } from '@/actions/agent/ppt-video'
@@ -22,7 +33,7 @@ interface Props {
  * 让版本列表与 body_stale 同步，避免前端自己猜状态。
  */
 export default function RenderProgress({ detail }: Props) {
-  const { message } = App.useApp()
+  const { message } = useAppError()
   const queryClient = useQueryClient()
   const [submitting, setSubmitting] = useState(false)
   // 刚提交时的乐观态：轮询一旦返回同一个 job_id 就交给服务端数据
@@ -68,7 +79,7 @@ export default function RenderProgress({ detail }: Props) {
     const result = await requestRender(detail.id)
     setSubmitting(false)
     if (!result.success) {
-      message.error(result.message)
+      message.error(formatError(result))
       return
     }
     message.success(result.message)

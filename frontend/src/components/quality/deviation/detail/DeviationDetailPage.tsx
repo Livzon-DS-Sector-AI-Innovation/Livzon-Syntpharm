@@ -1,9 +1,19 @@
 'use client'
 
-import { useCallback, useRef, useState } from 'react'
+import { useAppError } from '@/components/common/AppErrorProvider'
+import { formatError } from '@/lib/errors'
+import { useCallback,
+  useRef,
+  useState } from 'react'
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
-import { Alert, App, Breadcrumb, Button, FloatButton, Popconfirm } from 'antd'
+import { Alert,
+  Breadcrumb,
+  Button,
+  FloatButton,
+  Input,
+  Modal,
+} from 'antd'
 import { ArrowLeftOutlined, DeleteOutlined, ReloadOutlined, VerticalAlignTopOutlined } from '@ant-design/icons'
 import { deleteDeviationLedger } from '@/actions/quality'
 import type {
@@ -42,11 +52,13 @@ export function DeviationDetailPage({
   optionsError = false,
 }: DeviationDetailPageProps) {
   const router = useRouter()
-  const { message } = App.useApp()
+  const { message } = useAppError()
   // 页面根节点：用于定位真正的滚动容器（AppShell 的 <main>）
   const pageRef = useRef<HTMLDivElement>(null)
   const [ledger, setLedger] = useState(initialLedger)
   const [deleting, setDeleting] = useState(false)
+  const [deleteOpen, setDeleteOpen] = useState(false)
+  const [deleteReason, setDeleteReason] = useState('')
   // AI 分析 → 调查表单的一次性填充载荷：由 AI 卡片写入、调查卡片消费后清空
   const [investigationPrefill, setInvestigationPrefill] = useState<DeviationInvestigationPrefill | null>(null)
   // 调查卡片的命令式入口：AI 卡片发出「一键填写」时展开表单（依赖稳定化，避免子组件重复渲染）
@@ -73,15 +85,20 @@ export function DeviationDetailPage({
   const activeSection = useActiveSection(pageRef, SCROLLSPY_SECTION_KEYS)
 
   const handleDelete = async () => {
+    const reason = deleteReason.trim()
+    if (reason.length < 4) {
+      message.warning('请填写删除原因（不少于 4 个字）')
+      return
+    }
     setDeleting(true)
-    const result = await deleteDeviationLedger(ledger.id)
+    const result = await deleteDeviationLedger(ledger.id, reason)
     setDeleting(false)
     if (result.code === 200) {
       message.success('偏差已删除')
       router.push(DEVIATION_LEDGER_PATH)
       router.refresh()
     } else {
-      message.error(result.message)
+      message.error(formatError(result))
     }
   }
 
@@ -101,18 +118,11 @@ export function DeviationDetailPage({
           <Button icon={<ArrowLeftOutlined />}>返回台账</Button>
         </Link>
         <div className="flex flex-wrap items-center gap-2">
-          <Popconfirm
-            title="删除该偏差？"
-            description="删除后不再出现在台账中（软删除，数据仍可追溯）。"
-            okText="删除"
-            okButtonProps={{ danger: true }}
-            cancelText="取消"
-            onConfirm={handleDelete}
-          >
-            <Button danger icon={<DeleteOutlined />} loading={deleting}>
+          {ledger.can_delete && (
+            <Button danger icon={<DeleteOutlined />} loading={deleting} onClick={() => setDeleteOpen(true)}>
               删除
             </Button>
-          </Popconfirm>
+          )}
           <Button icon={<ReloadOutlined />} onClick={() => router.refresh()}>
             刷新
           </Button>
@@ -170,6 +180,27 @@ export function DeviationDetailPage({
         target={() => getScrollElement(pageRef.current)}
         style={{ right: 24, bottom: 24 }}
       />
+      <Modal
+        open={deleteOpen}
+        title="删除偏差"
+        okText="确认删除"
+        cancelText="取消"
+        okButtonProps={{ danger: true, loading: deleting }}
+        onOk={handleDelete}
+        onCancel={() => setDeleteOpen(false)}
+      >
+        <p className="mb-2 text-[13px] text-[var(--color-slate,#5d5b54)]">
+          删除后不再出现在台账中（软删除，数据仍可追溯），删除人与原因会记入审计日志。
+        </p>
+        <Input.TextArea
+          rows={3}
+          maxLength={200}
+          showCount
+          value={deleteReason}
+          placeholder="请填写删除原因（不少于 4 个字）"
+          onChange={(event) => setDeleteReason(event.target.value)}
+        />
+      </Modal>
     </div>
   )
 }

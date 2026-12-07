@@ -18,12 +18,14 @@ import type {
   StandardQueryParams,
   CreateDepartmentContactRequest,
   UpdateDepartmentContactRequest,
-  UploadLcResponse,
   AiLogFilter,
   DepartmentContact,
   DepartmentContactListData,
   DepartmentMemberOption,
+  DeviationAiAnalysisCompare,
   DeviationAiAnalysisInput,
+  DeviationAiAnalysisRecordList,
+  DeviationAiAnalysisRecordQuery,
   DeviationAttachmentComment,
   DeviationAttachmentCommentCreateInput,
   DeviationAttachmentCommentUpdateInput,
@@ -734,20 +736,14 @@ export async function confirmDeptHead(capaId: string, data: unknown): Promise<Ca
   })
 }
 
-export async function uploadLcExcel(formData: FormData): Promise<UploadLcResponse> {
-  return apiFetch(`${getApiBaseUrl()}/api/v1/quality/lc-report/upload`, {
-    method: 'POST',
-    body: formData,
-  })
-}
-
 // ============ 偏差台账 ============
 
-/** 台账列表：状态 / 发生部门 / 发现日期区间筛选，按发现日期倒序 */
+/** 台账列表：偏差名称 / 状态 / 发生部门 / 发现日期区间筛选，按发现日期倒序 */
 export async function fetchDeviationLedgerList(
   params: DeviationLedgerFilters = {},
 ): Promise<DeviationLedgerListResult> {
   const searchParams = new URLSearchParams()
+  if (params.title) searchParams.set('title', params.title)
   if (params.reason_category) searchParams.set('reason_category', params.reason_category)
   if (params.status) searchParams.set('status', params.status)
   if (params.department) searchParams.set('department', params.department)
@@ -822,8 +818,9 @@ export async function fetchUpdateDeviationLedger(
 }
 
 /** 生成 AI 分析（生成后不落库，需再确认保存） */
-export async function fetchStartDeviationAiAnalysis(id: string): Promise<DeviationJobState> {
-  return apiFetchData<DeviationJobState>(`/api/v1/quality/deviation/ledger/${id}/ai-analysis`, {
+export async function fetchStartDeviationAiAnalysis(id: string, analysisType?: string): Promise<DeviationJobState> {
+  const suffix = analysisType ? `?analysis_type=${encodeURIComponent(analysisType)}` : ''
+  return apiFetchData<DeviationJobState>(`/api/v1/quality/deviation/ledger/${id}/ai-analysis${suffix}`, {
     method: 'POST',
   })
 }
@@ -842,6 +839,34 @@ export async function fetchCompleteDeviationAiAnalysis(
     method: 'POST',
     body: JSON.stringify(data),
   })
+}
+
+/** AI 分析记录列表（时间倒序，可按类型 / 文档版本筛选） */
+export async function fetchDeviationAiAnalysisRecords(
+  id: string,
+  params: DeviationAiAnalysisRecordQuery = {},
+): Promise<DeviationAiAnalysisRecordList> {
+  const query = new URLSearchParams()
+  if (params.page) query.set('page', String(params.page))
+  if (params.page_size) query.set('page_size', String(params.page_size))
+  if (params.analysis_type) query.set('analysis_type', params.analysis_type)
+  if (params.document_version) query.set('document_version', String(params.document_version))
+  const suffix = query.toString() ? `?${query.toString()}` : ''
+  return apiFetchData<DeviationAiAnalysisRecordList>(
+    `/api/v1/quality/deviation/ledger/${id}/ai-analysis-records${suffix}`,
+  )
+}
+
+/** 两次 AI 分析对比 */
+export async function fetchCompareDeviationAiAnalysis(
+  id: string,
+  baseId: string,
+  targetId: string,
+): Promise<DeviationAiAnalysisCompare> {
+  const query = new URLSearchParams({ base_id: baseId, target_id: targetId })
+  return apiFetchData<DeviationAiAnalysisCompare>(
+    `/api/v1/quality/deviation/ledger/${id}/ai-analysis-records/compare?${query.toString()}`,
+  )
 }
 
 /** 提交调查报告 */
@@ -1034,8 +1059,9 @@ export async function fetchBatchUpdateDeviationStatus(
 }
 
 /** 删除偏差（任意状态软删除，数据仍可追溯） */
-export async function fetchRemoveDeviationLedger(id: string): Promise<void> {
-  await apiFetchRaw(`/api/v1/quality/deviation/ledger/${id}`, { method: 'DELETE' })
+export async function fetchRemoveDeviationLedger(id: string, reason: string): Promise<void> {
+  const query = new URLSearchParams({ reason })
+  await apiFetchRaw(`/api/v1/quality/deviation/ledger/${id}?${query.toString()}`, { method: 'DELETE' })
 }
 
 // ============ 偏差组织配置 ============

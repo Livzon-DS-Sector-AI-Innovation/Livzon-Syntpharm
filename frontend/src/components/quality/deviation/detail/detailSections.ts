@@ -129,9 +129,9 @@ const SECTION_LIST: DeviationSectionMeta[] = [
   {
     key: 'final-code',
     label: '最终编号与归档',
-    subtitle: '填写归档编号后偏差关闭',
+    subtitle: '系统自动确认编号后流程终结',
     icon: NumberOutlined,
-    pendingLabel: '待填写',
+    pendingLabel: '',
     inNav: true,
   },
   {
@@ -183,10 +183,11 @@ export function isSectionVisible(key: DeviationSectionKey, ledger: DeviationLedg
       return (
         actions.includes('approve') ||
         actions.includes('reject') ||
-        (actions.includes('resubmit') && ledger.status === 'returned')
+        actions.includes('resubmit')
       )
     case 'final-code':
-      return actions.includes('final_code') || Boolean(ledger.final_code)
+      // 系统自动确认后展示留痕；历史待确认单据仍按 final_code 动作可见
+      return Boolean(ledger.final_code) || ledger.status === 'closed' || actions.includes('final_code')
     default:
       return true
   }
@@ -200,7 +201,7 @@ export function isSectionVisible(key: DeviationSectionKey, ledger: DeviationLedg
  * - AI 分析 / 调查记录：allowed_actions + can_edit_investigation
  * - 跨部门会签：逐行的 can_approve（审核）/ can_investigate（本部门调查）
  * - 审核流转：approve / reject / resubmit（退回后）
- * - 最终编号：allowed_actions 含 final_code
+ * - 最终编号：系统自动确认，只读留痕
  * - 审核记录 / 审核流程：只读区，恒为 false
  *
  * 注意：不使用 can_operate —— 它在调查环节同样为 true，会误亮「审核流转」。
@@ -225,10 +226,11 @@ export function isSectionActionable(key: DeviationSectionKey, ledger: DeviationL
       return (
         actions.includes('approve') ||
         actions.includes('reject') ||
-        (actions.includes('resubmit') && ledger.status === 'returned')
+        actions.includes('resubmit')
       )
     case 'final-code':
-      return actions.includes('final_code')
+      // 系统自动确认，不产生人工待办
+      return false
     default:
       return false
   }

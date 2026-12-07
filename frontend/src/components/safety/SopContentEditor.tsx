@@ -1,7 +1,17 @@
 'use client'
+import { formatError } from '@/lib/errors'
 
-import React, { useState, useCallback, useMemo, useEffect, useRef } from 'react'
-import { App, Button, Modal } from 'antd'
+import { useAppError } from '@/components/common/AppErrorProvider'
+import React,
+  { useState,
+  useCallback,
+  useMemo,
+  useEffect,
+  useRef } from 'react'
+import { Button,
+  Modal,
+  App,
+} from 'antd'
 import {
   DownloadOutlined,
   SaveOutlined,
@@ -911,7 +921,7 @@ export default function SopContentEditor({
   const [collapsedKeys, setCollapsedKeys] = useState<Record<string, boolean>>({})
   const [revisionOpinion, setRevisionOpinion] = useState('')
 
-  const { message } = App.useApp()
+  const { message } = useAppError()
 
   const saveTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null)
 
@@ -1080,7 +1090,7 @@ export default function SopContentEditor({
         setJustSaved(true); setIsDirty(false); onSaved()
       }
     } catch (err: unknown) {
-      message.error(err instanceof Error ? (err instanceof Error ? err.message : null) : '保存失败')
+      message.error(formatError(err, '保存失败'))
     } finally { setSaving(false) }
   }, [regulationId, fullContent, onSaved, sopName, regulationName, revisionMode, onReviseSave, revisionOpinion, message])
 
@@ -1098,7 +1108,7 @@ export default function SopContentEditor({
       URL.revokeObjectURL(url)
       message.success('PDF 下载已开始')
     } catch (err: unknown) {
-      message.error(err instanceof Error ? (err instanceof Error ? err.message : null) : '导出失败')
+      message.error(formatError(err, '导出失败'))
     } finally { setExporting(false) }
   }, [regulationId, regulationName, message])
 
@@ -1114,7 +1124,7 @@ export default function SopContentEditor({
       setSaving(false)
       await handleExport()
     } catch (err: unknown) {
-      message.error(err instanceof Error ? (err instanceof Error ? err.message : null) : '保存失败')
+      message.error(formatError(err, '保存失败'))
       setSaving(false)
     }
   }, [regulationId, fullContent, onSaved, handleExport, sopName, regulationName, message])

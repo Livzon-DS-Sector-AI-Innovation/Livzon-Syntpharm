@@ -1,8 +1,19 @@
 'use client'
 
-import { useEffect, useState } from 'react'
+import { useAppError } from '@/components/common/AppErrorProvider'
+import { formatError } from '@/lib/errors'
+import { useEffect,
+  useState } from 'react'
 import {
-  App, Button, Modal, Form, Input, Select, Switch, Popconfirm, Tag, Typography,
+  Button,
+  Modal,
+  Form,
+  Input,
+  Select,
+  Switch,
+  Popconfirm,
+  Tag,
+  Typography,
 } from 'antd'
 import { PlusOutlined, EditOutlined, DeleteOutlined, SafetyCertificateOutlined } from '@ant-design/icons'
 import { useQueryClient } from '@tanstack/react-query'
@@ -31,7 +42,7 @@ function tintForIndex(i: number): string {
 }
 
 export function RoleManagePanel({ roles }: Props) {
-  const { message } = App.useApp()
+  const { message } = useAppError()
   const queryClient = useQueryClient()
   const [modalOpen, setModalOpen] = useState(false)
   const [editingRole, setEditingRole] = useState<EquipmentRole | null>(null)
@@ -64,6 +75,7 @@ export function RoleManagePanel({ roles }: Props) {
       await deleteRole(id)
       message.success('角色已删除')
       queryClient.invalidateQueries({ queryKey: ['equipment-roles'] })
+      queryClient.invalidateQueries({ queryKey: ['equipment-personnel'] })
     } catch {
       message.error('删除失败')
     }
@@ -86,10 +98,11 @@ export function RoleManagePanel({ roles }: Props) {
         message.success('角色已创建')
       }
       queryClient.invalidateQueries({ queryKey: ['equipment-roles'] })
+      queryClient.invalidateQueries({ queryKey: ['equipment-personnel'] })
       setModalOpen(false)
     } catch (e) {
       if (e instanceof Error && e.message) {
-        message.error(e.message)
+        message.error(formatError(e))
       }
     } finally {
       setSubmitting(false)

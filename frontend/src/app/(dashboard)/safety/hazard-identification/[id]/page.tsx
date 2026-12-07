@@ -1,9 +1,14 @@
 
 'use client'
+import { formatError } from '@/lib/errors'
+import { useAppError } from '@/components/common/AppErrorProvider'
 
-import { useState } from 'react'
-import { useQuery, useQueryClient } from '@tanstack/react-query'
-import { useRouter, useParams } from 'next/navigation'
+import {
+  useState } from 'react'
+import { useQuery,
+  useQueryClient } from '@tanstack/react-query'
+import { useRouter,
+  useParams } from 'next/navigation'
 import {
   Card,
   Descriptions,
@@ -11,7 +16,6 @@ import {
   Button,
   Space,
   Typography,
-  App,
   Spin,
   Divider,
   Steps,
@@ -124,7 +128,7 @@ export default function HazardIdentificationDetailPage() {
   const params = useParams()
   const id = params.id as string
   const queryClient = useQueryClient()
-  const { message } = App.useApp()
+  const { message } = useAppError()
 
   const [runningScript, setRunningScript] = useState<number | null>(null)
   const [selectedStep, setSelectedStep] = useState(1)
@@ -192,7 +196,7 @@ export default function HazardIdentificationDetailPage() {
         const nextStep = getCurrentStepNum(data.ai_node_progress)
         setSelectedStep(nextStep)
       } else {
-        message.error(response.message || '执行失败')
+        message.error(formatError({ message: response.message }, '执行失败'))
       }
     } catch {
       message.error('执行失败')
@@ -209,7 +213,7 @@ export default function HazardIdentificationDetailPage() {
         // Update cache directly with the returned data
         queryClient.setQueryData(['safety-hazard-identification', id], response.data as HazardIdentification)
       } else {
-        message.error(response.message || '审核操作失败')
+        message.error(formatError({ message: response.message }, '审核操作失败'))
       }
     } catch {
       message.error('审核操作失败')
@@ -225,7 +229,7 @@ export default function HazardIdentificationDetailPage() {
         queryClient.setQueryData(['safety-hazard-identification', id], response.data as HazardIdentification)
         setEditModalVisible(false)
       } else {
-        message.error(response.message || '更新失败')
+        message.error(formatError({ message: response.message }, '更新失败'))
       }
     } catch {
       message.error('更新失败')

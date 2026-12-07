@@ -668,16 +668,33 @@ class _RowRepo:
         return self.row if self.row is not None and ledger_id == self.row.id else None
 
 
+class _EmptyScalars:
+    """SELECT 结果的 .scalars() 替身：一律为空。"""
+
+    def all(self) -> list[Any]:
+        return []
+
+
 class _NoopResult:
-    """UPDATE/DELETE 的结果替身，只需要 rowcount。"""
+    """SELECT/UPDATE/DELETE 的结果替身：空结果 + rowcount=0。"""
 
     rowcount = 0
+
+    def scalars(self) -> _EmptyScalars:
+        return _EmptyScalars()
+
+    def all(self) -> list[Any]:
+        return []
+
+    def scalar(self) -> None:
+        return None
 
 
 class _ServiceDB:
     def __init__(self) -> None:
         self.commits = 0
         self.statements: list[Any] = []
+        self.added: list[Any] = []
 
     async def commit(self) -> None:
         self.commits += 1
@@ -689,6 +706,15 @@ class _ServiceDB:
         # remove_attachment 会级联软删批注（UPDATE），这里只记录不执行
         self.statements.append(statement)
         return _NoopResult()
+
+    def add(self, obj: Any) -> None:
+        """记录新对象并补主键（SQLAlchemy default 只在 flush 时生效）。"""
+        if getattr(obj, "id", None) is None:
+            obj.id = uuid.uuid4()
+        self.added.append(obj)
+
+    async def flush(self) -> None:
+        return None
 
 
 def _service(row: DeviationLedger | None) -> tuple[_Service, _ServiceDB]:
@@ -1028,7 +1054,11 @@ async def test_submit_cross_dept_investigation_guards() -> None:
 async def test_submit_investigation_uses_transition_content(monkeypatch: pytest.MonkeyPatch) -> None:
     """提交调查走 transition 时以「不符合事项描述」作为审核意见正文。"""
     investigator = uuid.uuid4()
-    row = _row_ledger(status=LedgerStatus.PENDING_INVESTIGATION.value, handler_ids=[investigator])
+    row = _row_ledger(
+        status=LedgerStatus.PENDING_INVESTIGATION.value,
+        handler_ids=[investigator],
+        ai_analysis={"description": "已完成 AI 分析"},
+    )
     service, _db = _service(row)
 
     seen: dict[str, str] = {}
@@ -1063,7 +1093,11 @@ async def test_submit_investigation_uses_transition_content(monkeypatch: pytest.
 async def test_submit_investigation_attachment_only_uses_fallback_content(monkeypatch: pytest.MonkeyPatch) -> None:
     """附件路线提交：文本为空时审核意见正文回退为「以调查报告附件形式提交」。"""
     investigator = uuid.uuid4()
-    row = _record_row(status=LedgerStatus.PENDING_INVESTIGATION.value, handler_ids=[investigator])
+    row = _record_row(
+        status=LedgerStatus.PENDING_INVESTIGATION.value,
+        handler_ids=[investigator],
+        ai_analysis={"description": "已完成 AI 分析"},
+    )
     file_id = uuid.UUID(str(row.attachments[0]["file_id"]))
     service, _db = _service(row)
 
@@ -1121,4 +1155,5 @@ async def test_remove_attachment_blocked_when_referenced_by_record(monkeypatch: 
     other = uuid.uuid4()
     row.investigation_records = [{"nonconformity_description": "x", "attachments": [{"file_id": str(other)}]}]
     await service.remove_attachment(row.id, file_id, actor_id=investigator)
-    assert row.attachments == []
+    assert len(row.attachments or []) == 1
+    assert row.attachments[0]["is_deleted"] is True

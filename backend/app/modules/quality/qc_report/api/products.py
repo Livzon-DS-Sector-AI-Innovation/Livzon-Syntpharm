@@ -162,7 +162,68 @@ async def rejudge_api(
 
 
 # ── 导入 ────────────────────────────────────────────────
-@router.post("/import/preview", response_model=QcImportPreviewApiResponse, summary="解析两个文件并预览")
+# 心跳间隔：解析期间必须持续吐字节，否则会被上游按「空闲」断开
+# （Next dev 代理 proxyTimeout 默认 30s，nginx proxy_read_timeout 默认 60s）。
+SSE_HEARTBEAT_SECONDS = 10
+
+
+def _parse_json_form(raw: str | None, *, label: str) -> dict[str, str]:
+    """把 Form 里的 JSON 字符串转成 dict；格式错误直接 400（仍在流开始前）。"""
+    if not raw:
+        return {}
+    try:
+        parsed = json.loads(raw)
+    except json.JSONDecodeError as exc:
+        raise AppException(status_code=400, message=f"{label}的格式不正确，应为 JSON") from exc
+    if not isinstance(parsed, dict):
+        return {}
+    return {str(key): str(value) for key, value in parsed.items()}
+
+
+def _sse_response(
+    queue: asyncio.Queue[dict[str, object] | None],
+    *,
+    job_name: str,
+    job_id: uuid.UUID,
+) -> StreamingResponse:
+    """把队列里的进度事件转成 SSE 流，解析期间用注释帧保持连接活跃。"""
+
+    async def event_stream() -> AsyncIterator[bytes]:
+        try:
+            # 首行立即冲刷：先让上游拿到响应头，客户端才知道请求已被受理
+            yield b": connected\n\n"
+            while True:
+                try:
+                    item = await asyncio.wait_for(queue.get(), timeout=SSE_HEARTBEAT_SECONDS)
+                except TimeoutError:
+                    # 注释帧不以 data: 开头，前端按 \n\n 切帧时会自然忽略
+                    yield b": ping\n\n"
+                    continue
+                if item is None:
+                    break
+                yield f"data: {json.dumps(item, ensure_ascii=False)}\n\n".encode()
+        finally:
+            # 客户端断开时任务仍在后台跑，状态可在 core.background_jobs 查到
+            logger.info("qc_report stream closed", extra={"job_name": job_name, "job_id": str(job_id)})
+
+    return StreamingResponse(
+        event_stream(),
+        media_type="text/event-stream",
+        headers={
+            "Cache-Control": "no-cache",
+            "Connection": "keep-alive",
+            "X-Accel-Buffering": "no",
+        },
+    )
+
+
+@router.post(
+    "/import/preview",
+    # 实际返回 text/event-stream；response_model 仅用于让 OpenAPI 保留
+    # QcImportPreviewResponse 契约，避免生成的前端类型丢字段。
+    response_model=QcImportPreviewApiResponse,
+    summary="解析两个文件并预览（流式）",
+)
 async def preview_import_api(
     current_user: RequiredUser,
     standard_file: UploadFile = File(..., description="标准表（docx）"),
@@ -170,29 +231,60 @@ async def preview_import_api(
     product_id: uuid.UUID | None = Form(default=None, description="再次导入时传入已有品种，复用历史映射"),
     manual_mapping: str | None = Form(default=None, description='本次人工指定的对应关系 JSON：{"项目名": "列字母"}'),
     db: AsyncSession = Depends(get_db),
-) -> QcImportPreviewApiResponse:
+) -> StreamingResponse:
+    """解析两个文件并返回预览（SSE）。
+
+    结果表动辄数万行，解析要几十秒。同步返回会让响应头也等几十秒，
+    撞上代理/网关的空闲超时（实测 Next dev 30s 就断流）。所以改成：
+    先回响应头 → 解析放进后台任务 → 进度与结果通过事件推送。
+    """
     docx_bytes, docx_name, xlsx_bytes, xlsx_name = await _read_file_pair(standard_file, result_file)
     saved_mapping = await product_service.get_saved_mapping(db, product_id) if product_id else None
+    mapping = _parse_json_form(manual_mapping, label="对应关系")
 
-    mapping: dict[str, str] = {}
-    if manual_mapping:
+    queue: asyncio.Queue[dict[str, object] | None] = asyncio.Queue()
+    loop = asyncio.get_running_loop()
+
+    async def emit(payload: dict[str, object]) -> None:
+        await queue.put(payload)
+
+    def emit_from_thread(stage: str, percent: int, message: str) -> None:
+        # 解析在线程池里跑，回调必须线程安全地投递到事件循环
+        loop.call_soon_threadsafe(
+            queue.put_nowait,
+            {"stage": stage, "percent": percent, "message": message},
+        )
+
+    async def runner(job_id: uuid.UUID) -> dict[str, object]:
         try:
-            parsed = json.loads(manual_mapping)
-        except json.JSONDecodeError as exc:
-            raise AppException(status_code=400, message="对应关系的格式不正确，应为 JSON") from exc
-        if isinstance(parsed, dict):
-            mapping = {str(key): str(value) for key, value in parsed.items()}
+            preview = await asyncio.to_thread(
+                import_service.preview_import,
+                docx_bytes,
+                docx_name,
+                xlsx_bytes,
+                xlsx_name,
+                saved_mapping=saved_mapping,
+                manual_mapping=mapping,
+                on_progress=emit_from_thread,
+            )
+            payload = preview.model_dump(mode="json")
+            await emit({"stage": "done", "percent": 100, "message": "解析完成", "result": payload})
+            return payload
+        except AppException as exc:
+            # 「标准表/结果表解析失败：xxx」这类业务原因原样带给前端
+            logger.warning("qc_report preview rejected", extra={"job_id": str(job_id), "reason": exc.message})
+            await emit({"stage": "error", "percent": 100, "message": exc.message})
+            raise
+        except Exception:
+            logger.exception("qc_report preview failed", extra={"job_id": str(job_id)})
+            # 内部异常细节只留服务端日志
+            await emit({"stage": "error", "percent": 100, "message": "解析失败，请联系管理员查看服务端日志"})
+            raise
+        finally:
+            await queue.put(None)
 
-    preview = await asyncio.to_thread(
-        import_service.preview_import,
-        docx_bytes,
-        docx_name,
-        xlsx_bytes,
-        xlsx_name,
-        saved_mapping=saved_mapping,
-        manual_mapping=mapping,
-    )
-    return QcImportPreviewApiResponse(data=preview)
+    job_id = await submit_job("quality.qc-report-import-preview", runner)
+    return _sse_response(queue, job_name="preview", job_id=job_id)
 
 
 @router.post(
@@ -213,55 +305,59 @@ async def commit_import_api(
     manual_mapping: str | None = Form(default=None, description="人工指认的 JSON：{项目名: 列名}"),
     resolutions: str | None = Form(default=None, description='冲突裁决 JSON：{"列号|层": "docx"|"excel"|"none"}'),
 ) -> StreamingResponse:
-    """导入提交。返回 text/event-stream，边写库边推真实进度。
+    """导入提交。返回 text/event-stream，边解析边写库并推真实进度。
 
-    所有可能失败的校验（文件格式、未裁决冲突）都在流开始前完成，
-    仍以普通 JSON + 状态码返回；流里只出现进度、done、error 三类事件。
+    文件后缀等入参校验仍在流开始前完成（普通 JSON + 状态码）；
+    解析结果表要几十秒，所以解析也移入后台任务，失败原因通过 error 事件回传。
     """
     docx_bytes, docx_name, xlsx_bytes, xlsx_name = await _read_file_pair(standard_file, result_file)
+    mapping = _parse_json_form(manual_mapping, label="人工指认")
+    choices = _parse_json_form(resolutions, label="冲突裁决")
 
-    mapping: dict[str, str] = {}
-    if manual_mapping:
-        try:
-            parsed = json.loads(manual_mapping)
-        except json.JSONDecodeError as exc:
-            raise AppException(status_code=400, message="人工指认的格式不正确，应为 JSON") from exc
-        if isinstance(parsed, dict):
-            mapping = {str(key): str(value) for key, value in parsed.items()}
-
-    choices: dict[str, str] = {}
-    if resolutions:
-        try:
-            parsed_choices = json.loads(resolutions)
-        except json.JSONDecodeError as exc:
-            raise AppException(status_code=400, message="冲突裁决的格式不正确，应为 JSON") from exc
-        if isinstance(parsed_choices, dict):
-            choices = {str(key): str(value) for key, value in parsed_choices.items()}
-
-    # 409 / 400 在这里抛出，仍是普通 JSON 响应
-    # 整簿解析是纯 CPU 操作，放线程池避免阻塞事件循环
-    prepared = await asyncio.to_thread(
-        import_service.prepare_import,
-        docx_bytes=docx_bytes,
-        docx_name=docx_name,
-        xlsx_bytes=xlsx_bytes,
-        xlsx_name=xlsx_name,
-        name=name,
-        abbr=abbr,
-        category=category,
-        quality_standard=quality_standard,
-        manual_mapping=mapping,
-        resolutions=choices,
-    )
-
-    # 写库走 core.jobs（状态落 core.background_jobs，避免 create_task 处理业务逻辑）；
+    # 解析与写库都走 core.jobs（状态落 core.background_jobs，避免 create_task 处理业务逻辑）；
     # 进度用进程内队列转给 SSE，任务本身可被 core.background_jobs 追踪与事后排查。
     queue: asyncio.Queue[dict[str, object] | None] = asyncio.Queue()
+    loop = asyncio.get_running_loop()
 
     async def emit(payload: dict[str, object]) -> None:
         await queue.put(payload)
 
+    def emit_from_thread(stage: str, percent: int, message: str) -> None:
+        loop.call_soon_threadsafe(
+            queue.put_nowait,
+            {"stage": stage, "percent": percent, "message": message},
+        )
+
     async def runner(job_id: uuid.UUID) -> dict[str, Any]:
+        try:
+            # 整簿解析是纯 CPU 操作，放线程池避免阻塞事件循环；
+            # 必须在后台任务里做，否则响应头要等解析完才发出，会被代理超时掐断。
+            prepared = await asyncio.to_thread(
+                import_service.prepare_import,
+                docx_bytes=docx_bytes,
+                docx_name=docx_name,
+                xlsx_bytes=xlsx_bytes,
+                xlsx_name=xlsx_name,
+                name=name,
+                abbr=abbr,
+                category=category,
+                quality_standard=quality_standard,
+                manual_mapping=mapping,
+                resolutions=choices,
+                on_progress=emit_from_thread,
+            )
+        except AppException as exc:
+            # 「品种已存在」「存在未裁决冲突」等业务原因原样带给前端
+            logger.warning("qc_report import rejected", extra={"job_id": str(job_id), "reason": exc.message})
+            await emit({"stage": "error", "percent": 100, "message": exc.message})
+            await queue.put(None)
+            raise
+        except Exception:
+            logger.exception("qc_report import prepare failed", extra={"job_id": str(job_id)})
+            await emit({"stage": "error", "percent": 100, "message": "解析失败，请联系管理员查看服务端日志"})
+            await queue.put(None)
+            raise
+
         # 流式响应不能用 get_db（它会在 yield 后自动 commit），这里自建会话
         async with async_session_factory() as session:
             try:
@@ -295,29 +391,7 @@ async def commit_import_api(
                 await queue.put(None)
 
     job_id = await submit_job("quality.qc-report-import", runner)
-
-    async def event_stream() -> AsyncIterator[bytes]:
-        try:
-            # 首行立即冲刷，避免代理缓冲把整段进度攒到最后
-            yield b": connected\n\n"
-            while True:
-                item = await queue.get()
-                if item is None:
-                    break
-                yield f"data: {json.dumps(item, ensure_ascii=False)}\n\n".encode()
-        finally:
-            # 客户端断开：任务仍在后台跑，状态可在 core.background_jobs 查到
-            logger.info("qc_report import stream closed", extra={"job_id": str(job_id)})
-
-    return StreamingResponse(
-        event_stream(),
-        media_type="text/event-stream",
-        headers={
-            "Cache-Control": "no-cache",
-            "Connection": "keep-alive",
-            "X-Accel-Buffering": "no",
-        },
-    )
+    return _sse_response(queue, job_name="import", job_id=job_id)
 
 
 __all__ = ["router"]

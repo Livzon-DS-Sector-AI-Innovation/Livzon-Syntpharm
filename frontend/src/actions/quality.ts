@@ -1,5 +1,7 @@
 'use server'
 
+import { formatError } from '@/lib/errors'
+
 import { revalidatePath } from 'next/cache'
 import type { components } from '@/types/generated/schema'
 import type { ApiResponse } from '@/types/common'
@@ -16,8 +18,10 @@ import type {
   AiLogItem,
   AiLogListResponse,
   AiLogFilter,
-  UploadLcResponse,
+  DeviationAiAnalysisCompare,
   DeviationAiAnalysisInput,
+  DeviationAiAnalysisRecordList,
+  DeviationAiAnalysisRecordQuery,
   DeviationAttachmentComment,
   DeviationAttachmentCommentCreateInput,
   DeviationAttachmentCommentUpdateInput,
@@ -557,21 +561,22 @@ export async function deleteCapa(capaId: string) {
 export async function createDepartmentContact(data: CreateDepartmentContactRequest) {
   const result = await QualityServer.createDepartmentContact(data)
   revalidatePath('/quality')
-  revalidatePath('/quality/department-contacts')
+  //: 客户端列表缓存由对应组件的 invalidateQueries 负责，revalidatePath 只影响 RSC
+  revalidatePath('/quality/settings')
   return result
 }
 
 export async function updateDepartmentContact(contactId: string, data: UpdateDepartmentContactRequest) {
   const result = await QualityServer.updateDepartmentContact(contactId, data)
   revalidatePath('/quality')
-  revalidatePath('/quality/department-contacts')
+  revalidatePath('/quality/settings')
   return result
 }
 
 export async function deleteDepartmentContact(contactId: string) {
   await QualityServer.deleteDepartmentContact(contactId)
   revalidatePath('/quality')
-  revalidatePath('/quality/department-contacts')
+  revalidatePath('/quality/settings')
 }
 
 // ============ Label Verification Server Actions ============
@@ -659,14 +664,6 @@ export async function confirmDeptHead(capaId: string, data: unknown) {
   return result
 }
 
-export async function uploadLcExcel(file: File): Promise<UploadLcResponse> {
-  const formData = new FormData()
-  formData.append('file', file)
-  const result = await QualityServer.uploadLcExcel(formData)
-  revalidatePath('/quality')
-  return result
-}
-
 // ============ Doc Check Actions ============
 
 /** 启动文档 AI 预审 */
@@ -734,7 +731,7 @@ async function runDeviationAction(
     console.error(fallbackMessage, error)
     return {
       code: 500,
-      message: error instanceof Error ? error.message : fallbackMessage,
+      message: formatError(error, fallbackMessage),
       data: null,
     }
   }
@@ -754,15 +751,18 @@ export interface DeviationJobActionResult {
 }
 
 /** 提交 AI 分析任务：大模型耗时不可控，接口只返回 job_id，结果由轮询获取 */
-export async function startDeviationAiAnalysis(id: string): Promise<DeviationJobActionResult> {
+export async function startDeviationAiAnalysis(
+  id: string,
+  analysisType?: string,
+): Promise<DeviationJobActionResult> {
   try {
-    const data = await QualityServer.fetchStartDeviationAiAnalysis(id)
+    const data = await QualityServer.fetchStartDeviationAiAnalysis(id, analysisType)
     return { code: 200, message: '任务已提交', data }
   } catch (error) {
     console.error('AI 分析提交失败', error)
     return {
       code: 500,
-      message: error instanceof Error ? error.message : 'AI 分析提交失败',
+      message: formatError(error, 'AI 分析提交失败'),
       data: null,
     }
   }
@@ -777,9 +777,38 @@ export async function getDeviationJobStatus(jobId: string): Promise<DeviationJob
     console.error('查询 AI 分析任务状态失败', error)
     return {
       code: 500,
-      message: error instanceof Error ? error.message : '查询任务状态失败',
+      message: formatError(error, '查询任务状态失败'),
       data: null,
     }
+  }
+}
+
+/** AI 分析记录列表（时间倒序，可按类型 / 文档版本切换） */
+export async function listDeviationAiAnalysisRecords(
+  id: string,
+  params: DeviationAiAnalysisRecordQuery = {},
+): Promise<ApiResponse<DeviationAiAnalysisRecordList | null>> {
+  try {
+    const data = await QualityServer.fetchDeviationAiAnalysisRecords(id, params)
+    return { code: 200, message: 'ok', data }
+  } catch (error) {
+    console.error('AI 分析记录加载失败', error)
+    return { code: 500, message: error instanceof Error ? error.message : '记录加载失败', data: null }
+  }
+}
+
+/** 两次 AI 分析对比 */
+export async function compareDeviationAiAnalysis(
+  id: string,
+  baseId: string,
+  targetId: string,
+): Promise<ApiResponse<DeviationAiAnalysisCompare | null>> {
+  try {
+    const data = await QualityServer.fetchCompareDeviationAiAnalysis(id, baseId, targetId)
+    return { code: 200, message: 'ok', data }
+  } catch (error) {
+    console.error('AI 分析对比失败', error)
+    return { code: 500, message: error instanceof Error ? error.message : '对比失败', data: null }
   }
 }
 
@@ -929,7 +958,7 @@ async function runAttachmentCommentAction<T>(
     console.error(fallbackMessage, error)
     return {
       code: 500,
-      message: error instanceof Error ? error.message : fallbackMessage,
+      message: formatError(error, fallbackMessage),
       data: null,
     }
   }
@@ -984,15 +1013,15 @@ export async function batchUpdateDeviationStatus(
     console.error('偏差批量更新失败', error)
     return {
       code: 500,
-      message: error instanceof Error ? error.message : '批量更新失败',
+      message: formatError(error, '批量更新失败'),
       data: null,
     }
   }
 }
 
-export async function deleteDeviationLedger(id: string): Promise<ApiResponse<null>> {
+export async function deleteDeviationLedger(id: string, reason: string): Promise<ApiResponse<null>> {
   try {
-    await QualityServer.fetchRemoveDeviationLedger(id)
+    await QualityServer.fetchRemoveDeviationLedger(id, reason)
     revalidatePath('/quality/deviation')
     revalidatePath('/quality/deviation/ledger')
     return { code: 200, message: '删除成功', data: null }
@@ -1000,7 +1029,7 @@ export async function deleteDeviationLedger(id: string): Promise<ApiResponse<nul
     console.error('偏差删除失败', error)
     return {
       code: 500,
-      message: error instanceof Error ? error.message : '删除失败',
+      message: formatError(error, '删除失败'),
       data: null,
     }
   }
@@ -1011,13 +1040,13 @@ export async function updateDeviationNotifySettingsAction(
 ): Promise<ApiResponse<DeviationNotifySettings | null>> {
   try {
     const data = await QualityServer.fetchUpdateDeviationNotifySettings(input)
-    revalidatePath('/quality/department-contacts')
+    revalidatePath('/quality/settings')
     return { code: 200, message: '通知设置已保存', data }
   } catch (error) {
     console.error('通知设置保存失败', error)
     return {
       code: 500,
-      message: error instanceof Error ? error.message : '通知设置保存失败',
+      message: formatError(error, '通知设置保存失败'),
       data: null,
     }
   }
@@ -1033,7 +1062,7 @@ export async function sendDeviationNotifyTestAction(): Promise<
     console.error('偏差通知测试失败', error)
     return {
       code: 500,
-      message: error instanceof Error ? error.message : '偏差通知测试失败',
+      message: formatError(error, '偏差通知测试失败'),
       data: null,
     }
   }
@@ -1045,13 +1074,13 @@ export async function submitWeeklyConfirmation(
   try {
     const data = await QualityServer.upsertWeeklyConfirmation(input)
     revalidatePath('/quality/deviation')
-    revalidatePath('/quality/department-contacts')
+    revalidatePath('/quality/settings')
     return { code: 200, message: '确认成功', data }
   } catch (error) {
     console.error('部门周确认提交失败', error)
     return {
       code: 500,
-      message: error instanceof Error ? error.message : '确认失败',
+      message: formatError(error, '确认失败'),
       data: null,
     }
   }

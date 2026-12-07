@@ -1,10 +1,13 @@
 'use client'
 
-import { useMemo, useState } from 'react'
-import { useQuery, useQueryClient } from '@tanstack/react-query'
+import { useAppError } from '@/components/common/AppErrorProvider'
+import { formatError } from '@/lib/errors'
+import { useMemo,
+  useState } from 'react'
+import { useQuery,
+  useQueryClient } from '@tanstack/react-query'
 import {
   Alert,
-  App,
   Button,
   Empty,
   Form,
@@ -82,7 +85,7 @@ function StandardLink({ href, label, field }: { href: string; label: string; fie
 }
 
 export default function WorkActivityLedgerClient() {
-  const { message } = App.useApp()
+  const { message } = useAppError()
   const queryClient = useQueryClient()
   const [form] = Form.useForm<WorkActivityHazardCreate>()
   const [page, setPage] = useState(1)
@@ -237,8 +240,8 @@ export default function WorkActivityLedgerClient() {
       }
       closeEditor()
       await queryClient.invalidateQueries({ queryKey: [QUERY_KEY] })
-    } catch (error: unknown) {
-      message.error(error instanceof Error ? error.message : editing ? '更新失败' : '创建失败')
+    } catch {
+      message.error(editing ? '更新失败' : '创建失败')
     } finally {
       setSubmitting(false)
     }
@@ -253,7 +256,7 @@ export default function WorkActivityLedgerClient() {
       }
       await queryClient.invalidateQueries({ queryKey: [QUERY_KEY] })
     } catch (error: unknown) {
-      message.error(error instanceof Error ? error.message : '删除失败')
+      message.error(formatError(error, '删除失败'))
     }
   }
 
@@ -264,7 +267,7 @@ export default function WorkActivityLedgerClient() {
       downloadBlob(blob, filename)
       message.success('导出成功')
     } catch (error: unknown) {
-      message.error(error instanceof Error ? error.message : '导出失败')
+      message.error(formatError(error, '导出失败'))
     } finally {
       setExporting(false)
     }

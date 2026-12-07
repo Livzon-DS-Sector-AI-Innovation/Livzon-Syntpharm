@@ -1,15 +1,19 @@
 'use client'
 
-import { useState, useEffect } from 'react'
+import { useAppError } from '@/components/common/AppErrorProvider'
+import { formatError } from '@/lib/errors'
+import { useState,
+  useEffect } from 'react'
 import { useRouter } from 'next/navigation'
 import dynamic from 'next/dynamic'
-import { App, Space,
+import {
+  Space,
   Button,
   Descriptions,
   Tag,
   Spin,
   Select,
-  Input
+  Input,
 } from 'antd'
 import { ArrowLeftOutlined, ArrowUpOutlined, ArrowDownOutlined, EditOutlined, SaveOutlined, CloseOutlined } from '@ant-design/icons'
 import { Candidate } from '@/types/hr'
@@ -27,7 +31,7 @@ interface CandidateDetailClientProps {
 export default function CandidateDetailClient({
   candidate
 }: CandidateDetailClientProps) {
-  const { message } = App.useApp()
+  const { message } = useAppError()
   const router = useRouter()
   const [pdfLoading, setPdfLoading] = useState(true)
   const [pdfError, setPdfError] = useState(false)
@@ -92,7 +96,7 @@ export default function CandidateDetailClient({
       setRecommendationLevel(value)
       message.success('推荐等级更新成功')
     } catch (err: unknown) {
-      message.error(err instanceof Error ? err.message : '更新失败')
+      message.error(formatError(err, '更新失败'))
     } finally {
       setUpdating(false)
     }
@@ -112,7 +116,7 @@ export default function CandidateDetailClient({
       setIsEditing(false)
       router.refresh()
     } catch (err: unknown) {
-      message.error(err instanceof Error ? err.message : '保存失败')
+      message.error(formatError(err, '保存失败'))
     } finally {
       setSaving(false)
     }
