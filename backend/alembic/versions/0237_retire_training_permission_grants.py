@@ -8,8 +8,8 @@
 不物理删除，与 ``_retire_orphan_builtin_roles`` 的处置风格一致。
 ``downgrade`` 故意不回滚授权状态，原因见函数内注释。
 
-Revision ID: 0236_retire_training_permission_grants
-Revises: 0235_drop_deviation_actor_fks
+Revision ID: 0237_retire_training_permission_grants
+Revises: 0236_auto_close_pending_final_code_ledgers
 Create Date: 2026-12-07
 """
 
@@ -18,8 +18,8 @@ from collections.abc import Sequence
 from alembic import op
 
 # revision identifiers, used by Alembic.
-revision: str = "0236_retire_training_permission_grants"
-down_revision: str | None = "0235_drop_deviation_actor_fks"
+revision: str = "0237_retire_training_permission_grants"
+down_revision: str | None = "0236_auto_close_pending_final_code_ledgers"
 branch_labels: str | Sequence[str] | None = None
 depends_on: str | Sequence[str] | None = None
 
