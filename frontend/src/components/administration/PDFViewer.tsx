@@ -102,7 +102,7 @@ export default function PDFViewer({ base64, fileName, fileType }: PDFViewerProps
   if (status === 'loading') {
     return (
       <div className="flex flex-col items-center justify-center h-64 gap-4">
-        <span className="text-gray-500">PDF 加载中...</span>
+        <span className="text-[var(--text-tertiary)]">PDF 加载中...</span>
         {downloadUrl && (
           <a href={downloadUrl} download={fileName || 'file.pdf'}>
             <Button icon={<DownloadOutlined />}>下载原文件查看</Button>

@@ -174,7 +174,7 @@ function RecordCard({
       className={`cursor-pointer rounded-md border px-3 py-2 transition ${
         checked
           ? 'border-[var(--color-brand,#1f6feb)] bg-[#f3f7ff]'
-          : 'border-[var(--color-hairline,#e5e3df)] bg-white hover:border-[#c9c5bd]'
+          : 'border-[var(--color-hairline,#e5e3df)] bg-[var(--bg-surface)] hover:border-[#c9c5bd]'
       }`}
       onClick={onToggle}
     >

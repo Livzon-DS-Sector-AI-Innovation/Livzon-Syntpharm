@@ -108,7 +108,7 @@ export default function PreJobPlanClient() {
           <Card
             title={
               <div className="text-center">
-                <div className="text-xs text-gray-500 mb-1">
+                <div className="text-xs text-[var(--text-tertiary)] mb-1">
                   QR.SOP.PM.003/18（格式） P2/12
                 </div>
                 <div className="text-lg font-bold">丽珠集团福州福兴医药有限公司</div>
@@ -122,23 +122,23 @@ export default function PreJobPlanClient() {
               <table className="w-full border-collapse text-sm">
                 <tbody>
                   <tr className="border border-gray-300">
-                    <td className="border border-gray-300 px-3 py-2 w-24 bg-gray-50">姓  名</td>
+                    <td className="border border-gray-300 px-3 py-2 w-24 bg-[var(--bg-subtle)]">姓  名</td>
                     <td className="border border-gray-300 px-3 py-2 w-32">{selectedEmployee.name}</td>
-                    <td className="border border-gray-300 px-3 py-2 w-24 bg-gray-50">部  门</td>
+                    <td className="border border-gray-300 px-3 py-2 w-24 bg-[var(--bg-subtle)]">部  门</td>
                     <td className="border border-gray-300 px-3 py-2">{selectedEmployee.department}</td>
                   </tr>
                   <tr className="border border-gray-300">
-                    <td className="border border-gray-300 px-3 py-2 bg-gray-50">工作卡号</td>
+                    <td className="border border-gray-300 px-3 py-2 bg-[var(--bg-subtle)]">工作卡号</td>
                     <td className="border border-gray-300 px-3 py-2">{selectedEmployee.employee_number}</td>
-                    <td className="border border-gray-300 px-3 py-2 bg-gray-50">报到日期</td>
+                    <td className="border border-gray-300 px-3 py-2 bg-[var(--bg-subtle)]">报到日期</td>
                     <td className="border border-gray-300 px-3 py-2">{selectedEmployee.hire_date || ''}</td>
                   </tr>
                   <tr className="border border-gray-300">
-                    <td className="border border-gray-300 px-3 py-2 bg-gray-50">职  位</td>
+                    <td className="border border-gray-300 px-3 py-2 bg-[var(--bg-subtle)]">职  位</td>
                     <td className="border border-gray-300 px-3 py-2" colSpan={3}>{selectedEmployee.position}</td>
                   </tr>
                   <tr className="border border-gray-300">
-                    <td className="border border-gray-300 px-3 py-2 bg-gray-50">类  别</td>
+                    <td className="border border-gray-300 px-3 py-2 bg-[var(--bg-subtle)]">类  别</td>
                     <td className="border border-gray-300 px-3 py-2" colSpan={3}>
                       <span className="mr-4">□ 新员工</span>
                       <span className="mr-4">□ 岗位/职位变动</span>
@@ -153,7 +153,7 @@ export default function PreJobPlanClient() {
               <div className="font-bold mb-2 border-b border-gray-300 pb-1">第二部分：培训计划</div>
               <table className="w-full border-collapse text-sm">
                 <thead>
-                  <tr className="border border-gray-300 bg-gray-50">
+                  <tr className="border border-gray-300 bg-[var(--bg-subtle)]">
                     <th className="border border-gray-300 px-3 py-2 text-left w-16">序号</th>
                     <th className="border border-gray-300 px-3 py-2 text-left">培训内容</th>
                     <th className="border border-gray-300 px-3 py-2 text-left w-32">完成期限</th>
@@ -181,27 +181,27 @@ export default function PreJobPlanClient() {
               <table className="w-full border-collapse text-sm">
                 <tbody>
                   <tr className="border border-gray-300">
-                    <td className="border border-gray-300 px-3 py-2 w-48 bg-gray-50">部门负责人</td>
+                    <td className="border border-gray-300 px-3 py-2 w-48 bg-[var(--bg-subtle)]">部门负责人</td>
                     <td className="border border-gray-300 px-3 py-2"></td>
-                    <td className="border border-gray-300 px-3 py-2 w-24 bg-gray-50">日  期</td>
+                    <td className="border border-gray-300 px-3 py-2 w-24 bg-[var(--bg-subtle)]">日  期</td>
                     <td className="border border-gray-300 px-3 py-2 w-48"></td>
                   </tr>
                   <tr className="border border-gray-300">
-                    <td className="border border-gray-300 px-3 py-2 bg-gray-50">人事行政部负责人</td>
+                    <td className="border border-gray-300 px-3 py-2 bg-[var(--bg-subtle)]">人事行政部负责人</td>
                     <td className="border border-gray-300 px-3 py-2"></td>
-                    <td className="border border-gray-300 px-3 py-2 bg-gray-50">日  期</td>
-                    <td className="border border-gray-300 px-3 py-2"></td>
-                  </tr>
-                  <tr className="border border-gray-300">
-                    <td className="border border-gray-300 px-3 py-2 bg-gray-50">QA负责人</td>
-                    <td className="border border-gray-300 px-3 py-2"></td>
-                    <td className="border border-gray-300 px-3 py-2 bg-gray-50">日  期</td>
+                    <td className="border border-gray-300 px-3 py-2 bg-[var(--bg-subtle)]">日  期</td>
                     <td className="border border-gray-300 px-3 py-2"></td>
                   </tr>
                   <tr className="border border-gray-300">
-                    <td className="border border-gray-300 px-3 py-2 bg-gray-50">质量管理负责人</td>
+                    <td className="border border-gray-300 px-3 py-2 bg-[var(--bg-subtle)]">QA负责人</td>
                     <td className="border border-gray-300 px-3 py-2"></td>
-                    <td className="border border-gray-300 px-3 py-2 bg-gray-50">日  期</td>
+                    <td className="border border-gray-300 px-3 py-2 bg-[var(--bg-subtle)]">日  期</td>
+                    <td className="border border-gray-300 px-3 py-2"></td>
+                  </tr>
+                  <tr className="border border-gray-300">
+                    <td className="border border-gray-300 px-3 py-2 bg-[var(--bg-subtle)]">质量管理负责人</td>
+                    <td className="border border-gray-300 px-3 py-2"></td>
+                    <td className="border border-gray-300 px-3 py-2 bg-[var(--bg-subtle)]">日  期</td>
                     <td className="border border-gray-300 px-3 py-2"></td>
                   </tr>
                 </tbody>

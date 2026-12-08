@@ -50,9 +50,9 @@ export interface SectionTone {
  * 导航 chip 统一主色：chip 表达的是「当前位置」，与板块是否待办无关，
  * 因此两套 tone 共用同一组 chip 样式。
  */
-const CHIP_ACTIVE = 'border-[#5645D4] bg-[#5645D4]'
-const CHIP_HOVER_BORDER = 'hover:border-[#5645D4]'
-const CHIP_HOVER_TEXT = 'group-hover:text-[#5645D4]'
+const CHIP_ACTIVE = 'border-[var(--accent-primary)] bg-[var(--accent-primary)]'
+const CHIP_HOVER_BORDER = 'hover:border-[var(--accent-primary)]'
+const CHIP_HOVER_TEXT = 'group-hover:text-[var(--accent-primary)]'
 
 /** 常态：中性灰，只做区域分隔，不抢注意力 */
 export const SECTION_TONE: SectionTone = {
@@ -66,9 +66,9 @@ export const SECTION_TONE: SectionTone = {
 
 /** 待办：主色紫，语义是「当前登录人需要在这里动手」 */
 export const PENDING_TONE: SectionTone = {
-  bar: 'bg-[#5645D4]',
-  headerBg: 'bg-[#F6F4FE]',
-  iconBox: 'bg-[#EBE8FB] text-[#5645D4]',
+  bar: 'bg-[var(--accent-primary)]',
+  headerBg: 'bg-[var(--accent-tint)]',
+  iconBox: 'bg-[var(--accent-tint)] text-[var(--accent-primary)]',
   chipActive: CHIP_ACTIVE,
   chipHoverBorder: CHIP_HOVER_BORDER,
   chipHoverText: CHIP_HOVER_TEXT,

@@ -98,7 +98,7 @@ export default function RenderProgress({ detail }: Props) {
   }
 
   return (
-    <div className="rounded-xl border border-[#E5E3DF] bg-white px-5 py-4">
+    <div className="rounded-xl border border-[#E5E3DF] bg-[var(--bg-surface)] px-5 py-4">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <Space size={8} wrap>
           <Typography.Title level={4} className="!mb-0 !text-[18px]">
@@ -133,7 +133,7 @@ export default function RenderProgress({ detail }: Props) {
         <Progress
           percent={job?.progress ?? 0}
           status="active"
-          strokeColor="#5645D4"
+          strokeColor="var(--accent-primary)"
           className="!mt-3 !mb-0"
           size="small"
         />

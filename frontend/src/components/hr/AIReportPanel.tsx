@@ -55,7 +55,7 @@ export default function AIReportPanel({ content }: AIReportPanelProps) {
   const visibleText = safeSlice(content, displayLength)
 
   return (
-    <div className="bg-gray-50 rounded-lg p-4 text-sm leading-relaxed prose prose-sm max-w-none min-h-[120px]">
+    <div className="bg-[var(--bg-subtle)] rounded-lg p-4 text-sm leading-relaxed prose prose-sm max-w-none min-h-[120px]">
       {phase !== 'done' && (
         <div className={`flex items-center gap-2 mb-3 ${phase === 'thinking' ? 'flex-col justify-center py-6' : ''}`}>
           <div className={`relative ${phase === 'thinking' ? 'w-12 h-12' : 'w-8 h-8'}`}>
@@ -67,10 +67,10 @@ export default function AIReportPanel({ content }: AIReportPanelProps) {
               }}
             />
             <div
-              className={`absolute bg-gray-50 rounded-full ${phase === 'thinking' ? 'inset-1' : 'inset-[2px]'}`}
+              className={`absolute bg-[var(--bg-subtle)] rounded-full ${phase === 'thinking' ? 'inset-1' : 'inset-[2px]'}`}
             />
           </div>
-          <span className="text-gray-500 text-sm">深度思考中</span>
+          <span className="text-[var(--text-tertiary)] text-sm">深度思考中</span>
         </div>
       )}
 

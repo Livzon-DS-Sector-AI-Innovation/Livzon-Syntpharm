@@ -1,41 +1,42 @@
 /**
- * 工业风格主题色彩令牌
- * 用于设备台账页面的视觉增强
+ * 原料药厂设备台账工业样式工具类
+ *
+ * 色彩令牌已统一收敛至全站冷中性 + 动态强调色 + WCAG 2.2 AA 语义色体系（globals.css），
+ * 不再维护独立硬编码色系；保留一屏三段式内滚布局与等宽编号排版工具类。
  */
 
 :root {
-  /* 主色调 */
-  --color-deep-steel: #1e293b;    /* 深蓝灰，用于标题和重点文字 */
-  --color-machine-blue: #0ea5e9;  /* 机械蓝，用于链接和强调 */
-  --color-safety-orange: #f97316; /* 安全橙，用于警示和操作按钮 */
-  --color-signal-green: #10b981;  /* 信号绿，用于成功状态 */
-  
+  /* 映射到全站统一令牌，兼容既有引用 */
+  --color-deep-steel: var(--color-text-primary);
+  --color-machine-blue: var(--accent-primary);
+  --color-safety-orange: var(--sem-warning);
+  --color-signal-green: var(--sem-success);
+
   /* 背景层 */
-  --color-panel-base: #f8fafc;    /* 面板底 */
-  --color-surface: #ffffff;       /* 卡片面 */
-  --color-border: #e2e8f0;        /* 分割线 */
-  
-  /* 状态色（与 StatusBadge 保持一致） */
-  --status-running-bg: #d1fae5;
-  --status-running-text: #10b981;
-  --status-standby-bg: #e0e7ff;
-  --status-standby-text: #6366f1;
-  --status-maintenance-bg: #ffedd5;
-  --status-maintenance-text: #f97316;
-  --status-offline-bg: #f1f5f9;
-  --status-offline-text: #94a3b8;
-  --status-scrapped-bg: #fee2e2;
-  --status-scrapped-text: #ef4444;
+  --color-panel-base: var(--color-bg-canvas);
+  --color-surface-card: var(--color-bg-surface);
+  --color-border-industrial: var(--color-border);
+
+  /* 设备状态语义色（与全站 WCAG 2.2 AA 固定语义色一致） */
+  --status-running-bg: var(--sem-success-bg);
+  --status-running-text: var(--sem-success);
+  --status-standby-bg: var(--sem-info-bg);
+  --status-standby-text: var(--sem-info);
+  --status-maintenance-bg: var(--sem-warning-bg);
+  --status-maintenance-text: var(--sem-warning);
+  --status-offline-bg: var(--sem-neutral-bg);
+  --status-offline-text: var(--sem-neutral);
+  --status-scrapped-bg: var(--sem-error-bg);
+  --status-scrapped-text: var(--sem-error);
 }
 
-/* 应用工业色彩到设备台账页面 */
+/* 设备台账页面标题 */
 .equipment-page-title {
-  color: var(--color-deep-steel);
+  color: var(--color-text-primary);
 }
 
 .equipment-page-subtitle {
-  color: var(--color-deep-steel);
-  opacity: 0.7;
+  color: var(--color-text-secondary);
 }
 
 /**
@@ -43,25 +44,18 @@
  * 靠等宽 + tabular-nums 建立秩序，不改行高。
  */
 .equipment-cell-mono {
-  font-family: ui-monospace, 'SF Mono', 'Cascadia Mono', Menlo, Consolas, monospace;
+  font-family: var(--font-mono);
   font-variant-numeric: tabular-nums;
 }
-
-/**
- * 换序动效（D9）：仅表头指示器方向切换与表体淡入，均不超过 150ms。
- * prefers-reduced-motion 下完全跳过。
- */
 
 /**
  * 一屏三段式布局：页面 100vh 无滚动，表格内部滚动。
  * antd Table 的 DOM 层级较深（wrapper > spin > .ant-table > header / body），
  * 默认按内容撑高，不会在 flex 容器中自动填满。
  * 以下规则逐层打通 flex 高度链，使 scroll.y 的百分比基准生效。
- *
- * 关键：antd 给 .ant-table-body 内联了 height:100%（等于父容器全高），
- * 加上 header 就溢出。用 height:auto !important 覆盖，让 flex:1 接管。
  */
-.equipment-table-fill {
+.equipment-table-fill,
+.ledger-table-fill {
   flex: 1;
   min-height: 0;
   display: flex;
@@ -69,7 +63,8 @@
   overflow: hidden;
 }
 
-.equipment-table-fill .equipment-ledger {
+.equipment-table-fill .equipment-ledger,
+.ledger-table-fill .equipment-ledger {
   flex: 1;
   min-height: 0;
   display: flex;
@@ -77,7 +72,8 @@
   overflow: hidden;
 }
 
-.equipment-table-fill .ant-spin-nested-loading {
+.equipment-table-fill .ant-spin-nested-loading,
+.ledger-table-fill .ant-spin-nested-loading {
   flex: 1;
   min-height: 0;
   display: flex;
@@ -85,7 +81,8 @@
   overflow: hidden;
 }
 
-.equipment-table-fill .ant-spin-container {
+.equipment-table-fill .ant-spin-container,
+.ledger-table-fill .ant-spin-container {
   flex: 1;
   min-height: 0;
   display: flex;
@@ -93,7 +90,8 @@
   overflow: hidden;
 }
 
-.equipment-table-fill .ant-table {
+.equipment-table-fill .ant-table,
+.ledger-table-fill .ant-table {
   flex: 1;
   min-height: 0;
   display: flex;
@@ -101,7 +99,8 @@
   overflow: hidden;
 }
 
-.equipment-table-fill .ant-table-container {
+.equipment-table-fill .ant-table-container,
+.ledger-table-fill .ant-table-container {
   flex: 1;
   min-height: 0;
   display: flex;
@@ -109,34 +108,23 @@
   overflow: hidden;
 }
 
-.equipment-table-fill .ant-table-header {
+.equipment-table-fill .ant-table-header,
+.ledger-table-fill .ant-table-header {
   flex: 0 0 auto;
 }
 
-.equipment-table-fill .ant-table-body {
+.equipment-table-fill .ant-table-body,
+.ledger-table-fill .ant-table-body {
   flex: 1;
   min-height: 0;
   height: auto !important;
 }
 
-.equipment-table-fill .ant-table-thead > tr > th {
-  font-size: 15px;
-  font-weight: 700;
-  background: #FAFAF9;
-  color: #1C1917;
-}
-
-@media (prefers-reduced-motion: no-preference) {
-  .equipment-ledger .ant-table-tbody {
-    animation: equipment-tbody-fade 150ms ease-out;
-  }
-
-  .equipment-ledger .ant-table-column-sorter {
-    transition: transform 120ms ease-out;
-  }
-}
-
 @keyframes equipment-tbody-fade {
-  from { opacity: 0.4; }
-  to { opacity: 1; }
+  from {
+    opacity: 0.4;
+  }
+  to {
+    opacity: 1;
+  }
 }

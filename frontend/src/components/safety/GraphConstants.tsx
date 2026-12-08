@@ -19,7 +19,7 @@ type AntdIcon = ComponentType<{ style?: React.CSSProperties }>
 
 export const NODE_TYPE_STYLE: Record<GraphNodeType, { color: string; bg: string; label: string; icon: AntdIcon }> = {
   document:  { color: '#0a1530', bg: '#e8ecf2', label: '法规文档', icon: FileTextOutlined },
-  clause:    { color: '#5645d4', bg: '#eeebfa', label: '法规条款', icon: NumberOutlined },
+  clause:    { color: '#0D7DCB', bg: '#E6F3FC', label: '法规条款', icon: NumberOutlined },
   entity:    { color: '#dd5b00', bg: '#fceee6', label: '安全实体', icon: SafetyOutlined },
   category:  { color: '#2a9d99', bg: '#eaf5f5', label: '分类节点', icon: ApartmentOutlined },
   concept:   { color: '#7b3ff2', bg: '#f1ecfc', label: '概念',      icon: BulbOutlined },
@@ -31,7 +31,7 @@ export const ENTITY_TYPE_STYLE: Record<GraphEntityType, { color: string; label: 
   equipment:  { color: '#dd5b00', label: '设备' },
   condition:  { color: '#e03131', label: '状态' },
   location:   { color: '#2a9d99', label: '场所' },
-  operation:  { color: '#5645d4', label: '作业' },
+  operation:  { color: '#0D7DCB', label: '作业' },
   material:   { color: '#1aae39', label: '物料' },
   standard:   { color: '#0a1530', label: '标准' },
 }
@@ -45,11 +45,11 @@ export const RELATION_TYPE_STYLE: Record<GraphRelationType, {
   label: string
   markerEnd?: string
 }> = {
-  cites:          { color: '#1a1a1a', strokeDasharray: '',         strokeWidth: 2,   label: '引用'      },
+  cites:          { color: 'var(--text-primary)', strokeDasharray: '',         strokeWidth: 2,   label: '引用'      },
   supplements:    { color: '#2a9d99', strokeDasharray: '6,3',      strokeWidth: 1.5, label: '补充'      },
   replaces:       { color: '#e03131', strokeDasharray: '',         strokeWidth: 3,   label: '替代',     markerEnd: 'arrowclosed' },
-  belongs_to:     { color: '#5d5b54', strokeDasharray: '3,3',      strokeWidth: 1.5, label: '归属'      },
-  related_to:     { color: '#787671', strokeDasharray: '8,4',      strokeWidth: 1.5, label: '相关'      },
+  belongs_to:     { color: 'var(--text-secondary)', strokeDasharray: '3,3',      strokeWidth: 1.5, label: '归属'      },
+  related_to:     { color: 'var(--text-secondary)', strokeDasharray: '8,4',      strokeWidth: 1.5, label: '相关'      },
   conflicts_with: { color: '#dd5b00', strokeDasharray: '',         strokeWidth: 2,   label: '冲突',     markerEnd: 'arrowclosed' },
 }
 

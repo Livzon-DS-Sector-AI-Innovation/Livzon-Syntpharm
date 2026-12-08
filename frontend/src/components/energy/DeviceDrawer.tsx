@@ -196,8 +196,8 @@ export function DeviceDrawer({ onRefresh }: DeviceDrawerProps) {
             onClick={handleSubmit}
             loading={loading}
             style={{
-              background: '#5645d4',
-              borderColor: '#5645d4',
+              background: 'var(--accent-primary)',
+              borderColor: 'var(--accent-primary)',
               borderRadius: 8,
               height: 36,
               fontSize: 14,

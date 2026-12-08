@@ -1,9 +1,8 @@
 'use client'
 
-
 import Link from 'next/link'
-import { Card, Row, Col } from 'antd'
 import {
+  ArrowRightOutlined,
   TeamOutlined,
   BookOutlined,
   BankOutlined,
@@ -11,88 +10,39 @@ import {
   UserDeleteOutlined,
   FileSearchOutlined,
 } from '@ant-design/icons'
+import { PageContainer, PageHeader } from '@/components/ui'
 
-const modules = [
-  {
-    key: 'profile',
-    title: '员工档案',
-    desc: '飞书通讯录镜像，只读浏览员工档案',
-    icon: <TeamOutlined className="text-2xl text-[var(--color-primary)]" />,
-    path: '/hr/profile',
-  },
-  {
-    key: 'departments',
-    title: '部门管理',
-    desc: '组织架构、部门信息维护',
-    icon: <BankOutlined className="text-2xl text-[var(--color-primary)]" />,
-    path: '/hr/departments',
-  },
-  {
-    key: 'recruitment',
-    title: '招聘管理',
-    desc: '候选人筛选、简历管理、推荐等级评定',
-    icon: <FileSearchOutlined className="text-2xl text-[var(--color-primary)]" />,
-    path: '/hr/recruitment',
-  },
-  {
-    key: 'onboarding',
-    title: '入职台账',
-    desc: '员工入职记录管理',
-    icon: <LoginOutlined className="text-2xl text-[var(--color-primary)]" />,
-    path: '/hr/onboarding',
-  },
-  {
-    key: 'offboarding',
-    title: '离职管理',
-    desc: '员工离职流程、离职记录管理',
-    icon: <UserDeleteOutlined className="text-2xl text-[var(--color-primary)]" />,
-    path: '/hr/offboarding',
-  },
-  {
-    key: 'training',
-    title: '培训管理',
-    desc: '培训计划、课程安排、培训记录等',
-    icon: <BookOutlined className="text-2xl text-[var(--color-primary)]" />,
-    path: '/hr/training',
-  },
+const MODULES = [
+  { key: 'profile', title: '员工档案', icon: <TeamOutlined />, path: '/hr/profile' },
+  { key: 'departments', title: '部门管理', icon: <BankOutlined />, path: '/hr/departments' },
+  { key: 'recruitment', title: '招聘管理', icon: <FileSearchOutlined />, path: '/hr/recruitment' },
+  { key: 'onboarding', title: '入职台账', icon: <LoginOutlined />, path: '/hr/onboarding' },
+  { key: 'offboarding', title: '离职管理', icon: <UserDeleteOutlined />, path: '/hr/offboarding' },
+  { key: 'training', title: '培训管理', icon: <BookOutlined />, path: '/hr/training' },
 ]
 
 export default function HrHomeClient() {
   return (
-    <div className="space-y-6">
-      <div>
-        <h1 className="text-[22px] font-semibold text-[var(--color-charcoal)] mb-2">
-          人事管理
-        </h1>
-        <p className="text-[14px] text-[var(--color-steel)]">
-          人员、岗位、培训等人事业务数据管理
-        </p>
-      </div>
+    <PageContainer variant="dashboard">
+      <PageHeader title="人事管理" />
 
-      <Row gutter={[16, 16]}>
-        {modules.map((mod) => (
-          <Col xs={24} sm={12} lg={8} key={mod.key}>
-            <Link href={mod.path}>
-              <Card
-                hoverable
-                className="h-full cursor-pointer transition-shadow hover:shadow-md"
-              >
-                <div className="flex items-start gap-4">
-                  <div className="mt-1">{mod.icon}</div>
-                  <div>
-                    <h3 className="text-[16px] font-semibold text-[var(--color-charcoal)] mb-1">
-                      {mod.title}
-                    </h3>
-                    <p className="text-[14px] text-[var(--color-steel)] leading-relaxed">
-                      {mod.desc}
-                    </p>
-                  </div>
-                </div>
-              </Card>
-            </Link>
-          </Col>
+      <div className="grid grid-cols-1 gap-3.5 sm:grid-cols-2 lg:grid-cols-3">
+        {MODULES.map((mod) => (
+          <Link
+            key={mod.key}
+            href={mod.path}
+            className="io-card-interactive group flex items-center gap-3.5 p-4"
+          >
+            <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-[8px] bg-[var(--brand-tint)] text-[18px] text-[var(--brand-primary)] transition-colors group-hover:bg-[var(--brand-primary)] group-hover:text-white">
+              {mod.icon}
+            </span>
+            <span className="min-w-0 flex-1 text-[15px] font-medium text-[var(--text-primary)] transition-colors group-hover:text-[var(--brand-primary)]">
+              {mod.title}
+            </span>
+            <ArrowRightOutlined className="text-[12px] text-[var(--text-tertiary)] opacity-0 transition-all group-hover:translate-x-0.5 group-hover:text-[var(--brand-primary)] group-hover:opacity-100" />
+          </Link>
         ))}
-      </Row>
-    </div>
+      </div>
+    </PageContainer>
   )
 }

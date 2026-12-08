@@ -8,19 +8,22 @@ import Link from 'next/link'
 import { useRouter } from 'next/navigation'
 import { Alert,
   AutoComplete,
-  Breadcrumb,
   Button,
   Empty,
   Input,
   Modal,
   Select,
   Space,
-  Table,
   Tag,
   Tooltip,
 } from 'antd'
-import type { ColumnsType } from 'antd/es/table'
-import { DeleteOutlined, PlusOutlined, ReloadOutlined, SearchOutlined } from '@ant-design/icons'
+import { DeleteOutlined, EyeOutlined, PlusOutlined, SearchOutlined } from '@ant-design/icons'
+import {
+  DataTable,
+  PageContainer,
+  PageHeader,
+  type DataTableColumn,
+} from '@/components/ui'
 import { batchUpdateDeviationStatus, deleteDeviationLedger } from '@/actions/quality'
 import type {
   DeviationLedgerFilters,
@@ -150,13 +153,13 @@ export function DeviationLedgerTable({
   const statusLabelOf = (value: string): string =>
     statusOptions.find((item) => item.value === value)?.label ?? value
 
-  const submitBatchStatus = async (targetStatus: string) => {
+  const submitBatchStatus = async (ids: string[], targetStatus: string, clearSelection: () => void) => {
     setBatchPending(true)
-    const result = await batchUpdateDeviationStatus({ ids: selectedKeys, status: targetStatus })
+    const result = await batchUpdateDeviationStatus({ ids, status: targetStatus })
     setBatchPending(false)
     if (result.code === 200) {
-      message.success(`已更新 ${result.data?.updated ?? selectedKeys.length} 条`)
-      setSelectedKeys([])
+      message.success(`已更新 ${result.data?.updated ?? ids.length} 条`)
+      clearSelection()
       setBatchStatus(undefined)
       router.refresh()
     } else {
@@ -164,8 +167,9 @@ export function DeviationLedgerTable({
     }
   }
 
-  const handleBatchUpdate = () => {
-    if (selectedKeys.length === 0) {
+  const handleBatchUpdate = (records: DeviationLedgerItem[], clearSelection: () => void) => {
+    const ids = records.map((r) => r.id)
+    if (ids.length === 0) {
       message.warning('请先勾选要更新的偏差')
       return
     }
@@ -174,12 +178,12 @@ export function DeviationLedgerTable({
       return
     }
     modal.confirm({
-      title: `确认将 ${selectedKeys.length} 条偏差状态改为「${statusLabelOf(batchStatus)}」？`,
+      title: `确认将 ${ids.length} 条偏差状态改为「${statusLabelOf(batchStatus)}」？`,
       content: '批量状态更新不经审核流程，请确认所选记录无误。',
       okText: '确认更新',
       okButtonProps: { danger: true },
       cancelText: '取消',
-      onOk: () => submitBatchStatus(batchStatus),
+      onOk: () => submitBatchStatus(ids, batchStatus, clearSelection),
     })
   }
 
@@ -208,11 +212,14 @@ export function DeviationLedgerTable({
     }
   }
 
-  const columns: ColumnsType<DeviationLedgerItem> = [
+  const columns: DataTableColumn<DeviationLedgerItem>[] = [
     {
       title: '序号',
       key: 'index',
       align: 'center',
+      sortable: false,
+      filterable: false,
+      width: 64,
       onCell: nowrapCell,
       render: (_: unknown, __: DeviationLedgerItem, index: number) => (
         <span className="whitespace-nowrap tabular-nums text-[13px] text-[var(--color-slate)]">
@@ -224,14 +231,13 @@ export function DeviationLedgerTable({
       title: '偏差名称',
       dataIndex: 'title',
       key: 'title',
-      width: 220,
-      onCell: () => ({ style: { minWidth: 110, maxWidth: 280 } }),
+      width: 240,
+      onCell: () => ({ style: { minWidth: 140, maxWidth: 280 } }),
       render: (value: string, row) => (
-        // 名称列宽度随页面伸缩（110~280px），文字按列宽换行（最多两行），悬停显示全称
         <Tooltip title={value} placement="topLeft">
           <Link
             href={deviationDetailPath(row.id)}
-            className="mx-auto line-clamp-2 max-w-full break-words text-center text-[13px] leading-5 text-[var(--color-ink)] hover:text-[var(--color-primary)]"
+            className="line-clamp-2 max-w-full break-words text-[13px] font-medium leading-5 text-[var(--brand-primary)] hover:underline"
           >
             {value}
           </Link>
@@ -242,6 +248,24 @@ export function DeviationLedgerTable({
       title: '发生部门',
       dataIndex: 'department',
       key: 'department',
+      columnFilter: {
+        type: 'select',
+        options: departmentOptions.map((item) => ({ value: item.value, label: item.label })),
+        value: draft.department,
+        onChange: (value) => {
+          const val = value !== undefined ? String(value) : undefined
+          setDraft((prev) => ({ ...prev, department: val }))
+          navigate(
+            buildQuery({
+              title: draft.title,
+              reason_category: draft.reasonCategory,
+              status: draft.status,
+              department: val,
+              page: 1,
+            }),
+          )
+        },
+      },
       onCell: nowrapCell,
       render: (value: string) => <span className="whitespace-nowrap">{value}</span>,
     },
@@ -249,22 +273,41 @@ export function DeviationLedgerTable({
       title: '发现日期',
       dataIndex: 'discovery_date',
       key: 'discovery_date',
+      mono: true,
       onCell: nowrapCell,
-      render: (value: string | null) => <span className="whitespace-nowrap">{value || '-'}</span>,
+      render: (value: string | null) => <span className="whitespace-nowrap">{value || '—'}</span>,
     },
     {
       title: '状态',
       dataIndex: 'status',
       key: 'status',
+      filterLabel: (v) => statusLabelOf(v),
+      columnFilter: {
+        type: 'select',
+        options: statusOptions.map((item) => ({ value: item.value, label: item.label })),
+        value: draft.status,
+        onChange: (value) => {
+          const val = value !== undefined ? String(value) : undefined
+          setDraft((prev) => ({ ...prev, status: val }))
+          navigate(
+            buildQuery({
+              title: draft.title,
+              reason_category: draft.reasonCategory,
+              status: val,
+              department: draft.department,
+              page: 1,
+            }),
+          )
+        },
+      },
       onCell: nowrapCell,
       render: (_: string, row) => {
-        // 状态列固定两行：首行「状态 + 超期 + 退回信息」，次行当前处理人（头像+姓名）
         const handlers = (row.current_handlers ?? []).filter((person) => Boolean(person.name))
         const visibleHandlers = handlers.slice(0, 2)
         const restHandlerNames = handlers.slice(2).map((person) => person.name as string)
         const handlerFallback = handlers.length === 0 ? row.current_handler : null
         return (
-          <div className="mx-auto flex h-[47px] w-max min-w-[180px] flex-col items-center justify-center gap-0.5">
+          <div className="flex min-w-[180px] flex-col gap-0.5">
             <div className="flex min-w-0 items-center gap-1.5 whitespace-nowrap text-[12px] leading-4">
               <Tag color={DEVIATION_STATUS_COLORS[row.status] ?? 'default'}>{row.status_label}</Tag>
               {row.is_overdue && (
@@ -312,7 +355,7 @@ export function DeviationLedgerTable({
         row.deviation_level ? (
           <Tag color={DEVIATION_LEVEL_COLORS[row.deviation_level] ?? 'default'}>{row.level_label}</Tag>
         ) : (
-          <span className="text-[var(--color-stone)]">-</span>
+          <span className="text-[var(--color-stone)]">—</span>
         ),
     },
     {
@@ -324,19 +367,20 @@ export function DeviationLedgerTable({
         row.reporter?.name ? (
           <PersonInline person={row.reporter} avatarSize={22} />
         ) : (
-          <span className="whitespace-nowrap">{row.reporter_name || '-'}</span>
+          <span className="whitespace-nowrap">{row.reporter_name || '—'}</span>
         ),
     },
     {
       title: '调查人',
       dataIndex: 'handler_names',
       key: 'handler_names',
+      filterable: false,
       onCell: nowrapCell,
       render: (value: string[], row) => {
         const people = (row.handlers ?? []).filter((person) => Boolean(person.name))
         if (people.length > 0) {
           return (
-            <span className="flex items-center justify-center gap-2 whitespace-nowrap">
+            <span className="flex items-center gap-2 whitespace-nowrap">
               {people.map((person, index) => (
                 <PersonInline
                   key={person.id ?? `${person.name}-${index}`}
@@ -350,166 +394,124 @@ export function DeviationLedgerTable({
         return value.length > 0 ? (
           <span className="whitespace-nowrap">{value.join('、')}</span>
         ) : (
-          '-'
+          '—'
         )
       },
-    },
-    {
-      title: '操作',
-      key: 'action',
-      onCell: nowrapCell,
-      render: (_: unknown, row) => (
-        <Space size={4}>
-          <Link href={deviationDetailPath(row.id)}>
-            <Button type="link" size="small">
-              查看
-            </Button>
-          </Link>
-          {row.can_delete && (
-            <Button
-              type="link"
-              size="small"
-              danger
-              icon={<DeleteOutlined />}
-              onClick={() => {
-                setDeleteTarget(row)
-                setDeleteReason('')
-              }}
-            >
-              删除
-            </Button>
-          )}
-        </Space>
-      ),
     },
   ]
 
   return (
-    <div className="flex flex-col gap-4">
-      <header className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
-        <div>
-          <Breadcrumb
-            className="mb-1"
-            items={[
-              { title: <Link href="/quality">质量管理</Link> },
-              { title: <Link href="/quality/deviation">偏差管理</Link> },
-              { title: '偏差台账' },
-            ]}
-          />
-          <h1 className="text-[22px] font-semibold text-[var(--color-ink)]">偏差台账</h1>
-          <p className="mt-1 text-[13px] text-[var(--color-slate)]">
-            全部偏差的登记与流转状态，可按偏差名称、原因分类、状态与发生部门筛选
-          </p>
-        </div>
-        <Link href="/quality/deviation/new" className="shrink-0 self-start sm:self-auto">
-          <Button type="primary" icon={<PlusOutlined />}>
-            新建偏差
-          </Button>
-        </Link>
-      </header>
+    <PageContainer variant="list">
+      <PageHeader
+        title="偏差台账"
+        breadcrumbs={[
+          { label: '质量管理', href: '/quality' },
+          { label: '偏差管理', href: '/quality/deviation' },
+          { label: '偏差台账' },
+        ]}
+        actions={
+          <Link href="/quality/deviation/new">
+            <Button type="primary" icon={<PlusOutlined />}>
+              新建偏差
+            </Button>
+          </Link>
+        }
+      />
 
       {loadError && <Alert type="warning" showIcon title="台账数据加载失败" description={loadError} />}
 
-      <section className="rounded-xl border border-[var(--color-hairline)] bg-[var(--color-canvas)] p-4">
-        <div className="flex flex-wrap items-center gap-3">
-          <Input
-            allowClear
-            prefix={<SearchOutlined className="text-[var(--color-stone)]" />}
-            placeholder="偏差名称（模糊匹配）"
-            className="w-full sm:w-[200px]"
-            value={draft.title}
-            onChange={(event) => setDraft((prev) => ({ ...prev, title: event.target.value || undefined }))}
-            onPressEnter={handleSearch}
-          />
-          {/* 原因分类已改为自由填写，筛选侧同步允许直接输入（候选项仅作提示） */}
-          <AutoComplete
-            allowClear
-            placeholder="原因分类（可输入）"
-            className="w-full sm:w-[180px]"
-            value={draft.reasonCategory}
-            options={REASON_CATEGORY_OPTIONS}
-            onChange={(value) => setDraft((prev) => ({ ...prev, reasonCategory: value || undefined }))}
-          />
-          <Select
-            allowClear
-            placeholder="请选择状态"
-            className="w-full sm:w-[180px]"
-            value={draft.status}
-            options={statusOptions.map((item) => ({ value: item.value, label: item.label }))}
-            onChange={(value) => setDraft((prev) => ({ ...prev, status: value }))}
-          />
-          <Select
-            allowClear
-            showSearch
-            optionFilterProp="label"
-            placeholder="请选择发生部门"
-            className="w-full sm:w-[180px]"
-            value={draft.department}
-            options={departmentOptions.map((item) => ({ value: item.value, label: item.label }))}
-            onChange={(value) => setDraft((prev) => ({ ...prev, department: value }))}
-          />
-          <Space wrap className="w-full sm:w-auto">
+      <DataTable<DeviationLedgerItem>
+        tableId="quality-deviation-ledger"
+        rowKey="id"
+        columns={columns}
+        dataSource={items}
+        loading={isPending}
+        columnFilterMode="manual"
+        search={{
+          value: draft.title ?? '',
+          onChange: (val) => setDraft((prev) => ({ ...prev, title: val || undefined })),
+          onSearch: () => handleSearch(),
+          placeholder: '搜索偏差名称…',
+        }}
+        extraFilters={
+          <Space size="small" wrap>
+            <AutoComplete
+              allowClear
+              placeholder="原因分类"
+              className="w-[160px]"
+              value={draft.reasonCategory}
+              options={REASON_CATEGORY_OPTIONS}
+              onChange={(value) => setDraft((prev) => ({ ...prev, reasonCategory: value || undefined }))}
+            />
             <Button type="primary" icon={<SearchOutlined />} loading={isPending} onClick={handleSearch}>
               查询
             </Button>
-            <Button icon={<ReloadOutlined />} onClick={handleReset}>
-              重置
+          </Space>
+        }
+        onResetFilters={handleReset}
+        onRefresh={() => router.refresh()}
+        rowSelection={{
+          selectedRowKeys: selectedKeys,
+          preserveSelectedRowKeys: true,
+          onChange: (keys) => setSelectedKeys(keys.map((key) => String(key))),
+        }}
+        selectable
+        renderSingleActions={(row) => (
+          <>
+            <Button
+              size="small"
+              type="primary"
+              icon={<EyeOutlined />}
+              onClick={() => router.push(deviationDetailPath(row.id))}
+            >
+              查看详情
+            </Button>
+            {row.can_delete && (
+              <Button
+                size="small"
+                danger
+                icon={<DeleteOutlined />}
+                onClick={() => {
+                  setDeleteTarget(row)
+                  setDeleteReason('')
+                }}
+              >
+                删除
+              </Button>
+            )}
+          </>
+        )}
+        renderSelectionActions={(records, { clearSelection }) => (
+          <Space size="small" wrap>
+            <Select
+              size="small"
+              placeholder="目标状态"
+              className="w-[144px]"
+              value={batchStatus}
+              options={BATCH_TARGET_STATUSES.map((value) => ({ value, label: statusLabelOf(value) }))}
+              onChange={(value) => setBatchStatus(value)}
+            />
+            <Button
+              size="small"
+              danger
+              loading={batchPending}
+              onClick={() => handleBatchUpdate(records, clearSelection)}
+            >
+              {records.length === 1 ? '更新状态' : `批量更新状态 (${records.length})`}
             </Button>
           </Space>
-        </div>
-      </section>
-
-      <section className="rounded-xl border border-[var(--color-hairline)] bg-[var(--color-canvas)] p-4">
-        {selectedKeys.length > 0 && (
-          <div className="mb-3 flex flex-wrap items-center justify-between gap-2 rounded-lg bg-[var(--color-surface-soft)] px-3 py-2">
-            <span className="text-[13px] text-[var(--color-slate)]">已选 {selectedKeys.length} 条</span>
-            <Space wrap>
-              <Select
-                placeholder="目标状态"
-                className="w-full sm:w-[160px]"
-                value={batchStatus}
-                options={BATCH_TARGET_STATUSES.map((value) => ({ value, label: statusLabelOf(value) }))}
-                onChange={(value) => setBatchStatus(value)}
-              />
-              <Button danger loading={batchPending} onClick={handleBatchUpdate}>
-                批量更新状态
-              </Button>
-              <Button type="text" onClick={() => setSelectedKeys([])}>
-                清空选择
-              </Button>
-            </Space>
-          </div>
         )}
-        <Table<DeviationLedgerItem>
-          rowKey="id"
-          size="middle"
-          columns={columns}
-          dataSource={items}
-          loading={isPending}
-          rowSelection={{
-            selectedRowKeys: selectedKeys,
-            preserveSelectedRowKeys: true,
-            onChange: (keys) => setSelectedKeys(keys.map((key) => String(key))),
-          }}
-          scroll={{ x: 1020 }}
-          styles={{
-            header: { cell: { textAlign: 'center', whiteSpace: 'nowrap' } },
-            body: { cell: { textAlign: 'center' } },
-          }}
-          locale={{ emptyText: <Empty image={Empty.PRESENTED_IMAGE_SIMPLE} description="暂无偏差记录" /> }}
-          pagination={{
-            current: page,
-            pageSize,
-            total,
-            showSizeChanger: true,
-            pageSizeOptions: ['10', '20', '50', '100'],
-            showQuickJumper: true,
-            showTotal: (count) => `共 ${count} 条`,
-            onChange: (nextPage, nextPageSize) =>
-              navigate(buildQuery({ page: nextPage, page_size: nextPageSize })),
-          }}
-          />
-      </section>
+        locale={{ emptyText: <Empty image={Empty.PRESENTED_IMAGE_SIMPLE} description="暂无偏差记录" /> }}
+        pagination={{
+          current: page,
+          pageSize,
+          total,
+          pageSizeOptions: ['10', '20', '50', '100'],
+          showQuickJumper: true,
+          onChange: (nextPage, nextPageSize) =>
+            navigate(buildQuery({ page: nextPage, page_size: nextPageSize })),
+        }}
+      />
       <Modal
         open={deleteTarget !== null}
         title="删除偏差"
@@ -534,6 +536,6 @@ export function DeviationLedgerTable({
           />
         </div>
       </Modal>
-    </div>
+    </PageContainer>
   )
 }

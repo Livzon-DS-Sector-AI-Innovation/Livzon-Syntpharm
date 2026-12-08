@@ -195,7 +195,7 @@ export default function SopGeneratorPanel({
 
   /* ── table columns ── */
 
-  const $purple = actionLink('#5645d4')
+  const $purple = actionLink('var(--accent-primary)')
 
   const columns: ColumnsType<OperationRegulation> = [
     {
@@ -359,7 +359,7 @@ export default function SopGeneratorPanel({
                 width: 64,
                 height: 64,
                 borderRadius: 9999,
-                background: 'rgba(86,69,212,0.08)',
+                background: 'var(--accent-tint)',
                 display: 'flex',
                 alignItems: 'center',
                 justifyContent: 'center',
@@ -522,9 +522,9 @@ export default function SopGeneratorPanel({
           dangerouslySetInnerHTML={{
             __html: `
               @keyframes pulseRing {
-                0%   { box-shadow: 0 0 0 0 rgba(86, 69, 212, 0.3); }
-                50%  { box-shadow: 0 0 0 16px rgba(86, 69, 212, 0); }
-                100% { box-shadow: 0 0 0 0 rgba(86, 69, 212, 0); }
+                0%   { box-shadow: 0 0 0 0 var(--accent-glow); }
+                50%  { box-shadow: 0 0 0 16px transparent; }
+                100% { box-shadow: 0 0 0 0 transparent; }
               }
             `
           }}

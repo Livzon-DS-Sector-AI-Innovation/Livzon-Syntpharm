@@ -105,11 +105,11 @@ export function InspectionPage({ initialTemplates, initialEquipments, initialCat
       children: (
         <div>
           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 16 }}>
-            <h2 style={{ fontSize: 18, fontWeight: 600, color: '#1a1a1a', margin: 0 }}>
+            <h2 style={{ fontSize: 18, fontWeight: 600, color: 'var(--text-primary)', margin: 0 }}>
               巡检模板列表
             </h2>
             <Button type="primary" icon={<PlusOutlined />} onClick={() => openInspectionTemplateDrawer()}
-              style={{ borderRadius: 8, height: 36, background: '#5645d4', borderColor: '#5645d4', fontWeight: 600, fontSize: 13, boxShadow: 'none' }}>
+              style={{ borderRadius: 8, height: 36, background: 'var(--accent-primary)', borderColor: 'var(--accent-primary)', fontWeight: 600, fontSize: 13, boxShadow: 'none' }}>
               新建巡检模板
             </Button>
           </div>
@@ -136,13 +136,13 @@ export function InspectionPage({ initialTemplates, initialEquipments, initialCat
         marginBottom: 24,
       }}>
         <h2 style={{
-          fontSize: 22, fontWeight: 600, color: '#1a1a1a',
+          fontSize: 22, fontWeight: 600, color: 'var(--text-primary)',
           margin: 0, marginBottom: 4, lineHeight: 1.3,
         }}>
           设备巡检
         </h2>
         <p style={{
-          fontSize: 14, color: '#787671', margin: 0, lineHeight: 1.5,
+          fontSize: 14, color: 'var(--text-secondary)', margin: 0, lineHeight: 1.5,
         }}>
           巡检线路管理 · 任务执行 · 历史追溯 · 模板管理
         </p>
@@ -150,9 +150,9 @@ export function InspectionPage({ initialTemplates, initialEquipments, initialCat
 
       {/* Tab 内容包进白色卡片，浮在 surface 背景上 */}
       <div style={{
-        background: '#ffffff',
+        background: 'var(--bg-surface)',
         borderRadius: 12,
-        border: '1px solid #e5e3df',
+        border: '1px solid var(--border-default)',
         padding: '4px 24px 24px',
       }}>
         <Tabs
@@ -160,7 +160,7 @@ export function InspectionPage({ initialTemplates, initialEquipments, initialCat
           onChange={key => setActiveTab(key as 'tasks' | 'routes' | 'history' | 'templates')}
           items={tabItems}
           tabBarStyle={{
-            borderBottom: '1px solid #ede9e4',
+            borderBottom: '1px solid var(--border-subtle)',
             marginBottom: 20,
             paddingLeft: 0,
           }}

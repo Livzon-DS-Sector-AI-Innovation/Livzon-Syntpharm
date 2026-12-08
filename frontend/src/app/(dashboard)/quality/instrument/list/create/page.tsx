@@ -215,7 +215,7 @@ export default function CreateInstrumentPage() {
                 borderRadius: 8,
                 padding: '40px 24px',
                 textAlign: 'center',
-                background: '#fafafa',
+                background: 'var(--bg-canvas)',
                 cursor: 'pointer',
               }}
               onClick={() => fileInputRef.current?.click()}
@@ -252,7 +252,7 @@ export default function CreateInstrumentPage() {
                   border: '1px solid #d9d9d9',
                   borderRadius: 8,
                   padding: 16,
-                  background: '#fafafa',
+                  background: 'var(--bg-canvas)',
                 }}
               >
                 <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 12 }}>

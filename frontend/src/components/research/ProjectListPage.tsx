@@ -43,7 +43,7 @@ const stageColorMap: Record<string, { color: string; bg: string }> = {
 const statusColorMap: Record<string, { color: string; bg: string }> = {
   initiation: { color: '#1677ff', bg: '#e6f4ff' },
   active: { color: '#52c41a', bg: '#e6f7e6' },
-  completed: { color: '#787671', bg: '#f0eeec' },
+  completed: { color: 'var(--text-secondary)', bg: '#f0eeec' },
   on_hold: { color: '#fa8c16', bg: '#fff7e6' },
   terminated: { color: '#e03131', bg: '#fff1f0' },
 }
@@ -175,7 +175,7 @@ export function ProjectListPage({ initialProjects, initialTotal }: Props) {
       dataIndex: 'current_stage',
       key: 'current_stage',
       render: (v: string) => {
-        const cfg = stageColorMap[v] || { color: '#787671', bg: '#f0eeec' }
+        const cfg = stageColorMap[v] || { color: 'var(--text-secondary)', bg: '#f0eeec' }
         return <Tag style={{ color: cfg.color, background: cfg.bg, border: 'none', fontWeight: 500 }}>{STAGE_LABELS[v as keyof typeof STAGE_LABELS] || v}</Tag>
       },
     },
@@ -184,7 +184,7 @@ export function ProjectListPage({ initialProjects, initialTotal }: Props) {
       dataIndex: 'status',
       key: 'status',
       render: (v: string) => {
-        const cfg = statusColorMap[v] || { color: '#787671', bg: '#f0eeec' }
+        const cfg = statusColorMap[v] || { color: 'var(--text-secondary)', bg: '#f0eeec' }
         return <Tag style={{ color: cfg.color, background: cfg.bg, border: 'none' }}>{v}</Tag>
       },
     },

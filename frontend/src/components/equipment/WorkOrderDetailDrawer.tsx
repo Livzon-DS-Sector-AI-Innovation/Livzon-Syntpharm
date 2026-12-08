@@ -28,19 +28,19 @@ const { TextArea } = Input
 
 const statusConfig: Record<WorkOrderStatus, { color: string; label: string }> = {
   '待处理': { color: '#e03131', label: '待处理' },
-  '已指派': { color: '#5645d4', label: '已指派' },
+  '已指派': { color: 'var(--accent-primary)', label: '已指派' },
   '执行中': { color: '#dd5b00', label: '执行中' },
   '维修中': { color: '#dd5b00', label: '维修中' },
   '待验收': { color: '#d4b106', label: '待验收' },
   '已完成': { color: '#1aae39', label: '已完成' },
-  '已关闭': { color: '#787671', label: '已关闭' },
+  '已关闭': { color: 'var(--text-secondary)', label: '已关闭' },
 }
 
 const priorityConfig: Record<WorkOrderPriority, { color: string }> = {
   '紧急': { color: '#e03131' },
   '高': { color: '#dd5b00' },
-  '中': { color: '#5645d4' },
-  '低': { color: '#787671' },
+  '中': { color: 'var(--accent-primary)' },
+  '低': { color: 'var(--text-secondary)' },
 }
 
 function formatDuration(minutes: number | null): string {
@@ -137,7 +137,7 @@ export function WorkOrderDetailDrawer({ onRefresh }: WorkOrderDetailDrawerProps)
       title: '提交维修完成',
       content: (
         <div style={{ marginTop: 16 }}>
-          <div style={{ marginBottom: 8, fontSize: 14, color: '#37352f' }}>维修过程描述 *</div>
+          <div style={{ marginBottom: 8, fontSize: 14, color: 'var(--text-primary)' }}>维修过程描述 *</div>
           <TextArea
             placeholder="请详细描述维修过程和处理措施"
             rows={4}
@@ -169,7 +169,7 @@ export function WorkOrderDetailDrawer({ onRefresh }: WorkOrderDetailDrawerProps)
       title: result === '合格' ? '验收通过' : '验收不通过',
       content: (
         <div style={{ marginTop: 16 }}>
-          {result === '不合格' && <div style={{ marginBottom: 8, fontSize: 14, color: '#37352f' }}>不通过原因 *</div>}
+          {result === '不合格' && <div style={{ marginBottom: 8, fontSize: 14, color: 'var(--text-primary)' }}>不通过原因 *</div>}
           <TextArea
             placeholder={result === '合格' ? '验收备注（可选）' : '请说明不通过的原因'}
             rows={3} maxLength={500} showCount
@@ -221,20 +221,20 @@ export function WorkOrderDetailDrawer({ onRefresh }: WorkOrderDetailDrawerProps)
       icon: <ClockCircleOutlined style={{ fontSize: 14 }} />,
       content: (
         <div>
-          <div style={{ fontWeight: 500, color: '#1a1a1a' }}>报修</div>
-          <div style={{ fontSize: 13, color: '#787671' }}>{formatTime(wo.reported_at)}</div>
+          <div style={{ fontWeight: 500, color: 'var(--text-primary)' }}>报修</div>
+          <div style={{ fontSize: 13, color: 'var(--text-secondary)' }}>{formatTime(wo.reported_at)}</div>
         </div>
       ),
     })
   }
   if (wo.assigned_at) {
     timelineItems.push({
-      color: '#5645d4',
+      color: 'var(--accent-primary)',
       icon: <UserOutlined style={{ fontSize: 14 }} />,
       content: (
         <div>
-          <div style={{ fontWeight: 500, color: '#1a1a1a' }}>已指派</div>
-          <div style={{ fontSize: 13, color: '#787671' }}>{formatTime(wo.assigned_at)}</div>
+          <div style={{ fontWeight: 500, color: 'var(--text-primary)' }}>已指派</div>
+          <div style={{ fontSize: 13, color: 'var(--text-secondary)' }}>{formatTime(wo.assigned_at)}</div>
         </div>
       ),
     })
@@ -245,8 +245,8 @@ export function WorkOrderDetailDrawer({ onRefresh }: WorkOrderDetailDrawerProps)
       icon: <ToolOutlined style={{ fontSize: 14 }} />,
       content: (
         <div>
-          <div style={{ fontWeight: 500, color: '#1a1a1a' }}>开始维修</div>
-          <div style={{ fontSize: 13, color: '#787671' }}>{formatTime(wo.started_at)}</div>
+          <div style={{ fontWeight: 500, color: 'var(--text-primary)' }}>开始维修</div>
+          <div style={{ fontSize: 13, color: 'var(--text-secondary)' }}>{formatTime(wo.started_at)}</div>
         </div>
       ),
     })
@@ -257,9 +257,9 @@ export function WorkOrderDetailDrawer({ onRefresh }: WorkOrderDetailDrawerProps)
       icon: <CheckCircleOutlined style={{ fontSize: 14 }} />,
       content: (
         <div>
-          <div style={{ fontWeight: 500, color: '#1a1a1a' }}>提交完成</div>
-          <div style={{ fontSize: 13, color: '#787671' }}>{formatTime(wo.completed_at)}</div>
-          {wo.repair_detail && <div style={{ fontSize: 13, color: '#5d5b54', marginTop: 4 }}>维修描述: {wo.repair_detail}</div>}
+          <div style={{ fontWeight: 500, color: 'var(--text-primary)' }}>提交完成</div>
+          <div style={{ fontSize: 13, color: 'var(--text-secondary)' }}>{formatTime(wo.completed_at)}</div>
+          {wo.repair_detail && <div style={{ fontSize: 13, color: 'var(--text-secondary)', marginTop: 4 }}>维修描述: {wo.repair_detail}</div>}
         </div>
       ),
     })
@@ -272,20 +272,20 @@ export function WorkOrderDetailDrawer({ onRefresh }: WorkOrderDetailDrawerProps)
         : <CloseCircleOutlined style={{ fontSize: 14 }} />,
       content: (
         <div>
-          <div style={{ fontWeight: 500, color: '#1a1a1a' }}>
+          <div style={{ fontWeight: 500, color: 'var(--text-primary)' }}>
             验收 - <Tag color={wo.verification_result === '合格' ? 'success' : 'error'}>{wo.verification_result}</Tag>
           </div>
-          <div style={{ fontSize: 13, color: '#787671' }}>{formatTime(wo.verified_at)}</div>
-          {wo.verification_remark && <div style={{ fontSize: 13, color: '#5d5b54', marginTop: 4 }}>备注: {wo.verification_remark}</div>}
+          <div style={{ fontSize: 13, color: 'var(--text-secondary)' }}>{formatTime(wo.verified_at)}</div>
+          {wo.verification_remark && <div style={{ fontSize: 13, color: 'var(--text-secondary)', marginTop: 4 }}>备注: {wo.verification_remark}</div>}
         </div>
       ),
     })
   }
   if (wo.status === '已关闭') {
     timelineItems.push({
-      color: '#787671',
+      color: 'var(--text-secondary)',
       icon: <StopOutlined style={{ fontSize: 14 }} />,
-      content: <div><div style={{ fontWeight: 500, color: '#1a1a1a' }}>已关闭</div></div>,
+      content: <div><div style={{ fontWeight: 500, color: 'var(--text-primary)' }}>已关闭</div></div>,
     })
   }
 
@@ -304,15 +304,15 @@ export function WorkOrderDetailDrawer({ onRefresh }: WorkOrderDetailDrawerProps)
       onClose={closeWorkOrderDetail}
       destroyOnHidden
     >
-      <Descriptions column={2} size="small" styles={{ label: { color: '#787671', fontSize: 13 }, content: { color: '#1a1a1a', fontSize: 14 } }}>
+      <Descriptions column={2} size="small" styles={{ label: { color: 'var(--text-secondary)', fontSize: 13 }, content: { color: 'var(--text-primary)', fontSize: 14 } }}>
         <Descriptions.Item label="工单类型">
           <Tag style={{
             color: wo.order_type === '故障维修' || wo.order_type === '异常处理' ? '#dd5b00'
                  : wo.order_type === '日常维护' ? '#0075de'
-                 : '#5645d4',
+                 : 'var(--accent-primary)',
             background: wo.order_type === '故障维修' || wo.order_type === '异常处理' ? '#fff7e6'
                       : wo.order_type === '日常维护' ? '#dcecfa'
-                      : '#ede9f7',
+                      : 'var(--accent-tint)',
             border: 'none', borderRadius: 4,
           }}>{wo.order_type}</Tag>
         </Descriptions.Item>
@@ -331,7 +331,7 @@ export function WorkOrderDetailDrawer({ onRefresh }: WorkOrderDetailDrawerProps)
 
       {wo.images && wo.images.length > 0 && (
         <div style={{ marginTop: 24 }}>
-          <div style={{ fontSize: 15, fontWeight: 600, color: '#1a1a1a', marginBottom: 12 }}>故障图片</div>
+          <div style={{ fontSize: 15, fontWeight: 600, color: 'var(--text-primary)', marginBottom: 12 }}>故障图片</div>
           <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
             {wo.images.map((img) => (
               <Image
@@ -348,11 +348,11 @@ export function WorkOrderDetailDrawer({ onRefresh }: WorkOrderDetailDrawerProps)
       )}
 
       <div style={{ marginTop: 24, marginBottom: 24 }}>
-        <div style={{ fontSize: 15, fontWeight: 600, color: '#1a1a1a', marginBottom: 16 }}>工单进度</div>
+        <div style={{ fontSize: 15, fontWeight: 600, color: 'var(--text-primary)', marginBottom: 16 }}>工单进度</div>
         <Timeline items={timelineItems} />
       </div>
 
-      <div style={{ borderTop: '1px solid #ede9e4', paddingTop: 16 }}>
+      <div style={{ borderTop: '1px solid var(--border-subtle)', paddingTop: 16 }}>
         <Space wrap>
           {wo.status === '待处理' && (
             <>

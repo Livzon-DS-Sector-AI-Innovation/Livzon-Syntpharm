@@ -517,7 +517,7 @@ export function ModuleResearch({ routeId, literatureSource = '', literatureFile,
                           <Card title="实验步骤" size="small" style={{ marginBottom: 16 }}>
                             <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
                               {plan.steps.map((step, i) => (
-                                <Card key={i} size="small" style={{ backgroundColor: '#fafafa' }}>
+                                <Card key={i} size="small" style={{ backgroundColor: 'var(--bg-canvas)' }}>
                                   <div style={{ fontWeight: 500, marginBottom: 8 }}>
                                     步骤 {step.step_no}：{step.description}
                                   </div>
@@ -544,7 +544,7 @@ export function ModuleResearch({ routeId, literatureSource = '', literatureFile,
                             <Card title="分析方法" size="small" style={{ marginBottom: 16 }}>
                               <table style={{ width: '100%', borderCollapse: 'collapse' }}>
                                 <thead>
-                                  <tr style={{ backgroundColor: '#fafafa' }}>
+                                  <tr style={{ backgroundColor: 'var(--bg-canvas)' }}>
                                     <th style={{ padding: 8, border: '1px solid #f0f0f0', textAlign: 'left' }}>方法</th>
                                     <th style={{ padding: 8, border: '1px solid #f0f0f0', textAlign: 'left' }}>目的</th>
                                     <th style={{ padding: 8, border: '1px solid #f0f0f0', textAlign: 'left' }}>详情</th>
@@ -570,7 +570,7 @@ export function ModuleResearch({ routeId, literatureSource = '', literatureFile,
                             <Card title="物料清单" size="small">
                               <table style={{ width: '100%', borderCollapse: 'collapse' }}>
                                 <thead>
-                                  <tr style={{ backgroundColor: '#fafafa' }}>
+                                  <tr style={{ backgroundColor: 'var(--bg-canvas)' }}>
                                     <th style={{ padding: 8, border: '1px solid #f0f0f0', textAlign: 'left' }}>物料</th>
                                     <th style={{ padding: 8, border: '1px solid #f0f0f0', textAlign: 'left' }}>CAS号</th>
                                     <th style={{ padding: 8, border: '1px solid #f0f0f0', textAlign: 'left' }}>数量</th>

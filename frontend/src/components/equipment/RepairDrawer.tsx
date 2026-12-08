@@ -118,7 +118,7 @@ export function RepairDrawer({ equipments, symptoms, onRefresh }: RepairDrawerPr
     >
       <Form form={form} layout="vertical" requiredMark="optional" preserve={false}>
         <Form.Item name="equipment_id" label="关联设备">
-          <div style={{ padding: '8px 12px', background: '#f5f4f2', borderRadius: 6, fontSize: 14, color: '#37352f' }}>
+          <div style={{ padding: '8px 12px', background: '#f5f4f2', borderRadius: 6, fontSize: 14, color: 'var(--text-primary)' }}>
             {selectedEquipment ? `${selectedEquipment.asset_no} - ${selectedEquipment.name}` : '-'}
           </div>
         </Form.Item>

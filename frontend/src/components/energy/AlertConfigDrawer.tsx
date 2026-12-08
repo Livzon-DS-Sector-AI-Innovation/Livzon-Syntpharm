@@ -200,7 +200,7 @@ export function AlertConfigDrawer({ onRefresh }: AlertConfigDrawerProps) {
             type="primary"
             loading={submitting}
             onClick={handleSubmit}
-            style={{ background: '#5645d4', borderColor: '#5645d4', borderRadius: 8, height: 36, fontSize: 14, fontWeight: 500, boxShadow: 'none' }}
+            style={{ background: 'var(--accent-primary)', borderColor: 'var(--accent-primary)', borderRadius: 8, height: 36, fontSize: 14, fontWeight: 500, boxShadow: 'none' }}
           >
             {isEdit ? '保存' : '创建'}
           </Button>

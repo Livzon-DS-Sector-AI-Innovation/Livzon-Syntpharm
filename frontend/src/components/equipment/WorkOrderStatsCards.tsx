@@ -1,7 +1,6 @@
 'use client'
 
 import { useMemo } from 'react'
-import { Card, Col, Row, } from 'antd'
 import {
   FileTextOutlined,
   ClockCircleOutlined,
@@ -12,72 +11,21 @@ import {
 } from '@ant-design/icons'
 import { WorkOrderStatistics, WorkOrderStatus } from '@/types/equipment/generated-bridge'
 import { useEquipmentStore } from '@/stores/equipment'
+import { StatCard, type StatTone } from '@/components/ui'
 
-interface StatCardProps {
-  title: string
-  value: number
-  icon: React.ReactNode
-  color: string
-  bgColor: string
-  active?: boolean
-  onClick?: () => void
-}
-
-function StatCard({ title, value, icon, color, bgColor, active, onClick }: StatCardProps) {
-  return (
-    <Card
-      hoverable
-      onClick={onClick}
-      style={{
-        background: '#ffffff',
-        borderRadius: 12,
-        border: active ? `2px solid ${color}` : '2px solid #e5e3df',
-        cursor: onClick ? 'pointer' : 'default',
-        transition: 'all 0.2s ease',
-      }}
-      styles={{ body: { padding: '16px 20px' } }}
-    >
-      <div className="flex items-center justify-between">
-        <div>
-          <div style={{ fontSize: 13, color: '#787671', marginBottom: 4 }}>{title}</div>
-          <div style={{ fontSize: 28, fontWeight: 600, color: '#1a1a1a', lineHeight: 1.2 }}>
-            {value}
-          </div>
-        </div>
-        <div
-          style={{
-            width: 44,
-            height: 44,
-            borderRadius: 10,
-            background: bgColor,
-            display: 'flex',
-            alignItems: 'center',
-            justifyContent: 'center',
-            fontSize: 20,
-            color,
-          }}
-        >
-          {icon}
-        </div>
-      </div>
-    </Card>
-  )
-}
-
-const statusCardConfig: {
+const statusCardConfig: Array<{
   key: string
   title: string
   icon: React.ReactNode
-  color: string
-  bgColor: string
+  tone: StatTone
   statusFilter: WorkOrderStatus | ''
-}[] = [
-  { key: 'total', title: '全部工单', icon: <FileTextOutlined />, color: '#5645d4', bgColor: '#ede9f7', statusFilter: '' },
-  { key: 'pending', title: '待处理', icon: <ExclamationCircleOutlined />, color: '#e03131', bgColor: '#fff1f0', statusFilter: '待处理' },
-  { key: 'executing', title: '执行中', icon: <ToolOutlined />, color: '#dd5b00', bgColor: '#fff7e6', statusFilter: '执行中' },
-  { key: 'pending_verify', title: '待验收', icon: <ClockCircleOutlined />, color: '#d4b106', bgColor: '#fffbe6', statusFilter: '待验收' },
-  { key: 'completed', title: '已完成', icon: <CheckCircleOutlined />, color: '#1aae39', bgColor: '#e6f7e6', statusFilter: '已完成' },
-  { key: 'closed', title: '已关闭', icon: <StopOutlined />, color: '#787671', bgColor: '#f0eeec', statusFilter: '已关闭' },
+}> = [
+  { key: 'total', title: '全部工单', icon: <FileTextOutlined />, tone: 'brand', statusFilter: '' },
+  { key: 'pending', title: '待处理', icon: <ExclamationCircleOutlined />, tone: 'error', statusFilter: '待处理' },
+  { key: 'executing', title: '执行中', icon: <ToolOutlined />, tone: 'warning', statusFilter: '执行中' },
+  { key: 'pending_verify', title: '待验收', icon: <ClockCircleOutlined />, tone: 'warning', statusFilter: '待验收' },
+  { key: 'completed', title: '已完成', icon: <CheckCircleOutlined />, tone: 'success', statusFilter: '已完成' },
+  { key: 'closed', title: '已关闭', icon: <StopOutlined />, tone: 'default', statusFilter: '已关闭' },
 ]
 
 interface WorkOrderStatsCardsProps {
@@ -93,22 +41,22 @@ export function WorkOrderStatsCards({ statistics }: WorkOrderStatsCardsProps) {
   }, [statistics])
 
   return (
-    <Row gutter={[12, 12]}>
+    <div className="pharma-stagger-grid grid grid-cols-2 gap-3 sm:grid-cols-3 xl:grid-cols-6">
       {statusCardConfig.map((config) => (
-        <Col key={config.key} flex="1 0 150px">
-          <StatCard
-            title={config.title}
-            value={statusCounts[config.key === 'total' ? 'total' : config.statusFilter] || 0}
-            icon={config.icon}
-            color={config.color}
-            bgColor={config.bgColor}
-            active={workOrderStatusFilter === config.statusFilter}
-            onClick={() => setWorkOrderStatusFilter(
+        <StatCard
+          key={config.key}
+          label={config.title}
+          value={statusCounts[config.key === 'total' ? 'total' : config.statusFilter] || 0}
+          icon={config.icon}
+          tone={config.tone}
+          active={workOrderStatusFilter === config.statusFilter}
+          onClick={() =>
+            setWorkOrderStatusFilter(
               workOrderStatusFilter === config.statusFilter ? '' : config.statusFilter,
-            )}
-          />
-        </Col>
+            )
+          }
+        />
       ))}
-    </Row>
+    </div>
   )
 }

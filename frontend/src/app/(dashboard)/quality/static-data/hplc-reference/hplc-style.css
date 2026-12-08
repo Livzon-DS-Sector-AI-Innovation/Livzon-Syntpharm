@@ -26,13 +26,13 @@
   font-size: 24px;
   font-weight: 700;
   margin: 0;
-  color: #0f172a;
+  color: var(--text-primary);
   letter-spacing: -0.02em;
 }
 
 .hplc-title p {
   font-size: 13px;
-  color: #64748b;
+  color: var(--text-secondary);
   margin: 2px 0 0 0;
 }
 
@@ -68,7 +68,7 @@
 }
 
 .stat-card {
-  background: white;
+  background: var(--bg-surface);
   border-radius: 12px;
   padding: 18px 20px;
   display: flex;
@@ -124,14 +124,14 @@
 .stat-num {
   font-size: 28px;
   font-weight: 700;
-  color: #0f172a;
+  color: var(--text-primary);
   line-height: 1.2;
   letter-spacing: -0.02em;
 }
 
 .stat-label {
   font-size: 13px;
-  color: #64748b;
+  color: var(--text-secondary);
   margin-top: 2px;
 }
 
@@ -148,19 +148,6 @@
   max-width: 480px;
 }
 
-.hplc-search .ant-input-affix-wrapper {
-  border-radius: 10px;
-  border-color: #e2e8f0;
-  transition: all 0.2s ease;
-}
-
-.hplc-search .ant-input-affix-wrapper:hover,
-.hplc-search .ant-input-affix-wrapper:focus,
-.hplc-search .ant-input-affix-wrapper-focused {
-  border-color: #14b8a6;
-  box-shadow: 0 0 0 3px rgba(20, 184, 166, 0.1);
-}
-
 .hplc-toolbar-right {
   display: flex;
   gap: 10px;
@@ -174,7 +161,7 @@
 }
 
 .hplc-advanced {
-  background: white;
+  background: var(--bg-surface);
   border-radius: 10px;
   padding: 16px 20px;
   margin-bottom: 16px;
@@ -226,7 +213,7 @@
 }
 
 .hplc-card {
-  background: white;
+  background: var(--bg-surface);
   border-radius: 12px;
   overflow: hidden;
   cursor: pointer;
@@ -302,7 +289,7 @@
 .hplc-card-name {
   font-size: 16px;
   font-weight: 600;
-  color: #0f172a;
+  color: var(--text-primary);
   margin-bottom: 4px;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -311,7 +298,7 @@
 
 .hplc-card-meta {
   font-size: 12px;
-  color: #94a3b8;
+  color: var(--text-tertiary);
   margin-bottom: 12px;
   font-family: 'SF Mono', 'Consolas', 'Monaco', monospace;
 }
@@ -335,7 +322,7 @@
 
 .info-label {
   font-size: 11px;
-  color: #94a3b8;
+  color: var(--text-tertiary);
 }
 
 .info-value {
@@ -355,7 +342,7 @@
   align-items: center;
   gap: 6px;
   font-size: 12px;
-  color: #64748b;
+  color: var(--text-secondary);
 }
 
 .hplc-card-expiry .anticon {
@@ -370,7 +357,7 @@
 
 .hplc-card-loc {
   font-size: 12px;
-  color: #94a3b8;
+  color: var(--text-tertiary);
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -381,28 +368,17 @@
   justify-content: center;
   margin-top: 20px;
   padding: 16px;
-  background: white;
+  background: var(--bg-surface);
   border-radius: 12px;
   border: 1px solid rgba(0, 0, 0, 0.04);
 }
 
 .hplc-table-wrap {
-  background: white;
+  background: var(--bg-surface);
   border-radius: 12px;
   overflow: hidden;
   border: 1px solid rgba(0, 0, 0, 0.04);
   box-shadow: 0 1px 3px rgba(0, 0, 0, 0.04);
-}
-
-.hplc-table-wrap .ant-table {
-  border-radius: 12px;
-}
-
-.hplc-table-wrap .ant-table-thead > tr > th {
-  background: #f8fafc;
-  font-weight: 600;
-  color: #475569;
-  border-bottom: 1px solid #e2e8f0;
 }
 
 .hplc-loading,
@@ -410,9 +386,9 @@
   grid-column: 1 / -1;
   text-align: center;
   padding: 60px 20px;
-  background: white;
+  background: var(--bg-surface);
   border-radius: 12px;
-  color: #94a3b8;
+  color: var(--text-tertiary);
 }
 
 .hplc-drawer-summary {
@@ -436,7 +412,7 @@
 
 .summary-label {
   font-size: 13px;
-  color: #64748b;
+  color: var(--text-secondary);
 }
 
 .summary-code {
@@ -444,7 +420,7 @@
   font-size: 14px;
   font-weight: 600;
   color: #0f766e;
-  background: white;
+  background: var(--bg-surface);
   padding: 3px 10px;
   border-radius: 6px;
   border: 1px solid rgba(20, 184, 166, 0.2);
@@ -457,7 +433,7 @@
 .hplc-drawer-form .form-section-title {
   font-size: 14px;
   font-weight: 600;
-  color: #0f172a;
+  color: var(--text-primary);
   margin-bottom: 14px;
   padding-bottom: 8px;
   border-bottom: 1px solid #f1f5f9;
@@ -474,20 +450,6 @@
   width: 3px;
   background: linear-gradient(180deg, #14b8a6, #0ea5e9);
   border-radius: 2px;
-}
-
-.ant-drawer-header {
-  border-bottom: 1px solid #f1f5f9;
-  padding: 18px 24px;
-}
-
-.ant-drawer-body {
-  padding: 24px;
-}
-
-.ant-drawer .ant-drawer-extra .ant-btn-primary {
-  background: linear-gradient(135deg, #0f766e 0%, #14b8a6 100%);
-  border: none;
 }
 
 @media (max-width: 1200px) {

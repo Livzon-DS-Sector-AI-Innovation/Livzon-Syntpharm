@@ -21,6 +21,7 @@ import {Card,
 } from 'antd'
 import { CheckCircleOutlined, PlusOutlined, DeleteOutlined, ExperimentOutlined, BarChartOutlined, TableOutlined, SettingOutlined } from '@ant-design/icons'
 import ReactECharts from 'echarts-for-react'
+import { useChartTheme } from '@/hooks/useChartTheme'
 import 'echarts-gl'
 import type { DOEExperiment, DOEFactor, DOEResponse, DOERun, DOEDesignType, DOEAnalysisResult, ReactionStep } from '@/types/research'
 
@@ -29,7 +30,7 @@ import type { DOEExperiment, DOEFactor, DOEResponse, DOERun, DOEDesignType, DOEA
 function LabeledInput({ label, ...props }: { label: string } & React.ComponentProps<typeof Input>) {
   return (
     <Space.Compact style={{ width: '100%' }}>
-      <div style={{ padding: '0 8px', background: '#fafafa', border: '1px solid #d9d9d9', borderRadius: '6px 0 0 6px', display: 'flex', alignItems: 'center', fontSize: 12, color: '#666', whiteSpace: 'nowrap' }}>{label}</div>
+      <div style={{ padding: '0 8px', background: 'var(--bg-canvas)', border: '1px solid #d9d9d9', borderRadius: '6px 0 0 6px', display: 'flex', alignItems: 'center', fontSize: 12, color: '#666', whiteSpace: 'nowrap' }}>{label}</div>
       <Input {...props} style={{ ...((props.style as React.CSSProperties) || {}), borderRadius: '0 6px 6px 0' }} />
     </Space.Compact>
   )
@@ -38,7 +39,7 @@ function LabeledInput({ label, ...props }: { label: string } & React.ComponentPr
 function LabeledInputNumber({ label, ...props }: { label: string } & React.ComponentProps<typeof InputNumber>) {
   return (
     <Space.Compact style={{ width: '100%' }}>
-      <div style={{ padding: '0 8px', background: '#fafafa', border: '1px solid #d9d9d9', borderRadius: '6px 0 0 6px', display: 'flex', alignItems: 'center', fontSize: 12, color: '#666', whiteSpace: 'nowrap' }}>{label}</div>
+      <div style={{ padding: '0 8px', background: 'var(--bg-canvas)', border: '1px solid #d9d9d9', borderRadius: '6px 0 0 6px', display: 'flex', alignItems: 'center', fontSize: 12, color: '#666', whiteSpace: 'nowrap' }}>{label}</div>
       <InputNumber {...props} style={{ ...((props.style as React.CSSProperties) || {}), borderRadius: '0 6px 6px 0' }} />
     </Space.Compact>
   )
@@ -401,6 +402,7 @@ export function ModuleDOE({ optimizationId, initialData, reactionSteps, currentS
     },
   ]
 
+  const chartTheme = useChartTheme()
   // 响应面图
   const responseSurfaceOption = useMemo(() => {
     if (!analysisResult || factors.length < 2) return null
@@ -419,11 +421,22 @@ export function ModuleDOE({ optimizationId, initialData, reactionSteps, currentS
       })
     )
 
+    const axis3DTheme = {
+      nameTextStyle: { color: chartTheme.subTextColor },
+      axisLabel: { textStyle: { color: chartTheme.subTextColor } },
+      axisLine: { lineStyle: { color: chartTheme.axisLineColor } },
+      splitLine: { lineStyle: { color: chartTheme.splitLineColor } },
+    }
+
     return {
-      tooltip: {},
-      xAxis3D: { type: 'value', name: `${f1.name}(${f1.unit})` },
-      yAxis3D: { type: 'value', name: `${f2.name}(${f2.unit})` },
-      zAxis3D: { type: 'value', name: `${responses[0]?.name || '响应'}(${responses[0]?.unit || ''})` },
+      tooltip: {
+        backgroundColor: chartTheme.tooltipBg,
+        borderColor: chartTheme.tooltipBorder,
+        textStyle: { color: chartTheme.tooltipText },
+      },
+      xAxis3D: { type: 'value', name: `${f1.name}(${f1.unit})`, ...axis3DTheme },
+      yAxis3D: { type: 'value', name: `${f2.name}(${f2.unit})`, ...axis3DTheme },
+      zAxis3D: { type: 'value', name: `${responses[0]?.name || '响应'}(${responses[0]?.unit || ''})`, ...axis3DTheme },
       grid3D: { viewControl: { projection: 'perspective' } },
       series: [{
         type: 'surface',
@@ -432,7 +445,7 @@ export function ModuleDOE({ optimizationId, initialData, reactionSteps, currentS
         itemStyle: { opacity: 0.8 },
       }],
     }
-  }, [analysisResult, factors, responses])
+  }, [analysisResult, factors, responses, chartTheme])
 
   return (
     <div>
@@ -527,7 +540,7 @@ export function ModuleDOE({ optimizationId, initialData, reactionSteps, currentS
                           max={100}
                           step={1}
                         />
-                        <div style={{ padding: '0 12px', background: '#fafafa', border: '1px solid #d9d9d9', borderRadius: '0 6px 6px 0', display: 'flex', alignItems: 'center', fontSize: 14, color: '#666' }}>次</div>
+                        <div style={{ padding: '0 12px', background: 'var(--bg-canvas)', border: '1px solid #d9d9d9', borderRadius: '0 6px 6px 0', display: 'flex', alignItems: 'center', fontSize: 14, color: '#666' }}>次</div>
                       </Space.Compact>
                       <div style={{ fontSize: 12, color: '#999', marginTop: 4 }}>
                         建议：3因素9-27次，4因素16-32次
@@ -545,7 +558,7 @@ export function ModuleDOE({ optimizationId, initialData, reactionSteps, currentS
                       调试：{factors.map((f, _i) => `${f.name}(${f.symbol}): ${JSON.stringify(f.levels)}`).join(' | ')}
                     </div>
                     {factors.map((factor, idx) => (
-                      <Card key={idx} size="small" style={{ marginBottom: 8, backgroundColor: '#fafafa' }}>
+                      <Card key={idx} size="small" style={{ marginBottom: 8, backgroundColor: 'var(--bg-canvas)' }}>
                         <Row gutter={16} align="middle">
                           <Col span={4}>
                             <LabeledInput label="名称"
@@ -604,7 +617,7 @@ export function ModuleDOE({ optimizationId, initialData, reactionSteps, currentS
                       <Button type="link" icon={<PlusOutlined />} onClick={addResponse} size="small">添加响应</Button>
                     </div>
                     {responses.map((resp, idx) => (
-                      <Card key={idx} size="small" style={{ marginBottom: 8, backgroundColor: '#fafafa' }}>
+                      <Card key={idx} size="small" style={{ marginBottom: 8, backgroundColor: 'var(--bg-canvas)' }}>
                         <Row gutter={16} align="middle">
                           <Col span={5}>
                             <LabeledInput label="名称"
@@ -892,7 +905,7 @@ export function ModuleDOE({ optimizationId, initialData, reactionSteps, currentS
                                 {Object.entries(analysisResult.cpp_assessment.control_ranges).map(([symbol, range]) => {
                                   const factor = factors.find(f => f.symbol === symbol)
                                   return (
-                                    <div key={symbol} style={{ marginBottom: 8, padding: '8px', background: '#f5f5f5', borderRadius: '4px' }}>
+                                    <div key={symbol} style={{ marginBottom: 8, padding: '8px', background: 'var(--bg-canvas)', borderRadius: '4px' }}>
                                       <div style={{ fontWeight: 500 }}>
                                         {factor?.name || symbol} ({symbol})：{range.min.toFixed(2)} ~ {range.max.toFixed(2)} {range.unit || ''}
                                       </div>
@@ -913,7 +926,7 @@ export function ModuleDOE({ optimizationId, initialData, reactionSteps, currentS
                             </div>
                           </Card>
                         ) : (
-                          <div style={{ padding: '20px', textAlign: 'center', color: '#999', background: '#fafafa', borderRadius: '4px' }}>
+                          <div style={{ padding: '20px', textAlign: 'center', color: '#999', background: 'var(--bg-canvas)', borderRadius: '4px' }}>
                             点击&quot;AI生成CPP评估&quot;按钮，基于DOE分析结果自动生成关键工艺参数评估
                           </div>
                         )}

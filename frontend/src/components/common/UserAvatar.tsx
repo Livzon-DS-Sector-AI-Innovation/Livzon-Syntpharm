@@ -15,8 +15,8 @@ import { UserOutlined } from '@ant-design/icons'
  * - 底色由姓名 hash 决定（纯函数），同一姓名永远同色，SSR/CSR 渲染一致。
  */
 
-/** 6 色姓名色板（取自设计 token 派生色，同一姓名恒定同色）。 */
-const AVATAR_COLORS = ['#5645d4', '#7b3ff2', '#dd5b00', '#0075de', '#1aae39', '#2a9d99']
+/** 6 色姓名色板（冷中性制药工业风派生色，同一姓名恒定同色）。 */
+const AVATAR_COLORS = ['#0D7DCB', '#087E88', '#18764B', '#3D5A80', '#935609', '#6D4C9F']
 
 /** 按姓名算兜底色（纯函数，禁止随机，避免 hydration 不一致）。 */
 export function avatarColorOf(name?: string | null): string {
@@ -107,9 +107,9 @@ export function UserLabel({
     <span className={['inline-flex min-w-0 items-center gap-2', className].filter(Boolean).join(' ')} style={style}>
       <UserAvatar name={text} src={src} size={avatarSize} />
       <span className="min-w-0 leading-tight">
-        <span className="block truncate text-[13px] text-[var(--color-ink)]">{text ?? fallback}</span>
+        <span className="block truncate text-[13.5px] font-medium text-[var(--color-text-primary)]">{text ?? fallback}</span>
         {secondary ? (
-          <span className="block truncate text-[12px] text-[var(--color-steel)]">{secondary}</span>
+          <span className="block truncate text-[12px] text-[var(--color-text-secondary)]">{secondary}</span>
         ) : null}
       </span>
     </span>

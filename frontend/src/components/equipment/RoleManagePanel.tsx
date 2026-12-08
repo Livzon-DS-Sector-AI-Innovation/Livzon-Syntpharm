@@ -28,13 +28,13 @@ interface Props {
 
 const SCOPE_COLORS: Record<string, { color: string; bg: string; label: string }> = {
   global: { color: '#0075de', bg: '#dcecfa', label: '全局' },
-  inspection: { color: '#7b3ff2', bg: '#e6e0f5', label: '巡检' },
+  inspection: { color: '#7b3ff2', bg: 'var(--accent-tint)', label: '巡检' },
   calibration: { color: '#dd5b00', bg: '#ffe8d4', label: '校准' },
   maintenance: { color: '#1aae39', bg: '#d9f3e1', label: '维修' },
 }
 
 const PASTEL_TINTS = [
-  '#f8f5e8', '#dcecfa', '#d9f3e1', '#ffe8d4', '#fde0ec', '#e6e0f5',
+  '#f8f5e8', '#dcecfa', '#d9f3e1', '#ffe8d4', '#fde0ec', 'var(--accent-tint)',
 ]
 
 function tintForIndex(i: number): string {
@@ -117,7 +117,7 @@ export function RoleManagePanel({ roles }: Props) {
         marginBottom: 24,
       }}>
         <div>
-          <Text strong style={{ fontSize: 16, color: '#1a1a1a' }}>
+          <Text strong style={{ fontSize: 16, color: 'var(--text-primary)' }}>
             角色列表
           </Text>
           <Text type="secondary" style={{ fontSize: 13, marginLeft: 10 }}>
@@ -130,7 +130,7 @@ export function RoleManagePanel({ roles }: Props) {
           onClick={openCreate}
           style={{
             borderRadius: 8, height: 36, fontWeight: 600, fontSize: 13,
-            background: '#5645d4', borderColor: '#5645d4',
+            background: 'var(--accent-primary)', borderColor: 'var(--accent-primary)',
             boxShadow: 'none',
           }}
         >
@@ -141,21 +141,21 @@ export function RoleManagePanel({ roles }: Props) {
       {roles.length === 0 ? (
         <div style={{
           padding: '64px 24px', textAlign: 'center',
-          background: '#fafaf9', borderRadius: 12,
+          background: 'var(--bg-canvas)', borderRadius: 12,
           border: '1px dashed #d9d5cf',
         }}>
           <div style={{
             width: 56, height: 56, borderRadius: 16,
-            background: '#f0eeec',
+            background: 'var(--bg-subtle)',
             display: 'flex', alignItems: 'center', justifyContent: 'center',
             margin: '0 auto 16px',
           }}>
-            <SafetyCertificateOutlined style={{ fontSize: 24, color: '#a4a097' }} />
+            <SafetyCertificateOutlined style={{ fontSize: 24, color: 'var(--text-tertiary)' }} />
           </div>
-          <Text strong style={{ fontSize: 15, color: '#37352f', display: 'block', marginBottom: 6 }}>
+          <Text strong style={{ fontSize: 15, color: 'var(--text-primary)', display: 'block', marginBottom: 6 }}>
             暂无角色
           </Text>
-          <Text style={{ fontSize: 13, color: '#a4a097' }}>
+          <Text style={{ fontSize: 13, color: 'var(--text-tertiary)' }}>
             点击「新增角色」创建第一个角色定义
           </Text>
         </div>
@@ -169,9 +169,9 @@ export function RoleManagePanel({ roles }: Props) {
             const scope = SCOPE_COLORS[role.scope] || SCOPE_COLORS.global
             return (
               <div key={role.id} style={{
-                background: '#ffffff',
+                background: 'var(--bg-surface)',
                 borderRadius: 12,
-                border: '1px solid #e5e3df',
+                border: '1px solid var(--border-default)',
                 overflow: 'hidden',
                 transition: 'box-shadow 0.15s ease, border-color 0.15s ease',
               }}
@@ -194,13 +194,13 @@ export function RoleManagePanel({ roles }: Props) {
                     <span style={{
                       display: 'inline-flex', alignItems: 'center', justifyContent: 'center',
                       width: 32, height: 32, borderRadius: 8,
-                      background: role.is_active ? '#5645d4' : '#a4a097',
+                      background: role.is_active ? 'var(--accent-primary)' : '#a4a097',
                       color: '#fff', fontSize: 14, fontWeight: 700,
                     }}>
                       {role.name.charAt(0)}
                     </span>
                     <div>
-                      <Text strong style={{ fontSize: 15, color: '#1a1a1a', display: 'block', lineHeight: 1.3 }}>
+                      <Text strong style={{ fontSize: 15, color: 'var(--text-primary)', display: 'block', lineHeight: 1.3 }}>
                         {role.name}
                       </Text>
                       <span style={{
@@ -215,7 +215,7 @@ export function RoleManagePanel({ roles }: Props) {
                     </div>
                   </div>
                   {!role.is_active && (
-                    <Tag style={{ borderRadius: 4, color: '#787671', background: '#f0eeec', border: 'none', margin: 0 }}>
+                    <Tag style={{ borderRadius: 4, color: 'var(--text-secondary)', background: 'var(--bg-subtle)', border: 'none', margin: 0 }}>
                       停用
                     </Tag>
                   )}
@@ -223,14 +223,14 @@ export function RoleManagePanel({ roles }: Props) {
 
                 {/* Card body */}
                 <div style={{ padding: '14px 20px' }}>
-                  <Text style={{ fontSize: 13, color: '#5d5b54', lineHeight: 1.5 }}>
+                  <Text style={{ fontSize: 13, color: 'var(--text-secondary)', lineHeight: 1.5 }}>
                     {role.description || '暂无描述'}
                   </Text>
                   <div style={{ marginTop: 10 }}>
                     <Text type="secondary" style={{ fontSize: 11, textTransform: 'uppercase', letterSpacing: 0.5 }}>
                       编码
                     </Text>
-                    <Text code style={{ fontSize: 12, marginLeft: 8, color: '#37352f' }}>
+                    <Text code style={{ fontSize: 12, marginLeft: 8, color: 'var(--text-primary)' }}>
                       {role.code}
                     </Text>
                   </div>
@@ -239,7 +239,7 @@ export function RoleManagePanel({ roles }: Props) {
                 {/* Card footer — actions */}
                 <div style={{
                   display: 'flex', gap: 0,
-                  borderTop: '1px solid #ede9e4',
+                  borderTop: '1px solid var(--border-subtle)',
                 }}>
                   <button
                     onClick={() => openEdit(role)}
@@ -247,11 +247,11 @@ export function RoleManagePanel({ roles }: Props) {
                       flex: 1, padding: '10px 0',
                       background: 'transparent', border: 'none',
                       cursor: 'pointer',
-                      color: '#5d5b54', fontSize: 13, fontWeight: 500,
+                      color: 'var(--text-secondary)', fontSize: 13, fontWeight: 500,
                       display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 6,
                       transition: 'color 0.15s',
                     }}
-                    onMouseEnter={e => (e.currentTarget.style.color = '#5645d4')}
+                    onMouseEnter={e => (e.currentTarget.style.color = 'var(--accent-primary)')}
                     onMouseLeave={e => (e.currentTarget.style.color = '#5d5b54')}
                   >
                     <EditOutlined />编辑
@@ -266,7 +266,7 @@ export function RoleManagePanel({ roles }: Props) {
                         flex: 1, padding: '10px 0',
                         background: 'transparent', border: 'none',
                         cursor: 'pointer',
-                        color: '#5d5b54', fontSize: 13, fontWeight: 500,
+                        color: 'var(--text-secondary)', fontSize: 13, fontWeight: 500,
                         display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 6,
                         transition: 'color 0.15s',
                       }}
@@ -296,12 +296,12 @@ export function RoleManagePanel({ roles }: Props) {
           style: { borderRadius: 8, fontWeight: 600 },
         }}
         styles={{
-          header: { padding: '18px 24px', borderBottom: '1px solid #ede9e4' },
+          header: { padding: '18px 24px', borderBottom: '1px solid var(--border-subtle)' },
           body: { padding: 24 },
         }}
         title={
           <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
-            <SafetyCertificateOutlined style={{ fontSize: 16, color: '#5645d4' }} />
+            <SafetyCertificateOutlined style={{ fontSize: 16, color: 'var(--accent-primary)' }} />
             <span>{editingRole ? '编辑角色' : '新增角色'}</span>
           </div>
         }

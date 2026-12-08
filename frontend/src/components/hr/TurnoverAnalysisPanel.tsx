@@ -151,7 +151,7 @@ export default function TurnoverAnalysisPanel() {
   const isAnalyzing = stage === 'extracting' || stage === 'thinking' || stage === 'streaming'
 
   return (
-    <div className="bg-white rounded-lg border border-[var(--color-hairline)] p-4">
+    <div className="bg-[var(--bg-surface)] rounded-lg border border-[var(--color-hairline)] p-4">
       {/* Header */}
       <div className="flex items-center justify-between">
         <div>
@@ -181,7 +181,7 @@ export default function TurnoverAnalysisPanel() {
               <div
                 className="w-10 h-10 rounded-full animate-spin"
                 style={{
-                  background: 'conic-gradient(from 0deg, #5645d4, #8b7cf7, #a78bfa, #5645d4)',
+                  background: 'conic-gradient(from 0deg, var(--accent-primary), var(--accent-grad-start), var(--accent-tint), var(--accent-primary))',
                   mask: 'radial-gradient(transparent 55%, black 56%)',
                   WebkitMask: 'radial-gradient(transparent 55%, black 56%)',
                 }}

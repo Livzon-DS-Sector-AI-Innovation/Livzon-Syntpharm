@@ -60,7 +60,7 @@ export const HEADER_COLOR_OPTIONS = [
   { value: 'green', label: '绿色', color: '#34a853' },
   { value: 'red', label: '红色', color: '#e03131' },
   { value: 'orange', label: '橙色', color: '#dd5b00' },
-  { value: 'purple', label: '紫色', color: '#5645d4' },
+  { value: 'purple', label: '紫色', color: '#6D4C9F' },
   { value: 'cyan', label: '青色', color: '#0891b2' },
   { value: 'yellow', label: '黄色', color: '#d4b106' },
   { value: 'turquoise', label: '青绿色', color: '#0d9488' },

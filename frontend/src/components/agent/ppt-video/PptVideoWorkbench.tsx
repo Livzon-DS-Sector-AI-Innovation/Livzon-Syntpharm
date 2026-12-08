@@ -136,7 +136,7 @@ export default function PptVideoWorkbench({ initialDetail, voices }: Props) {
         <Space size={8} wrap>
           <Link
             href="/agent/ppt-videos"
-            className="flex items-center gap-1 text-[13px] text-[#5D5B54] hover:text-[#5645D4]"
+            className="flex items-center gap-1 text-[13px] text-[#5D5B54] hover:text-[var(--accent-primary)]"
           >
             <ArrowLeftOutlined />
             返回列表
@@ -156,7 +156,7 @@ export default function PptVideoWorkbench({ initialDetail, voices }: Props) {
 
       <div className="grid grid-cols-1 gap-3 xl:grid-cols-[224px_minmax(0,1fr)_320px]">
         {/* self-start：卡片高度贴合页数，不被中栏撑高后留出空白 */}
-        <section className="self-start rounded-xl border border-[#E5E3DF] bg-white p-3">
+        <section className="self-start rounded-xl border border-[#E5E3DF] bg-[var(--bg-surface)] p-3">
           <div className="mb-2 flex items-center justify-between">
             <Typography.Text strong className="text-[13px]">
               页面
@@ -187,7 +187,7 @@ export default function PptVideoWorkbench({ initialDetail, voices }: Props) {
               onDetailChange={setDetail}
             />
           ) : (
-            <div className="rounded-xl border border-[#E5E3DF] bg-white p-8 text-center">
+            <div className="rounded-xl border border-[#E5E3DF] bg-[var(--bg-surface)] p-8 text-center">
               <Typography.Text type="secondary">该项目没有可编辑的页面，请重新上传 PPT。</Typography.Text>
             </div>
           )}

@@ -12,12 +12,7 @@
   composes: toolbarGroup from './registration-ui.module.css';
 }
 /* 工具栏内 antd 控件字号对齐 16px 阶梯 */
-.toolbar :global(.ant-input-affix-wrapper),
-.toolbar :global(.ant-input),
-.toolbar :global(.ant-select .ant-select-selection-item),
-.toolbar :global(.ant-select .ant-select-selection-placeholder) {
-  font-size: 16px;
-}
+
 .cntChip {
   align-self: center;
   font-size: 15px;
@@ -42,24 +37,6 @@
 }
 
 /* ============ 表格（17/16 字号阶梯，列两端钉死对齐） ============ */
-.tableStd :global(.ant-table-tbody > tr > td) {
-  font-size: 17px;
-  padding: 14px 18px !important;
-  vertical-align: middle;
-}
-.tableStd :global(.ant-table-tbody > tr:hover > td) {
-  background: var(--brand-50) !important;
-}
-.tableStd :global(.ant-table-thead > tr > th) {
-  background: #FAFBFE !important;
-  font-size: 16px;
-  color: var(--ink-3) !important;
-  font-weight: 500;
-  padding: 11px 18px !important;
-}
-.tableStd :global(.ant-table-thead > tr > th::before) {
-  display: none !important;
-}
 
 .pName {
   font-weight: 600;
@@ -204,7 +181,7 @@
   border-radius: 50%;
   z-index: 1;
   border: 2px solid;
-  background: #fff;
+  background: var(--bg-surface);
 }
 .logGen .logDot {
   border-color: var(--brand-500);

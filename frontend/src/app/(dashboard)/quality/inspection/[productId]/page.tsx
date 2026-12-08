@@ -31,7 +31,7 @@ export default async function QcReportPage({ params }: { params: Promise<{ produ
     console.error('检验数据报表加载失败', error)
     return (
       <div className="p-6">
-        <div className="rounded-xl border border-[#e5e3df] bg-white px-6 py-14 text-center">
+        <div className="rounded-xl border border-[#e5e3df] bg-[var(--bg-surface)] px-6 py-14 text-center">
           <p className="text-[16px] font-medium text-[#1a1a1a]">检验数据加载失败</p>
           <p className="mt-1 text-[13px] text-[#5d5b54]">品种存在，但明细数据暂时取不到，请稍后刷新重试</p>
         </div>

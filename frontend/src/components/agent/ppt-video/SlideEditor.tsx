@@ -370,7 +370,7 @@ export default function SlideEditor({ detail, slide, voices, onDetailChange }: P
         本页画面已更新，讲稿还是按旧画面写的。要现在按新画面重写这一页吗？重写会覆盖本页现有讲稿。
       </Modal>
 
-      <div className="rounded-xl border border-[#E5E3DF] bg-white p-4">
+      <div className="rounded-xl border border-[#E5E3DF] bg-[var(--bg-surface)] p-4">
         <div className="mb-2 flex items-center justify-between">
           <Typography.Text strong>本页讲稿</Typography.Text>
           <Space size={6}>

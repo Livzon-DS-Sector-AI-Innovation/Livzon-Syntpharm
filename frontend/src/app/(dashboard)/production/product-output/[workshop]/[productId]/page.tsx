@@ -912,7 +912,7 @@ export default function ProductOutputRecordsPage() {
         }
       >
         <div className="space-y-4">
-          <div className="p-4 bg-gray-50 rounded">
+          <div className="p-4 bg-[var(--bg-subtle)] rounded-[var(--radius-ctrl)]">
             <Text strong>支持格式：CSV 或 XLSX</Text>
             <div className="mt-2 text-xs">
               <Text strong>列顺序：</Text>车间, 产品名称, 批号, 生产日期, 结束日期, 重量, 单位, 备注

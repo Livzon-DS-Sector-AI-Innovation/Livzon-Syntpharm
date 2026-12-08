@@ -96,10 +96,10 @@ export default function AIWorkflowConfigClient({
         }}
       >
         <div>
-          <Title level={4} style={{ margin: 0, color: '#37352f' }}>
+          <Title level={4} style={{ margin: 0, color: 'var(--text-primary)' }}>
             AI 工作流配置
           </Title>
-          <Text style={{ fontSize: 14, color: '#787671' }}>
+          <Text style={{ fontSize: 14, color: 'var(--text-secondary)' }}>
             管理安全管理模块所有 AI Agent 工作流的提示词与参数
           </Text>
         </div>
@@ -169,7 +169,7 @@ export default function AIWorkflowConfigClient({
         style={{
           borderRadius: 12,
           border: '1px dashed #c8c4be',
-          background: '#fafaf9',
+          background: 'var(--bg-canvas)',
           padding: '16px 20px',
           display: 'flex',
           alignItems: 'center',
@@ -182,7 +182,7 @@ export default function AIWorkflowConfigClient({
               width: 36,
               height: 36,
               borderRadius: 8,
-              background: '#f0eeec',
+              background: 'var(--bg-subtle)',
               display: 'flex',
               alignItems: 'center',
               justifyContent: 'center',
@@ -192,7 +192,7 @@ export default function AIWorkflowConfigClient({
             🔌
           </div>
           <div>
-            <Text style={{ fontSize: 14, fontWeight: 500, color: '#37352f' }}>
+            <Text style={{ fontSize: 14, fontWeight: 500, color: 'var(--text-primary)' }}>
               全局 API 连接
             </Text>
             <br />

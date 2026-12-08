@@ -230,7 +230,7 @@ export function ProjectHighlightPanel({ value, detail, onChange, disabled }: Hig
           {value.highlightColor && (
             <button
               type="button"
-              className="ml-auto text-[12px] text-[#5645D4] hover:text-[#4534B3] disabled:cursor-not-allowed disabled:text-[#A4A097]"
+              className="ml-auto text-[12px] text-[var(--accent-primary)] hover:text-[var(--accent-dark)] disabled:cursor-not-allowed disabled:text-[#A4A097]"
               disabled={controlsDisabled}
               onClick={() => onChange({ highlightColor: null })}
             >

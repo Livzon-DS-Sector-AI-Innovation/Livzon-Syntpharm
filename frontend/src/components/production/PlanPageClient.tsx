@@ -5,22 +5,23 @@ import { useAppError } from '@/components/common/AppErrorProvider'
 import {
   useState } from 'react'
 import {
-  Table,
   Button,
-  Space,
   Input,
   Select,
   Modal,
   Form,
   Tag,
-  Card,
   Row,
   Col,
 } from 'antd'
-import type { ColumnsType } from 'antd/es/table'
+import {
+  DataTable,
+  PageContainer,
+  PageHeader,
+  type DataTableColumn,
+} from '@/components/ui'
 import {
   PlusOutlined,
-  SearchOutlined,
   EditOutlined,
   DeleteOutlined,
 } from '@ant-design/icons'
@@ -136,7 +137,7 @@ export function PlanPageClient() {
     }
   }
 
-  const columns: ColumnsType<ProductionPlan> = [
+  const columns: DataTableColumn<ProductionPlan>[] = [
     {
       title: '计划编号',
       dataIndex: 'plan_no',
@@ -178,6 +179,21 @@ export function PlanPageClient() {
       dataIndex: 'status',
       key: 'status',
       width: 100,
+      filterLabel: (v) => getStatusLabel(v as PlanStatus),
+      columnFilter: {
+        type: 'select',
+        options: [
+          { value: 'draft', label: '草稿' },
+          { value: 'approved', label: '已批准' },
+          { value: 'executing', label: '执行中' },
+          { value: 'completed', label: '已完成' },
+        ],
+        value: statusFilter,
+        onChange: (v) => {
+          setStatusFilter(v !== undefined ? (String(v) as PlanStatus) : undefined)
+          setPage(1)
+        },
+      },
       render: (status: PlanStatus) => (
         <Tag color={getStatusColor(status)}>{getStatusLabel(status)}</Tag>
       ),
@@ -189,99 +205,71 @@ export function PlanPageClient() {
       width: 160,
       render: (time: string) => time ? new Date(time).toLocaleString('zh-CN') : '-',
     },
-    {
-      title: '操作',
-      key: 'action',
-      width: 150,
-      fixed: 'right',
-      render: (_, record) => (
-        <Space size="small">
-          <Button
-            type="link"
-            size="small"
-            icon={<EditOutlined />}
-            onClick={() => handleEdit(record)}
-          >
-            编辑
-          </Button>
-          <Button
-            type="link"
-            size="small"
-            danger
-            icon={<DeleteOutlined />}
-            onClick={() => handleDelete(record.id)}
-          >
-            删除
-          </Button>
-        </Space>
-      ),
-    },
   ]
 
   return (
-    <div className="p-6">
-      <Card
+    <PageContainer variant="list">
+      <PageHeader
         title="生产计划"
-        extra={
+        actions={
           <Button type="primary" icon={<PlusOutlined />} onClick={handleAdd}>
             新建计划
           </Button>
         }
-      >
-        <Row gutter={16} className="mb-4">
-          <Col span={6}>
-            <Input
-              placeholder="搜索计划月份 (YYYY-MM)"
-              value={searchMonth}
-              onChange={(e) => setSearchMonth(e.target.value)}
-              onPressEnter={handleSearch}
-            />
-          </Col>
-          <Col span={4}>
-            <Select
-              placeholder="选择状态"
-              allowClear
-              value={statusFilter}
-              onChange={(value) => {
-                setStatusFilter(value)
-                setPage(1)
-              }}
-              style={{ width: '100%' }}
-              options={[
-                { value: 'draft', label: '草稿' },
-                { value: 'approved', label: '已批准' },
-                { value: 'executing', label: '执行中' },
-                { value: 'completed', label: '已完成' },
-              ]}
-            />
-          </Col>
-          <Col span={4}>
-            <Button type="primary" icon={<SearchOutlined />} onClick={handleSearch}>
-              查询
-            </Button>
-          </Col>
-        </Row>
+      />
 
-        <Table
-          columns={columns}
-          dataSource={plans}
-          rowKey="id"
-          loading={loading}
-          scroll={{ x: 1000 }}
-          pagination={{
-            current: page,
-            pageSize: pageSize,
-            total: planTotal,
-            showSizeChanger: true,
-            showQuickJumper: true,
-            showTotal: (total) => `共 ${total} 条`,
-            onChange: (page, pageSize) => {
-              setPage(page)
-              setPageSize(pageSize)
-            },
-          }}
-        />
-      </Card>
+      <DataTable<ProductionPlan>
+        tableId="production-plans"
+        columns={columns}
+        dataSource={plans}
+        rowKey="id"
+        loading={loading}
+        columnFilterMode="manual"
+        scroll={{ x: 1000 }}
+        onRefresh={handleSearch}
+        selectable
+        renderSingleActions={(record) => (
+          <>
+            <Button
+              size="small"
+              type="primary"
+              icon={<EditOutlined />}
+              onClick={() => handleEdit(record)}
+            >
+              编辑
+            </Button>
+            <Button
+              size="small"
+              danger
+              icon={<DeleteOutlined />}
+              onClick={() => handleDelete(record.id)}
+            >
+              删除
+            </Button>
+          </>
+        )}
+        search={{
+          value: searchMonth ?? '',
+          onChange: (val) => setSearchMonth(val || undefined),
+          onSearch: handleSearch,
+          placeholder: '搜索计划月份 (YYYY-MM)',
+        }}
+        onResetFilters={() => {
+          setSearchMonth(undefined)
+          setStatusFilter(undefined)
+          setPage(1)
+        }}
+        pagination={{
+          current: page,
+          pageSize: pageSize,
+          total: planTotal,
+          showQuickJumper: true,
+          onChange: (p, ps) => {
+            setPage(p)
+            setPageSize(ps)
+          },
+        }}
+      />
 
       <Modal
         title={editingPlan ? '编辑生产计划' : '新建生产计划'}
@@ -326,6 +314,6 @@ export function PlanPageClient() {
           </Form.Item>
         </Form>
       </Modal>
-    </div>
+    </PageContainer>
   )
 }

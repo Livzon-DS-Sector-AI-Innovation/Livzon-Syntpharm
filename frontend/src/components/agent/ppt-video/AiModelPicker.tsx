@@ -77,7 +77,7 @@ export default function AiModelPicker({
     >
       <Radio
         value={INHERIT}
-        className="!m-0 w-full rounded-xl border border-[#E5E3DF] bg-white px-3.5 py-3 hover:border-[#5645D4]/40"
+        className="!m-0 w-full rounded-xl border border-[#E5E3DF] bg-[var(--bg-surface)] px-3.5 py-3 hover:border-primary/40"
       >
         <span className="flex flex-col gap-0.5">
           <span className="text-[13px] font-medium text-[#37352F]">{inheritLabel}</span>
@@ -88,7 +88,7 @@ export default function AiModelPicker({
       {groups.map(({ item, models }) => (
         <div
           key={item.id}
-          className="rounded-xl border border-[#E5E3DF] bg-white px-3.5 py-3 transition-colors hover:border-[#5645D4]/40"
+          className="rounded-xl border border-[#E5E3DF] bg-[var(--bg-surface)] px-3.5 py-3 transition-colors hover:border-primary/40"
         >
           <div className="flex flex-wrap items-center gap-1.5">
             <span className="text-[13px] font-semibold text-[#37352F]">{item.config_name}</span>

@@ -1,11 +1,8 @@
 'use client'
 
 import { useEffect, useCallback } from 'react'
-import {App, ConfigProvider} from 'antd'
-import zhCN from 'antd/locale/zh_CN'
 import { SparePart, StockWarning } from '@/types/equipment/generated-bridge'
 import { useEquipmentStore } from '@/stores/equipment'
-import { antdTheme } from '@/lib/antd-theme'
 import { fetchSparePartsClient, fetchStockWarningsClient } from '@/lib/api/client/equipment'
 import { SparePartTable } from './SparePartTable'
 import { SparePartDrawer } from './SparePartDrawer'
@@ -59,33 +56,29 @@ export function SparePartsPage({
   }, [fetchData])
 
   return (
-    <ConfigProvider theme={antdTheme} locale={zhCN}>
-      <App>
-        <div style={{ marginBottom: 24 }}>
-          <h2 style={{
-            fontSize: 22, fontWeight: 600, color: '#1a1a1a',
-            margin: 0, marginBottom: 4, lineHeight: 1.3,
-          }}>
-            备件管理
-          </h2>
-          <p style={{ fontSize: 14, color: '#787671', margin: 0, lineHeight: 1.5 }}>
-            备件库存 · 入库管理 · 库存预警 · 物料追踪
-          </p>
-        </div>
-        <div
-          style={{
-            background: '#ffffff',
-            padding: 20,
-            borderRadius: 12,
-            border: '1px solid #e5e3df',
-          }}
-        >
-          <SparePartTable onRefresh={fetchData} />
-        </div>
+    <>
+      <div style={{ marginBottom: 24 }}>
+        <h2 style={{
+          fontSize: 22, fontWeight: 600, color: 'var(--color-text-primary)',
+          margin: 0, marginBottom: 4, lineHeight: 1.3,
+        }}>
+          备件管理
+        </h2>
+        <p style={{ fontSize: 14, color: 'var(--color-text-secondary)', margin: 0, lineHeight: 1.5 }}>
+          备件库存 · 入库管理 · 库存预警 · 物料追踪
+        </p>
+      </div>
+      <div
+        className="pharma-panel"
+        style={{
+          padding: 20,
+        }}
+      >
+        <SparePartTable onRefresh={fetchData} />
+      </div>
 
-        <SparePartDrawer onRefresh={fetchData} />
-        <StockInboundDrawer onRefresh={fetchData} />
-      </App>
-    </ConfigProvider>
+      <SparePartDrawer onRefresh={fetchData} />
+      <StockInboundDrawer onRefresh={fetchData} />
+    </>
   )
 }

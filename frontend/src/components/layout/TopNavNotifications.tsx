@@ -43,7 +43,7 @@ function toReadMark(item: FlatTodoItem): TodoReadMark {
  * 已读状态由后端按内容指纹持久化：点击条目 / 「标为已读」只影响角标，
  * 单据状态或环节变化后会自动重新计入未读（见 platform/workbench/read_marks.py）。
  */
-export function TopNavNotifications() {
+export function TopNavNotifications({ tone = 'default' }: { tone?: 'default' | 'on-dark' }) {
   const [open, setOpen] = useState(false)
   const [markingAll, setMarkingAll] = useState(false)
   const queryClient = useQueryClient()
@@ -257,11 +257,15 @@ export function TopNavNotifications() {
         type="button"
         aria-label={unread > 0 ? `消息提醒，${badgeText} 条未读` : '消息提醒'}
         title="待办提醒"
-        className="relative flex h-8 w-8 items-center justify-center rounded-[var(--rounded-sm)] text-[var(--color-steel)] transition-colors hover:bg-[var(--color-surface)] hover:text-[var(--color-charcoal)]"
+        className={`relative flex h-9 w-9 items-center justify-center rounded-[var(--radius-ctrl)] transition-colors cursor-pointer ${
+          tone === 'on-dark'
+            ? 'text-white/80 hover:bg-white/12 hover:text-white'
+            : 'text-[var(--color-text-secondary)] hover:bg-[var(--color-bg-sidebar)] hover:text-[var(--color-text-primary)]'
+        }`}
       >
         <BellIcon className="h-[18px] w-[18px]" />
         {unread > 0 && (
-          <span className="absolute -right-0.5 -top-0.5 flex h-4 min-w-4 items-center justify-center rounded-full bg-[var(--color-error)] px-1 text-[10px] font-medium leading-none text-white">
+          <span className="absolute -right-0.5 -top-0.5 flex h-4 min-w-4 items-center justify-center rounded-full bg-[var(--brand-crimson)] px-1 text-[10px] font-semibold leading-none text-white shadow-xs">
             {badgeText}
           </span>
         )}

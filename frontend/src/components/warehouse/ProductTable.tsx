@@ -1,12 +1,15 @@
 'use client'
 
 import { useMemo, useState } from 'react'
-import { Card, Col, Input, Progress, Row, Space, Statistic, Table, Tag } from 'antd'
-import type { ColumnsType } from 'antd/es/table'
-
+import { Progress } from 'antd'
+import {
+  DataTable,
+  StatCard,
+  StatRow,
+  StatusBadge,
+  type DataTableColumn,
+} from '@/components/ui'
 import type { ProductInventory } from '@/types/warehouse'
-
-const { Search } = Input
 
 interface ProductTableProps {
   initialItems: ProductInventory[]
@@ -22,9 +25,8 @@ export function ProductTable({ initialItems }: ProductTableProps) {
   const [search, setSearch] = useState('')
 
   const filteredData = useMemo(() => {
-    if (!search) return initialItems
-
-    const keyword = search.toLowerCase()
+    if (!search.trim()) return initialItems
+    const keyword = search.trim().toLowerCase()
     return initialItems.filter((item) =>
       item.name.toLowerCase().includes(keyword),
     )
@@ -46,7 +48,7 @@ export function ProductTable({ initialItems }: ProductTableProps) {
     }
   }, [filteredData])
 
-  const columns: ColumnsType<ProductInventory> = [
+  const columns: DataTableColumn<ProductInventory>[] = [
     {
       title: '产品名称',
       dataIndex: 'name',
@@ -54,7 +56,7 @@ export function ProductTable({ initialItems }: ProductTableProps) {
       width: 200,
       fixed: 'left',
       render: (text: string) => (
-        <span className="font-medium text-[var(--color-charcoal)]">{text}</span>
+        <span className="font-medium text-[var(--text-primary)]">{text}</span>
       ),
     },
     { title: '规格', dataIndex: 'spec', key: 'spec', width: 150 },
@@ -62,53 +64,67 @@ export function ProductTable({ initialItems }: ProductTableProps) {
       title: '单位',
       dataIndex: 'unit',
       key: 'unit',
-      width: 80,
-      render: (value?: string | null) => (value ? <Tag>{value}</Tag> : '-'),
+      width: 85,
+      filterable: true,
+      render: (value?: string | null) =>
+        value ? <StatusBadge tone="neutral" hideDot>{value}</StatusBadge> : '—',
     },
     {
       title: '订单量',
       dataIndex: 'order_quantity',
       key: 'order_quantity',
-      width: 110,
-      sorter: (a, b) =>
-        Number(a.order_quantity || 0) - Number(b.order_quantity || 0),
+      width: 115,
+      align: 'right',
+      mono: true,
       render: formatNumber,
     },
     {
       title: '待检',
       dataIndex: 'pending_quantity',
       key: 'pending_quantity',
-      width: 100,
+      width: 105,
+      align: 'right',
+      mono: true,
       render: formatNumber,
     },
     {
       title: '合格数量',
       dataIndex: 'qualified_quantity',
       key: 'qualified_quantity',
-      width: 110,
+      width: 115,
+      align: 'right',
+      mono: true,
       render: formatNumber,
     },
     {
       title: '小计',
       dataIndex: 'subtotal_quantity',
       key: 'subtotal_quantity',
-      width: 110,
+      width: 115,
+      align: 'right',
+      mono: true,
       render: formatNumber,
     },
     {
       title: '剩余量',
       dataIndex: 'remaining_quantity',
       key: 'remaining_quantity',
-      width: 110,
+      width: 115,
+      align: 'right',
+      mono: true,
       render: formatNumber,
     },
     {
       title: '完成率',
       key: 'rate',
       width: 160,
+      sorter: (a, b) => {
+        const ra = a.order_quantity ? Number(a.qualified_quantity || 0) / Number(a.order_quantity) : 0
+        const rb = b.order_quantity ? Number(b.qualified_quantity || 0) / Number(b.order_quantity) : 0
+        return ra - rb
+      },
       render: (_, record) => {
-        if (!record.order_quantity) return '-'
-
+        if (!record.order_quantity) return '—'
         const rate = Math.min(
           100,
           Math.round(
@@ -117,59 +133,41 @@ export function ProductTable({ initialItems }: ProductTableProps) {
               100,
           ),
         )
-        const color = rate >= 80 ? '#1aae39' : rate >= 50 ? '#dd5b00' : '#e03131'
+        const color =
+          rate >= 80
+            ? 'var(--sem-success)'
+            : rate >= 50
+              ? 'var(--sem-warning)'
+              : 'var(--sem-error)'
         return <Progress percent={rate} size="small" strokeColor={color} />
       },
     },
   ]
 
   return (
-    <div>
-      <Row gutter={[16, 16]} className="mb-6">
-        <Col xs={24} md={8}>
-          <Card variant="borderless">
-            <Statistic title="产品品种" value={stats.totalProducts} suffix="种" />
-          </Card>
-        </Col>
-        <Col xs={24} md={8}>
-          <Card variant="borderless">
-            <Statistic title="合格总量" value={formatNumber(stats.totalQualified)} />
-          </Card>
-        </Col>
-        <Col xs={24} md={8}>
-          <Card variant="borderless">
-            <Statistic title="剩余量" value={formatNumber(stats.totalRemaining)} />
-          </Card>
-        </Col>
-      </Row>
+    <div className="space-y-4">
+      <StatRow columns={3}>
+        <StatCard label="产品品种" value={stats.totalProducts} suffix="种" tone="brand" />
+        <StatCard label="合格总量" value={formatNumber(stats.totalQualified)} tone="success" />
+        <StatCard label="剩余量" value={formatNumber(stats.totalRemaining)} tone="default" />
+      </StatRow>
 
-      <Card variant="borderless">
-        <div className="mb-4 flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
-          <h2 className="text-[16px] font-semibold text-[var(--color-charcoal)]">
-            成品库存明细
-          </h2>
-          <Space wrap>
-            <Search
-              placeholder="搜索产品名称"
-              onSearch={setSearch}
-              onChange={(event) => !event.target.value && setSearch('')}
-              style={{ width: 240 }}
-              allowClear
-            />
-          </Space>
-        </div>
-        <Table
-          columns={columns}
-          dataSource={filteredData}
-          rowKey="id"
-          size="small"
-          scroll={{ x: 1130 }}
-          pagination={{
-            pageSize: 20,
-            showTotal: (total) => `共 ${total} 条`,
-          }}
-        />
-      </Card>
+      <DataTable<ProductInventory>
+        tableId="warehouse-products"
+        columns={columns}
+        dataSource={filteredData}
+        rowKey="id"
+        defaultDensity="small"
+        scroll={{ x: 1160 }}
+        selectable
+        search={{
+          value: search,
+          onChange: setSearch,
+          placeholder: '搜索产品名称',
+        }}
+        onResetFilters={() => setSearch('')}
+        pagination={{ pageSize: 20 }}
+      />
     </div>
   )
 }

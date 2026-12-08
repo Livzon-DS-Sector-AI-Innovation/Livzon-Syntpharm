@@ -4,34 +4,34 @@
  */
 /* 令牌作用域：抽屉/弹窗等 portal 内容挂在 body 下，需在内容根节点单独挂此类才能继承令牌 */
 .tokenScope {
-  /* 设计令牌（与注册模块设计原型一致） */
-  --brand-600: #4F46C9;
-  --brand-500: #5F56D6;
-  --brand-100: #E9EAFC;
-  --brand-50: #F3F4FE;
-  --info-600: #0B6CAD;
-  --info-50: #EAF4FB;
-  --ok-600: #0E8568;
-  --ok-50: #E9F6F1;
-  --warn-600: #A65D08;
-  --warn-50: #FCF3E3;
-  --risk-600: #C03A2E;
-  --risk-50: #FBEBE9;
-  --teal-600: #0E7490;
-  --teal-50: #ECF9FC;
-  --ink-1: #1F2333;
-  --ink-2: #4D5266;
-  --ink-3: #6B7194;
-  --line: #E7E8F0;
-  --bg: #F7F8FB;
-  --card: #FFFFFF;
-  --r-lg: 12px;
-  --r-md: 8px;
-  --shadow-1: 0 1px 2px rgba(31, 35, 51, 0.04), 0 1px 3px rgba(31, 35, 51, 0.03);
-  --shadow-2: 0 8px 20px -8px rgba(31, 35, 51, 0.12), 0 2px 6px -2px rgba(31, 35, 51, 0.06);
-  --t-fast: 150ms ease;
+  /* 统一接入智合 IntelliOne 丽珠蓝与亮/暗双模式全站令牌 */
+  --brand-600: var(--brand-primary);
+  --brand-500: var(--brand-hover);
+  --brand-100: var(--brand-tint);
+  --brand-50: var(--brand-tint);
+  --info-600: var(--sem-info);
+  --info-50: var(--sem-info-bg);
+  --ok-600: var(--sem-success);
+  --ok-50: var(--sem-success-bg);
+  --warn-600: var(--sem-warning);
+  --warn-50: var(--sem-warning-bg);
+  --risk-600: var(--sem-error);
+  --risk-50: var(--sem-error-bg);
+  --teal-600: var(--brand-primary);
+  --teal-50: var(--brand-tint);
+  --ink-1: var(--text-primary);
+  --ink-2: var(--text-secondary);
+  --ink-3: var(--text-tertiary);
+  --line: var(--border-default);
+  --bg: var(--bg-canvas);
+  --card: var(--bg-surface);
+  --r-lg: var(--radius-panel);
+  --r-md: var(--radius-ctrl);
+  --shadow-1: var(--shadow-panel);
+  --shadow-2: var(--shadow-hover);
+  --t-fast: var(--dur-fast) ease;
 
-  font-family: "PingFang SC", "Microsoft YaHei", system-ui, -apple-system, sans-serif;
+  font-family: var(--font-sans);
   line-height: 1.5;
   color: var(--ink-1);
   -webkit-font-smoothing: antialiased;
@@ -218,27 +218,6 @@
 }
 
 /* ============ 标准表格（注册模块统一：表头浅冷灰、悬停浅紫、当前页紫底白字） ============ */
-.tableStd :global(.ant-table-tbody > tr > td) {
-  font-size: 14px;
-  padding: 14px 18px !important;
-}
-.tableStd :global(.ant-table-tbody > tr:hover > td) {
-  background: var(--brand-50) !important;
-}
-.tableStd :global(.ant-table-thead > tr > th) {
-  background: #FAFBFE !important;
-  font-size: 13px;
-  color: #878DA3 !important;
-  font-weight: 500;
-  padding: 12px 18px !important;
-}
-.tableStd :global(.ant-pagination-item-active) {
-  background: var(--brand-600) !important;
-  border-color: var(--brand-600) !important;
-}
-.tableStd :global(.ant-pagination-item-active a) {
-  color: #fff !important;
-}
 
 /* 操作列：详情=紫色文字链接；删除=灰色图标，悬停变红 */
 .opLink {
@@ -350,7 +329,7 @@
   height: 34px;
   border-radius: 9px;
   flex-shrink: 0;
-  background: #fff;
+  background: var(--bg-surface);
   box-shadow: var(--shadow-1);
   color: var(--accent);
   display: grid;

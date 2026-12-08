@@ -77,7 +77,7 @@ export default function KnowledgeSidebar({
             gap: 8,
           }}
         >
-          <FileTextOutlined style={{ fontSize: 16, color: 'var(--color-primary, #5645d4)' }} />
+          <FileTextOutlined style={{ fontSize: 16, color: 'var(--accent-primary)' }} />
           文档分类
         </h2>
       </div>

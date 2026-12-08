@@ -22,12 +22,12 @@ export default function VehicleRequestPage() {
       </div>
 
       {/* 用车数据标题 */}
-      <div className="flex items-center justify-between px-6 py-4 bg-white">
+      <div className="flex items-center justify-between px-6 py-4 bg-[var(--bg-surface)]">
         <h2 className="text-lg font-semibold">用车数据</h2>
       </div>
 
       {/* 飞书数据视图嵌入 */}
-      <div className="px-6 pb-6 bg-white">
+      <div className="px-6 pb-6 bg-[var(--bg-surface)]">
         <iframe
           src="https://j0eukrlohu.feishu.cn/share/base/view/shrcnNq9B8CXiLibG96wRLqVdrg"
           className="w-full border-none rounded-lg"

@@ -86,7 +86,7 @@ const { Text } = Typography
 // ── 操作链接预设 ──
 const $link = actionLink('#0075de')
 const $danger = actionLink('#e03131')
-const $purple = actionLink('#5645d4')
+const $purple = actionLink('var(--accent-primary)')
 const $muted = actionLink('#787671')
 
 export default function RegulationPage() {
@@ -805,8 +805,8 @@ export default function RegulationPage() {
               style={{
                 borderRadius: 8,
                 height: 36,
-                background: '#5645d4',
-                borderColor: '#5645d4',
+                background: 'var(--accent-primary)',
+                borderColor: 'var(--accent-primary)',
                 fontWeight: 600,
                 fontSize: 13,
                 boxShadow: 'none',
@@ -906,8 +906,8 @@ export default function RegulationPage() {
               style={{
                 borderRadius: 8,
                 height: 36,
-                background: '#5645d4',
-                borderColor: '#5645d4',
+                background: 'var(--accent-primary)',
+                borderColor: 'var(--accent-primary)',
                 fontWeight: 600,
                 fontSize: 13,
                 boxShadow: 'none',
@@ -949,7 +949,7 @@ export default function RegulationPage() {
           style={{
             fontSize: 22,
             fontWeight: 600,
-            color: '#1a1a1a',
+            color: 'var(--text-primary)',
             margin: 0,
             marginBottom: 4,
             lineHeight: 1.3,
@@ -957,7 +957,7 @@ export default function RegulationPage() {
         >
           安全操规管理
         </h1>
-        <p style={{ fontSize: 14, color: '#787671', margin: 0, lineHeight: 1.5 }}>
+        <p style={{ fontSize: 14, color: 'var(--text-secondary)', margin: 0, lineHeight: 1.5 }}>
           管理已审核的安全操作规程 · 版本修订 · AI标准化生成入口
         </p>
       </div>
@@ -965,7 +965,7 @@ export default function RegulationPage() {
       {/* Content Card */}
       <div
         style={{
-          background: '#ffffff',
+          background: 'var(--bg-surface)',
           borderRadius: 12,
           border: '1px solid #e5e3df',
           padding: '4px 24px 24px',
@@ -990,8 +990,8 @@ export default function RegulationPage() {
               onClick={handleRegSubmit}
               style={{
                 borderRadius: 8,
-                background: '#5645d4',
-                borderColor: '#5645d4',
+                background: 'var(--accent-primary)',
+                borderColor: 'var(--accent-primary)',
                 fontWeight: 600,
                 boxShadow: 'none',
               }}
@@ -1045,8 +1045,8 @@ export default function RegulationPage() {
               onClick={handleRevSubmit}
               style={{
                 borderRadius: 8,
-                background: '#5645d4',
-                borderColor: '#5645d4',
+                background: 'var(--accent-primary)',
+                borderColor: 'var(--accent-primary)',
                 fontWeight: 600,
                 boxShadow: 'none',
               }}
@@ -1125,21 +1125,21 @@ export default function RegulationPage() {
         {aiGenerating ? (
           <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', padding: '48px 0' }}>
             <Spin size="large" />
-            <Text style={{ marginTop: 16, color: '#787671' }}>AI 正在生成修订稿...</Text>
+            <Text style={{ marginTop: 16, color: 'var(--text-secondary)' }}>AI 正在生成修订稿...</Text>
           </div>
         ) : aiContent ? (
           <>
-            <div style={{ fontSize: 14, fontWeight: 500, marginBottom: 8, color: '#1a1a1a' }}>文档名称</div>
+            <div style={{ fontSize: 14, fontWeight: 500, marginBottom: 8, color: 'var(--text-primary)' }}>文档名称</div>
             <Input
               value={aiDocumentName}
               onChange={(e) => setAiDocumentName(e.target.value)}
               placeholder="修订稿文件名"
             />
             <Divider style={{ margin: '16px 0' }} />
-            <div style={{ fontSize: 14, fontWeight: 500, marginBottom: 8, color: '#1a1a1a' }}>生成内容预览</div>
+            <div style={{ fontSize: 14, fontWeight: 500, marginBottom: 8, color: 'var(--text-primary)' }}>生成内容预览</div>
             <div
               style={{
-                background: '#fafaf9',
+                background: 'var(--bg-canvas)',
                 border: '1px solid #e5e3df',
                 borderRadius: 8,
                 padding: 16,
@@ -1148,7 +1148,7 @@ export default function RegulationPage() {
                 whiteSpace: 'pre-wrap',
                 fontSize: 13,
                 lineHeight: 1.6,
-                color: '#37352f',
+                color: 'var(--text-primary)',
               }}
             >
               {aiContent}

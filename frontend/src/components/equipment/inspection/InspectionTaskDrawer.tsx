@@ -31,8 +31,8 @@ interface Props {
   equipments: { id: string; name: string; equipment_no: string }[]
 }
 
-const C = { navy: '#0a1530', purple: '#5645d4', ink: '#1a1a1a', slate: '#5d5b54',
-  stone: '#a4a097', hairline: '#e5e3df', surface: '#f6f5f4', canvas: '#ffffff' }
+const C = { navy: '#0a1530', purple: 'var(--accent-primary)', ink: 'var(--text-primary)', slate: 'var(--text-secondary)',
+  stone: 'var(--text-tertiary)', hairline: 'var(--border-default)', surface: 'var(--bg-subtle)', canvas: 'var(--bg-surface)' }
 
 export function InspectionTaskDrawer({ templates, equipments }: Props) {
   const { message } = useAppError()
@@ -253,7 +253,7 @@ export function InspectionTaskDrawer({ templates, equipments }: Props) {
       {/* footer */}
       <div style={{ position: 'absolute', bottom: 0, left: 0, right: 0, padding: '14px 24px', background: C.canvas, borderTop: `1px solid ${C.hairline}`, display: 'flex', gap: 10, justifyContent: 'flex-end', boxShadow: '0 -4px 16px rgba(0,0,0,0.06)' }}>
         <button onClick={() => closeTaskDrawer()} style={{ padding: '10px 20px', background: 'transparent', color: C.slate, border: `1px solid ${C.hairline}`, borderRadius: 8, fontSize: 13, fontWeight: 500, cursor: 'pointer', fontFamily: 'inherit' }}>取消</button>
-        <button onClick={handleSubmit} style={{ padding: '10px 28px', background: C.purple, color: '#fff', border: 'none', borderRadius: 8, fontSize: 13, fontWeight: 600, cursor: 'pointer', fontFamily: 'inherit', boxShadow: '0 2px 8px rgba(86,69,212,0.3)' }}>创建任务</button>
+        <button onClick={handleSubmit} style={{ padding: '10px 28px', background: C.purple, color: '#fff', border: 'none', borderRadius: 8, fontSize: 13, fontWeight: 600, cursor: 'pointer', fontFamily: 'inherit', boxShadow: '0 2px 8px var(--accent-glow)' }}>创建任务</button>
       </div>
     </Drawer>
   )

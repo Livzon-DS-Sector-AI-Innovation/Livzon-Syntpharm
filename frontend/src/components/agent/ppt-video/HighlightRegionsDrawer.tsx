@@ -275,17 +275,17 @@ export default function HighlightRegionsDrawer({ open, projectId, slide, value, 
   const frameClass = (id: string) => {
     const rule = ruleOf(id)
     const selected = selectedId === id
-    if (selected) return 'border-2 border-solid border-white ring-2 ring-[#5645D4]'
-    if (!rule) return 'border border-dashed border-[#5645D4]/40 hover:border-[#5645D4]'
+    if (selected) return 'border-2 border-solid border-white ring-2 ring-[var(--accent-primary)]'
+    if (!rule) return 'border border-dashed border-primary/40 hover:border-[var(--accent-primary)]'
     if (rule.mode === 'off') return 'border border-dashed border-[#A4A097]'
-    if (rule.mode === 'area') return 'border border-solid border-[#5645D4]'
-    return 'border border-solid border-[#5645D4]/70'
+    if (rule.mode === 'area') return 'border border-solid border-[var(--accent-primary)]'
+    return 'border border-solid border-primary/70'
   }
 
   const areaFill = (id: string) => {
     const rule = ruleOf(id)
     if (!rule || rule.mode !== 'area') return undefined
-    return rule.color ? `${rule.color}55` : 'rgba(86, 69, 212, 0.35)'
+    return rule.color ? `${rule.color}55` : 'var(--accent-glow)'
   }
 
   const regionTab = (
@@ -386,7 +386,7 @@ export default function HighlightRegionsDrawer({ open, projectId, slide, value, 
             <div
               key={item.id}
               className={`flex flex-wrap items-center gap-2 rounded-lg border p-2 ${
-                selectedId === item.id ? 'border-[#5645D4] bg-[#5645D4]/[0.04]' : 'border-[#E5E3DF] bg-white'
+                selectedId === item.id ? 'border-[var(--accent-primary)] bg-[var(--accent-tint)]' : 'border-[#E5E3DF] bg-[var(--bg-surface)]'
               }`}
             >
               <Tag color={isManual(item.id) ? 'gold' : 'blue'} className="!m-0">
@@ -453,7 +453,7 @@ export default function HighlightRegionsDrawer({ open, projectId, slide, value, 
             const isFallback = hint?.fallback === 'guess' || hint?.fallback === 'page'
             const mutedWhole = (rule?.mute ?? []).includes('*')
             return (
-              <div key={sentence} className="rounded-lg border border-[#E5E3DF] bg-white p-2">
+              <div key={sentence} className="rounded-lg border border-[#E5E3DF] bg-[var(--bg-surface)] p-2">
                 <Space size={6} wrap>
                   <Text className="!text-[12px]">{sentence}</Text>
                   {isFallback && (
@@ -504,7 +504,7 @@ export default function HighlightRegionsDrawer({ open, projectId, slide, value, 
     <Drawer
       title={
         <span>
-          <HighlightOutlined className="text-[#5645D4]" /> 高亮区域 · 第 {slide.slide_no} 页
+          <HighlightOutlined className="text-[var(--accent-primary)]" /> 高亮区域 · 第 {slide.slide_no} 页
         </span>
       }
       width="min(960px, 100vw)"

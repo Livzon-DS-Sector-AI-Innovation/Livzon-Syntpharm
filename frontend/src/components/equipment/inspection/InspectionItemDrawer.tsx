@@ -25,7 +25,7 @@ import { linkPrimary, linkDanger } from '@/components/equipment/shared/shared-st
 import type { InspectionTemplateItem } from '@/types/equipment/generated-bridge'
 
 const { Text } = Typography
-const C = { navy: '#0a1530', purple: '#5645d4', ink: '#1a1a1a', slate: '#5d5b54', stone: '#a4a097', hairline: '#e5e3df', hairlineSoft: '#ede9e4', surface: '#f6f5f4', surfaceSoft: '#fafaf9', canvas: '#ffffff' }
+const C = { navy: '#0a1530', purple: 'var(--accent-primary)', ink: 'var(--text-primary)', slate: 'var(--text-secondary)', stone: 'var(--text-tertiary)', hairline: 'var(--border-default)', hairlineSoft: 'var(--border-subtle)', surface: 'var(--bg-subtle)', surfaceSoft: 'var(--bg-canvas)', canvas: 'var(--bg-surface)' }
 
 interface ItemFormValues { item_name: string; item_description: string; expected_result: string; check_method: string; sort_order: number }
 

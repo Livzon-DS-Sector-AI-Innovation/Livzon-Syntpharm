@@ -6,7 +6,6 @@ import { useState } from 'react'
 import { useIsMobile } from '@/hooks/useMediaQuery'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import {
-  Table,
   Button,
   Space,
   Input,
@@ -15,7 +14,6 @@ import {
   Drawer,
   Form,
   Popconfirm,
-  Card,
   Image,
   Upload,
   Divider,
@@ -25,7 +23,7 @@ import {
   Spin,
   Segmented,
 } from 'antd'
-import type { ColumnsType } from 'antd/es/table'
+import { DataTable, type DataTableColumn } from '@/components/ui'
 import type { UploadFile, RcFile } from 'antd/es/upload'
 import {
   PlusOutlined,
@@ -144,7 +142,7 @@ const STATUS_ICONS: Record<string, React.ReactNode> = {
   low_stock: <WarningOutlined style={{ color: '#f59e0b' }} />,
   expired: <ClockCircleOutlined style={{ color: '#ef4444' }} />,
   quarantine: <ExperimentOutlined style={{ color: '#3b82f6' }} />,
-  scrap: <DeleteOutlined style={{ color: '#6b7280' }} />,
+  scrap: <DeleteOutlined style={{ color: 'var(--text-secondary)' }} />,
 }
 
 // 根据试剂名称查找编号（支持模糊匹配）
@@ -180,7 +178,7 @@ const initialFilters = {
 }
 
 export default function QualityReagentPage() {
-  const { message } = useAppError()
+  const { message, modal } = useAppError()
   const [page, setPage] = useState(1)
   const [pageSize, setPageSize] = useState(20)
   const [filters, setFilters] = useState(initialFilters)
@@ -469,44 +467,105 @@ export default function QualityReagentPage() {
     if (url) window.open(url, '_blank')
   }
 
+  const handleBatchDelete = (records: Reagent[], clearSelection: () => void) => {
+    if (records.length === 0) return
+    modal.confirm({
+      title: records.length === 1 ? '确定删除该试剂？' : `确定批量删除 ${records.length} 条试剂记录？`,
+      okText: '删除',
+      okButtonProps: { danger: true },
+      cancelText: '取消',
+      onOk: async () => {
+        let ok = 0
+        let fail = 0
+        for (const item of records) {
+          try {
+            const res = await deleteReagent(item.id)
+            if (res.code === 200) ok++
+            else fail++
+          } catch {
+            fail++
+          }
+        }
+        if (fail === 0) message.success(`成功删除 ${ok} 条记录`)
+        else message.warning(`删除完成：${ok} 成功，${fail} 失败`)
+        clearSelection()
+        void queryClient.invalidateQueries({ queryKey: ['reagent-list'] })
+      },
+    })
+  }
+
   // 表格列定义
-  const columns: ColumnsType<Reagent> = [
+  const columns: DataTableColumn<Reagent>[] = [
     {
       title: '试剂标签',
       dataIndex: 'reagent_label_urls',
       key: 'reagent_label_urls',
-      width: 100,
+      width: 96,
+      sortable: false,
+      filterable: false,
       render: (urls: string[] | null) => {
-        if (!urls || urls.length === 0) return <div className="reagent-card-image"><PictureOutlined style={{ fontSize: 24, color: '#9ca3af' }} /></div>
+        if (!urls || urls.length === 0) return <div className="reagent-card-image"><PictureOutlined style={{ fontSize: 24, color: 'var(--text-tertiary)' }} /></div>
         return (
           <Image.PreviewGroup items={urls}>
-            <Image alt="试剂图片" src={urls[0]} width={60} height={60} style={{ objectFit: 'cover', borderRadius: 8 }} placeholder={<PictureOutlined style={{ fontSize: 24 }} />} />
+            <Image alt="试剂图片" src={urls[0]} width={52} height={52} style={{ objectFit: 'cover', borderRadius: 8 }} placeholder={<PictureOutlined style={{ fontSize: 24 }} />} />
           </Image.PreviewGroup>
         )
       },
     },
-    { title: '试剂名称', dataIndex: 'reagent_name', key: 'reagent_name', width: 150, ellipsis: true },
-    { title: '批号', dataIndex: 'lot_no', key: 'lot_no', width: 120 },
-    { title: '入场批号', dataIndex: 'incoming_lot_no', key: 'incoming_lot_no', width: 120 },
-    { title: '有效期', dataIndex: 'expiration_date', key: 'expiration_date', width: 110, render: (v) => v ? dayjs(v).format('YYYY-MM-DD') : '-' },
+    {
+      title: '试剂名称',
+      dataIndex: 'reagent_name',
+      key: 'reagent_name',
+      width: 160,
+      ellipsis: true,
+      render: (name: string, record: Reagent) => (
+        <button
+          type="button"
+          onClick={() => void handleView(record)}
+          className="cursor-pointer text-left font-medium text-[var(--brand-primary)] hover:underline"
+        >
+          {name}
+        </button>
+      ),
+    },
+    { title: '批号', dataIndex: 'lot_no', key: 'lot_no', width: 120, mono: true },
+    { title: '入场批号', dataIndex: 'incoming_lot_no', key: 'incoming_lot_no', width: 120, mono: true },
+    { title: '有效期', dataIndex: 'expiration_date', key: 'expiration_date', width: 114, mono: true, render: (v) => v ? dayjs(v).format('YYYY-MM-DD') : '—' },
     { title: '规格', dataIndex: 'specification', key: 'specification', width: 100 },
-    { title: '分类', dataIndex: 'category', key: 'category', width: 80, render: (v) => REAGENT_CATEGORY_OPTIONS.find(o => o.value === v)?.label || v },
+    {
+      title: '分类',
+      dataIndex: 'category',
+      key: 'category',
+      width: 96,
+      filterLabel: (v) => REAGENT_CATEGORY_OPTIONS.find(o => o.value === v)?.label || v,
+      columnFilter: {
+        type: 'select',
+        options: REAGENT_CATEGORY_OPTIONS,
+        value: filters.category,
+        onChange: (v) => {
+          setFilters((prev) => ({ ...prev, category: v !== undefined ? String(v) : undefined }))
+          setPage(1)
+        },
+      },
+      render: (v) => REAGENT_CATEGORY_OPTIONS.find(o => o.value === v)?.label || v,
+    },
     { title: '生产厂家', dataIndex: 'manufacturer', key: 'manufacturer', width: 150, ellipsis: true },
     {
-      title: '状态', dataIndex: 'status', key: 'status', width: 90,
+      title: '状态',
+      dataIndex: 'status',
+      key: 'status',
+      width: 100,
+      filterLabel: (v) => REAGENT_STATUS_OPTIONS.find(o => o.value === v)?.label || v,
+      columnFilter: {
+        type: 'select',
+        options: REAGENT_STATUS_OPTIONS,
+        value: filters.status,
+        onChange: (v) => {
+          setFilters((prev) => ({ ...prev, status: v !== undefined ? String(v) : undefined }))
+          setPage(1)
+        },
+      },
       render: (v) => <Tag color={STATUS_COLORS[v] || 'default'}>{REAGENT_STATUS_OPTIONS.find(o => o.value === v)?.label || v}</Tag>,
-    },
-    {
-      title: '操作', key: 'action', width: 150, fixed: 'right',
-      render: (_, record) => (
-        <Space size="small">
-          <Button type="link" size="small" icon={<EyeOutlined />} onClick={() => handleView(record)}>查看</Button>
-          <Button type="link" size="small" icon={<EditOutlined />} onClick={() => handleEdit(record)}>编辑</Button>
-          <Popconfirm title="确定删除？" onConfirm={() => handleDelete(record.id)} okText="确定" cancelText="取消">
-            <Button type="link" size="small" danger icon={<DeleteOutlined />}>删除</Button>
-          </Popconfirm>
-        </Space>
-      ),
     },
   ]
 
@@ -752,23 +811,62 @@ export default function QualityReagentPage() {
       {/* 内容区 */}
       <Spin spinning={loading}>
         {viewMode === 'table' ? (
-          <Card style={{ borderRadius: 12, border: '1px solid #e5e7eb' }}>
-            <Table
-              columns={columns}
-              dataSource={data}
-              rowKey="id"
-              loading={loading}
-              scroll={{ x: 1400 }}
-              pagination={{
-                current: page, pageSize, total,
-                showSizeChanger: !isMobile,
-                showQuickJumper: !isMobile,
-                showTotal: (t) => `共 ${t} 条`,
-                onChange: (p, ps) => { setPage(p); setPageSize(ps) },
-                simple: isMobile,
-              }}
-            />
-          </Card>
+          <DataTable<Reagent>
+            tableId="quality-reagent-ledger"
+            columns={columns}
+            dataSource={data}
+            rowKey="id"
+            loading={loading}
+            defaultDensity="small"
+            columnFilterMode="manual"
+            onRefresh={() => void refetch()}
+            onResetFilters={() => {
+              setFilters(initialFilters)
+              setPage(1)
+            }}
+            selectable
+            renderSingleActions={(record, { clearSelection }) => (
+              <>
+                <Button size="small" type="primary" icon={<EyeOutlined />} onClick={() => void handleView(record)}>
+                  查看
+                </Button>
+                <Button size="small" icon={<EditOutlined />} onClick={() => void handleEdit(record)}>
+                  编辑
+                </Button>
+                <Button
+                  size="small"
+                  danger
+                  icon={<DeleteOutlined />}
+                  onClick={() => handleBatchDelete([record], clearSelection)}
+                >
+                  删除
+                </Button>
+              </>
+            )}
+            renderBatchActions={(records, { clearSelection }) => (
+              <Button
+                size="small"
+                danger
+                icon={<DeleteOutlined />}
+                onClick={() => handleBatchDelete(records, clearSelection)}
+              >
+                批量删除 ({records.length})
+              </Button>
+            )}
+            scroll={{ x: 1120 }}
+            pagination={{
+              current: page,
+              pageSize,
+              total,
+              showSizeChanger: !isMobile,
+              showQuickJumper: !isMobile,
+              onChange: (p, ps) => {
+                setPage(p)
+                setPageSize(ps)
+              },
+              simple: isMobile,
+            }}
+          />
         ) : (
           <>
             <div className="reagent-card-grid">
@@ -777,10 +875,10 @@ export default function QualityReagentPage() {
               )}
             </div>
             <div className="pagination-mobile">
-              <span style={{ color: '#6b7280', fontSize: 13 }}>共 {total} 条</span>
+              <span style={{ color: 'var(--text-secondary)', fontSize: 13 }}>共 {total} 条</span>
               <Space>
                 <Button disabled={page === 1} onClick={() => setPage(page - 1)}>上一页</Button>
-                <span style={{ color: '#1f2937', fontWeight: 500 }}>{page}</span>
+                <span style={{ color: 'var(--text-primary)', fontWeight: 500 }}>{page}</span>
                 <Button disabled={page * pageSize >= total} onClick={() => setPage(page + 1)}>下一页</Button>
               </Space>
             </div>
@@ -798,7 +896,7 @@ export default function QualityReagentPage() {
         styles={{ body: { paddingBottom: 80 } }}
       >
         <Form form={createForm} layout="vertical">{renderFormContent('create')}</Form>
-        <div style={{ position: 'absolute', bottom: 0, left: 0, right: 0, padding: 16, background: '#fff', borderTop: '1px solid #e5e7eb' }}>
+        <div style={{ position: 'absolute', bottom: 0, left: 0, right: 0, padding: 16, background: 'var(--bg-surface)', borderTop: '1px solid #e5e7eb' }}>
           <Space style={{ width: '100%', justifyContent: 'flex-end' }}>
             <Button onClick={() => setCreateDrawerVisible(false)}>取消</Button>
             <Button type="primary" onClick={handleCreateSubmit} loading={submitLoading}>创建</Button>
@@ -816,7 +914,7 @@ export default function QualityReagentPage() {
         styles={{ body: { paddingBottom: 80 } }}
       >
         <Form form={editForm} layout="vertical">{renderFormContent('edit')}</Form>
-        <div style={{ position: 'absolute', bottom: 0, left: 0, right: 0, padding: 16, background: '#fff', borderTop: '1px solid #e5e7eb' }}>
+        <div style={{ position: 'absolute', bottom: 0, left: 0, right: 0, padding: 16, background: 'var(--bg-surface)', borderTop: '1px solid #e5e7eb' }}>
           <Space style={{ width: '100%', justifyContent: 'flex-end' }}>
             <Button onClick={() => setEditDrawerVisible(false)}>取消</Button>
             <Button type="primary" onClick={handleEditSubmit} loading={submitLoading}>保存</Button>
@@ -849,7 +947,7 @@ export default function QualityReagentPage() {
                   <Tag color={STATUS_COLORS[viewRecord.status]} icon={STATUS_ICONS[viewRecord.status]}>
                     {REAGENT_STATUS_OPTIONS.find(o => o.value === viewRecord.status)?.label}
                   </Tag>
-                  <span style={{ color: '#6b7280', fontSize: 13 }}>批号: {viewRecord.lot_no}</span>
+                  <span style={{ color: 'var(--text-secondary)', fontSize: 13 }}>批号: {viewRecord.lot_no}</span>
                 </Space>
               </div>
             </div>

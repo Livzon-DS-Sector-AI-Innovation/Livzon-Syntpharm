@@ -2,21 +2,7 @@
 
 import { useState } from 'react'
 import { useQuery } from '@tanstack/react-query'
-import {
-  Table,
-  Button,
-  Space,
-  Input,
-  Select,
-  Tag,
-  Card,
-  Row,
-  Col,
-  Typography,
-} from 'antd'
-import type { ColumnsType } from 'antd/es/table'
-import {
-} from '@ant-design/icons'
+import { Tag } from 'antd'
 import dayjs from 'dayjs'
 import {
   SampleRetentionLedger,
@@ -27,10 +13,13 @@ import {
   RetentionLedgerListResponse,
 } from '@/types/sampling'
 import { getRetentionLedger } from '@/actions/quality'
+import {
+  DataTable,
+  PageContainer,
+  PageHeader,
+  type DataTableColumn,
+} from '@/components/ui'
 
-const { Text: _Text } = Typography
-
-// 初始筛选条件
 const initialFilters: RetentionLedgerFilter = {
   order_no: '',
   sample_no: '',
@@ -40,13 +29,11 @@ const initialFilters: RetentionLedgerFilter = {
 }
 
 export default function RetentionLedgerPage() {
-  // 状态
   const [page, setPage] = useState(1)
   const [pageSize, setPageSize] = useState(20)
   const [filters, setFilters] = useState<RetentionLedgerFilter>(initialFilters)
 
-  // 加载数据
-  const { data: queryResult, isLoading: loading } = useQuery({
+  const { data: queryResult, isLoading: loading, refetch } = useQuery({
     queryKey: ['retention-ledger', filters, page, pageSize],
     queryFn: async () => {
       const response = await getRetentionLedger({
@@ -64,82 +51,98 @@ export default function RetentionLedgerPage() {
   const data = queryResult?.items || []
   const total = queryResult?.total || 0
 
-  // 筛选
-  const handleSearch = () => {
-    setPage(1)
-  }
-
-  // 重置筛选
   const handleReset = () => {
     setFilters(initialFilters)
     setPage(1)
   }
 
-  // 表格列定义
-  const columns: ColumnsType<SampleRetentionLedger> = [
+  const columns: DataTableColumn<SampleRetentionLedger>[] = [
     {
       title: '取样单号',
       dataIndex: 'order_no',
       key: 'order_no',
       width: 150,
+      mono: true,
+      columnFilter: {
+        type: 'text',
+        placeholder: '输入取样单号',
+        value: filters.order_no || undefined,
+        onChange: (v) => {
+          setFilters((prev) => ({ ...prev, order_no: v !== undefined ? String(v) : undefined }))
+          setPage(1)
+        },
+      },
     },
     {
       title: '样品编号',
       dataIndex: 'sample_no',
       key: 'sample_no',
       width: 150,
+      mono: true,
+      columnFilter: {
+        type: 'text',
+        placeholder: '输入样品编号',
+        value: filters.sample_no || undefined,
+        onChange: (v) => {
+          setFilters((prev) => ({ ...prev, sample_no: v !== undefined ? String(v) : undefined }))
+          setPage(1)
+        },
+      },
     },
     {
       title: '物料编码',
       dataIndex: 'material_code',
       key: 'material_code',
       width: 120,
+      mono: true,
+      columnFilter: {
+        type: 'text',
+        placeholder: '输入物料编码',
+        value: filters.material_code || undefined,
+        onChange: (v) => {
+          setFilters((prev) => ({ ...prev, material_code: v !== undefined ? String(v) : undefined }))
+          setPage(1)
+        },
+      },
     },
-    {
-      title: '物料名称',
-      dataIndex: 'material_name',
-      key: 'material_name',
-      width: 180,
-      ellipsis: true,
-    },
-    {
-      title: '批次号',
-      dataIndex: 'batch_no',
-      key: 'batch_no',
-      width: 120,
-    },
-    {
-      title: '留样份数',
-      dataIndex: 'retention_count',
-      key: 'retention_count',
-      width: 80,
-    },
-    {
-      title: '存放位置',
-      dataIndex: 'retention_location',
-      key: 'retention_location',
-      width: 150,
-      ellipsis: true,
-    },
+    { title: '物料名称', dataIndex: 'material_name', key: 'material_name', width: 180, ellipsis: true },
+    { title: '批次号', dataIndex: 'batch_no', key: 'batch_no', width: 120, mono: true },
+    { title: '留样份数', dataIndex: 'retention_count', key: 'retention_count', width: 90, align: 'right', mono: true },
+    { title: '存放位置', dataIndex: 'retention_location', key: 'retention_location', width: 150, ellipsis: true },
     {
       title: '留样日期',
       dataIndex: 'retention_date',
       key: 'retention_date',
       width: 120,
-      render: (value) => value ? dayjs(value).format('YYYY-MM-DD') : '-',
+      mono: true,
+      render: (value) => (value ? dayjs(value).format('YYYY-MM-DD') : '—'),
     },
     {
       title: '有效期',
       dataIndex: 'expiry_date',
       key: 'expiry_date',
       width: 120,
-      render: (value) => value ? dayjs(value).format('YYYY-MM-DD') : '-',
+      mono: true,
+      render: (value) => (value ? dayjs(value).format('YYYY-MM-DD') : '—'),
     },
     {
       title: '状态',
       dataIndex: 'retention_status',
       key: 'retention_status',
       width: 100,
+      filterLabel: (v) => RetentionStatusLabels[v as RetentionStatus] ?? v,
+      columnFilter: {
+        type: 'select',
+        options: Object.entries(RetentionStatusLabels).map(([value, label]) => ({ value, label })),
+        value: filters.retention_status,
+        onChange: (v) => {
+          setFilters((prev) => ({
+            ...prev,
+            retention_status: v !== undefined ? (String(v) as RetentionStatus) : undefined,
+          }))
+          setPage(1)
+        },
+      },
       render: (value: RetentionStatus) => (
         <Tag color={RetentionStatusColors[value]}>
           {RetentionStatusLabels[value]}
@@ -151,104 +154,54 @@ export default function RetentionLedgerPage() {
       dataIndex: 'disposal_date',
       key: 'disposal_date',
       width: 120,
-      render: (value) => value ? dayjs(value).format('YYYY-MM-DD') : '-',
+      mono: true,
+      render: (value) => (value ? dayjs(value).format('YYYY-MM-DD') : '—'),
     },
-    {
-      title: '处置方式',
-      dataIndex: 'disposal_method',
-      key: 'disposal_method',
-      width: 100,
-    },
+    { title: '处置方式', dataIndex: 'disposal_method', key: 'disposal_method', width: 100 },
     {
       title: '创建时间',
       dataIndex: 'created_at',
       key: 'created_at',
       width: 160,
-      render: (value) => value ? dayjs(value).format('YYYY-MM-DD HH:mm') : '-',
+      mono: true,
+      render: (value) => (value ? dayjs(value).format('YYYY-MM-DD HH:mm') : '—'),
     },
   ]
 
   return (
-    <div style={{ padding: 24 }}>
-      <h1 className="text-[22px] font-semibold text-[var(--color-charcoal)] mb-4">留样管理</h1>
-      <Card>
-        {/* 筛选区域 */}
-        <div style={{ marginBottom: 16 }}>
-          <Row gutter={16}>
-            <Col span={4}>
-              <Input
-                placeholder="取样单号"
-                value={filters.order_no}
-                onChange={(e) => setFilters({ ...filters, order_no: e.target.value || undefined })}
-                allowClear
-              />
-            </Col>
-            <Col span={4}>
-              <Input
-                placeholder="样品编号"
-                value={filters.sample_no}
-                onChange={(e) => setFilters({ ...filters, sample_no: e.target.value || undefined })}
-                allowClear
-              />
-            </Col>
-            <Col span={4}>
-              <Input
-                placeholder="物料编码"
-                value={filters.material_code}
-                onChange={(e) => setFilters({ ...filters, material_code: e.target.value || undefined })}
-                allowClear
-              />
-            </Col>
-            <Col span={4}>
-              <Input
-                placeholder="物料名称"
-                value={filters.material_name}
-                onChange={(e) => setFilters({ ...filters, material_name: e.target.value || undefined })}
-                allowClear
-              />
-            </Col>
-            <Col span={4}>
-              <Select
-                placeholder="状态"
-                value={filters.retention_status}
-                onChange={(value) => setFilters({ ...filters, retention_status: value })}
-                allowClear
-                style={{ width: '100%' }}
-              >
-                {Object.entries(RetentionStatusLabels).map(([value, label]) => (
-                  <Select.Option key={value} value={value}>{label}</Select.Option>
-                ))}
-              </Select>
-            </Col>
-            <Col span={4} style={{ textAlign: 'right' }}>
-              <Space>
-                <Button type="primary" onClick={handleSearch}>查询</Button>
-                <Button onClick={handleReset}>重置</Button>
-              </Space>
-            </Col>
-          </Row>
-        </div>
+    <PageContainer variant="list">
+      <PageHeader title="留样管理" />
 
-        <Table
-          columns={columns}
-          dataSource={data}
-          rowKey="id"
-          loading={loading}
-          scroll={{ x: 1500 }}
-          pagination={{
-            current: page,
-            pageSize: pageSize,
-            total: total,
-            showSizeChanger: true,
-            showQuickJumper: true,
-            showTotal: (total) => `共 ${total} 条`,
-            onChange: (p, ps) => {
-              setPage(p)
-              setPageSize(ps)
-            },
-          }}
-        />
-      </Card>
-    </div>
+      <DataTable<SampleRetentionLedger>
+        tableId="quality-retention-ledger"
+        columns={columns}
+        dataSource={data}
+        rowKey="id"
+        loading={loading}
+        columnFilterMode="manual"
+        scroll={{ x: 1540 }}
+        onRefresh={() => void refetch()}
+        selectable
+        search={{
+          value: filters.material_name ?? '',
+          onChange: (val) => {
+            setFilters((prev) => ({ ...prev, material_name: val || undefined }))
+            setPage(1)
+          },
+          placeholder: '搜索物料名称',
+        }}
+        onResetFilters={handleReset}
+        pagination={{
+          current: page,
+          pageSize,
+          total,
+          showQuickJumper: true,
+          onChange: (p, ps) => {
+            setPage(p)
+            setPageSize(ps)
+          },
+        }}
+      />
+    </PageContainer>
   )
 }

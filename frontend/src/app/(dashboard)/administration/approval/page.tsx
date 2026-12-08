@@ -7,7 +7,7 @@ export default function ShippingApplicationPage() {
       <div className="px-6 py-4 shrink-0">
         <h1 className="text-[22px] font-semibold text-[var(--color-charcoal)]">文件审批</h1>
       </div>
-      <div className="px-6 py-3 border-b border-gray-200 bg-blue-50 shrink-0">
+      <div className="px-6 py-3 border-b border-[var(--border-default)] bg-blue-50 shrink-0">
         <div className="flex items-start gap-2 text-sm text-blue-800">
           <svg className="w-5 h-5 mt-0.5 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
             <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />

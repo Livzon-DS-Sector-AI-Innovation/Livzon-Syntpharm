@@ -35,31 +35,31 @@ export const BT_CATEGORY_STYLE: Record<string, CategoryStyle> = {
   '目标职责':                   { color: '#dd5b00', bg: '#fff3eb', emoji: '🎯' },
   '制度化管理':                 { color: '#0075de', bg: '#eaf3fc', emoji: '📋' },
   '教育培训':                   { color: '#2a9d99', bg: '#daf5f4', emoji: '📚' },
-  '现场管理':                   { color: '#5645d4', bg: '#e6e0f5', emoji: '🏭' },
+  '现场管理':                   { color: 'var(--accent-primary)', bg: 'var(--accent-tint)', emoji: '🏭' },
   '安全风险管控及隐患排查':    { color: '#e03131', bg: '#fde9e9', emoji: '🔍' },
   '应急管理':                   { color: '#1aae39', bg: '#d9f3e1', emoji: '🆘' },
   '事故管理':                   { color: '#7b3ff2', bg: '#f0e8fd', emoji: '⚠️' },
-  '持续改进':                   { color: '#5d5b54', bg: '#f0eeec', emoji: '🔄' },
+  '持续改进':                   { color: 'var(--text-secondary)', bg: '#f0eeec', emoji: '🔄' },
   // ── 法规标准（7 类） ──
   '安全类':                     { color: '#0075de', bg: '#eaf3fc', emoji: '🛡️' },
   '建筑防火与消防':             { color: '#e03131', bg: '#fde9e9', emoji: '🧯' },
-  '特种设备':                   { color: '#5645d4', bg: '#e6e0f5', emoji: '⚙️' },
+  '特种设备':                   { color: 'var(--accent-primary)', bg: 'var(--accent-tint)', emoji: '⚙️' },
   '危险作业':                   { color: '#dd5b00', bg: '#fff3eb', emoji: '🔥' },
   '职业健康':                   { color: '#1aae39', bg: '#d9f3e1', emoji: '💚' },
   '化学品管理':                 { color: '#7b3ff2', bg: '#f0e8fd', emoji: '🧪' },
-  '其他相关法规':               { color: '#5d5b54', bg: '#f0eeec', emoji: '📜' },
+  '其他相关法规':               { color: 'var(--text-secondary)', bg: '#f0eeec', emoji: '📜' },
 }
 
 /** 平台分类 fallback（tags 为空时使用） */
 export const FALLBACK_STYLE: Record<string, CategoryStyle> = {
   laws_regulations:   { color: '#dd5b00', bg: '#fff3eb', emoji: '⚖️' },
   standards:          { color: '#0075de', bg: '#eaf3fc', emoji: '📋' },
-  management_systems: { color: '#5645d4', bg: '#e6e0f5', emoji: '📁' },
+  management_systems: { color: 'var(--accent-primary)', bg: 'var(--accent-tint)', emoji: '📁' },
   emergency_plans:    { color: '#1aae39', bg: '#d9f3e1', emoji: '🆘' },
   accident_cases:     { color: '#e03131', bg: '#fde9e9', emoji: '⚠️' },
   sds:                { color: '#7b3ff2', bg: '#f0e8fd', emoji: '🧪' },
   training_materials: { color: '#2a9d99', bg: '#daf5f4', emoji: '📚' },
-  other:              { color: '#5d5b54', bg: '#f0eeec', emoji: '📄' },
+  other:              { color: 'var(--text-secondary)', bg: '#f0eeec', emoji: '📄' },
 }
 
 // ═══════════════════════════════════════════════════════════════

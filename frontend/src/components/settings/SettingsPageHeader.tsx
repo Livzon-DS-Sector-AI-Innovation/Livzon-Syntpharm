@@ -1,28 +1,18 @@
 import type { ReactNode } from 'react'
+import { PageHeader } from '@/components/ui'
 
 interface SettingsPageHeaderProps {
-  /** 页面主标题，统一 h1 24px/600 */
+  /** 页面主标题（强制 h1） */
   title: ReactNode
-  /** 副标题说明，统一 13px steel；不传则不渲染 */
+  /** @deprecated 新设计规范下默认隐藏冗长说明，保持界面克制 */
   description?: ReactNode
-  /** 右侧操作区（按钮等），窄屏自动换行到标题下方 */
+  /** 右侧操作区 */
   extra?: ReactNode
 }
 
 /**
- * 系统管理各页面统一的页头：标题 + 副标题 + 可选右侧操作区。
- * 间距固定 mb-5，避免各页 mb-5 / mb-6 / 无 的漂移。
+ * 系统管理各页面统一的极简页头（委托公共组件样式库 PageHeader）。
  */
-export function SettingsPageHeader({ title, description, extra }: SettingsPageHeaderProps) {
-  return (
-    <div className="mb-5 flex flex-col gap-3 md:flex-row md:items-start md:justify-between">
-      <div className="min-w-0">
-        <h1 className="m-0 text-[24px] font-semibold text-[var(--color-charcoal)]">{title}</h1>
-        {description ? (
-          <p className="m-0 mt-1 text-[13px] text-[var(--color-steel)]">{description}</p>
-        ) : null}
-      </div>
-      {extra ? <div className="shrink-0">{extra}</div> : null}
-    </div>
-  )
+export function SettingsPageHeader({ title, extra }: SettingsPageHeaderProps) {
+  return <PageHeader title={title} actions={extra} className="mb-4" />
 }

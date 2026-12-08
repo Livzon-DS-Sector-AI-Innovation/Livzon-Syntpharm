@@ -354,7 +354,7 @@ export default function ReagentReminderPage({ embedded = false }: { embedded?: b
         }
 
         .card-icon {
-          color: #5645d4;
+          color: var(--accent-primary);
         }
 
         .reminder-alert {

@@ -8,19 +8,24 @@ import { useQuery,
   useQueryClient } from '@tanstack/react-query'
 import { useRouter,
   useSearchParams } from 'next/navigation'
-import { Select,
-  Table,
-  Upload,
-  Modal,
+import {
+  Button,
+  DatePicker,
   Form,
   Input,
-  DatePicker,
   InputNumber,
+  Modal,
+  Select,
+  Space,
+  Upload,
 } from 'antd'
-import type { ColumnsType } from 'antd/es/table'
-import { RegistrationPageHeader } from '@/components/registration'
-import ui from '@/components/registration/registration-ui.module.css'
-import { IconBook, IconUpload, IconDownload, IconPlus } from '@/components/registration/RegistrationIcons'
+import { DownloadOutlined, PlusOutlined, UploadOutlined } from '@ant-design/icons'
+import {
+  DataTable,
+  PageContainer,
+  PageHeader,
+  type DataTableColumn,
+} from '@/components/ui'
 import {
   fetchDomesticApprovals, exportDomesticApprovals,
   fetchOverseasApprovals, exportOverseasApprovals,
@@ -36,7 +41,6 @@ import {
   createCoppCertificate, importCoppCertificates,
   createWcCertificate, importWcCertificates,
 } from '@/actions/registration-ledger'
-import { DataUnavailable } from '@/components/common/DataUnavailable'
 import dayjs from 'dayjs'
 
 type LedgerType = 'domestic' | 'overseas' | 'international' | 'copp' | 'wc' | 'reviewing'
@@ -158,7 +162,7 @@ function LedgerContent() {
     router.push(`/registration/ledger?type=${val}`)
   }
 
-  const getColumns = (): ColumnsType<Record<string, unknown>> => {
+  const getColumns = (): DataTableColumn<Record<string, unknown>>[] => {
     if (type === 'reviewing') {
       return [
         { title: '药品名称', dataIndex: 'product_name', key: 'product_name', width: 150 },
@@ -252,54 +256,47 @@ function LedgerContent() {
   }
 
   return (
-    <div className={ui.regUi}>
-      <RegistrationPageHeader
-        icon={IconBook}
+    <PageContainer variant="list">
+      <PageHeader
         title="注册台账"
-        sub="6 类注册台账维护，支持 Excel 导入导出"
+        actions={
+          type !== 'reviewing' ? (
+            <Space wrap>
+              <Upload beforeUpload={handleImport} accept=".xlsx,.xls" showUploadList={false}>
+                <Button icon={<UploadOutlined />}>导入 Excel</Button>
+              </Upload>
+              <Button icon={<DownloadOutlined />} onClick={handleExport}>
+                导出 Excel
+              </Button>
+              <Button type="primary" icon={<PlusOutlined />} onClick={() => setModalOpen(true)}>
+                手动添加
+              </Button>
+            </Space>
+          ) : undefined
+        }
       />
 
-      <div className={ui.panel}>
-        <div className={ui.toolbar}>
+      <DataTable<Record<string, unknown>>
+        tableId={`registration-ledger-${type}`}
+        rowKey="id"
+        columns={getColumns()}
+        dataSource={data}
+        loading={ledgerQuery.isPending}
+        error={ledgerQuery.isError ? ledgerQuery.error : undefined}
+        onRefresh={() => void ledgerQuery.refetch()}
+        defaultDensity="small"
+        localSearchPlaceholder="搜索品名、批件号、国家/机关…"
+        extraFilters={
           <Select
             value={type}
             onChange={handleTypeChange}
             options={LEDGER_TYPES}
-            style={{ width: 200 }}
-            size="large"
+            className="w-[180px]"
           />
-          <div className={ui.toolbarGroup}>
-            {type !== 'reviewing' && (
-              <>
-                <Upload beforeUpload={handleImport} accept=".xlsx,.xls" showUploadList={false}>
-                  <button type="button" className={ui.btn}>{IconUpload}导入 Excel</button>
-                </Upload>
-                <button type="button" className={ui.btn} onClick={handleExport}>{IconDownload}导出 Excel</button>
-                <button type="button" className={ui.btnPrimary} onClick={() => setModalOpen(true)}>
-                  {IconPlus}手动添加
-                </button>
-              </>
-            )}
-          </div>
-        </div>
-
-        <div className={ui.tableWrap}>
-          <Table
-            columns={getColumns()}
-            dataSource={data}
-            rowKey="id"
-            loading={ledgerQuery.isPending}
-            pagination={{ pageSize: 20 }}
-            scroll={{ x: 'max-content' }}
-            size="small"
-            locale={{
-              emptyText: ledgerQuery.isError ? (
-                <DataUnavailable compact onRetry={() => void ledgerQuery.refetch()} />
-              ) : undefined,
-            }}
-          />
-        </div>
-      </div>
+        }
+        selectable
+        pagination={{ pageSize: 20 }}
+      />
 
       {type !== 'reviewing' && (
         <Modal
@@ -378,7 +375,7 @@ function LedgerContent() {
           </Form>
         </Modal>
       )}
-    </div>
+    </PageContainer>
   )
 }
 

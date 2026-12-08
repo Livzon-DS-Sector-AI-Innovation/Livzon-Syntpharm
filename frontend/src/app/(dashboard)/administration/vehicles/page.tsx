@@ -164,7 +164,7 @@ export default function VehiclePage() {
       className="relative overflow-hidden"
       cover={
         record.photo_data ? (
-          <div className="aspect-square overflow-hidden bg-gray-50">
+          <div className="aspect-square overflow-hidden bg-[var(--bg-subtle)]">
             <Image
               src={`data:${record.photo_type || 'image/jpeg'};base64,${record.photo_data}`}
               alt="车辆照片"
@@ -173,7 +173,7 @@ export default function VehiclePage() {
             />
           </div>
         ) : (
-          <div className="aspect-square bg-gray-100 flex items-center justify-center text-gray-400 text-sm">
+          <div className="aspect-square bg-[var(--bg-subtle)] flex items-center justify-center text-gray-400 text-sm">
             无照片
           </div>
         )
@@ -190,10 +190,10 @@ export default function VehiclePage() {
       ]}
     >
       <div className="flex items-center justify-between mb-2">
-        <span className="text-lg font-bold text-gray-900">{record.plate_number}</span>
+        <span className="text-lg font-bold text-[var(--text-primary)]">{record.plate_number}</span>
         <Tag color={STATUS_COLORS[record.status] || 'default'}>{record.status}</Tag>
       </div>
-      <div className="space-y-1 text-sm text-gray-600">
+      <div className="space-y-1 text-sm text-[var(--text-secondary)]">
         <div className="flex justify-between">
           <span className="text-gray-400">品牌</span>
           <span>{record.brand || '-'}</span>
@@ -269,7 +269,7 @@ export default function VehiclePage() {
                 >
                   上一页
                 </Button>
-                <span className="text-sm text-gray-600">
+                <span className="text-sm text-[var(--text-secondary)]">
                   第 {pagination.current} 页 / 共 {Math.ceil(pagination.total / pagination.pageSize)} 页
                 </span>
                 <Button

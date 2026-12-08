@@ -226,7 +226,7 @@ export default function HazardRectificationReplyModal({
         {/* 已有照片展示 */}
         {existingPhotos.length > 0 && (
           <div style={{ marginBottom: 16 }}>
-            <div style={{ fontSize: 13, fontWeight: 500, marginBottom: 8, color: '#5d5b54' }}>
+            <div style={{ fontSize: 13, fontWeight: 500, marginBottom: 8, color: 'var(--text-secondary)' }}>
               已有整改照片：
             </div>
             <Image.PreviewGroup>
@@ -249,7 +249,7 @@ export default function HazardRectificationReplyModal({
         {/* 新上传文件预览 */}
         {fileList.length > 0 && (
           <div style={{ marginBottom: 16 }}>
-            <div style={{ fontSize: 13, fontWeight: 500, marginBottom: 8, color: '#5d5b54' }}>
+            <div style={{ fontSize: 13, fontWeight: 500, marginBottom: 8, color: 'var(--text-secondary)' }}>
               待上传照片（{fileList.length} 张）：
             </div>
             <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>

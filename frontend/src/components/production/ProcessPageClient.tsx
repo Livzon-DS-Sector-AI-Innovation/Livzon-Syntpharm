@@ -5,22 +5,23 @@ import { useAppError } from '@/components/common/AppErrorProvider'
 import {
   useState } from 'react'
 import {
-  Table,
   Button,
   Space,
   Input,
-  Select,
   Modal,
   Form,
   Tag,
-  Card,
   Row,
   Col,
 } from 'antd'
-import type { ColumnsType } from 'antd/es/table'
+import {
+  DataTable,
+  PageContainer,
+  PageHeader,
+  type DataTableColumn,
+} from '@/components/ui'
 import {
   PlusOutlined,
-  SearchOutlined,
   EditOutlined,
   DeleteOutlined,
   EyeOutlined,
@@ -137,7 +138,7 @@ export function ProcessPageClient() {
     }
   }
 
-  const columns: ColumnsType<ProcessSpec> = [
+  const columns: DataTableColumn<ProcessSpec>[] = [
     {
       title: '规程编号',
       dataIndex: 'spec_code',
@@ -219,70 +220,68 @@ export function ProcessPageClient() {
   ]
 
   return (
-    <div className="p-6">
-      <Card
+    <PageContainer variant="list">
+      <PageHeader
         title="工艺规程"
-        extra={
+        actions={
           <Button type="primary" icon={<PlusOutlined />} onClick={handleAdd}>
             新建规程
           </Button>
         }
-      >
-        <Row gutter={16} className="mb-4">
-          <Col span={6}>
-            <Input
-              placeholder="搜索产品编码"
-              prefix={<SearchOutlined />}
-              value={searchText}
-              onChange={(e) => setSearchText(e.target.value)}
-              onPressEnter={handleSearch}
-            />
-          </Col>
-          <Col span={4}>
-            <Select
-              placeholder="选择状态"
-              allowClear
-              value={statusFilter}
-              onChange={(value) => {
-                setStatusFilter(value)
-                setPage(1)
-              }}
-              style={{ width: '100%' }}
-              options={[
-                { value: 'draft', label: '草稿' },
-                { value: 'approved', label: '已批准' },
-                { value: 'effective', label: '已生效' },
-                { value: 'archived', label: '已归档' },
-              ]}
-            />
-          </Col>
-          <Col span={4}>
-            <Button type="primary" icon={<SearchOutlined />} onClick={handleSearch}>
-              查询
-            </Button>
-          </Col>
-        </Row>
+      />
 
-        <Table
-          columns={columns}
-          dataSource={processSpecs}
-          rowKey="id"
-          loading={loading}
-          scroll={{ x: 1400 }}
-          pagination={{
-            current: page,
-            pageSize: pageSize,
-            total: processSpecTotal,
-            showSizeChanger: true,
-            showQuickJumper: true,
-            showTotal: (total) => `共 ${total} 条`,
-            onChange: (page, pageSize) => {
-              setPage(page)
-              setPageSize(pageSize)
-            },
-          }}
-        />
-      </Card>
+      <DataTable<ProcessSpec>
+        tableId="production-process-specs"
+        columns={columns}
+        dataSource={processSpecs}
+        rowKey="id"
+        loading={loading}
+        scroll={{ x: 1400 }}
+        onRefresh={handleSearch}
+        search={{
+          value: searchText,
+          onChange: (val) => setSearchText(val),
+          onSearch: handleSearch,
+          placeholder: '搜索产品编码',
+        }}
+        filters={[
+          {
+            key: 'status',
+            label: '状态',
+            type: 'select',
+            placeholder: '状态',
+            width: 130,
+            options: [
+              { value: 'draft', label: '草稿' },
+              { value: 'approved', label: '已批准' },
+              { value: 'effective', label: '已生效' },
+              { value: 'archived', label: '已归档' },
+            ],
+          },
+        ]}
+        filterValues={{ status: statusFilter }}
+        onFilterChange={(key, value) => {
+          if (key === 'status') {
+            setStatusFilter((value as ProcessSpecStatus) || undefined)
+            setPage(1)
+          }
+        }}
+        onResetFilters={() => {
+          setSearchText('')
+          setStatusFilter(undefined)
+          setPage(1)
+        }}
+        pagination={{
+          current: page,
+          pageSize: pageSize,
+          total: processSpecTotal,
+          showQuickJumper: true,
+          onChange: (p, ps) => {
+            setPage(p)
+            setPageSize(ps)
+          },
+        }}
+      />
 
       <Modal
         title={editingSpec ? '编辑工艺规程' : '新建工艺规程'}
@@ -331,6 +330,6 @@ export function ProcessPageClient() {
           </Form.Item>
         </Form>
       </Modal>
-    </div>
+    </PageContainer>
   )
 }

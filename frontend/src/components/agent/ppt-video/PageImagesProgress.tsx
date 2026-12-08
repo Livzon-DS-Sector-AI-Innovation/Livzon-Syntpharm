@@ -112,7 +112,7 @@ export default function PageImagesProgress({ detail }: Props) {
   const stage = pageImagesStageLabel(state.progress)
 
   return (
-    <div className="mb-2 rounded-lg border border-[#E5E3DF] bg-white px-2 py-2">
+    <div className="mb-2 rounded-lg border border-[#E5E3DF] bg-[var(--bg-surface)] px-2 py-2">
       <div className="flex items-center justify-between gap-2">
         {state.status === 'failed' ? (
           <Typography.Text type="danger" className="text-[12px]">
@@ -134,7 +134,7 @@ export default function PageImagesProgress({ detail }: Props) {
         <Progress
           percent={state.progress}
           status="active"
-          strokeColor="#5645D4"
+          strokeColor="var(--accent-primary)"
           size="small"
           className="!mb-0 !mt-1"
         />

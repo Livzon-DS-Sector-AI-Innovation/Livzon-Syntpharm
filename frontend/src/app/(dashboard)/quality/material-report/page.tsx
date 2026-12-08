@@ -1,36 +1,20 @@
 'use client'
 
 import { useAppError } from '@/components/common/AppErrorProvider'
+import { useState } from 'react'
+import { useQuery, useQueryClient } from '@tanstack/react-query'
+import { Button, DatePicker, Space, Tag } from 'antd'
 import {
-  useState } from 'react'
-import { useQuery,
-  useQueryClient } from '@tanstack/react-query'
-import {
-  Table,
-  Button,
-  Space,
-  Card,
-  Input,
-  Select,
-  DatePicker,
-  Form,
-  Tag,
-  Popconfirm,
-  Row,
-  Col,
-  Statistic,
-} from 'antd'
-import type { ColumnsType } from 'antd/es/table'
-import {
-  PlusOutlined,
-  SearchOutlined,
+  CheckOutlined,
   DeleteOutlined,
   EditOutlined,
-  FileWordOutlined,
   EyeOutlined,
+  FileWordOutlined,
+  PlusOutlined,
   SettingOutlined,
 } from '@ant-design/icons'
 import Link from 'next/link'
+import { useRouter } from 'next/navigation'
 import dayjs from 'dayjs'
 import {
   getReports,
@@ -44,12 +28,23 @@ import {
   reportStatusLabels,
   reportStatusColors,
 } from '@/types/material-report'
+import {
+  DataTable,
+  PageContainer,
+  PageHeader,
+  StatCard,
+  StatRow,
+  type DataTableColumn,
+} from '@/components/ui'
 
 const { RangePicker } = DatePicker
 
 export default function MaterialReportPage() {
-  const { message } = useAppError()
-  const [pagination, setPagination] = useState({ total: 0, page: 1, pageSize: 20 })
+  const router = useRouter()
+  const { message, modal } = useAppError()
+  const [page, setPage] = useState(1)
+  const [pageSize, setPageSize] = useState(20)
+  const [keywordInput, setKeywordInput] = useState('')
   const [filters, setFilters] = useState<{
     status?: string
     template_id?: string
@@ -59,162 +54,181 @@ export default function MaterialReportPage() {
   }>({})
   const queryClient = useQueryClient()
 
-  const { data: queryResult, isLoading: loading, refetch: _refetch } = useQuery({
-    queryKey: ['material-reports', filters, pagination.page, pagination.pageSize],
+  const { data: queryResult, isLoading: loading, refetch } = useQuery({
+    queryKey: ['material-reports', filters, page, pageSize],
     queryFn: async () => {
       const [result, stats, templateResult] = await Promise.all([
-        getReports({ ...filters, page: pagination.page, page_size: pagination.pageSize }),
+        getReports({ ...filters, page, page_size: pageSize }),
         getReportStatistics(),
         getTemplates({ page: 1, page_size: 100 }),
       ])
       return {
         items: ((result.data as Record<string, unknown>)?.items as ReportListItem[] | undefined) || [],
         total: ((result.data as Record<string, unknown>)?.total as number) || 0,
-        statistics: stats.data || { total_count: 0, draft_count: 0, completed_count: 0, approved_count: 0 },
-        templates: templateResult.data?.items || [],
+        statistics: stats.data || {
+          total_count: 0,
+          draft_count: 0,
+          completed_count: 0,
+          approved_count: 0,
+        },
+        templates: (templateResult.data?.items || []) as { id: string; template_name: string }[],
       }
     },
   })
 
   const data = queryResult?.items || []
-  const paginationWithTotal = { ...pagination, total: queryResult?.total || 0 }
-  const statistics = queryResult?.statistics || { total_count: 0, draft_count: 0, completed_count: 0, approved_count: 0 }
+  const total = queryResult?.total || 0
+  const statistics = queryResult?.statistics || {
+    total_count: 0,
+    draft_count: 0,
+    completed_count: 0,
+    approved_count: 0,
+  }
   const templates = queryResult?.templates || []
 
-  const handleDelete = async (id: string) => {
-    try {
-      await deleteReport(id)
-      message.success('删除成功')
-      queryClient.invalidateQueries({ queryKey: ['material-reports'] })
-    } catch {
-      message.error('删除失败')
+  const handleDeleteItems = (records: ReportListItem[], clearSelection: () => void) => {
+    const drafts = records.filter((r) => r.status === 'draft')
+    if (drafts.length === 0) {
+      message.warning('仅草稿状态的报告单支持删除')
+      return
     }
-  }
-
-  const handleSubmit = async (id: string) => {
-    try {
-      await submitReport(id)
-      message.success('提交成功')
-      queryClient.invalidateQueries({ queryKey: ['material-reports'] })
-    } catch {
-      message.error('提交失败')
-    }
-  }
-
-  const handleSearch = (values: Record<string, unknown>) => {
-    const dateRange = values.dateRange as [dayjs.Dayjs, dayjs.Dayjs] | undefined
-    const [start_date, end_date] = dateRange || []
-    setFilters({
-      status: values.status as string | undefined,
-      template_id: values.template_id as string | undefined,
-      start_date: start_date?.format('YYYY-MM-DD'),
-      end_date: end_date?.format('YYYY-MM-DD'),
-      keyword: values.keyword as string | undefined,
+    modal.confirm({
+      title: drafts.length === 1 ? '确认删除该草稿报告单？' : `确认批量删除 ${drafts.length} 份草稿报告单？`,
+      okText: '删除',
+      okButtonProps: { danger: true },
+      cancelText: '取消',
+      onOk: async () => {
+        let ok = 0
+        let fail = 0
+        for (const item of drafts) {
+          try {
+            await deleteReport(item.id)
+            ok++
+          } catch {
+            fail++
+          }
+        }
+        if (fail === 0) message.success(`成功删除 ${ok} 份报告单`)
+        else message.warning(`删除完成：${ok} 成功，${fail} 失败`)
+        clearSelection()
+        void queryClient.invalidateQueries({ queryKey: ['material-reports'] })
+      },
     })
-    setPagination((prev) => ({ ...prev, page: 1 }))
   }
 
-  const columns: ColumnsType<ReportListItem> = [
+  const handleSubmitItems = (records: ReportListItem[], clearSelection: () => void) => {
+    const drafts = records.filter((r) => r.status === 'draft')
+    if (drafts.length === 0) {
+      message.warning('仅草稿状态的报告单支持提交')
+      return
+    }
+    modal.confirm({
+      title: drafts.length === 1 ? '确认提交该报告单？' : `确认批量提交 ${drafts.length} 份草稿报告单？`,
+      okText: '确认提交',
+      cancelText: '取消',
+      onOk: async () => {
+        let ok = 0
+        let fail = 0
+        for (const item of drafts) {
+          try {
+            await submitReport(item.id)
+            ok++
+          } catch {
+            fail++
+          }
+        }
+        if (fail === 0) message.success(`成功提交 ${ok} 份报告单`)
+        else message.warning(`提交完成：${ok} 成功，${fail} 失败`)
+        clearSelection()
+        void queryClient.invalidateQueries({ queryKey: ['material-reports'] })
+      },
+    })
+  }
+
+  const columns: DataTableColumn<ReportListItem>[] = [
     {
       title: '报告单编号',
       dataIndex: 'report_no',
       key: 'report_no',
-      width: 150,
+      width: 156,
+      mono: true,
+      render: (val: string, record: ReportListItem) => (
+        <Link
+          href={`/quality/material-report/${record.id}`}
+          className="font-semibold text-[var(--brand-primary)] hover:underline"
+        >
+          {val}
+        </Link>
+      ),
     },
     {
       title: '模板名称',
       dataIndex: 'template_name',
       key: 'template_name',
-      width: 150,
+      width: 160,
+      ellipsis: true,
+      columnFilter: {
+        type: 'select',
+        options: templates.map((t) => ({ label: t.template_name, value: t.id })),
+        value: filters.template_id,
+        onChange: (v) => {
+          setFilters((prev) => ({ ...prev, template_id: v !== undefined ? String(v) : undefined }))
+          setPage(1)
+        },
+      },
     },
     {
       title: '报告标题',
       dataIndex: 'report_title',
       key: 'report_title',
-      width: 200,
+      width: 220,
+      ellipsis: true,
     },
     {
       title: '报告日期',
       dataIndex: 'report_date',
       key: 'report_date',
       width: 120,
-      render: (date: string) => dayjs(date).format('YYYY-MM-DD'),
+      mono: true,
+      render: (date: string) => (date ? dayjs(date).format('YYYY-MM-DD') : '—'),
     },
     {
       title: '状态',
       dataIndex: 'status',
       key: 'status',
-      width: 100,
+      width: 108,
+      filterLabel: (v) => reportStatusLabels[v] || v,
+      columnFilter: {
+        type: 'select',
+        options: Object.entries(reportStatusLabels).map(([value, label]) => ({ label, value })),
+        value: filters.status,
+        onChange: (v) => {
+          setFilters((prev) => ({ ...prev, status: v !== undefined ? String(v) : undefined }))
+          setPage(1)
+        },
+      },
       render: (status: string) => (
-        <Tag color={reportStatusColors[status]}>
-          {reportStatusLabels[status] || status}
-        </Tag>
+        <Tag color={reportStatusColors[status]}>{reportStatusLabels[status] || status}</Tag>
       ),
     },
     {
       title: '创建时间',
       dataIndex: 'created_at',
       key: 'created_at',
-      width: 180,
-      render: (time: string) => dayjs(time).format('YYYY-MM-DD HH:mm'),
-    },
-    {
-      title: '操作',
-      key: 'action',
-      width: 200,
-      fixed: 'right',
-      render: (_, record) => (
-        <Space size="small">
-          <Link href={`/quality/material-report/${record.id}`}>
-            <Button type="link" size="small" icon={<EyeOutlined />}>
-              查看
-            </Button>
-          </Link>
-          <Link href={`/quality/material-report/${record.id}?edit=true`}>
-            <Button type="link" size="small" icon={<EditOutlined />}>
-              编辑
-            </Button>
-          </Link>
-          {record.status === 'draft' && (
-            <>
-              <Link href={`/quality/material-report/${record.id}?generate=true`}>
-                <Button type="link" size="small" icon={<FileWordOutlined />}>
-                  生成
-                </Button>
-              </Link>
-              <Popconfirm
-                title="确认提交？"
-                onConfirm={() => handleSubmit(record.id)}
-              >
-                <Button type="link" size="small" danger>
-                  提交
-                </Button>
-              </Popconfirm>
-              <Popconfirm
-                title="确认删除？"
-                onConfirm={() => handleDelete(record.id)}
-              >
-                <Button type="link" size="small" danger icon={<DeleteOutlined />}>
-                  删除
-                </Button>
-              </Popconfirm>
-            </>
-          )}
-        </Space>
-      ),
+      width: 168,
+      mono: true,
+      render: (time: string) => (time ? dayjs(time).format('YYYY-MM-DD HH:mm') : '—'),
     },
   ]
 
   return (
-    <div style={{ padding: 24 }}>
-      <Card
+    <PageContainer variant="list">
+      <PageHeader
         title="原料报告单管理"
-        extra={
+        actions={
           <Space>
             <Link href="/quality/material-report/template">
-              <Button icon={<SettingOutlined />}>
-                模板管理
-              </Button>
+              <Button icon={<SettingOutlined />}>模板管理</Button>
             </Link>
             <Link href="/quality/material-report/create">
               <Button type="primary" icon={<PlusOutlined />}>
@@ -223,84 +237,143 @@ export default function MaterialReportPage() {
             </Link>
           </Space>
         }
-      >
-        {/* 统计卡片 */}
-        <Row gutter={16} style={{ marginBottom: 24 }}>
-          <Col span={6}>
-            <Statistic title="总报告单数" value={statistics.total_count} />
-          </Col>
-          <Col span={6}>
-            <Statistic title="草稿" value={statistics.draft_count} />
-          </Col>
-          <Col span={6}>
-            <Statistic title="已完成" value={statistics.completed_count} />
-          </Col>
-          <Col span={6}>
-            <Statistic title="已审批" value={statistics.approved_count} />
-          </Col>
-        </Row>
+      />
 
-        {/* 筛选表单 */}
-        <Form layout="inline" onFinish={handleSearch} style={{ marginBottom: 16 }}>
-          <Form.Item name="keyword" label="搜索">
-            <Input
-              placeholder="报告单编号/标题"
-              style={{ width: 200 }}
-              allowClear
-            />
-          </Form.Item>
-          <Form.Item name="template_id" label="模板">
-            <Select
-              placeholder="选择模板"
-              style={{ width: 150 }}
-              allowClear
-              options={templates.map((t: { id: string; template_name: string }) => ({
-                label: t.template_name,
-                value: t.id,
-              }))}
-            />
-          </Form.Item>
-          <Form.Item name="status" label="状态">
-            <Select
-              placeholder="选择状态"
-              style={{ width: 120 }}
-              allowClear
-              options={Object.entries(reportStatusLabels).map(([value, label]) => ({
-                label,
-                value,
-              }))}
-            />
-          </Form.Item>
-          <Form.Item name="dateRange" label="日期范围">
-            <RangePicker />
-          </Form.Item>
-          <Form.Item>
-            <Button type="primary" htmlType="submit" icon={<SearchOutlined />}>
-              搜索
+      <StatRow columns={4}>
+        <StatCard label="总报告单数" value={statistics.total_count} tone="brand" />
+        <StatCard label="草稿" value={statistics.draft_count} tone="warning" />
+        <StatCard label="已完成" value={statistics.completed_count} tone="success" />
+        <StatCard label="已审批" value={statistics.approved_count} tone="default" />
+      </StatRow>
+
+      <DataTable<ReportListItem>
+        tableId="quality-material-reports"
+        columns={columns}
+        dataSource={Array.isArray(data) ? data : []}
+        rowKey="id"
+        loading={loading}
+        defaultDensity="small"
+        columnFilterMode="manual"
+        onRefresh={() => void refetch()}
+        search={{
+          value: keywordInput,
+          onChange: (val) => {
+            setKeywordInput(val)
+            if (!val) {
+              setFilters((prev) => ({ ...prev, keyword: undefined }))
+              setPage(1)
+            }
+          },
+          onSearch: (val) => {
+            setFilters((prev) => ({ ...prev, keyword: val.trim() || undefined }))
+            setPage(1)
+          },
+          placeholder: '搜索报告单编号 / 标题',
+        }}
+        extraFilters={
+          <RangePicker
+            placeholder={['开始日期', '结束日期']}
+            value={
+              filters.start_date && filters.end_date
+                ? [dayjs(filters.start_date), dayjs(filters.end_date)]
+                : null
+            }
+            onChange={(dates) => {
+              setFilters((prev) => ({
+                ...prev,
+                start_date: dates?.[0]?.format('YYYY-MM-DD'),
+                end_date: dates?.[1]?.format('YYYY-MM-DD'),
+              }))
+              setPage(1)
+            }}
+          />
+        }
+        onResetFilters={() => {
+          setKeywordInput('')
+          setFilters({})
+          setPage(1)
+        }}
+        selectable
+        renderSingleActions={(record, { clearSelection }) => (
+          <>
+            <Button
+              size="small"
+              type="primary"
+              icon={<EyeOutlined />}
+              onClick={() => router.push(`/quality/material-report/${record.id}`)}
+            >
+              查看
             </Button>
-          </Form.Item>
-        </Form>
-
-        {/* 数据表格 */}
-        <Table
-          columns={columns}
-          dataSource={Array.isArray(data) ? data : []}
-          rowKey="id"
-          loading={loading}
-          scroll={{ x: 1200 }}
-          pagination={{
-            total: pagination.total,
-            current: pagination.page,
-            pageSize: pagination.pageSize,
-            showSizeChanger: true,
-            showQuickJumper: true,
-            showTotal: (total) => `共 ${total} 条`,
-            onChange: (page, pageSize) => {
-              setPagination({ ...paginationWithTotal, page, pageSize })
-            },
-          }}
-        />
-      </Card>
-    </div>
+            <Button
+              size="small"
+              icon={<EditOutlined />}
+              onClick={() => router.push(`/quality/material-report/${record.id}?edit=true`)}
+            >
+              编辑
+            </Button>
+            {record.status === 'draft' && (
+              <>
+                <Button
+                  size="small"
+                  icon={<FileWordOutlined />}
+                  onClick={() => router.push(`/quality/material-report/${record.id}?generate=true`)}
+                >
+                  生成
+                </Button>
+                <Button
+                  size="small"
+                  icon={<CheckOutlined />}
+                  onClick={() => handleSubmitItems([record], clearSelection)}
+                >
+                  提交
+                </Button>
+                <Button
+                  size="small"
+                  danger
+                  icon={<DeleteOutlined />}
+                  onClick={() => handleDeleteItems([record], clearSelection)}
+                >
+                  删除
+                </Button>
+              </>
+            )}
+          </>
+        )}
+        renderBatchActions={(records, { clearSelection }) => {
+          const draftCount = records.filter((r) => r.status === 'draft').length
+          if (draftCount === 0) return null
+          return (
+            <>
+              <Button
+                size="small"
+                type="primary"
+                icon={<CheckOutlined />}
+                onClick={() => handleSubmitItems(records, clearSelection)}
+              >
+                批量提交草稿 ({draftCount})
+              </Button>
+              <Button
+                size="small"
+                danger
+                icon={<DeleteOutlined />}
+                onClick={() => handleDeleteItems(records, clearSelection)}
+              >
+                批量删除草稿 ({draftCount})
+              </Button>
+            </>
+          )
+        }}
+        pagination={{
+          total,
+          current: page,
+          pageSize,
+          showQuickJumper: true,
+          onChange: (nextPage, nextPageSize) => {
+            setPage(nextPage)
+            setPageSize(nextPageSize)
+          },
+        }}
+      />
+    </PageContainer>
   )
 }

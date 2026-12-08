@@ -1,21 +1,19 @@
 'use client'
-import { useAppError } from '@/components/common/AppErrorProvider'
-import {
-  uploadSopCatalog } from '@/actions/hr'
 
+import { useAppError } from '@/components/common/AppErrorProvider'
+import { uploadSopCatalog } from '@/actions/hr'
 import { useState } from 'react'
 import { useQuery } from '@tanstack/react-query'
-import { Table,
-  Input,
-  Select,
-  Card,
-  Space,
-  Upload,
-  Button,
-} from 'antd'
-import { SearchOutlined, UploadOutlined } from '@ant-design/icons'
+import { Button, Upload } from 'antd'
+import { UploadOutlined } from '@ant-design/icons'
 import { apiFetchPaginated, apiGet } from '@/lib/api/client'
 import type { SopCatalogItem } from '@/types/hr'
+import {
+  DataTable,
+  PageContainer,
+  PageHeader,
+  type DataTableColumn,
+} from '@/components/ui'
 
 export default function SopCatalogClient() {
   const { message } = useAppError()
@@ -34,7 +32,6 @@ export default function SopCatalogClient() {
 
   const departments = deptsData || []
 
-  // 分类列表（按部门筛选，级联）
   const { data: catsData } = useQuery({
     queryKey: ['hr-sop-categories', dept],
     queryFn: async () => {
@@ -62,44 +59,100 @@ export default function SopCatalogClient() {
   const data = catalogData?.items || []
   const total = catalogData?.total || 0
 
-  const load = (p = 1) => {
-    setPage(p)
-    refetch()
-  }
-
-  const columns = [
-    { title: '文件名称', dataIndex: 'file_name', width: 350, fixed: 'left' as const, ellipsis: true },
-    { title: 'SOP编号', dataIndex: 'sop_number', width: 150 },
-    { title: '培训类别', dataIndex: 'category', width: 200 },
-    { title: '所属部门', dataIndex: 'department', width: 180 },
+  const columns: DataTableColumn<SopCatalogItem>[] = [
+    { title: '文件名称', dataIndex: 'file_name', key: 'file_name', width: 350, fixed: 'left', ellipsis: true },
+    { title: 'SOP 编号', dataIndex: 'sop_number', key: 'sop_number', width: 160, mono: true },
+    {
+      title: '培训类别',
+      dataIndex: 'category',
+      key: 'category',
+      width: 200,
+      columnFilter: {
+        type: 'select',
+        options: categories,
+        value: cat,
+        onChange: (v) => {
+          setCat(v !== undefined ? String(v) : undefined)
+          setPage(1)
+        },
+      },
+    },
+    {
+      title: '所属部门',
+      dataIndex: 'department',
+      key: 'department',
+      width: 180,
+      columnFilter: {
+        type: 'select',
+        options: departments,
+        value: dept,
+        onChange: (v) => {
+          setDept(v !== undefined ? String(v) : undefined)
+          setCat(undefined)
+          setPage(1)
+        },
+      },
+    },
   ]
 
   return (
-    <div className="space-y-4">
-      <div className="flex justify-between items-center">
-        <h1 className="text-[22px] font-semibold">SOP 目录</h1>
-        <Upload accept=".xlsx,.xls" showUploadList={false} customRequest={async ({ file }) => {
-          try {
-            const d = await uploadSopCatalog(file as File)
-            message.success(`上传完成：新增${d.data.created}，更新${d.data.updated}`)
-            load(1)
-          } catch { message.error('上传失败') }
-        }}>
-          <Button icon={<UploadOutlined />}>上传SOP目录</Button>
-        </Upload>
-      </div>
-      <Card>
-        <Space className="mb-4" wrap>
-          <Input prefix={<SearchOutlined />} placeholder="搜索文件名称" value={keyword}
-            onChange={e => setKeyword(e.target.value)} onPressEnter={() => load(1)} style={{ width: 260 }} />
-          <Select placeholder="筛选部门" allowClear value={dept} onChange={v => { setDept(v); setCat(undefined); setPage(1) }}
-            options={departments} style={{ width: 200 }} />
-          <Select placeholder="筛选类别" allowClear value={cat} onChange={v => { setCat(v); setPage(1) }}
-            options={categories} style={{ width: 240 }} />
-        </Space>
-        <Table columns={columns} dataSource={data} rowKey="id" loading={isLoading} scroll={{ x: 900 }}
-          pagination={{ current: page, pageSize: 50, total, onChange: (p) => setPage(p), showSizeChanger: false }} />
-      </Card>
-    </div>
+    <PageContainer variant="list">
+      <PageHeader
+        title="SOP 目录"
+        actions={
+          <Upload
+            accept=".xlsx,.xls"
+            showUploadList={false}
+            customRequest={async ({ file }) => {
+              try {
+                const d = await uploadSopCatalog(file as File)
+                message.success(`上传完成：新增${d.data.created}，更新${d.data.updated}`)
+                setPage(1)
+                void refetch()
+              } catch {
+                message.error('上传失败')
+              }
+            }}
+          >
+            <Button type="primary" icon={<UploadOutlined />}>
+              上传 SOP 目录
+            </Button>
+          </Upload>
+        }
+      />
+
+      <DataTable<SopCatalogItem>
+        tableId="hr-sop-catalog"
+        rowKey="id"
+        columns={columns}
+        dataSource={data}
+        loading={isLoading}
+        columnFilterMode="manual"
+        scroll={{ x: 920 }}
+        onRefresh={() => void refetch()}
+        search={{
+          value: keyword,
+          onChange: (val) => {
+            setKeyword(val)
+            setPage(1)
+          },
+          placeholder: '搜索文件名称',
+        }}
+        onResetFilters={() => {
+          setKeyword('')
+          setDept(undefined)
+          setCat(undefined)
+          setPage(1)
+        }}
+        selectable
+        pagination={{
+          current: page,
+          pageSize: 50,
+          total,
+          showSizeChanger: false,
+          onChange: (p) => setPage(p),
+        }}
+      />
+    </PageContainer>
   )
 }

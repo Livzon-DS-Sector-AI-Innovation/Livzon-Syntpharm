@@ -60,7 +60,7 @@ export function PersonnelDrawer({ open, onClose, roles: _roles }: Props) {
       size="large"
       closable={false}
       styles={{
-        body: { padding: 0, background: '#f6f5f4' },
+        body: { padding: 0, background: 'var(--bg-subtle)' },
         header: { display: 'none' },
       }}
       footer={null}
@@ -129,12 +129,12 @@ export function PersonnelDrawer({ open, onClose, roles: _roles }: Props) {
       <div style={{
         position: 'absolute', bottom: 0, left: 0, right: 0,
         padding: '14px 24px',
-        background: '#ffffff',
-        borderTop: '1px solid #e5e3df',
+        background: 'var(--bg-surface)',
+        borderTop: '1px solid var(--border-default)',
         display: 'flex', alignItems: 'center', justifyContent: 'space-between',
         boxShadow: '0 -2px 8px rgba(0,0,0,0.04)',
       }}>
-        <Text style={{ fontSize: 13, color: '#a4a097' }}>
+        <Text style={{ fontSize: 13, color: 'var(--text-tertiary)' }}>
           {selectedIds.length > 0 ? `已选 ${selectedIds.length} 人` : '请搜索并选择人员'}
         </Text>
         <div style={{ display: 'flex', gap: 10 }}>

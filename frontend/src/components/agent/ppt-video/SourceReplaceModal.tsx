@@ -164,17 +164,17 @@ export default function SourceReplaceModal({ open, projectId, onClose, onApplied
             className="!bg-[#FAFAF9]"
           >
             <p className="ant-upload-drag-icon">
-              <InboxOutlined className="!text-[#5645D4]" />
+              <InboxOutlined className="!text-[var(--accent-primary)]" />
             </p>
             <p className="ant-upload-text">点击或拖入新的 PPT 文件</p>
             <p className="ant-upload-hint">只做比对，不会改动现有讲稿和视频</p>
           </Upload.Dragger>
         ) : (
           <>
-            <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl bg-[#F4F1FE] px-3.5 py-2.5">
+            <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl bg-[var(--accent-tint)] px-3.5 py-2.5">
               <span className="text-[13px] text-[#37352F]">
                 {diff.old_count} 页 → <b>{diff.new_count} 页</b>，
-                <span className="text-[#5645D4]">{diff.unchanged} 页保留</span>
+                <span className="text-[var(--accent-primary)]">{diff.unchanged} 页保留</span>
               </span>
               <Typography.Text type="secondary" className="text-[11px]">
                 {filename}
@@ -199,7 +199,7 @@ export default function SourceReplaceModal({ open, projectId, onClose, onApplied
                         {GROUP_HINT[status]}
                       </Typography.Text>
                     </div>
-                    <div className="overflow-hidden rounded-lg border border-[#E5E3DF] bg-white">
+                    <div className="overflow-hidden rounded-lg border border-[#E5E3DF] bg-[var(--bg-surface)]">
                       {rows.map((entry) => (
                         <div
                           key={`${status}-${entry.old_index ?? 'n'}-${entry.new_index ?? 'n'}`}

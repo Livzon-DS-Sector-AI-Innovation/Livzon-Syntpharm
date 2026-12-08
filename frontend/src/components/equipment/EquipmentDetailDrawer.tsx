@@ -22,7 +22,7 @@ interface EquipmentDetailDrawerProps {
 
 const MAINTENANCE_STATUS_MAP: Record<string, { color: string; bg: string }> = {
   '启用': { color: '#1aae39', bg: '#d9f3e1' },
-  '停用': { color: '#787671', bg: '#f0eeec' },
+  '停用': { color: 'var(--text-secondary)', bg: '#f0eeec' },
   '已完成': { color: '#0075de', bg: '#dcecfa' },
 }
 
@@ -31,14 +31,14 @@ const WORK_ORDER_STATUS_MAP: Record<string, { color: string; bg: string }> = {
   '执行中': { color: '#7b3ff2', bg: '#e6e0f5' },
   '待验收': { color: '#0075de', bg: '#dcecfa' },
   '已完成': { color: '#1aae39', bg: '#d9f3e1' },
-  '已关闭': { color: '#787671', bg: '#f0eeec' },
+  '已关闭': { color: 'var(--text-secondary)', bg: '#f0eeec' },
 }
 
 const TASK_STATUS_MAP: Record<string, { color: string; bg: string }> = {
   '待执行': { color: '#0075de', bg: '#dcecfa' },
   '执行中': { color: '#dd5b00', bg: '#ffe8d4' },
   '已完成': { color: '#1aae39', bg: '#d9f3e1' },
-  '已关闭': { color: '#787671', bg: '#f0eeec' },
+  '已关闭': { color: 'var(--text-secondary)', bg: '#f0eeec' },
 }
 
 function localStatusPill(color: string, bg: string): React.CSSProperties {
@@ -108,7 +108,7 @@ export function EquipmentDetailDrawer({ open, equipment, categoryName: _category
     {
       title: '状态', dataIndex: 'status', key: 'status', width: 80,
       render: (s: string) => {
-        const m = MAINTENANCE_STATUS_MAP[s] || { color: '#787671', bg: '#f0eeec' }
+        const m = MAINTENANCE_STATUS_MAP[s] || { color: 'var(--text-secondary)', bg: '#f0eeec' }
         return <span style={localStatusPill(m.color, m.bg)}>{s}</span>
       },
     },
@@ -126,7 +126,7 @@ export function EquipmentDetailDrawer({ open, equipment, categoryName: _category
     {
       title: '状态', dataIndex: 'status', key: 'status', width: 80,
       render: (s: string) => {
-        const m = TASK_STATUS_MAP[s] || { color: '#787671', bg: '#f0eeec' }
+        const m = TASK_STATUS_MAP[s] || { color: 'var(--text-secondary)', bg: '#f0eeec' }
         return <span style={localStatusPill(m.color, m.bg)}>{s}</span>
       },
     },
@@ -159,7 +159,7 @@ export function EquipmentDetailDrawer({ open, equipment, categoryName: _category
     {
       title: '状态', dataIndex: 'status', key: 'status', width: 80,
       render: (s: string) => {
-        const m = WORK_ORDER_STATUS_MAP[s] || { color: '#787671', bg: '#f0eeec' }
+        const m = WORK_ORDER_STATUS_MAP[s] || { color: 'var(--text-secondary)', bg: '#f0eeec' }
         return <span style={localStatusPill(m.color, m.bg)}>{s}</span>
       },
     },
@@ -220,14 +220,14 @@ export function EquipmentDetailDrawer({ open, equipment, categoryName: _category
       onClose={onClose}
       destroyOnHidden
       styles={{
-        header: { borderBottom: '1px solid #e5e3df', padding: '16px 24px' },
+        header: { borderBottom: '1px solid var(--border-default)', padding: '16px 24px' },
         body: { padding: '24px' },
       }}
     >
       {/* 基本信息 */}
       <div style={{ marginBottom: 24 }}>
-        <h3 style={{ fontSize: 15, fontWeight: 600, color: '#1a1a1a', margin: '0 0 16px 0' }}>基本信息</h3>
-        <Descriptions bordered size="small" column={2} styles={{ label: { fontWeight: 500, color: '#5d5b54', width: 100 } }}>
+        <h3 style={{ fontSize: 15, fontWeight: 600, color: 'var(--text-primary)', margin: '0 0 16px 0' }}>基本信息</h3>
+        <Descriptions bordered size="small" column={2} styles={{ label: { fontWeight: 500, color: 'var(--text-secondary)', width: 100 } }}>
           <Descriptions.Item label="资产编号">
             <span style={monoFont}>{equipment.asset_no}</span>
           </Descriptions.Item>
@@ -264,7 +264,7 @@ export function EquipmentDetailDrawer({ open, equipment, categoryName: _category
 
       {/* 关联记录 */}
       <div>
-        <h3 style={{ fontSize: 15, fontWeight: 600, color: '#1a1a1a', margin: '0 0 16px 0' }}>关联记录</h3>
+        <h3 style={{ fontSize: 15, fontWeight: 600, color: 'var(--text-primary)', margin: '0 0 16px 0' }}>关联记录</h3>
         <Tabs
           activeKey={activeTab}
           onChange={(k) => setActiveTab(k as 'plans' | 'history' | 'orders')}

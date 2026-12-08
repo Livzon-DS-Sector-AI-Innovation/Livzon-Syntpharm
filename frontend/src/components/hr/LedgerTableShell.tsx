@@ -1,19 +1,26 @@
 'use client'
 
-import type { ReactNode } from 'react'
-import { Button, Input, Table } from 'antd'
-import type { ColumnsType } from 'antd/es/table'
-import { PlusOutlined, SearchOutlined } from '@ant-design/icons'
+import { useState, type ReactNode } from 'react'
+import { Button } from 'antd'
+import { PlusOutlined } from '@ant-design/icons'
+import {
+  DataTable,
+  PageContainer,
+  PageHeader,
+  StatusBadge,
+  type DataTableColumn,
+  type DataTableSelectionHelpers,
+} from '@/components/ui'
 
 interface LedgerTableShellProps<T extends { id: string }> {
+  tableId?: string
   title: string
   total: number
-  department: string
   keywordPlaceholder: string
-  departmentPlaceholder: string
   onKeywordChange: (value: string) => void
-  onDepartmentChange: (value: string) => void
-  columns: ColumnsType<T>
+  onResetFilters?: () => void
+  onRefresh?: () => void
+  columns: DataTableColumn<T>[]
   records: T[]
   loading: boolean
   page: number
@@ -21,80 +28,87 @@ interface LedgerTableShellProps<T extends { id: string }> {
   onPageChange: (page: number, pageSize: number) => void
   scrollX?: number
   onCreate: () => void
+  renderSingleActions?: (record: T, helpers: DataTableSelectionHelpers) => ReactNode
+  renderBatchActions?: (records: T[], helpers: DataTableSelectionHelpers) => ReactNode
   children?: ReactNode
 }
 
 /** Shared chrome for the 入职/离职 ledger tables. */
 export default function LedgerTableShell<T extends { id: string }>({
+  tableId,
   title,
   total,
-  department,
   keywordPlaceholder,
-  departmentPlaceholder,
   onKeywordChange,
-  onDepartmentChange,
+  onResetFilters,
+  onRefresh,
   columns,
   records,
   loading,
   page,
   pageSize,
   onPageChange,
-  scrollX = 1150,
+  scrollX = 1040,
   onCreate,
+  renderSingleActions,
+  renderBatchActions,
   children,
 }: LedgerTableShellProps<T>) {
+  const [searchInput, setSearchInput] = useState('')
+
   return (
-    <div className="space-y-4">
-      <div className="flex flex-wrap items-start justify-between gap-4">
-        <div>
-          <h1 className="m-0 text-[22px] font-semibold text-[var(--color-charcoal)]">{title}</h1>
-          <div className="mt-1 text-[12.5px] text-[var(--color-stone)]">共 {total} 条</div>
-        </div>
-        <Button type="primary" icon={<PlusOutlined />} onClick={onCreate}>
-          新建
-        </Button>
-      </div>
+    <PageContainer variant="list">
+      <PageHeader
+        title={title}
+        badge={
+          <StatusBadge tone="neutral" hideDot>
+            共 {total} 条
+          </StatusBadge>
+        }
+        actions={
+          <Button type="primary" icon={<PlusOutlined />} onClick={onCreate}>
+            新建
+          </Button>
+        }
+      />
 
-      <div className="flex flex-wrap items-center gap-3">
-        <Input.Search
-          placeholder={keywordPlaceholder}
-          allowClear
-          onSearch={onKeywordChange}
-          onChange={(event) => {
-            if (!event.target.value) onKeywordChange('')
-          }}
-          className="w-72"
-        />
-        <Input
-          placeholder={departmentPlaceholder}
-          allowClear
-          prefix={<SearchOutlined />}
-          value={department}
-          onChange={(event) => onDepartmentChange(event.target.value)}
-          className="w-56"
-        />
-      </div>
-
-      <div className="overflow-hidden rounded-[10px] border border-[var(--color-hairline)] bg-white">
-        <Table<T>
-          columns={columns}
-          dataSource={records}
-          rowKey="id"
-          loading={loading}
-          size="middle"
-          pagination={{
-            current: page,
-            pageSize,
-            total,
-            showSizeChanger: true,
-            showTotal: (count) => `共 ${count} 条`,
-            onChange: onPageChange,
-          }}
-          scroll={{ x: scrollX }}
-        />
-      </div>
+      <DataTable<T>
+        tableId={tableId}
+        columns={columns}
+        dataSource={records}
+        rowKey="id"
+        loading={loading}
+        defaultDensity="small"
+        columnFilterMode="manual"
+        onRefresh={onRefresh}
+        search={{
+          value: searchInput,
+          onChange: (val) => {
+            setSearchInput(val)
+            if (!val) onKeywordChange('')
+          },
+          onSearch: (val) => onKeywordChange(val.trim()),
+          placeholder: keywordPlaceholder,
+        }}
+        onResetFilters={() => {
+          setSearchInput('')
+          onKeywordChange('')
+          onResetFilters?.()
+        }}
+        selectable
+        renderSingleActions={renderSingleActions}
+        renderBatchActions={renderBatchActions}
+        pagination={{
+          current: page,
+          pageSize,
+          total,
+          showQuickJumper: true,
+          onChange: onPageChange,
+        }}
+        scroll={{ x: scrollX }}
+      />
 
       {children}
-    </div>
+    </PageContainer>
   )
 }

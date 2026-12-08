@@ -8,7 +8,7 @@ export default async function ProcessOptimizationPageWrapper() {
   
   return (
     <>
-      <h1 className="text-2xl font-semibold text-gray-800 mb-4">工艺优化</h1>
+      <h1 className="text-2xl font-semibold text-[var(--text-primary)] mb-4">工艺优化</h1>
       <ProcessOptimizationPage
         initialOptimizations={result.items || []}
         initialTotal={result.total || 0}

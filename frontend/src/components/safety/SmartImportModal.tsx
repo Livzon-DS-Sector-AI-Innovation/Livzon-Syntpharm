@@ -218,7 +218,7 @@ export default function SmartImportModal({ open, onClose, onSuccess }: Props) {
       {step === 'parsing' && (
         <div style={{ textAlign: 'center', padding: '60px 0' }}>
           <Spin size="large" />
-          <p style={{ marginTop: 16, color: '#787671' }}>
+          <p style={{ marginTop: 16, color: 'var(--text-secondary)' }}>
             AI 正在分析文档内容，提取关键信息...
           </p>
           <p style={{ color: '#a4a097', fontSize: 12 }}>
@@ -230,7 +230,7 @@ export default function SmartImportModal({ open, onClose, onSuccess }: Props) {
       {/* Step: Review */}
       {step === 'review' && parseResult && (
         <div>
-          <div style={{ marginBottom: 12, padding: '8px 12px', background: '#f6f5f4', borderRadius: 8 }}>
+          <div style={{ marginBottom: 12, padding: '8px 12px', background: 'var(--bg-subtle)', borderRadius: 8 }}>
             <FileTextOutlined style={{ marginRight: 8 }} />
             AI 已自动提取以下信息，请审核修改后保存
           </div>
@@ -267,7 +267,7 @@ export default function SmartImportModal({ open, onClose, onSuccess }: Props) {
                 style={{
                   marginBottom: 16,
                   padding: 12,
-                  background: '#fafaf9',
+                  background: 'var(--bg-canvas)',
                   border: '1px solid #e5e3df',
                   borderRadius: 8,
                   maxHeight: 150,

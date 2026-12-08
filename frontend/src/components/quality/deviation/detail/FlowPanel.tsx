@@ -38,7 +38,7 @@ function stepStatus(ledger: DeviationLedgerDetail, index: number): 'wait' | 'pro
 // 会盖掉 Tailwind 的 text-* 工具类
 const STEP_ICON: Record<StepState, ReactNode> = {
   finish: <CheckCircleFilled style={{ color: '#1AAE39' }} />,
-  process: <ClockCircleFilled style={{ color: '#5645D4' }} />,
+  process: <ClockCircleFilled style={{ color: 'var(--accent-primary)' }} />,
   error: <ExclamationCircleFilled style={{ color: '#E03131' }} />,
   wait: <MinusCircleOutlined style={{ color: '#A4A097' }} />,
   skip: <MinusCircleOutlined style={{ color: '#C8C4BE' }} />,
@@ -47,7 +47,7 @@ const STEP_ICON: Record<StepState, ReactNode> = {
 /** 环节卡片配色：进行中高亮、退回告警、待处理留白、不适用虚线置灰 */
 const STEP_BOX: Record<StepState, string> = {
   finish: 'border-[var(--color-hairline)] bg-[var(--color-surface-soft)]',
-  process: 'border-[#5645D4] bg-[#F6F4FE] shadow-sm',
+  process: 'border-[var(--accent-primary)] bg-[var(--accent-tint)] shadow-sm',
   error: 'border-[#E03131] bg-[#FEF2F2]',
   wait: 'border-[var(--color-hairline)] bg-[var(--color-canvas)]',
   skip: 'border-dashed border-[var(--color-hairline)] bg-[var(--color-surface-soft)]',
@@ -55,7 +55,7 @@ const STEP_BOX: Record<StepState, string> = {
 
 const STEP_TITLE: Record<StepState, string> = {
   finish: 'text-[var(--color-ink)]',
-  process: 'font-semibold text-[#4534B3]',
+  process: 'font-semibold text-[var(--accent-dark)]',
   error: 'font-semibold text-[var(--color-error)]',
   wait: 'text-[var(--color-slate)]',
   skip: 'text-[var(--color-stone)]',
@@ -100,7 +100,7 @@ export function FlowPanel({ ledger }: FlowPanelProps) {
               percent={percent}
               showInfo={false}
               size="small"
-              strokeColor="#5645D4"
+              strokeColor="var(--accent-primary)"
               railColor="#EEECFB"
             />
           </div>

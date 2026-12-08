@@ -508,7 +508,7 @@ export function StageDeliverablesTab({ projectId, currentStage }: Props) {
         <Collapse
           items={collapseItems}
           defaultActiveKey={currentStage ? [currentStage] : ['initiation']}
-          style={{ background: '#fff' }}
+          style={{ background: 'var(--bg-surface)' }}
         />
       </Card>
 
@@ -609,7 +609,7 @@ export function StageDeliverablesTab({ projectId, currentStage }: Props) {
         {aiResult && (
           <div>
             <strong>生成结果：</strong>
-            <div style={{ marginTop: 8, padding: 16, background: '#f5f5f5', borderRadius: 4, maxHeight: 400, overflow: 'auto' }}>
+            <div style={{ marginTop: 8, padding: 16, background: 'var(--bg-canvas)', borderRadius: 4, maxHeight: 400, overflow: 'auto' }}>
               <pre style={{ whiteSpace: 'pre-wrap', fontFamily: 'inherit', margin: 0 }}>{aiResult}</pre>
             </div>
           </div>

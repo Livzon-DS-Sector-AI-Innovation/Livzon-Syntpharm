@@ -24,6 +24,7 @@ import {
 import { RegistrationPageHeader } from './RegistrationPageHeader'
 import ui from './registration-ui.module.css'
 import { IconActivity, IconRefresh, IconWarn } from './RegistrationIcons'
+import { useChartTheme } from '@/hooks/useChartTheme'
 
 const ReactECharts = dynamic(() => import('echarts-for-react'), { ssr: false })
 
@@ -48,6 +49,7 @@ function accentStyle(accent: string, accentBg: string): React.CSSProperties {
 export default function RegulationDashboardClient() {
   const router = useRouter()
   const { message } = useAppError()
+  const chartTheme = useChartTheme()
   const [secondaryExpanded, setSecondaryExpanded] = useState(false)
   const queryClient = useQueryClient()
 
@@ -79,20 +81,25 @@ export default function RegulationDashboardClient() {
   if (!data) return null
 
   const trendOption = {
-    tooltip: { trigger: 'axis' as const },
+    tooltip: {
+      trigger: 'axis' as const,
+      backgroundColor: chartTheme.tooltipBg,
+      borderColor: chartTheme.tooltipBorder,
+      textStyle: { color: chartTheme.tooltipText },
+    },
     grid: { left: 40, right: 20, top: 20, bottom: 30 },
     xAxis: {
       type: 'category' as const,
       data: data.trend7Days.map(t => dayjs(t.date).format('MM/DD')),
-      axisLine: { lineStyle: { color: '#e8e8e8' } },
-      axisLabel: { color: '#666' },
+      axisLine: { lineStyle: { color: chartTheme.axisLineColor } },
+      axisLabel: { color: chartTheme.subTextColor },
     },
     yAxis: {
       type: 'value' as const,
       minInterval: 1,
       axisLine: { show: false },
-      splitLine: { lineStyle: { color: '#f0f0f0' } },
-      axisLabel: { color: '#999' },
+      splitLine: { lineStyle: { color: chartTheme.splitLineColor } },
+      axisLabel: { color: chartTheme.subTextColor },
     },
     series: [{
       data: data.trend7Days.map(t => t.count),
@@ -100,15 +107,15 @@ export default function RegulationDashboardClient() {
       smooth: true,
       symbol: 'circle',
       symbolSize: 6,
-      lineStyle: { color: '#5F56D6', width: 2 },
-      itemStyle: { color: '#5F56D6' },
+      lineStyle: { color: chartTheme.palette[0], width: 2 },
+      itemStyle: { color: chartTheme.palette[0] },
       areaStyle: {
         color: {
           type: 'linear',
           x: 0, y: 0, x2: 0, y2: 1,
           colorStops: [
-            { offset: 0, color: 'rgba(95,86,214,0.25)' },
-            { offset: 1, color: 'rgba(95,86,214,0.02)' },
+            { offset: 0, color: chartTheme.areaStart },
+            { offset: 1, color: chartTheme.areaEnd },
           ],
         },
       },
@@ -120,33 +127,31 @@ export default function RegulationDashboardClient() {
     .slice(0, 6)
 
   const classOption = {
-    tooltip: { trigger: 'axis' as const },
+    tooltip: {
+      trigger: 'axis' as const,
+      backgroundColor: chartTheme.tooltipBg,
+      borderColor: chartTheme.tooltipBorder,
+      textStyle: { color: chartTheme.tooltipText },
+    },
     grid: { left: 80, right: 20, top: 10, bottom: 30 },
     xAxis: {
       type: 'value' as const,
       axisLine: { show: false },
-      splitLine: { lineStyle: { color: '#f0f0f0' } },
-      axisLabel: { color: '#999' },
+      splitLine: { lineStyle: { color: chartTheme.splitLineColor } },
+      axisLabel: { color: chartTheme.subTextColor },
     },
     yAxis: {
       type: 'category' as const,
       data: topClassifications.map(([name]) => name.length > 8 ? name.slice(0, 8) + '…' : name),
-      axisLine: { lineStyle: { color: '#e8e8e8' } },
-      axisLabel: { color: '#666' },
+      axisLine: { lineStyle: { color: chartTheme.axisLineColor } },
+      axisLabel: { color: chartTheme.subTextColor },
     },
     series: [{
       data: topClassifications.map(([, count]) => count),
       type: 'bar',
       barWidth: 14,
       itemStyle: {
-        color: {
-          type: 'linear',
-          x: 0, y: 0, x2: 1, y2: 0,
-          colorStops: [
-            { offset: 0, color: '#5F56D6' },
-            { offset: 1, color: '#A5A0EC' },
-          ],
-        },
+        color: chartTheme.palette[0],
         borderRadius: [0, 4, 4, 0],
       },
     }],
@@ -166,7 +171,7 @@ export default function RegulationDashboardClient() {
             <div key={source.code} className="flex items-center gap-2 text-sm">
               <Badge status={isOk ? 'success' : 'error'} />
               <span className="font-medium">{source.code}</span>
-              <span className="text-gray-500">{syncTime}</span>
+              <span className="text-[var(--text-tertiary)]">{syncTime}</span>
             </div>
           )
         })}
@@ -278,7 +283,7 @@ export default function RegulationDashboardClient() {
               return (
                 <div
                   key={doc.id}
-                  className="pl-4 py-3 hover:bg-gray-50 transition-colors cursor-pointer rounded-r-lg"
+                  className="pl-4 py-3 hover:bg-[var(--bg-subtle)] transition-colors cursor-pointer rounded-r-lg"
                   style={{ borderLeft: '3px solid var(--risk-600)' }}
                   onClick={() => router.push(`/registration/regulation/${doc.id}`)}
                 >
@@ -295,11 +300,11 @@ export default function RegulationDashboardClient() {
                           <span className="text-xs text-gray-400">{doc.sourceName}</span>
                         )}
                       </div>
-                      <div className="text-base font-medium text-gray-800 line-clamp-2">
+                      <div className="text-base font-medium text-[var(--text-primary)] line-clamp-2">
                         {doc.title}
                       </div>
                       {doc.aiSummary && (
-                        <div className="mt-2 text-sm text-gray-600 line-clamp-2">
+                        <div className="mt-2 text-sm text-[var(--text-secondary)] line-clamp-2">
                           {doc.aiSummary}
                         </div>
                       )}
@@ -345,7 +350,7 @@ export default function RegulationDashboardClient() {
         <button
           type="button"
           onClick={() => setSecondaryExpanded(!secondaryExpanded)}
-          className="text-gray-500 hover:text-gray-700 text-sm"
+          className="text-[var(--text-tertiary)] hover:text-[var(--text-secondary)] text-sm"
         >
           {secondaryExpanded ? '收起详细信息 ▲' : '查看更多统计 ▼'}
         </button>

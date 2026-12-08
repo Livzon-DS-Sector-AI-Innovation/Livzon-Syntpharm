@@ -11,7 +11,7 @@ import dayjs from 'dayjs'
 
 const { Text } = Typography
 
-const C = { navy: '#0a1530', purple: '#5645d4', ink: '#1a1a1a', charcoal: '#37352f', slate: '#5d5b54', steel: '#787671', stone: '#a4a097', muted: '#bbb8b1', hairline: '#e5e3df', hairlineSoft: '#ede9e4', surface: '#f6f5f4', surfaceSoft: '#fafaf9', canvas: '#ffffff', green: '#1aae39', error: '#e03131', lavender: '#e6e0f5' }
+const C = { navy: '#0a1530', purple: 'var(--accent-primary)', ink: 'var(--text-primary)', charcoal: 'var(--text-primary)', slate: 'var(--text-secondary)', steel: 'var(--text-secondary)', stone: 'var(--text-tertiary)', muted: 'var(--text-disabled)', hairline: 'var(--border-default)', hairlineSoft: 'var(--border-subtle)', surface: 'var(--bg-subtle)', surfaceSoft: 'var(--bg-canvas)', canvas: 'var(--bg-surface)', green: '#1aae39', error: '#e03131', lavender: 'var(--accent-tint)' }
 
 function groupByEquipment(records: InspectionRecord[]): Map<string, InspectionRecord[]> {
   const m = new Map<string, InspectionRecord[]>()

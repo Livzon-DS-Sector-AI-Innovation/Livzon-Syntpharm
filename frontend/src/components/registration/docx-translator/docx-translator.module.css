@@ -97,22 +97,7 @@
 }
 
 /* ============ 上传区 ============ */
-.upload :global(.ant-upload-drag) {
-  border: 2px dashed var(--brand-100) !important;
-  border-radius: var(--r-lg) !important;
-  background: linear-gradient(135deg, var(--brand-50), var(--info-50)) !important;
-  transition: all var(--t-fast);
-}
-.upload :global(.ant-upload-drag:hover) {
-  border-color: var(--brand-500) !important;
-  background: linear-gradient(135deg, color-mix(in srgb, var(--brand-500) 12%, #fff), color-mix(in srgb, var(--info-600) 8%, #fff)) !important;
-  box-shadow: 0 0 0 4px color-mix(in srgb, var(--brand-500) 8%, transparent);
-}
-.upload :global(.ant-upload-drag.ant-upload-drag-hover) {
-  border-color: var(--brand-600) !important;
-  background: var(--brand-50) !important;
-  animation: uploadPulse 1.2s ease-in-out infinite;
-}
+
 @keyframes uploadPulse {
   0%,
   100% {
@@ -167,7 +152,7 @@
   padding: 12px 14px 12px 18px;
   border: 1px solid var(--line);
   border-radius: var(--r-md);
-  background: #fff;
+  background: var(--bg-surface);
   transition: transform var(--t-fast), box-shadow var(--t-fast), border-color var(--t-fast);
 }
 /* 文件状态轨：内嵌细条（上下留白、圆角收口），不是卡片边框 */
@@ -278,41 +263,7 @@
   border: 1px solid var(--line);
   border-radius: 10px;
 }
-.seg :global(.ant-segmented-item),
-.seg :global(.ant-segmented-thumb) {
-  border-radius: 8px;
-  font-size: 16px;
-  color: var(--ink-2);
-  transition: all var(--t-fast);
-}
-.seg :global(.ant-segmented-item) {
-  background: transparent;
-}
-.seg :global(.ant-segmented-item-label) {
-  /* 按钮 padding 11px（上下 11 + 文字行高 ≈ 44px 高） */
-  padding: 11px 10px;
-  line-height: 1.35;
-  min-height: 0;
-  height: auto;
-}
-.seg :global(.ant-segmented-item:hover:not(.ant-segmented-item-selected)) {
-  color: var(--brand-600);
-}
-.seg :global(.ant-segmented-item-selected),
-.seg :global(.ant-segmented-thumb) {
-  background: var(--brand-600) !important;
-  color: #fff !important;
-  font-weight: 600;
-  box-shadow: 0 2px 8px color-mix(in srgb, var(--brand-600) 26%, transparent);
-}
-.seg :global(.ant-segmented-item-selected .ant-segmented-item-label) {
-  color: #fff;
-}
-.segCompact :global(.ant-segmented-item-label) {
-  /* 「同时输出两种」在 372px 内容宽内需要更紧的横向 padding */
-  padding: 10px 6px;
-  font-size: 15px;
-}
+
 .modeNote {
   margin-top: 8px;
   font-size: 16px;
@@ -518,14 +469,7 @@
 .runBar {
   margin-top: 12px;
 }
-.runBar :global(.ant-progress-bg) {
-  background: linear-gradient(90deg, var(--brand-500), var(--brand-600)) !important;
-  height: 10px !important;
-}
-.runBar :global(.ant-progress-inner) {
-  background: #e3e5ef;
-  height: 10px !important;
-}
+
 .runMeta {
   display: flex;
   justify-content: space-between;
@@ -580,7 +524,7 @@
   height: 36px;
   flex-shrink: 0;
   border-radius: 50%;
-  background: #fff;
+  background: var(--bg-surface);
   border: 2px solid var(--ok-600);
   color: var(--ok-600);
   display: grid;
@@ -667,9 +611,6 @@
   color: var(--warn-600);
 }
 
-.failRow :global(.ant-table-cell) {
-  background: var(--risk-50) !important;
-}
 .failReason {
   font-size: 17px;
   color: var(--risk-600);
@@ -748,14 +689,7 @@
   flex: 1;
   min-width: 200px;
 }
-.gTable :global(.ant-table-thead > tr > th) {
-  font-size: 17px;
-  font-weight: 500;
-  color: var(--ink-3);
-}
-.gTable :global(.ant-table-tbody > tr > td) {
-  font-size: 18px;
-}
+
 .gOps {
   display: flex;
   align-items: center;
@@ -812,22 +746,6 @@
 }
 
 /* ============ 术语表抽屉（720px / 26px 留白） ============ */
-.glossaryDrawer :global(.ant-drawer-content-wrapper) {
-  max-width: 100vw;
-}
-@media (max-width: 900px) {
-  .glossaryDrawer :global(.ant-drawer-content-wrapper) {
-    width: 100% !important;
-  }
-}
-.glossaryDrawer :global(.ant-drawer-header) {
-  padding: 22px 26px;
-  background: linear-gradient(120deg, var(--brand-50), var(--info-50));
-  border-bottom: 1px solid var(--line);
-}
-.glossaryDrawer :global(.ant-drawer-body) {
-  padding: 0;
-}
 
 .drawerToolbar {
   display: flex;
@@ -838,20 +756,7 @@
   border-bottom: 1px solid var(--line);
   background: #fafbfe;
 }
-.drawerToolbar :global(.ant-input-affix-wrapper) {
-  height: 40px;
-  padding: 0 14px;
-}
-.drawerToolbar :global(.ant-input-affix-wrapper input) {
-  height: 100%;
-  font-size: 18px;
-}
-.drawerToolbar :global(.ant-btn),
-.drawerToolbar button,
-.drawerToolbar a {
-  height: 40px;
-  padding: 0 16px;
-}
+
 .drawerEditBar {
   display: flex;
   gap: 10px;
@@ -859,33 +764,11 @@
   flex-wrap: wrap;
   padding: 16px 26px 0;
 }
-.drawerEditBar :global(.ant-input-affix-wrapper) {
-  height: 40px;
-  padding: 0 14px;
-}
-.drawerEditBar :global(.ant-input-affix-wrapper input) {
-  height: 100%;
-  font-size: 18px;
-}
 
 .glossaryTableWrap {
   padding: 16px 26px 0;
 }
-.glossaryTable :global(.ant-table-thead > tr > th) {
-  padding: 12px 10px;
-  font-size: 17px;
-  font-weight: 500;
-  color: var(--ink-3) !important;
-  background: #fafbfe !important;
-}
-.glossaryTable :global(.ant-table-tbody > tr > td) {
-  padding: 13px 10px;
-  font-size: 18px;
-  vertical-align: middle;
-}
-.glossaryTable :global(.ant-tag) {
-  font-size: 16px;
-}
+
 .emptyHint {
   padding: 32px 12px;
   text-align: center;
@@ -894,61 +777,17 @@
 }
 
 /* ============ 字号阶梯对齐（表头/辅助 16px，表格内容/按钮 17px，小标签 15px） ============ */
-.resultTable :global(.ant-table-thead > tr > th) {
-  padding: 12px 18px;
-  font-size: 17px;
-  font-weight: 500;
-  color: var(--ink-3);
-  background: #fafbfe;
-}
-.resultTable :global(.ant-table-tbody > tr > td) {
-  padding: 15px 18px;
-  font-size: 18px;
-  vertical-align: middle;
-  animation: listIn 240ms cubic-bezier(0.2, 0.7, 0.3, 1) both;
-}
+
 /* 与历史列表同一套响应语汇：行悬停 150ms 过渡 */
-.resultTable :global(.ant-table-tbody > tr > td) {
-  transition: background var(--t-fast);
-}
+
 /* 行高不低于 48px */
-.resultTable :global(.ant-table-tbody > tr > td),
-.resultTable :global(.ant-table-thead > tr > th) {
-  height: 52px;
-}
+
 /* 失败原因展开行：浅红底，常显 */
-.resultTable :global(.ant-table-expanded-row > td) {
-  background: var(--risk-50) !important;
-  padding: 8px 18px !important;
-}
-.resultTable :global(.ant-tag) {
-  font-size: 16px;
-  line-height: 20px;
-}
-.drawerRoot :global(.ant-input),
-.drawerRoot :global(.ant-input-affix-wrapper input) {
-  font-size: 18px;
-}
-.drawerRoot :global(.ant-pagination-item),
-.drawerRoot :global(.ant-pagination-prev),
-.drawerRoot :global(.ant-pagination-next) {
-  font-size: 17px;
-}
-.advRow :global(.ant-input-number-input) {
-  font-size: 16px;
-}
 
 .headerActions {
   display: inline-flex;
   align-items: center;
   gap: 10px;
-}
-.headerActions :global(.ant-btn) {
-  height: 34px;
-  padding: 0 16px;
-  border-radius: var(--r-md);
-  font-size: 17px;
-  font-weight: 500;
 }
 
 /* ============ 右栏页签（任务状态 / 历史翻译） ============ */
@@ -1046,25 +885,7 @@
 .historyDoc {
   min-width: 0;
 }
-.historyTable :global(.ant-table-thead > tr > th) {
-  padding: 12px 18px;
-  font-size: 16px;
-  font-weight: 500;
-  color: var(--ink-3) !important;
-  background: linear-gradient(90deg, color-mix(in srgb, var(--brand-500) 6%, #fff), color-mix(in srgb, var(--info-600) 4%, #fff)) !important;
-}
-.historyTable :global(.ant-table-tbody > tr > td) {
-  padding: 15px 18px;
-  font-size: 18px;
-  vertical-align: middle;
-}
-.historyTable :global(.ant-tag) {
-  font-size: 16px;
-  line-height: 20px;
-}
-.historyTable :global(.ant-table-cell) {
-  overflow: hidden;
-}
+
 .historyName {
   font-size: 18px;
   color: var(--ink-1);
@@ -1079,10 +900,7 @@
   margin-top: 2px;
   min-width: 0;
 }
-.historyMetaRow :global(.ant-tag) {
-  margin-inline-end: 0;
-  flex-shrink: 0;
-}
+
 .historyMetaRow .historySub {
   margin-top: 0;
   overflow: hidden;
@@ -1146,7 +964,7 @@
   padding: 0 14px;
   border: 1px solid var(--line);
   border-radius: 7px;
-  background: #fff;
+  background: var(--bg-surface);
   color: var(--brand-600);
   font-size: 16px;
   text-decoration: none;
@@ -1243,13 +1061,7 @@
   opacity: 0.6;
   cursor: not-allowed;
 }
-.historyClickable :global(.ant-table-tbody > tr) {
-  cursor: pointer;
-  transition: background var(--t-fast);
-}
-.historyClickable :global(.ant-table-tbody > tr:hover > td) {
-  background: var(--brand-50) !important;
-}
+
 .failText {
   font-size: 16px;
   color: var(--risk-600);
@@ -1315,9 +1127,7 @@
 }
 
 /* ============ 术语表开关 / 删除确认 / 分页 ============ */
-.gSwitch:global(.ant-switch-checked) {
-  background: var(--brand-600) !important;
-}
+
 .gConfirmInline {
   margin-right: 8px;
   font-size: 17px;
@@ -1328,13 +1138,6 @@
 .gOpRisk {
   color: var(--risk-600);
   font-weight: 500;
-}
-.glossaryDrawer :global(.ant-pagination-item-active) {
-  background: var(--brand-600);
-  border-color: var(--brand-600);
-}
-.glossaryDrawer :global(.ant-pagination-item-active a) {
-  color: #fff;
 }
 
 /* 术语表术语列：最长两行，超出省略（禁止视觉上折三行以上） */
@@ -1393,71 +1196,8 @@
 }
 
 /* ============================================================
- * 历史翻译：行首状态边条 + 彩色图标块 + 字段芯片
- * 状态语义：运行中=信息蓝 / 全部成功=成功绿 / 部分失败=警示橙 / 任务失败=风险红
+ * 历史翻译：图标块 + 字段芯片
  * ============================================================ */
-.historyTable :global(.ant-table-tbody > tr) td:first-child {
-  position: relative;
-}
-.historyTable :global(.ant-table-tbody > tr) td:first-child::before {
-  content: '';
-  position: absolute;
-  left: 0;
-  top: 0;
-  bottom: 0;
-  width: 3px;
-  background: transparent;
-  transition: background var(--t-fast), width var(--t-fast);
-}
-/* 悬停时状态轨加宽，给"这一行被选中"一个明确的手感 */
-.historyTable :global(.ant-table-tbody > tr):hover > td:first-child::before {
-  width: 4px;
-}
-/* 逐行阶梯入场：位移动画只作用于单元格，避免影响表格行高与边框计算 */
-.historyTable :global(.ant-table-tbody > tr) > td {
-  animation: listIn 260ms cubic-bezier(0.2, 0.7, 0.3, 1) both;
-}
-.historyTable :global(.ant-table-tbody > tr):nth-child(1) > td { animation-delay: 0ms; }
-.historyTable :global(.ant-table-tbody > tr):nth-child(2) > td { animation-delay: 30ms; }
-.historyTable :global(.ant-table-tbody > tr):nth-child(3) > td { animation-delay: 60ms; }
-.historyTable :global(.ant-table-tbody > tr):nth-child(4) > td { animation-delay: 90ms; }
-.historyTable :global(.ant-table-tbody > tr):nth-child(5) > td { animation-delay: 120ms; }
-.historyTable :global(.ant-table-tbody > tr):nth-child(6) > td { animation-delay: 150ms; }
-.historyTable :global(.ant-table-tbody > tr):nth-child(7) > td { animation-delay: 180ms; }
-.historyTable :global(.ant-table-tbody > tr):nth-child(8) > td { animation-delay: 210ms; }
-.historyTable :global(.ant-table-tbody > tr):nth-child(9) > td { animation-delay: 240ms; }
-.historyTable :global(.ant-table-tbody > tr):nth-child(n + 10) > td { animation-delay: 270ms; }
-/* 运行中：状态轨低频呼吸，与转圈一起表达"正在进行" */
-.historyTable :global(.ant-table-tbody > tr).rowRunning td:first-child::before {
-  animation: railPulse 2.4s ease-in-out infinite;
-}
-/* 变体必须与基础规则同构并多一个类：基础规则里的 .ant-table-tbody 也算一个类，
-   仅加 .historyTable 前缀时类数相同、基础规则元素选择器更多反而胜出 */
-.historyTable :global(.ant-table-tbody > tr).rowRunning td:first-child::before {
-  background: var(--info-600);
-}
-.historyTable :global(.ant-table-tbody > tr).rowOk td:first-child::before {
-  background: var(--ok-600);
-}
-.historyTable :global(.ant-table-tbody > tr).rowPartial td:first-child::before {
-  background: var(--warn-600);
-}
-.historyTable :global(.ant-table-tbody > tr).rowFail td:first-child::before {
-  background: var(--risk-600);
-}
-/* 整行状态浅底：非悬停时生效（悬停统一交给浅紫），浓度 2%~3.5% 保证表格仍可读 */
-.historyTable :global(.ant-table-tbody > tr).rowRunning:not(:hover) > td {
-  background: color-mix(in srgb, var(--info-600) 3%, #fff) !important;
-}
-.historyTable :global(.ant-table-tbody > tr).rowOk:not(:hover) > td {
-  background: color-mix(in srgb, var(--ok-600) 2%, #fff) !important;
-}
-.historyTable :global(.ant-table-tbody > tr).rowPartial:not(:hover) > td {
-  background: color-mix(in srgb, var(--warn-600) 3.5%, #fff) !important;
-}
-.historyTable :global(.ant-table-tbody > tr).rowFail:not(:hover) > td {
-  background: color-mix(in srgb, var(--risk-600) 3.5%, #fff) !important;
-}
 
 /* 首选列：图标块 + 两行信息（左对齐的阅读起点） */
 .docCell {
@@ -1476,10 +1216,7 @@
   transition: transform var(--t-fast), box-shadow var(--t-fast);
 }
 /* 行悬停时图标块轻抬 + 同色投影，作为"可点击"的物理反馈 */
-.historyTable :global(.ant-table-tbody > tr):hover .docIco {
-  transform: translateY(-1px);
-  box-shadow: 0 3px 8px color-mix(in srgb, var(--ink-1) 12%, transparent);
-}
+
 .docIco svg {
   width: 18px;
   height: 18px;
@@ -1744,7 +1481,7 @@
   height: 8px;
   margin-top: 12px;
   border-radius: 999px;
-  background: #fff;
+  background: var(--bg-surface);
   overflow: hidden;
 }
 .summaryFill {
@@ -1937,9 +1674,7 @@
 
 /* 尊重系统「减少动态效果」设置：关闭脉冲、漂浮、入场与流光，保留颜色层级 */
 @media (prefers-reduced-motion: reduce) {
-  .upload :global(.ant-upload-drag.ant-upload-drag-hover) {
-    animation: none !important;
-  }
+  
   .fileItem:hover {
     transform: none;
   }
@@ -1953,8 +1688,6 @@
   .statePane::before {
     transition: none;
   }
-  .historyTable :global(.ant-table-tbody > tr) > td,
-  .historyTable :global(.ant-table-tbody > tr).rowRunning td:first-child::before,
   .histEmptyIco,
   .idleIco,
   .idleHalo,
@@ -1963,8 +1696,7 @@
   .paneTabOn::after {
     animation: none !important;
   }
-  .docIco,
-  .historyTable :global(.ant-table-tbody > tr) td:first-child::before {
+  .docIco {
     transition: none;
   }
 }
@@ -1984,7 +1716,7 @@
   padding: 16px 18px;
   border: 1px solid var(--line);
   border-radius: var(--r-md);
-  background: #fff;
+  background: var(--bg-surface);
   text-align: left;
 }
 .taskBody {
@@ -2068,11 +1800,7 @@
   border-radius: var(--r-md);
 }
 /* 滚动时表头保持可见 */
-.taskResultScroll :global(.ant-table-thead > tr > th) {
-  position: sticky;
-  top: 0;
-  z-index: 1;
-}
+
 .docCellText {
   display: flex;
   flex-direction: column;

@@ -1,7 +1,7 @@
 'use client'
 
 import { useEffect, useMemo, useState } from "react"
-import { App, Drawer } from "antd"
+import { Drawer } from "antd"
 import { useQueryClient } from "@tanstack/react-query"
 import { usePathname } from "next/navigation"
 import { TopNav } from "./TopNav"
@@ -58,9 +58,9 @@ export function AppShell({
   }, [userId, queryClient])
 
   return (
-    <App>
+    <>
       <PageViewTracker />
-      <div className="h-screen flex flex-col overflow-hidden">
+      <div className="h-screen flex flex-col overflow-hidden bg-[var(--color-bg-canvas)]">
         <TopNav
           menus={resolvedMenus}
           userName={userName}
@@ -76,7 +76,7 @@ export function AppShell({
             placement="left"
             open={sidebarOpen}
             onClose={() => setSidebarOpen(false)}
-            styles={{ body: { padding: 0 }, wrapper: { width: 256 } }}
+            styles={{ body: { padding: 0, background: "var(--color-bg-sidebar)" }, wrapper: { width: 256 } }}
           >
             <Sidebar
               permissionView={permissionView}
@@ -86,12 +86,12 @@ export function AppShell({
               onNavigate={() => setSidebarOpen(false)}
             />
           </Drawer>
-          <main className="flex-1 overflow-y-auto bg-[var(--color-surface)] p-3 md:p-6">
+          <main className="flex-1 overflow-y-auto bg-[var(--color-bg-canvas)] p-3 md:p-6">
             {/* 内容区局部兜底：组件渲染崩溃时保留侧边导航，并给统一中文错误页 + 重试 */}
             <AppErrorBoundary resetKey={pathname}>{children}</AppErrorBoundary>
           </main>
         </div>
       </div>
-    </App>
+    </>
   )
 }

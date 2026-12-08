@@ -101,16 +101,16 @@ export function DocxPreview({ chapterId, chapterTitle, onDownload, refreshKey }:
 
   if (!chapterId) {
     return (
-      <div className="flex items-center justify-center h-full bg-gray-50">
+      <div className="flex items-center justify-center h-full bg-[var(--bg-subtle)]">
         <Empty description="请从左侧目录选择一个章节" />
       </div>
     )
   }
 
   return (
-    <div className="flex flex-col h-full bg-gray-50">
+    <div className="flex flex-col h-full bg-[var(--bg-subtle)]">
       {/* Toolbar */}
-      <div className="flex items-center justify-between px-4 py-2 bg-white border-b border-gray-200 flex-shrink-0">
+      <div className="flex items-center justify-between px-4 py-2 bg-[var(--bg-surface)] border-b border-[var(--border-default)] flex-shrink-0">
         <div className="flex items-center gap-2 min-w-0">
           <FileWordOutlined className="text-blue-500 flex-shrink-0" />
           <span className="text-sm font-medium truncate">
@@ -143,7 +143,7 @@ export function DocxPreview({ chapterId, chapterTitle, onDownload, refreshKey }:
       <div className="flex-1 overflow-auto p-4">
         {loading && (
           <div className="flex items-center justify-center h-64">
-            <Spin size="large"><span className="text-sm text-gray-500">加载文档中...</span></Spin>
+            <Spin size="large"><span className="text-sm text-[var(--text-tertiary)]">加载文档中...</span></Spin>
           </div>
         )}
 
@@ -160,7 +160,7 @@ export function DocxPreview({ chapterId, chapterTitle, onDownload, refreshKey }:
 
         <div
           ref={containerRef}
-          className="docx-preview-container bg-white shadow-sm rounded"
+          className="docx-preview-container bg-[var(--bg-surface)] shadow-sm rounded"
           style={{ minHeight: hasContent ? 'auto' : '100%' }}
         />
       </div>

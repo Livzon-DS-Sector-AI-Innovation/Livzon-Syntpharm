@@ -80,7 +80,7 @@ export function InspectionHistoryTab({ equipments }: Props) {
       title: '任务编号', dataIndex: 'task_no', width: 175,
       sorter: (a, b) => a.task_no.localeCompare(b.task_no),
       defaultSortOrder: 'descend',
-      render: (n: string) => <span style={{ fontFamily: '"SF Mono", monospace', fontSize: 12, color: '#5d5b54' }}>{n}</span>,
+      render: (n: string) => <span style={{ fontFamily: '"SF Mono", monospace', fontSize: 12, color: 'var(--text-secondary)' }}>{n}</span>,
     },
     {
       title: '类型', dataIndex: 'plan_type', width: 85,
@@ -93,7 +93,7 @@ export function InspectionHistoryTab({ equipments }: Props) {
     },
     {
       title: '计划日期', dataIndex: 'planned_date', width: 105,
-      render: (d: string) => <span style={{ fontSize: 13, color: '#5d5b54' }}>{d}</span>,
+      render: (d: string) => <span style={{ fontSize: 13, color: 'var(--text-secondary)' }}>{d}</span>,
     },
     { title: '巡检人', dataIndex: 'assignee_name', width: 85, filters: assigneeFilters, onFilter: (value, record) => record.assignee_name === value, render: (n: string | undefined) => n || <span style={{ color: '#bbb8b1' }}>—</span> },
     {
@@ -123,7 +123,7 @@ export function InspectionHistoryTab({ equipments }: Props) {
       <div style={{
         display: 'flex', gap: 12, flexWrap: 'wrap', alignItems: 'center',
         marginBottom: 20, padding: '14px 18px',
-        background: '#fafaf9', borderRadius: 10, border: '1px solid #ede9e4',
+        background: 'var(--bg-canvas)', borderRadius: 10, border: '1px solid var(--border-subtle)',
       }}>
         <RangePicker
           size="small"
@@ -138,7 +138,7 @@ export function InspectionHistoryTab({ equipments }: Props) {
         <Input
           size="small" placeholder="搜索设备名称或编号" allowClear
           style={{ width: 200, borderRadius: 6 }}
-          prefix={<SearchOutlined style={{ color: '#a4a097' }} />}
+          prefix={<SearchOutlined style={{ color: 'var(--text-tertiary)' }} />}
           onChange={(e) => {
             const v = e.target.value
             if (!v) { setHistoryEquipmentId(null); return }
@@ -167,7 +167,7 @@ export function InspectionHistoryTab({ equipments }: Props) {
         pagination={{
           current: historyPage, pageSize: historyPageSize, total: historyTotal,
           showSizeChanger: true, showQuickJumper: true,
-          showTotal: t => <span style={{ color: '#a4a097', fontSize: 13 }}>共 {t} 条</span>,
+          showTotal: t => <span style={{ color: 'var(--text-tertiary)', fontSize: 13 }}>共 {t} 条</span>,
           onChange: (p, s) => { setHistoryPage(p); setHistoryPageSize(s) },
         }}
         style={{ borderRadius: 0 }}

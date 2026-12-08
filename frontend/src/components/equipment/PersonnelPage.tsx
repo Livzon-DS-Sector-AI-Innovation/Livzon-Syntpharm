@@ -92,7 +92,7 @@ export function PersonnelPage({ embedded = false }: { embedded?: boolean } = {})
                 onClick={() => setDrawerOpen(true)}
                 style={{
                   borderRadius: 8, height: 36,
-                  background: '#5645d4', borderColor: '#5645d4',
+                  background: 'var(--accent-primary)', borderColor: 'var(--accent-primary)',
                   fontWeight: 600, fontSize: 13,
                   boxShadow: 'none',
                 }}
@@ -138,12 +138,12 @@ export function PersonnelPage({ embedded = false }: { embedded?: boolean } = {})
       {!embedded && (
         <div style={{ marginBottom: 24 }}>
           <h2 style={{
-            fontSize: 22, fontWeight: 600, color: '#1a1a1a',
+            fontSize: 22, fontWeight: 600, color: 'var(--text-primary)',
             margin: 0, marginBottom: 4, lineHeight: 1.3,
           }}>
             人员配置
           </h2>
-          <p style={{ fontSize: 14, color: '#787671', margin: 0, lineHeight: 1.5 }}>
+          <p style={{ fontSize: 14, color: 'var(--text-secondary)', margin: 0, lineHeight: 1.5 }}>
             角色权限管理 · 人员分配 · 分类约束 · 飞书同步
           </p>
         </div>
@@ -156,9 +156,9 @@ export function PersonnelPage({ embedded = false }: { embedded?: boolean } = {})
           embedded
             ? undefined
             : {
-                background: '#ffffff',
+                background: 'var(--bg-surface)',
                 borderRadius: 12,
-                border: '1px solid #e5e3df',
+                border: '1px solid var(--border-default)',
                 padding: '4px 24px 24px',
               }
         }
@@ -172,7 +172,7 @@ export function PersonnelPage({ embedded = false }: { embedded?: boolean } = {})
             embedded
               ? undefined
               : {
-                  borderBottom: '1px solid #ede9e4',
+                  borderBottom: '1px solid var(--border-subtle)',
                   marginBottom: 20,
                   paddingLeft: 0,
                 }

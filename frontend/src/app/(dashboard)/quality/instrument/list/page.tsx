@@ -25,7 +25,6 @@ import {
   Divider,
   InputNumber,
 } from 'antd'
-import type { TableColumnsType } from 'antd'
 import {
   PlusOutlined,
   SearchOutlined,
@@ -65,6 +64,7 @@ import type {
   AIRecognizedInstrumentInfo,
 } from '@/types/instrument'
 import '../instrument-style.css'
+import { DataTable, type DataTableColumn } from '@/components/ui'
 
 const { Text } = Typography
 
@@ -267,7 +267,7 @@ function ExpandedRow({ record, onRefresh, isMobile }: { record: ExpandedRecord; 
             <div
               key={rule.id}
               className="ins-card"
-              style={{ marginBottom: 12, padding: 12, background: '#f8fafc' }}
+              style={{ marginBottom: 12, padding: 12, background: 'var(--bg-canvas)' }}
             >
               <div
                 style={{
@@ -363,7 +363,7 @@ function ExpandedRow({ record, onRefresh, isMobile }: { record: ExpandedRecord; 
         })}
 
         {recordsMap.get('ungrouped')?.length ? (
-          <div className="ins-card" style={{ marginBottom: 12, padding: 12, background: '#f8fafc' }}>
+          <div className="ins-card" style={{ marginBottom: 12, padding: 12, background: 'var(--bg-canvas)' }}>
             <div style={{ marginBottom: 8 }}>
               <Text strong style={{ fontSize: 13 }}>其他校准记录（未关联规则）</Text>
             </div>
@@ -705,31 +705,58 @@ export default function InstrumentListPage() {
     setCreateDrawerVisible(true)
   }
 
-  const columns: TableColumnsType<InstrumentListItem> = [
+  const columns: DataTableColumn<InstrumentListItem>[] = [
     {
       title: '仪器编号',
       dataIndex: 'instrument_no',
       key: 'instrument_no',
-      width: 130,
+      width: 136,
+      mono: true,
+      columnFilter: {
+        type: 'text',
+        placeholder: '输入仪器编号',
+        value: filters.instrument_no,
+        onChange: (v) => {
+          setFilters((prev) => ({ ...prev, instrument_no: v !== undefined ? String(v) : undefined }))
+          setPage(1)
+        },
+      },
       render: (value: string) => (
-        <Text style={{ fontFamily: 'SF Mono, Monaco, Cascadia Code, monospace', fontWeight: 600, color: '#4f46e5' }}>
-          {value}
-        </Text>
+        <span className="font-semibold text-[var(--brand-primary)]">{value}</span>
       ),
     },
     {
       title: '仪器名称',
       dataIndex: 'instrument_name',
       key: 'instrument_name',
-      width: 160,
+      width: 170,
       ellipsis: true,
+      columnFilter: {
+        type: 'text',
+        placeholder: '输入仪器名称',
+        value: filters.instrument_name,
+        onChange: (v) => {
+          setFilters((prev) => ({ ...prev, instrument_name: v !== undefined ? String(v) : undefined }))
+          setPage(1)
+        },
+      },
       render: (value: string) => <Text strong>{value}</Text>,
     },
     {
       title: '分类',
       dataIndex: 'category',
       key: 'category',
-      width: 90,
+      width: 100,
+      filterLabel: (v) => categoryOptions.find((o) => o.value === v)?.label || v,
+      columnFilter: {
+        type: 'select',
+        options: categoryOptions,
+        value: filters.category,
+        onChange: (v) => {
+          setFilters((prev) => ({ ...prev, category: v !== undefined ? (String(v) as InstrumentCategory) : undefined }))
+          setPage(1)
+        },
+      },
       render: (value: string) => {
         const label = categoryOptions.find(o => o.value === value)?.label || value
         return <Tag color="blue">{label}</Tag>
@@ -739,16 +766,17 @@ export default function InstrumentListPage() {
       title: '负责人',
       dataIndex: 'responsible_name',
       key: 'responsible_name',
-      width: 100,
-      render: (value: string) => value || '-',
+      width: 104,
+      render: (value: string) => value || '—',
     },
     {
       title: '下次校准',
       dataIndex: 'next_calibration_date',
       key: 'next_calibration_date',
-      width: 120,
+      width: 124,
+      mono: true,
       render: (value: string) => {
-        if (!value) return <Text type="secondary">-</Text>
+        if (!value) return <Text type="secondary">—</Text>
         const isOverdue = dayjs(value).isBefore(dayjs())
         return (
           <Text type={isOverdue ? 'danger' : undefined} style={{ fontWeight: isOverdue ? 600 : 400 }}>
@@ -761,34 +789,20 @@ export default function InstrumentListPage() {
       title: '超期',
       dataIndex: 'is_overdue',
       key: 'is_overdue',
-      width: 80,
+      width: 84,
+      filterLabel: (v) => (v === 'true' ? '是' : '否'),
       render: (value: boolean) => value ? <Tag color="red">是</Tag> : <Tag color="green">否</Tag>,
     },
     {
       title: '启用',
       dataIndex: 'is_active',
       key: 'is_active',
-      width: 80,
+      width: 84,
+      filterLabel: (v) => (v === 'true' ? '是' : '否'),
       render: (value: boolean) => value ? (
         <Tag color="success" icon={<CheckCircleOutlined />}>是</Tag>
       ) : (
         <Tag icon={<CloseCircleOutlined />}>否</Tag>
-      ),
-    },
-    {
-      title: '操作',
-      key: 'action',
-      width: 100,
-      fixed: 'right' as const,
-      render: (_: unknown, record: InstrumentListItem) => (
-        <Button
-          type="link"
-          size="small"
-          icon={<EditOutlined />}
-          onClick={() => router.push(`/quality/instrument/list/edit?id=${record.id}`)}
-        >
-          编辑
-        </Button>
       ),
     },
   ]
@@ -882,12 +896,9 @@ export default function InstrumentListPage() {
     <div className="instrument-page">
       <div className="instrument-toolbar">
         <div>
-          <h1 style={{ fontSize: isMobile ? '18px' : '24px', fontWeight: 700, margin: 0, color: '#1f2937' }}>
+          <h1 style={{ fontSize: isMobile ? '18px' : '22px', fontWeight: 600, margin: 0, color: 'var(--text-primary)' }}>
             仪器设备台账
           </h1>
-          <p style={{ fontSize: isMobile ? '12px' : '14px', color: '#6b7280', margin: '4px 0 0 0' }}>
-            管理仪器设备信息，追踪校准周期与状态
-          </p>
         </div>
         <Space wrap size={8}>
           {!isMobile && (
@@ -982,7 +993,7 @@ export default function InstrumentListPage() {
         <div className="ins-card" style={{ padding: 48, textAlign: 'center' }}>
           <ExclamationCircleOutlined style={{ fontSize: 48, color: '#ef4444', marginBottom: 16 }} />
           <div style={{ marginBottom: 16 }}>
-            <p style={{ color: '#475569', marginBottom: 8, fontSize: 15, fontWeight: 600 }}>数据加载失败</p>
+            <p style={{ color: 'var(--text-secondary)', marginBottom: 8, fontSize: 15, fontWeight: 600 }}>数据加载失败</p>
             <p style={{ color: '#94a3b8', fontSize: 12 }}>{error}</p>
           </div>
           <Button type="primary" icon={<ReloadOutlined />} onClick={() => loadData()}>
@@ -992,45 +1003,58 @@ export default function InstrumentListPage() {
       ) : (
         <Spin spinning={loading}>
           {viewMode === 'table' ? (
-            <div className="ins-card" style={{ padding: 16 }}>
-              <Table
-                columns={columns}
-                dataSource={data}
-                rowKey="id"
-                loading={loading}
-                expandable={{
-                  expandedRowKeys,
-                  onExpand: (expanded, record) => {
-                    setExpandedRowKeys(expanded ? [record.id] : [])
-                  },
-                  expandedRowRender: (record: InstrumentListItem) => (
-                    <ExpandedRow
-                      record={{ instrument: record, rules: [], recordsMap: new Map() }}
-                      onRefresh={loadData}
-                      isMobile={isMobile}
-                    />
-                  ),
-                  rowExpandable: () => true,
-                }}
-                scroll={{ x: 960 }}
-                locale={{
-                  emptyText: loading ? '' : <Empty description="暂无数据" />,
-                }}
-                pagination={{
-                  current: page,
-                  pageSize: pageSize,
-                  total: total,
-                  showSizeChanger: !isMobile,
-                  showQuickJumper: !isMobile,
-                  showTotal: (t) => `共 ${t} 条`,
-                  simple: isMobile,
-                  onChange: (p, ps) => {
-                    setPage(p)
-                    setPageSize(ps)
-                  },
-                }}
-              />
-            </div>
+            <DataTable<InstrumentListItem>
+              tableId="quality-instrument-ledger"
+              columns={columns}
+              dataSource={data}
+              rowKey="id"
+              loading={loading}
+              defaultDensity="small"
+              columnFilterMode="manual"
+              onRefresh={() => loadData()}
+              onResetFilters={handleReset}
+              selectable
+              renderSingleActions={(record) => (
+                <Button
+                  size="small"
+                  type="primary"
+                  icon={<EditOutlined />}
+                  onClick={() => router.push(`/quality/instrument/list/edit?id=${record.id}`)}
+                >
+                  编辑仪器
+                </Button>
+              )}
+              expandable={{
+                expandedRowKeys,
+                onExpand: (expanded, record) => {
+                  setExpandedRowKeys(expanded ? [record.id] : [])
+                },
+                expandedRowRender: (record: InstrumentListItem) => (
+                  <ExpandedRow
+                    record={{ instrument: record, rules: [], recordsMap: new Map() }}
+                    onRefresh={loadData}
+                    isMobile={isMobile}
+                  />
+                ),
+                rowExpandable: () => true,
+              }}
+              scroll={{ x: 920 }}
+              locale={{
+                emptyText: loading ? '' : <Empty description="暂无数据" />,
+              }}
+              pagination={{
+                current: page,
+                pageSize: pageSize,
+                total: total,
+                showSizeChanger: !isMobile,
+                showQuickJumper: !isMobile,
+                simple: isMobile,
+                onChange: (p, ps) => {
+                  setPage(p)
+                  setPageSize(ps)
+                },
+              }}
+            />
           ) : (
             <>
               <div className="records-card-grid">
@@ -1043,12 +1067,12 @@ export default function InstrumentListPage() {
                 )}
               </div>
               <div className="pagination-mobile">
-                <span style={{ color: '#6b7280', fontSize: 13 }}>共 {total} 条</span>
+                <span style={{ color: 'var(--text-secondary)', fontSize: 13 }}>共 {total} 条</span>
                 <Space>
                   <Button disabled={page === 1} onClick={() => setPage(page - 1)} size={isMobile ? 'small' : 'middle'}>
                     上一页
                   </Button>
-                  <span style={{ color: '#1f2937', fontWeight: 600 }}>{page}</span>
+                  <span style={{ color: 'var(--text-primary)', fontWeight: 600 }}>{page}</span>
                   <Button
                     disabled={page * pageSize >= total}
                     onClick={() => setPage(page + 1)}
@@ -1086,7 +1110,7 @@ export default function InstrumentListPage() {
                   borderRadius: 8,
                   padding: '32px 16px',
                   textAlign: 'center',
-                  background: '#fafafa',
+                  background: 'var(--bg-canvas)',
                   cursor: 'pointer',
                 }}
                 onClick={() => fileInputRef.current?.click()}
@@ -1229,7 +1253,7 @@ export default function InstrumentListPage() {
           </div>
         </div>
 
-        <div style={{ position: 'absolute', bottom: 0, left: 0, right: 0, padding: 16, background: '#fff', borderTop: '1px solid #e5e7eb' }}>
+        <div style={{ position: 'absolute', bottom: 0, left: 0, right: 0, padding: 16, background: 'var(--bg-surface)', borderTop: '1px solid #e5e7eb' }}>
           <Space style={{ width: '100%', justifyContent: 'flex-end' }}>
             <Button onClick={() => {
               setCreateDrawerVisible(false)

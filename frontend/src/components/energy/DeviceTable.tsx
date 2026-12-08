@@ -1,142 +1,31 @@
 'use client'
 
 import { useAppError } from '@/components/common/AppErrorProvider'
-import {
-  useCallback } from 'react'
-import {
-  Table,
-  Button,
-} from 'antd'
+import { useCallback } from 'react'
+import { Button } from 'antd'
 import { EditOutlined, DeleteOutlined } from '@ant-design/icons'
-import type { TableColumnsType } from 'antd'
+import {
+  DataTable,
+  StatusBadge,
+  type DataTableColumn,
+  type StatusTone,
+} from '@/components/ui'
 import { EnergyDeviceConfig, EnergyType } from '@/types/energy'
 import { useEnergyStore } from '@/stores/energy'
 import { deleteEnergyDevice } from '@/actions/energy'
 
-// ── 轻奢 Pill 样式（全圆角、半透明底色、轻字重） ──
-
-const luxuryPill = (color: string, bg: string) =>
-  ({
-    display: 'inline-flex',
-    alignItems: 'center',
-    padding: '2px 12px',
-    borderRadius: 9999,
-    fontSize: 12,
-    fontWeight: 500,
-    lineHeight: '20px',
-    color,
-    background: bg,
-  } as const)
-
-const energyTypeConfig: Record<EnergyType, ReturnType<typeof luxuryPill>> = {
-  electricity: luxuryPill('#0075de', '#dcecfa'),
-  water: luxuryPill('#1aae39', '#d9f3e1'),
-  steam: luxuryPill('#dd5b00', '#ffe8d4'),
-  natural_gas: luxuryPill('#8b5cf6', '#ede9fe'),
+const ENERGY_TYPE_META: Record<EnergyType, { label: string; tone: StatusTone }> = {
+  electricity: { label: '电力', tone: 'brand' },
+  water: { label: '水', tone: 'success' },
+  steam: { label: '蒸汽', tone: 'warning' },
+  natural_gas: { label: '天然气', tone: 'info' },
 }
 
-const monitorConfig: Record<string, ReturnType<typeof luxuryPill>> = {
-  normal: luxuryPill('#787671', '#f0eeec'),
-  important: luxuryPill('#dd5b00', '#ffe8d4'),
-  urgent: luxuryPill('#e03131', '#fde0ec'),
+const MONITOR_META: Record<string, { label: string; tone: StatusTone }> = {
+  normal: { label: '普通', tone: 'neutral' },
+  important: { label: '重要', tone: 'warning' },
+  urgent: { label: '紧急', tone: 'error' },
 }
-
-const enabledPill = luxuryPill('#1aae39', '#d9f3e1')
-const disabledPill = luxuryPill('#787671', '#f0eeec')
-
-// ── 表格样式注入（仅影响本组件范围内的 .luxury-device-table） ──
-
-const tableStyles = `
-.luxury-device-table .ant-table-thead > tr > th {
-  font-size: 11px;
-  text-transform: uppercase;
-  letter-spacing: 1px;
-  color: #a4a097;
-  background: #fafaf9;
-  border-bottom: 1px solid #ede9e4;
-  padding: 10px 16px;
-  font-weight: 600;
-}
-.luxury-device-table .ant-table-thead > tr > th::before {
-  display: none;
-}
-.luxury-device-table .ant-table-tbody > tr > td {
-  border-bottom: 1px solid #ede9e4;
-  border-inline-end: none;
-  padding: 12px 16px;
-  font-size: 14px;
-  color: #37352f;
-}
-.luxury-device-table .ant-table-tbody > tr > td:last-child {
-  border-inline-end: none;
-}
-.luxury-device-table .ant-table-tbody > tr:hover > td {
-  background: #f6f3ff !important;
-}
-.luxury-device-table .ant-table-tbody > tr:hover > td:first-child {
-  box-shadow: inset 2px 0 0 #5645d4;
-}
-.luxury-device-table .ant-table {
-  border-inline-start: none !important;
-  border-inline-end: none !important;
-}
-.luxury-device-table .ant-table-container {
-  border-inline-start: none !important;
-  border-inline-end: none !important;
-}
-/* 分页：去掉边框，精简化 */
-.luxury-device-table .ant-pagination-item {
-  border: none;
-  background: transparent;
-  font-size: 13px;
-  color: #787671;
-  min-width: 32px;
-  height: 32px;
-  line-height: 32px;
-  border-radius: 8px;
-}
-.luxury-device-table .ant-pagination-item:hover {
-  background: #f6f3ff;
-  color: #5645d4;
-}
-.luxury-device-table .ant-pagination-item-active {
-  background: #f6f3ff;
-  color: #5645d4;
-  font-weight: 600;
-}
-.luxury-device-table .ant-pagination-item-active:hover {
-  background: #f6f3ff;
-  color: #5645d4;
-}
-.luxury-device-table .ant-pagination-prev,
-.luxury-device-table .ant-pagination-next {
-  border: none;
-  background: transparent;
-  color: #787671;
-  min-width: 32px;
-  height: 32px;
-  line-height: 32px;
-  border-radius: 8px;
-}
-.luxury-device-table .ant-pagination-prev:hover,
-.luxury-device-table .ant-pagination-next:hover {
-  background: #f6f3ff;
-  color: #5645d4;
-}
-.luxury-device-table .ant-pagination-total-text {
-  font-size: 13px;
-  color: #a4a097;
-}
-.luxury-device-table .ant-select-selector {
-  border-radius: 8px !important;
-}
-/* loading 骨架保持克制 */
-.luxury-device-table .ant-spin-container::after {
-  background: transparent;
-}
-`
-
-// ── Props ──
 
 interface DeviceTableProps {
   data: EnergyDeviceConfig[]
@@ -176,7 +65,7 @@ export function DeviceTable({
     [modal, message, onRefresh],
   )
 
-  const columns: TableColumnsType<EnergyDeviceConfig> = [
+  const columns: DataTableColumn<EnergyDeviceConfig>[] = [
     {
       title: '数据源名称',
       dataIndex: 'device_name',
@@ -190,20 +79,29 @@ export function DeviceTable({
       key: 'platform_device_code',
       width: 200,
       ellipsis: true,
-      render: (code: string) => (
-        <span style={{ fontFamily: 'SF Mono, ui-monospace, monospace', fontSize: 13, color: '#5d5b54' }}>
-          {code}
-        </span>
-      ),
+      mono: true,
     },
     {
       title: '能源类型',
       dataIndex: 'energy_type',
       key: 'energy_type',
-      width: 90,
+      width: 100,
+      filterLabel: (v) => ENERGY_TYPE_META[v as EnergyType]?.label ?? v,
+      columnFilter: {
+        type: 'select',
+        options: [
+          { label: '电力', value: 'electricity' },
+          { label: '水', value: 'water' },
+          { label: '蒸汽', value: 'steam' },
+          { label: '天然气', value: 'natural_gas' },
+        ],
+        value: deviceFilters.energy_type,
+        onChange: (v) =>
+          setDeviceFilters({ energy_type: v !== undefined ? (String(v) as EnergyType) : undefined, page: 1 }),
+      },
       render: (type: EnergyType) => {
-        const s = energyTypeConfig[type]
-        return <span style={s}>{type === 'electricity' ? '电力' : type === 'water' ? '水' : '气体'}</span>
+        const meta = ENERGY_TYPE_META[type] || { label: type, tone: 'neutral' as StatusTone }
+        return <StatusBadge tone={meta.tone}>{meta.label}</StatusBadge>
       },
     },
     {
@@ -217,96 +115,97 @@ export function DeviceTable({
       title: '间隔',
       dataIndex: 'collection_interval',
       key: 'collection_interval',
-      width: 80,
+      width: 90,
       align: 'right',
-      render: (v: number) => (
-        <span style={{ fontVariantNumeric: 'tabular-nums', color: '#5d5b54' }}>
-          {v} min
-        </span>
-      ),
+      mono: true,
+      render: (v: number) => `${v} min`,
     },
     {
       title: '监控级别',
       dataIndex: 'monitor_level',
       key: 'monitor_level',
-      width: 90,
+      width: 96,
       render: (level: string) => {
-        const s = monitorConfig[level] || monitorConfig.normal
-        const label = level === 'normal' ? '普通' : level === 'important' ? '重要' : '紧急'
-        return <span style={s}>{label}</span>
+        const meta = MONITOR_META[level] || MONITOR_META.normal
+        return <StatusBadge tone={meta.tone}>{meta.label}</StatusBadge>
       },
     },
     {
       title: '状态',
       dataIndex: 'is_enabled',
       key: 'is_enabled',
-      width: 80,
+      width: 90,
+      filterLabel: (v) => (v === 'true' ? '启用' : '禁用'),
+      columnFilter: {
+        type: 'select',
+        options: [
+          { label: '启用', value: 'true' },
+          { label: '禁用', value: 'false' },
+        ],
+        value: deviceFilters.is_enabled === undefined ? undefined : String(deviceFilters.is_enabled),
+        onChange: (v) =>
+          setDeviceFilters({
+            is_enabled: v === undefined ? undefined : String(v) === 'true',
+            page: 1,
+          }),
+      },
       render: (enabled: boolean) => (
-        <span style={enabled ? enabledPill : disabledPill}>
+        <StatusBadge tone={enabled ? 'success' : 'neutral'}>
           {enabled ? '启用' : '禁用'}
-        </span>
-      ),
-    },
-    {
-      title: '',
-      key: 'action',
-      width: 72,
-      render: (_: unknown, record: EnergyDeviceConfig) => (
-        <div style={{ display: 'flex', gap: 4, justifyContent: 'flex-end' }}>
-          <Button
-            type="text"
-            size="small"
-            icon={<EditOutlined />}
-            onClick={() => openDeviceDrawer('edit', record.id)}
-            style={{ color: '#5645d4' }}
-            aria-label="编辑"
-          />
-          <Button
-            type="text"
-            size="small"
-            icon={<DeleteOutlined />}
-            onClick={() => handleDelete(record)}
-            style={{ color: '#e03131' }}
-            aria-label="删除"
-          />
-        </div>
+        </StatusBadge>
       ),
     },
   ]
 
   return (
-    <>
-      <style>{tableStyles}</style>
-      <div
-        style={{
-          background: '#ffffff',
-          borderRadius: 12,
-          border: '1px solid #ede9e4',
-          boxShadow: '0 1px 3px rgba(10, 10, 10, 0.04)',
-          overflow: 'hidden',
-        }}
-      >
-        <Table<EnergyDeviceConfig>
-          className="luxury-device-table"
-          columns={columns}
-          dataSource={data}
-          rowKey="id"
-          loading={loading}
-          scroll={{ x: 'max-content' }}
-          showSorterTooltip={false}
-          pagination={{
-            current: deviceFilters.page || 1,
-            pageSize: deviceFilters.page_size || 10,
-            total,
-            showSizeChanger: true,
-            showQuickJumper: false,
-            showTotal: (t) => `共 ${t} 条`,
-            onChange: (page, pageSize) => {
-              setDeviceFilters({ page, page_size: pageSize })
-            },
-          }}
-        />
-      </div>
-    </>
+    <DataTable<EnergyDeviceConfig>
+      tableId="energy-devices"
+      rowKey="id"
+      columns={columns}
+      dataSource={data}
+      loading={loading}
+      columnFilterMode="manual"
+      onRefresh={onRefresh}
+      selectable
+      renderSingleActions={(record) => (
+        <>
+          <Button
+            size="small"
+            type="primary"
+            icon={<EditOutlined />}
+            onClick={() => openDeviceDrawer('edit', record.id)}
+          >
+            编辑
+          </Button>
+          <Button
+            size="small"
+            danger
+            icon={<DeleteOutlined />}
+            onClick={() => handleDelete(record)}
+          >
+            删除
+          </Button>
+        </>
+      )}
+      search={{
+        value: deviceFilters.keyword ?? '',
+        onChange: (val) => setDeviceFilters({ keyword: val || undefined, page: 1 }),
+        placeholder: '搜索数据源名称',
+      }}
+      onResetFilters={() =>
+        setDeviceFilters({
+          keyword: undefined,
+          energy_type: undefined,
+          is_enabled: undefined,
+          page: 1,
+        })
+      }
+      pagination={{
+        current: deviceFilters.page || 1,
+        pageSize: deviceFilters.page_size || 10,
+        total,
+        onChange: (page, page_size) => setDeviceFilters({ page, page_size }),
+      }}
+    />
   )
 }

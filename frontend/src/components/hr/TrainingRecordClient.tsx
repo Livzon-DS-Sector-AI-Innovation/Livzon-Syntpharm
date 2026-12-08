@@ -97,7 +97,7 @@ export default function TrainingRecordClient() {
           <Card
             title={
               <div className="text-center">
-                <div className="text-xs text-gray-500 mb-1">
+                <div className="text-xs text-[var(--text-tertiary)] mb-1">
                   QR.SOP.PM.003/18（格式） P1/12
                 </div>
                 <div className="text-lg font-bold">丽珠集团福州福兴医药有限公司</div>
@@ -111,17 +111,17 @@ export default function TrainingRecordClient() {
               <table className="w-full border-collapse text-sm">
                 <tbody>
                   <tr className="border border-gray-300">
-                    <td className="border border-gray-300 px-3 py-2 w-24 bg-gray-50">姓  名</td>
+                    <td className="border border-gray-300 px-3 py-2 w-24 bg-[var(--bg-subtle)]">姓  名</td>
                     <td className="border border-gray-300 px-3 py-2 w-32">{selectedEmployee.name}</td>
-                    <td className="border border-gray-300 px-3 py-2 w-24 bg-gray-50">性 别</td>
+                    <td className="border border-gray-300 px-3 py-2 w-24 bg-[var(--bg-subtle)]">性 别</td>
                     <td className="border border-gray-300 px-3 py-2 w-32">{selectedEmployee.gender || ''}</td>
-                    <td className="border border-gray-300 px-3 py-2 w-24 bg-gray-50">工作卡号</td>
+                    <td className="border border-gray-300 px-3 py-2 w-24 bg-[var(--bg-subtle)]">工作卡号</td>
                     <td className="border border-gray-300 px-3 py-2">{selectedEmployee.employee_number}</td>
                   </tr>
                   <tr className="border border-gray-300">
-                    <td className="border border-gray-300 px-3 py-2 bg-gray-50">部  门</td>
+                    <td className="border border-gray-300 px-3 py-2 bg-[var(--bg-subtle)]">部  门</td>
                     <td className="border border-gray-300 px-3 py-2">{selectedEmployee.department}</td>
-                    <td className="border border-gray-300 px-3 py-2 bg-gray-50">拟定岗位</td>
+                    <td className="border border-gray-300 px-3 py-2 bg-[var(--bg-subtle)]">拟定岗位</td>
                     <td className="border border-gray-300 px-3 py-2" colSpan={3}>{selectedEmployee.position}</td>
                   </tr>
                 </tbody>
@@ -132,7 +132,7 @@ export default function TrainingRecordClient() {
               <div className="font-bold mb-2 border-b border-gray-300 pb-1">第二部分：培训内容</div>
               <table className="w-full border-collapse text-sm">
                 <thead>
-                  <tr className="border border-gray-300 bg-gray-50">
+                  <tr className="border border-gray-300 bg-[var(--bg-subtle)]">
                     <th className="border border-gray-300 px-3 py-2 text-left w-16">序号</th>
                     <th className="border border-gray-300 px-3 py-2 text-left">培训内容</th>
                     <th className="border border-gray-300 px-3 py-2 text-left w-32">培训日期</th>
@@ -142,7 +142,7 @@ export default function TrainingRecordClient() {
                 <tbody>
                   <tr className="border border-gray-300">
                     <td className="border border-gray-300 px-3 py-2 font-medium" colSpan={4}>
-                      人事行政部 <span className="float-right text-gray-500">考核成绩：</span>
+                      人事行政部 <span className="float-right text-[var(--text-tertiary)]">考核成绩：</span>
                     </td>
                   </tr>
                   <tr className="border border-gray-300">
@@ -177,7 +177,7 @@ export default function TrainingRecordClient() {
                   </tr>
                   <tr>
                     <td className="border border-gray-300 px-3 py-2 font-medium" colSpan={4}>
-                      QA <span className="float-right text-gray-500">考核成绩：</span>
+                      QA <span className="float-right text-[var(--text-tertiary)]">考核成绩：</span>
                     </td>
                   </tr>
                   <tr className="border border-gray-300">
@@ -200,7 +200,7 @@ export default function TrainingRecordClient() {
                   </tr>
                   <tr>
                     <td className="border border-gray-300 px-3 py-2 font-medium" colSpan={4}>
-                      安全环保部 <span className="float-right text-gray-500">考核成绩：</span>
+                      安全环保部 <span className="float-right text-[var(--text-tertiary)]">考核成绩：</span>
                     </td>
                   </tr>
                   <tr className="border border-gray-300">

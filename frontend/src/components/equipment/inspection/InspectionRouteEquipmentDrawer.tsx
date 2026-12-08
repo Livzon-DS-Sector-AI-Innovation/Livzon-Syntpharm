@@ -48,20 +48,20 @@ interface EquipmentRow {
 
 const C = {
   navy: '#0a1530',
-  purple: '#5645d4',
-  purpleDeep: '#3a2a99',
-  purpleLight: '#e6e0f5',
-  ink: '#1a1a1a',
-  charcoal: '#37352f',
-  slate: '#5d5b54',
-  steel: '#787671',
-  stone: '#a4a097',
-  muted: '#bbb8b1',
-  hairline: '#e5e3df',
-  hairlineSoft: '#ede9e4',
-  surface: '#f6f5f4',
-  surfaceSoft: '#fafaf9',
-  canvas: '#ffffff',
+  purple: 'var(--accent-primary)',
+  purpleDeep: 'var(--accent-dark)',
+  purpleLight: 'var(--accent-tint)',
+  ink: 'var(--text-primary)',
+  charcoal: 'var(--text-primary)',
+  slate: 'var(--text-secondary)',
+  steel: 'var(--text-secondary)',
+  stone: 'var(--text-tertiary)',
+  muted: 'var(--text-disabled)',
+  hairline: 'var(--border-default)',
+  hairlineSoft: 'var(--border-subtle)',
+  surface: 'var(--bg-subtle)',
+  surfaceSoft: 'var(--bg-canvas)',
+  canvas: 'var(--bg-surface)',
   error: '#e03131',
   green: '#1aae39',
 }
@@ -228,7 +228,7 @@ export function InspectionRouteEquipmentDrawer({ equipments, locations, template
                   display: 'flex', alignItems: 'center', justifyContent: 'center',
                   color: '#fff', fontSize: 18, fontWeight: 700,
                   flexShrink: 0,
-                  boxShadow: loc.location_id ? `0 3px 12px rgba(86,69,212,0.25)` : 'none',
+                  boxShadow: loc.location_id ? `0 3px 12px var(--accent-glow)` : 'none',
                 }}>
                   {idx + 1}
                 </div>
@@ -469,7 +469,7 @@ export function InspectionRouteEquipmentDrawer({ equipments, locations, template
             borderRadius: 8, fontSize: 13, fontWeight: 600, cursor: 'pointer',
             fontFamily: 'inherit',
             opacity: saving ? 0.7 : 1,
-            boxShadow: `0 2px 8px rgba(86,69,212,0.3)`,
+            boxShadow: `0 2px 8px var(--accent-glow)`,
           }}
         >
           {saving ? '保存中...' : '保存配置'}
@@ -483,7 +483,7 @@ export function InspectionRouteEquipmentDrawer({ equipments, locations, template
 function Stat({ label, value, color }: { label: string; value: number; color: string }) {
   return (
     <div style={{ display: 'flex', alignItems: 'baseline', gap: 6 }}>
-      <span style={{ fontSize: 11, fontWeight: 500, color: '#787671', textTransform: 'uppercase', letterSpacing: 0.5 }}>
+      <span style={{ fontSize: 11, fontWeight: 500, color: 'var(--text-secondary)', textTransform: 'uppercase', letterSpacing: 0.5 }}>
         {label}
       </span>
       <span style={{ fontSize: 20, fontWeight: 700, color, lineHeight: 1, fontVariantNumeric: 'tabular-nums' }}>

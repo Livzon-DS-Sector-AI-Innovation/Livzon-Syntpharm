@@ -14,21 +14,23 @@ import {
   Input,
   InputNumber,
   Modal,
-  Popconfirm,
   Select,
   Space,
-  Table,
   Tag,
 } from 'antd'
-import type { ColumnsType } from 'antd/es/table'
 import {
   DeleteOutlined,
   DownloadOutlined,
   EditOutlined,
   PlusOutlined,
   QuestionCircleOutlined,
-  ReloadOutlined,
 } from '@ant-design/icons'
+import {
+  DataTable,
+  PageContainer,
+  PageHeader,
+  type DataTableColumn,
+} from '@/components/ui'
 
 import {
   createWorkActivityHazardAction,
@@ -85,7 +87,7 @@ function StandardLink({ href, label, field }: { href: string; label: string; fie
 }
 
 export default function WorkActivityLedgerClient() {
-  const { message } = useAppError()
+  const { message, modal } = useAppError()
   const queryClient = useQueryClient()
   const [form] = Form.useForm<WorkActivityHazardCreate>()
   const [page, setPage] = useState(1)
@@ -146,7 +148,7 @@ export default function WorkActivityLedgerClient() {
   const consequenceMax = consequenceRange ? Number(consequenceRange.max) : undefined
   const minRiskValue = options ? Number(options.min_risk_value) : undefined
 
-  const { data, isLoading } = useQuery({
+  const { data, isLoading, refetch } = useQuery({
     queryKey: [QUERY_KEY, page, pageSize, controlLevel, evaluationGrade, residualRisk, keyword],
     queryFn: () =>
       fetchWorkActivityHazards({
@@ -247,17 +249,37 @@ export default function WorkActivityLedgerClient() {
     }
   }
 
-  const handleDelete = async (record: WorkActivityHazard) => {
-    try {
-      await deleteWorkActivityHazardAction(record.id)
-      message.success('删除成功')
-      if (rows.length === 1 && page > 1) {
-        setPage(page - 1)
-      }
-      await queryClient.invalidateQueries({ queryKey: [QUERY_KEY] })
-    } catch (error: unknown) {
-      message.error(formatError(error, '删除失败'))
-    }
+  const handleDeleteRecords = (records: WorkActivityHazard[], clearSelection: () => void) => {
+    if (records.length === 0) return
+    modal.confirm({
+      title: records.length === 1 ? '确认删除该记录？' : `确认批量删除 ${records.length} 条记录？`,
+      content: '删除后列表不再显示，但数据行保留。',
+      okText: '删除',
+      okButtonProps: { danger: true },
+      cancelText: '取消',
+      onOk: async () => {
+        let succeeded = 0
+        let failed = 0
+        for (const record of records) {
+          try {
+            await deleteWorkActivityHazardAction(record.id)
+            succeeded++
+          } catch {
+            failed++
+          }
+        }
+        if (failed === 0) {
+          message.success(`成功删除 ${succeeded} 条记录`)
+        } else {
+          message.warning(`删除完成：${succeeded} 条成功，${failed} 条失败`)
+        }
+        clearSelection()
+        if (rows.length <= succeeded && page > 1) {
+          setPage(page - 1)
+        }
+        await queryClient.invalidateQueries({ queryKey: [QUERY_KEY] })
+      },
+    })
   }
 
   const handleExport = async () => {
@@ -273,146 +295,166 @@ export default function WorkActivityLedgerClient() {
     }
   }
 
-  const columns: ColumnsType<WorkActivityHazard> = [
+  const residualRiskLabelMap = useMemo(
+    () => Object.fromEntries(residualRiskOptions.map((item) => [item.value, item.label])),
+    [residualRiskOptions],
+  )
+  const gradeLabelMap = useMemo(
+    () => Object.fromEntries(gradeOptions.map((item) => [String(item.value), item.label])),
+    [gradeOptions],
+  )
+
+  const columns: DataTableColumn<WorkActivityHazard>[] = [
     { title: '岗位/地点', dataIndex: 'position_location', width: 160, fixed: 'left' },
-    { title: '区域/活动', dataIndex: 'area_activity', width: 160 },
-    { title: '危险源名称或潜在事件', dataIndex: 'hazard_name_or_event', width: 220 },
-    { title: '可能导致的危害', dataIndex: 'possible_harm', width: 220 },
-    { title: '危险源类型', dataIndex: 'hazard_type', width: 180 },
-    { title: 'L', dataIndex: 'likelihood_l', width: 80, render: (value: string) => formatDecimal(value) },
-    { title: 'E', dataIndex: 'exposure_e', width: 80, render: (value: string) => formatDecimal(value) },
-    { title: 'C', dataIndex: 'consequence_c', width: 80, render: (value: string) => formatDecimal(value) },
-    { title: 'D（风险值）', dataIndex: 'risk_value_d', width: 110, render: (value: string) => formatDecimal(value) },
+    { title: '区域/活动', dataIndex: 'area_activity', width: 160, ellipsis: true },
+    { title: '危险源名称或潜在事件', dataIndex: 'hazard_name_or_event', width: 210, ellipsis: true },
+    { title: '可能导致的危害', dataIndex: 'possible_harm', width: 200, ellipsis: true },
+    { title: '危险源类型', dataIndex: 'hazard_type', width: 150, ellipsis: true },
+    { title: 'L', dataIndex: 'likelihood_l', width: 76, mono: true, render: (value: string) => formatDecimal(value) },
+    { title: 'E', dataIndex: 'exposure_e', width: 76, mono: true, render: (value: string) => formatDecimal(value) },
+    { title: 'C', dataIndex: 'consequence_c', width: 76, mono: true, render: (value: string) => formatDecimal(value) },
+    { title: 'D（风险值）', dataIndex: 'risk_value_d', width: 112, mono: true, render: (value: string) => formatDecimal(value) },
     {
       title: '评价级别',
       dataIndex: 'evaluation_grade',
-      width: 100,
+      width: 108,
+      filterLabel: (v) => gradeLabelMap[v] ?? `${v}级`,
+      columnFilter: {
+        type: 'select',
+        options: gradeOptions,
+        value: evaluationGrade,
+        onChange: (v) => {
+          setPage(1)
+          setEvaluationGrade(v !== undefined ? Number(v) : undefined)
+        },
+      },
       render: (_value: number, record) => <Tag color="blue">{record.evaluation_grade_label}</Tag>,
     },
     {
       title: '控制措施',
       dataIndex: 'control_measures',
-      width: 320,
+      width: 260,
+      ellipsis: true,
+      filterable: false,
       render: (value: string[]) => value.map((key) => controlMeasureLabels[key] ?? key).join('；'),
     },
     {
       title: '残余风险',
       dataIndex: 'residual_risk',
       width: 130,
+      filterLabel: (v) => residualRiskLabelMap[v] ?? v,
+      columnFilter: {
+        type: 'select',
+        options: residualRiskOptions,
+        value: residualRisk,
+        onChange: (v) => {
+          setPage(1)
+          setResidualRisk(v !== undefined ? String(v) : undefined)
+        },
+      },
       render: (_value: string, record) => record.residual_risk_label,
     },
-    { title: '管控层级', dataIndex: 'control_level', width: 180 },
+    {
+      title: '管控层级',
+      dataIndex: 'control_level',
+      width: 160,
+      ellipsis: true,
+      columnFilter: {
+        type: 'select',
+        options: departmentOptions.map((o) => ({ value: String(o.value), label: String(o.label) })),
+        value: controlLevel,
+        onChange: (v) => {
+          setPage(1)
+          setControlLevel(v !== undefined ? String(v) : undefined)
+        },
+      },
+    },
     {
       title: '执行层级',
       dataIndex: 'execution_level',
-      width: 100,
+      width: 108,
+      filterLabel: (v) => executionLevelLabels[v] ?? v,
       render: (value: string) => executionLevelLabels[value] ?? value,
-    },
-    {
-      title: '操作',
-      key: 'actions',
-      width: 150,
-      fixed: 'right',
-      render: (_value: unknown, record) => (
-        <Space size="small">
-          <Button type="link" size="small" icon={<EditOutlined />} onClick={() => openEdit(record)}>
-            编辑
-          </Button>
-          <Popconfirm
-            title="确认删除该记录？"
-            description="删除后列表不再显示，但数据行保留。"
-            okText="删除"
-            cancelText="取消"
-            onConfirm={() => handleDelete(record)}
-          >
-            <Button type="link" size="small" danger icon={<DeleteOutlined />}>
-              删除
-            </Button>
-          </Popconfirm>
-        </Space>
-      ),
     },
   ]
 
   return (
-    <div className="space-y-4">
-      <div className="flex items-center justify-between">
-        <h1 className="text-[22px] font-semibold text-[var(--color-charcoal)]">作业活动危险源台账</h1>
-        <Space>
-          <Button icon={<DownloadOutlined />} loading={exporting} onClick={handleExport}>
-            导出当前筛选
-          </Button>
-          <Button type="primary" icon={<PlusOutlined />} onClick={openCreate}>
-            新建
-          </Button>
-        </Space>
-      </div>
+    <PageContainer variant="list">
+      <PageHeader
+        title="作业活动危险源台账"
+        actions={
+          <Space>
+            <Button icon={<DownloadOutlined />} loading={exporting} onClick={handleExport}>
+              导出当前筛选
+            </Button>
+            <Button type="primary" icon={<PlusOutlined />} onClick={openCreate}>
+              新建
+            </Button>
+          </Space>
+        }
+      />
 
-      <Space size="middle" wrap>
-        <Select
-          allowClear
-          showSearch
-          optionFilterProp="label"
-          placeholder="管控层级"
-          style={{ width: 180 }}
-          value={controlLevel}
-          options={departmentOptions}
-          onChange={(value) => {
-            setControlLevel(value)
-            setPage(1)
-          }}
-        />
-        <Select
-          allowClear
-          placeholder="评价级别"
-          style={{ width: 130 }}
-          value={evaluationGrade}
-          options={gradeOptions}
-          onChange={(value) => {
-            setEvaluationGrade(value)
-            setPage(1)
-          }}
-        />
-        <Select
-          allowClear
-          placeholder="残余风险"
-          style={{ width: 150 }}
-          value={residualRisk}
-          options={residualRiskOptions}
-          onChange={(value) => {
-            setResidualRisk(value)
-            setPage(1)
-          }}
-        />
-        <Input.Search
-          allowClear
-          placeholder="搜索岗位/地点、区域/活动、危险源名称等"
-          style={{ width: 300 }}
-          value={keywordInput}
-          onChange={(event) => setKeywordInput(event.target.value)}
-          onSearch={(value) => {
-            setKeyword(value.trim() || undefined)
-            setPage(1)
-          }}
-        />
-        <Button icon={<ReloadOutlined />} onClick={resetFilters}>
-          重置
-        </Button>
-      </Space>
-
-      <Table<WorkActivityHazard>
+      <DataTable<WorkActivityHazard>
+        tableId="safety-work-activity-hazard-ledger"
         rowKey="id"
         loading={isLoading}
         columns={columns}
         dataSource={rows}
-        scroll={{ x: 2450 }}
+        columnFilterMode="manual"
+        defaultDensity="small"
         locale={{ emptyText: <Empty description="暂无作业活动危险源台账记录" /> }}
+        search={{
+          value: keywordInput,
+          onChange: (value) => {
+            setKeywordInput(value)
+            if (!value) {
+              setKeyword(undefined)
+              setPage(1)
+            }
+          },
+          onSearch: (value) => {
+            setKeyword(value.trim() || undefined)
+            setPage(1)
+          },
+          placeholder: '搜索岗位/地点、区域/活动、危险源名称…',
+        }}
+        onResetFilters={resetFilters}
+        onRefresh={() => void refetch()}
+        selectable
+        renderSingleActions={(record, { clearSelection }) => (
+          <>
+            <Button
+              size="small"
+              type="primary"
+              icon={<EditOutlined />}
+              onClick={() => openEdit(record)}
+            >
+              编辑
+            </Button>
+            <Button
+              size="small"
+              danger
+              icon={<DeleteOutlined />}
+              onClick={() => handleDeleteRecords([record], clearSelection)}
+            >
+              删除
+            </Button>
+          </>
+        )}
+        renderBatchActions={(records, { clearSelection }) => (
+          <Button
+            size="small"
+            danger
+            icon={<DeleteOutlined />}
+            onClick={() => handleDeleteRecords(records, clearSelection)}
+          >
+            批量删除 ({records.length})
+          </Button>
+        )}
         pagination={{
           current: page,
           pageSize,
           total,
-          showSizeChanger: true,
-          showTotal: (count) => `共 ${count} 条`,
           onChange: (nextPage, nextPageSize) => {
             setPage(nextPage)
             setPageSize(nextPageSize)
@@ -597,6 +639,6 @@ export default function WorkActivityLedgerClient() {
           </Form.Item>
         </Form>
       </Modal>
-    </div>
+    </PageContainer>
   )
 }

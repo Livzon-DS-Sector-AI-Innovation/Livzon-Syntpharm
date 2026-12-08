@@ -7,16 +7,21 @@ import {
 import {
   Button,
   Select,
-  Space,
-  Table,
   Tag,
 } from 'antd'
-import type { TableProps } from 'antd'
 import {
   DownloadOutlined,
-  ReloadOutlined,
   SearchOutlined,
 } from '@ant-design/icons'
+import {
+  DataTable,
+  PageContainer,
+  PageHeader,
+  StatCard,
+  StatRow,
+  StatusBadge,
+  type DataTableColumn,
+} from '@/components/ui'
 import {
   exportPurchaseOrdersExcel,
   fetchPurchaseOrders,
@@ -131,7 +136,7 @@ export function PurchaseOrderClient({
     }
   }
 
-  const columns: TableProps<PurchaseOrderLineResponse>['columns'] = [
+  const columns: DataTableColumn<PurchaseOrderLineResponse>[] = [
     {
       title: '申请日期',
       dataIndex: 'request_date',
@@ -223,50 +228,52 @@ export function PurchaseOrderClient({
   ]
 
   return (
-    <div className="space-y-4">
-      <div className="flex flex-wrap items-start justify-between gap-4">
-        <div>
-          <p className="mb-2 text-[13px] text-[var(--color-stone)]">
-            采购管理 / 采购订单
-          </p>
-          <h1 className="mb-2 text-[22px] font-semibold text-[var(--color-charcoal)]">
-            采购订单月度汇总
-          </h1>
-          <Space size="small" wrap>
-            <Tag color="processing">{selectedCategoryLabel}</Tag>
-            <Tag>{year}年{month}月</Tag>
-            <Tag color="success">已通过申请</Tag>
-          </Space>
-        </div>
-        <Space wrap>
-          <Button
-            icon={<ReloadOutlined />}
-            loading={loading}
-            onClick={() => loadRecords(page)}
-          >
-            刷新
-          </Button>
+    <PageContainer variant="list">
+      <PageHeader
+        title="采购订单月度汇总"
+        breadcrumbs={[
+          { label: '采购管理', href: '/procurement' },
+          { label: '采购订单' },
+        ]}
+        badge={
+          <StatusBadge tone="brand" hideDot>
+            {selectedCategoryLabel} · {year}年{month}月
+          </StatusBadge>
+        }
+        actions={
           <PermissionGate code={PERM.procurementPurchaseOrderExport}>
-          <Button
-            type="primary"
-            icon={<DownloadOutlined />}
-            loading={exporting}
-            onClick={handleExport}
-          >
-            导出 Excel
-          </Button>
-        </PermissionGate>
-        </Space>
-      </div>
+            <Button
+              type="primary"
+              icon={<DownloadOutlined />}
+              loading={exporting}
+              onClick={handleExport}
+            >
+              导出 Excel
+            </Button>
+          </PermissionGate>
+        }
+      />
 
-      <section className="rounded-[12px] border border-[var(--color-hairline)] bg-[var(--color-canvas)]">
-        <div className="grid gap-4 border-b border-[var(--color-hairline)] bg-[var(--color-surface-soft)] px-4 py-4 md:grid-cols-[minmax(180px,240px)_160px_160px_auto]">
-          <div>
-            <label className="mb-2 block text-[13px] font-medium text-[var(--color-charcoal)]">
-              采购类别
-            </label>
+      <StatRow columns={3}>
+        <StatCard label="明细行数" value={total} tone="brand" />
+        <StatCard label="当前页金额" value={formatMoney(totalAmount)} tone="default" />
+        <StatCard label="统计周期" value={`${year}-${String(month).padStart(2, '0')}`} tone="default" />
+      </StatRow>
+
+      <DataTable<PurchaseOrderLineResponse>
+        tableId="procurement-orders"
+        columns={columns}
+        dataSource={records}
+        rowKey="item_id"
+        loading={loading}
+        columnFilterMode="manual"
+        scroll={{ x: 1580 }}
+        onRefresh={() => void loadRecords(page)}
+        selectable
+        extraFilters={
+          <>
             <Select
-              className="w-full"
+              style={{ width: 160 }}
               value={category}
               options={[
                 { label: '全部类别', value: 'all' },
@@ -277,24 +284,14 @@ export function PurchaseOrderClient({
               ]}
               onChange={(value) => setCategory(value as CategoryFilter)}
             />
-          </div>
-          <div>
-            <label className="mb-2 block text-[13px] font-medium text-[var(--color-charcoal)]">
-              年份
-            </label>
             <Select
-              className="w-full"
+              style={{ width: 108 }}
               value={year}
               options={yearOptions}
               onChange={setYear}
             />
-          </div>
-          <div>
-            <label className="mb-2 block text-[13px] font-medium text-[var(--color-charcoal)]">
-              月份
-            </label>
             <Select
-              className="w-full"
+              style={{ width: 96 }}
               value={month}
               options={Array.from({ length: 12 }, (_, index) => ({
                 label: `${index + 1}月`,
@@ -302,8 +299,6 @@ export function PurchaseOrderClient({
               }))}
               onChange={setMonth}
             />
-          </div>
-          <div className="flex items-end">
             <Button
               type="primary"
               icon={<SearchOutlined />}
@@ -312,47 +307,17 @@ export function PurchaseOrderClient({
             >
               查询
             </Button>
-          </div>
-        </div>
-
-        <div className="grid gap-3 border-b border-[var(--color-hairline-soft)] px-4 py-3 md:grid-cols-3">
-          <div>
-            <p className="text-[12px] text-[var(--color-stone)]">明细行数</p>
-            <p className="text-[18px] font-semibold text-[var(--color-charcoal)]">
-              {total}
-            </p>
-          </div>
-          <div>
-            <p className="text-[12px] text-[var(--color-stone)]">当前页金额</p>
-            <p className="text-[18px] font-semibold text-[var(--color-charcoal)]">
-              {formatMoney(totalAmount)}
-            </p>
-          </div>
-          <div>
-            <p className="text-[12px] text-[var(--color-stone)]">汇总范围</p>
-            <p className="text-[18px] font-semibold text-[var(--color-charcoal)]">
-              整月申请明细
-            </p>
-          </div>
-        </div>
-
-        <Table
-          columns={columns}
-          dataSource={records}
-          rowKey="item_id"
-          loading={loading}
-          scroll={{ x: 1580 }}
-          pagination={{
-            current: page,
-            pageSize: DEFAULT_PAGE_SIZE,
-            total,
-            showSizeChanger: false,
-            showTotal: (value) => `共 ${value} 条`,
-            onChange: (nextPage) => loadRecords(nextPage),
-          }}
-          locale={{ emptyText: '暂无符合条件的已通过采购申请明细' }}
-        />
-      </section>
-    </div>
+          </>
+        }
+        pagination={{
+          current: page,
+          pageSize: DEFAULT_PAGE_SIZE,
+          total,
+          showSizeChanger: false,
+          onChange: (nextPage) => void loadRecords(nextPage),
+        }}
+        locale={{ emptyText: '暂无符合条件的采购申请明细' }}
+      />
+    </PageContainer>
   )
 }

@@ -92,7 +92,7 @@ const statusPill = (color: string, bg: string): React.CSSProperties => ({
 
 // ── 状态颜色配置 ──
 const STATUS_COLOR_CONFIG: Record<string, { color: string; bg: string }> = {
-  draft:        { color: '#5d5b54', bg: '#f0eeec' },
+  draft:        { color: 'var(--text-secondary)', bg: '#f0eeec' },
   in_progress:  { color: '#0075de', bg: '#dcecfa' },
   completed:    { color: '#1aae39', bg: '#d9f3e1' },
   cancelled:    { color: '#e03131', bg: '#fde0ec' },
@@ -283,10 +283,10 @@ export default function HazardIdentificationDetailPage() {
             onClick={() => router.push('/safety/hazard-identification')}
           />
           <div>
-            <h1 style={{ fontSize: 22, fontWeight: 600, color: '#1a1a1a', margin: 0, lineHeight: 1.3 }}>
+            <h1 style={{ fontSize: 22, fontWeight: 600, color: 'var(--text-primary)', margin: 0, lineHeight: 1.3 }}>
               危险源辨识详情
             </h1>
-            <Text style={{ color: '#787671', fontSize: 13 }}>
+            <Text style={{ color: 'var(--text-secondary)', fontSize: 13 }}>
               {record.hazard_id_no} · {record.department} · {record.position}
             </Text>
           </div>
@@ -317,7 +317,7 @@ export default function HazardIdentificationDetailPage() {
         <Col span={8}>
           <Card
             size="small"
-            title={<Space><FileTextOutlined style={{ color: '#5645d4' }} /><span>基础信息</span></Space>}
+            title={<Space><FileTextOutlined style={{ color: 'var(--accent-primary)' }} /><span>基础信息</span></Space>}
             style={{ borderRadius: 12, border: '1px solid #e5e3df', height: '100%' }}
           >
             <Descriptions size="small" column={1} colon={false}>
@@ -343,7 +343,7 @@ export default function HazardIdentificationDetailPage() {
         <Col span={16}>
           <Card
             size="small"
-            title={<Space><LineChartOutlined style={{ color: '#5645d4' }} /><span>AI 工作流进度</span></Space>}
+            title={<Space><LineChartOutlined style={{ color: 'var(--accent-primary)' }} /><span>AI 工作流进度</span></Space>}
             style={{ borderRadius: 12, border: '1px solid #e5e3df' }}
           >
             <Steps
@@ -363,7 +363,7 @@ export default function HazardIdentificationDetailPage() {
                   status: st === 'error' ? 'error' : st === 'process' ? 'process' : st === 'finish' ? 'finish' : 'wait',
                   icon: rs === 'rejected' ? <CloseCircleOutlined style={{ color: '#ff4d4f' }} /> : undefined,
                   description: (
-                    <Text style={{ fontSize: 11, color: '#787671' }}>
+                    <Text style={{ fontSize: 11, color: 'var(--text-secondary)' }}>
                       {st === 'process' && '⏳ 待执行'}
                       {st === 'wait' && <LockOutlined />}
                       {rs === 'approved' && <CheckCircleOutlined style={{ color: '#52c41a' }} />}
@@ -404,7 +404,7 @@ export default function HazardIdentificationDetailPage() {
                     marginBottom: 6,
                     background: isSelected ? '#f0edff' : st === 'wait' ? '#fafaf9' : 'transparent',
                     border: isSelected
-                      ? '1px solid #5645d4'
+                      ? '1px solid var(--accent-primary)'
                       : st === 'process'
                         ? '1px solid #1677ff'
                         : '1px solid transparent',
@@ -417,7 +417,7 @@ export default function HazardIdentificationDetailPage() {
                       <span style={{
                         display: 'inline-flex', alignItems: 'center', justifyContent: 'center',
                         width: 24, height: 24, borderRadius: '50%',
-                        background: isSelected ? '#5645d4' : st === 'finish' ? '#52c41a' : st === 'process' ? '#1677ff' : '#e5e3df',
+                        background: isSelected ? 'var(--accent-primary)' : st === 'finish' ? '#52c41a' : st === 'process' ? '#1677ff' : '#e5e3df',
                         color: isSelected || st === 'finish' || st === 'process' ? '#fff' : '#787671',
                         fontSize: 12, fontWeight: 600,
                       }}>
@@ -428,7 +428,7 @@ export default function HazardIdentificationDetailPage() {
                           style={{
                             fontSize: 13,
                             fontWeight: isSelected ? 600 : 400,
-                            color: isSelected ? '#5645d4' : '#37352f',
+                            color: isSelected ? 'var(--accent-primary)' : '#37352f',
                           }}
                         >
                           {step.num}. {step.title}
@@ -538,7 +538,7 @@ export default function HazardIdentificationDetailPage() {
             {/* 锁定提示 */}
             {isLocked && !hasOutput && (
               <div style={{
-                textAlign: 'center', padding: '40px 0', color: '#787671',
+                textAlign: 'center', padding: '40px 0', color: 'var(--text-secondary)',
               }}>
                 <LockOutlined style={{ fontSize: 32, marginBottom: 12, color: '#bbb8b1' }} />
                 <p style={{ fontSize: 14 }}>
@@ -552,10 +552,10 @@ export default function HazardIdentificationDetailPage() {
             {/* 无输出提示 */}
             {!isLocked && !hasOutput && (
               <div style={{
-                textAlign: 'center', padding: '40px 0', color: '#787671',
+                textAlign: 'center', padding: '40px 0', color: 'var(--text-secondary)',
               }}>
-                <ThunderboltOutlined style={{ fontSize: 32, marginBottom: 12, color: '#5645d4' }} />
-                <p style={{ fontSize: 14, color: '#37352f', marginBottom: 4 }}>
+                <ThunderboltOutlined style={{ fontSize: 32, marginBottom: 12, color: 'var(--accent-primary)' }} />
+                <p style={{ fontSize: 14, color: 'var(--text-primary)', marginBottom: 4 }}>
                   点击「执行 AI」按钮启动分析
                 </p>
                 <Text type="secondary" style={{ fontSize: 12 }}>
@@ -584,7 +584,7 @@ export default function HazardIdentificationDetailPage() {
       {(record.inherent_risk_level || record.residual_risk_level || record.post_risk_level) && (
         <>
           <Divider style={{ margin: '20px 0 16px' }} />
-          <Title level={5} style={{ marginBottom: 16, color: '#1a1a1a' }}>
+          <Title level={5} style={{ marginBottom: 16, color: 'var(--text-primary)' }}>
             <LineChartOutlined style={{ marginRight: 8 }} />
             LEC 三阶段风险对比
           </Title>
@@ -626,7 +626,7 @@ export default function HazardIdentificationDetailPage() {
                   <Statistic
                     title="管控层级"
                     value={record.control_level}
-                    prefix={<SafetyOutlined style={{ color: '#5645d4' }} />}
+                    prefix={<SafetyOutlined style={{ color: 'var(--accent-primary)' }} />}
                   />
                 </Col>
                 <Col span={8}>
@@ -785,7 +785,7 @@ function renderLecCard(
         }}
       >
         <div style={{ textAlign: 'center', marginBottom: 12 }}>
-          <Text strong style={{ fontSize: 14, color: '#1a1a1a' }}>{title}</Text>
+          <Text strong style={{ fontSize: 14, color: 'var(--text-primary)' }}>{title}</Text>
           <br />
           <Text type="secondary" style={{ fontSize: 11 }}>{subtitle}</Text>
         </div>

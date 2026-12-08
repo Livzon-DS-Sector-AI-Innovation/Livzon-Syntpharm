@@ -212,10 +212,10 @@ export default function KnowledgeCardEditor({
             <div
               key={key}
               style={{
-                border: isEdited ? '1px solid #5645d4' : '1px solid #e5e3df',
+                border: isEdited ? '1px solid var(--accent-primary)' : '1px solid #e5e3df',
                 borderRadius: 8,
                 padding: '12px 16px',
-                backgroundColor: isEdited ? '#e6e0f5' : '#fafaf9',
+                backgroundColor: isEdited ? 'var(--accent-tint)' : '#fafaf9',
                 transition: 'border-color 0.2s, background-color 0.2s',
               }}
             >

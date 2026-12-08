@@ -108,7 +108,7 @@ export default function StageSelector({
         }}
       >
         <Space>
-          <NodeIndexOutlined style={{ color: '#5645d4' }} />
+          <NodeIndexOutlined style={{ color: 'var(--accent-primary)' }} />
           <Text strong>
             工艺阶段列表（共 {stages.length} 个）
           </Text>
@@ -141,7 +141,7 @@ export default function StageSelector({
       {value.length > 0 && (
         <div style={{ marginTop: 12, paddingTop: 8, borderTop: '1px solid #f0f0f0' }}>
           <Text type="secondary">
-            已选择 <Text strong style={{ color: '#5645d4' }}>{value.length}</Text> / {stages.length} 个工艺阶段
+            已选择 <Text strong style={{ color: 'var(--accent-primary)' }}>{value.length}</Text> / {stages.length} 个工艺阶段
           </Text>
         </div>
       )}

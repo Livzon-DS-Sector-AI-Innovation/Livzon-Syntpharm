@@ -33,7 +33,7 @@ function ConflictCard({ conflict, choices, onChoose }: ConflictCardProps) {
   const key = conflictKey(conflict)
   const picked = choices[key]
   return (
-    <li className="rounded-md border border-[#F1F2F7] bg-white px-2.5 py-2">
+    <li className="rounded-md border border-[#F1F2F7] bg-[var(--bg-surface)] px-2.5 py-2">
       <p className="flex items-center gap-1.5 text-[12px]">
         <span className="rounded bg-[#F1F2F7] px-1 font-mono text-[11px] text-[#6B7280]">
           {conflict.column_letter}
@@ -104,7 +104,7 @@ export function ImportPreviewSummary({
       </div>
 
       {unmatched.length > 0 && (
-        <section className="rounded-lg border border-[#E9EAF2] bg-white px-3 py-2.5">
+        <section className="rounded-lg border border-[#E9EAF2] bg-[var(--bg-surface)] px-3 py-2.5">
           <h4 className="flex items-center gap-2 text-[13px] font-medium text-[#1F2937]">
             需指定对应列 {unmatched.length} 项
             {rematching && <span className="text-[11px] font-normal text-[#9CA3AF]">重新核对中…</span>}
@@ -127,7 +127,7 @@ export function ImportPreviewSummary({
                   <select
                     value={current}
                     onChange={(event) => onMappingChange(item.item_name, event.target.value)}
-                    className="h-7 min-w-0 flex-1 rounded-md border border-[#E9EAF2] bg-white px-1.5 text-[12px] text-[#1F2937] outline-none transition-colors focus:border-[#4F46C9]"
+                    className="h-7 min-w-0 flex-1 rounded-md border border-[#E9EAF2] bg-[var(--bg-surface)] px-1.5 text-[12px] text-[#1F2937] outline-none transition-colors focus:border-[#4F46C9]"
                   >
                     <option value="">请选择对应列…</option>
                     {(item.candidates ?? []).map((candidate) => (
@@ -170,7 +170,7 @@ export function ImportPreviewSummary({
       )}
 
       {textConflicts.length > 0 && (
-        <details className="rounded-lg border border-[#E9EAF2] bg-white px-3 py-2.5">
+        <details className="rounded-lg border border-[#E9EAF2] bg-[var(--bg-surface)] px-3 py-2.5">
           <summary className="cursor-pointer text-[13px] font-medium text-[#6B7280]">
             文字表述不同 {textConflicts.length} 处
           </summary>
@@ -199,7 +199,7 @@ export function ImportPreviewSummary({
         </p>
       )}
 
-      <details className="rounded-lg border border-[#E9EAF2] bg-white px-3 py-2">
+      <details className="rounded-lg border border-[#E9EAF2] bg-[var(--bg-surface)] px-3 py-2">
         <summary className="cursor-pointer text-[12px] text-[#6B7280]">
           各列三层标准（{preview.items.length} 项）
         </summary>

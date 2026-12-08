@@ -346,7 +346,7 @@ export default function TemplateListPage() {
 
             <h4>表格字段</h4>
             {previewData.table_fields && ((previewData.table_fields as Record<string, unknown>).columns as unknown[])?.length > 0 ? (
-              <div style={{ background: '#f5f5f5', padding: 16, borderRadius: 4 }}>
+              <div style={{ background: 'var(--bg-canvas)', padding: 16, borderRadius: 4 }}>
                 <table style={{ width: '100%', borderCollapse: 'collapse' }}>
                   <thead>
                     <tr>

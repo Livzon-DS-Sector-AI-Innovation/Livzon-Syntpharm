@@ -58,7 +58,7 @@ export function SectionCard({ section, ledger, badge, extra, children, className
             <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
               <h2 className="text-[15px] font-semibold leading-5 text-[var(--color-ink)]">{meta.label}</h2>
               {showPendingLabel ? (
-                <span className="inline-flex items-center rounded-full border border-[#5645D4] bg-[#EBE8FB] px-1.5 text-[11px] font-medium leading-4 text-[#4534B3]">
+                <span className="inline-flex items-center rounded-full border border-[var(--accent-primary)] bg-[var(--accent-tint)] px-1.5 text-[11px] font-medium leading-4 text-[var(--accent-dark)]">
                   {meta.pendingLabel}
                 </span>
               ) : null}

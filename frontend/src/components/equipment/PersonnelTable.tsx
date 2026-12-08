@@ -39,7 +39,7 @@ const STATUS_PILL: Record<string, React.CSSProperties> = {
     display: 'inline-flex', alignItems: 'center',
     padding: '2px 10px', borderRadius: 4,
     fontSize: 12, fontWeight: 600, lineHeight: '20px',
-    color: '#787671', background: '#f0eeec',
+    color: 'var(--text-secondary)', background: 'var(--bg-subtle)',
   },
 }
 
@@ -110,7 +110,7 @@ export function PersonnelTable({ roles: _roles, onAddClick: _onAddClick, onRoleC
             )}
           </div>
         ) : (
-          <Tag style={{ borderRadius: 4, color: '#787671', background: '#f0eeec', border: 'none' }}>全部</Tag>
+          <Tag style={{ borderRadius: 4, color: 'var(--text-secondary)', background: 'var(--bg-subtle)', border: 'none' }}>全部</Tag>
         ),
     },
     {
@@ -168,7 +168,7 @@ export function PersonnelTable({ roles: _roles, onAddClick: _onAddClick, onRoleC
         marginBottom: 20,
       }}>
         <Input
-          prefix={<SearchOutlined style={{ color: '#a4a097' }} />}
+          prefix={<SearchOutlined style={{ color: 'var(--text-tertiary)' }} />}
           placeholder="搜索姓名"
           allowClear
           value={keyword}
@@ -176,8 +176,8 @@ export function PersonnelTable({ roles: _roles, onAddClick: _onAddClick, onRoleC
           style={{
             width: 240,
             borderRadius: 8,
-            background: '#f6f5f4',
-            border: '1px solid #e5e3df',
+            background: 'var(--bg-subtle)',
+            border: '1px solid var(--border-default)',
           }}
         />
         <Text type="secondary" style={{ fontSize: 13 }}>
@@ -199,7 +199,7 @@ export function PersonnelTable({ roles: _roles, onAddClick: _onAddClick, onRoleC
           showSizeChanger: true,
           showQuickJumper: true,
           showTotal: (t: number) => (
-            <Text style={{ color: '#a4a097', fontSize: 13 }}>共 {t} 条</Text>
+            <Text style={{ color: 'var(--text-tertiary)', fontSize: 13 }}>共 {t} 条</Text>
           ),
           onChange: (p, ps) => {
             setPage(p)

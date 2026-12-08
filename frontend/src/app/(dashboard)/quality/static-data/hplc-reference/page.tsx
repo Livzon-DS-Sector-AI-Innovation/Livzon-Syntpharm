@@ -732,7 +732,7 @@ export default function HplcReferencePage() {
           ) : data.length === 0 ? (
             <div className="hplc-empty">
               <div style={{ fontSize: 48, marginBottom: 16 }}>🔬</div>
-              <div style={{ fontSize: 16, color: '#64748b' }}>暂无对照品数据</div>
+              <div style={{ fontSize: 16, color: 'var(--text-secondary)' }}>暂无对照品数据</div>
               <Button type="primary" icon={<PlusOutlined />} onClick={openCreate} style={{ marginTop: 16 }}>
                 新建第一个对照品
               </Button>
@@ -813,7 +813,7 @@ export default function HplcReferencePage() {
                       {hasStock ? (
                         <>
                           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 6 }}>
-                            <span style={{ fontSize: 12, color: '#64748b' }}>剩余量</span>
+                            <span style={{ fontSize: 12, color: 'var(--text-secondary)' }}>剩余量</span>
                             <span style={{ fontWeight: 600, color: barColor, fontSize: 13 }}>
                               {remaining.toFixed(2)} {remUnit}
                               {totalAmt > 0 && (
@@ -1179,7 +1179,7 @@ export default function HplcReferencePage() {
         destroyOnHidden
       >
         <div style={{ marginBottom: 24 }}>
-          <p style={{ color: '#64748b', marginBottom: 12 }}>
+          <p style={{ color: 'var(--text-secondary)', marginBottom: 12 }}>
             请下载模板后按格式填写，再上传 Excel 文件。
           </p>
           <Button icon={<DownloadOutlined />} onClick={handleTemplateDownload} block>
@@ -1216,7 +1216,7 @@ export default function HplcReferencePage() {
             <div style={{ fontSize: 16, fontWeight: 500 }}>
               {stockAdjustRecord?.ref_name} ({stockAdjustRecord?.ref_code})
             </div>
-            <div style={{ color: '#64748b', marginTop: 4 }}>
+            <div style={{ color: 'var(--text-secondary)', marginTop: 4 }}>
               当前数量: <span style={{ fontWeight: 600, color: '#10b981' }}>{stockAdjustRecord?.quantity ?? 0}</span>
             </div>
           </Form.Item>
@@ -1272,19 +1272,19 @@ export default function HplcReferencePage() {
             <div style={{ padding: '12px 16px', background: '#f0fdf4', borderRadius: 8, marginBottom: 16, border: '1px solid #bbf7d0' }}>
               <div style={{ fontWeight: 600, fontSize: 15, color: '#0f766e' }}>
                 {usageRecord.ref_name}
-                <span style={{ fontWeight: 400, color: '#64748b', marginLeft: 8, fontSize: 13 }}>
+                <span style={{ fontWeight: 400, color: 'var(--text-secondary)', marginLeft: 8, fontSize: 13 }}>
                   ({usageRecord.ref_code})
                 </span>
               </div>
               <div style={{ display: 'flex', gap: 16, marginTop: 8, fontSize: 13 }}>
                 <div>
-                  <span style={{ color: '#64748b' }}>当前剩余：</span>
+                  <span style={{ color: 'var(--text-secondary)' }}>当前剩余：</span>
                   <span style={{ fontWeight: 600, color: '#10b981' }}>
                     {Number(usageRecord.remaining_amount ?? 0).toFixed(2)} {usageRecord.remaining_unit || 'mg'}
                   </span>
                 </div>
                 <div>
-                  <span style={{ color: '#64748b' }}>总量：</span>
+                  <span style={{ color: 'var(--text-secondary)' }}>总量：</span>
                   <span style={{ fontWeight: 600 }}>
                     {Number(usageRecord.total_amount ?? 0).toFixed(2)} {usageRecord.remaining_unit || 'mg'}
                   </span>
@@ -1364,28 +1364,28 @@ export default function HplcReferencePage() {
       >
         {usageHistoryRecord && (
           <>
-            <div style={{ padding: '12px 16px', background: '#f8fafc', borderRadius: 8, marginBottom: 16, border: '1px solid #e2e8f0' }}>
+            <div style={{ padding: '12px 16px', background: 'var(--bg-canvas)', borderRadius: 8, marginBottom: 16, border: '1px solid #e2e8f0' }}>
               <div style={{ fontWeight: 600, fontSize: 15 }}>
                 {usageHistoryRecord.ref_name}
-                <span style={{ fontWeight: 400, color: '#64748b', marginLeft: 8, fontSize: 13 }}>
+                <span style={{ fontWeight: 400, color: 'var(--text-secondary)', marginLeft: 8, fontSize: 13 }}>
                   ({usageHistoryRecord.ref_code})
                 </span>
               </div>
               <div style={{ display: 'flex', gap: 16, marginTop: 8, fontSize: 13 }}>
                 <div>
-                  <span style={{ color: '#64748b' }}>当前剩余：</span>
+                  <span style={{ color: 'var(--text-secondary)' }}>当前剩余：</span>
                   <span style={{ fontWeight: 600, color: '#10b981' }}>
                     {Number(usageHistoryRecord.remaining_amount ?? 0).toFixed(2)} {usageHistoryRecord.remaining_unit || 'mg'}
                   </span>
                 </div>
                 <div>
-                  <span style={{ color: '#64748b' }}>总量：</span>
+                  <span style={{ color: 'var(--text-secondary)' }}>总量：</span>
                   <span style={{ fontWeight: 600 }}>
                     {Number(usageHistoryRecord.total_amount ?? 0).toFixed(2)} {usageHistoryRecord.remaining_unit || 'mg'}
                   </span>
                 </div>
                 <div>
-                  <span style={{ color: '#64748b' }}>复标阈值：</span>
+                  <span style={{ color: 'var(--text-secondary)' }}>复标阈值：</span>
                   <span style={{ fontWeight: 600, color: Number(usageHistoryRecord.recal_threshold ?? 0) > 0 ? '#f59e0b' : '#94a3b8' }}>
                     {Number(usageHistoryRecord.recal_threshold ?? 0).toFixed(2) || '未设'}
                   </span>
@@ -1428,7 +1428,7 @@ export default function HplcReferencePage() {
                   dataIndex: 'remaining_after',
                   width: 110,
                   render: v => (
-                    <span style={{ color: '#64748b' }}>{Number(v ?? 0).toFixed(2)}</span>
+                    <span style={{ color: 'var(--text-secondary)' }}>{Number(v ?? 0).toFixed(2)}</span>
                   ),
                 },
                 {

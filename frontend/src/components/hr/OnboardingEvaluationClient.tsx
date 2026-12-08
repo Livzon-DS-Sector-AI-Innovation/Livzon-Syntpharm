@@ -308,7 +308,7 @@ export default function OnboardingEvaluationClient() {
         <div id="print-area">
           <Card>
             <div className="max-w-3xl mx-auto p-8 text-sm leading-relaxed">
-              <div className="text-xs text-gray-500 mb-1">
+              <div className="text-xs text-[var(--text-tertiary)] mb-1">
                 QR.SOP.PM.003/18（格式） P9/12
               </div>
               <h2 className="text-center text-lg font-bold mb-1">
@@ -328,7 +328,7 @@ export default function OnboardingEvaluationClient() {
                   <tr>
                     <td
                       style={{ border: '1px solid #1f2937', padding: '8px' }}
-                      className="w-16 bg-gray-50 font-bold text-center"
+                      className="w-16 bg-[var(--bg-subtle)] font-bold text-center"
                     >
                       姓名
                     </td>
@@ -340,7 +340,7 @@ export default function OnboardingEvaluationClient() {
                     </td>
                     <td
                       style={{ border: '1px solid #1f2937', padding: '8px' }}
-                      className="w-16 bg-gray-50 font-bold text-center"
+                      className="w-16 bg-[var(--bg-subtle)] font-bold text-center"
                     >
                       性别
                     </td>
@@ -352,7 +352,7 @@ export default function OnboardingEvaluationClient() {
                     </td>
                     <td
                       style={{ border: '1px solid #1f2937', padding: '8px' }}
-                      className="w-24 bg-gray-50 font-bold text-center"
+                      className="w-24 bg-[var(--bg-subtle)] font-bold text-center"
                     >
                       所在部门/岗位
                     </td>
@@ -366,7 +366,7 @@ export default function OnboardingEvaluationClient() {
                   <tr>
                     <td
                       style={{ border: '1px solid #1f2937', padding: '8px' }}
-                      className="bg-gray-50 font-bold text-center"
+                      className="bg-[var(--bg-subtle)] font-bold text-center"
                     >
                       入厂时间
                     </td>
@@ -378,7 +378,7 @@ export default function OnboardingEvaluationClient() {
                     </td>
                     <td
                       style={{ border: '1px solid #1f2937', padding: '8px' }}
-                      className="bg-gray-50 font-bold text-center"
+                      className="bg-[var(--bg-subtle)] font-bold text-center"
                     >
                       培训/考核期
                     </td>
@@ -390,7 +390,7 @@ export default function OnboardingEvaluationClient() {
                     </td>
                     <td
                       style={{ border: '1px solid #1f2937', padding: '8px' }}
-                      className="bg-gray-50 font-bold text-center"
+                      className="bg-[var(--bg-subtle)] font-bold text-center"
                     >
                       转正时间
                     </td>
@@ -406,7 +406,7 @@ export default function OnboardingEvaluationClient() {
                   <tr>
                     <td
                       style={{ border: '1px solid #1f2937', padding: '8px' }}
-                      className="text-center font-bold bg-gray-50"
+                      className="text-center font-bold bg-[var(--bg-subtle)]"
                       colSpan={6}
                     >
                       上岗培训期内考核内容、培训内容和结果
@@ -433,7 +433,7 @@ export default function OnboardingEvaluationClient() {
                   <tr>
                     <td
                       style={{ border: '1px solid #1f2937', padding: '8px' }}
-                      className="font-bold bg-gray-50"
+                      className="font-bold bg-[var(--bg-subtle)]"
                       colSpan={6}
                     >
                       培训/考核期综合评语：
@@ -555,7 +555,7 @@ n                  {/* R15 同意上岗 */}
                   <tr>
                     <td
                       style={{ border: '1px solid #1f2937', padding: '8px' }}
-                      className="text-center font-bold bg-gray-50"
+                      className="text-center font-bold bg-[var(--bg-subtle)]"
                       colSpan={6}
                     >
                       上岗考核审批
@@ -601,7 +601,7 @@ n                  {/* R15 同意上岗 */}
                           padding: '8px',
                           width: '128px'
                         }}
-                        className="text-center font-bold bg-gray-50"
+                        className="text-center font-bold bg-[var(--bg-subtle)]"
                         colSpan={2}
                       >
                         {item.title}
@@ -622,7 +622,7 @@ n                  {/* R15 同意上岗 */}
                           padding: '8px',
                           width: '64px'
                         }}
-                        className="text-center font-bold bg-gray-50"
+                        className="text-center font-bold bg-[var(--bg-subtle)]"
                       >
                         日期
                       </td>

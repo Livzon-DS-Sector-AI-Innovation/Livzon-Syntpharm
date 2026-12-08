@@ -1,12 +1,14 @@
 'use client'
 
 import { useMemo, useState } from 'react'
-import { Card, Col, Input, Row, Select, Space, Statistic, Table, Tag } from 'antd'
-import type { ColumnsType } from 'antd/es/table'
-
+import {
+  DataTable,
+  StatCard,
+  StatRow,
+  StatusBadge,
+  type DataTableColumn,
+} from '@/components/ui'
 import type { RawMaterial } from '@/types/warehouse'
-
-const { Search } = Input
 
 interface RawMaterialTableProps {
   initialItems: RawMaterial[]
@@ -20,11 +22,11 @@ function formatNumber(value: number | null | undefined): string {
 
 export function RawMaterialTable({ initialItems }: RawMaterialTableProps) {
   const [search, setSearch] = useState('')
-  const [productFilter, setProductFilter] = useState<string>('')
+  const [productFilter, setProductFilter] = useState<string | undefined>()
 
   const productLines = useMemo(() => {
     const values = new Set(
-      initialItems.map((item) => item.product_line).filter(Boolean),
+      initialItems.map((item) => item.product_line).filter((v): v is string => Boolean(v)),
     )
     return Array.from(values).sort()
   }, [initialItems])
@@ -37,8 +39,8 @@ export function RawMaterialTable({ initialItems }: RawMaterialTableProps) {
         Number(item.this_month_use || 0) > 0,
     )
 
-    if (search) {
-      const keyword = search.toLowerCase()
+    if (search.trim()) {
+      const keyword = search.trim().toLowerCase()
       data = data.filter(
         (item) =>
           item.name.toLowerCase().includes(keyword) ||
@@ -64,22 +66,23 @@ export function RawMaterialTable({ initialItems }: RawMaterialTableProps) {
     return { total: filteredData.length, warningCount, criticalCount }
   }, [filteredData])
 
-  const columns: ColumnsType<RawMaterial> = [
+  const columns: DataTableColumn<RawMaterial>[] = [
     {
       title: '物料编码',
       dataIndex: 'code',
       key: 'code',
-      width: 110,
+      width: 120,
       fixed: 'left',
+      mono: true,
     },
     {
       title: '物料名称',
       dataIndex: 'name',
       key: 'name',
-      width: 180,
+      width: 185,
       fixed: 'left',
       render: (text: string) => (
-        <span className="font-medium text-[var(--color-charcoal)]">{text}</span>
+        <span className="font-medium text-[var(--text-primary)]">{text}</span>
       ),
     },
     { title: '规格', dataIndex: 'spec', key: 'spec', width: 140 },
@@ -87,45 +90,54 @@ export function RawMaterialTable({ initialItems }: RawMaterialTableProps) {
       title: '产品线',
       dataIndex: 'product_line',
       key: 'product_line',
-      width: 100,
-      render: (value?: string | null) => (value ? <Tag>{value}</Tag> : '-'),
+      width: 110,
+      filterable: true,
+      render: (value?: string | null) =>
+        value ? <StatusBadge tone="neutral" hideDot>{value}</StatusBadge> : '—',
     },
     {
       title: '可用库存',
       dataIndex: 'available',
       key: 'available',
-      width: 110,
-      sorter: (a, b) => Number(a.available || 0) - Number(b.available || 0),
+      width: 115,
+      align: 'right',
+      mono: true,
       render: formatNumber,
     },
     {
       title: '安全库存',
       dataIndex: 'safety',
       key: 'safety',
-      width: 110,
+      width: 115,
+      align: 'right',
+      mono: true,
       render: formatNumber,
     },
     {
       title: '上月库存',
       dataIndex: 'last_month',
       key: 'last_month',
-      width: 110,
+      width: 115,
+      align: 'right',
+      mono: true,
       render: formatNumber,
     },
     {
       title: '本月用量',
       dataIndex: 'this_month_use',
       key: 'this_month_use',
-      width: 110,
-      sorter: (a, b) =>
-        Number(a.this_month_use || 0) - Number(b.this_month_use || 0),
+      width: 115,
+      align: 'right',
+      mono: true,
       render: formatNumber,
     },
     {
       title: '今日结存',
       dataIndex: 'today_balance',
       key: 'today_balance',
-      width: 110,
+      width: 115,
+      align: 'right',
+      mono: true,
       render: formatNumber,
     },
     {
@@ -133,81 +145,67 @@ export function RawMaterialTable({ initialItems }: RawMaterialTableProps) {
       dataIndex: 'warning',
       key: 'warning',
       width: 140,
+      filterable: true,
       render: (value?: string | null) => {
-        if (!value) return <span className="text-[var(--color-muted)]">正常</span>
-        if (value.includes('严重')) return <Tag color="error">{value}</Tag>
-        if (value.includes('不足')) return <Tag color="warning">{value}</Tag>
-        return <Tag>{value}</Tag>
+        if (!value) return <StatusBadge tone="success">正常</StatusBadge>
+        if (value.includes('严重')) return <StatusBadge tone="error">{value}</StatusBadge>
+        if (value.includes('不足')) return <StatusBadge tone="warning">{value}</StatusBadge>
+        return <StatusBadge tone="neutral">{value}</StatusBadge>
       },
     },
   ]
 
   return (
-    <div>
-      <Row gutter={[16, 16]} className="mb-6">
-        <Col xs={24} md={8}>
-          <Card variant="borderless">
-            <Statistic title="原辅料品种数" value={stats.total} suffix="种" />
-          </Card>
-        </Col>
-        <Col xs={24} md={8}>
-          <Card variant="borderless">
-            <Statistic
-              title="库存不足"
-              value={stats.warningCount}
-              suffix="种"
-              styles={{ content: { color: stats.warningCount > 0 ? '#dd5b00' : undefined } }}
-            />
-          </Card>
-        </Col>
-        <Col xs={24} md={8}>
-          <Card variant="borderless">
-            <Statistic
-              title="严重不足"
-              value={stats.criticalCount}
-              suffix="种"
-              styles={{ content: { color: stats.criticalCount > 0 ? '#e03131' : undefined } }}
-            />
-          </Card>
-        </Col>
-      </Row>
-
-      <Card variant="borderless">
-        <div className="mb-4 flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
-          <h2 className="text-[16px] font-semibold text-[var(--color-charcoal)]">
-            原辅料库存明细
-          </h2>
-          <Space wrap>
-            <Select
-              placeholder="产品线"
-              allowClear
-              style={{ width: 140 }}
-              value={productFilter || undefined}
-              onChange={(value) => setProductFilter(value || '')}
-              options={productLines.map((value) => ({ label: value, value }))}
-            />
-            <Search
-              placeholder="搜索物料名称/编码"
-              onSearch={setSearch}
-              onChange={(event) => !event.target.value && setSearch('')}
-              style={{ width: 240 }}
-              allowClear
-            />
-          </Space>
-        </div>
-        <Table
-          columns={columns}
-          dataSource={filteredData}
-          rowKey="id"
-          size="small"
-          scroll={{ x: 1230 }}
-          pagination={{
-            pageSize: 20,
-            showSizeChanger: true,
-            showTotal: (total) => `共 ${total} 条`,
-          }}
+    <div className="space-y-4">
+      <StatRow columns={3}>
+        <StatCard label="原辅料品种" value={stats.total} suffix="种" tone="brand" />
+        <StatCard
+          label="库存不足"
+          value={stats.warningCount}
+          suffix="种"
+          tone={stats.warningCount > 0 ? 'warning' : 'default'}
         />
-      </Card>
+        <StatCard
+          label="严重不足"
+          value={stats.criticalCount}
+          suffix="种"
+          tone={stats.criticalCount > 0 ? 'error' : 'default'}
+        />
+      </StatRow>
+
+      <DataTable<RawMaterial>
+        tableId="warehouse-raw-materials"
+        columns={columns}
+        dataSource={filteredData}
+        rowKey="id"
+        defaultDensity="small"
+        scroll={{ x: 1250 }}
+        selectable
+        search={{
+          value: search,
+          onChange: setSearch,
+          placeholder: '搜索物料名称 / 编码',
+        }}
+        filters={[
+          {
+            key: 'product_line',
+            label: '产品线',
+            type: 'select',
+            placeholder: '产品线',
+            width: 145,
+            options: productLines.map((value) => ({ label: value, value })),
+          },
+        ]}
+        filterValues={{ product_line: productFilter }}
+        onFilterChange={(key, value) => {
+          if (key === 'product_line') setProductFilter(value ? String(value) : undefined)
+        }}
+        onResetFilters={() => {
+          setSearch('')
+          setProductFilter(undefined)
+        }}
+        pagination={{ pageSize: 20 }}
+      />
     </div>
   )
 }

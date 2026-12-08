@@ -57,7 +57,7 @@ function UploadBox({
           dragging
             ? 'border-[#4F46C9] bg-[#f6f4fd]'
             : file
-              ? 'border-[#E9EAF2] bg-white hover:border-[#c8c4be]'
+              ? 'border-[#E9EAF2] bg-[var(--bg-surface)] hover:border-[#c8c4be]'
               : 'border-[#E9EAF2] bg-[#fafaf9] hover:border-[#c8c4be] hover:bg-[#f6f5f4]'
         }`}
       >
@@ -328,7 +328,7 @@ export function CreateProductDrawer({ open, onClose, onCreated }: Props) {
         onClick={handleClose}
         className="absolute inset-0 bg-[#1F2937]/25"
       />
-      <section className="relative flex h-full w-full max-w-[880px] flex-col bg-white shadow-[-8px_0_24px_rgba(26,26,26,0.08)]">
+      <section className="relative flex h-full w-full max-w-[880px] flex-col bg-[var(--bg-surface)] shadow-[-8px_0_24px_rgba(26,26,26,0.08)]">
         <header className="flex items-start justify-between border-b border-[#E9EAF2] bg-[linear-gradient(135deg,#F8F7FE,#F1EFFD)] px-6 py-5">
           <div>
             <h2 className="flex items-center gap-2.5 text-[17px] font-extrabold tracking-[-0.01em] text-[#1F2937]">

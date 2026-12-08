@@ -3,6 +3,7 @@
 import ReactECharts from "echarts-for-react"
 import type { EChartsOption } from "echarts"
 import { CpvTrendResponse } from "@/types/quality-cpv"
+import { useChartTheme } from "@/hooks/useChartTheme"
 
 interface CpvTrendChartProps {
   trend: CpvTrendResponse | null
@@ -10,9 +11,10 @@ interface CpvTrendChartProps {
 }
 
 export function CpvTrendChart({ trend, avgValue }: CpvTrendChartProps) {
+  const chartTheme = useChartTheme()
   if (!trend || trend.items.length === 0) {
     return (
-      <div className="h-80 bg-gray-50 rounded-lg flex items-center justify-center text-gray-400 text-sm">
+      <div className="h-80 bg-[var(--bg-subtle)] rounded-lg flex items-center justify-center text-[var(--text-tertiary)] text-sm">
         暂无趋势数据
       </div>
     )
@@ -35,6 +37,9 @@ export function CpvTrendChart({ trend, avgValue }: CpvTrendChartProps) {
   const option: EChartsOption = {
     tooltip: {
       trigger: "axis",
+      backgroundColor: chartTheme.tooltipBg,
+      borderColor: chartTheme.tooltipBorder,
+      textStyle: { color: chartTheme.tooltipText },
       formatter: (params: unknown) => {
         const p = Array.isArray(params) ? params : [params]
         let result = `<strong>${p[0]?.axisValue}</strong><br/>`
@@ -49,6 +54,7 @@ export function CpvTrendChart({ trend, avgValue }: CpvTrendChartProps) {
     legend: {
       data: ["实测值", "上限", "下限", "均值"],
       top: 0,
+      textStyle: { color: chartTheme.subTextColor },
     },
     grid: {
       left: "3%",
@@ -60,14 +66,18 @@ export function CpvTrendChart({ trend, avgValue }: CpvTrendChartProps) {
     xAxis: {
       type: "category",
       data: batchNos,
+      axisLine: { lineStyle: { color: chartTheme.axisLineColor } },
       axisLabel: {
         rotate: 45,
         fontSize: 10,
+        color: chartTheme.subTextColor,
       },
     },
     yAxis: {
       type: "value",
       scale: true,
+      axisLabel: { color: chartTheme.subTextColor },
+      splitLine: { lineStyle: { color: chartTheme.splitLineColor } },
     },
     dataZoom: [
       {
@@ -128,7 +138,7 @@ export function CpvTrendChart({ trend, avgValue }: CpvTrendChartProps) {
 
   return (
     <div>
-      <div className="text-sm text-gray-500 mb-2">
+      <div className="text-sm text-[var(--text-tertiary)] mb-2">
         {trend.parameter_name} {trend.parameter_unit ? `(${trend.parameter_unit})` : ""} · 
         共 {trend.items.length} 个数据点，异常点 {trend.items.filter((i) => i.is_abnormal).length} 个
       </div>

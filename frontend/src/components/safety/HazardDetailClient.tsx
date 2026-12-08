@@ -189,7 +189,7 @@ function StageDot({ num, active }: { num: number; active: boolean }) {
         width: 28,
         height: 28,
         borderRadius: '50%',
-        background: active ? '#5645d4' : '#c8c4be',
+        background: active ? 'var(--accent-primary)' : '#c8c4be',
         color: '#ffffff',
         display: 'flex',
         alignItems: 'center',
@@ -273,8 +273,8 @@ function StageHeader({
       }}
     >
       <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
-        <span style={{ color: '#5645d4', fontSize: 18, display: 'inline-flex' }}>{icon}</span>
-        <span style={{ fontSize: 15, fontWeight: 600, color: '#1a1a1a' }}>{title}</span>
+        <span style={{ color: 'var(--accent-primary)', fontSize: 18, display: 'inline-flex' }}>{icon}</span>
+        <span style={{ fontSize: 15, fontWeight: 600, color: 'var(--text-primary)' }}>{title}</span>
         {sp}
       </div>
       {extra}
@@ -285,7 +285,7 @@ function StageHeader({
 /** 字段块标题 */
 function FieldLabel({ children }: { children: React.ReactNode }) {
   return (
-    <Text strong style={{ display: 'block', marginBottom: 8, fontSize: 13, color: '#5d5b54' }}>
+    <Text strong style={{ display: 'block', marginBottom: 8, fontSize: 13, color: 'var(--text-secondary)' }}>
       {children}
     </Text>
   )
@@ -299,7 +299,7 @@ function FieldTile({ children }: { children: React.ReactNode }) {
         border: '1px solid #e5e3df',
         borderRadius: 8,
         padding: '10px 14px',
-        background: '#fafaf9',
+        background: 'var(--bg-canvas)',
         minHeight: 40,
         display: 'flex',
         alignItems: 'center',
@@ -323,14 +323,14 @@ function TextBlock({
   return (
     <div
       style={{
-        background: '#fafaf9',
+        background: 'var(--bg-canvas)',
         padding: 12,
         borderRadius: 8,
         fontSize: 14,
         lineHeight: 1.7,
         whiteSpace: 'pre-wrap',
         border: '1px solid #ede9e4',
-        color: '#37352f',
+        color: 'var(--text-primary)',
         ...style,
       }}
     >
@@ -421,7 +421,7 @@ function EditButton({
 function FieldEditor({ label, children }: { label: string; children: React.ReactNode }) {
   return (
     <div style={{ marginBottom: 12 }}>
-      <Text style={{ display: 'block', marginBottom: 4, fontSize: 13, fontWeight: 500, color: '#5d5b54' }}>
+      <Text style={{ display: 'block', marginBottom: 4, fontSize: 13, fontWeight: 500, color: 'var(--text-secondary)' }}>
         {label}
       </Text>
       {children}
@@ -702,8 +702,8 @@ export default function HazardDetailClient() {
   // ── 隐患级别 pill ──
   const levelPillColor = getLevelColor(record.hazard_level)
   const levelPill = (() => {
-    const c = levelPillColor === 'red' ? '#e03131' : levelPillColor === 'orange' ? '#dd5b00' : '#5645d4'
-    const b = levelPillColor === 'red' ? '#fde0ec' : levelPillColor === 'orange' ? '#ffe8d4' : '#e6e0f5'
+    const c = levelPillColor === 'red' ? '#e03131' : levelPillColor === 'orange' ? '#dd5b00' : 'var(--accent-primary)'
+    const b = levelPillColor === 'red' ? '#fde0ec' : levelPillColor === 'orange' ? '#ffe8d4' : 'var(--accent-tint)'
     return <StatusPill color={c} bg={b}>{getLevelLabel(record.hazard_level)}</StatusPill>
   })()
 
@@ -726,10 +726,10 @@ export default function HazardDetailClient() {
 
         <div style={{ display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between', flexWrap: 'wrap', gap: 12 }}>
           <div>
-            <h1 style={{ fontSize: 22, fontWeight: 600, color: '#1a1a1a', margin: 0, lineHeight: 1.3 }}>
+            <h1 style={{ fontSize: 22, fontWeight: 600, color: 'var(--text-primary)', margin: 0, lineHeight: 1.3 }}>
               隐患台账详情
             </h1>
-            <p style={{ fontSize: 14, color: '#787671', margin: '4px 0 0', lineHeight: 1.5 }}>
+            <p style={{ fontSize: 14, color: 'var(--text-secondary)', margin: '4px 0 0', lineHeight: 1.5 }}>
               编号 {record.hazard_no}
               <span style={{ color: '#c8c4be', margin: '0 8px' }}>·</span>
               {fmtDate(record.discovered_at, 'YYYY-MM-DD')}
@@ -996,7 +996,7 @@ export default function HazardDetailClient() {
                           )}
                         </span>
                       ) : (
-                        <Text style={{ fontSize: 14, color: '#5d5b54' }}>{deadlineDefault}</Text>
+                        <Text style={{ fontSize: 14, color: 'var(--text-secondary)' }}>{deadlineDefault}</Text>
                       )}
                     </FieldTile>
                   </Col>

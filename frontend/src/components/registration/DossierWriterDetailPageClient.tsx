@@ -192,7 +192,7 @@ export function DossierWriterDetailPageClient() {
           key: ch.id,
           title: (
             <span className="flex items-center gap-2">
-              <span className="text-gray-500">{ch.chapter_code}</span>
+              <span className="text-[var(--text-tertiary)]">{ch.chapter_code}</span>
               <span className="font-medium">{ch.chapter_title}</span>
               {ch.has_assets && ch.asset_count > 0 && (
                 <span className={ui.tagInfo} style={{ fontSize: 12 }}>
@@ -449,7 +449,7 @@ export function DossierWriterDetailPageClient() {
     <div className={`${ui.tokenScope} h-full flex flex-col`} style={{ height: 'calc(100vh - 64px)' }}>
       {/* Top bar */}
       <div
-        className="flex items-center justify-between px-5 py-2.5 bg-white flex-shrink-0"
+        className="flex items-center justify-between px-5 py-2.5 bg-[var(--bg-surface)] flex-shrink-0"
         style={{ borderBottom: '1px solid var(--line)' }}
       >
         <div className="flex items-center gap-3 min-w-0">
@@ -501,7 +501,7 @@ export function DossierWriterDetailPageClient() {
       {/* Main content: left-right split */}
       <div className="flex flex-1 min-h-0">
         {/* Left panel */}
-        <div className="w-[420px] flex-shrink-0 bg-white flex flex-col" style={{ borderRight: '1px solid var(--line)' }}>
+        <div className="w-[420px] flex-shrink-0 bg-[var(--bg-surface)] flex flex-col" style={{ borderRight: '1px solid var(--line)' }}>
           {/* Chapter tree */}
           <div className="h-[260px] flex-shrink-0 overflow-auto p-3" style={{ borderBottom: '1px solid var(--line)' }}>
             <div className="text-xs mb-2 font-medium" style={{ color: 'var(--ink-3)' }}>M3 目录结构</div>
@@ -586,7 +586,7 @@ export function DossierWriterDetailPageClient() {
                             {/* 本章节素材 */}
                             {availableAssets.filter(a => !a.is_inherited).length > 0 && (
                               <div className="mb-3">
-                                <div className="text-xs font-medium text-gray-500 mb-1.5">本章节素材</div>
+                                <div className="text-xs font-medium text-[var(--text-tertiary)] mb-1.5">本章节素材</div>
                                 <div className="divide-y divide-gray-100">
                                   {availableAssets.filter(a => !a.is_inherited).map((asset) => (
                                     <div key={asset.id} className="py-2">
@@ -599,7 +599,7 @@ export function DossierWriterDetailPageClient() {
                                         <FileWordOutlined className="flex-shrink-0" style={{ color: 'var(--brand-500)' }} />
                                         <div className="flex-1 min-w-0">
                                           <div className="font-medium text-sm truncate">{asset.original_filename}</div>
-                                          <div className="mt-0.5 flex items-center gap-2 text-xs text-gray-500">
+                                          <div className="mt-0.5 flex items-center gap-2 text-xs text-[var(--text-tertiary)]">
                                             {asset.file_type && <span className={ui.tagPlain}>{asset.file_type.toUpperCase()}</span>}
                                             {asset.file_size && <span>{(asset.file_size / 1024).toFixed(1)} KB</span>}
                                             <span>{dayjs(asset.uploaded_at).format('MM-DD HH:mm')}</span>
@@ -641,7 +641,7 @@ export function DossierWriterDetailPageClient() {
                             {/* 继承自父章节的素材 */}
                             {availableAssets.filter(a => a.is_inherited).length > 0 && (
                               <div className="mb-3">
-                                <div className="text-xs font-medium text-gray-500 mb-1.5">
+                                <div className="text-xs font-medium text-[var(--text-tertiary)] mb-1.5">
                                   <NodeIndexOutlined /> 可使用的继承素材
                                 </div>
                                 <div className="divide-y divide-gray-100">
@@ -656,7 +656,7 @@ export function DossierWriterDetailPageClient() {
                                         <FileWordOutlined className="flex-shrink-0" style={{ color: 'var(--ok-600)' }} />
                                         <div className="flex-1 min-w-0">
                                           <div className="font-medium text-sm truncate">{asset.original_filename}</div>
-                                          <div className="mt-0.5 flex items-center gap-2 text-xs text-gray-500">
+                                          <div className="mt-0.5 flex items-center gap-2 text-xs text-[var(--text-tertiary)]">
                                             <span className={ui.tagInfo} style={{ fontSize: 12 }}>
                                               来自 {asset.parent_chapter_code || '父章节'}
                                             </span>
@@ -722,7 +722,7 @@ export function DossierWriterDetailPageClient() {
         width={500}
       >
         <div className="py-4">
-          <p className="mb-4 text-gray-600">
+          <p className="mb-4 text-[var(--text-secondary)]">
             请上传 Word 格式的申报资料模板文件（.docx），支持多文件批量上传
           </p>
           <div

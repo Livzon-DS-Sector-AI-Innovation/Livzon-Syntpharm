@@ -333,7 +333,7 @@ export default function EmployeeDirectoryClient({
 
   return (
     <div className="flex gap-5">
-      <div className="w-[260px] shrink-0 rounded-[10px] border border-[var(--color-hairline)] bg-white p-3">
+      <div className="w-[260px] shrink-0 rounded-[10px] border border-[var(--color-hairline)] bg-[var(--bg-surface)] p-3">
         <div className="mb-2 text-[12px] font-semibold tracking-wide text-[var(--color-stone)]">组织架构</div>
         <Tree
           blockNode
@@ -364,7 +364,7 @@ export default function EmployeeDirectoryClient({
           />
         </div>
 
-        <div className="overflow-hidden rounded-[10px] border border-[var(--color-hairline)] bg-white">
+        <div className="overflow-hidden rounded-[10px] border border-[var(--color-hairline)] bg-[var(--bg-surface)]">
           <Table<EmployeeProfileListItem>
             columns={columns}
             dataSource={items}

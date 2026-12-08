@@ -144,12 +144,12 @@ export default function KnowledgeDetailDrawer({
             style={{
               whiteSpace: 'pre-wrap',
               padding: '14px 16px',
-              backgroundColor: '#fafaf9',
+              backgroundColor: 'var(--bg-canvas)',
               borderRadius: 8,
               border: '1px solid #e5e3df',
               fontSize: 14,
               lineHeight: 1.6,
-              color: '#37352f',
+              color: 'var(--text-primary)',
             }}
           >
             {article.summary}
@@ -297,12 +297,12 @@ export default function KnowledgeDetailDrawer({
           maxHeight: 500,
           overflow: 'auto',
           padding: '14px 16px',
-          backgroundColor: '#fafaf9',
+          backgroundColor: 'var(--bg-canvas)',
           borderRadius: 8,
           border: '1px solid #e5e3df',
           fontSize: 14,
           lineHeight: 1.6,
-          color: '#37352f',
+          color: 'var(--text-primary)',
         }}
       >
         {article.content}

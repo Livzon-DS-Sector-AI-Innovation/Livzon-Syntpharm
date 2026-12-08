@@ -29,7 +29,7 @@ export function PhotoPreviewGroup({
             height: size,
             borderRadius: 8,
             overflow: 'hidden',
-            border: '1px solid #e5e3df',
+            border: '1px solid var(--border-default)',
           }}
         >
           <Image

@@ -8,12 +8,14 @@ import ReactECharts from 'echarts-for-react'
 import type { EChartsOption } from 'echarts'
 import { fetchAnnualReview, fetchExportAnnualReview } from '@/actions/product-output'
 import type { AnnualReviewData, TopProduct } from '@/types/product-output'
+import { useChartTheme } from '@/hooks/useChartTheme'
 
 interface Props {
   year: number
 }
 
 export default function AnnualReviewTab({ year }: Props) {
+  const chartTheme = useChartTheme()
   const { data, isLoading: loading, error: queryError } = useQuery({
     queryKey: ['annual-review', year],
     queryFn: async () => {
@@ -99,7 +101,7 @@ export default function AnnualReviewTab({ year }: Props) {
         type: 'line',
         data: (monthly_trend || []).map((m: MonthlyTrend) => m.current_year_weight),
         smooth: true,
-        itemStyle: { color: '#5645d4' },
+        itemStyle: { color: '#0D7DCB' },
       },
       {
         name: `${year - 1}年`,
@@ -138,7 +140,7 @@ export default function AnnualReviewTab({ year }: Props) {
         data: (workshop_ranking || []).map((w: WorkshopRanking) => w.total_weight).reverse(),
         itemStyle: {
           color: (params: { dataIndex: number }) => {
-            const colors = ['#5645d4', '#1aae39', '#dd5b00', '#e03131', '#13c2c2']
+            const colors = ['#0D7DCB', '#18764B', '#935609', '#B42318', '#087E88']
             return colors[params.dataIndex % colors.length]
           },
         },
@@ -155,13 +157,16 @@ export default function AnnualReviewTab({ year }: Props) {
   const pieOption: EChartsOption = {
     tooltip: {
       trigger: 'item',
+      backgroundColor: chartTheme.tooltipBg,
+      borderColor: chartTheme.tooltipBorder,
+      textStyle: { color: chartTheme.tooltipText },
       formatter: '{b}: {c} kg ({d}%)',
     },
     legend: {
       orient: 'vertical',
       right: 10,
       top: 'center',
-      textStyle: { fontSize: 12 },
+      textStyle: { fontSize: 12, color: chartTheme.subTextColor },
     },
     series: [
       {
@@ -171,11 +176,12 @@ export default function AnnualReviewTab({ year }: Props) {
         avoidLabelOverlap: true,
         itemStyle: {
           borderRadius: 6,
-          borderColor: '#fff',
+          borderColor: chartTheme.isDark ? '#121B29' : '#FFFFFF',
           borderWidth: 2,
         },
         label: {
           show: true,
+          color: chartTheme.textColor,
           formatter: '{b}\n{d}%',
           fontSize: 11,
         },
@@ -186,7 +192,7 @@ export default function AnnualReviewTab({ year }: Props) {
           name: `${p.product_name}(${p.workshop})`,
           value: p.total_weight,
           itemStyle: {
-            color: ['#5645d4', '#1aae39', '#dd5b00', '#e03131', '#13c2c2', '#8b5cf6', '#f59e0b', '#0075de', '#ff64c8', '#2a9d99'][i % 10],
+            color: ['#0D7DCB', '#087E88', '#18764B', '#935609', '#6D4C9F', '#245FC9', '#C25E00', '#526477', '#3D5A80', '#0E8A5F'][i % 10],
           },
         })),
       },
@@ -253,7 +259,7 @@ export default function AnnualReviewTab({ year }: Props) {
               value={safeOverview.total_weight}
               suffix="kg"
               precision={0}
-              styles={{ content: { color: '#5645d4' } }}
+              styles={{ content: { color: 'var(--accent-primary)' } }}
             />
             <div className="mt-2">
               {safeOverview.weight_yoy >= 0 ? (

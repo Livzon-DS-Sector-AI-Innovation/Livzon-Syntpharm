@@ -136,7 +136,7 @@ export function EquipmentDrawer({ onRefresh }: EquipmentDrawerProps) {
       onClose={closeEquipmentDrawer}
       destroyOnHidden
       styles={{
-        header: { borderBottom: '1px solid #e5e3df', padding: '16px 24px' },
+        header: { borderBottom: '1px solid var(--border-default)', padding: '16px 24px' },
         body: { padding: '24px' },
       }}
       extra={

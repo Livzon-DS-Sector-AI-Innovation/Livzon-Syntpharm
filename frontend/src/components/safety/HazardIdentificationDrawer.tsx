@@ -129,7 +129,7 @@ export default function HazardIdentificationDrawer({ open, onClose, onDone }: Pr
     <Drawer
       title={
         <span style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-          <BankOutlined style={{ color: '#5645d4' }} />
+          <BankOutlined style={{ color: 'var(--accent-primary)' }} />
           <span style={{ fontSize: 16, fontWeight: 600 }}>新建危险源辨识</span>
         </span>
       }
@@ -145,9 +145,9 @@ export default function HazardIdentificationDrawer({ open, onClose, onDone }: Pr
         style={{
           borderRadius: 12,
           border: '1px solid #e5e3df',
-          borderLeft: '4px solid #5645d4',
+          borderLeft: '4px solid var(--accent-primary)',
           padding: '20px 24px',
-          background: '#ffffff',
+          background: 'var(--bg-surface)',
         }}
       >
         {/* 表单头部 */}
@@ -161,12 +161,12 @@ export default function HazardIdentificationDrawer({ open, onClose, onDone }: Pr
             borderBottom: '1px solid #ede9e4',
           }}
         >
-          <BankOutlined style={{ color: '#5645d4', fontSize: 18 }} />
+          <BankOutlined style={{ color: 'var(--accent-primary)', fontSize: 18 }} />
           <div>
-            <span style={{ fontSize: 15, fontWeight: 600, color: '#1a1a1a' }}>
+            <span style={{ fontSize: 15, fontWeight: 600, color: 'var(--text-primary)' }}>
               登记危险源基础信息
             </span>
-            <Text type="secondary" style={{ display: 'block', fontSize: 13, color: '#5d5b54' }}>
+            <Text type="secondary" style={{ display: 'block', fontSize: 13, color: 'var(--text-secondary)' }}>
               填写岗位基本信息并引用安全操作规程，AI 将自动辨识危险源
             </Text>
           </div>
@@ -202,7 +202,7 @@ export default function HazardIdentificationDrawer({ open, onClose, onDone }: Pr
           {/* 引用安全操作规程 */}
           <div style={{ marginBottom: 24 }}>
             <div style={{ display: 'flex', alignItems: 'center', gap: 6, marginBottom: 4 }}>
-              <FileTextOutlined style={{ color: '#5645d4', fontSize: 14 }} />
+              <FileTextOutlined style={{ color: 'var(--accent-primary)', fontSize: 14 }} />
               <Text strong style={{ fontSize: 14 }}>岗位安全操作规程</Text>
             </div>
             <Text type="secondary" style={{ display: 'block', marginBottom: 12, fontSize: 12 }}>

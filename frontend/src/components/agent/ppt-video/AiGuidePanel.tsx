@@ -66,7 +66,7 @@ export default function AiGuidePanel({ value, onChange, maxChars, readOnly, inhe
         {EXAMPLES.map((example) => (
           <Tag
             key={example}
-            className={`!m-0 !text-[11px] ${readOnly ? '' : 'cursor-pointer hover:!border-[#5645D4]'}`}
+            className={`!m-0 !text-[11px] ${readOnly ? '' : 'cursor-pointer hover:!border-[var(--accent-primary)]'}`}
             onClick={() => append(example)}
           >
             {example}

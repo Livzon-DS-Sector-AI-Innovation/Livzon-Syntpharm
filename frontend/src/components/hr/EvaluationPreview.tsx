@@ -11,7 +11,7 @@ export default function EvaluationPreview(p: Props) {
   const names = p.previewNames?.length || 0
   return (
     <div>
-      <div className="text-xs text-gray-500 mb-1">QR.SOP.PM.003/18（格式） P8/12</div>
+      <div className="text-xs text-[var(--text-tertiary)] mb-1">QR.SOP.PM.003/18（格式） P8/12</div>
       <div className="text-center text-lg font-bold mb-1">丽珠集团福州福兴医药有限公司</div>
       <div className="text-center text-xl font-bold mb-4">培训效果评估表</div>
       <table style={{ width:'100%', borderCollapse:'collapse', fontSize:12 }}>

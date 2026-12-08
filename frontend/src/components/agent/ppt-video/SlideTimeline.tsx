@@ -13,7 +13,7 @@ interface Props {
 /** 状态条颜色：琥珀=画面已变待重写，紫=AI 稿，绿=换源新增待补稿 */
 const STATUS_BAR: Record<'stale' | 'ai' | 'added', { color: string; title: string }> = {
   stale: { color: '#D97706', title: '画面已变，讲稿待按新画面重写' },
-  ai: { color: '#5645D4', title: 'AI 生成的讲稿' },
+  ai: { color: 'var(--accent-primary)', title: 'AI 生成的讲稿' },
   added: { color: '#16A34A', title: '换源新增页，尚未生成讲稿' },
 }
 
@@ -58,8 +58,8 @@ export default function SlideTimeline({ slides, activeSlideUid, onSelect }: Prop
             className={[
               'group relative flex w-full cursor-pointer gap-3 overflow-hidden rounded-lg border p-2 pl-3 text-left transition-all',
               active
-                ? 'border-[#5645D4] bg-[#F4F1FE] shadow-[0_0_0_1px_#5645D4]'
-                : 'border-[#E5E3DF] bg-white hover:border-[#C9C1F0] hover:bg-[#FAFAF9]',
+                ? 'border-[var(--accent-primary)] bg-[var(--accent-tint)] shadow-[0_0_0_1px_var(--accent-primary)]'
+                : 'border-[#E5E3DF] bg-[var(--bg-surface)] hover:border-[#C9C1F0] hover:bg-[#FAFAF9]',
             ].join(' ')}
           >
             {status && (

@@ -23,6 +23,7 @@ import {
 import CandidateListView from './CandidateListView'
 import CandidateCardView from './CandidateCardView'
 import CreateCandidateModal from './CreateCandidateModal'
+import { PageContainer, PageHeader } from '@/components/ui'
 
 interface RecruitmentClientProps {
   initialCandidates: Candidate[]
@@ -72,34 +73,34 @@ export default function RecruitmentClient({
   }
 
   return (
-    <div className="space-y-4">
-      <div className="flex justify-between items-center">
-        <h1 className="text-[22px] font-semibold text-[var(--color-charcoal)]">
-          候选人筛选
-        </h1>
-        <div className="flex gap-3">
-          <Radio.Group
-            value={viewMode}
-            onChange={(e) => setViewMode(e.target.value)}
-            optionType="button"
-            buttonStyle="solid"
-          >
-            <Radio.Button value="list">
-              <UnorderedListOutlined /> 列表
-            </Radio.Button>
-            <Radio.Button value="card">
-              <AppstoreOutlined /> 卡片
-            </Radio.Button>
-          </Radio.Group>
-          <Button
-            type="primary"
-            icon={<PlusOutlined />}
-            onClick={() => setModalOpen(true)}
-          >
-            新建候选人
-          </Button>
-        </div>
-      </div>
+    <PageContainer variant="list">
+      <PageHeader
+        title="候选人筛选"
+        actions={
+          <div className="flex items-center gap-2.5">
+            <Radio.Group
+              value={viewMode}
+              onChange={(e) => setViewMode(e.target.value)}
+              optionType="button"
+              buttonStyle="solid"
+            >
+              <Radio.Button value="list">
+                <UnorderedListOutlined /> 列表
+              </Radio.Button>
+              <Radio.Button value="card">
+                <AppstoreOutlined /> 卡片
+              </Radio.Button>
+            </Radio.Group>
+            <Button
+              type="primary"
+              icon={<PlusOutlined />}
+              onClick={() => setModalOpen(true)}
+            >
+              新建候选人
+            </Button>
+          </div>
+        }
+      />
 
       <Tabs
         activeKey={activeTab}
@@ -160,6 +161,6 @@ export default function RecruitmentClient({
           queryClient.invalidateQueries({ queryKey: ['hr-candidates'] })
         }}
       />
-    </div>
+    </PageContainer>
   )
 }

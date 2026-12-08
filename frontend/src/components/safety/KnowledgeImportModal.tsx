@@ -175,7 +175,7 @@ export default function KnowledgeImportModal({
         </Dragger>
       ) : (
         <div>
-          <div style={{ marginBottom: 16, padding: '12px 16px', background: '#f6f5f4', borderRadius: 8 }}>
+          <div style={{ marginBottom: 16, padding: '12px 16px', background: 'var(--bg-subtle)', borderRadius: 8 }}>
             <Space>
               <CheckCircleOutlined style={{ color: '#52c41a', fontSize: 18 }} />
               <span>成功导入 <strong>{successCount}</strong> 篇</span>

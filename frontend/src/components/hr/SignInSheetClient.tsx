@@ -234,7 +234,7 @@ export default function SignInSheetClient() {
           <Card
             title={
               <div className="text-center">
-                <div className="text-xs text-gray-500 mb-1">
+                <div className="text-xs text-[var(--text-tertiary)] mb-1">
                   QR.SOP.PM.003/18（格式） P3/12
                 </div>
                 <div className="text-lg font-bold">丽珠集团福州福兴医药有限公司</div>
@@ -300,7 +300,7 @@ export default function SignInSheetClient() {
 
             <table className="w-full border-collapse text-sm">
               <thead>
-                <tr className="border border-gray-300 bg-gray-50">
+                <tr className="border border-gray-300 bg-[var(--bg-subtle)]">
                   <th className="border border-gray-300 px-2 py-1">应出席受训人员姓名</th>
                   <th className="border border-gray-300 px-2 py-1 w-24">受训人员签到</th>
                   <th className="border border-gray-300 px-2 py-1">应出席受训人员姓名</th>
@@ -327,7 +327,7 @@ export default function SignInSheetClient() {
               </tbody>
             </table>
 
-            <div className="mt-2 text-sm text-gray-500">
+            <div className="mt-2 text-sm text-[var(--text-tertiary)]">
               备注：（未参加培训人员处理方式）
             </div>
           </Card>

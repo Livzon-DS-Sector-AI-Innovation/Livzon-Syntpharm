@@ -32,7 +32,7 @@ const STATUS_MAP: Record<string, { label: string; color: string; bg: string; ico
   '待执行': { label: '待执行', color: '#0075de', bg: '#dcecfa', icon: '○' },
   '执行中': { label: '执行中', color: '#dd5b00', bg: '#ffe8d4', icon: '◉' },
   '已完成': { label: '已完成', color: '#1aae39', bg: '#d9f3e1', icon: '✓' },
-  '已关闭': { label: '已关闭', color: '#787671', bg: '#f0eeec', icon: '✕' },
+  '已关闭': { label: '已关闭', color: 'var(--text-secondary)', bg: '#f0eeec', icon: '✕' },
 }
 
 const ALL_STATUSES: InspectionTaskStatus[] = ['待执行', '执行中', '已完成']
@@ -171,7 +171,7 @@ export function InspectionTasksTab({ templates: _templates, equipments: allEquip
       sorter: (a, b) => a.task_no.localeCompare(b.task_no),
       defaultSortOrder: 'descend',
       render: (no: string) => (
-        <span style={{ fontFamily: '"SF Mono", "Fira Code", monospace', fontSize: 12, color: '#5d5b54', letterSpacing: -0.2 }}>
+        <span style={{ fontFamily: '"SF Mono", "Fira Code", monospace', fontSize: 12, color: 'var(--text-secondary)', letterSpacing: -0.2 }}>
           {no}
         </span>
       ),
@@ -179,7 +179,7 @@ export function InspectionTasksTab({ templates: _templates, equipments: allEquip
     {
       title: '类型', dataIndex: 'plan_type', key: 'plan_type', width: 90,
       render: (t: string) => {
-        const cmap: Record<string, string> = { '线路巡检': '#5645d4', '设备巡检': '#dd5b00' }
+        const cmap: Record<string, string> = { '线路巡检': 'var(--accent-primary)', '设备巡检': '#dd5b00' }
         return <span style={{ fontSize: 13, fontWeight: 500, color: cmap[t] || '#5d5b54' }}>{t}</span>
       },
     },
@@ -189,14 +189,14 @@ export function InspectionTasksTab({ templates: _templates, equipments: allEquip
         if (r.route_name) return <span style={{ fontSize: 13 }}>{r.route_name}</span>
         if (r.equipment_name) return <span style={{ fontSize: 13 }}>{r.equipment_name}</span>
         if (r.equipment_ids && r.equipment_ids.length > 0) {
-          return <span style={{ fontSize: 12, color: '#5d5b54' }}>{r.equipment_ids.length} 台设备</span>
+          return <span style={{ fontSize: 12, color: 'var(--text-secondary)' }}>{r.equipment_ids.length} 台设备</span>
         }
         return <span style={{ color: '#bbb8b1' }}>—</span>
       },
     },
     {
       title: '计划日期', dataIndex: 'planned_date', key: 'planned_date', width: 105,
-      render: (d: string) => <span style={{ fontSize: 13, color: '#5d5b54' }}>{d}</span>,
+      render: (d: string) => <span style={{ fontSize: 13, color: 'var(--text-secondary)' }}>{d}</span>,
     },
     {
       title: '巡检人', dataIndex: 'assignee_name', key: 'assignee_name', width: 90,
@@ -205,7 +205,7 @@ export function InspectionTasksTab({ templates: _templates, equipments: allEquip
     {
       title: '状态', dataIndex: 'status', key: 'status', width: 85,
       render: (s: string) => {
-        const m = STATUS_MAP[s] || { color: '#787671', bg: '#f0eeec', label: s }
+        const m = STATUS_MAP[s] || { color: 'var(--text-secondary)', bg: '#f0eeec', label: s }
         return <span style={statusPill(m.color, m.bg)}>{m.label}</span>
       },
     },
@@ -276,7 +276,7 @@ export function InspectionTasksTab({ templates: _templates, equipments: allEquip
           onClick={openTaskDrawer}
           style={{
             borderRadius: 8, height: 36,
-            background: '#5645d4', borderColor: '#5645d4',
+            background: 'var(--accent-primary)', borderColor: 'var(--accent-primary)',
             fontWeight: 600, fontSize: 13,
             boxShadow: 'none',
           }}
@@ -296,7 +296,7 @@ export function InspectionTasksTab({ templates: _templates, equipments: allEquip
         pagination={{
           current: tasksPage, pageSize: tasksPageSize, total: tasksTotal,
           showSizeChanger: true, showQuickJumper: true,
-          showTotal: t => <span style={{ color: '#a4a097', fontSize: 13 }}>共 {t} 条</span>,
+          showTotal: t => <span style={{ color: 'var(--text-tertiary)', fontSize: 13 }}>共 {t} 条</span>,
           onChange: (p, s) => { setTasksPage(p); setTasksPageSize(s) },
         }}
         style={{ borderRadius: 0 }}

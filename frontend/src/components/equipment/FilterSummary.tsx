@@ -76,7 +76,7 @@ export function FilterSummary({
   const tags: Array<{ key: string; label: string; color: string; bg: string }> = []
 
   if (locationName) {
-    tags.push({ key: 'location', label: `📍 ${locationName}`, color: '#7b3ff2', bg: '#e6e0f5' })
+    tags.push({ key: 'location', label: `📍 ${locationName}`, color: '#7b3ff2', bg: 'var(--accent-tint)' })
   }
 
   if (categoryName) {
@@ -90,17 +90,17 @@ export function FilterSummary({
   if (statusFilter) {
     const statusColors: Record<string, { color: string; bg: string }> = {
       '在用': { color: '#1aae39', bg: '#d9f3e1' },
-      '备用': { color: '#7b3ff2', bg: '#e6e0f5' },
+      '备用': { color: '#7b3ff2', bg: 'var(--accent-tint)' },
       '维修中': { color: '#dd5b00', bg: '#ffe8d4' },
-      '停用': { color: '#787671', bg: '#f0eeec' },
+      '停用': { color: 'var(--text-secondary)', bg: '#f0eeec' },
       '报废': { color: '#e03131', bg: '#fde0ec' },
     }
-    const colors = statusColors[statusFilter] || { color: '#5d5b54', bg: '#f0eeec' }
+    const colors = statusColors[statusFilter] || { color: 'var(--text-secondary)', bg: '#f0eeec' }
     tags.push({ key: 'status', label: `状态: ${statusFilter}`, color: colors.color, bg: colors.bg })
   }
 
   if (isCustomSort) {
-    tags.push({ key: 'sort', label: `排序: ${formatSortLabel(sortBy, sortOrder)}`, color: '#5645d4', bg: '#ede9f8' })
+    tags.push({ key: 'sort', label: `排序: ${formatSortLabel(sortBy, sortOrder)}`, color: 'var(--accent-primary)', bg: 'var(--accent-tint)' })
   }
 
   // 紧凑模式：筛选条右侧 inline 标签组，无外壳、无总数。「恢复默认」按钮保留。
@@ -177,7 +177,7 @@ export function FilterSummary({
         flexWrap: 'wrap',
       }}
     >
-      {hasFilters ? <span style={{ color: '#5d5b54', fontWeight: 500 }}>📍 当前筛选：</span> : null}
+      {hasFilters ? <span style={{ color: 'var(--text-secondary)', fontWeight: 500 }}>📍 当前筛选：</span> : null}
 
       {tags.map((t) => (
         <span
@@ -218,12 +218,12 @@ export function FilterSummary({
 
       <span
         style={{
-          color: '#5d5b54',
+          color: 'var(--text-secondary)',
           marginLeft: 'auto',
           fontWeight: 500,
         }}
       >
-        共 <strong style={{ color: '#1a1a1a', fontSize: 15 }}>{total}</strong> 台设备
+        共 <strong style={{ color: 'var(--text-primary)', fontSize: 15 }}>{total}</strong> 台设备
       </span>
     </div>
   )

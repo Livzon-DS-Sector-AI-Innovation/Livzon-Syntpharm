@@ -383,7 +383,7 @@ export default function AiConfigDrawer({
       destroyOnHidden
       title={
         <span className="flex items-center gap-2">
-          <RobotOutlined className="text-[#5645D4]" />
+          <RobotOutlined className="text-[var(--accent-primary)]" />
           {mode === 'project' ? '项目全局设置' : 'AI 配置'}
         </span>
       }
@@ -414,8 +414,8 @@ export default function AiConfigDrawer({
       }
     >
       <div className="mb-3 flex flex-col gap-1">
-        <span className="inline-flex w-fit items-center gap-1.5 rounded-full bg-[#F4F1FE] px-2.5 py-1 text-[12px] text-[#5645D4]">
-          <span className="h-1.5 w-1.5 rounded-full bg-[#5645D4]" />
+        <span className="inline-flex w-fit items-center gap-1.5 rounded-full bg-[var(--accent-tint)] px-2.5 py-1 text-[12px] text-[var(--accent-primary)]">
+          <span className="h-1.5 w-1.5 rounded-full bg-[var(--accent-primary)]" />
           当前生效：{effective.model} · {MODEL_SOURCE_LABEL[effective.source]}
         </span>
         <Typography.Text type="secondary" className="text-[11px]">

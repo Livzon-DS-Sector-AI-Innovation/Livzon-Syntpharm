@@ -46,7 +46,7 @@ const stageColorMap: Record<string, { color: string; bg: string }> = {
 const statusColorMap: Record<string, { color: string; bg: string }> = {
   initiation: { color: '#1677ff', bg: '#e6f4ff' },
   active: { color: '#52c41a', bg: '#e6f7e6' },
-  completed: { color: '#787671', bg: '#f0eeec' },
+  completed: { color: 'var(--text-secondary)', bg: '#f0eeec' },
   on_hold: { color: '#fa8c16', bg: '#fff7e6' },
   terminated: { color: '#e03131', bg: '#fff1f0' },
 }
@@ -74,8 +74,8 @@ export function ProjectDetailPage({ project }: Props) {
 
   const loading = milestonesLoading || stagesLoading
 
-  const stageCfg = stageColorMap[project.current_stage || 'initiation'] || { color: '#787671', bg: '#f0eeec' }
-  const statusCfg = statusColorMap[project.status] || { color: '#787671', bg: '#f0eeec' }
+  const stageCfg = stageColorMap[project.current_stage || 'initiation'] || { color: 'var(--text-secondary)', bg: '#f0eeec' }
+  const statusCfg = statusColorMap[project.status] || { color: 'var(--text-secondary)', bg: '#f0eeec' }
 
   // 阶段流转
   const handleTransition = async (targetStage: string) => {

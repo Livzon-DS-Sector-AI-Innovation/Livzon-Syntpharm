@@ -15,15 +15,15 @@ import { createInspectionRoute, updateInspectionRoute } from '@/actions/inspecti
 
 const C = {
   navy: '#0a1530',
-  purple: '#5645d4',
-  ink: '#1a1a1a',
-  slate: '#5d5b54',
-  stone: '#a4a097',
-  hairline: '#e5e3df',
-  hairlineSoft: '#ede9e4',
-  surface: '#f6f5f4',
-  surfaceSoft: '#fafaf9',
-  canvas: '#ffffff',
+  purple: 'var(--accent-primary)',
+  ink: 'var(--text-primary)',
+  slate: 'var(--text-secondary)',
+  stone: 'var(--text-tertiary)',
+  hairline: 'var(--border-default)',
+  hairlineSoft: 'var(--border-subtle)',
+  surface: 'var(--bg-subtle)',
+  surfaceSoft: 'var(--bg-canvas)',
+  canvas: 'var(--bg-surface)',
 }
 
 export function InspectionRouteDrawer() {
@@ -136,7 +136,7 @@ export function InspectionRouteDrawer() {
           {/* 提示卡片 */}
           <div style={{
             padding: '12px 16px', borderRadius: 8,
-            background: '#e6e0f5', border: '1px solid #d6b6f6',
+            background: 'var(--accent-tint)', border: '1px solid #d6b6f6',
             fontSize: 12, color: '#391c57', lineHeight: 1.6,
           }}>
             <strong>💡 提示：</strong>创建路线后，请在路线列表点击
@@ -175,7 +175,7 @@ export function InspectionRouteDrawer() {
             background: C.purple, color: '#fff', border: 'none',
             borderRadius: 8, fontSize: 13, fontWeight: 600, cursor: 'pointer',
             fontFamily: 'inherit',
-            boxShadow: `0 2px 8px rgba(86,69,212,0.3)`,
+            boxShadow: `0 2px 8px var(--accent-glow)`,
           }}
         >
           {isEdit ? '保存修改' : '创建路线'}

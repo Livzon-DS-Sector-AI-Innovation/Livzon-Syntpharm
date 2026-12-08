@@ -348,16 +348,16 @@ export function Sidebar({
     if (!simple) return null
     return (
       <aside
-        className={`bg-[var(--color-canvas)] border-r border-[var(--color-hairline)] flex flex-col shrink-0 overflow-hidden transition-all duration-200 ${
-          collapsed ? "w-0 border-r-0" : "w-56"
+        className={`flex shrink-0 flex-col overflow-hidden border-r border-[var(--border-default)] bg-[var(--bg-sidebar)] transition-all duration-200 ${
+          collapsed ? "w-0 border-r-0" : "w-[228px]"
         }`}
       >
-        <div className="flex-1 overflow-y-auto min-w-[224px]">
-          <div className="px-4 pt-5 pb-3 flex items-center gap-2">
-            <span className="shrink-0 text-[18px] text-[var(--color-steel)]">
+        <div className="min-w-[228px] flex-1 overflow-y-auto py-3">
+          <div className="mx-3 mb-2 flex items-center gap-2.5 px-1 py-1">
+            <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-[6px] bg-[var(--brand-tint)] text-[14px] text-[var(--brand-primary)]">
               {simple.icon}
             </span>
-            <h2 className="text-[18px] font-semibold text-[var(--color-charcoal)]">
+            <h2 className="m-0 text-[14px] font-semibold tracking-tight text-[var(--text-primary)]">
               {simple.title}
             </h2>
           </div>
@@ -370,11 +370,17 @@ export function Sidebar({
               onNavigate?.()
             }}
             className="sidebar-menu"
-            style={{ borderInlineEnd: "none" }}
+            style={{ borderInlineEnd: "none", background: "transparent" }}
           />
         </div>
-        <div className="px-4 py-3 border-t border-[var(--color-hairline-soft)]">
-          <p className="text-[12px] text-[var(--color-stone)]">v0.1.1</p>
+        <div className="flex items-center justify-between border-t border-[var(--border-subtle)] px-4 py-2.5">
+          <p className="m-0 flex items-center gap-1.5 mono-code text-[11px] text-[var(--text-tertiary)]">
+            <span className="inline-flex items-center gap-0.5" aria-hidden="true">
+              <span className="h-1.5 w-1.5 rounded-full bg-[var(--brand-primary)]" />
+              <span className="h-1.5 w-1.5 rounded-full bg-[var(--brand-crimson)]" />
+            </span>
+            <span>IntelliOne</span>
+          </p>
         </div>
       </aside>
     )
@@ -382,29 +388,21 @@ export function Sidebar({
 
   return (
     <aside
-      className={`bg-[var(--color-canvas)] border-r border-[var(--color-hairline)] flex flex-col shrink-0 overflow-hidden transition-all duration-200 ${
-        collapsed ? "w-0 border-r-0" : "w-56"
+      className={`flex shrink-0 flex-col overflow-hidden border-r border-[var(--border-default)] bg-[var(--bg-sidebar)] transition-all duration-200 ${
+        collapsed ? "w-0 border-r-0" : "w-[228px]"
       }`}
     >
-      <div className="flex-1 overflow-y-auto min-w-[224px]">
+      <div className="min-w-[228px] flex-1 overflow-y-auto py-3">
         <div
-          className={`px-4 pt-5 pb-3 flex items-center gap-2${
+          className={`mx-3 mb-2 flex items-center gap-2.5 px-1 py-1${
             moduleKey === "safety" ? " cursor-pointer group" : ""
           }`}
           onClick={moduleKey === "safety" ? () => router.push(currentModule.path) : undefined}
         >
-          <span
-            className={`shrink-0 text-[var(--color-steel)]${
-              moduleKey === "safety" ? " group-hover:text-[var(--color-primary)] transition-colors" : ""
-            }`}
-          >
-            <ModuleIcon name={currentModule.icon} className="w-[18px] h-[18px]" />
+          <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-[6px] bg-[var(--brand-tint)] text-[var(--brand-primary)]">
+            <ModuleIcon name={currentModule.icon} className="h-[15px] w-[15px]" />
           </span>
-          <h2
-            className={`text-[18px] font-semibold text-[var(--color-charcoal)]${
-              moduleKey === "safety" ? " group-hover:text-[var(--color-primary)] transition-colors" : ""
-            }`}
-          >
+          <h2 className="m-0 truncate text-[14px] font-semibold tracking-tight text-[var(--text-primary)]">
             {currentModule.label}
           </h2>
         </div>
@@ -417,21 +415,27 @@ export function Sidebar({
           items={menuItems}
           onClick={handleClick}
           className="sidebar-menu"
-          style={{ borderInlineEnd: 'none' }}
+          style={{ borderInlineEnd: 'none', background: 'transparent' }}
         />
       </div>
 
-      <div className="px-4 py-3 border-t border-[var(--color-hairline-soft)] flex items-center justify-between">
-        <p className="text-[12px] text-[var(--color-stone)]">
-          v0.1.1
+      <div className="flex items-center justify-between border-t border-[var(--border-subtle)] px-4 py-2.5">
+        <p className="m-0 flex items-center gap-1.5 mono-code text-[11px] text-[var(--text-tertiary)]">
+          <span className="inline-flex items-center gap-0.5" aria-hidden="true">
+            <span className="h-1.5 w-1.5 rounded-full bg-[var(--brand-primary)]" />
+            <span className="h-1.5 w-1.5 rounded-full bg-[var(--brand-crimson)]" />
+          </span>
+          <span>IntelliOne</span>
         </p>
         {permissionView.visibleModuleKeys.includes("settings") && (
           <button
+            type="button"
             onClick={() => router.push("/settings")}
-            className="text-[var(--color-stone)] hover:text-[var(--color-primary)] transition-colors cursor-pointer"
+            className="flex h-7 w-7 items-center justify-center rounded-[6px] text-[var(--text-secondary)] transition-colors hover:bg-[var(--bg-hover)] hover:text-[var(--brand-primary)] cursor-pointer"
             title="系统设置"
+            aria-label="系统设置"
           >
-            <SettingOutlined style={{ fontSize: 16 }} />
+            <SettingOutlined style={{ fontSize: 14 }} />
           </button>
         )}
       </div>

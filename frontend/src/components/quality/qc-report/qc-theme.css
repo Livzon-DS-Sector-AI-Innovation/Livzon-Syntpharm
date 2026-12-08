@@ -5,38 +5,37 @@
  */
 
 .qc-theme {
-  --brand: #4f46c9;
-  --brand-dark: #3e38a3;
-  --brand-tint: #f0effc;
-  --brand-2: #7c72f0;
+  --brand: var(--brand-primary);
+  --brand-dark: var(--brand-active);
+  --brand-2: var(--brand-hover);
 
-  --ink: #1f2937;
-  --ink-2: #6b7280;
-  --ink-3: #9ca3af;
+  --ink: var(--text-primary);
+  --ink-2: var(--text-secondary);
+  --ink-3: var(--text-tertiary);
 
-  --paper: #f4f5fa;
-  --surface: #ffffff;
-  --hairline: #e9eaf2;
+  --paper: var(--bg-canvas);
+  --surface: var(--bg-surface);
+  --hairline: var(--border-default);
 
-  --red: #d64545;
-  --red-bg: #fdecea;
-  --red-border: #f5cdc8;
-  --orange: #d97a0b;
-  --orange-bg: #fdf3e7;
-  --orange-border: #f3d9b4;
-  --yellow: #9a7b0a;
-  --yellow-bg: #fbf6de;
-  --yellow-border: #ede0a8;
-  --yellow-dot: #c9a227;
-  --green: #1e8e5a;
-  --green-bg: #e9f7ef;
-  --green-border: #bfe6d2;
+  --red: var(--sem-error);
+  --red-bg: var(--sem-error-bg);
+  --red-border: var(--sem-error-bd);
+  --orange: var(--sem-warning);
+  --orange-bg: var(--sem-warning-bg);
+  --orange-border: var(--sem-warning-bd);
+  --yellow: var(--sem-warning);
+  --yellow-bg: var(--sem-warning-bg);
+  --yellow-border: var(--sem-warning-bd);
+  --yellow-dot: var(--sem-warning);
+  --green: var(--sem-success);
+  --green-bg: var(--sem-success-bg);
+  --green-border: var(--sem-success-bd);
 
-  --ease: cubic-bezier(0.22, 0.8, 0.3, 1);
-  --sans: 'Inter', 'PingFang SC', 'Microsoft YaHei', system-ui, sans-serif;
-  --num: 'Manrope', 'Inter', 'PingFang SC', 'Microsoft YaHei', system-ui, sans-serif;
-  --shadow-sm: 0 1px 2px rgba(31, 41, 55, 0.05), 0 4px 14px rgba(31, 41, 55, 0.04);
-  --shadow-md: 0 2px 4px rgba(31, 41, 55, 0.05), 0 12px 28px rgba(31, 41, 55, 0.08);
+  --ease: var(--ease-out-expo);
+  --sans: var(--font-sans);
+  --num: var(--font-sans);
+  --shadow-sm: var(--shadow-panel);
+  --shadow-md: var(--shadow-hover);
 
   font-family: var(--sans);
   font-size: 13px;
@@ -80,7 +79,7 @@
   width: 4px;
   height: 16px;
   border-radius: 2px;
-  background: linear-gradient(180deg, #4f46c9, #7c72f0);
+  background: linear-gradient(180deg, var(--brand-primary), var(--brand-hover));
   box-shadow: 0 2px 6px rgba(79, 70, 201, 0.4);
   flex: none;
 }
@@ -98,7 +97,7 @@
   font-size: 13px;
   font-weight: 500;
   border: 1px solid var(--hairline);
-  background: #fff;
+  background: var(--bg-surface);
   color: var(--ink);
   display: inline-flex;
   align-items: center;
@@ -112,14 +111,14 @@
   background: #fbfaff;
 }
 .qc-theme .qc-btn-primary {
-  background: linear-gradient(135deg, #5b54d1, #4f46c9);
+  background: linear-gradient(135deg, #5b54d1, var(--brand-primary));
   color: #fff;
   border-color: transparent;
   font-weight: 600;
   box-shadow: 0 4px 14px rgba(79, 70, 201, 0.28), inset 0 1px 0 rgba(255, 255, 255, 0.18);
 }
 .qc-theme .qc-btn-primary:hover {
-  background: linear-gradient(135deg, #4f46c9, #3e38a3);
+  background: linear-gradient(135deg, var(--brand-primary), #3e38a3);
   color: #fff;
   transform: translateY(-1px);
   box-shadow: 0 7px 18px rgba(79, 70, 201, 0.34);
@@ -148,7 +147,7 @@
   height: 35px;
   border: 1px solid var(--hairline);
   border-radius: 9px;
-  background: #fff;
+  background: var(--bg-surface);
   display: flex;
   align-items: center;
   padding: 0 12px;
@@ -180,7 +179,7 @@
   padding: 14px 16px;
   border: 1px solid var(--hairline);
   border-radius: 12px;
-  background: #fff;
+  background: var(--bg-surface);
   cursor: pointer;
   position: relative;
   overflow: hidden;
@@ -194,7 +193,7 @@
   top: 0;
   bottom: 0;
   width: 3px;
-  background: linear-gradient(180deg, #4f46c9, #7c72f0);
+  background: linear-gradient(180deg, var(--brand-primary), var(--brand-hover));
   opacity: 0;
   transition: opacity 0.16s;
 }
@@ -210,7 +209,7 @@
   width: 42px;
   height: 42px;
   border-radius: 11px;
-  background: linear-gradient(135deg, #4f46c9, #7c72f0);
+  background: linear-gradient(135deg, var(--brand-primary), var(--brand-hover));
   color: #fff;
   font-family: var(--num);
   font-weight: 800;
@@ -291,7 +290,7 @@
 
 /* ── 需关注栏 ─────────────────────────────── */
 .qc-theme .qc-rail-card {
-  background: #fff;
+  background: var(--bg-surface);
   border: 1px solid var(--hairline);
   border-radius: 14px;
   box-shadow: var(--shadow-sm);
@@ -375,7 +374,7 @@
   width: 5px;
   height: 22px;
   border-radius: 3px;
-  background: linear-gradient(180deg, #4f46c9, #7c72f0);
+  background: linear-gradient(180deg, var(--brand-primary), var(--brand-hover));
   box-shadow: 0 3px 8px rgba(79, 70, 201, 0.4);
   flex: none;
 }
@@ -443,7 +442,7 @@
   align-items: flex-end;
   gap: 14px;
   flex-wrap: wrap;
-  background: #fff;
+  background: var(--bg-surface);
   border: 1px solid var(--hairline);
   border-radius: 14px;
   padding: 14px 18px;
@@ -468,7 +467,7 @@
   border-radius: 9px;
   padding: 0 11px;
   font-size: 13px;
-  background: #fff;
+  background: var(--bg-surface);
   color: var(--ink);
   font-family: inherit;
   transition: all 0.14s var(--ease);
@@ -506,7 +505,7 @@
   border-bottom: 1px solid #f1f2f7;
   white-space: nowrap;
   vertical-align: middle;
-  background: #fff;
+  background: var(--bg-surface);
 }
 .qc-theme .qc-table tbody tr {
   transition: background 0.12s;
@@ -624,11 +623,11 @@
 .qc-theme .qc-chip-report {
   background: #fbfaff;
   border-color: #e4e1fa;
-  color: #4f46c9;
+  color: var(--brand-primary);
 }
 .qc-theme .qc-chip-report:hover {
   background: #f0effc;
-  border-color: #4f46c9;
+  border-color: var(--brand-primary);
 }
 
 .qc-theme .qc-chip-standard {
@@ -649,7 +648,7 @@
   padding: 2px;
   border-radius: 9px;
   border: 1px solid var(--hairline);
-  background: #fff;
+  background: var(--bg-surface);
 }
 .qc-theme .qc-seg button {
   height: 26px;
@@ -697,7 +696,7 @@
   height: 100%;
   width: 880px;
   max-width: 96vw;
-  background: #fff;
+  background: var(--bg-surface);
   box-shadow: -24px 0 60px rgba(23, 26, 40, 0.22);
   animation: qc-slide-in-right 0.34s var(--ease) both;
 }
@@ -739,7 +738,7 @@
   justify-content: center;
   border-radius: 8px;
   border: 1px solid var(--hairline);
-  background: #fff;
+  background: var(--bg-surface);
   color: var(--ink-2);
   font-family: inherit;
   font-size: 13px;
@@ -901,7 +900,7 @@
 
 .qc-theme .qc-std-save {
   border: none;
-  background: linear-gradient(135deg, #5b54d1, #4f46c9);
+  background: linear-gradient(135deg, #5b54d1, var(--brand-primary));
   color: #fff;
   font-weight: 600;
   box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.18);
@@ -961,7 +960,7 @@
     position: sticky;
     left: 0;
     z-index: 2;
-    background: #fff;
+    background: var(--bg-surface);
     box-shadow: 2px 0 6px -2px rgba(31, 41, 55, 0.08);
   }
   .qc-theme .qc-std-table thead th:first-child {
@@ -1000,7 +999,7 @@
   width: 18px;
   height: 18px;
   border: 2px solid #e4e1fa;
-  border-top-color: #4f46c9;
+  border-top-color: var(--brand-primary);
   border-radius: 50%;
   animation: qc-spin 0.7s linear infinite;
 }

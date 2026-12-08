@@ -40,7 +40,7 @@ export default async function PptVideoListPage() {
       <div className="flex flex-wrap items-end justify-between gap-2">
         <div>
           <div className="flex items-center gap-2 text-[12px] text-[#A4A097]">
-            <Link href="/agent" className="hover:text-[#5645D4]">
+            <Link href="/agent" className="hover:text-[var(--accent-primary)]">
               智能体
             </Link>
             <span>/</span>

@@ -1,7 +1,6 @@
 'use client'
 
 import { useEffect, useRef, useState } from 'react'
-import { ConfigProvider } from 'antd'
 import {
   CheckCircleFilled,
   WarningFilled,
@@ -35,7 +34,6 @@ import type {
   WorkOrderPriority,
   WorkOrderType,
 } from '@/types/equipment/generated-bridge'
-import { antdTheme } from '@/lib/antd-theme'
 
 // ============================================================
 // 类型定义
@@ -117,10 +115,10 @@ function KpiCard({
     <div
       className="kpi-card"
       style={{
-        background: '#ffffff',
+        background: 'var(--bg-surface)',
         borderRadius: 12,
         padding: '20px 24px',
-        border: '1px solid #e5e3df',
+        border: '1px solid var(--border-default)',
         position: 'relative',
         overflow: 'hidden',
         animation: `fadeInUp 0.5s ease both`,
@@ -170,7 +168,7 @@ function KpiCard({
             style={{
               fontSize: 13,
               fontWeight: 500,
-              color: '#5d5b54',
+              color: 'var(--text-secondary)',
               marginBottom: 8,
               letterSpacing: '0.01em',
             }}
@@ -182,7 +180,7 @@ function KpiCard({
               style={{
                 fontSize: 36,
                 fontWeight: 700,
-                color: '#1a1a1a',
+                color: 'var(--text-primary)',
                 lineHeight: 1,
                 letterSpacing: '-0.02em',
                 fontFeatureSettings: '"tnum"',
@@ -272,7 +270,7 @@ function StatusDistribution({ statistics }: { statistics: EquipmentStatistics })
           borderRadius: 6,
           overflow: 'hidden',
           marginBottom: 20,
-          background: '#f0eeec',
+          background: 'var(--bg-subtle)',
         }}
       >
         {entries.map(([status, count]) => (
@@ -313,17 +311,17 @@ function StatusDistribution({ statistics }: { statistics: EquipmentStatistics })
                   flexShrink: 0,
                 }}
               />
-              <span style={{ flex: 1, fontSize: 14, color: '#1a1a1a', fontWeight: 500 }}>
+              <span style={{ flex: 1, fontSize: 14, color: 'var(--text-primary)', fontWeight: 500 }}>
                 {status}
               </span>
-              <span style={{ fontSize: 14, fontWeight: 600, color: '#1a1a1a', fontFeatureSettings: '"tnum"' }}>
+              <span style={{ fontSize: 14, fontWeight: 600, color: 'var(--text-primary)', fontFeatureSettings: '"tnum"' }}>
                 {count}
               </span>
               <span style={{ fontSize: 13, color: '#64748b', width: 48, textAlign: 'right', fontFeatureSettings: '"tnum"' }}>
                 {pct}%
               </span>
               {/* 微型进度条 */}
-              <div style={{ width: 80, height: 4, borderRadius: 2, background: '#f0eeec', overflow: 'hidden' }}>
+              <div style={{ width: 80, height: 4, borderRadius: 2, background: 'var(--bg-subtle)', overflow: 'hidden' }}>
                 <div
                   style={{
                     height: '100%',
@@ -382,14 +380,14 @@ function CategoryDistribution({ statistics }: { statistics: EquipmentStatistics 
                 fontSize: 13,
               }}
             >
-              <span style={{ color: '#1a1a1a', fontWeight: 500 }}>{name}</span>
+              <span style={{ color: 'var(--text-primary)', fontWeight: 500 }}>{name}</span>
               <span style={{ color: '#64748b', fontWeight: 500, fontFeatureSettings: '"tnum"' }}>{count}</span>
             </div>
             <div
               style={{
                 height: 8,
                 borderRadius: 4,
-                background: '#f0eeec',
+                background: 'var(--bg-subtle)',
                 overflow: 'hidden',
               }}
             >
@@ -466,7 +464,7 @@ function WorkOrderPipeline({ statistics }: { statistics: WorkOrderStatistics }) 
               <div
                 style={{
                   flex: 1,
-                  background: '#ffffff',
+                  background: 'var(--bg-surface)',
                   borderRadius: 12,
                   border: `1.5px solid ${count > 0 ? stage.color : '#e5e3df'}`,
                   padding: '18px 16px',
@@ -524,7 +522,7 @@ function WorkOrderPipeline({ statistics }: { statistics: WorkOrderStatistics }) 
                   <span style={{ fontSize: 13, color: stage.color, display: 'flex' }}>
                     {stage.icon}
                   </span>
-                  <span style={{ fontSize: 13, fontWeight: 500, color: '#5d5b54' }}>
+                  <span style={{ fontSize: 13, fontWeight: 500, color: 'var(--text-secondary)' }}>
                     {stage.status}
                   </span>
                 </div>
@@ -534,7 +532,7 @@ function WorkOrderPipeline({ statistics }: { statistics: WorkOrderStatistics }) 
                   style={{
                     height: 3,
                     borderRadius: 2,
-                    background: '#f0eeec',
+                    background: 'var(--bg-subtle)',
                     marginTop: 12,
                     overflow: 'hidden',
                   }}
@@ -567,8 +565,8 @@ function WorkOrderPipeline({ statistics }: { statistics: WorkOrderStatistics }) 
                       width: 28,
                       height: 28,
                       borderRadius: '50%',
-                      background: '#f6f5f4',
-                      border: '1px solid #e5e3df',
+                      background: 'var(--bg-subtle)',
+                      border: '1px solid var(--border-default)',
                       display: 'flex',
                       alignItems: 'center',
                       justifyContent: 'center',
@@ -591,13 +589,13 @@ function WorkOrderPipeline({ statistics }: { statistics: WorkOrderStatistics }) 
           display: 'grid',
           gridTemplateColumns: '1fr 1fr',
           gap: 16,
-          borderTop: '1px solid #ede9e4',
+          borderTop: '1px solid var(--border-subtle)',
           paddingTop: 20,
         }}
       >
         {/* 按类型分布 */}
         <div>
-          <div style={{ fontSize: 13, fontWeight: 600, color: '#5d5b54', marginBottom: 14, letterSpacing: '0.02em' }}>
+          <div style={{ fontSize: 13, fontWeight: 600, color: 'var(--text-secondary)', marginBottom: 14, letterSpacing: '0.02em' }}>
             按类型分布
           </div>
           <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
@@ -621,10 +619,10 @@ function WorkOrderPipeline({ statistics }: { statistics: WorkOrderStatistics }) 
                     <span style={{ fontSize: 13, color: accent, width: 16, textAlign: 'center', flexShrink: 0 }}>
                       {typeIcons[type] || <FileTextOutlined />}
                     </span>
-                    <span style={{ fontSize: 13, color: '#1a1a1a', fontWeight: 500, width: 60, flexShrink: 0 }}>
+                    <span style={{ fontSize: 13, color: 'var(--text-primary)', fontWeight: 500, width: 60, flexShrink: 0 }}>
                       {type}
                     </span>
-                    <div style={{ flex: 1, height: 6, borderRadius: 3, background: '#f0eeec', overflow: 'hidden' }}>
+                    <div style={{ flex: 1, height: 6, borderRadius: 3, background: 'var(--bg-subtle)', overflow: 'hidden' }}>
                       <div
                         style={{
                           height: '100%',
@@ -639,7 +637,7 @@ function WorkOrderPipeline({ statistics }: { statistics: WorkOrderStatistics }) 
                       style={{
                         fontSize: 13,
                         fontWeight: 600,
-                        color: '#1a1a1a',
+                        color: 'var(--text-primary)',
                         width: 32,
                         textAlign: 'right',
                         flexShrink: 0,
@@ -656,7 +654,7 @@ function WorkOrderPipeline({ statistics }: { statistics: WorkOrderStatistics }) 
 
         {/* 按优先级分布 */}
         <div>
-          <div style={{ fontSize: 13, fontWeight: 600, color: '#5d5b54', marginBottom: 14, letterSpacing: '0.02em' }}>
+          <div style={{ fontSize: 13, fontWeight: 600, color: 'var(--text-secondary)', marginBottom: 14, letterSpacing: '0.02em' }}>
             按优先级分布
           </div>
           <div
@@ -674,9 +672,9 @@ function WorkOrderPipeline({ statistics }: { statistics: WorkOrderStatistics }) 
                 <div
                   key={priority}
                   style={{
-                    background: '#fafaf9',
+                    background: 'var(--bg-canvas)',
                     borderRadius: 10,
-                    border: '1px solid #ede9e4',
+                    border: '1px solid var(--border-subtle)',
                     padding: '14px 16px',
                     animation: `fadeInUp 0.4s ease both`,
                     animationDelay: `${i * 60}ms`,
@@ -696,28 +694,28 @@ function WorkOrderPipeline({ statistics }: { statistics: WorkOrderStatistics }) 
                         flexShrink: 0,
                       }}
                     />
-                    <span style={{ fontSize: 12, color: '#5d5b54', fontWeight: 500 }}>{config.label}</span>
+                    <span style={{ fontSize: 12, color: 'var(--text-secondary)', fontWeight: 500 }}>{config.label}</span>
                   </div>
                   <div style={{ display: 'flex', alignItems: 'baseline', gap: 4 }}>
                     <span
                       style={{
                         fontSize: 24,
                         fontWeight: 700,
-                        color: '#1a1a1a',
+                        color: 'var(--text-primary)',
                         lineHeight: 1.1,
                         fontFeatureSettings: '"tnum"',
                       }}
                     >
                       {count}
                     </span>
-                    <span style={{ fontSize: 11, color: '#a4a097' }}>个</span>
+                    <span style={{ fontSize: 11, color: 'var(--text-tertiary)' }}>个</span>
                   </div>
                   {/* 微型进度条 */}
                   <div
                     style={{
                       height: 3,
                       borderRadius: 2,
-                      background: '#f0eeec',
+                      background: 'var(--bg-subtle)',
                       marginTop: 8,
                       overflow: 'hidden',
                     }}
@@ -838,9 +836,9 @@ function WarningPanels({
         <div
           key={panel.title}
           style={{
-            background: '#ffffff',
+            background: 'var(--bg-surface)',
             borderRadius: 12,
-            border: '1px solid #e5e3df',
+            border: '1px solid var(--border-default)',
             borderLeft: `3px solid ${panel.accent}`,
             padding: '20px 20px 16px',
             animation: `fadeInUp 0.5s ease both`,
@@ -874,7 +872,7 @@ function WarningPanels({
             >
               {panel.icon}
             </div>
-            <span style={{ fontSize: 15, fontWeight: 600, color: '#1a1a1a' }}>{panel.title}</span>
+            <span style={{ fontSize: 15, fontWeight: 600, color: 'var(--text-primary)' }}>{panel.title}</span>
             {panel.count > 0 && (
               <span
                 style={{
@@ -896,7 +894,7 @@ function WarningPanels({
 
           {/* 列表 */}
           {panel.items.length === 0 ? (
-            <div style={{ padding: '20px 0', textAlign: 'center', color: '#a4a097', fontSize: 13 }}>
+            <div style={{ padding: '20px 0', textAlign: 'center', color: 'var(--text-tertiary)', fontSize: 13 }}>
               {panel.emptyText}
             </div>
           ) : (
@@ -909,9 +907,9 @@ function WarningPanels({
                     justifyContent: 'space-between',
                     alignItems: 'center',
                     padding: '8px 10px',
-                    background: '#fafaf9',
+                    background: 'var(--bg-canvas)',
                     borderRadius: 6,
-                    border: '1px solid #ede9e4',
+                    border: '1px solid var(--border-subtle)',
                     animation: `fadeInUp 0.3s ease both`,
                     animationDelay: `${ii * 50}ms`,
                     transition: 'border-color 0.15s ease',
@@ -924,7 +922,7 @@ function WarningPanels({
                       style={{
                         fontSize: 13,
                         fontWeight: 500,
-                        color: '#1a1a1a',
+                        color: 'var(--text-primary)',
                         overflow: 'hidden',
                         textOverflow: 'ellipsis',
                         whiteSpace: 'nowrap',
@@ -979,9 +977,9 @@ function RecentWorkOrders({ orders }: { orders: WorkOrder[] }) {
               alignItems: 'center',
               gap: 12,
               padding: '10px 14px',
-              background: '#fafaf9',
+              background: 'var(--bg-canvas)',
               borderRadius: 8,
-              border: '1px solid #ede9e4',
+              border: '1px solid var(--border-subtle)',
               animation: `fadeInUp 0.3s ease both`,
               animationDelay: `${i * 60}ms`,
               transition: 'border-color 0.2s ease',
@@ -1004,7 +1002,7 @@ function RecentWorkOrders({ orders }: { orders: WorkOrder[] }) {
               }}
             />
             <div style={{ flex: 1, minWidth: 0 }}>
-              <div style={{ fontSize: 13, fontWeight: 500, color: '#1a1a1a' }}>
+              <div style={{ fontSize: 13, fontWeight: 500, color: 'var(--text-primary)' }}>
                 {order.work_order_no}
               </div>
               <div
@@ -1033,7 +1031,7 @@ function RecentWorkOrders({ orders }: { orders: WorkOrder[] }) {
             >
               {order.status}
             </span>
-            <span style={{ fontSize: 12, color: '#a4a097', whiteSpace: 'nowrap' }}>
+            <span style={{ fontSize: 12, color: 'var(--text-tertiary)', whiteSpace: 'nowrap' }}>
               {order.created_at ? new Date(order.created_at).toLocaleDateString('zh-CN', { month: 'short', day: 'numeric' }) : ''}
             </span>
           </div>
@@ -1071,7 +1069,7 @@ export function StatsDashboard({ initialData }: StatsDashboardProps) {
   ]
 
   return (
-    <ConfigProvider theme={antdTheme}>
+    <>
       {/* 全局 keyframes */}
       <style>{`
         @keyframes fadeInUp {
@@ -1119,7 +1117,7 @@ export function StatsDashboard({ initialData }: StatsDashboardProps) {
             style={{
               fontSize: 28,
               fontWeight: 600,
-              color: '#1a1a1a',
+              color: 'var(--text-primary)',
               lineHeight: 1.25,
               margin: 0,
               letterSpacing: '-0.01em',
@@ -1157,9 +1155,9 @@ export function StatsDashboard({ initialData }: StatsDashboardProps) {
                 alignItems: 'center',
                 gap: 12,
                 padding: '14px 20px',
-                background: '#ffffff',
+                background: 'var(--bg-surface)',
                 borderRadius: 12,
-                border: '1px solid #e5e3df',
+                border: '1px solid var(--border-default)',
                 textDecoration: 'none',
                 animation: `fadeInUp 0.45s ease both`,
                 animationDelay: `${80 + i * 70}ms`,
@@ -1211,10 +1209,10 @@ export function StatsDashboard({ initialData }: StatsDashboardProps) {
                 {link.icon}
               </div>
               <div style={{ flex: 1, minWidth: 0 }}>
-                <div style={{ fontSize: 14, fontWeight: 600, color: '#1a1a1a', lineHeight: 1.3 }}>
+                <div style={{ fontSize: 14, fontWeight: 600, color: 'var(--text-primary)', lineHeight: 1.3 }}>
                   {link.label}
                 </div>
-                <div style={{ fontSize: 12, color: '#a4a097', marginTop: 1 }}>
+                <div style={{ fontSize: 12, color: 'var(--text-tertiary)', marginTop: 1 }}>
                   进入模块
                 </div>
               </div>
@@ -1288,9 +1286,9 @@ export function StatsDashboard({ initialData }: StatsDashboardProps) {
           {/* 设备状态分布 */}
           <div
             style={{
-              background: '#ffffff',
+              background: 'var(--bg-surface)',
               borderRadius: 12,
-              border: '1px solid #e5e3df',
+              border: '1px solid var(--border-default)',
               padding: '20px 24px',
               animation: 'fadeInUp 0.5s ease both',
               animationDelay: '320ms',
@@ -1298,10 +1296,10 @@ export function StatsDashboard({ initialData }: StatsDashboardProps) {
           >
             <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 18 }}>
               <BarChartOutlined style={{ fontSize: 16, color: '#10b981' }} />
-              <h3 style={{ fontSize: 16, fontWeight: 600, color: '#1a1a1a', margin: 0 }}>
+              <h3 style={{ fontSize: 16, fontWeight: 600, color: 'var(--text-primary)', margin: 0 }}>
                 设备状态分布
               </h3>
-              <span style={{ fontSize: 12, color: '#a4a097', marginLeft: 'auto' }}>
+              <span style={{ fontSize: 12, color: 'var(--text-tertiary)', marginLeft: 'auto' }}>
                 共 {eq.total} 台
               </span>
             </div>
@@ -1311,9 +1309,9 @@ export function StatsDashboard({ initialData }: StatsDashboardProps) {
           {/* 设备分类分布 */}
           <div
             style={{
-              background: '#ffffff',
+              background: 'var(--bg-surface)',
               borderRadius: 12,
-              border: '1px solid #e5e3df',
+              border: '1px solid var(--border-default)',
               padding: '20px 24px',
               animation: 'fadeInUp 0.5s ease both',
               animationDelay: '400ms',
@@ -1321,7 +1319,7 @@ export function StatsDashboard({ initialData }: StatsDashboardProps) {
           >
             <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 18 }}>
               <PieChartOutlined style={{ fontSize: 16, color: '#7b3ff2' }} />
-              <h3 style={{ fontSize: 16, fontWeight: 600, color: '#1a1a1a', margin: 0 }}>
+              <h3 style={{ fontSize: 16, fontWeight: 600, color: 'var(--text-primary)', margin: 0 }}>
                 按分类分布
               </h3>
             </div>
@@ -1332,9 +1330,9 @@ export function StatsDashboard({ initialData }: StatsDashboardProps) {
         {/* ========== 第三行：工单流转 ========== */}
         <div
           style={{
-            background: '#ffffff',
+            background: 'var(--bg-surface)',
             borderRadius: 12,
-            border: '1px solid #e5e3df',
+            border: '1px solid var(--border-default)',
             padding: '24px 28px',
             marginBottom: 28,
             animation: 'fadeInUp 0.5s ease both',
@@ -1343,10 +1341,10 @@ export function StatsDashboard({ initialData }: StatsDashboardProps) {
         >
           <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 20 }}>
             <ThunderboltFilled style={{ fontSize: 16, color: '#f59e0b' }} />
-            <h3 style={{ fontSize: 16, fontWeight: 600, color: '#1a1a1a', margin: 0 }}>
+            <h3 style={{ fontSize: 16, fontWeight: 600, color: 'var(--text-primary)', margin: 0 }}>
               工单流转概览
             </h3>
-            <span style={{ fontSize: 12, color: '#a4a097', marginLeft: 'auto' }}>
+            <span style={{ fontSize: 12, color: 'var(--text-tertiary)', marginLeft: 'auto' }}>
               共 {wo.total} 个工单
             </span>
           </div>
@@ -1365,9 +1363,9 @@ export function StatsDashboard({ initialData }: StatsDashboardProps) {
         {/* ========== 第五行：近期工单（全宽） ========== */}
         <div
           style={{
-            background: '#ffffff',
+            background: 'var(--bg-surface)',
             borderRadius: 12,
-            border: '1px solid #e5e3df',
+            border: '1px solid var(--border-default)',
             padding: '20px 24px',
             animation: 'fadeInUp 0.5s ease both',
             animationDelay: '560ms',
@@ -1376,13 +1374,13 @@ export function StatsDashboard({ initialData }: StatsDashboardProps) {
         >
           <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 16 }}>
             <FileTextOutlined style={{ fontSize: 16, color: '#6366f1' }} />
-            <h3 style={{ fontSize: 16, fontWeight: 600, color: '#1a1a1a', margin: 0 }}>
+            <h3 style={{ fontSize: 16, fontWeight: 600, color: 'var(--text-primary)', margin: 0 }}>
               近期工单
             </h3>
           </div>
           <RecentWorkOrders orders={recentWorkOrders} />
         </div>
       </div>
-    </ConfigProvider>
+    </>
   )
 }

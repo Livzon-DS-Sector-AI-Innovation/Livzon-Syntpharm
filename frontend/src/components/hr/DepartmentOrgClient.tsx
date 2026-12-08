@@ -258,7 +258,7 @@ export default function DepartmentOrgClient({ initialTree, initialStatus }: Depa
         {keyword && <span className="text-xs text-[var(--color-stone)]">搜索时自动展开命中路径</span>}
       </div>
 
-      <div className="overflow-hidden rounded-[10px] border border-[var(--color-hairline)] bg-white">
+      <div className="overflow-hidden rounded-[10px] border border-[var(--color-hairline)] bg-[var(--bg-surface)]">
         <Table<OrgDepartmentNode>
           rowKey="id"
           columns={columns}

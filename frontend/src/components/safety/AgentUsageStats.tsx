@@ -103,7 +103,7 @@ export default function AgentUsageStats({ articleId }: Props) {
                   justifyContent: 'space-between',
                   alignItems: 'center',
                   padding: '8px 12px',
-                  backgroundColor: '#fafaf9',
+                  backgroundColor: 'var(--bg-canvas)',
                   borderRadius: 6,
                   border: '1px solid #f0eeeb',
                 }}

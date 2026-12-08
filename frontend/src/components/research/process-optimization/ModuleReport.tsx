@@ -179,7 +179,7 @@ export function ModuleReport({
               { name: '质量标准草案.md', icon: '📏' },
               { name: '公斤级放大数据.xlsx', icon: '📈' },
             ].map((file, i) => (
-              <div key={i} style={{ padding: '10px 12px', backgroundColor: '#fafafa', borderRadius: 4, display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+              <div key={i} style={{ padding: '10px 12px', backgroundColor: 'var(--bg-canvas)', borderRadius: 4, display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
                 <span>{file.icon} {file.name}</span>
                 <Button size="small" icon={<DownloadOutlined />} onClick={handleDownload}>下载</Button>
               </div>

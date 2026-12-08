@@ -25,7 +25,7 @@ export default function AgentSettingsDrawer({ open, onClose }: Props) {
       destroyOnHidden
       title={
         <span className="flex items-center gap-2">
-          <SettingOutlined className="text-[#5645D4]" />
+          <SettingOutlined className="text-[var(--accent-primary)]" />
           智能体参数设置
         </span>
       }

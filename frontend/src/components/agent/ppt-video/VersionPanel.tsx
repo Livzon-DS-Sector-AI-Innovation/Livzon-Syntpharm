@@ -47,7 +47,7 @@ export default function VersionPanel({ detail }: Props) {
   }
 
   return (
-    <div className="rounded-xl border border-[#E5E3DF] bg-white p-4">
+    <div className="rounded-xl border border-[#E5E3DF] bg-[var(--bg-surface)] p-4">
       <div className="mb-3 flex items-center justify-between">
         <Space size={6}>
           <HistoryOutlined className="text-[#5D5B54]" />
@@ -107,7 +107,7 @@ export default function VersionPanel({ detail }: Props) {
                 'cursor-pointer rounded-lg border p-2.5 transition-colors',
                 isSelected
                   ? 'border-[#6C5CE7] bg-[#FAF8FF]'
-                  : 'border-[#EFEDE9] bg-white hover:border-[#D9D4F5]',
+                  : 'border-[#EFEDE9] bg-[var(--bg-surface)] hover:border-[#D9D4F5]',
               ].join(' ')}
             >
               <div className="flex items-center justify-between gap-2">

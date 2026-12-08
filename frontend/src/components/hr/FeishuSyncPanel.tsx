@@ -93,7 +93,7 @@ export default function FeishuSyncPanel({ onSynced }: { onSynced?: () => void })
             />
           </Col>
           <Col span={6}>
-            <div className="text-sm text-gray-500 mb-1">同步率</div>
+            <div className="text-sm text-[var(--text-tertiary)] mb-1">同步率</div>
             <Tag color={syncRate >= 90 ? 'success' : syncRate >= 50 ? 'warning' : 'error'}>
               {syncRate}%
             </Tag>

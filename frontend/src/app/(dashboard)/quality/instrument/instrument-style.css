@@ -81,7 +81,7 @@
 
 .instrument-stat-card {
   position: relative;
-  background: white;
+  background: var(--bg-surface);
   padding: 16px;
   border-radius: var(--ins-card-radius);
   border: 1px solid var(--ins-border);
@@ -188,7 +188,7 @@
 
 .alert-card {
   flex: 1;
-  background: white;
+  background: var(--bg-surface);
   border-radius: var(--ins-card-radius);
   border: 1px solid var(--ins-border);
   overflow: hidden;
@@ -242,7 +242,7 @@
 }
 
 .alert-item:hover {
-  background: #f1f5f9;
+  background: var(--bg-subtle);
 }
 
 .alert-item-main {
@@ -301,7 +301,7 @@
   align-items: center;
   gap: 8px;
   padding: 16px 12px;
-  background: white;
+  background: var(--bg-surface);
   border: 1px solid var(--ins-border);
   border-radius: var(--ins-card-radius);
   cursor: pointer;
@@ -376,7 +376,7 @@
 
 /* ---- 记录卡片 ---- */
 .record-card {
-  background: white;
+  background: var(--bg-surface);
   border-radius: var(--ins-card-radius);
   border: 1px solid var(--ins-border);
   padding: 16px;
@@ -440,7 +440,7 @@
 
 /* ---- 仪器台账卡片 ---- */
 .instrument-card {
-  background: white;
+  background: var(--bg-surface);
   border-radius: var(--ins-card-radius);
   border: 1px solid var(--ins-border);
   padding: 16px;
@@ -546,15 +546,6 @@
 }
 
 /* ---- 抽屉 ---- */
-.instrument-drawer .ant-drawer-body {
-  padding: 16px;
-}
-
-@media (min-width: 768px) {
-  .instrument-drawer .ant-drawer-body {
-    padding: 24px;
-  }
-}
 
 /* ---- 分页 ---- */
 .pagination-mobile {
@@ -587,7 +578,7 @@
 
 /* ---- 通用卡片容器 ---- */
 .ins-card {
-  background: white;
+  background: var(--bg-surface);
   border-radius: var(--ins-card-radius);
   border: 1px solid var(--ins-border);
   box-shadow: var(--ins-shadow-sm);
@@ -595,16 +586,9 @@
 
 /* ---- 移动端表格优化 ---- */
 @media (max-width: 767px) {
-  .instrument-page > .ant-table-wrapper,
-  .instrument-page .ins-card > .ant-table-wrapper {
-    overflow-x: auto;
-    -webkit-overflow-scrolling: touch;
-  }
+  
 
-  .instrument-page > .ant-table-wrapper > .ant-table,
-  .instrument-page .ins-card > .ant-table-wrapper > .ant-table {
-    min-width: 600px;
-  }
+  
 
   /* 展开行内嵌套的小表格 - 设置合理最小宽度，支持横向滚动 */
   .instrument-page .instrument-expand-section {
@@ -612,20 +596,9 @@
     -webkit-overflow-scrolling: touch;
   }
 
-  .instrument-page .ant-table-expanded-row .ant-table,
-  .instrument-page .instrument-expand-section .ant-table {
-    min-width: 520px !important;
-    width: auto !important;
-  }
+  
 
-  .instrument-page .ant-table-expanded-row .ant-table-thead > tr > th,
-  .instrument-page .ant-table-expanded-row .ant-table-tbody > tr > td,
-  .instrument-page .instrument-expand-section .ant-table-thead > tr > th,
-  .instrument-page .instrument-expand-section .ant-table-tbody > tr > td {
-    white-space: nowrap;
-    padding: 6px 4px;
-    font-size: 12px;
-  }
+  
 
   .instrument-page .ant-pagination {
     flex-wrap: wrap;
@@ -644,7 +617,7 @@
   }
 
   .calibration-record-item {
-    background: #ffffff;
+    background: var(--bg-surface);
     border-radius: 8px;
     padding: 10px;
     border: 1px solid var(--ins-border);
@@ -707,10 +680,7 @@
 
 /* ---- 移动端Modal优化 ---- */
 @media (max-width: 767px) {
-  .instrument-page .ant-modal {
-    max-width: calc(100vw - 16px) !important;
-    margin: 8px auto !important;
-  }
+  
   
   .instrument-page .ant-modal .ant-modal-body {
     max-height: 60vh;

@@ -50,46 +50,6 @@ const energyTypeConfig: Record<string, ReturnType<typeof luxuryPill>> = {
 
 // ── 表格样式 ──
 
-const detailTableStyles = `
-.luxury-detail-table .ant-table-thead > tr > th {
-  font-size: 11px;
-  text-transform: uppercase;
-  letter-spacing: 1px;
-  color: #a4a097;
-  background: #fafaf9;
-  border-bottom: 1px solid #ede9e4;
-  padding: 10px 16px;
-  font-weight: 600;
-}
-.luxury-detail-table .ant-table-thead > tr > th::before {
-  display: none;
-}
-.luxury-detail-table .ant-table-tbody > tr > td {
-  border-bottom: 1px solid #ede9e4;
-  border-inline-end: none;
-  padding: 10px 16px;
-  font-size: 13px;
-  color: #37352f;
-}
-.luxury-detail-table .ant-table-tbody > tr > td:last-child {
-  border-inline-end: none;
-}
-.luxury-detail-table .ant-table-tbody > tr:hover > td {
-  background: #f6f3ff !important;
-}
-.luxury-detail-table .ant-table-tbody > tr:hover > td:first-child {
-  box-shadow: inset 2px 0 0 #5645d4;
-}
-.luxury-detail-table .ant-table {
-  border-inline-start: none !important;
-  border-inline-end: none !important;
-}
-.luxury-detail-table .ant-table-container {
-  border-inline-start: none !important;
-  border-inline-end: none !important;
-}
-`
-
 // ── 分组标题 ──
 
 function SectionLabel({
@@ -303,7 +263,6 @@ export function CollectLogDetailDrawer({
         </Button>
       }
     >
-      <style>{detailTableStyles}</style>
       <Spin spinning={loading}>
         {detail ? (
           <>

@@ -57,7 +57,7 @@ export default function ProjectSettingsCard({ detail, voices, onOpenSettings, on
     : `跟随默认 · ${highlightStyleLabel(detail.module_highlight_style)}`
 
   return (
-    <div className="rounded-xl border border-[#E5E3DF] bg-white p-4">
+    <div className="rounded-xl border border-[#E5E3DF] bg-[var(--bg-surface)] p-4">
       <div className="mb-1 flex items-center justify-between">
         <Typography.Text strong>项目设置</Typography.Text>
         <Tag color={STATUS_COLOR[detail.status] ?? 'default'} className="!m-0">

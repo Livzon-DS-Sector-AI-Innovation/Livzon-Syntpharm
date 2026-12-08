@@ -336,8 +336,8 @@ export default function CalibrationRecordsPage() {
     <div className="instrument-page">
       <div className="instrument-toolbar">
         <div>
-          <h1 style={{ fontSize: isMobile ? '18px' : '24px', fontWeight: 700, margin: 0, color: '#1f2937' }}>校准记录</h1>
-          <p style={{ fontSize: isMobile ? '12px' : '14px', color: '#6b7280', margin: '4px 0 0 0' }}>管理仪器校准记录，追踪校准周期</p>
+          <h1 style={{ fontSize: isMobile ? '18px' : '24px', fontWeight: 700, margin: 0, color: 'var(--text-primary)' }}>校准记录</h1>
+          <p style={{ fontSize: isMobile ? '12px' : '14px', color: 'var(--text-secondary)', margin: '4px 0 0 0' }}>管理仪器校准记录，追踪校准周期</p>
         </div>
         <Space wrap size={8}>
           {!isMobile && (
@@ -431,10 +431,10 @@ export default function CalibrationRecordsPage() {
               )}
             </div>
             <div className="pagination-mobile">
-              <span style={{ color: '#6b7280', fontSize: 13 }}>共 {total} 条</span>
+              <span style={{ color: 'var(--text-secondary)', fontSize: 13 }}>共 {total} 条</span>
               <Space>
                 <Button disabled={page === 1} onClick={() => setPage(page - 1)}>上一页</Button>
-                <span style={{ color: '#1f2937', fontWeight: 500 }}>{page}</span>
+                <span style={{ color: 'var(--text-primary)', fontWeight: 500 }}>{page}</span>
                 <Button disabled={page * pageSize >= total} onClick={() => setPage(page + 1)}>下一页</Button>
               </Space>
             </div>
@@ -517,7 +517,7 @@ export default function CalibrationRecordsPage() {
           </Form.Item>
         </Form>
 
-        <div style={{ position: 'absolute', bottom: 0, left: 0, right: 0, padding: 16, background: '#fff', borderTop: '1px solid #e5e7eb' }}>
+        <div style={{ position: 'absolute', bottom: 0, left: 0, right: 0, padding: 16, background: 'var(--bg-surface)', borderTop: '1px solid #e5e7eb' }}>
           <Space style={{ width: '100%', justifyContent: 'flex-end' }}>
             <Button onClick={() => setCreateDrawerVisible(false)}>取消</Button>
             <Button type="primary" onClick={handleCreateSubmit} loading={submitLoading}>创建</Button>
@@ -591,7 +591,7 @@ export default function CalibrationRecordsPage() {
           </Form.Item>
         </Form>
 
-        <div style={{ position: 'absolute', bottom: 0, left: 0, right: 0, padding: 16, background: '#fff', borderTop: '1px solid #e5e7eb' }}>
+        <div style={{ position: 'absolute', bottom: 0, left: 0, right: 0, padding: 16, background: 'var(--bg-surface)', borderTop: '1px solid #e5e7eb' }}>
           <Space style={{ width: '100%', justifyContent: 'flex-end' }}>
             <Button onClick={() => setEditDrawerVisible(false)}>取消</Button>
             <Button type="primary" onClick={handleEditSubmit} loading={submitLoading}>保存</Button>

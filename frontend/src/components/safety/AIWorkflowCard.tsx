@@ -27,7 +27,7 @@ interface Props {
 const CARD_STYLE: React.CSSProperties = {
   borderRadius: 12,
   border: '1px solid #e5e3df',
-  background: '#ffffff',
+  background: 'var(--bg-surface)',
   padding: '20px 20px 16px',
   marginBottom: 12,
 }
@@ -89,7 +89,7 @@ export default function AIWorkflowCard({
             width: 44,
             height: 44,
             borderRadius: 10,
-            background: '#f0eeec',
+            background: 'var(--bg-subtle)',
             display: 'flex',
             alignItems: 'center',
             justifyContent: 'center',
@@ -105,7 +105,7 @@ export default function AIWorkflowCard({
           <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
             <Text
               strong
-              style={{ fontSize: 16, fontWeight: 500, color: '#37352f', lineHeight: 1.55 }}
+              style={{ fontSize: 16, fontWeight: 500, color: 'var(--text-primary)', lineHeight: 1.55 }}
             >
               {workflow.workflow_name}
             </Text>
@@ -121,7 +121,7 @@ export default function AIWorkflowCard({
               style={{
                 fontSize: 14,
                 fontWeight: 400,
-                color: '#787671',
+                color: 'var(--text-secondary)',
                 margin: '4px 0 0',
                 lineHeight: 1.5,
               }}
@@ -183,7 +183,7 @@ export default function AIWorkflowCard({
             size="small"
             icon={<EditOutlined />}
             onClick={() => onEdit(workflow)}
-            style={{ borderRadius: 8, borderColor: '#e5e3df', color: '#37352f' }}
+            style={{ borderRadius: 8, borderColor: '#e5e3df', color: 'var(--text-primary)' }}
           >
             编辑
           </Button>

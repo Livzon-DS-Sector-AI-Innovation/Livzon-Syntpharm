@@ -175,8 +175,9 @@ export default function DepartmentTreeSelect({
         onSelect?.(null)
       }}
       popupRender={() => (
-        <div style={{ padding: 8, width: 360 }}>
+        <div style={{ padding: 10, width: 360 }}>
           <Input
+            size="small"
             allowClear
             autoFocus
             value={keyword}
@@ -191,16 +192,18 @@ export default function DepartmentTreeSelect({
           ) : isError ? (
             // 接口失败（401/403/500）不能伪装成「没有数据」：UAT 曾因 HR 组织同步失败
             // 导致部门表为空，运维误判成前端问题。
-            <div style={{ padding: '12px 0', textAlign: 'center', color: '#b45309' }}>
+            <div style={{ padding: '12px 0', textAlign: 'center', color: 'var(--sem-warning)' }}>
               部门加载失败，请稍后重试
               <Button type="link" size="small" onClick={() => void refetch()}>
                 重试
               </Button>
             </div>
           ) : visibleRows.length === 0 ? (
-            <div style={{ padding: '12px 0', textAlign: 'center', color: '#999' }}>未找到匹配的部门</div>
+            <div style={{ padding: '12px 0', textAlign: 'center', color: 'var(--color-text-tertiary)' }}>
+              未找到匹配的部门
+            </div>
           ) : (
-            <div style={{ maxHeight: 320, overflow: 'auto' }}>
+            <div style={{ maxHeight: 320, overflow: 'auto', borderTop: '1px solid var(--color-border-light)', paddingTop: 6 }}>
               <Tree
                 key={`dept-tree-${keyword}`}
                 blockNode

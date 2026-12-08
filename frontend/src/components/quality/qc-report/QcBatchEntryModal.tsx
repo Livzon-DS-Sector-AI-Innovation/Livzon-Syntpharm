@@ -75,7 +75,7 @@ export function QcBatchEntryModal({ open, productId, onClose, onCreated }: Props
     <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
       <button type="button" aria-label="关闭" onClick={close} className="absolute inset-0 bg-[#1a1a1a]/25" />
 
-      <section className="relative w-full max-w-[560px] overflow-hidden rounded-2xl bg-white shadow-[0_28px_70px_rgba(23,26,40,0.28)]">
+      <section className="relative w-full max-w-[560px] overflow-hidden rounded-2xl bg-[var(--bg-surface)] shadow-[0_28px_70px_rgba(23,26,40,0.28)]">
         <header className="flex items-start justify-between border-b border-[#E9EAF2] bg-[linear-gradient(135deg,#F8F7FE,#F1EFFD)] px-5 py-4">
           <div>
             <h3 className="flex items-center gap-2.5 text-[16px] font-extrabold tracking-[-0.01em] text-[#1F2937]">
@@ -89,7 +89,7 @@ export function QcBatchEntryModal({ open, productId, onClose, onCreated }: Props
           <button
             type="button"
             onClick={close}
-            className="h-8 w-8 rounded-lg border border-[#E9EAF2] bg-white text-[13px] text-[#6B7280] transition-colors hover:border-[#4F46C9] hover:text-[#4F46C9]"
+            className="h-8 w-8 rounded-lg border border-[#E9EAF2] bg-[var(--bg-surface)] text-[13px] text-[#6B7280] transition-colors hover:border-[#4F46C9] hover:text-[#4F46C9]"
             aria-label="关闭"
           >
             ✕

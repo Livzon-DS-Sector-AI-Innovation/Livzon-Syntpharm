@@ -344,10 +344,10 @@ export default function HazardInspectionFlow({ variant = 'page', onDone }: Props
         <div style={{ marginBottom: 24 }}>
           <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
             <div>
-              <h1 style={{ fontSize: 18, fontWeight: 600, margin: 0, color: '#1a1a1a' }}>
+              <h1 style={{ fontSize: 18, fontWeight: 600, margin: 0, color: 'var(--text-primary)' }}>
                 隐患登记
               </h1>
-              <Text style={{ color: '#5d5b54' }}>登记隐患信息并提交台账</Text>
+              <Text style={{ color: 'var(--text-secondary)' }}>登记隐患信息并提交台账</Text>
             </div>
             <Space>
               <Button icon={<InboxOutlined />} onClick={() => { loadDrafts(); setDraftDrawerOpen(true) }}>
@@ -369,8 +369,8 @@ export default function HazardInspectionFlow({ variant = 'page', onDone }: Props
     <div>
       <div style={{ marginBottom: 20, display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
         <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
-          <SearchOutlined style={{ color: '#5645d4', fontSize: 18 }} />
-          <span style={{ fontSize: 16, fontWeight: 600, color: '#1a1a1a' }}>隐患登记</span>
+          <SearchOutlined style={{ color: 'var(--accent-primary)', fontSize: 18 }} />
+          <span style={{ fontSize: 16, fontWeight: 600, color: 'var(--text-primary)' }}>隐患登记</span>
         </div>
         <Button icon={<InboxOutlined />} onClick={() => { loadDrafts(); setDraftDrawerOpen(true) }}>
           草稿箱

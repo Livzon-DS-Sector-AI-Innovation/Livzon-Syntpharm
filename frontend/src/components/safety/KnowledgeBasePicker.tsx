@@ -158,7 +158,7 @@ export default function KnowledgeBasePicker({ open, onClose, onSelect, excludeId
                   style={{ marginRight: 12 }}
                 />
                 <div style={{ flex: 1 }}>
-                  <Text style={{ fontSize: 14, color: '#37352f' }}>{article.title}</Text>
+                  <Text style={{ fontSize: 14, color: 'var(--text-primary)' }}>{article.title}</Text>
                   <div style={{ marginTop: 4, display: 'flex', gap: 8, alignItems: 'center' }}>
                     {article.category && (
                       <Tag color="blue" style={{ borderRadius: 4, fontSize: 11 }}>

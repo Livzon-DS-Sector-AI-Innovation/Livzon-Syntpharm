@@ -105,7 +105,7 @@ export function HazardIdentificationNewPageClient() {
 
       {/* 步骤引导 */}
       <Card
-        style={{ marginBottom: 24, borderRadius: 12, border: '1px solid #e5e3df', background: '#fafaf9' }}
+        style={{ marginBottom: 24, borderRadius: 12, border: '1px solid #e5e3df', background: 'var(--bg-canvas)' }}
         styles={{ body: { padding: '16px 24px' } }}
       >
         <Steps
@@ -121,7 +121,7 @@ export function HazardIdentificationNewPageClient() {
 
       {/* 表单 */}
       <Card style={{ borderRadius: 12, border: '1px solid #e5e3df' }}>
-        <Title level={5} style={{ marginBottom: 20, color: '#1a1a1a' }}>
+        <Title level={5} style={{ marginBottom: 20, color: 'var(--text-primary)' }}>
           ① 基础信息
         </Title>
 
@@ -175,7 +175,7 @@ export function HazardIdentificationNewPageClient() {
 
           {/* 附件上传区 */}
           <div style={{ marginBottom: 24 }}>
-            <Title level={5} style={{ marginBottom: 4, color: '#1a1a1a' }}>
+            <Title level={5} style={{ marginBottom: 4, color: 'var(--text-primary)' }}>
               ② 岗位资料附件
             </Title>
             <Text type="secondary" style={{ display: 'block', marginBottom: 12, fontSize: 13 }}>
@@ -197,9 +197,9 @@ export function HazardIdentificationNewPageClient() {
                 style={{ borderRadius: 12 }}
               >
                 <div style={{ padding: '20px 0' }}>
-                  <UploadOutlined style={{ fontSize: 32, color: '#5645d4' }} />
-                  <p style={{ marginTop: 8, color: '#37352f' }}>拖拽或点击上传 SOP/操作规程</p>
-                  <p style={{ color: '#787671', fontSize: 12 }}>
+                  <UploadOutlined style={{ fontSize: 32, color: 'var(--accent-primary)' }} />
+                  <p style={{ marginTop: 8, color: 'var(--text-primary)' }}>拖拽或点击上传 SOP/操作规程</p>
+                  <p style={{ color: 'var(--text-secondary)', fontSize: 12 }}>
                     支持 PDF、Word、Excel、文本文件
                   </p>
                 </div>

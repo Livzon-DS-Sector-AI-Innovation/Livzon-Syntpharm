@@ -254,7 +254,7 @@ export function PilotWorkflowDetail({ workflowId, initialWorkflow }: Props) {
 
 
       {workflow.input_document_path && (
-        <div className="mb-4 rounded-lg border border-gray-200 bg-gray-50 p-4">
+        <div className="mb-4 rounded-lg border border-[var(--border-default)] bg-[var(--bg-subtle)] p-4">
           <Text type="secondary">已上传文档: </Text>
           <Text>{workflow.input_document_path.split('/').pop()}</Text>
         </div>
@@ -310,12 +310,12 @@ export function PilotWorkflowDetail({ workflowId, initialWorkflow }: Props) {
 
 function StepCard({ step }: { step: PilotWorkflowStep }) {
   const bgColors: Record<PilotWorkflowStepStatus, string> = {
-    pending: 'bg-gray-50 border-gray-200',
+    pending: 'bg-[var(--bg-subtle)] border-[var(--border-default)]',
     running: 'bg-blue-50 border-blue-300',
     waiting_approval: 'bg-yellow-50 border-yellow-300',
     completed: 'bg-green-50 border-green-300',
     failed: 'bg-red-50 border-red-300',
-    skipped: 'bg-gray-50 border-gray-200',
+    skipped: 'bg-[var(--bg-subtle)] border-[var(--border-default)]',
   }
 
   return (
@@ -354,7 +354,7 @@ function StepDetail({ step }: { step: PilotWorkflowStep }) {
               key: 'output',
               label: '输出数据',
               children: (
-                <pre className="max-h-96 overflow-auto rounded bg-gray-50 p-3 text-xs">
+                <pre className="max-h-96 overflow-auto rounded bg-[var(--bg-subtle)] p-3 text-xs">
                   {JSON.stringify(step.output_data, null, 2)}
                 </pre>
               ),

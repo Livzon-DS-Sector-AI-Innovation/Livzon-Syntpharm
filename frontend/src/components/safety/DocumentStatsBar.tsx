@@ -149,7 +149,7 @@ export default function DocumentStatsBar({
                 flexShrink: 0,
               }}
             />
-            <span style={{ color: '#787671' }}>{pill.icon}</span>
+            <span style={{ color: 'var(--text-secondary)' }}>{pill.icon}</span>
             <span>{pill.label}</span>
             <span
               style={{

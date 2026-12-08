@@ -2,7 +2,6 @@
 
 import type { ReactNode } from 'react'
 import Link from 'next/link'
-import { Tag } from 'antd'
 import {
   ArrowRightOutlined,
   AuditOutlined,
@@ -14,6 +13,7 @@ import {
   TeamOutlined,
   ToolOutlined,
 } from '@ant-design/icons'
+import { StatusBadge } from '@/components/ui'
 
 export interface SettingsOverviewEntry {
   key: string
@@ -21,7 +21,6 @@ export interface SettingsOverviewEntry {
   description: string
   path: string
   icon: 'team' | 'security' | 'login' | 'audit' | 'config' | 'menu' | 'ops'
-  /** 是否具备该功能的管理权限（否则为只读） */
   manageable: boolean
 }
 
@@ -42,10 +41,7 @@ const ICONS: Record<SettingsOverviewEntry['icon'], ReactNode> = {
 }
 
 /**
- * 系统管理概览：按当前账号权限渲染的功能入口。
- *
- * 只展示服务端已过滤好的条目，客户端不再做权限判断 ——
- * 避免出现「先渲染全部卡片、拿到权限后再消失」的闪烁。
+ * 系统管理概览（极简分组矩阵，精简冗余提示语，原生双模式适配）。
  */
 export function SettingsOverviewClient({ groups }: { groups: SettingsOverviewGroup[] }) {
   return (
@@ -53,36 +49,34 @@ export function SettingsOverviewClient({ groups }: { groups: SettingsOverviewGro
       {groups.map((group) => (
         <section key={group.key}>
           <div className="mb-3 flex items-center gap-2">
-            <span className="text-[15px] font-semibold text-[var(--color-ink)]">{group.title}</span>
-            <Tag className="!m-0 !text-[11px]">{group.items.length}</Tag>
+            <h2 className="m-0 text-[14.5px] font-semibold text-[var(--text-primary)]">
+              {group.title}
+            </h2>
+            <span className="tabular-nums-strict rounded-[5px] bg-[var(--bg-subtle)] px-1.5 py-0.5 text-[11px] font-medium text-[var(--text-tertiary)]">
+              {group.items.length}
+            </span>
           </div>
           <div className="grid grid-cols-1 gap-3 md:grid-cols-2 xl:grid-cols-3">
             {group.items.map((item) => (
               <Link
                 key={item.key}
                 href={item.path}
-                className="group flex items-start gap-3 rounded-[var(--rounded-lg)] border border-[var(--color-hairline)] bg-[var(--color-canvas)] p-4 transition-colors hover:border-[var(--color-primary)]"
+                className="io-card-interactive group flex items-center gap-3.5 p-4"
               >
-                <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-[var(--rounded-md)] bg-[var(--color-surface)] text-[var(--color-primary)]">
+                <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-[8px] bg-[var(--brand-tint)] text-[15px] text-[var(--brand-primary)] transition-colors group-hover:bg-[var(--brand-primary)] group-hover:text-white">
                   {ICONS[item.icon] ?? <ControlOutlined />}
                 </span>
                 <div className="min-w-0 flex-1">
                   <div className="flex flex-wrap items-center gap-2">
-                    <span className="text-[14px] font-medium text-[var(--color-ink)]">
+                    <span className="text-[14px] font-medium text-[var(--text-primary)] transition-colors group-hover:text-[var(--brand-primary)]">
                       {item.title}
                     </span>
-                    <Tag
-                      color={item.manageable ? 'blue' : 'default'}
-                      className="!m-0 !text-[11px]"
-                    >
-                      {item.manageable ? '可管理' : '仅查看'}
-                    </Tag>
+                    <StatusBadge tone={item.manageable ? 'brand' : 'neutral'} hideDot>
+                      {item.manageable ? '可管理' : '只读'}
+                    </StatusBadge>
                   </div>
-                  <p className="m-0 mt-1 text-[12px] leading-5 text-[var(--color-steel)]">
-                    {item.description}
-                  </p>
                 </div>
-                <ArrowRightOutlined className="mt-2 shrink-0 text-[var(--color-steel)] opacity-0 transition-opacity group-hover:opacity-100" />
+                <ArrowRightOutlined className="shrink-0 text-[12px] text-[var(--text-tertiary)] opacity-0 transition-all group-hover:translate-x-0.5 group-hover:text-[var(--brand-primary)] group-hover:opacity-100" />
               </Link>
             ))}
           </div>

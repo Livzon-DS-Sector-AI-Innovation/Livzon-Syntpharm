@@ -1,10 +1,16 @@
 'use client'
 
 import { useRouter } from 'next/navigation'
-import { Table, Tag, Space, Popconfirm } from 'antd'
-import type { ColumnsType } from 'antd/es/table'
-import { EyeOutlined, DeleteOutlined } from '@ant-design/icons'
+import { Button } from 'antd'
+import { DeleteOutlined, EyeOutlined } from '@ant-design/icons'
+import { useAppError } from '@/components/common/AppErrorProvider'
 import { Candidate } from '@/types/hr'
+import {
+  DataTable,
+  StatusBadge,
+  type DataTableColumn,
+  type StatusTone,
+} from '@/components/ui'
 
 interface CandidateListViewProps {
   candidates: Candidate[]
@@ -13,7 +19,15 @@ interface CandidateListViewProps {
   pageSize: number
   loading: boolean
   onPageChange: (page: number, pageSize: number) => void
-  onDelete: (id: string) => void
+  onDelete: (id: string) => Promise<void> | void
+  onBatchDelete?: (ids: string[]) => Promise<void> | void
+}
+
+const RECOMMENDATION_TONE: Record<string, StatusTone> = {
+  强烈推荐: 'success',
+  推荐: 'brand',
+  待定: 'warning',
+  不推荐: 'error',
 }
 
 export default function CandidateListView({
@@ -24,38 +38,65 @@ export default function CandidateListView({
   loading,
   onPageChange,
   onDelete,
+  onBatchDelete,
 }: CandidateListViewProps) {
   const router = useRouter()
+  const { modal } = useAppError()
 
   const handleRowClick = (record: Candidate) => {
     const ids = candidates.map((c) => c.id)
     const currentIndex = ids.indexOf(record.id)
-    sessionStorage.setItem(
-      'candidate_list_context',
-      JSON.stringify({ ids, currentIndex })
-    )
+    sessionStorage.setItem('candidate_list_context', JSON.stringify({ ids, currentIndex }))
     router.push(`/hr/recruitment/${record.id}`)
   }
 
-  const recommendationColors: Record<string, string> = {
-    '强烈推荐': 'green',
-    '推荐': 'blue',
-    '待定': 'orange',
-    '不推荐': 'red',
+  const confirmDelete = (records: Candidate[], clearSelection: () => void) => {
+    if (records.length === 0) return
+    modal.confirm({
+      title: records.length === 1 ? '确认删除' : `确认批量删除 ${records.length} 位候选人？`,
+      content:
+        records.length === 1
+          ? `确定要删除候选人「${records[0].name}」的简历吗？`
+          : `确定要删除选中的 ${records.length} 位候选人简历吗？`,
+      okText: '删除',
+      okButtonProps: { danger: true },
+      cancelText: '取消',
+      onOk: async () => {
+        if (records.length === 1) {
+          await onDelete(records[0].id)
+        } else if (onBatchDelete) {
+          await onBatchDelete(records.map((r) => r.id))
+        } else {
+          for (const item of records) {
+            await onDelete(item.id)
+          }
+        }
+        clearSelection()
+      },
+    })
   }
 
-  const columns: ColumnsType<Candidate> = [
+  const columns: DataTableColumn<Candidate>[] = [
     {
       title: '姓名',
       dataIndex: 'name',
       key: 'name',
-      width: 100,
+      width: 112,
+      render: (name: string, record: Candidate) => (
+        <button
+          type="button"
+          onClick={() => handleRowClick(record)}
+          className="cursor-pointer font-medium text-[var(--brand-primary)] hover:underline"
+        >
+          {name}
+        </button>
+      ),
     },
     {
       title: '应聘职位',
       dataIndex: 'position',
       key: 'position',
-      width: 140,
+      width: 150,
     },
     {
       title: '性别',
@@ -67,77 +108,84 @@ export default function CandidateListView({
       title: '学校',
       dataIndex: 'school',
       key: 'school',
-      width: 160,
+      width: 170,
       ellipsis: true,
     },
     {
       title: '学历',
       dataIndex: 'education',
       key: 'education',
-      width: 80,
+      width: 90,
     },
     {
       title: '专业',
       dataIndex: 'major',
       key: 'major',
-      width: 120,
+      width: 140,
       ellipsis: true,
     },
     {
       title: '推荐等级',
       dataIndex: 'recommendation_level',
       key: 'recommendation_level',
-      width: 100,
+      width: 112,
       render: (val: string) =>
         val ? (
-          <Tag color={recommendationColors[val] || 'default'}>{val}</Tag>
+          <StatusBadge tone={RECOMMENDATION_TONE[val] ?? 'neutral'}>{val}</StatusBadge>
         ) : (
-          '-'
+          <span className="text-[var(--text-tertiary)]">—</span>
         ),
-    },
-    {
-      title: '操作',
-      key: 'action',
-      width: 140,
-      fixed: 'right',
-      render: (_: unknown, record: Candidate) => (
-        <Space size="small">
-          <a onClick={() => handleRowClick(record)}>
-            <EyeOutlined /> 查看
-          </a>
-          <Popconfirm
-            title="确认删除"
-            description={`确定要删除候选人「${record.name}」的简历吗？`}
-            onConfirm={() => onDelete(record.id)}
-            okText="删除"
-            cancelText="取消"
-            okButtonProps={{ danger: true }}
-          >
-            <a className="text-red-500" onClick={(e) => e.stopPropagation()}>
-              <DeleteOutlined /> 删除
-            </a>
-          </Popconfirm>
-        </Space>
-      ),
     },
   ]
 
   return (
-    <Table
+    <DataTable<Candidate>
+      tableId="hr-recruitment-candidates"
       columns={columns}
       dataSource={candidates}
       rowKey="id"
       loading={loading}
+      defaultDensity="small"
+      columnFilterMode="manual"
+      selectable
+      renderSingleActions={(record, { clearSelection }) => (
+        <>
+          <Button
+            size="small"
+            type="primary"
+            icon={<EyeOutlined />}
+            onClick={() => handleRowClick(record)}
+          >
+            查看简历
+          </Button>
+          <Button
+            size="small"
+            danger
+            icon={<DeleteOutlined />}
+            onClick={() => confirmDelete([record], clearSelection)}
+          >
+            删除
+          </Button>
+        </>
+      )}
+      renderBatchActions={(records, { clearSelection }) => (
+        <Button
+          size="small"
+          danger
+          icon={<DeleteOutlined />}
+          onClick={() => confirmDelete(records, clearSelection)}
+        >
+          批量删除 ({records.length})
+        </Button>
+      )}
       pagination={{
         current: page,
         pageSize,
         total,
-        showSizeChanger: true,
-        showTotal: (t) => `共 ${t} 条`,
+        showQuickJumper: true,
         onChange: onPageChange,
       }}
-      scroll={{ x: 900 }}
-      size="small"
+      scroll={{ x: 860 }}
     />
   )
 }

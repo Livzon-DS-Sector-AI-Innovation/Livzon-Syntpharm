@@ -19,16 +19,18 @@ import { ModuleIcon } from "@/components/Icons"
 import { logout } from "@/actions/auth"
 import type { ResolvedModule } from "@/lib/menu/resolve"
 import { useSidebarStore } from "@/stores/sidebar"
+import { BrandMark } from "./BrandMark"
 import { MenuLockLabel } from "./MenuLockLabel"
 import { TopNavSearch } from "./TopNavSearch"
 import { TopNavNotifications } from "./TopNavNotifications"
 import { TopNavModuleTabs } from "./TopNavModuleTabs"
+import { ThemeSwitcher } from "./ThemeSwitcher"
 
 interface TopNavProps {
   onMenuClick?: () => void
-  /** 服务端下发的权限视图解析后的菜单树（由 AppShell 统一计算，避免本组件重复解析） */
+  /** 服务端下发的权限视图解析后的菜单树（由 AppShell 统一计算） */
   menus: ResolvedModule[]
-  /** 当前登录用户（服务端下发，避免首屏先显示「未登录」再跳成用户名） */
+  /** 当前登录用户（服务端下发） */
   userName: string
   avatarUrl?: string | null
 }
@@ -43,7 +45,6 @@ export function TopNav({ onMenuClick, menus, userName, avatarUrl }: TopNavProps)
 
   const handleLogout = async () => {
     setLoggingOut(true)
-    // 退出前清空客户端缓存：否则下一个账号登录后会先复用上一个账号的用户/权限数据
     queryClient.clear()
     try {
       await logout()
@@ -52,117 +53,128 @@ export function TopNav({ onMenuClick, menus, userName, avatarUrl }: TopNavProps)
     }
   }
 
-  const displayName = userName
-
   return (
-    <header className="h-16 bg-[var(--color-canvas)] border-b border-[var(--color-hairline)] flex items-center px-5 shrink-0">
-      {/* Mobile menu button */}
-      <button
-        onClick={onMenuClick}
-        className="w-8 h-8 flex items-center justify-center rounded-[var(--rounded-sm)] text-[var(--color-steel)] hover:text-[var(--color-charcoal)] hover:bg-[var(--color-surface)] transition-colors mr-2 md:hidden"
-      >
-        <MenuOutlined style={{ fontSize: 18 }} />
-      </button>
-
-      {/* Logo：点击回到首页工作台 */}
-      <Link href="/home" className="flex items-center gap-2.5 mr-6 shrink-0">
-        <div className="w-7 h-7 rounded-[var(--rounded-md)] bg-[var(--color-primary)] flex items-center justify-center">
-          <span className="text-white text-xs font-semibold">API</span>
-        </div>
-        <div className="flex flex-col">
-          <span className="text-[var(--color-charcoal)] text-[15px] font-semibold tracking-tight leading-tight">
-            原料药
-          </span>
-          <span className="text-[var(--color-steel)] text-[11px] leading-tight hidden md:block">
-            珠海保税区丽珠合成制药有限公司
-          </span>
-        </div>
-      </Link>
-
-      {/* 移动端：当前模块名（点击下拉切换模块） */}
-      <Dropdown
-        trigger={["click"]}
-        placement="bottomLeft"
-        menu={{
-          items: [
-            {
-              key: "home",
-              label: <Link href="/home">首页</Link>,
-              icon: <HomeOutlined className="w-4 h-4" />,
-            },
-            ...menus.map((mod) => ({
-              key: mod.key,
-              label: (
-                <Link href={mod.path} className={mod.noAccess ? "opacity-55" : undefined}>
-                  {mod.noAccess ? <MenuLockLabel label={mod.label} /> : mod.label}
-                </Link>
-              ),
-              icon: <ModuleIcon name={mod.icon} className="w-4 h-4" />,
-            })),
-          ],
-          selectedKeys: [activeModule],
-        }}
-      >
-        <button className="md:hidden flex items-center gap-1 ml-2 mr-auto text-[15px] font-semibold text-[var(--color-ink)]">
-          {menus.find((m) => m.key === activeModule)?.label || ""}
-          <span className="text-[10px] text-[var(--color-steel)]">▾</span>
-        </button>
-      </Dropdown>
-
-      {/* Module Tabs（仅桌面显示；移动端模块切换走导航抽屉） */}
-      <TopNavModuleTabs menus={menus} activeModule={activeModule} />
-
-      {/* Right Section：移动端导航条隐藏后没有 flex-1 撑开，用 ml-auto 把图标推到最右，
-          否则铃铛/头像会停在中间，下拉弹层也右对齐不了视口 */}
-      <div className="flex items-center gap-1 ml-auto md:ml-4 shrink-0">
+    <header className="relative z-30 shrink-0 bg-[var(--bg-surface)] shadow-[0_1px_0_var(--border-default)]">
+      {/* 顶栏顶部 2px 丽珠蓝→丽珠红纤细品牌标识线 */}
+      <div className="io-topbar-brand-ribbon" aria-hidden="true" />
+      <div className="flex h-16 items-center px-4 md:px-5">
+        {/* 移动端抽屉触发按钮 */}
         <button
-          onClick={toggleSidebar}
-          className="w-8 h-8 items-center justify-center rounded-[var(--rounded-sm)] text-[var(--color-steel)] hover:text-[var(--color-charcoal)] hover:bg-[var(--color-surface)] transition-colors hidden md:flex"
-          title={collapsed ? "展开侧边栏" : "收起侧边栏"}
+          type="button"
+          onClick={onMenuClick}
+          aria-label="打开导航菜单"
+          className="mr-2 flex h-8 w-8 items-center justify-center rounded-[var(--radius-ctrl)] text-[var(--text-secondary)] transition-colors hover:bg-[var(--bg-hover)] hover:text-[var(--text-primary)] md:hidden cursor-pointer"
         >
-          {collapsed ? <MenuUnfoldOutlined /> : <MenuFoldOutlined />}
+          <MenuOutlined style={{ fontSize: 16 }} />
         </button>
-        <TopNavSearch menus={menus} />
-        <TopNavNotifications />
+
+        {/* 智合 IntelliOne 极简红蓝品牌标识（下方含公司全称） */}
+        <div className="mr-3 shrink-0 md:mr-5">
+          <BrandMark />
+        </div>
+
+        {/* 移动端：当前模块下拉切换 */}
         <Dropdown
+          trigger={["click"]}
+          placement="bottomLeft"
           menu={{
             items: [
               {
-                key: 'profile',
-                label: '个人信息',
-                icon: <IdcardOutlined />,
+                key: "home",
+                label: <Link href="/home">首页</Link>,
+                icon: <HomeOutlined className="w-4 h-4" />,
               },
-              {
-                key: 'change-password',
-                label: '修改密码',
-                icon: <KeyOutlined />,
-              },
-              { type: 'divider' as const },
-              {
-                key: 'logout',
-                label: '退出登录',
-                icon: <LogoutOutlined />,
-                danger: true,
-              },
+              ...menus.map((mod) => ({
+                key: mod.key,
+                label: (
+                  <Link href={mod.path} className={mod.noAccess ? "opacity-55" : undefined}>
+                    {mod.noAccess ? <MenuLockLabel label={mod.label} /> : mod.label}
+                  </Link>
+                ),
+                icon: <ModuleIcon name={mod.icon} className="w-4 h-4" />,
+              })),
             ],
-            onClick: (info) => {
-              if (info.key === 'profile') router.push('/profile')
-              if (info.key === 'change-password') router.push('/change-password')
-              if (info.key === 'logout') handleLogout()
-            },
+            selectedKeys: [activeModule],
           }}
-          placement="bottomRight"
         >
           <button
-            className="ml-2 flex items-center gap-2 h-8 px-2 rounded-[var(--rounded-md)] hover:bg-[var(--color-surface)] transition-colors disabled:opacity-50"
-            disabled={loggingOut}
+            type="button"
+            className="ml-1 mr-auto flex h-8 items-center gap-1 rounded-[var(--radius-ctrl)] bg-[var(--brand-tint)] px-2.5 text-[13px] font-semibold text-[var(--brand-primary)] md:hidden"
           >
-            <UserAvatar size={28} name={displayName} src={avatarUrl} />
-            <span className="text-[13px] text-[var(--color-ink)] hidden md:inline">
-              {displayName}
+            <span className="max-w-[110px] truncate">
+              {menus.find((m) => m.key === activeModule)?.label || "首页"}
             </span>
+            <span className="text-[10px]">▾</span>
           </button>
         </Dropdown>
+
+        {/* 桌面端模块平铺 Tab + 「更多」自适应收口 */}
+        <TopNavModuleTabs menus={menus} activeModule={activeModule} />
+
+        {/* 右侧工具区：侧栏折叠 + 搜索 + 外观三态切换 + 待办 + 用户 */}
+        <div className="ml-auto flex shrink-0 items-center gap-1 md:ml-3">
+          <button
+            type="button"
+            onClick={toggleSidebar}
+            className="hidden h-8 w-8 items-center justify-center rounded-[var(--radius-ctrl)] text-[var(--text-secondary)] transition-colors hover:bg-[var(--bg-hover)] hover:text-[var(--text-primary)] md:flex cursor-pointer"
+            title={collapsed ? "展开侧边栏" : "收起侧边栏"}
+            aria-label={collapsed ? "展开侧边栏" : "收起侧边栏"}
+          >
+            {collapsed ? <MenuUnfoldOutlined /> : <MenuFoldOutlined />}
+          </button>
+
+          <TopNavSearch menus={menus} />
+
+          <ThemeSwitcher />
+
+          <TopNavNotifications />
+
+          <span
+            aria-hidden="true"
+            className="mx-1.5 hidden h-4 w-px bg-[var(--border-default)] sm:inline-block"
+          />
+
+          <Dropdown
+            menu={{
+              items: [
+                {
+                  key: 'profile',
+                  label: '个人信息',
+                  icon: <IdcardOutlined />,
+                },
+                {
+                  key: 'change-password',
+                  label: '修改密码',
+                  icon: <KeyOutlined />,
+                },
+                { type: 'divider' as const },
+                {
+                  key: 'logout',
+                  label: '退出登录',
+                  icon: <LogoutOutlined />,
+                  danger: true,
+                },
+              ],
+              onClick: (info) => {
+                if (info.key === 'profile') router.push('/profile')
+                if (info.key === 'change-password') router.push('/change-password')
+                if (info.key === 'logout') handleLogout()
+              },
+            }}
+            placement="bottomRight"
+          >
+            <button
+              type="button"
+              className="flex h-8 items-center gap-2 rounded-[var(--radius-ctrl)] px-1.5 transition-colors hover:bg-[var(--bg-hover)] disabled:opacity-50 cursor-pointer"
+              disabled={loggingOut}
+            >
+              <UserAvatar size={26} name={userName} src={avatarUrl} />
+              <span className="hidden text-[13px] font-medium text-[var(--text-primary)] md:inline">
+                {userName}
+              </span>
+            </button>
+          </Dropdown>
+        </div>
       </div>
     </header>
   )

@@ -206,7 +206,7 @@ export function ModuleConfirmation({
       </Modal>
 
       <Card title="📄 工艺路线确认报告" style={{ marginBottom: 16 }}>
-        <Card size="small" style={{ marginBottom: 16, backgroundColor: '#fafafa' }}>
+        <Card size="small" style={{ marginBottom: 16, backgroundColor: 'var(--bg-canvas)' }}>
           <Descriptions column={2} size="small">
             <Descriptions.Item label="报告编号">{reportNo}</Descriptions.Item>
             <Descriptions.Item label="生成时间">{reportTime}</Descriptions.Item>
@@ -348,19 +348,19 @@ export function ModuleConfirmation({
         <div style={{ marginBottom: 16 }}>
           <div style={{ fontWeight: 600, marginBottom: 8 }}>📎 可下载附件</div>
           <Space orientation="vertical" style={{ width: '100%' }}>
-            <div style={{ padding: '10px 12px', backgroundColor: '#fafafa', borderRadius: 4, display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+            <div style={{ padding: '10px 12px', backgroundColor: 'var(--bg-canvas)', borderRadius: 4, display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
               <span><FileTextOutlined style={{ marginRight: 8 }} />工艺路线确认报告.docx</span>
               <Button size="small" icon={<DownloadOutlined />} onClick={handleDownload}>下载</Button>
             </div>
-            <div style={{ padding: '10px 12px', backgroundColor: '#fafafa', borderRadius: 4, display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+            <div style={{ padding: '10px 12px', backgroundColor: 'var(--bg-canvas)', borderRadius: 4, display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
               <span><FileTextOutlined style={{ marginRight: 8 }} />公斤级放大方案.docx</span>
               <Button size="small" icon={<DownloadOutlined />} onClick={handleDownload}>下载</Button>
             </div>
-            <div style={{ padding: '10px 12px', backgroundColor: '#fafafa', borderRadius: 4, display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+            <div style={{ padding: '10px 12px', backgroundColor: 'var(--bg-canvas)', borderRadius: 4, display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
               <span>📊 四维度评估雷达图.png</span>
               <Button size="small" icon={<DownloadOutlined />} onClick={handleDownload}>下载</Button>
             </div>
-            <div style={{ padding: '10px 12px', backgroundColor: '#fafafa', borderRadius: 4, display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+            <div style={{ padding: '10px 12px', backgroundColor: 'var(--bg-canvas)', borderRadius: 4, display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
               <span>📋 实验记录汇总.xlsx</span>
               <Button size="small" icon={<DownloadOutlined />} onClick={handleDownload}>下载</Button>
             </div>

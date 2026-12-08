@@ -21,7 +21,7 @@ for (const { path, name } of PROTECTED_ROUTES) {
     await page.goto(path)
     await expect(page).toHaveURL(/\/login/)
     await expect(
-      page.getByRole('heading', { name: '工厂管理平台' }),
+      page.getByRole('heading', { name: '欢迎登录智合' }),
     ).toBeVisible()
   })
 }

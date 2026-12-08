@@ -9,7 +9,7 @@ export default async function CpvProductListPage() {
 
   return (
     <>
-      <h1 className="text-2xl font-semibold text-gray-800 mb-4">CPV产品管理</h1>
+      <h1 className="text-2xl font-semibold text-[var(--text-primary)] mb-4">CPV产品管理</h1>
       <CpvProductListClient initialProducts={(result.items ?? []) as CpvProductWithStats[]} />
     </>
   )

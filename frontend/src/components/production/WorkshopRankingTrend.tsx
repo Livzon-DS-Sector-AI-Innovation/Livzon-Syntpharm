@@ -7,9 +7,11 @@ import ReactECharts from 'echarts-for-react'
 import type { EChartsOption } from 'echarts'
 import { getProductOutputs } from '@/actions/product-output'
 import type { ProductOutput } from '@/types/product-output'
+import { useChartTheme } from '@/hooks/useChartTheme'
+import { SectionCard } from '@/components/ui'
 
 const CHART_COLORS = [
-  '#5645d4', '#1aae39', '#dd5b00', '#e03131', '#13c2c2',
+  '#0D7DCB', '#18764B', '#935609', '#B42318', '#087E88',
   '#8b5cf6', '#f59e0b', '#0075de', '#ff64c8', '#2a9d99', '#523410',
 ]
 
@@ -21,6 +23,7 @@ interface Props {
 export default function WorkshopRankingTrend({ year }: Props) {
   const [trendType, setTrendType] = useState<string>('折线图')
   const queryClient = useQueryClient()
+  const chartTheme = useChartTheme()
 
   const { data: queryData, isLoading: loading, error: queryError } = useQuery({
     queryKey: ['workshop-ranking', year],
@@ -86,6 +89,9 @@ export default function WorkshopRankingTrend({ year }: Props) {
       tooltip: {
         trigger: 'axis',
         axisPointer: { type: 'shadow' },
+        backgroundColor: chartTheme.tooltipBg,
+        borderColor: chartTheme.tooltipBorder,
+        textStyle: { color: chartTheme.tooltipText },
         formatter: (params: unknown) => {
           const p = Array.isArray(params) ? params[0] : params
           const item = ranking.find((w) => w.workshop === p.name)
@@ -93,24 +99,32 @@ export default function WorkshopRankingTrend({ year }: Props) {
         },
       },
       grid: { left: '3%', right: '12%', bottom: '3%', top: '3%', containLabel: true },
-      xAxis: { type: 'value', name: 'kg' },
+      xAxis: {
+        type: 'value',
+        name: 'kg',
+        nameTextStyle: { color: chartTheme.subTextColor },
+        axisLabel: { color: chartTheme.subTextColor },
+        splitLine: { lineStyle: { color: chartTheme.splitLineColor } },
+      },
       yAxis: {
         type: 'category',
         data: workshops,
         inverse: true,
-        axisLabel: { fontSize: 12 },
+        axisLine: { lineStyle: { color: chartTheme.axisLineColor } },
+        axisLabel: { fontSize: 12, color: chartTheme.textColor },
       },
       series: [
         {
           type: 'bar',
           data: totals.map((v, i) => ({
             value: v,
-            itemStyle: { color: CHART_COLORS[i % CHART_COLORS.length] },
+            itemStyle: { color: chartTheme.palette[i % chartTheme.palette.length], borderRadius: [0, 4, 4, 0] },
           })),
-          barMaxWidth: 28,
+          barMaxWidth: 24,
           label: {
             show: true,
             position: 'right',
+            color: chartTheme.subTextColor,
             formatter: (p: { value: number }) => `${p.value.toLocaleString()} kg`,
             fontSize: 11,
           },
@@ -118,7 +132,7 @@ export default function WorkshopRankingTrend({ year }: Props) {
       ],
       __height: height,
     } as EChartsOption
-  }, [ranking])
+  }, [ranking, chartTheme])
 
   const trendOption: EChartsOption = useMemo(() => {
     const visible = ranking.filter((w) => visibleSet.has(w.workshop))
@@ -128,13 +142,16 @@ export default function WorkshopRankingTrend({ year }: Props) {
       data: w.months.map((v) => Math.round(v * 100) / 100),
       smooth: true,
       lineStyle: { width: 2 },
-      itemStyle: { color: CHART_COLORS[ranking.indexOf(w) % CHART_COLORS.length] },
+      itemStyle: { color: chartTheme.palette[ranking.indexOf(w) % chartTheme.palette.length] },
       symbolSize: 4,
     }))
 
     return {
       tooltip: {
         trigger: 'axis',
+        backgroundColor: chartTheme.tooltipBg,
+        borderColor: chartTheme.tooltipBorder,
+        textStyle: { color: chartTheme.tooltipText },
         formatter: (params: unknown) => {
           const items = Array.isArray(params) ? params : [params]
           let result = `<strong>${items[0]?.axisValue}</strong><br/>`
@@ -146,17 +163,29 @@ export default function WorkshopRankingTrend({ year }: Props) {
           return result
         },
       },
-      legend: { data: visible.map((w) => w.workshop), top: 0 },
+      legend: { data: visible.map((w) => w.workshop), top: 0, textStyle: { color: chartTheme.subTextColor } },
       grid: { left: '3%', right: '4%', bottom: '15%', top: '12%', containLabel: true },
-      xAxis: { type: 'category', data: months, boundaryGap: trendType !== '折线图' },
-      yAxis: { type: 'value', name: 'kg' },
+      xAxis: {
+        type: 'category',
+        data: months,
+        boundaryGap: trendType !== '折线图',
+        axisLine: { lineStyle: { color: chartTheme.axisLineColor } },
+        axisLabel: { color: chartTheme.subTextColor },
+      },
+      yAxis: {
+        type: 'value',
+        name: 'kg',
+        nameTextStyle: { color: chartTheme.subTextColor },
+        axisLabel: { color: chartTheme.subTextColor },
+        splitLine: { lineStyle: { color: chartTheme.splitLineColor } },
+      },
       dataZoom: [
         { type: 'inside', start: 0, end: 100 },
         { type: 'slider', start: 0, end: 100 },
       ],
       series,
     } as EChartsOption
-  }, [ranking, visibleSet, months, trendType])
+  }, [ranking, visibleSet, months, trendType, chartTheme])
 
   const toggleWorkshop = (workshop: string) => {
     const next = new Set(visibleSet)
@@ -208,15 +237,8 @@ export default function WorkshopRankingTrend({ year }: Props) {
   const rankingHeight = Math.max(280, ranking.length * 42 + 80)
 
   return (
-    <Card variant="borderless" className="shadow-sm">
-      <div className="flex items-center justify-between mb-4">
-        <div>
-          <h3 className="text-base font-semibold mb-0">车间产量排名与趋势</h3>
-          <span className="text-sm text-[var(--color-muted)]">{year}年各车间产量对比</span>
-        </div>
-      </div>
-
-      <div className="flex flex-col lg:flex-row gap-4">
+    <SectionCard title="车间产量排名与趋势" meta={`${year}年`}>
+      <div className="flex flex-col lg:flex-row gap-5">
         {/* Left: Ranking bar chart */}
         <div className="lg:w-1/2">
           <div className="text-sm font-medium mb-2 text-[var(--color-slate)]">产量排名（从高到低）</div>
@@ -266,6 +288,6 @@ export default function WorkshopRankingTrend({ year }: Props) {
           </div>
         </div>
       </div>
-    </Card>
+    </SectionCard>
   )
 }

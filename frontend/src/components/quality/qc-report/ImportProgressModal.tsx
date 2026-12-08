@@ -43,8 +43,8 @@ function StepIndicator({ stage }: { stage: ImportStage }) {
                 finished
                   ? 'border-[#4F46C9] bg-[#4F46C9] text-white'
                   : active
-                    ? 'border-[#4F46C9] bg-white text-[#4F46C9]'
-                    : 'border-[#E9EAF2] bg-white text-[#9CA3AF]'
+                    ? 'border-[#4F46C9] bg-[var(--bg-surface)] text-[#4F46C9]'
+                    : 'border-[#E9EAF2] bg-[var(--bg-surface)] text-[#9CA3AF]'
               }`}
             >
               {finished ? (
@@ -110,7 +110,7 @@ export function ImportProgressModal({
         role="dialog"
         aria-live="polite"
         aria-label={succeeded ? '导入完成' : failed ? '导入失败' : '正在导入'}
-        className="relative w-full max-w-[420px] rounded-xl bg-white px-5 py-5 shadow-[0_16px_40px_rgba(26,26,26,0.18)]"
+        className="relative w-full max-w-[420px] rounded-xl bg-[var(--bg-surface)] px-5 py-5 shadow-[0_16px_40px_rgba(26,26,26,0.18)]"
       >
         {!failed && (
           <div className="mb-4">
@@ -147,7 +147,7 @@ export function ImportProgressModal({
                 </dl>
 
                 {result.standard_sources.length > 0 && (
-                  <details className="mt-3 rounded-lg border border-[#E9EAF2] bg-white px-3 py-2">
+                  <details className="mt-3 rounded-lg border border-[#E9EAF2] bg-[var(--bg-surface)] px-3 py-2">
                     <summary className="cursor-pointer text-[12px] font-medium text-[#6B7280]">
                       标准来源明细 {result.standard_sources.length} 处
                     </summary>

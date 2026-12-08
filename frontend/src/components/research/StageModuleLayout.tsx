@@ -30,7 +30,7 @@ const PRIORITY_LABELS: Record<string, { label: string; color: string }> = {
 const STATUS_LABELS: Record<string, { label: string; color: string; bg: string }> = {
   initiation: { label: '立项', color: '#1677ff', bg: '#e6f4ff' },
   active: { label: '进行中', color: '#52c41a', bg: '#e6f7e6' },
-  completed: { label: '已完成', color: '#787671', bg: '#f0eeec' },
+  completed: { label: '已完成', color: 'var(--text-secondary)', bg: '#f0eeec' },
   on_hold: { label: '已暂停', color: '#fa8c16', bg: '#fff7e6' },
   terminated: { label: '已终止', color: '#e03131', bg: '#fff1f0' },
 }
@@ -126,7 +126,7 @@ export function StageModuleLayout({ title, description, stage, children }: Stage
       key: 'status',
       width: 100,
       render: (v: string) => {
-        const cfg = STATUS_LABELS[v] || { label: v, color: '#787671', bg: '#f0eeec' }
+        const cfg = STATUS_LABELS[v] || { label: v, color: 'var(--text-secondary)', bg: '#f0eeec' }
         return <Tag style={{ color: cfg.color, background: cfg.bg, border: 'none' }}>{cfg.label}</Tag>
       },
     },

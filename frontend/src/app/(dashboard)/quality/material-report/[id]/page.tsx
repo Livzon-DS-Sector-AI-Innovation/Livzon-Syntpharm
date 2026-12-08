@@ -555,7 +555,7 @@ export default function ReportDetailPage({ params }: { params: Promise<{ id: str
         {previewAIResult && (
           <>
             <Divider>AI识别结果</Divider>
-            <pre style={{ background: '#f5f5f5', padding: 16, borderRadius: 4 }}>
+            <pre style={{ background: 'var(--bg-canvas)', padding: 16, borderRadius: 4 }}>
               {JSON.stringify(previewAIResult, null, 2)}
             </pre>
           </>

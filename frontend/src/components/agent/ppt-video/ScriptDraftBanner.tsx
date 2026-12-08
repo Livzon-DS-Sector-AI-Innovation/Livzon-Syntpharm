@@ -164,7 +164,7 @@ export default function ScriptDraftBanner({ detail, onDetailChange }: Props) {
       <Progress
         percent={state.progress}
         status="active"
-        strokeColor="#5645D4"
+        strokeColor="var(--accent-primary)"
         className="!mb-0 !mt-2"
         size="small"
       />
@@ -205,7 +205,7 @@ export default function ScriptDraftBanner({ detail, onDetailChange }: Props) {
     <div className="flex flex-col gap-2">
       {draftBlock}
 
-      <div className="rounded-xl border border-[#E5E3DF] bg-white px-4 py-3">
+      <div className="rounded-xl border border-[#E5E3DF] bg-[var(--bg-surface)] px-4 py-3">
         <div className="flex flex-wrap items-center gap-2">
           <Segmented
             size="small"
@@ -268,7 +268,7 @@ export default function ScriptDraftBanner({ detail, onDetailChange }: Props) {
 
         {rewriting && (
           <div className="mt-2">
-            <Progress percent={100} status="active" showInfo={false} strokeWidth={2} strokeColor="#5645D4" />
+            <Progress percent={100} status="active" showInfo={false} strokeWidth={2} strokeColor="var(--accent-primary)" />
             <Space size={6} className="mt-1">
               <Typography.Text type="secondary" className="text-[11px]">
                 改写任务进行中（{elapsed}s）· 完成后自动刷新，可在修订记录里恢复

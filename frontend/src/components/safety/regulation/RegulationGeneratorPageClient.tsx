@@ -44,7 +44,7 @@ export function RegulationGeneratorPageClient() {
           style={{
             fontSize: 22,
             fontWeight: 600,
-            color: '#1a1a1a',
+            color: 'var(--text-primary)',
             margin: 0,
             marginBottom: 4,
             lineHeight: 1.3
@@ -52,7 +52,7 @@ export function RegulationGeneratorPageClient() {
         >
           操规标准化生成
         </h2>
-        <p style={{ fontSize: 14, color: '#787671', margin: 0, lineHeight: 1.5 }}>
+        <p style={{ fontSize: 14, color: 'var(--text-secondary)', margin: 0, lineHeight: 1.5 }}>
           上传旧版操规初稿 · AI自动分析工艺步骤 · 生成9章标准化安全操作规程
         </p>
       </div>
@@ -60,7 +60,7 @@ export function RegulationGeneratorPageClient() {
       {/* Content Card */}
       <div
         style={{
-          background: '#ffffff',
+          background: 'var(--bg-surface)',
           borderRadius: 12,
           border: '1px solid #e5e3df',
           padding: '24px 28px'

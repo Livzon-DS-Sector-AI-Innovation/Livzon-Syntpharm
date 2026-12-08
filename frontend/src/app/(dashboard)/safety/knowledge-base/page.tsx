@@ -264,7 +264,7 @@ export default function KnowledgeBasePage() {
           style={{
             fontSize: 22,
             fontWeight: 600,
-            color: '#1a1a1a',
+            color: 'var(--text-primary)',
             margin: 0,
             marginBottom: 4,
             lineHeight: 1.3,
@@ -275,7 +275,7 @@ export default function KnowledgeBasePage() {
         <p
           style={{
             fontSize: 14,
-            color: '#787671',
+            color: 'var(--text-secondary)',
             margin: 0,
             lineHeight: 1.5,
           }}
@@ -326,7 +326,7 @@ export default function KnowledgeBasePage() {
       {/* ── White Card Container ── */}
       <div
         style={{
-          background: '#ffffff',
+          background: 'var(--bg-surface)',
           borderRadius: 12,
           border: '1px solid #e5e3df',
           padding: '16px 20px',
@@ -444,11 +444,11 @@ export default function KnowledgeBasePage() {
               alignItems: 'center',
               gap: 10,
               padding: '8px 12px',
-              background: '#f6f5f4',
+              background: 'var(--bg-subtle)',
               borderRadius: 8,
             }}
           >
-            <span style={{ fontSize: 13, fontWeight: 500, color: '#5d5b54' }}>
+            <span style={{ fontSize: 13, fontWeight: 500, color: 'var(--text-secondary)' }}>
               已选 {selectedRowKeys.length} 项
             </span>
             <Button

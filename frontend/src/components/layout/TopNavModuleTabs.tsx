@@ -13,7 +13,7 @@ import { computeVisibleCount, type OverflowFit } from "./computeVisibleCount"
 const useIsomorphicLayoutEffect = typeof window !== "undefined" ? useLayoutEffect : useEffect
 
 const TAB_CLASS =
-  "flex items-center gap-1.5 px-3 h-full text-[14px] font-medium transition-colors whitespace-nowrap relative"
+  "flex items-center gap-1.5 px-3 h-full text-[13.5px] font-medium transition-colors whitespace-nowrap relative"
 
 interface TabItem {
   key: string
@@ -101,34 +101,47 @@ export function TopNavModuleTabs({ menus, activeModule }: TopNavModuleTabsProps)
   return (
     <nav
       ref={navRef}
-      className="hidden md:flex items-center gap-0.5 flex-1 h-full ml-8 relative overflow-hidden"
+      aria-label="主模块导航"
+      className="hidden md:flex items-center gap-0.5 flex-1 h-full ml-3 relative overflow-hidden"
     >
       {items.map((item, index) => {
         const isActive = activeModule === item.key
         const hiddenTab = index >= fit.visibleCount
         // 无权限模块：灰显 + 锁，但仍可点击（模块 layout 守卫渲染无权限页）
         const tone = item.noAccess
-          ? "text-[var(--color-steel)] opacity-55 hover:opacity-70"
+          ? "text-[var(--color-text-secondary)] opacity-55 hover:opacity-75"
           : isActive
-            ? "text-[var(--color-ink)]"
-            : "text-[var(--color-steel)] hover:text-[var(--color-charcoal)]"
+            ? "text-[var(--brand-primary)] font-semibold"
+            : "text-[var(--color-text-secondary)] hover:text-[var(--color-text-primary)]"
         return (
           <Link
             key={item.key}
             href={item.path}
             data-tab-item
             aria-hidden={hiddenTab || undefined}
+            aria-current={isActive ? "page" : undefined}
             tabIndex={hiddenTab ? -1 : undefined}
             className={`${TAB_CLASS} ${tone}${hiddenTab ? " invisible" : ""}`}
           >
-            {item.icon ? (
-              <ModuleIcon name={item.icon} className="w-4 h-4" />
-            ) : (
-              <HomeOutlined className="w-4 h-4" />
-            )}
-            {item.noAccess ? <MenuLockLabel label={item.label} /> : item.label}
+            <span
+              className={`inline-flex items-center gap-1.5 rounded-[var(--radius-ctrl)] px-2.5 py-1.5 transition-colors ${
+                isActive && !item.noAccess
+                  ? "bg-[var(--brand-tint)]"
+                  : "hover:bg-[var(--bg-hover)]"
+              }`}
+            >
+              {item.icon ? (
+                <ModuleIcon name={item.icon} className="w-4 h-4 shrink-0" />
+              ) : (
+                <HomeOutlined className="w-4 h-4 shrink-0" />
+              )}
+              {item.noAccess ? <MenuLockLabel label={item.label} /> : item.label}
+            </span>
             {isActive && !item.noAccess && (
-              <span className="absolute bottom-0 left-3 right-3 h-[2px] bg-[var(--color-primary)] rounded-full" />
+              <span
+                aria-hidden="true"
+                className="io-brand-dual-bar absolute bottom-0 left-3 right-3 h-[2.5px] rounded-t-full"
+              />
             )}
           </Link>
         )
@@ -162,18 +175,29 @@ export function TopNavModuleTabs({ menus, activeModule }: TopNavModuleTabsProps)
           aria-haspopup="menu"
           className={`
             absolute right-0 top-0 h-full flex items-center gap-1 px-3
-            text-[14px] font-medium whitespace-nowrap bg-[var(--color-canvas)] transition-colors
+            text-[13.5px] font-medium whitespace-nowrap bg-[var(--color-bg-surface)] transition-colors cursor-pointer
             ${activeCollapsedTone
-              ? "text-[var(--color-ink)]"
-              : "text-[var(--color-steel)] hover:text-[var(--color-charcoal)]"
+              ? "text-[var(--brand-primary)] font-semibold"
+              : "text-[var(--color-text-secondary)] hover:text-[var(--color-text-primary)]"
             }
             ${fit.showMore ? "" : "invisible"}
           `}
         >
-          更多
-          <span className="text-[10px]">▾</span>
+          <span
+            className={`inline-flex items-center gap-1 rounded-[var(--radius-ctrl)] px-2.5 py-1.5 transition-colors ${
+              activeCollapsedTone
+                ? "bg-[var(--brand-tint)]"
+                : "hover:bg-[var(--bg-hover)]"
+            }`}
+          >
+            更多
+            <span className="text-[10px]">▾</span>
+          </span>
           {activeCollapsedTone && (
-            <span className="absolute bottom-0 left-3 right-3 h-[2px] bg-[var(--color-primary)] rounded-full" />
+            <span
+              aria-hidden="true"
+              className="io-brand-dual-bar absolute bottom-0 left-3 right-3 h-[2.5px] rounded-t-full"
+            />
           )}
         </button>
       </Dropdown>

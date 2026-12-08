@@ -33,7 +33,7 @@ const menuItems = [
     title: '数据记录',
     description: '压差记录查看、筛选、导出',
     icon: <UnorderedListOutlined />,
-    color: '#5645d4',
+    color: 'var(--accent-primary)',
   },
   {
     key: '/production/pressure/manual-input',
@@ -153,7 +153,7 @@ export function PressurePageClient() {
                 <Statistic
                   title="今日记录"
                   value={stats.today_count}
-                  styles={{ content: { color: '#5645d4'  } }}
+                  styles={{ content: { color: 'var(--accent-primary)'  } }}
                 />
               </Card>
             </Col>

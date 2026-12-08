@@ -211,7 +211,7 @@ export function ModuleQualityStandard({ optimizationId, doeExperiment, impurityS
                   </div>
 
                   {showForm && (
-                    <Card size="small" style={{ marginBottom: 16, backgroundColor: '#fafafa' }}>
+                    <Card size="small" style={{ marginBottom: 16, backgroundColor: 'var(--bg-canvas)' }}>
                       <Form form={form} layout="inline" style={{ flexWrap: 'wrap', gap: 8 }}>
                         <Form.Item name="test_item" label="检测项目" rules={[{ required: true }]}><Input placeholder="如 含量" /></Form.Item>
                         <Form.Item name="category" label="类别" initialValue="assay">

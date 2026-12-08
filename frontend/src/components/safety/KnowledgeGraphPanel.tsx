@@ -426,7 +426,7 @@ export default function KnowledgeGraphPanel() {
           maskColor="rgba(0,0,0,0.05)"
           nodeColor={(n) => {
             const nodeType = (n.data?.nodeType as string) || 'document'
-            return NODE_TYPE_STYLE[nodeType as keyof typeof NODE_TYPE_STYLE]?.color || '#5645d4'
+            return NODE_TYPE_STYLE[nodeType as keyof typeof NODE_TYPE_STYLE]?.color || '#0D7DCB'
           }}
         />
       </ReactFlow>

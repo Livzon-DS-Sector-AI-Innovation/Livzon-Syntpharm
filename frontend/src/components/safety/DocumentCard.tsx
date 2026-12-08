@@ -55,11 +55,11 @@ export default function DocumentCard({
   const attachmentName = article.attachment_original_name || ''
 
   const statusBadge: Record<string, { color: string; bg: string; label: string }> = {
-    draft:     { color: '#5d5b54', bg: '#f0eeec', label: '草稿' },
+    draft:     { color: 'var(--text-secondary)', bg: '#f0eeec', label: '草稿' },
     published: { color: '#1aae39', bg: '#d9f3e1', label: '已发布' },
     archived:  { color: '#a4a097', bg: '#f0eeec', label: '已归档' },
   }
-  const st = statusBadge[article.status] || { color: '#5d5b54', bg: '#f0eeec', label: article.status }
+  const st = statusBadge[article.status] || { color: 'var(--text-secondary)', bg: '#f0eeec', label: article.status }
 
   const menuItems: MenuProps['items'] = [
     { key: 'view', label: '查看详情', icon: <EyeOutlined />, onClick: () => onClick(article) },
@@ -92,9 +92,9 @@ export default function DocumentCard({
         display: 'flex',
         flexDirection: 'column',
         cursor: 'pointer',
-        background: '#ffffff',
+        background: 'var(--bg-surface)',
         borderRadius: 12,
-        border: selected ? '2px solid #5645d4' : '1px solid #e5e3df',
+        border: selected ? '2px solid var(--accent-primary)' : '1px solid #e5e3df',
         padding: '16px',
         gap: 10,
         transition: 'box-shadow 0.2s ease, transform 0.2s ease, border-color 0.2s ease',
@@ -167,7 +167,7 @@ export default function DocumentCard({
             style={{
               fontSize: 14,
               fontWeight: 600,
-              color: '#1a1a1a',
+              color: 'var(--text-primary)',
               lineHeight: 1.4,
               display: '-webkit-box',
               WebkitLineClamp: 2,
@@ -186,7 +186,7 @@ export default function DocumentCard({
                 style={{
                   fontFamily: '"SF Mono","Fira Code",monospace',
                   fontSize: 12,
-                  color: '#5d5b54',
+                  color: 'var(--text-secondary)',
                   fontWeight: 600,
                 }}
               >
@@ -200,8 +200,8 @@ export default function DocumentCard({
                 borderRadius: 4,
                 fontSize: 11,
                 fontWeight: 600,
-                color: '#5645d4',
-                background: '#e6e0f5',
+                color: 'var(--accent-primary)',
+                background: 'var(--accent-tint)',
                 lineHeight: '18px',
               }}
             >
@@ -264,7 +264,7 @@ export default function DocumentCard({
                 fontSize: 12,
                 fontWeight: 600,
                 color: '#a4a097',
-                background: '#f0eeec',
+                background: 'var(--bg-subtle)',
               }}
             >
               —

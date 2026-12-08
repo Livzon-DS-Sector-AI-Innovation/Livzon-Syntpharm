@@ -360,12 +360,12 @@ export function AiFillPanel({ chapterId, chapterCode, assets: _assets, refreshKe
         <Card size="small" title={<span className="text-xs">素材概览 <Badge count={selectedAssets.length} showZero style={{ backgroundColor: '#8884' }} /></span>}>
           {(groupedAssets || []).map(g => (
             <div key={g.category.id} className="mb-2">
-              <div className="text-xs font-medium text-gray-600 mb-1">
+              <div className="text-xs font-medium text-[var(--text-secondary)] mb-1">
                 {g.category.category_name}
                 <Tag style={{ marginLeft: 4 }}>{g.assets.length}</Tag>
               </div>
               {(g.assets || []).map(a => (
-                <div key={a.id} className="text-xs text-gray-500 truncate pl-2">
+                <div key={a.id} className="text-xs text-[var(--text-tertiary)] truncate pl-2">
                   📄 {a.original_filename}
                 </div>
               ))}
@@ -457,7 +457,7 @@ export function AiFillPanel({ chapterId, chapterCode, assets: _assets, refreshKe
         >
           <div className="space-y-2 max-h-[400px] overflow-auto">
             {(editedFields || []).map((field, idx) => (
-              <div key={idx} className="border border-gray-100 rounded p-2">
+              <div key={idx} className="border border-[var(--border-subtle)] rounded p-2">
                 <div className="flex items-center justify-between mb-1">
                   <Text strong className="text-xs">{field.field_name}</Text>
                   <Space size={4}>
@@ -469,14 +469,14 @@ export function AiFillPanel({ chapterId, chapterCode, assets: _assets, refreshKe
                 </div>
 
                 {field.field_type === 'table' && Array.isArray(field.value) ? (
-                  <div className="text-xs text-gray-500">
+                  <div className="text-xs text-[var(--text-tertiary)]">
                     表格数据: {field.value.length} 行 × {(field.value[0] as unknown[])?.length || 0} 列
                   </div>
                 ) : field.field_type === 'image_appendix' ? (
                   <div className="flex items-center justify-between gap-2">
                     <div className="flex items-center gap-2">
                       <Tag color="purple" style={{ fontSize: 10 }}>图片字段</Tag>
-                      <Text className="text-xs text-gray-500">{String(field.value || '待插入')}</Text>
+                      <Text className="text-xs text-[var(--text-tertiary)]">{String(field.value || '待插入')}</Text>
                     </div>
                     <Button
                       size="small"
@@ -553,12 +553,12 @@ export function AiFillPanel({ chapterId, chapterCode, assets: _assets, refreshKe
         ) : splitPages.length > 0 ? (
           <div className="space-y-3 max-h-[400px] overflow-auto">
             {(splitPages || []).map((page) => (
-              <div key={page.page_number} className="border border-gray-200 rounded p-3">
+              <div key={page.page_number} className="border border-[var(--border-default)] rounded p-3">
                 <div className="flex items-center justify-between">
                   <div>
                     <Text strong>第 {page.page_number} 页</Text>
                     {page.content_summary && (
-                      <Paragraph className="text-xs text-gray-500 mt-1 mb-0" ellipsis={{ rows: 2 }}>
+                      <Paragraph className="text-xs text-[var(--text-tertiary)] mt-1 mb-0" ellipsis={{ rows: 2 }}>
                         {page.content_summary}
                       </Paragraph>
                     )}
@@ -602,13 +602,13 @@ export function AiFillPanel({ chapterId, chapterCode, assets: _assets, refreshKe
         width={500}
       >
         <div className="space-y-2">
-          <Text className="text-xs text-gray-500">
+          <Text className="text-xs text-[var(--text-tertiary)]">
             分类「{assetSelectTargetField?.source_category}」下有 {assetSelectCandidates.length} 个素材文件，请选择要使用的文件：
           </Text>
           {(assetSelectCandidates || []).map(asset => (
             <div
               key={asset.id}
-              className="border border-gray-200 rounded-lg p-3 hover:border-blue-400 hover:bg-blue-50 cursor-pointer transition-colors"
+              className="border border-[var(--border-default)] rounded-lg p-3 hover:border-blue-400 hover:bg-blue-50 cursor-pointer transition-colors"
               onClick={() => {
                 setAssetSelectModalOpen(false)
                 handlePageSplit(asset)

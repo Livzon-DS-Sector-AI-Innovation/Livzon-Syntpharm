@@ -301,7 +301,7 @@ export default function MediumPage() {
             <span style={{ color: isLow ? '#ef4444' : '#10b981', fontWeight: 600 }}>
               {record.stock_num}
             </span>
-            <span style={{ color: '#64748b' }}>/ {record.unit_code}</span>
+            <span style={{ color: 'var(--text-secondary)' }}>/ {record.unit_code}</span>
             {isLow && <WarningOutlined style={{ color: '#ef4444' }} />}
           </div>
         )
@@ -752,7 +752,7 @@ export default function MediumPage() {
             <div style={{ fontSize: 16, fontWeight: 500 }}>
               {stockAdjustRecord?.medium_name} ({stockAdjustRecord?.medium_code})
             </div>
-            <div style={{ color: '#64748b', marginTop: 4 }}>
+            <div style={{ color: 'var(--text-secondary)', marginTop: 4 }}>
               当前库存: <span style={{ fontWeight: 600, color: '#10b981' }}>{stockAdjustRecord?.stock_num}</span> {stockAdjustRecord?.unit_code}
             </div>
           </Form.Item>

@@ -240,7 +240,7 @@ export function QcProductListClient({ initialProducts, initialAttention, loadFai
             )}
 
             {filtered.length === 0 ? (
-              <div className="rounded-xl border border-[var(--hairline)] bg-white px-6 py-16 text-center">
+              <div className="rounded-xl border border-[var(--hairline)] bg-[var(--bg-surface)] px-6 py-16 text-center">
                 <p className="text-[13px] text-[var(--ink-2)]">
                   {products.length === 0 ? '还没有品种' : '没有匹配的品种'}
                 </p>
@@ -386,7 +386,7 @@ export function QcProductListClient({ initialProducts, initialAttention, loadFai
           <section
             role="status"
             aria-live="polite"
-            className="relative w-full max-w-[420px] rounded-xl bg-white px-5 py-5 shadow-[0_16px_40px_rgba(26,26,26,0.18)]"
+            className="relative w-full max-w-[420px] rounded-xl bg-[var(--bg-surface)] px-5 py-5 shadow-[0_16px_40px_rgba(26,26,26,0.18)]"
           >
             <div className="flex items-center gap-3">
               <span className="qc-spinner" aria-hidden />

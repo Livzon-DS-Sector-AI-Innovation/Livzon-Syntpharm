@@ -14,7 +14,7 @@ test('missing token redirects to /login?error=callback_failed', async ({ page, r
 
   await page.goto('/login?error=callback_failed')
   await expect(page).toHaveURL(LOGIN_URL)
-  await expect(page.getByRole('heading', { name: '工厂管理平台' })).toBeVisible()
+  await expect(page.getByRole('heading', { name: '欢迎登录智合' })).toBeVisible()
 })
 
 test('empty token redirects to /login?error=callback_failed', async ({ page, request }) => {
@@ -24,7 +24,7 @@ test('empty token redirects to /login?error=callback_failed', async ({ page, req
 
   await page.goto('/login?error=callback_failed')
   await expect(page).toHaveURL(LOGIN_URL)
-  await expect(page.getByRole('heading', { name: '工厂管理平台' })).toBeVisible()
+  await expect(page.getByRole('heading', { name: '欢迎登录智合' })).toBeVisible()
 })
 
 test('garbage token set as cookie → dashboard rejects → redirects to /login', async ({ page }) => {

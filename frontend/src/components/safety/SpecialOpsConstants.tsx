@@ -41,7 +41,7 @@ export const OP_LEVEL_OPTIONS = [
 ]
 
 export const STATUS_CONFIG: Record<string, { color: string; bg: string; label: string }> = {
-  draft: { color: '#787671', bg: '#f6f5f4', label: '草稿' },
+  draft: { color: 'var(--text-secondary)', bg: '#f6f5f4', label: '草稿' },
   submitted: { color: '#D97706', bg: '#fffbeb', label: '审批中' },
   approved: { color: '#059669', bg: '#ecfdf5', label: '已审批' },
   rejected: { color: '#DC2626', bg: '#fef2f2', label: '已驳回' },

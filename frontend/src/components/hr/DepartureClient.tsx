@@ -2,8 +2,7 @@
 
 import { useMemo, useState } from 'react'
 import { Button } from 'antd'
-import type { ColumnsType } from 'antd/es/table'
-import { EyeOutlined } from '@ant-design/icons'
+import { EditOutlined, EyeOutlined } from '@ant-design/icons'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 
 import { fetchDepartureRecords } from '@/lib/api/client/hr'
@@ -11,6 +10,7 @@ import type { DepartureRecord } from '@/types/hr'
 import DepartureRecordDetailDrawer from './DepartureRecordDetailDrawer'
 import DepartureRecordFormDrawer from './DepartureRecordFormDrawer'
 import LedgerTableShell from './LedgerTableShell'
+import type { DataTableColumn } from '@/components/ui'
 
 interface DepartureClientProps {
   initialRecords: DepartureRecord[]
@@ -37,7 +37,7 @@ export default function DepartureClient({ initialRecords, initialTotal }: Depart
     }
   }, [keyword, department, page, pageSize, initialRecords, initialTotal])
 
-  const { data, isFetching } = useQuery({
+  const { data, isFetching, refetch } = useQuery({
     queryKey: [QUERY_KEY, { keyword, department, page, pageSize }],
     queryFn: () =>
       fetchDepartureRecords({
@@ -65,19 +65,36 @@ export default function DepartureClient({ initialRecords, initialTotal }: Depart
     setFormOpen(true)
   }
 
-  const columns: ColumnsType<DepartureRecord> = [
+  const columns: DataTableColumn<DepartureRecord>[] = [
     {
       title: '姓名',
       dataIndex: 'name',
       key: 'name',
-      width: 150,
-      render: (name: string) => <span className="font-medium">{name}</span>,
+      width: 140,
+      render: (name: string, record: DepartureRecord) => (
+        <button
+          type="button"
+          onClick={() => setDetailRecord(record)}
+          className="cursor-pointer font-medium text-[var(--brand-primary)] hover:underline"
+        >
+          {name}
+        </button>
+      ),
     },
     {
       title: '一级部门',
       dataIndex: 'department_level1',
       key: 'department_level1',
       width: 170,
+      columnFilter: {
+        type: 'text',
+        placeholder: '输入一级或二级部门名称',
+        value: department || undefined,
+        onChange: (v) => {
+          setDepartment(v !== undefined ? String(v) : '')
+          setPage(1)
+        },
+      },
     },
     {
       title: '二级部门',
@@ -96,12 +113,14 @@ export default function DepartureClient({ initialRecords, initialTotal }: Depart
       dataIndex: 'hire_date',
       key: 'hire_date',
       width: 120,
+      mono: true,
     },
     {
       title: '离职日期',
       dataIndex: 'leave_date',
       key: 'leave_date',
       width: 120,
+      mono: true,
     },
     {
       title: '离职类别',
@@ -109,39 +128,23 @@ export default function DepartureClient({ initialRecords, initialTotal }: Depart
       key: 'leave_category',
       width: 120,
     },
-    {
-      title: '操作',
-      key: 'action',
-      width: 130,
-      fixed: 'right',
-      render: (_: unknown, record: DepartureRecord) => (
-        <div className="flex gap-1">
-          <Button type="link" size="small" icon={<EyeOutlined />} onClick={() => setDetailRecord(record)}>
-            查看
-          </Button>
-          <Button type="link" size="small" onClick={() => openEdit(record)}>
-            编辑
-          </Button>
-        </div>
-      ),
-    },
   ]
 
   return (
     <LedgerTableShell<DepartureRecord>
+      tableId="hr-departure-ledger"
       title="离职管理"
       total={total}
-      department={department}
       keywordPlaceholder="搜索姓名、部门、岗位"
-      departmentPlaceholder="一级或二级部门筛选"
       onKeywordChange={(value) => {
         setKeyword(value.trim())
         setPage(1)
       }}
-      onDepartmentChange={(value) => {
-        setDepartment(value)
+      onResetFilters={() => {
+        setDepartment('')
         setPage(1)
       }}
+      onRefresh={() => void refetch()}
       columns={columns}
       records={records}
       loading={isFetching}
@@ -152,6 +155,25 @@ export default function DepartureClient({ initialRecords, initialTotal }: Depart
         setPageSize(nextPageSize)
       }}
       onCreate={openCreate}
+      renderSingleActions={(record) => (
+        <>
+          <Button
+            size="small"
+            type="primary"
+            icon={<EyeOutlined />}
+            onClick={() => setDetailRecord(record)}
+          >
+            查看详情
+          </Button>
+          <Button
+            size="small"
+            icon={<EditOutlined />}
+            onClick={() => openEdit(record)}
+          >
+            编辑
+          </Button>
+        </>
+      )}
     >
       <DepartureRecordDetailDrawer
         open={Boolean(detailRecord)}

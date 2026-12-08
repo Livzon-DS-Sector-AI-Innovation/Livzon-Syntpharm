@@ -191,7 +191,7 @@ export default function HazardIdentificationBatchDrawer({
     <Drawer
       title={
         <span style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-          <BankOutlined style={{ color: '#5645d4' }} />
+          <BankOutlined style={{ color: 'var(--accent-primary)' }} />
           <span style={{ fontSize: 16, fontWeight: 600 }}>批量危险源辨识</span>
         </span>
       }
@@ -214,9 +214,9 @@ export default function HazardIdentificationBatchDrawer({
         style={{
           borderRadius: 12,
           border: '1px solid #e5e3df',
-          borderLeft: '4px solid #5645d4',
+          borderLeft: '4px solid var(--accent-primary)',
           padding: '20px 24px',
-          background: '#ffffff',
+          background: 'var(--bg-surface)',
         }}
       >
         <Form form={form} layout="vertical" initialValues={{ notes: '' }}>
@@ -256,7 +256,7 @@ export default function HazardIdentificationBatchDrawer({
           {currentStep === 1 && (
             <>
               <div style={{ marginBottom: 16 }}>
-                <FileTextOutlined style={{ color: '#5645d4', marginRight: 6 }} />
+                <FileTextOutlined style={{ color: 'var(--accent-primary)', marginRight: 6 }} />
                 <Text strong style={{ fontSize: 14 }}>岗位安全操作规程</Text>
                 <Text type="secondary" style={{ display: 'block', marginTop: 4, fontSize: 12 }}>
                   选择一份安全操作规程，其第7章「生产工艺流程」将作为辨识范围

@@ -31,7 +31,7 @@ const { Text } = Typography
 
 const TOKENS = {
   primary: T.primary,
-  primaryPressed: '#4534b3',
+  primaryPressed: 'var(--accent-pressed)',
   ink: T.ink,
   charcoal: T.charcoal,
   slate: T.slate,
@@ -270,7 +270,7 @@ const styles = {
     width: 64,
     height: 64,
     borderRadius: RADIUS.full,
-    background: 'rgba(86,69,212,0.08)',
+    background: 'var(--accent-tint)',
     display: 'flex',
     alignItems: 'center',
     justifyContent: 'center',
@@ -573,9 +573,9 @@ export default function SopGeneratorModal({
         dangerouslySetInnerHTML={{
           __html: `
             @keyframes pulseRing {
-              0%   { box-shadow: 0 0 0 0 rgba(86, 69, 212, 0.3); }
-              50%  { box-shadow: 0 0 0 12px rgba(86, 69, 212, 0); }
-              100% { box-shadow: 0 0 0 0 rgba(86, 69, 212, 0); }
+              0%   { box-shadow: 0 0 0 0 var(--accent-glow); }
+              50%  { box-shadow: 0 0 0 12px transparent; }
+              100% { box-shadow: 0 0 0 0 transparent; }
             }
           `
         }}

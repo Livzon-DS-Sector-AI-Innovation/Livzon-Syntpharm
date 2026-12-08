@@ -5,22 +5,25 @@ import { useAppError } from '@/components/common/AppErrorProvider'
 import {
   useState } from 'react'
 import {
-  Table,
   Button,
   Space,
   Input,
-  Select,
   Modal,
   Form,
   InputNumber,
   Tag,
-  Card,
   Row,
   Col,
   Typography,
   Tooltip,
+  Select,
 } from 'antd'
-import type { ColumnsType } from 'antd/es/table'
+import {
+  DataTable,
+  PageContainer,
+  PageHeader,
+  type DataTableColumn,
+} from '@/components/ui'
 import {
   PlusOutlined,
   SearchOutlined,
@@ -232,7 +235,7 @@ export function BatchesPageClient() {
     }
   }
 
-  const columns: ColumnsType<Batch> = [
+  const columns: DataTableColumn<Batch>[] = [
     {
       title: '批次号',
       dataIndex: 'batch_no',
@@ -375,11 +378,11 @@ export function BatchesPageClient() {
   ]
 
   return (
-    <div className="p-6">
-      <Card
+    <PageContainer variant="list">
+      <PageHeader
         title="批次管理"
-        extra={
-          <Space>
+        actions={
+          <>
             <Button
               icon={<DownloadOutlined />}
               onClick={handleExport}
@@ -390,91 +393,87 @@ export function BatchesPageClient() {
             <Button type="primary" icon={<PlusOutlined />} onClick={handleAdd}>
               新建批次
             </Button>
-          </Space>
+          </>
         }
-      >
-        <Row gutter={16} className="mb-4">
-          <Col span={4}>
-            <Input
-              placeholder="批次号"
-              prefix={<SearchOutlined />}
-              value={searchText}
-              onChange={(e) => setSearchText(e.target.value)}
-              onPressEnter={handleSearch}
-            />
-          </Col>
-          <Col span={4}>
-            <Input
-              placeholder="产品名称"
-              prefix={<SearchOutlined />}
-              value={productNameSearch}
-              onChange={(e) => setProductNameSearch(e.target.value)}
-              onPressEnter={handleSearch}
-            />
-          </Col>
-          <Col span={4}>
-            <Select
-              placeholder="生产线"
-              allowClear
-              value={productionLineFilter}
-              onChange={(value) => {
-                setProductionLineFilter(value)
-                setPage(1)
-              }}
-              style={{ width: '100%' }}
-              options={[
-                { value: 'A线', label: 'A线' },
-                { value: 'B线', label: 'B线' },
-                { value: 'C线', label: 'C线' },
-              ]}
-            />
-          </Col>
-          <Col span={4}>
-            <Select
-              placeholder="状态"
-              allowClear
-              value={statusFilter}
-              onChange={(value) => {
-                setStatusFilter(value)
-                setPage(1)
-              }}
-              style={{ width: '100%' }}
-              options={[
-                { value: 'draft', label: '草稿' },
-                { value: 'released', label: '已下达' },
-                { value: 'in_progress', label: '执行中' },
-                { value: 'completed', label: '已完成' },
-                { value: 'cancelled', label: '已取消' },
-              ]}
-            />
-          </Col>
-          <Col span={3}>
-            <Button type="primary" icon={<SearchOutlined />} onClick={handleSearch}>
-              查询
-            </Button>
-          </Col>
-        </Row>
+      />
 
-        <Table
-          columns={columns}
-          dataSource={batches}
-          rowKey="id"
-          loading={loading}
-          scroll={{ x: 1600 }}
-          pagination={{
-            current: page,
-            pageSize: pageSize,
-            total: batchTotal,
-            showSizeChanger: true,
-            showQuickJumper: true,
-            showTotal: (total) => `共 ${total} 条`,
-            onChange: (page, pageSize) => {
-              setPage(page)
-              setPageSize(pageSize)
-            },
-          }}
-        />
-      </Card>
+      <DataTable<Batch>
+        tableId="production-batches"
+        columns={columns}
+        dataSource={batches}
+        rowKey="id"
+        loading={loading}
+        columnFilterMode="manual"
+        scroll={{ x: 1600 }}
+        search={{
+          value: searchText,
+          onChange: (val) => setSearchText(val),
+          onSearch: handleSearch,
+          placeholder: '搜索批次号',
+        }}
+        extraFilters={
+          <Input
+            allowClear
+            placeholder="产品名称"
+            prefix={<SearchOutlined className="text-[var(--text-tertiary)]" />}
+            value={productNameSearch}
+            onChange={(e) => setProductNameSearch(e.target.value)}
+            onPressEnter={handleSearch}
+            style={{ width: 160 }}
+          />
+        }
+        filters={[
+          {
+            key: 'line',
+            label: '生产线',
+            type: 'select',
+            placeholder: '生产线',
+            width: 120,
+            options: [
+              { value: 'A线', label: 'A线' },
+              { value: 'B线', label: 'B线' },
+              { value: 'C线', label: 'C线' },
+            ],
+          },
+          {
+            key: 'status',
+            label: '状态',
+            type: 'select',
+            placeholder: '状态',
+            width: 120,
+            options: [
+              { value: 'draft', label: '草稿' },
+              { value: 'released', label: '已下达' },
+              { value: 'in_progress', label: '执行中' },
+              { value: 'completed', label: '已完成' },
+              { value: 'cancelled', label: '已取消' },
+            ],
+          },
+        ]}
+        filterValues={{ line: productionLineFilter, status: statusFilter }}
+        onFilterChange={(key, value) => {
+          if (key === 'line') setProductionLineFilter(value ? String(value) : undefined)
+          if (key === 'status') setStatusFilter((value as BatchStatus) || undefined)
+          setPage(1)
+        }}
+        onResetFilters={() => {
+          setSearchText('')
+          setProductNameSearch('')
+          setProductionLineFilter(undefined)
+          setStatusFilter(undefined)
+          setPage(1)
+        }}
+        pagination={{
+          current: page,
+          pageSize: pageSize,
+          total: batchTotal,
+          showQuickJumper: true,
+          onChange: (p, ps) => {
+            setPage(p)
+            setPageSize(ps)
+          },
+        }}
+      />
 
       <Modal
         title={editingBatch ? '编辑批次' : '新建批次'}
@@ -558,6 +557,6 @@ export function BatchesPageClient() {
           </Form.Item>
         </Form>
       </Modal>
-    </div>
+    </PageContainer>
   )
 }

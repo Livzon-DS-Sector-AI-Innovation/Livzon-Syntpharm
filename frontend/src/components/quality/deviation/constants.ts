@@ -49,7 +49,7 @@ export const DEVIATION_LEVEL_COLORS: Record<string, string> = {
 
 /** 图表配色：部门分布与状态分布共用，主色优先 */
 export const DEVIATION_CHART_COLORS = [
-  '#5645d4',
+  '#0D7DCB',
   '#0075de',
   '#1aae39',
   '#dd5b00',

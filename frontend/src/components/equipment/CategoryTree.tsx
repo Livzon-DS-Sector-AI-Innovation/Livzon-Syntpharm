@@ -107,7 +107,7 @@ function TreeNode({
           borderRadius: 6,
           cursor: 'pointer',
           background: isSelected ? '#f6f5f4' : 'transparent',
-          borderLeft: isSelected ? '2px solid #5645d4' : '2px solid transparent',
+          borderLeft: isSelected ? '2px solid var(--accent-primary)' : '2px solid transparent',
           transition: 'background 0.12s ease, border-color 0.12s ease',
           fontSize: 14,
           lineHeight: '20px',
@@ -155,7 +155,7 @@ function TreeNode({
               e.stopPropagation()
               onEdit(node)
             }}
-            style={{ color: '#787671', width: 24, height: 24, padding: 0, display: 'inline-flex', alignItems: 'center', justifyContent: 'center' }}
+            style={{ color: 'var(--text-secondary)', width: 24, height: 24, padding: 0, display: 'inline-flex', alignItems: 'center', justifyContent: 'center' }}
           />
           <Popconfirm
             title="确定删除此分类？"
@@ -252,7 +252,7 @@ export function CategoryTree({ categories, selectedId, onSelect, onRefresh }: Ca
               </p>
             </div>
           }
-          styles={{ description: { color: '#787671' } }}
+          styles={{ description: { color: 'var(--text-secondary)' } }}
         >
           <Button type="primary" onClick={() => openCategoryDrawer()}>
             创建第一个分类

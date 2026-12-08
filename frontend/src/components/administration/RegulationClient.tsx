@@ -291,7 +291,7 @@ export default function RegulationClient() {
       },
       defaultSortOrder: 'descend',
       render: (text: string | null) => (
-        <span className="text-lg text-gray-600">{text || '-'}</span>
+        <span className="text-lg text-[var(--text-secondary)]">{text || '-'}</span>
       ),
     },
     {
@@ -392,7 +392,7 @@ export default function RegulationClient() {
             <Button icon={<UploadOutlined />} onClick={() => fileInputRef.current?.click()}>
               添加文件
             </Button>
-            <span className="text-sm text-gray-500">已选择 {pendingFiles.length} 个文件</span>
+            <span className="text-sm text-[var(--text-tertiary)]">已选择 {pendingFiles.length} 个文件</span>
           </div>
 
           <input
@@ -405,13 +405,13 @@ export default function RegulationClient() {
           />
 
           {pendingFiles.length === 0 && (
-            <div className="text-center text-gray-400 py-8 border border-dashed rounded bg-gray-50">
+            <div className="text-center text-gray-400 py-8 border border-dashed rounded bg-[var(--bg-subtle)]">
               点击上方按钮选择文件
             </div>
           )}
 
           {pendingFiles.map((item) => (
-            <div key={item.id} className="border rounded p-3 space-y-2 bg-gray-50">
+            <div key={item.id} className="border rounded p-3 space-y-2 bg-[var(--bg-subtle)]">
               <div className="flex justify-between items-center">
                 <span className="font-medium text-sm truncate max-w-[400px]">{item.file.name}</span>
                 <Button size="small" danger onClick={() => removePendingFile(item.id)}>
@@ -441,7 +441,7 @@ export default function RegulationClient() {
               </div>
               <div className="space-y-1">
                 <div className="flex items-center justify-between">
-                  <span className="text-xs text-gray-500">制度内容（AI识别或手动输入）</span>
+                  <span className="text-xs text-[var(--text-tertiary)]">制度内容（AI识别或手动输入）</span>
                   {(!item.content || item.content.length < 50) && (
                     <Button
                       size="small"
@@ -491,14 +491,14 @@ export default function RegulationClient() {
       >
         {previewRegulation?.file_data ? (
           <div className="space-y-4">
-            <div className="border rounded p-3 bg-yellow-50 text-sm text-gray-700 space-y-2">
+            <div className="border rounded p-3 bg-yellow-50 text-sm text-[var(--text-secondary)] space-y-2">
               <p className="font-medium text-center">当前环境无法直接打开 PDF，建议在浏览器中打开</p>
-              <div className="space-y-1 text-xs text-gray-600">
+              <div className="space-y-1 text-xs text-[var(--text-secondary)]">
                 <p className="font-medium">Edge 浏览器：</p>
-                <p>地址栏输入 <code className="bg-gray-100 px-1 rounded">edge://settings/content/pdfDocuments</code> 回车</p>
+                <p>地址栏输入 <code className="bg-[var(--bg-subtle)] px-1 rounded">edge://settings/content/pdfDocuments</code> 回车</p>
                 <p>关闭「下载 PDF 文件而不是在 Microsoft Edge 中自动打开它们」</p>
                 <p className="font-medium mt-1">Chrome 浏览器：</p>
-                <p>地址栏输入 <code className="bg-gray-100 px-1 rounded">chrome://settings/content/pdfDocuments</code> 回车</p>
+                <p>地址栏输入 <code className="bg-[var(--bg-subtle)] px-1 rounded">chrome://settings/content/pdfDocuments</code> 回车</p>
                 <p>关闭「下载 PDF 文件而不是在 Chrome 中自动打开它们」</p>
               </div>
               <div className="text-center pt-1">
@@ -514,10 +514,10 @@ export default function RegulationClient() {
           </div>
         ) : (
           <>
-            <div className="text-base text-gray-500 mb-2">
+            <div className="text-base text-[var(--text-tertiary)] mb-2">
               文件：{previewRegulation?.file_name || '-'}
             </div>
-            <div className="whitespace-pre-wrap text-base bg-gray-50 p-4 rounded max-h-[60vh] overflow-y-auto border">
+            <div className="whitespace-pre-wrap text-base bg-[var(--bg-subtle)] p-4 rounded max-h-[60vh] overflow-y-auto border">
               {previewRegulation?.content}
             </div>
           </>

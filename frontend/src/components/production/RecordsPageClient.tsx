@@ -6,21 +6,23 @@ import {
   useState } from 'react'
 import dayjs from 'dayjs'
 import {
-  Table,
   Button,
-  Space,
   Select,
   Modal,
   Form,
   Input,
   InputNumber,
   Tag,
-  Card,
   Row,
   Col,
   DatePicker,
 } from 'antd'
-import type { ColumnsType } from 'antd/es/table'
+import {
+  DataTable,
+  PageContainer,
+  PageHeader,
+  type DataTableColumn,
+} from '@/components/ui'
 import {
   PlusOutlined,
   EditOutlined,
@@ -185,7 +187,7 @@ export function RecordsPageClient() {
     }
   }
 
-  const columns: ColumnsType<ProductionRecord> = [
+  const columns: DataTableColumn<ProductionRecord>[] = [
     {
       title: '记录编号',
       dataIndex: 'record_no',
@@ -242,64 +244,70 @@ export function RecordsPageClient() {
       width: 150,
       ellipsis: true,
     },
-    {
-      title: '操作',
-      key: 'action',
-      width: 120,
-      fixed: 'right',
-      render: (_, record) => (
-        <Space size="small">
-          <Button type="link" size="small" icon={<EditOutlined />} onClick={() => handleEdit(record)}>
-            编辑
-          </Button>
-          <Button type="link" size="small" danger icon={<DeleteOutlined />} onClick={() => handleDelete(record.id)}>
-            删除
-          </Button>
-        </Space>
-      ),
-    },
   ]
 
   return (
-    <div className="p-6">
-      <Card title="生产记录">
-        <Row gutter={16} className="mb-4">
-          <Col span={8}>
-            <Select
-              placeholder="请选择批次"
-              value={selectedBatchId}
-              onChange={(value) => setSelectedBatchId(value)}
-              style={{ width: '100%' }}
-              showSearch
-              optionFilterProp="children"
-              options={(batches as Batch[]).map((b) => ({
-                value: b.id,
-                label: `${b.batch_no} - ${b.product_name || b.product_code}`,
-              }))}
-            />
-          </Col>
-          <Col span={4}>
-            <Button
-              type="primary"
-              icon={<PlusOutlined />}
-              onClick={handleAdd}
-              disabled={!selectedBatchId}
-            >
-              新建记录
-            </Button>
-          </Col>
-        </Row>
+    <PageContainer variant="list">
+      <PageHeader
+        title="生产记录"
+        actions={
+          <Button
+            type="primary"
+            icon={<PlusOutlined />}
+            onClick={handleAdd}
+            disabled={!selectedBatchId}
+          >
+            新建记录
+          </Button>
+        }
+      />
 
-        <Table
-          columns={columns}
-          dataSource={productionRecords}
-          rowKey="id"
-          loading={loading}
-          scroll={{ x: 1100 }}
-          pagination={{ pageSize: 20 }}
-          locale={{ emptyText: '请先选择批次' }}
-        />
-      </Card>
+      <DataTable<ProductionRecord>
+        tableId="production-records"
+        columns={columns}
+        dataSource={productionRecords}
+        rowKey="id"
+        loading={loading}
+        scroll={{ x: 1100 }}
+        localSearchPlaceholder="搜索记录编号 / 步骤 / 操作人"
+        selectable
+        renderSingleActions={(record) => (
+          <>
+            <Button
+              size="small"
+              type="primary"
+              icon={<EditOutlined />}
+              onClick={() => handleEdit(record)}
+            >
+              编辑
+            </Button>
+            <Button
+              size="small"
+              danger
+              icon={<DeleteOutlined />}
+              onClick={() => handleDelete(record.id)}
+            >
+              删除
+            </Button>
+          </>
+        )}
+        extraFilters={
+          <Select
+            placeholder="请选择批次"
+            value={selectedBatchId}
+            onChange={(value) => setSelectedBatchId(value)}
+            style={{ width: 280 }}
+            showSearch
+            optionFilterProp="label"
+            options={(batches as Batch[]).map((b) => ({
+              value: b.id,
+              label: `${b.batch_no} - ${b.product_name || b.product_code}`,
+            }))}
+          />
+        }
+        pagination={{ pageSize: 20 }}
+        locale={{ emptyText: selectedBatchId ? '暂无生产记录' : '请先选择批次' }}
+      />
 
       <Modal
         title={editingRecord ? '编辑生产记录' : '新建生产记录'}
@@ -383,6 +391,6 @@ export function RecordsPageClient() {
           </Form.Item>
         </Form>
       </Modal>
-    </div>
+    </PageContainer>
   )
 }

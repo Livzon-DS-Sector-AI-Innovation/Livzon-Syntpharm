@@ -29,7 +29,7 @@ const stageConfig: Record<ResearchProjectStage, { color: string; bgColor: string
 const statusConfig: Record<ResearchProjectStatus, { color: string; bgColor: string }> = {
   '进行中': { color: '#1aae39', bgColor: '#e6f7e6' },
   '已暂停': { color: '#dd5b00', bgColor: '#fff7e6' },
-  '已完成': { color: '#787671', bgColor: '#f0eeec' },
+  '已完成': { color: 'var(--text-secondary)', bgColor: '#f0eeec' },
   '已终止': { color: '#e03131', bgColor: '#fff1f0' }
 }
 
@@ -146,7 +146,7 @@ export function ProjectTable({ loading = false, onRefresh }: ProjectTableProps) 
       key: 'stage',
       width: 100,
       render: (stage: ResearchProjectStage) => {
-        const config = stageConfig[stage] || { color: '#787671', bgColor: '#f0eeec' }
+        const config = stageConfig[stage] || { color: 'var(--text-secondary)', bgColor: '#f0eeec' }
         return (
           <Tag style={{ color: config.color, background: config.bgColor, border: 'none', borderRadius: 4, fontWeight: 500 }}>
             {stage}
@@ -160,7 +160,7 @@ export function ProjectTable({ loading = false, onRefresh }: ProjectTableProps) 
       key: 'status',
       width: 90,
       render: (status: ResearchProjectStatus) => {
-        const config = statusConfig[status] || { color: '#787671', bgColor: '#f0eeec' }
+        const config = statusConfig[status] || { color: 'var(--text-secondary)', bgColor: '#f0eeec' }
         return (
           <Tag style={{ color: config.color, background: config.bgColor, border: 'none', borderRadius: 4, fontWeight: 500 }}>
             {status}

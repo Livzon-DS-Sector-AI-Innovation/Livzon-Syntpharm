@@ -411,7 +411,7 @@ export default function AiLogPage() {
                 <Text strong>系统提示词:</Text>
                 <div
                   style={{
-                    background: '#f5f5f5',
+                    background: 'var(--bg-canvas)',
                     padding: 12,
                     borderRadius: 4,
                     marginTop: 8,

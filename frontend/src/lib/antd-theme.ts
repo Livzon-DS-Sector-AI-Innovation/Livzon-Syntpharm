@@ -1,212 +1,276 @@
-import type { ThemeConfig } from 'antd'
+import { theme as antdThemeModule, type ThemeConfig } from 'antd'
+import { getThemeTokens, type ResolvedTheme } from '@/lib/theme-tokens'
 
 /**
- * Ant Design 主题配置
- * 基于 DESIGN.md 的 Notion 风格设计系统
+ * 智合 · IntelliOne Ant Design 6 动态主题配置工厂
+ *
+ * 规则：
+ * - 「丽珠蓝 + 丽珠红」红蓝品牌体系（丽珠蓝主交互：亮 #0D6EC8 / 暗 #3B9BF5；丽珠红品牌点缀：亮 #D92D3A / 暗 #F25C68）
+ * - 联动 defaultAlgorithm / darkAlgorithm，实现所有浮层、表格、表单、日期选择器原生暗色支持
+ * - 圆角收紧至干练现代比例（面板 10px / 控件 6px / 小标签 6px），常规控件高度 36px
  */
-export const antdTheme: ThemeConfig = {
-  token: {
-    // 主色调 - Notion Purple
-    colorPrimary: '#5645d4',
-    colorPrimaryBg: '#ede9f8',
-    colorPrimaryBgHover: '#d6cef3',
-    colorPrimaryBorder: '#b8adeb',
-    colorPrimaryBorderHover: '#9a8de2',
-    colorPrimaryHover: '#6b5ddb',
-    colorPrimaryActive: '#4534b3',
-    colorPrimaryTextHover: '#6b5ddb',
-    colorPrimaryText: '#5645d4',
-    colorPrimaryTextActive: '#4534b3',
+export function createAntdTheme(resolved: ResolvedTheme = 'light'): ThemeConfig {
+  const isDark = resolved === 'dark'
+  const t = getThemeTokens(resolved)
 
-    // 成功色
-    colorSuccess: '#1aae39',
-    colorSuccessBg: '#e6f7e6',
-    colorSuccessBorder: '#b7eb8f',
+  return {
+    algorithm: isDark ? antdThemeModule.darkAlgorithm : antdThemeModule.defaultAlgorithm,
+    token: {
+      // 丽珠蓝品牌主色
+      colorPrimary: t.brand.primary,
+      colorPrimaryBg: t.brand.tint,
+      colorPrimaryBgHover: t.brand.tintHover,
+      colorPrimaryBorder: t.brand.borderTint,
+      colorPrimaryBorderHover: t.brand.hover,
+      colorPrimaryHover: t.brand.hover,
+      colorPrimaryActive: t.brand.active,
+      colorPrimaryText: t.brand.primary,
+      colorPrimaryTextHover: t.brand.hover,
+      colorPrimaryTextActive: t.brand.active,
 
-    // 警告色
-    colorWarning: '#dd5b00',
-    colorWarningBg: '#fff7e6',
-    colorWarningBorder: '#ffd591',
+      colorLink: t.brand.primary,
+      colorLinkHover: t.brand.hover,
+      colorLinkActive: t.brand.active,
 
-    // 错误色
-    colorError: '#e03131',
-    colorErrorBg: '#fff1f0',
-    colorErrorBorder: '#ffa8a8',
+      // WCAG 2.2 AA 语义色
+      colorSuccess: t.semantic.success,
+      colorSuccessBg: t.semantic.successBg,
+      colorSuccessBorder: t.semantic.successBorder,
 
-    // 文本颜色
-    colorText: '#1a1a1a',
-    colorTextSecondary: '#5d5b54',
-    colorTextTertiary: '#787671',
-    colorTextQuaternary: '#a4a097',
+      colorWarning: t.semantic.warning,
+      colorWarningBg: t.semantic.warningBg,
+      colorWarningBorder: t.semantic.warningBorder,
 
-    // 背景色
-    colorBgContainer: '#ffffff',
-    colorBgElevated: '#ffffff',
-    colorBgLayout: '#f6f5f4',
-    colorBgSpotlight: '#f6f5f4',
+      colorError: t.semantic.error,
+      colorErrorBg: t.semantic.errorBg,
+      colorErrorBorder: t.semantic.errorBorder,
 
-    // 边框
-    colorBorder: '#e5e3df',
-    colorBorderSecondary: '#ede9e4',
+      colorInfo: t.semantic.info,
+      colorInfoBg: t.semantic.infoBg,
+      colorInfoBorder: t.semantic.infoBorder,
 
-    // 字体 - Notion Sans (基于 Inter)
-    fontFamily: "'Notion Sans', 'Inter', -apple-system, system-ui, 'Segoe UI', Helvetica, sans-serif",
+      // 文字与表面层级
+      colorText: t.surface.textPrimary,
+      colorTextSecondary: t.surface.textSecondary,
+      colorTextTertiary: t.surface.textTertiary,
+      colorTextQuaternary: t.surface.textDisabled,
+      colorTextDisabled: t.surface.textDisabled,
 
-    // 圆角 - 符合 DESIGN.md
-    borderRadius: 8,        // rounded.md
-    borderRadiusLG: 12,     // rounded.lg
-    borderRadiusSM: 6,      // rounded.sm
-    borderRadiusXS: 4,      // rounded.xs
+      colorBgContainer: t.surface.surface,
+      colorBgElevated: t.surface.elevated,
+      colorBgLayout: t.surface.canvas,
+      colorFillTertiary: t.surface.subtle,
+      colorFillQuaternary: t.surface.hover,
+      colorBgSpotlight: t.surface.spotlight,
 
-    // 控件高度
-    controlHeight: 44,      // text-input 高度
-    controlHeightLG: 48,
-    controlHeightSM: 36,
+      // 细腻边框体系
+      colorBorder: t.surface.borderControl,
+      colorBorderSecondary: t.surface.border,
 
-    // 字体大小
-    fontSize: 14,
-    fontSizeLG: 16,
-    fontSizeSM: 12,
-    fontSizeXL: 20,
+      // 字体与排版
+      fontFamily:
+        "'Inter', 'PingFang SC', 'Microsoft YaHei', 'Noto Sans CJK SC', system-ui, -apple-system, sans-serif",
+      fontFamilyCode: "ui-monospace, 'SF Mono', 'Cascadia Mono', Menlo, Consolas, monospace",
+      fontSize: 14,
+      fontSizeLG: 15,
+      fontSizeSM: 12,
+      fontSizeXL: 18,
+      lineHeight: 1.55,
+      lineHeightLG: 1.5,
+      lineHeightSM: 1.45,
 
-    // 行高
-    lineHeight: 1.5,
-    lineHeightLG: 1.5,
-    lineHeightSM: 1.4,
-
-    // 间距
-    marginXS: 8,
-    marginSM: 12,
-    marginMD: 16,
-    marginLG: 20,
-    marginXL: 24,
-
-    paddingXS: 8,
-    paddingSM: 12,
-    paddingMD: 16,
-    paddingLG: 20,
-    paddingXL: 24,
-
-    // 阴影
-    boxShadow: '0 1px 2px 0 rgba(15, 15, 15, 0.04)',
-    boxShadowSecondary: '0 4px 12px 0 rgba(15, 15, 15, 0.08)',
-
-    // 链接色
-    colorLink: '#0075de',
-    colorLinkHover: '#40a9ff',
-
-    // 工业风格色彩令牌
-    // Deep Steel - 深蓝灰，用于标题和重点文字
-    // Machine Blue - 机械蓝，用于链接和强调
-    // Safety Orange - 安全橙，用于警示和操作按钮
-    // Signal Green - 信号绿，用于成功状态
-  },
-  components: {
-    // 按钮组件
-    Button: {
-      borderRadius: 8,
-      controlHeight: 44,
-      paddingContentHorizontal: 18,
-      fontWeight: 500,
-    },
-
-    // 输入框组件
-    Input: {
-      borderRadius: 8,
-      controlHeight: 44,
-      paddingInline: 12,
-    },
-
-    // 选择器组件
-    Select: {
-      borderRadius: 8,
-      controlHeight: 44,
-    },
-
-    // 日期选择器
-    DatePicker: {
-      borderRadius: 8,
-      controlHeight: 44,
-    },
-
-    // 表格组件
-    Table: {
-      borderRadius: 8,
-      headerBg: '#ffffff',
-      headerColor: '#5d5b54',
-      // 当前排序列用主题令牌表达（表头底色 + 列身淡底），不另做自研指示器
-      headerSortActiveBg: '#ede9f8',
-      headerSortHoverBg: '#f6f5f4',
-      bodySortBg: '#faf9fd',
-      rowHoverBg: '#f6f5f4',
-      borderColor: '#ede9e4',
-      cellPaddingInline: 12,
-      cellPaddingBlock: 4,
-      headerBorderRadius: 0,
-    },
-
-    // 卡片组件
-    Card: {
-      borderRadiusLG: 12,
-      paddingLG: 20,
-    },
-
-    // 抽屉组件
-    Drawer: {
-      borderRadius: 12,
-    },
-
-    // 标签页组件
-    Tabs: {
-      borderRadius: 8,
-      itemColor: '#787671',
-      itemSelectedColor: '#1a1a1a',
-      itemHoverColor: '#1a1a1a',
-      inkBarColor: '#1a1a1a',
-    },
-
-    // 标签组件
-    Tag: {
-      borderRadiusSM: 4,
-    },
-
-    // 树组件
-    Tree: {
+      // 干练现代圆角阶
       borderRadius: 6,
-    },
+      borderRadiusLG: 10,
+      borderRadiusSM: 5,
+      borderRadiusXS: 4,
 
-    // 分页组件
-    Pagination: {
-      borderRadius: 8,
-    },
+      // 舒适紧凑控件高度
+      controlHeight: 36,
+      controlHeightLG: 42,
+      controlHeightSM: 30,
 
-    // 模态框
-    Modal: {
-      borderRadiusLG: 12,
+      // 克制柔影
+      boxShadow: isDark
+        ? '0 4px 16px rgba(0, 0, 0, 0.36)'
+        : '0 2px 8px rgba(15, 23, 42, 0.05)',
+      boxShadowSecondary: isDark
+        ? '0 12px 32px rgba(0, 0, 0, 0.55)'
+        : '0 10px 28px rgba(15, 23, 42, 0.11)',
     },
-
-    // 消息
-    Message: {
-      borderRadiusLG: 8,
+    components: {
+      Button: {
+        borderRadius: 6,
+        controlHeight: 36,
+        controlHeightLG: 42,
+        controlHeightSM: 30,
+        paddingContentHorizontal: 14,
+        fontWeight: 500,
+        primaryShadow: isDark ? 'none' : `0 1px 3px ${t.brand.glow}`,
+        defaultBg: t.surface.surface,
+        defaultBorderColor: t.surface.borderControl,
+        defaultColor: t.surface.textPrimary,
+        defaultHoverBorderColor: t.brand.primary,
+        defaultHoverColor: t.brand.primary,
+        defaultHoverBg: t.brand.tint,
+      },
+      Input: {
+        borderRadius: 6,
+        controlHeight: 36,
+        controlHeightSM: 30,
+        colorBgContainer: t.surface.surface,
+        hoverBorderColor: t.surface.borderControlHover,
+        activeBorderColor: t.brand.primary,
+        activeShadow: `0 0 0 3px ${t.brand.ring}`,
+      },
+      InputNumber: {
+        borderRadius: 6,
+        controlHeight: 36,
+        controlHeightSM: 30,
+        colorBgContainer: t.surface.surface,
+        hoverBorderColor: t.surface.borderControlHover,
+        activeBorderColor: t.brand.primary,
+        activeShadow: `0 0 0 3px ${t.brand.ring}`,
+      },
+      Select: {
+        borderRadius: 6,
+        controlHeight: 36,
+        controlHeightSM: 30,
+        colorBgContainer: t.surface.surface,
+        colorBgElevated: t.surface.elevated,
+        hoverBorderColor: t.surface.borderControlHover,
+        activeBorderColor: t.brand.primary,
+        activeOutlineColor: t.brand.ring,
+        optionSelectedBg: t.brand.tint,
+        optionSelectedColor: t.brand.primary,
+        optionSelectedFontWeight: 600,
+        optionActiveBg: t.surface.hover,
+        optionHeight: 34,
+      },
+      DatePicker: {
+        borderRadius: 6,
+        controlHeight: 36,
+        controlHeightSM: 30,
+        colorBgContainer: t.surface.surface,
+        colorBgElevated: t.surface.elevated,
+        hoverBorderColor: t.surface.borderControlHover,
+        activeBorderColor: t.brand.primary,
+        activeShadow: `0 0 0 3px ${t.brand.ring}`,
+        cellActiveWithRangeBg: t.brand.tint,
+      },
+      Table: {
+        borderRadius: 8,
+        headerBg: isDark ? '#142033' : '#F0F5FC',
+        headerColor: t.surface.textSecondary,
+        headerSortActiveBg: t.brand.tint,
+        headerSortHoverBg: t.surface.hover,
+        bodySortBg: isDark ? 'rgba(59, 155, 245, 0.04)' : '#F8FAFC',
+        rowHoverBg: isDark ? '#162133' : '#F5F9FF',
+        rowSelectedBg: t.brand.tint,
+        rowSelectedHoverBg: t.brand.tintHover,
+        borderColor: t.surface.borderSubtle,
+        cellPaddingBlock: 10,
+        cellPaddingInline: 14,
+        headerBorderRadius: 0,
+        colorBgContainer: t.surface.surface,
+      },
+      Card: {
+        borderRadiusLG: 10,
+        paddingLG: 20,
+        headerFontSize: 15,
+        colorBgContainer: t.surface.surface,
+        colorBorderSecondary: t.surface.border,
+      },
+      Modal: {
+        borderRadiusLG: 10,
+        titleFontSize: 16,
+        contentBg: t.surface.elevated,
+        headerBg: t.surface.elevated,
+        footerBg: t.surface.elevated,
+      },
+      Drawer: {
+        colorBgElevated: t.surface.elevated,
+      },
+      Tabs: {
+        itemColor: t.surface.textSecondary,
+        itemSelectedColor: t.brand.primary,
+        itemHoverColor: t.surface.textPrimary,
+        inkBarColor: t.brand.crimson,
+      },
+      Menu: {
+        itemBg: 'transparent',
+        subMenuItemBg: 'transparent',
+        itemColor: t.surface.textSecondary,
+        itemHoverBg: t.surface.hover,
+        itemHoverColor: t.surface.textPrimary,
+        itemSelectedBg: t.brand.tint,
+        itemSelectedColor: t.brand.primary,
+        itemActiveBg: t.brand.tint,
+        itemBorderRadius: 6,
+        itemHeight: 36,
+        itemMarginInline: 8,
+      },
+      Tag: {
+        borderRadiusSM: 5,
+      },
+      Tree: {
+        borderRadius: 6,
+        nodeSelectedBg: t.brand.tint,
+        nodeSelectedColor: t.brand.primary,
+        nodeHoverBg: t.surface.hover,
+        titleHeight: 30,
+        colorBgContainer: 'transparent',
+      },
+      Segmented: {
+        trackBg: t.surface.subtle,
+        itemSelectedBg: t.surface.surface,
+        itemColor: t.surface.textSecondary,
+        itemSelectedColor: t.surface.textPrimary,
+        borderRadius: 6,
+        borderRadiusSM: 5,
+      },
+      Tooltip: {
+        colorBgSpotlight: isDark ? '#1E293B' : '#0F172A',
+        colorTextLightSolid: '#F8FAFC',
+        borderRadius: 6,
+      },
+      Popover: {
+        colorBgElevated: t.surface.elevated,
+        borderRadiusLG: 10,
+      },
+      Dropdown: {
+        colorBgElevated: t.surface.elevated,
+        borderRadiusLG: 8,
+      },
+      Pagination: {
+        borderRadius: 6,
+        itemActiveBg: t.brand.tint,
+      },
+      Statistic: {
+        titleFontSize: 12,
+        contentFontSize: 24,
+      },
+      Descriptions: {
+        labelBg: t.surface.subtle,
+        labelColor: t.surface.textSecondary,
+        contentColor: t.surface.textPrimary,
+      },
+      Alert: {
+        borderRadiusLG: 8,
+      },
+      Badge: {
+        indicatorHeight: 18,
+        indicatorHeightSM: 14,
+        dotSize: 7,
+        colorError: t.brand.crimson,
+      },
+      Switch: {
+        colorPrimary: t.brand.primary,
+        colorPrimaryHover: t.brand.hover,
+      },
     },
-
-    // 统计数值
-    Statistic: {
-      titleFontSize: 14,
-      contentFontSize: 28,
-    },
-
-    // 气泡提示 — 深色背景确保白色文字清晰可读，符合 DESIGN.md brand-navy 规范
-    Tooltip: {
-      colorBgSpotlight: '#0a1530',
-      borderRadius: 6,
-      paddingSM: 12,
-      paddingXS: 8,
-    },
-
-    // 弹出层 — 与 Tooltip 保持一致的深色风格
-    Popover: {
-      colorBgSpotlight: '#0a1530',
-    },
-  },
+  }
 }
+
+/** 默认亮色主题配置，保持向后兼容 */
+export const antdTheme: ThemeConfig = createAntdTheme('light')

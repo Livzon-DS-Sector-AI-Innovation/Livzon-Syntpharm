@@ -3,13 +3,11 @@
 import '../../../../styles/industrial-theme.css';
 import { useCallback, useMemo, useState, useSyncExternalStore } from 'react'
 import { usePathname, useRouter, useSearchParams } from 'next/navigation'
-import { App, ConfigProvider, Tabs, Button, Pagination } from 'antd'
-import zhCN from 'antd/locale/zh_CN'
+import { Tabs, Button, Pagination } from 'antd'
 import { MenuFoldOutlined, MenuUnfoldOutlined, ReloadOutlined } from '@ant-design/icons'
 import { useQueryClient } from '@tanstack/react-query'
 import { EquipmentCategory, Location, Equipment, EquipmentStatistics } from '@/types/equipment/generated-bridge'
 import { useEquipmentStore } from '@/stores/equipment'
-import { antdTheme } from '@/lib/antd-theme'
 import {
   EQUIPMENT_LIST_KEY,
   EQUIPMENT_STATISTICS_KEY,
@@ -216,7 +214,7 @@ export function EquipmentPage({
       size="small"
       icon={<ReloadOutlined />}
       onClick={() => patchQuery({ category_id: '', location_id: '' })}
-      style={{ color: '#787671', marginRight: 4 }}
+      style={{ color: 'var(--text-secondary)', marginRight: 4 }}
     >
       重置
     </Button>
@@ -226,9 +224,8 @@ export function EquipmentPage({
   const isStatsOrListFetching = equipmentsQuery.isFetching || statisticsQuery.isFetching
 
   return (
-    <ConfigProvider theme={antdTheme} locale={zhCN}>
-      <App>
-        {/* 页面根容器：固定高度，无页面级滚动 */}
+    <>
+      {/* 页面根容器：固定高度，无页面级滚动 */}
         <div style={{ 
           height: '100vh', 
           overflow: 'hidden',
@@ -275,7 +272,7 @@ export function EquipmentPage({
             position: 'sticky',
             top: 0,
             zIndex: 10,
-            background: '#ffffff',
+            background: 'var(--bg-surface)',
             padding: '8px 0 6px 0',
             borderBottom: '1px solid #E7E5E4',
           }}
@@ -343,7 +340,7 @@ export function EquipmentPage({
               className="shrink-0"
               style={{
                 width: SIDEBAR_WIDTH,
-                background: '#ffffff',
+                background: 'var(--bg-surface)',
                 padding: 20,
                 borderRadius: 12,
                 border: '1px solid #E7E5E4',
@@ -358,7 +355,7 @@ export function EquipmentPage({
           <div
             className="flex-1 min-w-0"
             style={{
-              background: '#ffffff',
+              background: 'var(--bg-surface)',
               padding: '12px 16px',
               borderRadius: 12,
               border: '1px solid #E7E5E4',
@@ -372,7 +369,7 @@ export function EquipmentPage({
                 type="text"
                 icon={sidebarCollapsed ? <MenuUnfoldOutlined /> : <MenuFoldOutlined />}
                 onClick={() => setSidebarCollapsed(!sidebarCollapsed)}
-                style={{ color: '#5d5b54' }}
+                style={{ color: 'var(--text-secondary)' }}
               />
             </div>
 
@@ -443,7 +440,6 @@ export function EquipmentPage({
           onClose={() => setImportOpen(false)}
           onSuccess={refreshList}
         />
-      </App>
-    </ConfigProvider>
+    </>
   )
 }

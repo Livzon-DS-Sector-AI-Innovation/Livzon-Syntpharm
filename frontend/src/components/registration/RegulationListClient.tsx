@@ -205,7 +205,7 @@ function WorkspaceContent() {
     let aiHint: React.ReactNode = null
     if (doc.aiAnalysisStatus === 'completed' && doc.aiSummary) {
       aiHint = (
-        <div className="text-[13px] text-gray-600 mt-1.5 truncate leading-relaxed">
+        <div className="text-[13px] text-[var(--text-secondary)] mt-1.5 truncate leading-relaxed">
           <span className="text-gray-400">AI判断：</span>{doc.aiSummary}
         </div>
       )
@@ -237,7 +237,7 @@ function WorkspaceContent() {
           {/* 主内容区 */}
           <div className="flex-1 min-w-0">
             {/* 标题 */}
-            <div className={`text-[15px] leading-snug text-gray-900 truncate ${isHigh ? 'font-semibold' : 'font-normal'}`}>
+            <div className={`text-[15px] leading-snug text-[var(--text-primary)] truncate ${isHigh ? 'font-semibold' : 'font-normal'}`}>
               {doc.title}
             </div>
             
@@ -332,7 +332,7 @@ function WorkspaceContent() {
               className={`flex items-center gap-1.5 px-3 py-1.5 text-sm rounded-md border transition-colors ${
                 filtersOpen
                   ? 'border-[#C9C9F0] text-[#4F46C9] bg-[#F3F4FE]'
-                  : 'border-gray-200 text-gray-500 hover:border-gray-300 hover:text-gray-600'
+                  : 'border-[var(--border-default)] text-[var(--text-tertiary)] hover:border-gray-300 hover:text-[var(--text-secondary)]'
               }`}
             >
               <FilterOutlined style={{ fontSize: 12 }} />
@@ -370,7 +370,7 @@ function WorkspaceContent() {
                   setSearchInput('')
                   setPage(1)
                 }}
-                className="text-xs text-gray-400 hover:text-gray-600"
+                className="text-xs text-gray-400 hover:text-[var(--text-secondary)]"
               >
                 清除筛选
               </button>
@@ -403,17 +403,17 @@ function WorkspaceContent() {
               <button
                 disabled={page <= 1}
                 onClick={() => setPage(p => p - 1)}
-                className="px-3 py-1 text-sm border border-gray-200 rounded-md disabled:opacity-30 disabled:cursor-not-allowed hover:bg-gray-50 text-gray-600 transition-colors"
+                className="px-3 py-1 text-sm border border-[var(--border-default)] rounded-md disabled:opacity-30 disabled:cursor-not-allowed hover:bg-[var(--bg-subtle)] text-[var(--text-secondary)] transition-colors"
               >
                 上一页
               </button>
-              <span className="text-sm text-gray-500 tabular-nums">
+              <span className="text-sm text-[var(--text-tertiary)] tabular-nums">
                 {page} / {Math.ceil(total / pageSize)}
               </span>
               <button
                 disabled={page >= Math.ceil(total / pageSize)}
                 onClick={() => setPage(p => p + 1)}
-                className="px-3 py-1 text-sm border border-gray-200 rounded-md disabled:opacity-30 disabled:cursor-not-allowed hover:bg-gray-50 text-gray-600 transition-colors"
+                className="px-3 py-1 text-sm border border-[var(--border-default)] rounded-md disabled:opacity-30 disabled:cursor-not-allowed hover:bg-[var(--bg-subtle)] text-[var(--text-secondary)] transition-colors"
               >
                 下一页
               </button>

@@ -14,13 +14,13 @@ export const ForceOverrideToggle = ({ enabled, onToggle }: ForceOverrideTogglePr
       title={enabled ? '关闭强制覆盖' : '开启强制覆盖'}
       description={
         enabled ? (
-          <div style={{ maxWidth: 280, fontSize: 13, lineHeight: 1.6, color: '#5d5b54' }}>
+          <div style={{ maxWidth: 280, fontSize: 13, lineHeight: 1.6, color: 'var(--text-secondary)' }}>
             <p style={{ margin: 0 }}>
               关闭后将恢复<strong>保护模式</strong>，仅当数据库字段为空时才写入 Excel 值。
             </p>
           </div>
         ) : (
-          <div style={{ maxWidth: 280, fontSize: 13, lineHeight: 1.6, color: '#5d5b54' }}>
+          <div style={{ maxWidth: 280, fontSize: 13, lineHeight: 1.6, color: 'var(--text-secondary)' }}>
             <p style={{ margin: '0 0 8px' }}>
               <strong style={{ color: '#f59e0b' }}>强制覆盖</strong>：强制覆盖模式下，按资产编号匹配已有记录。
             </p>

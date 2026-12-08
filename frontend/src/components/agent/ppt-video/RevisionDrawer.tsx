@@ -82,7 +82,7 @@ export default function RevisionDrawer({ open, projectId, onClose, onRolledBack 
       destroyOnHidden
       title={
         <span className="flex items-center gap-2">
-          <HistoryOutlined className="text-[#5645D4]" />
+          <HistoryOutlined className="text-[var(--accent-primary)]" />
           讲稿修订记录
         </span>
       }
@@ -109,7 +109,7 @@ export default function RevisionDrawer({ open, projectId, onClose, onRolledBack 
             return (
               <div
                 key={item.id}
-                className="rounded-xl border border-[#E5E3DF] bg-white px-3.5 py-3 transition-colors hover:border-[#5645D4]/40"
+                className="rounded-xl border border-[#E5E3DF] bg-[var(--bg-surface)] px-3.5 py-3 transition-colors hover:border-primary/40"
               >
                 <div className="flex items-start justify-between gap-2">
                   <div className="min-w-0">
@@ -152,7 +152,7 @@ export default function RevisionDrawer({ open, projectId, onClose, onRolledBack 
                         size="small"
                         icon={<UndoOutlined />}
                         loading={busyId === item.id}
-                        className="!text-[#5645D4]"
+                        className="!text-[var(--accent-primary)]"
                       >
                         恢复
                       </Button>

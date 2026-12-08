@@ -5,22 +5,19 @@ import {
   useState,
   useEffect,
   useCallback } from 'react'
-import {App,
-  ConfigProvider,
+import {
   Tabs,
   Button,
   Collapse,
   InputNumber,
   Space,
 } from 'antd'
-import zhCN from 'antd/locale/zh_CN'
 import { PlusOutlined } from '@ant-design/icons'
 import {
   Equipment, EquipmentListResponse, FailureCode, WorkOrder, WorkOrderStatistics, CalibrationPlan, CalibrationRecord,
   MaintenancePlan,
 } from '@/types/equipment/generated-bridge'
 import { useEquipmentStore } from '@/stores/equipment'
-import { antdTheme } from '@/lib/antd-theme'
 import {
   fetchWorkOrdersClient, fetchWorkOrderStatisticsClient,
   fetchFailureCodesClient, fetchCalibrationPlansClient, fetchCalibrationRecordsClient,
@@ -261,8 +258,8 @@ export function MaintenancePage({
                   {[
                     { key: 'emergency', label: '紧急', color: '#e03131' },
                     { key: 'high', label: '高', color: '#dd5b00' },
-                    { key: 'medium', label: '中', color: '#5645d4' },
-                    { key: 'low', label: '低', color: '#787671' },
+                    { key: 'medium', label: '中', color: 'var(--accent-primary)' },
+                    { key: 'low', label: '低', color: 'var(--text-secondary)' },
                   ].map(({ key, label, color }) => (
                     <div key={key}>
                       <div style={{ marginBottom: 4, fontSize: 13, color, fontWeight: 500 }}>{label}优先级</div>
@@ -284,7 +281,7 @@ export function MaintenancePage({
 
           <div style={{ marginTop: 16 }}>
             <div className="flex items-center justify-between mb-4">
-              <h2 className="font-semibold" style={{ fontSize: 18, color: '#1a1a1a', lineHeight: 1.4, margin: 0 }}>
+              <h2 className="font-semibold" style={{ fontSize: 18, color: 'var(--text-primary)', lineHeight: 1.4, margin: 0 }}>
                 工单列表
               </h2>
               <Button type="primary" icon={<PlusOutlined />} onClick={() => openWorkOrderDrawer()}>
@@ -320,7 +317,7 @@ export function MaintenancePage({
       children: (
         <div>
           <div className="flex items-center justify-between mb-4">
-            <h2 className="font-semibold" style={{ fontSize: 18, color: '#1a1a1a', lineHeight: 1.4, margin: 0 }}>
+            <h2 className="font-semibold" style={{ fontSize: 18, color: 'var(--text-primary)', lineHeight: 1.4, margin: 0 }}>
               维护计划列表
             </h2>
             <Button type="primary" icon={<PlusOutlined />} onClick={() => openMaintenancePlanDrawer()}>
@@ -334,31 +331,29 @@ export function MaintenancePage({
   ]
 
   return (
-    <ConfigProvider theme={antdTheme} locale={zhCN}>
-      <App>
-        <div style={{ marginBottom: 24 }}>
-          <h2 style={{
-            fontSize: 22, fontWeight: 600, color: '#1a1a1a',
-            margin: 0, marginBottom: 4, lineHeight: 1.3,
-          }}>
-            维护保养
-          </h2>
-          <p style={{ fontSize: 14, color: '#787671', margin: 0, lineHeight: 1.5 }}>
-            工单管理 · 故障代码 · 校准计划 · 维护计划
-          </p>
-        </div>
-        <div style={{ background: '#ffffff', padding: 20, borderRadius: 12, border: '1px solid #e5e3df' }}>
-          <Tabs activeKey={maintenanceTab} onChange={setMaintenanceTab} items={tabItems} />
-        </div>
+    <>
+      <div style={{ marginBottom: 24 }}>
+        <h2 style={{
+          fontSize: 22, fontWeight: 600, color: 'var(--color-text-primary)',
+          margin: 0, marginBottom: 4, lineHeight: 1.3,
+        }}>
+          维护保养
+        </h2>
+        <p style={{ fontSize: 14, color: 'var(--color-text-secondary)', margin: 0, lineHeight: 1.5 }}>
+          工单管理 · 故障代码 · 校准计划 · 维护计划
+        </p>
+      </div>
+      <div className="pharma-panel" style={{ padding: 20 }}>
+        <Tabs activeKey={maintenanceTab} onChange={setMaintenanceTab} items={tabItems} />
+      </div>
 
-        <WorkOrderDrawer equipments={equipments} symptoms={initialFailureCodes.symptoms} onRefresh={fetchWorkOrderData} />
-        <WorkOrderDetailDrawer onRefresh={fetchWorkOrderData} />
-        <FailureCodeDrawer onRefresh={fetchFailureCodeData} />
-        <CalibrationPlanDrawer equipments={equipments} onRefresh={fetchCalibrationPlanData} />
-        <CalibrationRecordDrawer calibrationPlans={calibrationPlans} onRefresh={fetchCalibrationRecordData} />
-        <MaintenancePlanDrawer equipments={equipments} onRefresh={fetchMaintenancePlanData} />
-        <InspectionCompleteDrawer onRefresh={fetchWorkOrderData} />
-      </App>
-    </ConfigProvider>
+      <WorkOrderDrawer equipments={equipments} symptoms={initialFailureCodes.symptoms} onRefresh={fetchWorkOrderData} />
+      <WorkOrderDetailDrawer onRefresh={fetchWorkOrderData} />
+      <FailureCodeDrawer onRefresh={fetchFailureCodeData} />
+      <CalibrationPlanDrawer equipments={equipments} onRefresh={fetchCalibrationPlanData} />
+      <CalibrationRecordDrawer calibrationPlans={calibrationPlans} onRefresh={fetchCalibrationRecordData} />
+      <MaintenancePlanDrawer equipments={equipments} onRefresh={fetchMaintenancePlanData} />
+      <InspectionCompleteDrawer onRefresh={fetchWorkOrderData} />
+    </>
   )
 }

@@ -294,7 +294,7 @@ export default function OnboardingPrejobClient() {
               </colgroup>
               <tbody>
                 {/* 表头 */}
-                <tr style={{ background: '#f5f5f5' }}>
+                <tr style={{ background: 'var(--bg-canvas)' }}>
                   <td style={_TH}>序号</td>
                   <td style={_TH} colSpan={2}>文件编号 SOP No.</td>
                   <td style={_TH} colSpan={4}>文件名称 File name</td>
@@ -347,7 +347,7 @@ export default function OnboardingPrejobClient() {
                   </td>
                 </tr>
                 {/* 表头 */}
-                <tr style={{ background: '#f5f5f5' }}>
+                <tr style={{ background: 'var(--bg-canvas)' }}>
                   <td style={CELL}></td>
                   <td style={CELL} colSpan={4}>培训内容 Training items</td>
                   <td style={CELL} colSpan={2}>计划完成期限 Plan date</td>

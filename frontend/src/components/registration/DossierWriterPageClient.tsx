@@ -191,7 +191,7 @@ export function DossierWriterPageClient() {
           <Space size={6}>
             <span className={s.className}>{s.label}</span>
             {record.chapter_count > 0 && (
-              <span className="text-xs text-gray-500">{record.chapter_count}章</span>
+              <span className="text-xs text-[var(--text-tertiary)]">{record.chapter_count}章</span>
             )}
           </Space>
         )
@@ -345,7 +345,7 @@ export function DossierWriterPageClient() {
         width={500}
       >
         <div className="py-4">
-          <p className="mb-4 text-gray-600">
+          <p className="mb-4 text-[var(--text-secondary)]">
             请上传 Word 格式的申报资料模板文件（.docx），支持多文件批量上传
           </p>
           <div className="border-2 border-dashed rounded-lg p-8 text-center" style={{ borderColor: 'var(--line)' }}>

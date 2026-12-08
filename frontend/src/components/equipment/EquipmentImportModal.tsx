@@ -233,7 +233,7 @@ export function EquipmentImportModal({ open, onClose, onSuccess }: EquipmentImpo
         <div style={{ textAlign: 'center', padding: '40px 0' }}>
           <CheckCircleOutlined style={{ fontSize: 64, color: '#10b981', marginBottom: 24 }} />
           <div style={{ 
-            background: '#f5f5f5', 
+            background: 'var(--bg-subtle)', 
             borderRadius: 8, 
             padding: 24, 
             marginTop: 16,
@@ -261,11 +261,11 @@ export function EquipmentImportModal({ open, onClose, onSuccess }: EquipmentImpo
               </div>
             </div>
             {importResult.errors && importResult.errors.length > 0 && (
-              <div style={{ marginTop: 16, paddingTop: 16, borderTop: '1px solid #e5e3df' }}>
+              <div style={{ marginTop: 16, paddingTop: 16, borderTop: '1px solid var(--border-default)' }}>
                 <strong style={{ color: '#ef4444' }}>错误详情：</strong>
                 <div style={{ marginTop: 8, maxHeight: 200, overflow: 'auto' }}>
                   {importResult.errors.map((err, idx) => (
-                    <div key={idx} style={{ fontSize: 12, color: '#5d5b54', marginBottom: 4 }}>
+                    <div key={idx} style={{ fontSize: 12, color: 'var(--text-secondary)', marginBottom: 4 }}>
                       行 {err.row}: {err.error}
                     </div>
                   ))}

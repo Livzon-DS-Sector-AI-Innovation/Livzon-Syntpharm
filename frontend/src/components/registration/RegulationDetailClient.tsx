@@ -98,7 +98,7 @@ export default function RegulationDetailClient() {
 
   if (!doc) {
     return (
-      <div className="text-center py-20 text-gray-500">
+      <div className="text-center py-20 text-[var(--text-tertiary)]">
         <FileTextOutlined style={{ fontSize: 48, marginBottom: 16 }} />
         <p>法规文档不存在</p>
         <Link href="/registration/regulation/list" style={{ color: '#4F46C9' }}>
@@ -195,8 +195,8 @@ export default function RegulationDetailClient() {
       </div>
 
       {/* 1. 顶部结论区 */}
-      <div className="bg-white rounded-xl border border-[#E7E8F0] p-6">
-        <h1 className="text-xl font-semibold text-gray-900 mb-4">{doc.title}</h1>
+      <div className="bg-[var(--bg-surface)] rounded-xl border border-[#E7E8F0] p-6">
+        <h1 className="text-xl font-semibold text-[var(--text-primary)] mb-4">{doc.title}</h1>
         
         <div className="flex items-center gap-4 mb-4">
           <span
@@ -206,7 +206,7 @@ export default function RegulationDetailClient() {
             {impactConfig.label}
           </span>
           {impactData?.regulation_type && (
-            <span className="text-sm text-gray-500">{impactData.regulation_type}</span>
+            <span className="text-sm text-[var(--text-tertiary)]">{impactData.regulation_type}</span>
           )}
           <span className="text-sm text-gray-400">
             {doc.sourceName || 'CDE'} · {doc.publishDate ? dayjs(doc.publishDate).format('YYYY-MM-DD') : ''}
@@ -214,7 +214,7 @@ export default function RegulationDetailClient() {
         </div>
 
         {isAnalyzed && doc.aiSummary && (
-          <div className="text-gray-700 leading-relaxed">
+          <div className="text-[var(--text-secondary)] leading-relaxed">
             <span className="text-gray-400">AI判断：</span>{doc.aiSummary}
           </div>
         )}
@@ -238,20 +238,20 @@ export default function RegulationDetailClient() {
       {isAnalyzed && impactData && (
         <>
           {/* 2. 法规指南解读 */}
-          <div className="bg-white rounded-xl border border-[#E7E8F0] p-6">
-            <h2 className="text-lg font-semibold text-gray-900 mb-4">法规指南解读</h2>
+          <div className="bg-[var(--bg-surface)] rounded-xl border border-[#E7E8F0] p-6">
+            <h2 className="text-lg font-semibold text-[var(--text-primary)] mb-4">法规指南解读</h2>
             
             <div className="space-y-3">
               <div>
-                <span className="text-sm text-gray-500">文件适用范围：</span>
-                <span className="text-gray-700 ml-2">
+                <span className="text-sm text-[var(--text-tertiary)]">文件适用范围：</span>
+                <span className="text-[var(--text-secondary)] ml-2">
                   {impactData.regulation_type || '未指定'}
                 </span>
               </div>
               
               <div>
-                <span className="text-sm text-gray-500">与原料药企业关系：</span>
-                <span className="text-gray-700 ml-2">
+                <span className="text-sm text-[var(--text-tertiary)]">与原料药企业关系：</span>
+                <span className="text-[var(--text-secondary)] ml-2">
                   {impactData.relevance_level === 'direct' && '直接相关'}
                   {impactData.relevance_level === 'indirect' && '间接相关'}
                   {impactData.relevance_level === 'unrelated' && '无关'}
@@ -260,8 +260,8 @@ export default function RegulationDetailClient() {
               </div>
 
               <div>
-                <span className="text-sm text-gray-500">适用岗位：</span>
-                <span className="text-gray-700 ml-2">
+                <span className="text-sm text-[var(--text-tertiary)]">适用岗位：</span>
+                <span className="text-[var(--text-secondary)] ml-2">
                   {impactData.departments && impactData.departments.length > 0
                     ? impactData.departments.join('、')
                     : '无特定岗位影响'}
@@ -272,8 +272,8 @@ export default function RegulationDetailClient() {
 
           {/* 3. 工作建议 */}
           {impactData.recommended_actions && impactData.recommended_actions.length > 0 && (
-            <div className="bg-white rounded-xl border border-[#E7E8F0] p-6">
-              <h2 className="text-lg font-semibold text-gray-900 mb-4">工作建议</h2>
+            <div className="bg-[var(--bg-surface)] rounded-xl border border-[#E7E8F0] p-6">
+              <h2 className="text-lg font-semibold text-[var(--text-primary)] mb-4">工作建议</h2>
               
               <div className="space-y-4">
                 {DEPARTMENTS.map(dept => {
@@ -282,10 +282,10 @@ export default function RegulationDetailClient() {
                   
                   return (
                     <div key={dept} className="border-l-2 border-[#C9C9F0] pl-4">
-                      <div className="font-medium text-gray-800 mb-2">{dept}</div>
+                      <div className="font-medium text-[var(--text-primary)] mb-2">{dept}</div>
                       <ul className="space-y-1">
                         {impacts.map((item, idx) => (
-                          <li key={idx} className="text-sm text-gray-600">
+                          <li key={idx} className="text-sm text-[var(--text-secondary)]">
                             <span className="text-gray-400">{item.area}：</span>
                             {item.reason || '建议评估影响'}
                           </li>
@@ -296,11 +296,11 @@ export default function RegulationDetailClient() {
                 })}
 
                 {/* 通用建议 */}
-                <div className="border-l-2 border-gray-200 pl-4">
-                  <div className="font-medium text-gray-800 mb-2">通用建议</div>
+                <div className="border-l-2 border-[var(--border-default)] pl-4">
+                  <div className="font-medium text-[var(--text-primary)] mb-2">通用建议</div>
                   <ul className="space-y-1">
                     {impactData.recommended_actions.map((action, idx) => (
-                      <li key={idx} className="text-sm text-gray-600">
+                      <li key={idx} className="text-sm text-[var(--text-secondary)]">
                         {action}
                       </li>
                     ))}
@@ -311,8 +311,8 @@ export default function RegulationDetailClient() {
           )}
 
           {/* 4. 文件要点总结 */}
-          <div className="bg-white rounded-xl border border-[#E7E8F0] p-6">
-            <h2 className="text-lg font-semibold text-gray-900 mb-4">文件要点总结</h2>
+          <div className="bg-[var(--bg-surface)] rounded-xl border border-[#E7E8F0] p-6">
+            <h2 className="text-lg font-semibold text-[var(--text-primary)] mb-4">文件要点总结</h2>
             
             <div className="space-y-3">
               {KEY_POINT_DIMENSIONS.map(dim => {
@@ -321,12 +321,12 @@ export default function RegulationDetailClient() {
                 
                 return (
                   <div key={dim.key} className="flex items-start gap-3">
-                    <div className="w-40 flex-shrink-0 text-sm text-gray-500">{dim.key}</div>
+                    <div className="w-40 flex-shrink-0 text-sm text-[var(--text-tertiary)]">{dim.key}</div>
                     <div className="flex-1">
                       {hasAffected ? (
                         <div className="space-y-1">
                           {impacts?.filter(i => i.affected).map((item, idx) => (
-                            <div key={idx} className="text-sm text-gray-700">
+                            <div key={idx} className="text-sm text-[var(--text-secondary)]">
                               {item.area}：{item.reason || '有影响'}
                             </div>
                           ))}
@@ -342,17 +342,17 @@ export default function RegulationDetailClient() {
           </div>
 
           {/* 5. 影响分析 */}
-          <div className="bg-white rounded-xl border border-[#E7E8F0] p-6">
-            <h2 className="text-lg font-semibold text-gray-900 mb-4">影响分析</h2>
+          <div className="bg-[var(--bg-surface)] rounded-xl border border-[#E7E8F0] p-6">
+            <h2 className="text-lg font-semibold text-[var(--text-primary)] mb-4">影响分析</h2>
             
             <div className="space-y-4">
               {/* 生命周期影响 */}
               {impactData.lifecycle_impacts && impactData.lifecycle_impacts.length > 0 && (
                 <div>
-                  <div className="text-sm font-medium text-gray-700 mb-2">生命周期影响</div>
+                  <div className="text-sm font-medium text-[var(--text-secondary)] mb-2">生命周期影响</div>
                   <div className="grid grid-cols-2 gap-2">
                     {impactData.lifecycle_impacts.filter(i => i.affected).map((item, idx) => (
-                      <div key={idx} className="text-sm text-gray-600 flex items-center gap-2">
+                      <div key={idx} className="text-sm text-[var(--text-secondary)] flex items-center gap-2">
                         <CheckCircleOutlined style={{ color: '#0E8568', fontSize: 12 }} />
                         <span>{item.area}</span>
                       </div>
@@ -364,7 +364,7 @@ export default function RegulationDetailClient() {
               {/* 影响部门 */}
               {impactData.departments && impactData.departments.length > 0 && (
                 <div>
-                  <div className="text-sm font-medium text-gray-700 mb-2">影响部门</div>
+                  <div className="text-sm font-medium text-[var(--text-secondary)] mb-2">影响部门</div>
                   <div className="flex flex-wrap gap-2">
                     {impactData.departments.map((dept, idx) => (
                       <span key={idx} className={ui.tagPlain}>{dept}</span>
@@ -376,7 +376,7 @@ export default function RegulationDetailClient() {
               {/* CTD 章节 */}
               {impactData.ctd_sections && impactData.ctd_sections.length > 0 && (
                 <div>
-                  <div className="text-sm font-medium text-gray-700 mb-2">CTD 章节</div>
+                  <div className="text-sm font-medium text-[var(--text-secondary)] mb-2">CTD 章节</div>
                   <div className="flex flex-wrap gap-2">
                     {impactData.ctd_sections.map((section, idx) => (
                       <span key={idx} className={ui.tagInfo}>{section}</span>
@@ -388,9 +388,9 @@ export default function RegulationDetailClient() {
               {/* 分析依据 */}
               {impactData.evidence && impactData.evidence.length > 0 && (
                 <div>
-                  <div className="text-sm font-medium text-gray-700 mb-2">分析依据</div>
-                  <div className="bg-gray-50 rounded p-3">
-                    <ul className="list-disc list-inside space-y-1 text-sm text-gray-600">
+                  <div className="text-sm font-medium text-[var(--text-secondary)] mb-2">分析依据</div>
+                  <div className="bg-[var(--bg-subtle)] rounded p-3">
+                    <ul className="list-disc list-inside space-y-1 text-sm text-[var(--text-secondary)]">
                       {impactData.evidence.map((item, idx) => (
                         <li key={idx}>{item}</li>
                       ))}
@@ -411,10 +411,10 @@ export default function RegulationDetailClient() {
       )}
 
       {/* 正文内容 */}
-      <div className="bg-white rounded-xl border border-[#E7E8F0] p-6">
-        <h2 className="text-lg font-semibold text-gray-900 mb-4">正文内容</h2>
+      <div className="bg-[var(--bg-surface)] rounded-xl border border-[#E7E8F0] p-6">
+        <h2 className="text-lg font-semibold text-[var(--text-primary)] mb-4">正文内容</h2>
         {doc.detailText ? (
-          <div className="text-gray-600 leading-relaxed whitespace-pre-wrap max-h-96 overflow-y-auto">
+          <div className="text-[var(--text-secondary)] leading-relaxed whitespace-pre-wrap max-h-96 overflow-y-auto">
             {doc.detailText}
           </div>
         ) : (
@@ -424,8 +424,8 @@ export default function RegulationDetailClient() {
 
       {/* 相关法规 */}
       {doc.relatedDocuments && doc.relatedDocuments.length > 0 && (
-        <div className="bg-white rounded-xl border border-[#E7E8F0] p-6">
-          <h2 className="text-lg font-semibold text-gray-900 mb-4">相关法规</h2>
+        <div className="bg-[var(--bg-surface)] rounded-xl border border-[#E7E8F0] p-6">
+          <h2 className="text-lg font-semibold text-[var(--text-primary)] mb-4">相关法规</h2>
           <div className="space-y-2">
             {doc.relatedDocuments.map((item) => (
               <div key={item.id} className="flex items-center gap-2 py-1">

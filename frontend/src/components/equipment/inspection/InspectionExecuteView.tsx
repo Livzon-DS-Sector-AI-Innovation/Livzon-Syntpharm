@@ -20,10 +20,10 @@ import type { InspectionTemplateItem } from '@/types/equipment/generated-bridge'
 
 const { Text } = Typography
 
-const C = { navy: '#0a1530', purple: '#5645d4', purpleLight: '#e6e0f5', purpleDeep: '#391c57',
-  ink: '#1a1a1a', charcoal: '#37352f', slate: '#5d5b54', steel: '#787671', stone: '#a4a097',
-  muted: '#bbb8b1', hairline: '#e5e3df', hairlineSoft: '#ede9e4', surface: '#f6f5f4',
-  surfaceSoft: '#fafaf9', canvas: '#ffffff', green: '#1aae39', error: '#e03131',
+const C = { navy: '#0a1530', purple: 'var(--accent-primary)', purpleLight: 'var(--accent-tint)', purpleDeep: '#391c57',
+  ink: 'var(--text-primary)', charcoal: 'var(--text-primary)', slate: 'var(--text-secondary)', steel: 'var(--text-secondary)', stone: 'var(--text-tertiary)',
+  muted: 'var(--text-disabled)', hairline: 'var(--border-default)', hairlineSoft: 'var(--border-subtle)', surface: 'var(--bg-subtle)',
+  surfaceSoft: 'var(--bg-canvas)', canvas: 'var(--bg-surface)', green: '#1aae39', error: '#e03131',
   orange: '#dd5b00', orangeBg: '#ffe8d4', greenBg: '#d9f3e1', yellowBg: '#fef7d6' }
 
 interface Props { onClose: () => void }
@@ -221,7 +221,7 @@ export function InspectionExecuteView({ onClose }: Props) {
           padding: '12px 32px', borderRadius: 8,
           background: pct === 100 ? C.green : C.purple, color: '#fff', border: 'none',
           fontSize: 15, fontWeight: 600, cursor: 'pointer', fontFamily: 'inherit',
-          opacity: submitting ? 0.7 : 1, boxShadow: '0 2px 8px rgba(86,69,212,0.3)',
+          opacity: submitting ? 0.7 : 1, boxShadow: '0 2px 8px var(--accent-glow)',
         }}>
           <CheckOutlined />{pct === 100 ? '提交巡检' : `提交巡检（已完成 ${doneN}/${total}）`}
         </button>

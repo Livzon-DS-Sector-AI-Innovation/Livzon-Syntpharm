@@ -60,7 +60,7 @@ const STD_TYPE_META: Record<string, { label: string; color: string }> = {
 
 const STD_STATUS_META: Record<number, { label: string; color: string }> = {
   0: { label: '在用', color: '#10b981' },
-  1: { label: '用完', color: '#6b7280' },
+  1: { label: '用完', color: 'var(--text-secondary)' },
   2: { label: '过期', color: '#ef4444' },
   3: { label: '停用', color: '#f59e0b' },
 }
@@ -270,7 +270,7 @@ export default function StandardPage() {
             <span style={{ color: isLow ? '#ef4444' : '#7c3aed', fontWeight: 600 }}>
               {record.quantity}
             </span>
-            <span style={{ color: '#64748b' }}>{record.unit_code}</span>
+            <span style={{ color: 'var(--text-secondary)' }}>{record.unit_code}</span>
             {isLow && <WarningOutlined style={{ color: '#ef4444' }} />}
           </div>
         )
@@ -671,7 +671,7 @@ export default function StandardPage() {
             <div style={{ fontSize: 16, fontWeight: 500 }}>
               {stockAdjustRecord?.std_name} ({stockAdjustRecord?.std_code})
             </div>
-            <div style={{ color: '#64748b', marginTop: 4 }}>
+            <div style={{ color: 'var(--text-secondary)', marginTop: 4 }}>
               当前数量: <span style={{ fontWeight: 600, color: '#7c3aed' }}>{stockAdjustRecord?.quantity}</span> {stockAdjustRecord?.unit_code}
             </div>
           </Form.Item>

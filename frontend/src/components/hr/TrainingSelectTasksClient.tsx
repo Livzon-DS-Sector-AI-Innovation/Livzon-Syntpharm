@@ -163,7 +163,7 @@ export default function TrainingSelectTasksClient({ initialTasks }: TrainingSele
         onCancel={() => setImportModalOpen(false)}
         okText="导入并回填"
       >
-        <p className="text-gray-500 mb-2">输入任务令牌（token），将选择结果回填到培训通知页面。</p>
+        <p className="text-[var(--text-tertiary)] mb-2">输入任务令牌（token），将选择结果回填到培训通知页面。</p>
         <Input
           placeholder="粘贴任务令牌"
           value={tokenInput}

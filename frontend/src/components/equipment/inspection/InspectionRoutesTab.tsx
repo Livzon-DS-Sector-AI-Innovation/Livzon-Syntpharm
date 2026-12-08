@@ -68,11 +68,11 @@ export function InspectionRoutesTab({ templates: _templates, equipments: _equipm
     },
     {
       title: '地点数', dataIndex: 'location_count', width: 80, align: 'center',
-      render: (c: number) => <span style={{ fontWeight: 600, fontSize: 15, color: '#1a1a1a' }}>{c || 0}</span>,
+      render: (c: number) => <span style={{ fontWeight: 600, fontSize: 15, color: 'var(--text-primary)' }}>{c || 0}</span>,
     },
     {
       title: '设备数', dataIndex: 'equipment_count', width: 80, align: 'center',
-      render: (c: number) => <span style={{ fontWeight: 600, fontSize: 15, color: '#1a1a1a' }}>{c || 0}</span>,
+      render: (c: number) => <span style={{ fontWeight: 600, fontSize: 15, color: 'var(--text-primary)' }}>{c || 0}</span>,
     },
     {
       title: '状态', dataIndex: 'is_active', width: 75,
@@ -118,7 +118,7 @@ export function InspectionRoutesTab({ templates: _templates, equipments: _equipm
           onClick={() => openRouteDrawer()}
           style={{
             borderRadius: 8, height: 36,
-            background: '#5645d4', borderColor: '#5645d4',
+            background: 'var(--accent-primary)', borderColor: 'var(--accent-primary)',
             fontWeight: 600, fontSize: 13,
             boxShadow: 'none',
           }}
@@ -133,7 +133,7 @@ export function InspectionRoutesTab({ templates: _templates, equipments: _equipm
         pagination={{
           current: routesPage, pageSize: routesPageSize, total: routesTotal,
           showSizeChanger: true, showQuickJumper: true,
-          showTotal: t => <span style={{ color: '#a4a097', fontSize: 13 }}>共 {t} 条</span>,
+          showTotal: t => <span style={{ color: 'var(--text-tertiary)', fontSize: 13 }}>共 {t} 条</span>,
           onChange: (p, s) => { setRoutesPage(p); setRoutesPageSize(s) },
         }}
         style={{ borderRadius: 0 }}

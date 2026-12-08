@@ -16,6 +16,7 @@ import {Card,
 import {CheckCircleOutlined, ReloadOutlined, DownloadOutlined} from '@ant-design/icons'
 import ReactECharts from 'echarts-for-react'
 import type { DimensionAssessment, DimensionWeights, ExperimentRecord } from '@/types/research'
+import { useChartTheme } from '@/hooks/useChartTheme'
 
 interface ModuleAssessmentProps {
   routeId: string
@@ -26,6 +27,7 @@ interface ModuleAssessmentProps {
 
 export function ModuleAssessment({ routeId: _routeId, selectedRouteName, experiments = [], onComplete }: ModuleAssessmentProps) {
   const { message } = useAppError()
+  const chartTheme = useChartTheme()
   const [weights, setWeights] = useState<DimensionWeights>({
     safety: 30,
     environmental: 20,
@@ -77,7 +79,11 @@ export function ModuleAssessment({ routeId: _routeId, selectedRouteName, experim
   )
 
   const radarOption = {
-    tooltip: {},
+    tooltip: {
+      backgroundColor: chartTheme.tooltipBg,
+      borderColor: chartTheme.tooltipBorder,
+      textStyle: { color: chartTheme.tooltipText },
+    },
     radar: {
       indicator: [
         { name: '安全性', max: 100 },
@@ -87,18 +93,24 @@ export function ModuleAssessment({ routeId: _routeId, selectedRouteName, experim
       ],
       shape: 'circle',
       splitNumber: 5,
-      axisName: { color: '#666', fontSize: 13 },
-      splitLine: { lineStyle: { color: '#e8e8e8' } },
-      splitArea: { areaStyle: { color: ['#fff', '#f5f5f5'] } },
+      axisName: { color: chartTheme.subTextColor, fontSize: 13 },
+      splitLine: { lineStyle: { color: chartTheme.splitLineColor } },
+      splitArea: {
+        areaStyle: {
+          color: chartTheme.isDark
+            ? ['rgba(255,255,255,0.02)', 'rgba(255,255,255,0.05)']
+            : ['#FFFFFF', '#F6F8FB'],
+        },
+      },
     },
     series: [{
       type: 'radar',
       data: [{
         value: [scores.safety, scores.environmental, scores.cost, scores.feasibility],
         name: '评分',
-        areaStyle: { color: 'rgba(24, 144, 255, 0.2)' },
-        lineStyle: { color: '#1890ff', width: 2 },
-        itemStyle: { color: '#1890ff' },
+        areaStyle: { color: chartTheme.areaStart },
+        lineStyle: { color: chartTheme.palette[0], width: 2 },
+        itemStyle: { color: chartTheme.palette[0] },
       }],
     }],
   }

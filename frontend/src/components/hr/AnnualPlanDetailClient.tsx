@@ -244,7 +244,7 @@ export default function AnnualPlanDetailClient({
         <div className="overflow-x-auto">
           <table className="w-full border-collapse text-sm">
             <thead>
-              <tr className="bg-gray-50">
+              <tr className="bg-[var(--bg-subtle)]">
                 <th className="border border-gray-300 px-2 py-2 w-12">序号</th>
                 <th className="border border-gray-300 px-2 py-2 w-20">月份</th>
                 <th className="border border-gray-300 px-2 py-2 w-20">受训人次</th>

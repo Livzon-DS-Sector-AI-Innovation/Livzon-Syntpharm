@@ -194,15 +194,15 @@ export function PersonnelCategoryDrawer({
           marginBottom: 16,
         }}>
           <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
-            <ApartmentOutlined style={{ fontSize: 14, color: '#787671' }} />
-            <Text strong style={{ fontSize: 14, color: '#1a1a1a' }}>
+            <ApartmentOutlined style={{ fontSize: 14, color: 'var(--text-secondary)' }} />
+            <Text strong style={{ fontSize: 14, color: 'var(--text-primary)' }}>
               约束条目
             </Text>
             {hasItems && (
               <span style={{
                 padding: '1px 8px', borderRadius: 10,
                 fontSize: 11, fontWeight: 700,
-                color: '#5645d4', background: '#e6e0f5',
+                color: 'var(--accent-primary)', background: 'var(--accent-tint)',
               }}>
                 {validCount}/{items.length}
               </span>
@@ -216,7 +216,7 @@ export function PersonnelCategoryDrawer({
             style={{
               borderRadius: 8, height: 32,
               fontWeight: 600, fontSize: 12,
-              borderColor: '#c8c4be', color: '#5d5b54',
+              borderColor: '#c8c4be', color: 'var(--text-secondary)',
             }}
           >
             添加约束
@@ -228,7 +228,7 @@ export function PersonnelCategoryDrawer({
           <div style={{
             padding: '48px 24px',
             textAlign: 'center',
-            background: '#fff', borderRadius: 12,
+            background: 'var(--bg-surface)', borderRadius: 12,
             border: '1px dashed #d9d5cf',
           }}>
             <div style={{
@@ -239,12 +239,12 @@ export function PersonnelCategoryDrawer({
             }}>
               <SafetyCertificateOutlined style={{ fontSize: 24, color: '#c8c4be' }} />
             </div>
-            <Text strong style={{ fontSize: 15, color: '#37352f', display: 'block', marginBottom: 6 }}>
+            <Text strong style={{ fontSize: 15, color: 'var(--text-primary)', display: 'block', marginBottom: 6 }}>
               未设置分类约束
             </Text>
-            <Text style={{ fontSize: 13, color: '#a4a097', lineHeight: 1.6, display: 'block', maxWidth: 320, margin: '0 auto' }}>
+            <Text style={{ fontSize: 13, color: 'var(--text-tertiary)', lineHeight: 1.6, display: 'block', maxWidth: 320, margin: '0 auto' }}>
               点击上方「添加约束」为该人员指定
-              <Text strong style={{ color: '#787671' }}>角色 → 分类</Text>
+              <Text strong style={{ color: 'var(--text-secondary)' }}>角色 → 分类</Text>
               的访问范围
             </Text>
           </div>
@@ -262,10 +262,10 @@ export function PersonnelCategoryDrawer({
 
               return (
                 <div key={index} style={{
-                  background: '#fff', borderRadius: 12,
+                  background: 'var(--bg-surface)', borderRadius: 12,
                   border: isComplete
                     ? '1px solid #d9f3e1'
-                    : '1px solid #e5e3df',
+                    : '1px solid var(--border-default)',
                   boxShadow: '0 1px 2px rgba(0,0,0,0.03)',
                   overflow: 'hidden',
                   transition: 'border-color 0.2s, box-shadow 0.2s',
@@ -275,7 +275,7 @@ export function PersonnelCategoryDrawer({
                     display: 'flex', alignItems: 'center', justifyContent: 'space-between',
                     padding: '10px 16px',
                     background: isComplete ? '#f8fbf8' : '#fafaf9',
-                    borderBottom: '1px solid #ede9e4',
+                    borderBottom: '1px solid var(--border-subtle)',
                   }}>
                     <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
                       <span style={{
@@ -288,7 +288,7 @@ export function PersonnelCategoryDrawer({
                         {index + 1}
                       </span>
                       <Text style={{
-                        fontSize: 13, fontWeight: 600, color: '#1a1a1a',
+                        fontSize: 13, fontWeight: 600, color: 'var(--text-primary)',
                       }}>
                         约束 #{index + 1}
                       </Text>
@@ -317,7 +317,7 @@ export function PersonnelCategoryDrawer({
                       style={{
                         width: 28, height: 28, borderRadius: 6,
                         background: 'transparent', border: 'none',
-                        cursor: 'pointer', color: '#a4a097',
+                        cursor: 'pointer', color: 'var(--text-tertiary)',
                         display: 'flex', alignItems: 'center', justifyContent: 'center',
                         fontSize: 14, transition: 'all 0.15s',
                       }}
@@ -342,7 +342,7 @@ export function PersonnelCategoryDrawer({
                     {/* 角色选择 */}
                     <div style={{ flex: '0 0 152px' }}>
                       <Text style={{
-                        fontSize: 11, fontWeight: 600, color: '#a4a097',
+                        fontSize: 11, fontWeight: 600, color: 'var(--text-tertiary)',
                         textTransform: 'uppercase', letterSpacing: 0.5,
                         display: 'block', marginBottom: 6,
                       }}>
@@ -370,7 +370,7 @@ export function PersonnelCategoryDrawer({
                     {/* 分类选择 */}
                     <div style={{ flex: 1, minWidth: 0 }}>
                       <Text style={{
-                        fontSize: 11, fontWeight: 600, color: '#a4a097',
+                        fontSize: 11, fontWeight: 600, color: 'var(--text-tertiary)',
                         textTransform: 'uppercase', letterSpacing: 0.5,
                         display: 'block', marginBottom: 6,
                       }}>
@@ -398,12 +398,12 @@ export function PersonnelCategoryDrawer({
       <div style={{
         position: 'absolute', bottom: 0, left: 0, right: 0,
         padding: '14px 24px',
-        background: '#fff',
-        borderTop: '1px solid #e5e3df',
+        background: 'var(--bg-surface)',
+        borderTop: '1px solid var(--border-default)',
         display: 'flex', alignItems: 'center', justifyContent: 'space-between',
         boxShadow: '0 -2px 8px rgba(0,0,0,0.04)',
       }}>
-        <Text style={{ fontSize: 13, color: '#a4a097' }}>
+        <Text style={{ fontSize: 13, color: 'var(--text-tertiary)' }}>
           {hasItems
             ? `${validCount} 条有效约束`
             : '未设置约束 — 全部可分配'}

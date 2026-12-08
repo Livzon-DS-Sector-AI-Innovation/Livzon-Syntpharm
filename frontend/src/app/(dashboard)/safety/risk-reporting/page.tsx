@@ -11,10 +11,10 @@ export default function RiskReportingPage() {
   return (
     <div className="p-6">
       <div className="mb-4">
-        <h1 style={{ fontSize: 18, fontWeight: 600, color: '#1a1a1a', margin: 0 }}>
+        <h1 style={{ fontSize: 18, fontWeight: 600, color: 'var(--text-primary)', margin: 0 }}>
           关键风险作业报备
         </h1>
-        <p style={{ fontSize: 14, color: '#787671', margin: '4px 0 0' }}>
+        <p style={{ fontSize: 14, color: 'var(--text-secondary)', margin: '4px 0 0' }}>
           每日风险作业报备审批管理
         </p>
       </div>

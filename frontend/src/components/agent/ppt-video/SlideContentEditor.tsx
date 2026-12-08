@@ -283,7 +283,7 @@ export default function SlideContentEditor({
           )}
 
           {textItems.length > 0 && (
-            <section className="rounded-xl border border-[#E5E3DF] bg-white p-3">
+            <section className="rounded-xl border border-[#E5E3DF] bg-[var(--bg-surface)] p-3">
               <Typography.Text strong className="text-[13px]">
                 文本元素（{textItems.length}）
               </Typography.Text>
@@ -306,7 +306,7 @@ export default function SlideContentEditor({
           )}
 
           {imageItems.length > 0 && (
-            <section className="rounded-xl border border-[#E5E3DF] bg-white p-3">
+            <section className="rounded-xl border border-[#E5E3DF] bg-[var(--bg-surface)] p-3">
               <Typography.Text strong className="text-[13px]">
                 图片元素（{imageItems.length}）
               </Typography.Text>

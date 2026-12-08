@@ -10,9 +10,9 @@
 }
 
 @keyframes pulseRing16 {
-  0%   { box-shadow: 0 0 0 0 rgba(86, 69, 212, 0.3); }
-  50%  { box-shadow: 0 0 0 16px rgba(86, 69, 212, 0); }
-  100% { box-shadow: 0 0 0 0 rgba(86, 69, 212, 0); }
+  0%   { box-shadow: 0 0 0 0 var(--accent-glow); }
+  50%  { box-shadow: 0 0 0 16px transparent; }
+  100% { box-shadow: 0 0 0 0 transparent; }
 }
 
 /* ── pulse ring animation (12px spread, SopGeneratorModal) ── */
@@ -21,9 +21,9 @@
 }
 
 @keyframes pulseRing12 {
-  0%   { box-shadow: 0 0 0 0 rgba(86, 69, 212, 0.3); }
-  50%  { box-shadow: 0 0 0 12px rgba(86, 69, 212, 0); }
-  100% { box-shadow: 0 0 0 0 rgba(86, 69, 212, 0); }
+  0%   { box-shadow: 0 0 0 0 var(--accent-glow); }
+  50%  { box-shadow: 0 0 0 12px transparent; }
+  100% { box-shadow: 0 0 0 0 transparent; }
 }
 
 /* ── scrollbar styling (SopContentEditor paper preview) ── */

@@ -81,8 +81,8 @@ export function EquipmentCheckCard({
           {equipmentNo && (
             <Tag style={{
               borderRadius: 4,
-              color: '#787671',
-              background: '#f0eeec',
+              color: 'var(--text-secondary)',
+              background: 'var(--bg-subtle)',
               border: 'none',
             }}>
               {equipmentNo}
@@ -90,13 +90,13 @@ export function EquipmentCheckCard({
           )}
         </Space>
       }
-      style={{ borderRadius: 12, border: '1px solid #e5e3df' }}
+      style={{ borderRadius: 12, border: '1px solid var(--border-default)' }}
     >
       {/* 到位照片 */}
       <div style={{
         marginBottom: 20,
         padding: 16,
-        background: '#fafaf9',
+        background: 'var(--bg-canvas)',
         borderRadius: 8,
         border: '1px dashed #c8c4be',
       }}>
@@ -143,8 +143,8 @@ export function EquipmentCheckCard({
             style={{
               marginBottom: 8,
               borderRadius: 8,
-              border: '1px solid #ede9e4',
-              background: '#fafaf9',
+              border: '1px solid var(--border-subtle)',
+              background: 'var(--bg-canvas)',
             }}
           >
             <div style={{

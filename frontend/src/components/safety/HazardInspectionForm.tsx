@@ -310,7 +310,7 @@ export default function HazardInspectionForm({ initialValues, loading, onSubmit,
       style={{
         borderRadius: 12,
         border: '1px solid #e5e3df',
-        borderLeft: '4px solid #5645d4',
+        borderLeft: '4px solid var(--accent-primary)',
       }}
       styles={{ body: { padding: '20px 24px' } }}
     >
@@ -324,10 +324,10 @@ export default function HazardInspectionForm({ initialValues, loading, onSubmit,
           borderBottom: '1px solid #ede9e4',
         }}
       >
-        <SearchOutlined style={{ color: '#5645d4', fontSize: 18 }} />
+        <SearchOutlined style={{ color: 'var(--accent-primary)', fontSize: 18 }} />
         <div>
-          <span style={{ fontSize: 15, fontWeight: 600, color: '#1a1a1a' }}>登记隐患信息</span>
-          <Text type="secondary" style={{ display: 'block', fontSize: 13, color: '#5d5b54' }}>
+          <span style={{ fontSize: 15, fontWeight: 600, color: 'var(--text-primary)' }}>登记隐患信息</span>
+          <Text type="secondary" style={{ display: 'block', fontSize: 13, color: 'var(--text-secondary)' }}>
             带 * 的项目为必填；可先保存草稿，填写完整后再正式登记
           </Text>
         </div>
@@ -533,7 +533,7 @@ export default function HazardInspectionForm({ initialValues, loading, onSubmit,
 function SectionTitle({ title }: { title: string }) {
   return (
     <div style={{ margin: '4px 0 12px' }}>
-      <Text strong style={{ fontSize: 13, color: '#5645d4' }}>
+      <Text strong style={{ fontSize: 13, color: 'var(--accent-primary)' }}>
         {title}
       </Text>
     </div>

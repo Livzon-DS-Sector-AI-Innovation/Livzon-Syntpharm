@@ -75,20 +75,20 @@ export default function TrainingSelectClient({
         <div className="text-center py-8">
           <CheckCircleOutlined className="text-5xl text-green-500 mb-4" />
           <h2 className="text-xl font-semibold mb-2">选择结果已提交</h2>
-          <p className="text-gray-500 mb-6">
+          <p className="text-[var(--text-tertiary)] mb-6">
             已为 {initialData?.department || ''} 的 {initialData?.training_date || ''} {initialData?.subject || ''} 培训
             选择 {selectedNumbers.length} 位受训人员
           </p>
 
-          <div className="text-left bg-gray-50 rounded-lg p-4 mb-6">
+          <div className="text-left bg-[var(--bg-subtle)] rounded-lg p-4 mb-6">
             <h3 className="font-semibold mb-2">培训信息</h3>
             <div className="grid grid-cols-2 gap-2 text-sm">
-              <div><span className="text-gray-500">主办部门：</span> {initialData?.department || ''}</div>
-              <div><span className="text-gray-500">培训日期：</span> {initialData?.training_date || ''}</div>
-              <div><span className="text-gray-500">培训主题：</span> {initialData?.subject || ''}</div>
-              <div><span className="text-gray-500">培训地点：</span> {initialData?.location || '待定'}</div>
-              <div><span className="text-gray-500">培训师：</span> {initialData?.trainer || '待定'}</div>
-              <div><span className="text-gray-500">培训方式：</span> {initialData?.training_method || '待定'}</div>
+              <div><span className="text-[var(--text-tertiary)]">主办部门：</span> {initialData?.department || ''}</div>
+              <div><span className="text-[var(--text-tertiary)]">培训日期：</span> {initialData?.training_date || ''}</div>
+              <div><span className="text-[var(--text-tertiary)]">培训主题：</span> {initialData?.subject || ''}</div>
+              <div><span className="text-[var(--text-tertiary)]">培训地点：</span> {initialData?.location || '待定'}</div>
+              <div><span className="text-[var(--text-tertiary)]">培训师：</span> {initialData?.trainer || '待定'}</div>
+              <div><span className="text-[var(--text-tertiary)]">培训方式：</span> {initialData?.training_method || '待定'}</div>
             </div>
           </div>
 
@@ -112,41 +112,41 @@ export default function TrainingSelectClient({
       <Card className="shadow-sm">
         <h1 className="text-lg font-semibold mb-4">选择受训人员</h1>
 
-        <div className="bg-gray-50 rounded-lg p-4 mb-4 text-sm space-y-1">
+        <div className="bg-[var(--bg-subtle)] rounded-lg p-4 mb-4 text-sm space-y-1">
           <div className="flex items-center gap-2">
             <CalendarOutlined className="text-gray-400" />
             <span>
-              <span className="text-gray-500">培训日期：</span> {initialData?.training_date || ''}
+              <span className="text-[var(--text-tertiary)]">培训日期：</span> {initialData?.training_date || ''}
             </span>
           </div>
           <div className="flex items-center gap-2">
             <TeamOutlined className="text-gray-400" />
             <span>
-              <span className="text-gray-500">主办部门：</span> {initialData?.department || ''}
+              <span className="text-[var(--text-tertiary)]">主办部门：</span> {initialData?.department || ''}
             </span>
           </div>
           <div className="flex items-center gap-2">
             <UserOutlined className="text-gray-400" />
             <span>
-              <span className="text-gray-500">培训主题：</span> {initialData?.subject || ''}
+              <span className="text-[var(--text-tertiary)]">培训主题：</span> {initialData?.subject || ''}
             </span>
           </div>
           <div className="flex items-center gap-2">
             <EnvironmentOutlined className="text-gray-400" />
             <span>
-              <span className="text-gray-500">培训地点：</span> {initialData?.location || '待定'}
+              <span className="text-[var(--text-tertiary)]">培训地点：</span> {initialData?.location || '待定'}
             </span>
           </div>
           <div className="flex items-center gap-2">
             <UserOutlined className="text-gray-400" />
             <span>
-              <span className="text-gray-500">培训师：</span> {initialData?.trainer || '待定'}
+              <span className="text-[var(--text-tertiary)]">培训师：</span> {initialData?.trainer || '待定'}
             </span>
           </div>
           <div className="flex items-center gap-2">
             <UserOutlined className="text-gray-400" />
             <span>
-              <span className="text-gray-500">培训方式：</span> {initialData?.training_method || '待定'}
+              <span className="text-[var(--text-tertiary)]">培训方式：</span> {initialData?.training_method || '待定'}
             </span>
           </div>
         </div>

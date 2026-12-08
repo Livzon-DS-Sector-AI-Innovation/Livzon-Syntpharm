@@ -291,7 +291,7 @@ export function QcReportTable({ items, batches }: Props) {
                       position: 'sticky',
                       left: 0,
                       zIndex: 2,
-                      background: '#fff',
+                      background: 'var(--bg-surface)',
                       boxShadow: `inset 3px 0 0 ${rail}, 2px 0 6px -2px rgba(31,41,55,.08)`,
                     }}
                   >
@@ -346,7 +346,7 @@ export function QcReportTable({ items, batches }: Props) {
         createPortal(
         <div
           ref={tipRef}
-          className="pointer-events-none fixed z-[80] w-[320px] rounded-xl border border-[var(--hairline)] bg-white px-3 py-2.5 shadow-[0_12px_32px_rgba(31,41,55,0.14)]"
+          className="pointer-events-none fixed z-[80] w-[320px] rounded-xl border border-[var(--hairline)] bg-[var(--bg-surface)] px-3 py-2.5 shadow-[0_12px_32px_rgba(31,41,55,0.14)]"
           style={{
             left: tip.anchorRect.left,
             top: tip.anchorRect.bottom + 8,

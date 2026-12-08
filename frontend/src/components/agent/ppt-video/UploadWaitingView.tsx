@@ -26,7 +26,7 @@ export default function UploadWaitingView({ phase, percent, fileName, stopping, 
 
   return (
     <div className="flex flex-col items-center gap-4 px-2 py-6 text-center">
-      <div className="flex h-14 w-14 items-center justify-center rounded-full bg-[#F3F0FF] text-[24px] text-[#5645D4]">
+      <div className="flex h-14 w-14 items-center justify-center rounded-full bg-[#F3F0FF] text-[24px] text-[var(--accent-primary)]">
         {uploading ? <CloudUploadOutlined /> : <Spin size="small" />}
       </div>
 
@@ -42,7 +42,7 @@ export default function UploadWaitingView({ phase, percent, fileName, stopping, 
       <div className="w-full max-w-[420px]">
         {uploading ? (
           <>
-            <Progress percent={percent} status="active" strokeColor="#5645D4" />
+            <Progress percent={percent} status="active" strokeColor="var(--accent-primary)" />
             <Typography.Text type="secondary" className="text-[12px]">
               已上传 {percent}%
             </Typography.Text>

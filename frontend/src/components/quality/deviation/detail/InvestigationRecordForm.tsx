@@ -649,7 +649,7 @@ export function InvestigationRecordForm({
           {referencedAttachments.map((attachment) => (
             <div
               key={attachment.file_id}
-              className="flex flex-wrap items-center justify-between gap-2 rounded-md bg-white px-2.5 py-1.5 transition-colors hover:bg-[var(--color-fill,#f4f4f5)]"
+              className="flex flex-wrap items-center justify-between gap-2 rounded-md bg-[var(--bg-surface)] px-2.5 py-1.5 transition-colors hover:bg-[var(--color-fill,#f4f4f5)]"
             >
               <span className="flex min-w-0 items-center gap-1.5 text-[12px]">
                 <FileTextOutlined className="shrink-0 text-[var(--color-slate)]" />

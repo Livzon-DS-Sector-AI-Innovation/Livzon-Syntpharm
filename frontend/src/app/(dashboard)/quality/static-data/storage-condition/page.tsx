@@ -259,7 +259,7 @@ export default function StorageConditionPage() {
       key: 'remark',
       ellipsis: true,
       render: (text: string | null) =>
-        text ? <span style={{ color: '#64748b' }}>{text}</span> : <span style={{ color: '#cbd5e1' }}>-</span>,
+        text ? <span style={{ color: 'var(--text-secondary)' }}>{text}</span> : <span style={{ color: '#cbd5e1' }}>-</span>,
     },
     {
       title: '操作',

@@ -285,7 +285,7 @@ export default function EmployeeTable({
                 ['政治面貌', detailEmp.political_status], ['婚姻状况', detailEmp.marital_status],
               ].map(([label, val], i) => (
                 <tr key={i}>
-                  <td style={{ padding: '6px 12px', border: '1px solid #eee', background: '#f5f5f5', fontWeight: 600, width: '30%' }}>{label}</td>
+                  <td style={{ padding: '6px 12px', border: '1px solid #eee', background: 'var(--bg-canvas)', fontWeight: 600, width: '30%' }}>{label}</td>
                   <td style={{ padding: '6px 12px', border: '1px solid #eee' }}>{val || '-'}</td>
                 </tr>
               ))}

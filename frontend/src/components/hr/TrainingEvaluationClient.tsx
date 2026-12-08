@@ -309,7 +309,7 @@ export default function TrainingEvaluationClient() {
         <div id="print-area">
           <Card>
             <div className="max-w-3xl mx-auto p-8 text-sm leading-relaxed">
-              <div className="text-xs text-gray-500 mb-1">
+              <div className="text-xs text-[var(--text-tertiary)] mb-1">
                 QR.SOP.PM.003/18（格式）  P8/12
               </div>
               <h2 className="text-center text-lg font-bold mb-1">

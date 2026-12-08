@@ -293,7 +293,7 @@ export function InvestigationCard({ ledger, onUpdated, prefill, onPrefillApplied
           {records.map((record, index) => (
             <div
               key={`${record.create_time ?? ''}-${index}`}
-              className="rounded-lg border border-[var(--color-hairline)] bg-white p-3 transition-all hover:border-[#c7d7fb] hover:shadow-sm"
+              className="rounded-lg border border-[var(--color-hairline)] bg-[var(--bg-surface)] p-3 transition-all hover:border-[#c7d7fb] hover:shadow-sm"
             >
               <div className="mb-2 flex flex-wrap items-center gap-1.5 text-[12px] text-[var(--color-slate)]">
                 <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-[#eff4ff] text-[11px] font-medium text-[#2f6fed]">

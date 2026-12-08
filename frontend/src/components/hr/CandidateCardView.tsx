@@ -68,36 +68,36 @@ export default function CandidateCardView({
           >
             <div className="flex items-center gap-3 mb-3">
               <div className="w-10 h-10 rounded-full bg-gray-200 flex items-center justify-center">
-                <UserOutlined className="text-lg text-gray-500" />
+                <UserOutlined className="text-lg text-[var(--text-tertiary)]" />
               </div>
               <div>
                 <div className="font-medium text-base">{candidate.name}</div>
-                <div className="text-sm text-gray-500">{candidate.position}</div>
+                <div className="text-sm text-[var(--text-tertiary)]">{candidate.position}</div>
               </div>
             </div>
             <div className="space-y-1 text-sm">
               <div className="flex justify-between">
-                <span className="text-gray-500">性别</span>
+                <span className="text-[var(--text-tertiary)]">性别</span>
                 <span>{candidate.gender || '-'}</span>
               </div>
               <div className="flex justify-between">
-                <span className="text-gray-500">学历</span>
+                <span className="text-[var(--text-tertiary)]">学历</span>
                 <span>{candidate.education || '-'}</span>
               </div>
               <div className="flex justify-between">
-                <span className="text-gray-500">学校</span>
+                <span className="text-[var(--text-tertiary)]">学校</span>
                 <span className="truncate max-w-[120px]" title={candidate.school}>
                   {candidate.school || '-'}
                 </span>
               </div>
               <div className="flex justify-between">
-                <span className="text-gray-500">专业</span>
+                <span className="text-[var(--text-tertiary)]">专业</span>
                 <span className="truncate max-w-[120px]" title={candidate.major}>
                   {candidate.major || '-'}
                 </span>
               </div>
             </div>
-            <div className="mt-3 pt-3 border-t border-gray-100 flex items-center justify-between">
+            <div className="mt-3 pt-3 border-t border-[var(--border-subtle)] flex items-center justify-between">
               <div className="flex gap-2">
                 {candidate.recommendation_level && (
                   <Tag color={recommendationColors[candidate.recommendation_level] || 'default'}>

@@ -26,15 +26,15 @@ import type { Personnel } from '@/types/equipment-personnel'
 
 const C = {
   navy: '#0a1530',
-  purple: '#5645d4',
-  ink: '#1a1a1a',
-  slate: '#5d5b54',
-  stone: '#a4a097',
-  hairline: '#e5e3df',
-  hairlineSoft: '#ede9e4',
-  surface: '#f6f5f4',
-  surfaceSoft: '#fafaf9',
-  canvas: '#ffffff',
+  purple: 'var(--accent-primary)',
+  ink: 'var(--text-primary)',
+  slate: 'var(--text-secondary)',
+  stone: 'var(--text-tertiary)',
+  hairline: 'var(--border-default)',
+  hairlineSoft: 'var(--border-subtle)',
+  surface: 'var(--bg-subtle)',
+  surfaceSoft: 'var(--bg-canvas)',
+  canvas: 'var(--bg-surface)',
   success: '#1aae39',
 }
 

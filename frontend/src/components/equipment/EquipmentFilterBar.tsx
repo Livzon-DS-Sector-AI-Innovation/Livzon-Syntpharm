@@ -94,7 +94,7 @@ export function EquipmentFilterBar(props: EquipmentFilterBarProps) {
       />
       <Input
         placeholder="搜索设备编号或名称"
-        prefix={<SearchOutlined style={{ color: '#a4a097' }} />}
+        prefix={<SearchOutlined style={{ color: 'var(--text-tertiary)' }} />}
         style={{ 
           minWidth: 200, 
           maxWidth: 320, 

@@ -181,7 +181,7 @@ export default function CandidateDetailClient({
               >
                 上一个
               </Button>
-              <span className="text-sm text-gray-500">
+              <span className="text-sm text-[var(--text-tertiary)]">
                 {navContext.currentIndex + 1} / {navContext.ids.length}
               </span>
               <Button
@@ -198,14 +198,14 @@ export default function CandidateDetailClient({
 
       <div className="flex gap-6">
         {/* 左侧：简历预览 */}
-        <div className="flex-1 bg-white rounded-xl border border-[#e5e3df] overflow-hidden relative" style={{ minHeight: 600 }}>
+        <div className="flex-1 bg-[var(--bg-surface)] rounded-xl border border-[#e5e3df] overflow-hidden relative" style={{ minHeight: 600 }}>
           <Spin
             spinning={pdfLoading}
             className="absolute inset-0 flex items-center justify-center z-10"
           />
           {pdfError && (
-            <div className="absolute inset-0 z-20 flex flex-col items-center justify-center bg-white">
-              <p className="text-gray-500 mb-4">简历加载失败，请尝试重新同步</p>
+            <div className="absolute inset-0 z-20 flex flex-col items-center justify-center bg-[var(--bg-surface)]">
+              <p className="text-[var(--text-tertiary)] mb-4">简历加载失败，请尝试重新同步</p>
               <Button onClick={() => window.location.reload()}>
                 刷新页面
               </Button>
@@ -220,7 +220,7 @@ export default function CandidateDetailClient({
         </div>
 
         {/* 右侧：候选人信息 */}
-        <div className="flex-[2] bg-white rounded-xl border border-[#e5e3df] p-6 overflow-auto">
+        <div className="flex-[2] bg-[var(--bg-surface)] rounded-xl border border-[#e5e3df] p-6 overflow-auto">
           <div className="flex items-center justify-between mb-4">
             <div className="flex items-center gap-3">
               <h2 className="text-xl font-semibold">{candidate.name}</h2>
@@ -329,7 +329,7 @@ export default function CandidateDetailClient({
             <AIReportPanel content={processedReport} />
           </div>
 
-          <div className="mt-6 pt-6 border-t border-gray-100">
+          <div className="mt-6 pt-6 border-t border-[var(--border-subtle)]">
             <h3 className="text-lg font-medium mb-3">标记候选人情况</h3>
             <Select
               style={{ width: '100%' }}

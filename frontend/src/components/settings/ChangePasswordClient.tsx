@@ -4,29 +4,18 @@ import { useAppError } from '@/components/common/AppErrorProvider'
 import { formatError } from '@/lib/errors'
 import { useState } from 'react'
 import { useRouter } from 'next/navigation'
-import { Alert,
-  Button,
-  Card,
-  Form,
-  Input,
-  Typography,
-} from 'antd'
+import { Alert, Button, Form, Input } from 'antd'
 import { changeMyPassword } from '@/actions/users'
-
-const { Text, Title } = Typography
+import { BrandMark } from '@/components/layout/BrandMark'
+import { ThemeSwitcher } from '@/components/layout/ThemeSwitcher'
 
 interface ChangePasswordClientProps {
   userName: string
-  /** 被标记「首登需改密」：改完前进不了系统，文案要说明原因 */
   forced?: boolean
 }
 
 /**
- * 修改当前登录用户的密码。
- *
- * - 被管理员重置过密码（`must_change_password=true`）的用户会被 `(dashboard)/layout.tsx`
- *   重定向到 `/change-password`，改完才能继续用其它页面；
- * - 已改密的用户可从右上角用户菜单主动进入，修改自己的密码。
+ * 修改当前登录用户的密码（双模式适配）。
  */
 export function ChangePasswordClient({ userName, forced = false }: ChangePasswordClientProps) {
   const { message } = useAppError()
@@ -36,7 +25,7 @@ export function ChangePasswordClient({ userName, forced = false }: ChangePasswor
 
   const handleSubmit = async () => {
     const values = await form.validateFields().catch(() => null)
-    if (!values) return // antd 已在字段上提示
+    if (!values) return
 
     setSubmitting(true)
     try {
@@ -49,7 +38,6 @@ export function ChangePasswordClient({ userName, forced = false }: ChangePasswor
         return
       }
       message.success('密码已修改')
-      // 强制改密场景下 land 到首页；主动改密场景下也回首页（导航会重新下发）
       router.replace('/')
       router.refresh()
     } finally {
@@ -58,16 +46,21 @@ export function ChangePasswordClient({ userName, forced = false }: ChangePasswor
   }
 
   return (
-    <div className="flex min-h-screen items-center justify-center bg-gray-50 p-4">
-      <Card className="w-full max-w-md shadow-lg" variant="borderless">
-        <div className="mb-4 text-center">
-          <h1 className="sr-only">{forced ? '请先修改密码' : '修改密码'}</h1>
-          <Title level={4} style={{ marginBottom: 4 }}>
+    <div className="relative flex min-h-screen flex-col items-center justify-center bg-[var(--bg-canvas)] p-4">
+      <div className="absolute right-5 top-5">
+        <ThemeSwitcher variant="segmented" />
+      </div>
+
+      <div className="mb-6">
+        <BrandMark asLink={!forced} size="nav" showCorpOnMobile />
+      </div>
+
+      <div className="io-card w-full max-w-[420px] p-7">
+        <div className="mb-5">
+          <h1 className="m-0 text-[20px] font-semibold tracking-tight text-[var(--text-primary)]">
             {forced ? '请先修改密码' : '修改密码'}
-          </Title>
-          <Text type="secondary" className="text-[13px]">
-            {userName}
-          </Text>
+          </h1>
+          <p className="mt-1 mb-0 text-[13px] text-[var(--text-secondary)]">{userName}</p>
         </div>
 
         {forced && (
@@ -75,8 +68,7 @@ export function ChangePasswordClient({ userName, forced = false }: ChangePasswor
             type="warning"
             showIcon
             className="mb-4"
-            title="当前密码由管理员重置（或为初始密码）"
-            description="为保证账号安全，请先设置一个只有你知道的新密码，之后才能继续使用系统。"
+            title="当前密码需重置后方可使用"
           />
         )}
 
@@ -120,17 +112,11 @@ export function ChangePasswordClient({ userName, forced = false }: ChangePasswor
             <Input.Password autoComplete="new-password" placeholder="再次输入新密码" />
           </Form.Item>
 
-          <Button type="primary" htmlType="submit" block loading={submitting}>
+          <Button type="primary" htmlType="submit" block size="large" loading={submitting}>
             确认修改
           </Button>
         </Form>
-
-        {forced && (
-          <p className="m-0 mt-3 text-center text-[12px] text-[var(--color-steel)]">
-            忘记当前密码？请联系管理员在你的账号上重新生成一次随机密码。
-          </p>
-        )}
-      </Card>
+      </div>
     </div>
   )
 }

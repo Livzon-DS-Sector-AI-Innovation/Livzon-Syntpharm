@@ -53,7 +53,7 @@ const { Text: _Text } = Typography
 
 // ── AI 进度颜色配置 ──
 const PROGRESS_COLOR_CONFIG: Record<string, { color: string; bg: string }> = {
-  pending_input:    { color: '#5d5b54', bg: '#f0eeec' },
+  pending_input:    { color: 'var(--text-secondary)', bg: '#f0eeec' },
   pending_script1:  { color: '#0075de', bg: '#dcecfa' },
   pending_script2:  { color: '#0075de', bg: '#dcecfa' },
   pending_script3:  { color: '#0075de', bg: '#dcecfa' },
@@ -66,7 +66,7 @@ const PROGRESS_COLOR_CONFIG: Record<string, { color: string; bg: string }> = {
 
 // ── 状态颜色配置 ──
 const STATUS_COLOR_CONFIG: Record<string, { color: string; bg: string }> = {
-  draft:        { color: '#5d5b54', bg: '#f0eeec' },
+  draft:        { color: 'var(--text-secondary)', bg: '#f0eeec' },
   in_progress:  { color: '#0075de', bg: '#dcecfa' },
   completed:    { color: '#1aae39', bg: '#d9f3e1' },
   cancelled:    { color: '#e03131', bg: '#fde0ec' },
@@ -74,8 +74,8 @@ const STATUS_COLOR_CONFIG: Record<string, { color: string; bg: string }> = {
 
 // ── 统计药丸配置 ──
 const STATS_PILLS = [
-  { key: '',            label: '全部',   dotColor: '#1a1a1a', filterable: true  },
-  { key: 'draft',       label: '草稿',   dotColor: '#5d5b54', filterable: true  },
+  { key: '',            label: '全部',   dotColor: 'var(--text-primary)', filterable: true  },
+  { key: 'draft',       label: '草稿',   dotColor: 'var(--text-secondary)', filterable: true  },
   { key: 'in_progress', label: '进行中', dotColor: '#0075de', filterable: true  },
   { key: 'completed',   label: '已完成', dotColor: '#1aae39', filterable: true  },
 ]
@@ -333,12 +333,12 @@ export default function WorkflowListPanel() {
       <span style={{ display: 'inline-flex', flexDirection: 'column', marginLeft: 2, lineHeight: 1 }}>
         <CaretUpFilled style={{
           fontSize: 8,
-          color: isActive && sortOrder === 'ascend' ? '#5645d4' : '#c8c4be',
+          color: isActive && sortOrder === 'ascend' ? 'var(--accent-primary)' : '#c8c4be',
           marginBottom: -2,
         }} />
         <CaretDownFilled style={{
           fontSize: 8,
-          color: isActive && sortOrder === 'descend' ? '#5645d4' : '#c8c4be',
+          color: isActive && sortOrder === 'descend' ? 'var(--accent-primary)' : '#c8c4be',
         }} />
       </span>
     )
@@ -605,7 +605,7 @@ export default function WorkflowListPanel() {
             style={{
               cursor: 'pointer',
               fontSize: 13,
-              color: '#5645d4',
+              color: 'var(--accent-primary)',
               marginBottom: 8,
               display: 'flex',
               alignItems: 'center',
@@ -614,7 +614,7 @@ export default function WorkflowListPanel() {
           >
             ← 返回
           </div>
-          <div style={{ fontSize: 12, color: '#787671', marginBottom: 8 }}>
+          <div style={{ fontSize: 12, color: 'var(--text-secondary)', marginBottom: 8 }}>
             {FILTER_FIELDS.find((f) => f.key === pendingFilterField)?.label}
           </div>
           {FILTER_FIELDS.find((f) => f.key === pendingFilterField)?.type === 'text' ? (
@@ -640,7 +640,7 @@ export default function WorkflowListPanel() {
                       cursor: 'pointer',
                       borderRadius: 6,
                       fontSize: 13,
-                      color: '#1a1a1a',
+                      color: 'var(--text-primary)',
                       transition: 'background 0.12s',
                     }}
                     onMouseEnter={(e) => { (e.currentTarget as HTMLDivElement).style.background = '#f5f3f0' }}
@@ -655,7 +655,7 @@ export default function WorkflowListPanel() {
       ) : (
         // ── 选择筛选字段 ──
         <div>
-          <div style={{ fontSize: 13, fontWeight: 600, color: '#1a1a1a', marginBottom: 8 }}>
+          <div style={{ fontSize: 13, fontWeight: 600, color: 'var(--text-primary)', marginBottom: 8 }}>
             添加筛选条件
           </div>
           <div style={{ display: 'flex', flexDirection: 'column', gap: 4 }}>
@@ -698,10 +698,10 @@ export default function WorkflowListPanel() {
     <div style={{ padding: 24 }}>
       {/* ── 页面头部 ── */}
       <div style={{ marginBottom: 24 }}>
-        <h2 style={{ fontSize: 22, fontWeight: 600, color: '#1a1a1a', margin: 0, marginBottom: 4, lineHeight: 1.3 }}>
+        <h2 style={{ fontSize: 22, fontWeight: 600, color: 'var(--text-primary)', margin: 0, marginBottom: 4, lineHeight: 1.3 }}>
           危险源辨识工作流
         </h2>
-        <p style={{ fontSize: 14, color: '#787671', margin: 0, lineHeight: 1.5 }}>
+        <p style={{ fontSize: 14, color: 'var(--text-secondary)', margin: 0, lineHeight: 1.5 }}>
           AI 7步危险源辨识与风险评价管理
         </p>
       </div>
@@ -810,8 +810,8 @@ export default function WorkflowListPanel() {
                 height: 32,
                 padding: '4px 16px',
                 marginLeft: 0,
-                color: '#5645d4',
-                borderColor: '#5645d4',
+                color: 'var(--accent-primary)',
+                borderColor: 'var(--accent-primary)',
               }}
             >
               返回
@@ -844,7 +844,7 @@ export default function WorkflowListPanel() {
                 gap: 6,
                 padding: '4px 10px',
                 borderRadius: 20,
-                background: '#e6e0f5',
+                background: 'var(--accent-tint)',
                 border: '1px solid #cdc4e8',
                 fontSize: 13,
                 lineHeight: '20px',
@@ -853,7 +853,7 @@ export default function WorkflowListPanel() {
                 cursor: 'default',
               }}
             >
-              <span style={{ color: '#787671', fontSize: 12 }}>{f.fieldLabel}:</span>
+              <span style={{ color: 'var(--text-secondary)', fontSize: 12 }}>{f.fieldLabel}:</span>
               <span style={{ color: '#391c57', fontWeight: 600 }}>{f.valueLabel}</span>
               <span
                 role="button"
@@ -902,7 +902,7 @@ export default function WorkflowListPanel() {
                 borderRadius: 20,
                 padding: '4px 12px',
                 fontSize: 13,
-                color: '#5645d4',
+                color: 'var(--accent-primary)',
                 fontWeight: 500,
                 fontFamily: 'inherit',
                 whiteSpace: 'nowrap',
@@ -910,7 +910,7 @@ export default function WorkflowListPanel() {
                 transition: 'border-color 0.15s, background 0.15s',
               }}
               onMouseEnter={(e) => {
-                (e.currentTarget as HTMLButtonElement).style.borderColor = '#5645d4'
+                (e.currentTarget as HTMLButtonElement).style.borderColor = 'var(--accent-primary)'
                 ;(e.currentTarget as HTMLButtonElement).style.background = '#f8f6ff'
               }}
               onMouseLeave={(e) => {
@@ -971,7 +971,7 @@ export default function WorkflowListPanel() {
       {/* ── 内容卡片 ── */}
       <div
         style={{
-          background: '#ffffff',
+          background: 'var(--bg-surface)',
           borderRadius: 12,
           border: '1px solid #e5e3df',
           padding: '16px 20px',
@@ -1009,21 +1009,6 @@ export default function WorkflowListPanel() {
             </Button>
           </div>
         )}
-
-        {/* ── 全局样式 ── */}
-        <style>{`
-          .hi-workflow-table .ant-table-row {
-            transition: background 0.12s ease;
-          }
-          .hi-workflow-table thead th {
-            text-align: center !important;
-          }
-          .hi-workflow-table .ant-table-cell {
-            overflow: hidden;
-            text-overflow: ellipsis;
-            white-space: nowrap;
-          }
-        `}</style>
 
         {/* ── 表格 ── */}
         <Table

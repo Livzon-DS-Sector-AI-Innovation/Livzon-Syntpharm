@@ -53,10 +53,10 @@ export default function HighlightPreview({ style, color, enabled, note }: Highli
         )}
       </div>
 
-      <div className="relative overflow-hidden rounded-md border border-[#E5E3DF] bg-white px-3 py-2 text-[12px] leading-6 text-[#37352F]">
+      <div className="relative overflow-hidden rounded-md border border-[#E5E3DF] bg-[var(--bg-surface)] px-3 py-2 text-[12px] leading-6 text-[#37352F]">
         <span className="block">这一步的关键是把参数固定下来。</span>
         <span
-          className={`relative z-10 block ${dim ? '-mx-1.5 rounded-sm bg-white px-1.5' : ''}`}
+          className={`relative z-10 block ${dim ? '-mx-1.5 rounded-sm bg-[var(--bg-surface)] px-1.5' : ''}`}
           style={hitStyle}
         >
           采样温度控制在 25 摄氏度

@@ -29,6 +29,7 @@ import { deleteAlertRule, deleteAlertRecord, syncBitableDailyDataAction, process
 import { fetchAlertRecords as fetchAlertRecordsAPI, fetchAlertRules as fetchAlertRulesAPI } from '@/lib/api/client/energy'
 import { useEnergySyncJob } from '@/hooks/useEnergySyncJob'
 import { useEnergyStore } from '@/stores/energy'
+import { PageContainer, PageHeader, SectionCard } from '@/components/ui'
 
 // 处理预警记录弹窗组件
 const ProcessModal = ({
@@ -406,48 +407,22 @@ export default function AlertsPage() {
 
 
   return (
+    <PageContainer variant="list">
+      <PageHeader title="预警管理" />
 
-    <div style={{ padding: '24px', background: '#f5f5f5', minHeight: '100vh' }}>
-      <div style={{ marginBottom: 24 }}>
-        <h1 style={{ 
-          fontSize: 24, 
-          fontWeight: 600, 
-          color: '#1a1a1a', 
-          margin: 0,
-          marginBottom: 8
-        }}>
-          预警管理
-        </h1>
-        <p style={{ 
-          fontSize: 14, 
-          color: '#8c8c8c', 
-          margin: 0 
-        }}>
-          管理能源预警记录和规则配置
-        </p>
-      </div>
+      <SectionCard>
+        <Tabs defaultActiveKey="records" items={tabItems} />
+      </SectionCard>
 
-      <Tabs 
-        defaultActiveKey="records" 
-        items={tabItems}
-        size="large"
-        style={{
-          background: '#fff',
-          padding: '16px 24px',
-          borderRadius: 8,
-          boxShadow: '0 1px 2px 0 rgba(0, 0, 0, 0.03), 0 1px 6px -1px rgba(0, 0, 0, 0.02), 0 2px 4px 0 rgba(0, 0, 0, 0.02)'
-        }}
-      />
-      
       <AlertConfigDrawer onRefresh={() => fetchRules()} />
-          <ProcessModal
-          processModalOpen={processModalOpen}
-          setProcessModalOpen={setProcessModalOpen}
-          handleSubmitProcess={handleSubmitProcess}
-          processing={processing}
-          processForm={processForm}
-          processingRecord={processingRecord}
-        />
-</div>
+      <ProcessModal
+        processModalOpen={processModalOpen}
+        setProcessModalOpen={setProcessModalOpen}
+        handleSubmitProcess={handleSubmitProcess}
+        processing={processing}
+        processForm={processForm}
+        processingRecord={processingRecord}
+      />
+    </PageContainer>
   )
 }

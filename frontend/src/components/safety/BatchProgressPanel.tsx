@@ -176,7 +176,7 @@ export default function BatchProgressPanel({
       size="small"
       title={
         <span style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-          <ClusterOutlined style={{ color: '#5645d4' }} />
+          <ClusterOutlined style={{ color: 'var(--accent-primary)' }} />
           <Text strong>
             批次辨识进度
             {regulationName && (

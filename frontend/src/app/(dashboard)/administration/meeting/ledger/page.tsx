@@ -1,35 +1,32 @@
 'use client'
-import { useAppError } from '@/components/common/AppErrorProvider'
 
+import { useAppError } from '@/components/common/AppErrorProvider'
 import { formatError } from '@/lib/errors'
 import { useState } from 'react'
 import { useQuery } from '@tanstack/react-query'
-import { Table,
-  Button,
-  Input,
-  Tag,
-  Space,
-  Modal,
-  Form,
-  Popconfirm,
-  Select,
-} from 'antd'
-import { PlusOutlined, SearchOutlined, DeleteOutlined, EditOutlined } from '@ant-design/icons'
-import { DevelopmentNotice } from '@/components/administration'
+import { Button, Input, Modal, Form } from 'antd'
+import { PlusOutlined, DeleteOutlined, EditOutlined } from '@ant-design/icons'
 import { fetchGiftInventories } from '@/lib/api/client/administration/gift-inventory'
 import { createGiftInventory, updateGiftInventory, deleteGiftInventory } from '@/actions/administration'
+import {
+  DataTable,
+  PageContainer,
+  PageHeader,
+  StatusBadge,
+  type DataTableColumn,
+  type StatusTone,
+} from '@/components/ui'
 
 const STATUS_OPTIONS = [
-  { label: '全部', value: '' },
   { label: '可用', value: '可用' },
   { label: '库存不足', value: '库存不足' },
   { label: '停用', value: '停用' },
 ]
 
-const STATUS_COLORS: Record<string, string> = {
-  '可用': 'success',
-  '库存不足': 'warning',
-  '停用': 'error',
+const STATUS_TONE: Record<string, StatusTone> = {
+  可用: 'success',
+  库存不足: 'warning',
+  停用: 'error',
 }
 
 interface GiftInventory {
@@ -45,33 +42,31 @@ interface GiftInventory {
   status: string
 }
 
-
 export default function ItemLedgerPage() {
-  const { message } = useAppError()
+  const { message, modal } = useAppError()
   const [keyword, setKeyword] = useState('')
-  const [statusFilter, setStatusFilter] = useState('')
+  const [statusFilter, setStatusFilter] = useState<string | undefined>()
   const [modalOpen, setModalOpen] = useState(false)
   const [editing, setEditing] = useState<GiftInventory | null>(null)
   const [form] = Form.useForm()
-  const [pagination, setPagination] = useState({ current: 1, pageSize: 20, total: 0 })
+  const [page, setPage] = useState(1)
+  const [pageSize, setPageSize] = useState(20)
 
-  const { data: queryData, isLoading, refetch: _refetch } = useQuery({
-    queryKey: ['gift-inventories', { keyword, status: statusFilter, page: pagination.current, pageSize: pagination.pageSize }],
+  const { data: queryData, isLoading, refetch } = useQuery({
+    queryKey: ['gift-inventories', { keyword, status: statusFilter, page, pageSize }],
     queryFn: async () => {
       const res = await fetchGiftInventories({
         keyword,
-        status: statusFilter || undefined,
-        page: pagination.current,
-        page_size: pagination.pageSize,
+        status: statusFilter,
+        page,
+        page_size: pageSize,
       })
       return { data: res.data || [], total: res.meta?.total || 0 }
     },
   })
 
   const data = queryData?.data || []
-  const load = (page = 1) => {
-    setPagination({ ...pagination, current: page })
-  }
+  const total = queryData?.total || 0
 
   const handleSave = async (values: GiftInventory) => {
     try {
@@ -85,108 +80,172 @@ export default function ItemLedgerPage() {
       setModalOpen(false)
       form.resetFields()
       setEditing(null)
-      load(pagination.current)
+      void refetch()
     } catch (err: unknown) {
       message.error(formatError(err, '保存失败'))
     }
   }
 
-  const handleDelete = async (id: string) => {
-    try {
-      await deleteGiftInventory(id)
-      message.success('删除成功')
-      load(pagination.current)
-    } catch (err: unknown) {
-      message.error(formatError(err, '删除失败'))
-    }
+  const handleDeleteItems = (records: GiftInventory[], clearSelection: () => void) => {
+    if (records.length === 0) return
+    modal.confirm({
+      title: records.length === 1 ? `确认删除「${records[0].name}」？` : `确认批量删除 ${records.length} 条物品记录？`,
+      okText: '删除',
+      okButtonProps: { danger: true },
+      cancelText: '取消',
+      onOk: async () => {
+        let succeeded = 0
+        let failed = 0
+        for (const item of records) {
+          try {
+            await deleteGiftInventory(item.id)
+            succeeded++
+          } catch {
+            failed++
+          }
+        }
+        if (failed === 0) {
+          message.success(`成功删除 ${succeeded} 条记录`)
+        } else {
+          message.warning(`删除完成：${succeeded} 条成功，${failed} 条失败`)
+        }
+        clearSelection()
+        void refetch()
+      },
+    })
   }
 
-  const columns = [
+  const columns: DataTableColumn<GiftInventory>[] = [
     { title: '物品名称', dataIndex: 'name', key: 'name' },
-    { title: '规格', dataIndex: 'specification', key: 'specification' },
-    { title: '计量单位', dataIndex: 'unit', key: 'unit', width: 100 },
-    { title: '月初库存', dataIndex: 'opening_stock', key: 'opening_stock', width: 100 },
-    { title: '本期入库/领用', dataIndex: 'incoming_qty', key: 'incoming_qty', width: 120 },
-    { title: '月底库存', dataIndex: 'closing_stock', key: 'closing_stock', width: 100 },
-    { title: '单价', dataIndex: 'unit_price', key: 'unit_price', width: 100, render: (v: number) => v?.toFixed(2) },
-    { title: '金额', dataIndex: 'total_amount', key: 'total_amount', width: 100, render: (v: number) => v?.toFixed(2) },
+    { title: '规格', dataIndex: 'specification', key: 'specification', render: (v) => v || '—' },
+    { title: '计量单位', dataIndex: 'unit', key: 'unit', width: 96 },
+    { title: '月初库存', dataIndex: 'opening_stock', key: 'opening_stock', width: 100, align: 'right', mono: true },
+    { title: '本期入库/领用', dataIndex: 'incoming_qty', key: 'incoming_qty', width: 125, align: 'right', mono: true },
+    { title: '月底库存', dataIndex: 'closing_stock', key: 'closing_stock', width: 100, align: 'right', mono: true },
+    {
+      title: '单价',
+      dataIndex: 'unit_price',
+      key: 'unit_price',
+      width: 100,
+      align: 'right',
+      mono: true,
+      render: (v: number) => (v != null ? v.toFixed(2) : '—'),
+    },
+    {
+      title: '金额',
+      dataIndex: 'total_amount',
+      key: 'total_amount',
+      width: 110,
+      align: 'right',
+      mono: true,
+      render: (v: number) => (v != null ? v.toFixed(2) : '—'),
+    },
     {
       title: '状态',
       dataIndex: 'status',
       key: 'status',
-      width: 100,
-      render: (status: string) => <Tag color={STATUS_COLORS[status] || 'default'}>{status}</Tag>,
-    },
-    {
-      title: '操作',
-      key: 'action',
-      width: 160,
-      render: (_: unknown, record: GiftInventory) => (
-        <Space>
-          <Button
-            icon={<EditOutlined />}
-            size="small"
-            onClick={() => {
-              setEditing(record)
-              form.setFieldsValue(record)
-              setModalOpen(true)
-            }}
-          >
-            编辑
-          </Button>
-          <Popconfirm title="确认删除？" onConfirm={() => handleDelete(record.id)}>
-            <Button icon={<DeleteOutlined />} size="small" danger>
-              删除
-            </Button>
-          </Popconfirm>
-        </Space>
+      width: 105,
+      columnFilter: {
+        type: 'select',
+        options: STATUS_OPTIONS,
+        value: statusFilter,
+        onChange: (v) => {
+          setStatusFilter(v !== undefined ? String(v) : undefined)
+          setPage(1)
+        },
+      },
+      render: (status: string) => (
+        <StatusBadge tone={STATUS_TONE[status] || 'neutral'}>{status}</StatusBadge>
       ),
     },
   ]
 
   return (
-    <div className="p-6">
-      <h1 className="text-xl font-bold mb-4">物品台账</h1>
-      <DevelopmentNotice feature="物品台账" />
-      <div className="flex flex-wrap gap-2 mb-4">
-        <Input
-          placeholder="搜索物品名称"
-          prefix={<SearchOutlined />}
-          value={keyword}
-          onChange={(e) => setKeyword(e.target.value)}
-          onPressEnter={() => load(1)}
-          style={{ width: 280 }}
-        />
-        <Select
-          placeholder="选择状态"
-          options={STATUS_OPTIONS}
-          value={statusFilter}
-          onChange={(value) => setStatusFilter(value)}
-          style={{ width: 140 }}
-          allowClear
-        />
-        <Button
-          type="primary"
-          icon={<PlusOutlined />}
-          onClick={() => {
-            setEditing(null)
-            form.resetFields()
-            setModalOpen(true)
-          }}
-        >
-          新增物品
-        </Button>
-      </div>
-      <Table
+    <PageContainer variant="list">
+      <PageHeader
+        title="物品台账"
+        actions={
+          <Button
+            type="primary"
+            icon={<PlusOutlined />}
+            onClick={() => {
+              setEditing(null)
+              form.resetFields()
+              setModalOpen(true)
+            }}
+          >
+            新增物品
+          </Button>
+        }
+      />
+
+      <DataTable<GiftInventory>
+        tableId="admin-gift-ledger"
         rowKey="id"
         columns={columns}
         dataSource={data}
         loading={isLoading}
+        columnFilterMode="manual"
+        onRefresh={() => void refetch()}
+        selectable
+        renderSingleActions={(record, { clearSelection }) => (
+          <>
+            <Button
+              size="small"
+              type="primary"
+              icon={<EditOutlined />}
+              onClick={() => {
+                setEditing(record)
+                form.setFieldsValue(record)
+                setModalOpen(true)
+              }}
+            >
+              编辑
+            </Button>
+            <Button
+              size="small"
+              danger
+              icon={<DeleteOutlined />}
+              onClick={() => handleDeleteItems([record], clearSelection)}
+            >
+              删除
+            </Button>
+          </>
+        )}
+        renderBatchActions={(records, { clearSelection }) => (
+          <Button
+            size="small"
+            danger
+            icon={<DeleteOutlined />}
+            onClick={() => handleDeleteItems(records, clearSelection)}
+          >
+            批量删除 ({records.length})
+          </Button>
+        )}
+        search={{
+          value: keyword,
+          onChange: (val) => {
+            setKeyword(val)
+            setPage(1)
+          },
+          placeholder: '搜索物品名称',
+        }}
+        onResetFilters={() => {
+          setKeyword('')
+          setStatusFilter(undefined)
+          setPage(1)
+        }}
         pagination={{
-          ...pagination,
-          onChange: (page) => load(page),
+          current: page,
+          pageSize,
+          total,
+          onChange: (p, ps) => {
+            setPage(p)
+            setPageSize(ps)
+          },
         }}
       />
+
       <Modal
         open={modalOpen}
         title={editing ? '编辑物品' : '新增物品'}
@@ -231,6 +290,6 @@ export default function ItemLedgerPage() {
           </Form.Item>
         </Form>
       </Modal>
-    </div>
+    </PageContainer>
   )
 }

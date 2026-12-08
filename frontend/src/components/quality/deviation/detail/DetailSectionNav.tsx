@@ -57,7 +57,7 @@ export function DetailSectionNav({ ledger, activeId }: DetailSectionNavProps) {
               >
                 {pending ? (
                   <span
-                    className={`h-1.5 w-1.5 shrink-0 rounded-full ${active ? 'bg-white' : 'bg-[#5645D4]'}`}
+                    className={`h-1.5 w-1.5 shrink-0 rounded-full ${active ? 'bg-[var(--bg-surface)]' : 'bg-[var(--accent-primary)]'}`}
                     aria-hidden
                   />
                 ) : null}

@@ -49,49 +49,9 @@ const excludedTypeShortLabel: Record<string, string> = {
   natural_gas: '气',
 }
 
-const tableStyles = `
-.luxury-workshop-table .ant-table-thead > tr > th {
-  font-size: 11px;
-  text-transform: uppercase;
-  letter-spacing: 1px;
-  color: #a4a097;
-  background: #fafaf9;
-  border-bottom: 1px solid #ede9e4;
-  padding: 10px 16px;
-  font-weight: 600;
-}
-.luxury-workshop-table .ant-table-thead > tr > th::before {
-  display: none;
-}
-.luxury-workshop-table .ant-table-tbody > tr > td {
-  border-bottom: 1px solid #ede9e4;
-  border-inline-end: none;
-  padding: 12px 16px;
-  font-size: 14px;
-  color: #37352f;
-}
-.luxury-workshop-table .ant-table-tbody > tr > td:last-child {
-  border-inline-end: none;
-}
-.luxury-workshop-table .ant-table-tbody > tr:hover > td {
-  background: #f6f3ff !important;
-}
-.luxury-workshop-table .ant-table-tbody > tr:hover > td:first-child {
-  box-shadow: inset 2px 0 0 #5645d4;
-}
-.luxury-workshop-table .ant-table {
-  border-inline-start: none !important;
-  border-inline-end: none !important;
-}
-.luxury-workshop-table .ant-table-container {
-  border-inline-start: none !important;
-  border-inline-end: none !important;
-}
-`
-
 const actionLink = {
   cursor: 'pointer' as const,
-  color: '#5645d4',
+  color: 'var(--accent-primary)',
   fontSize: 13,
   fontWeight: 500,
   padding: '0 4px',
@@ -231,7 +191,6 @@ export function WorkshopTable() {
 
   return (
     <>
-      <style>{tableStyles}</style>
       <div style={{ marginBottom: 16, display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
         <Space>
           <Select

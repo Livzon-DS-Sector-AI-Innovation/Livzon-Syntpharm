@@ -95,7 +95,7 @@ export default function ParseProgress({ detail }: Props) {
   if (!running && state.status !== 'failed') return null
 
   return (
-    <div className="rounded-lg border border-[#E5E3DF] bg-white px-3 py-2">
+    <div className="rounded-lg border border-[#E5E3DF] bg-[var(--bg-surface)] px-3 py-2">
       <div className="flex items-center justify-between gap-2">
         {state.status === 'failed' ? (
           <Typography.Text type="danger" className="text-[12px]">
@@ -112,7 +112,7 @@ export default function ParseProgress({ detail }: Props) {
         <Progress
           percent={state.progress}
           status="active"
-          strokeColor="#5645D4"
+          strokeColor="var(--accent-primary)"
           size="small"
           className="!mb-0 !mt-1"
         />

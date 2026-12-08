@@ -43,46 +43,6 @@ const energyTypeConfig: Record<EnergyType, { label: string; pill: ReturnType<typ
   natural_gas: { label: '天然气', pill: luxuryPill('#8b5cf6', '#ede9fe') },
 }
 
-const tableStyles = `
-.luxury-monthly-table .ant-table-thead > tr > th {
-  font-size: 11px;
-  text-transform: uppercase;
-  letter-spacing: 1px;
-  color: #a4a097;
-  background: #fafaf9;
-  border-bottom: 1px solid #ede9e4;
-  padding: 10px 16px;
-  font-weight: 600;
-}
-.luxury-monthly-table .ant-table-thead > tr > th::before {
-  display: none;
-}
-.luxury-monthly-table .ant-table-tbody > tr > td {
-  border-bottom: 1px solid #ede9e4;
-  border-inline-end: none;
-  padding: 12px 16px;
-  font-size: 14px;
-  color: #37352f;
-}
-.luxury-monthly-table .ant-table-tbody > tr > td:last-child {
-  border-inline-end: none;
-}
-.luxury-monthly-table .ant-table-tbody > tr:hover > td {
-  background: #f6f3ff !important;
-}
-.luxury-monthly-table .ant-table-tbody > tr:hover > td:first-child {
-  box-shadow: inset 2px 0 0 #5645d4;
-}
-.luxury-monthly-table .ant-table {
-  border-inline-start: none !important;
-  border-inline-end: none !important;
-}
-.luxury-monthly-table .ant-table-container {
-  border-inline-start: none !important;
-  border-inline-end: none !important;
-}
-`
-
 const actionLink = {
   cursor: 'pointer' as const,
   color: '#e03131',
@@ -246,7 +206,6 @@ export function MonthlyRecordTable() {
 
   return (
     <>
-      <style>{tableStyles}</style>
       <div style={{ marginBottom: 16, display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 8 }}>
         <Space wrap>
           <Select

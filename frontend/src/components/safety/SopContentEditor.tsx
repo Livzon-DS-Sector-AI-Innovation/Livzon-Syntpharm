@@ -1191,7 +1191,7 @@ export default function SopContentEditor({
         {table ? (
           <EditableContentTable table={table} onChange={handleTableChange} />
         ) : (
-          <div style={{ padding: '12px 14px', color: TOKENS.muted, fontSize: 13, background: '#fafaf9', borderRadius: RADIUS.sm, textAlign: 'center' }}>
+          <div style={{ padding: '12px 14px', color: TOKENS.muted, fontSize: 13, background: 'var(--bg-canvas)', borderRadius: RADIUS.sm, textAlign: 'center' }}>
             未能识别表格，请检查 Markdown 格式
           </div>
         )}
@@ -1889,7 +1889,7 @@ export default function SopContentEditor({
             style={{
               flex: 1, border: '1px solid #fde68a', borderRadius: 6,
               padding: '6px 12px', fontSize: 13, outline: 'none',
-              color: TOKENS.ink, background: '#ffffff',
+              color: TOKENS.ink, background: 'var(--bg-surface)',
               fontFamily: 'inherit',
             }}
             onFocus={(e) => { e.currentTarget.style.borderColor = '#f59e0b' }}

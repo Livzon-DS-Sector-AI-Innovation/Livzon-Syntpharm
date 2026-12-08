@@ -108,8 +108,8 @@ function CommentCard({
       data-active={active ? 'true' : 'false'}
       className={`group relative mb-2 cursor-pointer rounded-md border px-3 py-2.5 text-left transition-all duration-150 ${
         active
-          ? 'border-[#f0c48a] bg-white shadow-[0_0_0_2px_rgba(240,164,32,0.18)]'
-          : 'border-transparent bg-[var(--color-surface-soft,#fafaf9)] hover:border-[var(--color-hairline,#e5e3df)] hover:bg-white hover:shadow-[0_2px_8px_rgba(0,0,0,0.06)]'
+          ? 'border-[#f0c48a] bg-[var(--bg-surface)] shadow-[0_0_0_2px_rgba(240,164,32,0.18)]'
+          : 'border-transparent bg-[var(--color-surface-soft,#fafaf9)] hover:border-[var(--color-hairline,#e5e3df)] hover:bg-[var(--bg-surface)] hover:shadow-[0_2px_8px_rgba(0,0,0,0.06)]'
       } ${resolved ? 'opacity-70' : ''}`}
       onClick={handleClick}
     >
@@ -119,11 +119,11 @@ function CommentCard({
             ? 'h-[calc(100%-20px)] bg-[#dd5b00]'
             : resolved
               ? 'bg-[var(--color-success,#1aae39)]'
-              : 'bg-[var(--color-primary,#5645d4)]'
+              : 'bg-[var(--accent-primary)]'
         }`}
       />
       <div className="flex items-center gap-2">
-        <Avatar size={24} src={comment.author_avatar || undefined} className="shrink-0 bg-[#5645d4] text-[11px]">
+        <Avatar size={24} src={comment.author_avatar || undefined} className="shrink-0 bg-[var(--accent-primary)] text-[11px]">
           {(comment.author_name || '?').slice(0, 1)}
         </Avatar>
         <span className="text-[13px] font-medium text-[var(--color-ink,#1a1a1a)]">
@@ -302,7 +302,7 @@ export function AttachmentCommentPanel({
   )
 
   return (
-    <div className="flex h-full min-h-0 w-full flex-col bg-white">
+    <div className="flex h-full min-h-0 w-full flex-col bg-[var(--bg-surface)]">
       <div className="flex items-center justify-between border-b border-[var(--color-hairline,#e5e3df)] px-4 py-3">
         <div className="flex items-baseline gap-2">
           <span className="text-[15px] font-semibold text-[var(--color-ink,#1a1a1a)]">文档批注</span>

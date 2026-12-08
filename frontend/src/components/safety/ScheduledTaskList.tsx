@@ -1,23 +1,14 @@
 'use client'
 
 import { useAppError } from '@/components/common/AppErrorProvider'
-import {
-  useState } from 'react'
-import {
-  Button,
-  Popconfirm,
-  Space,
-  Switch,
-  Table,
-  Tag,
-  Typography,
-} from 'antd'
+import { useState } from 'react'
+import { Button, Switch } from 'antd'
 import {
   PlusOutlined,
   PlayCircleOutlined,
   EditOutlined,
   DeleteOutlined,
-  HistoryOutlined
+  HistoryOutlined,
 } from '@ant-design/icons'
 import { useRouter } from 'next/navigation'
 import type { ScheduledTask } from '@/types/safety'
@@ -25,8 +16,9 @@ import {
   deleteScheduledTask,
   toggleScheduledTask,
   runScheduledTaskNow,
-  getScheduledTasks
+  getScheduledTasks,
 } from '@/actions/safety'
+import { DataTable, StatusBadge, type DataTableColumn } from '@/components/ui'
 import ScheduledTaskLogDrawer from './ScheduledTaskLogDrawer'
 
 interface ScheduledTaskListProps {
@@ -35,7 +27,7 @@ interface ScheduledTaskListProps {
 }
 
 export default function ScheduledTaskList({ initialData, initialTotal }: ScheduledTaskListProps) {
-  const { message } = useAppError()
+  const { message, modal } = useAppError()
   const router = useRouter()
   const [tasks, setTasks] = useState<ScheduledTask[]>(initialData)
   const [total, setTotal] = useState(initialTotal)
@@ -44,7 +36,7 @@ export default function ScheduledTaskList({ initialData, initialTotal }: Schedul
   const [logDrawer, setLogDrawer] = useState<{ open: boolean; taskId: string; taskName: string }>({
     open: false,
     taskId: '',
-    taskName: ''
+    taskName: '',
   })
 
   const fetchTasks = async (p: number) => {
@@ -76,152 +68,188 @@ export default function ScheduledTaskList({ initialData, initialTotal }: Schedul
     const res = await runScheduledTaskNow(id)
     if (res.code === 200) {
       message.success('已触发执行')
-      fetchTasks(page)
+      void fetchTasks(page)
     } else {
       message.error('执行失败: ' + (res.message || '未知错误'))
     }
   }
 
-  const handleDelete = async (id: string) => {
-    const res = await deleteScheduledTask(id)
-    if (res.code === 200) {
-      message.success('已删除')
-      fetchTasks(page)
-    } else {
-      message.error('删除失败')
+  const handleDeleteItems = (records: ScheduledTask[], clearSelection: () => void) => {
+    if (records.length === 0) return
+    modal.confirm({
+      title: records.length === 1 ? `确定删除定时任务「${records[0].name}」？` : `确定批量删除 ${records.length} 个定时任务？`,
+      okText: '删除',
+      okButtonProps: { danger: true },
+      cancelText: '取消',
+      onOk: async () => {
+        let ok = 0
+        let fail = 0
+        for (const item of records) {
+          const res = await deleteScheduledTask(item.id)
+          if (res.code === 200) ok++
+          else fail++
+        }
+        if (fail === 0) message.success(`已删除 ${ok} 个任务`)
+        else message.warning(`删除完成：${ok} 成功，${fail} 失败`)
+        clearSelection()
+        void fetchTasks(page)
+      },
+    })
+  }
+
+  const handleBatchRun = async (records: ScheduledTask[], clearSelection: () => void) => {
+    let ok = 0
+    for (const item of records) {
+      const res = await runScheduledTaskNow(item.id)
+      if (res.code === 200) ok++
+    }
+    if (ok > 0) {
+      message.success(`已触发 ${ok} 个任务立即执行`)
+      clearSelection()
+      void fetchTasks(page)
     }
   }
 
-  const statusColors: Record<string, string> = {
-    success: 'success',
-    failure: 'error'
-  }
-
-  const columns = [
+  const columns: DataTableColumn<ScheduledTask>[] = [
     {
       title: '任务名称',
       dataIndex: 'name',
-      width: 200,
+      key: 'name',
+      width: 210,
       ellipsis: true,
       render: (v: string, r: ScheduledTask) => (
-        <Space orientation="vertical" size={0}>
-          <span style={{ fontWeight: 500 }}>{v}</span>
-          {r.cron_desc && <span style={{ fontSize: 12, color: '#999' }}>{r.cron_desc}</span>}
-        </Space>
-      )
+        <div className="leading-tight">
+          <div className="font-medium text-[var(--text-primary)]">{v}</div>
+          {r.cron_desc && <div className="mt-0.5 text-[11.5px] text-[var(--text-tertiary)]">{r.cron_desc}</div>}
+        </div>
+      ),
     },
     {
       title: 'Cron 表达式',
       dataIndex: 'cron_expression',
-      width: 130,
-      render: (v: string) => <code>{v}</code>
+      key: 'cron_expression',
+      width: 140,
+      mono: true,
     },
     {
       title: '目标群聊',
       dataIndex: 'feishu_chat_name',
-      width: 130,
+      key: 'feishu_chat_name',
+      width: 140,
       ellipsis: true,
-      render: (v: string | undefined) => v || '-'
+      render: (v: string | undefined) => v || '—',
     },
     {
       title: '启用',
       dataIndex: 'is_enabled',
-      width: 60,
+      key: 'is_enabled',
+      width: 72,
       render: (v: boolean, r: ScheduledTask) => (
         <Switch size="small" checked={v} onChange={(checked) => handleToggle(r.id, checked)} />
-      )
+      ),
     },
     {
       title: '上次执行',
-      width: 170,
+      dataIndex: 'last_run_at',
+      key: 'last_run_at',
+      width: 185,
+      mono: true,
       render: (_: unknown, r: ScheduledTask) => (
-        <Space orientation="vertical" size={0}>
-          {r.last_run_at ? (
-            <span style={{ fontSize: 13 }}>
-              {new Date(r.last_run_at).toLocaleString('zh-CN')}
-            </span>
-          ) : (
-            <span style={{ color: '#999' }}>-</span>
-          )}
+        <div className="flex flex-col gap-1">
+          <span className="text-[12.5px] text-[var(--text-secondary)]">
+            {r.last_run_at ? new Date(r.last_run_at).toLocaleString('zh-CN') : '—'}
+          </span>
           {r.last_run_status && (
-            <Tag
-              color={statusColors[r.last_run_status] || 'default'}
-              style={{ fontSize: 11 }}
-            >
+            <StatusBadge tone={r.last_run_status === 'success' ? 'success' : 'error'}>
               {r.last_run_status === 'success' ? '成功' : r.last_run_status === 'failure' ? '失败' : r.last_run_status}
-            </Tag>
+            </StatusBadge>
           )}
-        </Space>
-      )
+        </div>
+      ),
     },
     {
       title: '下次执行',
       dataIndex: 'next_run_at',
-      width: 170,
-      render: (v: string | undefined) =>
-        v ? new Date(v).toLocaleString('zh-CN') : <span style={{ color: '#999' }}>-</span>
-    },
-    {
-      title: '操作',
-      width: 200,
-      render: (_: unknown, r: ScheduledTask) => (
-        <Space size="small">
-          <Button
-            size="small"
-            icon={<PlayCircleOutlined />}
-            onClick={() => handleRun(r.id)}
-            title="立即执行"
-          />
-          <Button
-            size="small"
-            icon={<HistoryOutlined />}
-            onClick={() => setLogDrawer({ open: true, taskId: r.id, taskName: r.name })}
-            title="查看日志"
-          />
-          <Button
-            size="small"
-            icon={<EditOutlined />}
-            onClick={() => router.push(`/safety/scheduled-tasks/${r.id}`)}
-            title="编辑"
-          />
-          <Popconfirm
-            title="确定删除此定时任务？"
-            onConfirm={() => handleDelete(r.id)}
-            okText="删除"
-            cancelText="取消"
-          >
-            <Button size="small" danger icon={<DeleteOutlined />} title="删除" />
-          </Popconfirm>
-        </Space>
-      )
+      key: 'next_run_at',
+      width: 175,
+      mono: true,
+      render: (v: string | undefined) => (v ? new Date(v).toLocaleString('zh-CN') : '—'),
     },
   ]
 
   return (
     <>
-      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 16 }}>
-        <Typography.Text type="secondary">
-          共 {total} 个定时任务，调度器每30秒检查一次到期任务
-        </Typography.Text>
-        <Button type="primary" icon={<PlusOutlined />} onClick={() => router.push('/safety/scheduled-tasks/new')}>
-          新建任务
-        </Button>
-      </div>
-      <Table
+      <DataTable<ScheduledTask>
+        tableId="safety-scheduled-tasks"
         dataSource={tasks}
         columns={columns}
         rowKey="id"
         loading={loading}
-        size="middle"
+        localSearchPlaceholder="搜索任务名称 / 群聊"
+        onRefresh={() => void fetchTasks(page)}
+        selectable
+        renderSingleActions={(r, { clearSelection }) => (
+          <>
+            <Button size="small" type="primary" icon={<PlayCircleOutlined />} onClick={() => void handleRun(r.id)}>
+              立即执行
+            </Button>
+            <Button
+              size="small"
+              icon={<HistoryOutlined />}
+              onClick={() => setLogDrawer({ open: true, taskId: r.id, taskName: r.name })}
+            >
+              查看日志
+            </Button>
+            <Button
+              size="small"
+              icon={<EditOutlined />}
+              onClick={() => router.push(`/safety/scheduled-tasks/${r.id}`)}
+            >
+              编辑
+            </Button>
+            <Button
+              size="small"
+              danger
+              icon={<DeleteOutlined />}
+              onClick={() => handleDeleteItems([r], clearSelection)}
+            >
+              删除
+            </Button>
+          </>
+        )}
+        renderBatchActions={(records, { clearSelection }) => (
+          <>
+            <Button
+              size="small"
+              type="primary"
+              icon={<PlayCircleOutlined />}
+              onClick={() => void handleBatchRun(records, clearSelection)}
+            >
+              批量立即执行 ({records.length})
+            </Button>
+            <Button
+              size="small"
+              danger
+              icon={<DeleteOutlined />}
+              onClick={() => handleDeleteItems(records, clearSelection)}
+            >
+              批量删除 ({records.length})
+            </Button>
+          </>
+        )}
+        toolbarExtra={
+          <Button type="primary" icon={<PlusOutlined />} onClick={() => router.push('/safety/scheduled-tasks/new')}>
+            新建任务
+          </Button>
+        }
         pagination={{
           current: page,
           pageSize: 20,
           total,
           onChange: (p) => {
             setPage(p)
-            fetchTasks(p)
+            void fetchTasks(p)
           },
-          showTotal: (t) => `共 ${t} 个任务`
         }}
       />
       <ScheduledTaskLogDrawer
