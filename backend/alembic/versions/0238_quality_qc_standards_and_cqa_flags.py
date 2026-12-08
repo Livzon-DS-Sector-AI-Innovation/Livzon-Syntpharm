@@ -22,8 +22,8 @@ import sqlalchemy as sa
 
 from alembic import op
 
-revision: str = "0235_quality_qc_standards_and_cqa_flags"
-down_revision: str = "0234_quality_cpv_partial_unique_indexes"
+revision: str = "0238_quality_qc_standards_and_cqa_flags"
+down_revision: str = "0237_quality_cpv_partial_unique_indexes"
 branch_labels: str | Sequence[str] | None = None
 depends_on: str | Sequence[str] | None = None
 
