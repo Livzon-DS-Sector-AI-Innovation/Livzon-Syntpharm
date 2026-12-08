@@ -252,13 +252,15 @@ export function MaterialMasterClient({
   return (
     <div className="space-y-4">
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <Input.Search
-          allowClear
-          defaultValue={keyword}
-          placeholder="搜索物料编码 / 名称 / 规格 / 供应商"
-          style={{ maxWidth: 360 }}
-          onSearch={(value) => navigate({ keyword: value.trim() || undefined, page: undefined })}
-        />
+        <div className="w-full sm:w-[280px]">
+          <Input.Search
+            allowClear
+            defaultValue={keyword}
+            placeholder="物料编码 / 名称 / 规格 / 供应商"
+            style={{ width: '100%' }}
+            onSearch={(value) => navigate({ keyword: value.trim() || undefined, page: undefined })}
+          />
+        </div>
         {!loading && canCreate ? (
           <Button type="primary" onClick={openCreate}>
             新增物料

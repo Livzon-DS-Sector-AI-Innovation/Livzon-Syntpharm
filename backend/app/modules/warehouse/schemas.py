@@ -377,55 +377,6 @@ class TankerMaterialRuleApiResponse(BaseModel):
     meta: dict[str, int] | None = None
 
 
-# ── 供应商报告单识别 ──────────────────────────────────────────────────
-
-
-class SupplierReportExtractionResponse(BaseModel):
-    model_config = ConfigDict(from_attributes=True)
-
-    id: UUID
-    file_name: str
-    file_mime_type: str | None = None
-    job_id: UUID | None = None
-    status: str
-    extracted_data: dict[str, Any] | None = None
-    confirmed_data: dict[str, Any] | None = None
-    excel_write_status: str | None = None
-    excel_row_ref: str | None = None
-    error_message: str | None = None
-    created_at: datetime | None = None
-    updated_at: datetime | None = None
-
-
-class SupplierReportExtractionApiResponse(BaseModel):
-    code: int = 200
-    message: str = "success"
-    data: SupplierReportExtractionResponse
-    meta: dict[str, int] | None = None
-
-
-class SupplierReportExtractionListApiResponse(BaseModel):
-    code: int = 200
-    message: str = "success"
-    data: list[SupplierReportExtractionResponse]
-    meta: dict[str, int] | None = None
-
-
-class SupplierReportConfirmPayload(BaseModel):
-    """人工校对后的字段（与识别 Schema 同结构）。"""
-
-    material_name: str | None = None
-    material_code: str | None = None
-    supplier_name: str | None = None
-    supplier_batch_no: str | None = None
-    spec: str | None = None
-    quantity: float | None = None
-    unit: str | None = None
-    production_date: str | None = None
-    expiry_date: str | None = None
-    confidence: float = 0.0
-
-
 # ── 入库台账 / 槽车台账 / 同步日志 ──────────────────────────────────
 
 
@@ -514,25 +465,6 @@ class InboundSyncLogListApiResponse(BaseModel):
     message: str = "success"
     data: list[InboundSyncLogResponse]
     meta: dict[str, int] | None = None
-
-
-class ExcelWriteResultResponse(BaseModel):
-    row_number: int
-    updated_fields: list[str] = Field(default_factory=list)
-    skipped_fields: list[str] = Field(default_factory=list)
-    backup_path: str | None = None
-    extraction: SupplierReportExtractionResponse
-
-
-class ExcelWriteApiResponse(BaseModel):
-    code: int = 200
-    message: str = "success"
-    data: ExcelWriteResultResponse
-    meta: dict[str, int] | None = None
-
-
-class ExcelWriteRequest(BaseModel):
-    row_key: str | None = Field(default=None, max_length=128, description="按行唯一键定位已有行")
 
 
 class InboundSyncTriggerResponse(BaseModel):

@@ -4,14 +4,13 @@ import type {
   PackagingMaterial,
   ProductInventory,
   RawMaterial,
-  SupplierReportExtraction,
   WarehouseFeishuBusinessDomain,
   WarehouseFeishuConfig,
   WarehouseFeishuRawRecordData,
   WarehouseFeishuTable,
   WarehouseFeishuWsStatus,
 } from '@/types/warehouse'
-import { apiGet, apiGetWithMeta } from '@/lib/api/client'
+import { apiGet } from '@/lib/api/client'
 
 const API_BASE = '/api/v1'
 
@@ -134,23 +133,4 @@ export async function fetchMaterialOcrJob(jobId: string): Promise<MaterialOcrJob
   return apiGet<MaterialOcrJobState>(
     buildWarehouseUrl(`/inbound/materials/ocr/${jobId}`),
   )
-}
-
-export async function fetchSupplierReportsClient(params?: {
-  status?: string
-  keyword?: string
-  page?: number
-  page_size?: number
-}): Promise<{ items: SupplierReportExtraction[]; total: number }> {
-  const search = new URLSearchParams()
-  Object.entries(params ?? {}).forEach(([key, value]) => {
-    if (value !== undefined && value !== null && value !== '') {
-      search.set(key, String(value))
-    }
-  })
-  const suffix = search.toString() ? `?${search.toString()}` : ''
-  const response = await apiGetWithMeta<SupplierReportExtraction[]>(
-    buildWarehouseUrl(`/inbound/reports${suffix}`),
-  )
-  return { items: response.data ?? [], total: Number(response.meta?.total ?? 0) }
 }

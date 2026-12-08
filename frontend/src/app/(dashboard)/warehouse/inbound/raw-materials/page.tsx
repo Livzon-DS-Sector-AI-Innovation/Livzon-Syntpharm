@@ -58,12 +58,16 @@ export default async function InboundRawMaterialsPage({ searchParams }: PageProp
       />
       <InboundNav />
 
-      <InboundColumnsProvider>
-        <InboundColumnSetting />
+      {/* 本条链路只有「飞书多维表 → 入库台账」一个方向；请验表→飞书属另一条链路，不在此页展示 */}
+      <InboundSyncBar
+        lastLog={latestLog}
+        direction="feishu_to_inbound"
+        description="从飞书多维表同步入库记录（每日 16:25 自动执行），已存在的记录不会重复生成厂内批号"
+      />
 
+      <InboundColumnsProvider>
         <InboundFilterBar
           path="/warehouse/inbound/raw-materials"
-          variant="raw"
           values={{
             keyword: query.keyword,
             batch_no: query.batch_no,
@@ -71,13 +75,7 @@ export default async function InboundRawMaterialsPage({ searchParams }: PageProp
             start_date: query.start_date,
             end_date: query.end_date,
           }}
-        />
-
-        {/* 本条链路只有「飞书多维表 → 入库台账」一个方向；请验表→飞书属另一条链路，不在此页展示 */}
-        <InboundSyncBar
-          lastLog={latestLog}
-          direction="feishu_to_inbound"
-          description="从飞书多维表同步入库记录（每日 16:25 自动执行），已存在的记录不会重复生成厂内批号"
+          extra={<InboundColumnSetting inline />}
         />
 
         <PageBoundary result={result} level="block">

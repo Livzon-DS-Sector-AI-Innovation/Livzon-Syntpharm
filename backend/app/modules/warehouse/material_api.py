@@ -16,7 +16,7 @@ from app.core.database import get_db
 from app.core.deps import PermissionContext, RequiredUser, require_permission
 from app.core.job_store import get_job_state_or_404
 from app.core.response import build_response
-from app.modules.warehouse import material_ocr, report_extraction
+from app.modules.warehouse import material_ocr
 from app.modules.warehouse.material_master import MaterialMasterService
 from app.modules.warehouse.schemas import (
     MaterialMasterApiResponse,
@@ -102,7 +102,7 @@ async def submit_material_ocr(
     file: UploadFile = File(..., description="报告单或物料标签（PDF/JPG/PNG/WEBP）"),
     ctx: PermissionContext = Depends(require_permission("warehouse:material-master:create")),
 ) -> Any:
-    max_mb, _ = await report_extraction.load_report_limits()
+    max_mb, _ = await material_ocr.load_upload_limits()
     data = await file.read(max_mb * 1024 * 1024 + 1)
     job_id = await material_ocr.submit_material_ocr(
         data=data,

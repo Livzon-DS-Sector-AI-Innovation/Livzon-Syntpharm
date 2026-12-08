@@ -1,6 +1,5 @@
 """Warehouse ORM models live here."""
 
-import uuid
 from datetime import date, datetime
 from decimal import Decimal
 from typing import Any
@@ -10,13 +9,11 @@ from sqlalchemy import (
     Date,
     DateTime,
     Float,
-    ForeignKey,
     Index,
     Integer,
     Numeric,
     String,
     Text,
-    Uuid,
     func,
     text,
 )
@@ -329,12 +326,6 @@ class InboundRecordMixin:
     workshop_code: Mapped[str | None] = mapped_column(String(64), nullable=True, comment="车间编码（库存权限范围预留）")
     feishu_record_id: Mapped[str | None] = mapped_column(String(128), nullable=True, comment="飞书记录 ID（幂等键）")
     source_table_id: Mapped[str | None] = mapped_column(String(128), nullable=True, comment="来源飞书 table_id")
-    report_extraction_id: Mapped[uuid.UUID | None] = mapped_column(
-        Uuid(as_uuid=True),
-        ForeignKey("warehouse.supplier_report_extractions.id"),
-        nullable=True,
-        comment="关联供应商报告单识别记录",
-    )
     status: Mapped[str] = mapped_column(
         String(20),
         nullable=False,
@@ -496,34 +487,6 @@ class InboundBatchSequence(BaseModel):
 
     sequence_key: Mapped[str] = mapped_column(String(32), nullable=False, comment="序列键（按日/按年）")
     last_seq: Mapped[int] = mapped_column(Integer, nullable=False, default=0, server_default="0", comment="最近流水号")
-
-
-class SupplierReportExtraction(BaseModel):
-    """供应商报告单识别记录：上传 → 识别 → 人工校对 → 写入请验表。"""
-
-    __tablename__ = "supplier_report_extractions"
-    __table_args__ = (
-        Index("ix_warehouse_report_extractions_status", "status"),
-        Index("ix_warehouse_report_extractions_job_id", "job_id"),
-        {"schema": "warehouse", "comment": "原料入库-供应商报告单识别记录"},
-    )
-
-    file_name: Mapped[str] = mapped_column(String(255), nullable=False, comment="原始文件名")
-    file_object_key: Mapped[str] = mapped_column(String(512), nullable=False, comment="MinIO 对象路径")
-    file_mime_type: Mapped[str | None] = mapped_column(String(128), nullable=True, comment="文件 MIME 类型")
-    job_id: Mapped[uuid.UUID | None] = mapped_column(Uuid(as_uuid=True), nullable=True, comment="核心任务 ID")
-    status: Mapped[str] = mapped_column(
-        String(20),
-        nullable=False,
-        default="pending",
-        server_default="pending",
-        comment="状态：pending/processing/extracted/confirmed/written_to_excel/failed",
-    )
-    extracted_data: Mapped[dict[str, Any] | None] = mapped_column(JSONB, nullable=True, comment="识别原始字段")
-    confirmed_data: Mapped[dict[str, Any] | None] = mapped_column(JSONB, nullable=True, comment="人工校对后字段")
-    excel_write_status: Mapped[str | None] = mapped_column(String(20), nullable=True, comment="写请验表状态")
-    excel_row_ref: Mapped[str | None] = mapped_column(String(64), nullable=True, comment="写请验表行引用")
-    error_message: Mapped[str | None] = mapped_column(Text, nullable=True, comment="失败原因")
 
 
 class InboundSyncLog(BaseModel):

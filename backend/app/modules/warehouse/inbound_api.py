@@ -1,4 +1,4 @@
-"""原料入库自动化接口：报告单识别、请验表写入、台账查询与同步触发。
+"""原料入库自动化接口：台账查询与同步触发。
 
 挂在 ``/api/v1/warehouse/inbound`` 下，权限码与 ``registry.py`` 的绑定一一对应。
 """
@@ -9,22 +9,18 @@ from datetime import date
 from typing import Any
 from uuid import UUID
 
-from fastapi import APIRouter, Depends, File, Query, UploadFile
-from fastapi.responses import Response
+from fastapi import APIRouter, Depends, Query
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.core import storage
 from app.core.database import get_db
 from app.core.deps import PermissionContext, RequiredUser, require_permission
-from app.core.exceptions import AppException, NotFoundException
+from app.core.exceptions import NotFoundException
 from app.core.jobs import submit_job
 from app.core.response import build_response
-from app.modules.warehouse import report_extraction
 from app.modules.warehouse.excel_sync import sync_excel_to_feishu
 from app.modules.warehouse.inbound_sync import sync_inbound_from_feishu
 from app.modules.warehouse.repository import WarehouseRepository
 from app.modules.warehouse.schemas import (
-    ExcelWriteRequest,
     InboundRecordListApiResponse,
     InboundRecordResponse,
     InboundSyncLogApiResponse,
@@ -32,165 +28,11 @@ from app.modules.warehouse.schemas import (
     InboundSyncLogResponse,
     InboundSyncTriggerApiResponse,
     InboundSyncTriggerResponse,
-    SupplierReportConfirmPayload,
-    SupplierReportExtractionApiResponse,
-    SupplierReportExtractionListApiResponse,
-    SupplierReportExtractionResponse,
     TankerInboundRecordResponse,
     TankerRecordListApiResponse,
 )
 
 router = APIRouter(prefix="/inbound", tags=["warehouse-inbound"])
-
-
-# ── 供应商报告单识别 ──────────────────────────────────────────────────
-
-
-@router.post(
-    "/reports/upload",
-    summary="上传供应商报告单并启动识别",
-    response_model=SupplierReportExtractionApiResponse,
-)
-async def upload_supplier_report(
-    current_user: RequiredUser,
-    file: UploadFile = File(..., description="供应商报告单（PDF/JPG/PNG/WEBP）"),
-    ctx: PermissionContext = Depends(require_permission("warehouse:report-extract:create")),
-    session: AsyncSession = Depends(get_db),
-) -> Any:
-    max_mb, _ = await report_extraction.load_report_limits()
-    data = await file.read(max_mb * 1024 * 1024 + 1)
-    record = await report_extraction.create_extraction(
-        session,
-        file_name=file.filename or "",
-        data=data,
-        content_type=file.content_type,
-        created_by=current_user.id,
-    )
-    await session.commit()
-    payload = SupplierReportExtractionResponse.model_validate(record).model_dump(mode="json")
-
-    return build_response(data=payload)
-
-
-@router.get(
-    "/reports",
-    summary="供应商报告单识别记录列表",
-    response_model=SupplierReportExtractionListApiResponse,
-)
-async def list_supplier_reports(
-    current_user: RequiredUser,
-    ctx: PermissionContext = Depends(require_permission("warehouse:report-extract:read")),
-    status: str | None = None,
-    keyword: str | None = None,
-    page: int = Query(default=1, ge=1),
-    page_size: int = Query(default=20, ge=1, le=100),
-    session: AsyncSession = Depends(get_db),
-) -> Any:
-    records, total = await report_extraction.list_extractions(
-        session,
-        status=status,
-        keyword=keyword,
-        page=page,
-        page_size=page_size,
-    )
-    data = [SupplierReportExtractionResponse.model_validate(item).model_dump(mode="json") for item in records]
-
-    return build_response(data=data, meta={"total": total, "page": page, "page_size": page_size})
-
-
-@router.get(
-    "/reports/{report_id}",
-    summary="供应商报告单识别详情",
-    response_model=SupplierReportExtractionApiResponse,
-)
-async def get_supplier_report(
-    current_user: RequiredUser,
-    report_id: UUID,
-    ctx: PermissionContext = Depends(require_permission("warehouse:report-extract:read")),
-    session: AsyncSession = Depends(get_db),
-) -> Any:
-    record = await report_extraction.get_extraction(session, report_id)
-    data = SupplierReportExtractionResponse.model_validate(record).model_dump(mode="json")
-
-    return build_response(data=data)
-
-
-@router.get("/reports/{report_id}/file", summary="下载/预览供应商报告单原件")
-async def download_supplier_report(
-    current_user: RequiredUser,
-    report_id: UUID,
-    ctx: PermissionContext = Depends(require_permission("warehouse:report-extract:read")),
-    session: AsyncSession = Depends(get_db),
-) -> Response:
-    record = await report_extraction.get_extraction(session, report_id)
-    result = storage.get_object(report_extraction.MODULE, record.file_object_key)
-    if result is None:
-        raise NotFoundException("报告单原件", str(report_id))
-    payload, content_type = result
-    media_type = record.file_mime_type or content_type or "application/octet-stream"
-
-    return Response(
-        content=payload,
-        media_type=media_type,
-        headers={"Content-Disposition": f'inline; filename="{record.file_name}"'},
-    )
-
-
-@router.put(
-    "/reports/{report_id}",
-    summary="保存报告单人工校对结果",
-    response_model=SupplierReportExtractionApiResponse,
-)
-async def confirm_supplier_report(
-    current_user: RequiredUser,
-    report_id: UUID,
-    payload: SupplierReportConfirmPayload,
-    ctx: PermissionContext = Depends(require_permission("warehouse:report-extract:update")),
-    session: AsyncSession = Depends(get_db),
-) -> Any:
-    extraction_payload = report_extraction.SupplierReportExtractionPayload.model_validate(
-        payload.model_dump(exclude_none=True)
-    )
-    record = await report_extraction.confirm_extraction(session, report_id, extraction_payload)
-    await session.commit()
-    data = SupplierReportExtractionResponse.model_validate(record).model_dump(mode="json")
-
-    return build_response(data=data)
-
-
-@router.post(
-    "/reports/{report_id}/write-excel",
-    summary="将校对结果写入内网 Excel 请验表",
-    response_model=InboundSyncTriggerApiResponse,
-)
-async def write_supplier_report_to_excel(
-    current_user: RequiredUser,
-    report_id: UUID,
-    ctx: PermissionContext = Depends(require_permission("warehouse:report-extract:submit")),
-    payload: ExcelWriteRequest | None = None,
-    session: AsyncSession = Depends(get_db),
-) -> Any:
-    record = await report_extraction.get_extraction(session, report_id)
-    if record.status not in (report_extraction.STATUS_CONFIRMED, report_extraction.STATUS_WRITTEN):
-        raise AppException(message="请先完成人工校对再写入请验表")
-
-    row_key = (payload.row_key if payload else None) or record.excel_row_ref
-    if record.status == report_extraction.STATUS_WRITTEN and not row_key:
-        raise AppException(message="该报告单已写入请验表，如需重写请提供行定位键")
-
-    record.excel_write_status = "pending"
-    record.error_message = None
-    await session.flush()
-    job_id = await submit_job(
-        report_extraction.EXCEL_WRITE_JOB_NAME,
-        lambda jid: report_extraction.run_excel_write(jid, report_id, row_key),
-    )
-    await session.commit()
-    data = InboundSyncTriggerResponse(
-        job_id=job_id, direction="write_excel", message="写表任务已提交，完成后状态自动刷新"
-    )
-
-    return build_response(data=data)
 
 
 # ── 入库台账 / 槽车溶剂台账 ───────────────────────────────────────────

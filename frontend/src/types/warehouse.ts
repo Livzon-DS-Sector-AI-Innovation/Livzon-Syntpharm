@@ -35,12 +35,6 @@ export type WarehouseFeishuWsStatus =
 
 // ── 原料入库自动化（一期）─────────────────────────────────────────────
 
-export type SupplierReportExtraction =
-  components['schemas']['SupplierReportExtractionResponse']
-export type SupplierReportExtractionListResponse =
-  components['schemas']['SupplierReportExtractionListApiResponse']
-export type SupplierReportConfirmPayload =
-  components['schemas']['SupplierReportConfirmPayload']
 export type InboundRecord = components['schemas']['InboundRecordResponse']
 export type InboundRecordListResponse =
   components['schemas']['InboundRecordListApiResponse']
@@ -53,7 +47,6 @@ export type InboundSyncLogListResponse =
   components['schemas']['InboundSyncLogListApiResponse']
 export type InboundSyncTrigger =
   components['schemas']['InboundSyncTriggerResponse']
-export type ExcelWriteRequest = components['schemas']['ExcelWriteRequest']
 export type TankerMaterialRule =
   components['schemas']['TankerMaterialRuleResponse']
 export type TankerMaterialRuleUpsert =

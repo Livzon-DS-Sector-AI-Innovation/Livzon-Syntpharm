@@ -5,7 +5,6 @@ import { cookies } from 'next/headers'
 
 import type {
   MaterialMasterUpsert,
-  SupplierReportConfirmPayload,
   TankerMaterialRuleUpsert,
   WarehouseFeishuConfigUpsert,
 } from '@/types/warehouse'
@@ -19,9 +18,6 @@ import {
   setWarehouseFeishuTablesEnabled as setWarehouseFeishuTablesEnabledServer,
   syncWarehouseFeishuTable as syncWarehouseFeishuTableServer,
   restartWarehouseFeishuWs as restartWarehouseFeishuWsServer,
-  uploadSupplierReportRequest,
-  confirmSupplierReport as confirmSupplierReportServer,
-  writeSupplierReportToExcel as writeSupplierReportToExcelServer,
   triggerExcelToFeishu,
   triggerFeishuToInbound,
   createTankerRule as createTankerRuleServer,
@@ -114,34 +110,6 @@ export async function restartWarehouseFeishuWs() {
   return restartWarehouseFeishuWsServer(token)
 }
 // ── 原料入库自动化（一期）─────────────────────────────────────────────
-
-export async function uploadSupplierReport(formData: FormData) {
-  const token = await getAuthToken()
-  const response = await uploadSupplierReportRequest(token, formData)
-  revalidatePath('/warehouse/inbound/reports')
-  return response
-}
-
-export async function confirmSupplierReport(
-  reportId: string,
-  payload: SupplierReportConfirmPayload,
-) {
-  const token = await getAuthToken()
-  const response = await confirmSupplierReportServer(token, reportId, payload)
-  revalidatePath('/warehouse/inbound/reports')
-  return response
-}
-
-export async function writeSupplierReportToExcel(reportId: string, rowKey?: string) {
-  const token = await getAuthToken()
-  const response = await writeSupplierReportToExcelServer(
-    token,
-    reportId,
-    rowKey ? { row_key: rowKey } : {},
-  )
-  revalidatePath('/warehouse/inbound/reports')
-  return response
-}
 
 export async function triggerExcelToFeishuSync() {
   const token = await getAuthToken()

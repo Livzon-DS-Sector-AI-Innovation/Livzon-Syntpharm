@@ -443,20 +443,20 @@ DEFAULT_SETTINGS = [
         "int",
         "厂内批号流水位数（1~6），不足补零",
     ),
-    # 仓储管理 - 供应商报告单识别
+    # 仓储管理 - 物料档案单据/图片 OCR 上传限制
     (
         "warehouse",
         "WAREHOUSE_REPORT_MAX_MB",
         "20",
         "int",
-        "报告单上传大小上限（MB）",
+        "单据 OCR 上传大小上限（MB）",
     ),
     (
         "warehouse",
         "WAREHOUSE_REPORT_ALLOWED_MIME",
         "application/pdf,image/jpeg,image/png,image/webp",
         "string",
-        "报告单允许的文件类型（逗号分隔的 MIME）",
+        "单据 OCR 允许的文件类型（逗号分隔的 MIME）",
     ),
     # 仓储管理 - 内网 Excel 请验表
     (
@@ -822,13 +822,13 @@ SETTING_METADATA: dict[tuple[str, str], tuple[str, str, bool, str | None]] = {
         "1~6，默认 3；超出位数时按实际位数输出",
     ),
     ("warehouse", "WAREHOUSE_REPORT_MAX_MB"): (
-        "报告单大小上限",
+        "单据 OCR 大小上限",
         "上传限制",
         False,
         "单位 MB，默认 20",
     ),
     ("warehouse", "WAREHOUSE_REPORT_ALLOWED_MIME"): (
-        "报告单允许类型",
+        "单据 OCR 允许类型",
         "上传限制",
         False,
         "逗号分隔 MIME，默认 PDF/JPG/PNG/WEBP",
@@ -843,7 +843,7 @@ SETTING_METADATA: dict[tuple[str, str], tuple[str, str, bool, str | None]] = {
         "请验表路径",
         "文件路径",
         False,
-        "请验表完整路径，未配置时写表接口会明确报错",
+        "请验表完整路径，未配置时同步接口会明确报错",
     ),
     ("warehouse", "WAREHOUSE_EXCEL_SHEET"): (
         "请验表工作表名",

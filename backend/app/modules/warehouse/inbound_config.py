@@ -102,17 +102,6 @@ DEFAULT_TANKER_FIELD_MAPPING: dict[str, str] = {
 #: 多维表没有单位列时（如「数量（kg)」），统一按此单位落库
 DEFAULT_QUANTITY_UNIT = "kg"
 
-#: Excel 写入字段与业务字段同名，便于确认页直接复用
-EXCEL_WRITABLE_FIELDS = (
-    "material_name",
-    "supplier_batch_no",
-    "quantity",
-    "unit",
-    "supplier_name",
-    "spec",
-    "inbound_date",
-)
-
 
 def _load_json_object(raw: str, *, key: str, default: dict[str, Any]) -> dict[str, Any]:
     if not raw.strip():

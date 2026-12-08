@@ -711,12 +711,6 @@ WAREHOUSE_PERMISSIONS: tuple[PermissionDef, ...] = (
     PermissionDef("warehouse:inbound:submit", "触发飞书入库同步", "warehouse", "inbound", "submit"),
     PermissionDef("warehouse:tanker:read", "查看槽车溶剂台账", "warehouse", "tanker", "read"),
     PermissionDef("warehouse:tanker:update", "修改槽车入库记录", "warehouse", "tanker", "update"),
-    PermissionDef("warehouse:report-extract:read", "查看供应商报告单识别记录", "warehouse", "report-extract", "read"),
-    PermissionDef("warehouse:report-extract:create", "上传供应商报告单", "warehouse", "report-extract", "create"),
-    PermissionDef(
-        "warehouse:report-extract:update", "校对供应商报告单识别结果", "warehouse", "report-extract", "update"
-    ),
-    PermissionDef("warehouse:report-extract:submit", "写入请验表", "warehouse", "report-extract", "submit"),
     PermissionDef("warehouse:tanker-rule:read", "查看槽车物料规则", "warehouse", "tanker-rule", "read"),
     PermissionDef("warehouse:tanker-rule:create", "新增槽车物料规则", "warehouse", "tanker-rule", "create"),
     PermissionDef("warehouse:tanker-rule:update", "修改槽车物料规则", "warehouse", "tanker-rule", "update"),
@@ -2026,14 +2020,6 @@ API_BINDINGS: tuple[ApiBindingDef, ...] = (
     ApiBindingDef("warehouse:tanker-rule:create", "POST", "/api/v1/warehouse/inbound/tanker-rules"),
     ApiBindingDef("warehouse:tanker-rule:update", "PUT", "/api/v1/warehouse/inbound/tanker-rules/{rule_id}"),
     ApiBindingDef("warehouse:tanker-rule:delete", "DELETE", "/api/v1/warehouse/inbound/tanker-rules/{rule_id}"),
-    ApiBindingDef("warehouse:report-extract:create", "POST", "/api/v1/warehouse/inbound/reports/upload"),
-    ApiBindingDef("warehouse:report-extract:read", "GET", "/api/v1/warehouse/inbound/reports"),
-    ApiBindingDef("warehouse:report-extract:read", "GET", "/api/v1/warehouse/inbound/reports/{report_id}"),
-    ApiBindingDef("warehouse:report-extract:read", "GET", "/api/v1/warehouse/inbound/reports/{report_id}/file"),
-    ApiBindingDef("warehouse:report-extract:update", "PUT", "/api/v1/warehouse/inbound/reports/{report_id}"),
-    ApiBindingDef(
-        "warehouse:report-extract:submit", "POST", "/api/v1/warehouse/inbound/reports/{report_id}/write-excel"
-    ),
     ApiBindingDef("warehouse:inbound:read", "GET", "/api/v1/warehouse/inbound/raw-materials"),
     ApiBindingDef("warehouse:tanker:read", "GET", "/api/v1/warehouse/inbound/tankers"),
     ApiBindingDef("warehouse:inbound:read", "GET", "/api/v1/warehouse/inbound/sync/logs"),

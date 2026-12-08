@@ -15,7 +15,6 @@ import type {
   WarehouseFeishuTableBatchEnablePayload,
   WarehouseFeishuTableSyncResult,
   WarehouseFeishuWsStatus,
-  ExcelWriteRequest,
   InboundRecord,
   InboundRecordListResponse,
   InboundSyncLog,
@@ -25,9 +24,6 @@ import type {
   MaterialOcrAccepted,
   InboundSyncLogListResponse,
   InboundSyncTrigger,
-  SupplierReportConfirmPayload,
-  SupplierReportExtraction,
-  SupplierReportExtractionListResponse,
   TankerInboundRecord,
   TankerMaterialRule,
   TankerMaterialRuleUpsert,
@@ -259,38 +255,6 @@ export async function fetchInboundTankers(
   }
 }
 
-export async function fetchSupplierReports(params?: {
-  status?: string
-  keyword?: string
-  page?: number
-  page_size?: number
-}): Promise<{ items: SupplierReportExtraction[]; total: number }> {
-  const search = new URLSearchParams()
-  Object.entries(params ?? {}).forEach(([key, value]) => {
-    if (value !== undefined && value !== null && value !== '') {
-      search.set(key, String(value))
-    }
-  })
-  const suffix = search.toString() ? `?${search.toString()}` : ''
-  const response = await apiFetch<SupplierReportExtractionListResponse>(
-    `${BASE}/inbound/reports${suffix}`,
-  )
-  return {
-    items: (unwrapResponse(response) as SupplierReportExtraction[] | null) ?? [],
-    total: Number(response.meta?.total ?? 0),
-  }
-}
-
-export async function fetchSupplierReport(
-  reportId: string,
-): Promise<SupplierReportExtraction> {
-  return unwrapResponse(
-    await apiFetch<{ code: number; data: SupplierReportExtraction; message?: string; meta?: unknown }>(
-      `${BASE}/inbound/reports/${reportId}`,
-    ),
-  )
-}
-
 export async function fetchInboundSyncLogs(params?: {
   direction?: string
   limit?: number
@@ -303,47 +267,6 @@ export async function fetchInboundSyncLogs(params?: {
     `${BASE}/inbound/sync/logs${suffix}`,
   )
   return (unwrapResponse(response) as InboundSyncLog[] | null) ?? []
-}
-
-export async function uploadSupplierReportRequest(
-  authToken: string | undefined,
-  formData: FormData,
-): Promise<ApiResponse<SupplierReportExtraction>> {
-  return apiFetch<ApiResponse<SupplierReportExtraction>>(`${BASE}/inbound/reports/upload`, {
-    method: 'POST',
-    body: formData,
-    headers: authToken ? { Authorization: `Bearer ${authToken}` } : {},
-  })
-}
-
-export async function confirmSupplierReport(
-  authToken: string | undefined,
-  reportId: string,
-  payload: SupplierReportConfirmPayload,
-): Promise<ApiResponse<SupplierReportExtraction>> {
-  return apiFetch<ApiResponse<SupplierReportExtraction>>(
-    `${BASE}/inbound/reports/${reportId}`,
-    {
-      method: 'PUT',
-      body: JSON.stringify(payload),
-      headers: authToken ? { Authorization: `Bearer ${authToken}` } : {},
-    },
-  )
-}
-
-export async function writeSupplierReportToExcel(
-  authToken: string | undefined,
-  reportId: string,
-  payload?: ExcelWriteRequest,
-): Promise<ApiResponse<InboundSyncTrigger>> {
-  return apiFetch<ApiResponse<InboundSyncTrigger>>(
-    `${BASE}/inbound/reports/${reportId}/write-excel`,
-    {
-      method: 'POST',
-      body: JSON.stringify(payload ?? {}),
-      headers: authToken ? { Authorization: `Bearer ${authToken}` } : {},
-    },
-  )
 }
 
 export async function triggerExcelToFeishu(

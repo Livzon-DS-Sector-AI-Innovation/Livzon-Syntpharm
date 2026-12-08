@@ -205,7 +205,6 @@ export const KNOWN_STATIC_ROUTES: readonly string[] = [
   '/warehouse/inbound',
   '/warehouse/inbound/materials',
   '/warehouse/inbound/raw-materials',
-  '/warehouse/inbound/reports',
   '/warehouse/inbound/tanker-rules',
   '/warehouse/inbound/tankers',
   '/warehouse/outbound',

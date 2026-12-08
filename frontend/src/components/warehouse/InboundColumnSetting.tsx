@@ -34,8 +34,8 @@ export function useInboundVisibleColumns(): InboundColumnsContextValue {
   return context
 }
 
-/** 右对齐的列设置入口，放在筛选卡片上方 */
-export function InboundColumnSetting() {
+/** 列设置入口；inline=true 时嵌入筛选栏右侧，否则独立右对齐一行 */
+export function InboundColumnSetting({ inline = false }: { inline?: boolean }) {
   const { visibleKeys, setVisibleKeys } = useInboundVisibleColumns()
 
   const content = (
@@ -57,13 +57,21 @@ export function InboundColumnSetting() {
     </div>
   )
 
+  const trigger = (
+    <Popover content={content} title="显示列" trigger="click" placement="bottomRight">
+      <Button size={inline ? 'middle' : 'small'} icon={<SettingOutlined />}>
+        列设置（{visibleKeys.length}/{ALL_KEYS.length}）
+      </Button>
+    </Popover>
+  )
+
+  if (inline) {
+    return trigger
+  }
+
   return (
     <div className="flex flex-wrap items-center justify-end gap-2">
-      <Popover content={content} title="显示列" trigger="click" placement="bottomRight">
-        <Button size="small" icon={<SettingOutlined />}>
-          列设置（{visibleKeys.length}/{ALL_KEYS.length}）
-        </Button>
-      </Popover>
+      {trigger}
     </div>
   )
 }

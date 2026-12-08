@@ -57,9 +57,14 @@ export default async function InboundTankersPage({ searchParams }: PageProps) {
       />
       <InboundNav />
 
+      <InboundSyncBar
+        lastLog={latestLog}
+        direction="feishu_to_inbound"
+        description="槽车溶剂表整表同步到本表；入库台账中命中槽车物料规则的记录也在此呈现"
+      />
+
       <InboundFilterBar
         path="/warehouse/inbound/tankers"
-        variant="tanker"
         values={{
           keyword: query.keyword,
           batch_no: query.batch_no,
@@ -67,12 +72,6 @@ export default async function InboundTankersPage({ searchParams }: PageProps) {
           start_date: query.start_date,
           end_date: query.end_date,
         }}
-      />
-
-      <InboundSyncBar
-        lastLog={latestLog}
-        direction="feishu_to_inbound"
-        description="槽车溶剂表整表同步到本表；入库台账中命中槽车物料规则的记录也在此呈现"
       />
 
       <PageBoundary result={result} level="block">
