@@ -90,9 +90,9 @@ def test_element_counts_parses_formula() -> None:
 
 
 def test_fill_balance_reports_missing_elements() -> None:
-    equation = parser.InDrawEquation(
-        reactants=[parser.InDrawSubstance(smiles="O", formula="H2O", name="水", molfile="", x=0.0)],
-        products=[parser.InDrawSubstance(smiles="O", formula="O", name="氧", molfile="", x=1.0)],
+    equation = parser.ParsedEquation(
+        reactants=[parser.ParsedSubstance(smiles="O", formula="H2O", name="水", molfile="", x=0.0)],
+        products=[parser.ParsedSubstance(smiles="O", formula="O", name="氧", molfile="", x=1.0)],
     )
     parser._fill_balance(equation)
 
@@ -102,8 +102,8 @@ def test_fill_balance_reports_missing_elements() -> None:
 
 
 def test_fill_balance_without_one_side_is_unknown() -> None:
-    equation = parser.InDrawEquation(
-        reactants=[parser.InDrawSubstance(smiles="O", formula="H2O", name="水", molfile="", x=0.0)],
+    equation = parser.ParsedEquation(
+        reactants=[parser.ParsedSubstance(smiles="O", formula="H2O", name="水", molfile="", x=0.0)],
         products=[],
     )
     parser._fill_balance(equation)
@@ -113,8 +113,8 @@ def test_fill_balance_without_one_side_is_unknown() -> None:
 
 
 def test_deduplicate_merges_same_smiles() -> None:
-    first = parser.InDrawSubstance(smiles="O", formula="H2O", name="水", molfile="", x=0.0)
-    second = parser.InDrawSubstance(smiles="O", formula="H2O", name="水", molfile="", x=1.0)
+    first = parser.ParsedSubstance(smiles="O", formula="H2O", name="水", molfile="", x=0.0)
+    second = parser.ParsedSubstance(smiles="O", formula="H2O", name="水", molfile="", x=1.0)
 
     merged = parser._deduplicate([first, second])
 

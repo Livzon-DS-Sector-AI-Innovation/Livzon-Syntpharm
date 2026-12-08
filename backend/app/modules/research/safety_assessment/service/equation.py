@@ -5,7 +5,7 @@
   * InDraw 压缩格式（`INDRAW_INT_COMPRESSED`）交给 `in_draw_parser`，
     用 RDKit 建分子，可给出 SMILES、精确分子式与物质名称；
   * 标准 MDL（V2000）按固定列宽数原子，只做元素守恒校验
-- `.cdx` 二进制格式需用户另存为 cdxml（v1 决策 Q8 同类处理）
+- `.cdx`（ChemDraw 二进制）交给 `cdx_parser`，用 OpenBabel 读出反应 SMILES 再组装
 
 配平只比较元素个数，能拦住「产物写错/漏产物」这类最常见错误；
 化学计量系数是否需要归一化不在此处判断。
@@ -247,17 +247,8 @@ def parse_int(text: str) -> dict[str, int]:
     return counts
 
 
-def _assess_indraw(content: bytes) -> EquationResult | None:
-    """内容为 InDraw 压缩格式时用专用解析器；否则返回 None 交给通用 MDL 逻辑。"""
-    from app.modules.research.safety_assessment.service import in_draw_parser
-
-    if not in_draw_parser.is_indraw(content):
-        return None
-
-    equation = in_draw_parser.parse_indraw(content)
-    if equation is None:
-        raise AppException(status_code=400, message="InDraw 文件里没有读到分子结构")
-
+def _to_equation_result(equation: Any) -> EquationResult:
+    """把解析器输出的 ParsedEquation 转成接口层的 EquationResult。"""
     substances: list[dict[str, Any]] = []
     for role, items in (("reactant", equation.reactants), ("product", equation.products)):
         for item in items:
@@ -281,6 +272,32 @@ def _assess_indraw(content: bytes) -> EquationResult | None:
     )
 
 
+def _assess_indraw(content: bytes) -> EquationResult | None:
+    """内容为 InDraw 压缩格式时用专用解析器；否则返回 None 交给通用 MDL 逻辑。"""
+    from app.modules.research.safety_assessment.service import in_draw_parser
+
+    if not in_draw_parser.is_indraw(content):
+        return None
+
+    equation = in_draw_parser.parse_indraw(content)
+    if equation is None:
+        raise AppException(status_code=400, message="InDraw 文件里没有读到分子结构")
+    return _to_equation_result(equation)
+
+
+def _assess_cdx(content: bytes) -> EquationResult:
+    """ChemDraw 二进制 .cdx：交给 OpenBabel 读出反应 SMILES 再组装。"""
+    from app.modules.research.safety_assessment.service import cdx_parser
+
+    equation = cdx_parser.parse_cdx(content)
+    if equation is None:
+        raise AppException(
+            status_code=400,
+            message=".cdx 里没有识别到反应结构（需要含反应箭头与反应物/产物），请检查绘图或在 ChemDraw 里另存为 .cdxml",
+        )
+    return _to_equation_result(equation)
+
+
 def assess_equation(equation_format: str | None, content: bytes) -> EquationResult:
     fmt = (equation_format or "").lower()
     if fmt == "cdxml":
@@ -301,5 +318,5 @@ def assess_equation(equation_format: str | None, content: bytes) -> EquationResu
             reactants=[_hill(counts)],
         )
     if fmt == "cdx":
-        raise AppException(status_code=400, message="请把 ChemDraw .cdx 文件另存为 .cdxml 后再上传")
+        return _assess_cdx(content)
     raise AppException(status_code=400, message="暂不支持该结构文件格式")

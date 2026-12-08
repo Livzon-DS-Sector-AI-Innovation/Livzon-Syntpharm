@@ -113,7 +113,7 @@ export function FilesPanel({ reaction, canUpdate }: FilesPanelProps) {
         showIcon
         style={{ marginBottom: 16 }}
         message="上传后服务端会自动解析结构文件并校验元素守恒"
-        description="支持 ChemDraw 的 .cdxml、InDraw 导出的 .int（自动解压，可识别反应物/产物并写入物料清单）。ChemDraw 的 .cdx 二进制格式暂不支持，请另存为 .cdxml。"
+        description="支持 ChemDraw 的 .cdx / .cdxml、InDraw 导出的 .int，自动识别反应物与产物并追加到物料清单。文件损坏或不是结构文件时会给出提示，不影响上传。"
       />
 
       <Row gutter={[16, 16]}>
@@ -136,8 +136,8 @@ export function FilesPanel({ reaction, canUpdate }: FilesPanelProps) {
               )}
               <UploadRow
                 kind="equation"
-                accept=".cdxml,.int"
-                hint="支持 .cdxml / InDraw .int，最大 50MB"
+                accept=".cdx,.cdxml,.int"
+                hint="支持 .cdx / .cdxml / InDraw .int，最大 50MB"
                 disabled={!canUpdate || pending}
                 onPick={handlePick}
               />

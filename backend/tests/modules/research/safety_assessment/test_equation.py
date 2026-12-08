@@ -90,10 +90,11 @@ def test_int_single_structure_counts_atoms() -> None:
     assert counts["H"] == 2
 
 
-def test_cdx_format_must_be_saved_as_cdxml() -> None:
+def test_invalid_cdx_reports_readable_error() -> None:
+    """非法 .cdx 必须转成 400 提示；OpenBabel 在子进程里 abort 不影响主进程。"""
     with pytest.raises(AppException) as exc:
         assess_equation("cdx", b"\x00binary")
-    assert "另存为 .cdxml" in exc.value.message
+    assert ".cdx 解析失败" in exc.value.message
 
 
 def test_assess_equation_dispatch() -> None:

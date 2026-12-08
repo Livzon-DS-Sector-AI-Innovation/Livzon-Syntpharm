@@ -48,7 +48,7 @@ _SYMBOL_TEXTS = {"+", "-", "×", "÷", "→", "="}
 
 
 @dataclass
-class InDrawSubstance:
+class ParsedSubstance:
     """InDraw 里识别出的一个物质（分子）。"""
 
     smiles: str
@@ -60,11 +60,11 @@ class InDrawSubstance:
 
 
 @dataclass
-class InDrawEquation:
+class ParsedEquation:
     """一份 InDraw 反应文件解析出的方程式。"""
 
-    reactants: list[InDrawSubstance] = field(default_factory=list)
-    products: list[InDrawSubstance] = field(default_factory=list)
+    reactants: list[ParsedSubstance] = field(default_factory=list)
+    products: list[ParsedSubstance] = field(default_factory=list)
     is_balanced: bool | None = None
     balance_message: str = ""
     element_delta: dict[str, int] = field(default_factory=dict)
@@ -363,7 +363,7 @@ def _element_counts(formula: str) -> dict[str, int]:
     return counts
 
 
-def parse_indraw(content: bytes) -> InDrawEquation | None:
+def parse_indraw(content: bytes) -> ParsedEquation | None:
     """解析 InDraw 反应文件；无法识别时返回 None（交给通用 MDL 解析）。"""
     text = decompress(content)
     meta = _extract_metadata(text)
@@ -444,8 +444,8 @@ def parse_indraw(content: bytes) -> InDrawEquation | None:
     arrow_left = max(left_xs) if left_xs else None
     arrow_right = min(right_xs) if right_xs else None
 
-    reactants: list[InDrawSubstance] = []
-    products: list[InDrawSubstance] = []
+    reactants: list[ParsedSubstance] = []
+    products: list[ParsedSubstance] = []
     for component in components:
         if arrow_left is not None and arrow_right is not None:
             if component["x"] <= arrow_left:
@@ -457,7 +457,7 @@ def parse_indraw(content: bytes) -> InDrawEquation | None:
         else:
             side = component["side"] or "reactant"
 
-        substance = InDrawSubstance(
+        substance = ParsedSubstance(
             smiles=component["smiles"],
             formula=component["formula"],
             name=component["name"],
@@ -466,7 +466,7 @@ def parse_indraw(content: bytes) -> InDrawEquation | None:
         )
         (products if side == "product" else reactants).append(substance)
 
-    equation = InDrawEquation(
+    equation = ParsedEquation(
         reactants=_deduplicate(reactants),
         products=_deduplicate(products),
     )
@@ -483,9 +483,9 @@ def _safe_smiles(mol: Any) -> str:
         return ""
 
 
-def _deduplicate(substances: list[InDrawSubstance]) -> list[InDrawSubstance]:
+def _deduplicate(substances: list[ParsedSubstance]) -> list[ParsedSubstance]:
     """同一 SMILES 合并为一个物质并累加系数。"""
-    merged: dict[str, InDrawSubstance] = {}
+    merged: dict[str, ParsedSubstance] = {}
     for substance in substances:
         key = substance.smiles or substance.formula or substance.molfile
         existing = merged.get(key)
@@ -496,7 +496,7 @@ def _deduplicate(substances: list[InDrawSubstance]) -> list[InDrawSubstance]:
     return list(merged.values())
 
 
-def _fill_balance(equation: InDrawEquation) -> None:
+def _fill_balance(equation: ParsedEquation) -> None:
     """按两侧元素总量判断配平，并给出缺哪个元素的说明。"""
     left: dict[str, int] = {}
     right: dict[str, int] = {}
