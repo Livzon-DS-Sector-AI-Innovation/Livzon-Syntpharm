@@ -232,7 +232,6 @@ REQUIRED_FIELDS = [
     "residual_risk",
     "control_level",
     "execution_level",
-    "improvement_measures",
     "remarks",
 ]
 
@@ -263,11 +262,25 @@ class TestRequiredFields:
 
         assert response.status_code == 422, response.text
 
-    @pytest.mark.parametrize("field", ["current_control_measures", "improvement_measures"])
-    async def test_empty_multi_select_is_rejected(self, auth_client: AsyncClient, field: str) -> None:
-        response = await auth_client.post(BASE_URL, json=payload(**{field: []}))
+    async def test_empty_required_multi_select_is_rejected(self, auth_client: AsyncClient) -> None:
+        response = await auth_client.post(BASE_URL, json=payload(current_control_measures=[]))
 
         assert response.status_code == 422, response.text
+
+    async def test_empty_improvement_measures_is_accepted(self, auth_client: AsyncClient) -> None:
+        response = await auth_client.post(BASE_URL, json=payload(improvement_measures=[]))
+
+        assert response.status_code == 200, response.text
+        assert response.json()["data"]["improvement_measures"] == []
+
+    async def test_omitted_improvement_measures_defaults_to_empty(self, auth_client: AsyncClient) -> None:
+        body = payload()
+        body.pop("improvement_measures")
+
+        response = await auth_client.post(BASE_URL, json=body)
+
+        assert response.status_code == 200, response.text
+        assert response.json()["data"]["improvement_measures"] == []
 
 
 class TestLikelihoodAndSeverityValidation:

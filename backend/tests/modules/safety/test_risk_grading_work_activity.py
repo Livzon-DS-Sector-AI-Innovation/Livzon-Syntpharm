@@ -1,17 +1,18 @@
 """作业活动危险源台账 — HTTP 契约测试（#179）。
 
 测试只从 HTTP 边界观察行为：状态码、响应体、持久化后的读取结果。
-LEC 规则、D≤20 闸门、等级边界与选项校验都在这里覆盖。
+LEC 规则、D<20 闸门、等级边界与选项校验都在这里覆盖。
 """
 
 from __future__ import annotations
 
 import uuid
 from decimal import Decimal
-from typing import Any
+from typing import Any, cast
 
 import pytest
-from httpx import AsyncClient
+from fastapi import FastAPI
+from httpx import ASGITransport, AsyncClient
 from sqlalchemy import update
 
 BASE_URL = "/api/v1/safety/work-activity-hazards"
@@ -81,12 +82,15 @@ class TestRiskGradingOptionsContract:
             "emergency",
         ]
         assert [item["value"] for item in data["residual_risks"]] == ["level_1", "level_2", "level_3"]
-        assert [item["value"] for item in data["execution_levels"]] == ["workshop", "team_leader"]
+        assert [item["value"] for item in data["work_activity_execution_levels"]] == ["workshop", "team_leader"]
+        assert [item["label"] for item in data["work_activity_execution_levels"]] == ["车间、部门级", "班组级"]
+        assert [item["value"] for item in data["equipment_execution_levels"]] == ["workshop", "team_leader"]
+        assert [item["label"] for item in data["equipment_execution_levels"]] == ["车间、部门", "班组长"]
         assert data["likelihood_levels"] == [1, 2, 3, 4, 5]
         assert data["severity_levels"] == ["A", "B", "C", "D", "E"]
         assert data["safety_risk_matrix"]["C"][1] == 11
         assert [item["grade"] for item in data["grade_thresholds"]] == [4, 3, 2, 1]
-        assert [Decimal(item["lower_bound_exclusive"]) for item in data["grade_thresholds"]] == [
+        assert [Decimal(item["lower_bound"]) for item in data["grade_thresholds"]] == [
             Decimal("320"),
             Decimal("160"),
             Decimal("70"),
@@ -98,6 +102,27 @@ class TestRiskGradingOptionsContract:
             {"grade": 2, "label": "2级", "min_r": 10},
             {"grade": 1, "label": "1级", "min_r": 0},
         ]
+
+    async def test_options_reports_department_lookup_failure(
+        self, auth_client: AsyncClient, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        """组织目录读取失败必须报错，不能用 28 个常量兜底成 200。"""
+        from app.main import app as fastapi_app
+        from app.modules.safety.api import enums as enums_api
+
+        async def _fail(_db: object) -> None:
+            raise RuntimeError("hr directory unavailable")
+
+        monkeypatch.setattr(enums_api, "list_pickable_department_names", _fail)
+        transport = ASGITransport(app=cast(FastAPI, fastapi_app), raise_app_exceptions=False)
+
+        async with AsyncClient(transport=transport, base_url="http://test") as client:
+            response = await client.get("/api/v1/safety/enums/risk-grading")
+
+        assert response.status_code == 500, response.text
+        body = response.json()
+        assert body["code"] == 500
+        assert "departments" not in body
 
 
 class TestWorkActivityHazardCreate:
@@ -145,8 +170,8 @@ class TestWorkActivityHazardCreate:
         assert data["evaluation_grade_label"] == "3级"
 
     async def test_d_is_exact_decimal_product_without_rounding(self, auth_client: AsyncClient) -> None:
-        # 0.3 × 0.7 × 100 = 21 exactly；浮点运算可能得到 20.999999…，
-        # 该值若被舍入会跌到 D≤20 的拒绝区。
+        # 0.3 × 0.7 × 100 = 21 exactly；浮点运算可能得到 20.999999…。
+        # 这里断言精确十进制乘积，避免因浮点误差改变边界判定。
         data = await create(
             auth_client,
             likelihood_l="0.3",
@@ -262,35 +287,36 @@ class TestRangeValidation:
 
 
 class TestDGatesAndGrades:
-    @pytest.mark.parametrize("c_value", ["19", "20"])
-    async def test_d_at_or_below_20_is_rejected(self, auth_client: AsyncClient, c_value: str) -> None:
+    async def test_d_below_20_is_rejected(self, auth_client: AsyncClient) -> None:
         response = await auth_client.post(
             BASE_URL,
-            json=payload(likelihood_l="1", exposure_e="1", consequence_c=c_value),
+            json=payload(likelihood_l="1", exposure_e="1", consequence_c="19"),
         )
 
         assert response.status_code == 400, response.text
-        assert c_value in response.text
+        assert "19" in response.text
         assert "20" in response.text
 
-    async def test_d_above_20_is_accepted(self, auth_client: AsyncClient) -> None:
+    async def test_d_at_20_is_accepted(self, auth_client: AsyncClient) -> None:
         response = await auth_client.post(
             BASE_URL,
-            json=payload(likelihood_l="1", exposure_e="1", consequence_c="21"),
+            json=payload(likelihood_l="1", exposure_e="1", consequence_c="20"),
         )
 
         assert response.status_code == 200, response.text
-        assert response.json()["data"]["evaluation_grade"] == 1
+        data = response.json()["data"]
+        assert Decimal(data["risk_value_d"]) == Decimal("20")
+        assert data["evaluation_grade"] == 1
 
     @pytest.mark.parametrize(
         ("l_value", "e_value", "c_value", "expected_grade"),
         [
-            ("0.7", "1", "100", 1),  # D = 70  → 1 级（边界归低档）
-            ("0.71", "1", "100", 2),  # D = 71  → 2 级
-            ("1.6", "1", "100", 2),  # D = 160 → 2 级（边界归低档）
-            ("1.61", "1", "100", 3),  # D = 161 → 3 级
-            ("3.2", "1", "100", 3),  # D = 320 → 3 级（边界归低档）
-            ("3.21", "1", "100", 4),  # D = 321 → 4 级
+            ("0.69", "1", "100", 1),  # D = 69  → 1 级
+            ("0.7", "1", "100", 2),  # D = 70  → 2 级（边界归较高等级）
+            ("1.59", "1", "100", 2),  # D = 159 → 2 级
+            ("1.6", "1", "100", 3),  # D = 160 → 3 级（边界归较高等级）
+            ("3.19", "1", "100", 3),  # D = 319 → 3 级
+            ("3.2", "1", "100", 4),  # D = 320 → 4 级（边界归较高等级）
         ],
     )
     async def test_grade_boundaries(
@@ -491,13 +517,19 @@ class TestWorkActivityHazardUpdate:
     async def test_update_reapplies_d_gate(self, auth_client: AsyncClient) -> None:
         created = await create(auth_client)
 
-        response = await auth_client.put(
+        rejected = await auth_client.put(
+            f"{BASE_URL}/{created['id']}",
+            json=payload(likelihood_l="1", exposure_e="1", consequence_c="19"),
+        )
+        assert rejected.status_code == 400, rejected.text
+        assert "20" in rejected.text
+
+        accepted = await auth_client.put(
             f"{BASE_URL}/{created['id']}",
             json=payload(likelihood_l="1", exposure_e="1", consequence_c="20"),
         )
-
-        assert response.status_code == 400, response.text
-        assert "20" in response.text
+        assert accepted.status_code == 200, accepted.text
+        assert accepted.json()["data"]["evaluation_grade"] == 1
 
     async def test_update_reapplies_option_validation(self, auth_client: AsyncClient) -> None:
         created = await create(auth_client)

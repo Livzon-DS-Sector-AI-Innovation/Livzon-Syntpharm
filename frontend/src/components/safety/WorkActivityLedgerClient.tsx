@@ -119,7 +119,7 @@ export default function WorkActivityLedgerClient() {
 
   const controlMeasureOptions = useMemo(() => options?.control_measures ?? [], [options])
   const residualRiskOptions = useMemo(() => options?.residual_risks ?? [], [options])
-  const executionLevelOptions = useMemo(() => options?.execution_levels ?? [], [options])
+  const executionLevelOptions = useMemo(() => options?.work_activity_execution_levels ?? [], [options])
   const controlMeasureLabels = useMemo(
     () => Object.fromEntries(controlMeasureOptions.map((item) => [item.value, item.label])),
     [controlMeasureOptions],
@@ -175,7 +175,7 @@ export default function WorkActivityLedgerClient() {
   }, [watchedL, watchedE, watchedC])
 
   const previewGrade = previewD === null ? null : deriveEvaluationGrade(previewD, options?.grade_thresholds)
-  const belowGate = previewD !== null && minRiskValue !== undefined && previewD <= minRiskValue
+  const belowGate = previewD !== null && minRiskValue !== undefined && previewD < minRiskValue
 
   const resetFilters = () => {
     setControlLevel(undefined)
@@ -225,8 +225,8 @@ export default function WorkActivityLedgerClient() {
       return
     }
     const d = computeRiskValue(Number(values.likelihood_l), Number(values.exposure_e), Number(values.consequence_c))
-    if (minRiskValue !== undefined && d <= minRiskValue) {
-      message.error(`风险值 D=${formatDecimal(String(d))} 必须大于 ${minRiskValue}，不允许提交`)
+    if (minRiskValue !== undefined && d < minRiskValue) {
+      message.error(`风险值 D=${formatDecimal(String(d))} 不得小于 ${minRiskValue}（D≥${minRiskValue}），不允许提交`)
       return
     }
     setSubmitting(true)
@@ -562,7 +562,7 @@ export default function WorkActivityLedgerClient() {
               type="error"
               showIcon
               style={{ marginBottom: 16 }}
-              message={`风险值 D=${formatDecimal(String(previewD))} 不满足 D > ${minRiskValue ?? ''}，不允许提交`}
+              message={`风险值 D=${formatDecimal(String(previewD))} 不满足 D ≥ ${minRiskValue ?? ''}，不允许提交`}
             />
           )}
 
@@ -593,7 +593,7 @@ export default function WorkActivityLedgerClient() {
             label="执行层级"
             rules={[{ required: true, message: '请选择执行层级' }]}
           >
-            <Select options={executionLevelOptions} placeholder="车间 / 班组长" />
+            <Select options={executionLevelOptions} placeholder="车间、部门级 / 班组级" />
           </Form.Item>
         </Form>
       </Modal>

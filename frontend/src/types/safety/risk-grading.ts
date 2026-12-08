@@ -76,13 +76,13 @@ export function computeRiskValue(l: number, e: number, c: number): number {
   return Math.round((l * e * c + Number.EPSILON) * 1e6) / 1e6
 }
 
-/** 按后端下发的阈值推导预览级别；阈值从高到低排列。 */
+/** 按后端下发的阈值推导预览级别；阈值从高到低排列，边界值归较高等级。 */
 export function deriveEvaluationGrade(
   d: number,
   thresholds: RiskGradeThreshold[] | undefined,
 ): number | null {
   if (!thresholds) return null
-  const threshold = thresholds.find((item) => d > Number(item.lower_bound_exclusive))
+  const threshold = thresholds.find((item) => d >= Number(item.lower_bound))
   return threshold?.grade ?? null
 }
 

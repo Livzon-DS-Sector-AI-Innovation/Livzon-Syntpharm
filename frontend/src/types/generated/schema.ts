@@ -5233,8 +5233,8 @@ export interface paths {
          * 获取风险分级管控台账的选项、矩阵与分级阈值
          * @description 风险分级管控台账的权威选项字典；前端不得再手写这些常量。
          *
-         *     管控层级候选来自组织目录（与部门选择器同源）；查库失败时回退常量，
-         *     仅保证读接口可用，写接口此时仍会因同样的查询失败而拒绝。
+         *     管控层级候选来自组织目录（与部门选择器同源）；读取失败直接报错，
+         *     不使用本地常量兜底，避免把错误数据当成正常选项返回。
          */
         get: operations["get_risk_grading_options_api_v1_safety_enums_risk_grading_get"];
         put?: never;
@@ -7076,7 +7076,7 @@ export interface paths {
         put?: never;
         /**
          * 新建作业活动危险源台账记录
-         * @description 创建记录；D 与评价级别由服务端计算，D ≤ 20 直接拒绝。
+         * @description 创建记录；D 与评价级别由服务端计算，D < 20 直接拒绝。
          */
         post: operations["create_work_activity_hazard_api_v1_safety_work_activity_hazards_post"];
         delete?: never;
@@ -36330,9 +36330,9 @@ export interface components {
             current_control_measures: string[];
             /**
              * Improvement Measures
-             * @description 建议改进（新增）措施（有序 key 数组）
+             * @description 建议改进（新增）措施（有序 key 数组，可留空）
              */
-            improvement_measures: string[];
+            improvement_measures?: string[];
             /**
              * Residual Risk
              * @description 残余风险 key
@@ -36345,7 +36345,7 @@ export interface components {
             control_level: string;
             /**
              * Execution Level
-             * @description 执行层级 key（车间/班组长）
+             * @description 执行层级 key（车间、部门/班组长）
              */
             execution_level: string;
             /**
@@ -56168,13 +56168,13 @@ export interface components {
         RevisionType: "manual" | "ai";
         /**
          * RiskGradeThreshold
-         * @description 分级阈值：D > lower_bound_exclusive 时取该 grade（阈值从高到低排列）。
+         * @description 分级阈值：D ≥ lower_bound 时取该 grade（阈值从高到低排列）。
          */
         RiskGradeThreshold: {
             /** Grade */
             grade: number;
-            /** Lower Bound Exclusive */
-            lower_bound_exclusive: string;
+            /** Lower Bound */
+            lower_bound: string;
         };
         /**
          * RiskGradingOptions
@@ -56192,8 +56192,10 @@ export interface components {
             equipment_measures: components["schemas"]["RiskGradingValueLabel"][];
             /** Residual Risks */
             residual_risks: components["schemas"]["RiskGradingValueLabel"][];
-            /** Execution Levels */
-            execution_levels: components["schemas"]["RiskGradingValueLabel"][];
+            /** Work Activity Execution Levels */
+            work_activity_execution_levels: components["schemas"]["RiskGradingValueLabel"][];
+            /** Equipment Execution Levels */
+            equipment_execution_levels: components["schemas"]["RiskGradingValueLabel"][];
             /** Likelihood Levels */
             likelihood_levels: number[];
             /** Severity Levels */
@@ -65769,7 +65771,7 @@ export interface components {
             control_level: string;
             /**
              * Execution Level
-             * @description 执行层级 key（车间/班组长）
+             * @description 执行层级 key（车间、部门级/班组级）
              */
             execution_level: string;
         };
