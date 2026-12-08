@@ -9,6 +9,7 @@ import {
   deleteSaMaterial,
   deleteSaReaction,
   fetchSaThermalGrading,
+  startSdsParse,
   updateSaMaterial,
   updateSaReaction,
   uploadSaFile,
@@ -169,6 +170,17 @@ export async function fetchThermalGradingAction(reactionId: string): Promise<SaW
     return { ok: true, data: await fetchSaThermalGrading(reactionId) }
   } catch (error) {
     return { ok: false, message: toMessage(error, '评级计算失败') }
+  }
+}
+
+/** 触发 SDS 解析（后端异步执行，前端稍后刷新列表查看结果） */
+export async function parseSdsAction(reactionId: string, fileId: string): Promise<SaVoidResult> {
+  try {
+    await startSdsParse(reactionId, fileId)
+    revalidatePath(LIST_PATH)
+    return { ok: true, message: '已提交解析，请稍后刷新查看结果' }
+  } catch (error) {
+    return { ok: false, message: toMessage(error, '提交解析失败') }
   }
 }
 

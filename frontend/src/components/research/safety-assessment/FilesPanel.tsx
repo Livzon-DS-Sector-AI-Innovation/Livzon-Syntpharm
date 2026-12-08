@@ -2,19 +2,27 @@
 
 import { useState, useTransition } from 'react'
 import { useRouter } from 'next/navigation'
-import { Alert, App, Button, Card, Col, Row, Select, Space, Tag, Tooltip, Upload } from 'antd'
-import { DownloadOutlined, UploadOutlined } from '@ant-design/icons'
+import { useQuery } from '@tanstack/react-query'
+import { Alert, App, Button, Card, Col, Empty, Row, Select, Space, Tag, Tooltip, Upload } from 'antd'
+import { DownloadOutlined, ReloadOutlined, UploadOutlined } from '@ant-design/icons'
 
-import { uploadSaFileAction } from '@/actions/research/safety-assessment'
+import { parseSdsAction, uploadSaFileAction } from '@/actions/research/safety-assessment'
+import { fetchSdsList } from '@/lib/api/client/research/safety-assessment'
 import {
   SA_FILE_KIND_LABELS,
+  SA_SDS_STATUS_LABELS,
+  SA_SDS_STATUS_TAG_COLORS,
+  normalizeSdsStatus,
   type SaFileKind,
   type SaReactionDetail,
+  type SaSdsFile,
   type SaUploadResult,
 } from '@/types/research/safety-assessment'
 
 interface FilesPanelProps {
   reaction: SaReactionDetail
+  /** 首屏 SDS 列表（服务端已取好），避免打开页签时先闪空态 */
+  initialSds: SaSdsFile[]
   canUpdate: boolean
 }
 
@@ -70,12 +78,40 @@ function UploadRow({ kind, accept, hint, disabled, onPick, extra }: UploadRowPro
  * 后端接口全部就绪，本页只做交互。结构文件上传后由服务端解析并写回配平结论，
  * 因此上传完刷新页面即可在「概览」看到方程式与校验结果。
  */
-export function FilesPanel({ reaction, canUpdate }: FilesPanelProps) {
+export function FilesPanel({ reaction, initialSds, canUpdate }: FilesPanelProps) {
   const { message } = App.useApp()
   const router = useRouter()
   const [pending, startTransition] = useTransition()
   const [sdsCas, setSdsCas] = useState<string | null>(null)
   const [lastUpload, setLastUpload] = useState<SaUploadResult | null>(null)
+  const [parsingId, setParsingId] = useState<string | null>(null)
+
+  // SDS 列表走客户端查询：解析是异步的，需要能手动刷新看进度
+  const sdsQuery = useQuery({
+    queryKey: ['sa-sds-list', reaction.id],
+    queryFn: () => fetchSdsList(reaction.id),
+    initialData: initialSds,
+    staleTime: 10_000,
+  })
+  const sdsList = sdsQuery.data ?? []
+
+  async function handleParseSds(fileId: string) {
+    setParsingId(fileId)
+    try {
+      const result = await parseSdsAction(reaction.id, fileId)
+      if (!result.ok) {
+        message.error(result.message)
+        return
+      }
+      message.info(result.message ?? '已提交解析')
+      // 解析由后端异步执行，隔一会儿自动刷新一次；也可手动点「刷新」
+      setTimeout(() => {
+        void sdsQuery.refetch()
+      }, 8000)
+    } finally {
+      setParsingId(null)
+    }
+  }
 
   const casOptions = Array.from(
     new Set(reaction.materials.map((item) => item.cas_number).filter((value): value is string => Boolean(value))),
@@ -215,47 +251,108 @@ export function FilesPanel({ reaction, canUpdate }: FilesPanelProps) {
         </Col>
 
         <Col xs={24} lg={12}>
-          <Card size="small" title="物质 SDS" styles={{ body: { padding: 16 } }}>
-            <Space direction="vertical" size={10} style={{ width: '100%' }}>
-              <div style={{ fontSize: 12, color: '#4E5969' }}>
-                SDS 按物质（CAS 号）归档；文本解析在第 2C 期接入，本期先完成文件归档
-              </div>
-              <Select
-                showSearch
-                allowClear
-                placeholder="选择物料 CAS 号"
-                style={{ width: '100%' }}
-                value={sdsCas}
-                onChange={(value) => setSdsCas(value ?? null)}
-                options={casOptions}
-                notFoundContent="当前反应的物料还没有登记 CAS 号"
-              />
-              <UploadRow
-                kind="sds"
-                accept=".pdf"
-                hint="支持 .pdf，需先选择 CAS 号"
-                disabled={!canUpdate || pending || !sdsCas}
-                onPick={(kind, file) => handlePick(kind, file, sdsCas)}
-              />
-              {lastUpload && lastUpload.object_key.startsWith('safety-assessment/') && (
-                <div style={{ fontSize: 12, color: '#86909C' }}>
-                  最近上传：{lastUpload.file_name}（{formatSize(lastUpload.file_size)}）
-                  <Tooltip title="刚上传的文件可立即下载；物料的 SDS 清单查询在第 2C 期接入">
-                    <a
-                      href={downloadUrl(lastUpload.object_key, lastUpload.file_name)}
-                      target="_blank"
-                      rel="noreferrer"
-                      style={{ marginLeft: 8 }}
-                    >
-                      <Button size="small" type="link" icon={<DownloadOutlined />}>
-                        下载
-                      </Button>
-                    </a>
-                  </Tooltip>
-                </div>
-              )}
-            </Space>
-          </Card>
+          <Card
+          size="small"
+          title="物质 SDS"
+          extra={
+            <Button size="small" icon={<ReloadOutlined />} onClick={() => void sdsQuery.refetch()} loading={sdsQuery.isFetching}>
+              刷新
+            </Button>
+          }
+          styles={{ body: { padding: 16 } }}
+        >
+          <Space direction="vertical" size={10} style={{ width: '100%' }}>
+            <div style={{ fontSize: 12, color: '#4E5969' }}>
+              上传后点「解析」，由 AI 提取 GHS 分类、H 码与沸点闪点等，并写入该物质的危害档案
+            </div>
+            <Select
+              showSearch
+              allowClear
+              placeholder="选择物料 CAS 号"
+              style={{ width: '100%' }}
+              value={sdsCas}
+              onChange={(value) => setSdsCas(value ?? null)}
+              options={casOptions}
+              notFoundContent="当前反应的物料还没有登记 CAS 号"
+            />
+            <UploadRow
+              kind="sds"
+              accept=".pdf"
+              hint="支持 .pdf，需先选择 CAS 号"
+              disabled={!canUpdate || pending || !sdsCas}
+              onPick={(kind, file) => handlePick(kind, file, sdsCas)}
+            />
+
+            {sdsList.length === 0 ? (
+              <Empty image={Empty.PRESENTED_IMAGE_SIMPLE} description="还没有 SDS 文件" />
+            ) : (
+              sdsList.map((item) => {
+                const status = normalizeSdsStatus(item.status)
+                return (
+                  <Card key={item.id} size="small" styles={{ body: { padding: 10 } }}>
+                    <div style={{ display: 'flex', justifyContent: 'space-between', gap: 8, alignItems: 'center' }}>
+                      <div style={{ minWidth: 0 }}>
+                        <div style={{ fontSize: 13, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+                          {item.product_name || item.file_name}
+                        </div>
+                        <div style={{ fontSize: 11, color: '#86909C', marginTop: 2 }}>
+                          CAS {item.cas_number || '未填'} · {formatSize(item.file_size)}
+                        </div>
+                      </div>
+                      <Space size={4}>
+                        <Tag color={SA_SDS_STATUS_TAG_COLORS[status]}>{SA_SDS_STATUS_LABELS[status]}</Tag>
+                        {canUpdate && status !== 'parsing' && (
+                          <Button
+                            size="small"
+                            type="primary"
+                            onClick={() => handleParseSds(item.id)}
+                            loading={parsingId === item.id}
+                          >
+                            解析
+                          </Button>
+                        )}
+                        <a href={downloadUrl(item.object_key, item.file_name)} target="_blank" rel="noreferrer">
+                          <Button size="small" type="link" icon={<DownloadOutlined />} />
+                        </a>
+                      </Space>
+                    </div>
+
+                    {status === 'done' && (
+                      <div style={{ marginTop: 8, fontSize: 12, color: '#4E5969', lineHeight: 1.6 }}>
+                        <Space size={4} wrap>
+                          {item.signal_word && <Tag color="orange">{item.signal_word}</Tag>}
+                          {item.is_flammable && <Tag color="red">易燃</Tag>}
+                          {item.is_explosive && <Tag color="magenta">易爆</Tag>}
+                          {item.is_toxic && <Tag color="volcano">有毒</Tag>}
+                          {item.is_corrosive && <Tag color="gold">腐蚀</Tag>}
+                          {item.physical_state && <Tag>{item.physical_state}</Tag>}
+                        </Space>
+                        {(item.flash_point || item.boiling_point) && (
+                          <div style={{ marginTop: 4, color: '#86909C' }}>
+                            {item.flash_point && `闪点 ${item.flash_point}`}
+                            {item.flash_point && item.boiling_point ? ' · ' : ''}
+                            {item.boiling_point && `沸点 ${item.boiling_point}`}
+                          </div>
+                        )}
+                        {item.hazard_statements.length > 0 && (
+                          <Tooltip title={item.hazard_statements.join('；')}>
+                            <div style={{ marginTop: 4, color: '#86909C' }}>
+                              {`${item.ghs_codes.length} 个 GHS 代码 · ${item.hazard_statements.length} 条危害说明`}
+                            </div>
+                          </Tooltip>
+                        )}
+                      </div>
+                    )}
+
+                    {status === 'failed' && item.error && (
+                      <div style={{ marginTop: 6, fontSize: 12, color: '#F5222D' }}>{item.error}</div>
+                    )}
+                  </Card>
+                )
+              })
+            )}
+          </Space>
+        </Card>
         </Col>
       </Row>
     </div>

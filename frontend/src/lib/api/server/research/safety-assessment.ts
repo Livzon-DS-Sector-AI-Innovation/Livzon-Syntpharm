@@ -10,6 +10,7 @@ import type {
   SaReactionDetail,
   SaReactionInput,
   SaReactionRead,
+  SaSdsFile,
   SaThermalParams,
   SaThermalStudyRead,
   SaUploadResult,
@@ -142,6 +143,18 @@ export async function uploadSaFile(
   return apiFetchData<SaUploadResult>(saUrl(`/reactions/${reactionId}/files/${kind}${query}`), {
     method: 'POST',
     body: form,
+  })
+}
+
+/** 反应相关的 SDS 列表（首屏服务端取，避免加载闪烁） */
+export async function fetchSaSdsList(reactionId: string): Promise<SaSdsFile[]> {
+  return apiFetchData<SaSdsFile[]>(saUrl(`/reactions/${reactionId}/sds`))
+}
+
+/** 触发 SDS 解析（后端异步执行，立即返回） */
+export async function startSdsParse(reactionId: string, fileId: string): Promise<{ file_id: string; status: string }> {
+  return apiFetchData<{ file_id: string; status: string }>(saUrl(`/reactions/${reactionId}/sds/${fileId}/parse`), {
+    method: 'POST',
   })
 }
 

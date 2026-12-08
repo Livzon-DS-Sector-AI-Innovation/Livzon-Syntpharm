@@ -149,6 +149,35 @@ async def list_sds_by_cas(db: AsyncSession, cas: str) -> Sequence[SaSdsFile]:
     return (await db.execute(stmt)).scalars().all()
 
 
+async def get_sds_file(db: AsyncSession, file_id: uuid.UUID) -> SaSdsFile | None:
+    stmt = select(SaSdsFile).where(SaSdsFile.id == file_id, _alive(SaSdsFile))
+    return (await db.execute(stmt)).scalar_one_or_none()
+
+
+async def list_sds_of_reaction(db: AsyncSession, reaction_id: uuid.UUID) -> Sequence[SaSdsFile]:
+    """某个反应相关的 SDS：按该反应物料登记的 CAS 关联。"""
+    cas_list = (
+        (
+            await db.execute(
+                select(SaMaterial.cas_number)
+                .where(SaMaterial.reaction_id == reaction_id, _alive(SaMaterial), SaMaterial.cas_number.is_not(None))
+                .distinct()
+            )
+        )
+        .scalars()
+        .all()
+    )
+    normalized = [c.strip() for c in cas_list if c]
+    if not normalized:
+        return []
+    stmt = (
+        select(SaSdsFile)
+        .where(SaSdsFile.cas_number.in_(normalized), _alive(SaSdsFile))
+        .order_by(SaSdsFile.created_at.desc())
+    )
+    return (await db.execute(stmt)).scalars().all()
+
+
 # ------------------------------------------------------------------ 放热研究
 async def get_thermal_study(db: AsyncSession, reaction_id: uuid.UUID) -> SaThermalStudy | None:
     stmt = (

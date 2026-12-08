@@ -1,10 +1,10 @@
 import { getCurrentUser } from '@/actions/auth'
 import { ReactionWorkspace } from '@/components/research'
 import { NoAccessResult } from '@/components/settings'
-import { fetchSaReactionDetail, fetchSaThermalGrading } from '@/lib/api/server/research/safety-assessment'
+import { fetchSaReactionDetail, fetchSaSdsList, fetchSaThermalGrading } from '@/lib/api/server/research/safety-assessment'
 import { PERM } from '@/lib/permissions/codes'
 import { hasPermission } from '@/lib/permissions/server'
-import type { SaGbtThermalResult, SaReactionDetail } from '@/types/research/safety-assessment'
+import type { SaGbtThermalResult, SaReactionDetail, SaSdsFile } from '@/types/research/safety-assessment'
 
 export const dynamic = 'force-dynamic'
 
@@ -54,10 +54,19 @@ export default async function SafetyAssessmentReactionPage({ params }: { params:
     console.warn('热释放评级计算失败:', error)
   }
 
+  // SDS 列表也首屏取，避免打开「文件」页签时先闪一下空态
+  let sdsFiles: SaSdsFile[] = []
+  try {
+    sdsFiles = await fetchSaSdsList(id)
+  } catch (error) {
+    console.warn('SDS 列表加载失败:', error)
+  }
+
   return (
     <ReactionWorkspace
       reaction={reaction}
       thermalGrading={thermalGrading}
+      sdsFiles={sdsFiles}
       canCreate={canCreate}
       canUpdate={canUpdate}
       canDelete={canDelete}

@@ -10,10 +10,15 @@ from fastapi import APIRouter, Depends, File, Query, UploadFile
 from fastapi.responses import Response
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.core.database import get_db
+from app.core.database import async_session_factory, get_db
 from app.core.deps import PermissionContext, RequiredUser, require_permission
+from app.core.exceptions import AppException
+from app.core.jobs import submit_job
+from app.modules.research.safety_assessment import repository as repo
 from app.modules.research.safety_assessment import schemas
+from app.modules.research.safety_assessment.models import SaSdsFile
 from app.modules.research.safety_assessment.service import files as file_service
+from app.modules.research.safety_assessment.service import sds_parser
 
 logger = logging.getLogger(__name__)
 
@@ -21,6 +26,8 @@ router = APIRouter()
 
 _PERM_READ = "research:safety-assessment:read"
 _PERM_UPDATE = "research:safety-assessment:update"
+
+SDS_PARSE_JOB = "safety_assessment_sds_parse"
 
 
 @router.post(
@@ -107,6 +114,90 @@ async def download_file_api(
         content=content,
         media_type=content_type,
         headers={"Content-Disposition": f"attachment; filename*=UTF-8''{quote(download_name)}"},
+    )
+
+
+def _to_read(row: SaSdsFile) -> schemas.SdsFileRead:
+    """把 SDS 记录（含 parsed JSON）摊平成前端列表需要的字段。"""
+    parsed = row.parsed or {}
+    result = parsed.get("result") or {}
+    physical = result.get("physical_properties") or {}
+    status = parsed.get("status") or ("failed" if row.parse_error else "pending")
+    return schemas.SdsFileRead(
+        id=row.id,
+        cas_number=row.cas_number,
+        file_name=row.file_name,
+        file_size=row.file_size,
+        object_key=row.object_key,
+        status=status,
+        product_name=result.get("product_name"),
+        signal_word=physical.get("signal_word"),
+        ghs_codes=result.get("ghs_codes") or [],
+        hazard_statements=result.get("hazard_statements") or [],
+        physical_state=physical.get("physical_state"),
+        is_flammable=physical.get("is_flammable"),
+        is_toxic=physical.get("is_toxic"),
+        is_corrosive=physical.get("is_corrosive"),
+        is_explosive=physical.get("is_explosive"),
+        flash_point=physical.get("flash_point"),
+        boiling_point=physical.get("boiling_point"),
+        error=parsed.get("error") or row.parse_error,
+        created_at=row.created_at,
+    )
+
+
+@router.get(
+    "/reactions/{reaction_id}/sds",
+    response_model=schemas.SaSdsListApiResponse,
+    summary="反应的 SDS 文件列表（含解析状态与危害摘要）",
+)
+async def list_sds_api(
+    reaction_id: uuid.UUID,
+    current_user: RequiredUser,
+    ctx: PermissionContext = Depends(require_permission(_PERM_READ)),
+    db: AsyncSession = Depends(get_db),
+) -> schemas.SaSdsListApiResponse:
+    rows = await repo.list_sds_of_reaction(db, reaction_id)
+    return schemas.SaSdsListApiResponse(data=[_to_read(row) for row in rows])
+
+
+@router.post(
+    "/reactions/{reaction_id}/sds/{file_id}/parse",
+    response_model=schemas.SaSdsParseApiResponse,
+    summary="触发 SDS 解析（异步任务，避免占用请求）",
+)
+async def parse_sds_api(
+    reaction_id: uuid.UUID,
+    file_id: uuid.UUID,
+    current_user: RequiredUser,
+    ctx: PermissionContext = Depends(require_permission(_PERM_UPDATE)),
+    db: AsyncSession = Depends(get_db),
+) -> schemas.SaSdsParseApiResponse:
+    row = await repo.get_sds_file(db, file_id)
+    if row is None:
+        raise AppException(status_code=404, message="SDS 文件不存在或已删除")
+
+    row.parsed = {"status": "parsing"}
+    row.parse_error = None
+    await db.commit()
+
+    user_id = str(current_user.id)
+
+    async def _runner(job_id: uuid.UUID) -> dict[str, object]:
+        async with async_session_factory() as session:
+            target = await repo.get_sds_file(session, file_id)
+            if target is None:
+                return {"file_id": str(file_id), "skipped": True}
+            await sds_parser.parse_and_store(session, target, user_id)
+        return {"file_id": str(file_id)}
+
+    job_id = await submit_job(SDS_PARSE_JOB, _runner)
+    logger.info(
+        "sds parse submitted",
+        extra={"biz_module": "research", "sds_file_id": str(file_id), "job_id": str(job_id)},
+    )
+    return schemas.SaSdsParseApiResponse(
+        data=schemas.SdsParseResult(file_id=file_id, status="parsing", job_id=job_id)
     )
 
 

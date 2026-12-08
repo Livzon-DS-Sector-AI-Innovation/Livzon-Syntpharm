@@ -278,6 +278,53 @@ export interface SaUploadResult {
   content_type: string | null
 }
 
+/* ------------------------------------------------------------------ SDS 解析 */
+
+/** SDS 解析状态 */
+export type SaSdsStatus = 'pending' | 'parsing' | 'done' | 'failed'
+
+export const SA_SDS_STATUS_LABELS: Record<SaSdsStatus, string> = {
+  pending: '待解析',
+  parsing: '解析中',
+  done: '已解析',
+  failed: '解析失败',
+}
+
+export const SA_SDS_STATUS_TAG_COLORS: Record<SaSdsStatus, string> = {
+  pending: 'default',
+  parsing: 'processing',
+  done: 'green',
+  failed: 'red',
+}
+
+export function normalizeSdsStatus(value: string | null | undefined): SaSdsStatus {
+  if (value === 'parsing' || value === 'done' || value === 'failed') return value
+  return 'pending'
+}
+
+/** SDS 文件与解析结果，对应后端 `schemas.SdsFileRead` */
+export interface SaSdsFile {
+  id: string
+  cas_number: string | null
+  file_name: string
+  file_size: number | null
+  object_key: string
+  status: string
+  product_name: string | null
+  signal_word: string | null
+  ghs_codes: string[]
+  hazard_statements: string[]
+  physical_state: string | null
+  is_flammable: boolean | null
+  is_toxic: boolean | null
+  is_corrosive: boolean | null
+  is_explosive: boolean | null
+  flash_point: string | null
+  boiling_point: string | null
+  error: string | null
+  created_at: string
+}
+
 /* ------------------------------------------------------------ GB/T 42300 五项评级 */
 
 /** 五项评级的键，顺序与后端 `GBT_RATINGS` 一致 */

@@ -447,6 +447,51 @@ class SaUploadApiResponse(BaseModel):
     data: SaUploadResult
 
 
+class SdsFileRead(BaseModel):
+    """SDS 文件及其解析状态（前端列表用）。"""
+
+    id: uuid.UUID
+    cas_number: str | None = None
+    file_name: str
+    file_size: int | None = None
+    object_key: str
+    status: str = Field(default="pending", description="pending/parsing/done/failed")
+    product_name: str | None = None
+    signal_word: str | None = None
+    ghs_codes: list[str] = Field(default_factory=list)
+    hazard_statements: list[str] = Field(default_factory=list)
+    physical_state: str | None = None
+    is_flammable: bool | None = None
+    is_toxic: bool | None = None
+    is_corrosive: bool | None = None
+    is_explosive: bool | None = None
+    flash_point: str | None = None
+    boiling_point: str | None = None
+    error: str | None = None
+    created_at: datetime
+
+
+class SaSdsListApiResponse(BaseModel):
+    code: int = 200
+    message: str = "success"
+    data: list[SdsFileRead]
+
+
+class SdsParseResult(BaseModel):
+    """触发解析的即时返回：任务已入队。"""
+
+    file_id: uuid.UUID
+    status: str
+    job_id: uuid.UUID | None = None
+    message: str = "已提交解析，请稍后刷新查看结果"
+
+
+class SaSdsParseApiResponse(BaseModel):
+    code: int = 200
+    message: str = "success"
+    data: SdsParseResult
+
+
 class SaAssessmentSubmitApiResponse(BaseModel):
     code: int = 200
     message: str = "success"
