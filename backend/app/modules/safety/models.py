@@ -3,13 +3,10 @@
 from __future__ import annotations
 
 import uuid
-from decimal import Decimal
-from typing import TYPE_CHECKING, Any
-
-if TYPE_CHECKING:
-    from app.platform.identity.models import User
 from datetime import datetime
+from decimal import Decimal
 from enum import StrEnum
+from typing import Any
 
 from sqlalchemy import (
     JSON,
@@ -1817,7 +1814,6 @@ class EhsChange(BaseModel):
     notes: Mapped[str | None] = mapped_column(Text, nullable=True, comment="备注")
 
     # ── 关系 ──
-    applicant: Mapped[User | None] = relationship("app.platform.identity.models.User", foreign_keys=[applicant_id])
     linked_safety_check: Mapped[SafetyCheck | None] = relationship("SafetyCheck", foreign_keys=[linked_safety_check_id])
 
 
