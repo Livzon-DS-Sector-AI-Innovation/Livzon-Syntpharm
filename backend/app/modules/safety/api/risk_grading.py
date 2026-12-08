@@ -77,7 +77,7 @@ async def create_work_activity_hazard(
     data: WorkActivityHazardCreate,
     db: AsyncSession = Depends(get_db),
 ) -> Any:
-    """创建记录；D 与评价级别由服务端计算，D ≤ 20 直接拒绝。"""
+    """创建记录；D 与评价级别由服务端计算，D < 20 直接拒绝。"""
     service = WorkActivityHazardService(db)
     item = await service.create_hazard(data)
     await db.commit()
