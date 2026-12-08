@@ -1691,7 +1691,9 @@ API_BINDINGS: tuple[ApiBindingDef, ...] = (
     ApiBindingDef("safety:hazard-identification:manage", "POST", "/api/v1/safety/hazard-identifications/{hid}/upload"),
     ApiBindingDef("safety:equipment-facility-hazard:read", "GET", "/api/v1/safety/equipment-facility-hazards"),
     ApiBindingDef("safety:equipment-facility-hazard:manage", "POST", "/api/v1/safety/equipment-facility-hazards"),
-    ApiBindingDef("safety:equipment-facility-hazard:read", "GET", "/api/v1/safety/equipment-facility-hazards/export"),
+    ApiBindingDef(
+        "safety:equipment-facility-hazard:read", "POST", "/api/v1/safety/equipment-facility-hazards/export-jobs"
+    ),
     ApiBindingDef(
         "safety:equipment-facility-hazard:read", "GET", "/api/v1/safety/equipment-facility-hazards/{hazard_id}"
     ),
@@ -1703,11 +1705,13 @@ API_BINDINGS: tuple[ApiBindingDef, ...] = (
     ),
     ApiBindingDef("safety:work-activity-hazard:read", "GET", "/api/v1/safety/work-activity-hazards"),
     ApiBindingDef("safety:work-activity-hazard:manage", "POST", "/api/v1/safety/work-activity-hazards"),
-    ApiBindingDef("safety:work-activity-hazard:read", "GET", "/api/v1/safety/work-activity-hazards/export"),
+    ApiBindingDef("safety:work-activity-hazard:read", "POST", "/api/v1/safety/work-activity-hazards/export-jobs"),
     ApiBindingDef("safety:work-activity-hazard:read", "GET", "/api/v1/safety/work-activity-hazards/{hazard_id}"),
     ApiBindingDef("safety:work-activity-hazard:manage", "PUT", "/api/v1/safety/work-activity-hazards/{hazard_id}"),
     ApiBindingDef("safety:work-activity-hazard:manage", "DELETE", "/api/v1/safety/work-activity-hazards/{hazard_id}"),
     ApiBindingDef("safety:module:read", "GET", "/api/v1/safety/enums/risk-grading"),
+    ApiBindingDef("safety:module:read", "GET", "/api/v1/safety/jobs/{job_id}"),
+    ApiBindingDef("safety:module:read", "GET", "/api/v1/safety/jobs/{job_id}/download"),
     ApiBindingDef("safety:hazard:read", "GET", "/api/v1/safety/hazard-categories"),
     ApiBindingDef("safety:hazard-category:manage", "POST", "/api/v1/safety/hazard-categories"),
     ApiBindingDef("safety:hazard-category:manage", "DELETE", "/api/v1/safety/hazard-categories/{category_id}"),

@@ -2,8 +2,7 @@
 
 import { useAppError } from '@/components/common/AppErrorProvider'
 import { formatError } from '@/lib/errors'
-import { useMemo,
-  useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { useQuery,
   useQueryClient } from '@tanstack/react-query'
 import {
@@ -33,19 +32,25 @@ import {
 import {
   createWorkActivityHazardAction,
   deleteWorkActivityHazardAction,
-  exportWorkActivityHazardsAction,
+  downloadSafetyExportJobAction,
+  submitWorkActivityHazardsExportAction,
   updateWorkActivityHazardAction,
 } from '@/actions/risk-grading'
 import DepartmentTreeSelect from '@/components/common/DepartmentTreeSelect'
 import { useDepartmentOptions } from '@/components/safety/useDepartmentOptions'
-import { fetchRiskGradingOptions, fetchWorkActivityHazards } from '@/lib/api/client/risk-grading'
+import { usePollingJob } from '@/hooks/usePollingJob'
+import {
+  fetchRiskGradingOptions,
+  fetchSafetyExportJob,
+  fetchWorkActivityHazards,
+} from '@/lib/api/client/risk-grading'
 import {
   STANDARD_LINKS,
   computeRiskValue,
   deriveEvaluationGrade,
+  type RiskGradingExportJobCreate,
   type WorkActivityHazard,
   type WorkActivityHazardCreate,
-  type WorkActivityHazardExportParams,
 } from '@/types/safety/risk-grading'
 
 const QUERY_KEY = 'work-activity-hazards'
@@ -94,6 +99,8 @@ export default function WorkActivityLedgerClient() {
   const [submitting, setSubmitting] = useState(false)
   const [editing, setEditing] = useState<WorkActivityHazard | null>(null)
   const [exporting, setExporting] = useState(false)
+  const [exportJobId, setExportJobId] = useState<string | null>(null)
+  const [exportStartedAt, setExportStartedAt] = useState<number | null>(null)
 
   const [controlLevel, setControlLevel] = useState<string>()
   const [evaluationGrade, setEvaluationGrade] = useState<number>()
@@ -101,7 +108,7 @@ export default function WorkActivityLedgerClient() {
   const [keyword, setKeyword] = useState<string>()
   const [keywordInput, setKeywordInput] = useState('')
 
-  const exportParams = useMemo<WorkActivityHazardExportParams>(
+  const exportParams = useMemo<RiskGradingExportJobCreate>(
     () => ({
       control_level: controlLevel,
       evaluation_grade: evaluationGrade,
@@ -110,6 +117,21 @@ export default function WorkActivityLedgerClient() {
     }),
     [controlLevel, evaluationGrade, residualRisk, keyword],
   )
+
+  const exportJob = usePollingJob({
+    jobId: exportJobId,
+    startedAt: exportStartedAt,
+    queryKey: ['safety-export-job', exportJobId],
+    fetchJob: async (id) => {
+      const state = await fetchSafetyExportJob(id)
+      return {
+        job_id: id,
+        status: state.status,
+        result: state.result ?? null,
+        error: state.error ?? null,
+      }
+    },
+  })
 
   const { data: options } = useQuery({
     queryKey: [OPTIONS_QUERY_KEY],
@@ -260,18 +282,54 @@ export default function WorkActivityLedgerClient() {
     }
   }
 
+  const downloadAttemptedRef = useRef(false)
+
   const handleExport = async () => {
     setExporting(true)
+    downloadAttemptedRef.current = false
     try {
-      const { blob, filename } = await exportWorkActivityHazardsAction(exportParams)
-      downloadBlob(blob, filename)
-      message.success('导出成功')
+      const jobId = await submitWorkActivityHazardsExportAction(exportParams)
+      setExportStartedAt(Date.now())
+      setExportJobId(jobId)
     } catch (error: unknown) {
-      message.error(formatError(error, '导出失败'))
-    } finally {
       setExporting(false)
+      message.error(formatError(error, '导出失败'))
     }
   }
+
+  // 任务完成后自动下载一次；其余终态提示后复位按钮（导出改为异步任务 + 轮询）。
+  useEffect(() => {
+    if (!exportJobId) return
+    const finish = () => {
+      setExporting(false)
+      setExportJobId(null)
+      setExportStartedAt(null)
+    }
+    if (exportJob.phase === 'done') {
+      if (downloadAttemptedRef.current) return
+      downloadAttemptedRef.current = true
+      void (async () => {
+        try {
+          const { blob, filename } = await downloadSafetyExportJobAction(exportJobId)
+          downloadBlob(blob, filename)
+          message.success('导出成功')
+        } catch (error: unknown) {
+          message.error(formatError(error, '导出失败'))
+        } finally {
+          finish()
+        }
+      })()
+    } else if (exportJob.phase === 'failed') {
+      message.error(formatError({ message: exportJob.errorMessage }, '导出失败'))
+      finish()
+    } else if (exportJob.phase === 'timeout') {
+      message.error('导出超时，请重试')
+      finish()
+    } else if (exportJob.phase === 'unavailable') {
+      message.warning('导出任务状态不可用（服务可能已重启），请重新导出')
+      finish()
+    }
+  }, [exportJob.phase, exportJob.errorMessage, exportJobId, message])
 
   const columns: ColumnsType<WorkActivityHazard> = [
     { title: '岗位/地点', dataIndex: 'position_location', width: 160, fixed: 'left' },

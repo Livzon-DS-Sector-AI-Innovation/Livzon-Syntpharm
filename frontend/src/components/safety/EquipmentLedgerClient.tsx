@@ -2,8 +2,7 @@
 
 import { useAppError } from '@/components/common/AppErrorProvider'
 import { formatError } from '@/lib/errors'
-import { useMemo,
-  useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { useQuery,
   useQueryClient } from '@tanstack/react-query'
 import {
@@ -30,12 +29,18 @@ import {
 import {
   createEquipmentFacilityHazardAction,
   deleteEquipmentFacilityHazardAction,
-  exportEquipmentFacilityHazardsAction,
+  downloadSafetyExportJobAction,
+  submitEquipmentFacilityHazardsExportAction,
   updateEquipmentFacilityHazardAction,
 } from '@/actions/risk-grading'
 import DepartmentTreeSelect from '@/components/common/DepartmentTreeSelect'
 import { useDepartmentOptions } from '@/components/safety/useDepartmentOptions'
-import { fetchEquipmentFacilityHazards, fetchRiskGradingOptions } from '@/lib/api/client/risk-grading'
+import { usePollingJob } from '@/hooks/usePollingJob'
+import {
+  fetchEquipmentFacilityHazards,
+  fetchRiskGradingOptions,
+  fetchSafetyExportJob,
+} from '@/lib/api/client/risk-grading'
 import {
   deriveEquipmentEvaluationGrade,
   EQUIPMENT_GRADE_TAG_STYLES,
@@ -44,7 +49,7 @@ import {
   toValueLabelOptions,
   type EquipmentFacilityHazard,
   type EquipmentFacilityHazardCreate,
-  type EquipmentFacilityHazardExportParams,
+  type RiskGradingExportJobCreate,
 } from '@/types/safety/risk-grading'
 
 const QUERY_KEY = 'equipment-facility-hazards'
@@ -71,6 +76,8 @@ export default function EquipmentLedgerClient() {
   const [submitting, setSubmitting] = useState(false)
   const [editing, setEditing] = useState<EquipmentFacilityHazard | null>(null)
   const [exporting, setExporting] = useState(false)
+  const [exportJobId, setExportJobId] = useState<string | null>(null)
+  const [exportStartedAt, setExportStartedAt] = useState<number | null>(null)
 
   const [controlLevel, setControlLevel] = useState<string>()
   const [evaluationGrade, setEvaluationGrade] = useState<number>()
@@ -78,7 +85,7 @@ export default function EquipmentLedgerClient() {
   const [keyword, setKeyword] = useState<string>()
   const [keywordInput, setKeywordInput] = useState('')
 
-  const exportParams = useMemo<EquipmentFacilityHazardExportParams>(
+  const exportParams = useMemo<RiskGradingExportJobCreate>(
     () => ({
       control_level: controlLevel,
       evaluation_grade: evaluationGrade,
@@ -87,6 +94,21 @@ export default function EquipmentLedgerClient() {
     }),
     [controlLevel, evaluationGrade, residualRisk, keyword],
   )
+
+  const exportJob = usePollingJob({
+    jobId: exportJobId,
+    startedAt: exportStartedAt,
+    queryKey: ['safety-export-job', exportJobId],
+    fetchJob: async (id) => {
+      const state = await fetchSafetyExportJob(id)
+      return {
+        job_id: id,
+        status: state.status,
+        result: state.result ?? null,
+        error: state.error ?? null,
+      }
+    },
+  })
 
   const { data: options } = useQuery({
     queryKey: [OPTIONS_QUERY_KEY],
@@ -224,18 +246,54 @@ export default function EquipmentLedgerClient() {
     }
   }
 
+  const downloadAttemptedRef = useRef(false)
+
   const handleExport = async () => {
     setExporting(true)
+    downloadAttemptedRef.current = false
     try {
-      const { blob, filename } = await exportEquipmentFacilityHazardsAction(exportParams)
-      downloadBlob(blob, filename)
-      message.success('导出成功')
-    } catch (error) {
-      message.error(formatError(error, '导出失败'))
-    } finally {
+      const jobId = await submitEquipmentFacilityHazardsExportAction(exportParams)
+      setExportStartedAt(Date.now())
+      setExportJobId(jobId)
+    } catch (error: unknown) {
       setExporting(false)
+      message.error(formatError(error, '导出失败'))
     }
   }
+
+  // 任务完成后自动下载一次；其余终态提示后复位按钮（导出改为异步任务 + 轮询）。
+  useEffect(() => {
+    if (!exportJobId) return
+    const finish = () => {
+      setExporting(false)
+      setExportJobId(null)
+      setExportStartedAt(null)
+    }
+    if (exportJob.phase === 'done') {
+      if (downloadAttemptedRef.current) return
+      downloadAttemptedRef.current = true
+      void (async () => {
+        try {
+          const { blob, filename } = await downloadSafetyExportJobAction(exportJobId)
+          downloadBlob(blob, filename)
+          message.success('导出成功')
+        } catch (error: unknown) {
+          message.error(formatError(error, '导出失败'))
+        } finally {
+          finish()
+        }
+      })()
+    } else if (exportJob.phase === 'failed') {
+      message.error(formatError({ message: exportJob.errorMessage }, '导出失败'))
+      finish()
+    } else if (exportJob.phase === 'timeout') {
+      message.error('导出超时，请重试')
+      finish()
+    } else if (exportJob.phase === 'unavailable') {
+      message.warning('导出任务状态不可用（服务可能已重启），请重新导出')
+      finish()
+    }
+  }, [exportJob.phase, exportJob.errorMessage, exportJobId, message])
 
   const columns: ColumnsType<EquipmentFacilityHazard> = [
     { title: '设备设施/位号', dataIndex: 'equipment_facility_tag', width: 180, fixed: 'left' },

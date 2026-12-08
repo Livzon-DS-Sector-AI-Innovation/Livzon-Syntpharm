@@ -1,9 +1,10 @@
-import { fetchApi } from '@/lib/api/client'
+import { apiGet, fetchApi } from '@/lib/api/client'
 import type {
   EquipmentFacilityHazardListApiResponse,
   EquipmentFacilityHazardListParams,
   RiskGradingOptions,
   RiskGradingOptionsApiResponse,
+  SafetyExportJobState,
   WorkActivityHazardListApiResponse,
   WorkActivityHazardListParams,
 } from '@/types/safety/risk-grading'
@@ -53,4 +54,13 @@ export async function fetchEquipmentFacilityHazards(
     `${API_BASE}/safety/equipment-facility-hazards?${searchParams.toString()}`,
     { method: 'GET' },
   )
+}
+
+/** 轮询台账导出任务状态；404 表示「查不到状态」（服务可能已重启），由 usePollingJob 兜底。 */
+export async function fetchSafetyExportJob(jobId: string): Promise<SafetyExportJobState> {
+  const data = await apiGet<SafetyExportJobState | undefined>(`${API_BASE}/safety/jobs/${jobId}`, {
+    cache: 'no-store',
+  })
+  if (!data) throw new Error('查询导出任务失败：响应缺少 data')
+  return data
 }
