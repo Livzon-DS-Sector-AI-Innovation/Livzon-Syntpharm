@@ -38,6 +38,7 @@ class _EmptyResult:
 class _FakeDB:
     def __init__(self) -> None:
         self.committed = 0
+        self.added: list[Any] = []
 
     async def commit(self) -> None:
         self.committed += 1
@@ -52,6 +53,13 @@ class _FakeDB:
         return _EmptyResult()
 
     async def scalar(self, *args: Any, **kwargs: Any) -> Any:
+        return None
+
+    def add(self, obj: Any) -> None:
+        """审计日志落库走这里（测试不连真实数据库）。"""
+        self.added.append(obj)
+
+    async def flush(self) -> None:
         return None
 
 
@@ -370,8 +378,9 @@ async def test_remove_attachment_cascades_comment_soft_delete(monkeypatch: pytes
     assert repo.soft_deleted == [(_LEDGER_ID, _FILE_ID, _AUTHOR_ID)]
 
 
-async def test_remove_attachment_purges_preview_cache(monkeypatch: pytest.MonkeyPatch) -> None:
-    service, _ = _service(_row())
+async def test_remove_attachment_soft_deletes_metadata_and_keeps_object(monkeypatch: pytest.MonkeyPatch) -> None:
+    row = _row()
+    service, _ = _service(row)
     deleted: list[tuple[str, str]] = []
     monkeypatch.setattr(core_storage, "is_enabled", lambda: True)
     monkeypatch.setattr(core_storage, "delete_object", lambda module, key: deleted.append((module, key)))
@@ -382,9 +391,25 @@ async def test_remove_attachment_purges_preview_cache(monkeypatch: pytest.Monkey
     monkeypatch.setattr(service, "_build_detail", _fake_detail)
     await service.remove_attachment(_LEDGER_ID, _FILE_ID, actor_id=_AUTHOR_ID, actor_is_superuser=True)
 
-    assert ("quality", str(_attachment()["object_key"])) in deleted
-    # .doc 转换缓存按 file_id 生成，删除附件后不应残留
-    assert ("quality", service_module._preview_cache_key(_LEDGER_ID, _FILE_ID)) in deleted
+    # 附件改为软删：元数据保留并留痕，对象存储与转换缓存都不清理
+    assert deleted == []
+    assert len(row.attachments) == 1
+    entry = row.attachments[0]
+    assert entry["is_deleted"] is True
+    assert entry["deleted_by"] == str(_AUTHOR_ID)
+    assert entry["deleted_at"]
+    assert entry["object_key"] == _attachment()["object_key"]
+    audit = cast(_FakeDB, service.db).added[-1]
+    assert audit.action == "deviation.attachment.delete"
+    assert audit.resource_id == _LEDGER_ID
+
+
+def test_soft_deleted_attachment_is_hidden_from_reads() -> None:
+    row = _row(attachments=[{**_attachment(), "is_deleted": True}])
+    service, _ = _service(row)
+
+    assert service_module._live_attachments(row) == []
+    assert service_module.DeviationLedgerService._find_attachment(row, _FILE_ID) is None
 
 
 # ── 预览 ──────────────────────────────────────────────────────────────

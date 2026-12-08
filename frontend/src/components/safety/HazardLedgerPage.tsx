@@ -1,13 +1,18 @@
 'use client'
 
-import { useState, useMemo, useCallback, useRef } from 'react'
-import { useQuery, useQueryClient } from '@tanstack/react-query'
+import { useAppError } from '@/components/common/AppErrorProvider'
+import {
+  useState,
+  useMemo,
+  useCallback,
+  useRef } from 'react'
+import { useQuery,
+  useQueryClient } from '@tanstack/react-query'
 import Link from 'next/link'
 import {
   Table,
   Button,
   Input,
-  App,
   Space,
   Checkbox,
   Popover,
@@ -166,7 +171,7 @@ HAZARD_CATEGORY_OPTIONS.forEach((o) => { HAZARD_CATEGORY_LABEL_MAP[o.value] = o.
 
 export default function HazardLedgerPage() {
   const queryClient = useQueryClient()
-  const { message: msgApi, modal } = App.useApp()
+  const { message: msgApi, modal } = useAppError()
   const [searchText, setSearchText] = useState('')
   const [searchApplied, setSearchApplied] = useState(false)
   const [searchKeyword, setSearchKeyword] = useState('')

@@ -1,7 +1,15 @@
 'use client'
+import { formatError } from '@/lib/errors'
 
-import { useEffect } from 'react'
-import { App, Form, Input, Modal, Select } from 'antd'
+import { useAppError } from '@/components/common/AppErrorProvider'
+import {
+  useEffect } from 'react'
+import {
+  Form,
+  Input,
+  Modal,
+  Select,
+} from 'antd'
 import { updateHazard } from '@/actions/safety'
 import type { HazardReport } from '@/types/safety'
 
@@ -31,7 +39,7 @@ interface FormValues {
 /** 整改进度编辑弹框：状态单选 + 自定义进度说明 */
 export default function HazardProgressEditModal({ open, hazard, onClose, onSaved }: Props) {
   const [form] = Form.useForm<FormValues>()
-  const { message } = App.useApp()
+  const { message } = useAppError()
 
   useEffect(() => {
     if (!open || !hazard) return
@@ -53,7 +61,7 @@ export default function HazardProgressEditModal({ open, hazard, onClose, onSaved
         rectification_progress_note: values.rectification_progress_note?.trim() || '',
       })
       if (response.code !== 200) {
-        message.error(response.message || '保存失败')
+        message.error(formatError({ message: response.message }, '保存失败'))
         return
       }
       message.success('整改进度已更新')

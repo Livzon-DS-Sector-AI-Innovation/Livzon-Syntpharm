@@ -1,10 +1,14 @@
 'use client'
 
-import { useEffect, useMemo, useState } from 'react'
-import { useQuery, useQueryClient } from '@tanstack/react-query'
+import { useAppError } from '@/components/common/AppErrorProvider'
+import {
+  useEffect,
+  useMemo,
+  useState } from 'react'
+import { useQuery,
+  useQueryClient } from '@tanstack/react-query'
 import {
   Alert,
-  App,
   Button,
   Card,
   Descriptions,
@@ -67,7 +71,7 @@ function normalizePayload(values: FeishuConfigUpsert): FeishuConfigUpsert {
 }
 
 export default function FeishuSettingsClient() {
-  const { message } = App.useApp()
+  const { message } = useAppError()
 
   // 权限：无「配置管理」权限时隐藏保存 / 诊断 / 同步入口
   // （前端隐藏只是体验优化，后端 require_permission 仍会拦截绕过前端的调用）

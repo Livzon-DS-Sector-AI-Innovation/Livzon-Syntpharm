@@ -1,3 +1,4 @@
+import { formatError } from '@/lib/errors'
 import { redirect } from 'next/navigation'
 
 import { FeishuDomainMonitorClient } from '@/components/warehouse'
@@ -41,7 +42,7 @@ export default async function PackagingPage({ searchParams }: PageProps) {
     })
   } catch (error) {
     loadError =
-      error instanceof Error ? error.message : '原辅料及包材飞书数据加载失败'
+      formatError(error, '原辅料及包材飞书数据加载失败')
     console.warn('原辅料及包材飞书表目录加载失败:', error)
   }
 
@@ -62,7 +63,7 @@ export default async function PackagingPage({ searchParams }: PageProps) {
       })
     } catch (error) {
       loadError =
-        error instanceof Error ? error.message : '原辅料及包材飞书数据加载失败'
+        formatError(error, '原辅料及包材飞书数据加载失败')
       console.warn('原辅料及包材飞书数据加载失败:', error)
     }
   }

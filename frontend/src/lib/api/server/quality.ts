@@ -18,7 +18,6 @@ import type {
   StandardQueryParams,
   CreateDepartmentContactRequest,
   UpdateDepartmentContactRequest,
-  UploadLcResponse,
   AiLogFilter,
   DepartmentContact,
   DepartmentContactListData,
@@ -737,20 +736,14 @@ export async function confirmDeptHead(capaId: string, data: unknown): Promise<Ca
   })
 }
 
-export async function uploadLcExcel(formData: FormData): Promise<UploadLcResponse> {
-  return apiFetch(`${getApiBaseUrl()}/api/v1/quality/lc-report/upload`, {
-    method: 'POST',
-    body: formData,
-  })
-}
-
 // ============ 偏差台账 ============
 
-/** 台账列表：状态 / 发生部门 / 发现日期区间筛选，按发现日期倒序 */
+/** 台账列表：偏差名称 / 状态 / 发生部门 / 发现日期区间筛选，按发现日期倒序 */
 export async function fetchDeviationLedgerList(
   params: DeviationLedgerFilters = {},
 ): Promise<DeviationLedgerListResult> {
   const searchParams = new URLSearchParams()
+  if (params.title) searchParams.set('title', params.title)
   if (params.reason_category) searchParams.set('reason_category', params.reason_category)
   if (params.status) searchParams.set('status', params.status)
   if (params.department) searchParams.set('department', params.department)

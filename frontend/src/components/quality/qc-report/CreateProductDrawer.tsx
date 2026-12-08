@@ -1,7 +1,8 @@
 'use client'
 
+import { formatError } from '@/lib/errors'
 import { useRef, useState } from 'react'
-import { commitQcImportWithProgress, previewQcImport } from '@/lib/api/client/qc-report'
+import { fetchQcImportCommit, fetchQcImportPreview } from '@/lib/api/client/qc-report'
 import { ImportPreviewSummary } from './ImportPreviewSummary'
 import { ImportProgressModal } from './ImportProgressModal'
 import type { ImportStage } from './ImportProgressModal'
@@ -136,6 +137,8 @@ export function CreateProductDrawer({ open, onClose, onCreated }: Props) {
   const [phase, setPhase] = useState<Phase>('idle')
   const [error, setError] = useState<string | null>(null)
   const [rematching, setRematching] = useState(false)
+  // 解析阶段的服务端进度文案：结果表解析要几十秒，界面不能只挂一句静态提示
+  const [parseMessage, setParseMessage] = useState('')
   const [progress, setProgress] = useState<{
     open: boolean
     stage: ImportStage
@@ -160,6 +163,7 @@ export function CreateProductDrawer({ open, onClose, onCreated }: Props) {
     setPhase('idle')
     setError(null)
     setRematching(false)
+    setParseMessage('')
     setProgress({ open: false, stage: 'uploading', percent: 0, result: null, error: null })
     if (rematchTimer.current) {
       clearTimeout(rematchTimer.current)
@@ -178,8 +182,11 @@ export function CreateProductDrawer({ open, onClose, onCreated }: Props) {
     if (!standard || !result) return
     setPhase('parsing')
     setError(null)
+    setParseMessage('')
     try {
-      const data = await previewQcImport(standard, result)
+      const data = await fetchQcImportPreview(standard, result, undefined, (event) => {
+        if (event.message) setParseMessage(event.message)
+      })
       setPreview(data)
       setMapping({})
       setChoices({})
@@ -188,8 +195,10 @@ export function CreateProductDrawer({ open, onClose, onCreated }: Props) {
       }
       setPhase('ready')
     } catch (err: unknown) {
-      setError(err instanceof Error ? err.message : '解析失败')
+      setError(formatError(err, '解析失败'))
       setPhase('idle')
+    } finally {
+      setParseMessage('')
     }
   }
 
@@ -219,7 +228,9 @@ export function CreateProductDrawer({ open, onClose, onCreated }: Props) {
     if (rematchTimer.current) clearTimeout(rematchTimer.current)
     rematchTimer.current = setTimeout(() => {
       setRematching(true)
-      previewQcImport(standardFile, resultFile, undefined, next)
+      fetchQcImportPreview(standardFile, resultFile, { mapping: next }, (event) => {
+        if (event.message) setParseMessage(event.message)
+      })
         .then((data) => {
           // 只替换预览数据，绝不清理 choices。
           // 以前这里用新冲突列表过滤旧选择，用户选过的项一旦不在新列表里就被静默删掉，
@@ -227,9 +238,12 @@ export function CreateProductDrawer({ open, onClose, onCreated }: Props) {
           setPreview(data)
         })
         .catch((err: unknown) => {
-          setError(err instanceof Error ? err.message : '重新核对失败')
+          setError(formatError(err, '重新核对失败'))
         })
-        .finally(() => setRematching(false))
+        .finally(() => {
+          setRematching(false)
+          setParseMessage('')
+        })
     }, 300)
   }
 
@@ -253,7 +267,7 @@ export function CreateProductDrawer({ open, onClose, onCreated }: Props) {
     const resolutions = { ...choices }
 
     try {
-      const result = await commitQcImportWithProgress(
+      const result = await fetchQcImportCommit(
         {
           standardFile,
           resultFile,
@@ -280,7 +294,7 @@ export function CreateProductDrawer({ open, onClose, onCreated }: Props) {
         stage: 'error',
         percent: 100,
         result: null,
-        error: err instanceof Error ? err.message : '导入失败',
+        error: formatError(err, '导入失败'),
       })
     }
   }
@@ -363,7 +377,7 @@ export function CreateProductDrawer({ open, onClose, onCreated }: Props) {
                   />
                 </div>
                 {phase === 'parsing' && (
-                  <p className="text-[13px] text-[#6B7280]">正在解析两个文件…</p>
+                  <p className="text-[13px] text-[#6B7280]">{parseMessage || '正在解析两个文件…'}</p>
                 )}
               </section>
 

@@ -1,5 +1,6 @@
 'use client'
 
+import { formatError } from '@/lib/errors'
 import { useMemo, useState } from 'react'
 import { useQuery } from '@tanstack/react-query'
 import { rejudgeQcProductAction, updateQcItemAction } from '@/actions/qc-report'
@@ -132,7 +133,7 @@ export function QcStandardDrawer({
       setDraft({})
       onRejudged()
     } catch (err: unknown) {
-      setError(err instanceof Error ? err.message : '保存失败')
+      setError(formatError(err, '保存失败'))
     } finally {
       setSaving(false)
     }

@@ -1,6 +1,9 @@
 'use client'
+import { formatError } from '@/lib/errors'
 
-import { useState } from 'react'
+import { useAppError } from '@/components/common/AppErrorProvider'
+import {
+  useState } from 'react'
 import { useRouter } from 'next/navigation'
 import {
   Card,
@@ -19,7 +22,6 @@ import {
   submitHazardIdentification,
   uploadHazardAttachment,
 } from '@/actions/safety'
-import { App } from 'antd'
 
 const { Title, Text } = Typography
 
@@ -28,7 +30,7 @@ export function HazardIdentificationNewPageClient() {
   const [form] = Form.useForm()
   const [loading, setLoading] = useState(false)
   const [submitType, setSubmitType] = useState<'save' | 'submit'>('save')
-  const { message } = App.useApp()
+  const { message } = useAppError()
 
   const handleSubmit = async (saveOnly: boolean) => {
     try {
@@ -45,7 +47,7 @@ export function HazardIdentificationNewPageClient() {
       })
 
       if (createRes.code !== 200) {
-        message.error(createRes.message || '创建失败')
+        message.error(formatError({ message: createRes.message }, '创建失败'))
         setLoading(false)
         return
       }
@@ -70,7 +72,7 @@ export function HazardIdentificationNewPageClient() {
       if (!saveOnly) {
         const submitRes = await submitHazardIdentification(recordId)
         if (submitRes.code !== 200) {
-          message.error(submitRes.message || '提交失败')
+          message.error(formatError({ message: submitRes.message }, '提交失败'))
           setLoading(false)
           return
         }

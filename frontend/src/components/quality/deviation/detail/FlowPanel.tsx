@@ -146,6 +146,8 @@ export function FlowPanel({ ledger }: FlowPanelProps) {
                       <span>
                         {!applicable ? (
                           step.skip_reason ?? '本环节不适用'
+                        ) : step.system ? (
+                          '系统自动完成，无需人工处理'
                         ) : handlers.length > 0 ? (
                           <PeopleInline people={handlers} avatarSize={18} gapClassName="gap-x-2 gap-y-1" />
                         ) : step.auto_skip ? (

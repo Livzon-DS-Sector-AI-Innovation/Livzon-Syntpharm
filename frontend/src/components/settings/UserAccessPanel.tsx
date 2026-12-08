@@ -1,8 +1,22 @@
 'use client'
 
+import { useAppError } from '@/components/common/AppErrorProvider'
+import { formatError } from '@/lib/errors'
 import { useState } from 'react'
-import { useQuery, useQueryClient } from '@tanstack/react-query'
-import { Alert, App, Button, Card, Empty, Popconfirm, Skeleton, Space, Table, Tag, Tooltip, Typography } from 'antd'
+import { useQuery,
+  useQueryClient } from '@tanstack/react-query'
+import { Alert,
+  Button,
+  Card,
+  Empty,
+  Popconfirm,
+  Skeleton,
+  Space,
+  Table,
+  Tag,
+  Tooltip,
+  Typography,
+} from 'antd'
 import type { ColumnsType } from 'antd/es/table'
 import PersonSelect from '@/components/common/PersonSelect'
 import { UserAvatar } from '@/components/common/UserAvatar'
@@ -22,7 +36,7 @@ const { Text } = Typography
  * 一键停用后 invalidate 即可刷新，不再手写 loading + setState。
  */
 export default function UserAccessPanel() {
-  const { message } = App.useApp()
+  const { message } = useAppError()
   const queryClient = useQueryClient()
   const [userId, setUserId] = useState<string | undefined>()
   const [disabling, setDisabling] = useState(false)
@@ -42,7 +56,7 @@ export default function UserAccessPanel() {
     try {
       const result = await disableAllUserAccess(data.user_id)
       if (!result.ok) {
-        message.error(result.message)
+        message.error(formatError(result))
         return
       }
       message.success(`已停用 ${result.data} 条授权`)

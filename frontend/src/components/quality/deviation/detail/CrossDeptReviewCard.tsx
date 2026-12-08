@@ -1,7 +1,17 @@
 'use client'
 
-import { useCallback, useState } from 'react'
-import { App, Button, Input, Modal, Space, Tag, Typography } from 'antd'
+import { useAppError } from '@/components/common/AppErrorProvider'
+import { formatError } from '@/lib/errors'
+import { useCallback,
+  useState } from 'react'
+import {
+  Button,
+  Input,
+  Modal,
+  Space,
+  Tag,
+  Typography,
+} from 'antd'
 import { CheckCircleOutlined, ClockCircleOutlined, FileTextOutlined, RollbackOutlined } from '@ant-design/icons'
 import { approveDeviationCrossDeptRow, rejectDeviationCrossDeptRow } from '@/actions/quality'
 import type { DeviationAttachment, DeviationCrossDeptReviewer, DeviationLedgerDetail } from '@/types/quality'
@@ -28,7 +38,7 @@ function formatTime(value?: string | null): string {
  * 全部行通过后流程才流转到所属QA审核；整环节退回上一节点时所有行重置为待审核。
  */
 export function CrossDeptReviewCard({ ledger, onUpdated }: CrossDeptReviewCardProps) {
-  const { message } = App.useApp()
+  const { message } = useAppError()
   const rows = (ledger.cross_dept_reviewers ?? []) as DeviationCrossDeptReviewer[]
   const [opinions, setOpinions] = useState<Record<string, string>>({})
   const [overrideReason, setOverrideReason] = useState('')
@@ -61,7 +71,7 @@ export function CrossDeptReviewCard({ ledger, onUpdated }: CrossDeptReviewCardPr
       message.success(`「${department}」行已通过`)
       onUpdated(result.data)
     } else {
-      message.error(result.message)
+      message.error(formatError(result))
     }
   }
 
@@ -85,7 +95,7 @@ export function CrossDeptReviewCard({ ledger, onUpdated }: CrossDeptReviewCardPr
       setOpinions((prev) => ({ ...prev, [rejectingDept]: '' }))
       onUpdated(result.data)
     } else {
-      message.error(result.message)
+      message.error(formatError(result))
     }
   }
 

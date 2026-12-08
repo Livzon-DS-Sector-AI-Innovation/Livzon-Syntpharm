@@ -20,7 +20,7 @@ from datetime import UTC, date, datetime
 from typing import Any, NamedTuple, cast
 
 from fastapi import UploadFile
-from sqlalchemy import CursorResult, select, update
+from sqlalchemy import CursorResult, update
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -29,7 +29,8 @@ from app.core.exceptions import BadRequestException, ForbiddenException, NotFoun
 from app.core.llm import llm_client
 from app.modules.hr import public_api as hr_public_api
 from app.platform.audit.public_api import record_audit_log
-from app.platform.identity.models import User
+from app.platform.identity import public_api as identity_public_api
+from app.platform.permission.public_api import user_is_module_owner_or_delegate
 from app.shared.file_conversion import get_file_conversion
 
 from . import deviation_ledger_constants as constants
@@ -288,6 +289,8 @@ class DeviationLedgerService:
         self.repo = DeviationLedgerRepository(db)
         self.comment_repo = DeviationAttachmentCommentRepository(db)
         self.ai_repo = DeviationAiAnalysisRepository(db)
+        #: 模块负责人/代表判定结果按查看人缓存，列表内只查一次
+        self._module_admin_cache: dict[uuid.UUID, bool] = {}
 
     # ── 列表 / 详情 ───────────────────────────────────────────────────
 
@@ -296,6 +299,7 @@ class DeviationLedgerService:
         *,
         status: str | None = None,
         department: str | None = None,
+        title: str | None = None,
         reason_category: str | None = None,
         start_date: date | None = None,
         end_date: date | None = None,
@@ -304,15 +308,18 @@ class DeviationLedgerService:
         viewer_id: uuid.UUID | None = None,
         viewer_is_superuser: bool = False,
     ) -> tuple[list[LedgerItem], int]:
+        keyword = (title or "").strip() or None
         rows, total = await self.repo.list_items(
             status=status,
             department=department,
+            title=keyword,
             reason_category=reason_category,
             start_date=start_date,
             end_date=end_date,
             page=page,
             page_size=page_size,
         )
+        viewer_is_module_admin = await self._viewer_is_module_admin(viewer_id)
         contacts = await load_contacts(self.db)
         user_ids: set[uuid.UUID] = set()
         for row in rows:
@@ -336,10 +343,19 @@ class DeviationLedgerService:
                 now,
                 viewer_id=viewer_id,
                 viewer_is_superuser=viewer_is_superuser,
+                viewer_is_module_admin=viewer_is_module_admin,
             )
             for row in rows
         ]
         return items, total
+
+    async def _viewer_is_module_admin(self, viewer_id: uuid.UUID | None) -> bool:
+        """查看人是否为质量模块负责人/代表（内置角色，任意状态可删除台账）。"""
+        if viewer_id is None:
+            return False
+        if viewer_id not in self._module_admin_cache:
+            self._module_admin_cache[viewer_id] = await user_is_module_owner_or_delegate(self.db, viewer_id, "quality")
+        return self._module_admin_cache[viewer_id]
 
     async def get_detail(
         self,
@@ -359,8 +375,7 @@ class DeviationLedgerService:
         """创建偏差：系统编号 + 发现人默认登录人（可指定实际发现人）+ 上报人取登录人。"""
         discoverer_id = payload.discoverer_id or user_id
         if discoverer_id != user_id:
-            exists = await self.db.scalar(select(User.id).where(User.id == discoverer_id, User.is_deleted.is_(False)))  # noqa: E712
-            if exists is None:
+            if not await identity_public_api.user_exists(self.db, discoverer_id):
                 raise BadRequestException("发现人不存在")
         last_error: IntegrityError | None = None
         for attempt in range(1, _MAX_CODE_RETRY + 1):
@@ -712,6 +727,7 @@ class DeviationLedgerService:
                     {
                         "sequence": index,
                         "summary": capa.summary,
+                        "executor_id": str(capa.executor_id) if capa.executor_id else None,
                         "executor": capa.executor,
                         "expected_completion_date": capa.expected_completion_date.isoformat()
                         if capa.expected_completion_date
@@ -791,6 +807,7 @@ class DeviationLedgerService:
                 {
                     "sequence": index,
                     "summary": capa.summary.strip(),
+                    "executor_id": str(capa.executor_id) if capa.executor_id else None,
                     "executor": capa.executor,
                     "expected_completion_date": capa.expected_completion_date.isoformat()
                     if capa.expected_completion_date
@@ -808,7 +825,7 @@ class DeviationLedgerService:
     @staticmethod
     def _resolve_attachment_snapshots(row: DeviationLedger, file_ids: Sequence[uuid.UUID]) -> list[dict[str, Any]]:
         """把记录引用的 file_id 解析为台账附件的展示快照（悬挂引用直接拒绝）。"""
-        known = {str(entry.get("file_id")): entry for entry in (row.attachments or []) if isinstance(entry, dict)}
+        known = {str(entry.get("file_id")): entry for entry in _live_attachments(row)}
         snapshots: list[dict[str, Any]] = []
         for file_id in file_ids:
             entry = known.get(str(file_id))
@@ -1073,7 +1090,7 @@ class DeviationLedgerService:
         actor_name: str,
         actor_is_superuser: bool = False,
     ) -> LedgerDetail:
-        """录入最终编号并关闭偏差。"""
+        """录入最终编号并关闭偏差（仅历史待确认单据；新流程由质量负责人通过后系统自动关闭）。"""
         outcome = await submit_final_code(
             self.db,
             ledger_id=ledger_id,
@@ -1083,12 +1100,7 @@ class DeviationLedgerService:
             actor_is_superuser=actor_is_superuser,
             override_reason=payload.override_reason,
         )
-        notice = notify.to_notice(outcome.ledger, reporter_name=self._name_of(outcome, outcome.ledger.reporter_id))
-        targets = outcome.directory.refs(list(outcome.ledger.handler_ids or []))
-        reporter = outcome.directory.ref(outcome.ledger.reporter_id)
-        if reporter is not None and all(ref.id != reporter.id for ref in targets):
-            targets.append(reporter)
-        notify.spawn(notify.notify_closed(notice, actor_name=actor_name, recipients=targets))
+        self._schedule_closed_notice(outcome)
         return await self._build_detail(outcome.ledger, viewer_id=actor_id, viewer_is_superuser=actor_is_superuser)
 
     # ── AI 分析 ──────────────────────────────────────────────────────
@@ -1247,14 +1259,25 @@ class DeviationLedgerService:
         actor_id: uuid.UUID,
         actor_is_superuser: bool = False,
     ) -> LedgerDetail:
-        """删除附件元数据与对象存储文件（仅调查节点、本人提交前开放）。"""
+        """软删除附件（仅调查节点、本人提交前开放）。
+
+        只把 JSONB 元数据标记为 ``is_deleted`` 并留痕，对象存储里的原文件保留，
+        供审计追溯与误删恢复；转换缓存沿用同一 ``file_id``，无需清理。
+        """
         row = await self.repo.get_by_id_for_update(ledger_id)
         if row is None:
             raise NotFoundException("偏差记录不存在")
         self._assert_can_delete_attachment(row, actor_id, actor_is_superuser=actor_is_superuser)
 
         items = list(row.attachments or [])
-        target = next((item for item in items if str(item.get("file_id")) == str(file_id)), None)
+        target = next(
+            (
+                item
+                for item in items
+                if isinstance(item, dict) and not item.get("is_deleted") and str(item.get("file_id")) == str(file_id)
+            ),
+            None,
+        )
         if target is None:
             raise NotFoundException("附件不存在")
         referenced = any(
@@ -1267,25 +1290,36 @@ class DeviationLedgerService:
         )
         if referenced:
             raise BadRequestException("该附件已被调查记录引用，无法删除")
-        row.attachments = [item for item in items if str(item.get("file_id")) != str(file_id)]
+        deleted_at = datetime.now(UTC)
+        row.attachments = [
+            {
+                **item,
+                "is_deleted": True,
+                "deleted_at": deleted_at.isoformat(),
+                "deleted_by": str(actor_id),
+            }
+            if isinstance(item, dict) and str(item.get("file_id")) == str(file_id)
+            else item
+            for item in items
+        ]
         row.updated_by = actor_id
         #: 附件删除后批注随之软删，避免孤儿批注继续出现在汇总里
         await self.comment_repo.soft_delete_by_file(ledger_id, file_id, actor_id=actor_id)
+        await record_audit_log(
+            self.db,
+            action="deviation.attachment.delete",
+            user_id=actor_id,
+            resource_type="quality.deviation_ledger",
+            resource_id=row.id,
+            old_value={
+                "file_id": str(file_id),
+                "file_name": target.get("file_name"),
+                "size": target.get("size"),
+                "kind": target.get("kind"),
+            },
+        )
         await self.db.commit()
         await self.db.refresh(row)
-        if storage.is_enabled():
-            stale_keys = [str(target["object_key"])] if target.get("object_key") else []
-            # 转换缓存按 file_id 生成，原文件删除后不再被引用，一并清理避免对象累积
-            stale_keys.append(_preview_cache_key(ledger_id, file_id))
-            for key in stale_keys:
-                try:
-                    await asyncio.to_thread(storage.delete_object, _STORAGE_MODULE, key)
-                except Exception:  # noqa: BLE001 - 存储清理失败不回滚元数据
-                    logger.warning(
-                        "deviation attachment object delete failed",
-                        exc_info=True,
-                        extra={"app_module": "quality", "ledger_id": str(ledger_id), "object_key": key},
-                    )
         return await self._build_detail(row, viewer_id=actor_id, viewer_is_superuser=actor_is_superuser)
 
     async def get_attachment_file(
@@ -1298,7 +1332,7 @@ class DeviationLedgerService:
         if row is None:
             raise NotFoundException("偏差记录不存在")
         target = next(
-            (item for item in (row.attachments or []) if str(item.get("file_id")) == str(file_id)),
+            (item for item in _live_attachments(row) if str(item.get("file_id")) == str(file_id)),
             None,
         )
         if target is None:
@@ -1524,7 +1558,7 @@ class DeviationLedgerService:
     @staticmethod
     def _find_attachment(row: DeviationLedger, file_id: uuid.UUID) -> dict[str, Any] | None:
         """在主附件与调查记录附件快照中定位附件元数据。"""
-        for item in row.attachments or []:
+        for item in _live_attachments(row):
             if isinstance(item, dict) and str(item.get("file_id")) == str(file_id):
                 return item
         for record in row.investigation_records or []:
@@ -1549,12 +1583,10 @@ class DeviationLedgerService:
                 ids.add(comment.resolved_by)
         if not ids:
             return {}
-        result = await self.db.execute(
-            select(User.id, User.name, User.avatar_thumb, User.avatar_url).where(User.id.in_(ids))
-        )
+        briefs = await identity_public_api.resolve_user_briefs(self.db, ids)
         return {
-            str(user_id): _UserProfile(id=user_id, name=name or "-", avatar_url=avatar_thumb or avatar_url)
-            for user_id, name, avatar_thumb, avatar_url in result.all()
+            str(user_id): _UserProfile(id=user_id, name=brief.name or "-", avatar_url=brief.avatar_url)
+            for user_id, brief in briefs.items()
         }
 
     @staticmethod
@@ -1625,8 +1657,18 @@ class DeviationLedgerService:
         if row is None:
             raise NotFoundException("偏差记录不存在")
         flow = await build_flow_context(self.db, row)
-        if not _can_delete_ledger(row, actor_id, actor_is_superuser, set(flow.handlers.get("quality_head_review", []))):
-            raise ForbiddenException("当前状态下你无权删除该偏差（创建人仅草稿可删，质量负责人可删草稿/已关闭/已取消）")
+        actor_is_module_admin = await self._viewer_is_module_admin(actor_id)
+        if not _can_delete_ledger(
+            row,
+            actor_id,
+            actor_is_superuser,
+            set(flow.handlers.get("quality_head_review", [])),
+            viewer_is_module_admin=actor_is_module_admin,
+        ):
+            raise ForbiddenException(
+                "当前状态下你无权删除该偏差（创建人仅草稿可删，部门质量负责人可删草稿/已关闭/已取消，"
+                "模块负责人与模块代表可删任意状态）"
+            )
         row.is_deleted = True
         row.updated_by = actor_id
         await record_audit_log(
@@ -1696,26 +1738,13 @@ class DeviationLedgerService:
         departments = await hr_public_api.list_all_departments(self.db)
         names = [dept.name for dept in departments if dept.name and not dept.is_deleted]
         if not names:
-            rows = await self.db.execute(
-                select(User.department)
-                .where(
-                    User.is_deleted.is_(False),  # noqa: E712
-                    User.department.isnot(None),
-                    User.department != "",
-                )
-                .distinct()
-            )
-            names = [str(value) for value in rows.scalars().all() if value]
+            names = await identity_public_api.list_user_departments(self.db)
         return [OptionItem(value=name, label=name) for name in sorted(set(names))]
 
     async def investigator_options(self, keyword: str | None = None, limit: int = 50) -> list[OptionItem]:
         """调查人候选：平台用户档案（姓名 + 部门）。"""
-        stmt = select(User.id, User.name, User.department).where(User.is_deleted.is_(False))  # noqa: E712
-        if keyword:
-            stmt = stmt.where(User.name.ilike(f"%{keyword.strip()}%"))
-        stmt = stmt.order_by(User.name.asc()).limit(limit)
-        rows = (await self.db.execute(stmt)).all()
-        return [OptionItem(value=str(row.id), label=row.name or "-", description=row.department) for row in rows]
+        entries = await identity_public_api.search_user_directory(self.db, keyword, limit)
+        return [OptionItem(value=str(entry.id), label=entry.name, description=entry.department) for entry in entries]
 
     # ── 内部：详情组装 ────────────────────────────────────────────────
 
@@ -1727,6 +1756,7 @@ class DeviationLedgerService:
         viewer_is_superuser: bool = False,
     ) -> LedgerDetail:
         flow: FlowContext = await build_flow_context(self.db, row)
+        viewer_is_module_admin = await self._viewer_is_module_admin(viewer_id)
         opinion_ids, investigation_ids, uploader_ids, version_ids = _collect_detail_user_ids(row)
         extra_ids = set(opinion_ids) | set(investigation_ids) | set(uploader_ids) | set(version_ids)
         profiles = await self._load_user_profiles(row, extra_ids)
@@ -1761,6 +1791,7 @@ class DeviationLedgerService:
                     applicable=applicable,
                     skip_reason=skip_reason,
                     auto_skip=auto_skip,
+                    system=definition.system,
                     sub_items=[
                         CrossDeptStepSubItem(**payload)
                         for payload in cross_dept_row_payloads(row, flow.contacts, flow.directory)
@@ -1821,7 +1852,7 @@ class DeviationLedgerService:
                     uploaded_at=_as_datetime(entry.get("uploaded_at")),
                     kind=str(entry.get("kind") or "report"),
                 )
-                for entry in (row.attachments or [])
+                for entry in _live_attachments(row)
                 if _is_uuid(entry.get("file_id"))
             ],
             ai_analysis=AiAnalysisData(**row.ai_analysis) if row.ai_analysis else None,
@@ -1833,7 +1864,7 @@ class DeviationLedgerService:
                     root_cause_analysis=str(entry.get("root_cause_analysis") or ""),
                     risk_assessment=str(entry.get("risk_assessment") or ""),
                     capa_proposals=[
-                        CapaProposalItem(**capa)
+                        _capa_item(capa, names)
                         for capa in (entry.get("capa_proposals") or [])
                         if isinstance(capa, dict)
                     ],
@@ -1906,6 +1937,7 @@ class DeviationLedgerService:
                 viewer_id,
                 viewer_is_superuser,
                 set(flow.handlers.get("quality_head_review", [])),
+                viewer_is_module_admin=viewer_is_module_admin,
             ),
             ai_analysis_saved=_has_saved_ai_analysis(row),
             can_upload_report=can_edit_investigation and _has_saved_ai_analysis(row),
@@ -2020,14 +2052,13 @@ class DeviationLedgerService:
         ids.add(row.discoverer_id)
         ids.add(row.reporter_id)
         ids.update(row.handler_ids or [])
+        ids.update(_capa_executor_ids(row))
         if not ids:
             return {}
-        result = await self.db.execute(
-            select(User.id, User.name, User.avatar_thumb, User.avatar_url).where(User.id.in_(ids))
-        )
+        briefs = await identity_public_api.resolve_user_briefs(self.db, ids)
         return {
-            str(user_id): _UserProfile(id=user_id, name=name or "-", avatar_url=avatar_thumb or avatar_url)
-            for user_id, name, avatar_thumb, avatar_url in result.all()
+            str(user_id): _UserProfile(id=user_id, name=brief.name or "-", avatar_url=brief.avatar_url)
+            for user_id, brief in briefs.items()
         }
 
     # ── 内部：列表组装 ────────────────────────────────────────────────
@@ -2072,6 +2103,7 @@ class DeviationLedgerService:
         *,
         viewer_id: uuid.UUID | None = None,
         viewer_is_superuser: bool = False,
+        viewer_is_module_admin: bool = False,
     ) -> LedgerItem:
         is_overdue, overdue_days = self._overdue(row, now)
         handlers = resolve_step_handlers(row, contacts, directory)
@@ -2112,6 +2144,7 @@ class DeviationLedgerService:
                 viewer_id,
                 viewer_is_superuser,
                 set(handlers.get("quality_head_review", [])),
+                viewer_is_module_admin=viewer_is_module_admin,
             ),
             created_at=row.created_at,
         )
@@ -2134,11 +2167,25 @@ class DeviationLedgerService:
     def _name_of(self, outcome: TransitionOutcome, user_id: uuid.UUID) -> str:
         return outcome.directory.name(user_id) or "-"
 
+    def _schedule_closed_notice(self, outcome: TransitionOutcome) -> None:
+        """关闭通知：上报人 + 调查人 + 群聊（系统自动确认 / 历史手工录编号共用）。"""
+        ledger = outcome.ledger
+        notice = notify.to_notice(ledger, reporter_name=self._name_of(outcome, ledger.reporter_id))
+        targets = outcome.directory.refs(list(ledger.handler_ids or []))
+        reporter = outcome.directory.ref(ledger.reporter_id)
+        if reporter is not None and all(ref.id != reporter.id for ref in targets):
+            targets.append(reporter)
+        notify.spawn(notify.notify_closed(notice, actor_name=outcome.actor_name, recipients=targets))
+
     def _schedule_transition_notice(self, outcome: TransitionOutcome) -> None:
         """提交成功后异步发送流转通知（不阻塞接口、不影响事务）。
 
         退回通知发给「目标环节」处理人（新语义下状态已落到该环节待办），并抄送上报人。
+        质量负责人通过后流程直接关闭，改发「偏差已关闭」通知。
         """
+        if outcome.next_status == LedgerStatus.CLOSED.value:
+            self._schedule_closed_notice(outcome)
+            return
         ledger = outcome.ledger
         next_step = STATUS_TO_STEP.get(outcome.next_status)
         deadline_days: int | None
@@ -2308,12 +2355,10 @@ class DeviationLedgerService:
         ids: set[uuid.UUID] = {record.actor_id for record in records if record.actor_id is not None}
         if not ids:
             return {}
-        result = await self.db.execute(
-            select(User.id, User.name, User.avatar_thumb, User.avatar_url).where(User.id.in_(ids))
-        )
+        briefs = await identity_public_api.resolve_user_briefs(self.db, ids)
         return {
-            str(user_id): _UserProfile(id=user_id, name=name or "-", avatar_url=avatar_thumb or avatar_url)
-            for user_id, name, avatar_thumb, avatar_url in result.all()
+            str(user_id): _UserProfile(id=user_id, name=brief.name or "-", avatar_url=brief.avatar_url)
+            for user_id, brief in briefs.items()
         }
 
     def _assert_can_edit_investigation(
@@ -2401,8 +2446,8 @@ def _resolve_analysis_document(
     """定位分析针对的报告附件：显式 file_id 优先，缺省取最新一份报告。"""
     reports = [
         entry
-        for entry in (row.attachments or [])
-        if isinstance(entry, dict) and str(entry.get("kind") or "report") == "report" and _is_uuid(entry.get("file_id"))
+        for entry in _live_attachments(row)
+        if str(entry.get("kind") or "report") == "report" and _is_uuid(entry.get("file_id"))
     ]
     reports.sort(key=lambda entry: str(entry.get("uploaded_at") or ""))
     target: dict[str, Any] | None = None
@@ -2505,11 +2550,12 @@ def _can_delete_ledger(
     viewer_id: uuid.UUID | None,
     viewer_is_superuser: bool,
     quality_head_ids: set[uuid.UUID],
+    viewer_is_module_admin: bool = False,
 ) -> bool:
-    """删除矩阵：创建者仅草稿；质量负责人可删草稿/已关闭/已取消；超管任意状态。"""
+    """删除矩阵：超管/模块负责人/代表任意状态；创建者仅草稿；部门质量负责人可删草稿/已关闭/已取消。"""
     if viewer_id is None:
         return False
-    if viewer_is_superuser:
+    if viewer_is_superuser or viewer_is_module_admin:
         return True
     deletable = (LedgerStatus.DRAFT.value, LedgerStatus.CLOSED.value, LedgerStatus.CANCELLED.value)
     if row.status not in deletable:
@@ -2541,7 +2587,35 @@ def _has_investigation_material(row: DeviationLedger) -> bool:
             return True
         if record.get("attachments") or record.get("capa_proposals"):
             return True
-    return bool(row.attachments)
+    return bool(_live_attachments(row))
+
+
+def _capa_executor_ids(row: DeviationLedger) -> set[uuid.UUID]:
+    """调查记录 / 草稿里 CAPA 执行人的账号 ID（历史记录可能只有姓名，忽略）。"""
+    ids: set[uuid.UUID] = set()
+    for entry in (*(row.investigation_records or []), *(row.investigation_drafts or [])):
+        if not isinstance(entry, dict):
+            continue
+        for capa in entry.get("capa_proposals") or []:
+            if not isinstance(capa, dict):
+                continue
+            value = _as_uuid(capa.get("executor_id"))
+            if value is not None:
+                ids.add(value)
+    return ids
+
+
+def _capa_item(entry: dict[str, Any], names: Mapping[str, str]) -> CapaProposalItem:
+    """CAPA 条目：执行人姓名优先取账号实名，历史记录回落到存储的姓名字面值。"""
+    item = CapaProposalItem(**entry)
+    if item.executor_id is not None:
+        item.executor = names.get(str(item.executor_id)) or item.executor
+    return item
+
+
+def _live_attachments(row: DeviationLedger) -> list[dict[str, Any]]:
+    """台账当前有效（未软删）的附件元数据。"""
+    return [entry for entry in (row.attachments or []) if isinstance(entry, dict) and not entry.get("is_deleted")]
 
 
 def _can_delete_attachment(
@@ -2622,6 +2696,7 @@ def _allowed_actions(
         if is_handler or is_investigator:
             actions = ["investigate"]
     elif status == LedgerStatus.PENDING_FINAL_CODE.value:
+        #: 仅历史遗留单据可能停在该状态；新流程由系统自动确认编号，不再产生人工待办
         if is_handler:
             actions = ["final_code"]
     elif current_step in _REVIEW_STEPS and (is_handler or is_quality_head):

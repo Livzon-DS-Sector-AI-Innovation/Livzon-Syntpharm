@@ -1,8 +1,18 @@
 'use client'
 
-import { useEffect, } from 'react'
+import { useAppError } from '@/components/common/AppErrorProvider'
+import {
+  useEffect,
+  } from 'react'
 import { useQuery } from '@tanstack/react-query'
-import { App, Drawer, Form, Input, Select, Switch, Tooltip } from 'antd'
+import {
+  Drawer,
+  Form,
+  Input,
+  Select,
+  Switch,
+  Tooltip,
+} from 'antd'
 import { FileTextOutlined } from '@ant-design/icons'
 import { useEquipmentStore } from '@/stores/equipment'
 import { createInspectionTemplate, updateInspectionTemplate } from '@/actions/equipment'
@@ -13,7 +23,7 @@ const C = { navy: '#0a1530', purple: '#5645d4', slate: '#5d5b54', stone: '#a4a09
 interface Props { categories: { id: string; name: string }[]; onRefresh?: () => void }
 
 export function InspectionTemplateDrawer({ categories, onRefresh }: Props) {
-  const { message } = App.useApp()
+  const { message } = useAppError()
   const [form] = Form.useForm()
   const { inspectionTemplateDrawerOpen, editingInspectionTemplate, closeInspectionTemplateDrawer } = useEquipmentStore()
   const isNew = !editingInspectionTemplate

@@ -1,10 +1,16 @@
 
 'use client'
+import { useAppError } from '@/components/common/AppErrorProvider'
 
-import { useCallback } from 'react'
+import {
+  useCallback } from 'react'
 import { useQuery } from '@tanstack/react-query'
-import { useParams, useRouter } from 'next/navigation'
-import { Spin, Result, Button, App } from 'antd'
+import { useParams,
+  useRouter } from 'next/navigation'
+import { Spin,
+  Result,
+  Button,
+} from 'antd'
 import SopContentEditor from '@/components/safety/SopContentEditor'
 import { getRegulation, reviseRegulation } from '@/actions/safety'
 import type { OperationRegulation } from '@/types/safety'
@@ -13,7 +19,7 @@ export default function RegulationRevisePage() {
   const params = useParams()
   const router = useRouter()
   const id = params.id as string
-  const { message } = App.useApp()
+  const { message } = useAppError()
 
 
 

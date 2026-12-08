@@ -1,8 +1,19 @@
 'use client'
 
-import { useEffect, useState } from 'react'
+import { useAppError } from '@/components/common/AppErrorProvider'
+import {
+  useEffect,
+  useState } from 'react'
 import { useQuery } from '@tanstack/react-query'
-import { App, Button, Empty, Input, Result, Select, Table, Tag } from 'antd'
+import {
+  Button,
+  Empty,
+  Input,
+  Result,
+  Select,
+  Table,
+  Tag,
+} from 'antd'
 import { DownloadOutlined, ReloadOutlined, SearchOutlined } from '@ant-design/icons'
 import { getAccessRecords } from '@/actions/access-records'
 import { ACCESS_PAGE_VIEW_EVENT } from '@/lib/access-track'
@@ -74,7 +85,7 @@ function renderTarget(record: AccessRecordItem): string {
  * 页面级守卫在 `app/(dashboard)/settings/access-records/page.tsx`（RSC）。
  */
 export default function AccessRecordsClient() {
-  const { message } = App.useApp()
+  const { message } = useAppError()
   const [page, setPage] = useState(1)
   const [pageSize, setPageSize] = useState(20)
   const [eventType, setEventType] = useState<AccessEventType | undefined>()
