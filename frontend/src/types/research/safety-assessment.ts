@@ -102,6 +102,8 @@ export interface SaReactionRead {
   step_name: string
   equation_text: string | null
   equation_format: string | null
+  /** 结构文件对象键，用于下载原文件 */
+  equation_object_key: string | null
   is_balanced: boolean | null
   balance_message: string | null
   process_description: string | null
@@ -247,6 +249,26 @@ export interface SaReactionInput {
 
 /** Server Action 统一返回结构：不让异常穿透到客户端组件 */
 export type SaActionResult = { ok: true; message?: string } | { ok: false; message: string }
+
+/* ------------------------------------------------------------------ 附件上传 */
+
+/** 四类附件的类型键，对应后端 `/reactions/{id}/files/{kind}` */
+export type SaFileKind = 'equation' | 'thermal-report' | 'process-description' | 'sds'
+
+export const SA_FILE_KIND_LABELS: Record<SaFileKind, string> = {
+  equation: '化学方程式文件',
+  'thermal-report': '放热研究报告',
+  'process-description': '工艺描述',
+  sds: '物质 SDS',
+}
+
+/** 上传接口返回，对应后端 `schemas.SaUploadResult` */
+export interface SaUploadResult {
+  object_key: string
+  file_name: string
+  file_size: number
+  content_type: string | null
+}
 
 /* ------------------------------------------------------------ GB/T 42300 五项评级 */
 

@@ -1,5 +1,6 @@
 import { apiFetchData, getApiBaseUrl } from '@/lib/api/server/base'
 import type {
+  SaFileKind,
   SaGbtThermalResult,
   SaMaterialInput,
   SaMaterialRead,
@@ -10,6 +11,7 @@ import type {
   SaReactionRead,
   SaThermalParams,
   SaThermalStudyRead,
+  SaUploadResult,
 } from '@/types/research/safety-assessment'
 
 /**
@@ -106,3 +108,26 @@ export async function upsertSaThermal(
 export async function fetchSaThermalGrading(reactionId: string): Promise<SaGbtThermalResult> {
   return apiFetchData<SaGbtThermalResult>(saUrl(`/reactions/${reactionId}/thermal/grading`))
 }
+
+/**
+ * 上传评估附件（multipart）。
+ *
+ * 四类附件共用同一形态，只有 SDS 额外带 `cas_number` 查询参数（用于关联危害档案）。
+ * 上传结构文件时后端会顺手解析方程式并写回配平结论。
+ */
+export async function uploadSaFile(
+  kind: SaFileKind,
+  reactionId: string,
+  file: Blob,
+  fileName: string,
+  casNumber?: string | null,
+): Promise<SaUploadResult> {
+  const form = new FormData()
+  form.append('file', file, fileName)
+  const query = kind === 'sds' && casNumber ? `?${new URLSearchParams({ cas_number: casNumber })}` : ''
+  return apiFetchData<SaUploadResult>(saUrl(`/reactions/${reactionId}/files/${kind}${query}`), {
+    method: 'POST',
+    body: form,
+  })
+}
+

@@ -21,6 +21,8 @@ import {
   type SaProjectOverviewItem,
 } from '@/types/research/safety-assessment'
 
+import { formatDateTime } from './safety-assessment/format'
+
 const GRADE_OPTIONS = [
   { value: 'all', label: '全部等级' },
   { value: 'unknown', label: '未评估' },
@@ -28,18 +30,6 @@ const GRADE_OPTIONS = [
   { value: 'medium', label: '中风险' },
   { value: 'high', label: '高风险' },
 ]
-
-function pad(value: number): string {
-  return value < 10 ? `0${value}` : String(value)
-}
-
-/** 只展示到分钟，避免卡片里出现毫秒与时区噪音 */
-function formatDateTime(value: string | null): string {
-  if (!value) return '暂无'
-  const date = new Date(value)
-  if (Number.isNaN(date.getTime())) return value
-  return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())} ${pad(date.getHours())}:${pad(date.getMinutes())}`
-}
 
 function ProjectCard({ item }: { item: SaProjectOverviewItem }) {
   const grade = normalizeGrade(item.max_grade)

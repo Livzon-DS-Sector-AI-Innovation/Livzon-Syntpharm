@@ -15,6 +15,7 @@ import {
   type SaReactionDetail,
 } from '@/types/research/safety-assessment'
 
+import { FilesPanel } from './FilesPanel'
 import { formatDateTime } from './format'
 import { MaterialsPanel } from './MaterialsPanel'
 import { PlaceholderPanel } from './PlaceholderPanel'
@@ -123,9 +124,10 @@ export function ReactionWorkspace({ reaction, thermalGrading, canCreate, canUpda
         style={{ marginTop: 12 }}
         defaultActiveKey="overview"
         items={[
-          { key: 'overview', label: '概览', children: overview },
+          { key: 'overview', label: '概览', children: overview, forceRender: true },
           {
             key: 'materials',
+            forceRender: true,
             label: `物料${reaction.materials.length > 0 ? ` (${reaction.materials.length})` : ''}`,
             children: (
               <MaterialsPanel
@@ -139,6 +141,7 @@ export function ReactionWorkspace({ reaction, thermalGrading, canCreate, canUpda
           },
           {
             key: 'process',
+            forceRender: true,
             label: '工艺',
             children: (
               <PlaceholderPanel
@@ -151,6 +154,7 @@ export function ReactionWorkspace({ reaction, thermalGrading, canCreate, canUpda
           },
           {
             key: 'heat',
+            forceRender: true,
             label: '热释放',
             children: (
               <ThermalPanel
@@ -163,6 +167,7 @@ export function ReactionWorkspace({ reaction, thermalGrading, canCreate, canUpda
           },
           {
             key: 'charging',
+            forceRender: true,
             label: '投料风险',
             children: (
               <PlaceholderPanel
@@ -175,6 +180,7 @@ export function ReactionWorkspace({ reaction, thermalGrading, canCreate, canUpda
           },
           {
             key: 'hazop',
+            forceRender: true,
             label: 'HAZOP',
             children: (
               <PlaceholderPanel
@@ -187,18 +193,13 @@ export function ReactionWorkspace({ reaction, thermalGrading, canCreate, canUpda
           },
           {
             key: 'files',
+            forceRender: true,
             label: '文件',
-            children: (
-              <PlaceholderPanel
-                title="附件管理"
-                phase="第 2 期"
-                description="管理该反应的化学方程式文件、放热报告 PDF、工艺描述与其他支撑材料。"
-                planned={['文件上传（方程式 / 放热报告 / 工艺描述）', '文件列表与下载', '删除与重新解析']}
-              />
-            ),
+            children: <FilesPanel reaction={reaction} canUpdate={canUpdate} />,
           },
           {
             key: 'wastes',
+            forceRender: true,
             label: '废料',
             children: (
               <PlaceholderPanel

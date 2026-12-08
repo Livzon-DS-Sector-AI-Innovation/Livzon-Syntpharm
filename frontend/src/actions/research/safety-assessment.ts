@@ -10,9 +10,11 @@ import {
   fetchSaThermalGrading,
   updateSaMaterial,
   updateSaReaction,
+  uploadSaFile,
   upsertSaThermal,
 } from '@/lib/api/server/research/safety-assessment'
 import type {
+  SaFileKind,
   SaGbtThermalResult,
   SaMaterialInput,
   SaMaterialRead,
@@ -20,6 +22,7 @@ import type {
   SaReactionRead,
   SaThermalParams,
   SaThermalStudyRead,
+  SaUploadResult,
 } from '@/types/research/safety-assessment'
 
 /**
@@ -152,5 +155,34 @@ export async function fetchThermalGradingAction(reactionId: string): Promise<SaW
     return { ok: true, data: await fetchSaThermalGrading(reactionId) }
   } catch (error) {
     return { ok: false, message: toMessage(error, '评级计算失败') }
+  }
+}
+
+/**
+ * 上传评估附件。
+ *
+ * 客户端把 `File` 放进 FormData 提交；文件名单独放在 `file_name` 字段，
+ * 因为表单里的 File 对象经序列化后不一定保留原始名字。
+ */
+export async function uploadSaFileAction(
+  reactionId: string,
+  kind: SaFileKind,
+  formData: FormData,
+): Promise<SaWriteResult<SaUploadResult>> {
+  const file = formData.get('file')
+  if (!(file instanceof Blob) || file.size === 0) {
+    return { ok: false, message: '请选择要上传的文件' }
+  }
+  const rawName = formData.get('file_name')
+  const fileName = typeof rawName === 'string' && rawName ? rawName : 'upload'
+  const rawCas = formData.get('cas_number')
+  const casNumber = typeof rawCas === 'string' && rawCas.trim() ? rawCas.trim() : null
+
+  try {
+    const data = await uploadSaFile(kind, reactionId, file, fileName, casNumber)
+    revalidatePath(LIST_PATH)
+    return { ok: true, data }
+  } catch (error) {
+    return { ok: false, message: toMessage(error, '上传失败') }
   }
 }

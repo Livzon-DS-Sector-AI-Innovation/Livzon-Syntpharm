@@ -20,8 +20,9 @@ from app.core.config import get_settings
 from app.core.exceptions import AppException
 from app.modules.research.safety_assessment import repository as repo
 from app.modules.research.safety_assessment.constants import EQUATION_FORMATS
-from app.modules.research.safety_assessment.models import SaSdsFile, SaThermalStudy
+from app.modules.research.safety_assessment.models import SaReaction, SaSdsFile, SaThermalStudy
 from app.modules.research.safety_assessment.schemas import SaUploadResult
+from app.modules.research.safety_assessment.service import equation as equation_service
 
 logger = logging.getLogger(__name__)
 
@@ -136,14 +137,61 @@ async def attach_structure_file(
     if reaction is None:
         raise AppException(status_code=404, message="反应评估不存在或已删除")
 
-    result, _content = await save_upload(
+    result, content = await save_upload(
         file, reaction.project_id, reaction_id, STRUCTURE_EXTS, "请把 ChemDraw 文件另存为 .cdxml 后再上传"
     )
     reaction.equation_object_key = result.object_key
     reaction.equation_format = guess_equation_format(result.file_name)
     reaction.updated_by = user_id
+
+    # 上传即解析：结构文件的价值就在方程式与配平结论，只存不解析等于没上传。
+    # 解析失败不回滚上传（文件已落盘），把原因写进 balance_message 交给人看。
+    _apply_equation_result(reaction, reaction.equation_format, content, reaction_id)
     await db.flush()
     return result
+
+
+def _equation_text(reactants: list[str], products: list[str]) -> str | None:
+    """把解析出的物质清单拼成 `A + B -> C` 形式的方程式文本。"""
+    if not reactants and not products:
+        return None
+    left = " + ".join(reactants) or "?"
+    right = " + ".join(products) or "?"
+    return f"{left} -> {right}"
+
+
+def _apply_equation_result(
+    reaction: SaReaction,
+    equation_format: str | None,
+    content: bytes,
+    reaction_id: uuid.UUID,
+) -> None:
+    """调用方程式解析并把结论写回反应；任何失败都降级为提示，不抛给上传接口。"""
+    try:
+        parsed = equation_service.assess_equation(equation_format, content)
+    except AppException as error:
+        # 本次文件解析不了，旧文件的方程式文本必须清掉，否则会张冠李戴。
+        reaction.equation_text = None
+        reaction.is_balanced = None
+        reaction.balance_message = f"自动解析失败：{error.message}"
+        logger.warning(
+            "safety assessment equation parse rejected",
+            extra={"reaction_id": str(reaction_id), "biz_module": "research", "reason": error.message},
+        )
+        return
+    except Exception:
+        reaction.equation_text = None
+        reaction.is_balanced = None
+        reaction.balance_message = "自动解析失败，请手工核对方程式"
+        logger.exception(
+            "safety assessment equation parse crashed",
+            extra={"reaction_id": str(reaction_id), "biz_module": "research"},
+        )
+        return
+
+    reaction.equation_text = _equation_text(parsed.reactants, parsed.products)
+    reaction.is_balanced = parsed.is_balanced
+    reaction.balance_message = parsed.message
 
 
 async def attach_thermal_report(

@@ -84,6 +84,7 @@ class ReactionRead(BaseModel):
     step_name: str
     equation_text: str | None
     equation_format: str | None
+    equation_object_key: str | None = Field(default=None, description="结构文件对象键，供下载代理使用")
     is_balanced: bool | None
     balance_message: str | None
     process_description: str | None
