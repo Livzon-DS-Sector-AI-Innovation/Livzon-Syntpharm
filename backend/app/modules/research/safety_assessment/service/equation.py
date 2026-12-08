@@ -1,8 +1,10 @@
 """反应方程式解析与配平校验。
 
-只做「元素守恒」层面的校验，不依赖 rdkit / openbabel：
 - `.cdxml` 用标准库 ElementTree 读原子与元素符号，按箭头左右分反应物/产物
-- `.int`（MDL Rxnfile/CTfile 文本）按固定列宽数原子
+- `.int` 分两条路：
+  * InDraw 压缩格式（`INDRAW_INT_COMPRESSED`）交给 `in_draw_parser`，
+    用 RDKit 建分子，可给出 SMILES、精确分子式与物质名称；
+  * 标准 MDL（V2000）按固定列宽数原子，只做元素守恒校验
 - `.cdx` 二进制格式需用户另存为 cdxml（v1 决策 Q8 同类处理）
 
 配平只比较元素个数，能拦住「产物写错/漏产物」这类最常见错误；
@@ -14,6 +16,7 @@ from __future__ import annotations
 import logging
 import xml.etree.ElementTree as ET
 from dataclasses import dataclass, field
+from typing import Any
 
 from app.core.exceptions import AppException
 
@@ -70,6 +73,8 @@ class EquationResult:
     reactants: list[str] = field(default_factory=list)
     products: list[str] = field(default_factory=list)
     element_delta: dict[str, int] = field(default_factory=dict)
+    #: 带 SMILES/名称/分子式的物质明细；只有 InDraw 解析能给出，通用 MDL 解析为空
+    substances: list[dict[str, Any]] = field(default_factory=list)
 
 
 def _symbol(raw: str | None) -> str:
@@ -242,12 +247,51 @@ def parse_int(text: str) -> dict[str, int]:
     return counts
 
 
+def _assess_indraw(content: bytes) -> EquationResult | None:
+    """内容为 InDraw 压缩格式时用专用解析器；否则返回 None 交给通用 MDL 逻辑。"""
+    from app.modules.research.safety_assessment.service import in_draw_parser
+
+    if not in_draw_parser.is_indraw(content):
+        return None
+
+    equation = in_draw_parser.parse_indraw(content)
+    if equation is None:
+        raise AppException(status_code=400, message="InDraw 文件里没有读到分子结构")
+
+    substances: list[dict[str, Any]] = []
+    for role, items in (("reactant", equation.reactants), ("product", equation.products)):
+        for item in items:
+            substances.append(
+                {
+                    "role": role,
+                    "smiles": item.smiles,
+                    "formula": item.formula,
+                    "name": item.name,
+                    "coefficient": item.coefficient,
+                }
+            )
+
+    return EquationResult(
+        is_balanced=equation.is_balanced,
+        message=equation.balance_message,
+        reactants=[item.formula or item.smiles for item in equation.reactants],
+        products=[item.formula or item.smiles for item in equation.products],
+        element_delta=equation.element_delta,
+        substances=substances,
+    )
+
+
 def assess_equation(equation_format: str | None, content: bytes) -> EquationResult:
     fmt = (equation_format or "").lower()
     if fmt == "cdxml":
         text = content.decode("utf-8", errors="replace")
         return parse_cdxml(text)
     if fmt == "int":
+        # InDraw 导出的 .int 是 base64+gzip 包裹的「JSON 元数据 + MDL」，
+        # 反应箭头与分子分组只在元数据里，必须先按专用格式解，再退回通用 MDL 解析。
+        indraw = _assess_indraw(content)
+        if indraw is not None:
+            return indraw
         counts = parse_int(content.decode("latin-1", errors="replace"))
         if not counts:
             raise AppException(status_code=400, message=".int 文件里没有读到原子")

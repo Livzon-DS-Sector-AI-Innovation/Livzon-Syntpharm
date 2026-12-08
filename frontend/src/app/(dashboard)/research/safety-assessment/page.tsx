@@ -20,7 +20,12 @@ export default async function SafetyAssessmentPage() {
     return <NoAccessResult title="请先登录" subTitle="登录后即可查看反应安全评估。" />
   }
 
-  if (!(await hasPermission(PERM.researchSafetyAssessmentRead))) {
+  const [canRead, canCreateProject] = await Promise.all([
+    hasPermission(PERM.researchSafetyAssessmentRead),
+    hasPermission(PERM.researchProjectCreate),
+  ])
+
+  if (!canRead) {
     return (
       <NoAccessResult subTitle="查看反应安全评估需要「反应安全评估查看」权限，请联系管理员为你的账号分配。" />
     )
@@ -34,5 +39,5 @@ export default async function SafetyAssessmentPage() {
     console.warn('反应安全评估总览加载失败:', error)
   }
 
-  return <SafetyAssessmentOverview initialData={initialData} />
+  return <SafetyAssessmentOverview initialData={initialData} canCreateProject={canCreateProject} />
 }

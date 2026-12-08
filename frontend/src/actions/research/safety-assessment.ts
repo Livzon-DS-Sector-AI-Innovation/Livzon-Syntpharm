@@ -4,6 +4,7 @@ import { revalidatePath } from 'next/cache'
 
 import {
   createSaMaterial,
+  createSaProject,
   createSaReaction,
   deleteSaMaterial,
   deleteSaReaction,
@@ -18,6 +19,8 @@ import type {
   SaGbtThermalResult,
   SaMaterialInput,
   SaMaterialRead,
+  SaProjectCreateInput,
+  SaProjectInfo,
   SaReactionInput,
   SaReactionRead,
   SaThermalParams,
@@ -42,6 +45,17 @@ export type SaVoidResult = { ok: true; message?: string } | { ok: false; message
 function toMessage(error: unknown, fallback: string): string {
   if (error instanceof Error && error.message) return error.message
   return fallback
+}
+
+/** 在安全评估页新建研发项目：数据写入 research.rd_projects，与研发项目模块共用同一份主数据 */
+export async function createSaProjectAction(input: SaProjectCreateInput): Promise<SaWriteResult<SaProjectInfo>> {
+  try {
+    const data = await createSaProject(input)
+    revalidatePath(LIST_PATH)
+    return { ok: true, data }
+  } catch (error) {
+    return { ok: false, message: toMessage(error, '创建项目失败') }
+  }
 }
 
 export async function createReactionAction(

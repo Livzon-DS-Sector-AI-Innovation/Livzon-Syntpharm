@@ -1,15 +1,18 @@
 'use client'
 
-import { useState } from 'react'
+import { useState, useTransition } from 'react'
 import Link from 'next/link'
 import { useQuery } from '@tanstack/react-query'
-import { Alert, Button, Card, Col, Empty, Input, Row, Select, Spin, Statistic, Tag } from 'antd'
+import { Alert, App, Button, Card, Col, Empty, Form, Input, Modal, Row, Select, Spin, Statistic, Tag } from 'antd'
 import {
   AlertOutlined,
   ClockCircleOutlined,
   ExperimentOutlined,
+  PlusOutlined,
   SafetyCertificateOutlined,
 } from '@ant-design/icons'
+
+import { createSaProjectAction } from '@/actions/research/safety-assessment'
 import { fetchSafetyOverview } from '@/lib/api/client/research/safety-assessment'
 import { queryKeys } from '@/lib/query/keys'
 import {
@@ -18,6 +21,7 @@ import {
   SA_GRADE_TAG_COLORS,
   normalizeGrade,
   type SaOverviewResponse,
+  type SaProjectCreateInput,
   type SaProjectOverviewItem,
 } from '@/types/research/safety-assessment'
 
@@ -112,10 +116,29 @@ function ProjectCard({ item }: { item: SaProjectOverviewItem }) {
   )
 }
 
-export function SafetyAssessmentOverview({ initialData }: { initialData: SaOverviewResponse }) {
+interface SafetyAssessmentOverviewProps {
+  initialData: SaOverviewResponse
+  /** 是否显示「新建项目」入口（需要 research:project:create 权限） */
+  canCreateProject?: boolean
+}
+
+interface CreateProjectFormValues {
+  name: string
+  api_name: string
+  cas_number?: string
+}
+
+export function SafetyAssessmentOverview({
+  initialData,
+  canCreateProject = false,
+}: SafetyAssessmentOverviewProps) {
+  const { message } = App.useApp()
   const [searchText, setSearchText] = useState('')
   const [keyword, setKeyword] = useState('')
   const [grade, setGrade] = useState('all')
+  const [createOpen, setCreateOpen] = useState(false)
+  const [creating, startCreating] = useTransition()
+  const [createForm] = Form.useForm<CreateProjectFormValues>()
 
   const { data, isFetching, isError, error, refetch } = useQuery({
     queryKey: queryKeys.researchSafetyOverview(keyword, grade),
@@ -136,6 +159,26 @@ export function SafetyAssessmentOverview({ initialData }: { initialData: SaOverv
     { key: 'pending', title: '待评估反应', value: stats.pending_total, color: '#FAAD14', icon: <ClockCircleOutlined /> },
   ]
 
+  function handleCreateProject(values: CreateProjectFormValues) {
+    const input: SaProjectCreateInput = {
+      name: values.name.trim(),
+      api_name: values.api_name.trim(),
+      cas_number: values.cas_number?.trim() || null,
+    }
+    startCreating(async () => {
+      const result = await createSaProjectAction(input)
+      if (!result.ok) {
+        message.error(result.message)
+        return
+      }
+      message.success('项目已创建')
+      setCreateOpen(false)
+      createForm.resetFields()
+      // 总览数据由 useQuery 持有，创建后主动重取一次，新卡片立即出现
+      await refetch()
+    })
+  }
+
   return (
     <div>
       <div
@@ -155,6 +198,11 @@ export function SafetyAssessmentOverview({ initialData }: { initialData: SaOverv
           </p>
         </div>
         <div style={{ display: 'flex', gap: 8, alignItems: 'center' }}>
+          {canCreateProject && (
+            <Button type="primary" icon={<PlusOutlined />} onClick={() => setCreateOpen(true)}>
+              新建项目
+            </Button>
+          )}
           <Input.Search
             allowClear
             placeholder="按品种名搜索"
@@ -221,6 +269,40 @@ export function SafetyAssessmentOverview({ initialData }: { initialData: SaOverv
           ))}
         </Row>
       )}
+
+      <Modal
+        title="新建项目"
+        open={createOpen}
+        onCancel={() => setCreateOpen(false)}
+        onOk={() => createForm.submit()}
+        okText="创建"
+        cancelText="取消"
+        confirmLoading={creating}
+        destroyOnHidden
+      >
+        <div style={{ fontSize: 12, color: '#86909C', marginBottom: 12 }}>
+          项目写入研发主数据，会同时出现在「研发管理 → 研发项目」列表里。
+        </div>
+        <Form form={createForm} layout="vertical" onFinish={handleCreateProject}>
+          <Form.Item
+            name="name"
+            label="品种名称"
+            rules={[{ required: true, message: '请输入品种名称' }, { max: 200, message: '最多 200 个字符' }]}
+          >
+            <Input placeholder="例如：头孢克肟" />
+          </Form.Item>
+          <Form.Item
+            name="api_name"
+            label="API 全称"
+            rules={[{ required: true, message: '请输入 API 全称' }, { max: 200, message: '最多 200 个字符' }]}
+          >
+            <Input placeholder="例如：头孢克肟" />
+          </Form.Item>
+          <Form.Item name="cas_number" label="CAS 号" extra="可留空，后续在研发项目里补填">
+            <Input placeholder="例如：79350-37-1" />
+          </Form.Item>
+        </Form>
+      </Modal>
     </div>
   )
 }

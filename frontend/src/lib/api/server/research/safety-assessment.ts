@@ -5,6 +5,7 @@ import type {
   SaMaterialInput,
   SaMaterialRead,
   SaOverviewResponse,
+  SaProjectCreateInput,
   SaProjectInfo,
   SaReactionDetail,
   SaReactionInput,
@@ -35,6 +36,19 @@ export async function fetchSafetyOverview(): Promise<SaOverviewResponse> {
 /** 研发项目基本信息（工作台头部：项目名、编号、负责人、阶段） */
 export async function fetchSaProject(projectId: string): Promise<SaProjectInfo> {
   return apiFetchData<SaProjectInfo>(`${getApiBaseUrl()}/api/v1/research/rd-projects/${projectId}`)
+}
+
+/**
+ * 新建研发项目。
+ *
+ * 安全评估页的入口也写研发主数据（`research.rd_projects`），不另建一套项目表，
+ * 否则研发项目模块与安全评估会各有一套互不相通的项目。
+ */
+export async function createSaProject(input: SaProjectCreateInput): Promise<SaProjectInfo> {
+  return apiFetchData<SaProjectInfo>(`${getApiBaseUrl()}/api/v1/research/rd-projects`, {
+    method: 'POST',
+    body: JSON.stringify(input),
+  })
 }
 
 /** 项目下的反应步骤列表（按步骤号升序） */

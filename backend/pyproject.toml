@@ -35,6 +35,8 @@ dependencies = [
     "croniter>=6.2.2",
     "fastmcp>=3.4.2",
     "pillow>=10.0.0",
+    # 反应安全评估：解析 InDraw 压缩 .int 后构建分子，计算精确分子式/SMILES
+    "rdkit>=2024.9",
     "opencv-python>=4.0.0",
     "beautifulsoup4>=4.12.0",
     "mammoth>=1.8.0",

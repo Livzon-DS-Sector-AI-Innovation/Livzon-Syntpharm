@@ -239,6 +239,14 @@ export const SA_STAGE_LABELS: Record<string, string> = {
   closed: '已结项',
 }
 
+/** 在安全评估页新建研发项目时提交的字段（写入研发主数据 research.rd_projects） */
+export interface SaProjectCreateInput {
+  name: string
+  api_name: string
+  cas_number?: string | null
+  notes?: string | null
+}
+
 /** 新增/编辑反应时提交的字段 */
 export interface SaReactionInput {
   step_no: number

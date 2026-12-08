@@ -11,6 +11,7 @@ import logging
 import re
 import uuid
 from pathlib import Path
+from typing import Any
 
 from fastapi import UploadFile
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -20,7 +21,7 @@ from app.core.config import get_settings
 from app.core.exceptions import AppException
 from app.modules.research.safety_assessment import repository as repo
 from app.modules.research.safety_assessment.constants import EQUATION_FORMATS
-from app.modules.research.safety_assessment.models import SaReaction, SaSdsFile, SaThermalStudy
+from app.modules.research.safety_assessment.models import SaMaterial, SaReaction, SaSdsFile, SaThermalStudy
 from app.modules.research.safety_assessment.schemas import SaUploadResult
 from app.modules.research.safety_assessment.service import equation as equation_service
 
@@ -146,9 +147,53 @@ async def attach_structure_file(
 
     # 上传即解析：结构文件的价值就在方程式与配平结论，只存不解析等于没上传。
     # 解析失败不回滚上传（文件已落盘），把原因写进 balance_message 交给人看。
-    _apply_equation_result(reaction, reaction.equation_format, content, reaction_id)
+    parsed = _apply_equation_result(reaction, reaction.equation_format, content, reaction_id)
+    if parsed is not None and parsed.substances:
+        await _sync_materials_from_equation(db, reaction_id, parsed.substances, user_id)
     await db.flush()
     return result
+
+
+async def _sync_materials_from_equation(
+    db: AsyncSession,
+    reaction_id: uuid.UUID,
+    substances: list[dict[str, Any]],
+    user_id: uuid.UUID | None,
+) -> None:
+    """把解析出的反应物/产物补进物料清单。
+
+    只追加、不删改已有行：物料可能已经人工维护过，自动解析不能覆盖人的输入。
+    按「角色 + 名称」去重，重复上传同一文件不会产生重复物料。
+    """
+    existing = await repo.list_materials(db, reaction_id)
+    seen = {(row.role, row.name) for row in existing}
+    order = len(existing)
+
+    for item in substances:
+        role = item.get("role")
+        if role not in ("reactant", "product"):
+            continue
+        name = (item.get("name") or item.get("formula") or item.get("smiles") or "").strip()
+        if not name:
+            continue
+        name = name[:200]
+        if (role, name) in seen:
+            continue
+        smiles = item.get("smiles")
+        db.add(
+            SaMaterial(
+                reaction_id=reaction_id,
+                role=role,
+                name=name,
+                molecular_formula=(item.get("formula") or None),
+                notes=(f"SMILES: {smiles}" if smiles else None),
+                sort_order=order,
+                created_by=user_id,
+                updated_by=user_id,
+            )
+        )
+        seen.add((role, name))
+        order += 1
 
 
 def _equation_text(reactants: list[str], products: list[str]) -> str | None:
@@ -165,7 +210,7 @@ def _apply_equation_result(
     equation_format: str | None,
     content: bytes,
     reaction_id: uuid.UUID,
-) -> None:
+) -> equation_service.EquationResult | None:
     """调用方程式解析并把结论写回反应；任何失败都降级为提示，不抛给上传接口。"""
     try:
         parsed = equation_service.assess_equation(equation_format, content)
@@ -178,7 +223,7 @@ def _apply_equation_result(
             "safety assessment equation parse rejected",
             extra={"reaction_id": str(reaction_id), "biz_module": "research", "reason": error.message},
         )
-        return
+        return None
     except Exception:
         reaction.equation_text = None
         reaction.is_balanced = None
@@ -187,11 +232,12 @@ def _apply_equation_result(
             "safety assessment equation parse crashed",
             extra={"reaction_id": str(reaction_id), "biz_module": "research"},
         )
-        return
+        return None
 
     reaction.equation_text = _equation_text(parsed.reactants, parsed.products)
     reaction.is_balanced = parsed.is_balanced
     reaction.balance_message = parsed.message
+    return parsed
 
 
 async def attach_thermal_report(
