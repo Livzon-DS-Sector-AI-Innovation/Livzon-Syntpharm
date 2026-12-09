@@ -13,6 +13,8 @@ import {
   normalizeReactionStatus,
   type SaGbtThermalResult,
   type SaReactionDetail,
+  type SaRegulatoryHit,
+  type SaRegulatoryList,
   type SaSdsFile,
 } from '@/types/research/safety-assessment'
 
@@ -29,6 +31,10 @@ interface ReactionWorkspaceProps {
   thermalGrading: SaGbtThermalResult | null
   /** 首屏 SDS 列表（文件页签用），避免打开页签时先闪空态 */
   sdsFiles: SaSdsFile[]
+  /** 该反应物料的法规命中（概览页签展示） */
+  regulatoryHits: SaRegulatoryHit[]
+  /** 法规清单定义，用于把 list_id 映射成清单名称 */
+  regulatoryLists: SaRegulatoryList[]
   canCreate: boolean
   canUpdate: boolean
   canDelete: boolean
@@ -44,12 +50,17 @@ export function ReactionWorkspace({
   reaction,
   thermalGrading,
   sdsFiles,
+  regulatoryHits,
+  regulatoryLists,
   canCreate,
   canUpdate,
   canDelete,
 }: ReactionWorkspaceProps) {
   const status = normalizeReactionStatus(reaction.status)
   const grade = normalizeGrade(reaction.latest_grade)
+
+  /** list_id → 清单名称；找不到时回退成「法规」 */
+  const listNameOf = (listId: string) => regulatoryLists.find((item) => item.id === listId)?.name ?? '法规'
 
   const overview = (
     <div>
@@ -112,7 +123,43 @@ export function ReactionWorkspace({
             放热参数{' '}
             <b>{reaction.thermal?.params ? '已录入' : '未录入'}</b>
           </span>
+          <span style={{ fontSize: 13 }}>
+            法规命中 <b>{regulatoryHits.length}</b> 条
+          </span>
         </Space>
+      </Card>
+
+      <Card
+        size="small"
+        title="法规命中"
+        style={{ marginTop: 12 }}
+        styles={{ body: { padding: 12 } }}
+        extra={
+          <Link href="/research/safety-assessment/regulatory">
+            <Button size="small" type="link">
+              查看清单
+            </Button>
+          </Link>
+        }
+      >
+        {regulatoryHits.length === 0 ? (
+          <div style={{ fontSize: 13, color: '#86909C' }}>
+            该反应的物料未命中任何法规清单（也可能物料还没有登记 CAS 号）。
+          </div>
+        ) : (
+          <Space orientation="vertical" size={6} style={{ width: '100%' }}>
+            {regulatoryHits.map((hit) => (
+              <div key={hit.id} style={{ fontSize: 13, display: 'flex', gap: 8, alignItems: 'center', flexWrap: 'wrap' }}>
+                <Tag color="red">{listNameOf(hit.list_id)}</Tag>
+                <span>
+                  {hit.material_name}（CAS {hit.cas_number}）
+                </span>
+                {hit.category && <span style={{ color: '#86909C' }}>{hit.category}</span>}
+                {hit.limit_value && <span style={{ color: '#FA8C16' }}>限值 {hit.limit_value}</span>}
+              </div>
+            ))}
+          </Space>
+        )}
       </Card>
     </div>
   )

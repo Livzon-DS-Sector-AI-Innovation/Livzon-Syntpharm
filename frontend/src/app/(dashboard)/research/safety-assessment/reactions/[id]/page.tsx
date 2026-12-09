@@ -1,10 +1,22 @@
 import { getCurrentUser } from '@/actions/auth'
 import { ReactionWorkspace } from '@/components/research'
 import { NoAccessResult } from '@/components/settings'
-import { fetchSaReactionDetail, fetchSaSdsList, fetchSaThermalGrading } from '@/lib/api/server/research/safety-assessment'
+import {
+  fetchSaReactionDetail,
+  fetchSaReactionRegulatoryHits,
+  fetchSaRegulatoryLists,
+  fetchSaSdsList,
+  fetchSaThermalGrading,
+} from '@/lib/api/server/research/safety-assessment'
 import { PERM } from '@/lib/permissions/codes'
 import { hasPermission } from '@/lib/permissions/server'
-import type { SaGbtThermalResult, SaReactionDetail, SaSdsFile } from '@/types/research/safety-assessment'
+import type {
+  SaGbtThermalResult,
+  SaReactionDetail,
+  SaRegulatoryHit,
+  SaRegulatoryList,
+  SaSdsFile,
+} from '@/types/research/safety-assessment'
 
 export const dynamic = 'force-dynamic'
 
@@ -62,11 +74,25 @@ export default async function SafetyAssessmentReactionPage({ params }: { params:
     console.warn('SDS 列表加载失败:', error)
   }
 
+  // 法规命中与清单名称：概览页签展示"该反应涉及哪些受管制物质"
+  let regulatoryHits: SaRegulatoryHit[] = []
+  let regulatoryLists: SaRegulatoryList[] = []
+  try {
+    ;[regulatoryHits, regulatoryLists] = await Promise.all([
+      fetchSaReactionRegulatoryHits(id),
+      fetchSaRegulatoryLists(),
+    ])
+  } catch (error) {
+    console.warn('法规命中加载失败:', error)
+  }
+
   return (
     <ReactionWorkspace
       reaction={reaction}
       thermalGrading={thermalGrading}
       sdsFiles={sdsFiles}
+      regulatoryHits={regulatoryHits}
+      regulatoryLists={regulatoryLists}
       canCreate={canCreate}
       canUpdate={canUpdate}
       canDelete={canDelete}

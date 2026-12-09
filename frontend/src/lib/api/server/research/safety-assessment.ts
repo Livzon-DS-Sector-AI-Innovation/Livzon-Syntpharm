@@ -10,6 +10,8 @@ import type {
   SaReactionDetail,
   SaReactionInput,
   SaReactionRead,
+  SaRegulatoryHit,
+  SaRegulatoryList,
   SaSdsFile,
   SaThermalParams,
   SaThermalStudyRead,
@@ -149,6 +151,16 @@ export async function uploadSaFile(
 /** 反应相关的 SDS 列表（首屏服务端取，避免加载闪烁） */
 export async function fetchSaSdsList(reactionId: string): Promise<SaSdsFile[]> {
   return apiFetchData<SaSdsFile[]>(saUrl(`/reactions/${reactionId}/sds`))
+}
+
+/** 四类法规清单（清单浏览页与工作台共用） */
+export async function fetchSaRegulatoryLists(): Promise<SaRegulatoryList[]> {
+  return apiFetchData<SaRegulatoryList[]>(saUrl('/regulatory/lists'))
+}
+
+/** 该反应物料的法规命中（工作台概览展示） */
+export async function fetchSaReactionRegulatoryHits(reactionId: string): Promise<SaRegulatoryHit[]> {
+  return apiFetchData<SaRegulatoryHit[]>(saUrl(`/reactions/${reactionId}/regulatory-hits`))
 }
 
 /** 触发工艺描述提取（后端异步执行，立即返回） */

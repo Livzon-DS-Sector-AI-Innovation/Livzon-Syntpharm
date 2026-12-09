@@ -5,7 +5,7 @@ from __future__ import annotations
 import uuid
 from collections.abc import Sequence
 
-from sqlalchemy import ColumnElement, Select, case, func, select
+from sqlalchemy import ColumnElement, Select, case, func, or_, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.modules.research.models import RdDeliverableTemplate, RdProject
@@ -277,6 +277,47 @@ async def list_hits_by_cas(db: AsyncSession, cas_list: Sequence[str]) -> Sequenc
 async def list_hits_by_list(db: AsyncSession, list_id: uuid.UUID) -> Sequence[SaRegulatoryHit]:
     stmt = select(SaRegulatoryHit).where(SaRegulatoryHit.list_id == list_id, _alive(SaRegulatoryHit))
     return (await db.execute(stmt)).scalars().all()
+
+
+async def page_hits_by_list(
+    db: AsyncSession,
+    list_id: uuid.UUID,
+    keyword: str | None = None,
+    page: int = 1,
+    page_size: int = 20,
+) -> tuple[Sequence[SaRegulatoryHit], int]:
+    """分页查某份清单的条目；keyword 同时匹配 CAS 号与物质名称。"""
+    stmt = select(SaRegulatoryHit).where(SaRegulatoryHit.list_id == list_id, _alive(SaRegulatoryHit))
+    if keyword:
+        pattern = f"%{keyword.strip()}%"
+        stmt = stmt.where(
+            or_(
+                SaRegulatoryHit.cas_number.ilike(pattern),
+                SaRegulatoryHit.material_name.ilike(pattern),
+            )
+        )
+
+    total = (await db.execute(select(func.count()).select_from(stmt.subquery()))).scalar_one()
+    rows = (
+        (
+            await db.execute(
+                stmt.order_by(SaRegulatoryHit.material_name).offset((page - 1) * page_size).limit(page_size)
+            )
+        )
+        .scalars()
+        .all()
+    )
+    return rows, int(total)
+
+
+async def count_hits_by_list(db: AsyncSession) -> dict[uuid.UUID, int]:
+    """各清单条目数，供清单列表页展示规模。"""
+    stmt = (
+        select(SaRegulatoryHit.list_id, func.count())
+        .where(_alive(SaRegulatoryHit))
+        .group_by(SaRegulatoryHit.list_id)
+    )
+    return {row[0]: int(row[1]) for row in (await db.execute(stmt)).all()}
 
 
 # ------------------------------------------------------------------ 报告模板

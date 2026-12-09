@@ -543,6 +543,21 @@ class SaRegulatoryListApiResponse(BaseModel):
     data: RegulatoryListRead
 
 
+class RegulatoryHitPage(BaseModel):
+    """清单条目分页结果。"""
+
+    items: list[RegulatoryHitRead] = Field(default_factory=list)
+    total: int = 0
+    page: int = 1
+    page_size: int = 20
+
+
+class RegulatoryHitPageApiResponse(BaseModel):
+    code: int = 200
+    message: str = "success"
+    data: RegulatoryHitPage
+
+
 class SaRegulatoryHitListApiResponse(BaseModel):
     code: int = 200
     message: str = "success"

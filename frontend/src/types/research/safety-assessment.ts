@@ -278,6 +278,41 @@ export interface SaUploadResult {
   content_type: string | null
 }
 
+/* ------------------------------------------------------------------ 法规清单 */
+
+/** 法规清单定义（四类） */
+export interface SaRegulatoryList {
+  id: string
+  /** precursor / explosive_precursor / monitored / hazardous */
+  code: string
+  name: string
+  authority: string | null
+  version: string | null
+  description: string | null
+  is_active: boolean
+  sort_order: number
+}
+
+/** 清单条目 / 命中记录 */
+export interface SaRegulatoryHit {
+  id: string
+  list_id: string
+  cas_number: string
+  material_name: string
+  matched_item: string
+  category: string | null
+  limit_value: string | null
+  source: string
+}
+
+/** 清单条目分页 */
+export interface SaRegulatoryHitPage {
+  items: SaRegulatoryHit[]
+  total: number
+  page: number
+  page_size: number
+}
+
 /* ------------------------------------------------------------------ SDS 解析 */
 
 /** SDS 解析状态 */

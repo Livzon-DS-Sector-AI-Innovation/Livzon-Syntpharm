@@ -203,6 +203,9 @@ export function SafetyAssessmentOverview({
               新建项目
             </Button>
           )}
+          <Link href="/research/safety-assessment/regulatory">
+            <Button icon={<SafetyCertificateOutlined />}>法规清单</Button>
+          </Link>
           <Input.Search
             allowClear
             placeholder="按品种名搜索"

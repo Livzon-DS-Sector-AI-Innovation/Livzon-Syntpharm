@@ -1,5 +1,11 @@
 import { apiGet } from '@/lib/api/client'
-import type { SaOverviewResponse, SaReactionDetail, SaSdsFile } from '@/types/research/safety-assessment'
+import type {
+  SaOverviewResponse,
+  SaReactionDetail,
+  SaRegulatoryHitPage,
+  SaRegulatoryList,
+  SaSdsFile,
+} from '@/types/research/safety-assessment'
 
 const API_BASE = '/api/v1'
 
@@ -28,4 +34,23 @@ export async function fetchSdsList(reactionId: string): Promise<SaSdsFile[]> {
 /** 反应详情快照：异步提取后轮询物料是否增加 */
 export async function fetchReactionSnapshot(reactionId: string): Promise<SaReactionDetail> {
   return apiGet<SaReactionDetail>(`${API_BASE}/research/safety-assessment/reactions/${reactionId}`)
+}
+
+/** 四类法规清单 */
+export async function fetchRegulatoryLists(): Promise<SaRegulatoryList[]> {
+  return apiGet<SaRegulatoryList[]>(`${API_BASE}/research/safety-assessment/regulatory/lists`)
+}
+
+/** 清单条目分页（按 CAS 或名称搜索） */
+export async function fetchRegulatoryHits(
+  listId: string,
+  params: { keyword?: string; page?: number; pageSize?: number } = {},
+): Promise<SaRegulatoryHitPage> {
+  const qs = new URLSearchParams()
+  if (params.keyword) qs.set('keyword', params.keyword)
+  qs.set('page', String(params.page ?? 1))
+  qs.set('page_size', String(params.pageSize ?? 20))
+  return apiGet<SaRegulatoryHitPage>(
+    `${API_BASE}/research/safety-assessment/regulatory/lists/${listId}/hits?${qs.toString()}`,
+  )
 }

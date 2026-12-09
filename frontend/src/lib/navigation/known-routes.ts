@@ -164,6 +164,7 @@ export const KNOWN_STATIC_ROUTES: readonly string[] = [
   '/research/research-tracks',
   '/research/route-development',
   '/research/safety-assessment',
+  '/research/safety-assessment/regulatory',
   '/research/settings',
   '/safety',
   '/safety/accident',
