@@ -3,8 +3,7 @@
 import { useAppError } from '@/components/common/AppErrorProvider'
 import { formatError } from '@/lib/errors'
 import { useEffect, useMemo, useRef, useState } from 'react'
-import { useQuery,
-  useQueryClient } from '@tanstack/react-query'
+import { useQuery } from '@tanstack/react-query'
 import {
   Alert,
   Button,
@@ -39,6 +38,8 @@ import {
 import DepartmentTreeSelect from '@/components/common/DepartmentTreeSelect'
 import { useDepartmentOptions } from '@/components/safety/useDepartmentOptions'
 import { usePollingJob } from '@/hooks/usePollingJob'
+import { useListRefresh } from '@/hooks/useListRefresh'
+import { queryKeys } from '@/lib/query/keys'
 import {
   fetchRiskGradingOptions,
   fetchSafetyExportJob,
@@ -53,7 +54,6 @@ import {
   type WorkActivityHazardCreate,
 } from '@/types/safety/risk-grading'
 
-const QUERY_KEY = 'work-activity-hazards'
 const OPTIONS_QUERY_KEY = 'risk-grading-options'
 
 function formatDecimal(value: string | null | undefined): string {
@@ -91,7 +91,7 @@ function StandardLink({ href, label, field }: { href: string; label: string; fie
 
 export default function WorkActivityLedgerClient() {
   const { message } = useAppError()
-  const queryClient = useQueryClient()
+  const refreshQueries = useListRefresh()
   const [form] = Form.useForm<WorkActivityHazardCreate>()
   const [page, setPage] = useState(1)
   const [pageSize, setPageSize] = useState(20)
@@ -169,7 +169,7 @@ export default function WorkActivityLedgerClient() {
   const minRiskValue = options ? Number(options.min_risk_value) : undefined
 
   const { data, isLoading } = useQuery({
-    queryKey: [QUERY_KEY, page, pageSize, controlLevel, evaluationGrade, residualRisk, keyword],
+    queryKey: [...queryKeys.workActivityHazards, page, pageSize, controlLevel, evaluationGrade, residualRisk, keyword],
     queryFn: () =>
       fetchWorkActivityHazards({
         page,
@@ -261,7 +261,7 @@ export default function WorkActivityLedgerClient() {
         message.success('创建成功')
       }
       closeEditor()
-      await queryClient.invalidateQueries({ queryKey: [QUERY_KEY] })
+      await refreshQueries([queryKeys.workActivityHazards])
     } catch {
       message.error(editing ? '更新失败' : '创建失败')
     } finally {
@@ -276,7 +276,7 @@ export default function WorkActivityLedgerClient() {
       if (rows.length === 1 && page > 1) {
         setPage(page - 1)
       }
-      await queryClient.invalidateQueries({ queryKey: [QUERY_KEY] })
+      await refreshQueries([queryKeys.workActivityHazards])
     } catch (error: unknown) {
       message.error(formatError(error, '删除失败'))
     }

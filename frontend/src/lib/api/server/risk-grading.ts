@@ -1,12 +1,12 @@
 import { apiFetchData, apiFetchRaw, getApiBaseUrl } from '@/lib/api/server/base'
-import type { components } from '@/types/generated/schema'
-import type { RiskGradingExportJobCreate } from '@/types/safety/risk-grading'
-
-type WorkActivityHazardCreate = components['schemas']['WorkActivityHazardCreate']
-type WorkActivityHazard = components['schemas']['WorkActivityHazardResponse']
-type EquipmentFacilityHazardCreate = components['schemas']['EquipmentFacilityHazardCreate']
-type EquipmentFacilityHazard = components['schemas']['EquipmentFacilityHazardResponse']
-type AsyncJobAccepted = components['schemas']['AsyncJobAccepted']
+import type {
+  AsyncJobAccepted,
+  EquipmentFacilityHazard,
+  EquipmentFacilityHazardCreate,
+  RiskGradingExportJobCreate,
+  WorkActivityHazard,
+  WorkActivityHazardCreate,
+} from '@/types/safety/risk-grading'
 
 const HAZARDS_PATH = '/api/v1/safety/work-activity-hazards'
 const EQUIPMENT_HAZARDS_PATH = '/api/v1/safety/equipment-facility-hazards'

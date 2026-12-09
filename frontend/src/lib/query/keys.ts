@@ -41,4 +41,16 @@ export const queryKeys = {
     analysisType ?? null,
     version ?? null,
   ],
+
+  // 安全管理 · 风险分级管控台账（失效前缀与组件内查询首段一致）
+  workActivityHazards: ['work-activity-hazards'] as QueryKey,
+  equipmentFacilityHazards: ['equipment-facility-hazards'] as QueryKey,
+
+  // 安全管理 · 隐患台账族（失效前缀与组件内查询首段一致）
+  hazards: ['hazards'] as QueryKey,
+  hazardStats: ['hazard-stats'] as QueryKey,
+  hazardIdentificationsPanel: ['hazard-identifications-panel'] as QueryKey,
+  hazardIdentificationsLedgerStats: ['hazard-identifications-ledger-stats'] as QueryKey,
+  safetyHazard: ['safety-hazard'] as QueryKey,
+  knowledgeArticle: ['knowledge-article'] as QueryKey,
 } as const

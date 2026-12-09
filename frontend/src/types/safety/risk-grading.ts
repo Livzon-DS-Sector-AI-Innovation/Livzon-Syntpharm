@@ -36,6 +36,8 @@ export type EquipmentFacilityHazardListParams = NonNullable<
 export type RiskGradingExportJobCreate = components['schemas']['RiskGradingExportJobCreate']
 /** 导出任务轮询状态（`GET /api/v1/safety/jobs/{job_id}` 的 data）。 */
 export type SafetyExportJobState = components['schemas']['AsyncJobState']
+/** 导出任务提交成功回包（POST export-jobs 的 data）。 */
+export type AsyncJobAccepted = components['schemas']['AsyncJobAccepted']
 
 export type RiskGradingOptions = components['schemas']['RiskGradingOptions']
 export type RiskGradingOptionsApiResponse = components['schemas']['RiskGradingOptionsApiResponse']

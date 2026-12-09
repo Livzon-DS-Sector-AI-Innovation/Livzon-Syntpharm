@@ -3,7 +3,6 @@ import type {
   EquipmentFacilityHazardListApiResponse,
   EquipmentFacilityHazardListParams,
   RiskGradingOptions,
-  RiskGradingOptionsApiResponse,
   SafetyExportJobState,
   WorkActivityHazardListApiResponse,
   WorkActivityHazardListParams,
@@ -13,11 +12,11 @@ const API_BASE = '/api/v1'
 
 /** 读取后端权威的风险分级选项、矩阵与阈值（只读）。 */
 export async function fetchRiskGradingOptions(): Promise<RiskGradingOptions> {
-  const response = await fetchApi<RiskGradingOptionsApiResponse>(
-    `${API_BASE}/safety/enums/risk-grading`,
-    { method: 'GET' },
-  )
-  return response.data
+  const data = await apiGet<RiskGradingOptions | undefined>(`${API_BASE}/safety/enums/risk-grading`, {
+    cache: 'no-store',
+  })
+  if (!data) throw new Error('查询台账选项字典失败：响应缺少 data')
+  return data
 }
 
 /** 浏览器侧读取作业活动危险源台账（支持分页、筛选与关键字）。 */

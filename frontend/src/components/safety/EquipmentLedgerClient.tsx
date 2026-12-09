@@ -3,8 +3,7 @@
 import { useAppError } from '@/components/common/AppErrorProvider'
 import { formatError } from '@/lib/errors'
 import { useEffect, useMemo, useRef, useState } from 'react'
-import { useQuery,
-  useQueryClient } from '@tanstack/react-query'
+import { useQuery } from '@tanstack/react-query'
 import {
   Button,
   Empty,
@@ -36,6 +35,8 @@ import {
 import DepartmentTreeSelect from '@/components/common/DepartmentTreeSelect'
 import { useDepartmentOptions } from '@/components/safety/useDepartmentOptions'
 import { usePollingJob } from '@/hooks/usePollingJob'
+import { useListRefresh } from '@/hooks/useListRefresh'
+import { queryKeys } from '@/lib/query/keys'
 import {
   fetchEquipmentFacilityHazards,
   fetchRiskGradingOptions,
@@ -52,7 +53,6 @@ import {
   type RiskGradingExportJobCreate,
 } from '@/types/safety/risk-grading'
 
-const QUERY_KEY = 'equipment-facility-hazards'
 const OPTIONS_QUERY_KEY = 'risk-grading-options'
 
 function downloadBlob(blob: Blob, filename: string): void {
@@ -68,7 +68,7 @@ function downloadBlob(blob: Blob, filename: string): void {
 
 export default function EquipmentLedgerClient() {
   const { message } = useAppError()
-  const queryClient = useQueryClient()
+  const refreshQueries = useListRefresh()
   const [form] = Form.useForm<EquipmentFacilityHazardCreate>()
   const [page, setPage] = useState(1)
   const [pageSize, setPageSize] = useState(20)
@@ -140,7 +140,7 @@ export default function EquipmentLedgerClient() {
   const safetyRiskMatrix = options?.safety_risk_matrix
 
   const { data, isLoading } = useQuery({
-    queryKey: [QUERY_KEY, page, pageSize, controlLevel, evaluationGrade, residualRisk, keyword],
+    queryKey: [...queryKeys.equipmentFacilityHazards, page, pageSize, controlLevel, evaluationGrade, residualRisk, keyword],
     queryFn: () =>
       fetchEquipmentFacilityHazards({
         page,
@@ -225,7 +225,7 @@ export default function EquipmentLedgerClient() {
         message.success('创建成功')
       }
       closeEditor()
-      await queryClient.invalidateQueries({ queryKey: [QUERY_KEY] })
+      await refreshQueries([queryKeys.equipmentFacilityHazards])
     } catch {
       message.error(editing ? '更新失败' : '创建失败')
     } finally {
@@ -240,7 +240,7 @@ export default function EquipmentLedgerClient() {
       if (rows.length === 1 && page > 1) {
         setPage(page - 1)
       }
-      await queryClient.invalidateQueries({ queryKey: [QUERY_KEY] })
+      await refreshQueries([queryKeys.equipmentFacilityHazards])
     } catch (error) {
       message.error(formatError(error, '删除失败'))
     }
