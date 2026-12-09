@@ -74,9 +74,9 @@ async def submit_assessment(
     """提交评估；同一反应有 running 运行时复用（幂等，需求 Q9）。"""
     reaction = await repo.get_reaction(db, reaction_id)
     if reaction is None:
-        from app.core.exceptions import NotFoundException
+        from app.core.exceptions import AppException
 
-        raise NotFoundException(message="反应评估不存在或已删除")
+        raise AppException(status_code=404, message="反应评估不存在或已删除")
 
     running = await repo.get_running_run(db, reaction_id)
     if running is not None and running.job_id is not None:
@@ -305,11 +305,11 @@ def _build_findings(
 
 
 async def get_run_detail(db: AsyncSession, run_id: uuid.UUID) -> AssessmentRunDetail:
-    from app.core.exceptions import NotFoundException
+    from app.core.exceptions import AppException
 
     run = await repo.get_run(db, run_id)
     if run is None:
-        raise NotFoundException(message="评估运行不存在")
+        raise AppException(status_code=404, message="评估运行不存在")
 
     detail = AssessmentRunDetail.model_validate(run)
     snapshot = run.snapshot or {}
@@ -325,9 +325,9 @@ async def get_run_detail(db: AsyncSession, run_id: uuid.UUID) -> AssessmentRunDe
 async def get_job_status(db: AsyncSession, run_id: uuid.UUID) -> AssessmentJobStatus:
     run = await repo.get_run(db, run_id)
     if run is None:
-        from app.core.exceptions import NotFoundException
+        from app.core.exceptions import AppException
 
-        raise NotFoundException(message="评估运行不存在")
+        raise AppException(status_code=404, message="评估运行不存在")
 
     grade = run.grade if run.grade in GRADE_ORDER else None
     error = run.error

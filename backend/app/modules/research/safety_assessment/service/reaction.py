@@ -8,7 +8,7 @@ from collections import defaultdict
 
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.core.exceptions import AppException, NotFoundException
+from app.core.exceptions import AppException
 from app.modules.research.safety_assessment import repository as repo
 from app.modules.research.safety_assessment.constants import (
     GRADE_HIGH,
@@ -101,13 +101,13 @@ async def get_overview(db: AsyncSession, keyword: str | None = None, grade: str 
 async def _require_reaction(db: AsyncSession, reaction_id: uuid.UUID) -> SaReaction:
     reaction = await repo.get_reaction(db, reaction_id)
     if reaction is None:
-        raise NotFoundException(message="反应评估不存在或已删除")
+        raise AppException(status_code=404, message="反应评估不存在或已删除")
     return reaction
 
 
 async def _require_project(db: AsyncSession, project_id: uuid.UUID) -> None:
     if await repo.get_project(db, project_id) is None:
-        raise NotFoundException(message="研发项目不存在或已删除")
+        raise AppException(status_code=404, message="研发项目不存在或已删除")
 
 
 async def get_detail(db: AsyncSession, reaction_id: uuid.UUID) -> ReactionDetail:
@@ -196,7 +196,7 @@ async def _require_material(db: AsyncSession, reaction_id: uuid.UUID, material_i
     for material in await repo.list_materials(db, reaction_id):
         if material.id == material_id:
             return material
-    raise NotFoundException(message="物料不存在或已删除")
+    raise AppException(status_code=404, message="物料不存在或已删除")
 
 
 async def create_material(
