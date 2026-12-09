@@ -14,7 +14,7 @@ from app.core.exceptions import AppException
 from app.core.jobs import submit_job
 from app.modules.research.safety_assessment import repository as repo
 from app.modules.research.safety_assessment import schemas
-from app.modules.research.safety_assessment.service import process_parser
+from app.modules.research.safety_assessment.service import cas_lookup, process_parser
 from app.modules.research.safety_assessment.service import reaction as reaction_service
 from app.modules.research.safety_assessment.service import thermal as thermal_service
 
@@ -28,6 +28,7 @@ _PERM_UPDATE = "research:safety-assessment:update"
 _PERM_DELETE = "research:safety-assessment:delete"
 
 PROCESS_EXTRACT_JOB = "safety_assessment_process_extract"
+CAS_LOOKUP_JOB = "safety_assessment_cas_lookup"
 
 
 @router.get("/overview", response_model=schemas.SaOverviewApiResponse, summary="反应安全评估项目总览")
@@ -227,6 +228,57 @@ async def extract_process_substances_api(
     )
     return schemas.SaProcessExtractApiResponse(
         data=schemas.ProcessExtractResult(reaction_id=reaction_id, job_id=job_id)
+    )
+
+
+@router.post(
+    "/reactions/{reaction_id}/materials/lookup-cas",
+    response_model=schemas.SaCasLookupApiResponse,
+    summary="按 PubChem 给缺失 CAS 的物料补号（异步）",
+)
+async def lookup_cas_api(
+    reaction_id: uuid.UUID,
+    current_user: RequiredUser,
+    ctx: PermissionContext = Depends(require_permission(_PERM_UPDATE)),
+    db: AsyncSession = Depends(get_db),
+) -> schemas.SaCasLookupApiResponse:
+    reaction = await repo.get_reaction(db, reaction_id)
+    if reaction is None:
+        raise AppException(status_code=404, message="反应评估不存在或已删除")
+
+    materials = await repo.list_materials(db, reaction_id)
+    pending = [row for row in materials if not (row.cas_number or "").strip() and (row.name or "").strip()]
+    if not pending:
+        raise AppException(status_code=400, message="该反应的物料都已有 CAS 号，无需查询")
+
+    user_id = str(current_user.id)
+
+    async def _runner(job_id: uuid.UUID) -> dict[str, object]:
+        async with async_session_factory() as session:
+            target = await repo.get_reaction(session, reaction_id)
+            if target is None:
+                return {"reaction_id": str(reaction_id), "skipped": True}
+            summary = await cas_lookup.fill_missing_cas(session, target, user_id)
+            await session.commit()
+        return summary
+
+    job_id = await submit_job(CAS_LOOKUP_JOB, _runner)
+    logger.info(
+        "cas lookup submitted",
+        extra={
+            "biz_module": "research",
+            "reaction_id": str(reaction_id),
+            "job_id": str(job_id),
+            "pending": len(pending),
+            "egress_mode": cas_lookup.egress_mode(),
+        },
+    )
+    return schemas.SaCasLookupApiResponse(
+        data=schemas.CasLookupResult(
+            reaction_id=reaction_id,
+            job_id=job_id,
+            message=f"已提交 {len(pending)} 条物料的 CAS 查询，请稍后刷新查看",
+        )
     )
 
 

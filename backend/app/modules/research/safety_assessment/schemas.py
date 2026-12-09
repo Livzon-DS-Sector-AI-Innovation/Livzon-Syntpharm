@@ -450,6 +450,21 @@ class SaProcessExtractApiResponse(BaseModel):
     data: ProcessExtractResult
 
 
+class CasLookupResult(BaseModel):
+    """CAS 补全的即时返回：任务已入队。"""
+
+    reaction_id: uuid.UUID
+    status: str = Field(default="looking", description="looking/done/failed")
+    job_id: uuid.UUID | None = None
+    message: str = "已提交 CAS 查询，请稍后查看物料清单"
+
+
+class SaCasLookupApiResponse(BaseModel):
+    code: int = 200
+    message: str = "success"
+    data: CasLookupResult
+
+
 class SaIdApiResponse(BaseModel):
     code: int = 200
     message: str = "success"

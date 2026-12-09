@@ -9,6 +9,7 @@ import {
   deleteSaMaterial,
   deleteSaReaction,
   fetchSaThermalGrading,
+  startCasLookup,
   startProcessExtract,
   startSdsParse,
   updateSaMaterial,
@@ -171,6 +172,16 @@ export async function fetchThermalGradingAction(reactionId: string): Promise<SaW
     return { ok: true, data: await fetchSaThermalGrading(reactionId) }
   } catch (error) {
     return { ok: false, message: toMessage(error, '评级计算失败') }
+  }
+}
+
+/** 触发物料 CAS 补全（后端异步查 PubChem，前端轮询物料表） */
+export async function lookupCasAction(reactionId: string): Promise<SaVoidResult> {
+  try {
+    await startCasLookup(reactionId)
+    return { ok: true, message: '已提交 CAS 查询，正在逐个查询（每条约 2~5 秒）' }
+  } catch (error) {
+    return { ok: false, message: toMessage(error, '提交 CAS 查询失败') }
   }
 }
 

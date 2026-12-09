@@ -1,11 +1,13 @@
 'use client'
 
-import { useState, useTransition } from 'react'
+import { useEffect, useRef, useState, useTransition } from 'react'
 import { App, Button, Empty, Form, Input, InputNumber, Modal, Popconfirm, Select, Space, Switch, Table, Tag } from 'antd'
 import type { ColumnsType } from 'antd/es/table'
-import { DeleteOutlined, EditOutlined, PlusOutlined } from '@ant-design/icons'
+import { DeleteOutlined, EditOutlined, PlusOutlined, SearchOutlined } from '@ant-design/icons'
 
+import { lookupCasAction } from '@/actions/research/safety-assessment'
 import { createMaterialAction, deleteMaterialAction, updateMaterialAction } from '@/actions/research/safety-assessment'
+import { fetchReactionSnapshot } from '@/lib/api/client/research/safety-assessment'
 import {
   SA_MATERIAL_ROLE_LABELS,
   SA_MATERIAL_ROLE_OPTIONS,
@@ -57,7 +59,51 @@ function toInput(values: MaterialFormValues): SaMaterialInput {
 export function MaterialsPanel({ reactionId, materials, canCreate, canUpdate, canDelete }: MaterialsPanelProps) {
   const { message } = App.useApp()
   const [rows, setRows] = useState<SaMaterialRead[]>(materials)
+  const [lookingUp, setLookingUp] = useState(false)
+  const alive = useRef(true)
   const [open, setOpen] = useState(false)
+
+  useEffect(() => {
+    alive.current = true
+    return () => {
+      alive.current = false
+    }
+  }, [])
+
+  const missingCasCount = rows.filter((row) => !(row.cas_number ?? '').trim()).length
+
+  /** 提交后台补 CAS，然后轮询物料表看有多少条补上了（每条物料要 2~4 次外网请求） */
+  async function handleLookupCas() {
+    setLookingUp(true)
+    const before = rows.filter((row) => (row.cas_number ?? '').trim()).length
+    try {
+      const result = await lookupCasAction(reactionId)
+      if (!result.ok) {
+        message.error(result.message)
+        return
+      }
+      message.info(result.message ?? '已提交 CAS 查询')
+
+      for (let attempt = 0; attempt < 40; attempt += 1) {
+        await new Promise((resolve) => setTimeout(resolve, 3000))
+        if (!alive.current) return
+        try {
+          const snapshot = await fetchReactionSnapshot(reactionId)
+          const after = snapshot.materials.filter((row) => (row.cas_number ?? '').trim()).length
+          if (after > before) {
+            setRows(snapshot.materials)
+            message.success(`已补全 ${after - before} 条物料的 CAS 号`)
+            return
+          }
+        } catch {
+          // 轮询失败继续下一次
+        }
+      }
+      message.warning('查询耗时较长，请稍后刷新页面查看结果')
+    } finally {
+      setLookingUp(false)
+    }
+  }
   const [editing, setEditing] = useState<SaMaterialRead | null>(null)
   const [pending, startTransition] = useTransition()
   const [form] = Form.useForm<MaterialFormValues>()
@@ -197,15 +243,27 @@ export function MaterialsPanel({ reactionId, materials, canCreate, canUpdate, ca
 
   return (
     <div>
-      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 12 }}>
+      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 12, gap: 12, flexWrap: 'wrap' }}>
         <div style={{ color: '#86909C', fontSize: 12 }}>
-          共 {rows.length} 条物料。SDS 可在「文件」页签上传并解析；CAS 自动查询暂未接入。
+          共 {rows.length} 条物料（其中 {missingCasCount} 条缺 CAS 号）。SDS 可在「文件」页签上传并解析。
         </div>
-        {canCreate && (
-          <Button type="primary" icon={<PlusOutlined />} onClick={openCreate}>
-            添加物料
-          </Button>
-        )}
+        <Space size={8}>
+          {canUpdate && (
+            <Button
+              icon={<SearchOutlined />}
+              onClick={handleLookupCas}
+              loading={lookingUp}
+              disabled={missingCasCount === 0}
+            >
+              补全 CAS
+            </Button>
+          )}
+          {canCreate && (
+            <Button type="primary" icon={<PlusOutlined />} onClick={openCreate}>
+              添加物料
+            </Button>
+          )}
+        </Space>
       </div>
 
       {rows.length === 0 ? (

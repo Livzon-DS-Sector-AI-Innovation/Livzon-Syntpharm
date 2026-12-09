@@ -163,6 +163,13 @@ export async function fetchSaReactionRegulatoryHits(reactionId: string): Promise
   return apiFetchData<SaRegulatoryHit[]>(saUrl(`/reactions/${reactionId}/regulatory-hits`))
 }
 
+/** 触发物料 CAS 补全（后端异步执行，立即返回） */
+export async function startCasLookup(reactionId: string): Promise<{ reaction_id: string; status: string }> {
+  return apiFetchData<{ reaction_id: string; status: string }>(saUrl(`/reactions/${reactionId}/materials/lookup-cas`), {
+    method: 'POST',
+  })
+}
+
 /** 触发工艺描述提取（后端异步执行，立即返回） */
 export async function startProcessExtract(reactionId: string): Promise<{ reaction_id: string; status: string }> {
   return apiFetchData<{ reaction_id: string; status: string }>(saUrl(`/reactions/${reactionId}/process/extract`), {
