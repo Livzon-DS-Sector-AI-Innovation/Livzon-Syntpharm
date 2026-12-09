@@ -4,7 +4,7 @@ import { formatError } from '@/lib/errors'
 
 import Image from 'next/image'
 import { useState } from 'react'
-import { useQuery, useQueryClient } from '@tanstack/react-query'
+import { useQuery } from '@tanstack/react-query'
 import {
   Drawer,
   Descriptions,
@@ -29,6 +29,8 @@ import {
 } from '@ant-design/icons'
 import { getKnowledgeArticle, getArticleVersions, generateSummary } from '@/actions/safety'
 import { fileProxyUrl } from '@/lib/file-url'
+import { useListRefresh } from '@/hooks/useListRefresh'
+import { queryKeys } from '@/lib/query/keys'
 import KnowledgeCardEditor from './KnowledgeCardEditor'
 import InjectionPreviewModal from './InjectionPreviewModal'
 import AgentUsageStats from './AgentUsageStats'
@@ -53,12 +55,12 @@ export default function KnowledgeDetailDrawer({
   onNewVersion,
 }: Props) {
   const { message } = useAppError()
-  const queryClient = useQueryClient()
+  const refreshQueries = useListRefresh()
   const [injectionPreviewOpen, setInjectionPreviewOpen] = useState(false)
   const [generatingSummary, setGeneratingSummary] = useState(false)
 
   const { data: queryData, isLoading: loading } = useQuery({
-    queryKey: ['knowledge-article', articleId, open],
+    queryKey: [...queryKeys.knowledgeArticle, articleId, open],
     queryFn: async () => {
       if (!articleId || !open) return null
       
@@ -104,7 +106,7 @@ export default function KnowledgeDetailDrawer({
       const res = await generateSummary(article.id)
       if (res.code === 200 && res.data) {
         message.success(res.data.message || '摘要生成成功')
-        queryClient.invalidateQueries({ queryKey: ['knowledge-article'] })
+        refreshQueries([queryKeys.knowledgeArticle])
       } else {
         message.error(formatError({ message: res.message }, '摘要生成失败'))
       }
@@ -410,7 +412,7 @@ export default function KnowledgeDetailDrawer({
                 children: (
                   <KnowledgeCardEditor
                     article={article}
-                    onRefresh={() => queryClient.invalidateQueries({ queryKey: ['knowledge-article'] })}
+                    onRefresh={() => { void refreshQueries([queryKeys.knowledgeArticle]) }}
                     onPreviewInjection={() => setInjectionPreviewOpen(true)}
                   />
                 ),

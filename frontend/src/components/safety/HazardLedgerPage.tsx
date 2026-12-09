@@ -6,8 +6,7 @@ import {
   useMemo,
   useCallback,
   useRef } from 'react'
-import { useQuery,
-  useQueryClient } from '@tanstack/react-query'
+import { useQuery } from '@tanstack/react-query'
 import Link from 'next/link'
 import {
   Table,
@@ -53,6 +52,8 @@ import dayjs from 'dayjs'
 import { statusPill, actionLink } from '@/components/safety/sharedStyles'
 import { fileProxyUrl } from '@/lib/file-url'
 import { fetchHazardCategories } from '@/lib/api/client/safety'
+import { useListRefresh } from '@/hooks/useListRefresh'
+import { queryKeys } from '@/lib/query/keys'
 
 
 
@@ -170,7 +171,7 @@ const HAZARD_CATEGORY_LABEL_MAP: Record<string, string> = {}
 HAZARD_CATEGORY_OPTIONS.forEach((o) => { HAZARD_CATEGORY_LABEL_MAP[o.value] = o.label })
 
 export default function HazardLedgerPage() {
-  const queryClient = useQueryClient()
+  const refreshQueries = useListRefresh()
   const { message: msgApi, modal } = useAppError()
   const [searchText, setSearchText] = useState('')
   const [searchApplied, setSearchApplied] = useState(false)
@@ -304,7 +305,7 @@ export default function HazardLedgerPage() {
   }
 
   const { data: queryData, isLoading: queryLoading } = useQuery({
-    queryKey: ['hazards', hazardQueryParams, statusFilter, levelFilter, categoryFilter, inspectionCategoryFilter, deptFilter, personMatchFilter, searchKeyword, sortField, sortOrder],
+    queryKey: [...queryKeys.hazards, hazardQueryParams, statusFilter, levelFilter, categoryFilter, inspectionCategoryFilter, deptFilter, personMatchFilter, searchKeyword, sortField, sortOrder],
     queryFn: async () => {
       const response = await getHazards({
         ...hazardQueryParams,
@@ -345,26 +346,26 @@ export default function HazardLedgerPage() {
 
   // ── 全局统计（挂载即取，数据变更后失效重取）──
   const { data: hazardStats = null } = useQuery<HazardStats | null>({
-    queryKey: ['hazard-stats'],
+    queryKey: [...queryKeys.hazardStats],
     queryFn: fetchHazardStats,
   })
 
   const refreshStats = useCallback(() => {
-    void queryClient.invalidateQueries({ queryKey: ['hazard-stats'] })
-  }, [queryClient])
+    void refreshQueries([queryKeys.hazardStats])
+  }, [refreshQueries])
 
   const handleSearch = () => {
     setSearchKeyword(searchText)
     setSearchApplied(true)
     setHazardQueryParams({ page: 1 })
-    queryClient.invalidateQueries({ queryKey: ['hazards'] })
+    refreshQueries([queryKeys.hazards])
   }
 
   const handleSearchBack = () => {
     setSearchKeyword('')
     setSearchText('')
     setSearchApplied(false)
-    queryClient.invalidateQueries({ queryKey: ['hazards'] })
+    refreshQueries([queryKeys.hazards])
   }
 
   // ── 排序切换 ──
@@ -400,7 +401,7 @@ export default function HazardLedgerPage() {
             msgApi.warning(`删除完成：${result.succeeded} 条成功，${result.failed} 条失败`)
           }
           setSelectedRowKeys([])
-          await queryClient.invalidateQueries({ queryKey: ['hazards'] })
+          await refreshQueries([queryKeys.hazards])
           refreshStats()
         } catch {
           msgApi.error('批量删除失败')
@@ -422,7 +423,7 @@ export default function HazardLedgerPage() {
         try {
           await deleteHazard(record.id)
           msgApi.success('删除成功')
-          await queryClient.invalidateQueries({ queryKey: ['hazards'] })
+          await refreshQueries([queryKeys.hazards])
           refreshStats()
         } catch {
           msgApi.error('删除失败')
@@ -1308,7 +1309,7 @@ export default function HazardLedgerPage() {
         onClose={() => setRegistrationDrawerOpen(false)}
         onDone={() => {
           setRegistrationDrawerOpen(false)
-          queryClient.invalidateQueries({ queryKey: ['hazards'] })
+          refreshQueries([queryKeys.hazards])
           refreshStats()
         }}
       />

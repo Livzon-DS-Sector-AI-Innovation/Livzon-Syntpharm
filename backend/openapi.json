@@ -25342,7 +25342,7 @@
           "\u5b89\u5168\u7ba1\u7406"
         ],
         "summary": "\u83b7\u53d6\u98ce\u9669\u5206\u7ea7\u7ba1\u63a7\u53f0\u8d26\u7684\u9009\u9879\u3001\u77e9\u9635\u4e0e\u5206\u7ea7\u9608\u503c",
-        "description": "\u98ce\u9669\u5206\u7ea7\u7ba1\u63a7\u53f0\u8d26\u7684\u6743\u5a01\u9009\u9879\u5b57\u5178\uff1b\u524d\u7aef\u4e0d\u5f97\u518d\u624b\u5199\u8fd9\u4e9b\u5e38\u91cf\u3002\n\n\u7ba1\u63a7\u5c42\u7ea7\u5019\u9009\u6765\u81ea\u7ec4\u7ec7\u76ee\u5f55\uff08\u4e0e\u90e8\u95e8\u9009\u62e9\u5668\u540c\u6e90\uff09\uff1b\u67e5\u5e93\u5931\u8d25\u65f6\u56de\u9000\u5e38\u91cf\uff0c\n\u4ec5\u4fdd\u8bc1\u8bfb\u63a5\u53e3\u53ef\u7528\uff0c\u5199\u63a5\u53e3\u6b64\u65f6\u4ecd\u4f1a\u56e0\u540c\u6837\u7684\u67e5\u8be2\u5931\u8d25\u800c\u62d2\u7edd\u3002",
+        "description": "\u98ce\u9669\u5206\u7ea7\u7ba1\u63a7\u53f0\u8d26\u7684\u6743\u5a01\u9009\u9879\u5b57\u5178\uff1b\u524d\u7aef\u4e0d\u5f97\u518d\u624b\u5199\u8fd9\u4e9b\u5e38\u91cf\u3002\n\n\u7ba1\u63a7\u5c42\u7ea7\u5019\u9009\u6765\u81ea\u7ec4\u7ec7\u76ee\u5f55\uff08\u4e0e\u90e8\u95e8\u9009\u62e9\u5668\u540c\u6e90\uff09\uff1b\u8bfb\u53d6\u5931\u8d25\u76f4\u63a5\u62a5\u9519\uff0c\n\u4e0d\u4f7f\u7528\u672c\u5730\u5e38\u91cf\u515c\u5e95\uff0c\u907f\u514d\u628a\u9519\u8bef\u6570\u636e\u5f53\u6210\u6b63\u5e38\u9009\u9879\u8fd4\u56de\u3002",
         "operationId": "get_risk_grading_options_api_v1_safety_enums_risk_grading_get",
         "parameters": [
           {
@@ -33392,7 +33392,7 @@
           "\u5b89\u5168\u7ba1\u7406"
         ],
         "summary": "\u65b0\u5efa\u4f5c\u4e1a\u6d3b\u52a8\u5371\u9669\u6e90\u53f0\u8d26\u8bb0\u5f55",
-        "description": "\u521b\u5efa\u8bb0\u5f55\uff1bD \u4e0e\u8bc4\u4ef7\u7ea7\u522b\u7531\u670d\u52a1\u7aef\u8ba1\u7b97\uff0cD \u2264 20 \u76f4\u63a5\u62d2\u7edd\u3002",
+        "description": "\u521b\u5efa\u8bb0\u5f55\uff1bD \u4e0e\u8bc4\u4ef7\u7ea7\u522b\u7531\u670d\u52a1\u7aef\u8ba1\u7b97\uff0cD < 20 \u76f4\u63a5\u62d2\u7edd\u3002",
         "operationId": "create_work_activity_hazard_api_v1_safety_work_activity_hazards_post",
         "parameters": [
           {
@@ -33446,89 +33446,15 @@
         }
       }
     },
-    "/api/v1/safety/work-activity-hazards/export": {
-      "get": {
+    "/api/v1/safety/work-activity-hazards/export-jobs": {
+      "post": {
         "tags": [
           "\u5b89\u5168\u7ba1\u7406"
         ],
-        "summary": "\u5bfc\u51fa\u4f5c\u4e1a\u6d3b\u52a8\u5371\u9669\u6e90\u53f0\u8d26 .xlsx",
-        "description": "\u6309\u4e0e\u5217\u8868\u76f8\u540c\u7684\u7b5b\u9009\u6761\u4ef6\u5bfc\u51fa\u5f53\u524d\u7ed3\u679c\uff1b\u5bfc\u51fa\u88ab\u89c6\u4e3a\u53ea\u8bfb\u52a8\u4f5c\u3002",
-        "operationId": "export_work_activity_hazards_api_v1_safety_work_activity_hazards_export_get",
+        "summary": "\u63d0\u4ea4\u4f5c\u4e1a\u6d3b\u52a8\u5371\u9669\u6e90\u53f0\u8d26\u5bfc\u51fa\u4efb\u52a1\uff08\u5f02\u6b65\uff09",
+        "description": "\u6309\u4e0e\u5217\u8868\u76f8\u540c\u7684\u7b5b\u9009\u6761\u4ef6\u5f02\u6b65\u5bfc\u51fa .xlsx\uff1b\u8f6e\u8be2 GET /safety/jobs/{job_id}\u3002",
+        "operationId": "submit_work_activity_hazard_export_api_v1_safety_work_activity_hazards_export_jobs_post",
         "parameters": [
-          {
-            "name": "control_level",
-            "in": "query",
-            "required": false,
-            "schema": {
-              "anyOf": [
-                {
-                  "type": "string"
-                },
-                {
-                  "type": "null"
-                }
-              ],
-              "description": "\u7ba1\u63a7\u5c42\u7ea7\uff08\u90e8\u95e8\uff09",
-              "title": "Control Level"
-            },
-            "description": "\u7ba1\u63a7\u5c42\u7ea7\uff08\u90e8\u95e8\uff09"
-          },
-          {
-            "name": "evaluation_grade",
-            "in": "query",
-            "required": false,
-            "schema": {
-              "anyOf": [
-                {
-                  "type": "integer",
-                  "maximum": 4,
-                  "minimum": 1
-                },
-                {
-                  "type": "null"
-                }
-              ],
-              "description": "\u8bc4\u4ef7\u7ea7\u522b 1\u20134",
-              "title": "Evaluation Grade"
-            },
-            "description": "\u8bc4\u4ef7\u7ea7\u522b 1\u20134"
-          },
-          {
-            "name": "residual_risk",
-            "in": "query",
-            "required": false,
-            "schema": {
-              "anyOf": [
-                {
-                  "type": "string"
-                },
-                {
-                  "type": "null"
-                }
-              ],
-              "description": "\u6b8b\u4f59\u98ce\u9669 key",
-              "title": "Residual Risk"
-            },
-            "description": "\u6b8b\u4f59\u98ce\u9669 key"
-          },
-          {
-            "name": "keyword",
-            "in": "query",
-            "required": false,
-            "schema": {
-              "anyOf": [
-                {
-                  "type": "string"
-                },
-                {
-                  "type": "null"
-                }
-              ],
-              "description": "\u5173\u952e\u5b57\uff08\u8986\u76d6\u5404\u6587\u672c\u5b57\u6bb5\uff09",
-              "title": "Keyword"
-            },
-            "description": "\u5173\u952e\u5b57\uff08\u8986\u76d6\u5404\u6587\u672c\u5b57\u6bb5\uff09"
-          },
           {
             "name": "auth_token",
             "in": "cookie",
@@ -33546,9 +33472,26 @@
             }
           }
         ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RiskGradingExportJobCreate"
+              }
+            }
+          }
+        },
         "responses": {
-          "200": {
-            "description": "Successful Response"
+          "202": {
+            "description": "Successful Response",
+            "content": {
+              "application/json; charset=utf-8": {
+                "schema": {
+                  "$ref": "#/components/schemas/AsyncJobAcceptedResponse"
+                }
+              }
+            }
           },
           "422": {
             "description": "Validation Error",
@@ -33953,89 +33896,15 @@
         }
       }
     },
-    "/api/v1/safety/equipment-facility-hazards/export": {
-      "get": {
+    "/api/v1/safety/equipment-facility-hazards/export-jobs": {
+      "post": {
         "tags": [
           "\u5b89\u5168\u7ba1\u7406"
         ],
-        "summary": "\u5bfc\u51fa\u8bbe\u5907\u8bbe\u65bd\u5371\u9669\u6e90\u53f0\u8d26 .xlsx",
-        "description": "\u6309\u4e0e\u5217\u8868\u76f8\u540c\u7684\u7b5b\u9009\u6761\u4ef6\u5bfc\u51fa\u5f53\u524d\u7ed3\u679c\uff1b\u5bfc\u51fa\u88ab\u89c6\u4e3a\u53ea\u8bfb\u52a8\u4f5c\u3002",
-        "operationId": "export_equipment_facility_hazards_api_v1_safety_equipment_facility_hazards_export_get",
+        "summary": "\u63d0\u4ea4\u8bbe\u5907\u8bbe\u65bd\u5371\u9669\u6e90\u53f0\u8d26\u5bfc\u51fa\u4efb\u52a1\uff08\u5f02\u6b65\uff09",
+        "description": "\u6309\u4e0e\u5217\u8868\u76f8\u540c\u7684\u7b5b\u9009\u6761\u4ef6\u5f02\u6b65\u5bfc\u51fa .xlsx\uff1b\u8f6e\u8be2 GET /safety/jobs/{job_id}\u3002",
+        "operationId": "submit_equipment_facility_hazard_export_api_v1_safety_equipment_facility_hazards_export_jobs_post",
         "parameters": [
-          {
-            "name": "control_level",
-            "in": "query",
-            "required": false,
-            "schema": {
-              "anyOf": [
-                {
-                  "type": "string"
-                },
-                {
-                  "type": "null"
-                }
-              ],
-              "description": "\u7ba1\u63a7\u5c42\u7ea7\uff08\u90e8\u95e8\uff09",
-              "title": "Control Level"
-            },
-            "description": "\u7ba1\u63a7\u5c42\u7ea7\uff08\u90e8\u95e8\uff09"
-          },
-          {
-            "name": "evaluation_grade",
-            "in": "query",
-            "required": false,
-            "schema": {
-              "anyOf": [
-                {
-                  "type": "integer",
-                  "maximum": 4,
-                  "minimum": 1
-                },
-                {
-                  "type": "null"
-                }
-              ],
-              "description": "\u8bc4\u4ef7\u7ea7\u522b 1\u20134",
-              "title": "Evaluation Grade"
-            },
-            "description": "\u8bc4\u4ef7\u7ea7\u522b 1\u20134"
-          },
-          {
-            "name": "residual_risk",
-            "in": "query",
-            "required": false,
-            "schema": {
-              "anyOf": [
-                {
-                  "type": "string"
-                },
-                {
-                  "type": "null"
-                }
-              ],
-              "description": "\u6b8b\u4f59\u98ce\u9669 key",
-              "title": "Residual Risk"
-            },
-            "description": "\u6b8b\u4f59\u98ce\u9669 key"
-          },
-          {
-            "name": "keyword",
-            "in": "query",
-            "required": false,
-            "schema": {
-              "anyOf": [
-                {
-                  "type": "string"
-                },
-                {
-                  "type": "null"
-                }
-              ],
-              "description": "\u5173\u952e\u5b57\uff08\u8986\u76d6\u5404\u6587\u672c\u5b57\u6bb5\uff09",
-              "title": "Keyword"
-            },
-            "description": "\u5173\u952e\u5b57\uff08\u8986\u76d6\u5404\u6587\u672c\u5b57\u6bb5\uff09"
-          },
           {
             "name": "auth_token",
             "in": "cookie",
@@ -34053,9 +33922,26 @@
             }
           }
         ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RiskGradingExportJobCreate"
+              }
+            }
+          }
+        },
         "responses": {
-          "200": {
-            "description": "Successful Response"
+          "202": {
+            "description": "Successful Response",
+            "content": {
+              "application/json; charset=utf-8": {
+                "schema": {
+                  "$ref": "#/components/schemas/AsyncJobAcceptedResponse"
+                }
+              }
+            }
           },
           "422": {
             "description": "Validation Error",
@@ -34241,6 +34127,117 @@
                 }
               }
             }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/safety/jobs/{job_id}": {
+      "get": {
+        "tags": [
+          "\u5b89\u5168\u7ba1\u7406"
+        ],
+        "summary": "\u67e5\u8be2\u98ce\u9669\u5206\u7ea7\u53f0\u8d26\u5bfc\u51fa\u4efb\u52a1\u72b6\u6001",
+        "description": "\u8f6e\u8be2\u5bfc\u51fa\u4efb\u52a1\uff1b404 \u53ea\u4ee3\u8868\u300c\u67e5\u4e0d\u5230\u72b6\u6001\u300d\uff08\u670d\u52a1\u53ef\u80fd\u5df2\u91cd\u542f\uff09\uff0c\u4e0d\u4ee3\u8868\u5931\u8d25\u3002",
+        "operationId": "get_export_job_state_api_v1_safety_jobs__job_id__get",
+        "parameters": [
+          {
+            "name": "job_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Job Id"
+            }
+          },
+          {
+            "name": "auth_token",
+            "in": "cookie",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Auth Token"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json; charset=utf-8": {
+                "schema": {
+                  "$ref": "#/components/schemas/AsyncJobStateResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/safety/jobs/{job_id}/download": {
+      "get": {
+        "tags": [
+          "\u5b89\u5168\u7ba1\u7406"
+        ],
+        "summary": "\u4e0b\u8f7d\u5df2\u5b8c\u6210\u7684\u98ce\u9669\u5206\u7ea7\u53f0\u8d26\u5bfc\u51fa\u6587\u4ef6",
+        "description": "\u4e0b\u8f7d\u5df2\u751f\u6210\u597d\u7684 .xlsx\uff1b\u672a\u5b8c\u6210/\u5931\u8d25/\u4ea7\u7269\u4e22\u5931\u5206\u522b\u8fd4\u56de 400 \u4e0e 404\u3002",
+        "operationId": "download_export_job_result_api_v1_safety_jobs__job_id__download_get",
+        "parameters": [
+          {
+            "name": "job_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Job Id"
+            }
+          },
+          {
+            "name": "auth_token",
+            "in": "cookie",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Auth Token"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response"
           },
           "422": {
             "description": "Validation Error",
@@ -133501,9 +133498,8 @@
               "type": "string"
             },
             "type": "array",
-            "minItems": 1,
             "title": "Improvement Measures",
-            "description": "\u5efa\u8bae\u6539\u8fdb\uff08\u65b0\u589e\uff09\u63aa\u65bd\uff08\u6709\u5e8f key \u6570\u7ec4\uff09"
+            "description": "\u5efa\u8bae\u6539\u8fdb\uff08\u65b0\u589e\uff09\u63aa\u65bd\uff08\u6709\u5e8f key \u6570\u7ec4\uff0c\u53ef\u7559\u7a7a\uff09"
           },
           "residual_risk": {
             "type": "string",
@@ -133518,7 +133514,7 @@
           "execution_level": {
             "type": "string",
             "title": "Execution Level",
-            "description": "\u6267\u884c\u5c42\u7ea7 key\uff08\u8f66\u95f4/\u73ed\u7ec4\u957f\uff09"
+            "description": "\u6267\u884c\u5c42\u7ea7 key\uff08\u8f66\u95f4\u3001\u90e8\u95e8/\u73ed\u7ec4\u957f\uff09"
           },
           "remarks": {
             "type": "string",
@@ -133537,7 +133533,6 @@
           "likelihood_l",
           "severity_s",
           "current_control_measures",
-          "improvement_measures",
           "residual_risk",
           "control_level",
           "execution_level",
@@ -179496,19 +179491,76 @@
             "type": "integer",
             "title": "Grade"
           },
-          "lower_bound_exclusive": {
+          "lower_bound": {
             "type": "string",
             "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$",
-            "title": "Lower Bound Exclusive"
+            "title": "Lower Bound"
           }
         },
         "type": "object",
         "required": [
           "grade",
-          "lower_bound_exclusive"
+          "lower_bound"
         ],
         "title": "RiskGradeThreshold",
-        "description": "\u5206\u7ea7\u9608\u503c\uff1aD > lower_bound_exclusive \u65f6\u53d6\u8be5 grade\uff08\u9608\u503c\u4ece\u9ad8\u5230\u4f4e\u6392\u5217\uff09\u3002"
+        "description": "\u5206\u7ea7\u9608\u503c\uff1aD \u2265 lower_bound \u65f6\u53d6\u8be5 grade\uff08\u9608\u503c\u4ece\u9ad8\u5230\u4f4e\u6392\u5217\uff09\u3002"
+      },
+      "RiskGradingExportJobCreate": {
+        "properties": {
+          "control_level": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Control Level",
+            "description": "\u7ba1\u63a7\u5c42\u7ea7\uff08\u90e8\u95e8\uff09"
+          },
+          "evaluation_grade": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "maximum": 4.0,
+                "minimum": 1.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Evaluation Grade",
+            "description": "\u8bc4\u4ef7\u7ea7\u522b 1\u20134"
+          },
+          "residual_risk": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Residual Risk",
+            "description": "\u6b8b\u4f59\u98ce\u9669 key"
+          },
+          "keyword": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Keyword",
+            "description": "\u5173\u952e\u5b57\uff08\u8986\u76d6\u5404\u6587\u672c\u5b57\u6bb5\uff09"
+          }
+        },
+        "type": "object",
+        "title": "RiskGradingExportJobCreate",
+        "description": "\u5bfc\u51fa\u4efb\u52a1\u7684\u7b5b\u9009\u6761\u4ef6\uff08\u4e0e\u4e24\u5f20\u53f0\u8d26\u5217\u8868\u7aef\u70b9\u7684 query \u53c2\u6570\u4e00\u4e00\u5bf9\u5e94\uff09\u3002"
       },
       "RiskGradingOptions": {
         "properties": {
@@ -179541,12 +179593,19 @@
             "type": "array",
             "title": "Residual Risks"
           },
-          "execution_levels": {
+          "work_activity_execution_levels": {
             "items": {
               "$ref": "#/components/schemas/RiskGradingValueLabel"
             },
             "type": "array",
-            "title": "Execution Levels"
+            "title": "Work Activity Execution Levels"
+          },
+          "equipment_execution_levels": {
+            "items": {
+              "$ref": "#/components/schemas/RiskGradingValueLabel"
+            },
+            "type": "array",
+            "title": "Equipment Execution Levels"
           },
           "likelihood_levels": {
             "items": {
@@ -179607,7 +179666,8 @@
           "control_measures",
           "equipment_measures",
           "residual_risks",
-          "execution_levels",
+          "work_activity_execution_levels",
+          "equipment_execution_levels",
           "likelihood_levels",
           "severity_levels",
           "safety_risk_matrix",
@@ -201747,7 +201807,7 @@
           "execution_level": {
             "type": "string",
             "title": "Execution Level",
-            "description": "\u6267\u884c\u5c42\u7ea7 key\uff08\u8f66\u95f4/\u73ed\u7ec4\u957f\uff09"
+            "description": "\u6267\u884c\u5c42\u7ea7 key\uff08\u8f66\u95f4\u3001\u90e8\u95e8\u7ea7/\u73ed\u7ec4\u7ea7\uff09"
           }
         },
         "type": "object",

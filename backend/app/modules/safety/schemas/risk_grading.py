@@ -78,7 +78,7 @@ class WorkActivityHazardCreate(BaseModel):
     control_measures: list[str] = Field(..., min_length=1, description="控制措施（有序的稳定 key 数组）")
     residual_risk: str = Field(..., description="残余风险 key")
     control_level: str = Field(..., description="管控层级（组织部门名，须为 hr.departments 现存部门）")
-    execution_level: str = Field(..., description="执行层级 key（车间/班组长）")
+    execution_level: str = Field(..., description="执行层级 key（车间、部门级/班组级）")
 
     @field_validator("likelihood_l", "exposure_e", "consequence_c")
     @classmethod
@@ -156,12 +156,17 @@ class WorkActivityHazardListApiResponse(BaseModel):
     meta: WorkActivityHazardListMeta
 
 
-def _validate_equipment_measures_value(value: list[str]) -> list[str]:
+def _validate_equipment_measure_keys(value: list[str]) -> list[str]:
     unknown = [key for key in value if key not in EQUIPMENT_MEASURE_LABELS]
     if unknown:
         raise ValueError(f"措施包含未知选项: {', '.join(unknown)}")
+    return value
+
+
+def _validate_required_equipment_measures(value: list[str]) -> list[str]:
+    value = _validate_equipment_measure_keys(value)
     if not value:
-        raise ValueError("措施至少选择一项")
+        raise ValueError("现有管控措施至少选择一项")
     return value
 
 
@@ -183,10 +188,13 @@ class EquipmentFacilityHazardCreate(BaseModel):
     severity_s: str = Field(..., min_length=1, max_length=1, description="严重性 S（A–E）")
 
     current_control_measures: list[str] = Field(..., min_length=1, description="现有管控措施（有序 key 数组）")
-    improvement_measures: list[str] = Field(..., min_length=1, description="建议改进（新增）措施（有序 key 数组）")
+    improvement_measures: list[str] = Field(
+        default_factory=list,
+        description="建议改进（新增）措施（有序 key 数组，可留空）",
+    )
     residual_risk: str = Field(..., description="残余风险 key")
     control_level: str = Field(..., description="管控层级（组织部门名，须为 hr.departments 现存部门）")
-    execution_level: str = Field(..., description="执行层级 key（车间/班组长）")
+    execution_level: str = Field(..., description="执行层级 key（车间、部门/班组长）")
     remarks: RequiredLongText = Field(..., description="备注")
 
     @field_validator("severity_s")
@@ -196,10 +204,15 @@ class EquipmentFacilityHazardCreate(BaseModel):
             raise ValueError(f"严重性 S 必须是以下之一: {', '.join(SEVERITY_LEVELS)}")
         return value
 
-    @field_validator("current_control_measures", "improvement_measures")
+    @field_validator("current_control_measures")
     @classmethod
-    def _validate_measures(cls, value: list[str]) -> list[str]:
-        return _validate_equipment_measures_value(value)
+    def _validate_current_measures(cls, value: list[str]) -> list[str]:
+        return _validate_required_equipment_measures(value)
+
+    @field_validator("improvement_measures")
+    @classmethod
+    def _validate_improvement_measures(cls, value: list[str]) -> list[str]:
+        return _validate_equipment_measure_keys(value)
 
     @field_validator("residual_risk")
     @classmethod
@@ -282,10 +295,10 @@ class LecRange(BaseModel):
 
 
 class RiskGradeThreshold(BaseModel):
-    """分级阈值：D > lower_bound_exclusive 时取该 grade（阈值从高到低排列）。"""
+    """分级阈值：D ≥ lower_bound 时取该 grade（阈值从高到低排列）。"""
 
     grade: int
-    lower_bound_exclusive: Decimal
+    lower_bound: Decimal
 
 
 class EquipmentGradeBand(BaseModel):
@@ -303,7 +316,8 @@ class RiskGradingOptions(BaseModel):
     control_measures: list[RiskGradingValueLabel]
     equipment_measures: list[RiskGradingValueLabel]
     residual_risks: list[RiskGradingValueLabel]
-    execution_levels: list[RiskGradingValueLabel]
+    work_activity_execution_levels: list[RiskGradingValueLabel]
+    equipment_execution_levels: list[RiskGradingValueLabel]
     likelihood_levels: list[int]
     severity_levels: list[str]
     safety_risk_matrix: dict[str, list[int]]
@@ -319,3 +333,12 @@ class RiskGradingOptionsApiResponse(BaseModel):
     code: int = 200
     message: str = "success"
     data: RiskGradingOptions
+
+
+class RiskGradingExportJobCreate(BaseModel):
+    """导出任务的筛选条件（与两张台账列表端点的 query 参数一一对应）。"""
+
+    control_level: str | None = Field(None, description="管控层级（部门）")
+    evaluation_grade: int | None = Field(None, ge=1, le=4, description="评价级别 1–4")
+    residual_risk: str | None = Field(None, description="残余风险 key")
+    keyword: str | None = Field(None, description="关键字（覆盖各文本字段）")

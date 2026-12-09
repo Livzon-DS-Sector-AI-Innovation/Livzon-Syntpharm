@@ -1,6 +1,5 @@
 """Safety API — enums endpoints."""
 
-import logging
 from typing import Any
 
 from fastapi import APIRouter, Depends
@@ -15,9 +14,9 @@ from app.modules.safety.risk_grading import (
     CONSEQUENCE_MIN,
     CONTROL_MEASURE_OPTIONS,
     EQUIPMENT_EVALUATION_GRADE_BANDS,
+    EQUIPMENT_EXECUTION_LEVEL_OPTIONS,
     EQUIPMENT_MEASURE_OPTIONS,
     EVALUATION_GRADE_THRESHOLDS,
-    EXECUTION_LEVEL_OPTIONS,
     EXPOSURE_MAX,
     EXPOSURE_MIN,
     LIKELIHOOD_LEVELS,
@@ -25,9 +24,9 @@ from app.modules.safety.risk_grading import (
     LIKELIHOOD_MIN,
     MIN_RISK_VALUE,
     RESIDUAL_RISK_OPTIONS,
-    RISK_GRADING_DEPARTMENTS,
     SAFETY_RISK_MATRIX,
     SEVERITY_LEVELS,
+    WORK_ACTIVITY_EXECUTION_LEVEL_OPTIONS,
 )
 from app.modules.safety.schemas import (
     ABNORMALITY_STATUS_OPTIONS,
@@ -90,7 +89,7 @@ enums_router = APIRouter()
 async def get(current_user: RequiredUser) -> Any:
     """获取安全模块的所有枚举值选项"""
 
-    return SafetyEnumsApiResponse(
+    return build_response(
         data={
             "check_types": CHECK_TYPE_OPTIONS,
             "hazard_types": HAZARD_TYPE_OPTIONS,
@@ -138,9 +137,6 @@ async def get(current_user: RequiredUser) -> Any:
     )
 
 
-logger = logging.getLogger(__name__)
-
-
 def _value_label_options(options: tuple[dict[str, str], ...]) -> list[RiskGradingValueLabel]:
     return [RiskGradingValueLabel(value=item["key"], label=item["label"]) for item in options]
 
@@ -156,14 +152,10 @@ async def get_risk_grading_options(
 ) -> Any:
     """风险分级管控台账的权威选项字典；前端不得再手写这些常量。
 
-    管控层级候选来自组织目录（与部门选择器同源）；查库失败时回退常量，
-    仅保证读接口可用，写接口此时仍会因同样的查询失败而拒绝。
+    管控层级候选来自组织目录（与部门选择器同源）；读取失败直接报错，
+    不使用本地常量兜底，避免把错误数据当成正常选项返回。
     """
-    try:
-        departments = sorted(await list_pickable_department_names(db))
-    except Exception:
-        logger.warning("读取组织部门失败，回退风险分级常量部门", exc_info=True)
-        departments = list(RISK_GRADING_DEPARTMENTS)
+    departments = sorted(await list_pickable_department_names(db))
 
     return build_response(
         data=RiskGradingOptions(
@@ -171,12 +163,13 @@ async def get_risk_grading_options(
             control_measures=_value_label_options(CONTROL_MEASURE_OPTIONS),
             equipment_measures=_value_label_options(EQUIPMENT_MEASURE_OPTIONS),
             residual_risks=_value_label_options(RESIDUAL_RISK_OPTIONS),
-            execution_levels=_value_label_options(EXECUTION_LEVEL_OPTIONS),
+            work_activity_execution_levels=_value_label_options(WORK_ACTIVITY_EXECUTION_LEVEL_OPTIONS),
+            equipment_execution_levels=_value_label_options(EQUIPMENT_EXECUTION_LEVEL_OPTIONS),
             likelihood_levels=list(LIKELIHOOD_LEVELS),
             severity_levels=list(SEVERITY_LEVELS),
             safety_risk_matrix={key: list(row) for key, row in SAFETY_RISK_MATRIX.items()},
             grade_thresholds=[
-                RiskGradeThreshold(grade=grade, lower_bound_exclusive=lower_bound)
+                RiskGradeThreshold(grade=grade, lower_bound=lower_bound)
                 for grade, lower_bound in EVALUATION_GRADE_THRESHOLDS
             ],
             equipment_grade_bands=[

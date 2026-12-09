@@ -1691,7 +1691,11 @@ API_BINDINGS: tuple[ApiBindingDef, ...] = (
     ApiBindingDef("safety:hazard-identification:manage", "POST", "/api/v1/safety/hazard-identifications/{hid}/upload"),
     ApiBindingDef("safety:equipment-facility-hazard:read", "GET", "/api/v1/safety/equipment-facility-hazards"),
     ApiBindingDef("safety:equipment-facility-hazard:manage", "POST", "/api/v1/safety/equipment-facility-hazards"),
-    ApiBindingDef("safety:equipment-facility-hazard:read", "GET", "/api/v1/safety/equipment-facility-hazards/export"),
+    # 台账导出改为「异步任务 + 轮询 + 下载」（见 backend/AGENTS.md「异步任务」的 5 秒红线）：
+    # 旧同步导出 GET .../export 已删除，其只读绑定由语义只读的 POST .../export-jobs 承接
+    ApiBindingDef(
+        "safety:equipment-facility-hazard:read", "POST", "/api/v1/safety/equipment-facility-hazards/export-jobs"
+    ),
     ApiBindingDef(
         "safety:equipment-facility-hazard:read", "GET", "/api/v1/safety/equipment-facility-hazards/{hazard_id}"
     ),
@@ -1703,11 +1707,15 @@ API_BINDINGS: tuple[ApiBindingDef, ...] = (
     ),
     ApiBindingDef("safety:work-activity-hazard:read", "GET", "/api/v1/safety/work-activity-hazards"),
     ApiBindingDef("safety:work-activity-hazard:manage", "POST", "/api/v1/safety/work-activity-hazards"),
-    ApiBindingDef("safety:work-activity-hazard:read", "GET", "/api/v1/safety/work-activity-hazards/export"),
+    # 同上：台账导出改异步任务，只读提交端点承接原 GET .../export 的 read 绑定
+    ApiBindingDef("safety:work-activity-hazard:read", "POST", "/api/v1/safety/work-activity-hazards/export-jobs"),
     ApiBindingDef("safety:work-activity-hazard:read", "GET", "/api/v1/safety/work-activity-hazards/{hazard_id}"),
     ApiBindingDef("safety:work-activity-hazard:manage", "PUT", "/api/v1/safety/work-activity-hazards/{hazard_id}"),
     ApiBindingDef("safety:work-activity-hazard:manage", "DELETE", "/api/v1/safety/work-activity-hazards/{hazard_id}"),
     ApiBindingDef("safety:module:read", "GET", "/api/v1/safety/enums/risk-grading"),
+    # 异步导出任务的状态轮询与产物下载端点（与上方 export-jobs 配套，均为只读）
+    ApiBindingDef("safety:module:read", "GET", "/api/v1/safety/jobs/{job_id}"),
+    ApiBindingDef("safety:module:read", "GET", "/api/v1/safety/jobs/{job_id}/download"),
     ApiBindingDef("safety:hazard:read", "GET", "/api/v1/safety/hazard-categories"),
     ApiBindingDef("safety:hazard-category:manage", "POST", "/api/v1/safety/hazard-categories"),
     ApiBindingDef("safety:hazard-category:manage", "DELETE", "/api/v1/safety/hazard-categories/{category_id}"),
