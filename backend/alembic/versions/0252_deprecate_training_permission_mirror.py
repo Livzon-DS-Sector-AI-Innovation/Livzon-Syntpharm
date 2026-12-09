@@ -9,8 +9,8 @@
 未知码校验走注册表、不受本迁移影响。downgrade 对称恢复 active：本迁移只改 status 列，
 不存在 0237 那种「无法区分历史软删行」的回滚歧义。
 
-Revision ID: 0238_deprecate_training_permission_mirror
-Revises: 0237_retire_training_permission_grants
+Revision ID: 0252_deprecate_training_permission_mirror
+Revises: 0251_retire_training_permission_grants
 Create Date: 2026-12-09
 """
 
@@ -21,8 +21,8 @@ import sqlalchemy as sa
 from alembic import op
 
 # revision identifiers, used by Alembic.
-revision: str = "0238_deprecate_training_permission_mirror"
-down_revision: str | None = "0237_retire_training_permission_grants"
+revision: str = "0252_deprecate_training_permission_mirror"
+down_revision: str | None = "0251_retire_training_permission_grants"
 branch_labels: str | Sequence[str] | None = None
 depends_on: str | Sequence[str] | None = None
 
