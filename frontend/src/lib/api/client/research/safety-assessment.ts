@@ -1,5 +1,5 @@
 import { apiGet } from '@/lib/api/client'
-import type { SaOverviewResponse, SaSdsFile } from '@/types/research/safety-assessment'
+import type { SaOverviewResponse, SaReactionDetail, SaSdsFile } from '@/types/research/safety-assessment'
 
 const API_BASE = '/api/v1'
 
@@ -23,4 +23,9 @@ export async function fetchSafetyOverview(params: SafetyOverviewParams = {}): Pr
 /** 反应相关的 SDS 文件列表（含解析状态与危害摘要） */
 export async function fetchSdsList(reactionId: string): Promise<SaSdsFile[]> {
   return apiGet<SaSdsFile[]>(`${API_BASE}/research/safety-assessment/reactions/${reactionId}/sds`)
+}
+
+/** 反应详情快照：异步提取后轮询物料是否增加 */
+export async function fetchReactionSnapshot(reactionId: string): Promise<SaReactionDetail> {
+  return apiGet<SaReactionDetail>(`${API_BASE}/research/safety-assessment/reactions/${reactionId}`)
 }

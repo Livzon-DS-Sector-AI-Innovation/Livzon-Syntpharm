@@ -51,7 +51,7 @@ function toInput(values: MaterialFormValues): SaMaterialInput {
 /**
  * 物料清单（对应原系统 `ReactionMaterials.vue`）。
  *
- * 本期只做手工维护；CAS 查询与 SDS 解析在第 2 期接入，
+ * 本期只做手工维护；SDS 解析在「文件」页签完成，CAS 查询暂未接入，
  * 届时这张表会多出「危害分类 / SDS」两列。
  */
 export function MaterialsPanel({ reactionId, materials, canCreate, canUpdate, canDelete }: MaterialsPanelProps) {
@@ -199,7 +199,7 @@ export function MaterialsPanel({ reactionId, materials, canCreate, canUpdate, ca
     <div>
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 12 }}>
         <div style={{ color: '#86909C', fontSize: 12 }}>
-          共 {rows.length} 条物料。CAS 自动查询与 SDS 解析将在第 2 期接入。
+          共 {rows.length} 条物料。SDS 可在「文件」页签上传并解析；CAS 自动查询暂未接入。
         </div>
         {canCreate && (
           <Button type="primary" icon={<PlusOutlined />} onClick={openCreate}>

@@ -20,6 +20,7 @@ import { FilesPanel } from './FilesPanel'
 import { formatDateTime } from './format'
 import { MaterialsPanel } from './MaterialsPanel'
 import { PlaceholderPanel } from './PlaceholderPanel'
+import { ProcessPanel } from './ProcessPanel'
 import { ThermalPanel } from './ThermalPanel'
 
 interface ReactionWorkspaceProps {
@@ -89,7 +90,7 @@ export function ReactionWorkspace({
 
       <Card size="small" title="反应方程式" style={{ marginTop: 12 }} styles={{ body: { padding: 12 } }}>
         <div style={{ fontFamily: 'monospace', fontSize: 13, whiteSpace: 'pre-wrap', color: reaction.equation_text ? '#1F2329' : '#86909C' }}>
-          {reaction.equation_text || '暂无方程式。结构文件（cdx/cdxml）解析将在第 2 期接入。'}
+          {reaction.equation_text || '暂无方程式。可在「文件」页签上传 .cdx / .cdxml / InDraw .int 自动解析。'}
         </div>
         {reaction.balance_message && (
           <div style={{ marginTop: 8, fontSize: 12, color: '#86909C' }}>{reaction.balance_message}</div>
@@ -153,14 +154,7 @@ export function ReactionWorkspace({
             key: 'process',
             forceRender: true,
             label: '工艺',
-            children: (
-              <PlaceholderPanel
-                title="工艺描述解析"
-                phase="第 2 期"
-                description="上传工艺描述文件（.docx/.doc），由 LLM 抽取溶剂、催化剂、试剂与工序，并生成工序表与三废线索。"
-                planned={['工艺描述文件上传与解析', '工序步骤表（温度、时间、投料顺序）', '三废（废气/废液/废固）初步推断']}
-              />
-            ),
+            children: <ProcessPanel reaction={reaction} canUpdate={canUpdate} />,
           },
           {
             key: 'heat',

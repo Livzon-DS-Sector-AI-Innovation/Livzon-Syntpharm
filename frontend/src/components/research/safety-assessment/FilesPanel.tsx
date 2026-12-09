@@ -148,14 +148,14 @@ export function FilesPanel({ reaction, initialSds, canUpdate }: FilesPanelProps)
         type="info"
         showIcon
         style={{ marginBottom: 16 }}
-        message="上传后服务端会自动解析结构文件并校验元素守恒"
+        title="上传后服务端会自动解析结构文件并校验元素守恒"
         description="支持 ChemDraw 的 .cdx / .cdxml、InDraw 导出的 .int，自动识别反应物与产物并追加到物料清单。文件损坏或不是结构文件时会给出提示，不影响上传。"
       />
 
       <Row gutter={[16, 16]}>
         <Col xs={24} lg={12}>
           <Card size="small" title="化学方程式文件" styles={{ body: { padding: 16 } }}>
-            <Space direction="vertical" size={10} style={{ width: '100%' }}>
+            <Space orientation="vertical" size={10} style={{ width: '100%' }}>
               <div style={{ fontSize: 12, color: '#4E5969' }}>
                 当前格式：<Tag>{reaction.equation_format || '未上传'}</Tag>
                 配平校验：
@@ -190,7 +190,7 @@ export function FilesPanel({ reaction, initialSds, canUpdate }: FilesPanelProps)
 
         <Col xs={24} lg={12}>
           <Card size="small" title="放热研究报告" styles={{ body: { padding: 16 } }}>
-            <Space direction="vertical" size={10} style={{ width: '100%' }}>
+            <Space orientation="vertical" size={10} style={{ width: '100%' }}>
               <div style={{ fontSize: 12, color: '#4E5969' }}>
                 当前报告：
                 {reaction.thermal?.file_name ? (
@@ -221,7 +221,7 @@ export function FilesPanel({ reaction, initialSds, canUpdate }: FilesPanelProps)
 
         <Col xs={24} lg={12}>
           <Card size="small" title="工艺描述" styles={{ body: { padding: 16 } }}>
-            <Space direction="vertical" size={10} style={{ width: '100%' }}>
+            <Space orientation="vertical" size={10} style={{ width: '100%' }}>
               <div style={{ fontSize: 12, color: '#4E5969' }}>
                 {reaction.process_description ? '已录入工艺描述' : '尚未录入工艺描述'}
               </div>
@@ -261,7 +261,7 @@ export function FilesPanel({ reaction, initialSds, canUpdate }: FilesPanelProps)
           }
           styles={{ body: { padding: 16 } }}
         >
-          <Space direction="vertical" size={10} style={{ width: '100%' }}>
+          <Space orientation="vertical" size={10} style={{ width: '100%' }}>
             <div style={{ fontSize: 12, color: '#4E5969' }}>
               上传后点「解析」，由 AI 提取 GHS 分类、H 码与沸点闪点等，并写入该物质的危害档案
             </div>

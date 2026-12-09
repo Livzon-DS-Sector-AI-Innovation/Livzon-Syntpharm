@@ -435,6 +435,21 @@ class SaThermalGradingApiResponse(BaseModel):
     data: GbtThermalResult
 
 
+class ProcessExtractResult(BaseModel):
+    """工艺描述提取的即时返回：任务已入队。"""
+
+    reaction_id: uuid.UUID
+    status: str = Field(default="extracting", description="extracting/done/failed")
+    job_id: uuid.UUID | None = None
+    message: str = "已提交提取，请稍后查看物料清单"
+
+
+class SaProcessExtractApiResponse(BaseModel):
+    code: int = 200
+    message: str = "success"
+    data: ProcessExtractResult
+
+
 class SaIdApiResponse(BaseModel):
     code: int = 200
     message: str = "success"

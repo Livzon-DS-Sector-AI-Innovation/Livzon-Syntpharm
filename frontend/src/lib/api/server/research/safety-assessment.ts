@@ -151,6 +151,13 @@ export async function fetchSaSdsList(reactionId: string): Promise<SaSdsFile[]> {
   return apiFetchData<SaSdsFile[]>(saUrl(`/reactions/${reactionId}/sds`))
 }
 
+/** 触发工艺描述提取（后端异步执行，立即返回） */
+export async function startProcessExtract(reactionId: string): Promise<{ reaction_id: string; status: string }> {
+  return apiFetchData<{ reaction_id: string; status: string }>(saUrl(`/reactions/${reactionId}/process/extract`), {
+    method: 'POST',
+  })
+}
+
 /** 触发 SDS 解析（后端异步执行，立即返回） */
 export async function startSdsParse(reactionId: string, fileId: string): Promise<{ file_id: string; status: string }> {
   return apiFetchData<{ file_id: string; status: string }>(saUrl(`/reactions/${reactionId}/sds/${fileId}/parse`), {

@@ -54,7 +54,7 @@ interface ReactionFormValues {
  * 项目详情：项目信息 + 反应步骤列表。
  *
  * 对应原系统 `ProjectDetail.vue`。与原系统的差异：本期不做文件上传
- * （工艺描述先用文本录入），文件解析在第 2 期接入。
+ * （工艺描述先用文本录入），文件解析在「文件」页签完成。
  */
 export function ProjectReactionsPanel({ project, reactions, canCreate, canDelete }: ProjectReactionsPanelProps) {
   const { message } = App.useApp()
@@ -258,7 +258,7 @@ export function ProjectReactionsPanel({ project, reactions, canCreate, canDelete
           >
             <Input placeholder="例如：缩合反应" />
           </Form.Item>
-          <Form.Item name="process_description" label="工艺描述" extra="可先粘贴文字，文件解析在第 2 期接入">
+          <Form.Item name="process_description" label="工艺描述" extra="可先粘贴文字，也可在工作台「文件」页签上传 .docx 自动抽取">
             <Input.TextArea rows={4} placeholder="粘贴该步骤的工艺描述" />
           </Form.Item>
         </Form>

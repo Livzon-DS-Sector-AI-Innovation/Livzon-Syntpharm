@@ -1,6 +1,6 @@
 'use client'
 
-import { Card, List, Tag, Typography } from 'antd'
+import { Card, Tag, Typography } from 'antd'
 
 interface PlaceholderPanelProps {
   title: string
@@ -13,6 +13,8 @@ interface PlaceholderPanelProps {
  * 尚未实现的页签占位。
  *
  * 明确写明「第几期会做、届时包含什么」，避免使用者误以为功能坏了。
+ * 列表用原生 ul 而不是 antd `List`：这里最多三五行静态文案，
+ * 不需要虚拟滚动，而 `List` 在 antd 6.6 起已标记废弃（推荐 Listy）。
  */
 export function PlaceholderPanel({ title, phase, description, planned }: PlaceholderPanelProps) {
   return (
@@ -26,12 +28,16 @@ export function PlaceholderPanel({ title, phase, description, planned }: Placeho
       <Typography.Paragraph type="secondary" style={{ marginBottom: 16 }}>
         {description}
       </Typography.Paragraph>
-      <List
-        size="small"
-        header={<span style={{ fontSize: 12, color: '#86909C' }}>届时包含</span>}
-        dataSource={planned}
-        renderItem={(item) => <List.Item style={{ fontSize: 13 }}>{item}</List.Item>}
-      />
+      {planned.length > 0 && (
+        <>
+          <div style={{ fontSize: 12, color: '#86909C', marginBottom: 8 }}>届时包含</div>
+          <ul style={{ margin: 0, paddingLeft: 20, fontSize: 13, lineHeight: 2, color: '#1F2329' }}>
+            {planned.map((item) => (
+              <li key={item}>{item}</li>
+            ))}
+          </ul>
+        </>
+      )}
     </Card>
   )
 }

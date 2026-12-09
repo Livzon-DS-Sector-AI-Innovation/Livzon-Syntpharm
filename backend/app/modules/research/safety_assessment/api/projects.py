@@ -8,9 +8,13 @@ import uuid
 from fastapi import APIRouter, Depends, Query
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.core.database import get_db
+from app.core.database import async_session_factory, get_db
 from app.core.deps import PermissionContext, RequiredUser, require_permission
+from app.core.exceptions import AppException
+from app.core.jobs import submit_job
+from app.modules.research.safety_assessment import repository as repo
 from app.modules.research.safety_assessment import schemas
+from app.modules.research.safety_assessment.service import process_parser
 from app.modules.research.safety_assessment.service import reaction as reaction_service
 from app.modules.research.safety_assessment.service import thermal as thermal_service
 
@@ -22,6 +26,8 @@ _PERM_READ = "research:safety-assessment:read"
 _PERM_CREATE = "research:safety-assessment:create"
 _PERM_UPDATE = "research:safety-assessment:update"
 _PERM_DELETE = "research:safety-assessment:delete"
+
+PROCESS_EXTRACT_JOB = "safety_assessment_process_extract"
 
 
 @router.get("/overview", response_model=schemas.SaOverviewApiResponse, summary="反应安全评估项目总览")
@@ -181,6 +187,47 @@ async def get_thermal_grading_api(
     detail = await reaction_service.get_detail(db, reaction_id)
     params = detail.thermal.params if detail.thermal else None
     return schemas.SaThermalGradingApiResponse(data=thermal_service.derive_gbt_ratings(params))
+
+
+@router.post(
+    "/reactions/{reaction_id}/process/extract",
+    response_model=schemas.SaProcessExtractApiResponse,
+    summary="AI 提取工艺描述中的溶剂/催化剂/试剂并追加到物料清单",
+)
+async def extract_process_substances_api(
+    reaction_id: uuid.UUID,
+    current_user: RequiredUser,
+    ctx: PermissionContext = Depends(require_permission(_PERM_UPDATE)),
+    db: AsyncSession = Depends(get_db),
+) -> schemas.SaProcessExtractApiResponse:
+    reaction = await repo.get_reaction(db, reaction_id)
+    if reaction is None:
+        raise AppException(status_code=404, message="反应评估不存在或已删除")
+    if not (reaction.process_description or "").strip():
+        raise AppException(
+            status_code=400,
+            message="该反应还没有工艺描述。请先在「概览」或「文件」页签录入工艺描述，再点提取",
+        )
+
+    user_id = str(current_user.id)
+
+    async def _runner(job_id: uuid.UUID) -> dict[str, object]:
+        async with async_session_factory() as session:
+            target = await repo.get_reaction(session, reaction_id)
+            if target is None:
+                return {"reaction_id": str(reaction_id), "skipped": True}
+            await process_parser.extract_and_store(session, target, user_id)
+            await session.commit()
+        return {"reaction_id": str(reaction_id)}
+
+    job_id = await submit_job(PROCESS_EXTRACT_JOB, _runner)
+    logger.info(
+        "process extract submitted",
+        extra={"biz_module": "research", "reaction_id": str(reaction_id), "job_id": str(job_id)},
+    )
+    return schemas.SaProcessExtractApiResponse(
+        data=schemas.ProcessExtractResult(reaction_id=reaction_id, job_id=job_id)
+    )
 
 
 __all__ = ["router"]

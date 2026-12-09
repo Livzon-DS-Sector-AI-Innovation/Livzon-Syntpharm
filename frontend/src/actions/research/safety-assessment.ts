@@ -9,6 +9,7 @@ import {
   deleteSaMaterial,
   deleteSaReaction,
   fetchSaThermalGrading,
+  startProcessExtract,
   startSdsParse,
   updateSaMaterial,
   updateSaReaction,
@@ -170,6 +171,16 @@ export async function fetchThermalGradingAction(reactionId: string): Promise<SaW
     return { ok: true, data: await fetchSaThermalGrading(reactionId) }
   } catch (error) {
     return { ok: false, message: toMessage(error, '评级计算失败') }
+  }
+}
+
+/** 触发工艺描述提取（后端异步执行，前端轮询物料清单是否增加） */
+export async function extractProcessAction(reactionId: string): Promise<SaVoidResult> {
+  try {
+    await startProcessExtract(reactionId)
+    return { ok: true, message: '已提交提取，AI 处理中（约 30~60 秒）' }
+  } catch (error) {
+    return { ok: false, message: toMessage(error, '提交提取失败') }
   }
 }
 

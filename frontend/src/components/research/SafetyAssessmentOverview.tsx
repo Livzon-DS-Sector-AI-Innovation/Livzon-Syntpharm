@@ -238,7 +238,7 @@ export function SafetyAssessmentOverview({
         <Alert
           type="error"
           showIcon
-          message="总览数据加载失败"
+          title="总览数据加载失败"
           description={errorMessage}
           action={
             <Button size="small" onClick={() => refetch()}>

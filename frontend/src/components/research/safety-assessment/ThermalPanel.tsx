@@ -155,7 +155,7 @@ export function ThermalPanel({ reactionId, thermal, grading, canUpdate }: Therma
         type="info"
         showIcon
         style={{ marginBottom: 16 }}
-        message="热释放评级（GB/T 42300-2022 五项），不含投料风险与 HAZOP"
+        title="热释放评级（GB/T 42300-2022 五项），不含投料风险与 HAZOP"
         description="评级按表 2.3~2.5 与图 2.2、2.3 即时计算，只做展示，不改写反应的评估等级；正式综合结论需第 3 期完整评估。"
       />
 
@@ -164,7 +164,7 @@ export function ThermalPanel({ reactionId, thermal, grading, canUpdate }: Therma
           type="error"
           showIcon
           style={{ marginBottom: 16 }}
-          message="MTSR 超过 MTT，存在冲料（二次反应）风险"
+          title="MTSR 超过 MTT，存在冲料（二次反应）风险"
           description="按 GB/T 42300-2022，MTSR > MTT 时体系可能因溶剂汽化或二次分解发生物料喷出，工艺危险度不低于 4 级，需重新核算冷却与加料条件。"
         />
       )}
@@ -204,7 +204,7 @@ export function ThermalPanel({ reactionId, thermal, grading, canUpdate }: Therma
           type="warning"
           showIcon
           style={{ marginBottom: 16 }}
-          message="尚未录入放热参数，无法评级"
+          title="尚未录入放热参数，无法评级"
           description="在下方填入八个参数并保存后，这里会显示物质分解热、失控严重度、失控可能性、风险矩阵与工艺危险度五项评级。"
         />
       )}
