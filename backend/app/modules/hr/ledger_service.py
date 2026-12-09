@@ -12,6 +12,7 @@ from app.modules.hr.ledger_repository import LedgerRecordRepository
 from app.shared.base_model import BaseModel
 
 
+# 泛型台账基类：入职/离职台账（onboarding_/departure_）也依赖它，清理培训板块时不可删除本类。
 class LedgerRecordService[ModelT: BaseModel]:
     repository: type[LedgerRecordRepository[ModelT]]
     not_found_label: str

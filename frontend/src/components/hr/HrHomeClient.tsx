@@ -5,7 +5,6 @@ import Link from 'next/link'
 import { Card, Row, Col } from 'antd'
 import {
   TeamOutlined,
-  BookOutlined,
   BankOutlined,
   LoginOutlined,
   UserDeleteOutlined,
@@ -48,13 +47,6 @@ const modules = [
     icon: <UserDeleteOutlined className="text-2xl text-[var(--color-primary)]" />,
     path: '/hr/offboarding',
   },
-  {
-    key: 'training',
-    title: '培训管理',
-    desc: '培训计划、课程安排、培训记录等',
-    icon: <BookOutlined className="text-2xl text-[var(--color-primary)]" />,
-    path: '/hr/training',
-  },
 ]
 
 export default function HrHomeClient() {
@@ -65,7 +57,7 @@ export default function HrHomeClient() {
           人事管理
         </h1>
         <p className="text-[14px] text-[var(--color-steel)]">
-          人员、岗位、培训等人事业务数据管理
+          人员、岗位等人事业务数据管理
         </p>
       </div>
 

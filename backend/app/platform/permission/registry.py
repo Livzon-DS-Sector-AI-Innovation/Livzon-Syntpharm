@@ -9,7 +9,7 @@
 - 新增权限码请在此追加，不要直接改 DB。
 """
 
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 
 from app.platform.permission.constants import (
     ADMIN_ENTRY_ACTION,
@@ -66,6 +66,8 @@ class PermissionDef:
     resource: str
     action: str
     description: str = ""
+    # 已下线板块的权限码：注册表铁律要求保留不可删除，仅在权限目录树中隐藏。
+    deprecated: bool = False
 
 
 @dataclass(frozen=True)
@@ -3485,6 +3487,22 @@ EXEMPT_ROUTES: tuple[tuple[str, str], ...] = (
 
 
 # ── 便捷索引 ──────────────────────────────────────────────────────
+
+# 2026-12 培训管理板块下线：这些权限码按「一经发布不可删除、不可复用」保留在注册表里
+# （角色保存的未知码校验仍要通过），只在权限目录树中隐藏；存量授权由迁移软删。
+DEPRECATED_PERMISSION_CODES: frozenset[str] = frozenset(
+    p.code
+    for p in ALL_PERMISSIONS
+    if p.module == "hr"
+    and (
+        p.resource.startswith("training-")
+        or p.resource in {"annual-training-plans", "prejob-training-templates", "ai-exam"}
+    )
+)
+
+ALL_PERMISSIONS = tuple(
+    replace(p, deprecated=True) if p.code in DEPRECATED_PERMISSION_CODES else p for p in ALL_PERMISSIONS
+)
 
 PERMISSIONS_BY_CODE: dict[str, PermissionDef] = {p.code: p for p in ALL_PERMISSIONS}
 ROLES_BY_CODE: dict[str, RoleDef] = {r.code: r for r in ALL_BUILTIN_ROLES}
