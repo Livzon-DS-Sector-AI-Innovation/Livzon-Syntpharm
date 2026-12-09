@@ -18,12 +18,14 @@ import {
   type SaSdsFile,
 } from '@/types/research/safety-assessment'
 
+import { FeedingPanel } from './FeedingPanel'
 import { FilesPanel } from './FilesPanel'
 import { formatDateTime } from './format'
 import { MaterialsPanel } from './MaterialsPanel'
 import { PlaceholderPanel } from './PlaceholderPanel'
 import { ProcessPanel } from './ProcessPanel'
 import { ThermalPanel } from './ThermalPanel'
+import { WastePanel } from './WastePanel'
 
 interface ReactionWorkspaceProps {
   reaction: SaReactionDetail
@@ -221,12 +223,7 @@ export function ReactionWorkspace({
             forceRender: true,
             label: '投料风险',
             children: (
-              <PlaceholderPanel
-                title="投料风险评估"
-                phase="第 3 期"
-                description="由 LLM 从工艺描述生成投料关注点（顺序、温度窗口、加料速度），供工艺人员逐条确认。"
-                planned={['投料关注点自动生成', '人工确认与失效标记', '写入评估报告第 5 章']}
-              />
+              <FeedingPanel risks={reaction.feeding_risks ?? []} assessed={reaction.status !== 'draft'} />
             ),
           },
           {
@@ -253,12 +250,7 @@ export function ReactionWorkspace({
             forceRender: true,
             label: '废料',
             children: (
-              <PlaceholderPanel
-                title="三废清单"
-                phase="第 4 期"
-                description="从工艺描述推断废物流（废气/废液/废固），危害由组成物质继承，供环保与安环使用。"
-                planned={['废物流自动推断', '组成物质与危害继承', '进入评估报告与三废统计']}
-              />
+              <WastePanel streams={reaction.waste_streams ?? []} assessed={reaction.status !== 'draft'} />
             ),
           },
         ]}

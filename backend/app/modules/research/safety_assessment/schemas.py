@@ -97,9 +97,42 @@ class ReactionRead(BaseModel):
     updated_at: datetime
 
 
+class FeedingRiskRead(BaseModel):
+    """投料环节风险条目（评估时生成）。"""
+
+    model_config = _ORM
+
+    id: uuid.UUID
+    run_id: uuid.UUID
+    reaction_id: uuid.UUID
+    step_desc: str | None = None
+    risk_level: str | None = None
+    reason: str | None = None
+    suggestion: str | None = None
+    source: str | None = None
+    sort_order: int = 0
+
+
+class WasteStreamRead(BaseModel):
+    """三废条目（评估时生成）。"""
+
+    model_config = _ORM
+
+    id: uuid.UUID
+    run_id: uuid.UUID
+    waste_type: str | None = None
+    component: str | None = None
+    amount: str | None = None
+    handling: str | None = None
+    sort_order: int = 0
+
+
 class ReactionDetail(ReactionRead):
     materials: list[MaterialRead] = Field(default_factory=list)
     thermal: "ThermalStudyRead | None" = None
+    #: 最近一次评估生成的投料风险与三废（未评估时为空）
+    feeding_risks: list[FeedingRiskRead] = Field(default_factory=list)
+    waste_streams: list[WasteStreamRead] = Field(default_factory=list)
 
 
 # ------------------------------------------------------------------ 放热

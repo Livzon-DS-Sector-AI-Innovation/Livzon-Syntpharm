@@ -201,10 +201,58 @@ export interface SaThermalStudyRead {
   created_at: string
 }
 
-/** 反应完整详情：基础字段 + 物料清单 + 放热记录 */
+/* ------------------------------------------------------------------ 投料与三废 */
+
+/** 投料环节风险条目（评估时生成，对应 sa_feeding_risks） */
+export interface SaFeedingRisk {
+  id: string
+  run_id: string
+  reaction_id: string
+  step_desc: string | null
+  risk_level: string | null
+  reason: string | null
+  suggestion: string | null
+  source: string | null
+  sort_order: number
+}
+
+/** 三废条目（评估时生成，对应 sa_waste_streams） */
+export interface SaWasteStream {
+  id: string
+  run_id: string
+  waste_type: string | null
+  component: string | null
+  amount: string | null
+  handling: string | null
+  sort_order: number
+}
+
+/** 三废类别（后端存的英文枚举）→ 中文名 */
+export const SA_WASTE_TYPE_LABELS: Record<string, string> = {
+  gas: '废气',
+  liquid: '废液',
+  solid: '废固',
+}
+
+export function wasteTypeLabel(value: string | null | undefined): string {
+  if (!value) return '未分类'
+  return SA_WASTE_TYPE_LABELS[value] ?? value
+}
+
+/** 投料风险等级 → 标签颜色 */
+export function feedingLevelColor(level: string | null | undefined): string {
+  if (level === 'high') return 'red'
+  if (level === 'medium') return 'orange'
+  if (level === 'low') return 'green'
+  return 'default'
+}
+
+/** 反应完整详情：基础字段 + 物料清单 + 放热记录 + 投料/三废 */
 export interface SaReactionDetail extends SaReactionRead {
   materials: SaMaterialRead[]
   thermal: SaThermalStudyRead | null
+  feeding_risks: SaFeedingRisk[]
+  waste_streams: SaWasteStream[]
 }
 
 /* ------------------------------------------------------------------ 研发项目 */

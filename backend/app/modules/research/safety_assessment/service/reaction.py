@@ -20,6 +20,7 @@ from app.modules.research.safety_assessment.constants import (
 )
 from app.modules.research.safety_assessment.models import SaMaterial, SaReaction, SaThermalStudy
 from app.modules.research.safety_assessment.schemas import (
+    FeedingRiskRead,
     MaterialCreate,
     MaterialRead,
     MaterialUpdate,
@@ -33,6 +34,7 @@ from app.modules.research.safety_assessment.schemas import (
     ReactionUpdate,
     ThermalStudyRead,
     ThermalStudyUpsert,
+    WasteStreamRead,
 )
 
 logger = logging.getLogger(__name__)
@@ -117,6 +119,15 @@ async def get_detail(db: AsyncSession, reaction_id: uuid.UUID) -> ReactionDetail
     detail = ReactionDetail.model_validate(reaction)
     detail.materials = [MaterialRead.model_validate(m) for m in materials]
     detail.thermal = ThermalStudyRead.model_validate(thermal) if thermal else None
+
+    # 投料风险与三废挂在「最近一次评估运行」下；没跑过评估就保持空列表
+    runs = await repo.list_runs(db, reaction_id, limit=1)
+    if runs:
+        latest = runs[0]
+        feeding = await repo.list_feeding_risks(db, latest.id)
+        wastes = await repo.list_waste_streams(db, latest.id)
+        detail.feeding_risks = [FeedingRiskRead.model_validate(row) for row in feeding]
+        detail.waste_streams = [WasteStreamRead.model_validate(row) for row in wastes]
     return detail
 
 
