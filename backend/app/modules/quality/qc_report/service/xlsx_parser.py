@@ -21,6 +21,7 @@ import logging
 import re
 import time
 from dataclasses import dataclass, field
+from datetime import date, datetime
 
 import openpyxl
 from openpyxl.utils import get_column_letter
@@ -35,6 +36,20 @@ logger = logging.getLogger(__name__)
 _MARKER_KEYWORDS = ("法定标准", "企业内控", "考核标准", "年版", "药典", "标准依据")
 
 _BATCH_COLUMN_CANDIDATES = ("批号", "batch_no", "批 号", "lot_no")
+
+# 生产日期列候选：命中后该列不建参数、不参与列位置匹配，只写入 qc_batches
+_DATE_COLUMN_CANDIDATES = (
+    "生产日期",
+    "制造日期",
+    "生产时间",
+    "productiondate",
+    "mfdate",
+    "mfg.date",
+    "mfgdate",
+    "mfg",
+    "mfd",
+    "manufacture",
+)
 
 
 class XlsxParseError(ValueError):
@@ -68,6 +83,7 @@ class ParsedBatchRow:
     row_number: int
     batch_no: str
     values: dict[int, str | None] = field(default_factory=dict)  # 列号 -> 原文
+    production_date: date | None = None  # 生产日期（仅 CPV 使用，台账不展示）
 
 
 @dataclass
@@ -77,6 +93,29 @@ class ParsedSheet:
     sheet_title: str
     batch_column: int
     data_start_row: int
+    # 生产日期可能有多列（每个项目组各带一个同名表头），必须全部排除，
+    # 否则除第一列外都会被当成检验项目建出来，报表上出现一串同名列。
+    production_date_columns: list[int] = field(default_factory=list)
+
+    @property
+    def production_date_column(self) -> int | None:
+        """第一个生产日期列，供需要单值的调用方使用。"""
+        return self.production_date_columns[0] if self.production_date_columns else None
+
+    @property
+    def data_columns(self) -> list[ColumnHeader]:
+        """参与「按列位置对应项目」的列：剔除批号列与所有生产日期列。"""
+        excluded = {self.batch_column, *self.production_date_columns}
+        return [header for header in self.headers if header.index not in excluded]
+
+
+def data_columns(sheet: ParsedSheet) -> list[ColumnHeader]:
+    """返回参与项目匹配的列（剔除批号列与生产日期列）。
+
+    导入按列位置对应项目且会校验列数，生产日期列必须先从列集合中剔除，
+    否则整表列数对不上会被拒绝，或数据整体错位。
+    """
+    return sheet.data_columns
 
 
 def _stringify(value: object) -> str | None:
@@ -218,6 +257,44 @@ def _locate_batch_column(headers: list[ColumnHeader]) -> int:
     return headers[0].index if headers else 1
 
 
+def _locate_date_columns(headers: list[ColumnHeader], batch_column: int) -> list[int]:
+    """返回所有生产日期列的列号；找不到返回空列表（不阻塞导入）。
+
+    表头写法不固定（`生产日期`、`生产日期/Mfg. Date`、`Mfg Date` 等），用包含匹配。
+    一张表里同名日期列可能出现多次，所以必须返回全部，不能命中一个就返回。
+    """
+    found: list[int] = []
+    for header in headers:
+        if header.index == batch_column:
+            continue
+        compact = header.name.replace(" ", "").replace("（", "(").replace("）", ")").lower()
+        for candidate in _DATE_COLUMN_CANDIDATES:
+            key = candidate.replace(" ", "").lower()
+            if key and key in compact:
+                found.append(header.index)
+                break
+    return found
+
+
+def _parse_date(value: object) -> date | None:
+    """把单元格解析成日期；无法解析返回 None。"""
+    if value is None:
+        return None
+    if isinstance(value, datetime):
+        return value.date()
+    if isinstance(value, date):
+        return value
+    text = str(value).strip()
+    if not text:
+        return None
+    for fmt in ("%Y-%m-%d", "%Y/%m/%d", "%Y%m%d", "%Y.%m.%d", "%Y年%m月%d日"):
+        try:
+            return datetime.strptime(text, fmt).date()
+        except ValueError:
+            continue
+    return None
+
+
 def _locate_data_start(ws: Worksheet, batch_col: int) -> int:
     """跳过药典来源行与三层标准行，找到第一条数据行的行号。
 
@@ -293,10 +370,14 @@ def parse_result_xlsx(content: bytes) -> ParsedSheet:
         if start_row > ws.max_row:
             raise XlsxParseError("结果表里没有找到数据行（批号列全为空或只有标准行）")
 
+        # 生产日期列：可能有多列，全部不建项目、不参与列位置匹配
+        date_cols = _locate_date_columns(headers, batch_col)
+        date_col_set = set(date_cols)
+
         # 每列读自己那一列的法定 / 3σ / 内控标准
         standard_rows = _locate_standard_rows(ws, start_row)
         for header in headers:
-            if header.index == batch_col:
+            if header.index == batch_col or header.index in date_col_set:
                 continue
             if "legal" in standard_rows:
                 header.legal_text = _merged_value(ws, standard_rows["legal"], header.index)
@@ -309,8 +390,14 @@ def parse_result_xlsx(content: bytes) -> ParsedSheet:
         # 就是上百万次调用。改为按行批量取值（values_only 不构造 Cell 对象），
         # 语义与逐格读取一致，且内层循环只做元组下标访问。
         # 预先把「列号 → 行元组下标」算好，避免内层循环里反复做减法。
-        target_columns = [(header.index, header.index - 1) for header in headers if header.index != batch_col]
+        target_columns = [
+            (header.index, header.index - 1)
+            for header in headers
+            if header.index != batch_col and header.index not in date_col_set
+        ]
         batch_position = batch_col - 1
+        # 日期列的行内下标，取第一个用于写入批次的 production_date
+        date_positions = [column - 1 for column in date_cols]
         rows: list[ParsedBatchRow] = []
         row_stream = ws.iter_rows(
             min_row=start_row,
@@ -326,11 +413,24 @@ def parse_result_xlsx(content: bytes) -> ParsedSheet:
                 continue
             if any(keyword in batch_no for keyword in _MARKER_KEYWORDS):
                 continue
+            # 日期列不写入 values（不建项目），但要从行里取出第一个日期给 CPV 用
+            production_date = None
+            if date_positions:
+                date_position = date_positions[0]
+                if date_position < width:
+                    production_date = _parse_date(row_values[date_position])
             values: dict[int, str | None] = {
                 column: (_stringify(row_values[position]) if position < width else None)
                 for column, position in target_columns
             }
-            rows.append(ParsedBatchRow(row_number=start_row + offset, batch_no=batch_no, values=values))
+            rows.append(
+                ParsedBatchRow(
+                    row_number=start_row + offset,
+                    batch_no=batch_no,
+                    values=values,
+                    production_date=production_date,
+                )
+            )
 
         if not rows:
             raise XlsxParseError("结果表里没有解析到任何批次数据")
@@ -358,6 +458,7 @@ def parse_result_xlsx(content: bytes) -> ParsedSheet:
         sheet_title=ws.title,
         batch_column=batch_col,
         data_start_row=start_row,
+        production_date_columns=date_cols,
     )
 
 
@@ -366,5 +467,6 @@ __all__ = [
     "ParsedBatchRow",
     "ParsedSheet",
     "XlsxParseError",
+    "data_columns",
     "parse_result_xlsx",
 ]

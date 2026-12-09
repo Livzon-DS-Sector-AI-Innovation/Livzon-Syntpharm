@@ -96,7 +96,7 @@ export default function EquipmentLedgerClient() {
 
   const equipmentMeasureOptions = useMemo(() => options?.equipment_measures ?? [], [options])
   const residualRiskOptions = useMemo(() => options?.residual_risks ?? [], [options])
-  const executionLevelOptions = useMemo(() => options?.execution_levels ?? [], [options])
+  const executionLevelOptions = useMemo(() => options?.equipment_execution_levels ?? [], [options])
   const likelihoodOptions = useMemo(() => toNumberOptions(options?.likelihood_levels ?? []), [options])
   const severityOptions = useMemo(() => toValueLabelOptions(options?.severity_levels ?? []), [options])
   const gradeOptions = useMemo(
@@ -478,12 +478,8 @@ export default function EquipmentLedgerClient() {
           >
             <Select mode="multiple" options={equipmentMeasureOptions} placeholder="可多选" />
           </Form.Item>
-          <Form.Item
-            name="improvement_measures"
-            label="建议改进（新增）措施"
-            rules={[{ required: true, type: 'array', min: 1, message: '请至少选择一项建议改进措施' }]}
-          >
-            <Select mode="multiple" options={equipmentMeasureOptions} placeholder="可多选" />
+          <Form.Item name="improvement_measures" label="建议改进（新增）措施">
+            <Select mode="multiple" options={equipmentMeasureOptions} placeholder="可留空" />
           </Form.Item>
           <Form.Item name="residual_risk" label="残余风险" rules={[{ required: true, message: '请选择残余风险' }]}>
             <Select options={residualRiskOptions} placeholder="仅 1–3 级" />
@@ -497,7 +493,7 @@ export default function EquipmentLedgerClient() {
             <DepartmentTreeSelect valueField="name" placeholder="请选择部门（可搜索）" />
           </Form.Item>
           <Form.Item name="execution_level" label="执行层级" rules={[{ required: true, message: '请选择执行层级' }]}>
-            <Select options={executionLevelOptions} placeholder="车间 / 班组长" />
+            <Select options={executionLevelOptions} placeholder="车间、部门 / 班组长" />
           </Form.Item>
           <Form.Item
             name="remarks"

@@ -3,7 +3,7 @@
 本模块只存放两张危险源台账（作业活动 / 设备设施）共用的选项与判定原语，
 供 API、schema、service 复用；不包含任何数据库访问。
 
-- 作业活动台账使用 LEC：D = L × E × C，D > 20，级别 1–4（4 最高）。
+- 作业活动台账使用 LEC：D = L × E × C，D ≥ 20，级别 1–4（4 最高）。
 - 设备设施台账后续复用 管控层级 / 残余风险 / 执行层级 / 控制措施 常量。
 """
 
@@ -65,14 +65,21 @@ RESIDUAL_RISK_OPTIONS: Final[tuple[dict[str, str], ...]] = (
 RESIDUAL_RISK_LABELS: Final[dict[str, str]] = {item["key"]: item["label"] for item in RESIDUAL_RISK_OPTIONS}
 RESIDUAL_RISK_KEYS: Final[frozenset[str]] = frozenset(RESIDUAL_RISK_LABELS)
 
-# ── 执行层级：仅 车间 / 班组长 ──
-EXECUTION_LEVEL_OPTIONS: Final[tuple[dict[str, str], ...]] = (
-    {"key": "workshop", "label": "车间"},
+# ── 执行层级：两表文案不同，沿用同一组稳定 key ──
+WORK_ACTIVITY_EXECUTION_LEVEL_OPTIONS: Final[tuple[dict[str, str], ...]] = (
+    {"key": "workshop", "label": "车间、部门级"},
+    {"key": "team_leader", "label": "班组级"},
+)
+
+EQUIPMENT_EXECUTION_LEVEL_OPTIONS: Final[tuple[dict[str, str], ...]] = (
+    {"key": "workshop", "label": "车间、部门"},
     {"key": "team_leader", "label": "班组长"},
 )
 
-EXECUTION_LEVEL_LABELS: Final[dict[str, str]] = {item["key"]: item["label"] for item in EXECUTION_LEVEL_OPTIONS}
-EXECUTION_LEVEL_KEYS: Final[frozenset[str]] = frozenset(EXECUTION_LEVEL_LABELS)
+EXECUTION_LEVEL_KEYS: Final[frozenset[str]] = frozenset(
+    {item["key"] for item in WORK_ACTIVITY_EXECUTION_LEVEL_OPTIONS}
+    | {item["key"] for item in EQUIPMENT_EXECUTION_LEVEL_OPTIONS}
+)
 
 # ── 设备设施台账措施：与作业活动台账共用稳定 key，仅展示短标签 ──
 EQUIPMENT_MEASURE_OPTIONS: Final[tuple[dict[str, str], ...]] = (
@@ -139,11 +146,11 @@ CONSEQUENCE_MAX: Final[Decimal] = Decimal("100")
 # 保证存储值、返回值与 D 的乘积来自同一组量化后的数值。
 DECIMAL_QUANTUM: Final[Decimal] = Decimal("0.000001")
 
-# 分级下限：D 必须大于 20
+# 分级下限：D 不得小于 20（D≥20）
 MIN_RISK_VALUE: Final[Decimal] = Decimal("20")
 
-# 分级阈值（按下限从高到低）：D > lower_bound_exclusive → grade。
-# 边界值归低档；grade 越高风险越大（与旧 RiskLevel 方向相反）。
+# 分级阈值（按下限从高到低）：D ≥ lower_bound → grade。
+# 边界值归较高等级；grade 越高风险越大（与旧 RiskLevel 方向相反）。
 EVALUATION_GRADE_THRESHOLDS: Final[tuple[tuple[int, Decimal], ...]] = (
     (4, Decimal("320")),
     (3, Decimal("160")),
@@ -163,11 +170,11 @@ def compute_risk_value(likelihood: Decimal, exposure: Decimal, consequence: Deci
 
 
 def derive_evaluation_grade(risk_value: Decimal) -> tuple[int, str]:
-    """按需求文档分级：D > 320 → 4，160 < D ≤ 320 → 3，70 < D ≤ 160 → 2，20 < D ≤ 70 → 1。
+    """按需求文档分级：D ≥ 320 → 4，160 ≤ D < 320 → 3，70 ≤ D < 160 → 2，20 ≤ D < 70 → 1。
 
-    边界值归低档。调用方必须先通过 D > 20 的下限校验。
+    边界值归较高等级。调用方必须先通过 D ≥ 20 的下限校验。
     """
-    for grade, lower_bound_exclusive in EVALUATION_GRADE_THRESHOLDS:
-        if risk_value > lower_bound_exclusive:
+    for grade, lower_bound in EVALUATION_GRADE_THRESHOLDS:
+        if risk_value >= lower_bound:
             return grade, f"{grade}级"
-    raise ValueError(f"风险值 D={risk_value} 不满足 D > 20 的分级下限")
+    raise ValueError(f"风险值 D={risk_value} 不满足 D ≥ 20 的分级下限")

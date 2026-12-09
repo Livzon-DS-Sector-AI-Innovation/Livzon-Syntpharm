@@ -1148,7 +1148,7 @@ class HazardIdentification(BaseModel):
 
 
 class WorkActivityHazard(BaseModel):
-    """作业活动危险源台账（LEC 法：D = L × E × C，D > 20，1–4 级）。"""
+    """作业活动危险源台账（LEC 法：D = L × E × C，D ≥ 20，1–4 级）。"""
 
     __tablename__ = "work_activity_hazards"
     __table_args__ = (
@@ -1177,7 +1177,9 @@ class WorkActivityHazard(BaseModel):
     residual_risk: Mapped[str] = mapped_column(String(20), nullable=False, comment="残余风险 key")
     residual_risk_label: Mapped[str] = mapped_column(String(50), nullable=False, comment="残余风险中文标签")
     control_level: Mapped[str] = mapped_column(String(100), nullable=False, comment="管控层级（部门单选）")
-    execution_level: Mapped[str] = mapped_column(String(20), nullable=False, comment="执行层级 key（车间/班组长）")
+    execution_level: Mapped[str] = mapped_column(
+        String(20), nullable=False, comment="执行层级 key（车间、部门级/班组级）"
+    )
 
 
 class EquipmentFacilityHazard(BaseModel):
@@ -1215,7 +1217,9 @@ class EquipmentFacilityHazard(BaseModel):
     residual_risk: Mapped[str] = mapped_column(String(20), nullable=False, comment="残余风险 key")
     residual_risk_label: Mapped[str] = mapped_column(String(50), nullable=False, comment="残余风险中文标签")
     control_level: Mapped[str] = mapped_column(String(100), nullable=False, comment="管控层级（部门单选）")
-    execution_level: Mapped[str] = mapped_column(String(20), nullable=False, comment="执行层级 key（车间/班组长）")
+    execution_level: Mapped[str] = mapped_column(
+        String(20), nullable=False, comment="执行层级 key（车间、部门/班组长）"
+    )
     remarks: Mapped[str] = mapped_column(Text, nullable=False, comment="备注")
 
 

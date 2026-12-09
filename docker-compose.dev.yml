@@ -59,6 +59,8 @@ services:
     - ${HOME}/.cache/kokoro-hub:/opt/tts-models/hub
   migrate:
     volumes:
+    # 迁移必须读最新代码：镜像里的 app 是旧的，缺新模块会让 alembic import 失败
+    - ./backend/app:/app/app:ro
     - ./backend/alembic:/app/alembic:ro
   frontend:
     volumes:

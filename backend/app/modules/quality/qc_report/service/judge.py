@@ -76,6 +76,17 @@ def has_negative_words(actual: str | None) -> bool:
     return any(keyword in actual for keyword in NEGATIVE_KEYWORDS)
 
 
+NOT_DETECTED_KEYWORDS = ("未检出", "未测出", "未检测", "ND", "n.d.")
+
+
+def is_not_detected(actual: str | None) -> bool:
+    """是否为「未检出」类结果（数值型项目按 0 计入统计）。"""
+    if not actual:
+        return False
+    upper = actual.upper()
+    return any(keyword.upper() in upper for keyword in NOT_DETECTED_KEYWORDS)
+
+
 def judge_value(item: JudgeItem, actual: str | None, limits: ItemLimits | None = None) -> JudgeResult:
     """判定单个单元格。"""
     text = (actual or "").strip()
@@ -88,9 +99,13 @@ def judge_value(item: JudgeItem, actual: str | None, limits: ItemLimits | None =
     if item.value_type == VALUE_TYPE_QUANT:
         number = to_number(text)
         if number is None:
-            # 数值型项目录了文字：按文字规则兜底，避免「符合规定」被判成待检
-            level = LEVEL_OOS if has_negative_words(text) else LEVEL_NORMAL
-            return JudgeResult(level=level)
+            # 数值型项目的「未检出」按 0 计入统计（残留溶剂等溶剂绝大多数未检出，需要能出趋势）
+            if is_not_detected(text):
+                number = 0.0
+            else:
+                # 其他文字：按文字规则兜底，避免「符合规定」被判成待检
+                level = LEVEL_OOS if has_negative_words(text) else LEVEL_NORMAL
+                return JudgeResult(level=level)
         ranges = limits or compile_item_limits(item)
         if ranges.legal.is_active and not ranges.legal.contains(number):
             return JudgeResult(level=LEVEL_OOS, numeric_value=number)

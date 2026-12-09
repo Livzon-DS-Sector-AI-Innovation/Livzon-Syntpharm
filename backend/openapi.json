@@ -25342,7 +25342,7 @@
           "\u5b89\u5168\u7ba1\u7406"
         ],
         "summary": "\u83b7\u53d6\u98ce\u9669\u5206\u7ea7\u7ba1\u63a7\u53f0\u8d26\u7684\u9009\u9879\u3001\u77e9\u9635\u4e0e\u5206\u7ea7\u9608\u503c",
-        "description": "\u98ce\u9669\u5206\u7ea7\u7ba1\u63a7\u53f0\u8d26\u7684\u6743\u5a01\u9009\u9879\u5b57\u5178\uff1b\u524d\u7aef\u4e0d\u5f97\u518d\u624b\u5199\u8fd9\u4e9b\u5e38\u91cf\u3002\n\n\u7ba1\u63a7\u5c42\u7ea7\u5019\u9009\u6765\u81ea\u7ec4\u7ec7\u76ee\u5f55\uff08\u4e0e\u90e8\u95e8\u9009\u62e9\u5668\u540c\u6e90\uff09\uff1b\u67e5\u5e93\u5931\u8d25\u65f6\u56de\u9000\u5e38\u91cf\uff0c\n\u4ec5\u4fdd\u8bc1\u8bfb\u63a5\u53e3\u53ef\u7528\uff0c\u5199\u63a5\u53e3\u6b64\u65f6\u4ecd\u4f1a\u56e0\u540c\u6837\u7684\u67e5\u8be2\u5931\u8d25\u800c\u62d2\u7edd\u3002",
+        "description": "\u98ce\u9669\u5206\u7ea7\u7ba1\u63a7\u53f0\u8d26\u7684\u6743\u5a01\u9009\u9879\u5b57\u5178\uff1b\u524d\u7aef\u4e0d\u5f97\u518d\u624b\u5199\u8fd9\u4e9b\u5e38\u91cf\u3002\n\n\u7ba1\u63a7\u5c42\u7ea7\u5019\u9009\u6765\u81ea\u7ec4\u7ec7\u76ee\u5f55\uff08\u4e0e\u90e8\u95e8\u9009\u62e9\u5668\u540c\u6e90\uff09\uff1b\u8bfb\u53d6\u5931\u8d25\u76f4\u63a5\u62a5\u9519\uff0c\n\u4e0d\u4f7f\u7528\u672c\u5730\u5e38\u91cf\u515c\u5e95\uff0c\u907f\u514d\u628a\u9519\u8bef\u6570\u636e\u5f53\u6210\u6b63\u5e38\u9009\u9879\u8fd4\u56de\u3002",
         "operationId": "get_risk_grading_options_api_v1_safety_enums_risk_grading_get",
         "parameters": [
           {
@@ -33392,7 +33392,7 @@
           "\u5b89\u5168\u7ba1\u7406"
         ],
         "summary": "\u65b0\u5efa\u4f5c\u4e1a\u6d3b\u52a8\u5371\u9669\u6e90\u53f0\u8d26\u8bb0\u5f55",
-        "description": "\u521b\u5efa\u8bb0\u5f55\uff1bD \u4e0e\u8bc4\u4ef7\u7ea7\u522b\u7531\u670d\u52a1\u7aef\u8ba1\u7b97\uff0cD \u2264 20 \u76f4\u63a5\u62d2\u7edd\u3002",
+        "description": "\u521b\u5efa\u8bb0\u5f55\uff1bD \u4e0e\u8bc4\u4ef7\u7ea7\u522b\u7531\u670d\u52a1\u7aef\u8ba1\u7b97\uff0cD < 20 \u76f4\u63a5\u62d2\u7edd\u3002",
         "operationId": "create_work_activity_hazard_api_v1_safety_work_activity_hazards_post",
         "parameters": [
           {
@@ -80623,7 +80623,7 @@
             "content": {
               "application/json; charset=utf-8": {
                 "schema": {
-                  "$ref": "#/components/schemas/ApiResponse"
+                  "$ref": "#/components/schemas/DataResponse_CpvProductResponse_"
                 }
               }
             }
@@ -80796,7 +80796,7 @@
             "content": {
               "application/json; charset=utf-8": {
                 "schema": {
-                  "$ref": "#/components/schemas/ApiResponse"
+                  "$ref": "#/components/schemas/DataResponse_CpvProductResponse_"
                 }
               }
             }
@@ -80865,7 +80865,7 @@
             "content": {
               "application/json; charset=utf-8": {
                 "schema": {
-                  "$ref": "#/components/schemas/ApiResponse"
+                  "$ref": "#/components/schemas/DataResponse_CpvProductResponse_"
                 }
               }
             }
@@ -80924,7 +80924,68 @@
             "content": {
               "application/json; charset=utf-8": {
                 "schema": {
-                  "$ref": "#/components/schemas/ApiResponse"
+                  "$ref": "#/components/schemas/app__shared__schemas__MessageApiResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/quality/cpv/products/{product_id}/overview": {
+      "get": {
+        "tags": [
+          "\u8d28\u91cf\u7ba1\u7406 - CPV",
+          "CPV-\u4ea7\u54c1"
+        ],
+        "summary": "\u54c1\u79cd\u8be6\u60c5\u901f\u89c8\uff08CQA \u80fd\u529b + CPP \u53c2\u6570\u76d1\u63a7\uff09",
+        "description": "\u8be6\u60c5\u9875\u53cc\u5361\u901f\u89c8\uff1a\u8003\u5bdf\u9879\u6700\u5dee Cpk \u4e0e\u5b9a\u6027\u7b26\u5408\u7387\u3001\u53c2\u6570\u6700\u8fd1\u503c\u4e0e\u8d85\u9650\u7edf\u8ba1\u3002",
+        "operationId": "get_product_overview_api_v1_quality_cpv_products__product_id__overview_get",
+        "parameters": [
+          {
+            "name": "product_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Product Id"
+            }
+          },
+          {
+            "name": "auth_token",
+            "in": "cookie",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Auth Token"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json; charset=utf-8": {
+                "schema": {
+                  "$ref": "#/components/schemas/CpvOverviewApiResponse"
                 }
               }
             }
@@ -81003,7 +81064,7 @@
             "content": {
               "application/json; charset=utf-8": {
                 "schema": {
-                  "$ref": "#/components/schemas/ApiResponse"
+                  "$ref": "#/components/schemas/DataResponse_list_CpvParameterResponse__"
                 }
               }
             }
@@ -81072,7 +81133,7 @@
             "content": {
               "application/json; charset=utf-8": {
                 "schema": {
-                  "$ref": "#/components/schemas/ApiResponse"
+                  "$ref": "#/components/schemas/DataResponse_CpvParameterResponse_"
                 }
               }
             }
@@ -81143,7 +81204,7 @@
             "content": {
               "application/json; charset=utf-8": {
                 "schema": {
-                  "$ref": "#/components/schemas/ApiResponse"
+                  "$ref": "#/components/schemas/DataResponse_CpvParameterResponse_"
                 }
               }
             }
@@ -81202,7 +81263,7 @@
             "content": {
               "application/json; charset=utf-8": {
                 "schema": {
-                  "$ref": "#/components/schemas/ApiResponse"
+                  "$ref": "#/components/schemas/app__shared__schemas__MessageApiResponse"
                 }
               }
             }
@@ -81364,7 +81425,7 @@
             "content": {
               "application/json; charset=utf-8": {
                 "schema": {
-                  "$ref": "#/components/schemas/ApiResponse"
+                  "$ref": "#/components/schemas/DataResponse_list_CpvBatchResponse__"
                 }
               }
             }
@@ -81477,13 +81538,13 @@
             "required": false,
             "schema": {
               "type": "integer",
-              "maximum": 200,
+              "maximum": 2000,
               "minimum": 1,
-              "description": "\u6bcf\u9875\u6570\u91cf",
+              "description": "\u6bcf\u9875\u6570\u91cf\uff08\u5bbd\u8868\u53d6\u5168\u91cf\u65f6\u4f20 2000\uff09",
               "default": 20,
               "title": "Page Size"
             },
-            "description": "\u6bcf\u9875\u6570\u91cf"
+            "description": "\u6bcf\u9875\u6570\u91cf\uff08\u5bbd\u8868\u53d6\u5168\u91cf\u65f6\u4f20 2000\uff09"
           },
           {
             "name": "auth_token",
@@ -81508,7 +81569,7 @@
             "content": {
               "application/json; charset=utf-8": {
                 "schema": {
-                  "$ref": "#/components/schemas/ApiResponse"
+                  "$ref": "#/components/schemas/DataResponse_list_CpvBatchWideResponse__"
                 }
               }
             }
@@ -81621,13 +81682,13 @@
             "required": false,
             "schema": {
               "type": "integer",
-              "maximum": 200,
+              "maximum": 2000,
               "minimum": 1,
-              "description": "\u6bcf\u9875\u6570\u91cf",
+              "description": "\u6bcf\u9875\u6570\u91cf\uff08\u5bbd\u8868\u53d6\u5168\u91cf\u65f6\u4f20 2000\uff09",
               "default": 20,
               "title": "Page Size"
             },
-            "description": "\u6bcf\u9875\u6570\u91cf"
+            "description": "\u6bcf\u9875\u6570\u91cf\uff08\u5bbd\u8868\u53d6\u5168\u91cf\u65f6\u4f20 2000\uff09"
           },
           {
             "name": "auth_token",
@@ -81652,7 +81713,7 @@
             "content": {
               "application/json; charset=utf-8": {
                 "schema": {
-                  "$ref": "#/components/schemas/ApiResponse"
+                  "$ref": "#/components/schemas/DataResponse_list_CpvBatchWideResponse__"
                 }
               }
             }
@@ -81781,7 +81842,7 @@
             "content": {
               "application/json; charset=utf-8": {
                 "schema": {
-                  "$ref": "#/components/schemas/ApiResponse"
+                  "$ref": "#/components/schemas/DataResponse_CpvStatisticsResponse_"
                 }
               }
             }
@@ -81910,8 +81971,153 @@
             "content": {
               "application/json; charset=utf-8": {
                 "schema": {
-                  "$ref": "#/components/schemas/ApiResponse"
+                  "$ref": "#/components/schemas/DataResponse_CpvTrendResponse_"
                 }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/quality/cpv/products/{product_id}/export": {
+      "get": {
+        "tags": [
+          "\u8d28\u91cf\u7ba1\u7406 - CPV",
+          "CPV-\u4ea7\u54c1"
+        ],
+        "summary": "\u5bfc\u51fa\u6279\u6b21\u5bbd\u8868 Excel",
+        "description": "\u5bfc\u51fa\u771f\u5b9e\u5165\u5e93\u7684\u6279\u6b21\u5bbd\u8868\uff0c\u652f\u6301\u4e0e\u9875\u9762\u4e00\u81f4\u7684\u6279\u53f7/\u65e5\u671f\u7b5b\u9009\uff0c\u8d85\u9650\u5355\u5143\u683c\u5e26\u5e95\u8272\u3002",
+        "operationId": "export_batches_api_v1_quality_cpv_products__product_id__export_get",
+        "parameters": [
+          {
+            "name": "product_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Product Id"
+            }
+          },
+          {
+            "name": "data_type",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "description": "\u6570\u636e\u7c7b\u578b: CPP/CQA",
+              "default": "CPP",
+              "title": "Data Type"
+            },
+            "description": "\u6570\u636e\u7c7b\u578b: CPP/CQA"
+          },
+          {
+            "name": "start_date",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "date"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "\u751f\u4ea7\u65e5\u671f\u8d77",
+              "title": "Start Date"
+            },
+            "description": "\u751f\u4ea7\u65e5\u671f\u8d77"
+          },
+          {
+            "name": "end_date",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "date"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "\u751f\u4ea7\u65e5\u671f\u6b62",
+              "title": "End Date"
+            },
+            "description": "\u751f\u4ea7\u65e5\u671f\u6b62"
+          },
+          {
+            "name": "batch_from",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "\u8d77\u59cb\u6279\u53f7\uff08\u542b\uff09",
+              "title": "Batch From"
+            },
+            "description": "\u8d77\u59cb\u6279\u53f7\uff08\u542b\uff09"
+          },
+          {
+            "name": "batch_to",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "\u7ed3\u675f\u6279\u53f7\uff08\u542b\uff09",
+              "title": "Batch To"
+            },
+            "description": "\u7ed3\u675f\u6279\u53f7\uff08\u542b\uff09"
+          },
+          {
+            "name": "auth_token",
+            "in": "cookie",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Auth Token"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json; charset=utf-8": {
+                "schema": {}
               }
             }
           },
@@ -82005,7 +82211,9 @@
             "description": "Successful Response",
             "content": {
               "application/json; charset=utf-8": {
-                "schema": {}
+                "schema": {
+                  "$ref": "#/components/schemas/DataResponse_CpvImportPreviewResponse_"
+                }
               }
             }
           },
@@ -82224,6 +82432,679 @@
               "application/json; charset=utf-8": {
                 "schema": {
                   "$ref": "#/components/schemas/DataResponse_CpvImportTaskResponse_"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/quality/cpv/qc-products": {
+      "get": {
+        "tags": [
+          "\u8d28\u91cf\u7ba1\u7406 - CPV",
+          "CPV-CQA"
+        ],
+        "summary": "\u53ef\u7ed1\u5b9a\u7684\u8d28\u91cf\u68c0\u9a8c\u54c1\u79cd\uff08\u65b0\u5efa\u54c1\u79cd\u68c0\u7d22\u7528\uff09",
+        "operationId": "search_qc_products_api_v1_quality_cpv_qc_products_get",
+        "parameters": [
+          {
+            "name": "keyword",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "\u54c1\u79cd\u540d\u79f0\u6216\u7f29\u5199",
+              "title": "Keyword"
+            },
+            "description": "\u54c1\u79cd\u540d\u79f0\u6216\u7f29\u5199"
+          },
+          {
+            "name": "auth_token",
+            "in": "cookie",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Auth Token"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json; charset=utf-8": {
+                "schema": {
+                  "$ref": "#/components/schemas/CpvQcProductCandidateApiResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/quality/cpv/products/{cpv_product_id}/cqa/chips": {
+      "get": {
+        "tags": [
+          "\u8d28\u91cf\u7ba1\u7406 - CPV",
+          "CPV-CQA"
+        ],
+        "summary": "CQA \u8003\u5bdf\u9879\u80f6\u56ca\u6e05\u5355",
+        "operationId": "get_cqa_chips_api_v1_quality_cpv_products__cpv_product_id__cqa_chips_get",
+        "parameters": [
+          {
+            "name": "cpv_product_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Cpv Product Id"
+            }
+          },
+          {
+            "name": "standard_id",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Standard Id"
+            }
+          },
+          {
+            "name": "auth_token",
+            "in": "cookie",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Auth Token"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json; charset=utf-8": {
+                "schema": {
+                  "$ref": "#/components/schemas/CpvCqaChipsApiResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/quality/cpv/products/{cpv_product_id}/cqa/analysis": {
+      "get": {
+        "tags": [
+          "\u8d28\u91cf\u7ba1\u7406 - CPV",
+          "CPV-CQA"
+        ],
+        "summary": "CQA \u8003\u5bdf\u9879\u5206\u6790\uff08\u7edf\u8ba1\u3001\u8fc7\u7a0b\u80fd\u529b\u3001\u8d8b\u52bf\u3001\u5b9a\u6027\u6c47\u603b\uff09",
+        "operationId": "get_cqa_analysis_api_v1_quality_cpv_products__cpv_product_id__cqa_analysis_get",
+        "parameters": [
+          {
+            "name": "cpv_product_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Cpv Product Id"
+            }
+          },
+          {
+            "name": "cqa_name",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "description": "CQA \u8003\u5bdf\u9879\u540d\u79f0\uff0c\u5982 \u6b8b\u7559\u6eb6\u5242",
+              "title": "Cqa Name"
+            },
+            "description": "CQA \u8003\u5bdf\u9879\u540d\u79f0\uff0c\u5982 \u6b8b\u7559\u6eb6\u5242"
+          },
+          {
+            "name": "standard_id",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Standard Id"
+            }
+          },
+          {
+            "name": "item_id",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "\u5b50\u9879\uff1b\u7f3a\u7701\u53d6\u7ec4\u5185\u7b2c\u4e00\u4e2a\u5b9a\u91cf\u9879",
+              "title": "Item Id"
+            },
+            "description": "\u5b50\u9879\uff1b\u7f3a\u7701\u53d6\u7ec4\u5185\u7b2c\u4e00\u4e2a\u5b9a\u91cf\u9879"
+          },
+          {
+            "name": "batch_from",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "\u8d77\u59cb\u6279\u53f7",
+              "title": "Batch From"
+            },
+            "description": "\u8d77\u59cb\u6279\u53f7"
+          },
+          {
+            "name": "batch_to",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "\u7ed3\u675f\u6279\u53f7",
+              "title": "Batch To"
+            },
+            "description": "\u7ed3\u675f\u6279\u53f7"
+          },
+          {
+            "name": "date_from",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "date"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "\u751f\u4ea7\u65e5\u671f\u8d77",
+              "title": "Date From"
+            },
+            "description": "\u751f\u4ea7\u65e5\u671f\u8d77"
+          },
+          {
+            "name": "date_to",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "date"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "\u751f\u4ea7\u65e5\u671f\u6b62",
+              "title": "Date To"
+            },
+            "description": "\u751f\u4ea7\u65e5\u671f\u6b62"
+          },
+          {
+            "name": "auth_token",
+            "in": "cookie",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Auth Token"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json; charset=utf-8": {
+                "schema": {
+                  "$ref": "#/components/schemas/CpvCqaAnalysisApiResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/quality/cpv/products/{cpv_product_id}/cqa/export": {
+      "get": {
+        "tags": [
+          "\u8d28\u91cf\u7ba1\u7406 - CPV",
+          "CPV-CQA"
+        ],
+        "summary": "\u5bfc\u51fa CQA \u660e\u7ec6 Excel\uff08\u6279\u6b21 \u00d7 \u68c0\u9a8c\u9879\u76ee\uff09",
+        "description": "\u5bfc\u51fa\u5f53\u524d\u7b5b\u9009\u8303\u56f4\u5185\u7684 CQA \u660e\u7ec6\uff0c\u4e0d\u8bbe\u7b5b\u9009\u5373\u5168\u91cf\u3002",
+        "operationId": "export_cqa_detail_api_v1_quality_cpv_products__cpv_product_id__cqa_export_get",
+        "parameters": [
+          {
+            "name": "cpv_product_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Cpv Product Id"
+            }
+          },
+          {
+            "name": "cqa_name",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "CQA \u8003\u5bdf\u9879\uff1b\u7f3a\u7701\u5bfc\u51fa\u5168\u90e8",
+              "title": "Cqa Name"
+            },
+            "description": "CQA \u8003\u5bdf\u9879\uff1b\u7f3a\u7701\u5bfc\u51fa\u5168\u90e8"
+          },
+          {
+            "name": "standard_id",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Standard Id"
+            }
+          },
+          {
+            "name": "batch_from",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "\u8d77\u59cb\u6279\u53f7",
+              "title": "Batch From"
+            },
+            "description": "\u8d77\u59cb\u6279\u53f7"
+          },
+          {
+            "name": "batch_to",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "\u7ed3\u675f\u6279\u53f7",
+              "title": "Batch To"
+            },
+            "description": "\u7ed3\u675f\u6279\u53f7"
+          },
+          {
+            "name": "date_from",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "date"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "\u751f\u4ea7\u65e5\u671f\u8d77",
+              "title": "Date From"
+            },
+            "description": "\u751f\u4ea7\u65e5\u671f\u8d77"
+          },
+          {
+            "name": "date_to",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "date"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "\u751f\u4ea7\u65e5\u671f\u6b62",
+              "title": "Date To"
+            },
+            "description": "\u751f\u4ea7\u65e5\u671f\u6b62"
+          },
+          {
+            "name": "auth_token",
+            "in": "cookie",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Auth Token"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json; charset=utf-8": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/quality/cpv/products/{cpv_product_id}/cqa/ai-analysis": {
+      "post": {
+        "tags": [
+          "\u8d28\u91cf\u7ba1\u7406 - CPV",
+          "CPV-CQA"
+        ],
+        "summary": "CQA \u8d8b\u52bf\u5206\u6790\uff08\u5927\u6a21\u578b\u751f\u6210\uff0c\u5931\u8d25\u56de\u9000\u89c4\u5219\u6587\u672c\uff09",
+        "operationId": "generate_cqa_ai_analysis_api_v1_quality_cpv_products__cpv_product_id__cqa_ai_analysis_post",
+        "parameters": [
+          {
+            "name": "cpv_product_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Cpv Product Id"
+            }
+          },
+          {
+            "name": "cqa_name",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "description": "CQA \u8003\u5bdf\u9879\u540d\u79f0",
+              "title": "Cqa Name"
+            },
+            "description": "CQA \u8003\u5bdf\u9879\u540d\u79f0"
+          },
+          {
+            "name": "standard_id",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Standard Id"
+            }
+          },
+          {
+            "name": "item_id",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Item Id"
+            }
+          },
+          {
+            "name": "batch_from",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "\u8d77\u59cb\u6279\u53f7",
+              "title": "Batch From"
+            },
+            "description": "\u8d77\u59cb\u6279\u53f7"
+          },
+          {
+            "name": "batch_to",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "\u7ed3\u675f\u6279\u53f7",
+              "title": "Batch To"
+            },
+            "description": "\u7ed3\u675f\u6279\u53f7"
+          },
+          {
+            "name": "date_from",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "date"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "\u751f\u4ea7\u65e5\u671f\u8d77",
+              "title": "Date From"
+            },
+            "description": "\u751f\u4ea7\u65e5\u671f\u8d77"
+          },
+          {
+            "name": "date_to",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "date"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "\u751f\u4ea7\u65e5\u671f\u6b62",
+              "title": "Date To"
+            },
+            "description": "\u751f\u4ea7\u65e5\u671f\u6b62"
+          },
+          {
+            "name": "auth_token",
+            "in": "cookie",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Auth Token"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json; charset=utf-8": {
+                "schema": {
+                  "$ref": "#/components/schemas/CpvCqaAiAnalysisApiResponse"
                 }
               }
             }
@@ -83317,6 +84198,80 @@
             }
           },
           {
+            "name": "batch_from",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "\u8d77\u59cb\u6279\u53f7\uff08\u542b\uff09",
+              "title": "Batch From"
+            },
+            "description": "\u8d77\u59cb\u6279\u53f7\uff08\u542b\uff09"
+          },
+          {
+            "name": "batch_to",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "\u7ed3\u675f\u6279\u53f7\uff08\u542b\uff09",
+              "title": "Batch To"
+            },
+            "description": "\u7ed3\u675f\u6279\u53f7\uff08\u542b\uff09"
+          },
+          {
+            "name": "date_from",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "date"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "\u751f\u4ea7\u65e5\u671f\u8d77",
+              "title": "Date From"
+            },
+            "description": "\u751f\u4ea7\u65e5\u671f\u8d77"
+          },
+          {
+            "name": "date_to",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "date"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "\u751f\u4ea7\u65e5\u671f\u6b62",
+              "title": "Date To"
+            },
+            "description": "\u751f\u4ea7\u65e5\u671f\u6b62"
+          },
+          {
             "name": "auth_token",
             "in": "cookie",
             "required": false,
@@ -83339,6 +84294,256 @@
             "content": {
               "application/json; charset=utf-8": {
                 "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/quality/qc-report/cqa-group-rules": {
+      "get": {
+        "tags": [
+          "\u8d28\u91cf\u7ba1\u7406 - \u8d28\u91cf\u68c0\u9a8c"
+        ],
+        "summary": "CQA \u5927\u9879\u6620\u5c04\u89c4\u5219\u6e05\u5355",
+        "description": "\u6309\u4f18\u5148\u7ea7\u8fd4\u56de\u89c4\u5219\uff1b\u4f20 product_id \u65f6\u540c\u65f6\u8fd4\u56de\u8be5\u54c1\u79cd\u7684\u4e13\u5c5e\u89c4\u5219\u3002",
+        "operationId": "list_cqa_group_rules_api_api_v1_quality_qc_report_cqa_group_rules_get",
+        "parameters": [
+          {
+            "name": "product_id",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Product Id"
+            }
+          },
+          {
+            "name": "auth_token",
+            "in": "cookie",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Auth Token"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json; charset=utf-8": {
+                "schema": {
+                  "$ref": "#/components/schemas/CqaGroupRuleListApiResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "\u8d28\u91cf\u7ba1\u7406 - \u8d28\u91cf\u68c0\u9a8c"
+        ],
+        "summary": "\u65b0\u589e CQA \u5927\u9879\u6620\u5c04\u89c4\u5219",
+        "operationId": "create_cqa_group_rule_api_api_v1_quality_qc_report_cqa_group_rules_post",
+        "parameters": [
+          {
+            "name": "auth_token",
+            "in": "cookie",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Auth Token"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CqaGroupRuleCreate"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json; charset=utf-8": {
+                "schema": {
+                  "$ref": "#/components/schemas/CqaGroupRuleApiResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/quality/qc-report/cqa-group-rules/{rule_id}": {
+      "put": {
+        "tags": [
+          "\u8d28\u91cf\u7ba1\u7406 - \u8d28\u91cf\u68c0\u9a8c"
+        ],
+        "summary": "\u4fee\u6539 CQA \u5927\u9879\u6620\u5c04\u89c4\u5219",
+        "operationId": "update_cqa_group_rule_api_api_v1_quality_qc_report_cqa_group_rules__rule_id__put",
+        "parameters": [
+          {
+            "name": "rule_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Rule Id"
+            }
+          },
+          {
+            "name": "auth_token",
+            "in": "cookie",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Auth Token"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CqaGroupRuleUpdate"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json; charset=utf-8": {
+                "schema": {
+                  "$ref": "#/components/schemas/CqaGroupRuleApiResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "\u8d28\u91cf\u7ba1\u7406 - \u8d28\u91cf\u68c0\u9a8c"
+        ],
+        "summary": "\u5220\u9664 CQA \u5927\u9879\u6620\u5c04\u89c4\u5219",
+        "operationId": "delete_cqa_group_rule_api_api_v1_quality_qc_report_cqa_group_rules__rule_id__delete",
+        "parameters": [
+          {
+            "name": "rule_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Rule Id"
+            }
+          },
+          {
+            "name": "auth_token",
+            "in": "cookie",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Auth Token"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json; charset=utf-8": {
+                "schema": {
+                  "$ref": "#/components/schemas/CqaGroupRuleApiResponse"
+                }
               }
             }
           },
@@ -104413,6 +105618,18 @@
             "title": "Skip Errors",
             "description": "\u8df3\u8fc7\u9519\u8bef\u884c",
             "default": false
+          },
+          "columns_json": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Columns Json",
+            "description": "\u5217\u6620\u5c04 JSON\uff08\u9884\u89c8\u786e\u8ba4\u540e\u7684\u6620\u5c04\uff09"
           }
         },
         "type": "object",
@@ -104950,6 +106167,12 @@
             "contentMediaType": "application/octet-stream",
             "title": "File",
             "description": "\u68c0\u9a8c\u7ed3\u679c\u8868 xlsx"
+          },
+          "mode": {
+            "type": "string",
+            "title": "Mode",
+            "description": "append=\u8df3\u8fc7\u5df2\u5b58\u5728\u6279\u6b21\u5e76\u8865\u65e5\u671f\uff1bupdate=\u7528\u65b0\u8868\u8986\u76d6\u5df2\u5b58\u5728\u6279\u6b21",
+            "default": "append"
           }
         },
         "type": "object",
@@ -112744,6 +113967,1023 @@
         ],
         "title": "CoppCertificateResponse"
       },
+      "CpvBatchResponse": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "product_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Product Id"
+          },
+          "batch_no": {
+            "type": "string",
+            "title": "Batch No"
+          },
+          "production_date": {
+            "type": "string",
+            "format": "date",
+            "title": "Production Date"
+          },
+          "data_type": {
+            "type": "string",
+            "title": "Data Type"
+          },
+          "source": {
+            "type": "string",
+            "title": "Source"
+          },
+          "import_task_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Import Task Id"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Created At"
+          },
+          "updated_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Updated At"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "product_id",
+          "batch_no",
+          "production_date",
+          "data_type",
+          "source",
+          "import_task_id",
+          "created_at",
+          "updated_at"
+        ],
+        "title": "CpvBatchResponse",
+        "description": "\u6279\u6b21\u54cd\u5e94"
+      },
+      "CpvBatchWideResponse": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "batch_no": {
+            "type": "string",
+            "title": "Batch No"
+          },
+          "production_date": {
+            "type": "string",
+            "format": "date",
+            "title": "Production Date"
+          },
+          "data_type": {
+            "type": "string",
+            "title": "Data Type"
+          },
+          "source": {
+            "type": "string",
+            "title": "Source"
+          },
+          "parameters": {
+            "additionalProperties": {
+              "additionalProperties": true,
+              "type": "object"
+            },
+            "type": "object",
+            "title": "Parameters"
+          },
+          "has_abnormal": {
+            "type": "boolean",
+            "title": "Has Abnormal",
+            "default": false
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "batch_no",
+          "production_date",
+          "data_type",
+          "source",
+          "parameters"
+        ],
+        "title": "CpvBatchWideResponse",
+        "description": "\u6279\u6b21\u5bbd\u8868\u54cd\u5e94\uff08\u53c2\u6570\u503c\u5c55\u5f00\uff09"
+      },
+      "CpvCqaAiAnalysis": {
+        "properties": {
+          "cqa_name": {
+            "type": "string",
+            "title": "Cqa Name"
+          },
+          "item_name": {
+            "type": "string",
+            "title": "Item Name"
+          },
+          "generated_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Generated At"
+          },
+          "source": {
+            "type": "string",
+            "title": "Source"
+          },
+          "degraded": {
+            "type": "boolean",
+            "title": "Degraded",
+            "default": false
+          },
+          "reason": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reason"
+          },
+          "paragraphs": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Paragraphs"
+          }
+        },
+        "type": "object",
+        "required": [
+          "cqa_name",
+          "item_name",
+          "generated_at",
+          "source"
+        ],
+        "title": "CpvCqaAiAnalysis",
+        "description": "AI \u8d8b\u52bf\u5206\u6790\u7ed3\u679c\u3002\n\nsource=llm \u8868\u793a\u5927\u6a21\u578b\u751f\u6210\uff1bsource=rule \u8868\u793a\u89c4\u5219\u6587\u672c\uff08degraded=True \u8bf4\u660e\u662f\u5927\u6a21\u578b\u5931\u8d25\u540e\u56de\u9000\uff09\u3002"
+      },
+      "CpvCqaAiAnalysisApiResponse": {
+        "properties": {
+          "code": {
+            "type": "integer",
+            "title": "Code",
+            "default": 200
+          },
+          "message": {
+            "type": "string",
+            "title": "Message",
+            "default": "success"
+          },
+          "data": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/CpvCqaAiAnalysis"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "meta": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/PaginationMeta"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "type": "object",
+        "title": "CpvCqaAiAnalysisApiResponse"
+      },
+      "CpvCqaAnalysis": {
+        "properties": {
+          "cqa_name": {
+            "type": "string",
+            "title": "Cqa Name"
+          },
+          "standard_code": {
+            "type": "string",
+            "title": "Standard Code"
+          },
+          "standard_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Standard Id"
+          },
+          "item": {
+            "$ref": "#/components/schemas/CpvCqaItem"
+          },
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/CpvCqaItem"
+            },
+            "type": "array",
+            "title": "Items"
+          },
+          "stats": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/CpvCqaStats"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "series": {
+            "items": {
+              "$ref": "#/components/schemas/CpvCqaPoint"
+            },
+            "type": "array",
+            "title": "Series"
+          },
+          "qual_items": {
+            "items": {
+              "$ref": "#/components/schemas/CpvCqaItem"
+            },
+            "type": "array",
+            "title": "Qual Items",
+            "description": "\u8be5\u6807\u51c6\u4e0b\u5168\u90e8\u5b9a\u6027\u9879\u76ee\uff08\u6c47\u603b\u8868\u5217\uff09"
+          },
+          "qual_rows": {
+            "items": {
+              "$ref": "#/components/schemas/CpvCqaQualRow"
+            },
+            "type": "array",
+            "title": "Qual Rows"
+          },
+          "batch_count": {
+            "type": "integer",
+            "title": "Batch Count",
+            "default": 0
+          },
+          "truncated": {
+            "type": "boolean",
+            "title": "Truncated",
+            "default": false
+          },
+          "missing_date_count": {
+            "type": "integer",
+            "title": "Missing Date Count",
+            "default": 0
+          }
+        },
+        "type": "object",
+        "required": [
+          "cqa_name",
+          "standard_code",
+          "item",
+          "items"
+        ],
+        "title": "CpvCqaAnalysis",
+        "description": "\u4e00\u6b21 CQA \u5206\u6790\u7684\u5b8c\u6574\u7ed3\u679c\u3002"
+      },
+      "CpvCqaAnalysisApiResponse": {
+        "properties": {
+          "code": {
+            "type": "integer",
+            "title": "Code",
+            "default": 200
+          },
+          "message": {
+            "type": "string",
+            "title": "Message",
+            "default": "success"
+          },
+          "data": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/CpvCqaAnalysis"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "meta": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/PaginationMeta"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "type": "object",
+        "title": "CpvCqaAnalysisApiResponse"
+      },
+      "CpvCqaChip": {
+        "properties": {
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "order": {
+            "type": "integer",
+            "title": "Order"
+          },
+          "item_count": {
+            "type": "integer",
+            "title": "Item Count"
+          },
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/CpvCqaItem"
+            },
+            "type": "array",
+            "title": "Items"
+          }
+        },
+        "type": "object",
+        "required": [
+          "name",
+          "order",
+          "item_count",
+          "items"
+        ],
+        "title": "CpvCqaChip",
+        "description": "CQA \u8003\u5bdf\u9879\u80f6\u56ca\uff1bitems \u4e3a\u540c\u540d\u5b50\u9879\u96c6\u5408\u3002"
+      },
+      "CpvCqaChipsApiResponse": {
+        "properties": {
+          "code": {
+            "type": "integer",
+            "title": "Code",
+            "default": 200
+          },
+          "message": {
+            "type": "string",
+            "title": "Message",
+            "default": "success"
+          },
+          "data": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/CpvCqaChipsData"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "meta": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/PaginationMeta"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "type": "object",
+        "title": "CpvCqaChipsApiResponse"
+      },
+      "CpvCqaChipsData": {
+        "properties": {
+          "standard_code": {
+            "type": "string",
+            "title": "Standard Code"
+          },
+          "standard_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Standard Id"
+          },
+          "standards": {
+            "items": {
+              "$ref": "#/components/schemas/CpvQcStandardOption"
+            },
+            "type": "array",
+            "title": "Standards"
+          },
+          "chips": {
+            "items": {
+              "$ref": "#/components/schemas/CpvCqaChip"
+            },
+            "type": "array",
+            "title": "Chips"
+          }
+        },
+        "type": "object",
+        "required": [
+          "standard_code",
+          "chips"
+        ],
+        "title": "CpvCqaChipsData"
+      },
+      "CpvCqaItem": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "unit": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Unit"
+          },
+          "value_type": {
+            "type": "string",
+            "title": "Value Type"
+          },
+          "is_quant": {
+            "type": "boolean",
+            "title": "Is Quant"
+          },
+          "usl": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Usl"
+          },
+          "lsl": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Lsl"
+          },
+          "internal_upper": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Internal Upper"
+          },
+          "internal_lower": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Internal Lower"
+          },
+          "stage": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Stage",
+            "description": "\u68c0\u9a8c\u9636\u6bb5\uff1a\u521d\u68c0 / \u590d\u68c0"
+          },
+          "sub_label": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Sub Label",
+            "description": "\u5408\u5e76\u8868\u5934\u4e0b\u7684\u5b50\u5217\u540d\uff0c\u5982 \u6bdb / \u70b9 / \u5907\u6ce8"
+          },
+          "sort_order": {
+            "type": "integer",
+            "title": "Sort Order",
+            "default": 0
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "name",
+          "value_type",
+          "is_quant"
+        ],
+        "title": "CpvCqaItem",
+        "description": "\u4e00\u4e2a\u68c0\u9a8c\u9879\u76ee\uff08\u5b50\u9879\uff09\u3002"
+      },
+      "CpvCqaPoint": {
+        "properties": {
+          "batch_no": {
+            "type": "string",
+            "title": "Batch No"
+          },
+          "production_date": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Production Date"
+          },
+          "value": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Value"
+          },
+          "actual_value": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Actual Value"
+          },
+          "judge": {
+            "type": "string",
+            "title": "Judge"
+          }
+        },
+        "type": "object",
+        "required": [
+          "batch_no",
+          "judge"
+        ],
+        "title": "CpvCqaPoint",
+        "description": "\u8d8b\u52bf\u56fe\u4e0a\u7684\u4e00\u4e2a\u6279\u6b21\u70b9\u3002"
+      },
+      "CpvCqaQualRow": {
+        "properties": {
+          "batch_no": {
+            "type": "string",
+            "title": "Batch No"
+          },
+          "production_date": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Production Date"
+          },
+          "values": {
+            "additionalProperties": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "type": "object",
+            "title": "Values"
+          }
+        },
+        "type": "object",
+        "required": [
+          "batch_no"
+        ],
+        "title": "CpvCqaQualRow",
+        "description": "\u5b9a\u6027\u9879\u7684\u6279\u6b21\u6c47\u603b\u884c\u3002"
+      },
+      "CpvCqaStats": {
+        "properties": {
+          "sample_count": {
+            "type": "integer",
+            "title": "Sample Count"
+          },
+          "minimum": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Minimum"
+          },
+          "maximum": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Maximum"
+          },
+          "median": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Median"
+          },
+          "mean": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Mean"
+          },
+          "std_dev": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Std Dev"
+          },
+          "usl": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Usl"
+          },
+          "lsl": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Lsl"
+          },
+          "internal_upper": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Internal Upper"
+          },
+          "internal_lower": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Internal Lower"
+          },
+          "cp": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Cp"
+          },
+          "cpk": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Cpk"
+          },
+          "grade": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Grade"
+          },
+          "grade_reason": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Grade Reason"
+          },
+          "over_internal_count": {
+            "type": "integer",
+            "title": "Over Internal Count",
+            "default": 0
+          },
+          "over_legal_count": {
+            "type": "integer",
+            "title": "Over Legal Count",
+            "default": 0
+          },
+          "trend_direction": {
+            "type": "string",
+            "title": "Trend Direction",
+            "default": "\u5e73\u7a33"
+          },
+          "missing_date_count": {
+            "type": "integer",
+            "title": "Missing Date Count",
+            "default": 0
+          }
+        },
+        "type": "object",
+        "required": [
+          "sample_count"
+        ],
+        "title": "CpvCqaStats",
+        "description": "\u5b9a\u91cf\u9879\u7edf\u8ba1\u4e0e\u8fc7\u7a0b\u80fd\u529b\u3002"
+      },
+      "CpvImportColumn": {
+        "properties": {
+          "column_index": {
+            "type": "integer",
+            "title": "Column Index"
+          },
+          "raw_header": {
+            "type": "string",
+            "title": "Raw Header"
+          },
+          "kind": {
+            "type": "string",
+            "title": "Kind",
+            "description": "measure/control_lower/control_upper/batch/date/ignore"
+          },
+          "param_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Param Name"
+          },
+          "unit": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Unit"
+          },
+          "lower_limit": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Lower Limit"
+          },
+          "upper_limit": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Upper Limit"
+          },
+          "action": {
+            "type": "string",
+            "title": "Action",
+            "description": "create/reuse/limit/batch/date/measure",
+            "default": "measure"
+          },
+          "sample_values": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Sample Values"
+          },
+          "enabled": {
+            "type": "boolean",
+            "title": "Enabled",
+            "default": true
+          }
+        },
+        "type": "object",
+        "required": [
+          "column_index",
+          "raw_header",
+          "kind"
+        ],
+        "title": "CpvImportColumn",
+        "description": "\u5217\u6620\u5c04\uff1a\u9884\u89c8\u65f6\u7531\u540e\u7aef\u8bc6\u522b\uff0c\u786e\u8ba4\u65f6\u524d\u7aef\u53ef\u6539\u540d/\u6539\u5355\u4f4d/\u53d6\u6d88\u52fe\u9009\u540e\u56de\u4f20\u3002"
+      },
+      "CpvImportErrorRow": {
+        "properties": {
+          "row_number": {
+            "type": "integer",
+            "title": "Row Number"
+          },
+          "error_message": {
+            "type": "string",
+            "title": "Error Message"
+          },
+          "row_data": {
+            "additionalProperties": true,
+            "type": "object",
+            "title": "Row Data"
+          }
+        },
+        "type": "object",
+        "required": [
+          "row_number",
+          "error_message"
+        ],
+        "title": "CpvImportErrorRow",
+        "description": "\u5bfc\u5165\u9884\u89c8\u4e2d\u7684\u9519\u8bef\u884c"
+      },
+      "CpvImportPreviewResponse": {
+        "properties": {
+          "total_rows": {
+            "type": "integer",
+            "title": "Total Rows"
+          },
+          "valid_rows": {
+            "type": "integer",
+            "title": "Valid Rows"
+          },
+          "error_rows": {
+            "items": {
+              "$ref": "#/components/schemas/CpvImportErrorRow"
+            },
+            "type": "array",
+            "title": "Error Rows"
+          },
+          "matched_parameters": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Matched Parameters"
+          },
+          "unmatched_columns": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Unmatched Columns"
+          },
+          "columns": {
+            "items": {
+              "$ref": "#/components/schemas/CpvImportColumn"
+            },
+            "type": "array",
+            "title": "Columns"
+          },
+          "batch_column": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Batch Column"
+          },
+          "date_column": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Date Column"
+          },
+          "will_create_count": {
+            "type": "integer",
+            "title": "Will Create Count",
+            "default": 0
+          },
+          "will_reuse_count": {
+            "type": "integer",
+            "title": "Will Reuse Count",
+            "default": 0
+          }
+        },
+        "type": "object",
+        "required": [
+          "total_rows",
+          "valid_rows",
+          "error_rows",
+          "matched_parameters",
+          "unmatched_columns"
+        ],
+        "title": "CpvImportPreviewResponse",
+        "description": "\u5bfc\u5165\u9884\u89c8\u54cd\u5e94"
+      },
       "CpvImportTaskResponse": {
         "properties": {
           "id": {
@@ -112787,8 +115027,11 @@
           "error_details": {
             "anyOf": [
               {
-                "additionalProperties": true,
-                "type": "object"
+                "items": {
+                  "additionalProperties": true,
+                  "type": "object"
+                },
+                "type": "array"
               },
               {
                 "type": "null"
@@ -112831,6 +115074,332 @@
         ],
         "title": "CpvImportTaskResponse",
         "description": "\u5bfc\u5165\u4efb\u52a1\u54cd\u5e94"
+      },
+      "CpvOverview": {
+        "properties": {
+          "cqa": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/CpvOverviewCqa"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "cpp": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/CpvOverviewCpp"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "type": "object",
+        "title": "CpvOverview"
+      },
+      "CpvOverviewApiResponse": {
+        "properties": {
+          "code": {
+            "type": "integer",
+            "title": "Code",
+            "default": 200
+          },
+          "message": {
+            "type": "string",
+            "title": "Message",
+            "default": "success"
+          },
+          "data": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/CpvOverview"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "meta": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/PaginationMeta"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "type": "object",
+        "title": "CpvOverviewApiResponse"
+      },
+      "CpvOverviewCpp": {
+        "properties": {
+          "batch_count": {
+            "type": "integer",
+            "title": "Batch Count",
+            "default": 0
+          },
+          "rows": {
+            "items": {
+              "$ref": "#/components/schemas/CpvOverviewCppRow"
+            },
+            "type": "array",
+            "title": "Rows"
+          }
+        },
+        "type": "object",
+        "title": "CpvOverviewCpp"
+      },
+      "CpvOverviewCppRow": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "unit": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Unit"
+          },
+          "lower_limit": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Lower Limit"
+          },
+          "upper_limit": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Upper Limit"
+          },
+          "control_lower": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Control Lower"
+          },
+          "control_upper": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Control Upper"
+          },
+          "last_value": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Last Value"
+          },
+          "last_batch_no": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Last Batch No"
+          },
+          "over_control": {
+            "type": "integer",
+            "title": "Over Control",
+            "default": 0
+          },
+          "over_internal": {
+            "type": "integer",
+            "title": "Over Internal",
+            "default": 0
+          },
+          "status": {
+            "type": "string",
+            "title": "Status",
+            "default": "\u6b63\u5e38"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "name"
+        ],
+        "title": "CpvOverviewCppRow",
+        "description": "\u5de5\u827a\u53c2\u6570\u901f\u89c8\u884c\u3002"
+      },
+      "CpvOverviewCqa": {
+        "properties": {
+          "batch_count": {
+            "type": "integer",
+            "title": "Batch Count",
+            "default": 0
+          },
+          "standard_code": {
+            "type": "string",
+            "title": "Standard Code",
+            "default": ""
+          },
+          "rows": {
+            "items": {
+              "$ref": "#/components/schemas/CpvOverviewCqaRow"
+            },
+            "type": "array",
+            "title": "Rows"
+          }
+        },
+        "type": "object",
+        "title": "CpvOverviewCqa"
+      },
+      "CpvOverviewCqaRow": {
+        "properties": {
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "order": {
+            "type": "integer",
+            "title": "Order"
+          },
+          "item_count": {
+            "type": "integer",
+            "title": "Item Count",
+            "default": 1
+          },
+          "is_quant": {
+            "type": "boolean",
+            "title": "Is Quant",
+            "default": true
+          },
+          "item_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Item Id"
+          },
+          "item_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Item Name"
+          },
+          "cp": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Cp"
+          },
+          "cpk": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Cpk"
+          },
+          "grade": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Grade"
+          },
+          "reason": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reason"
+          },
+          "qual_total": {
+            "type": "integer",
+            "title": "Qual Total",
+            "default": 0
+          },
+          "qual_ok": {
+            "type": "integer",
+            "title": "Qual Ok",
+            "default": 0
+          },
+          "qual_bad": {
+            "type": "integer",
+            "title": "Qual Bad",
+            "default": 0
+          }
+        },
+        "type": "object",
+        "required": [
+          "name",
+          "order"
+        ],
+        "title": "CpvOverviewCqaRow",
+        "description": "\u8003\u5bdf\u9879\u901f\u89c8\u884c\u3002"
       },
       "CpvParameterCreate": {
         "properties": {
@@ -112956,6 +115525,143 @@
         ],
         "title": "CpvParameterCreate",
         "description": "\u521b\u5efa\u53c2\u6570\u8bf7\u6c42"
+      },
+      "CpvParameterResponse": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "product_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Product Id"
+          },
+          "parameter_type": {
+            "type": "string",
+            "title": "Parameter Type"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "code": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Code"
+          },
+          "unit": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Unit"
+          },
+          "lower_limit": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Lower Limit"
+          },
+          "upper_limit": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Upper Limit"
+          },
+          "control_lower": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Control Lower"
+          },
+          "control_upper": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Control Upper"
+          },
+          "target_value": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Target Value"
+          },
+          "is_enabled": {
+            "type": "boolean",
+            "title": "Is Enabled"
+          },
+          "sort_order": {
+            "type": "integer",
+            "title": "Sort Order"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Created At"
+          },
+          "updated_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Updated At"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "product_id",
+          "parameter_type",
+          "name",
+          "code",
+          "unit",
+          "lower_limit",
+          "upper_limit",
+          "control_lower",
+          "control_upper",
+          "target_value",
+          "is_enabled",
+          "sort_order",
+          "created_at",
+          "updated_at"
+        ],
+        "title": "CpvParameterResponse",
+        "description": "\u53c2\u6570\u54cd\u5e94"
       },
       "CpvParameterUpdate": {
         "properties": {
@@ -113090,12 +115796,40 @@
       },
       "CpvProductCreate": {
         "properties": {
+          "qc_product_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Qc Product Id",
+            "description": "\u7ed1\u5b9a\u7684\u8d28\u91cf\u68c0\u9a8c\u54c1\u79cd\uff08\u65b0\u6d41\u7a0b\u5fc5\u586b\uff09"
+          },
+          "standard_ids": {
+            "items": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "type": "array",
+            "title": "Standard Ids",
+            "description": "\u542f\u7528\u7684\u8d28\u91cf\u6807\u51c6"
+          },
           "name": {
-            "type": "string",
-            "maxLength": 200,
-            "minLength": 1,
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 200
+              },
+              {
+                "type": "null"
+              }
+            ],
             "title": "Name",
-            "description": "\u4ea7\u54c1\u540d\u79f0"
+            "description": "\u4ea7\u54c1\u540d\u79f0\uff0c\u7f3a\u7701\u53d6 QC \u54c1\u79cd\u540d"
           },
           "specification": {
             "anyOf": [
@@ -113108,7 +115842,7 @@
               }
             ],
             "title": "Specification",
-            "description": "\u89c4\u683c"
+            "description": "\u89c4\u683c\uff08\u4fdd\u7559\u5b57\u6bb5\uff0c\u4e0d\u518d\u5c55\u793a\uff09"
           },
           "process_version": {
             "anyOf": [
@@ -113121,7 +115855,7 @@
               }
             ],
             "title": "Process Version",
-            "description": "\u5de5\u827a\u7248\u672c"
+            "description": "\u5de5\u827a\u7248\u672c\uff08\u4fdd\u7559\u5b57\u6bb5\uff09"
           },
           "status": {
             "type": "string",
@@ -113144,14 +115878,27 @@
             ],
             "title": "Description",
             "description": "\u5907\u6ce8\u63cf\u8ff0"
+          },
+          "cqa_item_ids": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Cqa Item Ids",
+            "description": "\u7eb3\u5165 CQA \u7684\u68c0\u9a8c\u9879\u76ee\uff1b\u4e0d\u4f20\u8868\u793a\u4e0d\u6539\u52a8\u65e2\u6709\u6807\u8bb0"
           }
         },
         "type": "object",
-        "required": [
-          "name"
-        ],
         "title": "CpvProductCreate",
-        "description": "\u521b\u5efa\u4ea7\u54c1\u8bf7\u6c42"
+        "description": "\u521b\u5efa\u54c1\u79cd\u8bf7\u6c42\uff1a\u7ed1\u5b9a\u8d28\u91cf\u68c0\u9a8c\u54c1\u79cd\uff0c\u52fe\u9009\u542f\u7528\u7684\u6807\u51c6\u3002"
       },
       "CpvProductListApiResponse": {
         "properties": {
@@ -113175,14 +115922,12 @@
           "meta": {
             "anyOf": [
               {
-                "additionalProperties": true,
-                "type": "object"
+                "$ref": "#/components/schemas/PaginationMeta"
               },
               {
                 "type": "null"
               }
-            ],
-            "title": "Meta"
+            ]
           }
         },
         "type": "object",
@@ -113202,6 +115947,18 @@
           "name": {
             "type": "string",
             "title": "Name"
+          },
+          "qc_product_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Qc Product Id"
           },
           "specification": {
             "anyOf": [
@@ -113274,6 +116031,34 @@
             ],
             "title": "Updated By"
           },
+          "abbr": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Abbr"
+          },
+          "std_codes": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Std Codes"
+          },
+          "batch_count": {
+            "type": "integer",
+            "title": "Batch Count",
+            "default": 0
+          },
+          "cqa_item_count": {
+            "type": "integer",
+            "title": "Cqa Item Count",
+            "default": 0
+          },
           "cpp_parameter_count": {
             "type": "integer",
             "title": "Cpp Parameter Count",
@@ -113293,6 +116078,17 @@
             "type": "integer",
             "title": "Cqa Batch Count",
             "default": 0
+          },
+          "last_batch_no": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Last Batch No"
           },
           "avg_value": {
             "anyOf": [
@@ -113336,7 +116132,118 @@
           "updated_by"
         ],
         "title": "CpvProductListResponse",
-        "description": "\u4ea7\u54c1\u5217\u8868\u54cd\u5e94\uff08\u5e26\u7edf\u8ba1\uff09"
+        "description": "\u54c1\u79cd\u5217\u8868\u54cd\u5e94\uff1a\u5361\u7247\u6240\u9700\u7684\u5b9e\u65f6\u7edf\u8ba1\u3002"
+      },
+      "CpvProductResponse": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "qc_product_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Qc Product Id"
+          },
+          "specification": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Specification"
+          },
+          "process_version": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Process Version"
+          },
+          "status": {
+            "type": "string",
+            "title": "Status"
+          },
+          "description": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Description"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Created At"
+          },
+          "updated_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Updated At"
+          },
+          "created_by": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Created By"
+          },
+          "updated_by": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Updated By"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "name",
+          "specification",
+          "process_version",
+          "status",
+          "description",
+          "created_at",
+          "updated_at",
+          "created_by",
+          "updated_by"
+        ],
+        "title": "CpvProductResponse",
+        "description": "\u4ea7\u54c1\u54cd\u5e94"
       },
       "CpvProductUpdate": {
         "properties": {
@@ -113412,6 +116319,492 @@
         "type": "object",
         "title": "CpvProductUpdate",
         "description": "\u66f4\u65b0\u4ea7\u54c1\u8bf7\u6c42"
+      },
+      "CpvQcProductCandidate": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "abbr": {
+            "type": "string",
+            "title": "Abbr"
+          },
+          "category": {
+            "type": "string",
+            "title": "Category"
+          },
+          "std_codes": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Std Codes"
+          },
+          "standards": {
+            "items": {
+              "$ref": "#/components/schemas/CpvQcStandardOption"
+            },
+            "type": "array",
+            "title": "Standards"
+          },
+          "batch_count": {
+            "type": "integer",
+            "title": "Batch Count",
+            "default": 0
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "name",
+          "abbr",
+          "category"
+        ],
+        "title": "CpvQcProductCandidate",
+        "description": "\u65b0\u5efa\u54c1\u79cd\u65f6\u53ef\u7ed1\u5b9a\u7684\u8d28\u91cf\u68c0\u9a8c\u54c1\u79cd\u3002"
+      },
+      "CpvQcProductCandidateApiResponse": {
+        "properties": {
+          "code": {
+            "type": "integer",
+            "title": "Code",
+            "default": 200
+          },
+          "message": {
+            "type": "string",
+            "title": "Message",
+            "default": "success"
+          },
+          "data": {
+            "anyOf": [
+              {
+                "items": {
+                  "$ref": "#/components/schemas/CpvQcProductCandidate"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Data"
+          },
+          "meta": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/PaginationMeta"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "type": "object",
+        "title": "CpvQcProductCandidateApiResponse"
+      },
+      "CpvQcStandardOption": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "code": {
+            "type": "string",
+            "title": "Code"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "code"
+        ],
+        "title": "CpvQcStandardOption",
+        "description": "\u53ef\u9009\u7684\u8d28\u91cf\u6807\u51c6\uff08\u65b0\u5efa\u65f6\u52fe\u9009\u7528\uff09\u3002"
+      },
+      "CpvStatisticsResponse": {
+        "properties": {
+          "total_batches": {
+            "type": "integer",
+            "title": "Total Batches",
+            "description": "\u6279\u6b21\u603b\u6570"
+          },
+          "min_value": {
+            "type": "number",
+            "title": "Min Value",
+            "description": "\u6700\u5c0f\u503c"
+          },
+          "max_value": {
+            "type": "number",
+            "title": "Max Value",
+            "description": "\u6700\u5927\u503c"
+          },
+          "avg_value": {
+            "type": "number",
+            "title": "Avg Value",
+            "description": "\u5e73\u5747\u503c"
+          },
+          "std_dev": {
+            "type": "number",
+            "title": "Std Dev",
+            "description": "\u6807\u51c6\u5dee"
+          },
+          "cpk_value": {
+            "type": "number",
+            "title": "Cpk Value",
+            "description": "CPK\u503c"
+          },
+          "abnormal_count": {
+            "type": "integer",
+            "title": "Abnormal Count",
+            "description": "\u5f02\u5e38\u6279\u6b21\u6570"
+          },
+          "lower_limit": {
+            "type": "number",
+            "title": "Lower Limit",
+            "description": "\u63a7\u5236\u4e0b\u9650"
+          },
+          "upper_limit": {
+            "type": "number",
+            "title": "Upper Limit",
+            "description": "\u63a7\u5236\u4e0a\u9650"
+          }
+        },
+        "type": "object",
+        "required": [
+          "total_batches",
+          "min_value",
+          "max_value",
+          "avg_value",
+          "std_dev",
+          "cpk_value",
+          "abnormal_count",
+          "lower_limit",
+          "upper_limit"
+        ],
+        "title": "CpvStatisticsResponse",
+        "description": "\u7edf\u8ba1\u54cd\u5e94"
+      },
+      "CpvTrendItem": {
+        "properties": {
+          "batch_no": {
+            "type": "string",
+            "title": "Batch No"
+          },
+          "production_date": {
+            "type": "string",
+            "title": "Production Date"
+          },
+          "value": {
+            "type": "number",
+            "title": "Value"
+          },
+          "lower_limit": {
+            "type": "number",
+            "title": "Lower Limit"
+          },
+          "upper_limit": {
+            "type": "number",
+            "title": "Upper Limit"
+          },
+          "is_abnormal": {
+            "type": "boolean",
+            "title": "Is Abnormal"
+          }
+        },
+        "type": "object",
+        "required": [
+          "batch_no",
+          "production_date",
+          "value",
+          "lower_limit",
+          "upper_limit",
+          "is_abnormal"
+        ],
+        "title": "CpvTrendItem",
+        "description": "\u8d8b\u52bf\u6570\u636e\u9879"
+      },
+      "CpvTrendResponse": {
+        "properties": {
+          "parameter_name": {
+            "type": "string",
+            "title": "Parameter Name"
+          },
+          "parameter_unit": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Parameter Unit"
+          },
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/CpvTrendItem"
+            },
+            "type": "array",
+            "title": "Items"
+          }
+        },
+        "type": "object",
+        "required": [
+          "parameter_name",
+          "parameter_unit",
+          "items"
+        ],
+        "title": "CpvTrendResponse",
+        "description": "\u8d8b\u52bf\u54cd\u5e94"
+      },
+      "CqaGroupRuleApiResponse": {
+        "properties": {
+          "code": {
+            "type": "integer",
+            "title": "Code",
+            "default": 200
+          },
+          "message": {
+            "type": "string",
+            "title": "Message",
+            "default": "success"
+          },
+          "data": {
+            "$ref": "#/components/schemas/CqaGroupRuleResponse"
+          }
+        },
+        "type": "object",
+        "required": [
+          "data"
+        ],
+        "title": "CqaGroupRuleApiResponse"
+      },
+      "CqaGroupRuleCreate": {
+        "properties": {
+          "product_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Product Id",
+            "description": "\u751f\u6548\u54c1\u79cd\uff1b\u7a7a\u8868\u793a\u5168\u5c40\u89c4\u5219"
+          },
+          "pattern": {
+            "type": "string",
+            "maxLength": 64,
+            "minLength": 1,
+            "title": "Pattern",
+            "description": "\u9879\u76ee\u540d\u5339\u914d\u5173\u952e\u5b57"
+          },
+          "group_name": {
+            "type": "string",
+            "maxLength": 64,
+            "minLength": 1,
+            "title": "Group Name",
+            "description": "\u8003\u5bdf\u9879\uff08\u5927\u9879\uff09\u540d"
+          },
+          "priority": {
+            "type": "integer",
+            "title": "Priority",
+            "description": "\u5224\u5b9a\u4f18\u5148\u7ea7\uff0c\u8d8a\u5c0f\u8d8a\u5148\u5339\u914d",
+            "default": 50
+          },
+          "sort_order": {
+            "type": "integer",
+            "title": "Sort Order",
+            "description": "\u5927\u9879\u5c55\u793a\u987a\u5e8f",
+            "default": 0
+          },
+          "is_enabled": {
+            "type": "boolean",
+            "title": "Is Enabled",
+            "description": "\u662f\u5426\u542f\u7528",
+            "default": true
+          }
+        },
+        "type": "object",
+        "required": [
+          "pattern",
+          "group_name"
+        ],
+        "title": "CqaGroupRuleCreate"
+      },
+      "CqaGroupRuleListApiResponse": {
+        "properties": {
+          "code": {
+            "type": "integer",
+            "title": "Code",
+            "default": 200
+          },
+          "message": {
+            "type": "string",
+            "title": "Message",
+            "default": "success"
+          },
+          "data": {
+            "items": {
+              "$ref": "#/components/schemas/CqaGroupRuleResponse"
+            },
+            "type": "array",
+            "title": "Data"
+          }
+        },
+        "type": "object",
+        "required": [
+          "data"
+        ],
+        "title": "CqaGroupRuleListApiResponse"
+      },
+      "CqaGroupRuleResponse": {
+        "properties": {
+          "product_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Product Id",
+            "description": "\u751f\u6548\u54c1\u79cd\uff1b\u7a7a\u8868\u793a\u5168\u5c40\u89c4\u5219"
+          },
+          "pattern": {
+            "type": "string",
+            "maxLength": 64,
+            "minLength": 1,
+            "title": "Pattern",
+            "description": "\u9879\u76ee\u540d\u5339\u914d\u5173\u952e\u5b57"
+          },
+          "group_name": {
+            "type": "string",
+            "maxLength": 64,
+            "minLength": 1,
+            "title": "Group Name",
+            "description": "\u8003\u5bdf\u9879\uff08\u5927\u9879\uff09\u540d"
+          },
+          "priority": {
+            "type": "integer",
+            "title": "Priority",
+            "description": "\u5224\u5b9a\u4f18\u5148\u7ea7\uff0c\u8d8a\u5c0f\u8d8a\u5148\u5339\u914d",
+            "default": 50
+          },
+          "sort_order": {
+            "type": "integer",
+            "title": "Sort Order",
+            "description": "\u5927\u9879\u5c55\u793a\u987a\u5e8f",
+            "default": 0
+          },
+          "is_enabled": {
+            "type": "boolean",
+            "title": "Is Enabled",
+            "description": "\u662f\u5426\u542f\u7528",
+            "default": true
+          },
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          }
+        },
+        "type": "object",
+        "required": [
+          "pattern",
+          "group_name",
+          "id"
+        ],
+        "title": "CqaGroupRuleResponse"
+      },
+      "CqaGroupRuleUpdate": {
+        "properties": {
+          "product_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Product Id"
+          },
+          "pattern": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 64,
+                "minLength": 1
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Pattern"
+          },
+          "group_name": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 64,
+                "minLength": 1
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Group Name"
+          },
+          "priority": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Priority"
+          },
+          "sort_order": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Sort Order"
+          },
+          "is_enabled": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Is Enabled"
+          }
+        },
+        "type": "object",
+        "title": "CqaGroupRuleUpdate"
       },
       "CreateManualRecordRequest": {
         "properties": {
@@ -115875,6 +119268,42 @@
         "type": "object",
         "title": "DataResponse[ConclusionPublishResult]"
       },
+      "DataResponse_CpvImportPreviewResponse_": {
+        "properties": {
+          "code": {
+            "type": "integer",
+            "title": "Code",
+            "default": 200
+          },
+          "message": {
+            "type": "string",
+            "title": "Message",
+            "default": "success"
+          },
+          "data": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/CpvImportPreviewResponse"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "meta": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/PaginationMeta"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "type": "object",
+        "title": "DataResponse[CpvImportPreviewResponse]"
+      },
       "DataResponse_CpvImportTaskResponse_": {
         "properties": {
           "code": {
@@ -115910,6 +119339,150 @@
         },
         "type": "object",
         "title": "DataResponse[CpvImportTaskResponse]"
+      },
+      "DataResponse_CpvParameterResponse_": {
+        "properties": {
+          "code": {
+            "type": "integer",
+            "title": "Code",
+            "default": 200
+          },
+          "message": {
+            "type": "string",
+            "title": "Message",
+            "default": "success"
+          },
+          "data": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/CpvParameterResponse"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "meta": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/PaginationMeta"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "type": "object",
+        "title": "DataResponse[CpvParameterResponse]"
+      },
+      "DataResponse_CpvProductResponse_": {
+        "properties": {
+          "code": {
+            "type": "integer",
+            "title": "Code",
+            "default": 200
+          },
+          "message": {
+            "type": "string",
+            "title": "Message",
+            "default": "success"
+          },
+          "data": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/CpvProductResponse"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "meta": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/PaginationMeta"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "type": "object",
+        "title": "DataResponse[CpvProductResponse]"
+      },
+      "DataResponse_CpvStatisticsResponse_": {
+        "properties": {
+          "code": {
+            "type": "integer",
+            "title": "Code",
+            "default": 200
+          },
+          "message": {
+            "type": "string",
+            "title": "Message",
+            "default": "success"
+          },
+          "data": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/CpvStatisticsResponse"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "meta": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/PaginationMeta"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "type": "object",
+        "title": "DataResponse[CpvStatisticsResponse]"
+      },
+      "DataResponse_CpvTrendResponse_": {
+        "properties": {
+          "code": {
+            "type": "integer",
+            "title": "Code",
+            "default": 200
+          },
+          "message": {
+            "type": "string",
+            "title": "Message",
+            "default": "success"
+          },
+          "data": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/CpvTrendResponse"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "meta": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/PaginationMeta"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "type": "object",
+        "title": "DataResponse[CpvTrendResponse]"
       },
       "DataResponse_DashboardSummaryResponse_": {
         "properties": {
@@ -119829,6 +123402,86 @@
         "type": "object",
         "title": "DataResponse[list[CoppCertificateResponse]]"
       },
+      "DataResponse_list_CpvBatchResponse__": {
+        "properties": {
+          "code": {
+            "type": "integer",
+            "title": "Code",
+            "default": 200
+          },
+          "message": {
+            "type": "string",
+            "title": "Message",
+            "default": "success"
+          },
+          "data": {
+            "anyOf": [
+              {
+                "items": {
+                  "$ref": "#/components/schemas/CpvBatchResponse"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Data"
+          },
+          "meta": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/PaginationMeta"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "type": "object",
+        "title": "DataResponse[list[CpvBatchResponse]]"
+      },
+      "DataResponse_list_CpvBatchWideResponse__": {
+        "properties": {
+          "code": {
+            "type": "integer",
+            "title": "Code",
+            "default": 200
+          },
+          "message": {
+            "type": "string",
+            "title": "Message",
+            "default": "success"
+          },
+          "data": {
+            "anyOf": [
+              {
+                "items": {
+                  "$ref": "#/components/schemas/CpvBatchWideResponse"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Data"
+          },
+          "meta": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/PaginationMeta"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "type": "object",
+        "title": "DataResponse[list[CpvBatchWideResponse]]"
+      },
       "DataResponse_list_CpvImportTaskResponse__": {
         "properties": {
           "code": {
@@ -119868,6 +123521,46 @@
         },
         "type": "object",
         "title": "DataResponse[list[CpvImportTaskResponse]]"
+      },
+      "DataResponse_list_CpvParameterResponse__": {
+        "properties": {
+          "code": {
+            "type": "integer",
+            "title": "Code",
+            "default": 200
+          },
+          "message": {
+            "type": "string",
+            "title": "Message",
+            "default": "success"
+          },
+          "data": {
+            "anyOf": [
+              {
+                "items": {
+                  "$ref": "#/components/schemas/CpvParameterResponse"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Data"
+          },
+          "meta": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/PaginationMeta"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "type": "object",
+        "title": "DataResponse[list[CpvParameterResponse]]"
       },
       "DataResponse_list_DepartmentResponse__": {
         "properties": {
@@ -133501,9 +137194,8 @@
               "type": "string"
             },
             "type": "array",
-            "minItems": 1,
             "title": "Improvement Measures",
-            "description": "\u5efa\u8bae\u6539\u8fdb\uff08\u65b0\u589e\uff09\u63aa\u65bd\uff08\u6709\u5e8f key \u6570\u7ec4\uff09"
+            "description": "\u5efa\u8bae\u6539\u8fdb\uff08\u65b0\u589e\uff09\u63aa\u65bd\uff08\u6709\u5e8f key \u6570\u7ec4\uff0c\u53ef\u7559\u7a7a\uff09"
           },
           "residual_risk": {
             "type": "string",
@@ -133518,7 +137210,7 @@
           "execution_level": {
             "type": "string",
             "title": "Execution Level",
-            "description": "\u6267\u884c\u5c42\u7ea7 key\uff08\u8f66\u95f4/\u73ed\u7ec4\u957f\uff09"
+            "description": "\u6267\u884c\u5c42\u7ea7 key\uff08\u8f66\u95f4\u3001\u90e8\u95e8/\u73ed\u7ec4\u957f\uff09"
           },
           "remarks": {
             "type": "string",
@@ -133537,7 +137229,6 @@
           "likelihood_l",
           "severity_s",
           "current_control_measures",
-          "improvement_measures",
           "residual_risk",
           "control_level",
           "execution_level",
@@ -168110,6 +171801,11 @@
             "title": "Created Count",
             "default": 0
           },
+          "updated_count": {
+            "type": "integer",
+            "title": "Updated Count",
+            "default": 0
+          },
           "skipped_count": {
             "type": "integer",
             "title": "Skipped Count",
@@ -168128,6 +171824,11 @@
             },
             "type": "object",
             "title": "Level Counts"
+          },
+          "date_filled_count": {
+            "type": "integer",
+            "title": "Date Filled Count",
+            "default": 0
           }
         },
         "type": "object",
@@ -168927,6 +172628,17 @@
           "is_enabled": {
             "type": "boolean",
             "title": "Is Enabled"
+          },
+          "cqa_group": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Cqa Group"
           }
         },
         "type": "object",
@@ -179496,19 +183208,19 @@
             "type": "integer",
             "title": "Grade"
           },
-          "lower_bound_exclusive": {
+          "lower_bound": {
             "type": "string",
             "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$",
-            "title": "Lower Bound Exclusive"
+            "title": "Lower Bound"
           }
         },
         "type": "object",
         "required": [
           "grade",
-          "lower_bound_exclusive"
+          "lower_bound"
         ],
         "title": "RiskGradeThreshold",
-        "description": "\u5206\u7ea7\u9608\u503c\uff1aD > lower_bound_exclusive \u65f6\u53d6\u8be5 grade\uff08\u9608\u503c\u4ece\u9ad8\u5230\u4f4e\u6392\u5217\uff09\u3002"
+        "description": "\u5206\u7ea7\u9608\u503c\uff1aD \u2265 lower_bound \u65f6\u53d6\u8be5 grade\uff08\u9608\u503c\u4ece\u9ad8\u5230\u4f4e\u6392\u5217\uff09\u3002"
       },
       "RiskGradingOptions": {
         "properties": {
@@ -179541,12 +183253,19 @@
             "type": "array",
             "title": "Residual Risks"
           },
-          "execution_levels": {
+          "work_activity_execution_levels": {
             "items": {
               "$ref": "#/components/schemas/RiskGradingValueLabel"
             },
             "type": "array",
-            "title": "Execution Levels"
+            "title": "Work Activity Execution Levels"
+          },
+          "equipment_execution_levels": {
+            "items": {
+              "$ref": "#/components/schemas/RiskGradingValueLabel"
+            },
+            "type": "array",
+            "title": "Equipment Execution Levels"
           },
           "likelihood_levels": {
             "items": {
@@ -179607,7 +183326,8 @@
           "control_measures",
           "equipment_measures",
           "residual_risks",
-          "execution_levels",
+          "work_activity_execution_levels",
+          "equipment_execution_levels",
           "likelihood_levels",
           "severity_levels",
           "safety_risk_matrix",
@@ -201747,7 +205467,7 @@
           "execution_level": {
             "type": "string",
             "title": "Execution Level",
-            "description": "\u6267\u884c\u5c42\u7ea7 key\uff08\u8f66\u95f4/\u73ed\u7ec4\u957f\uff09"
+            "description": "\u6267\u884c\u5c42\u7ea7 key\uff08\u8f66\u95f4\u3001\u90e8\u95e8\u7ea7/\u73ed\u7ec4\u7ea7\uff09"
           }
         },
         "type": "object",
