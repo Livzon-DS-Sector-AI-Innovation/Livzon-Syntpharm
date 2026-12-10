@@ -10,7 +10,6 @@ import {
   Button,
   Empty,
   Input,
-  Select,
   Skeleton,
   Switch,
   Tag,
@@ -21,6 +20,7 @@ import {
   ReloadOutlined,
   SearchOutlined,
   ThunderboltOutlined,
+  UploadOutlined,
 } from '@ant-design/icons'
 import { batchUpdateModuleSettings, getModuleSettings } from '@/actions/module-settings'
 import type { ModuleSetting } from '@/types/module-settings'
@@ -28,6 +28,7 @@ import { usePermission } from '@/hooks/usePermission'
 import { PERM } from '@/lib/permissions/codes'
 import { BatchResultModal, SettingsListCard, SettingsPageHeader, type BatchResult } from '@/components/settings'
 import BatchToggleModal from './BatchToggleModal'
+import ImportSettingsModal from './ImportSettingsModal'
 import RuntimeSettingGroups from './RuntimeSettingGroups'
 import {
   DEFAULT_QUERY,
@@ -35,7 +36,7 @@ import {
   buildBatchPayload,
   buildExportPayload,
   buildGroupedSettings,
-  collectGroups,
+  exportFileName,
   isManuallyAdjusted,
   type SettingQuery,
 } from './runtimeSettingsMeta'
@@ -50,19 +51,6 @@ interface ModuleSettingsClientProps {
    */
   embedded?: boolean
 }
-
-const TYPE_OPTIONS = [
-  { value: 'all', label: '全部类型' },
-  { value: 'bool', label: '开关' },
-  { value: 'int', label: '数字' },
-  { value: 'string', label: '文本' },
-  { value: 'json', label: 'JSON' },
-]
-
-const SORT_OPTIONS = [
-  { value: 'name', label: '按名称排序' },
-  { value: 'updated', label: '按最近修改排序' },
-]
 
 /**
  * 模块运行时配置清单。
@@ -81,12 +69,14 @@ export default function ModuleSettingsClient({
 
   // hook 必须写在任何 early return 之前
   const { can, loading: permissionLoading } = usePermission()
-  const canManage = !permissionLoading && can(PERM.configManage)
+  // 保存/导入落到 module-setting:manage 接口，只认 configManage 会出现「能点保存但 403」
+  const canManage = !permissionLoading && (can(PERM.configManage) || can(PERM.moduleSettingManage))
 
   const [query, setQuery] = useState<SettingQuery>(DEFAULT_QUERY)
   const [batchOpen, setBatchOpen] = useState(false)
   const [batchLoading, setBatchLoading] = useState(false)
   const [result, setResult] = useState<BatchResult | null>(null)
+  const [importOpen, setImportOpen] = useState(false)
 
   const { data: settings = [], isLoading } = useQuery({
     queryKey: ['module-settings', moduleCode],
@@ -97,18 +87,10 @@ export default function ModuleSettingsClient({
   })
 
   const groups = useMemo(() => buildGroupedSettings(settings, query), [settings, query])
-  const groupOptions = useMemo(
-    () => [{ value: 'all', label: '全部分组' }, ...collectGroups(settings).map((name) => ({ value: name, label: name }))],
-    [settings],
-  )
   const visibleCount = groups.reduce((total, group) => total + group.items.length, 0)
   const adjustedCount = settings.filter(isManuallyAdjusted).length
   const switches = boolSettings(settings)
-  const filtering =
-    query.keyword.trim() !== '' ||
-    query.valueType !== 'all' ||
-    query.group !== 'all' ||
-    query.onlyAdjusted
+  const filtering = query.keyword.trim() !== '' || query.onlyAdjusted
 
   const refresh = () => queryClient.invalidateQueries({ queryKey: ['module-settings', moduleCode] })
 
@@ -134,14 +116,15 @@ export default function ModuleSettingsClient({
   }
 
   const exportJson = () => {
-    const blob = new Blob([buildExportPayload(settings)], { type: 'application/json;charset=utf-8' })
+    const payload = buildExportPayload(settings, { moduleCode, moduleName })
+    const blob = new Blob([payload], { type: 'application/json;charset=utf-8' })
     const url = URL.createObjectURL(blob)
     const link = document.createElement('a')
     link.href = url
-    link.download = `${moduleCode}-settings.json`
+    link.download = exportFileName(moduleCode, moduleName)
     link.click()
     URL.revokeObjectURL(url)
-    message.success('已导出当前模块配置（密钥类不含明文）')
+    message.success('已导出配置（密钥类不含明文），可用于备份或导入到其它环境')
   }
 
   return (
@@ -149,7 +132,7 @@ export default function ModuleSettingsClient({
       {embedded ? null : <SettingsPageHeader title={`${moduleName}配置`} description={moduleDescription} />}
 
       <SettingsListCard
-        title="运行时配置"
+        title="可调参数"
         className="settings-region-card"
         extra={
           <span className="text-[12px] text-[var(--color-steel)]">
@@ -168,24 +151,6 @@ export default function ModuleSettingsClient({
               onChange={(event) => setQuery((prev) => ({ ...prev, keyword: event.target.value }))}
               style={{ width: 260 }}
             />
-            <Select
-              value={query.valueType}
-              options={TYPE_OPTIONS}
-              onChange={(value) => setQuery((prev) => ({ ...prev, valueType: value }))}
-              style={{ width: 130 }}
-            />
-            <Select
-              value={query.group}
-              options={groupOptions}
-              onChange={(value) => setQuery((prev) => ({ ...prev, group: value }))}
-              style={{ width: 150 }}
-            />
-            <Select
-              value={query.sortBy}
-              options={SORT_OPTIONS}
-              onChange={(value) => setQuery((prev) => ({ ...prev, sortBy: value }))}
-              style={{ width: 160 }}
-            />
             <Tooltip title="只看被人工修改过的配置项">
               <span className="flex items-center gap-2 text-[12px] text-[var(--color-steel)]">
                 <Switch
@@ -200,11 +165,22 @@ export default function ModuleSettingsClient({
               <Tooltip title="重新拉取最新配置">
                 <Button icon={<ReloadOutlined />} onClick={() => void refresh()} />
               </Tooltip>
-              <Tooltip title="导出为 JSON（密钥类不含明文）">
+              <Tooltip title="导出为文件，可备份或拿到其它环境导入（密钥类不含明文）">
                 <Button icon={<DownloadOutlined />} onClick={exportJson} disabled={settings.length === 0}>
-                  导出
+                  导出配置
                 </Button>
               </Tooltip>
+              {canManage && (
+                <Tooltip title="从导出文件恢复，导入前会先逐条比对">
+                  <Button
+                    icon={<UploadOutlined />}
+                    disabled={settings.length === 0}
+                    onClick={() => setImportOpen(true)}
+                  >
+                    导入配置
+                  </Button>
+                </Tooltip>
+              )}
               {canManage && (
                 <Button
                   icon={<ThunderboltOutlined />}
@@ -238,11 +214,11 @@ export default function ModuleSettingsClient({
             description={
               <div className="text-[13px] text-[var(--color-steel)]">
                 <div className="text-[var(--color-charcoal)]">没有符合条件的配置项</div>
-                <div className="mt-1">试试换一个关键词，或清空筛选条件。</div>
+                <div className="mt-1">试试换一个关键词，或清空搜索条件。</div>
               </div>
             }
           >
-            <Button onClick={() => setQuery(DEFAULT_QUERY)}>清空筛选</Button>
+            <Button onClick={() => setQuery(DEFAULT_QUERY)}>清空搜索条件</Button>
           </Empty>
         ) : (
           <RuntimeSettingGroups
@@ -257,7 +233,7 @@ export default function ModuleSettingsClient({
 
       <div className="mt-4 flex items-center gap-2 text-[12px] text-[var(--color-steel)]">
         <Tag className="!mr-0">提示</Tag>
-        开关类配置保存后立即生效；密钥类配置只显示掩码，修改时填写新值即可整体替换。
+        改完保存立即生效，不确定的项建议先「导出配置」备份；密钥类只显示掩码，需要时单独重新填写。
       </div>
 
       {batchOpen && (
@@ -265,6 +241,16 @@ export default function ModuleSettingsClient({
           settings={switches}
           onClose={() => setBatchOpen(false)}
           onSaved={() => void refresh()}
+        />
+      )}
+
+      {importOpen && (
+        <ImportSettingsModal
+          moduleCode={moduleCode}
+          moduleName={moduleName}
+          settings={settings}
+          onClose={() => setImportOpen(false)}
+          onImported={() => void refresh()}
         />
       )}
 
