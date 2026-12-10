@@ -88,6 +88,8 @@ class ReactionRead(BaseModel):
     is_balanced: bool | None
     balance_message: str | None
     process_description: str | None
+    process_object_key: str | None = Field(default=None, description="工艺描述原文件对象键，供下载代理使用")
+    process_file_name: str | None = Field(default=None, description="工艺描述原文件名")
     status: str
     latest_grade: str | None
     latest_run_id: uuid.UUID | None
@@ -630,6 +632,22 @@ class ProcessExtractResult(BaseModel):
     status: str = Field(default="extracting", description="extracting/done/failed")
     job_id: uuid.UUID | None = None
     message: str = "已提交提取，请稍后查看物料清单"
+
+
+class HeatParseResult(BaseModel):
+    """放热报告识别的即时返回：任务已入队。"""
+
+    reaction_id: uuid.UUID
+    status: str = Field(default="parsing", description="parsing/done/failed")
+    job_id: uuid.UUID | None = None
+    file_name: str | None = None
+    message: str = "已提交识别，请稍后刷新查看参数"
+
+
+class SaHeatParseApiResponse(BaseModel):
+    code: int = 200
+    message: str = "success"
+    data: HeatParseResult
 
 
 class SaProcessExtractApiResponse(BaseModel):

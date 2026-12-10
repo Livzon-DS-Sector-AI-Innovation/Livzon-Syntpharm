@@ -18,16 +18,22 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core import storage
 from app.core.config import get_settings
+from app.core.database import async_session_factory
 from app.core.exceptions import AppException
+from app.core.jobs import submit_job
 from app.modules.research.safety_assessment import repository as repo
 from app.modules.research.safety_assessment.constants import EQUATION_FORMATS
 from app.modules.research.safety_assessment.models import SaMaterial, SaReaction, SaSdsFile, SaThermalStudy
 from app.modules.research.safety_assessment.schemas import SaUploadResult
 from app.modules.research.safety_assessment.service import equation as equation_service
+from app.modules.research.safety_assessment.service import heat_parser
 
 logger = logging.getLogger(__name__)
 
 MODULE = "research"
+#: 放热报告上传后的自动识别任务名
+HEAT_PARSE_JOB = "safety_assessment_heat_report_parse"
+
 KEY_PREFIX = "safety-assessment"
 
 MAX_BYTES = 50 * 1024 * 1024
@@ -250,18 +256,57 @@ async def attach_thermal_report(
     if reaction is None:
         raise AppException(status_code=404, message="反应评估不存在或已删除")
 
-    result, _content = await save_upload(file, reaction.project_id, reaction_id, PDF_EXTS, "放热报告请上传 PDF")
+    result, content = await save_upload(file, reaction.project_id, reaction_id, PDF_EXTS, "放热报告请上传 PDF")
     study = SaThermalStudy(
         reaction_id=reaction_id,
         file_name=result.file_name,
         object_key=result.object_key,
         file_size=result.file_size,
         source="pdf",
+        notes="已上传，正在自动识别放热参数…",
         created_by=user_id,
         updated_by=user_id,
     )
     db.add(study)
     await db.flush()
+    study_id = study.id
+
+    # 上传即识别：用户不必再跑一趟「热释放」页签点按钮。
+    # 先 commit 再派发后台任务——后台在另一个会话里读这行，只 flush 会读不到
+    # （HAZOP 那次卡死就是踩了这个坑）。
+    await db.commit()
+
+    owner_id = str(user_id) if user_id else None
+
+    async def _runner(job_id: uuid.UUID) -> dict[str, object]:
+        async with async_session_factory() as session:
+            target = await repo.get_reaction(session, reaction_id)
+            row = await session.get(SaThermalStudy, study_id)
+            if target is None or row is None:
+                return {"reaction_id": str(reaction_id), "skipped": True}
+            try:
+                summary = await heat_parser.parse_and_store(
+                    session,
+                    target,
+                    row,
+                    content,
+                    result.file_name,
+                    result.object_key,
+                    result.file_size,
+                    owner_id,
+                )
+            except AppException as error:
+                row.notes = f"放热报告自动识别失败：{error.message}"
+                await session.commit()
+                raise
+            await session.commit()
+        return summary
+
+    await submit_job(HEAT_PARSE_JOB, _runner)
+    logger.info(
+        "thermal report auto parse submitted",
+        extra={"reaction_id": str(reaction_id), "object_key": result.object_key, "biz_module": "research"},
+    )
     return result
 
 
@@ -321,6 +366,8 @@ async def attach_process_description(
     if not text.strip():
         raise AppException(status_code=400, message="未能从文档中读到正文，请确认为可复制的 .docx")
     reaction.process_description = text
+    reaction.process_object_key = result.object_key
+    reaction.process_file_name = result.file_name
     reaction.updated_by = user_id
     await db.flush()
     return result, text

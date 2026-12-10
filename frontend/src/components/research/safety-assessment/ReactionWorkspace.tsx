@@ -1,9 +1,11 @@
 'use client'
 
+import { useState } from 'react'
 import Link from 'next/link'
-import { Button, Card, Descriptions, Space, Tabs, Tag, Tooltip, Typography } from 'antd'
-import { ArrowLeftOutlined } from '@ant-design/icons'
+import { App, Button, Card, Descriptions, Space, Tabs, Tag, Tooltip, Typography } from 'antd'
+import { ArrowLeftOutlined, FileWordOutlined } from '@ant-design/icons'
 
+import { exportReportAction } from '@/actions/research/safety-assessment'
 import {
   SA_GRADE_LABELS,
   SA_GRADE_TAG_COLORS,
@@ -67,8 +69,27 @@ export function ReactionWorkspace({
   canUpdate,
   canDelete,
 }: ReactionWorkspaceProps) {
+  const { message } = App.useApp()
   const status = normalizeReactionStatus(reaction.status)
   const grade = normalizeGrade(reaction.latest_grade)
+
+  const [exporting, setExporting] = useState(false)
+
+  /** 导出报告：后端生成 docx，浏览器经附件代理下载（token 在 httpOnly cookie 里） */
+  async function handleExport() {
+    setExporting(true)
+    try {
+      const result = await exportReportAction(reaction.id)
+      if (!result.ok) {
+        message.error(result.message)
+        return
+      }
+      const query = new URLSearchParams({ object_key: result.objectKey, file_name: result.fileName })
+      window.open(`/files/safety-assessment?${query.toString()}`, '_blank', 'noopener,noreferrer')
+    } finally {
+      setExporting(false)
+    }
+  }
 
   /** 综合等级（热释放 + HAZOP 取更差）；unknown 视为没有结论，回落到评估等级 */
   const overallGrade =
@@ -200,9 +221,14 @@ export function ReactionWorkspace({
           </Typography.Title>
           <div style={{ color: '#86909C', fontSize: 12, marginTop: 4 }}>反应安全评估工作台</div>
         </div>
-        <Link href={`/research/safety-assessment/projects/${reaction.project_id}`}>
-          <Button icon={<ArrowLeftOutlined />}>返回项目</Button>
-        </Link>
+        <Space size={8}>
+          <Button icon={<FileWordOutlined />} onClick={handleExport} loading={exporting}>
+            导出报告
+          </Button>
+          <Link href={`/research/safety-assessment/projects/${reaction.project_id}`}>
+            <Button icon={<ArrowLeftOutlined />}>返回项目</Button>
+          </Link>
+        </Space>
       </div>
 
       <Tabs

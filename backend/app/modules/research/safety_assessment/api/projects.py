@@ -5,7 +5,7 @@ from __future__ import annotations
 import logging
 import uuid
 
-from fastapi import APIRouter, Depends, Query
+from fastapi import APIRouter, Depends, File, Query, UploadFile
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.database import async_session_factory, get_db
@@ -14,7 +14,8 @@ from app.core.exceptions import AppException
 from app.core.jobs import submit_job
 from app.modules.research.safety_assessment import repository as repo
 from app.modules.research.safety_assessment import schemas
-from app.modules.research.safety_assessment.service import cas_lookup, process_parser
+from app.modules.research.safety_assessment.service import cas_lookup, heat_parser, process_parser
+from app.modules.research.safety_assessment.service import files as file_service
 from app.modules.research.safety_assessment.service import overall as overall_service
 from app.modules.research.safety_assessment.service import reaction as reaction_service
 from app.modules.research.safety_assessment.service import thermal as thermal_service
@@ -29,6 +30,7 @@ _PERM_UPDATE = "research:safety-assessment:update"
 _PERM_DELETE = "research:safety-assessment:delete"
 
 PROCESS_EXTRACT_JOB = "safety_assessment_process_extract"
+HEAT_PARSE_JOB = "safety_assessment_heat_report_parse"
 CAS_LOOKUP_JOB = "safety_assessment_cas_lookup"
 
 
@@ -279,6 +281,68 @@ async def lookup_cas_api(
             reaction_id=reaction_id,
             job_id=job_id,
             message=f"已提交 {len(pending)} 条物料的 CAS 查询，请稍后刷新查看",
+        )
+    )
+
+
+@router.post(
+    "/reactions/{reaction_id}/thermal/parse-report",
+    response_model=schemas.SaHeatParseApiResponse,
+    summary="上传放热报告 PDF，自动识别 8 个放热参数（异步）",
+)
+async def parse_heat_report_api(
+    reaction_id: uuid.UUID,
+    current_user: RequiredUser,
+    file: UploadFile = File(...),
+    ctx: PermissionContext = Depends(require_permission(_PERM_UPDATE)),
+    db: AsyncSession = Depends(get_db),
+) -> schemas.SaHeatParseApiResponse:
+    reaction = await repo.get_reaction(db, reaction_id)
+    if reaction is None:
+        raise AppException(status_code=404, message="反应评估不存在或已删除")
+
+    uploaded, content = await file_service.save_upload(
+        file, reaction.project_id, reaction_id, file_service.PDF_EXTS, "放热报告需要 PDF 格式"
+    )
+    user_id = str(current_user.id)
+
+    async def _runner(job_id: uuid.UUID) -> dict[str, object]:
+        async with async_session_factory() as session:
+            target = await repo.get_reaction(session, reaction_id)
+            if target is None:
+                return {"reaction_id": str(reaction_id), "skipped": True}
+            study = await repo.get_thermal_study(session, reaction_id)
+            try:
+                summary = await heat_parser.parse_and_store(
+                    session,
+                    target,
+                    study,
+                    content,
+                    uploaded.file_name,
+                    uploaded.object_key,
+                    uploaded.file_size,
+                    user_id,
+                )
+            except AppException as error:
+                # 失败原因写进放热记录的备注，用户在页签里能看到，不必翻日志
+                target_study = study or await repo.get_thermal_study(session, reaction_id)
+                if target_study is not None:
+                    target_study.notes = f"放热报告自动识别失败：{error.message}"
+                    await session.commit()
+                raise
+            await session.commit()
+        return summary
+
+    job_id = await submit_job(HEAT_PARSE_JOB, _runner)
+    logger.info(
+        "heat report parse submitted",
+        extra={"biz_module": "research", "reaction_id": str(reaction_id), "job_id": str(job_id)},
+    )
+    return schemas.SaHeatParseApiResponse(
+        data=schemas.HeatParseResult(
+            reaction_id=reaction_id,
+            job_id=job_id,
+            file_name=uploaded.file_name,
         )
     )
 

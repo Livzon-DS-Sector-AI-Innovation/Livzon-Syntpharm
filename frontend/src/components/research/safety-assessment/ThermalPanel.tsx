@@ -1,10 +1,15 @@
 'use client'
 
 import { useState, useTransition } from 'react'
-import { Alert, App, Button, Card, Col, Descriptions, Form, Input, InputNumber, Row, Space, Tag } from 'antd'
-import { ReloadOutlined, SaveOutlined } from '@ant-design/icons'
+import { Alert, App, Button, Card, Col, Descriptions, Form, Input, InputNumber, Row, Space, Tag, Upload } from 'antd'
+import { ReloadOutlined, SaveOutlined, UploadOutlined } from '@ant-design/icons'
 
-import { fetchThermalGradingAction, saveThermalAction } from '@/actions/research/safety-assessment'
+import {
+  fetchThermalGradingAction,
+  parseHeatReportAction,
+  saveThermalAction,
+} from '@/actions/research/safety-assessment'
+import { fetchReactionSnapshot } from '@/lib/api/client/research/safety-assessment'
 import {
   SA_GRADE_LABELS,
   gbtLevelColor,
@@ -100,6 +105,7 @@ export function ThermalPanel({ reactionId, thermal, grading, canUpdate }: Therma
   const [saved, setSaved] = useState<SaThermalStudyRead | null>(thermal)
   const [result, setResult] = useState<SaGbtThermalResult | null>(grading)
   const [pending, startTransition] = useTransition()
+  const [parsing, setParsing] = useState(false)
   const [form] = Form.useForm<ThermalFormValues>()
 
   const params = saved?.params ?? {}
@@ -137,6 +143,38 @@ export function ThermalPanel({ reactionId, thermal, grading, canUpdate }: Therma
     })
   }
 
+  /** 上传放热报告：后端异步识别，前端轮询到参数出现后回填表单 */
+  async function handleParseReport(file: File) {
+    setParsing(true)
+    try {
+      const formData = new FormData()
+      formData.append('file', file)
+      const submitted = await parseHeatReportAction(reactionId, formData)
+      if (!submitted.ok) {
+        message.error(submitted.message)
+        return
+      }
+      message.info(submitted.message ?? '已提交识别')
+
+      for (let attempt = 0; attempt < 20; attempt += 1) {
+        await new Promise((resolve) => setTimeout(resolve, 4000))
+        const snapshot = await fetchReactionSnapshot(reactionId)
+        const params = snapshot.thermal?.params ?? null
+        if (params && Object.keys(params).length > 0) {
+          setSaved(snapshot.thermal)
+          form.setFieldsValue(params as ThermalFormValues)
+          const grading = await fetchThermalGradingAction(reactionId)
+          if (grading.ok) setResult(grading.data)
+          message.success(`已识别 ${Object.keys(params).length} 个参数，请核对后保存`)
+          return
+        }
+      }
+      message.warning('识别耗时较长，请稍后刷新页面查看；失败原因会写在放热记录备注里')
+    } finally {
+      setParsing(false)
+    }
+  }
+
   function handleRecompute() {
     startTransition(async () => {
       const next = await fetchThermalGradingAction(reactionId)
@@ -159,13 +197,37 @@ export function ThermalPanel({ reactionId, thermal, grading, canUpdate }: Therma
         description="评级按表 2.3~2.5 与图 2.2、2.3 即时计算，只做展示，不改写反应的评估等级；正式综合结论需在 HAZOP 与投料分析完成后给出。"
       />
 
+      {canUpdate && (
+        <Card size="small" style={{ marginBottom: 16 }} styles={{ body: { padding: 12 } }}>
+          <Space size={12} wrap align="center">
+            <Upload
+              accept=".pdf"
+              showUploadList={false}
+              maxCount={1}
+              disabled={parsing}
+              beforeUpload={(file) => {
+                void handleParseReport(file)
+                return false
+              }}
+            >
+              <Button icon={<UploadOutlined />} loading={parsing}>
+                上传放热报告 PDF 自动识别
+              </Button>
+            </Upload>
+            <span style={{ fontSize: 12, color: '#86909C' }}>
+              {parsing ? '正在识别报告（约 30~60 秒）…' : '识别后自动填充下面 8 个参数，仍可手工修正'}
+            </span>
+          </Space>
+        </Card>
+      )}
+
       {result?.mtsr_over_mtt && (
         <Alert
           type="error"
           showIcon
           style={{ marginBottom: 16 }}
           title="MTSR 超过 MTT，存在冲料（二次反应）风险"
-          description="按 GB/T 42300-2022，MTSR > MTT 时体系可能因溶剂汽化或二次分解发生物料喷出，工艺危险度不低于 4 级，需重新核算冷却与加料条件。"
+          description="按 GB/T 42300-2022 图 2.3：MTSR > MTT 说明体系可能因溶剂汽化或二次分解发生物料喷出。此时若 MTSR < TD24 为 2~3 级；若 MTT ≤ TD24 ≤ MTSR 则为 4 级；若 TD24 < MTT 则为 5 级。请按下方评级核对冷却与加料条件。"
         />
       )}
 

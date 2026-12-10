@@ -227,3 +227,24 @@ export async function fetchSaHazopGrid(reactionId: string): Promise<SaHazopGrid>
 export async function fetchSaOverallRating(reactionId: string): Promise<SaOverallRating> {
   return apiFetchData<SaOverallRating>(saUrl(`/reactions/${reactionId}/overall-rating`))
 }
+
+/** 导出反应安全评估报告（docx），返回对象键与文件名 */
+export async function exportSaReport(
+  reactionId: string,
+): Promise<{ object_key: string; file_name: string; file_size: number | null }> {
+  return apiFetchData<{ object_key: string; file_name: string; file_size: number | null }>(
+    saUrl(`/reactions/${reactionId}/report/export`),
+    { method: 'POST' },
+  )
+}
+
+/** 上传放热报告 PDF 并触发自动识别（异步任务） */
+export async function uploadHeatReport(
+  reactionId: string,
+  form: FormData,
+): Promise<{ reaction_id: string; status: string; file_name: string | null }> {
+  return apiFetchData<{ reaction_id: string; status: string; file_name: string | null }>(
+    saUrl(`/reactions/${reactionId}/thermal/parse-report`),
+    { method: 'POST', body: form },
+  )
+}

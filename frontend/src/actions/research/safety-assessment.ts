@@ -8,6 +8,7 @@ import {
   createSaReaction,
   deleteSaMaterial,
   deleteSaReaction,
+  exportSaReport,
   fetchSaThermalGrading,
   generateHazopGrid,
   patchHazopDeviation,
@@ -15,6 +16,7 @@ import {
   startProcessExtract,
   startSdsParse,
   submitHazopContent,
+  uploadHeatReport,
   updateSaMaterial,
   updateSaReaction,
   uploadSaFile,
@@ -271,5 +273,29 @@ export async function updateHazopDeviationAction(
     return { ok: true, message: '已保存' }
   } catch (error) {
     return { ok: false, message: toMessage(error, '保存失败') }
+  }
+}
+
+export type SaReportExportResult =
+  | { ok: true; objectKey: string; fileName: string }
+  | { ok: false; message: string }
+
+/** 导出报告：只负责生成文件，下载由前端打开附件代理完成 */
+export async function exportReportAction(reactionId: string): Promise<SaReportExportResult> {
+  try {
+    const result = await exportSaReport(reactionId)
+    return { ok: true, objectKey: result.object_key, fileName: result.file_name }
+  } catch (error) {
+    return { ok: false, message: toMessage(error, '导出报告失败') }
+  }
+}
+
+/** 上传放热报告 PDF，由后端异步识别 8 个参数 */
+export async function parseHeatReportAction(reactionId: string, formData: FormData): Promise<SaVoidResult> {
+  try {
+    await uploadHeatReport(reactionId, formData)
+    return { ok: true, message: '已提交识别，通常 30~60 秒完成' }
+  } catch (error) {
+    return { ok: false, message: toMessage(error, '上传报告失败') }
   }
 }

@@ -46,7 +46,8 @@ from app.modules.research.safety_assessment.constants import (
     WASTE_LABELS,
 )
 from app.modules.research.safety_assessment.schemas import ReportExportResponse, TemplateFileInfo
-from app.modules.research.safety_assessment.service import files
+from app.modules.research.safety_assessment.service import files, hazop_risk
+from app.modules.research.safety_assessment.service import overall as overall_service
 
 logger = logging.getLogger(__name__)
 
@@ -56,6 +57,9 @@ TEMPLATE_NAME = "反应安全评估报告模板"
 DEFAULT_TEMPLATE_FILE = f"{TEMPLATE_NAME}.docx"
 TEMPLATE_KEY_PREFIX = f"{files.KEY_PREFIX}/templates"
 REPORT_KEY_PREFIX = f"{files.KEY_PREFIX}/reports"
+#: 报告里 HAZOP 只列「很高/高」档的偏差，且限条数——一次分析常有数百条，
+#: 全塞进 docx 会变成上百页，评审根本看不完
+HAZOP_REPORT_LIMIT = 40
 
 # 占位符形如 {{ key }} 或 {{ list.field }}；键名只允许字母数字下划线
 PLACEHOLDER_RE = re.compile(r"\{\{\s*([A-Za-z0-9_]+(?:\.[A-Za-z0-9_]+)*)\s*\}\}")
@@ -365,6 +369,40 @@ def build_default_template() -> bytes:
     doc.add_paragraph("评估人：{{ assessor }}")
     doc.add_paragraph("评估时间：{{ assessed_at }}")
 
+    doc.add_heading("附录 A：HAZOP 分析", level=1)
+    doc.add_paragraph(
+        "本次 HAZOP 共 {{ hazop_summary.nodes }} 个节点、{{ hazop_summary.deviations }} 条偏差"
+        "（其中适用 {{ hazop_summary.applicable }} 条）；当前档位分布：{{ hazop_summary.distribution }}；"
+        "最高档位 {{ hazop_summary.top_band }}。"
+    )
+    doc.add_paragraph("下表列出档位为「很高 / 高」的偏差，其余档位以统计形式体现，完整清单见系统内 HAZOP 页签。")
+    _add_list_table(
+        doc,
+        ["节点", "偏差", "档位", "原因", "后果", "建议措施"],
+        [
+            "{{ hazop.node }}",
+            "{{ hazop.deviation }}",
+            "{{ hazop.band }}（{{ hazop.score }}）",
+            "{{ hazop.causes }}",
+            "{{ hazop.consequences }}",
+            "{{ hazop.recommendation }}",
+        ],
+    )
+
+    doc.add_heading("附录 B：综合评价", level=1)
+    _add_kv_table(
+        doc,
+        [
+            ("综合风险等级", "{{ overall.grade_label }}"),
+            ("热释放（风险矩阵）", "{{ overall.heat_label }}"),
+            ("HAZOP 评级", "{{ overall.hazop_label }}"),
+            ("工艺危险度", "{{ overall.hazard_level }}"),
+        ],
+    )
+    doc.add_paragraph("{{ overall.note }}")
+
+    doc.add_paragraph("本报告的综合结论以附录 B 的综合评价为准；正文第四节为热释放维度单独评级，不等同于综合风险等级。")
+
     buffer = io.BytesIO()
     doc.save(buffer)
     return buffer.getvalue()
@@ -387,13 +425,29 @@ def _fmt_number(value: Any) -> str:
     return str(value)
 
 
-def _build_conclusion(grade: str, findings: list[Any]) -> str:
+def _build_conclusion(
+    grade: str,
+    findings: list[Any],
+    hazop_high_total: int = 0,
+    heat_grade: str | None = None,
+    hazop_grade: str | None = None,
+) -> str:
+    """结论以综合等级为主，并把 HAZOP 需要处置的条数写进来。
+
+    以前这里只写热释放评级，会出现「结论说未发现高风险、HAZOP 却有上百条高风险」
+    这种自相矛盾，评审第一眼就会质疑报告。
+    """
     label = GRADE_LABELS.get(grade, GRADE_LABELS[GRADE_UNKNOWN])
-    text = f"综合评级：{label}（依据 GB/T 42300 热释放评级）。"
+    heat = GRADE_LABELS.get(heat_grade, "未录入热释放参数") if heat_grade else "未录入热释放参数"
+    hazop = GRADE_LABELS.get(hazop_grade, "未生成 HAZOP") if hazop_grade else "未生成 HAZOP"
+    text = f"综合风险等级：{label}（热释放：{heat}；HAZOP：{hazop}，取更差）。"
+
     high = [f.title for f in findings if f.severity == "high"]
     if high:
-        text += f"需重点关注 {len(high)} 项高风险：" + "；".join(high[:5]) + "。"
-    else:
+        text += f"评估发现中需重点关注 {len(high)} 项：" + "；".join(high[:5]) + "。"
+    if hazop_high_total:
+        text += f"HAZOP 有 {hazop_high_total} 条偏差处于「很高 / 高」档位，须按建议措施逐条落实。"
+    if not high and not hazop_high_total:
         text += "未发现高风险项。"
     return text
 
@@ -509,6 +563,65 @@ async def build_context(db: AsyncSession, reaction_id: uuid.UUID) -> dict[str, A
         for f in findings
     ]
 
+    # ---------------------------------------------------------- HAZOP 与综合评价
+    overall = await overall_service.compute(db, reaction_id)
+    nodes = list(await repo.list_hazop_nodes(db, reaction_id))
+    hazop_deviations = list(await repo.list_hazop_deviations(db, [n.id for n in nodes])) if nodes else []
+    node_by_id = {n.id: n for n in nodes}
+
+    hazop_rows: list[dict[str, Any]] = []
+    for deviation in hazop_deviations:
+        if not deviation.applicable:
+            continue
+        judgment = overall_service.current_judgment(deviation)
+        if judgment is None:
+            continue
+        band = hazop_risk.band_for(hazop_risk.score_for(*judgment))
+        # 报告只列需要处置的档位：很高 / 高（中低档结论在统计里体现）
+        if band not in ("很高", "高"):
+            continue
+        node = node_by_id.get(deviation.node_id)
+        hazop_rows.append(
+            {
+                "node": f"节点{node.step_index}·{node.operation or ''}" if node else "",
+                "deviation": deviation.deviation_text,
+                "band": band,
+                "score": f"L{judgment[0]}×{judgment[1]}={hazop_risk.score_for(*judgment)}",
+                "causes": deviation.causes or "",
+                "consequences": deviation.consequences or "",
+                "safeguards": deviation.existing_safeguards or "",
+                "recommendation": deviation.recommendation or "",
+            }
+        )
+    # 先按档位（很高在前）再按节点顺序
+    hazop_rows.sort(key=lambda row: (0 if row["band"] == "很高" else 1, row["node"]))
+    hazop_high_total = len(hazop_rows)
+    hazop_rows = hazop_rows[:HAZOP_REPORT_LIMIT]
+
+    counts = overall.get("hazop_counts") or {}
+    hazop_summary = {
+        "nodes": len(nodes),
+        "deviations": len(hazop_deviations),
+        "applicable": overall.get("hazop_deviations") or 0,
+        "top_band": overall.get("hazop_top_band") or "—",
+        "distribution": " · ".join(f"{band} {counts.get(band, 0)}" for band in ("很高", "高", "中", "低")),
+        "high_total": hazop_high_total,
+        "listed": len(hazop_rows),
+    }
+
+    def _grade_label(value: str | None, fallback: str) -> str:
+        if not value:
+            return fallback
+        return GRADE_LABELS.get(value, value)
+
+    overall_block = {
+        "grade_label": _grade_label(overall.get("overall_grade"), GRADE_LABELS[GRADE_UNKNOWN]),
+        "heat_label": _grade_label(overall.get("heat_grade"), "未录入放热参数"),
+        "hazop_label": _grade_label(overall.get("hazop_grade"), "未生成 HAZOP"),
+        "hazard_level": overall.get("hazard_level") or "—",
+        "note": "综合等级取热释放（风险矩阵）与 HAZOP 评级中更差的一个；工艺危险度单独列出，不参与综合等级。",
+    }
+
     return {
         "project_name": project.name if project else "",
         "api_name": project.api_name if project else "",
@@ -528,13 +641,73 @@ async def build_context(db: AsyncSession, reaction_id: uuid.UUID) -> dict[str, A
         "feeding_risks": feeding_rows,
         "wastes": waste_rows,
         "findings": finding_rows,
-        "conclusion": _build_conclusion(grade, findings),
+        "overall": overall_block,
+        "hazop_summary": hazop_summary,
+        "hazop": hazop_rows,
+        "conclusion": _build_conclusion(
+            overall.get("overall_grade") or grade,
+            findings,
+            hazop_high_total,
+            overall.get("heat_grade"),
+            overall.get("hazop_grade"),
+        ),
         "assessor": assessor or "",
         "assessed_at": _fmt_dt(reaction.assessed_at or (run.finished_at if run else None)),
     }
 
 
 # ------------------------------------------------------------------ 母本与导出
+def _append_hazop_overall(content: bytes, context: Mapping[str, Any]) -> bytes:
+    """给没有新章节占位符的母本补上 HAZOP 与综合评价。
+
+    用户上传的母本是他自己的版式，不能强行替换；但 HAZOP 与综合评价是本期新增的
+    必读结论，缺了报告就不完整。所以只在母本确实没有这两个占位符时，把渲染好的
+    内容追加到文末——母本里有占位符的，走正常渲染，不会重复。
+    """
+    doc = Document(io.BytesIO(content))
+
+    summary = context.get("hazop_summary") or {}
+    doc.add_heading("附录 A：HAZOP 分析", level=1)
+    doc.add_paragraph(
+        f"本次 HAZOP 共 {summary.get('nodes', 0)} 个节点、{summary.get('deviations', 0)} 条偏差"
+        f"（其中适用 {summary.get('applicable', 0)} 条）；当前档位分布：{summary.get('distribution', '—')}；"
+        f"最高档位 {summary.get('top_band', '—')}。"
+    )
+    doc.add_paragraph("下表列出档位为「很高 / 高」的偏差，其余档位以统计形式体现，完整清单见系统内 HAZOP 页签。")
+    rows = context.get("hazop") or []
+    headers = ["节点", "偏差", "档位", "原因", "后果", "建议措施"]
+    table = doc.add_table(rows=1, cols=len(headers))
+    table.style = "Table Grid"
+    for index, header in enumerate(headers):
+        table.cell(0, index).text = header
+    for row in rows:
+        cells = table.add_row().cells
+        cells[0].text = str(row.get("node", ""))
+        cells[1].text = str(row.get("deviation", ""))
+        cells[2].text = f"{row.get('band', '')}（{row.get('score', '')}）"
+        cells[3].text = str(row.get("causes", ""))
+        cells[4].text = str(row.get("consequences", ""))
+        cells[5].text = str(row.get("recommendation", ""))
+
+    overall = context.get("overall") or {}
+    doc.add_heading("附录 B：综合评价", level=1)
+    _add_kv_table(
+        doc,
+        [
+            ("综合风险等级", str(overall.get("grade_label", ""))),
+            ("热释放（风险矩阵）", str(overall.get("heat_label", ""))),
+            ("HAZOP 评级", str(overall.get("hazop_label", ""))),
+            ("工艺危险度", str(overall.get("hazard_level", ""))),
+        ],
+    )
+    doc.add_paragraph(str(overall.get("note", "")))
+    doc.add_paragraph("本报告的综合结论以附录 B 的综合评价为准；正文中的热释放评级为单维度结果，不等同于综合风险等级。")
+
+    buffer = io.BytesIO()
+    doc.save(buffer)
+    return buffer.getvalue()
+
+
 async def ensure_template(db: AsyncSession) -> RdDeliverableTemplate:
     """幂等播种：DB 已有可用母本时直接返回，不覆盖用户上传的版本。"""
     existing = await repo.get_template_by_type(db, DELIVERABLE_TYPE)
@@ -641,6 +814,12 @@ async def export_report(db: AsyncSession, reaction_id: uuid.UUID, user_id: uuid.
 
     context = await build_context(db, reaction_id)
     content = render_report(template_bytes, context)
+
+    # 母本若没有 HAZOP / 综合评价的占位符（用户上传的老母本），把这两章补到文末：
+    # 版式仍按用户的来，但不能因此丢掉本期新增的必读结论。
+    template_text = document_text(Document(io.BytesIO(template_bytes)))
+    if "{{ hazop." not in template_text and "{{ overall." not in template_text:
+        content = _append_hazop_overall(content, context)
 
     object_key = f"{REPORT_KEY_PREFIX}/{reaction_id}/{uuid.uuid4().hex}.docx"
     await files.store_object(object_key, content, DOCX_CT)

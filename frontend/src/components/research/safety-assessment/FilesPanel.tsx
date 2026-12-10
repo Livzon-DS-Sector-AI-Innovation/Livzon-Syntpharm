@@ -204,7 +204,7 @@ export function FilesPanel({ reaction, initialSds, canUpdate }: FilesPanelProps)
               <UploadRow
                 kind="thermal-report"
                 accept=".pdf"
-                hint="支持 .pdf；上传后可在「热释放」页签手工补录参数"
+                hint="支持 .pdf；上传后自动识别放热参数（约 1 分钟），结果在「热释放」页签查看"
                 disabled={!canUpdate || pending}
                 onPick={handlePick}
               />
@@ -239,13 +239,29 @@ export function FilesPanel({ reaction, initialSds, canUpdate }: FilesPanelProps)
               >
                 {reaction.process_description || '上传 .docx 后自动抽取正文，也可在「概览」里直接编辑'}
               </div>
-              <UploadRow
-                kind="process-description"
-                accept=".docx"
-                hint="支持 .docx（.doc 请先另存为 .docx）"
-                disabled={!canUpdate || pending}
-                onPick={handlePick}
-              />
+              <Space size={8} wrap>
+                <UploadRow
+                  kind="process-description"
+                  accept=".docx"
+                  hint="支持 .docx（.doc 请先另存为 .docx）"
+                  disabled={!canUpdate || pending}
+                  onPick={handlePick}
+                />
+                {reaction.process_object_key && (
+                  <a
+                    href={downloadUrl(
+                      reaction.process_object_key,
+                      reaction.process_file_name ?? '工艺描述.docx',
+                    )}
+                    target="_blank"
+                    rel="noreferrer"
+                  >
+                    <Button size="small" icon={<DownloadOutlined />}>
+                      下载原文件
+                    </Button>
+                  </a>
+                )}
+              </Space>
             </Space>
           </Card>
         </Col>

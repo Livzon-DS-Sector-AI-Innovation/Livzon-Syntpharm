@@ -66,6 +66,12 @@ class SaReaction(BaseModel):
     is_balanced: Mapped[bool | None] = mapped_column(Boolean, nullable=True, comment="配平校验结果，None 表示未校验")
     balance_message: Mapped[str | None] = mapped_column(Text, nullable=True, comment="配平校验说明")
     process_description: Mapped[str | None] = mapped_column(Text, nullable=True, comment="工艺描述原文")
+    process_object_key: Mapped[str | None] = mapped_column(
+        String(500), nullable=True, comment="工艺描述 .docx 的 MinIO 对象键（供下载原文件）"
+    )
+    process_file_name: Mapped[str | None] = mapped_column(
+        String(500), nullable=True, comment="工艺描述原文件名"
+    )
     status: Mapped[str] = mapped_column(String(20), default="draft", comment="draft/assessing/assessed/failed")
     latest_grade: Mapped[str | None] = mapped_column(String(10), nullable=True, comment="最近一次评级 low/medium/high")
     latest_run_id: Mapped[uuid.UUID | None] = mapped_column(

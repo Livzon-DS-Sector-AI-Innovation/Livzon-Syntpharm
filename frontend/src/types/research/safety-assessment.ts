@@ -107,6 +107,9 @@ export interface SaReactionRead {
   is_balanced: boolean | null
   balance_message: string | null
   process_description: string | null
+  /** 工艺描述原文件对象键，用于下载原文件（历史上传的记录为空） */
+  process_object_key: string | null
+  process_file_name: string | null
   status: SaReactionStatus
   latest_grade: string | null
   latest_run_id: string | null
