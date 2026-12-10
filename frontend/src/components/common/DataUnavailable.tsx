@@ -64,10 +64,14 @@ export function DataUnavailable({
           .filter(Boolean)
           .join(' ')}
       >
-        <ExclamationCircleOutlined style={{ fontSize: 20, color: '#faad14' }} />
-        <span className="text-[13px] text-gray-600">{title}</span>
-        <span className="text-[12px] text-gray-400">{description}</span>
-        {traceId && <span className="text-[12px] text-gray-400">{`${TRACE_LABEL}：${traceId}`}</span>}
+        <ExclamationCircleOutlined style={{ fontSize: 'var(--fs-dialog)', color: 'var(--sem-warning)' }} />
+        <span className="text-sm font-medium text-[var(--color-text-primary)]">{title}</span>
+        <span className="text-xs text-[var(--color-text-secondary)]">{description}</span>
+        {traceId && (
+          <span className="font-mono text-xs text-[var(--color-text-tertiary)]">
+            {`${TRACE_LABEL}：${traceId}`}
+          </span>
+        )}
         <Button size="small" onClick={onRetry}>
           {RETRY_LABEL}
         </Button>
@@ -82,7 +86,11 @@ export function DataUnavailable({
       subTitle={
         <>
           <span>{description}</span>
-          {traceId && <div className="mt-1 text-[12px]">{`${TRACE_LABEL}：${traceId}`}</div>}
+          {traceId && (
+            <div className="font-mono mt-1 text-xs text-[var(--color-text-tertiary)]">
+              {`${TRACE_LABEL}：${traceId}`}
+            </div>
+          )}
         </>
       }
       className={className}

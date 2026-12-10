@@ -1,16 +1,24 @@
 'use client'
 
 import Link from 'next/link'
-import { Empty, Typography } from 'antd'
-import { ArrowRightOutlined } from '@ant-design/icons'
+import { useRouter } from 'next/navigation'
+import { Dropdown } from 'antd'
+import {
+  AppstoreOutlined,
+  ArrowRightOutlined,
+  AuditOutlined,
+  CheckCircleOutlined,
+  DownOutlined,
+  PlusOutlined,
+  SyncOutlined,
+} from '@ant-design/icons'
 import { ModuleIcon } from '@/components/Icons'
 import { UserAvatar } from '@/components/common/UserAvatar'
+import { EmptyState, PageContainer, SectionTitle, StatCard, StatRow } from '@/components/ui'
 import { ProcessPanel } from './ProcessPanel'
 import { TodoPanel } from './TodoPanel'
 import type { WorkbenchOverview } from '@/lib/api/server/workbench'
 import type { components } from '@/types/generated/schema'
-
-const { Text, Title } = Typography
 
 export interface HomeModuleEntry {
   key: string
@@ -21,14 +29,11 @@ export interface HomeModuleEntry {
 
 interface HomeWorkspaceProps {
   userName: string
-  /** 当前登录用户的飞书头像（可选，缺省走首字母兜底） */
   avatarUrl?: string | null
   department?: string | null
   position?: string | null
-  /** 服务端格式化好的日期，避免客户端/服务端时区差异导致 hydration 不一致 */
   today: string
   modules: HomeModuleEntry[]
-  /** 工作台聚合数据；null = 取数失败，两块卡片降级为「数据暂时不可用」 */
   overview: WorkbenchOverview | null
 }
 
@@ -45,12 +50,17 @@ const EMPTY_TODOS: TodoSection = {
 }
 const EMPTY_PROCESSES: ProcessSection = { total: 0, has_more: false, groups: [] }
 
+/** 首页高频动作入口：只收口已存在的新建/录入路由，不新增业务能力 */
+const QUICK_CREATE_ITEMS = [
+  { key: 'deviation', label: '新建偏差', path: '/quality/deviation/new' },
+  { key: 'hazard', label: '隐患上报', path: '/safety/hazard-identification/new' },
+  { key: 'meeting', label: '会议台账', path: '/administration/meeting/ledger' },
+  { key: 'agent', label: 'AI 对话', path: '/agent' },
+]
+
 /**
- * 登录后的默认首页（工作台）。
- *
- * 数据全部来自服务端已算好的权限视图与工作台聚合接口，不在客户端二次请求：
- * - 快捷入口 = 当前账号可见的模块，右上角显示该模块待办数（0 不显示）；
- * - 审核待办 / 我参与的流程 = `GET /api/v1/workbench/overview`。
+ * 智合 · IntelliOne 首页工作台。
+ * 极简三段式布局：问候与快捷跳转 → 4 列核心指标 → 模块矩阵 & 待办流程双栏。
  */
 export function HomeWorkspace({
   userName,
@@ -70,103 +80,146 @@ export function HomeWorkspace({
     todoBadgeByModule.set(group.module_key, { count: group.count, hasMore: group.has_more })
   }
 
-  const summary = [
-    { key: 'todos', label: '待审批', value: todos.total, more: todos.has_more, anchor: 'home-todos' },
-    { key: 'processes', label: '我参与的流程', value: processes.total, more: processes.has_more, anchor: 'home-processes' },
-  ]
-
   const degraded = (overview?.degraded_sources?.length ?? 0) > 0
+  const router = useRouter()
+
+  const scrollToSection = (id: string) => {
+    document.getElementById(id)?.scrollIntoView({ behavior: 'smooth', block: 'start' })
+  }
+
+  const retryOverview = () => router.refresh()
 
   return (
-    <div className="mx-auto max-w-[1200px] space-y-4">
+    <PageContainer variant="dashboard">
       <h1 className="sr-only">工作台</h1>
 
-      <section className="rounded-[var(--rounded-lg)] border border-[var(--color-hairline)] bg-[var(--color-canvas)] p-6">
-        <div className="flex flex-wrap items-center justify-between gap-4">
-          <div className="flex items-center gap-4">
-            <UserAvatar size={52} name={userName} src={avatarUrl} />
-            <div className="min-w-0">
-              <Title level={3} style={{ margin: 0 }}>
-                {userName}，欢迎回来
-              </Title>
-              <Text type="secondary">{meta}</Text>
-            </div>
+      {/* 顶部极简问候区（通透无生硬横线，已移除 GMP 状态与冗余提示） */}
+      <section className="flex flex-wrap items-center justify-between gap-4 pt-0.5">
+        <div className="flex min-w-0 items-center gap-3.5">
+          <UserAvatar size={46} name={userName} src={avatarUrl} />
+          <div className="min-w-0">
+            <h2 className="m-0 text-xl font-semibold tracking-tight text-[var(--text-primary)] md:text-2xl">
+              {userName}，你好
+            </h2>
+            {meta && (
+              <p className="mt-0.5 mb-0 truncate text-sm text-[var(--text-secondary)]">
+                {meta}
+              </p>
+            )}
           </div>
-          <div className="flex flex-wrap items-center gap-2">
-            {summary.map((entry) => (
-              <button
-                key={entry.key}
-                type="button"
-                onClick={() =>
-                  document.getElementById(entry.anchor)?.scrollIntoView({ behavior: 'smooth', block: 'start' })
-                }
-                className="flex cursor-pointer items-baseline gap-1.5 rounded-[var(--rounded-md)] border border-[var(--color-hairline)] px-3 py-1.5 transition-colors hover:border-[var(--color-primary)] focus-visible:outline focus-visible:outline-2 focus-visible:outline-[var(--color-primary)]"
-              >
-                <span className="text-[12px] text-[var(--color-steel)]">{entry.label}</span>
-                <span className="text-[15px] font-semibold text-[var(--color-primary)]">
-                  {entry.value}
-                  {entry.more ? '+' : ''}
-                </span>
-              </button>
-            ))}
-          </div>
+        </div>
+
+        <div className="flex flex-wrap items-center gap-2">
+          {/* 待审批 / 在途流程的数字已由下方 4 张指标卡承载，此处改为高频动作入口 */}
+          <Dropdown
+            trigger={['click']}
+            menu={{
+              items: QUICK_CREATE_ITEMS.map((item) => ({ key: item.key, label: item.label })),
+              onClick: ({ key }) => {
+                const target = QUICK_CREATE_ITEMS.find((item) => item.key === key)
+                if (target) router.push(target.path)
+              },
+            }}
+            placement="bottomRight"
+          >
+            <button
+              type="button"
+              className="rounded-lg border border-[var(--border-default)] bg-[var(--bg-surface)] shadow-sm transition-shadow hover:shadow-md inline-flex h-9 cursor-pointer items-center gap-2 px-3.5 text-sm font-medium text-[var(--text-primary)] hover:text-[var(--brand-primary)]"
+            >
+              <PlusOutlined className="text-xs" />
+              <span>快捷新建</span>
+              <DownOutlined className="text-xs text-[var(--text-tertiary)]" />
+            </button>
+          </Dropdown>
         </div>
       </section>
 
-      <section>
-        <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
-          <span className="text-[15px] font-semibold text-[var(--color-ink)]">快捷入口</span>
-          <Text type="secondary" className="text-[12px]">
-            只展示你有权限访问的模块
-          </Text>
+      {/* 4 列核心指标（丽珠红待办强调 × 丽珠蓝流程驱动） */}
+      <StatRow columns={4}>
+        <StatCard
+          label="全部待审批"
+          value={todos.total}
+          suffix={todos.has_more ? '+' : undefined}
+          icon={<AuditOutlined />}
+          tone={todos.total > 0 ? 'crimson' : 'default'}
+          onClick={() => scrollToSection('home-todos')}
+        />
+        <StatCard
+          label="待我审批"
+          value={todos.person_total}
+          icon={<CheckCircleOutlined />}
+          tone={todos.person_total > 0 ? 'crimson' : 'success'}
+          onClick={() => scrollToSection('home-todos')}
+        />
+        <StatCard
+          label="我参与的流程"
+          value={processes.total}
+          suffix={processes.has_more ? '+' : undefined}
+          icon={<SyncOutlined />}
+          tone="brand"
+          onClick={() => scrollToSection('home-processes')}
+        />
+        <StatCard
+          label="业务模块"
+          value={modules.length}
+          icon={<AppstoreOutlined />}
+          tone="brand"
+          onClick={() => scrollToSection('home-modules')}
+        />
+      </StatRow>
+
+      {degraded && (
+        <div className="rounded-[var(--radius-ctrl)] border border-[var(--sem-warning-bd)] bg-[var(--sem-warning-bg)] px-3.5 py-2 text-xs text-[var(--sem-warning)]">
+          部分待办数据暂时不可用，已展示可用部分。
         </div>
+      )}
+
+      {/* 核心效率区：审核待办 & 我参与的流程 */}
+      <div className="grid items-start gap-4 lg:grid-cols-2">
+        <TodoPanel section={todos} unavailable={overview === null} onRetry={retryOverview} />
+        <ProcessPanel section={processes} unavailable={overview === null} onRetry={retryOverview} />
+      </div>
+
+      {/* 业务模块快捷矩阵 */}
+      <section id="home-modules" className="space-y-3">
+        <SectionTitle title="业务模块" as="h3" />
 
         {modules.length === 0 ? (
-          <div className="rounded-[var(--rounded-lg)] border border-[var(--color-hairline)] bg-[var(--color-canvas)] p-8">
-            <Empty description="暂无可访问的模块" />
+          <div className="rounded-lg border border-[var(--border-default)] bg-[var(--bg-surface)]">
+            <EmptyState description="暂无可访问的模块" />
           </div>
         ) : (
-          <div className="grid grid-cols-2 gap-3 md:grid-cols-3 xl:grid-cols-4">
+          <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5">
             {modules.map((mod) => {
               const todoBadge = todoBadgeByModule.get(mod.key)
               return (
                 <Link
                   key={mod.key}
                   href={mod.path}
-                  className="group flex items-center gap-3 rounded-[var(--rounded-lg)] border border-[var(--color-hairline)] bg-[var(--color-canvas)] p-4 transition-colors hover:border-[var(--color-primary)]"
+                  className="rounded-lg border border-[var(--border-default)] bg-[var(--bg-surface)] shadow-sm transition-shadow hover:shadow-md group flex items-center gap-3 px-3.5 py-3"
                 >
-                  <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-[var(--rounded-md)] bg-[var(--color-surface)] text-[var(--color-primary)]">
-                    <ModuleIcon name={mod.icon} className="h-5 w-5" />
+                  <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-[var(--radius-panel)] bg-[var(--brand-tint)] text-[var(--brand-primary)] transition-colors duration-150 group-hover:bg-[var(--brand-primary)] group-hover:text-[var(--brand-on-primary)]">
+                    <ModuleIcon name={mod.icon} className="h-[18px] w-[18px]" />
                   </span>
-                  <span className="min-w-0 flex-1 truncate text-[14px] font-medium text-[var(--color-ink)]">
+                  <span className="min-w-0 flex-1 truncate text-sm font-medium text-[var(--text-primary)] transition-colors group-hover:text-[var(--brand-primary)]">
                     {mod.label}
                   </span>
-                  {todoBadge && todoBadge.count > 0 && (
+                  {todoBadge && todoBadge.count > 0 ? (
                     <span
-                      className="flex h-5 min-w-5 shrink-0 items-center justify-center rounded-[6px] bg-[var(--color-primary)] px-1.5 text-[11px] font-semibold text-white"
-                      title={`${todoBadge.count} 项以上待办`}
+                      className="tabular-nums flex h-5 min-w-5 shrink-0 items-center justify-center rounded-[var(--radius-sm)] bg-[var(--brand-crimson)] px-1.5 text-xs font-semibold text-[var(--brand-on-primary)]"
+                      title={`${todoBadge.count} 项待办`}
                     >
                       {todoBadge.count > 99 ? '99+' : `${todoBadge.count}${todoBadge.hasMore ? '+' : ''}`}
                     </span>
+                  ) : (
+                    <ArrowRightOutlined className="text-xs text-[var(--text-tertiary)] opacity-0 transition-all duration-150 group-hover:translate-x-0.5 group-hover:text-[var(--brand-primary)] group-hover:opacity-100" />
                   )}
-                  <ArrowRightOutlined className="text-[var(--color-steel)] opacity-0 transition-opacity group-hover:opacity-100" />
                 </Link>
               )
             })}
           </div>
         )}
       </section>
-
-      {degraded && (
-        <div className="rounded-[var(--rounded-md)] border border-[var(--color-hairline)] bg-[var(--color-surface-soft)] px-3 py-2 text-[12px] text-[var(--color-steel)]">
-          部分待办数据暂时不可用，已展示可用部分；请稍后刷新。
-        </div>
-      )}
-
-      <div className="grid items-start gap-3 md:grid-cols-2">
-        <TodoPanel section={todos} unavailable={overview === null} />
-        <ProcessPanel section={processes} unavailable={overview === null} />
-      </div>
-    </div>
+    </PageContainer>
   )
 }

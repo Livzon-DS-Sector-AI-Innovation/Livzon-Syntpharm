@@ -1,0 +1,78 @@
+'use client'
+
+import { createContext, useContext, useEffect, useMemo, useState, type ReactNode } from 'react'
+import { usePathname } from 'next/navigation'
+import type { BreadcrumbTrailItem } from '@/lib/menu/breadcrumb'
+
+interface BreadcrumbOverrideState {
+  pathname: string
+  /** 仅替换自动推导面包屑的最后一级文案（常用于详情页回填单号/名称） */
+  currentLabel?: string
+  /** 完全替换自动推导的面包屑（不含「首页」，组件会自动前置「首页」） */
+  items?: BreadcrumbTrailItem[]
+}
+
+interface BreadcrumbContextValue {
+  override: BreadcrumbOverrideState | null
+  setOverride: (next: BreadcrumbOverrideState | null) => void
+}
+
+const BreadcrumbContext = createContext<BreadcrumbContextValue | null>(null)
+
+export function BreadcrumbProvider({ children }: { children: ReactNode }) {
+  const [override, setOverride] = useState<BreadcrumbOverrideState | null>(null)
+  const value = useMemo(() => ({ override, setOverride }), [override])
+  return <BreadcrumbContext.Provider value={value}>{children}</BreadcrumbContext.Provider>
+}
+
+export function useHasBreadcrumbProvider(): boolean {
+  return useContext(BreadcrumbContext) !== null
+}
+
+export function useBreadcrumbOverrideState(): BreadcrumbOverrideState | null {
+  const ctx = useContext(BreadcrumbContext)
+  const pathname = usePathname()
+  if (!ctx?.override || ctx.override.pathname !== pathname) {
+    return null
+  }
+  return ctx.override
+}
+
+/**
+ * 覆写当前页面的全局面包屑末级文案（如详情页回填偏差单号、产品名）。
+ * 离开当前路由或组件卸载时自动还原，无需手动清理。
+ */
+export function useBreadcrumbLabel(label: string | null | undefined) {
+  const ctx = useContext(BreadcrumbContext)
+  const pathname = usePathname()
+  const setOverride = ctx?.setOverride
+
+  useEffect(() => {
+    if (!setOverride) return
+    const trimmed = label?.trim()
+    if (!trimmed) {
+      setOverride(null)
+      return
+    }
+    setOverride({ pathname, currentLabel: trimmed })
+    return () => setOverride(null)
+  }, [setOverride, pathname, label])
+}
+
+/**
+ * 覆写当前页面的全局面包屑完整链路（自动前置「首页」）。
+ */
+export function useBreadcrumbItems(items: BreadcrumbTrailItem[] | null | undefined) {
+  const ctx = useContext(BreadcrumbContext)
+  const pathname = usePathname()
+  const setOverride = ctx?.setOverride
+  const signature = items ? JSON.stringify(items) : ''
+
+  useEffect(() => {
+    if (!setOverride || !signature) return
+    const parsed = JSON.parse(signature) as BreadcrumbTrailItem[]
+    if (parsed.length === 0) return
+    setOverride({ pathname, items: parsed })
+    return () => setOverride(null)
+  }, [setOverride, pathname, signature])
+}

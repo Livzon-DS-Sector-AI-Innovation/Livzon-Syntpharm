@@ -2,10 +2,15 @@
 
 import { formatError } from '@/lib/errors'
 import { useEffect, useState, useSyncExternalStore } from 'react'
-import { Button, Card, Spin, Typography } from 'antd'
+import { Alert, Button, Spin, Typography } from 'antd'
+import { ArrowRightOutlined } from '@ant-design/icons'
 import type { components } from '@/types/generated/schema'
 import { loginWithFeishuCode } from '@/actions/auth'
 import { requestFeishuPreauthCode } from '@/lib/feishu/h5sdk'
+import { BrandMark } from '@/components/layout/BrandMark'
+import { ThemeSwitcher } from '@/components/layout/ThemeSwitcher'
+import MolecularCanvas from './MolecularCanvas'
+
 
 const errorMessages: Record<string, string> = {
   invalid_state: '登录状态已过期，请重新登录',
@@ -19,11 +24,6 @@ const errorMessages: Record<string, string> = {
 /** 同一次会话只自动尝试一次：失败后不重试，避免反复弹授权 / 死循环。 */
 const AUTO_TRY_FLAG = 'feishu_h5_login_tried'
 
-/**
- * sessionStorage 不是 React 状态源，用 useSyncExternalStore 读取：
- * 服务端快照恒为 false，水合后再切到真实值，避免 SSR/CSR 首帧不一致，
- * 也不需要用 effect + setState 去同步。
- */
 function subscribeAutoTryFlag(): () => void {
   return () => {}
 }
@@ -37,21 +37,17 @@ function getAutoTryServerSnapshot(): boolean {
 }
 
 interface FeishuLoginPanelProps {
-  /** 服务端按 User-Agent 预判：飞书客户端内首帧直接显示「飞书登录中」，不闪登录页。 */
   inFeishu: boolean
-  /** 服务端取到的免登配置（App ID + 开关）；取不到时按未启用处理。 */
   h5Config: components['schemas']['FeishuH5ConfigData']
   error?: string
   detail?: string
-  /** ?retry=1：忽略「本会话已自动尝试」标记，强制重试（排查/复测用）。 */
   forceRetry?: boolean
 }
 
 /**
- * 登录页面板。
- *
- * - 飞书客户端内：先全屏「飞书登录中」自动免登，成功直接进系统；
- * - 免登失败（或本来就是普通浏览器 / 带 error 参数回跳）：才显示登录按钮。
+ * 智合 · IntelliOne 登录页（红蓝品牌左右分栏，支持亮/暗/跟随系统模式）。
+ * 完整保留飞书客户端自动免登与错误回显逻辑，不暴露账号密码登录入口。
+ * <h1>欢迎登录智合</h1> 与登录相关 E2E 断言保持同步。
  */
 export default function FeishuLoginPanel({
   inFeishu,
@@ -67,14 +63,12 @@ export default function FeishuLoginPanel({
     getAutoTryServerSnapshot,
   )
 
-  // 渲染期推导：是否该走自动免登（不再用 effect 里 setPhase 计算派生状态）
   const shouldAutoLogin =
     inFeishu && !error && h5Config.enabled && Boolean(h5Config.app_id) && (forceRetry || !alreadyTried)
 
   useEffect(() => {
     if (!shouldAutoLogin) return
 
-    // 标记先落盘：即使中途失败 / 组件卸载，同一次会话也不会反复弹授权
     sessionStorage.setItem(AUTO_TRY_FLAG, '1')
 
     let cancelled = false
@@ -85,8 +79,6 @@ export default function FeishuLoginPanel({
         const result = await loginWithFeishuCode(code)
         if (result?.error) throw new Error(result.error)
         if (!result?.redirectTo) throw new Error('登录成功但未返回跳转地址')
-        // 整页导航（不用 router 软跳）：确保 Set-Cookie 已落盘，
-        // 避免紧随其后的 RSC 请求带不到 cookie、闪一下报错页再进来。
         window.location.replace(result.redirectTo)
         return
       } catch (err) {
@@ -105,8 +97,8 @@ export default function FeishuLoginPanel({
 
   if (shouldAutoLogin && !autoError) {
     return (
-      <div className="flex min-h-screen items-center justify-center bg-gray-50">
-        <div className="flex flex-col items-center gap-3">
+      <div className="flex min-h-screen items-center justify-center bg-[var(--bg-canvas)]">
+        <div className="io-card flex flex-col items-center gap-3 px-10 py-8">
           <Spin size="large" />
           <Typography.Text type="secondary">飞书登录中…</Typography.Text>
         </div>
@@ -117,46 +109,111 @@ export default function FeishuLoginPanel({
   const errorText = error ? errorMessages[error] || '登录出错，请重试' : null
 
   return (
-    <div className="flex min-h-screen items-center justify-center bg-gray-50">
-      <Card className="w-full max-w-sm shadow-lg" variant="borderless">
-        <div className="mb-6 text-center">
-          <Typography.Title level={1} style={{ marginBottom: 4, fontSize: 24 }}>
-            工厂管理平台
-          </Typography.Title>
-          <Typography.Text type="secondary">
-            原料药制药厂综合业务管理系统
-          </Typography.Text>
+    <div className="io-login-shell">
+      {/* 左侧：丽珠蓝 × 丽珠红动态品牌画布（1024px 以下隐藏） */}
+      <section className="io-login-brand-panel">
+        <div className="io-login-orb-blue -left-24 -top-24" aria-hidden="true" />
+        <div className="io-login-orb-red -bottom-28 -right-20" aria-hidden="true" />
+        <div className="io-login-orb-accent right-12 top-16" aria-hidden="true" />
+
+        <div className="io-login-brand-grid pointer-events-none absolute inset-0 opacity-85" aria-hidden="true" />
+
+        <div style={{ position: 'relative', zIndex: 10 }}>
+          <BrandMark asLink={false} size="hero" variant="on-dark" showCorpOnMobile />
         </div>
 
-        {errorText && (
-          <div className="mb-4 rounded-md bg-red-50 p-3 text-sm text-red-600">
-            {errorText}
-            {error === 'auth_failed' && detail && (
-              <div className="mt-2 text-xs text-red-500">{detail}</div>
+        <MolecularCanvas />
+
+        <div style={{ position: 'relative', zIndex: 10 }}>
+          <div style={{ maxWidth: 440, marginBottom: 20 }}>
+            <div className="io-login-beam-bar" style={{ height: 3, width: 56, borderRadius: 9999, marginBottom: 14 }} aria-hidden="true" />
+            <p className="io-text-display" style={{ margin: 0, fontWeight: 600, lineHeight: 1.3, letterSpacing: '-0.02em', color: 'var(--brand-on-primary)' }}>
+              一体协同，精益智造
+            </p>
+          </div>
+
+          <div
+            className="io-text-caption"
+            style={{
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'space-between',
+              borderTop: '1px solid color-mix(in srgb, var(--brand-on-primary) 12%, transparent)',
+              paddingTop: 16,
+              color: 'color-mix(in srgb, var(--brand-on-primary) 65%, transparent)',
+            }}
+          >
+            <span style={{ display: 'inline-flex', alignItems: 'center', gap: 8 }}>
+              <span style={{ display: 'inline-flex', alignItems: 'center', gap: 4 }} aria-hidden="true">
+                <span style={{ display: 'inline-block', width: 6, height: 6, borderRadius: 9999, background: 'var(--ant-blue-4)' }} />
+                <span style={{ display: 'inline-block', width: 6, height: 6, borderRadius: 9999, background: 'var(--ant-red-4)' }} />
+              </span>
+              <span>IntelliOne Platform</span>
+            </span>
+            <span>Livzon Syntpharm</span>
+          </div>
+        </div>
+      </section>
+
+      {/* 右侧：极简飞书统一认证区 */}
+      <section className="io-login-form-panel">
+        <div className="io-login-form-bg" aria-hidden="true">
+          <div className="io-login-form-grid" />
+          <div className="io-login-form-orb io-login-form-orb-blue" />
+          <div className="io-login-form-orb io-login-form-orb-red" />
+        </div>
+
+        <div style={{ position: 'absolute', right: 20, top: 20, zIndex: 2 }}>
+          <ThemeSwitcher variant="segmented" />
+        </div>
+
+        <div className="io-login-mobile-brand">
+          <BrandMark asLink={false} size="hero" showCorpOnMobile />
+        </div>
+
+        <div className="io-card io-login-card" style={{ width: '100%', maxWidth: 400, overflow: 'hidden' }}>
+          <div className="io-topbar-brand-ribbon" aria-hidden="true" />
+          <div style={{ padding: 32 }}>
+            <div style={{ marginBottom: 24 }}>
+              <h1 className="io-text-page" style={{ margin: 0, fontWeight: 600, letterSpacing: '-0.01em', color: 'var(--text-primary)' }}>
+                欢迎登录智合
+              </h1>
+              <p className="io-text-sub" style={{ margin: '6px 0 0', color: 'var(--text-secondary)' }}>
+                请使用飞书企业账号完成统一认证
+              </p>
+            </div>
+
+            {errorText && (
+              <div style={{ marginBottom: 16 }}>
+                <Alert
+                  type="error"
+                  showIcon
+                  message={errorText}
+                  description={error === 'auth_failed' && detail ? detail : undefined}
+                />
+              </div>
             )}
+
+            {autoError && (
+              <div style={{ marginBottom: 16 }}>
+                <Alert type="warning" showIcon message={`自动登录未成功：${autoError}`} />
+              </div>
+            )}
+
+            <Button
+              type="primary"
+              size="large"
+              block
+              href="/api/v1/identity/auth/login"
+              icon={<ArrowRightOutlined />}
+              iconPlacement="end"
+              style={{ height: 44 }}
+            >
+              飞书登录
+            </Button>
           </div>
-        )}
-
-        {autoError && (
-          <div className="mb-4 rounded-md bg-amber-50 p-3 text-sm text-amber-700">
-            自动登录未成功：{autoError}，请点击下方按钮登录。
-          </div>
-        )}
-
-        <Button
-          type="primary"
-          size="large"
-          block
-          href="/api/v1/identity/auth/login"
-          style={{ height: 44 }}
-        >
-          飞书登录
-        </Button>
-
-        <p className="m-0 mt-3 text-center text-[12px] text-[var(--color-steel)]">
-          使用企业飞书账号扫码 / 授权登录
-        </p>
-      </Card>
+        </div>
+      </section>
     </div>
   )
 }

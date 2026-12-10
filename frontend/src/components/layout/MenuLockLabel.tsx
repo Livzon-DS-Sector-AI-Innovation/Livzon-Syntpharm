@@ -12,7 +12,7 @@ export function MenuLockLabel({ label }: { label: string }) {
   return (
     <span className="inline-flex items-center gap-1.5">
       {label}
-      <LockOutlined className="text-[11px]" aria-label="无权限" />
+      <LockOutlined className="text-xs" aria-label="无权限" />
     </span>
   )
 }

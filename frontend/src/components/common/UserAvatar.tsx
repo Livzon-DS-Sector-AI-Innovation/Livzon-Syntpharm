@@ -15,18 +15,28 @@ import { UserOutlined } from '@ant-design/icons'
  * - 底色由姓名 hash 决定（纯函数），同一姓名永远同色，SSR/CSR 渲染一致。
  */
 
-/** 6 色姓名色板（取自设计 token 派生色，同一姓名恒定同色）。 */
-const AVATAR_COLORS = ['#5645d4', '#7b3ff2', '#dd5b00', '#0075de', '#1aae39', '#2a9d99']
+/** 姓名色板槽位数（与 globals.css 的 `--avatar-bg-1..6` 一一对应）。 */
+const AVATAR_SLOTS = 6
 
-/** 按姓名算兜底色（纯函数，禁止随机，避免 hydration 不一致）。 */
-export function avatarColorOf(name?: string | null): string {
+/** 按姓名算色板槽位（纯函数，禁止随机，避免 hydration 不一致）。 */
+function avatarSlotOf(name?: string | null): number {
   const text = (name ?? '').trim()
-  if (!text) return AVATAR_COLORS[0]
+  if (!text) return 0
   let hash = 0
   for (let i = 0; i < text.length; i++) {
     hash = text.charCodeAt(i) + ((hash << 5) - hash)
   }
-  return AVATAR_COLORS[Math.abs(hash) % AVATAR_COLORS.length]
+  return Math.abs(hash) % AVATAR_SLOTS
+}
+
+/** 按姓名算兜底底色（返回语义 CSS 变量，随亮/暗模式联动）。 */
+export function avatarColorOf(name?: string | null): string {
+  return `var(--avatar-bg-${avatarSlotOf(name) + 1})`
+}
+
+/** 与底色配套的前景色（暗色模式下为浅色字）。 */
+export function avatarForegroundOf(name?: string | null): string {
+  return `var(--avatar-fg-${avatarSlotOf(name) + 1})`
 }
 
 /** 姓名首字：中文取前 2 字，英文取首尾单词首字母；空姓名返回空串（由图标兜底）。 */
@@ -63,6 +73,7 @@ export function UserAvatar({ name, src, size = 28, className, style }: UserAvata
       className={className}
       style={{
         backgroundColor: avatarColorOf(name),
+        color: avatarForegroundOf(name),
         flexShrink: 0,
         fontWeight: 600,
         fontSize: numericSize ? Math.max(10, Math.round(numericSize * 0.4)) : undefined,
@@ -107,9 +118,9 @@ export function UserLabel({
     <span className={['inline-flex min-w-0 items-center gap-2', className].filter(Boolean).join(' ')} style={style}>
       <UserAvatar name={text} src={src} size={avatarSize} />
       <span className="min-w-0 leading-tight">
-        <span className="block truncate text-[13px] text-[var(--color-ink)]">{text ?? fallback}</span>
+        <span className="block truncate text-sm font-medium text-[var(--color-text-primary)]">{text ?? fallback}</span>
         {secondary ? (
-          <span className="block truncate text-[12px] text-[var(--color-steel)]">{secondary}</span>
+          <span className="block truncate text-xs text-[var(--color-text-secondary)]">{secondary}</span>
         ) : null}
       </span>
     </span>
