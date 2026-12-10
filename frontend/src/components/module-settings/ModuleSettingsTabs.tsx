@@ -85,7 +85,7 @@ export default function ModuleSettingsTabs({
             <ModuleSettingsClient
               moduleCode={definition.moduleCode}
               moduleName={definition.moduleLabel}
-              moduleDescription={`${definition.moduleLabel}的运行时配置（模型、开关、阈值等）。密钥类信息请在系统配置中管理。`}
+              moduleDescription={`${definition.moduleLabel}的可调参数：改完保存即生效，不确定的项建议先导出备份。密钥类信息需要单独重新填写。`}
               embedded
             />
           )
