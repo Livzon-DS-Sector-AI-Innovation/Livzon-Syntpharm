@@ -310,3 +310,82 @@ class SaRegulatoryHit(BaseModel):
     limit_value: Mapped[str | None] = mapped_column(String(200), nullable=True, comment="限值/阈值")
     source: Mapped[str] = mapped_column(String(20), default="seed", comment="seed/manual")
     raw_payload: Mapped[dict[str, Any] | None] = mapped_column(JSON, nullable=True, comment="原始条目")
+
+
+class SaHazopNode(BaseModel):
+    """HAZOP 节点：一个工序步骤转成的分析单元。"""
+
+    __tablename__ = "sa_hazop_nodes"
+    __table_args__ = (
+        Index("ix_sa_hazop_nodes_reaction", "reaction_id"),
+        Index("ix_sa_hazop_nodes_run", "run_id"),
+        {"schema": SCHEMA},
+    )
+
+    reaction_id: Mapped[uuid.UUID] = mapped_column(
+        UUID(as_uuid=True), ForeignKey("research.sa_reactions.id"), comment="所属反应"
+    )
+    run_id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), comment="本次生成批次")
+    step_index: Mapped[int] = mapped_column(Integer, comment="工序序号（从 1 开始）")
+    operation: Mapped[str | None] = mapped_column(String(50), nullable=True, comment="操作类型：投料/反应/淬灭…")
+    design_intent: Mapped[str | None] = mapped_column(Text, nullable=True, comment="设计意图")
+    source_passage: Mapped[str | None] = mapped_column(Text, nullable=True, comment="工艺描述原文片段")
+    sort_order: Mapped[int] = mapped_column(Integer, default=0, comment="展示顺序")
+
+
+class SaHazopDeviation(BaseModel):
+    """HAZOP 偏差单元格：参数 × 引导词，含内容与三阶段判断。
+
+    只存判断（likelihood 1-5 / severity A-E），得分与档位读取时现算，
+    避免存储结果与风险矩阵不一致。
+    """
+
+    __tablename__ = "sa_hazop_deviations"
+    __table_args__ = (
+        Index("ix_sa_hazop_deviations_node", "node_id"),
+        {"schema": SCHEMA},
+    )
+
+    node_id: Mapped[uuid.UUID] = mapped_column(
+        UUID(as_uuid=True), ForeignKey("research.sa_hazop_nodes.id"), comment="所属节点"
+    )
+    parameter: Mapped[str] = mapped_column(String(100), comment="工艺参数")
+    guide_word: Mapped[str] = mapped_column(String(50), comment="引导词")
+    deviation_text: Mapped[str] = mapped_column(String(200), comment="偏差描述")
+    applicable: Mapped[bool] = mapped_column(Boolean, default=True, comment="工艺上是否成立")
+
+    causes: Mapped[str | None] = mapped_column(Text, nullable=True, comment="原因")
+    consequences: Mapped[str | None] = mapped_column(Text, nullable=True, comment="后果")
+    existing_safeguards: Mapped[str | None] = mapped_column(Text, nullable=True, comment="现有安全措施")
+    recommendation: Mapped[str | None] = mapped_column(Text, nullable=True, comment="建议措施")
+
+    original_likelihood: Mapped[int | None] = mapped_column(Integer, nullable=True, comment="原有阶段-可能性 1-5")
+    original_severity: Mapped[str | None] = mapped_column(String(1), nullable=True, comment="原有阶段-严重度 A-E")
+    reduced_likelihood: Mapped[int | None] = mapped_column(Integer, nullable=True, comment="削减后-可能性 1-5")
+    reduced_severity: Mapped[str | None] = mapped_column(String(1), nullable=True, comment="削减后-严重度 A-E")
+    suggested_likelihood: Mapped[int | None] = mapped_column(Integer, nullable=True, comment="建议后-可能性 1-5")
+    suggested_severity: Mapped[str | None] = mapped_column(String(1), nullable=True, comment="建议后-严重度 A-E")
+
+    edited: Mapped[bool] = mapped_column(Boolean, default=False, comment="是否人工修订过")
+    sort_order: Mapped[int] = mapped_column(Integer, default=0, comment="展示顺序")
+
+
+class SaHazopJob(BaseModel):
+    """HAZOP 内容生成任务（LLM 耗时较长，异步执行）。"""
+
+    __tablename__ = "sa_hazop_jobs"
+    __table_args__ = (
+        Index("ix_sa_hazop_jobs_reaction", "reaction_id"),
+        {"schema": SCHEMA},
+    )
+
+    reaction_id: Mapped[uuid.UUID] = mapped_column(
+        UUID(as_uuid=True), ForeignKey("research.sa_reactions.id"), comment="所属反应"
+    )
+    run_id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), comment="对应的网格批次")
+    job_id: Mapped[uuid.UUID | None] = mapped_column(UUID(as_uuid=True), nullable=True, comment="后台任务 id")
+    status: Mapped[str] = mapped_column(String(20), default="running", comment="running/succeeded/failed")
+    total: Mapped[int] = mapped_column(Integer, default=0, comment="待生成偏差数")
+    done: Mapped[int] = mapped_column(Integer, default=0, comment="已生成偏差数")
+    error: Mapped[str | None] = mapped_column(Text, nullable=True, comment="失败原因")
+    finished_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True, comment="完成时间")

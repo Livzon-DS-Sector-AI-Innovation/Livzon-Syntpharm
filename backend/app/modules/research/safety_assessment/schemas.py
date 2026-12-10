@@ -127,6 +127,137 @@ class WasteStreamRead(BaseModel):
     sort_order: int = 0
 
 
+# ------------------------------------------------------------------ HAZOP
+class HazopStageAssessment(BaseModel):
+    """一个阶段的判断结果（得分与档位由矩阵现算）。"""
+
+    likelihood: int | None = None
+    severity: str | None = None
+    score: int | None = None
+    band: str | None = None
+
+
+class HazopDeviationRead(BaseModel):
+    """HAZOP 偏差单元格。"""
+
+    id: uuid.UUID
+    node_id: uuid.UUID
+    parameter: str
+    guide_word: str
+    deviation_text: str
+    applicable: bool
+    causes: str | None = None
+    consequences: str | None = None
+    existing_safeguards: str | None = None
+    recommendation: str | None = None
+    original: HazopStageAssessment = Field(default_factory=HazopStageAssessment)
+    reduced: HazopStageAssessment = Field(default_factory=HazopStageAssessment)
+    suggested: HazopStageAssessment = Field(default_factory=HazopStageAssessment)
+    edited: bool = False
+
+
+class HazopNodeRead(BaseModel):
+    """HAZOP 节点及其偏差。"""
+
+    id: uuid.UUID
+    step_index: int
+    operation: str | None = None
+    design_intent: str | None = None
+    source_passage: str | None = None
+    deviations: list[HazopDeviationRead] = Field(default_factory=list)
+
+
+class HazopBandStats(BaseModel):
+    """按档位统计（只看适用偏差的当前判断）。"""
+
+    very_high: int = 0
+    high: int = 0
+    medium: int = 0
+    low: int = 0
+    unknown: int = 0
+
+
+class HazopGridRead(BaseModel):
+    """整张 HAZOP 网格。"""
+
+    nodes: list[HazopNodeRead] = Field(default_factory=list)
+    node_count: int = 0
+    deviation_count: int = 0
+    applicable_count: int = 0
+    stats: HazopBandStats = Field(default_factory=HazopBandStats)
+
+
+class HazopDeviationUpdate(BaseModel):
+    """人工修订：文字内容或某一阶段的判断。"""
+
+    causes: str | None = Field(default=None, max_length=2000)
+    consequences: str | None = Field(default=None, max_length=2000)
+    existing_safeguards: str | None = Field(default=None, max_length=2000)
+    recommendation: str | None = Field(default=None, max_length=2000)
+    original_likelihood: int | None = Field(default=None, ge=1, le=5)
+    original_severity: str | None = Field(default=None, max_length=1)
+    reduced_likelihood: int | None = Field(default=None, ge=1, le=5)
+    reduced_severity: str | None = Field(default=None, max_length=1)
+    suggested_likelihood: int | None = Field(default=None, ge=1, le=5)
+    suggested_severity: str | None = Field(default=None, max_length=1)
+
+
+class HazopJobRead(BaseModel):
+    """内容生成任务状态。"""
+
+    model_config = _ORM
+
+    id: uuid.UUID
+    run_id: uuid.UUID
+    status: str
+    total: int = 0
+    done: int = 0
+    error: str | None = None
+
+
+class HazopGridApiResponse(BaseModel):
+    code: int = 200
+    message: str = "success"
+    data: HazopGridRead
+
+
+class HazopGenerateResult(BaseModel):
+    """生成网格的即时结果（确定性、秒级完成，无需异步）。"""
+
+    run_id: uuid.UUID
+    node_count: int
+    deviation_count: int
+    applicable_count: int
+    message: str = "网格已生成"
+
+
+class HazopGenerateApiResponse(BaseModel):
+    code: int = 200
+    message: str = "success"
+    data: HazopGenerateResult
+
+
+class HazopContentResult(BaseModel):
+    """内容生成任务提交结果。"""
+
+    reaction_id: uuid.UUID
+    job_id: uuid.UUID | None = None
+    status: str = "running"
+    message: str = "已提交内容生成，请稍后刷新"
+
+
+class HazopContentApiResponse(BaseModel):
+    code: int = 200
+    message: str = "success"
+    data: HazopContentResult
+
+
+class HazopDeviationApiResponse(BaseModel):
+    code: int = 200
+    message: str = "success"
+    data: HazopDeviationRead
+
+
 class ReactionDetail(ReactionRead):
     materials: list[MaterialRead] = Field(default_factory=list)
     thermal: "ThermalStudyRead | None" = None

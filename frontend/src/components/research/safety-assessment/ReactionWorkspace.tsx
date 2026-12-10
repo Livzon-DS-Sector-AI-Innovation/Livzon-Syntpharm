@@ -13,6 +13,7 @@ import {
   normalizeReactionStatus,
   type SaGbtThermalResult,
   type SaReactionDetail,
+  type SaHazopGrid,
   type SaRegulatoryHit,
   type SaRegulatoryList,
   type SaSdsFile,
@@ -20,9 +21,9 @@ import {
 
 import { FeedingPanel } from './FeedingPanel'
 import { FilesPanel } from './FilesPanel'
+import { HazopPanel } from './HazopPanel'
 import { formatDateTime } from './format'
 import { MaterialsPanel } from './MaterialsPanel'
-import { PlaceholderPanel } from './PlaceholderPanel'
 import { ProcessPanel } from './ProcessPanel'
 import { ThermalPanel } from './ThermalPanel'
 import { WastePanel } from './WastePanel'
@@ -37,6 +38,8 @@ interface ReactionWorkspaceProps {
   regulatoryHits: SaRegulatoryHit[]
   /** 法规清单定义，用于把 list_id 映射成清单名称 */
   regulatoryLists: SaRegulatoryList[]
+  /** 首屏 HAZOP 网格（可能为 null，表示还没生成） */
+  hazopGrid: SaHazopGrid | null
   canCreate: boolean
   canUpdate: boolean
   canDelete: boolean
@@ -54,6 +57,7 @@ export function ReactionWorkspace({
   sdsFiles,
   regulatoryHits,
   regulatoryLists,
+  hazopGrid,
   canCreate,
   canUpdate,
   canDelete,
@@ -230,14 +234,7 @@ export function ReactionWorkspace({
             key: 'hazop',
             forceRender: true,
             label: 'HAZOP',
-            children: (
-              <PlaceholderPanel
-                title="HAZOP 分析"
-                phase="第 3 期"
-                description="节点 → 引导词偏差 → 原因/后果/现有保护措施，按 5×5 矩阵在「削减前 / 削减后 / 建议后」三阶段评级。"
-                planned={['HAZOP 节点与偏差表（新增数据库表）', '偏差内容 LLM 起草与人工修订', '三阶段风险矩阵评级']}
-              />
-            ),
+            children: <HazopPanel reactionId={reaction.id} initialGrid={hazopGrid} canUpdate={canUpdate} />,
           },
           {
             key: 'files',

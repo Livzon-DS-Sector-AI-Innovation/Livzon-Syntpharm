@@ -9,9 +9,12 @@ import {
   deleteSaMaterial,
   deleteSaReaction,
   fetchSaThermalGrading,
+  generateHazopGrid,
+  patchHazopDeviation,
   startCasLookup,
   startProcessExtract,
   startSdsParse,
+  submitHazopContent,
   updateSaMaterial,
   updateSaReaction,
   uploadSaFile,
@@ -19,6 +22,7 @@ import {
 } from '@/lib/api/server/research/safety-assessment'
 import type {
   SaFileKind,
+  SaHazopDeviationInput,
   SaGbtThermalResult,
   SaMaterialInput,
   SaMaterialRead,
@@ -232,5 +236,40 @@ export async function uploadSaFileAction(
     return { ok: true, data }
   } catch (error) {
     return { ok: false, message: toMessage(error, '上传失败') }
+  }
+}
+/** 生成 HAZOP 网格（覆盖上一轮） */
+export async function generateHazopGridAction(reactionId: string): Promise<SaVoidResult> {
+  try {
+    const summary = await generateHazopGrid(reactionId)
+    return {
+      ok: true,
+      message: `网格已生成：${summary.node_count} 个节点、${summary.deviation_count} 条偏差（其中 ${summary.applicable_count} 条适用）`,
+    }
+  } catch (error) {
+    return { ok: false, message: toMessage(error, '生成网格失败') }
+  }
+}
+
+/** 提交 HAZOP 内容生成（异步，逐批调用模型） */
+export async function submitHazopContentAction(reactionId: string): Promise<SaVoidResult> {
+  try {
+    await submitHazopContent(reactionId)
+    return { ok: true, message: '已提交内容生成，数百条偏差可能需要几分钟' }
+  } catch (error) {
+    return { ok: false, message: toMessage(error, '提交内容生成失败') }
+  }
+}
+
+/** 人工修订一条 HAZOP 偏差 */
+export async function updateHazopDeviationAction(
+  deviationId: string,
+  payload: SaHazopDeviationInput,
+): Promise<SaVoidResult> {
+  try {
+    await patchHazopDeviation(deviationId, payload)
+    return { ok: true, message: '已保存' }
+  } catch (error) {
+    return { ok: false, message: toMessage(error, '保存失败') }
   }
 }

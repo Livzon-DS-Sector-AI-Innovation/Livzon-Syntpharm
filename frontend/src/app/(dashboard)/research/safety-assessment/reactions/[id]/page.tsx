@@ -3,6 +3,7 @@ import { ReactionWorkspace } from '@/components/research'
 import { NoAccessResult } from '@/components/settings'
 import {
   fetchSaReactionDetail,
+  fetchSaHazopGrid,
   fetchSaReactionRegulatoryHits,
   fetchSaRegulatoryLists,
   fetchSaSdsList,
@@ -12,6 +13,7 @@ import { PERM } from '@/lib/permissions/codes'
 import { hasPermission } from '@/lib/permissions/server'
 import type {
   SaGbtThermalResult,
+  SaHazopGrid,
   SaReactionDetail,
   SaRegulatoryHit,
   SaRegulatoryList,
@@ -86,9 +88,18 @@ export default async function SafetyAssessmentReactionPage({ params }: { params:
     console.warn('法规命中加载失败:', error)
   }
 
+  // HAZOP 网格首屏取：页签一打开就能看到节点与偏差，不先闪 loading
+  let hazopGrid: SaHazopGrid | null = null
+  try {
+    hazopGrid = await fetchSaHazopGrid(id)
+  } catch (error) {
+    console.warn('HAZOP 网格加载失败:', error)
+  }
+
   return (
     <ReactionWorkspace
       reaction={reaction}
+      hazopGrid={hazopGrid}
       thermalGrading={thermalGrading}
       sdsFiles={sdsFiles}
       regulatoryHits={regulatoryHits}

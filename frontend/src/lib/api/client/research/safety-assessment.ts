@@ -1,5 +1,6 @@
 import { apiGet } from '@/lib/api/client'
 import type {
+  SaHazopGrid,
   SaOverviewResponse,
   SaReactionDetail,
   SaRegulatoryHitPage,
@@ -53,4 +54,8 @@ export async function fetchRegulatoryHits(
   return apiGet<SaRegulatoryHitPage>(
     `${API_BASE}/research/safety-assessment/regulatory/lists/${listId}/hits?${qs.toString()}`,
   )
+}
+/** 读取 HAZOP 网格（节点 + 偏差 + 三阶段） */
+export async function fetchHazopGrid(reactionId: string): Promise<SaHazopGrid> {
+  return apiGet<SaHazopGrid>(`${API_BASE}/research/safety-assessment/reactions/${reactionId}/hazop`)
 }

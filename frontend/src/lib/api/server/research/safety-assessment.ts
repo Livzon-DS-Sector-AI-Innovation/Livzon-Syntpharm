@@ -2,6 +2,9 @@ import { apiFetchData, getApiBaseUrl } from '@/lib/api/server/base'
 import type {
   SaFileKind,
   SaGbtThermalResult,
+  SaHazopGrid,
+  SaHazopDeviation,
+  SaHazopDeviationInput,
   SaMaterialInput,
   SaMaterialRead,
   SaOverviewResponse,
@@ -184,3 +187,37 @@ export async function startSdsParse(reactionId: string, fileId: string): Promise
   })
 }
 
+
+/** 生成 HAZOP 网格（确定性、秒级） */
+export async function generateHazopGrid(reactionId: string): Promise<{
+  run_id: string
+  node_count: number
+  deviation_count: number
+  applicable_count: number
+}> {
+  return apiFetchData(`${saUrl(`/reactions/${reactionId}/hazop/grid`)}`, { method: 'POST' })
+}
+
+/** 提交 HAZOP 内容生成（异步任务） */
+export async function submitHazopContent(reactionId: string): Promise<{ reaction_id: string; status: string }> {
+  return apiFetchData<{ reaction_id: string; status: string }>(saUrl(`/reactions/${reactionId}/hazop/content`), {
+    method: 'POST',
+  })
+}
+
+/** 人工修订一条偏差 */
+export async function patchHazopDeviation(
+  deviationId: string,
+  payload: SaHazopDeviationInput,
+): Promise<SaHazopDeviation> {
+  return apiFetchData<SaHazopDeviation>(saUrl(`/hazop/deviations/${deviationId}`), {
+    method: 'PUT',
+    body: JSON.stringify(payload),
+    headers: { 'Content-Type': 'application/json' },
+  })
+}
+
+/** 读取 HAZOP 网格（首屏服务端取，避免页签先闪 loading） */
+export async function fetchSaHazopGrid(reactionId: string): Promise<SaHazopGrid> {
+  return apiFetchData<SaHazopGrid>(saUrl(`/reactions/${reactionId}/hazop`))
+}

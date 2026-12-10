@@ -5,7 +5,7 @@ from __future__ import annotations
 import uuid
 from collections.abc import Sequence
 
-from sqlalchemy import ColumnElement, Select, case, func, or_, select
+from sqlalchemy import ColumnElement, Select, case, delete, func, or_, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.modules.research.models import RdDeliverableTemplate, RdProject
@@ -14,6 +14,9 @@ from app.modules.research.safety_assessment.models import (
     SaAssessmentFinding,
     SaAssessmentRun,
     SaFeedingRisk,
+    SaHazopDeviation,
+    SaHazopJob,
+    SaHazopNode,
     SaMaterial,
     SaMaterialHazard,
     SaReaction,
@@ -358,4 +361,50 @@ async def get_user_name(db: AsyncSession, user_id: uuid.UUID | None) -> str | No
     if user_id is None:
         return None
     stmt = select(User.name).where(User.id == user_id, User.is_deleted.is_(False))
+    return (await db.execute(stmt)).scalar_one_or_none()
+
+
+# ------------------------------------------------------------------ HAZOP
+async def list_hazop_nodes(db: AsyncSession, reaction_id: uuid.UUID) -> Sequence[SaHazopNode]:
+    stmt = (
+        select(SaHazopNode)
+        .where(SaHazopNode.reaction_id == reaction_id, _alive(SaHazopNode))
+        .order_by(SaHazopNode.sort_order, SaHazopNode.step_index)
+    )
+    return (await db.execute(stmt)).scalars().all()
+
+
+async def list_hazop_deviations(db: AsyncSession, node_ids: Sequence[uuid.UUID]) -> Sequence[SaHazopDeviation]:
+    if not node_ids:
+        return []
+    stmt = (
+        select(SaHazopDeviation)
+        .where(SaHazopDeviation.node_id.in_(list(node_ids)), _alive(SaHazopDeviation))
+        .order_by(SaHazopDeviation.sort_order)
+    )
+    return (await db.execute(stmt)).scalars().all()
+
+
+async def get_hazop_deviation(db: AsyncSession, deviation_id: uuid.UUID) -> SaHazopDeviation | None:
+    stmt = select(SaHazopDeviation).where(SaHazopDeviation.id == deviation_id, _alive(SaHazopDeviation))
+    return (await db.execute(stmt)).scalar_one_or_none()
+
+
+async def delete_hazop_of_reaction(db: AsyncSession, reaction_id: uuid.UUID) -> None:
+    """物理删除该反应的旧网格（节点与偏差）；重新生成时覆盖上一轮。"""
+    nodes = await list_hazop_nodes(db, reaction_id)
+    if not nodes:
+        return
+    node_ids = [node.id for node in nodes]
+    await db.execute(delete(SaHazopDeviation).where(SaHazopDeviation.node_id.in_(node_ids)))
+    await db.execute(delete(SaHazopNode).where(SaHazopNode.id.in_(node_ids)))
+
+
+async def get_latest_hazop_job(db: AsyncSession, reaction_id: uuid.UUID) -> SaHazopJob | None:
+    stmt = (
+        select(SaHazopJob)
+        .where(SaHazopJob.reaction_id == reaction_id, _alive(SaHazopJob))
+        .order_by(SaHazopJob.created_at.desc())
+        .limit(1)
+    )
     return (await db.execute(stmt)).scalar_one_or_none()

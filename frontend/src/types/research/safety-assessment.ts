@@ -463,3 +463,83 @@ export function gbtLevelTagColor(levelIndex: number | null): string {
   if (levelIndex == null) return 'default'
   return GBT_LEVEL_TAG_COLORS[Math.min(Math.max(levelIndex, 1), GBT_LEVEL_TAG_COLORS.length) - 1]
 }
+/* ------------------------------------------------------------------ HAZOP */
+
+/** 一个阶段的判断（得分与档位由后端按风险矩阵现算） */
+export interface SaHazopStage {
+  likelihood: number | null
+  severity: string | null
+  score: number | null
+  band: string | null
+}
+
+/** HAZOP 偏差单元格 */
+export interface SaHazopDeviation {
+  id: string
+  node_id: string
+  parameter: string
+  guide_word: string
+  deviation_text: string
+  applicable: boolean
+  causes: string | null
+  consequences: string | null
+  existing_safeguards: string | null
+  recommendation: string | null
+  original: SaHazopStage
+  reduced: SaHazopStage
+  suggested: SaHazopStage
+  edited: boolean
+}
+
+/** HAZOP 节点（一道工序） */
+export interface SaHazopNode {
+  id: string
+  step_index: number
+  operation: string | null
+  design_intent: string | null
+  source_passage: string | null
+  deviations: SaHazopDeviation[]
+}
+
+/** 按档位统计 */
+export interface SaHazopBandStats {
+  very_high: number
+  high: number
+  medium: number
+  low: number
+  unknown: number
+}
+
+/** 整张 HAZOP 网格 */
+export interface SaHazopGrid {
+  nodes: SaHazopNode[]
+  node_count: number
+  deviation_count: number
+  applicable_count: number
+  stats: SaHazopBandStats
+}
+
+/** 人工修订提交体（只传改动的字段） */
+export interface SaHazopDeviationInput {
+  causes?: string | null
+  consequences?: string | null
+  existing_safeguards?: string | null
+  recommendation?: string | null
+  original_likelihood?: number | null
+  original_severity?: string | null
+  reduced_likelihood?: number | null
+  reduced_severity?: string | null
+  suggested_likelihood?: number | null
+  suggested_severity?: string | null
+}
+
+/** 档位 → 标签颜色 */
+export function hazopBandColor(band: string | null | undefined): string {
+  if (band === '很高') return 'red'
+  if (band === '高') return 'volcano'
+  if (band === '中') return 'gold'
+  if (band === '低') return 'green'
+  return 'default'
+}
+
+export const HAZOP_SEVERITIES = ['A', 'B', 'C', 'D', 'E'] as const

@@ -93,7 +93,7 @@ function RatingCard({ item }: { item: SaGbtRatingItem }) {
  * 热释放参数与 GB/T 42300 五项评级（对应原系统 `ReactionHeat.vue`）。
  *
  * 本期：手工录入 + 保存参数 + 五项评级即时展示（纯计算，不改写反应的评估等级）。
- * 后续：放热报告 PDF 自动解析（第 3 期）、综合评估（含投料与 HAZOP）。
+ * 后续：放热报告 PDF 自动解析、综合评估（含投料与 HAZOP 的合成结论）。
  */
 export function ThermalPanel({ reactionId, thermal, grading, canUpdate }: ThermalPanelProps) {
   const { message } = App.useApp()
@@ -156,7 +156,7 @@ export function ThermalPanel({ reactionId, thermal, grading, canUpdate }: Therma
         showIcon
         style={{ marginBottom: 16 }}
         title="热释放评级（GB/T 42300-2022 五项），不含投料风险与 HAZOP"
-        description="评级按表 2.3~2.5 与图 2.2、2.3 即时计算，只做展示，不改写反应的评估等级；正式综合结论需第 3 期完整评估。"
+        description="评级按表 2.3~2.5 与图 2.2、2.3 即时计算，只做展示，不改写反应的评估等级；正式综合结论需在 HAZOP 与投料分析完成后给出。"
       />
 
       {result?.mtsr_over_mtt && (
