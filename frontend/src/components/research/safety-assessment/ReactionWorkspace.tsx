@@ -1,7 +1,7 @@
 'use client'
 
 import Link from 'next/link'
-import { Button, Card, Descriptions, Space, Tabs, Tag, Typography } from 'antd'
+import { Button, Card, Descriptions, Space, Tabs, Tag, Tooltip, Typography } from 'antd'
 import { ArrowLeftOutlined } from '@ant-design/icons'
 
 import {
@@ -14,6 +14,7 @@ import {
   type SaGbtThermalResult,
   type SaReactionDetail,
   type SaHazopGrid,
+  type SaOverallRating,
   type SaRegulatoryHit,
   type SaRegulatoryList,
   type SaSdsFile,
@@ -24,6 +25,7 @@ import { FilesPanel } from './FilesPanel'
 import { HazopPanel } from './HazopPanel'
 import { formatDateTime } from './format'
 import { MaterialsPanel } from './MaterialsPanel'
+import { OverallCard } from './OverallCard'
 import { ProcessPanel } from './ProcessPanel'
 import { ThermalPanel } from './ThermalPanel'
 import { WastePanel } from './WastePanel'
@@ -40,6 +42,8 @@ interface ReactionWorkspaceProps {
   regulatoryLists: SaRegulatoryList[]
   /** 首屏 HAZOP 网格（可能为 null，表示还没生成） */
   hazopGrid: SaHazopGrid | null
+  /** 综合评价（热释放 + HAZOP 取更差） */
+  overall: SaOverallRating | null
   canCreate: boolean
   canUpdate: boolean
   canDelete: boolean
@@ -58,6 +62,7 @@ export function ReactionWorkspace({
   regulatoryHits,
   regulatoryLists,
   hazopGrid,
+  overall,
   canCreate,
   canUpdate,
   canDelete,
@@ -65,12 +70,20 @@ export function ReactionWorkspace({
   const status = normalizeReactionStatus(reaction.status)
   const grade = normalizeGrade(reaction.latest_grade)
 
+  /** 综合等级（热释放 + HAZOP 取更差）；unknown 视为没有结论，回落到评估等级 */
+  const overallGrade =
+    overall && overall.overall_grade && overall.overall_grade !== 'unknown'
+      ? normalizeGrade(overall.overall_grade)
+      : null
+
   /** list_id → 清单名称；找不到时回退成「法规」 */
   const listNameOf = (listId: string) => regulatoryLists.find((item) => item.id === listId)?.name ?? '法规'
 
   const overview = (
     <div>
-      <Card size="small" styles={{ body: { padding: 12 } }}>
+      <OverallCard overall={overall} />
+
+      <Card size="small" style={{ marginTop: 12 }} styles={{ body: { padding: 12 } }}>
         <Descriptions
           size="small"
           column={{ xs: 1, sm: 2, md: 3 }}
@@ -84,7 +97,15 @@ export function ReactionWorkspace({
             {
               key: 'grade',
               label: '当前风险',
-              children: <Tag color={SA_GRADE_TAG_COLORS[grade]}>{SA_GRADE_LABELS[grade]}</Tag>,
+              children: (
+                // 综合评价值（热释放 + HAZOP 取更差）优先；它算不出来时才回落到评估运行写入的等级。
+                // 否则会出现「综合评价=高风险、当前风险=未评估」这种自相矛盾的展示。
+                <Tooltip title={overallGrade ? '综合等级：热释放与 HAZOP 取更差' : '来自最近一次评估运行'}>
+                  <Tag color={SA_GRADE_TAG_COLORS[overallGrade ?? grade]}>
+                    {SA_GRADE_LABELS[overallGrade ?? grade]}
+                  </Tag>
+                </Tooltip>
+              ),
             },
             { key: 'assessed', label: '最近评估', children: formatDateTime(reaction.assessed_at) },
             { key: 'created', label: '创建时间', children: formatDateTime(reaction.created_at) },

@@ -543,3 +543,22 @@ export function hazopBandColor(band: string | null | undefined): string {
 }
 
 export const HAZOP_SEVERITIES = ['A', 'B', 'C', 'D', 'E'] as const
+
+/* ------------------------------------------------------------------ 综合评价 */
+
+/** 反应级综合评价：热释放(风险矩阵) 与 HAZOP 取更差 */
+export interface SaOverallRating {
+  reaction_id: string
+  /** low / medium / high / unknown */
+  overall_grade: string
+  heat_grade: string | null
+  hazop_grade: string | null
+  /** 工艺危险度 1~5 级，单独展示，不并入综合等级 */
+  hazard_level: string | null
+  hazop_top_band: string | null
+  hazop_counts: Record<string, number>
+  has_thermal: boolean
+  has_hazop: boolean
+  hazop_deviations: number
+  note: string
+}

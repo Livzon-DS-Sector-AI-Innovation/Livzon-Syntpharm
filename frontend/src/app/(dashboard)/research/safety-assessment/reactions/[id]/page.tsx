@@ -4,6 +4,7 @@ import { NoAccessResult } from '@/components/settings'
 import {
   fetchSaReactionDetail,
   fetchSaHazopGrid,
+  fetchSaOverallRating,
   fetchSaReactionRegulatoryHits,
   fetchSaRegulatoryLists,
   fetchSaSdsList,
@@ -13,6 +14,7 @@ import { PERM } from '@/lib/permissions/codes'
 import { hasPermission } from '@/lib/permissions/server'
 import type {
   SaGbtThermalResult,
+  SaOverallRating,
   SaHazopGrid,
   SaReactionDetail,
   SaRegulatoryHit,
@@ -96,9 +98,18 @@ export default async function SafetyAssessmentReactionPage({ params }: { params:
     console.warn('HAZOP 网格加载失败:', error)
   }
 
+  // 综合评价：热释放 + HAZOP 取更差，取不到不影响页面
+  let overall: SaOverallRating | null = null
+  try {
+    overall = await fetchSaOverallRating(id)
+  } catch (error) {
+    console.warn('综合评价加载失败:', error)
+  }
+
   return (
     <ReactionWorkspace
       reaction={reaction}
+      overall={overall}
       hazopGrid={hazopGrid}
       thermalGrading={thermalGrading}
       sdsFiles={sdsFiles}

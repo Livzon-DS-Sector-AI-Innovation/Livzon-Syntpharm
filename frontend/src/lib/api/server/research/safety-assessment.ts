@@ -7,6 +7,7 @@ import type {
   SaHazopDeviationInput,
   SaMaterialInput,
   SaMaterialRead,
+  SaOverallRating,
   SaOverviewResponse,
   SaProjectCreateInput,
   SaProjectInfo,
@@ -220,4 +221,9 @@ export async function patchHazopDeviation(
 /** 读取 HAZOP 网格（首屏服务端取，避免页签先闪 loading） */
 export async function fetchSaHazopGrid(reactionId: string): Promise<SaHazopGrid> {
   return apiFetchData<SaHazopGrid>(saUrl(`/reactions/${reactionId}/hazop`))
+}
+
+/** 综合评价（首屏服务端取） */
+export async function fetchSaOverallRating(reactionId: string): Promise<SaOverallRating> {
+  return apiFetchData<SaOverallRating>(saUrl(`/reactions/${reactionId}/overall-rating`))
 }

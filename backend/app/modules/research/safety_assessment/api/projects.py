@@ -15,6 +15,7 @@ from app.core.jobs import submit_job
 from app.modules.research.safety_assessment import repository as repo
 from app.modules.research.safety_assessment import schemas
 from app.modules.research.safety_assessment.service import cas_lookup, process_parser
+from app.modules.research.safety_assessment.service import overall as overall_service
 from app.modules.research.safety_assessment.service import reaction as reaction_service
 from app.modules.research.safety_assessment.service import thermal as thermal_service
 
@@ -283,3 +284,18 @@ async def lookup_cas_api(
 
 
 __all__ = ["router"]
+
+
+@router.get(
+    "/reactions/{reaction_id}/overall-rating",
+    response_model=schemas.OverallRatingApiResponse,
+    summary="综合评价：热释放与 HAZOP 取更差",
+)
+async def get_overall_rating_api(
+    reaction_id: uuid.UUID,
+    current_user: RequiredUser,
+    ctx: PermissionContext = Depends(require_permission(_PERM_READ)),
+    db: AsyncSession = Depends(get_db),
+) -> schemas.OverallRatingApiResponse:
+    data = await overall_service.compute(db, reaction_id)
+    return schemas.OverallRatingApiResponse(data=schemas.OverallRatingRead(**data))

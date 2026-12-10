@@ -258,6 +258,30 @@ class HazopDeviationApiResponse(BaseModel):
     data: HazopDeviationRead
 
 
+
+# ------------------------------------------------------------------ 综合评价
+class OverallRatingRead(BaseModel):
+    """反应级综合评价：热释放（风险矩阵）与 HAZOP 取更差。"""
+
+    reaction_id: uuid.UUID
+    overall_grade: str = Field(default="unknown", description="low/medium/high/unknown")
+    heat_grade: str | None = Field(default=None, description="热释放矩阵等级映射")
+    hazop_grade: str | None = Field(default=None, description="HAZOP 折叠后的等级")
+    hazard_level: str | None = Field(default=None, description="工艺危险度 1~5 级（单独展示，不并入综合）")
+    hazop_top_band: str | None = Field(default=None, description="HAZOP 最高档位")
+    hazop_counts: dict[str, int] = Field(default_factory=dict, description="当前档位分布")
+    has_thermal: bool = False
+    has_hazop: bool = False
+    hazop_deviations: int = 0
+    note: str = "综合等级 = 热释放(风险矩阵) 与 HAZOP 评级中更差的一个；工艺危险度单独展示，不并入综合等级"
+
+
+class OverallRatingApiResponse(BaseModel):
+    code: int = 200
+    message: str = "success"
+    data: OverallRatingRead
+
+
 class ReactionDetail(ReactionRead):
     materials: list[MaterialRead] = Field(default_factory=list)
     thermal: "ThermalStudyRead | None" = None

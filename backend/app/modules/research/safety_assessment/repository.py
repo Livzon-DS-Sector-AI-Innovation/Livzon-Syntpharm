@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import uuid
 from collections.abc import Sequence
+from typing import Any
 
 from sqlalchemy import ColumnElement, Select, case, delete, func, or_, select
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -408,3 +409,9 @@ async def get_latest_hazop_job(db: AsyncSession, reaction_id: uuid.UUID) -> SaHa
         .limit(1)
     )
     return (await db.execute(stmt)).scalar_one_or_none()
+
+
+async def get_thermal_params(db: AsyncSession, reaction_id: uuid.UUID) -> dict[str, Any] | None:
+    """取放热参数（综合评价用）。"""
+    study = await get_thermal_study(db, reaction_id)
+    return study.params if study is not None else None
