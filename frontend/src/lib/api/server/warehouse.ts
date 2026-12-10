@@ -40,12 +40,9 @@ export async function fetchModuleInfo(): Promise<{
   name: string
   description: string
 }> {
-  return unwrapResponse(await apiFetch<{
-    code: number
-    data: { code: string; name: string; description: string }
-    message?: string
-    meta?: unknown
-  }>(BASE))
+  return unwrapResponse(
+    await apiFetch<ApiResponse<{ code: string; name: string; description: string }>>(BASE),
+  )
 }
 
 export async function fetchRawMaterials(): Promise<RawMaterial[]> {
@@ -61,7 +58,7 @@ export async function fetchProducts(): Promise<ProductInventory[]> {
 }
 
 export async function fetchWarehouseFeishuConfig(): Promise<WarehouseFeishuConfig> {
-  return unwrapResponse(await apiFetch<{ code: number; data: WarehouseFeishuConfig; message?: string; meta?: unknown }>(`${BASE}/feishu-config`))
+  return unwrapResponse(await apiFetch<ApiResponse<WarehouseFeishuConfig>>(`${BASE}/feishu-config`))
 }
 
 export async function fetchWarehouseFeishuTables(): Promise<WarehouseFeishuTable[]> {
@@ -78,7 +75,7 @@ export async function fetchWarehouseFeishuTablesByParams(params?: {
   if (params?.keyword) search.set('keyword', params.keyword)
   if (params?.enabled !== undefined) search.set('enabled', String(params.enabled))
   const suffix = search.toString() ? `?${search.toString()}` : ''
-  return unwrapResponse(await apiFetch<{ code: number; data: WarehouseFeishuTable[]; message?: string; meta?: unknown }>(`${BASE}/feishu/tables${suffix}`)) || []
+  return unwrapResponse(await apiFetch<ApiResponse<WarehouseFeishuTable[]>>(`${BASE}/feishu/tables${suffix}`)) || []
 }
 
 export async function fetchWarehouseFeishuDomainRecords(
@@ -102,7 +99,11 @@ export async function fetchWarehouseFeishuDomainRecords(
   if (params?.page) search.set('page', String(params.page))
   if (params?.page_size) search.set('page_size', String(params.page_size))
   const suffix = search.toString() ? `?${search.toString()}` : ''
-  return unwrapResponse(await apiFetch<{ code: number; data: WarehouseFeishuRawRecordData; message?: string; meta?: unknown }>(`${BASE}/feishu/domains/${businessDomain}/records${suffix}`))
+  return unwrapResponse(
+    await apiFetch<ApiResponse<WarehouseFeishuRawRecordData>>(
+      `${BASE}/feishu/domains/${businessDomain}/records${suffix}`,
+    ),
+  )
 }
 
 export async function fetchWarehouseFeishuTableRecords(
@@ -124,11 +125,17 @@ export async function fetchWarehouseFeishuTableRecords(
   if (params?.page) search.set('page', String(params.page))
   if (params?.page_size) search.set('page_size', String(params.page_size))
   const suffix = search.toString() ? `?${search.toString()}` : ''
-  return unwrapResponse(await apiFetch<{ code: number; data: WarehouseFeishuRawRecordData; message?: string; meta?: unknown }>(`${BASE}/feishu/tables/${tableId}/records${suffix}`))
+  return unwrapResponse(
+    await apiFetch<ApiResponse<WarehouseFeishuRawRecordData>>(
+      `${BASE}/feishu/tables/${tableId}/records${suffix}`,
+    ),
+  )
 }
 
 export async function fetchWarehouseFeishuWsStatus(): Promise<WarehouseFeishuWsStatus> {
-  return unwrapResponse(await apiFetch<{ code: number; data: WarehouseFeishuWsStatus; message?: string; meta?: unknown }>(`${BASE}/feishu/ws/status`))
+  return unwrapResponse(
+    await apiFetch<ApiResponse<WarehouseFeishuWsStatus>>(`${BASE}/feishu/ws/status`),
+  )
 }
 
 export async function saveWarehouseFeishuConfig(

@@ -325,8 +325,8 @@ if settings.is_production:
         raise RuntimeError("FRONTEND_URL must be set in production")
     allow_origins = [settings.FRONTEND_URL]
 else:
-    # Development: allow configured frontend URL or localhost:3000
-    allow_origins = [settings.FRONTEND_URL] if settings.FRONTEND_URL else ["http://localhost:3000"]
+    # 开发环境：来源全部由配置决定，代码里不再写死开发地址
+    allow_origins = [url for url in dict.fromkeys((settings.FRONTEND_URL, settings.DEV_FRONTEND_URL)) if url]
 app.add_middleware(
     CORSMiddleware,
     allow_origins=allow_origins,
@@ -347,7 +347,7 @@ class RelativeRedirectMiddleware:
     FastAPI redirect_slashes 生成的 Location 基于容器内请求 URL（如
     http://backend:8000/...），经前端 dev 代理转发后浏览器无法解析，
     导致 307/308 循环最终 Failed to fetch。统一改写为相对路径后，
-    浏览器会以自身源（localhost:3000）为基准正确跟随。
+    浏览器会以自身源为基准正确跟随。
 
     只归一化「指向应用自身」的重定向（netloc 与请求 Host 一致）；
     指向外部站点的重定向（如飞书 OAuth 授权页）必须保持绝对地址。
