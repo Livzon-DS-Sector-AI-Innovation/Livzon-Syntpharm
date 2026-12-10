@@ -10,6 +10,7 @@ import {
   Input,
   InputNumber,
   Modal,
+  Radio,
   Space,
   Switch,
   Tooltip,
@@ -18,7 +19,8 @@ import {
 import { CheckOutlined, CloseOutlined, EditOutlined, FormatPainterOutlined, KeyOutlined } from '@ant-design/icons'
 import { updateModuleSetting } from '@/actions/module-settings'
 import type { ModuleSetting } from '@/types/module-settings'
-import { describeChange, formatFullTime, isBoolEnabled } from './runtimeSettingsMeta'
+import JsonObjectEditor, { isFlatStringObject } from './JsonObjectEditor'
+import { describeChange, formatFullTime, isBoolEnabled, summarizeJsonValue } from './runtimeSettingsMeta'
 
 const { Text } = Typography
 const { TextArea } = Input
@@ -59,6 +61,9 @@ export default function SettingValueEditor({ setting, canManage, onSaved }: Sett
   const [drawerOpen, setDrawerOpen] = useState(false)
   const [secretOpen, setSecretOpen] = useState(false)
   const [secretDraft, setSecretDraft] = useState('')
+  // 高级配置（JSON）默认给「表格填写」，嵌套或非键值结构才回落原文
+  const [jsonMode, setJsonMode] = useState<'table' | 'raw'>('raw')
+  const [jsonTableInvalid, setJsonTableInvalid] = useState(false)
 
   const isSecret = setting.is_secret === true
   const isBool = setting.value_type === 'bool'
@@ -249,12 +254,19 @@ export default function SettingValueEditor({ setting, canManage, onSaved }: Sett
     )
   }
 
-  // ── 其余（数字 / 文本 / JSON / 长文本）：展示值 + 编辑入口 ──
-  const display = (
-    <Text code className="text-[12px] break-all">
-      {setting.value?.trim() ? setting.value : <span className="text-[var(--color-steel)]">未设置</span>}
-    </Text>
-  )
+  // ── 其余（数字 / 文本 / 高级配置 / 长文本）：展示值 + 编辑入口 ──
+  // 高级配置不铺原始 JSON，只给「N 项已填写」，避免满屏括号引号
+  const jsonSummary = setting.value_type === 'json' ? summarizeJsonValue(setting.value) : null
+  const display =
+    setting.value_type === 'json' ? (
+      <Text className="text-[12px]">
+        {jsonSummary ? `${jsonSummary}已填写` : <span className="text-[var(--color-steel)]">未填写</span>}
+      </Text>
+    ) : (
+      <Text code className="text-[12px] break-all">
+        {setting.value?.trim() ? setting.value : <span className="text-[var(--color-steel)]">未设置</span>}
+      </Text>
+    )
 
   return (
     <div className="flex max-w-full flex-col items-start gap-1 md:items-end">
@@ -267,7 +279,12 @@ export default function SettingValueEditor({ setting, canManage, onSaved }: Sett
             icon={<EditOutlined />}
             onClick={() => {
               if (prefersDrawer(setting)) {
-                setDraft(setting.value ?? '')
+                const next = setting.value ?? ''
+                setDraft(next)
+                if (setting.value_type === 'json') {
+                  setJsonMode(isFlatStringObject(next) ? 'table' : 'raw')
+                  setJsonTableInvalid(false)
+                }
                 setDrawerOpen(true)
               } else {
                 startInlineEdit()
@@ -287,7 +304,7 @@ export default function SettingValueEditor({ setting, canManage, onSaved }: Sett
         width="min(640px, 92vw)"
         extra={
           <Space>
-            {setting.value_type === 'json' && (
+            {setting.value_type === 'json' && jsonMode === 'raw' && (
               <Button
                 icon={<FormatPainterOutlined />}
                 onClick={() => {
@@ -295,30 +312,56 @@ export default function SettingValueEditor({ setting, canManage, onSaved }: Sett
                     setDraft(JSON.stringify(JSON.parse(draft), null, 2))
                     message.success('已格式化')
                   } catch {
-                    message.error('当前内容不是合法 JSON，无法格式化')
+                    message.error('当前内容格式不正确，无法格式化')
                   }
                 }}
               >
-                格式化
+                整理格式
               </Button>
             )}
-            <Button type="primary" loading={saving} onClick={() => void save(draft)}>
+            <Button
+              type="primary"
+              loading={saving}
+              disabled={setting.value_type === 'json' && jsonMode === 'table' && jsonTableInvalid}
+              onClick={() => void save(draft)}
+            >
               保存
             </Button>
           </Space>
         }
       >
         <div className="mb-2 text-[12px] text-[var(--color-steel)]">
-          <Text code className="text-[11px]">{setting.key}</Text>
-          {setting.value_hint ? ` · ${setting.value_hint}` : ''}
+          {setting.value_hint || setting.description || '按要求填写即可，保存后立即生效'}
         </div>
-        <TextArea
-          rows={setting.value_type === 'json' ? 16 : 8}
-          value={draft}
-          onChange={(event) => setDraft(event.target.value)}
-          className="font-mono text-[12px]"
-        />
-        {setting.value_type === 'json' && <JsonHint value={draft} />}
+        {setting.value_type === 'json' && (
+          <Radio.Group
+            size="small"
+            className="mb-3"
+            value={jsonMode}
+            onChange={(event) => setJsonMode(event.target.value as 'table' | 'raw')}
+            optionType="button"
+            options={[
+              { label: '表格填写', value: 'table' },
+              { label: '高级原文', value: 'raw' },
+            ]}
+          />
+        )}
+        {setting.value_type === 'json' && jsonMode === 'table' ? (
+          <JsonObjectEditor
+            key="table"
+            value={draft}
+            onChange={setDraft}
+            onValidityChange={setJsonTableInvalid}
+          />
+        ) : (
+          <TextArea
+            rows={setting.value_type === 'json' ? 16 : 8}
+            value={draft}
+            onChange={(event) => setDraft(event.target.value)}
+            className="font-mono text-[12px]"
+          />
+        )}
+        {setting.value_type === 'json' && jsonMode === 'raw' && <JsonHint value={draft} />}
         {setting.description && (
           <div className="mt-3 text-[12px] text-[var(--color-steel)]">{setting.description}</div>
         )}
