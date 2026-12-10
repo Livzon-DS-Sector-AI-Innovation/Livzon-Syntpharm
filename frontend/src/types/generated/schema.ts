@@ -5233,8 +5233,8 @@ export interface paths {
          * 获取风险分级管控台账的选项、矩阵与分级阈值
          * @description 风险分级管控台账的权威选项字典；前端不得再手写这些常量。
          *
-         *     管控层级候选来自组织目录（与部门选择器同源）；查库失败时回退常量，
-         *     仅保证读接口可用，写接口此时仍会因同样的查询失败而拒绝。
+         *     管控层级候选来自组织目录（与部门选择器同源）；读取失败直接报错，
+         *     不使用本地常量兜底，避免把错误数据当成正常选项返回。
          */
         get: operations["get_risk_grading_options_api_v1_safety_enums_risk_grading_get"];
         put?: never;
@@ -7076,7 +7076,7 @@ export interface paths {
         put?: never;
         /**
          * 新建作业活动危险源台账记录
-         * @description 创建记录；D 与评价级别由服务端计算，D ≤ 20 直接拒绝。
+         * @description 创建记录；D 与评价级别由服务端计算，D < 20 直接拒绝。
          */
         post: operations["create_work_activity_hazard_api_v1_safety_work_activity_hazards_post"];
         delete?: never;
@@ -7085,20 +7085,20 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/v1/safety/work-activity-hazards/export": {
+    "/api/v1/safety/work-activity-hazards/export-jobs": {
         parameters: {
             query?: never;
             header?: never;
             path?: never;
             cookie?: never;
         };
-        /**
-         * 导出作业活动危险源台账 .xlsx
-         * @description 按与列表相同的筛选条件导出当前结果；导出被视为只读动作。
-         */
-        get: operations["export_work_activity_hazards_api_v1_safety_work_activity_hazards_export_get"];
+        get?: never;
         put?: never;
-        post?: never;
+        /**
+         * 提交作业活动危险源台账导出任务（异步）
+         * @description 按与列表相同的筛选条件异步导出 .xlsx；轮询 GET /safety/jobs/{job_id}。
+         */
+        post: operations["submit_work_activity_hazard_export_api_v1_safety_work_activity_hazards_export_jobs_post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -7154,20 +7154,20 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/v1/safety/equipment-facility-hazards/export": {
+    "/api/v1/safety/equipment-facility-hazards/export-jobs": {
         parameters: {
             query?: never;
             header?: never;
             path?: never;
             cookie?: never;
         };
-        /**
-         * 导出设备设施危险源台账 .xlsx
-         * @description 按与列表相同的筛选条件导出当前结果；导出被视为只读动作。
-         */
-        get: operations["export_equipment_facility_hazards_api_v1_safety_equipment_facility_hazards_export_get"];
+        get?: never;
         put?: never;
-        post?: never;
+        /**
+         * 提交设备设施危险源台账导出任务（异步）
+         * @description 按与列表相同的筛选条件异步导出 .xlsx；轮询 GET /safety/jobs/{job_id}。
+         */
+        post: operations["submit_equipment_facility_hazard_export_api_v1_safety_equipment_facility_hazards_export_jobs_post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -7194,6 +7194,46 @@ export interface paths {
          * @description 软删除记录：列表与详情不再返回，但数据行保留。
          */
         delete: operations["delete_equipment_facility_hazard_api_v1_safety_equipment_facility_hazards__hazard_id__delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/safety/jobs/{job_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * 查询风险分级台账导出任务状态
+         * @description 轮询导出任务；404 只代表「查不到状态」（服务可能已重启），不代表失败。
+         */
+        get: operations["get_export_job_state_api_v1_safety_jobs__job_id__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/safety/jobs/{job_id}/download": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * 下载已完成的风险分级台账导出文件
+         * @description 下载已生成好的 .xlsx；未完成/失败/产物丢失分别返回 400 与 404。
+         */
+        get: operations["download_export_job_result_api_v1_safety_jobs__job_id__download_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
         options?: never;
         head?: never;
         patch?: never;
@@ -36546,9 +36586,9 @@ export interface components {
             current_control_measures: string[];
             /**
              * Improvement Measures
-             * @description 建议改进（新增）措施（有序 key 数组）
+             * @description 建议改进（新增）措施（有序 key 数组，可留空）
              */
-            improvement_measures: string[];
+            improvement_measures?: string[];
             /**
              * Residual Risk
              * @description 残余风险 key
@@ -36561,7 +36601,7 @@ export interface components {
             control_level: string;
             /**
              * Execution Level
-             * @description 执行层级 key（车间/班组长）
+             * @description 执行层级 key（车间、部门/班组长）
              */
             execution_level: string;
             /**
@@ -56727,13 +56767,39 @@ export interface components {
         RevisionType: "manual" | "ai";
         /**
          * RiskGradeThreshold
-         * @description 分级阈值：D > lower_bound_exclusive 时取该 grade（阈值从高到低排列）。
+         * @description 分级阈值：D ≥ lower_bound 时取该 grade（阈值从高到低排列）。
          */
         RiskGradeThreshold: {
             /** Grade */
             grade: number;
-            /** Lower Bound Exclusive */
-            lower_bound_exclusive: string;
+            /** Lower Bound */
+            lower_bound: string;
+        };
+        /**
+         * RiskGradingExportJobCreate
+         * @description 导出任务的筛选条件（与两张台账列表端点的 query 参数一一对应）。
+         */
+        RiskGradingExportJobCreate: {
+            /**
+             * Control Level
+             * @description 管控层级（部门）
+             */
+            control_level?: string | null;
+            /**
+             * Evaluation Grade
+             * @description 评价级别 1–4
+             */
+            evaluation_grade?: number | null;
+            /**
+             * Residual Risk
+             * @description 残余风险 key
+             */
+            residual_risk?: string | null;
+            /**
+             * Keyword
+             * @description 关键字（覆盖各文本字段）
+             */
+            keyword?: string | null;
         };
         /**
          * RiskGradingOptions
@@ -56751,8 +56817,10 @@ export interface components {
             equipment_measures: components["schemas"]["RiskGradingValueLabel"][];
             /** Residual Risks */
             residual_risks: components["schemas"]["RiskGradingValueLabel"][];
-            /** Execution Levels */
-            execution_levels: components["schemas"]["RiskGradingValueLabel"][];
+            /** Work Activity Execution Levels */
+            work_activity_execution_levels: components["schemas"]["RiskGradingValueLabel"][];
+            /** Equipment Execution Levels */
+            equipment_execution_levels: components["schemas"]["RiskGradingValueLabel"][];
             /** Likelihood Levels */
             likelihood_levels: number[];
             /** Severity Levels */
@@ -66506,7 +66574,7 @@ export interface components {
             control_level: string;
             /**
              * Execution Level
-             * @description 执行层级 key（车间/班组长）
+             * @description 执行层级 key（车间、部门级/班组级）
              */
             execution_level: string;
         };
@@ -84426,32 +84494,29 @@ export interface operations {
             };
         };
     };
-    export_work_activity_hazards_api_v1_safety_work_activity_hazards_export_get: {
+    submit_work_activity_hazard_export_api_v1_safety_work_activity_hazards_export_jobs_post: {
         parameters: {
-            query?: {
-                /** @description 管控层级（部门） */
-                control_level?: string | null;
-                /** @description 评价级别 1–4 */
-                evaluation_grade?: number | null;
-                /** @description 残余风险 key */
-                residual_risk?: string | null;
-                /** @description 关键字（覆盖各文本字段） */
-                keyword?: string | null;
-            };
+            query?: never;
             header?: never;
             path?: never;
             cookie?: {
                 auth_token?: string | null;
             };
         };
-        requestBody?: never;
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RiskGradingExportJobCreate"];
+            };
+        };
         responses: {
             /** @description Successful Response */
-            200: {
+            202: {
                 headers: {
                     [name: string]: unknown;
                 };
-                content?: never;
+                content: {
+                    "application/json; charset=utf-8": components["schemas"]["AsyncJobAcceptedResponse"];
+                };
             };
             /** @description Validation Error */
             422: {
@@ -84644,32 +84709,29 @@ export interface operations {
             };
         };
     };
-    export_equipment_facility_hazards_api_v1_safety_equipment_facility_hazards_export_get: {
+    submit_equipment_facility_hazard_export_api_v1_safety_equipment_facility_hazards_export_jobs_post: {
         parameters: {
-            query?: {
-                /** @description 管控层级（部门） */
-                control_level?: string | null;
-                /** @description 评价级别 1–4 */
-                evaluation_grade?: number | null;
-                /** @description 残余风险 key */
-                residual_risk?: string | null;
-                /** @description 关键字（覆盖各文本字段） */
-                keyword?: string | null;
-            };
+            query?: never;
             header?: never;
             path?: never;
             cookie?: {
                 auth_token?: string | null;
             };
         };
-        requestBody?: never;
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RiskGradingExportJobCreate"];
+            };
+        };
         responses: {
             /** @description Successful Response */
-            200: {
+            202: {
                 headers: {
                     [name: string]: unknown;
                 };
-                content?: never;
+                content: {
+                    "application/json; charset=utf-8": components["schemas"]["AsyncJobAcceptedResponse"];
+                };
             };
             /** @description Validation Error */
             422: {
@@ -84773,6 +84835,70 @@ export interface operations {
                 content: {
                     "application/json; charset=utf-8": components["schemas"]["EquipmentFacilityHazardApiResponse"];
                 };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_export_job_state_api_v1_safety_jobs__job_id__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                job_id: string;
+            };
+            cookie?: {
+                auth_token?: string | null;
+            };
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json; charset=utf-8": components["schemas"]["AsyncJobStateResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    download_export_job_result_api_v1_safety_jobs__job_id__download_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                job_id: string;
+            };
+            cookie?: {
+                auth_token?: string | null;
+            };
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
             /** @description Validation Error */
             422: {
