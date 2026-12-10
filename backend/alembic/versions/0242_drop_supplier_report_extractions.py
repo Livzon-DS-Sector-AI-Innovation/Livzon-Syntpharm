@@ -1,7 +1,7 @@
 """drop warehouse supplier report extractions table
 
-Revision ID: 0241_drop_supplier_report_extractions
-Revises: 0240_warehouse_material_master
+Revision ID: 0242_drop_supplier_report_extractions
+Revises: 0241_warehouse_material_master
 Create Date: 2026-12-08
 
 下线「入库管理 → 报告单识别」功能并补齐台账字段注释漂移：
@@ -17,8 +17,8 @@ from sqlalchemy.dialects.postgresql import JSONB, UUID
 
 from alembic import op
 
-revision: str = "0241_drop_supplier_report_extractions"
-down_revision: str | None = "0240_warehouse_material_master"
+revision: str = "0242_drop_supplier_report_extractions"
+down_revision: str | None = "0241_warehouse_material_master"
 branch_labels: str | Sequence[str] | None = None
 depends_on: str | Sequence[str] | None = None
 

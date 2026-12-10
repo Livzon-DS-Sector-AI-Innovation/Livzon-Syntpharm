@@ -1,7 +1,7 @@
 """warehouse inbound automation phase 1 tables
 
-Revision ID: 0237_warehouse_inbound_automation
-Revises: 0236_auto_close_pending_final_code_ledgers
+Revision ID: 0238_warehouse_inbound_automation
+Revises: 0237_safety_drop_execution_level_comments
 Create Date: 2026-12-07
 
 仓储原料入库自动化（一期）落库，全部在 warehouse schema 下，新建 6 张表：
@@ -24,8 +24,8 @@ from sqlalchemy.dialects.postgresql import JSONB, UUID
 
 from alembic import op
 
-revision: str = "0237_warehouse_inbound_automation"
-down_revision: str | None = "0236_auto_close_pending_final_code_ledgers"
+revision: str = "0238_warehouse_inbound_automation"
+down_revision: str | None = "0237_safety_drop_execution_level_comments"
 branch_labels: str | Sequence[str] | None = None
 depends_on: str | Sequence[str] | None = None
 

@@ -1,7 +1,7 @@
 """warehouse material master
 
-Revision ID: 0240_warehouse_material_master
-Revises: 0239_warehouse_inbound_batch_balance
+Revision ID: 0241_warehouse_material_master
+Revises: 0240_warehouse_inbound_batch_balance
 Create Date: 2026-12-07
 
 「入库管理 → 新增物料」使用独立的物料档案表：只维护物料主数据，
@@ -15,8 +15,8 @@ from sqlalchemy.dialects.postgresql import UUID
 
 from alembic import op
 
-revision: str = "0240_warehouse_material_master"
-down_revision: str | None = "0239_warehouse_inbound_batch_balance"
+revision: str = "0241_warehouse_material_master"
+down_revision: str | None = "0240_warehouse_inbound_batch_balance"
 branch_labels: str | Sequence[str] | None = None
 depends_on: str | Sequence[str] | None = None
 

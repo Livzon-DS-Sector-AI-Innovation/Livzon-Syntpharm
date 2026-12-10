@@ -1,7 +1,7 @@
 """core: 模块运行时配置行随迁移落库（部署即生效，不再依赖手动跑 seed）
 
-Revision ID: 0242_core_module_settings_backfill
-Revises: 0241_drop_supplier_report_extractions
+Revision ID: 0243_core_module_settings_backfill
+Revises: 0242_drop_supplier_report_extractions
 Create Date: 2026-12-10
 
 背景：配置行原先只由 ``scripts/seed/seed_module_settings.py`` 插入，而部署链路
@@ -29,8 +29,8 @@ import sqlalchemy as sa
 
 from alembic import op
 
-revision: str = "0242_core_module_settings_backfill"
-down_revision: str | None = "0241_drop_supplier_report_extractions"
+revision: str = "0243_core_module_settings_backfill"
+down_revision: str | None = "0242_drop_supplier_report_extractions"
 branch_labels: str | Sequence[str] | None = None
 depends_on: str | Sequence[str] | None = None
 

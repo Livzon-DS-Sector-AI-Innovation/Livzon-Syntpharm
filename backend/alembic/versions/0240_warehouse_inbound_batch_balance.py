@@ -1,7 +1,7 @@
 """warehouse inbound records add batch balance
 
-Revision ID: 0239_warehouse_inbound_batch_balance
-Revises: 0238_warehouse_inbound_record_fields
+Revision ID: 0240_warehouse_inbound_batch_balance
+Revises: 0239_warehouse_inbound_record_fields
 Create Date: 2026-12-07
 
 飞书「原料入库管理」表的「批结存量」是在该批次上的实时结存（Lookup 到出库表），
@@ -14,8 +14,8 @@ import sqlalchemy as sa
 
 from alembic import op
 
-revision: str = "0239_warehouse_inbound_batch_balance"
-down_revision: str | None = "0238_warehouse_inbound_record_fields"
+revision: str = "0240_warehouse_inbound_batch_balance"
+down_revision: str | None = "0239_warehouse_inbound_record_fields"
 branch_labels: str | Sequence[str] | None = None
 depends_on: str | Sequence[str] | None = None
 

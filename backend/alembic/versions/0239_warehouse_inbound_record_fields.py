@@ -1,7 +1,7 @@
 """warehouse inbound records align with feishu bitable fields
 
-Revision ID: 0238_warehouse_inbound_record_fields
-Revises: 0237_warehouse_inbound_automation
+Revision ID: 0239_warehouse_inbound_record_fields
+Revises: 0238_warehouse_inbound_automation
 Create Date: 2026-12-07
 
 入库台账与飞书「原料入库管理」多维表字段对齐，两张入库表同步新增：
@@ -22,8 +22,8 @@ import sqlalchemy as sa
 
 from alembic import op
 
-revision: str = "0238_warehouse_inbound_record_fields"
-down_revision: str | None = "0237_warehouse_inbound_automation"
+revision: str = "0239_warehouse_inbound_record_fields"
+down_revision: str | None = "0238_warehouse_inbound_automation"
 branch_labels: str | Sequence[str] | None = None
 depends_on: str | Sequence[str] | None = None
 
