@@ -3,14 +3,17 @@
 import { usePathname, useRouter } from 'next/navigation'
 import { Tabs } from 'antd'
 
+/**
+ * 入库管理子页签：路由型 Tabs，切换即跳转到对应子路由。
+ * 「槽车物料规则」入口已移除（后端规则与 /warehouse/inbound/tanker-rules 路由保留）；
+ * 「新增物料」功能未开放，页签置灰占位。
+ */
 const ITEMS = [
-  { href: '/warehouse/inbound/raw-materials', label: '物料入库台账' },
-  { href: '/warehouse/inbound/tankers', label: '槽车溶剂' },
-  { href: '/warehouse/inbound/tanker-rules', label: '槽车物料规则' },
-  { href: '/warehouse/inbound/materials', label: '新增物料' },
+  { href: '/warehouse/inbound/raw-materials', label: '物料入库台账', disabled: false },
+  { href: '/warehouse/inbound/tankers', label: '槽车溶剂', disabled: false },
+  { href: '/warehouse/inbound/materials', label: '新增物料（待开发）', disabled: true },
 ]
 
-/** 入库管理的四个子页签：路由型 Tabs，切换即跳转到对应子路由 */
 export function InboundNav() {
   const pathname = usePathname()
   const router = useRouter()
@@ -21,7 +24,11 @@ export function InboundNav() {
   return (
     <Tabs
       activeKey={activeKey}
-      items={ITEMS.map((item) => ({ key: item.href, label: item.label }))}
+      items={ITEMS.map((item) => ({
+        key: item.href,
+        label: item.label,
+        disabled: item.disabled,
+      }))}
       onChange={(key) => router.push(key)}
     />
   )
