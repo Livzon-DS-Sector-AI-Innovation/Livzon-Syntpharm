@@ -333,3 +333,12 @@ class RiskGradingOptionsApiResponse(BaseModel):
     code: int = 200
     message: str = "success"
     data: RiskGradingOptions
+
+
+class RiskGradingExportJobCreate(BaseModel):
+    """导出任务的筛选条件（与两张台账列表端点的 query 参数一一对应）。"""
+
+    control_level: str | None = Field(None, description="管控层级（部门）")
+    evaluation_grade: int | None = Field(None, ge=1, le=4, description="评价级别 1–4")
+    residual_risk: str | None = Field(None, description="残余风险 key")
+    keyword: str | None = Field(None, description="关键字（覆盖各文本字段）")

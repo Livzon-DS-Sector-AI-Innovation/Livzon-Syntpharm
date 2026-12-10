@@ -15,6 +15,19 @@ import type {
   WarehouseFeishuTableBatchEnablePayload,
   WarehouseFeishuTableSyncResult,
   WarehouseFeishuWsStatus,
+  InboundRecord,
+  InboundRecordListResponse,
+  InboundSyncLog,
+  MaterialMaster,
+  MaterialMasterListResponse,
+  MaterialMasterUpsert,
+  MaterialOcrAccepted,
+  InboundSyncLogListResponse,
+  InboundSyncTrigger,
+  TankerInboundRecord,
+  TankerMaterialRule,
+  TankerMaterialRuleUpsert,
+  TankerRecordListResponse,
 } from '@/types/warehouse'
 import { apiFetch, unwrapResponse } from './base'
 
@@ -190,6 +203,196 @@ export async function restartWarehouseFeishuWs(
 ): Promise<ApiResponse<WarehouseFeishuWsStatus>> {
   return apiFetch<ApiResponse<WarehouseFeishuWsStatus>>(`${BASE}/feishu/ws/restart`, {
     method: 'POST',
+    headers: authToken ? { Authorization: `Bearer ${authToken}` } : {},
+  })
+}
+// ── 原料入库自动化（一期）─────────────────────────────────────────────
+
+
+export interface InboundRecordQuery {
+  keyword?: string
+  batch_no?: string
+  material_name?: string
+  vehicle_no?: string
+  start_date?: string
+  end_date?: string
+  page?: number
+  page_size?: number
+}
+
+function buildInboundQuery(params?: InboundRecordQuery): string {
+  const search = new URLSearchParams()
+  Object.entries(params ?? {}).forEach(([key, value]) => {
+    if (value !== undefined && value !== null && value !== '') {
+      search.set(key, String(value))
+    }
+  })
+  const suffix = search.toString()
+  return suffix ? `?${suffix}` : ''
+}
+
+export async function fetchInboundRawMaterials(
+  params?: InboundRecordQuery,
+): Promise<{ items: InboundRecord[]; total: number }> {
+  const response = await apiFetch<InboundRecordListResponse>(
+    `${BASE}/inbound/raw-materials${buildInboundQuery(params)}`,
+  )
+  return {
+    items: (unwrapResponse(response) as InboundRecord[] | null) ?? [],
+    total: Number(response.meta?.total ?? 0),
+  }
+}
+
+export async function fetchInboundTankers(
+  params?: InboundRecordQuery,
+): Promise<{ items: TankerInboundRecord[]; total: number }> {
+  const response = await apiFetch<TankerRecordListResponse>(
+    `${BASE}/inbound/tankers${buildInboundQuery(params)}`,
+  )
+  return {
+    items: (unwrapResponse(response) as TankerInboundRecord[] | null) ?? [],
+    total: Number(response.meta?.total ?? 0),
+  }
+}
+
+export async function fetchInboundSyncLogs(params?: {
+  direction?: string
+  limit?: number
+}): Promise<InboundSyncLog[]> {
+  const search = new URLSearchParams()
+  if (params?.direction) search.set('direction', params.direction)
+  if (params?.limit) search.set('limit', String(params.limit))
+  const suffix = search.toString() ? `?${search.toString()}` : ''
+  const response = await apiFetch<InboundSyncLogListResponse>(
+    `${BASE}/inbound/sync/logs${suffix}`,
+  )
+  return (unwrapResponse(response) as InboundSyncLog[] | null) ?? []
+}
+
+export async function triggerExcelToFeishu(
+  authToken: string | undefined,
+): Promise<ApiResponse<InboundSyncTrigger>> {
+  return apiFetch<ApiResponse<InboundSyncTrigger>>(
+    `${BASE}/inbound/sync/excel-to-feishu`,
+    { method: 'POST', headers: authToken ? { Authorization: `Bearer ${authToken}` } : {} },
+  )
+}
+
+export async function triggerFeishuToInbound(
+  authToken: string | undefined,
+): Promise<ApiResponse<InboundSyncTrigger>> {
+  return apiFetch<ApiResponse<InboundSyncTrigger>>(
+    `${BASE}/inbound/sync/feishu-to-inbound`,
+    { method: 'POST', headers: authToken ? { Authorization: `Bearer ${authToken}` } : {} },
+  )
+}
+
+export async function fetchTankerRules(): Promise<TankerMaterialRule[]> {
+  return (
+    unwrapResponse(
+      await apiFetch<{ code: number; data: TankerMaterialRule[]; message?: string; meta?: unknown }>(
+        `${BASE}/inbound/tanker-rules`,
+      ),
+    ) ?? []
+  )
+}
+
+export async function createTankerRule(
+  authToken: string | undefined,
+  payload: TankerMaterialRuleUpsert,
+): Promise<ApiResponse<TankerMaterialRule>> {
+  return apiFetch<ApiResponse<TankerMaterialRule>>(`${BASE}/inbound/tanker-rules`, {
+    method: 'POST',
+    body: JSON.stringify(payload),
+    headers: authToken ? { Authorization: `Bearer ${authToken}` } : {},
+  })
+}
+
+export async function updateTankerRule(
+  authToken: string | undefined,
+  ruleId: string,
+  payload: TankerMaterialRuleUpsert,
+): Promise<ApiResponse<TankerMaterialRule>> {
+  return apiFetch<ApiResponse<TankerMaterialRule>>(`${BASE}/inbound/tanker-rules/${ruleId}`, {
+    method: 'PUT',
+    body: JSON.stringify(payload),
+    headers: authToken ? { Authorization: `Bearer ${authToken}` } : {},
+  })
+}
+
+export async function deleteTankerRule(
+  authToken: string | undefined,
+  ruleId: string,
+): Promise<ApiResponse<TankerMaterialRule>> {
+  return apiFetch<ApiResponse<TankerMaterialRule>>(`${BASE}/inbound/tanker-rules/${ruleId}`, {
+    method: 'DELETE',
+    headers: authToken ? { Authorization: `Bearer ${authToken}` } : {},
+  })
+}
+
+// ── 物料档案（物料主数据）────────────────────────────────────────────
+
+export async function fetchMaterialMasters(params?: {
+  keyword?: string
+  page?: number
+  page_size?: number
+}): Promise<{ items: MaterialMaster[]; total: number }> {
+  const search = new URLSearchParams()
+  Object.entries(params ?? {}).forEach(([key, value]) => {
+    if (value !== undefined && value !== null && value !== '') {
+      search.set(key, String(value))
+    }
+  })
+  const suffix = search.toString() ? `?${search.toString()}` : ''
+  const response = await apiFetch<MaterialMasterListResponse>(
+    `${BASE}/inbound/materials${suffix}`,
+  )
+  return {
+    items: (unwrapResponse(response) as MaterialMaster[] | null) ?? [],
+    total: Number(response.meta?.total ?? 0),
+  }
+}
+
+export async function createMaterialMaster(
+  authToken: string | undefined,
+  payload: MaterialMasterUpsert,
+): Promise<ApiResponse<MaterialMaster>> {
+  return apiFetch<ApiResponse<MaterialMaster>>(`${BASE}/inbound/materials`, {
+    method: 'POST',
+    body: JSON.stringify(payload),
+    headers: authToken ? { Authorization: `Bearer ${authToken}` } : {},
+  })
+}
+
+export async function updateMaterialMaster(
+  authToken: string | undefined,
+  materialId: string,
+  payload: MaterialMasterUpsert,
+): Promise<ApiResponse<MaterialMaster>> {
+  return apiFetch<ApiResponse<MaterialMaster>>(`${BASE}/inbound/materials/${materialId}`, {
+    method: 'PUT',
+    body: JSON.stringify(payload),
+    headers: authToken ? { Authorization: `Bearer ${authToken}` } : {},
+  })
+}
+
+export async function deleteMaterialMaster(
+  authToken: string | undefined,
+  materialId: string,
+): Promise<ApiResponse<MaterialMaster>> {
+  return apiFetch<ApiResponse<MaterialMaster>>(`${BASE}/inbound/materials/${materialId}`, {
+    method: 'DELETE',
+    headers: authToken ? { Authorization: `Bearer ${authToken}` } : {},
+  })
+}
+
+export async function recognizeMaterialDocument(
+  authToken: string | undefined,
+  formData: FormData,
+): Promise<ApiResponse<MaterialOcrAccepted>> {
+  return apiFetch<ApiResponse<MaterialOcrAccepted>>(`${BASE}/inbound/materials/ocr`, {
+    method: 'POST',
+    body: formData,
     headers: authToken ? { Authorization: `Bearer ${authToken}` } : {},
   })
 }

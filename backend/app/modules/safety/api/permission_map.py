@@ -61,6 +61,7 @@ SAFETY_RESOURCE_CODES: Final[dict[str, tuple[str, str]]] = {
 SAFETY_READ_ONLY_SUFFIXES: Final[tuple[str, ...]] = (
     "/export",
     "/export-pdf",
+    "/export-jobs",
     "/parse-query",
     "/preview",
     "/preview-card",

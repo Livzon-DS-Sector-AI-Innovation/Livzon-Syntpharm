@@ -421,6 +421,183 @@ DEFAULT_SETTINGS = [
         "int",
         "页图拆图每批页数（1~32）；越大进程越少、内存占用越高",
     ),
+    # 仓储管理 - 原料入库厂内批号规则
+    (
+        "warehouse",
+        "WAREHOUSE_BATCH_NO_SEQ_SCOPE",
+        "daily",
+        "string",
+        "厂内批号流水重置周期：daily 按日重置，yearly 按年重置",
+    ),
+    (
+        "warehouse",
+        "WAREHOUSE_BATCH_NO_YEAR_DIGITS",
+        "2",
+        "int",
+        "厂内批号年份位数：2（26，与飞书历史批号一致）或 4（2026）",
+    ),
+    (
+        "warehouse",
+        "WAREHOUSE_BATCH_NO_SEQ_WIDTH",
+        "3",
+        "int",
+        "厂内批号流水位数（1~6），不足补零",
+    ),
+    # 仓储管理 - 物料档案单据/图片 OCR 上传限制
+    (
+        "warehouse",
+        "WAREHOUSE_REPORT_MAX_MB",
+        "20",
+        "int",
+        "单据 OCR 上传大小上限（MB）",
+    ),
+    (
+        "warehouse",
+        "WAREHOUSE_REPORT_ALLOWED_MIME",
+        "application/pdf,image/jpeg,image/png,image/webp",
+        "string",
+        "单据 OCR 允许的文件类型（逗号分隔的 MIME）",
+    ),
+    # 仓储管理 - 内网 Excel 请验表
+    (
+        "warehouse",
+        "WAREHOUSE_EXCEL_BACKEND",
+        "local",
+        "string",
+        "请验表存储后端：local（本地挂载）/smb（直连共享盘）",
+    ),
+    (
+        "warehouse",
+        "WAREHOUSE_EXCEL_PATH",
+        "",
+        "string",
+        "请验表完整路径（本地绝对路径或 SMB UNC 路径），留空表示未配置",
+    ),
+    (
+        "warehouse",
+        "WAREHOUSE_EXCEL_SHEET",
+        "请验表",
+        "string",
+        "请验表工作表名称",
+    ),
+    (
+        "warehouse",
+        "WAREHOUSE_EXCEL_HEADER_ROW",
+        "1",
+        "int",
+        "请验表表头所在行",
+    ),
+    (
+        "warehouse",
+        "WAREHOUSE_EXCEL_ROW_START",
+        "2",
+        "int",
+        "请验表数据起始行",
+    ),
+    (
+        "warehouse",
+        "WAREHOUSE_EXCEL_COLUMN_MAPPING",
+        '{"material_name":"B","supplier_batch_no":"C","quantity":"D","unit":"E",'
+        '"supplier_name":"F","spec":"G","inbound_date":"H"}',
+        "string",
+        "业务字段到列字母的映射（JSON）",
+    ),
+    (
+        "warehouse",
+        "WAREHOUSE_EXCEL_PROTECTED_COLUMNS",
+        "[]",
+        "string",
+        "禁止写入的列字母（JSON 数组）",
+    ),
+    (
+        "warehouse",
+        "WAREHOUSE_EXCEL_BACKUP_DIR",
+        "",
+        "string",
+        "写前备份目录，留空则使用系统临时目录",
+    ),
+    (
+        "warehouse",
+        "WAREHOUSE_EXCEL_ROW_KEY_COLUMN",
+        "",
+        "string",
+        "行唯一键所在列字母（用于幂等定位已有行）",
+    ),
+    (
+        "warehouse",
+        "WAREHOUSE_EXCEL_SYNC_MODE",
+        "platform",
+        "string",
+        "Excel→飞书同步模式：platform（智合承接）/external（外部工具，仅监控）",
+    ),
+    # 仓储管理 - 入库多维表
+    (
+        "warehouse",
+        "WAREHOUSE_INBOUND_APP_TOKEN",
+        "",
+        "string",
+        "原料入库飞书多维表 App Token",
+    ),
+    (
+        "warehouse",
+        "WAREHOUSE_INBOUND_TABLE_ID",
+        "",
+        "string",
+        "原料入库飞书多维表 Table ID",
+    ),
+    (
+        "warehouse",
+        "WAREHOUSE_INBOUND_FIELD_MAPPING",
+        '{"internal_batch_no":"批号","material_name":"物料名称","material_code":"物料代码","spec":"规格",'
+        '"supplier_name":"供应商","producer_name":"生产商","supplier_batch_no":"供应商批号",'
+        '"quantity":"数量（kg)","batch_balance":"批结存量","unit":"单位","warehouse_location":"库位",'
+        '"material_attribute":"物态",'
+        '"belongs_to":"所属","quality_status":"状态","inbound_date":"入库日期",'
+        '"production_date":"生产日期","expiry_date":"有效期至","retest_date":"复验期至",'
+        '"operator_name":"操作人","workshop_code":"车间","vehicle_no":"车牌号","tank_no":"罐号",'
+        '"gross_weight":"毛重","tare_weight":"皮重","net_weight":"净重"}',
+        "string",
+        "业务字段到飞书字段名的映射（JSON）",
+    ),
+    (
+        "warehouse",
+        "WAREHOUSE_INBOUND_QUANTITY_UNIT",
+        "kg",
+        "string",
+        "多维表没有单位列时的默认数量单位",
+    ),
+    (
+        "warehouse",
+        "WAREHOUSE_INBOUND_WORKSHOP_MAPPING",
+        "{}",
+        "string",
+        "物料名称到车间编码的映射（JSON），用于车间范围过滤",
+    ),
+    # 仓储管理 - 槽车溶剂多维表（第二数据源，整表写入槽车溶剂台账）
+    (
+        "warehouse",
+        "WAREHOUSE_TANKER_TABLE_ID",
+        "",
+        "string",
+        "槽车溶剂飞书多维表 Table ID（留空则不同步槽车溶剂表）",
+    ),
+    (
+        "warehouse",
+        "WAREHOUSE_TANKER_APP_TOKEN",
+        "",
+        "string",
+        "槽车溶剂飞书多维表 App Token（留空复用入库表 App Token）",
+    ),
+    (
+        "warehouse",
+        "WAREHOUSE_TANKER_FIELD_MAPPING",
+        '{"internal_batch_no":"批号","material_name":"物料名称","supplier_batch_no":"供应商批号",'
+        '"spec":"规格","quantity":"数量（kg)","supplier_name":"供应商","producer_name":"生产商",'
+        '"inbound_date":"入库日期","production_date":"生产日期","expiry_date":"有效期至",'
+        '"retest_date":"复验期至","operator_name":"操作人"}',
+        "string",
+        "槽车溶剂表业务字段到飞书字段名的映射（JSON）",
+    ),
     # Platform-level AI settings
     (
         "core",
@@ -624,6 +801,139 @@ SETTING_METADATA: dict[tuple[str, str], tuple[str, str, bool, str | None]] = {
         "视频讲稿",
         False,
         "整段覆盖，留空使用内置",
+    ),
+    # ── 仓储入库 ──
+    ("warehouse", "WAREHOUSE_BATCH_NO_SEQ_SCOPE"): (
+        "厂内批号流水周期",
+        "功能开关",
+        False,
+        "daily 按日重置（20261207001）/ yearly 按年重置（2026001）",
+    ),
+    ("warehouse", "WAREHOUSE_BATCH_NO_YEAR_DIGITS"): (
+        "厂内批号年份位数",
+        "功能开关",
+        False,
+        "4 或 2；修改后只影响新生成的批号",
+    ),
+    ("warehouse", "WAREHOUSE_BATCH_NO_SEQ_WIDTH"): (
+        "厂内批号流水位数",
+        "功能开关",
+        False,
+        "1~6，默认 3；超出位数时按实际位数输出",
+    ),
+    ("warehouse", "WAREHOUSE_REPORT_MAX_MB"): (
+        "单据 OCR 大小上限",
+        "上传限制",
+        False,
+        "单位 MB，默认 20",
+    ),
+    ("warehouse", "WAREHOUSE_REPORT_ALLOWED_MIME"): (
+        "单据 OCR 允许类型",
+        "上传限制",
+        False,
+        "逗号分隔 MIME，默认 PDF/JPG/PNG/WEBP",
+    ),
+    ("warehouse", "WAREHOUSE_EXCEL_BACKEND"): (
+        "请验表存储后端",
+        "文件路径",
+        False,
+        "local 本地挂载；smb 直连共享盘（需运行环境支持）",
+    ),
+    ("warehouse", "WAREHOUSE_EXCEL_PATH"): (
+        "请验表路径",
+        "文件路径",
+        False,
+        "请验表完整路径，未配置时同步接口会明确报错",
+    ),
+    ("warehouse", "WAREHOUSE_EXCEL_SHEET"): (
+        "请验表工作表名",
+        "文件路径",
+        False,
+        "默认「请验表」，不存在时回落活动工作表",
+    ),
+    ("warehouse", "WAREHOUSE_EXCEL_HEADER_ROW"): (
+        "请验表表头行",
+        "文件路径",
+        False,
+        "表头所在行号，默认 1",
+    ),
+    ("warehouse", "WAREHOUSE_EXCEL_ROW_START"): (
+        "请验表数据起始行",
+        "文件路径",
+        False,
+        "数据起始行号，默认 2",
+    ),
+    ("warehouse", "WAREHOUSE_EXCEL_COLUMN_MAPPING"): (
+        "请验表列映射",
+        "文件路径",
+        False,
+        "业务字段到列字母的 JSON，仅写映射列，其余列不动",
+    ),
+    ("warehouse", "WAREHOUSE_EXCEL_PROTECTED_COLUMNS"): (
+        "请验表受保护列",
+        "文件路径",
+        False,
+        "JSON 数组，列出的列拒绝写入",
+    ),
+    ("warehouse", "WAREHOUSE_EXCEL_BACKUP_DIR"): (
+        "请验表备份目录",
+        "文件路径",
+        False,
+        "写前备份位置，留空用系统临时目录",
+    ),
+    ("warehouse", "WAREHOUSE_EXCEL_ROW_KEY_COLUMN"): (
+        "请验表行键列",
+        "文件路径",
+        False,
+        "行唯一键所在列字母，用于定位已有行避免重复写",
+    ),
+    ("warehouse", "WAREHOUSE_EXCEL_SYNC_MODE"): (
+        "Excel→飞书同步模式",
+        "同步设置",
+        False,
+        "platform 由智合写飞书；external 仅监控不写入",
+    ),
+    ("warehouse", "WAREHOUSE_INBOUND_APP_TOKEN"): (
+        "入库多维表 App Token",
+        "同步设置",
+        False,
+        "原料入库飞书多维表 App Token",
+    ),
+    ("warehouse", "WAREHOUSE_INBOUND_TABLE_ID"): (
+        "入库多维表 Table ID",
+        "同步设置",
+        False,
+        "原料入库飞书多维表 Table ID",
+    ),
+    ("warehouse", "WAREHOUSE_INBOUND_FIELD_MAPPING"): (
+        "入库字段映射",
+        "同步设置",
+        False,
+        "业务字段到飞书字段名的 JSON 映射",
+    ),
+    ("warehouse", "WAREHOUSE_INBOUND_WORKSHOP_MAPPING"): (
+        "物料车间映射",
+        "同步设置",
+        False,
+        "物料名称到车间编码的 JSON，用于车间只读范围过滤",
+    ),
+    ("warehouse", "WAREHOUSE_TANKER_TABLE_ID"): (
+        "槽车溶剂多维表 Table ID",
+        "同步设置",
+        False,
+        "槽车溶剂飞书多维表 Table ID，留空则不同步该表",
+    ),
+    ("warehouse", "WAREHOUSE_TANKER_APP_TOKEN"): (
+        "槽车溶剂多维表 App Token",
+        "同步设置",
+        False,
+        "槽车溶剂飞书多维表 App Token，留空复用入库表",
+    ),
+    ("warehouse", "WAREHOUSE_TANKER_FIELD_MAPPING"): (
+        "槽车溶剂字段映射",
+        "同步设置",
+        False,
+        "槽车溶剂表业务字段到飞书字段名的 JSON 映射",
     ),
 }
 

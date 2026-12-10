@@ -207,6 +207,14 @@ async def lifespan(app: FastAPI) -> AsyncGenerator[None, None]:
     set_warehouse_ws_main_loop(asyncio.get_running_loop())
     await start_warehouse_ws()
 
+    # ── 仓储原料入库定时任务（16:00 主任务 / 16:20 补偿 / 16:25 入库同步）──
+    try:
+        from app.modules.warehouse.inbound_scheduler import register as register_inbound_scheduler
+
+        register_inbound_scheduler()
+    except Exception:
+        logger.exception("仓储原料入库定时任务注册失败")
+
     # ── 设备模块飞书 WebSocket 长连接（独立交互机器人，原生 WebSocket） ──
     equipment_ws_task: asyncio.Task | None = None
     if settings.feishu.equipment.credentials.app_id and settings.feishu.equipment.credentials.app_secret:

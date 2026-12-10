@@ -158,6 +158,7 @@ RESOURCE_LABELS: dict[str, str] = {
     "feishu-table": "仓储飞书数据表",
     "feishu-record": "仓储飞书记录",
     "feishu-ws": "仓储飞书 WS",
+    "material-master": "物料档案",
     # ── procurement（采购管理）资源 ──
     "invoice": "采购发票",
     "supplier": "供应商清单",
@@ -706,6 +707,20 @@ WAREHOUSE_PERMISSIONS: tuple[PermissionDef, ...] = (
     PermissionDef("warehouse:feishu-record:read", "查看仓储飞书记录快照", "warehouse", "feishu-record", "read"),
     PermissionDef("warehouse:feishu-ws:read", "查看仓储飞书 WS 状态", "warehouse", "feishu-ws", "read"),
     PermissionDef("warehouse:feishu-ws:submit", "重启仓储飞书 WS 长连接", "warehouse", "feishu-ws", "submit"),
+    PermissionDef("warehouse:inbound:read", "查看原料入库台账", "warehouse", "inbound", "read"),
+    PermissionDef("warehouse:inbound:create", "新增原料入库记录", "warehouse", "inbound", "create"),
+    PermissionDef("warehouse:inbound:update", "修改原料入库记录", "warehouse", "inbound", "update"),
+    PermissionDef("warehouse:inbound:submit", "触发飞书入库同步", "warehouse", "inbound", "submit"),
+    PermissionDef("warehouse:tanker:read", "查看槽车溶剂台账", "warehouse", "tanker", "read"),
+    PermissionDef("warehouse:tanker:update", "修改槽车入库记录", "warehouse", "tanker", "update"),
+    PermissionDef("warehouse:tanker-rule:read", "查看槽车物料规则", "warehouse", "tanker-rule", "read"),
+    PermissionDef("warehouse:tanker-rule:create", "新增槽车物料规则", "warehouse", "tanker-rule", "create"),
+    PermissionDef("warehouse:tanker-rule:update", "修改槽车物料规则", "warehouse", "tanker-rule", "update"),
+    PermissionDef("warehouse:tanker-rule:delete", "删除槽车物料规则", "warehouse", "tanker-rule", "delete"),
+    PermissionDef("warehouse:material-master:read", "查看物料档案", "warehouse", "material-master", "read"),
+    PermissionDef("warehouse:material-master:create", "新增物料档案", "warehouse", "material-master", "create"),
+    PermissionDef("warehouse:material-master:update", "修改物料档案", "warehouse", "material-master", "update"),
+    PermissionDef("warehouse:material-master:delete", "删除物料档案", "warehouse", "material-master", "delete"),
 )
 
 # ── 业务模块细粒度权限码：procurement（采购管理）─────────────────
@@ -1693,7 +1708,11 @@ API_BINDINGS: tuple[ApiBindingDef, ...] = (
     ApiBindingDef("safety:hazard-identification:manage", "POST", "/api/v1/safety/hazard-identifications/{hid}/upload"),
     ApiBindingDef("safety:equipment-facility-hazard:read", "GET", "/api/v1/safety/equipment-facility-hazards"),
     ApiBindingDef("safety:equipment-facility-hazard:manage", "POST", "/api/v1/safety/equipment-facility-hazards"),
-    ApiBindingDef("safety:equipment-facility-hazard:read", "GET", "/api/v1/safety/equipment-facility-hazards/export"),
+    # 台账导出改为「异步任务 + 轮询 + 下载」（见 backend/AGENTS.md「异步任务」的 5 秒红线）：
+    # 旧同步导出 GET .../export 已删除，其只读绑定由语义只读的 POST .../export-jobs 承接
+    ApiBindingDef(
+        "safety:equipment-facility-hazard:read", "POST", "/api/v1/safety/equipment-facility-hazards/export-jobs"
+    ),
     ApiBindingDef(
         "safety:equipment-facility-hazard:read", "GET", "/api/v1/safety/equipment-facility-hazards/{hazard_id}"
     ),
@@ -1705,11 +1724,15 @@ API_BINDINGS: tuple[ApiBindingDef, ...] = (
     ),
     ApiBindingDef("safety:work-activity-hazard:read", "GET", "/api/v1/safety/work-activity-hazards"),
     ApiBindingDef("safety:work-activity-hazard:manage", "POST", "/api/v1/safety/work-activity-hazards"),
-    ApiBindingDef("safety:work-activity-hazard:read", "GET", "/api/v1/safety/work-activity-hazards/export"),
+    # 同上：台账导出改异步任务，只读提交端点承接原 GET .../export 的 read 绑定
+    ApiBindingDef("safety:work-activity-hazard:read", "POST", "/api/v1/safety/work-activity-hazards/export-jobs"),
     ApiBindingDef("safety:work-activity-hazard:read", "GET", "/api/v1/safety/work-activity-hazards/{hazard_id}"),
     ApiBindingDef("safety:work-activity-hazard:manage", "PUT", "/api/v1/safety/work-activity-hazards/{hazard_id}"),
     ApiBindingDef("safety:work-activity-hazard:manage", "DELETE", "/api/v1/safety/work-activity-hazards/{hazard_id}"),
     ApiBindingDef("safety:module:read", "GET", "/api/v1/safety/enums/risk-grading"),
+    # 异步导出任务的状态轮询与产物下载端点（与上方 export-jobs 配套，均为只读）
+    ApiBindingDef("safety:module:read", "GET", "/api/v1/safety/jobs/{job_id}"),
+    ApiBindingDef("safety:module:read", "GET", "/api/v1/safety/jobs/{job_id}/download"),
     ApiBindingDef("safety:hazard:read", "GET", "/api/v1/safety/hazard-categories"),
     ApiBindingDef("safety:hazard-category:manage", "POST", "/api/v1/safety/hazard-categories"),
     ApiBindingDef("safety:hazard-category:manage", "DELETE", "/api/v1/safety/hazard-categories/{category_id}"),
@@ -2003,6 +2026,22 @@ API_BINDINGS: tuple[ApiBindingDef, ...] = (
     ApiBindingDef("warehouse:feishu-record:read", "GET", "/api/v1/warehouse/feishu/domains/{business_domain}/records"),
     ApiBindingDef("warehouse:feishu-ws:read", "GET", "/api/v1/warehouse/feishu/ws/status"),
     ApiBindingDef("warehouse:feishu-ws:submit", "POST", "/api/v1/warehouse/feishu/ws/restart"),
+    ApiBindingDef("warehouse:tanker-rule:read", "GET", "/api/v1/warehouse/inbound/tanker-rules"),
+    ApiBindingDef("warehouse:tanker-rule:create", "POST", "/api/v1/warehouse/inbound/tanker-rules"),
+    ApiBindingDef("warehouse:tanker-rule:update", "PUT", "/api/v1/warehouse/inbound/tanker-rules/{rule_id}"),
+    ApiBindingDef("warehouse:tanker-rule:delete", "DELETE", "/api/v1/warehouse/inbound/tanker-rules/{rule_id}"),
+    ApiBindingDef("warehouse:inbound:read", "GET", "/api/v1/warehouse/inbound/raw-materials"),
+    ApiBindingDef("warehouse:tanker:read", "GET", "/api/v1/warehouse/inbound/tankers"),
+    ApiBindingDef("warehouse:inbound:read", "GET", "/api/v1/warehouse/inbound/sync/logs"),
+    ApiBindingDef("warehouse:inbound:read", "GET", "/api/v1/warehouse/inbound/sync/logs/latest"),
+    ApiBindingDef("warehouse:inbound:submit", "POST", "/api/v1/warehouse/inbound/sync/excel-to-feishu"),
+    ApiBindingDef("warehouse:inbound:submit", "POST", "/api/v1/warehouse/inbound/sync/feishu-to-inbound"),
+    ApiBindingDef("warehouse:material-master:read", "GET", "/api/v1/warehouse/inbound/materials"),
+    ApiBindingDef("warehouse:material-master:create", "POST", "/api/v1/warehouse/inbound/materials"),
+    ApiBindingDef("warehouse:material-master:update", "PUT", "/api/v1/warehouse/inbound/materials/{material_id}"),
+    ApiBindingDef("warehouse:material-master:delete", "DELETE", "/api/v1/warehouse/inbound/materials/{material_id}"),
+    ApiBindingDef("warehouse:material-master:create", "POST", "/api/v1/warehouse/inbound/materials/ocr"),
+    ApiBindingDef("warehouse:material-master:create", "GET", "/api/v1/warehouse/inbound/materials/ocr/{job_id}"),
     # ── procurement 业务接口 ──
     ApiBindingDef("procurement:invoice:create", "POST", "/api/v1/procurement/invoices/recognize"),
     ApiBindingDef("procurement:supplier:read", "GET", "/api/v1/procurement/suppliers"),
