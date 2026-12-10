@@ -7,11 +7,13 @@
 
 from __future__ import annotations
 
+import asyncio
 import base64
 import io
 import logging
 import os
 import tempfile
+import threading
 from typing import Any
 
 from pydantic import BaseModel
@@ -30,6 +32,19 @@ DEFAULT_MAX_MB = 20
 DEFAULT_ALLOWED_MIME = "application/pdf,image/jpeg,image/png,image/webp"
 
 material_ocr_job_store = JobStore()
+
+# PaddleOCR 单例内部没有执行锁（shared/ocr_service.py 的 _ocr_lock 只保护初始化），
+# 移入线程池后必须串行调用，避免多线程并发推断触发原生库崩溃。
+_OCR_EXEC_LOCK = threading.Lock()
+
+
+def _run_ocr_sync(path: str) -> str:
+    """在线程池内执行 OCR；全局锁保证同一时刻只有一个推断任务。"""
+    from app.shared.ocr_service import get_ocr_service
+
+    with _OCR_EXEC_LOCK:
+        return get_ocr_service().extract_text(path)
+
 
 _MATERIAL_OCR_PROMPT = """你是原料药厂的仓储物料档案助手。
 请从「物料入库验收单」「供应商报告单」或「物料标签」中提取物料档案字段，只返回 JSON：
@@ -157,7 +172,7 @@ async def extract_document_payload[T: BaseModel](
                 "pdf vision extraction unavailable, fallback to text",
                 extra={"biz_module": MODULE, "error_type": exc.__class__.__name__},
             )
-        text = _pdf_text(data)
+        text = await asyncio.to_thread(_pdf_text, data)
         if text.strip():
             return _reject_empty(
                 await _extract_by_text(
@@ -204,7 +219,14 @@ async def _vision_from_pdf[T: BaseModel](
     """扫描版 PDF：首页转图片后走视觉模型。"""
     from pdf2image import convert_from_bytes
 
-    images = convert_from_bytes(data, first_page=1, last_page=1, fmt="png", dpi=200)
+    images = await asyncio.to_thread(
+        convert_from_bytes,
+        data,
+        first_page=1,
+        last_page=1,
+        fmt="png",
+        dpi=200,
+    )
     if not images:
         raise AppException(message="PDF 无法渲染为图片")
     buffer = io.BytesIO()
@@ -254,14 +276,12 @@ def _pdf_text(data: bytes) -> str:
 
 
 async def _ocr_text(data: bytes, file_name: str) -> str:
-    from app.shared.ocr_service import get_ocr_service
-
     suffix = os.path.splitext(file_name)[1] or ".png"
     with tempfile.NamedTemporaryFile(suffix=suffix, delete=False) as handle:
         handle.write(data)
         temp_path = handle.name
     try:
-        return get_ocr_service().extract_text(temp_path)
+        return await asyncio.to_thread(_run_ocr_sync, temp_path)
     except Exception as exc:  # noqa: BLE001 - OCR 失败转业务错误
         logger.exception("ocr extraction failed", extra={"biz_module": MODULE})
         raise AppException(message="文档 OCR 识别失败，请上传更清晰的原件或人工录入") from exc

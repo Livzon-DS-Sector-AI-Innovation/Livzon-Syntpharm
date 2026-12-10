@@ -4,6 +4,7 @@ import { useState, useTransition } from 'react'
 import { Alert, Button, Space, Tag, Typography } from 'antd'
 
 import { triggerExcelToFeishuSync, triggerFeishuToInboundSync } from '@/actions/warehouse'
+import { ErrorAlert } from '@/components/common/ErrorAlert'
 import { usePermission } from '@/hooks/usePermission'
 import { PERM } from '@/lib/permissions/codes'
 import type { InboundSyncLog } from '@/types/warehouse'
@@ -25,7 +26,9 @@ interface InboundSyncBarProps {
 export function InboundSyncBar({ lastLog, direction, description }: InboundSyncBarProps) {
   const { can, loading } = usePermission()
   const [pending, startTransition] = useTransition()
-  const [message, setMessage] = useState<{ type: 'success' | 'error'; text: string } | null>(null)
+  const [message, setMessage] = useState<
+    { type: 'success'; text: string } | { type: 'error'; error: unknown } | null
+  >(null)
 
   const status = lastLog ? (STATUS_META[lastLog.status] ?? { color: 'default', label: lastLog.status }) : null
   const canSubmit = can(PERM.warehouseInboundSubmit)
@@ -33,15 +36,19 @@ export function InboundSyncBar({ lastLog, direction, description }: InboundSyncB
   const onSync = () => {
     setMessage(null)
     startTransition(async () => {
-      const response =
-        direction === 'excel_to_feishu'
-          ? await triggerExcelToFeishuSync()
-          : await triggerFeishuToInboundSync()
-      if (response.code >= 400) {
-        setMessage({ type: 'error', text: response.message || '同步提交失败' })
-        return
+      try {
+        const response =
+          direction === 'excel_to_feishu'
+            ? await triggerExcelToFeishuSync()
+            : await triggerFeishuToInboundSync()
+        if (response.code >= 400) {
+          setMessage({ type: 'error', error: response })
+          return
+        }
+        setMessage({ type: 'success', text: '同步任务已提交，页面稍后自动显示最新结果' })
+      } catch (err) {
+        setMessage({ type: 'error', error: err })
       }
-      setMessage({ type: 'success', text: '同步任务已提交，页面稍后自动显示最新结果' })
     })
   }
 
@@ -73,8 +80,11 @@ export function InboundSyncBar({ lastLog, direction, description }: InboundSyncB
           description={lastLog.error_message}
         />
       ) : null}
-      {message ? (
-        <Alert className="mt-3" type={message.type} showIcon message={message.text} />
+      {message?.type === 'success' ? (
+        <Alert className="mt-3" type="success" showIcon message={message.text} />
+      ) : null}
+      {message?.type === 'error' ? (
+        <ErrorAlert className="mt-3" error={message.error} title="同步提交失败" />
       ) : null}
     </div>
   )

@@ -25,6 +25,7 @@ import {
   updateMaterialMaster,
 } from '@/actions/warehouse'
 import { fetchMaterialOcrJob } from '@/lib/api/client/warehouse'
+import { ErrorAlert } from '@/components/common/ErrorAlert'
 import { usePermission } from '@/hooks/usePermission'
 import { usePollingJob } from '@/hooks/usePollingJob'
 import { PERM } from '@/lib/permissions/codes'
@@ -95,7 +96,10 @@ export function MaterialMasterClient({
   const [ocrJobId, setOcrJobId] = useState<string | null>(null)
   const [ocrStartedAt, setOcrStartedAt] = useState<number | null>(null)
   const [ocrError, setOcrError] = useState<string | null>(null)
-  const [feedback, setFeedback] = useState<{ type: 'success' | 'error'; text: string } | null>(null)
+  const [ocrSubmitError, setOcrSubmitError] = useState<unknown>(null)
+  const [feedback, setFeedback] = useState<
+    { type: 'success'; text: string } | { type: 'error'; error: unknown; title: string } | null
+  >(null)
   const [pending, startTransition] = useTransition()
   const handledOcrJob = useRef<string | null>(null)
 
@@ -156,6 +160,7 @@ export function MaterialMasterClient({
     setOcrJobId(null)
     setOcrStartedAt(null)
     setOcrError(null)
+    setOcrSubmitError(null)
     handledOcrJob.current = null
   }
 
@@ -193,23 +198,34 @@ export function MaterialMasterClient({
       return
     }
     setOcrError(null)
+    setOcrSubmitError(null)
     const formData = new FormData()
     formData.append('file', ocrFile)
     startTransition(async () => {
-      const response = await recognizeMaterialDocument(formData)
-      if (response.code >= 400 || !response.data?.job_id) {
-        setOcrError(response.message || '提交识别失败')
-        return
+      try {
+        const response = await recognizeMaterialDocument(formData)
+        if (response.code >= 400 || !response.data?.job_id) {
+          setOcrSubmitError(response)
+          return
+        }
+        setOcrStartedAt(Date.now())
+        setOcrJobId(response.data.job_id)
+      } catch (err) {
+        setOcrSubmitError(err)
       }
-      setOcrStartedAt(Date.now())
-      setOcrJobId(response.data.job_id)
     })
   }
 
   const submit = () => {
     setFeedback(null)
     startTransition(async () => {
-      const values = await form.validateFields()
+      let values: MaterialFormValues
+      try {
+        values = await form.validateFields()
+      } catch {
+        // 字段级校验失败由 Form 自身提示，不再叠加错误横幅
+        return
+      }
       const payload: MaterialMasterUpsert = {
         material_code: values.material_code?.trim() || null,
         name: values.name.trim(),
@@ -223,27 +239,35 @@ export function MaterialMasterClient({
         is_active: values.is_active,
         remark: values.remark?.trim() || null,
       }
-      const response = editing
-        ? await updateMaterialMaster(editing.id, payload)
-        : await createMaterialMaster(payload)
-      if (response.code >= 400) {
-        setFeedback({ type: 'error', text: response.message || '保存失败' })
-        return
+      try {
+        const response = editing
+          ? await updateMaterialMaster(editing.id, payload)
+          : await createMaterialMaster(payload)
+        if (response.code >= 400) {
+          setFeedback({ type: 'error', error: response, title: '保存失败' })
+          return
+        }
+        setOpen(false)
+        setFeedback({ type: 'success', text: editing ? '物料档案已更新' : '物料档案已新增' })
+      } catch (err) {
+        setFeedback({ type: 'error', error: err, title: '保存失败' })
       }
-      setOpen(false)
-      setFeedback({ type: 'success', text: editing ? '物料档案已更新' : '物料档案已新增' })
     })
   }
 
   const remove = (material: MaterialMaster) => {
     setFeedback(null)
     startTransition(async () => {
-      const response = await deleteMaterialMaster(material.id)
-      if (response.code >= 400) {
-        setFeedback({ type: 'error', text: response.message || '删除失败' })
-        return
+      try {
+        const response = await deleteMaterialMaster(material.id)
+        if (response.code >= 400) {
+          setFeedback({ type: 'error', error: response, title: '删除失败' })
+          return
+        }
+        setFeedback({ type: 'success', text: '物料档案已删除' })
+      } catch (err) {
+        setFeedback({ type: 'error', error: err, title: '删除失败' })
       }
-      setFeedback({ type: 'success', text: '物料档案已删除' })
     })
   }
 
@@ -268,7 +292,8 @@ export function MaterialMasterClient({
         ) : null}
       </div>
 
-      {feedback ? <Alert type={feedback.type} showIcon message={feedback.text} /> : null}
+      {feedback?.type === 'success' ? <Alert type="success" showIcon message={feedback.text} /> : null}
+      {feedback?.type === 'error' ? <ErrorAlert error={feedback.error} title={feedback.title} /> : null}
       {!loading && !canCreate && !canUpdate ? (
         <Alert type="info" showIcon message="当前账号只能查看物料档案，维护请联系仓储管理员" />
       ) : null}
@@ -401,6 +426,7 @@ export function MaterialMasterClient({
             </div>
           </div>
           {ocrError ? <Alert className="mt-2" type="error" showIcon message={ocrError} /> : null}
+          {ocrSubmitError ? <ErrorAlert className="mt-2" error={ocrSubmitError} title="识别提交失败" /> : null}
           {phase === 'running' ? <Alert className="mt-2" type="info" showIcon message="正在识别，请稍候…" /> : null}
           {phase === 'done' && result && hasAnyOcrValue(result) ? (
             <Alert className="mt-2" type="success" showIcon message="识别完成，请核对预填内容后保存" />

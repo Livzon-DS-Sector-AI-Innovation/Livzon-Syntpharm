@@ -15,9 +15,11 @@ import type {
   WarehouseFeishuTableBatchEnablePayload,
   WarehouseFeishuTableSyncResult,
   WarehouseFeishuWsStatus,
+  InboundRawMaterialQuery,
   InboundRecord,
   InboundRecordListResponse,
   InboundSyncLog,
+  InboundTankerQuery,
   MaterialMaster,
   MaterialMasterListResponse,
   MaterialMasterUpsert,
@@ -209,18 +211,7 @@ export async function restartWarehouseFeishuWs(
 // ── 原料入库自动化（一期）─────────────────────────────────────────────
 
 
-export interface InboundRecordQuery {
-  keyword?: string
-  batch_no?: string
-  material_name?: string
-  vehicle_no?: string
-  start_date?: string
-  end_date?: string
-  page?: number
-  page_size?: number
-}
-
-function buildInboundQuery(params?: InboundRecordQuery): string {
+function buildInboundQuery<T extends object>(params?: T): string {
   const search = new URLSearchParams()
   Object.entries(params ?? {}).forEach(([key, value]) => {
     if (value !== undefined && value !== null && value !== '') {
@@ -232,7 +223,7 @@ function buildInboundQuery(params?: InboundRecordQuery): string {
 }
 
 export async function fetchInboundRawMaterials(
-  params?: InboundRecordQuery,
+  params?: InboundRawMaterialQuery,
 ): Promise<{ items: InboundRecord[]; total: number }> {
   const response = await apiFetch<InboundRecordListResponse>(
     `${BASE}/inbound/raw-materials${buildInboundQuery(params)}`,
@@ -244,7 +235,7 @@ export async function fetchInboundRawMaterials(
 }
 
 export async function fetchInboundTankers(
-  params?: InboundRecordQuery,
+  params?: InboundTankerQuery,
 ): Promise<{ items: TankerInboundRecord[]; total: number }> {
   const response = await apiFetch<TankerRecordListResponse>(
     `${BASE}/inbound/tankers${buildInboundQuery(params)}`,
@@ -290,9 +281,7 @@ export async function triggerFeishuToInbound(
 export async function fetchTankerRules(): Promise<TankerMaterialRule[]> {
   return (
     unwrapResponse(
-      await apiFetch<{ code: number; data: TankerMaterialRule[]; message?: string; meta?: unknown }>(
-        `${BASE}/inbound/tanker-rules`,
-      ),
+      await apiFetch<ApiResponse<TankerMaterialRule[]>>(`${BASE}/inbound/tanker-rules`),
     ) ?? []
   )
 }

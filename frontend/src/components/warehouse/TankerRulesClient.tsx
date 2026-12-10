@@ -4,6 +4,7 @@ import { useState, useTransition } from 'react'
 import { Alert, Button, Empty, Form, Input, Modal, Popconfirm, Select, Switch, Table, Tag, Typography } from 'antd'
 
 import { createTankerRule, deleteTankerRule, updateTankerRule } from '@/actions/warehouse'
+import { ErrorAlert } from '@/components/common/ErrorAlert'
 import { usePermission } from '@/hooks/usePermission'
 import { PERM } from '@/lib/permissions/codes'
 import type { TankerMaterialRule, TankerMaterialRuleUpsert } from '@/types/warehouse'
@@ -27,7 +28,9 @@ export function TankerRulesClient({ rules }: TankerRulesClientProps) {
   const [form] = Form.useForm<RuleFormValues>()
   const [open, setOpen] = useState(false)
   const [editing, setEditing] = useState<TankerMaterialRule | null>(null)
-  const [feedback, setFeedback] = useState<{ type: 'success' | 'error'; text: string } | null>(null)
+  const [feedback, setFeedback] = useState<
+    { type: 'success'; text: string } | { type: 'error'; error: unknown; title: string } | null
+  >(null)
   const [pending, startTransition] = useTransition()
 
   const canCreate = can(PERM.warehouseTankerRuleCreate)
@@ -56,7 +59,13 @@ export function TankerRulesClient({ rules }: TankerRulesClientProps) {
   const submit = () => {
     setFeedback(null)
     startTransition(async () => {
-      const values = await form.validateFields()
+      let values: RuleFormValues
+      try {
+        values = await form.validateFields()
+      } catch {
+        // 字段级校验失败由 Form 自身提示，不再叠加错误横幅
+        return
+      }
       const payload: TankerMaterialRuleUpsert = {
         material_name: values.material_name.trim(),
         match_mode: values.match_mode,
@@ -67,27 +76,35 @@ export function TankerRulesClient({ rules }: TankerRulesClientProps) {
         is_active: values.is_active,
         remark: values.remark?.trim() || null,
       }
-      const response = editing
-        ? await updateTankerRule(editing.id, payload)
-        : await createTankerRule(payload)
-      if (response.code >= 400) {
-        setFeedback({ type: 'error', text: response.message || '保存失败' })
-        return
+      try {
+        const response = editing
+          ? await updateTankerRule(editing.id, payload)
+          : await createTankerRule(payload)
+        if (response.code >= 400) {
+          setFeedback({ type: 'error', error: response, title: '保存失败' })
+          return
+        }
+        setOpen(false)
+        setFeedback({ type: 'success', text: editing ? '规则已更新' : '规则已新增' })
+      } catch (err) {
+        setFeedback({ type: 'error', error: err, title: '保存失败' })
       }
-      setOpen(false)
-      setFeedback({ type: 'success', text: editing ? '规则已更新' : '规则已新增' })
     })
   }
 
   const remove = (rule: TankerMaterialRule) => {
     setFeedback(null)
     startTransition(async () => {
-      const response = await deleteTankerRule(rule.id)
-      if (response.code >= 400) {
-        setFeedback({ type: 'error', text: response.message || '删除失败' })
-        return
+      try {
+        const response = await deleteTankerRule(rule.id)
+        if (response.code >= 400) {
+          setFeedback({ type: 'error', error: response, title: '删除失败' })
+          return
+        }
+        setFeedback({ type: 'success', text: '规则已删除，历史入库记录不受影响' })
+      } catch (err) {
+        setFeedback({ type: 'error', error: err, title: '删除失败' })
       }
-      setFeedback({ type: 'success', text: '规则已删除，历史入库记录不受影响' })
     })
   }
 
@@ -101,7 +118,8 @@ export function TankerRulesClient({ rules }: TankerRulesClientProps) {
         ) : null}
       </div>
 
-      {feedback ? <Alert type={feedback.type} showIcon message={feedback.text} /> : null}
+      {feedback?.type === 'success' ? <Alert type="success" showIcon message={feedback.text} /> : null}
+      {feedback?.type === 'error' ? <ErrorAlert error={feedback.error} title={feedback.title} /> : null}
       {!loading && !canUpdate && !canCreate ? (
         <Alert type="info" showIcon message="当前账号只能查看规则，维护请联系仓储管理员" />
       ) : null}
