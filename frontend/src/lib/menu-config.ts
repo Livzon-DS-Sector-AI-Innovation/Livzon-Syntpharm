@@ -471,10 +471,11 @@ export const moduleMenus: ModuleMenu[] = [
     path: "/warehouse",
     children: [
       { key: "warehouse-overview", label: "仓储概览", path: "/warehouse" },
-      { key: "inventory", label: "库存管理", path: "/warehouse/inventory" },
-      { key: "inout", label: "出入库记录", path: "/warehouse/inout" },
-      { key: "stocktake", label: "库存盘点", path: "/warehouse/stocktake" },
-      { key: "feishu-config", label: "飞书配置", path: "/warehouse/feishu-config" },
+      { key: "inventory", label: "库存管理（开发中）", path: "/warehouse/inventory", disabled: true },
+      // 直接落到原料台账：/warehouse/inbound 只是 redirect 页，菜单再点它会多一次服务端跳转
+      { key: "inbound", label: "入库管理", path: "/warehouse/inbound/raw-materials" },
+      { key: "outbound", label: "出库管理", path: "/warehouse/outbound" },
+      { key: "stocktake", label: "库存盘点（开发中）", path: "/warehouse/stocktake", disabled: true },
       { key: "packaging", label: "包装管理", path: "/warehouse/packaging" },
       { key: "product", label: "成品管理", path: "/warehouse/product" },
       { key: "raw-material", label: "原料管理", path: "/warehouse/raw-material" },

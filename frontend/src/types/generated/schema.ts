@@ -8638,6 +8638,178 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/warehouse/inbound/raw-materials": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** 常规原料入库台账 */
+        get: operations["list_inbound_raw_materials_api_v1_warehouse_inbound_raw_materials_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/warehouse/inbound/tankers": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** 槽车溶剂台账 */
+        get: operations["list_inbound_tankers_api_v1_warehouse_inbound_tankers_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/warehouse/inbound/sync/excel-to-feishu": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** 手动触发请验表同步到飞书 */
+        post: operations["trigger_excel_to_feishu_api_v1_warehouse_inbound_sync_excel_to_feishu_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/warehouse/inbound/sync/feishu-to-inbound": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** 手动触发飞书多维表同步到入库台账 */
+        post: operations["trigger_feishu_to_inbound_api_v1_warehouse_inbound_sync_feishu_to_inbound_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/warehouse/inbound/sync/logs": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** 入库同步执行日志 */
+        get: operations["list_inbound_sync_logs_api_v1_warehouse_inbound_sync_logs_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/warehouse/inbound/sync/logs/latest": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** 最近一次入库同步日志 */
+        get: operations["get_latest_inbound_sync_log_api_v1_warehouse_inbound_sync_logs_latest_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/warehouse/inbound/materials": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** 物料档案列表 */
+        get: operations["list_material_masters_api_v1_warehouse_inbound_materials_get"];
+        put?: never;
+        /** 新增物料档案 */
+        post: operations["create_material_master_api_v1_warehouse_inbound_materials_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/warehouse/inbound/materials/{material_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** 修改物料档案 */
+        put: operations["update_material_master_api_v1_warehouse_inbound_materials__material_id__put"];
+        post?: never;
+        /** 删除物料档案（软删除） */
+        delete: operations["delete_material_master_api_v1_warehouse_inbound_materials__material_id__delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/warehouse/inbound/materials/ocr": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** 上传报告单/图片识别物料信息 */
+        post: operations["submit_material_ocr_api_v1_warehouse_inbound_materials_ocr_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/warehouse/inbound/materials/ocr/{job_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** 查询物料 OCR 识别结果 */
+        get: operations["get_material_ocr_job_api_v1_warehouse_inbound_materials_ocr__job_id__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/warehouse/raw-materials": {
         parameters: {
             query?: never;
@@ -8872,6 +9044,42 @@ export interface paths {
         /** 重启仓储飞书 WebSocket 长连接 */
         post: operations["restart_feishu_ws_api_v1_warehouse_feishu_ws_restart_post"];
         delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/warehouse/inbound/tanker-rules": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** 槽车物料规则列表 */
+        get: operations["list_tanker_rules_api_v1_warehouse_inbound_tanker_rules_get"];
+        put?: never;
+        /** 新增槽车物料规则 */
+        post: operations["create_tanker_rule_api_v1_warehouse_inbound_tanker_rules_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/warehouse/inbound/tanker-rules/{rule_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** 修改槽车物料规则 */
+        put: operations["update_tanker_rule_api_v1_warehouse_inbound_tanker_rules__rule_id__put"];
+        post?: never;
+        /** 删除槽车物料规则 */
+        delete: operations["delete_tanker_rule_api_v1_warehouse_inbound_tanker_rules__rule_id__delete"];
         options?: never;
         head?: never;
         patch?: never;
@@ -24360,6 +24568,14 @@ export interface components {
             /**
              * File
              * @description 电子发票 PDF 文件
+             */
+            file: string;
+        };
+        /** Body_submit_material_ocr_api_v1_warehouse_inbound_materials_ocr_post */
+        Body_submit_material_ocr_api_v1_warehouse_inbound_materials_ocr_post: {
+            /**
+             * File
+             * @description 报告单或物料标签（PDF/JPG/PNG/WEBP）
              */
             file: string;
         };
@@ -42085,6 +42301,187 @@ export interface components {
                 [key: string]: unknown;
             }[];
         };
+        /** InboundRecordListApiResponse */
+        InboundRecordListApiResponse: {
+            /**
+             * Code
+             * @default 200
+             */
+            code: number;
+            /**
+             * Message
+             * @default success
+             */
+            message: string;
+            /** Data */
+            data: components["schemas"]["InboundRecordResponse"][];
+            /** Meta */
+            meta?: {
+                [key: string]: number;
+            } | null;
+        };
+        /** InboundRecordResponse */
+        InboundRecordResponse: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Internal Batch No */
+            internal_batch_no: string;
+            /** Material Code */
+            material_code?: string | null;
+            /** Material Name */
+            material_name: string;
+            /** Spec */
+            spec?: string | null;
+            /** Supplier Name */
+            supplier_name?: string | null;
+            /** Producer Name */
+            producer_name?: string | null;
+            /** Supplier Batch No */
+            supplier_batch_no?: string | null;
+            /** Quantity */
+            quantity?: number | null;
+            /** Batch Balance */
+            batch_balance?: number | null;
+            /** Unit */
+            unit?: string | null;
+            /** Warehouse Location */
+            warehouse_location?: string | null;
+            /** Material Attribute */
+            material_attribute?: string | null;
+            /** Belongs To */
+            belongs_to?: string | null;
+            /** Quality Status */
+            quality_status?: string | null;
+            /** Inbound Date */
+            inbound_date?: string | null;
+            /** Production Date */
+            production_date?: string | null;
+            /** Expiry Date */
+            expiry_date?: string | null;
+            /** Retest Date */
+            retest_date?: string | null;
+            /** Operator Name */
+            operator_name?: string | null;
+            /** Workshop Code */
+            workshop_code?: string | null;
+            /** Feishu Record Id */
+            feishu_record_id?: string | null;
+            /** Source Table Id */
+            source_table_id?: string | null;
+            /** Status */
+            status: string;
+            /** Remark */
+            remark?: string | null;
+            /** Last Synced At */
+            last_synced_at?: string | null;
+            /** Created At */
+            created_at?: string | null;
+            /** Updated At */
+            updated_at?: string | null;
+        };
+        /** InboundSyncLogApiResponse */
+        InboundSyncLogApiResponse: {
+            /**
+             * Code
+             * @default 200
+             */
+            code: number;
+            /**
+             * Message
+             * @default success
+             */
+            message: string;
+            data: components["schemas"]["InboundSyncLogResponse"];
+            /** Meta */
+            meta?: {
+                [key: string]: number;
+            } | null;
+        };
+        /** InboundSyncLogListApiResponse */
+        InboundSyncLogListApiResponse: {
+            /**
+             * Code
+             * @default 200
+             */
+            code: number;
+            /**
+             * Message
+             * @default success
+             */
+            message: string;
+            /** Data */
+            data: components["schemas"]["InboundSyncLogResponse"][];
+            /** Meta */
+            meta?: {
+                [key: string]: number;
+            } | null;
+        };
+        /** InboundSyncLogResponse */
+        InboundSyncLogResponse: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Direction */
+            direction: string;
+            /** Trigger Type */
+            trigger_type: string;
+            /** Status */
+            status: string;
+            /** Total Count */
+            total_count: number;
+            /** Inserted Count */
+            inserted_count: number;
+            /** Updated Count */
+            updated_count: number;
+            /** Tanker Count */
+            tanker_count: number;
+            /** Skipped Count */
+            skipped_count: number;
+            /** Error Message */
+            error_message?: string | null;
+            /** Started At */
+            started_at?: string | null;
+            /** Finished At */
+            finished_at?: string | null;
+        };
+        /** InboundSyncTriggerApiResponse */
+        InboundSyncTriggerApiResponse: {
+            /**
+             * Code
+             * @default 200
+             */
+            code: number;
+            /**
+             * Message
+             * @default success
+             */
+            message: string;
+            data: components["schemas"]["InboundSyncTriggerResponse"];
+            /** Meta */
+            meta?: {
+                [key: string]: number;
+            } | null;
+        };
+        /** InboundSyncTriggerResponse */
+        InboundSyncTriggerResponse: {
+            /**
+             * Job Id
+             * Format: uuid
+             */
+            job_id: string;
+            /** Direction */
+            direction: string;
+            /**
+             * Message
+             * @default 同步任务已提交
+             */
+            message: string;
+        };
         /** InitChapterConfigApiResponse */
         InitChapterConfigApiResponse: {
             /**
@@ -45601,6 +45998,168 @@ export interface components {
              * @description 领料清单
              */
             items: components["schemas"]["MaterialConsumeItem"][];
+        };
+        /** MaterialMasterApiResponse */
+        MaterialMasterApiResponse: {
+            /**
+             * Code
+             * @default 200
+             */
+            code: number;
+            /**
+             * Message
+             * @default success
+             */
+            message: string;
+            data: components["schemas"]["MaterialMasterResponse"];
+            /** Meta */
+            meta?: {
+                [key: string]: number;
+            } | null;
+        };
+        /** MaterialMasterListApiResponse */
+        MaterialMasterListApiResponse: {
+            /**
+             * Code
+             * @default 200
+             */
+            code: number;
+            /**
+             * Message
+             * @default success
+             */
+            message: string;
+            /** Data */
+            data: components["schemas"]["MaterialMasterResponse"][];
+            /** Meta */
+            meta?: {
+                [key: string]: number;
+            } | null;
+        };
+        /** MaterialMasterResponse */
+        MaterialMasterResponse: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Material Code */
+            material_code?: string | null;
+            /** Name */
+            name: string;
+            /** Spec */
+            spec?: string | null;
+            /** Unit */
+            unit?: string | null;
+            /** Supplier Name */
+            supplier_name?: string | null;
+            /** Producer Name */
+            producer_name?: string | null;
+            /** Material Attribute */
+            material_attribute?: string | null;
+            /** Belongs To */
+            belongs_to?: string | null;
+            /** Source */
+            source: string;
+            /** Is Active */
+            is_active: boolean;
+            /** Remark */
+            remark?: string | null;
+            /** Created At */
+            created_at?: string | null;
+            /** Updated At */
+            updated_at?: string | null;
+        };
+        /**
+         * MaterialMasterUpsert
+         * @description 物料档案新增/修改入参。
+         */
+        MaterialMasterUpsert: {
+            /** Material Code */
+            material_code?: string | null;
+            /** Name */
+            name: string;
+            /** Spec */
+            spec?: string | null;
+            /** Unit */
+            unit?: string | null;
+            /** Supplier Name */
+            supplier_name?: string | null;
+            /** Producer Name */
+            producer_name?: string | null;
+            /** Material Attribute */
+            material_attribute?: string | null;
+            /** Belongs To */
+            belongs_to?: string | null;
+            /**
+             * Source
+             * @default manual
+             * @enum {string}
+             */
+            source: "manual" | "ocr";
+            /**
+             * Is Active
+             * @default true
+             */
+            is_active: boolean;
+            /** Remark */
+            remark?: string | null;
+        };
+        /** MaterialOcrJobState */
+        MaterialOcrJobState: {
+            /** Job Id */
+            job_id: string;
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "running" | "done" | "failed";
+            result?: components["schemas"]["MaterialOcrResultPayload"] | null;
+            /** Error */
+            error?: string | null;
+        };
+        /** MaterialOcrJobStateApiResponse */
+        MaterialOcrJobStateApiResponse: {
+            /**
+             * Code
+             * @default 200
+             */
+            code: number;
+            /**
+             * Message
+             * @default success
+             */
+            message: string;
+            data: components["schemas"]["MaterialOcrJobState"];
+            /** Meta */
+            meta?: {
+                [key: string]: number;
+            } | null;
+        };
+        /**
+         * MaterialOcrResultPayload
+         * @description 物料档案 OCR 预填字段（只用于表单回填，不直接落库）。
+         */
+        MaterialOcrResultPayload: {
+            /** Name */
+            name?: string | null;
+            /** Material Code */
+            material_code?: string | null;
+            /** Spec */
+            spec?: string | null;
+            /** Unit */
+            unit?: string | null;
+            /** Supplier Name */
+            supplier_name?: string | null;
+            /** Producer Name */
+            producer_name?: string | null;
+            /** Material Attribute */
+            material_attribute?: string | null;
+            /**
+             * Confidence
+             * @default 0
+             */
+            confidence: number;
         };
         /**
          * MediumCreate
@@ -62429,6 +62988,184 @@ export interface components {
              */
             message: string;
             data: components["schemas"]["SystemInfoData"];
+        };
+        /** TankerInboundRecordResponse */
+        TankerInboundRecordResponse: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Internal Batch No */
+            internal_batch_no: string;
+            /** Material Code */
+            material_code?: string | null;
+            /** Material Name */
+            material_name: string;
+            /** Spec */
+            spec?: string | null;
+            /** Supplier Name */
+            supplier_name?: string | null;
+            /** Producer Name */
+            producer_name?: string | null;
+            /** Supplier Batch No */
+            supplier_batch_no?: string | null;
+            /** Quantity */
+            quantity?: number | null;
+            /** Batch Balance */
+            batch_balance?: number | null;
+            /** Unit */
+            unit?: string | null;
+            /** Warehouse Location */
+            warehouse_location?: string | null;
+            /** Material Attribute */
+            material_attribute?: string | null;
+            /** Belongs To */
+            belongs_to?: string | null;
+            /** Quality Status */
+            quality_status?: string | null;
+            /** Inbound Date */
+            inbound_date?: string | null;
+            /** Production Date */
+            production_date?: string | null;
+            /** Expiry Date */
+            expiry_date?: string | null;
+            /** Retest Date */
+            retest_date?: string | null;
+            /** Operator Name */
+            operator_name?: string | null;
+            /** Workshop Code */
+            workshop_code?: string | null;
+            /** Feishu Record Id */
+            feishu_record_id?: string | null;
+            /** Source Table Id */
+            source_table_id?: string | null;
+            /** Status */
+            status: string;
+            /** Remark */
+            remark?: string | null;
+            /** Last Synced At */
+            last_synced_at?: string | null;
+            /** Created At */
+            created_at?: string | null;
+            /** Updated At */
+            updated_at?: string | null;
+            /** Vehicle No */
+            vehicle_no?: string | null;
+            /** Tank No */
+            tank_no?: string | null;
+            /** Gross Weight */
+            gross_weight?: number | null;
+            /** Tare Weight */
+            tare_weight?: number | null;
+            /** Net Weight */
+            net_weight?: number | null;
+            /** Matched Rule Name */
+            matched_rule_name?: string | null;
+        };
+        /** TankerMaterialRuleApiResponse */
+        TankerMaterialRuleApiResponse: {
+            /**
+             * Code
+             * @default 200
+             */
+            code: number;
+            /**
+             * Message
+             * @default success
+             */
+            message: string;
+            data: components["schemas"]["TankerMaterialRuleResponse"];
+            /** Meta */
+            meta?: {
+                [key: string]: number;
+            } | null;
+        };
+        /** TankerMaterialRuleListApiResponse */
+        TankerMaterialRuleListApiResponse: {
+            /**
+             * Code
+             * @default 200
+             */
+            code: number;
+            /**
+             * Message
+             * @default success
+             */
+            message: string;
+            /** Data */
+            data: components["schemas"]["TankerMaterialRuleResponse"][];
+            /** Meta */
+            meta?: {
+                [key: string]: number;
+            } | null;
+        };
+        /** TankerMaterialRuleResponse */
+        TankerMaterialRuleResponse: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Material Name */
+            material_name: string;
+            /** Match Mode */
+            match_mode: string;
+            /** Aliases */
+            aliases?: string[];
+            /**
+             * Is Active
+             * @default true
+             */
+            is_active: boolean;
+            /** Remark */
+            remark?: string | null;
+            /** Created At */
+            created_at?: string | null;
+            /** Updated At */
+            updated_at?: string | null;
+        };
+        /**
+         * TankerMaterialRuleUpsert
+         * @description 槽车物料规则新增/修改入参。
+         */
+        TankerMaterialRuleUpsert: {
+            /** Material Name */
+            material_name: string;
+            /**
+             * Match Mode
+             * @default exact
+             * @enum {string}
+             */
+            match_mode: "exact" | "contains";
+            /** Aliases */
+            aliases?: string[];
+            /**
+             * Is Active
+             * @default true
+             */
+            is_active: boolean;
+            /** Remark */
+            remark?: string | null;
+        };
+        /** TankerRecordListApiResponse */
+        TankerRecordListApiResponse: {
+            /**
+             * Code
+             * @default 200
+             */
+            code: number;
+            /**
+             * Message
+             * @default success
+             */
+            message: string;
+            /** Data */
+            data: components["schemas"]["TankerInboundRecordResponse"][];
+            /** Meta */
+            meta?: {
+                [key: string]: number;
+            } | null;
         };
         /** TaskBatchToggleRequest */
         TaskBatchToggleRequest: {
@@ -87660,6 +88397,422 @@ export interface operations {
             };
         };
     };
+    list_inbound_raw_materials_api_v1_warehouse_inbound_raw_materials_get: {
+        parameters: {
+            query?: {
+                keyword?: string | null;
+                batch_no?: string | null;
+                material_name?: string | null;
+                start_date?: string | null;
+                end_date?: string | null;
+                page?: number;
+                page_size?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: {
+                auth_token?: string | null;
+            };
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json; charset=utf-8": components["schemas"]["InboundRecordListApiResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_inbound_tankers_api_v1_warehouse_inbound_tankers_get: {
+        parameters: {
+            query?: {
+                keyword?: string | null;
+                batch_no?: string | null;
+                material_name?: string | null;
+                vehicle_no?: string | null;
+                start_date?: string | null;
+                end_date?: string | null;
+                page?: number;
+                page_size?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: {
+                auth_token?: string | null;
+            };
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json; charset=utf-8": components["schemas"]["TankerRecordListApiResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    trigger_excel_to_feishu_api_v1_warehouse_inbound_sync_excel_to_feishu_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: {
+                auth_token?: string | null;
+            };
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json; charset=utf-8": components["schemas"]["InboundSyncTriggerApiResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    trigger_feishu_to_inbound_api_v1_warehouse_inbound_sync_feishu_to_inbound_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: {
+                auth_token?: string | null;
+            };
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json; charset=utf-8": components["schemas"]["InboundSyncTriggerApiResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_inbound_sync_logs_api_v1_warehouse_inbound_sync_logs_get: {
+        parameters: {
+            query?: {
+                direction?: string | null;
+                limit?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: {
+                auth_token?: string | null;
+            };
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json; charset=utf-8": components["schemas"]["InboundSyncLogListApiResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_latest_inbound_sync_log_api_v1_warehouse_inbound_sync_logs_latest_get: {
+        parameters: {
+            query?: {
+                direction?: string | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: {
+                auth_token?: string | null;
+            };
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json; charset=utf-8": components["schemas"]["InboundSyncLogApiResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_material_masters_api_v1_warehouse_inbound_materials_get: {
+        parameters: {
+            query?: {
+                keyword?: string | null;
+                page?: number;
+                page_size?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: {
+                auth_token?: string | null;
+            };
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json; charset=utf-8": components["schemas"]["MaterialMasterListApiResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    create_material_master_api_v1_warehouse_inbound_materials_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: {
+                auth_token?: string | null;
+            };
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["MaterialMasterUpsert"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json; charset=utf-8": components["schemas"]["MaterialMasterApiResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    update_material_master_api_v1_warehouse_inbound_materials__material_id__put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                material_id: string;
+            };
+            cookie?: {
+                auth_token?: string | null;
+            };
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["MaterialMasterUpsert"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json; charset=utf-8": components["schemas"]["MaterialMasterApiResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    delete_material_master_api_v1_warehouse_inbound_materials__material_id__delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                material_id: string;
+            };
+            cookie?: {
+                auth_token?: string | null;
+            };
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json; charset=utf-8": components["schemas"]["MaterialMasterApiResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    submit_material_ocr_api_v1_warehouse_inbound_materials_ocr_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: {
+                auth_token?: string | null;
+            };
+        };
+        requestBody: {
+            content: {
+                "multipart/form-data": components["schemas"]["Body_submit_material_ocr_api_v1_warehouse_inbound_materials_ocr_post"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json; charset=utf-8": components["schemas"]["AsyncJobAcceptedResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_material_ocr_job_api_v1_warehouse_inbound_materials_ocr__job_id__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                job_id: string;
+            };
+            cookie?: {
+                auth_token?: string | null;
+            };
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json; charset=utf-8": components["schemas"]["MaterialOcrJobStateApiResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     handler_api_v1_warehouse_raw_materials_get: {
         parameters: {
             query?: never;
@@ -88159,6 +89312,145 @@ export interface operations {
                 };
                 content: {
                     "application/json; charset=utf-8": components["schemas"]["WarehouseFeishuWsStatusApiResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_tanker_rules_api_v1_warehouse_inbound_tanker_rules_get: {
+        parameters: {
+            query?: {
+                /** @description 仅返回启用规则 */
+                active_only?: boolean;
+            };
+            header?: never;
+            path?: never;
+            cookie?: {
+                auth_token?: string | null;
+            };
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json; charset=utf-8": components["schemas"]["TankerMaterialRuleListApiResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    create_tanker_rule_api_v1_warehouse_inbound_tanker_rules_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: {
+                auth_token?: string | null;
+            };
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["TankerMaterialRuleUpsert"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json; charset=utf-8": components["schemas"]["TankerMaterialRuleApiResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    update_tanker_rule_api_v1_warehouse_inbound_tanker_rules__rule_id__put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                rule_id: string;
+            };
+            cookie?: {
+                auth_token?: string | null;
+            };
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["TankerMaterialRuleUpsert"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json; charset=utf-8": components["schemas"]["TankerMaterialRuleApiResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    delete_tanker_rule_api_v1_warehouse_inbound_tanker_rules__rule_id__delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                rule_id: string;
+            };
+            cookie?: {
+                auth_token?: string | null;
+            };
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json; charset=utf-8": components["schemas"]["TankerMaterialRuleApiResponse"];
                 };
             };
             /** @description Validation Error */

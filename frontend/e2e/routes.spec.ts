@@ -351,11 +351,21 @@ const environmentRoutes: RouteCase[] = [
 ]
 
 const warehouseRoutes: RouteCase[] = [
-  { path: '/warehouse', module: 'warehouse', kind: 'redirect', expectedPath: '/warehouse/raw-material', expected: heading('成品') },
+  { path: '/warehouse', module: 'warehouse', kind: 'normal', expected: heading('仓储概览'), topLevelHeading: '仓储概览' },
   { path: '/warehouse/raw-material', module: 'warehouse', kind: 'normal', expected: heading('成品') },
   { path: '/warehouse/product', module: 'warehouse', kind: 'normal', expected: heading('五金') },
   { path: '/warehouse/packaging', module: 'warehouse', kind: 'normal', expected: heading('原辅料及包材') },
-  { path: '/warehouse/feishu-config', module: 'warehouse', kind: 'normal', expected: heading('飞书配置') },
+  { path: '/warehouse/settings', module: 'warehouse', kind: 'normal', expected: heading('模块配置 · 仓储管理') },
+  // 飞书配置已并入「模块配置 · 仓储管理」的「飞书配置」页签，旧地址只做重定向；
+  // 目标页内容由上一行单独断言，这里只校验跳转目标，避免同一页重复断言造成 flaky
+  {
+    path: '/warehouse/feishu-config',
+    module: 'warehouse',
+    kind: 'redirect',
+    expectedPath: '/warehouse/settings',
+    expected: heading('模块配置 · 仓储管理'),
+    skipContentCheck: true,
+  },
 ]
 
 const settingsRoutes: RouteCase[] = [

@@ -44,6 +44,7 @@ NUMERIC_FIELD_FILTER_OPERATORS = {"gt", "gte", "lt", "lte"}
 
 
 logger = logging.getLogger(__name__)
+MODULE = "warehouse"
 
 
 def _safe_number(value: float | int | None) -> float:
@@ -320,7 +321,15 @@ class WarehouseService:
                     )
                 )
             except Exception as exc:
-                logger.exception("读取表目录失败: domain=%s, app_token=%s", label, app_token)
+                logger.exception(
+                    "读取表目录失败",
+                    extra={
+                        "biz_module": MODULE,
+                        "domain": label,
+                        # 只保留后 4 位用于定位是哪个 token，不输出完整凭据
+                        "app_token_suffix": app_token[-4:].rjust(4, "*"),
+                    },
+                )
                 steps.append(
                     WarehouseFeishuConnectivityStep(
                         name=f"{label}表目录",

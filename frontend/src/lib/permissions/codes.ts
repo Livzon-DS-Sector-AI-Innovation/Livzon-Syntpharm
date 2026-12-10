@@ -138,6 +138,20 @@ export const WAREHOUSE_PERM = {
   warehouseFeishuRecordRead: 'warehouse:feishu-record:read',
   warehouseFeishuWsRead: 'warehouse:feishu-ws:read',
   warehouseFeishuWsSubmit: 'warehouse:feishu-ws:submit',
+  warehouseInboundRead: 'warehouse:inbound:read',
+  warehouseInboundCreate: 'warehouse:inbound:create',
+  warehouseInboundUpdate: 'warehouse:inbound:update',
+  warehouseInboundSubmit: 'warehouse:inbound:submit',
+  warehouseTankerRead: 'warehouse:tanker:read',
+  warehouseTankerUpdate: 'warehouse:tanker:update',
+  warehouseTankerRuleRead: 'warehouse:tanker-rule:read',
+  warehouseTankerRuleCreate: 'warehouse:tanker-rule:create',
+  warehouseTankerRuleUpdate: 'warehouse:tanker-rule:update',
+  warehouseTankerRuleDelete: 'warehouse:tanker-rule:delete',
+  warehouseMaterialMasterRead: 'warehouse:material-master:read',
+  warehouseMaterialMasterCreate: 'warehouse:material-master:create',
+  warehouseMaterialMasterUpdate: 'warehouse:material-master:update',
+  warehouseMaterialMasterDelete: 'warehouse:material-master:delete',
 } as const
 
 /** 采购管理（procurement）接口级权限码，与后端 PROCUREMENT_PERMISSIONS 一一对应 */

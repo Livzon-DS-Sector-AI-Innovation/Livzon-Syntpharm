@@ -207,6 +207,14 @@ async def lifespan(app: FastAPI) -> AsyncGenerator[None, None]:
     set_warehouse_ws_main_loop(asyncio.get_running_loop())
     await start_warehouse_ws()
 
+    # ── 仓储原料入库定时任务（16:00 主任务 / 16:20 补偿 / 16:25 入库同步）──
+    try:
+        from app.modules.warehouse.inbound_scheduler import register as register_inbound_scheduler
+
+        register_inbound_scheduler()
+    except Exception:
+        logger.exception("仓储原料入库定时任务注册失败")
+
     # ── 设备模块飞书 WebSocket 长连接（独立交互机器人，原生 WebSocket） ──
     equipment_ws_task: asyncio.Task | None = None
     if settings.feishu.equipment.credentials.app_id and settings.feishu.equipment.credentials.app_secret:
@@ -317,8 +325,8 @@ if settings.is_production:
         raise RuntimeError("FRONTEND_URL must be set in production")
     allow_origins = [settings.FRONTEND_URL]
 else:
-    # Development: allow configured frontend URL or localhost:3000
-    allow_origins = [settings.FRONTEND_URL] if settings.FRONTEND_URL else ["http://localhost:3000"]
+    # 开发环境：来源全部由配置决定，代码里不再写死开发地址
+    allow_origins = [url for url in dict.fromkeys((settings.FRONTEND_URL, settings.DEV_FRONTEND_URL)) if url]
 app.add_middleware(
     CORSMiddleware,
     allow_origins=allow_origins,
@@ -339,7 +347,7 @@ class RelativeRedirectMiddleware:
     FastAPI redirect_slashes 生成的 Location 基于容器内请求 URL（如
     http://backend:8000/...），经前端 dev 代理转发后浏览器无法解析，
     导致 307/308 循环最终 Failed to fetch。统一改写为相对路径后，
-    浏览器会以自身源（localhost:3000）为基准正确跟随。
+    浏览器会以自身源为基准正确跟随。
 
     只归一化「指向应用自身」的重定向（netloc 与请求 Host 一致）；
     指向外部站点的重定向（如飞书 OAuth 授权页）必须保持绝对地址。

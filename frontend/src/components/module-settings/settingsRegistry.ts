@@ -22,6 +22,7 @@ export type ModuleSettingsCustomComponent =
   | 'quality-department-contacts'
   | 'equipment-personnel'
   | 'hr-system'
+  | 'warehouse-feishu'
 
 export interface ModuleSettingsTab {
   key: string
@@ -136,8 +137,21 @@ export const MODULE_SETTINGS: Record<string, ModuleSettingsDefinition> = {
   warehouse: {
     moduleCode: 'warehouse',
     moduleLabel: '仓储管理',
-    description: '本模块的岗位角色与授权。',
-    tabs: [PERMISSION_TAB],
+    description: '本模块的岗位角色与授权，以及仓储飞书应用凭证、入库多维表同步参数等配置。',
+    tabs: [
+      PERMISSION_TAB,
+      {
+        key: 'feishu',
+        label: '飞书配置',
+        kind: 'custom',
+        component: 'warehouse-feishu',
+        legacyPath: '/warehouse/feishu-config',
+      },
+      // 入库多维表 App Token / Table ID、槽车表、请验表路径等运行时配置
+      // 必须在这里可编辑，不能只留在 core.module_settings 里靠改库维护。
+      // 不加 legacyPath：/warehouse/settings 本身就是本页，加了会自指重定向。
+      RUNTIME(),
+    ],
   },
   procurement: {
     moduleCode: 'procurement',

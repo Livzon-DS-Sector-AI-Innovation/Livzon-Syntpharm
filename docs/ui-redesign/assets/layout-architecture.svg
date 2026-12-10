@@ -1,0 +1,165 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1120 600" width="1120" height="600" font-family="Inter, 'PingFang SC', 'Microsoft YaHei', system-ui, sans-serif">
+  <defs>
+    <linearGradient id="ribbonGrad" x1="0%" y1="0%" x2="100%" y2="0%">
+      <stop offset="0%" stop-color="#E4F2FC"/>
+      <stop offset="100%" stop-color="#F2F8FD"/>
+    </linearGradient>
+    <linearGradient id="accentGrad" x1="0%" y1="0%" x2="100%" y2="0%">
+      <stop offset="0%" stop-color="#2296E6"/>
+      <stop offset="100%" stop-color="#0D7DCB"/>
+    </linearGradient>
+    <filter id="sh" x="-4%" y="-4%" width="108%" height="114%">
+      <feDropShadow dx="0" dy="3" stdDeviation="6" flood-color="#193D53" flood-opacity="0.065"/>
+    </filter>
+  </defs>
+
+  <rect width="1120" height="600" rx="16" fill="#F7F9FB"/>
+  <text x="32" y="40" font-size="20" font-weight="700" fill="#223447">智合平台 · 全站外壳几何规格与六大核心页型骨架</text>
+  <text x="32" y="62" font-size="13" fill="#627486">顶栏 64px · 侧栏 236px (#F3F5F7) · 页边距 28px · 节距 24px · 面板圆角 14px / padding 24px · 跨模块外壳严格一致</text>
+
+  <!-- Left: AppShell Frame -->
+  <g transform="translate(32, 84)">
+    <rect width="630" height="484" rx="14" fill="#FFFFFF" stroke="#DFE7EB" filter="url(#sh)"/>
+
+    <!-- TopNav 64px -->
+    <rect x="0" y="0" width="630" height="52" rx="14" fill="#FFFFFF"/>
+    <rect x="0" y="38" width="630" height="14" fill="#FFFFFF"/>
+    <line x1="0" y1="52" x2="630" y2="52" stroke="#DFE7EB"/>
+    <!-- Brand -->
+    <rect x="14" y="13" width="26" height="26" rx="6" fill="#10328F"/>
+    <text x="20" y="30" font-size="11" font-weight="700" fill="#FFFFFF">LZ</text>
+    <text x="48" y="25" font-size="11" font-weight="700" fill="#10328F">丽珠医药 LIVZON</text>
+    <text x="48" y="38" font-size="9" fill="#627486">珠海保税区丽珠合成制药有限公司</text>
+    <!-- Module Switcher -->
+    <rect x="218" y="12" width="114" height="28" rx="8" fill="#E6F3FC" stroke="#0D7DCB" stroke-opacity="0.3"/>
+    <text x="230" y="30" font-size="11" font-weight="600" fill="#0D7DCB">设备管理 ▾</text>
+    <!-- Search + Right Actions -->
+    <rect x="344" y="12" width="132" height="28" rx="8" fill="#F3F5F7" stroke="#DFE7EB"/>
+    <text x="356" y="30" font-size="10" fill="#627486">搜索功能 / 台账...</text>
+    <circle cx="498" cy="26" r="11" fill="#F3F5F7"/>
+    <circle cx="526" cy="26" r="11" fill="#F3F5F7"/>
+    <circle cx="554" cy="26" r="11" fill="#0D7DCB"/>
+    <text x="550" y="30" font-size="9" font-weight="600" fill="#FFF">张</text>
+    <text x="572" y="30" font-size="11" font-weight="500" fill="#223447">张明远</text>
+    <text x="580" y="11" font-size="9" fill="#0D7DCB" font-weight="600">64px 顶栏</text>
+
+    <!-- Sidebar 236px -->
+    <rect x="0" y="52" width="150" height="432" fill="#F3F5F7"/>
+    <line x1="150" y1="52" x2="150" y2="484" stroke="#DFE7EB"/>
+    <text x="14" y="76" font-size="12" font-weight="700" fill="#0D7DCB">设备管理</text>
+    <text x="90" y="76" font-size="9" fill="#627486">236px 侧栏</text>
+    <text x="14" y="102" font-size="10" font-weight="600" fill="#627486">核心台账</text>
+    <!-- Active Item -->
+    <rect x="10" y="110" width="130" height="32" rx="8" fill="#E6F3FC"/>
+    <rect x="10" y="114" width="3" height="24" rx="2" fill="url(#accentGrad)"/>
+    <text x="22" y="130" font-size="11" font-weight="600" fill="#0D7DCB">设备台账列表</text>
+    <text x="22" y="158" font-size="11" fill="#223447">维护保养计划</text>
+    <text x="22" y="184" font-size="11" fill="#223447">维修工单</text>
+    <text x="14" y="216" font-size="10" font-weight="600" fill="#627486">备件与计量</text>
+    <text x="22" y="238" font-size="11" fill="#223447">备件库存</text>
+    <text x="22" y="264" font-size="11" fill="#223447">计量器具校准</text>
+
+    <!-- Main Canvas -->
+    <rect x="150" y="52" width="480" height="432" fill="#F7F9FB"/>
+    <!-- Unified Ribbon Header -->
+    <rect x="170" y="72" width="440" height="72" rx="14" fill="url(#ribbonGrad)" stroke="#0D7DCB" stroke-opacity="0.14"/>
+    <path d="M530 72 L560 72 L530 144 L500 144 Z" fill="#0D7DCB" opacity="0.06"/>
+    <path d="M565 72 L595 72 L565 144 L535 144 Z" fill="#0D7DCB" opacity="0.04"/>
+    <text x="188" y="102" font-size="16" font-weight="700" fill="#223447">设备台账（28px 页题）</text>
+    <text x="188" y="124" font-size="11" fill="#627486">统一浅 tint 色带页头 + 右缘渐隐斜纹丝带 + 右侧主操作</text>
+    <rect x="514" y="92" width="80" height="32" rx="8" fill="url(#accentGrad)"/>
+    <text x="528" y="112" font-size="11" font-weight="600" fill="#FFFFFF">+ 新增设备</text>
+
+    <!-- KPI Row -->
+    <g transform="translate(170, 158)">
+      <rect x="0" y="0" width="102" height="58" rx="12" fill="#FFFFFF" stroke="#DFE7EB"/>
+      <text x="12" y="22" font-size="10" fill="#627486">设备总数</text>
+      <text x="12" y="44" font-size="16" font-weight="700" fill="#223447">1,284</text>
+
+      <rect x="112" y="0" width="102" height="58" rx="12" fill="#FFFFFF" stroke="#DFE7EB"/>
+      <text x="124" y="22" font-size="10" fill="#627486">运行中</text>
+      <text x="124" y="44" font-size="16" font-weight="700" fill="#18764B">1,142</text>
+
+      <rect x="224" y="0" width="102" height="58" rx="12" fill="#FFFFFF" stroke="#DFE7EB"/>
+      <text x="236" y="22" font-size="10" fill="#627486">计划维护</text>
+      <text x="236" y="44" font-size="16" font-weight="700" fill="#245FC9">86</text>
+
+      <rect x="336" y="0" width="104" height="58" rx="12" fill="#FFFFFF" stroke="#DFE7EB"/>
+      <text x="348" y="22" font-size="10" fill="#627486">异常告警</text>
+      <text x="348" y="44" font-size="16" font-weight="700" fill="#B42318">14</text>
+    </g>
+
+    <!-- Filter + Table Card -->
+    <g transform="translate(170, 230)">
+      <rect x="0" y="0" width="440" height="234" rx="14" fill="#FFFFFF" stroke="#DFE7EB"/>
+      <!-- Toolbar -->
+      <rect x="14" y="14" width="150" height="30" rx="8" fill="#FFFFFF" stroke="#B0BFC8"/>
+      <text x="24" y="33" font-size="10" fill="#627486">搜索设备编号 / 名称</text>
+      <rect x="174" y="14" width="96" height="30" rx="8" fill="#FFFFFF" stroke="#B0BFC8"/>
+      <text x="184" y="33" font-size="10" fill="#223447">所属部门 ▾</text>
+      <rect x="280" y="14" width="84" height="30" rx="8" fill="#FFFFFF" stroke="#B0BFC8"/>
+      <text x="290" y="33" font-size="10" fill="#223447">状态 ▾</text>
+      <!-- Table Header -->
+      <rect x="14" y="54" width="412" height="28" fill="#F7F9FB"/>
+      <text x="24" y="72" font-size="10" font-weight="600" fill="#627486">编号 (tabular-nums)   设备名称            负责人(头像+姓名)    状态</text>
+      <line x1="14" y1="82" x2="426" y2="82" stroke="#DFE7EB"/>
+      <!-- Rows -->
+      <text x="24" y="106" font-size="10" fill="#223447">EQ-2026-001           反应釜 R-101</text>
+      <circle cx="242" cy="102" r="8" fill="#0D7DCB"/><text x="256" y="106" font-size="10" fill="#223447">李工</text>
+      <rect x="352" y="92" width="52" height="20" rx="6" fill="#E8F5ED"/><text x="362" y="105" font-size="9" font-weight="600" fill="#18764B">运行中</text>
+      <line x1="14" y1="120" x2="426" y2="120" stroke="#EDF1F4"/>
+
+      <text x="24" y="144" font-size="10" fill="#223447">EQ-2026-002           离心机 C-204</text>
+      <circle cx="242" cy="140" r="8" fill="#087E88"/><text x="256" y="144" font-size="10" fill="#223447">王华</text>
+      <rect x="352" y="130" width="52" height="20" rx="6" fill="#FFF1DD"/><text x="362" y="143" font-size="9" font-weight="600" fill="#935609">待保养</text>
+      <line x1="14" y1="158" x2="426" y2="158" stroke="#EDF1F4"/>
+
+      <text x="24" y="182" font-size="10" fill="#223447">EQ-2026-003           干燥箱 D-302</text>
+      <circle cx="242" cy="178" r="8" fill="#3D5A80"/><text x="256" y="182" font-size="10" fill="#223447">陈敏</text>
+      <rect x="352" y="168" width="52" height="20" rx="6" fill="#FDE8E8"/><text x="362" y="181" font-size="9" font-weight="600" fill="#B42318">故障停机</text>
+      <!-- Pagination -->
+      <text x="24" y="218" font-size="10" fill="#627486">共 1,284 条 · 行高 44–48px / 正文 14px</text>
+      <rect x="342" y="204" width="22" height="20" rx="6" fill="#0D7DCB"/><text x="350" y="218" font-size="10" fill="#FFF">1</text>
+      <rect x="370" y="204" width="22" height="20" rx="6" fill="#F3F5F7"/><text x="378" y="218" font-size="10" fill="#223447">2</text>
+      <rect x="398" y="204" width="22" height="20" rx="6" fill="#F3F5F7"/><text x="406" y="218" font-size="10" fill="#223447">3</text>
+    </g>
+  </g>
+
+  <!-- Right: 6 Page Archetypes Summary -->
+  <g transform="translate(684, 84)">
+    <rect width="404" height="484" rx="14" fill="#FFFFFF" stroke="#DFE7EB" filter="url(#sh)"/>
+    <text x="20" y="30" font-size="14" font-weight="700" fill="#223447">六大核心页型标准化骨架</text>
+
+    <g transform="translate(20, 48)">
+      <rect x="0" y="0" width="364" height="62" rx="10" fill="#F7F9FB" stroke="#DFE7EB"/>
+      <rect x="12" y="14" width="4" height="34" rx="2" fill="#E14D2A"/>
+      <text x="26" y="26" font-size="12" font-weight="700" fill="#223447">1. 登录页（左右分栏）</text>
+      <text x="26" y="46" font-size="11" fill="#627486">左：园区插画 + 柔和白遮罩 + 公司名 + 朱砂细线 #E14D2A</text>
+
+      <rect x="0" y="72" width="364" height="62" rx="10" fill="#F7F9FB" stroke="#DFE7EB"/>
+      <rect x="12" y="86" width="4" height="34" rx="2" fill="#0D7DCB"/>
+      <text x="26" y="98" font-size="12" font-weight="700" fill="#223447">2. 首页工作台（/home）</text>
+      <text x="26" y="118" font-size="11" fill="#627486">色带问候头 + 14 模块入口网格 + 我的待办 + 系统公告</text>
+
+      <rect x="0" y="144" width="364" height="62" rx="10" fill="#F7F9FB" stroke="#DFE7EB"/>
+      <rect x="12" y="158" width="4" height="34" rx="2" fill="#0D7DCB"/>
+      <text x="26" y="170" font-size="12" font-weight="700" fill="#223447">3. 台账列表页（全站最高频）</text>
+      <text x="26" y="190" font-size="11" fill="#627486">色带页头 + 统计卡 + 上方筛选条 + 内滚表格(44-48px) + 固定分页</text>
+
+      <rect x="0" y="216" width="364" height="62" rx="10" fill="#F7F9FB" stroke="#DFE7EB"/>
+      <rect x="12" y="230" width="4" height="34" rx="2" fill="#0D7DCB"/>
+      <text x="26" y="242" font-size="12" font-weight="700" fill="#223447">4. 表单页 / 抽屉表单</text>
+      <text x="26" y="262" font-size="11" fill="#627486">白卡分组两列 · 标签在上 · 必填/单位明示 · 底部统一动作栏</text>
+
+      <rect x="0" y="288" width="364" height="62" rx="10" fill="#F7F9FB" stroke="#DFE7EB"/>
+      <rect x="12" y="302" width="4" height="34" rx="2" fill="#0D7DCB"/>
+      <text x="26" y="314" font-size="12" font-weight="700" fill="#223447">5. 详情页（面包屑 + 分区）</text>
+      <text x="26" y="334" font-size="11" fill="#627486">色带状态头 + 基础信息栅格 + 关联记录表 + 动态/审批时间线</text>
+
+      <rect x="0" y="360" width="364" height="62" rx="10" fill="#F7F9FB" stroke="#DFE7EB"/>
+      <rect x="12" y="374" width="4" height="34" rx="2" fill="#0D7DCB"/>
+      <text x="26" y="386" font-size="12" font-weight="700" fill="#223447">6. 数据看板页（Dashboard）</text>
+      <text x="26" y="406" font-size="11" fill="#627486">色带页头 + KPI 指标卡 + 梯度柱图/趋势图（禁 3D 装饰）</text>
+    </g>
+  </g>
+</svg>
