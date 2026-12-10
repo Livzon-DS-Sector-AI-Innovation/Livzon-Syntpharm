@@ -34,10 +34,10 @@ logger = logging.getLogger(__name__)
 OPERATIONS = ("投料", "反应", "淬灭", "后处理", "蒸馏", "过滤", "干燥")
 
 #: 单次送给模型的偏差条数，太多会超上下文、太少请求次数过多
-CHUNK_SIZE = 6
+CHUNK_SIZE = 10
 
 #: 同时在跑的模型请求数（模型网关并发有限，别开太大）
-MAX_CONCURRENCY = 3
+MAX_CONCURRENCY = 5
 
 #: 工艺描述上限
 MAX_TEXT_CHARS = 8000

@@ -127,23 +127,26 @@ export function HazopPanel({ reactionId, initialGrid, canUpdate }: HazopPanelPro
       message.info(result.message ?? '已提交内容生成')
       setSubmittingContent(true)
       try {
-        // 轮询到「已有内容填充」或超时；后端是逐批写库，刷新即可看到增量
-        let previous = 0
+        // 后端逐批写库，这里跟着刷新；只有全部补齐才报"完成"，否则如实说"仍在后台"
+        let filled = 0
+        let applicable = 0
         for (let attempt = 0; attempt < POLL_MAX_TIMES; attempt += 1) {
           await new Promise((resolve) => setTimeout(resolve, POLL_INTERVAL_MS))
           if (!alive.current) return
           const snapshot = await fetchHazopGrid(reactionId)
-          const filled = snapshot.nodes.reduce(
+          applicable = snapshot.applicable_count ?? 0
+          filled = snapshot.nodes.reduce(
             (total, node) => total + node.deviations.filter((item) => item.causes).length,
             0,
           )
-          if (filled > previous) {
-            previous = filled
-            await gridQuery.refetch()
-          }
-          if (filled >= (snapshot.applicable_count ?? 0) && filled > 0) break
+          await gridQuery.refetch()
+          if (filled >= applicable && filled > 0) break
         }
-        message.success('内容生成完成（如仍有空白，可再点一次补齐）')
+        if (filled >= applicable && filled > 0) {
+          message.success(`内容生成完成：共 ${filled} 条`)
+        } else {
+          message.warning(`后台仍在生成（已完成 ${filled}/${applicable} 条），稍后点「刷新」查看；页面关闭不会中断`)
+        }
       } finally {
         setSubmittingContent(false)
       }

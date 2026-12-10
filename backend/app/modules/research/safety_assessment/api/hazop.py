@@ -8,6 +8,7 @@ from __future__ import annotations
 
 import logging
 import uuid
+from datetime import UTC, datetime
 from typing import Any
 
 from fastapi import APIRouter, Depends
@@ -33,6 +34,38 @@ HAZOP_CONTENT_JOB = "safety_assessment_hazop_content"
 
 #: 档位 → 统计字段
 _BAND_FIELDS = {"很高": "very_high", "高": "high", "中": "medium", "低": "low"}
+
+#: 任务停滞判定：running 超过该分钟数没有任何推进，视为已死（进程重启/崩溃）
+STALE_JOB_MINUTES = 20
+
+
+async def _fail_stale_job(db: AsyncSession, reaction_id: uuid.UUID) -> None:
+    """把停滞的 running 任务标记为失败，避免一直挡住重新生成。"""
+    job = await repo.get_latest_hazop_job(db, reaction_id)
+    if job is None or job.status != "running":
+        return
+    created = job.created_at
+    if created is None:
+        return
+    if created.tzinfo is None:
+        created = created.replace(tzinfo=UTC)
+    if (datetime.now(UTC) - created).total_seconds() < STALE_JOB_MINUTES * 60:
+        raise AppException(
+            status_code=409,
+            message=(
+                f"已有内容生成任务在进行中（已生成 {job.done}/{job.total} 条），"
+                f"请等待其完成，或 {STALE_JOB_MINUTES} 分钟后再试"
+            ),
+        )
+
+    job.status = "failed"
+    job.error = "任务停滞（可能服务重启），已自动标记失败，可重新生成"
+    job.finished_at = datetime.now(UTC)
+    await db.commit()
+    logger.warning(
+        "hazop stale job marked failed",
+        extra={"biz_module": "research", "reaction_id": str(reaction_id), "job_id": str(job.id)},
+    )
 
 
 def _to_read(deviation: Any) -> schemas.HazopDeviationRead:
@@ -167,9 +200,9 @@ async def generate_hazop_content_api(
     if not applicable:
         raise AppException(status_code=400, message="网格里没有适用的偏差，无法生成内容")
 
-    running = await repo.get_latest_hazop_job(db, reaction_id)
-    if running is not None and running.status == "running":
-        raise AppException(status_code=409, message="已有内容生成任务在进行中，请稍后再试")
+    # 上一次的「running」任务若已停滞（进程崩溃/重启导致），先判失败再允许重跑，
+    # 否则用户会一直看到「已有任务在进行中」却永远没有结果。
+    await _fail_stale_job(db, reaction_id)
 
     job_row = SaHazopJob(
         reaction_id=reaction_id,
@@ -185,11 +218,19 @@ async def generate_hazop_content_api(
     user_id = str(current_user.id)
     job_row_id = job_row.id
 
+    # 必须先提交：后台任务在另一个会话里读这行，只 flush 不 commit 会读不到，
+    # 于是任务直接跳过、状态永远停在 running（曾因此出现「点了没反应」）。
+    await db.commit()
+
     async def _runner(job_id: uuid.UUID) -> dict[str, object]:
         async with async_session_factory() as session:
             target = await session.get(SaHazopJob, job_row_id)
             if target is None:
-                return {"skipped": True}
+                logger.error(
+                    "hazop job row missing in runner",
+                    extra={"biz_module": "research", "reaction_id": str(reaction_id), "job_id": str(job_id)},
+                )
+                return {"missing": True}
             target.job_id = job_id
             await session.commit()
             await hazop_service.generate_content(session, target, user_id)
