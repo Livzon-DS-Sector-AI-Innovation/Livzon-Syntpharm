@@ -90,4 +90,23 @@ async def download_report_template_api(
     )
 
 
+@router.delete(
+    "/report-templates/{template_id}",
+    response_model=schemas.SaTemplateFileListApiResponse,
+    summary="作废报告母本（之后列表会重新播种内置母本）",
+)
+async def delete_report_template_api(
+    template_id: uuid.UUID,
+    current_user: RequiredUser,
+    ctx: PermissionContext = Depends(require_permission(_PERM_TEMPLATE)),
+    db: AsyncSession = Depends(get_db),
+) -> schemas.SaTemplateFileListApiResponse:
+    await report_service.delete_template(db, template_id, current_user.id)
+    await db.commit()
+    # 重新读一次：此时 ensure_template 会补回内置母本，前端无需自己再拉一遍
+    data = await report_service.list_templates(db)
+    await db.commit()
+    return schemas.SaTemplateFileListApiResponse(data=data)
+
+
 __all__ = ["router"]

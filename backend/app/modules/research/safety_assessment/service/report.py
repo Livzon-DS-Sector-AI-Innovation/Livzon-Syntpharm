@@ -46,8 +46,9 @@ from app.modules.research.safety_assessment.constants import (
     WASTE_LABELS,
 )
 from app.modules.research.safety_assessment.schemas import ReportExportResponse, TemplateFileInfo
-from app.modules.research.safety_assessment.service import files, hazop_risk
+from app.modules.research.safety_assessment.service import files, hazop_risk, report_zh
 from app.modules.research.safety_assessment.service import overall as overall_service
+from app.modules.research.safety_assessment.service import thermal as thermal_service
 
 logger = logging.getLogger(__name__)
 
@@ -220,6 +221,10 @@ def render_report(template_bytes: bytes, context: Mapping[str, Any]) -> bytes:
         doc = Document(io.BytesIO(template_bytes))
     except Exception as exc:  # noqa: BLE001 - 上传文件可能是坏包，统一转 400
         raise AppException(status_code=400, message="报告母本不是有效的 docx 文件") from exc
+
+    # 中文键母本（原系统/公司现用版式）先翻译成平台英文路径，再走统一渲染
+    if report_zh.is_chinese_template(doc):
+        report_zh.apply_chinese_template(doc, context)
 
     for table in doc.tables:
         _fill_table(table, context)
@@ -512,6 +517,22 @@ async def build_context(db: AsyncSession, reaction_id: uuid.UUID) -> dict[str, A
         if isinstance(item, dict)
     ]
 
+    # 没跑过完整评估（没有 run 快照）时，用已录入的放热参数**现算**五项评级。
+    # 否则会出现「页面有评级、报告写未评估」的自相矛盾——报告只能比页面更完整，不能更少。
+    live_grading = thermal_service.derive_gbt_ratings(params) if params else None
+    if not indicator_rows and live_grading is not None and live_grading.ratings:
+        indicator_rows = [
+            {
+                "label": item.label,
+                "value": _fmt_number(item.value),
+                "grade_label": item.level or "",
+                "threshold_hint": item.hint or "",
+            }
+            for item in live_grading.ratings
+        ]
+        if live_grading.risk_grade and grade == GRADE_UNKNOWN:
+            grade = live_grading.risk_grade
+
     hazard_rows = [
         {
             "name": h.name,
@@ -622,7 +643,7 @@ async def build_context(db: AsyncSession, reaction_id: uuid.UUID) -> dict[str, A
         "note": "综合等级取热释放（风险矩阵）与 HAZOP 评级中更差的一个；工艺危险度单独列出，不参与综合等级。",
     }
 
-    return {
+    context: dict[str, Any] = {
         "project_name": project.name if project else "",
         "api_name": project.api_name if project else "",
         "cas_number": (project.cas_number if project else None) or "",
@@ -654,6 +675,9 @@ async def build_context(db: AsyncSession, reaction_id: uuid.UUID) -> dict[str, A
         "assessor": assessor or "",
         "assessed_at": _fmt_dt(reaction.assessed_at or (run.finished_at if run else None)),
     }
+    # 中文母本需要的槽位文案（项目介绍、易制毒辨识、热评估导语…）由已有数据即时拼
+    context.update(report_zh.build_zh_values(context))
+    return context
 
 
 # ------------------------------------------------------------------ 母本与导出
@@ -757,8 +781,17 @@ async def replace_template(db: AsyncSession, file: UploadFile, user_id: uuid.UUI
 
     found = {m.group(1).split(".")[0] for m in PLACEHOLDER_RE.finditer(document_text(probe))}
     missing = [key for key in REPORT_KEY_NAMES if key not in found]
-    if missing:
+
+    # 中文键母本（原系统版式）不要求英文键齐全：只要能认出足够多的中文槽位就放行，
+    # 渲染时由 report_zh 翻译。用户不必改母本一个字。
+    zh_found = report_zh.chinese_keys_found(probe)
+    if missing and len(zh_found) < report_zh.ZH_KEY_MIN_HITS:
         raise AppException(status_code=400, message=f"母本缺少占位符：{'、'.join(missing)}")
+    if missing:
+        logger.info(
+            "report template accepted as chinese-keyed",
+            extra={"biz_module": "research", "zh_keys": len(zh_found)},
+        )
 
     object_key = f"{TEMPLATE_KEY_PREFIX}/{uuid.uuid4().hex}.docx"
     await files.store_object(object_key, content, DOCX_CT)
@@ -778,6 +811,9 @@ async def replace_template(db: AsyncSession, file: UploadFile, user_id: uuid.UUI
     template.is_active = True
     template.updated_by = user_id
     await db.flush()
+    # updated_at 是数据库端默认值，flush 后处于过期状态；异步会话里再访问会触发
+    # 懒加载并报 MissingGreenlet，所以先 refresh 再序列化
+    await db.refresh(template)
     logger.info("safety assessment template replaced", extra={"biz_module": "research"})
     return TemplateFileInfo.model_validate(template)
 
@@ -785,6 +821,24 @@ async def replace_template(db: AsyncSession, file: UploadFile, user_id: uuid.UUI
 async def list_templates(db: AsyncSession) -> list[TemplateFileInfo]:
     await ensure_template(db)
     return [TemplateFileInfo.model_validate(t) for t in await repo.list_templates(db, DELIVERABLE_TYPE)]
+
+
+async def delete_template(db: AsyncSession, template_id: uuid.UUID, user_id: uuid.UUID | None = None) -> None:
+    """作废当前母本。
+
+    只做软删除：母本是覆盖式记录，直接物理删会丢审计线索；列表接口在
+    `ensure_template` 里发现没有可用母本时会重新播种内置母本，因此删完仍能导出。
+    """
+    template = await repo.get_template(db, template_id)
+    if template is None:
+        raise AppException(status_code=404, message="报告母本不存在或已删除")
+    template.is_deleted = True
+    template.updated_by = user_id
+    await db.flush()
+    logger.info(
+        "safety assessment template deleted",
+        extra={"biz_module": "research", "template_id": str(template_id)},
+    )
 
 
 async def load_template_file(db: AsyncSession, template_id: uuid.UUID) -> tuple[RdDeliverableTemplate, bytes, str]:

@@ -550,6 +550,10 @@ class TemplateFileInfo(BaseModel):
     deliverable_type: str
     file_name: str | None = None
     file_size: int | None = None
+    #: 对象键：前端据此走附件代理下载母本
+    file_object_key: str | None = None
+    #: 上传/替换时间（母本是覆盖式更新，取 updated_at）
+    updated_at: datetime | None = None
 
 
 ReactionDetail.model_rebuild()

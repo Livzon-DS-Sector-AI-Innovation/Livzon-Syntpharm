@@ -8,6 +8,7 @@ import type {
   SaMaterialInput,
   SaMaterialRead,
   SaOverallRating,
+  SaReportTemplate,
   SaOverviewResponse,
   SaProjectCreateInput,
   SaProjectInfo,
@@ -247,4 +248,19 @@ export async function uploadHeatReport(
     saUrl(`/reactions/${reactionId}/thermal/parse-report`),
     { method: 'POST', body: form },
   )
+}
+
+/** 报告母本列表（无母本时后端会自动播种内置母本） */
+export async function fetchSaReportTemplates(): Promise<SaReportTemplate[]> {
+  return apiFetchData<SaReportTemplate[]>(saUrl('/report-templates'))
+}
+
+/** 上传/替换报告母本 */
+export async function uploadSaReportTemplate(form: FormData): Promise<SaReportTemplate> {
+  return apiFetchData<SaReportTemplate>(saUrl('/report-templates'), { method: 'POST', body: form })
+}
+
+/** 作废当前母本，返回重新播种后的列表 */
+export async function deleteSaReportTemplate(templateId: string): Promise<SaReportTemplate[]> {
+  return apiFetchData<SaReportTemplate[]>(saUrl(`/report-templates/${templateId}`), { method: 'DELETE' })
 }

@@ -1,10 +1,10 @@
 import { getCurrentUser } from '@/actions/auth'
 import { SafetyAssessmentOverview } from '@/components/research'
 import { NoAccessResult } from '@/components/settings'
-import { fetchSafetyOverview } from '@/lib/api/server/research/safety-assessment'
+import { fetchSafetyOverview, fetchSaReportTemplates } from '@/lib/api/server/research/safety-assessment'
 import { PERM } from '@/lib/permissions/codes'
 import { hasPermission } from '@/lib/permissions/server'
-import type { SaOverviewResponse } from '@/types/research/safety-assessment'
+import type { SaOverviewResponse, SaReportTemplate } from '@/types/research/safety-assessment'
 
 export const dynamic = 'force-dynamic'
 
@@ -20,9 +20,10 @@ export default async function SafetyAssessmentPage() {
     return <NoAccessResult title="请先登录" subTitle="登录后即可查看反应安全评估。" />
   }
 
-  const [canRead, canCreateProject] = await Promise.all([
+  const [canRead, canCreateProject, canManageTemplate] = await Promise.all([
     hasPermission(PERM.researchSafetyAssessmentRead),
     hasPermission(PERM.researchProjectCreate),
+    hasPermission(PERM.researchSafetyAssessmentTemplate),
   ])
 
   if (!canRead) {
@@ -39,5 +40,22 @@ export default async function SafetyAssessmentPage() {
     console.warn('反应安全评估总览加载失败:', error)
   }
 
-  return <SafetyAssessmentOverview initialData={initialData} canCreateProject={canCreateProject} />
+  // 报告母本：读失败不影响总览，卡片里会显示空态
+  let templates: SaReportTemplate[] = []
+  if (canManageTemplate) {
+    try {
+      templates = await fetchSaReportTemplates()
+    } catch (error) {
+      console.warn('报告母本加载失败:', error)
+    }
+  }
+
+  return (
+    <SafetyAssessmentOverview
+      initialData={initialData}
+      canCreateProject={canCreateProject}
+      templates={templates}
+      canManageTemplate={canManageTemplate}
+    />
+  )
 }

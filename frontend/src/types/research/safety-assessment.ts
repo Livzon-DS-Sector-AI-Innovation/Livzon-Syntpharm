@@ -565,3 +565,16 @@ export interface SaOverallRating {
   hazop_deviations: number
   note: string
 }
+
+/* ------------------------------------------------------------------ 报告模板 */
+
+/** 报告母本信息，对应后端 TemplateFileInfo */
+export interface SaReportTemplate {
+  id: string
+  name: string
+  deliverable_type: string
+  file_name: string | null
+  file_size: number | null
+  file_object_key: string | null
+  updated_at: string | null
+}

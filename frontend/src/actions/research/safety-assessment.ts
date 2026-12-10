@@ -8,7 +8,10 @@ import {
   createSaReaction,
   deleteSaMaterial,
   deleteSaReaction,
+  deleteSaReportTemplate,
   exportSaReport,
+  fetchSaReportTemplates,
+  uploadSaReportTemplate,
   fetchSaThermalGrading,
   generateHazopGrid,
   patchHazopDeviation,
@@ -24,6 +27,7 @@ import {
 } from '@/lib/api/server/research/safety-assessment'
 import type {
   SaFileKind,
+  SaReportTemplate,
   SaHazopDeviationInput,
   SaGbtThermalResult,
   SaMaterialInput,
@@ -297,5 +301,32 @@ export async function parseHeatReportAction(reactionId: string, formData: FormDa
     return { ok: true, message: '已提交识别，通常 30~60 秒完成' }
   } catch (error) {
     return { ok: false, message: toMessage(error, '上传报告失败') }
+  }
+}
+
+export type SaTemplateActionResult =
+  | { ok: true; templates: SaReportTemplate[] }
+  | { ok: false; message: string }
+
+/** 替换报告母本；成功后直接返回最新列表，前端不必再拉一次 */
+export async function uploadReportTemplateAction(formData: FormData): Promise<SaTemplateActionResult> {
+  try {
+    await uploadSaReportTemplate(formData)
+    const templates = await fetchSaReportTemplates()
+    revalidatePath(LIST_PATH)
+    return { ok: true, templates }
+  } catch (error) {
+    return { ok: false, message: toMessage(error, '上传母本失败') }
+  }
+}
+
+/** 作废当前母本（后端会恢复内置母本） */
+export async function deleteReportTemplateAction(templateId: string): Promise<SaTemplateActionResult> {
+  try {
+    const templates = await deleteSaReportTemplate(templateId)
+    revalidatePath(LIST_PATH)
+    return { ok: true, templates }
+  } catch (error) {
+    return { ok: false, message: toMessage(error, '作废母本失败') }
   }
 }
