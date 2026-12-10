@@ -3,13 +3,10 @@
 from __future__ import annotations
 
 import uuid
-from decimal import Decimal
-from typing import TYPE_CHECKING, Any
-
-if TYPE_CHECKING:
-    from app.platform.identity.models import User
 from datetime import datetime
+from decimal import Decimal
 from enum import StrEnum
+from typing import Any
 
 from sqlalchemy import (
     JSON,
@@ -1177,9 +1174,7 @@ class WorkActivityHazard(BaseModel):
     residual_risk: Mapped[str] = mapped_column(String(20), nullable=False, comment="残余风险 key")
     residual_risk_label: Mapped[str] = mapped_column(String(50), nullable=False, comment="残余风险中文标签")
     control_level: Mapped[str] = mapped_column(String(100), nullable=False, comment="管控层级（部门单选）")
-    execution_level: Mapped[str] = mapped_column(
-        String(20), nullable=False, comment="执行层级 key（车间、部门级/班组级）"
-    )
+    execution_level: Mapped[str] = mapped_column(String(20), nullable=False)
 
 
 class EquipmentFacilityHazard(BaseModel):
@@ -1217,9 +1212,7 @@ class EquipmentFacilityHazard(BaseModel):
     residual_risk: Mapped[str] = mapped_column(String(20), nullable=False, comment="残余风险 key")
     residual_risk_label: Mapped[str] = mapped_column(String(50), nullable=False, comment="残余风险中文标签")
     control_level: Mapped[str] = mapped_column(String(100), nullable=False, comment="管控层级（部门单选）")
-    execution_level: Mapped[str] = mapped_column(
-        String(20), nullable=False, comment="执行层级 key（车间、部门/班组长）"
-    )
+    execution_level: Mapped[str] = mapped_column(String(20), nullable=False)
     remarks: Mapped[str] = mapped_column(Text, nullable=False, comment="备注")
 
 
@@ -1821,7 +1814,6 @@ class EhsChange(BaseModel):
     notes: Mapped[str | None] = mapped_column(Text, nullable=True, comment="备注")
 
     # ── 关系 ──
-    applicant: Mapped[User | None] = relationship("app.platform.identity.models.User", foreign_keys=[applicant_id])
     linked_safety_check: Mapped[SafetyCheck | None] = relationship("SafetyCheck", foreign_keys=[linked_safety_check_id])
 
 

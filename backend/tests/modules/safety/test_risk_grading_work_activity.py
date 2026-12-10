@@ -14,6 +14,7 @@ import pytest
 from fastapi import FastAPI
 from httpx import ASGITransport, AsyncClient
 from sqlalchemy import update
+from sqlalchemy.ext.asyncio import AsyncSession
 
 BASE_URL = "/api/v1/safety/work-activity-hazards"
 
@@ -443,8 +444,9 @@ class TestOptionEnforcement:
         assert data["residual_risk_label"] == label
 
 
-# ── #180：编辑 / 软删除 / 筛选 / .xlsx 导出 ─────────────────────────────
+# ── #180：编辑 / 软删除 / 筛选 / .xlsx 导出（异步任务 + 轮询 + 下载） ──
 
+import asyncio  # noqa: E402
 from io import BytesIO  # noqa: E402
 
 import openpyxl  # noqa: E402
@@ -452,8 +454,23 @@ from sqlalchemy import select  # noqa: E402
 
 from app.modules.safety.api.permission_map import SAFETY_RESOURCE_CODES, resolve_code  # noqa: E402
 from app.modules.safety.models import WorkActivityHazard  # noqa: E402
+from app.modules.safety.service.risk_grading import WorkActivityHazardService  # noqa: E402
 
-EXPORT_URL = f"{BASE_URL}/export"
+EXPORT_JOBS_URL = f"{BASE_URL}/export-jobs"
+SAFETY_JOBS_URL = "/api/v1/safety/jobs"
+
+
+async def wait_export_job(client: AsyncClient, job_id: str) -> dict[str, Any]:
+    """轮询导出任务直到离开 running（生成量大时请求内不再等待，任务在后台跑）。"""
+    for _ in range(50):
+        poll = await client.get(f"{SAFETY_JOBS_URL}/{job_id}")
+        assert poll.status_code == 200, poll.text
+        state = cast(dict[str, Any], poll.json()["data"])
+        if state["status"] != "running":
+            return state
+        await asyncio.sleep(0.1)
+    pytest.fail("导出任务在轮询窗口内未完成")
+
 
 EXPORT_HEADERS = [
     "序号",
@@ -673,21 +690,36 @@ class TestWorkActivityHazardFilters:
 
 
 class TestWorkActivityHazardExport:
-    async def test_export_returns_xlsx_with_chinese_headers_and_filtered_rows(self, auth_client: AsyncClient) -> None:
+    async def test_export_job_returns_xlsx_with_chinese_headers_and_filtered_rows(
+        self,
+        auth_client: AsyncClient,
+        fake_export_storage: dict[str, tuple[bytes, str]],
+        export_job_session: AsyncSession,
+    ) -> None:
         await create_variant(auth_client, position_location="导出命中岗", control_level="201车间")
         await create_variant(auth_client, position_location="导出排除岗", control_level="101车间")
 
-        response = await auth_client.get(EXPORT_URL, params={"control_level": "201车间"})
+        accepted = await auth_client.post(EXPORT_JOBS_URL, json={"control_level": "201车间"})
 
-        assert response.status_code == 200, response.text
-        assert response.headers["content-type"].startswith(
+        assert accepted.status_code == 202, accepted.text
+        job_id = accepted.json()["data"]["job_id"]
+
+        state = await wait_export_job(auth_client, job_id)
+        assert state["status"] == "done", state
+        assert state["result"]["filename"].startswith("作业活动危险源台账_")
+        assert state["result"]["object_key"] in fake_export_storage
+
+        download = await auth_client.get(f"{SAFETY_JOBS_URL}/{job_id}/download")
+
+        assert download.status_code == 200, download.text
+        assert download.headers["content-type"].startswith(
             "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
         )
-        disposition = response.headers["content-disposition"]
+        disposition = download.headers["content-disposition"]
         assert "attachment" in disposition.lower()
         assert ".xlsx" in disposition
 
-        workbook = openpyxl.load_workbook(BytesIO(response.content))
+        workbook = openpyxl.load_workbook(BytesIO(download.content))
         sheet = workbook.active
         headers = [cell.value for cell in sheet[1]]
         assert headers == EXPORT_HEADERS
@@ -696,7 +728,12 @@ class TestWorkActivityHazardExport:
         assert str(sheet.cell(row=2, column=10).value) == "270"
         assert sheet.cell(row=2, column=11).value == "3级"
 
-    async def test_export_honors_keyword_and_combined_filters(self, auth_client: AsyncClient) -> None:
+    async def test_export_job_honors_keyword_and_combined_filters(
+        self,
+        auth_client: AsyncClient,
+        fake_export_storage: dict[str, tuple[bytes, str]],
+        export_job_session: AsyncSession,
+    ) -> None:
         await create_variant(
             auth_client,
             position_location="组合命中岗",
@@ -712,21 +749,63 @@ class TestWorkActivityHazardExport:
             residual_risk="level_3",
         )
 
-        response = await auth_client.get(
-            EXPORT_URL,
-            params={"keyword": "组合关键字", "control_level": "201车间", "residual_risk": "level_2"},
+        accepted = await auth_client.post(
+            EXPORT_JOBS_URL,
+            json={"keyword": "组合关键字", "control_level": "201车间", "residual_risk": "level_2"},
         )
+        assert accepted.status_code == 202, accepted.text
+        job_id = accepted.json()["data"]["job_id"]
+        await wait_export_job(auth_client, job_id)
 
-        assert response.status_code == 200, response.text
-        sheet = openpyxl.load_workbook(BytesIO(response.content)).active
+        download = await auth_client.get(f"{SAFETY_JOBS_URL}/{job_id}/download")
+
+        assert download.status_code == 200, download.text
+        sheet = openpyxl.load_workbook(BytesIO(download.content)).active
         assert sheet.max_row == 2
         assert sheet.cell(row=2, column=2).value == "组合命中岗"
 
-    async def test_export_route_is_authorized_as_read_only(self) -> None:
+    async def test_export_submit_requires_authentication(self, anonymous_client: AsyncClient) -> None:
+        response = await anonymous_client.post(EXPORT_JOBS_URL, json={})
+
+        assert response.status_code == 401, response.text
+
+    async def test_unknown_export_job_returns_404(self, auth_client: AsyncClient) -> None:
+        missing = str(uuid.uuid4())
+
+        state = await auth_client.get(f"{SAFETY_JOBS_URL}/{missing}")
+        assert state.status_code == 404, state.text
+
+        download = await auth_client.get(f"{SAFETY_JOBS_URL}/{missing}/download")
+        assert download.status_code == 404, download.text
+
+    async def test_failed_export_job_reports_error_and_rejects_download(
+        self,
+        auth_client: AsyncClient,
+        monkeypatch: pytest.MonkeyPatch,
+        fake_export_storage: dict[str, tuple[bytes, str]],
+    ) -> None:
+        async def _boom(self: WorkActivityHazardService, **_: Any) -> bytes:
+            raise RuntimeError("生成失败")
+
+        monkeypatch.setattr(WorkActivityHazardService, "export_hazards", _boom)
+
+        accepted = await auth_client.post(EXPORT_JOBS_URL, json={})
+        assert accepted.status_code == 202, accepted.text
+        job_id = accepted.json()["data"]["job_id"]
+
+        state = await wait_export_job(auth_client, job_id)
+        assert state["status"] == "failed", state
+        assert state["error"]
+
+        download = await auth_client.get(f"{SAFETY_JOBS_URL}/{job_id}/download")
+        assert download.status_code == 400, download.text
+        assert fake_export_storage == {}
+
+    def test_export_submit_route_is_authorized_as_read_only(self) -> None:
         read_code, _write_code = SAFETY_RESOURCE_CODES["work-activity-hazards"]
 
-        assert resolve_code("GET", "/api/v1/safety/work-activity-hazards/export") == read_code
-        assert resolve_code("GET", "/api/v1/safety/work-activity-hazards/export/") == read_code
+        assert resolve_code("POST", "/api/v1/safety/work-activity-hazards/export-jobs") == read_code
+        assert resolve_code("POST", "/api/v1/safety/work-activity-hazards/export-jobs/") == read_code
 
 
 class TestWorkActivityHazardDetail:

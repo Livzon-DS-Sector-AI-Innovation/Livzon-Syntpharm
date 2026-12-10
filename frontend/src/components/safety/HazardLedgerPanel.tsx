@@ -6,8 +6,7 @@ import {
   useMemo,
   useCallback,
   useRef } from 'react'
-import { useQuery,
-  useQueryClient } from '@tanstack/react-query'
+import { useQuery } from '@tanstack/react-query'
 import { useRouter } from 'next/navigation'
 import {
   Table,
@@ -45,6 +44,8 @@ import { RISK_LEVEL_OPTIONS } from '@/types/safety'
 import { UserLabel } from '@/components/common/UserAvatar'
 import dayjs from 'dayjs'
 import { statusPill } from '@/components/safety/sharedStyles'
+import { useListRefresh } from '@/hooks/useListRefresh'
+import { queryKeys } from '@/lib/query/keys'
 
 const { Text } = Typography
 const { RangePicker } = DatePicker
@@ -120,7 +121,7 @@ const EMPTY_LEDGER_STATS: HazardLedgerStats = {
 }
 
 export default function HazardLedgerPanel() {
-  const queryClient = useQueryClient()
+  const refreshQueries = useListRefresh()
   const router = useRouter()
   const { message: msgApi } = useAppError()
   const [queryParams, setQueryParams] = useState({ page: 1, page_size: 20 })
@@ -215,7 +216,7 @@ export default function HazardLedgerPanel() {
   // ── 风险等级分布计数：随筛选加载，删除后失效重取 ──
   // 不传 risk_level：否则统计被收窄为单一等级，其余药丸归零
   const { data: stats = EMPTY_LEDGER_STATS } = useQuery({
-    queryKey: ['hazard-identifications-ledger-stats', department, position, dateRange],
+    queryKey: [...queryKeys.hazardIdentificationsLedgerStats, department, position, dateRange],
     queryFn: async () =>
       (await getHILedgerStats({
         department,
@@ -226,11 +227,11 @@ export default function HazardLedgerPanel() {
   })
 
   const refreshStats = useCallback(() => {
-    void queryClient.invalidateQueries({ queryKey: ['hazard-identifications-ledger-stats'] })
-  }, [queryClient])
+    void refreshQueries([queryKeys.hazardIdentificationsLedgerStats])
+  }, [refreshQueries])
 
   const { data: queryData, isLoading: queryLoading } = useQuery({
-    queryKey: ['hazard-identifications-panel', queryParams, department, position, riskLevel, dateRange, searchKeyword, sortField, sortOrder],
+    queryKey: [...queryKeys.hazardIdentificationsPanel, queryParams, department, position, riskLevel, dateRange, searchKeyword, sortField, sortOrder],
     queryFn: async () => {
       const res = await getHazardIdentifications({
         ...queryParams,
@@ -272,14 +273,14 @@ export default function HazardLedgerPanel() {
     setSearchApplied(true)
     setSelectedRowKeys([])
     setQueryParams({ page: 1, page_size: queryParams.page_size })
-    queryClient.invalidateQueries({ queryKey: ['hazard-identifications-panel'] })
+    refreshQueries([queryKeys.hazardIdentificationsPanel])
   }
 
   const handleSearchBack = () => {
     setSearchKeyword('')
     setKeyword('')
     setSearchApplied(false)
-    queryClient.invalidateQueries({ queryKey: ['hazard-identifications-panel'] })
+    refreshQueries([queryKeys.hazardIdentificationsPanel])
   }
 
   // ── 排序切换 ──
@@ -338,7 +339,7 @@ export default function HazardLedgerPanel() {
           msgApi.warning(`删除完成：${succeeded} 条成功，${failed} 条失败`)
         }
         setSelectedRowKeys([])
-        await queryClient.invalidateQueries({ queryKey: ['hazard-identifications-panel'] })
+        await refreshQueries([queryKeys.hazardIdentificationsPanel])
         refreshStats()
         setDeleting(false)
       },

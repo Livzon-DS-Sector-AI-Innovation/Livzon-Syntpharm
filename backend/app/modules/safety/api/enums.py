@@ -89,7 +89,7 @@ enums_router = APIRouter()
 async def get(current_user: RequiredUser) -> Any:
     """获取安全模块的所有枚举值选项"""
 
-    return SafetyEnumsApiResponse(
+    return build_response(
         data={
             "check_types": CHECK_TYPE_OPTIONS,
             "hazard_types": HAZARD_TYPE_OPTIONS,
