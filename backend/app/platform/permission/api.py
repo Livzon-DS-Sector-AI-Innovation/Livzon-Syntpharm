@@ -26,7 +26,7 @@ from app.core.deps import (
 )
 from app.core.exceptions import BadRequestException, DuplicateException, ForbiddenException, NotFoundException
 from app.core.response import ApiResponse, build_response
-from app.platform.audit.service import record_audit_log
+from app.platform.audit.public_api import record_audit_log
 from app.platform.identity.models import User
 from app.platform.permission.cache import evict_user_permission_cache
 from app.platform.permission.constants import (

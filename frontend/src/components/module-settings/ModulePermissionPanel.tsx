@@ -30,6 +30,7 @@ import {
   fetchPermissionTree,
   fetchRoles,
 } from '@/actions/permission'
+import { DataUnavailable } from '@/components/common/DataUnavailable'
 import { UserLabel } from '@/components/common/UserAvatar'
 import { PersonMultiSelect } from '@/components/common/PersonSelect'
 import {
@@ -99,12 +100,22 @@ export default function ModulePermissionPanel({
   const [delegateCandidates, setDelegateCandidates] = useState<Array<{ id: string; name: string }>>([])
   const [assigningDelegate, setAssigningDelegate] = useState(false)
 
-  const { data: roles = [], isLoading: rolesLoading } = useQuery({
+  const {
+    data: roles = [],
+    isLoading: rolesLoading,
+    error: rolesError,
+    refetch: refetchRoles,
+  } = useQuery({
     queryKey: ['module-roles', moduleCode],
     queryFn: () => fetchRoles(moduleCode),
   })
 
-  const { data: grants = [], isLoading: grantsLoading } = useQuery({
+  const {
+    data: grants = [],
+    isLoading: grantsLoading,
+    error: grantsError,
+    refetch: refetchGrants,
+  } = useQuery({
     queryKey: ['module-grants', moduleCode],
     queryFn: () => fetchGrants(undefined, moduleCode),
   })
@@ -573,7 +584,9 @@ export default function ModulePermissionPanel({
           title="模块代表"
           extra={
             <span className="text-[12px] text-[var(--color-steel)]">
-              共 {delegateGrants.filter((grant) => grant.status === 'active').length} 名
+              {grantsError
+                ? '—'
+                : `共 ${delegateGrants.filter((grant) => grant.status === 'active').length} 名`}
             </span>
           }
           className={SECTION_CARD_CLASS}
@@ -609,7 +622,13 @@ export default function ModulePermissionPanel({
               dataSource={delegateGrants}
               pagination={{ pageSize: 10, size: 'small', hideOnSinglePage: true, showSizeChanger: false }}
               scroll={{ x: 'max-content' }}
-              locale={{ emptyText: '尚未指派模块代表' }}
+              locale={{
+                emptyText: grantsError ? (
+                  <DataUnavailable compact error={grantsError} onRetry={() => void refetchGrants()} />
+                ) : (
+                  '尚未指派模块代表'
+                ),
+              }}
             />
           </div>
         </SettingsListCard>
@@ -617,7 +636,11 @@ export default function ModulePermissionPanel({
 
       <SettingsListCard
         title="岗位角色"
-        extra={<span className="text-[12px] text-[var(--color-steel)]">共 {jobRoles.length} 个</span>}
+        extra={
+          <span className="text-[12px] text-[var(--color-steel)]">
+            {rolesError ? '—' : `共 ${jobRoles.length} 个`}
+          </span>
+        }
         toolbar={
           <div className="flex w-full flex-wrap items-center justify-between gap-2">
             <div className="flex flex-wrap items-center gap-2">
@@ -629,7 +652,9 @@ export default function ModulePermissionPanel({
                 onChange={(event) => setRoleKeyword(event.target.value)}
                 style={{ width: 240 }}
               />
-              <span className="text-[12px] text-[var(--color-steel)]">筛选出 {visibleRoles.length} 个</span>
+              <span className="text-[12px] text-[var(--color-steel)]">
+                {rolesError ? '—' : `筛选出 ${visibleRoles.length} 个`}
+              </span>
             </div>
             <div className="ml-auto">
               <Button type="primary" icon={<PlusOutlined />} disabled={!canManage} onClick={openCreateRole}>
@@ -650,7 +675,9 @@ export default function ModulePermissionPanel({
           rowClassName="module-perm-row"
           pagination={{ pageSize: 10, size: 'small', hideOnSinglePage: true, showSizeChanger: false }}
           locale={{
-            emptyText: roles.length === 0 ? (
+            emptyText: rolesError ? (
+              <DataUnavailable compact error={rolesError} onRetry={() => void refetchRoles()} />
+            ) : roles.length === 0 ? (
               <Empty
                 image={Empty.PRESENTED_IMAGE_SIMPLE}
                 description="还没有岗位角色"
@@ -668,7 +695,11 @@ export default function ModulePermissionPanel({
 
       <SettingsListCard
         title="授权"
-        extra={<span className="text-[12px] text-[var(--color-steel)]">共 {grants.length} 条</span>}
+        extra={
+          <span className="text-[12px] text-[var(--color-steel)]">
+            {grantsError ? '—' : `共 ${grants.length} 条`}
+          </span>
+        }
         toolbar={
           <div className="flex w-full flex-wrap items-center justify-between gap-2">
             <div className="flex flex-wrap items-center gap-2">
@@ -694,7 +725,9 @@ export default function ModulePermissionPanel({
                 showSearch
                 optionFilterProp="label"
               />
-              <span className="text-[12px] text-[var(--color-steel)]">筛选出 {visibleGrants.length} 条</span>
+              <span className="text-[12px] text-[var(--color-steel)]">
+                {grantsError ? '—' : `筛选出 ${visibleGrants.length} 条`}
+              </span>
             </div>
             <div className="ml-auto">
               <Button
@@ -720,7 +753,9 @@ export default function ModulePermissionPanel({
           rowClassName="module-perm-row"
           pagination={{ pageSize: 10, size: 'small', hideOnSinglePage: true, showSizeChanger: false }}
           locale={{
-            emptyText: grants.length === 0 ? (
+            emptyText: grantsError ? (
+              <DataUnavailable compact error={grantsError} onRetry={() => void refetchGrants()} />
+            ) : grants.length === 0 ? (
               <Empty image={Empty.PRESENTED_IMAGE_SIMPLE} description="还没有授权">
                 <Button
                   size="small"
