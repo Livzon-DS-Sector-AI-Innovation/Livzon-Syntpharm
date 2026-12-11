@@ -1,5 +1,4 @@
 import { AppShell } from "@/components/layout/AppShell"
-import { AntdProvider } from "@/components/AntdProvider"
 import { getCurrentUser } from "@/actions/auth"
 import { getPermissionView } from "@/lib/permissions/server"
 import { getExternalMenuLinks } from "@/lib/registration/external"
@@ -30,16 +29,14 @@ export default async function DashboardLayout({
   const externalLinks = getExternalMenuLinks()
 
   return (
-    <AntdProvider>
-      <AppShell
-        permissionView={permissionView}
-        externalLinks={externalLinks}
-        userId={user.id}
-        userName={user.name}
-        avatarUrl={user.avatar_url}
-      >
-        {children}
-      </AppShell>
-    </AntdProvider>
+    <AppShell
+      permissionView={permissionView}
+      externalLinks={externalLinks}
+      userId={user.id}
+      userName={user.name}
+      avatarUrl={user.avatar_url}
+    >
+      {children}
+    </AppShell>
   )
 }

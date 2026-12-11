@@ -1,6 +1,6 @@
 'use client'
 
-import ReactECharts from 'echarts-for-react'
+import { EChart } from '@/components/ui/charts'
 import type { EChartsOption } from 'echarts'
 import { Empty } from 'antd'
 import type { DeviationLedgerStatistics } from '@/types/quality'
@@ -108,7 +108,7 @@ function DepartmentBarChart({ data }: { data: { name: string; value: number }[] 
   // 部门条数越多越高，避免 10 条时挤在 300px 内
   const height = Math.max(300, data.length * 34)
 
-  return <ReactECharts option={option} style={{ height }} opts={{ renderer: 'svg' }} notMerge />
+  return <EChart ariaLabel="偏差按部门分布" option={option} height={height} />
 }
 
 function StatusDonutChart({ data }: { data: { name: string; value: number }[] }) {
@@ -142,5 +142,5 @@ function StatusDonutChart({ data }: { data: { name: string; value: number }[] })
     ],
   }
 
-  return <ReactECharts option={option} style={{ height: 320 }} opts={{ renderer: 'svg' }} notMerge />
+  return <EChart ariaLabel="偏差按状态分布" option={option} height={320} />
 }
