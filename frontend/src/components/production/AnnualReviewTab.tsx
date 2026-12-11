@@ -1,11 +1,19 @@
 'use client'
 
 import { useQuery } from '@tanstack/react-query'
-import { Card, Row, Col, Statistic, Table, Spin, Empty, Alert, Button, Tag } from 'antd'
+import { Alert, Button, Col, Empty, Row, Spin, theme } from 'antd'
 import { ArrowUpOutlined, ArrowDownOutlined, DownloadOutlined } from '@ant-design/icons'
-import type { MonthlyTrend, WorkshopRanking } from "@/types/product-output";
-import ReactECharts from 'echarts-for-react'
 import type { EChartsOption } from 'echarts'
+import {
+  DataTable,
+  SectionCard,
+  StatCard,
+  StatRow,
+  StatusBadge,
+  type DataTableColumn,
+} from '@/components/ui'
+import { EChart } from '@/components/ui/charts'
+import type { MonthlyTrend, WorkshopRanking } from '@/types/product-output'
 import { fetchAnnualReview, fetchExportAnnualReview } from '@/actions/product-output'
 import type { AnnualReviewData, TopProduct } from '@/types/product-output'
 
@@ -14,6 +22,7 @@ interface Props {
 }
 
 export default function AnnualReviewTab({ year }: Props) {
+  const { token } = theme.useToken()
   const { data, isLoading: loading, error: queryError } = useQuery({
     queryKey: ['annual-review', year],
     queryFn: async () => {
@@ -26,8 +35,6 @@ export default function AnnualReviewTab({ year }: Props) {
   })
 
   const error = queryError?.message || null
-
-
 
   const handleExport = async () => {
     try {
@@ -48,14 +55,14 @@ export default function AnnualReviewTab({ year }: Props) {
 
   if (loading) {
     return (
-      <div className="flex items-center justify-center h-64">
+      <div className="flex h-64 items-center justify-center">
         <Spin size="large" />
       </div>
     )
   }
 
   if (error) {
-    return <Alert title={error} type="error" showIcon />
+    return <Alert message={error} type="error" showIcon />
   }
 
   if (!data) {
@@ -66,15 +73,33 @@ export default function AnnualReviewTab({ year }: Props) {
   const safeOverview = overview || { total_weight: 0, previous_year_weight: 0, weight_yoy: 0, total_batches: 0, previous_year_batches: 0, batch_yoy: 0, active_workshops: 0, active_products: 0 }
   const safeWorkshopRanking = workshop_ranking || []
   const safeTopProducts = top_products || []
+  const hasTrend = (monthly_trend || []).length > 0
 
-  // 月度趋势图配置
-  const trendOption = {
+  /** 同比：箭头 + 百分比，颜色只表达语义（增长=success / 下降=error） */
+  const renderYoy = (value: number) => (
+    <span
+      className={`ml-2 text-xs font-normal ${
+        value >= 0 ? 'text-[var(--ant-color-success)]' : 'text-[var(--ant-color-error)]'
+      }`}
+    >
+      {value >= 0 ? <ArrowUpOutlined /> : <ArrowDownOutlined />} {Math.abs(value)}%
+    </span>
+  )
+
+  // 月度趋势图配置（两系列用线型区分：当年实线、去年虚线）
+  const trendOption: EChartsOption = {
     tooltip: {
       trigger: 'axis',
-      formatter: (params: Array<{ name: string; value: number; marker: string; seriesName: string }>) => {
-        const month = params[0].name
-        let html = `<strong>${month}月</strong><br/>`
-        params.forEach((p: { name: string; value: number; marker: string; seriesName: string }) => {
+      formatter: (params: unknown) => {
+        const list = (Array.isArray(params) ? params : [params]) as Array<{
+          name: string
+          value: number
+          marker: string
+          seriesName: string
+        }>
+        if (list.length === 0) return ''
+        let html = `<strong>${list[0].name}月</strong><br/>`
+        list.forEach((p) => {
           html += `${p.marker} ${p.seriesName}: ${p.value.toLocaleString()} kg<br/>`
         })
         return html
@@ -99,26 +124,26 @@ export default function AnnualReviewTab({ year }: Props) {
         type: 'line',
         data: (monthly_trend || []).map((m: MonthlyTrend) => m.current_year_weight),
         smooth: true,
-        itemStyle: { color: '#5645d4' },
       },
       {
         name: `${year - 1}年`,
         type: 'line',
         data: (monthly_trend || []).map((m: MonthlyTrend) => m.previous_year_weight),
         smooth: true,
-        itemStyle: { color: '#1aae39' },
         lineStyle: { type: 'dashed' },
       },
     ],
   }
 
   // 车间排名图配置
-  const rankingOption = {
+  const rankingOption: EChartsOption = {
     tooltip: {
       trigger: 'axis',
       axisPointer: { type: 'shadow' },
-      formatter: (params: Array<{ name: string; value: number }>) => {
-        const p = params[0]
+      formatter: (params: unknown) => {
+        const list = (Array.isArray(params) ? params : [params]) as Array<{ name: string; value: number }>
+        const p = list[0]
+        if (!p) return ''
         const item = (workshop_ranking || []).find((w: WorkshopRanking) => w.workshop === p.name)
         return `<strong>${p.name}</strong><br/>产量: ${p.value.toLocaleString()} kg<br/>批次: ${item?.batch_count || 0}`
       },
@@ -136,16 +161,11 @@ export default function AnnualReviewTab({ year }: Props) {
       {
         type: 'bar',
         data: (workshop_ranking || []).map((w: WorkshopRanking) => w.total_weight).reverse(),
-        itemStyle: {
-          color: (params: { dataIndex: number }) => {
-            const colors = ['#5645d4', '#1aae39', '#dd5b00', '#e03131', '#13c2c2']
-            return colors[params.dataIndex % colors.length]
-          },
-        },
+        // 第二编码：直接标注数值，不依赖颜色
         label: {
           show: true,
           position: 'right',
-          formatter: (params: { value: number }) => `${params.value.toLocaleString()} kg`,
+          formatter: (params: { value?: unknown }) => `${Number(params.value).toLocaleString()} kg`,
         },
       },
     ],
@@ -171,43 +191,38 @@ export default function AnnualReviewTab({ year }: Props) {
         avoidLabelOverlap: true,
         itemStyle: {
           borderRadius: 6,
-          borderColor: '#fff',
+          borderColor: token.colorBgContainer,
           borderWidth: 2,
         },
         label: {
           show: true,
-          formatter: '{b}\n{d}%',
+          formatter: '{b}\n{c} kg ({d}%)',
           fontSize: 11,
         },
         emphasis: {
           label: { show: true, fontSize: 14, fontWeight: 'bold' },
         },
-        data: (top_products || []).map((p: TopProduct, i: number) => ({
+        data: (top_products || []).map((p: TopProduct) => ({
           name: `${p.product_name}(${p.workshop})`,
           value: p.total_weight,
-          itemStyle: {
-            color: ['#5645d4', '#1aae39', '#dd5b00', '#e03131', '#13c2c2', '#8b5cf6', '#f59e0b', '#0075de', '#ff64c8', '#2a9d99'][i % 10],
-          },
         })),
       },
     ],
   }
 
   // TOP产品表格列
-  const topProductColumns = [
+  const topProductColumns: DataTableColumn<TopProduct>[] = [
     {
       title: '排名',
       dataIndex: 'rank',
       key: 'rank',
       width: 80,
-      render: (rank: number) => {
-        const colors = ['#f59e0b', '#9ca3af', '#d97706']
-        return (
-          <Tag color={rank <= 3 ? colors[rank - 1] : 'default'}>
-            {rank}
-          </Tag>
-        )
-      },
+      render: (rank: number) =>
+        rank <= 3 ? (
+          <StatusBadge tone="brand">{rank}</StatusBadge>
+        ) : (
+          <span className="tabular-nums">{rank}</span>
+        ),
     },
     {
       title: '产品名称',
@@ -243,103 +258,86 @@ export default function AnnualReviewTab({ year }: Props) {
   ]
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-4">
       {/* 年度概览卡片 */}
-      <Row gutter={[16, 16]}>
-        <Col xs={24} sm={12} lg={6}>
-          <Card>
-            <Statistic
-              title="年度总产量"
-              value={safeOverview.total_weight}
-              suffix="kg"
-              precision={0}
-              styles={{ content: { color: '#5645d4' } }}
-            />
-            <div className="mt-2">
-              {safeOverview.weight_yoy >= 0 ? (
-                <span className="text-green-600 text-sm">
-                  <ArrowUpOutlined /> {safeOverview.weight_yoy}% 同比
-                </span>
-              ) : (
-                <span className="text-red-600 text-sm">
-                  <ArrowDownOutlined /> {Math.abs(safeOverview.weight_yoy)}% 同比
-                </span>
-              )}
-            </div>
-          </Card>
-        </Col>
-        <Col xs={24} sm={12} lg={6}>
-          <Card>
-            <Statistic
-              title="年度总批次"
-              value={safeOverview.total_batches}
-              styles={{ content: { color: '#1aae39' } }}
-            />
-            <div className="mt-2">
-              {safeOverview.batch_yoy >= 0 ? (
-                <span className="text-green-600 text-sm">
-                  <ArrowUpOutlined /> {safeOverview.batch_yoy}% 同比
-                </span>
-              ) : (
-                <span className="text-red-600 text-sm">
-                  <ArrowDownOutlined /> {Math.abs(safeOverview.batch_yoy)}% 同比
-                </span>
-              )}
-            </div>
-          </Card>
-        </Col>
-        <Col xs={24} sm={12} lg={6}>
-          <Card>
-            <Statistic
-              title="活跃车间"
-              value={safeOverview.active_workshops}
-              suffix="个"
-              styles={{ content: { color: '#dd5b00' } }}
-            />
-          </Card>
-        </Col>
-        <Col xs={24} sm={12} lg={6}>
-          <Card>
-            <Statistic
-              title="活跃产品"
-              value={safeOverview.active_products}
-              suffix="个"
-              styles={{ content: { color: '#13c2c2' } }}
-            />
-          </Card>
-        </Col>
-      </Row>
+      <StatRow columns={4}>
+        <StatCard
+          label="年度总产量"
+          tone="brand"
+          value={
+            <>
+              {safeOverview.total_weight.toLocaleString()}
+              <span className="ml-1 text-sm text-[var(--text-tertiary)]">kg</span>
+              {renderYoy(safeOverview.weight_yoy)}
+            </>
+          }
+        />
+        <StatCard
+          label="年度总批次"
+          tone="success"
+          value={
+            <>
+              {safeOverview.total_batches}
+              {renderYoy(safeOverview.batch_yoy)}
+            </>
+          }
+        />
+        <StatCard label="活跃车间" value={safeOverview.active_workshops} suffix="个" tone="warning" />
+        <StatCard label="活跃产品" value={safeOverview.active_products} suffix="个" tone="brand" />
+      </StatRow>
 
       {/* 月度趋势图 */}
-      <Card title="月度产量趋势" extra={<Button icon={<DownloadOutlined />} onClick={handleExport}>导出Excel</Button>}>
-        <ReactECharts option={trendOption} style={{ height: 350 }} />
-      </Card>
+      <SectionCard
+        title="月度产量趋势"
+        extra={
+          <Button icon={<DownloadOutlined />} onClick={handleExport}>
+            导出Excel
+          </Button>
+        }
+      >
+        <EChart
+          ariaLabel={`${year}年与${year - 1}年逐月产量趋势对比，当年实线、去年虚线`}
+          option={trendOption}
+          height={350}
+          empty={!hasTrend}
+          emptyText={`${year}年暂无月度产量数据`}
+        />
+      </SectionCard>
 
       {/* 车间排名图 */}
       {safeWorkshopRanking.length > 0 && (
-        <Card title="车间年度产量排名">
-          <ReactECharts option={rankingOption} style={{ height: Math.max(280, safeWorkshopRanking.length * 42 + 60) }} />
-        </Card>
+        <SectionCard title="车间年度产量排名">
+          <EChart
+            ariaLabel={`${year}年各车间年度总产量排名，条形图并标注产量`}
+            option={rankingOption}
+            height={Math.max(280, safeWorkshopRanking.length * 42 + 60)}
+          />
+        </SectionCard>
       )}
 
       {/* TOP产品饼图 + 表格 */}
       {safeTopProducts.length > 0 && (
-        <Card title={`年度 TOP ${safeTopProducts.length} 产品产量分布`}>
+        <SectionCard title={`年度 TOP ${safeTopProducts.length} 产品产量分布`}>
           <Row gutter={24}>
             <Col xs={24} md={12}>
-              <ReactECharts option={pieOption} style={{ height: 380 }} />
+              <EChart
+                ariaLabel={`${year}年产量前 ${safeTopProducts.length} 名产品的产量占比，环形图标注产量与百分比`}
+                option={pieOption}
+                height={380}
+              />
             </Col>
             <Col xs={24} md={12}>
-              <Table
+              <DataTable<TopProduct>
+                tableId="production-annual-top-products"
                 columns={topProductColumns}
                 dataSource={safeTopProducts}
                 rowKey="rank"
                 pagination={false}
-                size="middle"
+                showTools={false}
               />
             </Col>
           </Row>
-        </Card>
+        </SectionCard>
       )}
 
       {safeWorkshopRanking.length === 0 && safeTopProducts.length === 0 && (
