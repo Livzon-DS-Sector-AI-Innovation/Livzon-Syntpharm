@@ -460,6 +460,13 @@ export function MaterialsPanel({
               <Switch />
             </Form.Item>
           </Space>
+          <Form.Item
+            name="smiles"
+            label="SMILES（可选）"
+            extra="填了就能显示结构式；CAS 查不到的内部代号物质可在此手工填"
+          >
+            <Input placeholder="例如：CC(=O)O" />
+          </Form.Item>
           <Form.Item name="notes" label="备注">
             <Input.TextArea rows={2} />
           </Form.Item>

@@ -160,19 +160,64 @@ async def attach_structure_file(
     return result
 
 
+async def reparse_equation(db: AsyncSession, reaction_id: uuid.UUID, user_id: uuid.UUID | None) -> dict[str, Any]:
+    """重新解析已上传的结构文件，补齐方程式与物料结构式。
+
+    用途：早先上传的文件是在"保存 SMILES"功能之前解析的，库里没有结构式；
+    重新解析一次即可回填，不必让人再传一遍文件。
+    """
+    reaction = await repo.get_reaction(db, reaction_id)
+    if reaction is None:
+        raise AppException(status_code=404, message="反应评估不存在或已删除")
+    key = (reaction.equation_object_key or "").strip()
+    if not key:
+        raise AppException(status_code=400, message="该反应还没有上传结构文件，请先在「文件」页签上传")
+
+    content, _content_type = await load_object(key)
+    parsed = _apply_equation_result(reaction, reaction.equation_format, content, reaction_id)
+    if parsed is None:
+        await db.flush()
+        raise AppException(status_code=400, message=f"结构文件重新解析失败：{reaction.balance_message or '未知原因'}")
+
+    backfilled = 0
+    if parsed.substances:
+        backfilled = await _sync_materials_from_equation(db, reaction_id, parsed.substances, user_id)
+    reaction.updated_by = user_id
+    await db.flush()
+    logger.info(
+        "safety assessment equation reparsed",
+        extra={
+            "biz_module": "research",
+            "reaction_id": str(reaction_id),
+            "substances": len(parsed.substances),
+            "materials_backfilled": backfilled,
+        },
+    )
+    return {
+        "reaction_id": str(reaction_id),
+        "equation_text": reaction.equation_text,
+        "is_balanced": reaction.is_balanced,
+        "substances": len(parsed.substances),
+        "materials_backfilled": backfilled,
+    }
+
+
 async def _sync_materials_from_equation(
     db: AsyncSession,
     reaction_id: uuid.UUID,
     substances: list[dict[str, Any]],
     user_id: uuid.UUID | None,
-) -> None:
+) -> int:
     """把解析出的反应物/产物补进物料清单。
 
     只追加、不删改已有行：物料可能已经人工维护过，自动解析不能覆盖人的输入。
     按「角色 + 名称」去重，重复上传同一文件不会产生重复物料。
     """
+    backfilled = 0
     existing = await repo.list_materials(db, reaction_id)
     seen = {(row.role, row.name) for row in existing}
+    #: 名称 → 已有物料：结构文件给出的 SMILES 比 CAS 查询更权威，回填到已有行
+    by_name: dict[str, Any] = {row.name: row for row in existing}
     order = len(existing)
 
     for item in substances:
@@ -183,9 +228,20 @@ async def _sync_materials_from_equation(
         if not name:
             continue
         name = name[:200]
-        if (role, name) in seen:
-            continue
         smiles = item.get("smiles")
+
+        # 物料已存在时不新增，但要把结构式补上——否则手工建的物料永远没有结构图
+        if (role, name) in seen:
+            row = by_name.get(name)
+            if row is not None:
+                if smiles and not (row.smiles or "").strip():
+                    row.smiles = smiles[:1000]
+                    backfilled += 1
+                if not row.molecular_formula and item.get("formula"):
+                    row.molecular_formula = str(item["formula"])[:200]
+                row.updated_by = user_id
+            continue
+
         db.add(
             SaMaterial(
                 reaction_id=reaction_id,
@@ -201,6 +257,8 @@ async def _sync_materials_from_equation(
         )
         seen.add((role, name))
         order += 1
+
+    return backfilled
 
 
 def _equation_text(reactants: list[str], products: list[str]) -> str | None:

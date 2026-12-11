@@ -312,6 +312,30 @@ async def lookup_by_name(name: str) -> dict[str, Any] | None:
     return result
 
 
+async def lookup_by_cas(cas: str) -> dict[str, Any] | None:
+    """按 CAS 查物质的 SMILES 与 IUPAC 名称。
+
+    用途：物料早就有 CAS（历史数据），但当时没存结构式——补结构式时不用再猜名字。
+    """
+    key = (cas or "").strip().upper()
+    if not is_valid_cas(key):
+        return None
+    cache_key = f"cas:{key}"
+    if cache_key in _cache_by_name:
+        return _cache_by_name[cache_key]
+
+    result: dict[str, Any] | None = None
+    cid = await _cid_by_name(key)
+    await asyncio.sleep(THROTTLE_SECONDS)
+    if cid is not None:
+        props = await _properties(cid)
+        await asyncio.sleep(THROTTLE_SECONDS)
+        result = _to_result(key, cid, key, props)
+
+    _cache_by_name[cache_key] = result
+    return result
+
+
 async def lookup_by_smiles(smiles: str) -> dict[str, Any] | None:
     """按 SMILES 查 CAS（结构文件解析出的物质更准，优先用它）。"""
     key = smiles.strip()
@@ -348,14 +372,28 @@ def clear_cache() -> None:
 async def fill_missing_cas(db: AsyncSession, reaction: SaReaction, user_id: str | None = None) -> dict[str, Any]:
     """给该反应里没有 CAS 的物料补号；查不到的保持空白，不写假数据。"""
     materials = await repo.list_materials(db, reaction.id)
-    targets = [row for row in materials if not (row.cas_number or "").strip() and (row.name or "").strip()]
+
+    def needs_work(row: Any) -> bool:
+        """缺 CAS，或虽有 CAS 但缺结构式/IUPAC —— 两者都值得再查一次。"""
+        if not (row.name or "").strip() and not (row.cas_number or "").strip():
+            return False
+        if not (row.cas_number or "").strip():
+            return True
+        return not (row.smiles or "").strip() or not (row.iupac_name or "").strip()
+
+    targets = [row for row in materials if needs_work(row)]
 
     found = 0
     not_found = 0
     for row in targets:
-        info = await lookup_by_name(row.name)
-        if info and info.get("cas_number"):
-            row.cas_number = info["cas_number"]
+        # 已有 CAS 的按 CAS 查（更准）；没有 CAS 的才按名称查
+        if (row.cas_number or "").strip() and (not (row.smiles or "").strip() or not (row.iupac_name or "")):
+            info = await lookup_by_cas(row.cas_number or "")
+        else:
+            info = await lookup_by_name(row.name)
+        if info and (info.get("cas_number") or info.get("smiles")):
+            if not (row.cas_number or "").strip() and info.get("cas_number"):
+                row.cas_number = info["cas_number"]
             if not row.molecular_formula and info.get("molecular_formula"):
                 row.molecular_formula = info["molecular_formula"]
             if row.molecular_weight is None and info.get("molecular_weight") is not None:

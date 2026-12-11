@@ -15,6 +15,7 @@ import {
   fetchSaThermalGrading,
   generateHazopGrid,
   patchHazopDeviation,
+  reparseSaEquation,
   startCasLookup,
   startProcessExtract,
   startSdsParse,
@@ -328,5 +329,19 @@ export async function deleteReportTemplateAction(templateId: string): Promise<Sa
     return { ok: true, templates }
   } catch (error) {
     return { ok: false, message: toMessage(error, '作废母本失败') }
+  }
+}
+
+/** 重新解析结构文件：回填方程式与物料结构式 */
+export async function reparseEquationAction(reactionId: string): Promise<SaVoidResult> {
+  try {
+    const result = await reparseSaEquation(reactionId)
+    revalidatePath(LIST_PATH)
+    return {
+      ok: true,
+      message: `已重新解析：识别 ${result.substances} 个物质，补齐 ${result.materials_backfilled} 条物料结构式`,
+    }
+  } catch (error) {
+    return { ok: false, message: toMessage(error, '重新解析失败') }
   }
 }

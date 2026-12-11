@@ -26,6 +26,7 @@ class MaterialCreate(BaseModel):
     is_limiting: bool = False
     sort_order: int = 0
     notes: str | None = None
+    smiles: str | None = Field(default=None, max_length=1000, description="SMILES，用于结构式渲染")
 
 
 class MaterialUpdate(BaseModel):
@@ -39,6 +40,7 @@ class MaterialUpdate(BaseModel):
     is_limiting: bool | None = None
     sort_order: int | None = None
     notes: str | None = None
+    smiles: str | None = Field(default=None, max_length=1000, description="SMILES，用于结构式渲染")
 
 
 class MaterialRead(BaseModel):
@@ -658,6 +660,22 @@ class SaHeatParseApiResponse(BaseModel):
     code: int = 200
     message: str = "success"
     data: HeatParseResult
+
+
+class EquationReparseResult(BaseModel):
+    """重新解析结构文件的结果。"""
+
+    reaction_id: uuid.UUID
+    equation_text: str | None = None
+    is_balanced: bool | None = None
+    substances: int = 0
+    materials_backfilled: int = 0
+
+
+class SaEquationReparseApiResponse(BaseModel):
+    code: int = 200
+    message: str = "success"
+    data: EquationReparseResult
 
 
 class SaProcessExtractApiResponse(BaseModel):

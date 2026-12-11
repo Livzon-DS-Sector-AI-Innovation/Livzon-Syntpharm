@@ -264,3 +264,13 @@ export async function uploadSaReportTemplate(form: FormData): Promise<SaReportTe
 export async function deleteSaReportTemplate(templateId: string): Promise<SaReportTemplate[]> {
   return apiFetchData<SaReportTemplate[]>(saUrl(`/report-templates/${templateId}`), { method: 'DELETE' })
 }
+
+/** 重新解析已上传的结构文件（补齐方程式与物料结构式） */
+export async function reparseSaEquation(
+  reactionId: string,
+): Promise<{ substances: number; materials_backfilled: number }> {
+  return apiFetchData<{ substances: number; materials_backfilled: number }>(
+    saUrl(`/reactions/${reactionId}/equation/reparse`),
+    { method: 'POST' },
+  )
+}

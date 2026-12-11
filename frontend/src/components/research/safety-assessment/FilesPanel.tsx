@@ -6,7 +6,11 @@ import { useQuery } from '@tanstack/react-query'
 import { Alert, App, Button, Card, Col, Empty, Row, Select, Space, Tag, Tooltip, Upload } from 'antd'
 import { DownloadOutlined, ReloadOutlined, UploadOutlined } from '@ant-design/icons'
 
-import { parseSdsAction, uploadSaFileAction } from '@/actions/research/safety-assessment'
+import {
+  parseSdsAction,
+  reparseEquationAction,
+  uploadSaFileAction,
+} from '@/actions/research/safety-assessment'
 import { fetchSdsList } from '@/lib/api/client/research/safety-assessment'
 import {
   SA_FILE_KIND_LABELS,
@@ -85,6 +89,22 @@ export function FilesPanel({ reaction, initialSds, canUpdate }: FilesPanelProps)
   const [sdsCas, setSdsCas] = useState<string | null>(null)
   const [lastUpload, setLastUpload] = useState<SaUploadResult | null>(null)
   const [parsingId, setParsingId] = useState<string | null>(null)
+  const [reparsing, setReparsing] = useState(false)
+
+  async function handleReparse() {
+    setReparsing(true)
+    try {
+      const result = await reparseEquationAction(reaction.id)
+      if (!result.ok) {
+        message.error(result.message)
+        return
+      }
+      message.success(result.message ?? '已重新解析')
+      router.refresh()
+    } finally {
+      setReparsing(false)
+    }
+  }
 
   // SDS 列表走客户端查询：解析是异步的，需要能手动刷新看进度
   const sdsQuery = useQuery({
@@ -183,6 +203,17 @@ export function FilesPanel({ reaction, initialSds, canUpdate }: FilesPanelProps)
                     下载原文件
                   </Button>
                 </a>
+              )}
+              {canUpdate && (
+                <Button
+                  size="small"
+                  icon={<ReloadOutlined />}
+                  loading={reparsing}
+                  onClick={handleReparse}
+                  title="重新解析已上传的结构文件，补齐方程式与物料结构式"
+                >
+                  重新解析
+                </Button>
               )}
             </Space>
           </Card>

@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import logging
 import uuid
+from typing import Any
 
 from fastapi import APIRouter, Depends, File, Query, UploadFile
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -250,9 +251,15 @@ async def lookup_cas_api(
         raise AppException(status_code=404, message="反应评估不存在或已删除")
 
     materials = await repo.list_materials(db, reaction_id)
-    pending = [row for row in materials if not (row.cas_number or "").strip() and (row.name or "").strip()]
+    def _needs_lookup(row: Any) -> bool:
+        """缺 CAS，或已有 CAS 但缺结构式/IUPAC —— 都算待补全。"""
+        if not (row.cas_number or "").strip():
+            return bool((row.name or "").strip())
+        return not (row.smiles or "").strip() or not (row.iupac_name or "").strip()
+
+    pending = [row for row in materials if _needs_lookup(row)]
     if not pending:
-        raise AppException(status_code=400, message="该反应的物料都已有 CAS 号，无需查询")
+        raise AppException(status_code=400, message="该反应的物料 CAS 与结构式都已齐全，无需查询")
 
     user_id = str(current_user.id)
 
@@ -345,6 +352,22 @@ async def parse_heat_report_api(
             file_name=uploaded.file_name,
         )
     )
+
+
+@router.post(
+    "/reactions/{reaction_id}/equation/reparse",
+    response_model=schemas.SaEquationReparseApiResponse,
+    summary="重新解析已上传的结构文件（补齐方程式与物料结构式）",
+)
+async def reparse_equation_api(
+    reaction_id: uuid.UUID,
+    current_user: RequiredUser,
+    ctx: PermissionContext = Depends(require_permission(_PERM_UPDATE)),
+    db: AsyncSession = Depends(get_db),
+) -> schemas.SaEquationReparseApiResponse:
+    data = await file_service.reparse_equation(db, reaction_id, current_user.id)
+    await db.commit()
+    return schemas.SaEquationReparseApiResponse(data=schemas.EquationReparseResult(**data))
 
 
 __all__ = ["router"]

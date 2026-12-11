@@ -178,6 +178,8 @@ export interface SaMaterialInput {
   is_limiting?: boolean
   sort_order?: number
   notes?: string | null
+  /** SMILES，用于结构式渲染 */
+  smiles?: string | null
 }
 
 /* ------------------------------------------------------------------ 放热参数 */
