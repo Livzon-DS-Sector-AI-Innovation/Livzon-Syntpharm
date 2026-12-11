@@ -2,15 +2,22 @@
 
 import { useState } from 'react'
 import { useQuery } from '@tanstack/react-query'
-import { Card, Row, Col, Typography, Spin, Empty, Breadcrumb, Table, Tag, DatePicker, Select } from 'antd'
-import { HomeOutlined, AppstoreOutlined } from '@ant-design/icons'
-import { useParams, useRouter } from 'next/navigation'
-import Link from 'next/link'
+import { Col, DatePicker, Empty, Row, Select, Spin } from 'antd'
+import { useParams } from 'next/navigation'
+import {
+  DataTable,
+  PageContainer,
+  PageHeader,
+  SectionCard,
+  StatCard,
+  StatRow,
+  StatusBadge,
+  type DataTableColumn,
+} from '@/components/ui'
 import { getProductOutputs } from '@/actions/product-output'
 import type { ProductOutput, ProductOutputQueryParams } from '@/types/product-output'
 import dayjs from 'dayjs'
 
-const { Title, Text } = Typography
 const { RangePicker } = DatePicker
 
 interface WorkshopStats {
@@ -23,11 +30,9 @@ interface WorkshopStats {
 }
 
 export default function ProductDetailPage() {
-  const _router = useRouter()
   const params = useParams()
   const productName = decodeURIComponent(params.productName as string)
-  
-  
+
   // 筛选状态
   const [filterType, setFilterType] = useState<'all' | 'date' | 'month' | 'year'>('all')
   const [dateRange, setDateRange] = useState<[dayjs.Dayjs | null, dayjs.Dayjs | null] | null>(null)
@@ -37,11 +42,11 @@ export default function ProductDetailPage() {
   const { data: queryData, isLoading: loading } = useQuery({
     queryKey: ['product-output-stats', productName, filterType, dateRange, selectedMonth, selectedYear],
     queryFn: async () => {
-      const queryParams: ProductOutputQueryParams = { 
+      const queryParams: ProductOutputQueryParams = {
         product_name: productName,
-        page_size: 200 
+        page_size: 200,
       }
-      
+
       if (filterType === 'date' && dateRange && dateRange[0] && dateRange[1]) {
         queryParams.start_date = dateRange[0].format('YYYY-MM-DD')
         queryParams.end_date = dateRange[1].format('YYYY-MM-DD')
@@ -52,23 +57,23 @@ export default function ProductDetailPage() {
         queryParams.start_date = `${selectedYear}-01-01`
         queryParams.end_date = `${selectedYear}-12-31`
       }
-      
+
       const response = await getProductOutputs(queryParams)
-      
+
       if (response.code === 200 && response.data) {
         const records = response.data as ProductOutput[]
         const workshopMap = new Map<string, WorkshopStats>()
         let totalW = 0
         let totalB = 0
-        
-        records.forEach(record => {
+
+        records.forEach((record) => {
           totalW += record.weight
           totalB += 1
-          
+
           const dateStr = record.production_date || ''
           const year = dateStr.substring(0, 4)
           const month = dateStr.substring(0, 7)
-          
+
           if (!workshopMap.has(record.workshop)) {
             workshopMap.set(record.workshop, {
               workshop: record.workshop,
@@ -76,17 +81,17 @@ export default function ProductDetailPage() {
               batch_count: 0,
               batch_nos: [],
               monthly: {},
-              yearly: {}
+              yearly: {},
             })
           }
-          
+
           const stats = workshopMap.get(record.workshop)!
           stats.total_weight += record.weight
           stats.batch_count += 1
           if (record.batch_no && !stats.batch_nos.includes(record.batch_no)) {
             stats.batch_nos.push(record.batch_no)
           }
-          
+
           if (month) {
             if (!stats.monthly[month]) stats.monthly[month] = { weight: 0, batches: 0 }
             stats.monthly[month].weight += record.weight
@@ -98,14 +103,14 @@ export default function ProductDetailPage() {
             stats.yearly[year].batches += 1
           }
         })
-        
+
         return {
           workshopStats: Array.from(workshopMap.values()),
           totalWeight: totalW,
-          totalBatches: totalB
+          totalBatches: totalB,
         }
       }
-      
+
       return { workshopStats: [], totalWeight: 0, totalBatches: 0 }
     },
   })
@@ -114,27 +119,26 @@ export default function ProductDetailPage() {
   const totalWeight = queryData?.totalWeight || 0
   const totalBatches = queryData?.totalBatches || 0
 
-
-
-
-  const columns = [
+  const columns: DataTableColumn<WorkshopStats>[] = [
     {
       title: '车间',
       dataIndex: 'workshop',
       key: 'workshop',
-      render: (text: string) => <Tag color="blue">{text}</Tag>
+      render: (text: string) => <StatusBadge tone="neutral">{text}</StatusBadge>,
     },
     {
       title: '总产量 (kg)',
       dataIndex: 'total_weight',
       key: 'total_weight',
-      render: (text: number) => <span className="font-semibold text-blue-600">{text.toFixed(2)}</span>
+      render: (text: number) => (
+        <span className="font-semibold tabular-nums">{text.toFixed(2)}</span>
+      ),
     },
     {
       title: '总批次',
       dataIndex: 'batch_count',
       key: 'batch_count',
-      render: (text: number) => <span className="font-semibold text-green-600">{text} 批</span>
+      render: (text: number) => <span className="tabular-nums">{text} 批</span>,
     },
     {
       title: '每月产量',
@@ -145,14 +149,14 @@ export default function ProductDetailPage() {
             .sort(([a], [b]) => b.localeCompare(a))
             .map(([month, data]) => (
               <div key={month} className="text-sm">
-                <Tag color="purple">{month}</Tag>
-                <span className="text-blue-600 font-medium">{data.weight.toFixed(2)} kg</span>
-                <span className="text-gray-400 mx-1">/</span>
-                <span className="text-green-600">{data.batches} 批</span>
+                <span className="mr-1 font-mono tabular-nums text-[var(--text-secondary)]">{month}</span>
+                <span className="mr-1 font-medium tabular-nums">{data.weight.toFixed(2)} kg</span>
+                <span className="mx-1 text-[var(--text-tertiary)]">/</span>
+                <span className="text-[var(--text-secondary)]">{data.batches} 批</span>
               </div>
             ))}
         </div>
-      )
+      ),
     },
     {
       title: '每年产量',
@@ -163,58 +167,48 @@ export default function ProductDetailPage() {
             .sort(([a], [b]) => b.localeCompare(a))
             .map(([year, data]) => (
               <div key={year} className="text-sm">
-                <Tag color="cyan">{year}年</Tag>
-                <span className="text-blue-600 font-medium">{data.weight.toFixed(2)} kg</span>
-                <span className="text-gray-400 mx-1">/</span>
-                <span className="text-green-600">{data.batches} 批</span>
+                <span className="mr-1 font-mono tabular-nums text-[var(--text-secondary)]">{year}年</span>
+                <span className="mr-1 font-medium tabular-nums">{data.weight.toFixed(2)} kg</span>
+                <span className="mx-1 text-[var(--text-tertiary)]">/</span>
+                <span className="text-[var(--text-secondary)]">{data.batches} 批</span>
               </div>
             ))}
         </div>
-      )
+      ),
     },
     {
       title: '批号列表',
       dataIndex: 'batch_nos',
       key: 'batch_nos',
       render: (batchNos: string[]) => (
-        <div className="flex flex-wrap gap-1">
-          {batchNos.map(batchNo => (
-            <Tag key={batchNo} color="orange">{batchNo}</Tag>
+        <div className="flex flex-wrap gap-1 font-mono text-xs tabular-nums">
+          {batchNos.map((batchNo) => (
+            <span key={batchNo} className="text-[var(--text-secondary)]">
+              {batchNo}
+            </span>
           ))}
         </div>
-      )
-    }
+      ),
+    },
   ]
 
-  if (loading) {
-    return (
-      <div className="flex items-center justify-center h-64">
-        <Spin size="large" />
-      </div>
-    )
-  }
-
   return (
-    <div className="p-6">
-      <Breadcrumb className="mb-4" items={[
-        { title: <Link href="/production/product-output"><HomeOutlined /><span style={{ marginLeft: 4 }}>产品管理</span></Link> },
-        { title: <Link href="/production/product-output/all-products">全部产品</Link> },
-        { title: productName },
-      ]} />
-
-      <div className="mb-6">
-        <Title level={4} style={{ margin: 0 }}>
-          <AppstoreOutlined style={{ marginRight: 8 }} />
-          {productName} - 生产详情
-        </Title>
-        <Text type="secondary">该产品在各车间的生产情况</Text>
-      </div>
+    <PageContainer variant="detail">
+      <PageHeader
+        title={`${productName} - 生产详情`}
+        subtitle="该产品在各车间的生产情况"
+        breadcrumbs={[
+          { label: '产品管理', href: '/production/product-output' },
+          { label: '全部产品', href: '/production/product-output/all-products' },
+          { label: productName },
+        ]}
+      />
 
       {/* 筛选控件 */}
-      <Card className="mb-6">
+      <SectionCard title="筛选">
         <Row gutter={[16, 16]} align="middle">
           <Col>
-            <Text strong>筛选方式：</Text>
+            <span className="font-medium">筛选方式：</span>
           </Col>
           <Col>
             <Select
@@ -236,10 +230,7 @@ export default function ProductDetailPage() {
           </Col>
           {filterType === 'date' && (
             <Col>
-              <RangePicker
-                value={dateRange}
-                onChange={(dates) => setDateRange(dates)}
-              />
+              <RangePicker value={dateRange} onChange={(dates) => setDateRange(dates)} />
             </Col>
           )}
           {filterType === 'month' && (
@@ -259,55 +250,42 @@ export default function ProductDetailPage() {
                 onChange={(value) => setSelectedYear(value)}
                 placeholder="选择年份"
                 style={{ width: 120 }}
-                options={Array.from({ length: 10 }, (_, i) => 2020 + i).map(year => ({
+                options={Array.from({ length: 10 }, (_, i) => 2020 + i).map((year) => ({
                   value: year,
-                  label: `${year}年`
+                  label: `${year}年`,
                 }))}
               />
             </Col>
           )}
         </Row>
-      </Card>
+      </SectionCard>
 
-      <Row gutter={[16, 16]} className="mb-6">
-        <Col xs={24} sm={12} md={8}>
-          <Card>
-            <div className="text-center">
-              <div className="text-sm text-gray-500">总产量</div>
-              <div className="text-2xl font-bold text-blue-600">{totalWeight.toFixed(2)} <span className="text-sm">kg</span></div>
-            </div>
-          </Card>
-        </Col>
-        <Col xs={24} sm={12} md={8}>
-          <Card>
-            <div className="text-center">
-              <div className="text-sm text-gray-500">总批次</div>
-              <div className="text-2xl font-bold text-green-600">{totalBatches} <span className="text-sm">批</span></div>
-            </div>
-          </Card>
-        </Col>
-        <Col xs={24} sm={12} md={8}>
-          <Card>
-            <div className="text-center">
-              <div className="text-sm text-gray-500">涉及车间</div>
-              <div className="text-2xl font-bold text-orange-600">{workshopStats.length} <span className="text-sm">个</span></div>
-            </div>
-          </Card>
-        </Col>
-      </Row>
+      <StatRow columns={3}>
+        <StatCard label="总产量" value={totalWeight.toFixed(2)} suffix="kg" tone="brand" />
+        <StatCard label="总批次" value={totalBatches} suffix="批" />
+        <StatCard label="涉及车间" value={workshopStats.length} suffix="个" />
+      </StatRow>
 
-      {workshopStats.length === 0 ? (
+      {loading ? (
+        <div className="flex h-64 items-center justify-center">
+          <Spin size="large" />
+        </div>
+      ) : workshopStats.length === 0 ? (
         <Empty description="暂无生产数据" />
       ) : (
-        <Card title="各车间生产情况">
-          <Table
+        <SectionCard title="各车间生产情况">
+          <DataTable<WorkshopStats>
+            tableId="production-product-detail"
             columns={columns}
             dataSource={workshopStats}
             rowKey="workshop"
             pagination={false}
+            showTools={false}
+            sortMode="server"
+            columnFilterMode="manual"
           />
-        </Card>
+        </SectionCard>
       )}
-    </div>
+    </PageContainer>
   )
 }
