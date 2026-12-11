@@ -92,11 +92,6 @@
   --brand-500: var(--ant-color-primary);
   --brand-600: var(--ant-color-primary-active);
   --accent-primary: var(--ant-color-primary);
-  --accent-pressed: var(--ant-color-primary-active);
-  --accent-dark: var(--ant-color-primary-active);
-  --accent-tint: var(--ant-color-primary-bg);
-  --accent-glow: var(--ant-color-primary-border);
-  --accent-grad-start: var(--ant-color-primary-hover);
   --color-primary: var(--ant-color-primary);
   --color-primary-pressed: var(--ant-color-primary-active);
   --color-primary-deep: var(--ant-color-primary-active);
@@ -135,8 +130,6 @@
   --warn-50: var(--ant-color-warning-bg);
   --risk-600: var(--ant-color-error);
   --risk-50: var(--ant-color-error-bg);
-  --status-warning: var(--ant-color-warning);
-  --status-danger: var(--ant-color-error);
   --red: var(--ant-color-error);
   --red-bg: var(--ant-color-error-bg);
   --red-border: var(--ant-color-error-border);
@@ -144,22 +137,6 @@
   --teal-50: var(--ant-cyan-1);
   --violet-600: var(--ant-purple);
   --violet-50: var(--ant-purple-1);
-
-  /* 内容分类色板 */
-  --cat-orange: var(--ant-orange);
-  --cat-orange-bg: var(--ant-orange-1);
-  --cat-blue: var(--ant-blue);
-  --cat-blue-bg: var(--ant-blue-1);
-  --cat-teal: var(--ant-cyan);
-  --cat-teal-bg: var(--ant-cyan-1);
-  --cat-red: var(--ant-red);
-  --cat-red-bg: var(--ant-red-1);
-  --cat-green: var(--ant-green);
-  --cat-green-bg: var(--ant-green-1);
-  --cat-purple: var(--ant-purple);
-  --cat-purple-bg: var(--ant-purple-1);
-  --cat-neutral: var(--ant-color-text-secondary);
-  --cat-neutral-bg: var(--ant-color-fill-quaternary);
 
   /* 姓名头像兜底色板 */
   --avatar-bg-1: var(--ant-blue);
@@ -193,14 +170,6 @@
   --ins-shadow-md: var(--ant-box-shadow-secondary);
   --ins-shadow-lg: var(--ant-box-shadow);
   --ins-card-radius: var(--ant-border-radius-lg);
-  --ge-bg: var(--ant-color-bg-container);
-  --ge-surface: var(--ant-color-bg-layout);
-  --ge-border: var(--ant-color-border-secondary);
-  --ge-primary: var(--ant-color-primary);
-  --ge-on-primary: var(--ant-color-text-light-solid);
-  --ge-text: var(--ant-color-text);
-  --ge-text-muted: var(--ant-color-text-secondary);
-  --ge-text-faint: var(--ant-color-text-tertiary);
 
   /* 圆角 / 阴影 / 字体 / 动效 */
   --radius-panel: var(--ant-border-radius-lg);
@@ -227,7 +196,6 @@
   --dur-fast: 130ms;
   --dur-base: 180ms;
   --brand-dual-gradient: linear-gradient(90deg, var(--ant-color-primary) 0%, var(--ant-color-primary-active) 55%, var(--ant-color-error) 100%);
-  --topbar-h: 64px;
 
   /* 间距阶梯（frontend/DESIGN.md §3.7，与 src/lib/design/tokens.ts 的 SPACE 同源） */
   --space-1: 4px;
