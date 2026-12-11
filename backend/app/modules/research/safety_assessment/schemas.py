@@ -56,6 +56,11 @@ class MaterialRead(BaseModel):
     is_limiting: bool
     sort_order: int
     notes: str | None
+    smiles: str | None = Field(default=None, description="SMILES，结构式渲染来源")
+    iupac_name: str | None = Field(default=None, description="IUPAC 名称")
+    structure: str | None = Field(default=None, description="结构式缩略图（PNG data URI）")
+    regulatory_lists: list[str] = Field(default_factory=list, description="命中的法规清单名称")
+    has_sds: bool = Field(default=False, description="该 CAS 是否已有 SDS 文件")
 
 
 # ------------------------------------------------------------------ 反应
@@ -85,6 +90,7 @@ class ReactionRead(BaseModel):
     equation_text: str | None
     equation_format: str | None
     equation_object_key: str | None = Field(default=None, description="结构文件对象键，供下载代理使用")
+    equation_structure: str | None = Field(default=None, description="方程式结构图（PNG data URI），无 SMILES 时为空")
     is_balanced: bool | None
     balance_message: str | None
     process_description: str | None

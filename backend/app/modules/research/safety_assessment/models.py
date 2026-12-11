@@ -63,6 +63,9 @@ class SaReaction(BaseModel):
     equation_object_key: Mapped[str | None] = mapped_column(
         String(500), nullable=True, comment="原始结构文件的 MinIO 对象键"
     )
+    equation_smiles: Mapped[dict[str, Any] | None] = mapped_column(
+        JSON, nullable=True, comment='反应物/产物 SMILES：{"reactants": [], "products": []}，用于画方程式结构图'
+    )
     is_balanced: Mapped[bool | None] = mapped_column(Boolean, nullable=True, comment="配平校验结果，None 表示未校验")
     balance_message: Mapped[str | None] = mapped_column(Text, nullable=True, comment="配平校验说明")
     process_description: Mapped[str | None] = mapped_column(Text, nullable=True, comment="工艺描述原文")
@@ -105,6 +108,8 @@ class SaMaterial(BaseModel):
     cas_number: Mapped[str | None] = mapped_column(String(50), nullable=True, comment="CAS 号")
     molecular_formula: Mapped[str | None] = mapped_column(String(200), nullable=True, comment="分子式")
     molecular_weight: Mapped[float | None] = mapped_column(Float, nullable=True, comment="分子量")
+    smiles: Mapped[str | None] = mapped_column(String(1000), nullable=True, comment="SMILES（结构式渲染用）")
+    iupac_name: Mapped[str | None] = mapped_column(String(500), nullable=True, comment="IUPAC 名称")
     equivalents: Mapped[float | None] = mapped_column(Float, nullable=True, comment="当量")
     mass: Mapped[float | None] = mapped_column(Float, nullable=True, comment="投料质量（g）")
     is_limiting: Mapped[bool] = mapped_column(Boolean, default=False, comment="是否限制性底物")

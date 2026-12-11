@@ -415,3 +415,12 @@ async def get_thermal_params(db: AsyncSession, reaction_id: uuid.UUID) -> dict[s
     """取放热参数（综合评价用）。"""
     study = await get_thermal_study(db, reaction_id)
     return study.params if study is not None else None
+
+
+async def list_sds_by_cas_batch(db: AsyncSession, cas_list: Sequence[str]) -> Sequence[SaSdsFile]:
+    """按一批 CAS 查 SDS 文件（物料表判断「查看 SDS」是否可点）。"""
+    normalized = [c.strip() for c in cas_list if c and c.strip()]
+    if not normalized:
+        return []
+    stmt = select(SaSdsFile).where(SaSdsFile.cas_number.in_(normalized), _alive(SaSdsFile))
+    return (await db.execute(stmt)).scalars().all()

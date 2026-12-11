@@ -104,6 +104,8 @@ export interface SaReactionRead {
   equation_format: string | null
   /** 结构文件对象键，用于下载原文件 */
   equation_object_key: string | null
+  /** 方程式结构图（PNG data URI），无 SMILES 时为空 */
+  equation_structure: string | null
   is_balanced: boolean | null
   balance_message: string | null
   process_description: string | null
@@ -151,6 +153,16 @@ export interface SaMaterialRead {
   mass: number | null
   is_limiting: boolean
   sort_order: number
+  /** SMILES（结构式来源） */
+  smiles: string | null
+  /** IUPAC 名称 */
+  iupac_name: string | null
+  /** 结构式缩略图（PNG data URI），无 SMILES 时为空 */
+  structure: string | null
+  /** 命中该物料的法规清单名称 */
+  regulatory_lists: string[]
+  /** 该 CAS 是否已有 SDS 文件 */
+  has_sds: boolean
   notes: string | null
 }
 

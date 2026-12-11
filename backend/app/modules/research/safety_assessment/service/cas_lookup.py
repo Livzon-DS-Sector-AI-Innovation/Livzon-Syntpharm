@@ -360,6 +360,10 @@ async def fill_missing_cas(db: AsyncSession, reaction: SaReaction, user_id: str 
                 row.molecular_formula = info["molecular_formula"]
             if row.molecular_weight is None and info.get("molecular_weight") is not None:
                 row.molecular_weight = info["molecular_weight"]
+            if not row.smiles and info.get("smiles"):
+                row.smiles = str(info["smiles"])[:1000]
+            if not row.iupac_name and info.get("name_en"):
+                row.iupac_name = str(info["name_en"])[:500]
             row.updated_by = user_id
             found += 1
         else:

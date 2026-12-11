@@ -1,11 +1,11 @@
 'use client'
 
 import { useEffect, useRef, useState, useTransition } from 'react'
-import { App, Button, Empty, Form, Input, InputNumber, Modal, Popconfirm, Select, Space, Switch, Table, Tag } from 'antd'
+import { App, Button, Empty, Form, Input, InputNumber, Modal, Popconfirm, Select, Space, Switch, Table, Tag, Upload } from 'antd'
 import type { ColumnsType } from 'antd/es/table'
-import { DeleteOutlined, EditOutlined, PlusOutlined, SearchOutlined } from '@ant-design/icons'
+import { DeleteOutlined, DownloadOutlined, EditOutlined, PlusOutlined, SearchOutlined } from '@ant-design/icons'
 
-import { lookupCasAction } from '@/actions/research/safety-assessment'
+import { lookupCasAction, uploadSaFileAction } from '@/actions/research/safety-assessment'
 import { createMaterialAction, deleteMaterialAction, updateMaterialAction } from '@/actions/research/safety-assessment'
 import { fetchReactionSnapshot } from '@/lib/api/client/research/safety-assessment'
 import {
@@ -14,11 +14,16 @@ import {
   type SaMaterialInput,
   type SaMaterialRead,
   type SaMaterialRole,
+  type SaSdsFile,
 } from '@/types/research/safety-assessment'
 
 interface MaterialsPanelProps {
   reactionId: string
   materials: SaMaterialRead[]
+  /** 该反应已有的 SDS 文件（按 CAS 匹配后用于「查看 SDS」） */
+  sdsFiles?: SaSdsFile[]
+  /** 反应方程式文本，用于判断物料是否参与主反应 */
+  equationText?: string | null
   canCreate: boolean
   canUpdate: boolean
   canDelete: boolean
@@ -56,7 +61,15 @@ function toInput(values: MaterialFormValues): SaMaterialInput {
  * 本期只做手工维护；SDS 解析在「文件」页签完成，CAS 查询暂未接入，
  * 届时这张表会多出「危害分类 / SDS」两列。
  */
-export function MaterialsPanel({ reactionId, materials, canCreate, canUpdate, canDelete }: MaterialsPanelProps) {
+export function MaterialsPanel({
+  reactionId,
+  materials,
+  canCreate,
+  canUpdate,
+  canDelete,
+  sdsFiles = [],
+  equationText = null,
+}: MaterialsPanelProps) {
   const { message } = App.useApp()
   const [rows, setRows] = useState<SaMaterialRead[]>(materials)
   const [lookingUp, setLookingUp] = useState(false)
@@ -177,62 +190,182 @@ export function MaterialsPanel({ reactionId, materials, canCreate, canUpdate, ca
     })
   }
 
+  const [sdsTarget, setSdsTarget] = useState<SaMaterialRead | null>(null)
+  const [structurePreview, setStructurePreview] = useState<{ name: string; uri: string } | null>(null)
+
+  /** 该物料（按 CAS）已有的 SDS 文件 */
+  const sdsOfTarget = sdsTarget
+    ? sdsFiles.filter((item) => (item.cas_number || '').trim() === (sdsTarget.cas_number || '').trim())
+    : []
+
+  function openSds(row: SaMaterialRead) {
+    setSdsTarget(row)
+  }
+
+  /** 上传 SDS 并立即触发解析（与原系统「上传 SDS」一致） */
+  async function handleUploadSds(row: SaMaterialRead, file: File) {
+    if (!row.cas_number) {
+      message.warning('请先补 CAS 号，SDS 需要按 CAS 归档')
+      return
+    }
+    const formData = new FormData()
+    formData.append('file', file)
+    formData.append('file_name', file.name)
+    formData.append('cas_number', row.cas_number)
+
+    const uploaded = await uploadSaFileAction(reactionId, 'sds', formData)
+    if (!uploaded.ok) {
+      message.error(uploaded.message)
+      return
+    }
+    message.success('SDS 已上传，正在解析危害数据（约 30~60 秒），完成后到「文件」页签刷新查看')
+  }
+
+  function downloadUrl(objectKey: string, fileName: string | null): string {
+    const query = new URLSearchParams({ object_key: objectKey })
+    if (fileName) query.set('file_name', fileName)
+    return `/files/safety-assessment?${query.toString()}`
+  }
+
   const columns: ColumnsType<SaMaterialRead> = [
     {
-      title: '角色',
-      dataIndex: 'role',
-      width: 90,
-      render: (value: SaMaterialRole) => <Tag>{SA_MATERIAL_ROLE_LABELS[value] ?? value}</Tag>,
+      title: '结构',
+      dataIndex: 'structure',
+      width: 110,
+      align: 'center',
+      render: (value: string | null, row) =>
+        value ? (
+          // 结构式由后端按 SMILES 用 RDKit 渲染成 data URI（白底、带原子符号与电荷），
+          // 点击可看大图——与原系统物料表的「展开」行为一致
+          <img
+            src={value}
+            alt={row.name}
+            title="点击查看大图"
+            onClick={() => setStructurePreview({ name: row.name, uri: value })}
+            style={{ width: 96, height: 'auto', display: 'block', margin: '0 auto', cursor: 'zoom-in' }}
+          />
+        ) : (
+          <span style={{ fontSize: 12, color: '#86909C' }}>{row.molecular_formula || '—'}</span>
+        ),
     },
-    { title: '名称', dataIndex: 'name', ellipsis: true },
+    { title: '中文名称', dataIndex: 'name', width: 160, ellipsis: true },
     {
-      title: 'CAS',
-      dataIndex: 'cas_number',
-      width: 130,
+      title: 'IUPAC 名称',
+      dataIndex: 'iupac_name',
+      width: 200,
+      ellipsis: true,
       render: (value: string | null) => value || <span style={{ color: '#C9CDD4' }}>—</span>,
     },
     {
-      title: '分子式',
-      dataIndex: 'molecular_formula',
+      title: 'CAS 号',
+      dataIndex: 'cas_number',
       width: 120,
       render: (value: string | null) => value || <span style={{ color: '#C9CDD4' }}>—</span>,
     },
     {
-      title: '分子量',
-      dataIndex: 'molecular_weight',
-      width: 90,
-      align: 'right',
-      render: (value: number | null) => (value == null ? '—' : value.toFixed(2)),
+      title: '法规清单',
+      dataIndex: 'regulatory_lists',
+      width: 220,
+      render: (value: string[] | undefined) =>
+        value && value.length > 0 ? (
+          <Space size={4} wrap>
+            {value.map((name) => (
+              <Tag key={name} color="red">
+                {name}
+              </Tag>
+            ))}
+          </Space>
+        ) : (
+          <span style={{ color: '#C9CDD4' }}>—</span>
+        ),
     },
     {
-      title: '当量',
-      dataIndex: 'equivalents',
-      width: 80,
-      align: 'right',
-      render: (value: number | null) => (value == null ? '—' : value),
-    },
-    {
-      title: '质量(g)',
-      dataIndex: 'mass',
-      width: 100,
-      align: 'right',
-      render: (value: number | null) => (value == null ? '—' : value),
-    },
-    {
-      title: '限制性底物',
-      dataIndex: 'is_limiting',
+      title: '角色',
+      dataIndex: 'role',
       width: 110,
-      render: (value: boolean) => (value ? <Tag color="blue">是</Tag> : <span style={{ color: '#C9CDD4' }}>否</span>),
+      render: (value: SaMaterialRole, row) => (
+        <Space size={4} wrap>
+          <Tag color={value === 'reactant' ? 'blue' : value === 'product' ? 'green' : 'default'}>
+            {SA_MATERIAL_ROLE_LABELS[value] ?? value}
+          </Tag>
+          {row.is_limiting && <Tag>主反应物</Tag>}
+        </Space>
+      ),
+    },
+    {
+      title: '方程式',
+      key: 'equation',
+      width: 90,
+      render: (_, row) => {
+        // 物料名或分子式出现在方程式里，才算参与主反应——不做无依据的标注
+        const text = equationText?.trim()
+        if (!text) {
+          return <span style={{ color: '#C9CDD4' }}>—</span>
+        }
+        const hit =
+          (row.name && text.includes(row.name)) ||
+          (row.molecular_formula ? text.includes(row.molecular_formula) : false)
+        return hit ? <Tag>主反应</Tag> : <span style={{ color: '#C9CDD4' }}>—</span>
+      },
+    },
+    {
+      title: '系数',
+      dataIndex: 'equivalents',
+      width: 70,
+      align: 'right',
+      render: (value: number | null) => (value == null ? '1' : value),
     },
     {
       title: '操作',
       key: 'actions',
-      width: 110,
+      width: 210,
+      fixed: 'right',
       render: (_, row) => (
-        <Space size={4}>
-          {canUpdate && <Button size="small" icon={<EditOutlined />} onClick={() => openEdit(row)} />}
+        <Space size={4} wrap>
+          {canUpdate && (
+            <Button size="small" type="primary" icon={<EditOutlined />} onClick={() => openEdit(row)}>
+              编辑
+            </Button>
+          )}
+          <Button
+            size="small"
+            color="green"
+            variant="solid"
+            onClick={() => openSds(row)}
+            disabled={!row.has_sds}
+          >
+            查看 SDS
+          </Button>
+          {canUpdate && (
+            <Upload
+              accept=".pdf"
+              showUploadList={false}
+              maxCount={1}
+              disabled={!row.cas_number || pending}
+              beforeUpload={(file) => {
+                void handleUploadSds(row, file)
+                return false
+              }}
+            >
+              <Button
+                size="small"
+                color="orange"
+                variant="solid"
+                disabled={!row.cas_number}
+                title={row.cas_number ? '上传并解析该物质的 SDS' : '先补 CAS 号才能挂 SDS'}
+              >
+                {row.has_sds ? '重新上传 SDS' : '上传 SDS'}
+              </Button>
+            </Upload>
+          )}
           {canDelete && (
-            <Popconfirm title="确定删除该物料？" okText="删除" cancelText="取消" okButtonProps={{ danger: true }} onConfirm={() => handleDelete(row.id)}>
+            <Popconfirm
+              title="确定删除该物料？"
+              okText="删除"
+              cancelText="取消"
+              okButtonProps={{ danger: true }}
+              onConfirm={() => handleDelete(row.id)}
+            >
               <Button size="small" danger icon={<DeleteOutlined />} />
             </Popconfirm>
           )}
@@ -331,6 +464,77 @@ export function MaterialsPanel({ reactionId, materials, canCreate, canUpdate, ca
             <Input.TextArea rows={2} />
           </Form.Item>
         </Form>
+      </Modal>
+
+      <Modal
+        open={structurePreview !== null}
+        title={structurePreview?.name}
+        footer={null}
+        onCancel={() => setStructurePreview(null)}
+        width={520}
+        destroyOnHidden
+      >
+        {structurePreview && (
+          <img
+            src={structurePreview.uri}
+            alt={structurePreview.name}
+            style={{ width: '100%', height: 'auto', display: 'block' }}
+          />
+        )}
+      </Modal>
+
+      <Modal
+        open={sdsTarget !== null}
+        title={sdsTarget ? `SDS：${sdsTarget.name}` : 'SDS'}
+        onCancel={() => setSdsTarget(null)}
+        footer={null}
+        width={620}
+        destroyOnHidden
+      >
+        {sdsOfTarget.length === 0 ? (
+          <Empty
+            image={Empty.PRESENTED_IMAGE_SIMPLE}
+            description="该物质还没有 SDS 文件，可点表格里的「上传 SDS」补充"
+          />
+        ) : (
+          <Space orientation="vertical" size={8} style={{ width: '100%' }}>
+            {sdsOfTarget.map((item) => (
+              <div
+                key={item.id}
+                style={{
+                  display: 'flex',
+                  justifyContent: 'space-between',
+                  alignItems: 'center',
+                  gap: 8,
+                  padding: 8,
+                  border: '1px solid #E5E6EB',
+                  borderRadius: 6,
+                }}
+              >
+                <div style={{ minWidth: 0 }}>
+                  <div style={{ fontSize: 13, overflow: 'hidden', textOverflow: 'ellipsis' }}>
+                    {item.file_name}
+                  </div>
+                  <div style={{ fontSize: 11, color: '#86909C' }}>
+                    {item.status === 'done'
+                      ? '已解析'
+                      : item.status === 'failed'
+                        ? '解析失败'
+                        : item.status === 'parsing'
+                          ? '解析中'
+                          : '待解析'}
+                    {item.signal_word ? ` · ${item.signal_word}` : ''}
+                  </div>
+                </div>
+                <a href={downloadUrl(item.object_key, item.file_name)} target="_blank" rel="noreferrer">
+                  <Button size="small" icon={<DownloadOutlined />}>
+                    下载
+                  </Button>
+                </a>
+              </div>
+            ))}
+          </Space>
+        )}
       </Modal>
     </div>
   )

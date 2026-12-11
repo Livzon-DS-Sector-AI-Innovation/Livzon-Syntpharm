@@ -36,6 +36,7 @@ from app.modules.research.safety_assessment.schemas import (
     ThermalStudyUpsert,
     WasteStreamRead,
 )
+from app.modules.research.safety_assessment.service import structure as structure_service
 
 logger = logging.getLogger(__name__)
 
@@ -117,7 +118,39 @@ async def get_detail(db: AsyncSession, reaction_id: uuid.UUID) -> ReactionDetail
     materials = await repo.list_materials(db, reaction_id)
     thermal = await repo.get_thermal_study(db, reaction_id)
     detail = ReactionDetail.model_validate(reaction)
-    detail.materials = [MaterialRead.model_validate(m) for m in materials]
+    # 物料表要显示「结构式 / 法规清单 / 查看 SDS」，这里一次性把关联数据补齐，
+    # 避免前端逐个物料再发请求
+    cas_list = [m.cas_number for m in materials if m.cas_number]
+    hits = await repo.list_hits_by_cas(db, cas_list) if cas_list else []
+    sds_files = await repo.list_sds_by_cas_batch(db, cas_list) if cas_list else []
+
+    list_names = {item.id: item.name for item in await repo.list_regulatory_lists(db)}
+    lists_by_cas: dict[str, list[str]] = {}
+    for hit in hits:
+        name = list_names.get(hit.list_id)
+        if not name:
+            continue
+        bucket = lists_by_cas.setdefault((hit.cas_number or "").strip(), [])
+        if name not in bucket:
+            bucket.append(name)
+    sds_cas = {(row.cas_number or "").strip() for row in sds_files}
+
+    rows: list[MaterialRead] = []
+    for material in materials:
+        row = MaterialRead.model_validate(material)
+        cas = (material.cas_number or "").strip()
+        row.structure = structure_service.render_smiles_data_uri(material.smiles or "")
+        row.regulatory_lists = lists_by_cas.get(cas, [])
+        row.has_sds = cas in sds_cas
+        rows.append(row)
+    detail.materials = rows
+
+    # 方程式结构图：优先用结构文件解析时存下的 SMILES；没有就退回文字方程式
+    smiles_pair = reaction.equation_smiles or {}
+    detail.equation_structure = structure_service.render_equation_data_uri(
+        [str(item) for item in (smiles_pair.get("reactants") or [])],
+        [str(item) for item in (smiles_pair.get("products") or [])],
+    )
     detail.thermal = ThermalStudyRead.model_validate(thermal) if thermal else None
 
     # 投料风险与三废挂在「最近一次评估运行」下；没跑过评估就保持空列表

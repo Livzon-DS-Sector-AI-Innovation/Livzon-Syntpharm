@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import io
 
+import pytest
 from docx import Document
 
 from app.modules.research.safety_assessment.service import report
@@ -124,3 +125,81 @@ def test_render_formats_bool_and_float() -> None:
     text = report.document_text(Document(io.BytesIO(content)))
     assert "否" in text
     assert "3" in text
+
+
+# ------------------------------------------------------------ 火灾危险性判级
+@pytest.mark.parametrize(
+    ("flash_point", "expected"),
+    [
+        ("13 °C（闭杯）", "甲类"),
+        ("13", "甲类"),
+        ("28", "乙类"),
+        ("45 ℃", "乙类"),
+        ("60", "乙类"),
+        ("61", "丙类"),
+        ("120 ℃", "丙类"),
+        (None, ""),
+        ("", ""),
+        ("未提供", ""),
+    ],
+)
+def test_fire_class_of(flash_point, expected) -> None:
+    """GB 50160：闪点 <28 甲类、28~60 乙类、>60 丙类。"""
+    assert report.fire_class_of(flash_point) == expected
+
+
+def test_fire_class_of_converts_fahrenheit() -> None:
+    """华氏度要先换算再看区间：140 ℉ = 60 ℃，属乙类。"""
+    assert report.fire_class_of("140 ℉") == "乙类"
+
+
+# ------------------------------------------------------ 方程式 SMILES 抽取
+def test_equation_smiles_from_substances() -> None:
+    from app.modules.research.safety_assessment.service import files
+
+    substances = [
+        {"role": "reactant", "smiles": "OO"},
+        {"role": "reactant", "smiles": "Nc1nc(Cl)nc(O)c1"},
+        {"role": "product", "smiles": "O"},
+    ]
+    result = files._equation_smiles(substances)
+
+    assert result == {"reactants": ["OO", "Nc1nc(Cl)nc(O)c1"], "products": ["O"]}
+
+
+def test_equation_smiles_dedupes() -> None:
+    from app.modules.research.safety_assessment.service import files
+
+    substances = [
+        {"role": "reactant", "smiles": "OO"},
+        {"role": "reactant", "smiles": "OO"},
+        {"role": "product", "smiles": "O"},
+    ]
+    result = files._equation_smiles(substances)
+
+    assert result["reactants"] == ["OO"]
+
+
+def test_equation_smiles_requires_both_sides() -> None:
+    """只有一侧有 SMILES 时不画图——半张方程式会误导。"""
+    from app.modules.research.safety_assessment.service import files
+
+    assert files._equation_smiles([{"role": "reactant", "smiles": "OO"}]) is None
+    assert files._equation_smiles([{"role": "product", "smiles": "O"}]) is None
+    assert files._equation_smiles([{"role": "reactant", "smiles": ""}]) is None
+
+
+def test_render_equation_returns_data_uri() -> None:
+    from app.modules.research.safety_assessment.service import structure
+
+    uri = structure.render_equation_data_uri(["CO"], ["CC=O"])
+
+    assert uri.startswith("data:image/png;base64,")
+    assert len(uri) > 1000
+
+
+def test_render_equation_empty_when_unrenderable() -> None:
+    from app.modules.research.safety_assessment.service import structure
+
+    assert structure.render_equation_data_uri([], ["CO"]) == ""
+    assert structure.render_equation_data_uri(["@@@bad"], ["CO"]) == ""

@@ -2,7 +2,7 @@
 
 import { useState } from 'react'
 import Link from 'next/link'
-import { App, Button, Card, Descriptions, Space, Tabs, Tag, Tooltip, Typography } from 'antd'
+import { App, Button, Card, Descriptions, Modal, Space, Tabs, Tag, Tooltip, Typography } from 'antd'
 import { ArrowLeftOutlined, FileWordOutlined } from '@ant-design/icons'
 
 import { exportReportAction } from '@/actions/research/safety-assessment'
@@ -74,6 +74,7 @@ export function ReactionWorkspace({
   const grade = normalizeGrade(reaction.latest_grade)
 
   const [exporting, setExporting] = useState(false)
+  const [equationPreview, setEquationPreview] = useState(false)
 
   /** 导出报告：后端生成 docx，浏览器经附件代理下载（token 在 httpOnly cookie 里） */
   async function handleExport() {
@@ -148,6 +149,16 @@ export function ReactionWorkspace({
       </Card>
 
       <Card size="small" title="反应方程式" style={{ marginTop: 12 }} styles={{ body: { padding: 12 } }}>
+        {/* 有 SMILES 时画成「反应物 → 产物」结构图（对齐原系统），没有就退回文字 */}
+        {reaction.equation_structure && (
+          <img
+            src={reaction.equation_structure}
+            alt="反应方程式结构图"
+            title="点击查看大图"
+            onClick={() => setEquationPreview(true)}
+            style={{ width: '100%', maxWidth: 720, display: 'block', marginBottom: 8, cursor: 'zoom-in' }}
+          />
+        )}
         <div style={{ fontFamily: 'monospace', fontSize: 13, whiteSpace: 'pre-wrap', color: reaction.equation_text ? '#1F2329' : '#86909C' }}>
           {reaction.equation_text || '暂无方程式。可在「文件」页签上传 .cdx / .cdxml / InDraw .int 自动解析。'}
         </div>
@@ -231,6 +242,19 @@ export function ReactionWorkspace({
         </Space>
       </div>
 
+      <Modal
+        open={equationPreview}
+        title="反应方程式"
+        footer={null}
+        onCancel={() => setEquationPreview(false)}
+        width={900}
+        destroyOnHidden
+      >
+        {reaction.equation_structure && (
+          <img src={reaction.equation_structure} alt="反应方程式" style={{ width: '100%', height: 'auto' }} />
+        )}
+      </Modal>
+
       <Tabs
         style={{ marginTop: 12 }}
         defaultActiveKey="overview"
@@ -244,6 +268,8 @@ export function ReactionWorkspace({
               <MaterialsPanel
                 reactionId={reaction.id}
                 materials={reaction.materials}
+                sdsFiles={sdsFiles}
+                equationText={reaction.equation_text}
                 canCreate={canCreate}
                 canUpdate={canUpdate}
                 canDelete={canDelete}

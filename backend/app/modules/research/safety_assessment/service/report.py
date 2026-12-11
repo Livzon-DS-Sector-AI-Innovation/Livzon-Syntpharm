@@ -430,6 +430,31 @@ def _fmt_number(value: Any) -> str:
     return str(value)
 
 
+#: 闪点（℃）→ 火灾危险性类别：GB 50160 按闪点划分甲/乙/丙类
+def fire_class_of(flash_point: Any) -> str:
+    """把 SDS 里的闪点转成火灾危险性类别。
+
+    甲类：闪点 < 28 ℃；乙类：28 ℃ ≤ 闪点 ≤ 60 ℃；丙类：闪点 > 60 ℃。
+    报告里的「火险分类」「火灾危险性」列要的就是这个结论，但 SDS 只给闪点数值。
+    """
+    if flash_point is None:
+        return ""
+    text = str(flash_point).strip()
+    if not text:
+        return ""
+    numbers = re.findall(r"-?\d+(?:\.\d+)?", text)
+    if not numbers:
+        return ""
+    value = float(numbers[0])
+    if "℉" in text or text.upper().endswith("F"):
+        value = (value - 32) * 5 / 9
+    if value < 28:
+        return "甲类"
+    if value <= 60:
+        return "乙类"
+    return "丙类"
+
+
 def _build_conclusion(
     grade: str,
     findings: list[Any],
@@ -488,6 +513,11 @@ async def build_context(db: AsyncSession, reaction_id: uuid.UUID) -> dict[str, A
     assessor_id = (run.created_by if run else None) or reaction.updated_by
     assessor = await repo.get_user_name(db, assessor_id) if assessor_id else None
 
+    #: CAS → SDS 里抽到的理化信息（闪点、形态），供「闪点/火灾危险性/物料形态」列使用
+    hazard_props: dict[str, Mapping[str, Any]] = {
+        (h.cas_number or "").strip(): (h.physical_properties or {}) for h in hazards if h.cas_number
+    }
+
     material_rows = [
         {
             "no": index + 1,
@@ -496,6 +526,12 @@ async def build_context(db: AsyncSession, reaction_id: uuid.UUID) -> dict[str, A
             "cas_number": m.cas_number or "",
             "equivalents": _fmt_number(m.equivalents),
             "mass": _fmt_number(m.mass),
+            "fire_class": fire_class_of(
+                (hazard_props.get((m.cas_number or "").strip()) or {}).get("flash_point")
+            ),
+            "physical_state": str(
+                (hazard_props.get((m.cas_number or "").strip()) or {}).get("physical_state") or ""
+            ),
         }
         for index, m in enumerate(materials)
     ]
@@ -535,12 +571,15 @@ async def build_context(db: AsyncSession, reaction_id: uuid.UUID) -> dict[str, A
 
     hazard_rows = [
         {
+            "no": index + 1,
             "name": h.name,
             "cas_number": h.cas_number or "",
             "ghs": "、".join(h.ghs_codes or []),
             "statements": "、".join(h.hazard_statements or []),
+            "flash_point": str((h.physical_properties or {}).get("flash_point") or ""),
+            "fire_class": fire_class_of((h.physical_properties or {}).get("flash_point")),
         }
-        for h in hazards
+        for index, h in enumerate(hazards)
     ]
 
     hit_rows = [

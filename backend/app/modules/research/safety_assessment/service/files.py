@@ -192,6 +192,7 @@ async def _sync_materials_from_equation(
                 role=role,
                 name=name,
                 molecular_formula=(item.get("formula") or None),
+                smiles=(smiles[:1000] if smiles else None),
                 notes=(f"SMILES: {smiles}" if smiles else None),
                 sort_order=order,
                 created_by=user_id,
@@ -209,6 +210,25 @@ def _equation_text(reactants: list[str], products: list[str]) -> str | None:
     left = " + ".join(reactants) or "?"
     right = " + ".join(products) or "?"
     return f"{left} -> {right}"
+
+
+def _equation_smiles(substances: list[dict[str, object]]) -> dict[str, list[str]] | None:
+    """从解析明细里抽出两侧 SMILES，供概览页画「反应物 → 产物」结构图。
+
+    没有 SMILES（例如通用 MDL 解析）时返回 None：宁可不画，也不要画错。
+    """
+    reactants: list[str] = []
+    products: list[str] = []
+    for item in substances:
+        smiles = str(item.get("smiles") or "").strip()
+        if not smiles:
+            continue
+        bucket = reactants if item.get("role") == "reactant" else products
+        if smiles not in bucket:
+            bucket.append(smiles)
+    if not reactants or not products:
+        return None
+    return {"reactants": reactants, "products": products}
 
 
 def _apply_equation_result(
@@ -243,6 +263,7 @@ def _apply_equation_result(
     reaction.equation_text = _equation_text(parsed.reactants, parsed.products)
     reaction.is_balanced = parsed.is_balanced
     reaction.balance_message = parsed.message
+    reaction.equation_smiles = _equation_smiles(parsed.substances)
     return parsed
 
 
