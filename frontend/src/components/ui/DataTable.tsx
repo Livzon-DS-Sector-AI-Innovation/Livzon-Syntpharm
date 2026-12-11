@@ -214,6 +214,7 @@ export function DataTable<T extends object>({
         mono,
         defaultHidden: _defaultHidden,
         className: colClassName,
+        onHeaderCell,
         ...rest
       } = col
       void _defaultHidden
@@ -303,6 +304,14 @@ export function DataTable<T extends object>({
         filterIcon: resolvedFilterIcon,
         onFilter: resolvedOnFilter,
         className: mergedClassName || undefined,
+        // 表头统一居中且不换行：覆盖列 align 对 th 的作用，内容对齐仍由 align 控制（DESIGN.md §5.3）
+        onHeaderCell: (column) => {
+          const base = onHeaderCell?.(column)
+          return {
+            ...base,
+            style: { textAlign: 'center', whiteSpace: 'nowrap', ...base?.style },
+          }
+        },
       })
     })
 
@@ -390,7 +399,10 @@ export function DataTable<T extends object>({
   }, [columns])
 
   return (
-    <div data-table-id={tableId} className={className}>
+    <div
+      data-table-id={tableId}
+      className={`overflow-hidden rounded-[var(--radius-panel)] border border-[var(--color-hairline)] bg-[var(--bg-surface)] ${className}`}
+    >
       {hasToolbar && (
         <div className="px-4 py-3">
           {headerMeta && <div className="mb-2.5">{headerMeta}</div>}

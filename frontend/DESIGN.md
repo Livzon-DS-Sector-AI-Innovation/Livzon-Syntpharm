@@ -76,7 +76,7 @@
 
 1. antd 已有该能力 → **用 antd**，只配置 token，不新建组件。
 2. antd 能力不足但可通过 token + 组合实现 → **在 `components/ui/` 组合封装**，接口以业务语义命名。
-3. 必须覆盖 antd 内部样式才成立 → **集中到 `src/styles/antd-overrides.css`**，每条注明原因与适用 antd 版本，并计入升级检查清单。
+3. 必须覆盖 antd 组件级 token 才成立 → **在 `src/lib/design/antd-theme.ts` 的 `components` 集中声明**，每条注明原因。组件 token 无法表达（需选择器）时才落到 `src/styles/antd-overrides.css`，同样注明原因与适用 antd 版本，并计入升级检查清单。
 4. 以上都不成立 → 停下来评审，**不允许**在模块内自行造一套。
 
 ### 2.3 明确不做
@@ -387,7 +387,8 @@ FONT_SIZE.page            // ↔ --fs-page
 | 链接 | 继承字号 | `--brand-primary`，hover `--brand-hover` |
 | 数字（KPI） | 24 / 600 | 默认 `--text-primary`；异常值可用语义色 |
 
-- 表格数字列右对齐并使用 `tabular-nums`。
+- **表格对齐口径**：表头一律居中且不换行（`DataTable` 统一注入，页面不得自行覆盖）；内容按类型对齐——文本列左对齐、数字列右对齐并使用 `tabular-nums`。列上只写内容对齐的 `align`，不要为了「表头好看」把文本列改成居中。
+- 表头底色、表头文字色、表头分隔线由 `antd-theme.ts` 的 `components.Table` 统一提供：`headerBg`=`NEUTRAL.fill`、`headerColor`=`NEUTRAL.textSecondary`、`headerSplitColor`=`NEUTRAL.border`（取值以 `src/lib/design/colors.ts` 为准，不引用 CSS 别名以免二次漂移）。页面禁止自写 `styles.header` 或 `.ant-table` 选择器。
 - 中文正文不使用斜体；英文缩写首次出现给中文全称（属内容规范，此处仅提示）。
 
 ---
@@ -511,7 +512,7 @@ PageContainer(variant="dashboard")
 |---|---|---|---|
 | 页面外层 | `PageContainer` | `@/components/ui` | 自写外层 div + padding/限宽 |
 | 页头 | `PageHeader` | `@/components/ui` | 自写 h1/面包屑/操作区；`Card title` 当页题 |
-| 表格 | `DataTable` | `@/components/ui` | 裸 antd `<Table>`、模块内表格壳 |
+| 表格 | `DataTable` | `@/components/ui` | 裸 antd `<Table>`、模块内表格壳；表头视觉（底色/文字色/分隔线/居中）由 `components.Table` 与 `DataTable` 统一注入，页面自写 `styles.header` 或 `.ant-table` 视为重复实现 |
 | 筛选栏 | `FilterBar` | `@/components/ui` | 手写 Input+Select 组合筛选 |
 | 状态徽标 | `StatusBadge` + `defineStatusMap` | `@/components/ui`、`@/lib/status` | 本地 `statusPill()`、本地色板字典 |
 | 区块卡片 | `SectionCard` | `@/components/ui` | 裸 `<Card>`、模块同名 `SectionCard` |
@@ -590,7 +591,7 @@ PageContainer(variant="dashboard")
 
 ## 12. AI Coding 约束（强制）
 
-以下 12 条对 AI 生成与人工提交一视同仁，code review 与 lint 均可判定。
+以下 13 条对 AI 生成与人工提交一视同仁，code review 与 lint 均可判定。
 
 | # | 约束 | 判定方式 |
 |---|---|---|
@@ -602,10 +603,11 @@ PageContainer(variant="dashboard")
 | 6 | 禁止模块级 `ConfigProvider`、禁止新增 `.ant-*` 选择器、禁止新增 `!important` | grep；S3 起拦截 |
 | 7 | 图表只用 echarts 封装，禁止 `@ant-design/charts` 新用法 | grep import |
 | 8 | 一期不写 `dark:` 类与 `data-theme` 分支 | grep |
-| 9 | 不新增 CSS Module、不新增页面级 `.css` 文件；必须覆盖 antd 时只改 `styles/antd-overrides.css` 并注明原因 | 文件清单 diff |
+| 9 | 不新增 CSS Module、不新增页面级 `.css` 文件；antd 组件级覆盖统一走 `antd-theme.ts` 的 `components`，确需 CSS 时才改 `styles/antd-overrides.css` 并注明原因 | 文件清单 diff |
 | 10 | 不新建与 `components/ui` 同义的组件（`Button`/`Card`/`Tag` 之类） | code review |
 | 11 | 页面标题必须是真 `<h1>` 且全页唯一 | E2E heading 断言 |
 | 12 | 交付前必须运行 `bash scripts/ci.sh lint` 与 `bash scripts/ci.sh typecheck`，并说明未运行项及原因 | 提交说明 |
+| 13 | 表头对齐与表头视觉不得在页面内自定义（禁止 `styles={{ header }}`、`.ant-table` 覆盖）；列只写内容对齐的 `align`，表头居中由 `DataTable` 统一注入 | grep `styles={{`、grep `.ant-table` |
 
 补充：
 
@@ -653,6 +655,7 @@ PageContainer(variant="dashboard")
 | 2026-12-11 | v1.1 | S2 收尾同步：回填品牌十角色/语义描边/中性/图表 8+2 全部实际色值与对比度；§3.8 改为 S2 完成态；§4.3 细分"正文 4.5 / 大字 3 / 功能性控件边界 3 / 功能性图形 3 / 装饰分割线豁免"；新增 `--text-secondary-on-surface` 与画布禁用规则；§11.1 补充强制浅色（`LIGHT_ONLY`）；§13 更新 14 项状态 | ADR 0009 + S2 决策（D-01/D-02/D-03/D-04/D-05/D-06） |
 | 2026-12-11 | v1.2 | S3 闸门上线：§12 补充三条规则的自动判定方式、白名单位置与「不得加 ignore」约束；§13 第 12 项标注 `globals.css` 已进白名单、目标完成时间改为 S6 | ADR 0009 D7 |
 | 2026-12-11 | v1.3 | S4 样板收尾：§3.7 page 档实现说明改为「PageHeader 真 `<h1>`」并写清 antd v6 `Typography.Title` 的标签限制；§13 新增 `/production/settings` 排除项与可编辑网格结论 | ADR 0009 S4 |
+| 2026-12-11 | v1.4 | 表格表头收口：§2.2 第 3 条把 antd 组件级覆盖落点改为 `antd-theme.ts` 的 `components`；§5.3 补表头居中/内容按类型对齐口径与表头视觉来源；§9.1 表格行补禁止页面自写表头样式；§12 第 9 条同步覆盖落点并新增第 13 条禁止页面级表头覆盖 | 生产计划表头对齐与表头底色不可辨问题 |
 
 ---
 

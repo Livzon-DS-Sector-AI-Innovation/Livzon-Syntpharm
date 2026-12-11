@@ -95,3 +95,25 @@ export function buildAntdThemeToken(resolved: 'light' | 'dark'): AliasToken {
   }
   return { ...BRAND_TOKEN, ...SEMANTIC_TOKEN, ...TYPOGRAPHY_TOKEN, ...LIGHT_NEUTRAL_TOKEN }
 }
+
+/**
+ * 组件级最小覆盖：表头视觉的唯一来源（DESIGN.md §9.1）。
+ *
+ * 只覆盖浅色。antd 默认 `headerBg` 派生自 `colorFillQuaternary`，
+ * 与画布 `--bg-canvas` 对比度仅 1.02，表头带不可辨；这里改用 hover 填充档
+ * `NEUTRAL.fill`（于白 1.15 / 于画布 1.06），文字与分隔线各降一档，
+ * 保证表头在白卡上可辨认。深色交 darkAlgorithm，与 token 口径一致。
+ */
+const LIGHT_COMPONENTS: NonNullable<ThemeConfig['components']> = {
+  Table: {
+    headerBg: NEUTRAL.fill,
+    headerColor: NEUTRAL.textSecondary,
+    headerSplitColor: NEUTRAL.border,
+    headerBorderRadius: RADIUS.panel,
+  },
+}
+
+/** 按外观模式生成 antd components 覆盖；深色返回 undefined，完全交算法派生。 */
+export function buildAntdThemeComponents(resolved: 'light' | 'dark'): ThemeConfig['components'] {
+  return resolved === 'dark' ? undefined : LIGHT_COMPONENTS
+}

@@ -7,7 +7,7 @@ import dayjs from 'dayjs'
 import 'dayjs/locale/zh-cn'
 import { useEffect, useMemo, useState } from 'react'
 import { AppErrorProvider } from '@/components/common/AppErrorProvider'
-import { buildAntdThemeToken } from '@/lib/design/antd-theme'
+import { buildAntdThemeComponents, buildAntdThemeToken } from '@/lib/design/antd-theme'
 import { notifyGlobalError } from '@/lib/errors/notifier'
 import { applyThemeToDocument } from '@/lib/theme-tokens'
 import { useThemeMode } from '@/stores/theme'
@@ -61,11 +61,12 @@ function AntdCssVarBridge({ theme }: { theme: string }) {
 export function Providers({ children }: { children: React.ReactNode }) {
   const { resolved } = useThemeMode()
 
-  // 全站唯一主题入口：算法 + token 均来自 lib/design（DESIGN.md §2、§3.8）
+  // 全站唯一主题入口：算法 + token + 组件覆盖均来自 lib/design（DESIGN.md §2、§3.8、§9.1）
   const antdThemeConfig = useMemo(
     () => ({
       algorithm: resolved === 'dark' ? antdTheme.darkAlgorithm : antdTheme.defaultAlgorithm,
       token: buildAntdThemeToken(resolved),
+      components: buildAntdThemeComponents(resolved),
     }),
     [resolved],
   )
