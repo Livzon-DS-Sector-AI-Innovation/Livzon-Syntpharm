@@ -27,6 +27,7 @@ from app.platform.permission.service.delegation import (
     assert_not_self,
     assert_role_code_valid,
     assert_target_role_operable,
+    get_active_grant,
 )
 
 
@@ -138,6 +139,12 @@ def test_owner_of_other_module_cannot_assign_delegate() -> None:
         assert_target_role_operable(scope, _role("quality:delegate", "delegate", "quality"))
 
 
+def test_delegate_cannot_assign_delegate() -> None:
+    """代表与负责人权限集合相同，但代表不可指派代表（2026-12-11 口径）。"""
+    with pytest.raises(ForbiddenException):
+        assert_target_role_operable(_scope("quality"), _role("quality:delegate", "delegate", "quality"))
+
+
 def test_system_admin_can_touch_owner_and_delegate() -> None:
     """2026-11-30 口径：超管既负责换负责人，也可直接指派/移除模块代表。"""
     scope = _scope(is_system_admin=True)
@@ -222,6 +229,30 @@ async def test_duplicate_grant_allowed_when_absent() -> None:
 async def test_duplicate_grant_rejected_when_present() -> None:
     with pytest.raises(ForbiddenException):
         await assert_no_duplicate_grant(cast(Any, _FakeSession(_HitResult())), uuid.uuid4(), uuid.uuid4())
+
+
+class _ScalarsResult:
+    """单条授权幂等（#279）读侧的桩：`.scalars().first()` 返回给定行。"""
+
+    def __init__(self, row: Any) -> None:
+        self._row = row
+
+    def scalars(self) -> "_ScalarsResult":
+        return self
+
+    def first(self) -> Any:
+        return self._row
+
+
+async def test_get_active_grant_returns_row_when_present() -> None:
+    row = object()
+    grant = await get_active_grant(cast(Any, _FakeSession(_ScalarsResult(row))), uuid.uuid4(), uuid.uuid4())
+    assert grant is row
+
+
+async def test_get_active_grant_returns_none_when_absent() -> None:
+    grant = await get_active_grant(cast(Any, _FakeSession(_ScalarsResult(None))), uuid.uuid4(), uuid.uuid4())
+    assert grant is None
 
 
 # ── 作用域解析（超管兼任模块负责人，2026-11-19 回归）─────────────────
