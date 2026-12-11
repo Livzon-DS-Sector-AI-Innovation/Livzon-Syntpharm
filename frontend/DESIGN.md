@@ -615,6 +615,8 @@ PageContainer(variant="dashboard")
 - 一期不要为"切换深色"写任何代码：`LIGHT_ONLY` 已强制浅色，新增 `dark:` 分支属无效代码。
 - 修改 `frontend/DESIGN.md` 自身不受第 1–2 条限制（本文件需要写颜色字面值）。
 
+**CI 闸门（S3 已上线）**：第 1、6 条由 `frontend/scripts/design-gate.mjs` 自动判定，随 `bash scripts/ci.sh lint` 执行（也可 `bash scripts/ci.sh design`）。存量白名单在 `frontend/design-gate/baseline.json`，按「文件 + 规则 + 规范化值 + 次数 + 指纹」登记，只减不增；新增文件、替换成新色值、同一值多写一处都会失败。机制与迁移流程见 `frontend/design-gate/README.md`。不得为通过闸门添加 ignore 注释或全局忽略规则。
+
 ---
 
 ## 13. 待补充与已知差异
@@ -632,7 +634,7 @@ PageContainer(variant="dashboard")
 | 9 | 设备模块 4 处 `ConfigProvider` | 已全部移除（改 Fragment，行为不变） | — | **已解决（S2）** |
 | 10 | `lib/antd-theme.ts` | 已删除，无引用残留 | — | **已解决（S2）** |
 | 11 | `themeColor` / `THEME_COLOR_LIGHT` | 已改 `#0E7490`；`global-error` 按钮同步 | — | **已解决（S2）** |
-| 12 | 兼容别名 100+ 条 | 仍双轨；新增 `--space-*`/`--chart-*`/`--text-secondary-on-surface` | 别名与 token 两种写法都可表达同一语义 | **待办（S3/S6）**，目标 ≤30 |
+| 12 | 兼容别名 100+ 条 | 仍双轨；新增 `--space-*`/`--chart-*`/`--text-secondary-on-surface`；S3 已把 `globals.css` 锁进白名单（只减不增） | 别名与 token 两种写法都可表达同一语义 | **待办（S6）**，目标 ≤30 |
 | 13 | 次级文字色 | `#627486` 于画布 4.41 不达 AA，已新增 `--text-secondary` = `#5A6F77`（4.83）并在 §4.3 立禁用规则 | 老页面若在画布上直排 `#627486` 仍不合格 | **已解决（Token 层）**；存量直排归 S6 白名单 |
 | 14 | 业务页面硬编码旧色 | `#1677ff`/`#5645d4` 仍在 safety/research/hr 等模块 | 与新主色并存 | **待办（S6）**，S3 闸门拦截增量；旧值→新值对照见 `src/lib/design/colors.ts` 的 `LEGACY_COLOR_MAP` 与验证报告 §6 |
 
@@ -647,6 +649,7 @@ PageContainer(variant="dashboard")
 |---|---|---|---|
 | 2026-12-11 | v1.0 | 全文重写为后台设计规范：主色 `#0E7490`、语义五组、图表独立色板、4 类页面模板、组件唯一实现、AI Coding 12 条约束；原 Notion 分析归档至 `docs/reference/notion-tokens.md` | ADR 0009 |
 | 2026-12-11 | v1.1 | S2 收尾同步：回填品牌十角色/语义描边/中性/图表 8+2 全部实际色值与对比度；§3.8 改为 S2 完成态；§4.3 细分"正文 4.5 / 大字 3 / 功能性控件边界 3 / 功能性图形 3 / 装饰分割线豁免"；新增 `--text-secondary-on-surface` 与画布禁用规则；§11.1 补充强制浅色（`LIGHT_ONLY`）；§13 更新 14 项状态 | ADR 0009 + S2 决策（D-01/D-02/D-03/D-04/D-05/D-06） |
+| 2026-12-11 | v1.2 | S3 闸门上线：§12 补充三条规则的自动判定方式、白名单位置与「不得加 ignore」约束；§13 第 12 项标注 `globals.css` 已进白名单、目标完成时间改为 S6 | ADR 0009 D7 |
 
 ---
 

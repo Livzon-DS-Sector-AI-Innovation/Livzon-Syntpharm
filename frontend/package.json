@@ -7,6 +7,7 @@
     "build": "next build",
     "start": "next start",
     "lint": "eslint",
+    "lint:design": "node scripts/design-gate.mjs",
     "generate:api": "node scripts/generate-api.mjs",
     "typecheck": "tsc --noEmit",
     "clean": "rm -rf .next node_modules/.cache",
