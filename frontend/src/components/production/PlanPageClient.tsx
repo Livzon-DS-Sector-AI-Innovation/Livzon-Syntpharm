@@ -1,43 +1,16 @@
 'use client'
-import { formatError } from '@/lib/errors'
 
-import { useAppError } from '@/components/common/AppErrorProvider'
-import {
-  useState } from 'react'
-import {
-  Table,
-  Button,
-  Space,
-  Input,
-  Select,
-  Modal,
-  Form,
-  Tag,
-  Card,
-  Row,
-  Col,
-} from 'antd'
-import type { ColumnsType } from 'antd/es/table'
-import {
-  PlusOutlined,
-  SearchOutlined,
-  EditOutlined,
-  DeleteOutlined,
-} from '@ant-design/icons'
+import { useState } from 'react'
+import { Button, Form, Input, Modal, Select, Space } from 'antd'
+import { DeleteOutlined, EditOutlined, PlusOutlined } from '@ant-design/icons'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
+import { DataTable, PageContainer, PageHeader, StatusBadge, type DataTableColumn } from '@/components/ui'
+import { useAppError } from '@/components/common/AppErrorProvider'
+import { useUrlFilterState } from '@/hooks/useUrlFilterState'
+import { formatError } from '@/lib/errors'
+import { PLAN_STATUS, productionStatusMeta, statusFilterOptions } from '@/lib/production/status-map'
 import { getPlans, createPlan, updatePlan, deletePlan } from '@/actions/production'
 import type { ProductionPlan, ProductionPlanFormData, PlanStatus } from '@/types/production'
-import { PLAN_STATUS_OPTIONS } from '@/types/production'
-
-const getStatusColor = (status: PlanStatus) => {
-  const option = PLAN_STATUS_OPTIONS.find((o) => o.value === status)
-  return option?.color || 'default'
-}
-
-const getStatusLabel = (status: PlanStatus) => {
-  const option = PLAN_STATUS_OPTIONS.find((o) => o.value === status)
-  return option?.label || status
-}
 
 export function PlanPageClient() {
   const { message, modal } = useAppError()
@@ -46,10 +19,16 @@ export function PlanPageClient() {
   const [editForm] = Form.useForm()
   const [modalVisible, setModalVisible] = useState(false)
   const [editingPlan, setEditingPlan] = useState<ProductionPlan | null>(null)
-  const [searchMonth, setSearchMonth] = useState<string | undefined>()
-  const [statusFilter, setStatusFilter] = useState<PlanStatus | undefined>()
   const [page, setPage] = useState(1)
   const [pageSize, setPageSize] = useState(20)
+  // 筛选条件回链 URL（S4）：plan_month / status 可分享、可刷新恢复
+  const [filters, setFilters, resetFilters] = useUrlFilterState<{ plan_month: string | undefined; status: string | undefined }>({
+    // 默认值用 undefined 而不是空串：空串会被 antd Select 当成「已选中的空值」，占位符不显示
+    defaults: { plan_month: undefined, status: undefined },
+  })
+
+  const searchMonth = filters.plan_month || undefined
+  const statusFilter = (filters.status || undefined) as PlanStatus | undefined
 
   const { data: plansData, isLoading: loading } = useQuery({
     queryKey: ['production-plans', { page, page_size: pageSize, status: statusFilter, plan_month: searchMonth }],
@@ -73,6 +52,18 @@ export function PlanPageClient() {
   const handleSearch = () => {
     setPage(1)
     queryClient.invalidateQueries({ queryKey: ['production-plans'] })
+  }
+
+  const handleFilterChange = (key: string, value: unknown) => {
+    const next = ((value as string) ?? '') || undefined
+    if (key === 'status') setFilters({ status: next })
+    else if (key === 'plan_month') setFilters({ plan_month: next })
+    setPage(1)
+  }
+
+  const handleResetFilters = () => {
+    resetFilters()
+    setPage(1)
   }
 
   const handleAdd = () => {
@@ -136,12 +127,13 @@ export function PlanPageClient() {
     }
   }
 
-  const columns: ColumnsType<ProductionPlan> = [
+  const columns: DataTableColumn<ProductionPlan>[] = [
     {
       title: '计划编号',
       dataIndex: 'plan_no',
       key: 'plan_no',
       width: 150,
+      mono: true,
     },
     {
       title: '计划名称',
@@ -160,34 +152,38 @@ export function PlanPageClient() {
       dataIndex: 'plan_month',
       key: 'plan_month',
       width: 120,
+      mono: true,
     },
     {
       title: '总批次',
       dataIndex: 'total_batches',
       key: 'total_batches',
       width: 80,
+      align: 'right',
     },
     {
       title: '已完成批次',
       dataIndex: 'completed_batches',
       key: 'completed_batches',
       width: 100,
+      align: 'right',
     },
     {
       title: '状态',
       dataIndex: 'status',
       key: 'status',
       width: 100,
-      render: (status: PlanStatus) => (
-        <Tag color={getStatusColor(status)}>{getStatusLabel(status)}</Tag>
-      ),
+      render: (status: PlanStatus) => {
+        const meta = productionStatusMeta(PLAN_STATUS, status)
+        return <StatusBadge tone={meta.tone}>{meta.label}</StatusBadge>
+      },
     },
     {
       title: '创建时间',
       dataIndex: 'created_at',
       key: 'created_at',
       width: 160,
-      render: (time: string) => time ? new Date(time).toLocaleString('zh-CN') : '-',
+      render: (time: string) => (time ? new Date(time).toLocaleString('zh-CN') : '-'),
     },
     {
       title: '操作',
@@ -219,69 +215,51 @@ export function PlanPageClient() {
   ]
 
   return (
-    <div className="p-6">
-      <Card
+    <PageContainer variant="list">
+      <PageHeader
         title="生产计划"
-        extra={
+        actions={
           <Button type="primary" icon={<PlusOutlined />} onClick={handleAdd}>
             新建计划
           </Button>
         }
-      >
-        <Row gutter={16} className="mb-4">
-          <Col span={6}>
-            <Input
-              placeholder="搜索计划月份 (YYYY-MM)"
-              value={searchMonth}
-              onChange={(e) => setSearchMonth(e.target.value)}
-              onPressEnter={handleSearch}
-            />
-          </Col>
-          <Col span={4}>
-            <Select
-              placeholder="选择状态"
-              allowClear
-              value={statusFilter}
-              onChange={(value) => {
-                setStatusFilter(value)
-                setPage(1)
-              }}
-              style={{ width: '100%' }}
-              options={[
-                { value: 'draft', label: '草稿' },
-                { value: 'approved', label: '已批准' },
-                { value: 'executing', label: '执行中' },
-                { value: 'completed', label: '已完成' },
-              ]}
-            />
-          </Col>
-          <Col span={4}>
-            <Button type="primary" icon={<SearchOutlined />} onClick={handleSearch}>
-              查询
-            </Button>
-          </Col>
-        </Row>
+      />
 
-        <Table
-          columns={columns}
-          dataSource={plans}
-          rowKey="id"
-          loading={loading}
-          scroll={{ x: 1000 }}
-          pagination={{
-            current: page,
-            pageSize: pageSize,
-            total: planTotal,
-            showSizeChanger: true,
-            showQuickJumper: true,
-            showTotal: (total) => `共 ${total} 条`,
-            onChange: (page, pageSize) => {
-              setPage(page)
-              setPageSize(pageSize)
-            },
-          }}
-        />
-      </Card>
+      <DataTable<ProductionPlan>
+        tableId="production-plans"
+        columns={columns}
+        dataSource={plans}
+        rowKey="id"
+        loading={loading}
+        serverSide
+        search={{
+          value: filters.plan_month ?? '',
+          onChange: (value) => handleFilterChange('plan_month', value),
+          onSearch: handleSearch,
+          placeholder: '搜索计划月份 (YYYY-MM)',
+        }}
+        filters={[
+          {
+            key: 'status',
+            label: '状态',
+            type: 'select',
+            options: statusFilterOptions(PLAN_STATUS),
+          },
+        ]}
+        filterValues={filters}
+        onFilterChange={handleFilterChange}
+        onResetFilters={handleResetFilters}
+        pagination={{
+          current: page,
+          pageSize,
+          total: planTotal,
+          showQuickJumper: true,
+          onChange: (nextPage, nextPageSize) => {
+            setPage(nextPage)
+            setPageSize(nextPageSize)
+          },
+        }}
+      />
 
       <Modal
         title={editingPlan ? '编辑生产计划' : '新建生产计划'}
@@ -300,24 +278,20 @@ export function PlanPageClient() {
           >
             <Input placeholder="请输入计划编号" disabled={!!editingPlan} />
           </Form.Item>
-          <Row gutter={16}>
-            <Col span={12}>
-              <Form.Item name="plan_name" label="计划名称">
-                <Input placeholder="请输入计划名称" />
-              </Form.Item>
-            </Col>
-            <Col span={12}>
-              <Form.Item name="plan_type" label="计划类型">
-                <Select
-                  placeholder="请选择"
-                  options={[
-                    { value: '月度计划', label: '月度计划' },
-                    { value: '周计划', label: '周计划' },
-                  ]}
-                />
-              </Form.Item>
-            </Col>
-          </Row>
+          <div className="grid grid-cols-2 gap-4">
+            <Form.Item name="plan_name" label="计划名称">
+              <Input placeholder="请输入计划名称" />
+            </Form.Item>
+            <Form.Item name="plan_type" label="计划类型">
+              <Select
+                placeholder="请选择"
+                options={[
+                  { value: '月度计划', label: '月度计划' },
+                  { value: '周计划', label: '周计划' },
+                ]}
+              />
+            </Form.Item>
+          </div>
           <Form.Item name="plan_month" label="计划月份">
             <Input placeholder="请输入计划月份 (YYYY-MM)" />
           </Form.Item>
@@ -326,6 +300,6 @@ export function PlanPageClient() {
           </Form.Item>
         </Form>
       </Modal>
-    </div>
+    </PageContainer>
   )
 }
