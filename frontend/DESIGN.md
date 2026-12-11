@@ -1,821 +1,657 @@
----
-version: alpha
-name: Notion-design-analysis
-description: Notion presents itself as the all-in-one workspace through a confident, illustration-rich brand voice — anchored by a deep navy hero band ({colors.brand-navy}) decorated with brand-colored sticky-note dots and mesh wire illustrations, a signature purple pill primary CTA ({colors.primary}), and a rich palette of pastel-tinted feature cards that echo the colorful database properties of the live product. The system uses a Notion-Sans (Inter-based) typeface across every UI surface, anchors a 4-tier pricing comparison (Free / Plus / Business / Enterprise), and presents the live workspace UI mockup directly inside the hero band. Coverage spans homepage, Enterprise, Product AI, Product Agents, Startups, and Pricing surfaces.
+# 智合 IntelliOne 后台设计规范
 
-colors:
-  primary: "#5645d4"
-  primary-pressed: "#4534b3"
-  primary-deep: "#3a2a99"
-  on-primary: "#ffffff"
-  brand-navy: "#0a1530"
-  brand-navy-deep: "#070f24"
-  brand-navy-mid: "#1a2a52"
-  link-blue: "#0075de"
-  link-blue-pressed: "#005bab"
-  brand-orange: "#dd5b00"
-  brand-orange-deep: "#793400"
-  brand-pink: "#ff64c8"
-  brand-pink-deep: "#a02e6d"
-  brand-purple: "#7b3ff2"
-  brand-purple-300: "#d6b6f6"
-  brand-purple-800: "#391c57"
-  brand-teal: "#2a9d99"
-  brand-green: "#1aae39"
-  brand-yellow: "#f5d75e"
-  brand-brown: "#523410"
-  card-tint-peach: "#ffe8d4"
-  card-tint-rose: "#fde0ec"
-  card-tint-mint: "#d9f3e1"
-  card-tint-lavender: "#e6e0f5"
-  card-tint-sky: "#dcecfa"
-  card-tint-yellow: "#fef7d6"
-  card-tint-yellow-bold: "#f9e79f"
-  card-tint-cream: "#f8f5e8"
-  card-tint-gray: "#f0eeec"
-  canvas: "#ffffff"
-  surface: "#f6f5f4"
-  surface-soft: "#fafaf9"
-  hairline: "#e5e3df"
-  hairline-soft: "#ede9e4"
-  hairline-strong: "#c8c4be"
-  ink-deep: "#000000"
-  ink: "#1a1a1a"
-  charcoal: "#37352f"
-  slate: "#5d5b54"
-  steel: "#787671"
-  stone: "#a4a097"
-  muted: "#bbb8b1"
-  on-dark: "#ffffff"
-  on-dark-muted: "#a4a097"
-  semantic-success: "#1aae39"
-  semantic-warning: "#dd5b00"
-  semantic-error: "#e03131"
+- 生效日期：2026-12-11
+- 版本：v1.0（S1 规范落地）
+- 效力：**`frontend/` 下 UI 与组件样式的唯一权威规范**
+- 决策依据：[ADR 0009 设计系统基础决策](../docs/adr/0009-design-system-foundation.md)
+- 未定稿项与推导过程：[`docs/draft/design-system.md`](../docs/draft/design-system.md)（非权威）
+- 已归档的历史材料：[`docs/reference/notion-tokens.md`](../docs/reference/notion-tokens.md)（Notion 官网营销页令牌分析，**不是**后台规范）
 
-typography:
-  hero-display:
-    fontFamily: Notion Sans
-    fontSize: 80px
-    fontWeight: 600
-    lineHeight: 1.05
-    letterSpacing: -2px
-  display-lg:
-    fontFamily: Notion Sans
-    fontSize: 56px
-    fontWeight: 600
-    lineHeight: 1.10
-    letterSpacing: -1px
-  heading-1:
-    fontFamily: Notion Sans
-    fontSize: 48px
-    fontWeight: 600
-    lineHeight: 1.15
-    letterSpacing: -0.5px
-  heading-2:
-    fontFamily: Notion Sans
-    fontSize: 36px
-    fontWeight: 600
-    lineHeight: 1.20
-    letterSpacing: -0.5px
-  heading-3:
-    fontFamily: Notion Sans
-    fontSize: 28px
-    fontWeight: 600
-    lineHeight: 1.25
-  heading-4:
-    fontFamily: Notion Sans
-    fontSize: 22px
-    fontWeight: 600
-    lineHeight: 1.30
-  heading-5:
-    fontFamily: Notion Sans
-    fontSize: 18px
-    fontWeight: 600
-    lineHeight: 1.40
-  subtitle:
-    fontFamily: Notion Sans
-    fontSize: 18px
-    fontWeight: 400
-    lineHeight: 1.50
-  body-md:
-    fontFamily: Notion Sans
-    fontSize: 16px
-    fontWeight: 400
-    lineHeight: 1.55
-  body-md-medium:
-    fontFamily: Notion Sans
-    fontSize: 16px
-    fontWeight: 500
-    lineHeight: 1.55
-  body-sm:
-    fontFamily: Notion Sans
-    fontSize: 14px
-    fontWeight: 400
-    lineHeight: 1.50
-  body-sm-medium:
-    fontFamily: Notion Sans
-    fontSize: 14px
-    fontWeight: 500
-    lineHeight: 1.50
-  caption:
-    fontFamily: Notion Sans
-    fontSize: 13px
-    fontWeight: 400
-    lineHeight: 1.40
-  caption-bold:
-    fontFamily: Notion Sans
-    fontSize: 13px
-    fontWeight: 600
-    lineHeight: 1.40
-  micro:
-    fontFamily: Notion Sans
-    fontSize: 12px
-    fontWeight: 500
-    lineHeight: 1.40
-  micro-uppercase:
-    fontFamily: Notion Sans
-    fontSize: 11px
-    fontWeight: 600
-    lineHeight: 1.40
-    letterSpacing: 1px
-  button-md:
-    fontFamily: Notion Sans
-    fontSize: 14px
-    fontWeight: 500
-    lineHeight: 1.30
+> 一句话：**Ant Design 提供组件，本规范提供颜色、标量与骨架；颜色只能来自 Token，页面只能来自模板。**
 
-rounded:
-  xs: 4px
-  sm: 6px
-  md: 8px
-  lg: 12px
-  xl: 16px
-  xxl: 20px
-  xxxl: 24px
-  full: 9999px
-
-spacing:
-  xxs: 4px
-  xs: 8px
-  sm: 12px
-  md: 16px
-  lg: 20px
-  xl: 24px
-  xxl: 32px
-  xxxl: 40px
-  section-sm: 48px
-  section: 64px
-  section-lg: 96px
-  hero: 120px
-
-components:
-  button-primary:
-    backgroundColor: "{colors.primary}"
-    textColor: "{colors.on-primary}"
-    typography: "{typography.button-md}"
-    rounded: "{rounded.md}"
-    padding: "10px 18px"
-  button-primary-pressed:
-    backgroundColor: "{colors.primary-pressed}"
-    textColor: "{colors.on-primary}"
-  button-primary-disabled:
-    backgroundColor: "{colors.hairline}"
-    textColor: "{colors.muted}"
-  button-dark:
-    backgroundColor: "{colors.ink-deep}"
-    textColor: "{colors.on-dark}"
-    typography: "{typography.button-md}"
-    rounded: "{rounded.md}"
-    padding: "10px 18px"
-  button-secondary:
-    backgroundColor: "transparent"
-    textColor: "{colors.ink}"
-    typography: "{typography.button-md}"
-    rounded: "{rounded.md}"
-    padding: "10px 18px"
-    border: "1px solid {colors.hairline-strong}"
-  button-on-dark:
-    backgroundColor: "{colors.on-dark}"
-    textColor: "{colors.ink}"
-    typography: "{typography.button-md}"
-    rounded: "{rounded.md}"
-    padding: "10px 18px"
-  button-secondary-on-dark:
-    backgroundColor: "transparent"
-    textColor: "{colors.on-dark}"
-    typography: "{typography.button-md}"
-    rounded: "{rounded.md}"
-    padding: "10px 18px"
-    border: "1px solid {colors.on-dark-muted}"
-  button-ghost:
-    backgroundColor: "transparent"
-    textColor: "{colors.ink}"
-    typography: "{typography.button-md}"
-    rounded: "{rounded.sm}"
-    padding: "8px 12px"
-  button-link:
-    backgroundColor: "transparent"
-    textColor: "{colors.link-blue}"
-    typography: "{typography.body-sm-medium}"
-    padding: "0"
-  card-base:
-    backgroundColor: "{colors.canvas}"
-    rounded: "{rounded.lg}"
-    padding: "{spacing.xl}"
-    border: "1px solid {colors.hairline}"
-  card-feature:
-    backgroundColor: "{colors.canvas}"
-    rounded: "{rounded.lg}"
-    padding: "{spacing.xxl}"
-    border: "1px solid {colors.hairline}"
-  card-feature-yellow-bold:
-    backgroundColor: "{colors.card-tint-yellow-bold}"
-    textColor: "{colors.charcoal}"
-    rounded: "{rounded.lg}"
-    padding: "{spacing.xxl}"
-  card-feature-peach:
-    backgroundColor: "{colors.card-tint-peach}"
-    textColor: "{colors.charcoal}"
-    rounded: "{rounded.lg}"
-    padding: "{spacing.xxl}"
-  card-feature-rose:
-    backgroundColor: "{colors.card-tint-rose}"
-    textColor: "{colors.charcoal}"
-    rounded: "{rounded.lg}"
-    padding: "{spacing.xxl}"
-  card-feature-mint:
-    backgroundColor: "{colors.card-tint-mint}"
-    textColor: "{colors.charcoal}"
-    rounded: "{rounded.lg}"
-    padding: "{spacing.xxl}"
-  card-feature-sky:
-    backgroundColor: "{colors.card-tint-sky}"
-    textColor: "{colors.charcoal}"
-    rounded: "{rounded.lg}"
-    padding: "{spacing.xxl}"
-  card-feature-lavender:
-    backgroundColor: "{colors.card-tint-lavender}"
-    textColor: "{colors.charcoal}"
-    rounded: "{rounded.lg}"
-    padding: "{spacing.xxl}"
-  card-feature-yellow:
-    backgroundColor: "{colors.card-tint-yellow}"
-    textColor: "{colors.charcoal}"
-    rounded: "{rounded.lg}"
-    padding: "{spacing.xxl}"
-  card-feature-cream:
-    backgroundColor: "{colors.card-tint-cream}"
-    textColor: "{colors.charcoal}"
-    rounded: "{rounded.lg}"
-    padding: "{spacing.xxl}"
-  card-agent-tile:
-    backgroundColor: "{colors.canvas}"
-    rounded: "{rounded.lg}"
-    padding: "{spacing.xl}"
-    border: "1px solid {colors.hairline}"
-  card-template:
-    backgroundColor: "{colors.canvas}"
-    rounded: "{rounded.lg}"
-    padding: "{spacing.lg}"
-    border: "1px solid {colors.hairline}"
-  card-startup-perk:
-    backgroundColor: "{colors.canvas}"
-    rounded: "{rounded.lg}"
-    padding: "{spacing.xl}"
-    border: "1px solid {colors.hairline}"
-  pricing-card:
-    backgroundColor: "{colors.canvas}"
-    rounded: "{rounded.lg}"
-    padding: "{spacing.xxl}"
-    border: "1px solid {colors.hairline}"
-  pricing-card-featured:
-    backgroundColor: "{colors.surface}"
-    rounded: "{rounded.lg}"
-    padding: "{spacing.xxl}"
-    border: "2px solid {colors.primary}"
-  text-input:
-    backgroundColor: "{colors.canvas}"
-    textColor: "{colors.ink}"
-    typography: "{typography.body-md}"
-    rounded: "{rounded.md}"
-    padding: "{spacing.sm} {spacing.md}"
-    border: "1px solid {colors.hairline-strong}"
-    height: 44px
-  text-input-focused:
-    backgroundColor: "{colors.canvas}"
-    textColor: "{colors.ink}"
-    border: "2px solid {colors.primary}"
-  search-pill:
-    backgroundColor: "{colors.surface}"
-    textColor: "{colors.steel}"
-    typography: "{typography.body-md}"
-    rounded: "{rounded.md}"
-    padding: "{spacing.sm} {spacing.md}"
-    height: 44px
-    border: "1px solid {colors.hairline}"
-  pill-tab:
-    backgroundColor: "transparent"
-    textColor: "{colors.steel}"
-    typography: "{typography.body-sm-medium}"
-    rounded: "{rounded.full}"
-    padding: "{spacing.xs} {spacing.md}"
-    border: "1px solid {colors.hairline}"
-  pill-tab-active:
-    backgroundColor: "{colors.ink-deep}"
-    textColor: "{colors.on-dark}"
-    rounded: "{rounded.full}"
-    border: "1px solid {colors.ink-deep}"
-  segmented-tab:
-    backgroundColor: "transparent"
-    textColor: "{colors.steel}"
-    typography: "{typography.body-sm-medium}"
-    padding: "{spacing.sm} {spacing.md}"
-    border: "0 0 2px transparent solid"
-  segmented-tab-active:
-    backgroundColor: "transparent"
-    textColor: "{colors.ink}"
-    typography: "{typography.body-sm-medium}"
-    border: "0 0 2px {colors.ink} solid"
-  badge-purple:
-    backgroundColor: "{colors.primary}"
-    textColor: "{colors.on-primary}"
-    typography: "{typography.caption-bold}"
-    rounded: "{rounded.full}"
-    padding: "4px 10px"
-  badge-pink:
-    backgroundColor: "{colors.brand-pink}"
-    textColor: "{colors.on-primary}"
-    typography: "{typography.caption-bold}"
-    rounded: "{rounded.full}"
-    padding: "4px 10px"
-  badge-orange:
-    backgroundColor: "{colors.brand-orange}"
-    textColor: "{colors.on-primary}"
-    typography: "{typography.caption-bold}"
-    rounded: "{rounded.full}"
-    padding: "4px 10px"
-  badge-tag-purple:
-    backgroundColor: "{colors.card-tint-lavender}"
-    textColor: "{colors.brand-purple-800}"
-    typography: "{typography.caption-bold}"
-    rounded: "{rounded.sm}"
-    padding: "2px 8px"
-  badge-tag-orange:
-    backgroundColor: "{colors.card-tint-peach}"
-    textColor: "{colors.brand-orange-deep}"
-    typography: "{typography.caption-bold}"
-    rounded: "{rounded.sm}"
-    padding: "2px 8px"
-  badge-tag-green:
-    backgroundColor: "{colors.card-tint-mint}"
-    textColor: "{colors.brand-green}"
-    typography: "{typography.caption-bold}"
-    rounded: "{rounded.sm}"
-    padding: "2px 8px"
-  badge-popular:
-    backgroundColor: "{colors.primary}"
-    textColor: "{colors.on-primary}"
-    typography: "{typography.caption-bold}"
-    rounded: "{rounded.full}"
-    padding: "4px 10px"
-  promo-banner:
-    backgroundColor: "{colors.surface}"
-    textColor: "{colors.ink}"
-    typography: "{typography.body-sm-medium}"
-    padding: "{spacing.sm} {spacing.md}"
-  hero-band-dark:
-    backgroundColor: "{colors.brand-navy}"
-    textColor: "{colors.on-dark}"
-    rounded: "0"
-    padding: "{spacing.hero}"
-  workspace-mockup-card:
-    backgroundColor: "{colors.canvas}"
-    rounded: "{rounded.lg}"
-    padding: "0"
-    border: "1px solid {colors.hairline}"
-    shadow: "rgba(15, 15, 15, 0.2) 0px 24px 48px -8px"
-  cta-banner-light:
-    backgroundColor: "{colors.surface}"
-    textColor: "{colors.ink}"
-    rounded: "{rounded.lg}"
-    padding: "{spacing.section}"
-  comparison-table:
-    backgroundColor: "{colors.canvas}"
-    textColor: "{colors.ink}"
-    typography: "{typography.body-sm}"
-    rounded: "{rounded.md}"
-    border: "1px solid {colors.hairline}"
-  comparison-row:
-    backgroundColor: "{colors.canvas}"
-    textColor: "{colors.ink}"
-    padding: "{spacing.md} {spacing.lg}"
-    border: "0 0 1px {colors.hairline-soft} solid"
-  testimonial-card:
-    backgroundColor: "{colors.canvas}"
-    rounded: "{rounded.lg}"
-    padding: "{spacing.xxl}"
-    border: "1px solid {colors.hairline}"
-  logo-wall-item:
-    backgroundColor: "transparent"
-    textColor: "{colors.steel}"
-    typography: "{typography.body-md-medium}"
-    padding: "{spacing.lg}"
-  faq-accordion-item:
-    backgroundColor: "{colors.canvas}"
-    rounded: "{rounded.md}"
-    padding: "{spacing.xl}"
-    border: "0 0 1px {colors.hairline} solid"
-  stat-row:
-    backgroundColor: "{colors.surface}"
-    textColor: "{colors.ink}"
-    rounded: "{rounded.lg}"
-    padding: "{spacing.section-sm}"
-  footer-region:
-    backgroundColor: "{colors.canvas}"
-    textColor: "{colors.charcoal}"
-    typography: "{typography.body-sm}"
-    padding: "{spacing.section} {spacing.xxl}"
-    border: "1px solid {colors.hairline}"
-  footer-link:
-    backgroundColor: "transparent"
-    textColor: "{colors.steel}"
-    typography: "{typography.body-sm}"
-    padding: "{spacing.xxs} 0"
 ---
 
-## Overview
+## 0. 适用范围与文件关系
 
-Notion presents itself as the all-in-one workspace through a confident, illustration-rich brand voice. The homepage opens with **"Meet the night shift."** rendered centered over a deep navy hero band ({colors.brand-navy}), decorated with brand-colored sticky-note dots and mesh wire illustrations scattered around the headline. The signature **purple pill primary CTA** ({colors.primary}) "Get Notion free" sits at the visual center, paired with an outlined "Request a demo" secondary. Below the buttons, a real Notion workspace UI mockup card (the "Ramp HQ" kanban board) breaks out of the hero band with a deep diffuse drop shadow.
+### 0.1 适用
 
-Below the hero, the page cycles through a distinctive sequence of feature sections: a dense sticky-note "Keep work moving 24/7" panel with red/blue/green/purple/teal status icons; a **bold yellow** ({colors.card-tint-yellow-bold}) "Ask your on-demand assistants" banner card flanked by orange/rose/mint pastel feature tiles showing assistant UI mockups; and a "Bring all your work together" 3-column grid with brand-colored mockups (sky-blue tutorial card, light Notion calendar, brown/rust testimonial slate). The pricing page renders 4 tiers (Free / Plus / Business / Enterprise) horizontally with one tier featured (purple-bordered) and a dense feature comparison table running below.
+- `frontend/src/app/(dashboard)/**` 全部后台页面
+- `frontend/src/components/**` 全部业务与公共组件
+- `frontend/src/app/login`、`auth`、`change-password` 的**外壳与文字排版**（品牌画布视觉除外，见 0.3）
 
-The system uses a Notion-Sans typeface (Inter-based) across every UI surface — humanist-geometric character that pairs naturally with the colorful illustrations. Buttons are `{rounded.md}` (8px) rectangles, NOT pills — distinguishing Notion's sober rectangular geometry from competitors that use pills universally. Cards use `{rounded.lg}` (12px) consistently.
+### 0.2 不适用（明确豁免）
 
-**Key Characteristics:**
-- Deep navy hero band ({colors.brand-navy}) with scattered sticky-note dots + mesh wire decorative illustrations
-- **Signature purple pill** ({colors.primary}) primary CTA — Notion's recognizable "Get Notion free" button color
-- Real Notion workspace UI mockup card embedded in the hero with deep drop shadow
-- Bold yellow feature banner ({colors.card-tint-yellow-bold}) for high-emphasis content sections
-- Pastel feature card palette (peach, rose, mint, lavender, sky, yellow) echoing the live product database properties
-- Notion-Sans (Inter-based) across every UI surface
-- 8px-rounded buttons (NOT pills), 12px-rounded cards — sober editorial geometry
-- 4-tier pricing comparison with dense feature table
-- Centered hero layout (different from the left-aligned norm of most B2B SaaS)
+| 对象 | 原因 |
+|---|---|
+| 登录页品牌画布（`globals.css` 的 `.io-login-*`、分子动效、logo 渐变） | 独立品牌资产，颜色只接入 Token，版式不复用后台规范 |
+| `components/registration/**` 的 6 个 CSS Module | 自成一套视觉语言，属冻结专项，单独治理 |
+| `components/equipment/StatsDashboard.tsx`、`components/safety/SopContentEditor.tsx`、`app/(dashboard)/quality/static-data/hplc-reference/page.tsx` | 巨型单文件冻结清单，先治理再纳规 |
+| `types/generated/schema.ts` | 自动生成，禁止手改 |
 
-## Colors
+### 0.3 仓库内四份设计相关文件的关系
 
-> Source pages: notion.com/ (homepage), /enterprise, /product/ai, /product/agents, /startups, /pricing. Token coverage was identical across all six pages.
+| 文件 | 效力 | 用途 |
+|---|---|---|
+| `frontend/DESIGN.md`（本文件） | **权威** | 后台设计规范全部内容 |
+| `docs/adr/0009-design-system-foundation.md` | 决策记录 | 为什么这样定，以及实施顺序 |
+| `docs/draft/design-system.md` | 非权威草案 | 未定稿项、口径差异、待补数值 |
+| `docs/reference/notion-tokens.md` | 非规范 | 历史材料归档，反向参考 |
 
-### Brand & Primary
-- **Notion Purple** ({colors.primary}): Signature primary CTA color — the unmistakable "Get Notion free" pill button. Reserved for the dominant CTA only.
-- **Purple Pressed** ({colors.primary-pressed}): Pressed-state variant
-- **Purple Deep** ({colors.primary-deep}): Deeper variant for emphasis
-- **Brand Navy** ({colors.brand-navy}): Hero band background — deep navy
-- **Brand Navy Deep** ({colors.brand-navy-deep}): Deeper navy for promo banner
-- **Brand Navy Mid** ({colors.brand-navy-mid}): Mid-spectrum navy
-- **Link Blue** ({colors.link-blue}): Inline text link blue (NOT primary CTA)
-- **Link Blue Pressed** ({colors.link-blue-pressed}): Pressed-state link blue
+`frontend/AGENTS.md` 中「UI 和组件样式必须遵守 `frontend/DESIGN.md`」的引用关系不变，本文件重写后该约束自动指向本规范。
 
-### Brand Color Spectrum (echoes live product database properties)
-- **Brand Pink** ({colors.brand-pink}): Pink accent
-- **Brand Pink Deep** ({colors.brand-pink-deep}): Deeper pink
-- **Brand Orange** ({colors.brand-orange}): Orange accent
-- **Brand Orange Deep** ({colors.brand-orange-deep}): Deeper orange-rust
-- **Brand Purple** ({colors.brand-purple}): Purple accent variant
-- **Brand Purple 300** ({colors.brand-purple-300}): Light purple
-- **Brand Purple 800** ({colors.brand-purple-800}): Deep purple for tag text
-- **Brand Teal** ({colors.brand-teal}): Teal accent
-- **Brand Green** ({colors.brand-green}): Bright green
-- **Brand Yellow** ({colors.brand-yellow}): Soft yellow
-- **Brand Brown** ({colors.brand-brown}): Brand brown for "earthy" tints
+### 0.4 引用与变更
 
-### Card Tints (Pastel Feature Card Backgrounds)
-- **Tint Peach** ({colors.card-tint-peach}): Pale peach
-- **Tint Rose** ({colors.card-tint-rose}): Pale rose-pink
-- **Tint Mint** ({colors.card-tint-mint}): Pale mint-green
-- **Tint Lavender** ({colors.card-tint-lavender}): Pale lavender
-- **Tint Sky** ({colors.card-tint-sky}): Pale sky-blue
-- **Tint Yellow** ({colors.card-tint-yellow}): Pale yellow
-- **Tint Yellow Bold** ({colors.card-tint-yellow-bold}): Bold yellow for high-emphasis feature banners ("Ask your on-demand assistants")
-- **Tint Cream** ({colors.card-tint-cream}): Cream tint
-- **Tint Gray** ({colors.card-tint-gray}): Neutral surface
+- 引用本规范时写「`frontend/DESIGN.md` + 章节名」，**禁止**引用行号。
+- 本文件变更：颜色、字号、骨架、组件强制项四类内容变更必须同步一份 ADR 或在既有 ADR 追加决策；纯笔误修正可直接改。
+- 本文件中凡标注「S2 起生效」的条目，在对应阶段落地前不构成对现有代码的返工要求。
 
-### Surface
-- **Canvas White** ({colors.canvas}): Page background and primary card surface
-- **Surface** ({colors.surface}): Subtle section backgrounds, search-pill rest, featured pricing tier
-- **Surface Soft** ({colors.surface-soft}): Quieter section divisions
-- **Hairline** ({colors.hairline}): 1px borders and primary dividers
-- **Hairline Soft** ({colors.hairline-soft}): Quieter dividers
-- **Hairline Strong** ({colors.hairline-strong}): Stronger 1px border for inputs
+---
 
-### Text
-- **Ink Deep** ({colors.ink-deep}): Pure black for emphasis
-- **Ink** ({colors.ink}): Primary headlines and body text
-- **Charcoal** ({colors.charcoal}): Body emphasis (Notion's signature warm-charcoal)
-- **Slate** ({colors.slate}): Secondary text
-- **Steel** ({colors.steel}): Tertiary, footer links
-- **Stone** ({colors.stone}): Muted labels
-- **Muted** ({colors.muted}): Disabled, placeholders
-- **On Dark** ({colors.on-dark}): White text on dark surfaces
-- **On Dark Muted** ({colors.on-dark-muted}): Reduced-opacity white
+## 1. 设计原则
 
-### Semantic
-- **Success** ({colors.semantic-success}): Confirmation green
-- **Warning** ({colors.semantic-warning}): Mid-priority alerts (orange)
-- **Error** ({colors.semantic-error}): Validation errors (red)
+1. **Ant Design 是唯一组件底座。** 不重写 `Button/Input/Select/Form/Table/Modal/Drawer/Tabs/Tag`，不自研基础控件，不引入第二套 UI 库或 CSS 框架。
+2. **三层颜色互不越界。** 品牌色（强调）／语义色（状态）／数据色（图表分类）各有独立用途，任一层的颜色不得挪用到另一层。
+3. **一个语义只有一种实现。** 页面骨架、表格外壳、状态徽标、卡片容器、空状态，全站各只有一个入口。
+4. **页面不自写外层。** 外边距、限宽、标题、面包屑由容器组件决定；页面内出现的 `padding: 24`、第二个 `h1` 均视为缺陷。
+5. **一期只保证浅色。** 深色基建保留但不对外开放（见 §11）。
+6. **规范可执行。** 每条约束都能被一条 grep、一个 lint 规则或一次 code review 判定，不写"应尽量"这类无法验收的表述。
 
-## Typography
+---
 
-### Font Family
-**Notion Sans** (primary): Notion's custom Inter-based variable typeface. Fallbacks: Inter, -apple-system, system-ui, 'Segoe UI', Helvetica, sans-serif. Humanist-geometric character used across every UI surface.
+## 2. Ant Design 与 Design System 的职责边界
 
-### Hierarchy
+### 2.1 分工表
 
-| Token | Size | Weight | Line Height | Letter Spacing | Use |
+| 层 | 归属 | 内容 | 本规范的态度 |
+|---|---|---|---|
+| 组件行为与可访问性 | **antd** | 焦点管理、键盘交互、ARIA、受控/非受控、表单校验、虚拟滚动 | 直接使用，不包装行为逻辑 |
+| 控件视觉（尺寸/圆角/状态色） | **antd + Token** | 由 `ConfigProvider.theme.token` 驱动，antd 6 输出 `--ant-*` | 只通过 token 配置，不写 `.ant-*` 选择器 |
+| 三层颜色与标量 | **Design System** | 品牌层、语义层、数据层、中性层、字号/间距/圆角/阴影 | 单一来源，业务只引用不定义 |
+| 页面骨架 | **Design System** | `PageContainer`、`PageHeader` | 全站唯一骨架 |
+| 业务组件外壳 | **Design System** | `DataTable`、`FilterBar`、`StatusBadge`、`SectionCard`、`StatCard`、`EmptyState` | 全站唯一实现 |
+| 图表 | **Design System 封装 + echarts** | 统一封装、独立色板 | 禁止直接散用图表库 |
+| 品牌资产 | 独立 | 登录页画布、logo | 只接 token，版式不复用 |
+
+### 2.2 边界判定规则（按顺序判断）
+
+1. antd 已有该能力 → **用 antd**，只配置 token，不新建组件。
+2. antd 能力不足但可通过 token + 组合实现 → **在 `components/ui/` 组合封装**，接口以业务语义命名。
+3. 必须覆盖 antd 内部样式才成立 → **集中到 `src/styles/antd-overrides.css`**，每条注明原因与适用 antd 版本，并计入升级检查清单。
+4. 以上都不成立 → 停下来评审，**不允许**在模块内自行造一套。
+
+### 2.3 明确不做
+
+- 不重写 antd 控件，不新建 `components/ui/Button.tsx` 这类同义封装。
+- 不引入 Tailwind 之外的 CSS 方案（不新增 CSS Module、不新增页面级 `.css` 文件）。
+- 不在模块内建第二套 `SectionCard` / `StatCard` / `StatusBadge` 同名组件。
+- 不使用模块级 `ConfigProvider`（现有设备模块 4 处属待收口遗留，见 §13）。
+
+---
+
+## 3. Design Token
+
+> 本节定义**分类、命名与取值**。代码实现在 S2 落地（`src/lib/design/*`），S1 不创建任何 token 代码。
+
+### 3.1 分层
+
+| 层 | 回答的问题 | 前缀 | 是否随主题翻转 |
+|---|---|---|---|
+| 品牌层 brand | 强调色是什么 | `--brand-*` | 是（二期深色时） |
+| 语义层 sem | 状态表达什么 | `--sem-*` | 否（固定值，一期深色也不改色相） |
+| 数据层 chart | 图表第 N 个系列用什么色 | `--chart-*` | 是（二期提供深色变体） |
+| 中性层 neutral | 背景/边框/文字 | `--bg-*` `--border-*` `--text-*` | 是 |
+| 标量层 scalar | 字号/间距/圆角/阴影 | `--fs-*` `--space-*` `--radius-*` `--shadow-*` | 否 |
+
+### 3.2 命名规范
+
+**CSS 变量**：`--{层}-{语义}[-{变体}]`
+
+- 层：`brand` / `sem` / `chart` / `bg` / `border` / `text` / `fs` / `space` / `radius` / `shadow`
+- 语义：小写连字符，用**用途**不用色名。`--sem-error` ✅，`--sem-red` ❌
+- 变体：`-bg`（底色）、`-bd`（边框色）、`-hover`、`-active`、`-disabled`
+
+**TypeScript 常量**（`src/lib/design/`）：按层分组、SCREAMING_SNAKE、与 CSS 变量同名同义。
+
+```ts
+COLORS.brand.primary      // ↔ --brand-primary
+COLORS.semantic.success   // ↔ --sem-success
+COLORS.chart[0]           // ↔ --chart-1
+SPACE[4]                  // ↔ --space-4（16px）
+RADIUS.panel              // ↔ --radius-panel
+FONT_SIZE.page            // ↔ --fs-page
+```
+
+**三档写入许可**：
+
+| 写法 | 允许 | 说明 |
+|---|---|---|
+| `var(--brand-primary)` / `token.colorPrimary` / `className="text-[var(--text-secondary)]"` | ✅ | Token |
+| 语义化类名（`.io-text-page`、`ant-*` 组件属性） | ✅ | 别名/封装 |
+| `#0E7490`、`#fff`、`rgb(...)`、`bg-[#...]` | ❌ | 新增一律拦截 |
+| 行内 `fontSize: 14`、`padding: 24`、`borderRadius: 8` | ❌ | 必须用标量 token |
+
+### 3.3 品牌层（Brand）
+
+**主色：`#0E7490`（青蓝，色相 193°，饱和度 82%，明度 31%）**
+
+- 决策：13 套候选中选定 A6，见 ADR 0009。
+- 对比度实测：白字于主色 **5.36:1**（正文 AA 通过），主色于侧栏底 `#F3F5F7` 上 **4.90:1**（非文本 ≥3:1 通过）。
+- 与固定语义色距离：最近为信息色 `#245FC9`（RGB 距离 65），足够区分，品牌色与状态色不混淆。
+
+| 角色 | 变量 | 值 | OKLCH (L/C/H) | 用途 | 校验 |
 |---|---|---|---|---|---|
-| `{typography.hero-display}` | 80px | 600 | 1.05 | -2px | Hero ("Meet the night shift") |
-| `{typography.display-lg}` | 56px | 600 | 1.10 | -1px | Section openers |
-| `{typography.heading-1}` | 48px | 600 | 1.15 | -0.5px | Page-level headlines ("Try for free") |
-| `{typography.heading-2}` | 36px | 600 | 1.20 | -0.5px | Subsection headlines ("Keep work moving 24/7") |
-| `{typography.heading-3}` | 28px | 600 | 1.25 | 0 | Card titles |
-| `{typography.heading-4}` | 22px | 600 | 1.30 | 0 | Feature tile titles |
-| `{typography.heading-5}` | 18px | 600 | 1.40 | 0 | FAQ questions |
-| `{typography.subtitle}` | 18px | 400 | 1.50 | 0 | Hero subtitle |
-| `{typography.body-md}` | 16px | 400 | 1.55 | 0 | Primary body text |
-| `{typography.body-md-medium}` | 16px | 500 | 1.55 | 0 | Body emphasis |
-| `{typography.body-sm}` | 14px | 400 | 1.50 | 0 | Secondary body |
-| `{typography.body-sm-medium}` | 14px | 500 | 1.50 | 0 | Active sidebar, button labels |
-| `{typography.caption-bold}` | 13px | 600 | 1.40 | 0 | Badge labels |
-| `{typography.button-md}` | 14px | 500 | 1.30 | 0 | Button labels |
+| primary | `--brand-primary` | `#0E7490` | 0.520 / 0.094 / 223 | 主按钮填充、选中态、链接、强调图标、导航当前项指示条 | 白字 5.36 |
+| hover | `--brand-hover` | `#23809C` | 0.560 / 0.094 / 223 | 主按钮 hover、链接 hover | 白字 4.53 |
+| pressed | `--brand-active` | `#00627B` | 0.460 / 0.094 / 223 | 主按钮按下 | 白字 6.92 |
+| dark | `--brand-deep` | `#004D61` | 0.390 / 0.094 / 223 | 深压层级、图表柱深端 | — |
+| tint | `--brand-tint` | `#E8F8FE` | 0.968 / 0.019 / 223 | 表格行选中底、浅色强调块 | 装饰（于白 1.09） |
+| tint-hover | `--brand-tint-hover` | `#D5F0FA` | 0.938 / 0.032 / 223 | 选中行 hover | — |
+| border-tint | `--brand-border-tint` | `#B7DAE8` | 0.868 / 0.041 / 223 | 强调卡片描边 | 装饰（于白 1.48） |
+| border-hover | （无独立 CSS 变量，随 antd `colorPrimaryBorderHover`） | `#97C4D6` | 0.795 / 0.054 / 223 | 强调块描边 hover | — |
+| ring | `--brand-ring` | `#4B91A9` | 0.620 / 0.080 / 223 | 焦点环 | 于白 3.55 / 于画布 3.24 |
+| glow | `--brand-glow` | `rgba(14,116,144,0.16)` | — | 光晕（仅主操作区） | 叠加层，无对比度要求 |
+| on-primary | `--brand-on-primary` | `#FFFFFF` | — | 主色面上的文字 | 于主色 5.36 |
+| 页头 tint | `--brand-header-tint` | `#E2F5FC` | 0.958 / 0.023 / 223 | 仅页头渐变起点 | — |
+| 渐变浅端 | `--brand-grad-end` | `#F3FCFF` | 0.985 / 0.013 / 223 | 仅限允许使用渐变的六处 | — |
 
-### Principles
-- Tight hero leading (1.05) on 80px display
-- Negative letter-spacing on display sizes (-2px to -0.5px)
-- Generous body leading (1.55) for documentation readability
-- 600 weight for headlines + 500 for buttons; 400 body
+**派生方式（S2 已落地）**：固定主色色相 H=223.4°，在 OKLCH 空间按角色调 L/C；hover 的 ΔL 取"白字仍 ≥4.5:1"的最大值（+0.04）。值在 `src/lib/design/colors.ts` 的 `BRAND`，生成与校验脚本见 `logs/design-system-s2-20261211/`。除本表列出的值外，不得在代码里手写近似色。
 
-## Layout
+### 3.4 语义层（Semantic）
 
-### Spacing System
-- **Base unit**: 4px (8px primary increment)
-- **Tokens**: `{spacing.xxs}` (4px) through `{spacing.hero}` (120px)
-- **Section rhythm**: Marketing pages use `{spacing.section-lg}` (96px); pricing tightens to `{spacing.section}` (64px)
+语义色**固定，不随品牌色变化**；品牌色换色不影响本表。五组定义（每组 3 个值）：
 
-### Grid & Container
-- 1280px max-width with 32px gutters
-- Pricing: 4-tier card row at desktop with dense comparison table
-- Homepage: centered hero with workspace mockup below buttons; alternating colorful feature card sections
+| 语义 | base | bg | bd | 白字于 base | base 于 bg | bd 于 bg |
+|---|---|---|---|---|---|---|
+| 成功 success | `#18764B` | `#E8F5ED` | `#579673` | 5.63 | 5.01 | 3.11 |
+| 警告 warning | `#935609` | `#FFF1DD` | `#B2804F` | 5.87 | 5.28 | 3.10 |
+| 错误 error | `#B42318` | `#FDE8E8` | `#CF675A` | 6.57 | 5.60 | 3.12 |
+| 信息 info | `#245FC9` | `#E7EFFF` | `#5B89DA` | 5.91 | 5.12 | 3.01 |
+| 停用 neutral | `#526477` | `#EDF0F3` | `#7E8C9B` | 6.09 | 5.32 | 3.00 |
 
-### Whitespace Philosophy
-Marketing surfaces use generous breathing room between feature card bands. Workspace mockup card on hero gets full-width treatment with deep drop shadow.
+- `bd` 为 `bg` 的描边配套值，用于 Alert/Tag 边框。生成方式：沿 OKLab 从 `bg` 向 `base` 插值，取"与 `bg` 的非文本对比刚好 ≥3:1"的最小比例（最不抢眼），实测 3.00–3.12。
+- 变量名：`--sem-success` / `--sem-success-bg` / `--sem-success-bd`（其余四组同构）；值在 `src/lib/design/colors.ts` 的 `SEMANTIC`。
 
-## Elevation & Depth
+**语义判定顺序**（业务同学据此选 tone，不要按"看起来该用什么色"选）：
 
-| Level | Treatment | Use |
+| 业务含义 | tone |
+|---|---|
+| 完成、通过、启用、正常、合格 | `success` |
+| 待处理、待审、临期、有偏差但未超限 | `warning` |
+| 失败、驳回、超限、不合格、异常 | `error` |
+| 进行中、已提交、信息提示、新流程节点 | `info` |
+| 已停用、已作废、已归档、草稿 | `neutral` |
+| 当前选中、品牌强调（非状态） | `brand` |
+
+> 注意：`warning` 不等于"重要"，`error` 不等于"删除按钮"。业务含义决定语义，不按视觉强度选。
+
+### 3.5 数据层（Chart）
+
+图表**必须**使用独立色板，与外层的品牌色/语义色解耦：
+
+| 槽 | 变量 | 值 | 定位 | 对白底 | 说明 |
+|---|---|---|---|---|---|
+| 1 | `--chart-1` | `#547ECD` | 蓝紫 | 4.01 | 主序列色 |
+| 2 | `--chart-2` | `#CA7E31` | 琥珀 | 3.21 | |
+| 3 | `--chart-3` | `#835BAE` | 紫 | 5.16 | |
+| 4 | `--chart-4` | `#00976D` | 翡翠 | 3.72 | |
+| 5 | `--chart-5` | `#D46565` | 砖红 | 3.59 | |
+| 6 | `--chart-6` | `#539FA3` | 浅青 | 3.06 | |
+| 7 | `--chart-7` | `#A85A99` | 品红 | 4.58 | |
+| 8 | `--chart-8` | `#A2933B` | 黄绿 | 3.10 | |
+| 9 | `--chart-9` | `#3E4348` | 深灰 | 9.99 | 备用，仅系列数 >8 |
+| 10 | `--chart-10` | `#8D9195` | 浅灰 | 3.17 | 备用，仅系列数 >8 |
+| 辅助 | `--chart-axis` `--chart-grid` `--chart-tooltip-bg` | 走中性层 | — | — | 坐标轴、网格线、提示框 |
+
+**已实测的分离度**（S2 生成时验证，脚本与完整矩阵见 `logs/design-system-s2-20261211/`）：
+
+- 距品牌色最小感知距离 **0.114**，距任一语义色最小 **0.10** —— 不复用品牌/状态色。
+- 相邻槽位 OKLab 距离 **≥0.205**；绿色盲（deuteranopia）**≥0.081**、红色盲（protanopia）**≥0.181**。
+- 对白底对比度 **≥3.06**（功能性图形门槛 3:1）。
+- 已知限制：槽 5 与槽 6 的灰度差仅 0.015，灰度打印时接近；需灰度安全时改用槽 9/10。
+
+**硬规则**：
+
+1. 首色**不得**使用品牌主色（避免"图表里最醒目的颜色"随主题变化而失去分类意义）。
+2. 任一槽位**不得**使用五个语义色（`#18764B`/`#935609`/`#B42318`/`#245FC9`/`#526477`），否则"图表里的红色"无法区分是错误还是第 3 个分类。
+3. 相邻槽位在浅色底上必须可辨；S2 生成时需通过灰度与色盲模拟（deuteranopia / protanopia）检查。
+4. 除颜色外必须有第二编码：线型（实线/虚线/点线）、标记形状、或直接数值标签。仅靠颜色区分不通过验收。
+
+### 3.6 中性层
+
+冷中性，与品牌同色域（H≈223，极低彩度）。对比度列为"白底 / 画布底"：
+
+| 变量 | 值 | 用途 | 对比度（白 / 画布） |
+|---|---|---|---|
+| `--bg-canvas` | `#F3F5F7` | 页面画布（内容区底色） | 1.09 / — |
+| `--bg-surface` | `#FFFFFF` | 面板、卡片、表格 | — / 1.09 |
+| `--bg-subtle` | `#F4F7F9` | 表头、次级区块底 | 1.07 / 1.02 |
+| `--bg-sidebar` | `#F3F5F7` | 侧栏 | 1.09 / — |
+| `--color-fill` | `#E9EEF0` | hover 填充 | 1.15 / 1.06 |
+| `--border-default` | `#DFE7EB` | 面板/卡片/表格边框（装饰） | 1.25 / 1.15 |
+| `--border-subtle` | `#E3E8EA` | 分割线（装饰） | 1.24 / 1.14 |
+| `--text-primary` | `#223447` | 标题、主要正文 | 12.73 / 11.68 |
+| `--text-secondary` | `#5A6F77` | 次要文字、表头、说明（**画布可用**） | 5.28 / **4.83** |
+| `--text-secondary-on-surface` | `#627486` | 仅白卡/白底内的次要文字（**画布禁用**） | 4.81 / **4.41 ❌** |
+| `--text-tertiary` | `#647277` | 三级文字、占位符（画布可用） | 4.98 / 4.56 |
+| `--text-quaternary` | `#84979F` | 仅禁用态（豁免 AA） | 3.04 / 2.79 |
+
+- 落地位置：`src/lib/design/colors.ts` 的 `NEUTRAL`，经 `ConfigProvider` 注入；`globals.css` 的兼容别名指向 `--ant-*`，因此别名自动跟随，不再单独维护色值。
+- **画布规则**：`#627486` 于画布底仅 4.41:1，不达 AA，**禁止用于画布背景上的普通文字**；需要更柔和的灰且背景是白卡时用它，背景是画布时用 `--text-secondary`。
+- 三级文字与次级文字在白底上的明度接近（4.98 vs 5.28，受 4.5:1 下限约束无法再拉开），层级靠**字号与字重**区分，不靠再降对比度。
+- `--text-quaternary` 只允许出现在禁用态与装饰性图标上；占位符已改绑 `--text-tertiary`（见 `colorTextPlaceholder`）。
+- 禁止新增第五套灰：现有 `#1f2937`（Tailwind gray-800）等散落灰值归入 S3/S6 清理白名单。
+
+### 3.7 标量层
+
+**字号（后台 5 档）**
+
+| 档位 | 变量 | 值 | 字重 | 行高 | 用途 | 对应实现 |
+|---|---|---|---|---|---|---|
+| page | `--fs-page` | 24px | 600 | 1.25 | 页面主标题 | `PageHeader`（`Typography.Title level={3}` 渲染真 `<h1>`） |
+| dialog | `--fs-dialog` | 20px | 600 | 1.3 | 弹窗/抽屉标题、模块标题 | antd Modal/Drawer 标题 |
+| section | `--fs-title` | 16px | 600 | 1.375 | 区块标题、卡片标题 | `SectionCard` / `SectionTitle` |
+| body | `--fs-body` | 14px | 400 | 1.5 | 正文、表格内容、表单标签 | antd 默认 |
+| caption | `--fs-caption` | 12px | 400 | 1.5 | 辅助说明、时间戳、单位 | `Typography.Text type="secondary"` |
+
+- 例外：KPI 数值 24px/600（`--fs-metric`，`StatCard` 内使用）；登录页品牌画布可用 display 档（后台页面不使用）。
+- **禁止**在业务代码写 `fontSize: <数字>` 或 `text-[<N>px]`。
+
+**间距**
+
+| 变量 | 值 | 用途 |
 |---|---|---|
-| 0 (flat) | No shadow; `{colors.hairline}` border | Default cards, table rows |
-| 1 (subtle) | `rgba(15, 15, 15, 0.04) 0px 1px 2px 0px` | Hover-elevated tiles |
-| 2 (card) | `rgba(15, 15, 15, 0.08) 0px 4px 12px 0px` | Feature cards |
-| 3 (mockup) | `rgba(15, 15, 15, 0.20) 0px 24px 48px -8px` | Hero workspace mockup card |
-| 4 (modal) | `rgba(15, 15, 15, 0.16) 0px 16px 48px -8px` | Modals, dropdowns |
+| `--space-1` | 4px | 图标与文字、标签内 |
+| `--space-2` | 8px | 控件间、按钮组 |
+| `--space-3` | 12px | 表格工具栏、卡片头部元素间 |
+| `--space-4` | 16px | 栅格 gutter、页面区块间距（`PageContainer` 的 `space-y-4`） |
+| `--space-5` | 20px | 紧凑卡片内边距、弹窗内容边距 |
+| `--space-6` | 24px | 页面外边距（`AppShell`）、卡片内边距（antd Card 默认） |
+| `--space-8` | 32px | 大区块分隔 |
+| `--space-10` | 40px | 空状态、整页留白 |
 
-### Decorative Depth
-- Hero workspace mockup card uses deep diffuse drop shadow (Level 3) — significant elevation against the navy band
-- Pastel feature cards carry their own visual weight via tint backgrounds
-- Sticky-note dot illustrations and mesh wires add atmospheric decoration to navy hero
+- 阶梯为 4 的倍数，**不新增** 6/10/14/18 这类非阶梯值。
+- 页面外边距由 `AppShell` 提供（24px），`PageContainer` 不叠加，**页面内禁止再写 `padding: 24`**。
 
-## Shapes
+**圆角**
 
-### Border Radius Scale
-
-| Token | Value | Use |
+| 变量 | 值 | 用途 |
 |---|---|---|
-| `{rounded.xs}` | 4px | Tag chips |
-| `{rounded.sm}` | 6px | Type badges |
-| `{rounded.md}` | 8px | Buttons, inputs, search-pill |
-| `{rounded.lg}` | 12px | Cards, pricing tiers, agent tiles, workspace mockup |
-| `{rounded.xl}` | 16px | Larger feature panels |
-| `{rounded.xxl}` | 20px | Featured product showcases |
-| `{rounded.xxxl}` | 24px | Larger feature cards |
-| `{rounded.full}` | 9999px | Status badges, pill tabs (NOT regular buttons) |
+| `--radius-sm` | 4px | Tag、小徽标、复选框 |
+| `--radius-ctrl` | 6px | 输入框、按钮、下拉（antd 默认） |
+| `--radius-panel` | 8px | 卡片、面板、表格外框、弹窗 |
+| `--radius-full` | 9999px | 头像、状态点、圆形按钮 |
 
-Notion's geometry is sober-editorial — `{rounded.md}` (8px) buttons distinguish it from pill-button-everywhere brands.
+**阴影**（三档，不多不少）
 
-## Components
+| 变量 | 用途 |
+|---|---|
+| `--shadow-panel` | 静止卡片/面板 |
+| `--shadow-hover` | 可交互卡片 hover |
+| `--shadow-float` | 下拉、弹窗、抽屉、浮层 |
 
-> Per the no-hover policy, hover states are NOT documented.
+### 3.8 单一来源：S2 完成态
 
-### Buttons
-
-**`button-primary`** — Signature purple rectangular primary CTA, the dominant action.
-- Background `{colors.primary}`, text `{colors.on-primary}`, typography `{typography.button-md}`, padding `10px 18px`, rounded `{rounded.md}`.
-- Pressed state `button-primary-pressed` deepens to `{colors.primary-pressed}`.
-- Disabled state uses `{colors.hairline}` background.
-
-**`button-dark`** — Black rectangular CTA on light backgrounds.
-- Background `{colors.ink-deep}`, text `{colors.on-dark}`, typography `{typography.button-md}`, padding `10px 18px`, rounded `{rounded.md}`.
-
-**`button-secondary`** — Outlined rectangular for secondary actions ("Request a demo").
-- Background transparent, text `{colors.ink}`, border `1px solid {colors.hairline-strong}`, typography `{typography.button-md}`, padding `10px 18px`, rounded `{rounded.md}`.
-
-**`button-on-dark`** — White button on dark hero bands.
-- Background `{colors.on-dark}`, text `{colors.ink}`, typography `{typography.button-md}`, padding `10px 18px`, rounded `{rounded.md}`.
-
-**`button-secondary-on-dark`** — Outlined button on dark.
-- Background transparent, text `{colors.on-dark}`, border `1px solid {colors.on-dark-muted}`, typography `{typography.button-md}`, padding `10px 18px`, rounded `{rounded.md}`.
-
-**`button-ghost`** — Quieter ghost button.
-- Background transparent, text `{colors.ink}`, typography `{typography.button-md}`, padding `8px 12px`, rounded `{rounded.sm}`.
-
-**`button-link`** — Inline blue text link (NOT primary purple).
-- Background transparent, text `{colors.link-blue}`, typography `{typography.body-sm-medium}`, padding `0`.
-
-### Cards & Containers
-
-**`card-base`** — Standard content card.
-- Background `{colors.canvas}`, rounded `{rounded.lg}`, padding `{spacing.xl}`, border `1px solid {colors.hairline}`.
-
-**`card-feature`** — Feature card with larger padding.
-- Background `{colors.canvas}`, rounded `{rounded.lg}`, padding `{spacing.xxl}`, border `1px solid {colors.hairline}`.
-
-**`card-feature-yellow-bold`** — Bold yellow feature banner for high-emphasis content ("Ask your on-demand assistants").
-- Background `{colors.card-tint-yellow-bold}`, text `{colors.charcoal}`, rounded `{rounded.lg}`, padding `{spacing.xxl}`.
-
-**`card-feature-peach`** + **`card-feature-rose`** + **`card-feature-mint`** + **`card-feature-sky`** + **`card-feature-lavender`** + **`card-feature-yellow`** + **`card-feature-cream`** — Pastel-tinted feature cards.
-- Each variant uses its corresponding `card-tint-*` color as background, text `{colors.charcoal}`, rounded `{rounded.lg}`, padding `{spacing.xxl}`.
-
-**`card-agent-tile`** — Agent assistant tile.
-- Background `{colors.canvas}`, rounded `{rounded.lg}`, padding `{spacing.xl}`, border `1px solid {colors.hairline}`.
-
-**`card-template`** — Template thumbnail card.
-- Background `{colors.canvas}`, rounded `{rounded.lg}`, padding `{spacing.lg}`, border `1px solid {colors.hairline}`.
-
-**`card-startup-perk`** — Startup-program perk grid item.
-- Background `{colors.canvas}`, rounded `{rounded.lg}`, padding `{spacing.xl}`, border `1px solid {colors.hairline}`.
-
-**`pricing-card`** — Standard pricing tier card.
-- Background `{colors.canvas}`, rounded `{rounded.lg}`, padding `{spacing.xxl}`, border `1px solid {colors.hairline}`.
-
-**`pricing-card-featured`** — Featured pricing tier (Plus or Business — purple-bordered).
-- Background `{colors.surface}`, rounded `{rounded.lg}`, padding `{spacing.xxl}`, border `2px solid {colors.primary}`.
-
-### Inputs & Forms
-
-**`text-input`** — Standard text field.
-- Background `{colors.canvas}`, text `{colors.ink}`, border `1px solid {colors.hairline-strong}`, rounded `{rounded.md}`, padding `{spacing.sm} {spacing.md}`, height 44px.
-
-**`text-input-focused`** — Activated state.
-- Border switches to `2px solid {colors.primary}` (purple).
-
-**`search-pill`** — Search bar.
-- Background `{colors.surface}`, text `{colors.steel}`, typography `{typography.body-md}`, rounded `{rounded.md}`, height 44px, border `1px solid {colors.hairline}`.
-
-### Tabs
-
-**`pill-tab`** + **`pill-tab-active`** — Pill-style tab nav for top-level switching.
-- Inactive: text `{colors.steel}`, border `1px solid {colors.hairline}`, padding `{spacing.xs} {spacing.md}`, rounded `{rounded.full}`.
-- Active: background `{colors.ink-deep}`, text `{colors.on-dark}`.
-
-**`segmented-tab`** + **`segmented-tab-active`** — Underline-style tab navigation.
-- Inactive: text `{colors.steel}`, no border. Active: text `{colors.ink}`, 2px bottom border in `{colors.ink}`.
-
-### Badges & Status
-
-**`badge-purple`** — Purple status badge (matches primary CTA).
-- Background `{colors.primary}`, text `{colors.on-primary}`, typography `{typography.caption-bold}`, rounded `{rounded.full}`, padding `4px 10px`.
-
-**`badge-pink`** — Pink accent badge.
-- Background `{colors.brand-pink}`, text `{colors.on-primary}`, typography `{typography.caption-bold}`, rounded `{rounded.full}`, padding `4px 10px`.
-
-**`badge-orange`** — Orange accent badge.
-- Background `{colors.brand-orange}`, text `{colors.on-primary}`, typography `{typography.caption-bold}`, rounded `{rounded.full}`, padding `4px 10px`.
-
-**`badge-tag-purple`** — Soft-purple feature tag chip.
-- Background `{colors.card-tint-lavender}`, text `{colors.brand-purple-800}`, typography `{typography.caption-bold}`, rounded `{rounded.sm}`, padding `2px 8px`.
-
-**`badge-tag-orange`** — Soft-orange feature tag.
-- Background `{colors.card-tint-peach}`, text `{colors.brand-orange-deep}`, typography `{typography.caption-bold}`, rounded `{rounded.sm}`, padding `2px 8px`.
-
-**`badge-tag-green`** — Soft-mint feature tag.
-- Background `{colors.card-tint-mint}`, text `{colors.brand-green}`, typography `{typography.caption-bold}`, rounded `{rounded.sm}`, padding `2px 8px`.
-
-**`badge-popular`** — "Most Popular" tier indicator.
-- Background `{colors.primary}`, text `{colors.on-primary}`, typography `{typography.caption-bold}`, rounded `{rounded.full}`, padding `4px 10px`.
-
-**`promo-banner`** — Light surface promo strip ABOVE the top nav.
-- Background `{colors.surface}`, text `{colors.ink}`, typography `{typography.body-sm-medium}`, padding `{spacing.sm} {spacing.md}`. ("Developers: Get a first look at our new Developer Platform on May 13.")
-
-### Tables
-
-**`comparison-table`** — Pricing feature comparison table.
-- Background `{colors.canvas}`, text `{colors.ink}`, typography `{typography.body-sm}`, rounded `{rounded.md}`, border `1px solid {colors.hairline}`.
-
-**`comparison-row`** — Individual feature row.
-- Background `{colors.canvas}`, text `{colors.ink}`, padding `{spacing.md} {spacing.lg}`, bottom border `1px solid {colors.hairline-soft}`.
-
-### Documentation Components
-
-**`workspace-mockup-card`** — Embedded Notion workspace UI mockup on hero band ("Ramp HQ" kanban board).
-- Background `{colors.canvas}`, rounded `{rounded.lg}`, border `1px solid {colors.hairline}`, deep shadow `rgba(15, 15, 15, 0.20) 0px 24px 48px -8px`. Carries actual Notion product UI mock.
-
-**`testimonial-card`** — Customer testimonial card.
-- Background `{colors.canvas}`, rounded `{rounded.lg}`, padding `{spacing.xxl}`, border `1px solid {colors.hairline}`.
-
-**`logo-wall-item`** — Customer logo wordmark cell.
-- Background transparent, text `{colors.steel}`, typography `{typography.body-md-medium}`, padding `{spacing.lg}`.
-
-**`faq-accordion-item`** — FAQ panel.
-- Background `{colors.canvas}`, rounded `{rounded.md}`, padding `{spacing.xl}`, bottom border `1px solid {colors.hairline}`.
-
-**`stat-row`** — Stats strip with bar chart visualization ("More productivity. Fewer tools.").
-- Background `{colors.surface}`, text `{colors.ink}`, rounded `{rounded.lg}`, padding `{spacing.section-sm}`.
-
-**`cta-banner-light`** — Light surface CTA banner.
-- Background `{colors.surface}`, text `{colors.ink}`, rounded `{rounded.lg}`, padding `{spacing.section}`.
-
-### Navigation
-
-**Top Navigation (Marketing)** — Sticky white bar.
-- Background `{colors.canvas}`, height ~64px, bottom border `1px solid {colors.hairline}`.
-- Left: Notion "N" logo + "Product / AI / Solutions / Resources / Enterprise / Pricing / Request a demo" links.
-- Right: "Get Notion free" purple button + "Log in" link.
-
-### Signature Components
-
-**`hero-band-dark`** — Deep navy hero band with embedded workspace mockup and decorative dots/wires.
-- Background `{colors.brand-navy}`, text `{colors.on-dark}`, padding `{spacing.hero}`.
-- Layout: centered headline `{typography.hero-display}`, subtitle, button row (`button-primary` purple + `button-secondary-on-dark`), `workspace-mockup-card` below.
-- Atmospheric decoration: scattered colorful sticky-note dots and mesh wire illustrations around the hero content (NOT a literal pattern fill — handled per-page via SVG/illustration).
-
-**`footer-region`** — Multi-column light footer.
-- Background `{colors.canvas}`, padding `{spacing.section} {spacing.xxl}`, top border `1px solid {colors.hairline}`.
-- 6-column link grid (Product / Download / Resources / Notion for / Company / Legal).
-
-**`footer-link`** — Individual footer link.
-- Background transparent, text `{colors.steel}`, typography `{typography.body-sm}`, padding `{spacing.xxs} 0`.
-
-## Do's and Don'ts
-
-### Do
-- Use `{colors.primary}` (purple) as the dominant CTA across all surfaces — it's the brand's recognizable signal
-- Pair deep navy hero bands ({colors.brand-navy}) with the purple button + decorative sticky-note dots
-- Use pastel feature card tints (peach, rose, mint, lavender, sky, yellow) generously
-- Use `{colors.card-tint-yellow-bold}` for high-emphasis "Ask the assistant"-style banner cards
-- Apply `{rounded.md}` (8px) to buttons consistently — Notion uses rectangles, not pills
-- Apply `{rounded.lg}` (12px) to all card families
-- Maintain Notion-Sans across every UI surface
-- Use the workspace mockup card on hero bands to show actual product UI
-
-### Don't
-- Don't use the purple for body text or large background surfaces
-- Don't use pill-shaped buttons; Notion's geometry is rectangular-sober
-- Don't mix link-blue ({colors.link-blue}) with primary-purple ({colors.primary}) — they have distinct roles
-- Don't apply heavy shadows on flat documentation cards
-- Don't replace Notion-Sans with a generic Inter
-
-## Responsive Behavior
-
-### Breakpoints
-| Name | Width | Key Changes |
+| 项 | S1 现状（已解决） | S2 完成态（当前代码） |
 |---|---|---|
-| Mobile (small) | < 480px | Single column. Hero 36px. Pricing 1-up. |
-| Mobile (large) | 480 – 767px | Feature cards 2-up. Hero 48px. |
-| Tablet | 768 – 1023px | 2-column feature grids. Hero 56px. |
-| Desktop | 1024 – 1279px | 4-tier pricing card row. Hero 72px. |
-| Wide Desktop | ≥ 1280px | Full 80px hero presentation. |
+| 主题入口 | `Providers.tsx` 只切 algorithm，不设 token | 唯一 `ConfigProvider`：`theme = { algorithm, token: buildAntdThemeToken(resolved) }`，来源 `lib/design/antd-theme.ts` |
+| 品牌层 | 无（靠 antd 默认蓝 `#1677ff`） | `--brand-*` 十角色齐备（`lib/design/colors.ts` 的 `BRAND`） |
+| 语义层 | antd 默认 + Notion 硬编码并存 | `--sem-*` 五组固定（`SEMANTIC`） |
+| 数据层 | 手写数组，以旧品牌紫打头 | `--chart-1..10`（`CHART_SERIES`）+ `components/ui/charts` 封装 |
+| 标量 | 圆角有别名，间距/字号靠字面量 | `SPACE` / `RADIUS` / `SHADOW` / `FONT_SIZE` 四组 token；`--space-1..10` 已进 `globals.css` |
+| 模块级 ConfigProvider | 4 处（设备模块） | 0 处（4 处已移除） |
+| 旧主题文件 | `lib/antd-theme.ts`（Notion 紫） | 已删除，无引用残留 |
+| 兼容别名 | 100+ 条（`globals.css`） | 仍为 100+ 条（只增未减：新增 `--space-*`/`--chart-*`）；收缩至 ≤30 留到 S3/S6 |
 
-### Touch Targets
-- Buttons render at 40–44px effective height
-- Form inputs render at 44px height
-- Pill tabs ~32px → 44px on mobile
+- 状态字典与渲染器同样单一来源：`lib/design/status.ts`（`defineStatusMap`）+ `components/ui/StatusBadge`；`lib/status` 仅作兼容 re-export。
+- 验收命令：`grep -rn "ConfigProvider" src --include=*.tsx` 只应命中 `components/Providers.tsx`。
 
-### Collapsing Strategy
-- **Promo banner** stays full-width; truncates at < 480px
-- **Top nav** below 1024px collapses to hamburger
-- **Hero band**: workspace mockup card moves below text/buttons on mobile
-- **Pricing tiers**: 4-column → 2-column tablet → 1-column mobile
-- **Feature cards**: 3-up desktop → 2-up tablet → 1-up mobile
-- **Hero typography**: 80px → 56px → 48px → 36px
-- **Footer**: 6-column desktop → 3-column tablet → accordion mobile
+---
 
-### Image Behavior
-- Workspace mockup card maintains aspect ratio
-- Pastel illustrations inside feature cards scale proportionally
-- Customer logo wall: wordmarks at consistent 60–80px height
+## 4. 颜色规范
 
-## Iteration Guide
+### 4.1 三层用法边界
 
-1. Focus on ONE component at a time
-2. Reference component names and tokens directly
-3. Run `npx @google/design.md lint DESIGN.md` after edits
-4. Add new variants as separate `components:` entries
-5. Default to `{typography.body-md}` for body
-6. Keep `{colors.primary}` (purple) as the primary CTA — distinct from `{colors.link-blue}` for inline links
-7. Use `{rounded.md}` for buttons (rectangles), `{rounded.lg}` for cards, `{rounded.full}` for pill tabs/badges only
+| 层 | 可以出现的位置 | 禁止出现的位置 |
+|---|---|---|
+| 品牌色 | 主按钮、链接、选中态、导航当前项指示条、聚焦环、强调图标/左边框 | 状态徽标、图表系列色、错误/警告提示、表格 zebra |
+| 语义色 | `StatusBadge`、`Alert`、表单校验、KPI 异常值、状态相关的左边框/圆点 | 主按钮填充、导航、普通链接、图表系列色、装饰性背景 |
+| 数据色 | 图表系列、图例、数据驱动的色块（如甘特条） | 任何非数据语境（按钮、标签、状态） |
+| 中性色 | 背景、边框、文字、分割线 | 需要表达语义的地方（用语义色而非灰） |
 
-## Known Gaps
+### 4.2 表面层级（由深到浅三档）
 
-- Specific dark-mode token values not surfaced beyond hero bands
-- Animation/transition timings not extracted; recommend 150–200ms ease
-- Form validation success state not explicitly captured
-- Pastel-tint mapping (which feature uses which tint) is observation-based — the actual brand library may have more entries
+1. **画布**：`--bg-canvas`（页面内容区）
+2. **面板**：`--bg-surface` + `--border-default` 描边（卡片、表格、抽屉内容）
+3. **浮层**：`--bg-surface` + `--shadow-float`（下拉、弹窗）
+
+- 不使用"半透明黑遮罩"做层次（antd Modal 遮罩除外）。
+- 不用阴影表达层级以外的装饰（禁止 `box-shadow` 描边 + 边框同时出现）。
+
+### 4.3 对比度门槛（验收硬指标）
+
+| 类别 | 门槛 | 适用范围 | 判定方式 |
+|---|---|---|---|
+| 普通正文文字 | **≥ 4.5:1** | 14px 及以下的正文、表格内容、表单标签、说明文字、占位符、链接 | 前景 vs 直接背景（画布或白卡各自判定） |
+| 大号文字 | **≥ 3:1** | ≥18.66px 加粗 或 ≥24px（页题、弹窗标题、KPI 数值） | 同上 |
+| 功能性控件边界 | **≥ 3:1** | 输入框/选择器/复选框/单选框/按钮的可见边界、焦点环 | 边界 vs 相邻背景 |
+| 功能性图形 | **≥ 3:1** | 图表线条与色块、状态图标、导航当前项指示条 | 图形 vs 相邻背景 |
+| 纯装饰性分割线 | **不强制** | 表格线、卡片描边、区块分隔线、页头底边 | 不参与验收，只需肉眼可见 |
+
+- **装饰与功能的分界**：用户需要靠它"认出可操作"（输入框边框、复选框）→ 功能性，按 3:1；只用于分隔信息区块（表格行线、卡片描边）→ 装饰，不强制。
+- **画布规则**：`#627486`（`--text-secondary-on-surface`）于画布底仅 4.41:1，禁止用于画布上的普通正文；画布上必须用 `--text-secondary`（`#5A6F77`，4.83:1）。白卡内可用前者。
+- **禁用态豁免**：`--text-quaternary`（`#84979F`，3.04:1）只允许用于 disabled 状态；占位符不得用它（antd `colorTextPlaceholder` 已改绑 `--text-tertiary`）。
+- 已登记的实测值（S2）：主按钮白字 5.36、hover 白字 4.53、焦点环于白 3.55 / 于画布 3.24、语义 base 于 bg 5.01–5.60、语义描边于 bg 3.00–3.12、图表最低 3.06。
+- 新颜色进入系统前必须给对比度数值（含所在背景），不给数值视为未完成。
+
+### 4.4 禁止清单
+
+- 禁止在业务代码出现 hex / `rgb()` / `rgba()` / Tailwind 任意色值（`bg-[#...]`）。
+- 禁止用品牌色表达状态（"这个成功了所以用主色"不成立）。
+- 禁止用语义色做图表分类色或装饰色。
+- 禁止用"信息色"做主按钮（信息色只出现在提示类组件）。
+- 禁止在浅色模式下用白色文字压浅底（除品牌色/语义色实心底）。
+- 禁止为单个页面调整 `colorPrimary`（模块级 `ConfigProvider`）。
+
+---
+
+## 5. 字体与排版
+
+### 5.1 字体栈
+
+```
+-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial,
+'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', sans-serif
+```
+
+- 现状已由 `globals.css` 的 `body` 定义；S2 起同时注入 antd `fontFamily` token，保证 antd 组件与自定义元素同栈。
+- 不引入 `next/font` 与外部字体文件（`public/` 下的 `.ttf` 不接入）；数值/编号使用等宽场景时用 `tabular-nums`，不引第二套字体。
+- Notion Sans / Inter 不适用（属归档材料的营销页字体）。
+
+### 5.2 标题层级（语义与视觉分离）
+
+- 每个页面**有且仅有一个 `<h1>`**，由 `PageHeader` 渲染（24px/600）。
+- 语义层级（h1→h4）与视觉档位（24/20/16/14）不是一一对应；视觉由 token 决定，语义由 DOM 决定。
+- **禁止**：`<Card title="页面标题">` 代替 `<h1>`；`sr-only` h1 + 可见 h2 的双写；一页两个 h1；h1 小于 20px。
+
+### 5.3 文本默认值
+
+| 文本类型 | 字号/字重 | 颜色 |
+|---|---|---|
+| 页面标题 | 24 / 600 | `--text-primary` |
+| 区块标题 | 16 / 600 | `--text-primary` |
+| 正文、表格内容 | 14 / 400 | `--text-primary` |
+| 表头、字段名、次要说明 | 14 / 400 | `--text-secondary`（画布可用）；白卡内可用 `--text-secondary-on-surface` |
+| 辅助信息、时间、单位 | 12 / 400 | `--text-tertiary` |
+| 占位符 | 继承 | `--text-tertiary`（不得用 `--text-quaternary`） |
+| 禁用文字 | 继承 | `--text-quaternary`（唯一豁免 AA 的场景） |
+| 链接 | 继承字号 | `--brand-primary`，hover `--brand-hover` |
+| 数字（KPI） | 24 / 600 | 默认 `--text-primary`；异常值可用语义色 |
+
+- 表格数字列右对齐并使用 `tabular-nums`。
+- 中文正文不使用斜体；英文缩写首次出现给中文全称（属内容规范，此处仅提示）。
+
+---
+
+## 6. 间距与栅格
+
+### 6.1 页面骨架间距（唯一口径）
+
+| 位置 | 值 | 由谁提供 |
+|---|---|---|
+| 内容区外边距 | 24 | `AppShell` |
+| 页面内区块间距 | 16 | `PageContainer`（`space-y-4`，页面不自加间距） |
+| 区块内边距 | 24 | `SectionCard`（antd Card 默认，不覆盖） |
+| 表格工具栏与表格间 | 12 | `DataTable`/`FilterBar` |
+| 栅格列间距 | 16 | `Row gutter={[16,16]}` |
+| 表单字段纵向间距 | 16 | antd `Form` 默认 |
+| 按钮组内间距 | 8 | antd `Space size="small"` |
+
+### 6.2 栅格与响应式
+
+- 栅格用 antd `Row/Col` 或 Tailwind `grid`，gutter 固定 `[16,16]`。
+- 断点沿用 antd/Tailwind 默认：`sm 640 / md 768 / lg 992 / xl 1200 / xxl 1600`。
+- 断点类必须写"容器感知"的降级（`xs={24} md={12} lg={8}`），禁止只写固定 `span={12}`。
+- 最小支持宽度 1280（桌面主场景）；1440 为设计基准；≥1600 不放大内容、只增加留白。
+
+### 6.3 限宽
+
+| 页面类型 | 限宽 |
+|---|---|
+| 列表/台账 | 满宽（受 1440 视觉上限约束，超出留白） |
+| 详情 | 满宽，主信息 2/3 + 侧栏 1/3 |
+| 表单 | 960（`PageContainer variant="form"`） |
+| 看板 | 满宽 + 栅格 |
+
+- 全站**只允许** 960 与满宽两种内容宽度；历史 900 / 1280 属待清理（见 §13）。
+
+---
+
+## 7. 圆角、阴影与控件尺寸
+
+- 圆角只用 §3.7 四档；禁止 `borderRadius: 12/14/20` 之类字面量。
+- 阴影只用三档；禁止自定义 `boxShadow` 字符串。
+- 控件高度**沿用 antd 默认**（不自定义）；设备模块现有的 `controlHeight: 44` 属待收口遗留。
+- 表格行高 44–48（`size="middle"` 为基准），紧凑模式仅用于高密度台账并在页面内说明。
+
+---
+
+## 8. 页面模板
+
+全站页面必须落在以下 4 类模板之一（例外见 8.5）。模板由 `PageContainer` + `PageHeader` 承担，页面只填内容。
+
+### 8.1 list（列表/台账）
+
+```
+PageContainer(variant="list")
+├─ PageHeader(title, subtitle?, actions)        ← 唯一 h1
+├─ FilterBar（配置驱动：关键词/状态/日期；筛选条件需可回链 URL——现状 FilterBar 仅受控 props、无 URL 同步，S4 补齐）
+├─ DataTable（分页/空态/错误态/列显隐/导出/密度）
+└─ 批量操作条（仅在有批量动作时出现，置于表格上方）
+```
+
+验收：无页面自写外层 `padding`；表格为空时渲染 `EmptyState` 而非空表；取数失败渲染 `DataUnavailable` 而非空表。
+
+### 8.2 detail（详情）
+
+```
+PageContainer(variant="detail")
+├─ PageHeader(breadcrumbs, title, meta, actions)  ← 面包屑与操作区唯一入口
+├─ 摘要条（关键字段 4–6 项，横排）
+├─ 主区 2/3（SectionCard × N）+ 侧栏 1/3（流程/状态/关联）
+└─ Tabs（仅在内容确有分组时）
+```
+
+验收：面包屑不重复（`PageHeader` 会自动提升到全局）；无手写 `Breadcrumb`。
+
+### 8.3 form（表单）
+
+```
+PageContainer(variant="form")                    ← 限宽 960
+├─ PageHeader(title, subtitle, actions=[取消, 提交])
+├─ SectionCard × N（每卡一个逻辑分组，两列栅格）
+└─ 底部固定操作区（仅长表单）
+```
+
+验收：必填项有 `required` 标记与规则；校验错误就近展示；提交中禁用提交按钮。
+
+### 8.4 dashboard（看板）
+
+```
+PageContainer(variant="dashboard")
+├─ PageHeader(title, meta=时间范围, actions=刷新/导出)
+├─ StatRow（KPI 卡 2–5 个）
+├─ 图表区（栅格 2 列 / 1 列，含空态与加载态）
+└─ 明细表或 Top N 列表（可选）
+```
+
+验收：宽度 <1280 时栅格降级为单列；图表有空态；不使用固定 `repeat(4,1fr)`。
+
+### 8.5 例外
+
+| 例外 | 处理 |
+|---|---|
+| OCR / 图像核对类页面（`pressure/ocr-input`、`label-verification`） | 专属工作区，不进 4 类模板；外壳与页头仍必须用 `PageContainer`+`PageHeader` |
+| `full` 变体 | 全屏画布（如图编辑），需在页面注释说明理由 |
+| 冻结清单页面 | 迁移前豁免，登记在草案待办 |
+
+### 8.6 统一禁止
+
+- 页面自写 `padding: 24`（与 `AppShell` 叠加成 48）。
+- 一个页面两个 `h1`，或用 `h2` 视觉当页题。
+- 自写 `Breadcrumb`、自写返回按钮组。
+- 页面内再包一层 `Layout.Content` 或第二次限宽。
+
+---
+
+## 9. 组件规范
+
+### 9.1 唯一实现对照表
+
+| 场景 | 唯一实现 | 导入 | 禁止 |
+|---|---|---|---|
+| 页面外层 | `PageContainer` | `@/components/ui` | 自写外层 div + padding/限宽 |
+| 页头 | `PageHeader` | `@/components/ui` | 自写 h1/面包屑/操作区；`Card title` 当页题 |
+| 表格 | `DataTable` | `@/components/ui` | 裸 antd `<Table>`、模块内表格壳 |
+| 筛选栏 | `FilterBar` | `@/components/ui` | 手写 Input+Select 组合筛选 |
+| 状态徽标 | `StatusBadge` + `defineStatusMap` | `@/components/ui`、`@/lib/status` | 本地 `statusPill()`、本地色板字典 |
+| 区块卡片 | `SectionCard` | `@/components/ui` | 裸 `<Card>`、模块同名 `SectionCard` |
+| KPI 卡 | `StatCard` / `StatRow` | `@/components/ui` | 模块内自建 `StatCard` |
+| 空状态 | `EmptyState` | `@/components/ui` | 只写 `locale.emptyText` 字符串 |
+| 取数失败降级 | `DataUnavailable` | `@/components/common` | 失败时置空列表冒充空态 |
+| 整页边界 | `BoundaryResult` / `PageBoundary` | `@/components/common` | 各页面自写错误页 |
+| 表单/行内错误 | `ErrorAlert` | `@/components/common` | 自拼错误横幅 |
+| 人名展示 | `UserLabel`（纯头像 `UserAvatar`） | `@/components/common` | 裸文本人名、自拼 `Avatar` |
+| 选人 / 选部门 | `PersonSelect` / `PersonMultiSelect` / `DepartmentTreeSelect` | `@/components/common` | 全量 options 下拉、Client 直连人员接口 |
+| 图表 | 图表封装（S2 新建，echarts） | `@/components/ui/charts`（S2 落地后） | 直接 `import ReactECharts`、`@ant-design/charts` |
+
+### 9.2 状态规范
+
+- 状态字典**只有一处**定义：`defineStatusMap`，落在 `lib/status`（跨模块通用）或模块内 `types/<模块>.ts`。
+- 渲染**只有一处**：`StatusBadge`（antd Tag 形态）。
+- tone 取值限定 6 个：`success | warning | error | info | neutral | brand`（见 §3.4 判定顺序）。
+- 同一状态在不同页面**文案必须一致**（如"运行中"与"在用"只能留一个），差异需在字典层统一而非页面层改写。
+- 禁止在页面内写 `{ label: '已完成', color: 'green' }` 这类内联映射。
+
+### 9.3 组件实现约束
+
+- `components/ui/**` 与 `components/common/**` 属受保护目录，新增或修改需批准（见根 `AGENTS.md`）。
+- barrel 文件（`index.ts`）统一加 `'use client'`。
+- 组件 props 用业务语义命名（`tone`、`variant`），不透传 antd 的 `style` 逃生口给业务方随意改色。
+- 同名组件禁止跨模块出现（`SectionCard` ×2、`StatCard` ×3 属待清理存量）。
+- 每个新增的"要求全站复用"组件必须在 `frontend/AGENTS.md` 的公共组件登记表补一行（该表维护职责不变）。
+
+---
+
+## 10. 图表规范
+
+### 10.1 库
+
+- **唯一库：echarts**（配合 `echarts-for-react`）。存量 7 个 echarts 文件保留。
+- `@ant-design/charts` 仅剩 2 个文件（`components/energy/TrendChart.tsx`、`components/energy/DistributionChart.tsx`）。energy 不在首批迁移名单内，这 2 个文件的迁移批次待定（见 ADR 实施顺序），迁完后移除依赖；**禁止**新增其用法。
+- 图表必须经统一封装调用（S2 建 `components/ui/charts/`），页面不直接实例化 echart。
+
+### 10.2 色板与样式
+
+- 系列色只取 `--chart-1..10`（§3.5），不写数组字面量。
+- 坐标轴/网格/提示框走中性层；提示框不自定义品牌色。
+- 图例、轴标签字号 ≥12；数值标签优先直接标数。
+- 网格线弱化（`--border-subtle`），不使用虚线网格 + 虚线坐标轴叠加。
+
+### 10.3 可访问性与交互
+
+- 每个图表必须有标题或 `aria-label`，说明"看什么、看哪一维"。
+- 系列 ≥2 时除颜色外提供第二编码（线型/标记/直接标注）。
+- 必须有空态（无数据）与加载态（`Skeleton`），不得渲染空白坐标系。
+- 深色模式变体在二期提供；一期图表不写 `dark:` 分支。
+
+---
+
+## 11. 浅色模式与主题策略
+
+### 11.1 一期口径
+
+- **只保证浅色，且由代码强制**：`lib/theme-tokens.ts` 的 `LIGHT_ONLY = true`，`resolveThemeMode()` 对任何输入（含用户历史 `dark`、系统 `prefers-color-scheme: dark`）都返回 `light`；首帧防闪脚本同样直接写 `light`，不会出现"先深后浅"的闪烁。
+- 深色基建（`stores/theme` 三态状态机、`localStorage` 偏好、`data-theme` 脚本、`AntdCssVarBridge`、`ThemeSwitcher` 组件）**全部保留**，不删不改；二期把 `LIGHT_ONLY` 置 false 即恢复三态。
+- 历史主题偏好**不删除**（仍读仍存），只是不再影响解析结果。
+- 顶栏主题切换入口隐藏（`TopNav` 的 `SHOW_THEME_SWITCHER = false`），组件保留。
+- 一期内**禁止**新增：`dark:` 前缀类、`html[data-theme="dark"]` 选择器、双套色值。
+- 存量 `dark:` 与 `data-theme` 分支不要求清理，但随模块迁移逐步归零。
+- 受影响入口已核查：登录页（`FeishuLoginPanel` + `.io-login-*`）、全局错误页（`global-error.tsx`，不依赖主题）、顶栏（`TopNav`）、侧栏（`Sidebar` 读 `resolved` 但一期恒为 light）、`Providers`（唯一主题注入点）。
+
+### 11.2 深色二期准入条件（未满足不得开工）
+
+1. 三层色全部走 token，代码中 hex 白名单仅剩不可主题化的品牌资产；
+2. antd 语义色与自定义语义色在 `darkAlgorithm` 下有明确对应值，且正文对比 ≥4.5:1 实测通过；
+3. 图表色板有深色变体，9 个图表文件复核；
+4. 登录页插画、logo 深色别名（`--logo-blue-on-dark` 已有）处理方案确定；
+5. `globals.css` 兼容别名收缩到 ≤30 并标注 token 对应名。
+
+---
+
+## 12. AI Coding 约束（强制）
+
+以下 12 条对 AI 生成与人工提交一视同仁，code review 与 lint 均可判定。
+
+| # | 约束 | 判定方式 |
+|---|---|---|
+| 1 | 颜色只能引用 token/别名，禁止新增 hex、`rgb()`、`rgba()`、`bg-[#...]` | grep hex；S3 起 CI 拦截 |
+| 2 | 禁止行内 `fontSize`、`padding`、`margin`、`borderRadius` 数值 | grep；S3 起 CI 拦截 |
+| 3 | 新页面必须 `PageContainer` + `PageHeader`，页面内不写外层 padding/限宽 | code review |
+| 4 | 表格必须 `DataTable`，禁止新增裸 `<Table>` | grep `<Table`；S3 起拦截新增 |
+| 5 | 状态必须 `StatusBadge` + `defineStatusMap`，禁止本地 `statusPill`/色板字典 | code review + grep |
+| 6 | 禁止模块级 `ConfigProvider`、禁止新增 `.ant-*` 选择器、禁止新增 `!important` | grep；S3 起拦截 |
+| 7 | 图表只用 echarts 封装，禁止 `@ant-design/charts` 新用法 | grep import |
+| 8 | 一期不写 `dark:` 类与 `data-theme` 分支 | grep |
+| 9 | 不新增 CSS Module、不新增页面级 `.css` 文件；必须覆盖 antd 时只改 `styles/antd-overrides.css` 并注明原因 | 文件清单 diff |
+| 10 | 不新建与 `components/ui` 同义的组件（`Button`/`Card`/`Tag` 之类） | code review |
+| 11 | 页面标题必须是真 `<h1>` 且全页唯一 | E2E heading 断言 |
+| 12 | 交付前必须运行 `bash scripts/ci.sh lint` 与 `bash scripts/ci.sh typecheck`，并说明未运行项及原因 | 提交说明 |
+
+补充：
+
+- 缺原型、缺 logo 原稿、缺派生色值时，**标记待补充并停下来问**，不得自行近似取色。
+- 不得以"这是历史写法"为理由复制 hex；迁移中的文件按新规则写新增行。
+- 画布背景上的普通文字不得用 `--text-secondary-on-surface`（`#627486`，4.41:1 不达 AA），见 §4.3 画布规则；占位符不得用 `--text-quaternary`。
+- 一期不要为"切换深色"写任何代码：`LIGHT_ONLY` 已强制浅色，新增 `dark:` 分支属无效代码。
+- 修改 `frontend/DESIGN.md` 自身不受第 1–2 条限制（本文件需要写颜色字面值）。
+
+---
+
+## 13. 待补充与已知差异
+
+| # | 项 | 现状 | 影响 | 状态 / 何时 |
+|---|---|---|---|---|
+| 1 | 品牌蓝三处不一致 | `globals.css` 的 `--logo-blue:#0d6ec8` / 需求文档 `#0D7DCB` / logo 原色 `#10328F` | 主色 `#0E7490` 与 logo 不同源，页头 logo 与按钮色观感不同调 | **待确认**（需官方 logo 原稿；D-03 已批准不阻塞） |
+| 2 | 品牌红两处不一致 | 代码 `#d92d3a` / 需求文档 `#D10023` | 登录页与错误提示红色不同源 | **待确认**（同上） |
+| 3 | 主色派生十个角色 | 已按 OKLCH 生成并注入（§3.3 全表有值） | — | **已解决（S2）** |
+| 4 | 页题字号 | 本规范 24px（= 现存 `PageHeader`）/ 需求文档 28px | 迁移后与设计稿差 4px | **待设计签收**（D-04 沿用存量值；S4 样板前确认） |
+| 5 | 圆角三档 | 本规范 4/6/8（= antd 默认 + 现存别名）/ 需求文档 14/8/6 | 面板观感更"硬" | **待设计签收**（D-05 沿用存量值） |
+| 6 | 控件高度 | 沿用 antd 默认 32 / 需求文档 40 / 设备模块曾用 44 | 表格密度与设计稿不同 | **待设计签收**（D-06 沿用 antd 默认；设备模块 44 已随收口失效） |
+| 7 | 图表 10 槽色值 | 已定稿并注入（§3.5 全表有值） | — | **已解决（S2）** |
+| 8 | 飞书需求文档签收 | 文档自述"未完成（进行中）" | 差异项 4/5/6 无法关闭 | **待确认**（需签收人与时点） |
+| 9 | 设备模块 4 处 `ConfigProvider` | 已全部移除（改 Fragment，行为不变） | — | **已解决（S2）** |
+| 10 | `lib/antd-theme.ts` | 已删除，无引用残留 | — | **已解决（S2）** |
+| 11 | `themeColor` / `THEME_COLOR_LIGHT` | 已改 `#0E7490`；`global-error` 按钮同步 | — | **已解决（S2）** |
+| 12 | 兼容别名 100+ 条 | 仍双轨；新增 `--space-*`/`--chart-*`/`--text-secondary-on-surface` | 别名与 token 两种写法都可表达同一语义 | **待办（S3/S6）**，目标 ≤30 |
+| 13 | 次级文字色 | `#627486` 于画布 4.41 不达 AA，已新增 `--text-secondary` = `#5A6F77`（4.83）并在 §4.3 立禁用规则 | 老页面若在画布上直排 `#627486` 仍不合格 | **已解决（Token 层）**；存量直排归 S6 白名单 |
+| 14 | 业务页面硬编码旧色 | `#1677ff`/`#5645d4` 仍在 safety/research/hr 等模块 | 与新主色并存 | **待办（S6）**，S3 闸门拦截增量；旧值→新值对照见 `src/lib/design/colors.ts` 的 `LEGACY_COLOR_MAP` 与验证报告 §6 |
+
+> 差异项 4/5/6 属"设计稿与存量实现不一致"，本规范取**存量实现值**（D-04/D-05/D-06 已批准沿用）；如设计方坚持需求文档值，按 ADR 追加决策后统一改，不在迁移中逐页自行取舍。
+> Logo 相关（1/2）保持**待确认**，不得猜测官方色值；代码里 `--logo-*` 为既有资产，未做改动。
+
+---
+
+## 14. 变更记录
+
+| 日期 | 版本 | 变更 | 依据 |
+|---|---|---|---|
+| 2026-12-11 | v1.0 | 全文重写为后台设计规范：主色 `#0E7490`、语义五组、图表独立色板、4 类页面模板、组件唯一实现、AI Coding 12 条约束；原 Notion 分析归档至 `docs/reference/notion-tokens.md` | ADR 0009 |
+| 2026-12-11 | v1.1 | S2 收尾同步：回填品牌十角色/语义描边/中性/图表 8+2 全部实际色值与对比度；§3.8 改为 S2 完成态；§4.3 细分"正文 4.5 / 大字 3 / 功能性控件边界 3 / 功能性图形 3 / 装饰分割线豁免"；新增 `--text-secondary-on-surface` 与画布禁用规则；§11.1 补充强制浅色（`LIGHT_ONLY`）；§13 更新 14 项状态 | ADR 0009 + S2 决策（D-01/D-02/D-03/D-04/D-05/D-06） |
+
+---
+
+## 附录 A：与历史材料的关系
+
+- 本文件在 2026-12-11 之前的内容是 **Notion 官网营销页设计令牌分析**（821 行，`version: alpha`），全文归档在 `docs/reference/notion-tokens.md`。
+- 那份材料里的 `#5645d4`（品牌紫）、暖灰系（`#f0eeec`/`#e5e3df`/`#a4a097`）、hero 80px、section 48/64/96/120、定价表组件，**全部不适用于后台**。代码里 225 处 `#5645d4` 与 189 处 `#a4a097` 是它的残留，属迁移清理对象。
+- 2026-12-09 曾有一轮"全站设计规范统一"改造（8 档字号、`docs/design-system/`、`check-design-tokens.mjs`），其中字号档位与 `.io-text-*` 类名部分留存于 `globals.css`，但 `docs/design-system/` 目录与门禁脚本已不在仓库中。本规范不复用那份文档结构，只复用仍然有效的代码资产（`.io-text-*`、`--fs-*`、`--radius-*`、`--shadow-*`）。
