@@ -73,9 +73,14 @@ export function PageHeader({
 
       <Flex wrap align="center" justify="space-between" gap={12}>
         <Flex align="center" gap={8} wrap style={{ minWidth: 0 }}>
-          <Typography.Title level={3} component="h1" style={{ margin: 0 }}>
+          {/*
+            必须用真 `<h1>`：antd v6 的 Typography.Title 会用 level 生成标签
+            （`h${level}`）并覆盖传入的 component，`level={3} component="h1"` 实际渲染 `<h3>`，
+            导致「页面无 h1」。视觉仍取 DESIGN §3.7 的 page 档（--fs-page = 24px / 600 / 1.25）。
+          */}
+          <h1 className="m-0 text-[length:var(--fs-page)] font-semibold leading-tight text-[var(--text-primary)]">
             {title}
-          </Typography.Title>
+          </h1>
           {badge}
         </Flex>
         {actions && (

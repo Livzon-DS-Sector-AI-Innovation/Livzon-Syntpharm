@@ -43,10 +43,31 @@ export interface DataTableProps<T extends object>
   /** 表格唯一标识（用于列显隐/密度偏好与导出文件名） */
   tableId?: string
   columns: DataTableColumn<T>[]
-  /** 排序模式：auto = 自动为未配置 sorter 的列注入智能本地排序；server = 透传后端排序 */
+  /** 排序模式：auto = 自动为未配置 sorter 的列注入智能本地排序；server = 透传后端排序。未传时由 `serverSide` 决定默认值 */
   sortMode?: 'auto' | 'server'
-  /** 列头筛选模式：auto = 自动为数据列提供列头枚举/文本筛选；manual = 仅对显式 filterable:true 的列启用 */
+  /** 列头筛选模式：auto = 自动为数据列提供列头枚举/文本筛选；manual = 仅对显式 filterable:true 的列启用。未传时由 `serverSide` 决定默认值 */
   columnFilterMode?: 'auto' | 'manual'
+  /**
+   * 服务端分页/排序语义开关（默认 false，行为与历史完全一致）。
+   *
+   * 为 true 时只改**默认值**：未显式传 `sortMode` 则按 `'server'`（不再注入本地排序）、
+   * 未显式传 `columnFilterMode` 则按 `'manual'`（不再注入本地列头筛选）。
+   * 显式传入的 `sortMode` / `columnFilterMode` 永远优先。
+   *
+   * 用途：数据来自后端分页接口时，本地排序/筛选只作用于当前页，会误导用户。
+   */
+  serverSide?: boolean
+  /**
+   * 服务端分页下跨页保留勾选（默认 false，行为与历史完全一致）。
+   *
+   * 为 false 时，勾选会按当前 `dataSource` 裁剪（翻页即丢弃不在本页的 key）；
+   * 为 true 时不再裁剪，只做去重，`selectedRowKeys` 由调用方跨页累积。
+   *
+   * **注意**：`renderSingleActions` / `renderBatchActions` / `renderSelectionActions`
+   * 与内置「导出已选」只能拿到**当前页可见行**（`dataSource` 里没有翻页前的行）。
+   * 需要跨页全量操作时，请自行受控 `rowSelection.selectedRowKeys` 并在回调里按 key 处理。
+   */
+  keepSelectedAcrossPages?: boolean
   /** 开启勾选行与上下文操作栏（传入单选/批量操作渲染函数时自动开启） */
   selectable?: boolean
   /** 仅勾选 1 行时出现在上下文操作栏的单个操作 */

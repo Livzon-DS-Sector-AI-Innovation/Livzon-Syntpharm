@@ -44,8 +44,10 @@ export function DataTable<T extends object>({
   tableId,
   columns,
   dataSource,
-  sortMode = 'auto',
-  columnFilterMode = 'auto',
+  sortMode: sortModeProp,
+  columnFilterMode: columnFilterModeProp,
+  serverSide = false,
+  keepSelectedAcrossPages = false,
   selectable,
   renderSingleActions,
   renderBatchActions,
@@ -75,6 +77,9 @@ export function DataTable<T extends object>({
   ...tableProps
 }: DataTableProps<T>) {
   const { token } = theme.useToken()
+  // 服务端语义开关只提供「未显式传值」时的默认值，显式 props 永远优先，因此不改变任何现有调用的行为
+  const sortMode = sortModeProp ?? (serverSide ? 'server' : 'auto')
+  const columnFilterMode = columnFilterModeProp ?? (serverSide ? 'manual' : 'auto')
   const [localKeyword, setLocalKeyword] = useState('')
   const [internalSelectedKeys, setInternalSelectedKeys] = useState<Key[]>([])
 
@@ -135,11 +140,32 @@ export function DataTable<T extends object>({
       ? (rowSelection?.selectedRowKeys ?? [])
       : internalSelectedKeys
     if (rawKeys.length === 0) return []
+    // 服务端分页：非当前页的行不在 dataSource 里，按当前页裁剪会导致翻页即丢选。
+    // 仅在显式开启 keepSelectedAcrossPages 时改为「只去重、不裁剪」，默认行为保持不变。
+    if (keepSelectedAcrossPages) {
+      const seen = new Set<string>()
+      const unique: Key[] = []
+      rawKeys.forEach((k) => {
+        const normalized = String(k)
+        if (!seen.has(normalized)) {
+          seen.add(normalized)
+          unique.push(k)
+        }
+      })
+      return unique
+    }
     const validKeySet = new Set(
       filteredData.map((row, idx) => String(resolveRecordKey(row, rowKey, idx))),
     )
     return rawKeys.filter((k) => validKeySet.has(String(k)))
-  }, [isControlledSelection, rowSelection?.selectedRowKeys, internalSelectedKeys, filteredData, rowKey])
+  }, [
+    isControlledSelection,
+    rowSelection?.selectedRowKeys,
+    internalSelectedKeys,
+    filteredData,
+    rowKey,
+    keepSelectedAcrossPages,
+  ])
 
   const selectedRows = useMemo<T[]>(() => {
     if (activeSelectedKeys.length === 0) return []
@@ -158,7 +184,8 @@ export function DataTable<T extends object>({
 
   const mergedRowSelection: TableProps<T>['rowSelection'] = hasSelectionBar
     ? {
-        preserveSelectedRowKeys: false,
+        // 跨页保留勾选时，必须让 antd 不因 dataSource 变化而丢弃不在当前页的 key
+        preserveSelectedRowKeys: keepSelectedAcrossPages,
         ...rowSelection,
         selectedRowKeys: activeSelectedKeys,
         onChange: (keys, rows, info) => {
@@ -328,6 +355,13 @@ export function DataTable<T extends object>({
   const retryHandler = onRetry ?? onRefresh
   const selectionHelpers: DataTableSelectionHelpers = { clearSelection }
   const isSingleSelected = selectedRows.length === 1
+  // 跨页勾选时，选中的 key 里有一部分不在当前页，工具栏与导出只能作用于可见行，需显式说明
+  const selectionSpansPages = keepSelectedAcrossPages && selectedRows.length < activeSelectedKeys.length
+  // 单个/批量判定按「当前页可见的选中行数」，跨页时文案必须点明操作范围只到本页
+  const selectionActionLabel = isSingleSelected ? '单个操作' : '批量操作'
+  const selectionSummary = selectionSpansPages
+    ? `已选 ${activeSelectedKeys.length} 项（本页 ${selectedRows.length} 项）· 操作范围：本页 · ${selectionActionLabel}`
+    : `已选 ${selectedRows.length} 项 · ${selectionActionLabel}`
   const contextualActions =
     selectedRows.length === 0
       ? null
@@ -378,15 +412,14 @@ export function DataTable<T extends object>({
         </div>
       )}
 
-      {hasSelectionBar && selectedRows.length > 0 && (
+      {hasSelectionBar &&
+        (selectedRows.length > 0 || (keepSelectedAcrossPages && activeSelectedKeys.length > 0)) && (
         <div role="region" aria-label="已选行操作栏" className="px-4 pt-3">
           <Alert
             type="info"
             showIcon
             message={
-              <span>
-                已选 {selectedRows.length} 项 · {isSingleSelected ? '单个操作' : '批量操作'}
-              </span>
+              <span>{selectionSummary}</span>
             }
             action={
               <Flex align="center" gap={8} wrap>
@@ -395,7 +428,7 @@ export function DataTable<T extends object>({
                 </Button>
                 {contextualActions}
                 {renderSelectionActions?.(selectedRows, selectionHelpers)}
-                {enableExportSelected && (
+                {enableExportSelected && selectedRows.length > 0 && (
                   <>
                     {(contextualActions || renderSelectionActions) && <Divider type="vertical" />}
                     <Button
@@ -403,7 +436,7 @@ export function DataTable<T extends object>({
                       icon={<DownloadOutlined />}
                       onClick={() => exportRowsAsCsv(selectedRows, columns, hiddenKeys, tableId)}
                     >
-                      导出已选
+                      {selectionSpansPages ? '导出已选（本页）' : '导出已选'}
                     </Button>
                   </>
                 )}
