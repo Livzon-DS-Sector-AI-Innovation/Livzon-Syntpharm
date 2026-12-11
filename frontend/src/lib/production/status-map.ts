@@ -54,6 +54,30 @@ export const TASK_STATUS = defineStatusMap({
   completed: { label: '已完成', tone: 'success' },
 })
 
+/** 压差审核状态（原 `types/pressure.ts` 的 `AUDIT_STATUS_OPTIONS`） */
+export const PRESSURE_AUDIT_STATUS = defineStatusMap({
+  pending: { label: '待审核', tone: 'warning' },
+  approved: { label: '已通过', tone: 'success' },
+  rejected: { label: '已驳回', tone: 'error' },
+})
+
+/**
+ * 压差录入方式。
+ *
+ * 旧实现用 antd 预设 `purple` 区分 OCR，属于「装饰性分类色」，DESIGN §4.1 不允许；
+ * 这里改为语义区分：OCR 是系统识别（info），手工录入是中性（neutral）。
+ */
+export const PRESSURE_INPUT_TYPE = defineStatusMap({
+  manual: { label: '手动', tone: 'neutral' },
+  ocr: { label: 'OCR', tone: 'info' },
+})
+
+/** 压差时段值相对标准压差的判定结果（超差阈值 5 Pa，与业务判定一致） */
+export const PRESSURE_VALUE_STATE = defineStatusMap({
+  normal: { label: '正常', tone: 'neutral' },
+  deviation: { label: '超差', tone: 'error' },
+})
+
 /**
  * 按业务状态值取元信息（含未知值兜底）。
  *
