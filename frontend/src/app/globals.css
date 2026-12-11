@@ -11,8 +11,17 @@
       （--ant-* 由 antd CSS-in-JS 在运行时注册，随亮/暗算法自动翻转）
 
    兼容别名只减不增：模块级样式清理完成后，逐步删除对应条目。
+
+   作用域必须同时包含 :root 与 :where(.ant-app)：
+   antd 6 的 --ant-* 令牌只写在 .ant-app（及组件自身）上，SSR HTML 里
+   <html> 上没有这些变量。若别名只声明在 :root，首次绘制时 var(--ant-*)
+   解析失败 → 别名变成 guaranteed-invalid 并继承给全站，卡片丢底色/描边，
+   要等 Providers 的 AntdCssVarBridge 在 hydration 后把变量抄到 :root 才恢复，
+   表现为「先显示一个样、加载完才变正确」。声明在 .ant-app 上则首帧即可解析，
+   亮/暗随 antd 算法自动翻转；:root 那份继续由 Bridge 补齐，覆盖 portal。
    ============================================================ */
-:root {
+:root,
+:where(.ant-app) {
   /* 品牌徽标（丽珠蓝 × 丽珠红，与登录页品牌画布一致） */
   --logo-blue: #0d6ec8;
   --logo-red: #d92d3a;
