@@ -18,6 +18,13 @@ import { ThemeSwitcher } from "./ThemeSwitcher"
 import { TopNavNotifications } from "./TopNavNotifications"
 import { TopNavSearch } from "./TopNavSearch"
 
+/**
+ * 一期只保证浅色（frontend/DESIGN.md §11）：顶栏不暴露主题切换入口。
+ * 三态基建（stores/theme、防闪脚本、AntdCssVarBridge）全部保留，
+ * 二期满足深色准入条件后把这里改回 true 即可恢复入口，不需要改组件。
+ */
+const SHOW_THEME_SWITCHER = false
+
 interface TopNavProps {
   onMenuClick?: () => void
   /** 服务端下发的权限视图解析后的菜单树（由 AppShell 统一计算，供全局搜索使用） */
@@ -86,7 +93,7 @@ export function TopNav({ onMenuClick, menus, userName, avatarUrl }: TopNavProps)
 
       <div className="ml-auto flex shrink-0 items-center gap-1 pr-4">
         <TopNavSearch menus={menus} layout="header" enableShortcut />
-        <ThemeSwitcher placement="bottomRight" />
+        {SHOW_THEME_SWITCHER && <ThemeSwitcher placement="bottomRight" />}
         <TopNavNotifications placement="bottomRight" />
         <Divider type="vertical" style={{ marginInline: 4 }} />
         <Dropdown

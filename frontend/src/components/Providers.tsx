@@ -7,6 +7,7 @@ import dayjs from 'dayjs'
 import 'dayjs/locale/zh-cn'
 import { useEffect, useMemo, useState } from 'react'
 import { AppErrorProvider } from '@/components/common/AppErrorProvider'
+import { buildAntdThemeToken } from '@/lib/design/antd-theme'
 import { notifyGlobalError } from '@/lib/errors/notifier'
 import { applyThemeToDocument } from '@/lib/theme-tokens'
 import { useThemeMode } from '@/stores/theme'
@@ -60,10 +61,11 @@ function AntdCssVarBridge({ theme }: { theme: string }) {
 export function Providers({ children }: { children: React.ReactNode }) {
   const { resolved } = useThemeMode()
 
-  // 原生 Ant Design 6 主题：只切换亮/暗算法，不覆盖任何 token
+  // 全站唯一主题入口：算法 + token 均来自 lib/design（DESIGN.md §2、§3.8）
   const antdThemeConfig = useMemo(
     () => ({
       algorithm: resolved === 'dark' ? antdTheme.darkAlgorithm : antdTheme.defaultAlgorithm,
+      token: buildAntdThemeToken(resolved),
     }),
     [resolved],
   )

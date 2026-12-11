@@ -1,0 +1,160 @@
+/**
+ * 颜色令牌（单一来源）。
+ *
+ * 规范：frontend/DESIGN.md §3.3–§3.6
+ * 生成方式：OKLCH 感知均匀空间派生 + WCAG 对比度校验，脚本与验证结果见
+ *   `logs/design-system-s2-20261211/`（generate-palette.mjs / palette.json / 验证报告）。
+ *
+ * 三层互不越界：brand（强调）/ semantic（状态）/ chart（数据）。
+ * 业务代码禁止写 hex，只引用这里的常量或 globals.css 里的同名 CSS 变量。
+ */
+
+/** 品牌层：主色 #0E7490（A6 青蓝），派生角色由 OKLCH 生成。 */
+export const BRAND = {
+  /** 主按钮填充、选中态、链接、强调图标、导航当前项指示条 */
+  primary: '#0E7490',
+  /** 主按钮 hover：L +0.04，保证白字仍达 4.53:1 */
+  hover: '#23809C',
+  /** 按下态：L −0.06 */
+  active: '#00627B',
+  /** 深压层级、图表柱深端 */
+  deep: '#004D61',
+  /** 表格行选中底、浅色强调块 */
+  tint: '#E8F8FE',
+  /** 选中行 hover */
+  tintHover: '#D5F0FA',
+  /** 强调块描边 */
+  border: '#B7DAE8',
+  /** 强调块描边 hover */
+  borderHover: '#97C4D6',
+  /** 页头渐变起点 */
+  headerTint: '#E2F5FC',
+  /** 页头渐变浅端 */
+  gradEnd: '#F3FCFF',
+  /** 焦点环（对白 3.4:1） */
+  ring: '#4B91A9',
+  /** 光晕（半透明主色，仅主操作区） */
+  glow: 'rgba(14, 116, 144, 0.16)',
+  /** 主色面上的文字 */
+  onPrimary: '#FFFFFF',
+} as const
+
+/** 语义层：五组固定色，不随品牌色变化。 */
+export const SEMANTIC = {
+  success: { base: '#18764B', bg: '#E8F5ED', border: '#579673' },
+  warning: { base: '#935609', bg: '#FFF1DD', border: '#B2804F' },
+  error: { base: '#B42318', bg: '#FDE8E8', border: '#CF675A' },
+  info: { base: '#245FC9', bg: '#E7EFFF', border: '#5B89DA' },
+  /** 停用/作废/草稿 */
+  neutral: { base: '#526477', bg: '#EDF0F3', border: '#7E8C9B' },
+} as const
+
+export type SemanticTone = keyof typeof SEMANTIC
+
+/** 中性层：冷中性，与品牌同色域。 */
+export const NEUTRAL = {
+  /** 页面画布 */
+  canvas: '#F3F5F7',
+  /** 面板/卡片/表格 */
+  surface: '#FFFFFF',
+  /** 表头、次级区块底 */
+  surfaceSubtle: '#F4F7F9',
+  /** hover 填充 */
+  fill: '#E9EEF0',
+  /** 面板/卡片/表格边框 */
+  border: '#DFE7EB',
+  /** 分割线 */
+  borderSubtle: '#E3E8EA',
+  /** 标题与主要正文（白底 12.73 / 画布 11.68） */
+  textPrimary: '#223447',
+  /** 次要文字（正文级，画布可用）：画布 4.83 / 白 5.28 */
+  textSecondary: '#5A6F77',
+  /**
+   * 次要文字（仅白卡/白底内可用）：白 4.81，但画布底仅 4.41 不达 AA。
+   * 规范禁止把它用于画布背景上的普通文字，需要在画布直排时用 `textSecondary`。
+   */
+  textSecondaryOnSurface: '#627486',
+  /** 三级文字与占位符：画布 4.56 / 白 4.98 */
+  textTertiary: '#647277',
+  /** 仅禁用态（disabled 文本不做 AA 要求）：白 3.04 / 画布 2.79 */
+  textQuaternary: '#84979F',
+} as const
+
+/**
+ * 数据层：图表 8 主 + 2 备用。
+ *
+ * 硬约束（已在生成脚本中验证）：
+ * - 距品牌色最小感知距离 0.114，距任一语义色最小 0.10（不复用品牌/状态色）
+ * - 相邻槽位 OKLab 距离 ≥0.205；绿色盲 ≥0.081、红色盲 ≥0.181（模拟后仍可分）
+ * - 对白底对比度 ≥3:1（最低 3.06）
+ * - 槽 9/10 为灰阶，仅在系列数 >8 时启用
+ */
+export const CHART_SERIES = [
+  '#547ECD', // 1 蓝紫
+  '#CA7E31', // 2 琥珀
+  '#835BAE', // 3 紫
+  '#00976D', // 4 翡翠
+  '#D46565', // 5 砖红
+  '#539FA3', // 6 浅青
+  '#A85A99', // 7 品红
+  '#A2933B', // 8 黄绿
+  '#3E4348', // 9 深灰（备用）
+  '#8D9195', // 10 浅灰（备用）
+] as const
+
+/** 图表辅助色：坐标轴/网格/提示框统一走中性层。 */
+export const CHART_AUX = {
+  axis: NEUTRAL.textTertiary,
+  axisLine: NEUTRAL.border,
+  splitLine: NEUTRAL.borderSubtle,
+  tooltipBg: '#FFFFFF',
+  tooltipBorder: NEUTRAL.border,
+  tooltipText: NEUTRAL.textPrimary,
+  /** 无数据时的占位柱色 */
+  placeholder: NEUTRAL.fill,
+} as const
+
+/** 取图表色，超出 10 个系列时循环，但仍应优先拆图或合并小项。 */
+export function chartColorAt(index: number): string {
+  return CHART_SERIES[index % CHART_SERIES.length]
+}
+
+/**
+ * 旧 Token → 新 Token 映射（清理期参考，S3 之后可删）。
+ *
+ * 旧值来自 `lib/antd-theme.ts`（Notion 紫，仅设备模块生效）与散落字面量；
+ * 新值一律指向本文件常量。批量替换时按此表走，不要逐页判断。
+ */
+export const LEGACY_COLOR_MAP: Record<string, string> = {
+  // 品牌层
+  '#5645d4': BRAND.primary, // Notion 紫主色（旧 antd-theme colorPrimary）
+  '#4534b3': BRAND.active, // colorPrimaryActive
+  '#6b5ddb': BRAND.hover, // colorPrimaryHover
+  '#ede9f8': BRAND.tint, // colorPrimaryBg
+  '#d6cef3': BRAND.tintHover, // colorPrimaryBgHover
+  '#b8adeb': BRAND.border, // colorPrimaryBorder
+  '#9a8de2': BRAND.borderHover, // colorPrimaryBorderHover
+  '#0075de': BRAND.primary, // Notion link blue → 链接统一走主色
+  // 文字
+  '#1a1a1a': NEUTRAL.textPrimary,
+  '#5d5b54': NEUTRAL.textSecondary,
+  '#787671': NEUTRAL.textTertiary,
+  '#a4a097': NEUTRAL.textQuaternary,
+  '#1f2937': NEUTRAL.textPrimary, // Tailwind gray-800，第五套灰
+  // 表面与边框
+  '#ffffff': NEUTRAL.surface,
+  '#f6f5f4': NEUTRAL.canvas,
+  '#f0eeec': NEUTRAL.canvas,
+  '#e5e3df': NEUTRAL.border,
+  '#ede9e4': NEUTRAL.borderSubtle,
+  // 语义色（旧 Notion 语义值 → 新语义色）
+  '#1aae39': SEMANTIC.success.base,
+  '#dd5b00': SEMANTIC.warning.base,
+  '#e03131': SEMANTIC.error.base,
+  '#e6f7e6': SEMANTIC.success.bg,
+  '#fff7e6': SEMANTIC.warning.bg,
+  '#fff1f0': SEMANTIC.error.bg,
+  // 中立/停用
+  '#526477': SEMANTIC.neutral.base,
+  '#edf0f3': SEMANTIC.neutral.bg,
+}

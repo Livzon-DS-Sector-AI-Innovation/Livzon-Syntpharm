@@ -3,13 +3,11 @@
 import '../../../../styles/industrial-theme.css';
 import { useCallback, useMemo, useState, useSyncExternalStore } from 'react'
 import { usePathname, useRouter, useSearchParams } from 'next/navigation'
-import { App, ConfigProvider, Tabs, Button, Pagination } from 'antd'
-import zhCN from 'antd/locale/zh_CN'
+import { App, Tabs, Button, Pagination } from 'antd'
 import { MenuFoldOutlined, MenuUnfoldOutlined, ReloadOutlined } from '@ant-design/icons'
 import { useQueryClient } from '@tanstack/react-query'
 import { EquipmentCategory, Location, Equipment, EquipmentStatistics } from '@/types/equipment/generated-bridge'
 import { useEquipmentStore } from '@/stores/equipment'
-import { antdTheme } from '@/lib/antd-theme'
 import {
   EQUIPMENT_LIST_KEY,
   EQUIPMENT_STATISTICS_KEY,
@@ -226,7 +224,7 @@ export function EquipmentPage({
   const isStatsOrListFetching = equipmentsQuery.isFetching || statisticsQuery.isFetching
 
   return (
-    <ConfigProvider theme={antdTheme} locale={zhCN}>
+    <>
       <App>
         {/* 页面根容器：固定高度，无页面级滚动 */}
         <div style={{ 
@@ -444,6 +442,6 @@ export function EquipmentPage({
           onSuccess={refreshList}
         />
       </App>
-    </ConfigProvider>
+    </>
   )
 }

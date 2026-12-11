@@ -4,11 +4,13 @@
 @custom-variant dark (&:where([data-theme="dark"], [data-theme="dark"] *, .dark, .dark *));
 
 /* ============================================================
-   全站视觉一律来自 Ant Design 6 默认主题（defaultAlgorithm / darkAlgorithm）。
+   全站视觉 = Ant Design 6 算法 + lib/design 的品牌/语义/中性令牌
+   （令牌经根 Providers 的 ConfigProvider 注入，见 frontend/DESIGN.md §3.8）。
    本文件只保留：
    1. 页面基线（背景、标题层级、横向溢出防护）
    2. 兼容别名 —— 把历史代码里的令牌名指向 antd 6 输出的 CSS 变量
       （--ant-* 由 antd CSS-in-JS 在运行时注册，随亮/暗算法自动翻转）
+   3. 规范新增的标量（--space-*）与图表数据色（--chart-*）
 
    兼容别名只减不增：模块级样式清理完成后，逐步删除对应条目。
 
@@ -30,6 +32,8 @@
 
   /* 文字 */
   --text-primary: var(--ant-color-text);
+  /* 仅白卡/白底内可用的次级文字（画布上不达标，规范禁止用于画布） */
+  --text-secondary-on-surface: #627486;
   --text-secondary: var(--ant-color-text-secondary);
   --text-tertiary: var(--ant-color-text-tertiary);
   --text-disabled: var(--ant-color-text-disabled);
@@ -224,6 +228,29 @@
   --dur-base: 180ms;
   --brand-dual-gradient: linear-gradient(90deg, var(--ant-color-primary) 0%, var(--ant-color-primary-active) 55%, var(--ant-color-error) 100%);
   --topbar-h: 64px;
+
+  /* 间距阶梯（frontend/DESIGN.md §3.7，与 src/lib/design/tokens.ts 的 SPACE 同源） */
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-5: 20px;
+  --space-6: 24px;
+  --space-8: 32px;
+  --space-10: 40px;
+
+  /* 图表数据色板（DESIGN.md §3.5，与 src/lib/design/colors.ts 的 CHART_SERIES 同源）
+     独立于品牌色与语义色：距品牌色最小感知距离 0.114，距任一语义色最小 0.10 */
+  --chart-1: #547ecd;
+  --chart-2: #ca7e31;
+  --chart-3: #835bae;
+  --chart-4: #00976d;
+  --chart-5: #d46565;
+  --chart-6: #539fa3;
+  --chart-7: #a85a99;
+  --chart-8: #a2933b;
+  --chart-9: #3e4348;
+  --chart-10: #8d9195;
 }
 
 /* Tailwind 主题映射：仅保留仍在使用的工具类（border-primary/70） */

@@ -6,6 +6,7 @@ import {
   THEME_STORAGE_KEY,
   applyThemeToDocument,
   isThemeMode,
+  resolveThemeMode,
   type ResolvedTheme,
   type ThemeMode,
 } from '@/lib/theme-tokens'
@@ -31,11 +32,7 @@ function readSystemDark(): boolean {
   return window.matchMedia('(prefers-color-scheme: dark)').matches
 }
 
-function resolveTheme(mode: ThemeMode, systemDark: boolean): ResolvedTheme {
-  if (mode === 'dark') return 'dark'
-  if (mode === 'light') return 'light'
-  return systemDark ? 'dark' : 'light'
-}
+
 
 // 缓存快照对象，确保 useSyncExternalStore 返回稳定引用（避免无限重渲染）
 interface ThemeSnapshot {
@@ -52,7 +49,8 @@ let cachedSnapshot: ThemeSnapshot = SERVER_SNAPSHOT
 
 function getClientSnapshot(): ThemeSnapshot {
   const mode = readStoredMode()
-  const resolved = resolveTheme(mode, readSystemDark())
+  // 一期恒为 light（LIGHT_ONLY），仍读取系统偏好以保留三态基建
+  const resolved = resolveThemeMode(mode, readSystemDark())
   if (cachedSnapshot.mode === mode && cachedSnapshot.resolved === resolved) {
     return cachedSnapshot
   }
@@ -106,7 +104,7 @@ export function setThemeMode(mode: ThemeMode): void {
     } catch {
       // 隐私模式或存储受限时仍允许当前会话实时切换
     }
-    applyThemeToDocument(resolveTheme(safeMode, readSystemDark()))
+    applyThemeToDocument(resolveThemeMode(safeMode, readSystemDark()))
   }
   emitChange()
 }

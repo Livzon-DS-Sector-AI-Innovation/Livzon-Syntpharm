@@ -1,7 +1,6 @@
 'use client'
 
 import { useEffect, useRef, useState } from 'react'
-import { ConfigProvider } from 'antd'
 import {
   CheckCircleFilled,
   WarningFilled,
@@ -35,7 +34,6 @@ import type {
   WorkOrderPriority,
   WorkOrderType,
 } from '@/types/equipment/generated-bridge'
-import { antdTheme } from '@/lib/antd-theme'
 
 // ============================================================
 // 类型定义
@@ -1071,7 +1069,7 @@ export function StatsDashboard({ initialData }: StatsDashboardProps) {
   ]
 
   return (
-    <ConfigProvider theme={antdTheme}>
+    <>
       {/* 全局 keyframes */}
       <style>{`
         @keyframes fadeInUp {
@@ -1383,6 +1381,6 @@ export function StatsDashboard({ initialData }: StatsDashboardProps) {
           <RecentWorkOrders orders={recentWorkOrders} />
         </div>
       </div>
-    </ConfigProvider>
+    </>
   )
 }
