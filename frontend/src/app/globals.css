@@ -874,3 +874,24 @@ h5,
 h6 {
   font-size: 14px;
 }
+
+/* ============================================================
+   侧栏滚动条：隐藏原生滚动条（不占布局宽度、不产生出现/消失的宽度抖动），
+   视觉改用 Sidebar 渲染的悬浮拇指 .sidebar-scroll-thumb —— 绝对定位覆盖在
+   侧栏右缘上，只在鼠标靠近侧栏时淡入。
+   ============================================================ */
+.sidebar-scroll {
+  scrollbar-width: none; /* Firefox */
+  -ms-overflow-style: none; /* 旧版 Edge */
+}
+
+.sidebar-scroll::-webkit-scrollbar {
+  width: 0;
+  height: 0;
+  display: none;
+}
+
+.sidebar-scroll-thumb {
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--ant-color-text) 22%, transparent);
+}

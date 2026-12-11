@@ -1,10 +1,11 @@
 'use client'
 
 import { usePathname, useRouter, useSearchParams } from "next/navigation"
-import { useMemo, useState } from "react"
+import { useCallback, useEffect, useMemo, useRef, useState } from "react"
+import type { PointerEvent as ReactPointerEvent } from "react"
 import { Button, Menu } from "antd"
 import type { MenuProps } from "antd"
-import { CloseOutlined, HomeOutlined } from "@ant-design/icons"
+import { CloseOutlined, DoubleLeftOutlined, DoubleRightOutlined, HomeOutlined } from "@ant-design/icons"
 import { ModuleIcon } from "@/components/Icons"
 import { reportExternalLink } from "@/lib/access-track"
 import { REDIRECT_ONLY_MODULE_ROOTS } from "@/lib/menu/config"
@@ -20,6 +21,10 @@ import { useWarehouseMenuExtension, withWarehouseTables } from "./useWarehouseMe
 type MenuItem = Required<MenuProps>["items"][number]
 
 const MODULE_KEY_PREFIX = "module:"
+
+/** 悬浮滚动条几何（px）：轨道上下内缩、拇指最小高度，与 overlay 的 top-2 / bottom-2 对应 */
+const SCROLL_TRACK_INSET = 8
+const SCROLL_THUMB_MIN_HEIGHT = 24
 
 function moduleNodeKey(modKey: string): string {
   return `${MODULE_KEY_PREFIX}${modKey}`
@@ -204,6 +209,8 @@ interface SidebarProps {
   menus: ResolvedModule[]
   /** 菜单 key → 外部系统地址：命中时点击在新标签页打开，未配置时走原有本地路由 */
   externalLinks?: Record<string, string>
+  /** 桌面侧栏：在右缘渲染悬浮折叠把手（移动端抽屉不渲染） */
+  collapsible?: boolean
 }
 
 export function Sidebar({
@@ -212,13 +219,93 @@ export function Sidebar({
   onClose,
   menus,
   externalLinks = {},
+  collapsible = false,
 }: SidebarProps) {
   const pathname = usePathname()
   const searchParams = useSearchParams()
   const router = useRouter()
-  const { collapsed: collapsedState } = useSidebarStore()
+  const { collapsed: collapsedState, toggle: toggleCollapsed } = useSidebarStore()
   const { resolved } = useThemeMode()
   const collapsed = collapsedState && !forceExpanded
+
+  const scrollRef = useRef<HTMLDivElement>(null)
+  const scrollThumbRef = useRef<HTMLDivElement>(null)
+  /** 拇指拖拽的会话状态（pointerId 用于过滤多指/多设备事件） */
+  const thumbDragRef = useRef<{ pointerId: number; startY: number; startScrollTop: number } | null>(null)
+
+  /**
+   * 同步悬浮滚动条拇指的尺寸与位置。
+   * 只写 DOM 样式、不触发 React 重渲染，滚动过程中不会产生重排/闪动。
+   */
+  const syncScrollThumb = useCallback(() => {
+    const el = scrollRef.current
+    const thumb = scrollThumbRef.current
+    if (!el || !thumb) return
+    const { scrollTop, scrollHeight, clientHeight } = el
+    // 轨道上下各留 8px（对应 overlay 的 top-2 / bottom-2）
+    const trackHeight = clientHeight - SCROLL_TRACK_INSET * 2
+    if (scrollHeight <= clientHeight + 1 || trackHeight <= 0) {
+      thumb.style.display = "none"
+      return
+    }
+    const thumbHeight = Math.max(SCROLL_THUMB_MIN_HEIGHT, (clientHeight / scrollHeight) * trackHeight)
+    const maxOffset = Math.max(0, trackHeight - thumbHeight)
+    const offset = (scrollTop / (scrollHeight - clientHeight)) * maxOffset
+    thumb.style.display = "block"
+    thumb.style.height = `${thumbHeight}px`
+    thumb.style.transform = `translateY(${offset}px)`
+  }, [])
+
+  // 菜单展开/折叠、窗口尺寸变化都会改变可滚动高度，用 ResizeObserver 跟随
+  useEffect(() => {
+    const el = scrollRef.current
+    if (!el) return
+    syncScrollThumb()
+    const observer = new ResizeObserver(syncScrollThumb)
+    observer.observe(el)
+    if (el.firstElementChild) observer.observe(el.firstElementChild)
+    return () => observer.disconnect()
+  }, [syncScrollThumb])
+
+  /**
+   * 拇指拖拽滚动：按下时记录起点，移动时按「拇指位移 → 内容位移」的比例换算，
+   * 直接改 scrollTop（会触发 onScroll 复用 syncScrollThumb 刷新拇指位置）。
+   */
+  const handleThumbPointerDown = (event: ReactPointerEvent<HTMLDivElement>) => {
+    const el = scrollRef.current
+    if (!el) return
+    event.preventDefault()
+    // 拖拽期间固定可命中：鼠标滑出侧栏时仍能收到 pointermove（配合下面的 capture）
+    event.currentTarget.style.pointerEvents = "auto"
+    event.currentTarget.setPointerCapture(event.pointerId)
+    thumbDragRef.current = {
+      pointerId: event.pointerId,
+      startY: event.clientY,
+      startScrollTop: el.scrollTop,
+    }
+  }
+
+  const handleThumbPointerMove = (event: ReactPointerEvent<HTMLDivElement>) => {
+    const drag = thumbDragRef.current
+    const el = scrollRef.current
+    if (!drag || !el || drag.pointerId !== event.pointerId) return
+    const trackHeight = el.clientHeight - SCROLL_TRACK_INSET * 2
+    const thumbHeight = Math.max(SCROLL_THUMB_MIN_HEIGHT, (el.clientHeight / el.scrollHeight) * trackHeight)
+    const thumbRange = Math.max(1, trackHeight - thumbHeight)
+    const scrollRange = Math.max(1, el.scrollHeight - el.clientHeight)
+    el.scrollTop = drag.startScrollTop + ((event.clientY - drag.startY) * scrollRange) / thumbRange
+  }
+
+  const handleThumbPointerUp = (event: ReactPointerEvent<HTMLDivElement>) => {
+    const drag = thumbDragRef.current
+    if (!drag) return
+    thumbDragRef.current = null
+    if (event.currentTarget.hasPointerCapture(drag.pointerId)) {
+      event.currentTarget.releasePointerCapture(drag.pointerId)
+    }
+    // 交还给样式控制（隐藏时不可命中，避免遮挡侧栏右缘的点击）
+    event.currentTarget.style.pointerEvents = ""
+  }
 
   const moduleKey = pathname.split("/")[1] || "home"
   const queryString = searchParams.toString()
@@ -367,7 +454,7 @@ export function Sidebar({
   }
 
   return (
-    <aside className="flex h-full w-full flex-col">
+    <aside className="group/sidebar relative flex h-full w-full flex-col">
       {/* 移动端抽屉内保留简洁标题与关闭按钮；桌面端顶栏已展示品牌标 */}
       {forceExpanded && (
         <div className="flex items-center justify-between gap-2 border-b border-[var(--border-subtle)] px-3.5 py-3">
@@ -381,18 +468,55 @@ export function Sidebar({
       )}
 
       {/* 全量模块树形导航菜单（支持手风琴与折叠态图标弹出） */}
-      <div className="min-h-0 flex-1 overflow-y-auto overflow-x-hidden py-2">
-        <Menu
-          mode="inline"
-          theme={resolved === "dark" ? "dark" : "light"}
-          inlineCollapsed={collapsed}
-          selectedKeys={selectedKey ? [selectedKey] : []}
-          {...(!collapsed ? { openKeys, onOpenChange: handleOpenChange } : {})}
-          items={menuItems}
-          onClick={handleClick}
-          style={{ borderInlineEnd: "none", background: "transparent", width: "100%" }}
-        />
+      <div className="relative min-h-0 flex-1">
+        <div
+          ref={scrollRef}
+          onScroll={syncScrollThumb}
+          className="sidebar-scroll h-full overflow-y-auto overflow-x-hidden py-2"
+        >
+          <Menu
+            mode="inline"
+            theme={resolved === "dark" ? "dark" : "light"}
+            inlineCollapsed={collapsed}
+            selectedKeys={selectedKey ? [selectedKey] : []}
+            {...(!collapsed ? { openKeys, onOpenChange: handleOpenChange } : {})}
+            items={menuItems}
+            onClick={handleClick}
+            style={{ borderInlineEnd: "none", background: "transparent", width: "100%" }}
+          />
+        </div>
+
+        {/* 悬浮滚动条：绝对定位覆盖在侧栏右缘，不占任何布局宽度；
+            原生滚动条已隐掉，拇指只在鼠标靠近侧栏时淡入，避免出现/消失引起的抖动 */}
+        <div
+          aria-hidden
+          className="pointer-events-none absolute top-2 right-0.5 bottom-2 w-1.5 opacity-0 transition-opacity duration-200 group-hover/sidebar:opacity-100"
+        >
+          {/* 拇指引子：6px 可见宽度，左右各扩 6px 热区便于抓取；touch-none 防止拖拽时触发页面滚动 */}
+          <div
+            ref={scrollThumbRef}
+            onPointerDown={handleThumbPointerDown}
+            onPointerMove={handleThumbPointerMove}
+            onPointerUp={handleThumbPointerUp}
+            onPointerCancel={handleThumbPointerUp}
+            className="sidebar-scroll-thumb pointer-events-none absolute inset-x-0 top-0 hidden cursor-grab touch-none select-none group-hover/sidebar:pointer-events-auto after:absolute after:inset-y-0 after:-left-1.5 after:-right-1.5 after:content-[''] active:cursor-grabbing"
+          />
+        </div>
       </div>
+
+      {/* 桌面侧栏折叠把手：悬浮在「首页」菜单行右缘的圆钮，鼠标靠近侧栏时才浮现
+          （top-7 = 容器 py-2 的 8px + 首页行高 40px 的一半，与菜单行垂直居中对齐） */}
+      {collapsible && (
+        <button
+          type="button"
+          onClick={toggleCollapsed}
+          title={collapsed ? "展开侧边栏" : "收起侧边栏"}
+          aria-label={collapsed ? "展开侧边栏" : "收起侧边栏"}
+          className="pointer-events-none absolute top-7 right-0 z-10 flex h-7 w-7 translate-x-1/2 -translate-y-1/2 cursor-pointer items-center justify-center rounded-full border border-[var(--border-subtle)] bg-[var(--bg-surface)] text-[11px] text-[var(--text-tertiary)] opacity-0 shadow-sm transition-opacity duration-150 group-hover/sidebar:pointer-events-auto group-hover/sidebar:opacity-100 hover:text-[var(--brand-primary)] hover:shadow-md focus-visible:pointer-events-auto focus-visible:opacity-100"
+        >
+          {collapsed ? <DoubleRightOutlined /> : <DoubleLeftOutlined />}
+        </button>
+      )}
     </aside>
   )
 }

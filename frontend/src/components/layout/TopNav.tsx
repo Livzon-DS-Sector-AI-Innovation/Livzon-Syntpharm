@@ -8,14 +8,11 @@ import {
   IdcardOutlined,
   KeyOutlined,
   LogoutOutlined,
-  MenuFoldOutlined,
   MenuOutlined,
-  MenuUnfoldOutlined,
 } from "@ant-design/icons"
 import { logout } from "@/actions/auth"
 import { UserAvatar } from "@/components/common/UserAvatar"
 import type { ResolvedModule } from "@/lib/menu/resolve"
-import { useSidebarStore } from "@/stores/sidebar"
 import { BrandMark } from "./BrandMark"
 import { ThemeSwitcher } from "./ThemeSwitcher"
 import { TopNavNotifications } from "./TopNavNotifications"
@@ -38,7 +35,6 @@ export function TopNav({ onMenuClick, menus, userName, avatarUrl }: TopNavProps)
   const queryClient = useQueryClient()
   const { token } = theme.useToken()
   const [loggingOut, setLoggingOut] = useState(false)
-  const { collapsed, toggle: toggleSidebar } = useSidebarStore()
   // antd 的 CSS-in-JS 无 @layer 注入，`.ant-btn{display:inline-flex}` 会盖掉
   // @layer utilities 里的显隐类；DESIGN.md 不允许强制覆盖样式，故用断点 + 内联样式
   // （内联样式优先级高于类选择器）控制导航按钮显隐。断点与 Sider 的 992px 一致。
@@ -68,6 +64,8 @@ export function TopNav({ onMenuClick, menus, userName, avatarUrl }: TopNavProps)
         padding: 0,
         background: token.colorBgContainer,
         lineHeight: 'normal',
+        // 顶栏与下方区域之间用浅灰细线区分（不加重阴影）
+        borderBottom: `1px solid ${token.colorBorderSecondary}`,
       }}
     >
       {/* 移动端：打开抽屉导航；≥992px（antd lg）隐藏 */}
@@ -84,15 +82,7 @@ export function TopNav({ onMenuClick, menus, userName, avatarUrl }: TopNavProps)
         <BrandMark />
       </div>
 
-      {/* 桌面端：折叠/展开固定侧栏；<992px 隐藏 */}
-      <Button
-        type="text"
-        style={{ width: 64, height: 64, display: isDesktop ? "inline-flex" : "none" }}
-        icon={collapsed ? <MenuUnfoldOutlined /> : <MenuFoldOutlined />}
-        onClick={toggleSidebar}
-        title={collapsed ? '展开侧边栏' : '收起侧边栏'}
-        aria-label={collapsed ? '展开侧边栏' : '收起侧边栏'}
-      />
+      {/* 桌面端折叠/展开入口已移至侧栏右缘的悬浮把手（Sidebar），顶栏只保留移动端汉堡按钮 */}
 
       <div className="ml-auto flex shrink-0 items-center gap-1 pr-4">
         <TopNavSearch menus={menus} layout="header" enableShortcut />

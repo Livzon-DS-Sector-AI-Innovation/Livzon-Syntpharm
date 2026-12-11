@@ -50,6 +50,12 @@ const EMPTY_TODOS: TodoSection = {
 }
 const EMPTY_PROCESSES: ProcessSection = { total: 0, has_more: false, groups: [] }
 
+/**
+ * 首页各区块之间的浅灰细线分隔：1px、取 antd 次级边框色（浅灰 / 暗色下自动翻转），
+ * 与内容左右留白对齐，不使用通栏硬线或阴影。
+ */
+const REGION_DIVIDER_CLASS = 'border-t border-[var(--border-subtle)] pt-4'
+
 /** 首页高频动作入口：只收口已存在的新建/录入路由，不新增业务能力 */
 const QUICK_CREATE_ITEMS = [
   { key: 'deviation', label: '新建偏差', path: '/quality/deviation/new' },
@@ -135,7 +141,7 @@ export function HomeWorkspace({
       </section>
 
       {/* 4 列核心指标（丽珠红待办强调 × 丽珠蓝流程驱动） */}
-      <StatRow columns={4}>
+      <StatRow columns={4} className={REGION_DIVIDER_CLASS}>
         <StatCard
           label="全部待审批"
           value={todos.total}
@@ -175,13 +181,13 @@ export function HomeWorkspace({
       )}
 
       {/* 核心效率区：审核待办 & 我参与的流程 */}
-      <div className="grid items-start gap-4 lg:grid-cols-2">
+      <div className={`grid items-start gap-4 lg:grid-cols-2 ${REGION_DIVIDER_CLASS}`}>
         <TodoPanel section={todos} unavailable={overview === null} onRetry={retryOverview} />
         <ProcessPanel section={processes} unavailable={overview === null} onRetry={retryOverview} />
       </div>
 
       {/* 业务模块快捷矩阵 */}
-      <section id="home-modules" className="space-y-3">
+      <section id="home-modules" className={`space-y-3 ${REGION_DIVIDER_CLASS}`}>
         <SectionTitle title="业务模块" as="h3" />
 
         {modules.length === 0 ? (

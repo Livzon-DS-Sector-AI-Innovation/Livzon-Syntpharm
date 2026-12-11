@@ -104,12 +104,19 @@ export function AppShell({
             trigger={null}
             theme="light"
             className="hidden min-[992px]:block"
-            style={{ overflow: "hidden" }}
+            // 侧栏与内容区之间用浅灰细线区分（移动端为抽屉，不参与该分隔）；
+            // overflow 放开 + zIndex 抬升，让折叠把手能越出侧栏右缘浮在内容区之上
+            style={{
+              overflow: "visible",
+              zIndex: 1,
+              borderInlineEnd: `1px solid ${token.colorBorderSecondary}`,
+            }}
           >
             <Sidebar
               permissionView={permissionView}
               menus={resolvedMenus}
               externalLinks={externalLinks}
+              collapsible
             />
           </Layout.Sider>
 
