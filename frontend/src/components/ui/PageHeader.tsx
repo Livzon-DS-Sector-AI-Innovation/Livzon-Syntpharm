@@ -3,10 +3,7 @@
 import type { ReactNode } from 'react'
 import Link from 'next/link'
 import { Breadcrumb, Divider, Flex, Typography } from 'antd'
-import {
-  useBreadcrumbItems,
-  useHasBreadcrumbProvider,
-} from '@/components/layout/BreadcrumbContext'
+import { useBreadcrumbItems, useHasBreadcrumbProvider } from '@/lib/menu/breadcrumb-context'
 
 export interface BreadcrumbItem {
   label: string

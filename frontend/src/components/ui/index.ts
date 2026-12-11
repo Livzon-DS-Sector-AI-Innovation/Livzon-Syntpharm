@@ -24,4 +24,4 @@ export {
   type DataTableProps,
   type DataTableSelectionHelpers,
 } from './DataTable'
-export { useBreadcrumbLabel, useBreadcrumbItems } from '@/components/layout/BreadcrumbContext'
+export { useBreadcrumbLabel, useBreadcrumbItems } from '@/lib/menu/breadcrumb-context'
