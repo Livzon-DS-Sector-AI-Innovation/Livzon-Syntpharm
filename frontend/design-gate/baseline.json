@@ -4,10 +4,10 @@
   "generatedAt": "2026-12-11",
   "note": "白名单只减不增。违规内容按「文件 + 规则 + 规范化值」记录并带指纹；--update 只能下调/删除。",
   "totals": {
-    "files": 303,
-    "occurrences": 4925,
+    "files": 301,
+    "occurrences": 4897,
     "byRule": {
-      "color": 4472,
+      "color": 4444,
       "important": 150,
       "antOverride": 303
     }
@@ -8025,73 +8025,6 @@
       ]
     },
     {
-      "path": "src/components/equipment/StatusBadge.tsx",
-      "category": "legacy-color-dict",
-      "reason": "equipment 本地 StatusBadge 色板（色值 12 处/10 种），与 components/ui/StatusBadge 重复，应删除改用唯一实现",
-      "violations": [
-        {
-          "rule": "color",
-          "value": "#10b981",
-          "count": 1,
-          "fp": "7fee133d6689"
-        },
-        {
-          "rule": "color",
-          "value": "#6366f1",
-          "count": 1,
-          "fp": "eea141e396b5"
-        },
-        {
-          "rule": "color",
-          "value": "#94a3b8",
-          "count": 2,
-          "fp": "4672c24ac0b1"
-        },
-        {
-          "rule": "color",
-          "value": "#d1fae5",
-          "count": 1,
-          "fp": "a815daf8d77d"
-        },
-        {
-          "rule": "color",
-          "value": "#e0e7ff",
-          "count": 1,
-          "fp": "21dd46e5503c"
-        },
-        {
-          "rule": "color",
-          "value": "#ef4444",
-          "count": 1,
-          "fp": "e010b5502473"
-        },
-        {
-          "rule": "color",
-          "value": "#f1f5f9",
-          "count": 2,
-          "fp": "a5cf191d5ae3"
-        },
-        {
-          "rule": "color",
-          "value": "#f97316",
-          "count": 1,
-          "fp": "95de7688f798"
-        },
-        {
-          "rule": "color",
-          "value": "#fee2e2",
-          "count": 1,
-          "fp": "28e5344cf95c"
-        },
-        {
-          "rule": "color",
-          "value": "#ffedd5",
-          "count": 1,
-          "fp": "5d6dc0e58c17"
-        }
-      ]
-    },
-    {
       "path": "src/components/equipment/StockWarningTable.tsx",
       "category": "legacy-inline-style",
       "reason": "equipment 组件内联 style / 局部写法里的字面色值（色值 2 处/1 种），S6 随模块迁移改 token / 组件属性",
@@ -8192,103 +8125,6 @@
           "value": "#fff7e6",
           "count": 1,
           "fp": "d065ed065a41"
-        }
-      ]
-    },
-    {
-      "path": "src/components/equipment/WorkOrderStatsCards.tsx",
-      "category": "legacy-inline-style",
-      "reason": "equipment 组件内联 style / 局部写法里的字面色值（色值 16 处/15 种），S6 随模块迁移改 token / 组件属性",
-      "violations": [
-        {
-          "rule": "color",
-          "value": "#1a1a1a",
-          "count": 1,
-          "fp": "3a34d9ed06a9"
-        },
-        {
-          "rule": "color",
-          "value": "#1aae39",
-          "count": 1,
-          "fp": "f303cd7e6223"
-        },
-        {
-          "rule": "color",
-          "value": "#5645d4",
-          "count": 1,
-          "fp": "662dff4330cf"
-        },
-        {
-          "rule": "color",
-          "value": "#787671",
-          "count": 2,
-          "fp": "4a8473dbc9d0"
-        },
-        {
-          "rule": "color",
-          "value": "#d4b106",
-          "count": 1,
-          "fp": "6780f1bb3d09"
-        },
-        {
-          "rule": "color",
-          "value": "#dd5b00",
-          "count": 1,
-          "fp": "3bc1f588d4c4"
-        },
-        {
-          "rule": "color",
-          "value": "#e03131",
-          "count": 1,
-          "fp": "4a359de0084e"
-        },
-        {
-          "rule": "color",
-          "value": "#e5e3df",
-          "count": 1,
-          "fp": "1e7843f9c3d2"
-        },
-        {
-          "rule": "color",
-          "value": "#e6f7e6",
-          "count": 1,
-          "fp": "0b032caeb955"
-        },
-        {
-          "rule": "color",
-          "value": "#ede9f7",
-          "count": 1,
-          "fp": "2f69c2d84860"
-        },
-        {
-          "rule": "color",
-          "value": "#f0eeec",
-          "count": 1,
-          "fp": "31b180258458"
-        },
-        {
-          "rule": "color",
-          "value": "#fff1f0",
-          "count": 1,
-          "fp": "9a887de8e797"
-        },
-        {
-          "rule": "color",
-          "value": "#fff7e6",
-          "count": 1,
-          "fp": "3e2d3061480a"
-        },
-        {
-          "rule": "color",
-          "value": "#fffbe6",
-          "count": 1,
-          "fp": "5cb8280ec5aa"
-        },
-        {
-          "rule": "color",
-          "value": "#ffffff",
-          "count": 1,
-          "fp": "ae0fd0bebabf"
         }
       ]
     },

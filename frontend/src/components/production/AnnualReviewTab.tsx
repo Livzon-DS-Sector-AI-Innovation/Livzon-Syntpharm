@@ -1,11 +1,12 @@
 'use client'
 
 import { useQuery } from '@tanstack/react-query'
-import { Alert, Button, Col, Empty, Row, Spin, theme } from 'antd'
+import { Alert, Button, Col, Row, Spin, theme } from 'antd'
 import { ArrowUpOutlined, ArrowDownOutlined, DownloadOutlined } from '@ant-design/icons'
 import type { EChartsOption } from 'echarts'
 import {
   DataTable,
+  EmptyState,
   SectionCard,
   StatCard,
   StatRow,
@@ -66,7 +67,7 @@ export default function AnnualReviewTab({ year }: Props) {
   }
 
   if (!data) {
-    return <Empty description="暂无数据" />
+    return <EmptyState description="暂无数据" />
   }
 
   const { overview, monthly_trend, workshop_ranking, top_products } = data || {}
@@ -341,7 +342,7 @@ export default function AnnualReviewTab({ year }: Props) {
       )}
 
       {safeWorkshopRanking.length === 0 && safeTopProducts.length === 0 && (
-        <Empty description={`${year}年暂无生产数据`} />
+        <EmptyState description={`${year}年暂无生产数据`} />
       )}
     </div>
   )

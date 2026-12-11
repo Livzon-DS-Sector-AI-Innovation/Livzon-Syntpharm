@@ -5,7 +5,6 @@ import { useRouter, useSearchParams } from 'next/navigation'
 import {
   Alert,
   Button,
-  Empty,
   Form,
   Input,
   Modal,
@@ -17,6 +16,8 @@ import {
   Upload,
 } from 'antd'
 import { UploadOutlined } from '@ant-design/icons'
+
+import { EmptyState } from '@/components/ui'
 
 import {
   createMaterialMaster,
@@ -315,7 +316,7 @@ export function MaterialMasterClient({
             header: { cell: { textAlign: 'center', whiteSpace: 'nowrap' } },
             body: { cell: { textAlign: 'center' } },
           }}
-          locale={{ emptyText: <Empty image={Empty.PRESENTED_IMAGE_SIMPLE} description="暂无物料档案" /> }}
+          locale={{ emptyText: <EmptyState compact description="暂无物料档案" /> }}
           columns={[
             { title: '物料编码', dataIndex: 'material_code', key: 'material_code', width: 140, render: (v: string | null) => v || '—' },
             { title: '物料名称', dataIndex: 'name', key: 'name', width: 180 },

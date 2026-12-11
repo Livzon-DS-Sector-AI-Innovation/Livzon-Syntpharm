@@ -1,10 +1,11 @@
 'use client'
 
 import { useState, useTransition } from 'react'
-import { Alert, Button, Empty, Form, Input, Modal, Popconfirm, Select, Switch, Table, Tag, Typography } from 'antd'
+import { Alert, Button, Form, Input, Modal, Popconfirm, Select, Switch, Table, Tag, Typography } from 'antd'
 
 import { createTankerRule, deleteTankerRule, updateTankerRule } from '@/actions/warehouse'
 import { ErrorAlert } from '@/components/common/ErrorAlert'
+import { EmptyState } from '@/components/ui'
 import { usePermission } from '@/hooks/usePermission'
 import { PERM } from '@/lib/permissions/codes'
 import type { TankerMaterialRule, TankerMaterialRuleUpsert } from '@/types/warehouse'
@@ -134,7 +135,7 @@ export function TankerRulesClient({ rules }: TankerRulesClientProps) {
             header: { cell: { textAlign: 'center', whiteSpace: 'nowrap' } },
             body: { cell: { textAlign: 'center' } },
           }}
-          locale={{ emptyText: <Empty image={Empty.PRESENTED_IMAGE_SIMPLE} description="暂无槽车物料规则" /> }}
+          locale={{ emptyText: <EmptyState compact description="暂无槽车物料规则" /> }}
           columns={[
             { title: '物料名称', dataIndex: 'material_name', key: 'material_name', width: 180 },
             {
