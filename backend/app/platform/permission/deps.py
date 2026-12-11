@@ -26,6 +26,7 @@ from app.platform.permission.service.management import effective_permission_code
 
 PLATFORM_ROLE_READ = "platform:role:read"
 PLATFORM_ROLE_MANAGE = "platform:role:manage"
+PLATFORM_GRANT_READ = "platform:grant:read"
 PLATFORM_GRANT_MANAGE = "platform:grant:manage"
 
 PermissionDependency = Callable[..., Awaitable[PermissionContext]]
@@ -115,6 +116,34 @@ def require_module_management() -> PermissionDependency:
     return _dependency
 
 
+def require_grant_form_access() -> PermissionDependency:
+    """依赖工厂：授权表单读选项（部门下拉）的准入。
+
+    准入集合 = 系统管理员 / `platform:grant:read` / `platform:grant:manage` /
+    任一模块的模块管理入口码。模块负责人、模块代表不持有平台码（其权限只有本模块
+    业务码 + `{module}:admin:read`），若只认平台码，模块配置页的授权表单选部门会
+    403（#279）。
+    """
+
+    async def _dependency(
+        user: User = Depends(require_current_user),
+        db: AsyncSession = Depends(get_db),
+    ) -> PermissionContext:
+        if await is_superuser_with_cache(db, user):
+            return PermissionContext(user=user, permission_code=PLATFORM_GRANT_MANAGE, is_superuser=True)
+
+        codes = await effective_permission_codes(db, user)
+        for code in (PLATFORM_GRANT_READ, PLATFORM_GRANT_MANAGE):
+            if code in codes:
+                return PermissionContext(user=user, permission_code=code)
+        for code in sorted(codes):
+            if code.endswith(MANAGE_ENTRY_SUFFIX):
+                return PermissionContext(user=user, permission_code=code)
+        raise ForbiddenException("缺少权限：platform:grant:read / platform:grant:manage 或任一模块的模块管理入口")
+
+    return _dependency
+
+
 def require_role_catalog_read() -> PermissionDependency:
     """依赖工厂：「角色管理」只读目录接口（权限树 / 权限码接口清单）的准入。
 
@@ -165,6 +194,7 @@ __all__ = [
     "PermissionContext",
     "require_any_permission",
     "require_assignment_admin",
+    "require_grant_form_access",
     "require_module_management",
     "require_permission",
     "require_role_catalog_read",

@@ -22,7 +22,14 @@ import type { ColumnsType } from 'antd/es/table'
 import { PlusOutlined, SearchOutlined } from '@ant-design/icons'
 import GrantCreateModal from './GrantCreateModal'
 import RoleEditModal from './RoleEditModal'
-import { createGrant, deleteGrant, deleteRole, fetchGrants, fetchPermissionTree, fetchRoles } from '@/actions/permission'
+import {
+  batchCreateGrants,
+  deleteGrant,
+  deleteRole,
+  fetchGrants,
+  fetchPermissionTree,
+  fetchRoles,
+} from '@/actions/permission'
 import { UserLabel } from '@/components/common/UserAvatar'
 import { PersonMultiSelect } from '@/components/common/PersonSelect'
 import {
@@ -247,8 +254,10 @@ export default function ModulePermissionPanel({
   }
 
   /**
-   * 指派模块代表：支持一次选多人，逐个复用单条授权接口（后端按 role_type=delegate
-   * 做「系统管理员或本模块负责人」校验；批量接口要求平台级权限码，模块负责人走不了）。
+   * 指派模块代表：支持一次选多人，走批量授权接口。
+   *
+   * 批量入口自 #279 起与单条授权同一准入（require_module_management），模块负责人、
+   * 模块代表都能调用；逐对复用 delegation 护栏，已持有代表角色的人按幂等跳过。
    */
   const assignDelegate = async () => {
     if (!delegateRole) {
@@ -260,24 +269,29 @@ export default function ModulePermissionPanel({
       return
     }
     setAssigningDelegate(true)
-    const succeeded: string[] = []
-    const failed: string[] = []
     try {
-      for (const person of delegateCandidates) {
-        try {
-          await createGrant({ user_id: person.id, role_id: delegateRole.id, scope_type: 'all' })
-          succeeded.push(person.name)
-        } catch (error) {
-          failed.push(`${person.name}（${formatError(error, '失败')}）`)
-        }
+      const result = await batchCreateGrants({
+        user_ids: delegateCandidates.map((person) => person.id),
+        role_ids: [delegateRole.id],
+        scope_type: 'all',
+        scope_dept_codes: [],
+      })
+      if (!result.ok) {
+        message.error(formatError(result))
+        return
       }
+      const { succeeded, failed } = result.data
       if (succeeded.length > 0) {
         message.success(`已指派 ${succeeded.length} 名模块代表`)
         setDelegateCandidates([])
         await refreshGrants()
       }
       if (failed.length > 0) {
-        message.warning(`未指派 ${failed.length} 人：${failed.join('；')}`)
+        message.warning(
+          `未指派 ${failed.length} 项：${failed
+            .map((item) => `${item.label || item.key}（${item.reason}）`)
+            .join('；')}`,
+        )
       }
     } finally {
       setAssigningDelegate(false)
