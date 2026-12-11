@@ -9,6 +9,8 @@
  * 二期满足深色准入条件后把该开关置 false 即恢复三态，无需改其他文件。
  */
 
+import { BRAND } from './design/colors'
+
 export type ThemeMode = 'system' | 'light' | 'dark'
 export type ResolvedTheme = 'light' | 'dark'
 
@@ -19,7 +21,7 @@ export const DEFAULT_THEME_MODE: ThemeMode = 'system'
 export const LIGHT_ONLY = true
 
 /** 浏览器地址栏配色：品牌主色 / 深色画布 */
-const THEME_COLOR_LIGHT = '#0E7490'
+const THEME_COLOR_LIGHT = BRAND.primary
 const THEME_COLOR_DARK = '#000000'
 
 export function isThemeMode(value: unknown): value is ThemeMode {

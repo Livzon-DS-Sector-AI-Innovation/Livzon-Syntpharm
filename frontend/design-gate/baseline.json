@@ -4,10 +4,10 @@
   "generatedAt": "2026-12-11",
   "note": "白名单只减不增。违规内容按「文件 + 规则 + 规范化值」记录并带指纹；--update 只能下调/删除。",
   "totals": {
-    "files": 304,
-    "occurrences": 4930,
+    "files": 303,
+    "occurrences": 4925,
     "byRule": {
-      "color": 4477,
+      "color": 4472,
       "important": 150,
       "antOverride": 303
     }
@@ -3265,12 +3265,6 @@
       "violations": [
         {
           "rule": "color",
-          "value": "#0e7490",
-          "count": 1,
-          "fp": "19bb43a2833a"
-        },
-        {
-          "rule": "color",
           "value": "#6b7280",
           "count": 1,
           "fp": "582fd6860bc9"
@@ -3545,19 +3539,6 @@
           "value": ".ant-app",
           "count": 1,
           "fp": "3070ed92d3e5"
-        }
-      ]
-    },
-    {
-      "path": "src/app/layout.tsx",
-      "category": "approved-central",
-      "reason": "Next.js metadata viewport.themeColor（色值 1 处/1 种），与 lib/theme-tokens 的 THEME_COLOR_LIGHT 同值；S4 收敛为引用常量",
-      "violations": [
-        {
-          "rule": "color",
-          "value": "#0e7490",
-          "count": 1,
-          "fp": "b9279278275d"
         }
       ]
     },
@@ -13076,12 +13057,6 @@
       "violations": [
         {
           "rule": "color",
-          "value": "#0e7490",
-          "count": 1,
-          "fp": "8e259b0926f3"
-        },
-        {
-          "rule": "color",
           "value": "#6a61dd",
           "count": 1,
           "fp": "5cbba3ab0e0b"
@@ -13182,12 +13157,6 @@
           "value": "#0b6cad",
           "count": 1,
           "fp": "58edcaa4705e"
-        },
-        {
-          "rule": "color",
-          "value": "#0e7490",
-          "count": 1,
-          "fp": "fa60731d500a"
         },
         {
           "rule": "color",
@@ -17781,12 +17750,6 @@
           "value": "#000000",
           "count": 1,
           "fp": "88a1df8e6354"
-        },
-        {
-          "rule": "color",
-          "value": "#0e7490",
-          "count": 1,
-          "fp": "eac6687687e7"
         }
       ]
     },
