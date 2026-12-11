@@ -247,7 +247,7 @@ FONT_SIZE.page            // ↔ --fs-page
 
 | 档位 | 变量 | 值 | 字重 | 行高 | 用途 | 对应实现 |
 |---|---|---|---|---|---|---|
-| page | `--fs-page` | 24px | 600 | 1.25 | 页面主标题 | `PageHeader`（`Typography.Title level={3}` 渲染真 `<h1>`） |
+| page | `--fs-page` | 24px | 600 | 1.25 | 页面主标题 | `PageHeader`（**真 `<h1>`**，视觉取 `--fs-page`；不要用 `Typography.Title` 生成页面主标题——antd v6 的 `level` 会强制标签名，`level={3} component="h1"` 实际渲染 `<h3>`） |
 | dialog | `--fs-dialog` | 20px | 600 | 1.3 | 弹窗/抽屉标题、模块标题 | antd Modal/Drawer 标题 |
 | section | `--fs-title` | 16px | 600 | 1.375 | 区块标题、卡片标题 | `SectionCard` / `SectionTitle` |
 | body | `--fs-body` | 14px | 400 | 1.5 | 正文、表格内容、表单标签 | antd 默认 |
@@ -522,11 +522,11 @@ PageContainer(variant="dashboard")
 | 表单/行内错误 | `ErrorAlert` | `@/components/common` | 自拼错误横幅 |
 | 人名展示 | `UserLabel`（纯头像 `UserAvatar`） | `@/components/common` | 裸文本人名、自拼 `Avatar` |
 | 选人 / 选部门 | `PersonSelect` / `PersonMultiSelect` / `DepartmentTreeSelect` | `@/components/common` | 全量 options 下拉、Client 直连人员接口 |
-| 图表 | 图表封装（S2 新建，echarts） | `@/components/ui/charts`（S2 落地后） | 直接 `import ReactECharts`、`@ant-design/charts` |
+| 图表 | `EChart`（`@/components/ui/charts`） | `@/components/ui/charts` | 直接 `import ReactECharts`、`@ant-design/charts` |
 
 ### 9.2 状态规范
 
-- 状态字典**只有一处**定义：`defineStatusMap`，落在 `lib/status`（跨模块通用）或模块内 `types/<模块>.ts`。
+- 状态字典**只有一处**定义：`defineStatusMap`，跨模块通用放 `lib/design/status.ts`（`@/lib/status` 为兼容别名），模块内放该模块的唯一位置（如 `lib/production/status-map.ts`）。
 - 渲染**只有一处**：`StatusBadge`（antd Tag 形态）。
 - tone 取值限定 6 个：`success | warning | error | info | neutral | brand`（见 §3.4 判定顺序）。
 - 同一状态在不同页面**文案必须一致**（如"运行中"与"在用"只能留一个），差异需在字典层统一而非页面层改写。
@@ -637,6 +637,8 @@ PageContainer(variant="dashboard")
 | 12 | 兼容别名 100+ 条 | 仍双轨；新增 `--space-*`/`--chart-*`/`--text-secondary-on-surface`；S3 已把 `globals.css` 锁进白名单（只减不增） | 别名与 token 两种写法都可表达同一语义 | **待办（S6）**，目标 ≤30 |
 | 13 | 次级文字色 | `#627486` 于画布 4.41 不达 AA，已新增 `--text-secondary` = `#5A6F77`（4.83）并在 §4.3 立禁用规则 | 老页面若在画布上直排 `#627486` 仍不合格 | **已解决（Token 层）**；存量直排归 S6 白名单 |
 | 14 | 业务页面硬编码旧色 | `#1677ff`/`#5645d4` 仍在 safety/research/hr 等模块 | 与新主色并存 | **待办（S6）**，S3 闸门拦截增量；旧值→新值对照见 `src/lib/design/colors.ts` 的 `LEGACY_COLOR_MAP` 与验证报告 §6 |
+| 15 | `/production/settings` 不在 S4 范围 | 该页使用 12 模块共用的 `ModuleSettingsPage`，不属 production 自研页面 | S4 的 production 口径为 19 页（不含 settings），否则页数永远差 1 | **已登记（S4 · B7）**，全站 ModuleSettingsPage 统一治理单列后续任务 |
+| 16 | 可编辑网格是否迁 `DataTable` | S4 已把压差手动录入（6 时段列）与 OCR 核对（5 列）迁入 `DataTable`（`sortMode="server"` + `columnFilterMode="manual"` + `showTools={false}`） | 后续若出现保留裸 `<Table>` 的例外，必须在此登记，否则 §9.1「裸 Table = 0」不成立 | **已解决（S4 · D6）** |
 
 > 差异项 4/5/6 属"设计稿与存量实现不一致"，本规范取**存量实现值**（D-04/D-05/D-06 已批准沿用）；如设计方坚持需求文档值，按 ADR 追加决策后统一改，不在迁移中逐页自行取舍。
 > Logo 相关（1/2）保持**待确认**，不得猜测官方色值；代码里 `--logo-*` 为既有资产，未做改动。
@@ -650,6 +652,7 @@ PageContainer(variant="dashboard")
 | 2026-12-11 | v1.0 | 全文重写为后台设计规范：主色 `#0E7490`、语义五组、图表独立色板、4 类页面模板、组件唯一实现、AI Coding 12 条约束；原 Notion 分析归档至 `docs/reference/notion-tokens.md` | ADR 0009 |
 | 2026-12-11 | v1.1 | S2 收尾同步：回填品牌十角色/语义描边/中性/图表 8+2 全部实际色值与对比度；§3.8 改为 S2 完成态；§4.3 细分"正文 4.5 / 大字 3 / 功能性控件边界 3 / 功能性图形 3 / 装饰分割线豁免"；新增 `--text-secondary-on-surface` 与画布禁用规则；§11.1 补充强制浅色（`LIGHT_ONLY`）；§13 更新 14 项状态 | ADR 0009 + S2 决策（D-01/D-02/D-03/D-04/D-05/D-06） |
 | 2026-12-11 | v1.2 | S3 闸门上线：§12 补充三条规则的自动判定方式、白名单位置与「不得加 ignore」约束；§13 第 12 项标注 `globals.css` 已进白名单、目标完成时间改为 S6 | ADR 0009 D7 |
+| 2026-12-11 | v1.3 | S4 样板收尾：§3.7 page 档实现说明改为「PageHeader 真 `<h1>`」并写清 antd v6 `Typography.Title` 的标签限制；§13 新增 `/production/settings` 排除项与可编辑网格结论 | ADR 0009 S4 |
 
 ---
 

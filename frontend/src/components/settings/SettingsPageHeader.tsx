@@ -17,7 +17,7 @@ export function SettingsPageHeader({ title, description, extra }: SettingsPageHe
   return (
     <div className="mb-5 flex flex-col gap-3 md:flex-row md:items-start md:justify-between">
       <div className="min-w-0">
-        <h1 className="m-0 text-[24px] font-semibold text-[var(--color-charcoal)]">{title}</h1>
+        <h1 className="m-0 text-[length:var(--fs-page)] font-semibold text-[var(--color-charcoal)]">{title}</h1>
         {description ? (
           <p className="m-0 mt-1 text-[13px] text-[var(--color-steel)]">{description}</p>
         ) : null}

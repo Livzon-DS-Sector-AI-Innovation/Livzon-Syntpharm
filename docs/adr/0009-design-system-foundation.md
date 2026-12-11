@@ -139,6 +139,44 @@ Accepted（2026-12-11）
 
 S1 明确不做：不写 Token 代码；不改任何治理文件（`AGENTS.md`、`frontend/AGENTS.md`、`docs/ai-audit-*.md`）；不动 `ui/` 组件；不迁任何页面；不引入新图表库或新样式库。
 
+## S4 实施结论（2026-12-11）
+
+production 作为首个样板模块已完成迁移，覆盖 19 页（`/production/settings` 因使用全站共享 `ModuleSettingsPage` 排除），页面类型覆盖看板 / 台账 / 表单 / 详情 / 审核 / 例外工作台。
+
+**实测结果**
+
+| 指标 | S3 基线 | S4 完成 |
+|---|---|---|
+| 白名单文件数 | 312 | 304（-8） |
+| 存量违规处数 | 5002 | 4930（-72） |
+| `byRule.color` | 4549 | 4477 |
+
+**被验证成立的规则**
+
+- 页面主标题必须是真 `<h1>`：`PageHeader` 直接渲染 `<h1>`，production 全部静态路由 e2e 带 `topLevelHeading` 断言。
+- 页面外壳由 `PageContainer` + `AppShell` 24px 提供，页面内 `p-6` 全部清零。
+- 裸 `<Table>` = 0：台账、可编辑矩阵（压差手动录入、OCR 核对）、导入预览、看板最近记录全部走 `DataTable`。
+- 状态字典单一来源：`lib/production/status-map.ts` 收敛 production 与 pressure 共 8 套字典，`types/*` 不再携带颜色。
+- 图表统一 `<EChart>`：production 下 `echarts-for-react` 直连 = 0，5 个实例均有 `ariaLabel`，多系列图补第二编码（线型/直接数值标签）。
+- 筛选条件回链 URL 通过 `useUrlFilterState` 落地，输入不触发 RSC 重取数。
+- 页面排序初值（实施计划 D8）：`[productId]` 台账首屏固定 `production_date desc`，列头箭头与请求参数一致，不再出现「箭头显示降序但首屏请求无排序」。
+
+**被推翻或修正的假设**
+
+- 「`Typography.Title level={3} component="h1"` 可渲染 h1」不成立：antd v6 的 `level` 强制标签名，实际渲染 `<h3>`。已在 `DESIGN.md` §3.7 与 `PageHeader` 注释中固化。
+- 「可编辑网格不适合 `DataTable`」不成立：6 时段列与 5 列 OCR 矩阵迁入后 `sortMode="server"` + `columnFilterMode="manual"` + `showTools={false}` 可保持原有逐格编辑行为。
+- 「服务端分页下跨页勾选需要调用方自己维护」需修正：`DataTable` 的 `keepSelectedAcrossPages` 已覆盖 key 保留，但批量操作的可见行仍只有当前页，调用方须按 key 处理。
+
+**遗留与后续任务**
+
+- `[productId]` 父页面 451 行，未达计划中「≤300 行」的目标；子组件已拆 5 个，剩余为数据编排与历史死代码 Modal，后续随死代码清理再降。
+- Batches 的产品名称 / 生产线筛选原本即不生效（未进入查询参数），按决策登记为独立业务缺陷，不在 S4 修复。
+- `DataTable` 内 `Alert` 仍使用旧 `message` 写法，登记为后续治理项。
+- queryKey 体系本轮未接入（数据层不动），登记为 S4 后债务。
+- 飞书同步保留双入口（Dropdown + `ProductSyncConfig`）；`[productId]` 的多维表格导入 Modal 为历史死代码，保留原样并在 `DESIGN.md` §13 登记删除建议。
+
+---
+
 ## 未决事项
 
 | # | 事项 | 阻塞 |

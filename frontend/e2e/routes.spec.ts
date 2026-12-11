@@ -280,22 +280,142 @@ const antdTableData = { rows: antdRows, empty: antdEmpty } as const
 // ═══════════════════════════════════════════════════════════════
 
 const productionRoutes: RouteCase[] = [
-  { path: '/production', module: 'production', kind: 'normal', expected: heading('生产管理概览') },
-  { path: '/production/batches', module: 'production', kind: 'normal', expected: text('批次管理') },
-  { path: '/production/product-output', module: 'production', kind: 'normal', expected: heading('产品管理') },
-  { path: '/production/product-output/all-products', module: 'production', kind: 'normal', expected: heading('全部产品') },
-  { path: '/production/label-verification', module: 'production', kind: 'normal', expected: heading('标签复核') },
-  { path: '/production/pressure', module: 'production', kind: 'normal', expected: heading('压差统计') },
-  { path: '/production/pressure/audit', module: 'production', kind: 'normal', expected: heading('审核管理') },
-  { path: '/production/pressure/manual-input', module: 'production', kind: 'normal', expected: heading('手动录入') },
-  { path: '/production/pressure/ocr-input', module: 'production', kind: 'normal', expected: heading('OCR 识别录入') },
-  { path: '/production/pressure/point-management', module: 'production', kind: 'normal', expected: heading('位点管理') },
-  { path: '/production/pressure/records', module: 'production', kind: 'normal', expected: heading('数据记录') },
-  // Disabled/unfinished routes — excluded from E2E
-  // /production/plan — 生产计划（开发中）
-  // /production/process — 工艺规程（开发中）
-  // /production/records — 生产记录（开发中）
-  // /production/balance — 物料平衡（开发中）
+  {
+    path: '/production',
+    module: 'production',
+    kind: 'normal',
+    expected: heading('生产管理概览'),
+    topLevelHeading: '生产管理概览',
+    expectData: antdTableData,
+    expectFetch: 'server-action',
+  },
+  {
+    path: '/production/batches',
+    module: 'production',
+    kind: 'normal',
+    expected: heading('批次管理'),
+    topLevelHeading: '批次管理',
+    expectData: antdTableData,
+    expectFetch: 'server-action',
+  },
+  {
+    path: '/production/plan',
+    module: 'production',
+    kind: 'normal',
+    expected: heading('生产计划'),
+    topLevelHeading: '生产计划',
+    expectData: antdTableData,
+    expectFetch: 'server-action',
+  },
+  {
+    path: '/production/process',
+    module: 'production',
+    kind: 'normal',
+    expected: heading('工艺规程'),
+    topLevelHeading: '工艺规程',
+    expectData: antdTableData,
+    expectFetch: 'server-action',
+  },
+  {
+    path: '/production/records',
+    module: 'production',
+    kind: 'normal',
+    expected: heading('生产记录'),
+    topLevelHeading: '生产记录',
+    // 记录表要选批次后才有数据：允许走到空态（「请先选择批次」），但必须在打开时就发出取数请求（批次下拉）
+    expectData: antdTableData,
+    expectFetch: 'server-action',
+  },
+  {
+    path: '/production/balance',
+    module: 'production',
+    kind: 'normal',
+    expected: heading('物料平衡'),
+    topLevelHeading: '物料平衡',
+    // 无表格：只断言打开即取批次列表
+    expectFetch: 'server-action',
+  },
+  {
+    path: '/production/product-output',
+    module: 'production',
+    kind: 'normal',
+    expected: heading('产品管理'),
+    topLevelHeading: '产品管理',
+    // 页面主体是图表 + 车间卡片，无表格：不加 expectData
+  },
+  {
+    path: '/production/product-output/all-products',
+    module: 'production',
+    kind: 'normal',
+    expected: heading('全部产品'),
+    topLevelHeading: '全部产品',
+    expectData: {
+      rows: (page) => page.locator('.ant-card'),
+      empty: /暂无产品数据|没有找到匹配的产品/,
+    },
+    expectFetch: 'server-action',
+  },
+  {
+    path: '/production/label-verification',
+    module: 'production',
+    kind: 'normal',
+    expected: heading('标签复核'),
+    topLevelHeading: '标签复核',
+    // SSR 预取不算客户端请求，只断言表格已渲染（数据或空态）
+    expectData: antdTableData,
+  },
+  {
+    path: '/production/pressure',
+    module: 'production',
+    kind: 'normal',
+    expected: heading('压差统计'),
+    topLevelHeading: '压差统计',
+    expectData: antdTableData,
+    expectFetch: 'server-action',
+  },
+  {
+    path: '/production/pressure/audit',
+    module: 'production',
+    kind: 'normal',
+    expected: heading('审核管理'),
+    topLevelHeading: '审核管理',
+    expectData: antdTableData,
+    expectFetch: 'server-action',
+  },
+  {
+    path: '/production/pressure/manual-input',
+    module: 'production',
+    kind: 'normal',
+    expected: heading('手动录入'),
+    topLevelHeading: '手动录入',
+    expectFetch: 'server-action',
+  },
+  {
+    path: '/production/pressure/ocr-input',
+    module: 'production',
+    kind: 'normal',
+    expected: heading('OCR 识别录入'),
+    topLevelHeading: 'OCR 识别录入',
+    // 打开页面不取数（上传后才请求），不加 expectFetch
+  },
+  {
+    path: '/production/pressure/point-management',
+    module: 'production',
+    kind: 'normal',
+    expected: heading('位点管理'),
+    topLevelHeading: '位点管理',
+    expectData: antdTableData,
+    expectFetch: 'server-action',
+  },
+  {
+    path: '/production/pressure/records',
+    module: 'production',
+    kind: 'normal',
+    expected: heading('数据记录'),
+    topLevelHeading: '数据记录',
+    expectData: antdTableData,
+    expectFetch: 'server-action',
+  },
 ]
 
 const equipmentRoutes: RouteCase[] = [
@@ -670,6 +790,55 @@ test('regulation detail renders after opening from the list (#169)', async ({ pa
   await expect(page.locator('.ant-spin-spinning')).toHaveCount(0, { timeout: 15_000 })
   await expect(page.getByText('数据暂时不可用')).toHaveCount(0)
   await expect(page.getByRole('heading', { level: 1 })).toBeVisible({ timeout: 15_000 })
+})
+
+test('production 动态下钻：车间 → 产品 → 产量台账（不硬编码业务 id）', async ({ page }) => {
+  await page.goto('/production/product-output', { waitUntil: 'domcontentloaded' })
+
+  // 车间卡片来自静态 WORKSHOPS，不依赖接口；等水合后点击
+  const workshopCards = page.locator('.ant-card-hoverable')
+  await expect(workshopCards.first()).toBeVisible({ timeout: 15_000 })
+
+  await expect(async () => {
+    await workshopCards.first().click()
+    await expect(page).toHaveURL(/\/production\/product-output\/[^/]+$/, { timeout: 5_000 })
+  }).toPass({ timeout: 30_000 })
+
+  await expect(page.getByRole('heading', { level: 1 })).toBeVisible({ timeout: 15_000 })
+
+  // 车间页的产品卡片带「删除」action，用它把它与纯导航卡片区分开
+  const productCard = page
+    .locator('.ant-card-hoverable')
+    .filter({ has: page.getByRole('button', { name: '删除' }) })
+    .first()
+
+  // 车间页的产品列表是客户端取数：先等「卡片出现」或「明确空态」，再判定是否可下钻
+  await expect
+    .poll(
+      async () =>
+        (await productCard.count()) > 0 || (await page.getByText(/暂无产品/).isVisible()),
+      { timeout: 30_000, message: '车间页既没有产品卡片也没有空态' },
+    )
+    .toBe(true)
+
+  test.skip((await productCard.count()) === 0, '该车间暂无产品，无法继续下钻到产量台账')
+
+  await expect(async () => {
+    await productCard.locator('.ant-card-meta-title').click()
+    await expect(page).toHaveURL(/\/production\/product-output\/[^/]+\/[^/]+$/, { timeout: 5_000 })
+  }).toPass({ timeout: 30_000 })
+
+  await expect(page.getByRole('heading', { level: 1 })).toBeVisible({ timeout: 15_000 })
+
+  // 台账要么有行，要么空态：不能是既无行也无空态的假空表
+  await expect
+    .poll(
+      async () =>
+        (await page.locator('.ant-table-row').count()) > 0 ||
+        (await page.locator('.ant-empty').isVisible()),
+      { timeout: DATA_TIMEOUT_MS, message: '产量台账既没有数据行也没有空态：列表可能没有发起取数' },
+    )
+    .toBe(true)
 })
 
 for (const { name, routes } of allModuleRouteSets) {
