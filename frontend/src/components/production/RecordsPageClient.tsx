@@ -242,14 +242,7 @@ export function RecordsPageClient() {
 
   return (
     <PageContainer variant="list">
-      <PageHeader
-        title="生产记录"
-        actions={
-          <Button type="primary" icon={<PlusOutlined />} onClick={handleAdd} disabled={!selectedBatchId}>
-            新建记录
-          </Button>
-        }
-      />
+      <PageHeader title="生产记录" />
 
       <DataTable<ProductionRecord>
         tableId="production-records"
@@ -258,6 +251,11 @@ export function RecordsPageClient() {
         rowKey="id"
         loading={loading}
         pagination={{ pageSize: 20 }}
+        toolbarExtra={
+          <Button type="primary" icon={<PlusOutlined />} onClick={handleAdd} disabled={!selectedBatchId}>
+            新建记录
+          </Button>
+        }
         extraFilters={
           <Select
             placeholder="请选择批次"

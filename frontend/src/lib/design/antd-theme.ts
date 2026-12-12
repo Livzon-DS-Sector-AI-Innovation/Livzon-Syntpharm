@@ -111,6 +111,14 @@ const LIGHT_COMPONENTS: NonNullable<ThemeConfig['components']> = {
     headerSplitColor: NEUTRAL.border,
     headerBorderRadius: RADIUS.panel,
   },
+  /**
+   * 侧栏当前项（DESIGN.md §8.8）：tint 底 + 主色文字。
+   * 加粗与 3px 渐变指示条 antd 无 token，走 `styles/antd-overrides.css`。
+   */
+  Menu: {
+    itemSelectedBg: BRAND.tint,
+    itemSelectedColor: BRAND.primary,
+  },
 }
 
 /** 按外观模式生成 antd components 覆盖；深色返回 undefined，完全交算法派生。 */

@@ -216,14 +216,7 @@ export function PlanPageClient() {
 
   return (
     <PageContainer variant="list">
-      <PageHeader
-        title="生产计划"
-        actions={
-          <Button type="primary" icon={<PlusOutlined />} onClick={handleAdd}>
-            新建计划
-          </Button>
-        }
-      />
+      <PageHeader title="生产计划" />
 
       <DataTable<ProductionPlan>
         tableId="production-plans"
@@ -232,6 +225,11 @@ export function PlanPageClient() {
         rowKey="id"
         loading={loading}
         serverSide
+        toolbarExtra={
+          <Button type="primary" icon={<PlusOutlined />} onClick={handleAdd}>
+            新建计划
+          </Button>
+        }
         search={{
           value: filters.plan_month ?? '',
           onChange: (value) => handleFilterChange('plan_month', value),

@@ -156,9 +156,16 @@ export function PressurePointManagementPageClient() {
 
   return (
     <PageContainer variant="list">
-      <PageHeader
-        title="位点管理"
-        actions={
+      <PageHeader title="位点管理" />
+
+      <DataTable<PointMapping>
+        tableId="production-pressure-points"
+        columns={columns}
+        dataSource={mappings}
+        rowKey="id"
+        loading={loading}
+        serverSide
+        toolbarExtra={
           <Button
             type="primary"
             icon={<PlusOutlined />}
@@ -171,15 +178,6 @@ export function PressurePointManagementPageClient() {
             新增位点
           </Button>
         }
-      />
-
-      <DataTable<PointMapping>
-        tableId="production-pressure-points"
-        columns={columns}
-        dataSource={mappings}
-        rowKey="id"
-        loading={loading}
-        serverSide
         search={{
           value: keywordInput,
           onChange: setKeywordInput,

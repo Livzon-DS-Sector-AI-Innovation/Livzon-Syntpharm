@@ -450,6 +450,14 @@ export function DeviationLedgerTable({
       查询
     </Button>
   )
+  // 表格的数据操作放在表头工具条（DESIGN.md §8.7），与 /settings/users 写法一致
+  const createButton = (
+    <Link href="/quality/deviation/new">
+      <Button type="primary" icon={<PlusOutlined />}>
+        新建偏差
+      </Button>
+    </Link>
+  )
   const paginationConfig = {
     current: page,
     pageSize,
@@ -470,13 +478,6 @@ export function DeviationLedgerTable({
           { label: '偏差管理', href: '/quality/deviation' },
           { label: '偏差台账' },
         ]}
-        actions={
-          <Link href="/quality/deviation/new">
-            <Button type="primary" icon={<PlusOutlined />}>
-              新建偏差
-            </Button>
-          </Link>
-        }
       />
 
       {/* 批量操作条置于表格上方：只对当前勾选生效，不跨页 */}
@@ -525,7 +526,12 @@ export function DeviationLedgerTable({
           onFilterChange={handleFilterChange}
           onResetFilters={handleReset}
           extraFilters={reasonFilter}
-          toolbarExtra={queryButton}
+          toolbarExtra={
+            <>
+              {queryButton}
+              {createButton}
+            </>
+          }
           error={loadError ?? undefined}
           onRetry={handleSearch}
           onRefresh={handleSearch}
@@ -542,7 +548,12 @@ export function DeviationLedgerTable({
             onFilterChange={handleFilterChange}
             onReset={handleReset}
             extraFilters={reasonFilter}
-            actions={queryButton}
+            actions={
+              <>
+                {queryButton}
+                {createButton}
+              </>
+            }
           />
         </div>
 

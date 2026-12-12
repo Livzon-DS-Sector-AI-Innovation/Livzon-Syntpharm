@@ -116,6 +116,8 @@ function buildSubMenuItems(
           onTitleClick: () => onNavigateToPath(parentPath),
         }
       }
+      // 分类节点（有子页、自身无路由）：保持可折叠子菜单（手风琴），
+      // 不改成分组标题——用户 2026-12-12 明确要求恢复原有折叠效果（DESIGN.md §8.8）。
       return {
         key: item.key,
         label,

@@ -1,6 +1,7 @@
 'use client'
 
 import { useState } from "react"
+import Image from "next/image"
 import { useRouter } from "next/navigation"
 import { Button, Divider, Dropdown, Grid, Layout, theme } from "antd"
 import { useQueryClient } from "@tanstack/react-query"
@@ -84,9 +85,28 @@ export function TopNav({ onMenuClick, menus, userName, avatarUrl }: TopNavProps)
         aria-label="打开导航菜单"
       />
 
-      {/* 桌面端顶栏无左侧按钮，需给品牌标留出与内容区协调的左边距；移动端已有菜单按钮的 8px 间距 */}
-      <div className="shrink-0 pl-0 min-[992px]:pl-5">
-        <BrandMark />
+      {/*
+        顶栏品牌区（frontend/DESIGN.md §8.0）：左端为丽珠官方 logo 原样 + 公司名一行，右侧 1px 分隔后接智合标识。
+        移动端（<992px）只保留丽珠 logo，避免与汉堡按钮、搜索、用户信息抢宽度。
+      */}
+      <div className="flex shrink-0 items-center gap-3 pl-0 min-[992px]:pl-5">
+        {/* 官方 logo 纵向居中占左侧；纵向 flex 默认 stretch 会把图片拉宽，故 self-center + object-contain 保持原始比例 */}
+        <Image
+          src="/brand/livzon-logo-official-crop.png"
+          alt="丽珠医药 LIVZON"
+          width={190}
+          height={90}
+          priority
+          className="h-7 w-auto self-center object-contain min-[992px]:h-8"
+        />
+        <span aria-hidden className="hidden h-6 w-px bg-[var(--border-default)] min-[992px]:block" />
+        {/* 右侧两行：上为智合标识，下为公司名 */}
+        <div className="hidden min-[992px]:flex flex-col justify-center gap-0.5">
+          <BrandMark size="compact" />
+          <span className="hidden whitespace-nowrap text-xs text-[var(--text-secondary)] min-[1200px]:block">
+            珠海保税区丽珠合成制药有限公司
+          </span>
+        </div>
       </div>
 
       {/* 桌面端折叠/展开入口已移至侧栏右缘的悬浮把手（Sidebar），顶栏只保留移动端汉堡按钮 */}

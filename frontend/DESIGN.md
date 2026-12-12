@@ -155,8 +155,10 @@ FONT_SIZE.page            // ↔ --fs-page
 | ring | `--brand-ring` | `#4B91A9` | 0.620 / 0.080 / 223 | 焦点环 | 于白 3.55 / 于画布 3.24 |
 | glow | `--brand-glow` | `rgba(14,116,144,0.16)` | — | 光晕（仅主操作区） | 叠加层，无对比度要求 |
 | on-primary | `--brand-on-primary` | `#FFFFFF` | — | 主色面上的文字 | 于主色 5.36 |
-| 页头 tint | `--brand-header-tint` | `#E2F5FC` | 0.958 / 0.023 / 223 | 仅页头渐变起点 | — |
-| 渐变浅端 | `--brand-grad-end` | `#F3FCFF` | 0.985 / 0.013 / 223 | 仅限允许使用渐变的六处 | — |
+| 页头 tint | `--brand-header-tint` | `color-mix(主色 9%, 白)` ≈ `#E9F2F5` | — | 页头色带底色（§8.7） | 装饰（底色，不承载对比度） |
+| 渐变浅端 | `--brand-grad-end` | `color-mix(主色 4%, 白)` ≈ `#F5F9FB` | — | 页头色带右缘渐隐终点（§8.7） | 装饰 |
+
+> 页头两档不再写死十六进制：由主色按固定比例混白派生，换主色自动跟随，同时避免在 `globals.css` 新增硬编码色值（design-gate `color` 规则）。
 
 **派生方式（S2 已落地）**：固定主色色相 H=223.4°，在 OKLCH 空间按角色调 L/C；hover 的 ΔL 取"白字仍 ≥4.5:1"的最大值（+0.04）。值在 `src/lib/design/colors.ts` 的 `BRAND`，生成与校验脚本见 `logs/design-system-s2-20261211/`。除本表列出的值外，不得在代码里手写近似色。
 
@@ -519,7 +521,7 @@ antd 预设色板（gold=`#faad14`）不读 `colorWarning`，即使 `antd-theme.
 
 ## 7. 圆角、阴影与控件尺寸
 
-- 圆角只用 §3.7 四档；禁止 `borderRadius: 12/14/20` 之类字面量（`rounded-xl` 即 12px，视同违规）。
+- 圆角只用 §3.7 五档；禁止四档之外写 `borderRadius` 字面量（`rounded-xl` 即 12px，视同违规）。第五档 14 只允许经 `--radius-header` 用于色带页头（§8.7），其它场景用 8 或 12 之外的档位一律视为手写。
 - 阴影只用三档；禁止自定义 `boxShadow` 字符串。
 - **带边框的容器不加常态阴影**：antd `Card` 的行为是 `&:not(.ant-card-bordered)` 才用 `boxShadowTertiary`，即「有边框靠边框分隔，无边框才靠阴影」。业务容器普遍已有 1px 边框，因此常态不应再叠 `shadow-sm`。
 - **hover 抬升用 `--shadow-panel`**（= antd `boxShadowCard`，`0 1px 2px -2px / 0 3px 6px / 0 5px 12px`），由 `@theme inline` 注册为 `shadow-panel` 工具类。
@@ -534,6 +536,17 @@ antd 预设色板（gold=`#faad14`）不读 `colorWarning`，即使 `antd-theme.
 ## 8. 页面模板
 
 全站页面必须落在以下 4 类模板之一（例外见 8.5）。模板由 `PageContainer` + `PageHeader` 承担，页面只填内容。
+
+### 8.0 外壳：顶栏品牌区
+
+- 顶栏高 64（antd `Layout.Header`），白底、1px 底边线（`--border-default`），无阴影。
+- 左端三件品牌要素，缺一不可：
+  1. **丽珠官方 logo**：`public/brand/livzon-logo-official-crop.png`，高 28（≥992px 为 32）、宽自适应、纵向居中；原样使用，不得重绘 / 改色 / 加公司名 / 加字。纵向 flex 内必须 `self-center object-contain`，否则会被拉伸变形。
+  2. **智合标识**：1px 竖分割线（`--border-default`，高 24）后接 `BrandMark size="compact"`（图标 22 + 「智合 IntelliOne」），链到 `/home`；位于丽珠 logo 右侧。
+  3. **公司名一行**「珠海保税区丽珠合成制药有限公司」：12px（`--fs-caption`）、`--text-secondary`，在智合标识正下方（右列第二行）；<1200px 隐藏。
+- 移动端（<992px）只保留丽珠 logo（高 28），智合标识、竖线、公司名全部隐藏，避免与汉堡按钮、搜索、用户信息抢宽度。
+- 右端顺序固定：全局搜索 → 通知 → 用户信息（全站唯一一处，不得重复）。
+- 本区属品牌资产 + 骨架：改版式需同步本节并在 ADR 0009 追加决策；`public/brand/` 下的官方 logo 文件本身不得修改。
 
 ### 8.1 list（列表/台账）
 
@@ -596,6 +609,22 @@ PageContainer(variant="dashboard")
 - 一个页面两个 `h1`，或用 `h2` 视觉当页题。
 - 自写 `Breadcrumb`、自写返回按钮组。
 - 页面内再包一层 `Layout.Content` 或第二次限宽。
+
+### 8.7 页头色带（band）
+
+- `PageHeader` 默认 `variant="band"`：浅 tint 底（`--brand-header-tint`）+ 14px 圆角（`--radius-header`）+ 1px `--brand-border-tint` 描边；标题 28px（`--fs-page-band`），说明一行（超出省略），右侧操作区与标题同行。
+- 右缘渐隐斜纹丝带：`.io-header-ribbon`，宽 280，45° 斜纹取主色 10% 透明度并向右渐隐；`aria-hidden`，纯装饰不承载信息。
+- 底色与渐隐两端由主色 `color-mix` 派生，换主色自动跟随；页面禁止写死色带色、自绘丝带或另加阴影。
+- `variant="plain"` 只用于色带会与容器打架的场景（卡内嵌页头、抽屉内页头），需在页面注释写明理由。
+- 首页 / 台账 / 表单 / 详情 / 看板 / 抽屉六类页面共用同一页头，不得自建。
+- **页头不放表格的数据操作**：新建 / 导入 / 导出 / 刷新 / 批量动作一律进表格工具条（`DataTable` 的 `toolbarExtra`、`renderBatchActions`），参考 `/settings/users`。页头 `actions` 只留页面级动作（如表单的取消/提交、详情页的编辑/返回）。理由是这些动作的作用域是「这张表」，放在页头上会让用户先抬头再回表，且同一页有多张表时归属不清。
+
+### 8.8 侧栏结构
+
+- 底色 `--bg-sidebar`（= 画布 `#F3F5F7`），与内容区靠 1px 右边线分隔，不加常态阴影。
+- 结构保持手风琴折叠：一级模块可展开/收起，模块内「有子页」的节点（如生产→压差统计）仍是可展开子菜单，**不改成常驻分组标题**；展开状态自动跟随当前路由，展开新一级模块时收起其它一级模块。
+- 当前项必须有四个信号，缺一不可：`--brand-tint` 底（antd `itemSelectedBg`）+ 主色文字 + 加粗 + 左缘 3px 渐变指示条（`--brand-indicator-gradient`）。**不得只靠颜色区分**。
+- 3px 指示条与加粗属 antd token 表达不了的形态，唯一入口 `src/styles/antd-overrides.css`（§12 第 9 条批准路径），不得写到页面或模块样式里。
 
 ---
 

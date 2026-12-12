@@ -106,7 +106,7 @@ interface FeishuLoginPanelProps {
 /**
  * 登录页：左侧丽珠园区品牌画布 + 右侧企业身份认证白卡。
  * 完整保留飞书客户端自动免登与错误回显逻辑，不暴露账号密码登录入口。
- * <h1>欢迎回来</h1> 与 e2e/auth/unauthenticated.spec.ts 的断言保持同步。
+ * <h1>欢迎回来智合平台</h1> 与 e2e/auth/unauthenticated.spec.ts 的断言保持同步。
  */
 export default function FeishuLoginPanel({
   inFeishu,
@@ -207,8 +207,7 @@ export default function FeishuLoginPanel({
           <span className="io-login-badge">
             <SafetyCertificateOutlined /> 企业身份认证
           </span>
-          <h1 className="io-login-title">欢迎回来</h1>
-          <p className="io-login-subtitle">请使用丽珠飞书企业账号登录智合平台</p>
+          <h1 className="io-login-title">欢迎回来智合平台</h1>
 
           {errorText && (
             <div style={{ marginTop: 16 }}>

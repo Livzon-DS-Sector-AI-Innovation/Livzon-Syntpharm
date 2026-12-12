@@ -227,14 +227,7 @@ export function ProcessPageClient() {
 
   return (
     <PageContainer variant="list">
-      <PageHeader
-        title="工艺规程"
-        actions={
-          <Button type="primary" icon={<PlusOutlined />} onClick={handleAdd}>
-            新建规程
-          </Button>
-        }
-      />
+      <PageHeader title="工艺规程" />
 
       <DataTable<ProcessSpec>
         tableId="production-process-specs"
@@ -243,6 +236,11 @@ export function ProcessPageClient() {
         rowKey="id"
         loading={loading}
         serverSide
+        toolbarExtra={
+          <Button type="primary" icon={<PlusOutlined />} onClick={handleAdd}>
+            新建规程
+          </Button>
+        }
         search={{
           value: filters.product_code ?? '',
           onChange: (value) => handleFilterChange('product_code', value),

@@ -54,7 +54,8 @@
   /* 表面与边框 */
   --bg-canvas: var(--ant-color-bg-layout);
   --bg-surface: var(--ant-color-bg-container);
-  --bg-sidebar: var(--ant-color-bg-container);
+  /* 侧栏底：与画布同档（NEUTRAL.canvas #F3F5F7），靠 1px 边框与内容区分隔 */
+  --bg-sidebar: var(--ant-color-bg-layout);
   --bg-elevated: var(--ant-color-bg-elevated);
   --bg-subtle: var(--ant-color-fill-quaternary);
   --bg-hover: var(--ant-color-fill-secondary);
@@ -91,6 +92,15 @@
   --brand-50: var(--ant-color-primary-bg);
   --brand-500: var(--ant-color-primary);
   --brand-600: var(--ant-color-primary-active);
+  /*
+    页头色带用色（DESIGN.md §3.3「页头 tint / 渐变浅端」）。
+    不写死 #E2F5FC / #F3FCFF：由主色按固定比例混白派生，换主色时自动跟随，
+    同时避免在 globals.css 新增硬编码色值（design-gate 的 color 规则）。
+  */
+  --brand-header-tint: color-mix(in srgb, var(--brand-primary) 9%, white);
+  --brand-grad-end: color-mix(in srgb, var(--brand-primary) 4%, white);
+  /* 侧栏当前项 3px 指示条：同色相两档渐变，不使用品牌红（红在本系统专表错误） */
+  --brand-indicator-gradient: linear-gradient(180deg, var(--brand-primary) 0%, var(--brand-active) 100%);
   --accent-primary: var(--ant-color-primary);
   --color-primary: var(--ant-color-primary);
   --color-primary-pressed: var(--ant-color-primary-active);
@@ -163,12 +173,16 @@
   --radius-panel: var(--ant-border-radius-lg);
   --radius-ctrl: var(--ant-border-radius);
   --radius-sm: var(--ant-border-radius-sm);
+  /* 页头色带专用档（DESIGN.md §7：圆角五档，14 只给 band 页头，不得他用） */
+  --radius-header: 14px;
   --rounded-md: var(--ant-border-radius);
   --shadow-panel: var(--ant-box-shadow-card);
   --shadow-hover: var(--ant-box-shadow-secondary);
   --shadow-float: var(--ant-box-shadow);
   --fs-display: var(--ant-font-size-heading-1);
   --fs-page: var(--ant-font-size-heading-3);
+  /* 色带页头标题档（28px）：仅 PageHeader variant="band" 使用 */
+  --fs-page-band: 28px;
   --fs-dialog: var(--ant-font-size-xl);
   --fs-card-title: var(--ant-font-size-lg);
   --fs-title: var(--ant-font-size-lg);
@@ -806,4 +820,19 @@ h6 {
 .sidebar-scroll-thumb {
   border-radius: 999px;
   background: color-mix(in srgb, var(--ant-color-text) 22%, transparent);
+}
+
+/* ============================================================
+   页头色带右缘渐隐斜纹丝带（frontend/DESIGN.md §8.7）
+   纹理本身只是「主色低透明度 45° 斜纹 + 向右渐隐」，底色仍由
+   --brand-header-tint 承担；宽度由组件给，此处只管纹理。
+   ============================================================ */
+.io-header-ribbon {
+  background-image: repeating-linear-gradient(
+    135deg,
+    color-mix(in srgb, var(--brand-primary) 10%, transparent) 0 5px,
+    transparent 5px 13px
+  );
+  -webkit-mask-image: linear-gradient(to left, black 0%, transparent 100%);
+  mask-image: linear-gradient(to left, black 0%, transparent 100%);
 }

@@ -370,9 +370,16 @@ export function BatchesPageClient() {
 
   return (
     <PageContainer variant="list">
-      <PageHeader
-        title="批次管理"
-        actions={
+      <PageHeader title="批次管理" />
+
+      <DataTable<Batch>
+        tableId="production-batches"
+        columns={columns}
+        dataSource={batches}
+        rowKey="id"
+        loading={loading}
+        serverSide
+        toolbarExtra={
           <Space>
             <Button icon={<DownloadOutlined />} onClick={handleExport} loading={exportLoading}>
               导出
@@ -382,15 +389,6 @@ export function BatchesPageClient() {
             </Button>
           </Space>
         }
-      />
-
-      <DataTable<Batch>
-        tableId="production-batches"
-        columns={columns}
-        dataSource={batches}
-        rowKey="id"
-        loading={loading}
-        serverSide
         search={{
           value: filters.batch_no ?? '',
           onChange: (value) => handleFilterChange('batch_no', value),

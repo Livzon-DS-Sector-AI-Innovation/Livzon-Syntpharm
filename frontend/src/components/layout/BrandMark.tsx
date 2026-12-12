@@ -5,8 +5,8 @@ import Link from 'next/link'
 interface BrandMarkProps {
   /** 登录页等非链接场景可关闭 Link 包装 */
   asLink?: boolean
-  /** 尺寸变体：nav = 顶栏紧凑态，hero = 品牌展示态 */
-  size?: 'nav' | 'hero'
+  /** 尺寸变体：compact = 顶栏与丽珠 logo 并排的小尺寸，nav = 默认导航态，hero = 品牌展示态 */
+  size?: 'compact' | 'nav' | 'hero'
   /** 色彩变体：default = 跟随全站亮/暗模式，on-dark = 深色品牌背景反白态 */
   variant?: 'default' | 'on-dark'
 }
@@ -55,16 +55,17 @@ export function IntelliOneLogoMark({
  */
 export function BrandMark({ asLink = true, size = 'nav', variant = 'default' }: BrandMarkProps) {
   const isHero = size === 'hero'
+  const isCompact = size === 'compact'
   const isOnDark = variant === 'on-dark'
 
   const content = (
-    <span className="inline-flex select-none items-center gap-2">
-      <IntelliOneLogoMark size={isHero ? 40 : 30} variant={variant} />
-      <span className="inline-flex items-baseline gap-2 leading-none">
+    <span className={`inline-flex select-none items-center ${isCompact ? 'gap-1.5' : 'gap-2'}`}>
+      <IntelliOneLogoMark size={isHero ? 40 : isCompact ? 22 : 30} variant={variant} />
+      <span className={`inline-flex items-baseline ${isCompact ? 'gap-1.5' : 'gap-2'} leading-none`}>
         <span
-          className={`font-bold tracking-tight ${isHero ? 'text-2xl' : 'text-base'} ${
-            isOnDark ? 'text-white' : 'text-[var(--text-primary)]'
-          }`}
+          className={`font-bold tracking-tight ${
+            isHero ? 'text-2xl' : isCompact ? 'text-sm' : 'text-base'
+          } ${isOnDark ? 'text-white' : 'text-[var(--text-primary)]'}`}
         >
           智合
         </span>

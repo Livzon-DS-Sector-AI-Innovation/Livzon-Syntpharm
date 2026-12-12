@@ -188,6 +188,14 @@ production 作为首个样板模块已完成迁移，覆盖 19 页（`/productio
 | 5 | 飞书需求文档签收人与时点 | 规范与设计稿差异关闭 |
 ---
 
+## 顶栏品牌区：丽珠官方 logo + 公司名 + 智合标识（2026-12-12）
+
+**决策**：顶栏左端由单一「智合 IntelliOne」标识改为三件并存——丽珠官方 logo（原样，含 LZ 标与 LIVZON 字标，不含公司名）+ 公司名一行「珠海保税区丽珠合成制药有限公司」+ 智合标识。公司名置于智合标识正下方（12px、`--text-secondary`，<1200px 隐藏），即右列上行为智合标识、下行为法人体名称；智合标识降为 `compact` 尺寸（图标 22 + 文字 14/12），与丽珠 logo 之间用 1px 竖线分隔；<992px 只保留丽珠 logo。
+
+**理由**：需求文档 2.2 要求顶栏出现官方 logo 与公司名，而 S2 的 `BrandMark` 注释明确「不再拼接公司全称」，两者冲突。用户 2026-12-12 明确要求三件并存，且指定丽珠 logo 用官方原稿、不重绘不改色。两个品牌并排时，母品牌（丽珠）在左、平台名（智合）在右、法人体名称附在母品牌 logo 下，层级最不易误读；公司名独占一行可避免与右侧搜索框争宽度。
+
+**影响**：`components/layout/TopNav.tsx`（左端结构 + 竖线 + 响应式）、`components/layout/BrandMark.tsx`（新增 `size="compact"`，`nav`/`hero` 不变）、`frontend/DESIGN.md` 新增 §8.0。未改动侧栏、模块切换器、登录页。公司名与 logo 均不新增色值，沿用 `--text-secondary` / `--border-default`。
+
 ## D8 表头对齐口径调整（2026-12-12）
 
 **决策**：表格表头不再「一律居中」，改为默认左对齐并跟随列内容对齐——数字列（`align="right"`）表头右对齐、居中列表头居中，由 `DataTable` 按同一 `align` 统一注入；页面仍不得自写表头样式。
@@ -195,3 +203,17 @@ production 作为首个样板模块已完成迁移，覆盖 19 页（`/productio
 **理由**：居中表头与右对齐数字列形成两处错位，数字列表头压在最左侧、数值贴最右侧，扫读时视线来回跳；跟随列对齐后表头与内容同轴。
 
 **落地**：`components/ui/DataTable.tsx` 的 `onHeaderCell`；`frontend/DESIGN.md` §5.3 与 §12 第 13 条同步（v1.5）；未迁 `DataTable` 的裸 Table 由 antd 默认左对齐，无需改动。
+## D9 页头色带与侧栏当前项（2026-12-12）
+
+**决策**：
+1. `PageHeader` 增加 `variant="band"`（默认）：浅 tint 底 + 14px 圆角 + 1px 主色浅描边 + 右缘渐隐斜纹丝带，标题 28px，说明一行，右侧操作同行。全站页头从「纯文字」改为「色带」，六类页面共用，不自建。
+2. 侧栏底色改为画布同档 `#F3F5F7`（`--bg-sidebar` 指向 `--ant-color-bg-layout`）；当前项四信号 = tint 底 + 主色字 + 加粗 + 左缘 3px 渐变指示条。菜单结构保持原有手风琴折叠，不做分组标题（2026-12-12 用户明确要求恢复折叠效果）。
+3. 页头只保留「页面级」信息（标题、说明、面包屑、页面级动作）；**表格的数据操作（新建/导出/刷新/批量）统一放在表格工具条**，参考 `/settings/users` 的 `DataTable toolbarExtra` 写法。
+4. 页头两档色（`--brand-header-tint` / `--brand-grad-end`）不写死十六进制，改为主色 `color-mix` 派生；14px 圆角与 28px 字号各设专用变量（`--radius-header` / `--fs-page-band`），只给色带页头用。
+
+**理由**：需求文档 2.2 要求「统一色带页头」与「当前项不只靠颜色」；原实现页头纯文字、当前项仅靠 antd 派生浅底，两者都不满足。色值从主色派生而非写死 `#E2F5FC`，一是换主色自动跟随，二是 `globals.css` 已锁进 design-gate 白名单，新增十六进制会被闸门拦回。
+
+**落地**：`components/ui/PageHeader.tsx`（band 形态）、`app/globals.css`（`--bg-sidebar`、两档页头色、`--brand-indicator-gradient`、`--radius-header`、`--fs-page-band`、`.io-header-ribbon`）、`styles/antd-overrides.css`（新建，antd 批准覆盖入口：3px 渐变条 + 加粗 + 分组标题）、`lib/design/antd-theme.ts`（Menu `itemSelectedBg`/`itemSelectedColor`）、`components/layout/AppShell.tsx`（Sider 底色）、`components/layout/Sidebar.tsx`（分类分组）、`app/layout.tsx`（引入覆盖文件）；`frontend/DESIGN.md` §3.3、§7、新增 §8.7/§8.8。
+
+**风险**：14px 与既有「圆角四档」冲突，已在 §7 升为五档并限定用途；`antd-overrides.css` 是新的全局覆盖入口，后续只能放 token 表达不了的形态。
+

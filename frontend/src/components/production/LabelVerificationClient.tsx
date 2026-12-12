@@ -402,14 +402,7 @@ export default function LabelVerificationClient({
 
   return (
     <PageContainer variant="list">
-      <PageHeader
-        title="标签复核"
-        actions={
-          <Button type="primary" icon={<PlusOutlined />} onClick={() => setCreateModalOpen(true)}>
-            新增
-          </Button>
-        }
-      />
+      <PageHeader title="标签复核" />
 
       {/* 统计卡片 */}
       {statistics && (
@@ -444,6 +437,11 @@ export default function LabelVerificationClient({
         rowKey="id"
         loading={loading}
         serverSide
+        toolbarExtra={
+          <Button type="primary" icon={<PlusOutlined />} onClick={() => setCreateModalOpen(true)}>
+            新增
+          </Button>
+        }
         search={{
           value: batchNumber,
           onChange: (value) => {

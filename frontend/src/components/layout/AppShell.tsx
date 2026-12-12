@@ -109,6 +109,7 @@ export function AppShell({
             style={{
               overflow: "visible",
               zIndex: 1,
+              background: "var(--bg-sidebar)",
               borderInlineEnd: `1px solid ${token.colorBorderSecondary}`,
             }}
           >
