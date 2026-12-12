@@ -124,7 +124,7 @@ export function AiAnalysisHistoryDrawer({ open, ledgerId, onClose }: AiAnalysisH
           onChange={setVersion}
           options={(data?.versions ?? []).map((item) => ({ value: item, label: `第 ${item} 版` }))}
         />
-        <span className="text-[12px] text-[var(--color-stone,#a4a097)]">
+        <span className="text-[length:var(--fs-caption)] text-[var(--color-stone,#a4a097)]">
           共 {data?.total ?? 0} 条 · 勾选两条可对比
         </span>
       </div>
@@ -183,18 +183,18 @@ function RecordCard({
         <span className="text-[13px] font-medium text-[var(--color-ink,#1a1a1a)]">
           {new Date(record.created_at).toLocaleString('zh-CN', { hour12: false })}
         </span>
-        <span className="text-[12px] text-[var(--color-slate,#5d5b54)]">
+        <span className="text-[length:var(--fs-caption)] text-[var(--color-slate,#5d5b54)]">
           {record.actor_name || '-'} · {record.document_version ? `第 ${record.document_version} 版` : '无版本'}
           {record.document_name ? ` · ${record.document_name}` : ''}
         </span>
         {issueCount > 0 && <Tag color="volcano">{issueCount} 个问题</Tag>}
         {checked && <Tag color="blue">已选</Tag>}
       </div>
-      <p className={`mt-1 text-[12px] text-[var(--color-slate,#5d5b54)] ${expanded ? '' : 'line-clamp-2'}`}>
+      <p className={`mt-1 text-[length:var(--fs-caption)] text-[var(--color-slate,#5d5b54)] ${expanded ? '' : 'line-clamp-2'}`}>
         {record.result.description || record.result.reason || '（无结论摘要）'}
       </p>
       {expanded && (
-        <div className="mt-2 space-y-2 border-t border-[var(--color-hairline,#e5e3df)] pt-2 text-[12px] leading-relaxed">
+        <div className="mt-2 space-y-2 border-t border-[var(--color-hairline,#e5e3df)] pt-2 text-[length:var(--fs-caption)] leading-relaxed">
           {[
             ['偏差描述复核', record.result.description],
             ['可能原因', record.result.reason],
@@ -220,7 +220,7 @@ function RecordCard({
       )}
       <button
         type="button"
-        className="mt-1 text-[12px] text-[#1f6feb]"
+        className="mt-1 text-[length:var(--fs-caption)] text-[#1f6feb]"
         onClick={(event) => {
           event.stopPropagation()
           setExpanded((prev) => !prev)
@@ -243,9 +243,9 @@ function ComparePanel({ data }: { data: DeviationAiAnalysisCompare }) {
       <Group title="仍存在" color="gold" items={data.persisting} />
       {(data.field_diff ?? []).length > 0 && (
         <div className="mt-2">
-          <div className="mb-1 text-[12px] font-medium text-[var(--color-slate,#5d5b54)]">结论差异</div>
+          <div className="mb-1 text-[length:var(--fs-caption)] font-medium text-[var(--color-slate,#5d5b54)]">结论差异</div>
           {(data.field_diff ?? []).map((item) => (
-            <div key={item.field} className="mb-1 text-[12px] leading-relaxed">
+            <div key={item.field} className="mb-1 text-[length:var(--fs-caption)] leading-relaxed">
               <span className="font-medium">{item.field}：</span>
               <span className="text-[#a8071a]">{item.base || '（空）'}</span>
               <span className="mx-1">→</span>
@@ -272,10 +272,10 @@ function Group({
     <div className="mb-2">
       <div className="mb-1 flex items-center gap-2">
         <Tag color={color}>{title}</Tag>
-        <span className="text-[12px] text-[var(--color-stone,#a4a097)]">{items.length} 项</span>
+        <span className="text-[length:var(--fs-caption)] text-[var(--color-stone,#a4a097)]">{items.length} 项</span>
       </div>
       {items.map((issue, index) => (
-        <div key={`${issue.quote}-${index}`} className="mb-1 text-[12px] leading-relaxed">
+        <div key={`${issue.quote}-${index}`} className="mb-1 text-[length:var(--fs-caption)] leading-relaxed">
           <Tooltip title={issue.suggestion || undefined}>
             <span className="font-medium">「{issue.quote}」</span>
           </Tooltip>

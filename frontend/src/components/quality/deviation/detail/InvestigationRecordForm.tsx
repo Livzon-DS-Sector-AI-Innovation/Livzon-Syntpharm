@@ -493,9 +493,9 @@ export function InvestigationRecordForm({
       scrollToFirstError
     >
       {draftSavedAt && (
-        <div className="mb-3 flex flex-wrap items-center justify-between gap-2 rounded-md border border-[#c7d7fb] bg-[#eff4ff] px-2.5 py-1.5 text-[12px] text-[#2f4b8f]">
+        <div className="mb-3 flex flex-wrap items-center justify-between gap-2 rounded-md border border-[#c7d7fb] bg-[#eff4ff] px-2.5 py-1.5 text-[length:var(--fs-caption)] text-[#2f4b8f]">
           <span>草稿已暂存 · {formatDraftTime(draftSavedAt)}</span>
-          <Button type="link" size="small" className="!h-auto !p-0 !text-[12px]" onClick={handleClearDraft}>
+          <Button type="link" size="small" className="!h-auto !p-0 !text-[length:var(--fs-caption)]" onClick={handleClearDraft}>
             清除草稿
           </Button>
         </div>
@@ -506,7 +506,7 @@ export function InvestigationRecordForm({
           已引用调查报告附件：下方文本与 CAPA 可不填，由审核人查阅文档。取消附件引用后将恢复必填。
         </div>
       ) : (
-        <div className="mb-3 text-[12px] text-[var(--color-slate)]">
+        <div className="mb-3 text-[length:var(--fs-caption)] text-[var(--color-slate)]">
           填写调查记录，或在下方「调查文档」中上传/引用调查报告（二者满足其一即可提交）。
         </div>
       )}
@@ -569,7 +569,7 @@ export function InvestigationRecordForm({
             {fields.map((field, index) => (
               <div key={field.key} className="rounded-lg border border-[var(--color-hairline)] p-2">
                 <div className="flex items-start gap-2">
-                  <span className="mt-1.5 w-5 shrink-0 text-center text-[12px] text-[var(--color-slate)]">
+                  <span className="mt-1.5 w-5 shrink-0 text-center text-[length:var(--fs-caption)] text-[var(--color-slate)]">
                     {index + 1}
                   </span>
                   <Form.Item
@@ -651,7 +651,7 @@ export function InvestigationRecordForm({
               key={attachment.file_id}
               className="flex flex-wrap items-center justify-between gap-2 rounded-md bg-white px-2.5 py-1.5 transition-colors hover:bg-[var(--color-fill,#f4f4f5)]"
             >
-              <span className="flex min-w-0 items-center gap-1.5 text-[12px]">
+              <span className="flex min-w-0 items-center gap-1.5 text-[length:var(--fs-caption)]">
                 <FileTextOutlined className="shrink-0 text-[var(--color-slate)]" />
                 <span className="truncate text-[var(--color-ink)]">{attachment.file_name}</span>
                 <span className="shrink-0 text-[var(--color-stone)]">{formatSize(attachment.size)}</span>
@@ -712,7 +712,7 @@ export function InvestigationRecordForm({
           </Button>
         </Upload>
         {uploadKind === 'report' && !aiAnalysisSaved && (
-          <span className="text-[12px] text-[#d46b08]">请先在上方完成 AI 分析并保存</span>
+          <span className="text-[length:var(--fs-caption)] text-[#d46b08]">请先在上方完成 AI 分析并保存</span>
         )}
       </Space>
 
@@ -752,7 +752,7 @@ export function InvestigationRecordForm({
           />
           {ledger.viewer_is_superuser && (
             <div>
-              <p className="mb-1 text-[12px] text-[var(--color-slate)]">
+              <p className="mb-1 text-[length:var(--fs-caption)] text-[var(--color-slate)]">
                 管理员代审原因（非本部门调查人操作时必填）
               </p>
               <Input

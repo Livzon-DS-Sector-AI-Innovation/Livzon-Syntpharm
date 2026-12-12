@@ -248,7 +248,7 @@ export function AttachmentPreviewDrawer({
           </span>
           {pageInfo.count > 0 && (
             <Tooltip title="左侧当前浏览页，新增批注会自动带上该页码">
-              <span className="text-[12px] text-[var(--color-stone,#a4a097)]">
+              <span className="text-[length:var(--fs-caption)] text-[var(--color-stone,#a4a097)]">
                 {pageInfo.page} / {pageInfo.count}
               </span>
             </Tooltip>

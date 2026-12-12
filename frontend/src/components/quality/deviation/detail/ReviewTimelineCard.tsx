@@ -20,7 +20,7 @@ export function ReviewTimelineCard({ opinions }: ReviewTimelineCardProps) {
   return (
     <SectionCard
       section="review-timeline"
-      badge={<span className="text-[12px] text-[var(--color-stone)]">共 {items.length} 次</span>}
+      badge={<span className="text-[length:var(--fs-caption)] text-[var(--color-stone)]">共 {items.length} 次</span>}
     >
       {items.length === 0 ? (
         <Empty image={Empty.PRESENTED_IMAGE_SIMPLE} description="暂无审核记录" />
@@ -37,7 +37,7 @@ export function ReviewTimelineCard({ opinions }: ReviewTimelineCardProps) {
                       {opinion.step_label || opinion.step}
                     </span>
                     <Tag color={meta.tag}>{meta.label}</Tag>
-                    <span className="flex flex-wrap items-center gap-1 text-[12px] text-[var(--color-slate)]">
+                    <span className="flex flex-wrap items-center gap-1 text-[length:var(--fs-caption)] text-[var(--color-slate)]">
                       <PersonInline
                         person={{ id: opinion.author_id, name: opinion.author_name, avatar_url: opinion.author_avatar }}
                         avatarSize={20}

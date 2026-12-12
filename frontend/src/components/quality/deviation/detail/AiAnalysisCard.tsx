@@ -249,7 +249,7 @@ export function AiAnalysisCard({ ledger, onUpdated, onFillInvestigation }: AiAna
       ) : (
         <div className="flex flex-col gap-3">
           {ledger.ai_analysis?.model && (
-            <p className="text-[12px] text-[var(--color-stone)]">
+            <p className="text-[length:var(--fs-caption)] text-[var(--color-stone)]">
               模型：{ledger.ai_analysis.model} · 生成时间：
               {ledger.ai_analysis.generated_at
                 ? new Date(ledger.ai_analysis.generated_at).toLocaleString('zh-CN', { hour12: false })

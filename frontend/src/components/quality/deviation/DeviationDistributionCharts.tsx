@@ -26,7 +26,7 @@ export function DeviationDistributionCharts({ statistics }: DeviationDistributio
       <section className={CARD_CLASS}>
         <header className="mb-3">
           <h2 className="text-[15px] font-semibold text-[var(--color-ink)]">部门分布</h2>
-          <p className="mt-1 text-[12px] text-[var(--color-stone)]">按发生部门统计偏差数量，取前 {MAX_DEPARTMENT_BARS} 个部门</p>
+          <p className="mt-1 text-[length:var(--fs-caption)] text-[var(--color-stone)]">按发生部门统计偏差数量，取前 {MAX_DEPARTMENT_BARS} 个部门</p>
         </header>
         {departments.length === 0 ? (
           <div className="flex h-[300px] items-center justify-center">
@@ -42,7 +42,7 @@ export function DeviationDistributionCharts({ statistics }: DeviationDistributio
       <section className={CARD_CLASS}>
         <header className="mb-3">
           <h2 className="text-[15px] font-semibold text-[var(--color-ink)]">状态分布</h2>
-          <p className="mt-1 text-[12px] text-[var(--color-stone)]">按当前所处环节统计，含已关闭与已取消</p>
+          <p className="mt-1 text-[length:var(--fs-caption)] text-[var(--color-stone)]">按当前所处环节统计，含已关闭与已取消</p>
         </header>
         {statuses.length === 0 ? (
           <div className="flex h-[300px] items-center justify-center">

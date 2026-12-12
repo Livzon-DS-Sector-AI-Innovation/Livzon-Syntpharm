@@ -29,7 +29,7 @@ export function FinalCodeCard({ ledger }: FinalCodeCardProps) {
           <span className="whitespace-nowrap font-mono text-[13px]">{ledger.code}</span>
         </Descriptions.Item>
       </Descriptions>
-      <p className="mt-2 text-[12px] leading-4 text-[var(--color-stone)]">
+      <p className="mt-2 text-[length:var(--fs-caption)] leading-4 text-[var(--color-stone)]">
         质量负责人审核通过后，系统自动采用系统编号作为最终编号并关闭偏差，流程终结；第 8 个环节仅作留痕展示。
       </p>
     </SectionCard>

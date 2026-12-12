@@ -92,7 +92,7 @@ export function FlowPanel({ ledger }: FlowPanelProps) {
       ) : (
         <div className="flex flex-col gap-3">
           <div className="flex flex-col gap-1">
-            <div className="flex items-center justify-between text-[12px]">
+            <div className="flex items-center justify-between text-[length:var(--fs-caption)]">
               <span className="text-[var(--color-slate)]">环节进度</span>
               <span className="font-medium text-[var(--color-ink)]">{percent}%</span>
             </div>
@@ -142,7 +142,7 @@ export function FlowPanel({ ledger }: FlowPanelProps) {
                       )}
                     </div>
 
-                    <div className="mt-1 flex flex-col gap-1 text-[12px] leading-4 text-[var(--color-slate)]">
+                    <div className="mt-1 flex flex-col gap-1 text-[length:var(--fs-caption)] leading-4 text-[var(--color-slate)]">
                       <span>
                         {!applicable ? (
                           step.skip_reason ?? '本环节不适用'
@@ -181,7 +181,7 @@ export function FlowPanel({ ledger }: FlowPanelProps) {
             })}
           </ol>
 
-          <p className="text-[12px] leading-4 text-[var(--color-stone)]">
+          <p className="text-[length:var(--fs-caption)] leading-4 text-[var(--color-stone)]">
             共 {steps.length} 个环节，全量展示以便追溯；标注「不适用」的环节本单不经过。
           </p>
         </div>

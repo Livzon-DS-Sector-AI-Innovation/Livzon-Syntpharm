@@ -21,6 +21,10 @@ export interface StatCardProps {
   onClick?: () => void
   /** 是否对纯数字值启用平滑递增动效（默认关闭，保证 B 端指标即刻可读） */
   animate?: boolean
+  /** 数值下方补充说明（口径、构成等），弱化展示 */
+  hint?: ReactNode
+  /** 卡片底部操作区（如「查看台账 →」） */
+  footer?: ReactNode
   className?: string
 }
 
@@ -45,6 +49,8 @@ export function StatCard({
   active = false,
   onClick,
   animate = false,
+  hint,
+  footer,
   className = '',
 }: StatCardProps) {
   const renderedValue =
@@ -74,6 +80,12 @@ export function StatCard({
         </span>
         {suffix && <Typography.Text type="secondary">{suffix}</Typography.Text>}
       </div>
+      {hint && (
+        <div className="mt-1 text-[length:var(--fs-caption)] leading-5 text-[var(--ant-color-text-tertiary)]">
+          {hint}
+        </div>
+      )}
+      {footer && <div className="mt-2 text-[length:var(--fs-caption)]">{footer}</div>}
     </Card>
   )
 }

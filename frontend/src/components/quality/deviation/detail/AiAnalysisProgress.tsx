@@ -59,7 +59,7 @@ export function AiAnalysisProgress({ percent, elapsedMs, failed, onRetry, onDism
             {failed ? '分析已中断' : `${currentStage.label}…`}
           </span>
         </div>
-        <span className="shrink-0 text-[12px] tabular-nums text-[var(--color-stone)]">
+        <span className="shrink-0 text-[length:var(--fs-caption)] tabular-nums text-[var(--color-stone)]">
           已用 {elapsedSeconds(elapsedMs)} 秒
         </span>
       </div>
@@ -73,7 +73,7 @@ export function AiAnalysisProgress({ percent, elapsedMs, failed, onRetry, onDism
           strokeColor={failed ? '#E03131' : '#5645D4'}
           railColor="#EEECFB"
         />
-        <span className="text-[12px] leading-4 text-[var(--color-stone)]">
+        <span className="text-[length:var(--fs-caption)] leading-4 text-[var(--color-stone)]">
           {failed ? `中断在 ${percent}%，可重试或稍后重新进入详情页查看` : 'AI 分析通常需要 20–60 秒，请勿关闭页面'}
         </span>
       </div>
@@ -94,7 +94,7 @@ export function AiAnalysisProgress({ percent, elapsedMs, failed, onRetry, onDism
 
           return (
             <li key={stage.label} className="flex items-start gap-2">
-              <span className="flex h-4 w-4 shrink-0 items-center justify-center text-[12px] leading-none">
+              <span className="flex h-4 w-4 shrink-0 items-center justify-center text-[length:var(--fs-caption)] leading-none">
                 {state === 'done' || state === 'error' ? (
                   STAGE_ICON[state]
                 ) : state === 'active' ? (
@@ -108,7 +108,7 @@ export function AiAnalysisProgress({ percent, elapsedMs, failed, onRetry, onDism
               </span>
               <div className="min-w-0">
                 <span
-                  className={`text-[12px] leading-4 ${
+                  className={`text-[length:var(--fs-caption)] leading-4 ${
                     state === 'active'
                       ? 'font-medium text-[#4534B3]'
                       : state === 'error'
@@ -121,7 +121,7 @@ export function AiAnalysisProgress({ percent, elapsedMs, failed, onRetry, onDism
                   {stage.label}
                 </span>
                 {state === 'active' && (
-                  <p className="text-[12px] leading-4 text-[var(--color-slate)]">{stage.hint}</p>
+                  <p className="text-[length:var(--fs-caption)] leading-4 text-[var(--color-slate)]">{stage.hint}</p>
                 )}
               </div>
             </li>
@@ -147,7 +147,7 @@ export function AiAnalysisProgress({ percent, elapsedMs, failed, onRetry, onDism
           }
         />
       ) : (
-        <p className="text-[12px] leading-4 text-[var(--color-stone)]">
+        <p className="text-[length:var(--fs-caption)] leading-4 text-[var(--color-stone)]">
           分析结果不会自动保存，生成后请人工校对再保存。
         </p>
       )}

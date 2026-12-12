@@ -63,7 +63,7 @@ export function DeviationDashboard({ initialStatistics }: DeviationDashboardProp
 
       <div className="flex items-start gap-2 rounded-xl border border-[var(--color-hairline-soft)] bg-[var(--color-surface-soft)] px-4 py-3">
         <span className="mt-0.5 h-1.5 w-1.5 shrink-0 rounded-full bg-[var(--color-warning)]" />
-        <p className="text-[12px] leading-5 text-[var(--color-slate)]">{DEVIATION_OVERDUE_HINT}</p>
+        <p className="text-[length:var(--fs-caption)] leading-5 text-[var(--color-slate)]">{DEVIATION_OVERDUE_HINT}</p>
       </div>
     </div>
   )

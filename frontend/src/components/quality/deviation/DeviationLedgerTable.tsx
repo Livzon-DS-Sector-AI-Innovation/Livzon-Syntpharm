@@ -249,7 +249,7 @@ export function DeviationLedgerTable({
         const handlerFallback = handlers.length === 0 ? row.current_handler : null
         return (
           <div className="mx-auto flex h-[47px] w-max min-w-[130px] flex-col items-center justify-center gap-0.5">
-            <div className="flex min-w-0 items-center gap-1.5 whitespace-nowrap text-[12px] leading-4">
+            <div className="flex min-w-0 items-center gap-1.5 whitespace-nowrap text-[length:var(--fs-caption)] leading-4">
               <StatusBadge tone={deviationStatusMeta(row.status).tone}>
                 {row.status_label || deviationStatusMeta(row.status).label}
               </StatusBadge>
@@ -261,7 +261,7 @@ export function DeviationLedgerTable({
             </div>
             <div className="flex min-w-0 items-center gap-2 whitespace-nowrap">
               {(visibleHandlers.length > 0 || handlerFallback) && (
-                <span className="shrink-0 text-[12px] text-[var(--color-stone)]">处理人：</span>
+                <span className="shrink-0 text-[length:var(--fs-caption)] text-[var(--color-stone)]">处理人：</span>
               )}
               {visibleHandlers.map((person, index) => (
                 <PersonInline
@@ -272,11 +272,11 @@ export function DeviationLedgerTable({
               ))}
               {restHandlerNames.length > 0 && (
                 <Tooltip title={`处理人：${handlers.map((person) => person.name).join('、')}`}>
-                  <span className="text-[12px] text-[var(--color-stone)]">+{restHandlerNames.length}</span>
+                  <span className="text-[length:var(--fs-caption)] text-[var(--color-stone)]">+{restHandlerNames.length}</span>
                 </Tooltip>
               )}
               {handlerFallback && (
-                <span className="truncate text-[12px] text-[var(--color-stone)]">{handlerFallback}</span>
+                <span className="truncate text-[length:var(--fs-caption)] text-[var(--color-stone)]">{handlerFallback}</span>
               )}
             </div>
           </div>

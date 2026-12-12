@@ -129,7 +129,7 @@ function CommentCard({
         <span className="text-[13px] font-medium text-[var(--color-ink,#1a1a1a)]">
           {comment.author_name || '未知用户'}
         </span>
-        <span className="text-[12px] text-[var(--color-stone,#a4a097)]">{formatTime(comment.created_at)}</span>
+        <span className="text-[length:var(--fs-caption)] text-[var(--color-stone,#a4a097)]">{formatTime(comment.created_at)}</span>
         <span className="ml-auto flex items-center gap-1">
           {comment.page_no ? (
             <span className="rounded bg-[#f1efec] px-1.5 py-0.5 text-[11px] text-[var(--color-slate,#5d5b54)]">
@@ -144,7 +144,7 @@ function CommentCard({
         </span>
       </div>
       {(comment.anchor?.text || comment.anchor_text) && (
-        <p className="mt-1.5 break-words border-l-2 border-[#f0c48a] bg-[#fffbe6] px-2 py-1 pl-8 text-[12px] text-[#8c6d1f]">
+        <p className="mt-1.5 break-words border-l-2 border-[#f0c48a] bg-[#fffbe6] px-2 py-1 pl-8 text-[length:var(--fs-caption)] text-[#8c6d1f]">
           「{(comment.anchor?.text || comment.anchor_text)?.slice(0, 160)}」
         </p>
       )}
@@ -157,7 +157,7 @@ function CommentCard({
       </p>
       {!frozen && (
         <div className="mt-1 flex items-center justify-end gap-1 opacity-0 transition-opacity duration-150 group-hover:opacity-100 focus-within:opacity-100">
-          <Button type="text" size="small" onClick={() => onToggleStatus(comment)} className="!text-[12px]">
+          <Button type="text" size="small" onClick={() => onToggleStatus(comment)} className="!text-[length:var(--fs-caption)]">
             {resolved ? <ReloadOutlined /> : <CheckCircleOutlined />}
             <span className="ml-1">{resolved ? '重新打开' : '标记已解决'}</span>
           </Button>
@@ -169,7 +169,7 @@ function CommentCard({
               okButtonProps={{ danger: true }}
               onConfirm={() => onDelete(comment)}
             >
-              <Button type="text" size="small" danger icon={<DeleteOutlined />} className="!text-[12px]">
+              <Button type="text" size="small" danger icon={<DeleteOutlined />} className="!text-[length:var(--fs-caption)]">
                 删除
               </Button>
             </Popconfirm>
@@ -306,7 +306,7 @@ export function AttachmentCommentPanel({
       <div className="flex items-center justify-between border-b border-[var(--color-hairline,#e5e3df)] px-4 py-3">
         <div className="flex items-baseline gap-2">
           <span className="text-[15px] font-semibold text-[var(--color-ink,#1a1a1a)]">文档批注</span>
-          <span className="text-[12px] text-[var(--color-stone,#a4a097)]">
+          <span className="text-[length:var(--fs-caption)] text-[var(--color-stone,#a4a097)]">
             待处理 {openCount} · 全部 {total}
           </span>
         </div>
@@ -329,7 +329,7 @@ export function AttachmentCommentPanel({
         ) : isError ? (
           <Empty
             image={Empty.PRESENTED_IMAGE_SIMPLE}
-            description={<span className="text-[12px]">批注加载失败</span>}
+            description={<span className="text-[length:var(--fs-caption)]">批注加载失败</span>}
           >
             <Button size="small" onClick={() => void refetch()}>
               重试
@@ -340,7 +340,7 @@ export function AttachmentCommentPanel({
             <div className="text-[13px] text-[var(--color-slate,#5d5b54)]">
               {filter === 'open' ? '没有待处理的批注' : '还没有批注'}
             </div>
-            <div className="mt-1 text-[12px] leading-relaxed text-[var(--color-stone,#a4a097)]">
+            <div className="mt-1 text-[length:var(--fs-caption)] leading-relaxed text-[var(--color-stone,#a4a097)]">
               看到需要修改的地方，在下方输入意见即可，批注会挂在当前附件上并默认记录页码
             </div>
           </div>
@@ -362,13 +362,13 @@ export function AttachmentCommentPanel({
 
       <div className="border-t border-[var(--color-hairline,#e5e3df)] px-3 py-3">
         {frozen ? (
-          <div className="rounded-md bg-[var(--color-surface-soft,#fafaf9)] px-3 py-3 text-center text-[12px] text-[var(--color-stone,#a4a097)]">
+          <div className="rounded-md bg-[var(--color-surface-soft,#fafaf9)] px-3 py-3 text-center text-[length:var(--fs-caption)] text-[var(--color-stone,#a4a097)]">
             偏差已关闭，批注仅供查阅
           </div>
         ) : (
           <>
             {selection && (
-              <div className="mb-2 rounded border-l-2 border-[#f0c48a] bg-[#fffbe6] px-2 py-1 text-[12px] text-[#8c6d1f]">
+              <div className="mb-2 rounded border-l-2 border-[#f0c48a] bg-[#fffbe6] px-2 py-1 text-[length:var(--fs-caption)] text-[#8c6d1f]">
                 已选中第 {selection.page_no} 页：「{selection.text.slice(0, 120)}」
               </div>
             )}
@@ -389,7 +389,7 @@ export function AttachmentCommentPanel({
             />
             <div className="mt-2 flex items-center justify-between">
               <Tooltip title="批注默认记录左侧当前浏览页">
-                <span className="text-[12px] text-[var(--color-stone,#a4a097)]">
+                <span className="text-[length:var(--fs-caption)] text-[var(--color-stone,#a4a097)]">
                   {pageNo ? `关联第 ${pageNo} 页` : '不关联页码'}
                 </span>
               </Tooltip>

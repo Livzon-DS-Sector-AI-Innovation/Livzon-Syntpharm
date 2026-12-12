@@ -64,7 +64,7 @@ function formatTime(value?: string | null): string {
 function Section({ title, text }: { title: string; text: string }) {
   return (
     <div className="rounded-md bg-[var(--color-surface-soft,#fafafa)] px-2.5 py-2">
-      <div className="text-[12px] font-medium text-[var(--color-slate)]">{title}</div>
+      <div className="text-[length:var(--fs-caption)] font-medium text-[var(--color-slate)]">{title}</div>
       <p className="mt-0.5 whitespace-pre-wrap break-words text-[13px] leading-5 text-[var(--color-ink)]">{text}</p>
     </div>
   )
@@ -107,20 +107,20 @@ function RecordBody({
   return (
     <div className="flex flex-col gap-2">
       {viaAttachmentOnly && (
-        <span className="text-[12px] text-[#2f6fed]">以调查报告附件形式提交，文本内容见下方附件。</span>
+        <span className="text-[length:var(--fs-caption)] text-[#2f6fed]">以调查报告附件形式提交，文本内容见下方附件。</span>
       )}
       {sections.map((section) => (
         <Section key={section.title} title={section.title} text={section.text ?? ''} />
       ))}
       {capaRows.length > 0 && (
         <div className="rounded-md bg-[var(--color-surface-soft,#fafafa)] px-2.5 py-2">
-          <div className="text-[12px] font-medium text-[var(--color-slate)]">改进建议（CAPA）</div>
+          <div className="text-[length:var(--fs-caption)] font-medium text-[var(--color-slate)]">改进建议（CAPA）</div>
           <ol className="mt-1 flex list-decimal flex-col gap-1 pl-5 text-[13px] text-[var(--color-ink)]">
             {capaRows.map((row, index) => (
               <li key={row.sequence ?? index} className="break-words">
                 {row.summary}
                 {(row.executor || row.expected_completion_date) && (
-                  <span className="text-[12px] text-[var(--color-slate)]">
+                  <span className="text-[length:var(--fs-caption)] text-[var(--color-slate)]">
                     {' '}
                     —— {row.executor ?? '执行人待定'}
                     {row.expected_completion_date ? ` · 预计 ${row.expected_completion_date}` : ''}
@@ -133,7 +133,7 @@ function RecordBody({
       )}
       {record.urgent_measures && (
         <div className="rounded-md border border-amber-300 bg-amber-50 p-2">
-          <span className="flex items-center gap-1 text-[12px] font-medium text-amber-800">
+          <span className="flex items-center gap-1 text-[length:var(--fs-caption)] font-medium text-amber-800">
             <WarningOutlined />
             紧急处理措施
           </span>
@@ -144,7 +144,7 @@ function RecordBody({
       )}
       {recordAttachments.length > 0 && (
         <div className="flex flex-col gap-1">
-          <span className="text-[12px] font-medium text-[var(--color-slate)]">
+          <span className="text-[length:var(--fs-caption)] font-medium text-[var(--color-slate)]">
             {viaAttachmentOnly ? '调查报告' : '记录附件'}
           </span>
           {recordAttachments.map((attachment) => (
@@ -152,7 +152,7 @@ function RecordBody({
               key={attachment.file_id}
               className="flex flex-wrap items-center justify-between gap-2 rounded-md border border-[var(--color-hairline)] px-2.5 py-1.5 transition-colors hover:bg-[var(--color-fill,#f4f4f5)]"
             >
-              <span className="flex min-w-0 items-center gap-1.5 text-[12px]">
+              <span className="flex min-w-0 items-center gap-1.5 text-[length:var(--fs-caption)]">
                 <FileTextOutlined className="shrink-0 text-[var(--color-slate)]" />
                 <span className="truncate text-[var(--color-ink)]">{attachment.file_name}</span>
                 <span className="shrink-0 text-[var(--color-stone)]">{formatSize(attachment.size)}</span>
@@ -269,7 +269,7 @@ export function InvestigationCard({ ledger, onUpdated, prefill, onPrefillApplied
       section="investigation"
       ledger={ledger}
       extra={
-        <span className="text-[12px] text-[var(--color-stone)]">
+        <span className="text-[length:var(--fs-caption)] text-[var(--color-stone)]">
           {records.length} 条记录
           {lastUpdated ? ` · 最近更新 ${formatTime(lastUpdated)}` : ''}
         </span>
@@ -277,10 +277,10 @@ export function InvestigationCard({ ledger, onUpdated, prefill, onPrefillApplied
     >
       {mainDraft && formMode === null && (
         <div className="mb-3 flex flex-wrap items-center justify-between gap-2 rounded-lg border border-[#c7d7fb] bg-[#eff4ff] px-3 py-2">
-          <span className="text-[12px] text-[#2f4b8f]">
+          <span className="text-[length:var(--fs-caption)] text-[#2f4b8f]">
             有未提交的调查草稿 · 暂存于 {formatTime(mainDraft.updated_at)}
           </span>
-          <Button type="link" size="small" className="!h-auto !p-0 !text-[12px]" onClick={() => setFormMode('submit')}>
+          <Button type="link" size="small" className="!h-auto !p-0 !text-[length:var(--fs-caption)]" onClick={() => setFormMode('submit')}>
             继续填写
           </Button>
         </div>
@@ -295,7 +295,7 @@ export function InvestigationCard({ ledger, onUpdated, prefill, onPrefillApplied
               key={`${record.create_time ?? ''}-${index}`}
               className="rounded-lg border border-[var(--color-hairline)] bg-white p-3 transition-all hover:border-[#c7d7fb] hover:shadow-sm"
             >
-              <div className="mb-2 flex flex-wrap items-center gap-1.5 text-[12px] text-[var(--color-slate)]">
+              <div className="mb-2 flex flex-wrap items-center gap-1.5 text-[length:var(--fs-caption)] text-[var(--color-slate)]">
                 <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-[#eff4ff] text-[11px] font-medium text-[#2f6fed]">
                   {index + 1}
                 </span>
@@ -318,7 +318,7 @@ export function InvestigationCard({ ledger, onUpdated, prefill, onPrefillApplied
 
       {(canInvestigate || canAppend) && formMode === null && (
         <div className="mt-3 flex flex-col gap-2 border-t border-[var(--color-hairline)] pt-3">
-          <span className="text-[12px] text-[var(--color-stone)]">
+          <span className="text-[length:var(--fs-caption)] text-[var(--color-stone)]">
             {canInvestigate
               ? '填写结构化调查报告，或上传调查报告文档——二者满足其一即可提交，提交后进入部门负责人审核。'
               : '流程已进入审核，此处补充调查记录仅追加内容，不会改变流程状态。'}
@@ -397,7 +397,7 @@ export function InvestigationCard({ ledger, onUpdated, prefill, onPrefillApplied
           />
           {ledger.viewer_is_superuser && (
             <div>
-              <p className="mb-1 text-[12px] text-[var(--color-slate)]">
+              <p className="mb-1 text-[length:var(--fs-caption)] text-[var(--color-slate)]">
                 管理员代审原因（非调查人操作时必填）
               </p>
               <Input

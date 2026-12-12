@@ -182,7 +182,7 @@ export function ReviewCard({ ledger, onUpdated }: ReviewCardProps) {
         )}
 
         {canResubmit && (
-          <p className="text-[12px] text-[var(--color-slate)]">
+          <p className="text-[length:var(--fs-caption)] text-[var(--color-slate)]">
             修改后点击「重新提交」，将点对点回到
             「{ledger.returned_from_step ? (ledger.returned_from_step_label ?? ledger.returned_from_step) : (ledger.returned_step_label ?? '退回环节')}」
             继续审核，不再重走中间环节。
@@ -193,7 +193,7 @@ export function ReviewCard({ ledger, onUpdated }: ReviewCardProps) {
           <div className={`grid gap-3 ${needReason && needLevel ? 'sm:grid-cols-2' : ''}`}>
             {needReason && (
               <div>
-                <p className="mb-1 text-[12px] text-[var(--color-slate)]">原因分类（通过必填）</p>
+                <p className="mb-1 text-[length:var(--fs-caption)] text-[var(--color-slate)]">原因分类（通过必填）</p>
                 {/* 原因分类改为自由填写：后端只做非空与长度校验，不再限定枚举 */}
                 <Input
                   value={reasonCategory}
@@ -207,7 +207,7 @@ export function ReviewCard({ ledger, onUpdated }: ReviewCardProps) {
 
             {needLevel && (
               <div>
-                <p className="mb-1 text-[12px] text-[var(--color-slate)]">偏差分级（通过必填）</p>
+                <p className="mb-1 text-[length:var(--fs-caption)] text-[var(--color-slate)]">偏差分级（通过必填）</p>
                 <Select
                   value={deviationLevel}
                   placeholder="选择偏差分级"
@@ -232,7 +232,7 @@ export function ReviewCard({ ledger, onUpdated }: ReviewCardProps) {
 
         {ledger.viewer_is_superuser && (
           <div>
-            <p className="mb-1 text-[12px] text-[var(--color-slate)]">管理员代审原因（非本环节处理人操作时必填）</p>
+            <p className="mb-1 text-[length:var(--fs-caption)] text-[var(--color-slate)]">管理员代审原因（非本环节处理人操作时必填）</p>
             <Input
               value={overrideReason}
               maxLength={200}
@@ -296,7 +296,7 @@ export function ReviewCard({ ledger, onUpdated }: ReviewCardProps) {
               }))}
               onChange={(value) => setRejectTarget(value)}
             />
-            <p className="mt-1 text-[12px] text-[var(--color-stone)]">
+            <p className="mt-1 text-[length:var(--fs-caption)] text-[var(--color-stone)]">
               退回后记录直接落到该环节待办，由该环节处理人重新处理；默认退回到上一环节。
             </p>
           </div>
@@ -305,7 +305,7 @@ export function ReviewCard({ ledger, onUpdated }: ReviewCardProps) {
             <div className="max-h-[140px] overflow-auto whitespace-pre-wrap break-words rounded-lg border border-[var(--color-hairline)] bg-[var(--color-surface-soft)] px-3 py-2 text-[13px] text-[var(--color-ink)]">
               {content.trim()}
             </div>
-            <p className="mt-1 text-[12px] text-[var(--color-stone)]">
+            <p className="mt-1 text-[length:var(--fs-caption)] text-[var(--color-stone)]">
               如需修改，取消后在页面上方「审核意见」中编辑。
             </p>
           </div>

@@ -112,7 +112,7 @@ export function CrossDeptReviewCard({ ledger, onUpdated }: CrossDeptReviewCardPr
       <div className="flex flex-col gap-3">
         {isCrossStep && ledger.viewer_is_superuser && (
           <div>
-            <p className="mb-1 text-[12px] text-[var(--color-slate)]">
+            <p className="mb-1 text-[length:var(--fs-caption)] text-[var(--color-slate)]">
               管理员代审原因（非本行审核人操作时必填）
             </p>
             <Input
@@ -164,7 +164,7 @@ export function CrossDeptReviewCard({ ledger, onUpdated }: CrossDeptReviewCardPr
                       </Tag>
                     )}
                   </Space>
-                  <div className="mt-1 text-[12px] text-[var(--color-slate)]">
+                  <div className="mt-1 text-[length:var(--fs-caption)] text-[var(--color-slate)]">
                     调查人：{(row.investigator_names ?? []).join('、') || '未指定'} · 审核人：
                     {(row.reviewer_names ?? []).join('、') || '部门负责人'}
                     {approved && (
@@ -176,13 +176,13 @@ export function CrossDeptReviewCard({ ledger, onUpdated }: CrossDeptReviewCardPr
                     )}
                   </div>
                   {approved && row.opinion && (
-                    <div className="mt-1 text-[12px] text-[var(--color-ink)]">审核意见：{row.opinion}</div>
+                    <div className="mt-1 text-[length:var(--fs-caption)] text-[var(--color-ink)]">审核意见：{row.opinion}</div>
                   )}
                   {!approved && row.opinion && (
-                    <div className="mt-1 text-[12px] text-[#c0392b]">退回理由：{row.opinion}</div>
+                    <div className="mt-1 text-[length:var(--fs-caption)] text-[#c0392b]">退回理由：{row.opinion}</div>
                   )}
                   {!approved && rowDraft && !investigating && (
-                    <div className="mt-1 text-[12px] text-[#2f6fed]">
+                    <div className="mt-1 text-[length:var(--fs-caption)] text-[#2f6fed]">
                       有未提交的草稿 · 暂存于 {formatTime(rowDraft.updated_at)}
                     </div>
                   )}
@@ -233,7 +233,7 @@ export function CrossDeptReviewCard({ ledger, onUpdated }: CrossDeptReviewCardPr
                     </Button>
                   )}
                   {!approved && needsInvestigation && !investigated && !row.can_investigate && !row.can_approve && (
-                    <span className="text-[12px] text-[var(--color-stone)]">等待该部门调查人提交调查</span>
+                    <span className="text-[length:var(--fs-caption)] text-[var(--color-stone)]">等待该部门调查人提交调查</span>
                   )}
                 </Space>
               </div>
@@ -258,7 +258,7 @@ export function CrossDeptReviewCard({ ledger, onUpdated }: CrossDeptReviewCardPr
         })}
       </div>
       {isCrossStep && (
-        <p className="mt-3 text-[12px] text-[var(--color-stone)]">
+        <p className="mt-3 text-[length:var(--fs-caption)] text-[var(--color-stone)]">
           每行两个节点：该部门调查人提交调查记录 → 该部门负责人审核通过。配置了调查人的行需先提交调查才可审核，
           全部行通过后自动流转所属QA审核；按部门退回只重置该部门，整环节退回到上一节点时所有行会重置为待审核。
         </p>
@@ -277,7 +277,7 @@ export function CrossDeptReviewCard({ ledger, onUpdated }: CrossDeptReviewCardPr
         destroyOnHidden
       >
         <div className="flex flex-col gap-2">
-          <p className="text-[12px] text-[var(--color-slate)]">
+          <p className="text-[length:var(--fs-caption)] text-[var(--color-slate)]">
             退回后该部门的调查与审核需要重做，其他部门已通过的结果保留，流程仍停留在跨部门审核环节。
           </p>
           {rejectNeedsReason ? (

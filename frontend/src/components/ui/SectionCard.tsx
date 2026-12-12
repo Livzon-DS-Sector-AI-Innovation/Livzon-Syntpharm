@@ -3,6 +3,16 @@
 import type { ReactNode } from 'react'
 import { Card, Flex, Typography, theme } from 'antd'
 
+/** 区块色调（由调用方给类名，组件只负责布局，不在 UI 层写死色值） */
+export interface SectionCardTone {
+  /** 左侧 3px 色条 */
+  bar: string
+  /** 标题区底色 */
+  headerBg: string
+  /** 图标块底色 + 图标颜色 */
+  iconBox: string
+}
+
 export interface SectionCardProps {
   title?: ReactNode
   /** 标题右侧副信息（如数量统计） */
@@ -19,6 +29,16 @@ export interface SectionCardProps {
   id?: string
   className?: string
   bodyClassName?: string
+  /** 标题区图标（传入后启用「色条 + 图标 + 副标题」形态） */
+  icon?: ReactNode
+  /** 标题下方副标题 */
+  subtitle?: ReactNode
+  /** 标题右侧徽标（如待办标签） */
+  badge?: ReactNode
+  /** 标题区色调；不传则用中性态 */
+  tone?: SectionCardTone
+  /** 作为详情锚点时预留顶部滚动间距 */
+  scrollMargin?: boolean
 }
 
 /**
@@ -35,9 +55,68 @@ export function SectionCard({
   id,
   className = '',
   bodyClassName = '',
+  icon,
+  subtitle,
+  badge,
+  tone,
+  scrollMargin = false,
 }: SectionCardProps) {
   const { token } = theme.useToken()
   const hasHeader = Boolean(title || meta || extra)
+
+  // 「色条 + 图标 + 副标题」形态：详情页板块使用；未传新属性时仍走 antd Card，保持存量页面不变
+  if (icon || subtitle || badge || tone) {
+    const footerNode = footer && (
+      <div
+        style={{
+          marginTop: 16,
+          paddingTop: 12,
+          borderTop: `1px solid ${token.colorBorderSecondary}`,
+        }}
+      >
+        {footer}
+      </div>
+    )
+    return (
+      <section
+        id={id}
+        className={`relative overflow-hidden rounded-[var(--radius-panel)] border border-[var(--color-hairline)] bg-[var(--color-canvas)] shadow-sm${scrollMargin ? ' scroll-mt-6' : ''}${className ? ` ${className}` : ''}`}
+      >
+        {tone && <span className={`absolute inset-y-0 left-0 w-[3px] ${tone.bar}`} aria-hidden />}
+        <header
+          className={`flex flex-wrap items-center justify-between gap-x-3 gap-y-2 border-b border-[var(--color-hairline)] py-2.5 pl-4 pr-3 ${tone?.headerBg ?? ''}`}
+        >
+          <div className="flex min-w-0 items-center gap-2">
+            {icon && (
+              <span
+                className={`flex h-7 w-7 shrink-0 items-center justify-center rounded-lg text-[length:var(--fs-body)] ${tone?.iconBox ?? ''}`}
+                aria-hidden
+              >
+                {icon}
+              </span>
+            )}
+            <div className="min-w-0">
+              <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
+                <h2 className="m-0 text-[length:var(--fs-title)] font-semibold leading-5 text-[var(--color-ink)]">
+                  {title}
+                </h2>
+                {meta && <Typography.Text type="secondary">{meta}</Typography.Text>}
+                {badge}
+              </div>
+              {subtitle && (
+                <p className="m-0 mt-0.5 text-[length:var(--fs-caption)] leading-4 text-[var(--color-stone)]">
+                  {subtitle}
+                </p>
+              )}
+            </div>
+          </div>
+          {extra && <div className="flex flex-wrap items-center justify-end gap-2">{extra}</div>}
+        </header>
+        <div className={noPadding ? '' : 'px-4 py-3'}>{children}</div>
+        {footerNode}
+      </section>
+    )
+  }
 
   return (
     <Card

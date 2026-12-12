@@ -466,7 +466,7 @@ export function DocumentViewer({
             <Spin />
             <span className="text-[13px] text-[var(--color-slate,#5d5b54)]">正在渲染文档…</span>
             {legacyDoc && (
-              <span className="text-[12px] text-[var(--color-stone,#a4a097)]">
+              <span className="text-[length:var(--fs-caption)] text-[var(--color-stone,#a4a097)]">
                 首次预览需转换 .doc 格式，约需数秒
               </span>
             )}
@@ -481,7 +481,7 @@ export function DocumentViewer({
                   <div className="text-[13px] text-[var(--color-ink,#1a1a1a)]">
                     {state === 'unsupported' ? '该文件类型不支持在线预览' : '文档渲染失败'}
                   </div>
-                  <div className="text-[12px] text-[var(--color-stone,#a4a097)]">
+                  <div className="text-[length:var(--fs-caption)] text-[var(--color-stone,#a4a097)]">
                     {state === 'unsupported' ? '可下载原文件后用本地应用打开' : errorMessage}
                   </div>
                 </div>

@@ -25,7 +25,7 @@ export function DetailSectionNav({ ledger, activeId }: DetailSectionNavProps) {
       aria-label="页面板块导航"
       className="flex items-center gap-2 rounded-xl border border-[var(--color-hairline)] bg-[var(--color-canvas)] px-3 py-2 shadow-sm"
     >
-      <span className="hidden shrink-0 items-center gap-1 text-[12px] text-[var(--color-stone)] sm:flex">
+      <span className="hidden shrink-0 items-center gap-1 text-[length:var(--fs-caption)] text-[var(--color-stone)] sm:flex">
         <CompassOutlined />
         板块
       </span>
@@ -51,7 +51,7 @@ export function DetailSectionNav({ ledger, activeId }: DetailSectionNavProps) {
               onClick={() => scrollToSection(item.key)}
             >
               <span
-                className={`inline-flex items-center gap-1.5 text-[12px] ${
+                className={`inline-flex items-center gap-1.5 text-[length:var(--fs-caption)] ${
                   active ? 'text-white' : `text-[var(--color-slate)] ${SECTION_TONE.chipHoverText}`
                 }`}
               >
@@ -61,7 +61,7 @@ export function DetailSectionNav({ ledger, activeId }: DetailSectionNavProps) {
                     aria-hidden
                   />
                 ) : null}
-                <Icon className="text-[12px]" />
+                <Icon className="text-[length:var(--fs-caption)]" />
                 {item.label}
               </span>
             </button>
