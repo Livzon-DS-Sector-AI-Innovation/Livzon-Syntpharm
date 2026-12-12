@@ -2,21 +2,18 @@
 
 import { useMemo, useState } from 'react'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
-import {Card, Spin, Segmented, Empty, Alert} from 'antd'
-import ReactECharts from 'echarts-for-react'
+import { Alert, Button, Segmented } from 'antd'
 import type { EChartsOption } from 'echarts'
+import { SectionCard } from '@/components/ui'
+import { EChart, seriesColor } from '@/components/ui/charts'
 import { getProductOutputs } from '@/actions/product-output'
 import type { ProductOutput } from '@/types/product-output'
-
-const CHART_COLORS = [
-  '#5645d4', '#1aae39', '#dd5b00', '#e03131', '#13c2c2',
-  '#8b5cf6', '#f59e0b', '#0075de', '#ff64c8', '#2a9d99', '#523410',
-]
-
 
 interface Props {
   year: number
 }
+
+const LINE_TYPES = ['solid', 'dashed', 'dotted'] as const
 
 export default function WorkshopRankingTrend({ year }: Props) {
   const [trendType, setTrendType] = useState<string>('折线图')
@@ -70,8 +67,6 @@ export default function WorkshopRankingTrend({ year }: Props) {
   )
   const visibleSet = userVisibleSet ?? defaultVisibleSet
 
-
-
   const months = useMemo(
     () => Array.from({ length: 12 }, (_, i) => `${i + 1}月`),
     [],
@@ -80,7 +75,6 @@ export default function WorkshopRankingTrend({ year }: Props) {
   const rankingOption: EChartsOption = useMemo(() => {
     const workshops = ranking.map((w) => w.workshop)
     const totals = ranking.map((w) => Math.round(w.total * 100) / 100)
-    const height = Math.max(280, workshops.length * 42 + 80)
 
     return {
       tooltip: {
@@ -105,32 +99,36 @@ export default function WorkshopRankingTrend({ year }: Props) {
           type: 'bar',
           data: totals.map((v, i) => ({
             value: v,
-            itemStyle: { color: CHART_COLORS[i % CHART_COLORS.length] },
+            itemStyle: { color: seriesColor(i) },
           })),
           barMaxWidth: 28,
+          // 第二编码：直接标注数值，不依赖颜色区分
           label: {
             show: true,
             position: 'right',
-            formatter: (p: { value: number }) => `${p.value.toLocaleString()} kg`,
+            formatter: (p: { value?: unknown }) => `${Number(p.value).toLocaleString()} kg`,
             fontSize: 11,
           },
         },
       ],
-      __height: height,
-    } as EChartsOption
+    }
   }, [ranking])
 
   const trendOption: EChartsOption = useMemo(() => {
     const visible = ranking.filter((w) => visibleSet.has(w.workshop))
-    const series = visible.map((w, _i) => ({
-      name: w.workshop,
-      type: trendType === '折线图' ? 'line' : 'bar',
-      data: w.months.map((v) => Math.round(v * 100) / 100),
-      smooth: true,
-      lineStyle: { width: 2 },
-      itemStyle: { color: CHART_COLORS[ranking.indexOf(w) % CHART_COLORS.length] },
-      symbolSize: 4,
-    }))
+    const series = visible.map((w) => {
+      const index = ranking.indexOf(w)
+      return {
+        name: w.workshop,
+        type: trendType === '折线图' ? 'line' : 'bar',
+        data: w.months.map((v) => Math.round(v * 100) / 100),
+        smooth: true,
+        // 第二编码：多车间按线型循环，折线图不靠颜色区分
+        lineStyle: { width: 2, type: LINE_TYPES[index % LINE_TYPES.length] },
+        itemStyle: { color: seriesColor(index) },
+        symbolSize: 4,
+      }
+    })
 
     return {
       tooltip: {
@@ -165,73 +163,56 @@ export default function WorkshopRankingTrend({ year }: Props) {
     setUserVisibleSet(next)
   }
 
-  if (loading) {
-    return (
-      <Card variant="borderless" className="shadow-sm">
-        <div className="flex items-center justify-center py-16">
-          <Spin />
-          <span className="ml-2 text-[var(--color-muted)]">加载产量数据…</span>
-        </div>
-      </Card>
-    )
-  }
-
   if (error) {
     return (
-      <Card variant="borderless" className="shadow-sm">
+      <SectionCard>
         <Alert
-          title="加载失败"
+          message="加载失败"
           description={error}
           type="warning"
           showIcon
           action={
-            <button
+            <Button
+              size="small"
               onClick={() => queryClient.invalidateQueries({ queryKey: ['workshop-ranking', year] })}
-              className="px-3 py-1 text-sm bg-[var(--color-primary)] text-white rounded hover:opacity-90"
             >
               重试
-            </button>
+            </Button>
           }
         />
-      </Card>
-    )
-  }
-
-  if (ranking.length === 0) {
-    return (
-      <Card variant="borderless" className="shadow-sm">
-        <Empty description={`${year}年暂无产量数据`} />
-      </Card>
+      </SectionCard>
     )
   }
 
   const rankingHeight = Math.max(280, ranking.length * 42 + 80)
 
   return (
-    <Card variant="borderless" className="shadow-sm">
-      <div className="flex items-center justify-between mb-4">
+    <SectionCard>
+      <div className="mb-4 flex items-center justify-between">
         <div>
-          <h3 className="text-base font-semibold mb-0">车间产量排名与趋势</h3>
-          <span className="text-sm text-[var(--color-muted)]">{year}年各车间产量对比</span>
+          <h3 className="mb-0 text-base font-semibold">车间产量排名与趋势</h3>
+          <span className="text-sm text-[var(--text-tertiary)]">{year}年各车间产量对比</span>
         </div>
       </div>
 
-      <div className="flex flex-col lg:flex-row gap-4">
+      <div className="flex flex-col gap-4 lg:flex-row">
         {/* Left: Ranking bar chart */}
         <div className="lg:w-1/2">
-          <div className="text-sm font-medium mb-2 text-[var(--color-slate)]">产量排名（从高到低）</div>
-          <ReactECharts
+          <div className="mb-2 text-sm font-medium text-[var(--text-secondary)]">产量排名（从高到低）</div>
+          <EChart
+            ariaLabel={`${year}年各车间总产量排名，横向条形图，标注总产量与批次数`}
             option={rankingOption}
-            style={{ height: `${rankingHeight}px` }}
-            notMerge
-            opts={{ renderer: 'svg' }}
+            height={rankingHeight}
+            loading={loading}
+            empty={!loading && ranking.length === 0}
+            emptyText={`${year}年暂无产量数据`}
           />
         </div>
 
         {/* Right: Trend chart */}
         <div className="lg:w-1/2">
-          <div className="flex items-center justify-between mb-2">
-            <span className="text-sm font-medium text-[var(--color-slate)]">产量趋势</span>
+          <div className="mb-2 flex items-center justify-between">
+            <span className="text-sm font-medium text-[var(--text-secondary)]">产量趋势</span>
             <Segmented
               size="small"
               options={['折线图', '柱状图']}
@@ -239,26 +220,28 @@ export default function WorkshopRankingTrend({ year }: Props) {
               onChange={(v) => setTrendType(v as string)}
             />
           </div>
-          <ReactECharts
+          <EChart
+            ariaLabel={`${year}年各车间月度产量趋势，可按车间勾选对比`}
             option={trendOption}
-            style={{ height: '280px' }}
-            notMerge
-            opts={{ renderer: 'svg' }}
+            height={280}
+            loading={loading}
+            empty={!loading && ranking.length === 0}
+            emptyText={`${year}年暂无产量数据`}
           />
 
           {/* Workshop checkboxes */}
           <div className="mt-3 flex flex-wrap gap-x-4 gap-y-1">
-            {ranking.map((w: { workshop: string; months: number[]; total: number; batches: number }, i: number) => (
-              <label key={w.workshop} className="flex items-center gap-1.5 cursor-pointer text-sm">
+            {ranking.map((w, i) => (
+              <label key={w.workshop} className="flex cursor-pointer items-center gap-1.5 text-sm">
                 <input
                   type="checkbox"
                   checked={visibleSet.has(w.workshop)}
                   onChange={() => toggleWorkshop(w.workshop)}
-                  style={{ accentColor: CHART_COLORS[i % CHART_COLORS.length] }}
+                  style={{ accentColor: seriesColor(i) }}
                 />
                 <span
-                  className="inline-block w-2.5 h-2.5 rounded-full"
-                  style={{ backgroundColor: CHART_COLORS[i % CHART_COLORS.length] }}
+                  className="inline-block h-2.5 w-2.5 rounded-full"
+                  style={{ backgroundColor: seriesColor(i) }}
                 />
                 {w.workshop}
               </label>
@@ -266,6 +249,6 @@ export default function WorkshopRankingTrend({ year }: Props) {
           </div>
         </div>
       </div>
-    </Card>
+    </SectionCard>
   )
 }

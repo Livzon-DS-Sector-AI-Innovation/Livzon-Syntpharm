@@ -1,40 +1,37 @@
 'use client'
 
-import { useAppError } from '@/components/common/AppErrorProvider'
-import {
-  useState } from 'react'
-import {
-  Table,
-  Button,
-  Space,
-  Select,
-  Card,
-  Typography,
-  Tag,
-  DatePicker,
-  Input,
-  Popconfirm,
-} from 'antd'
-import type { ColumnsType } from 'antd/es/table'
-import {
-  ReloadOutlined,
-  DeleteOutlined,
-  ExportOutlined,
-  SearchOutlined
-} from '@ant-design/icons'
+import { useState } from 'react'
+import { Button, DatePicker, Popconfirm, Space } from 'antd'
+import { DeleteOutlined, ExportOutlined } from '@ant-design/icons'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
+import {
+  DataTable,
+  PageContainer,
+  PageHeader,
+  StatusBadge,
+  type DataTableColumn,
+} from '@/components/ui'
+import { useAppError } from '@/components/common/AppErrorProvider'
 import {
   getMergedPressureRecords,
   deleteMergedRow,
   batchDeleteMergedRows,
-  exportByArea
+  exportByArea,
 } from '@/actions/pressure'
 import { AREA_OPTIONS } from '@/types/pressure'
 import type { MergedPressureRow } from '@/types/pressure'
+import {
+  PRESSURE_AUDIT_STATUS,
+  PRESSURE_INPUT_TYPE,
+  PRESSURE_VALUE_STATE,
+  productionStatusMeta,
+} from '@/lib/production/status-map'
 import dayjs from 'dayjs'
 
-const { Title, Text } = Typography
 const { RangePicker } = DatePicker
+
+/** 时段压差相对标准值的超差阈值（Pa），与业务判定一致 */
+const DEVIATION_THRESHOLD = 5
 
 export function PressureRecordsPageClient() {
   const { message } = useAppError()
@@ -77,12 +74,10 @@ export function PressureRecordsPageClient() {
     }
   }
 
-  const handleBatchDelete = async () => {
-    const rows = selectedRowKeys.map((key) => {
-      const record = records.find((r) => `${r.point_id}-${r.date}` === key)!
-      return { point_id: record.point_id, date: record.date }
-    })
-    const res = await batchDeleteMergedRows(rows)
+  const handleBatchDelete = async (rows: MergedPressureRow[]) => {
+    const res = await batchDeleteMergedRows(
+      rows.map((record) => ({ point_id: record.point_id, date: record.date })),
+    )
     if (res.code === 200) {
       message.success(`成功删除 ${res.data?.success_count || 0} 条`)
       setSelectedRowKeys([])
@@ -103,137 +98,174 @@ export function PressureRecordsPageClient() {
     }
   }
 
-  const getStatusTag = (status: string) => {
-    const map: Record<string, { color: string; label: string }> = {
-      pending: { color: 'warning', label: '待审核' },
-      approved: { color: 'success', label: '已通过' },
-      rejected: { color: 'error', label: '已驳回' }
-    }
-    const config = map[status] || { color: 'default', label: status }
-    return <Tag color={config.color}>{config.label}</Tag>
+  const handleFilterChange = (key: string, value: unknown) => {
+    if (key === 'area') setArea((value as string) || undefined)
+    setPage(1)
   }
 
-  const columns: ColumnsType<MergedPressureRow> = [
+  const handleResetFilters = () => {
+    setArea(undefined)
+    setPointId(undefined)
+    setDateRange(null)
+    setPage(1)
+  }
+
+  const columns: DataTableColumn<MergedPressureRow>[] = [
     {
       title: '位点编号',
       dataIndex: 'point_id',
       key: 'point_id',
       width: 120,
-      render: (text: string) => <Text strong>{text}</Text>
+      mono: true,
     },
     {
       title: '区域',
       dataIndex: 'area',
       key: 'area',
-      width: 100
+      width: 100,
     },
     {
       title: '日期',
       dataIndex: 'date',
       key: 'date',
-      width: 120
+      width: 120,
+      mono: true,
     },
     {
       title: '标准压差 (Pa)',
       dataIndex: 'standard_pressure',
       key: 'standard_pressure',
       width: 120,
-      align: 'center'
+      align: 'center',
     },
     {
       title: '各时段压差值',
       key: 'values',
       render: (_: unknown, record: MergedPressureRow) => (
         <Space wrap>
-          {Object.entries(record.time_slot_values).map(([slot, value]) => (
-            <Tag key={slot} color={value !== null && Math.abs((value || 0) - record.standard_pressure) > 5 ? 'error' : 'blue'}>
-              {slot}: {value ?? '-'} Pa
-            </Tag>
-          ))}
+          {Object.entries(record.time_slot_values).map(([slot, value]) => {
+            const isDeviation =
+              value !== null &&
+              Math.abs((value || 0) - record.standard_pressure) > DEVIATION_THRESHOLD
+            const meta = productionStatusMeta(
+              PRESSURE_VALUE_STATE,
+              isDeviation ? 'deviation' : 'normal',
+            )
+            return (
+              <StatusBadge key={slot} tone={meta.tone}>
+                {slot}: {value ?? '-'} Pa
+              </StatusBadge>
+            )
+          })}
         </Space>
-      )
+      ),
     },
     {
       title: '录入方式',
       dataIndex: 'input_type',
       key: 'input_type',
       width: 90,
-      render: (type: string) => (type === 'ocr' ? <Tag color="purple">OCR</Tag> : <Tag>手动</Tag>)
+      render: (type: string) => {
+        const meta = productionStatusMeta(PRESSURE_INPUT_TYPE, type)
+        return <StatusBadge tone={meta.tone}>{meta.label}</StatusBadge>
+      },
     },
     {
       title: '状态',
       dataIndex: 'status',
       key: 'status',
       width: 90,
-      render: (status: string) => getStatusTag(status)
+      render: (status: string) => {
+        const meta = productionStatusMeta(PRESSURE_AUDIT_STATUS, status)
+        return <StatusBadge tone={meta.tone}>{meta.label}</StatusBadge>
+      },
     },
     {
       title: '操作',
       key: 'action',
       width: 80,
+      fixed: 'right',
       render: (_: unknown, record: MergedPressureRow) => (
         <Popconfirm title="确认删除该记录？" onConfirm={() => handleDelete(record)}>
           <Button type="link" danger size="small" icon={<DeleteOutlined />} />
         </Popconfirm>
-      )
+      ),
     },
   ]
 
   return (
-    <div className="space-y-4">
-      <Title level={4}>数据记录</Title>
+    <PageContainer variant="list">
+      <PageHeader title="数据记录" />
 
-      <Card variant="borderless" className="shadow-sm">
-        <Space wrap className="mb-4">
-          <Select
-            placeholder="区域筛选"
-            allowClear
-            style={{ width: 140 }}
-            options={AREA_OPTIONS.map((a) => ({ value: a, label: a }))}
-            onChange={(v) => { setArea(v); setPage(1) }}
-          />
-          <Input
-            placeholder="位点编号"
-            prefix={<SearchOutlined />}
-            allowClear
-            style={{ width: 160 }}
-            onChange={(e) => { setPointId(e.target.value); setPage(1) }}
-          />
-          <RangePicker
-            onChange={(dates) => {
-              setDateRange(dates as [dayjs.Dayjs, dayjs.Dayjs] | null)
-              setPage(1)
-            }}
-          />
-          <Button icon={<ReloadOutlined />} onClick={() => queryClient.invalidateQueries({ queryKey: ['pressure-records-merged'] })}>刷新</Button>
-          <Button icon={<ExportOutlined />} onClick={handleExport}>导出</Button>
-          {selectedRowKeys.length > 0 && (
-            <Popconfirm title={`确认删除 ${selectedRowKeys.length} 条记录？`} onConfirm={handleBatchDelete}>
-              <Button danger icon={<DeleteOutlined />}>批量删除 ({selectedRowKeys.length})</Button>
-            </Popconfirm>
-          )}
-        </Space>
-
-        <Table
-          columns={columns}
-          dataSource={records}
-          rowKey={(r) => `${r.point_id}-${r.date}`}
-          loading={loading}
-          pagination={{
-            current: page,
-            pageSize,
-            total,
-            showSizeChanger: true,
-            showTotal: (t) => `共 ${t} 条`,
-            onChange: (p, ps) => { setPage(p); setPageSize(ps) }
-          }}
-          rowSelection={{
-            selectedRowKeys,
-            onChange: setSelectedRowKeys
-          }}
-          size="middle"
-        />
-      </Card>
-    </div>
+      <DataTable<MergedPressureRow>
+        tableId="production-pressure-records"
+        columns={columns}
+        dataSource={records}
+        rowKey={(r) => `${r.point_id}-${r.date}`}
+        loading={loading}
+        serverSide
+        selectable
+        rowSelection={{
+          selectedRowKeys,
+          onChange: (keys) => setSelectedRowKeys(keys),
+        }}
+        renderBatchActions={(rows) => (
+          <Popconfirm
+            title={`确认删除 ${rows.length} 条记录？`}
+            onConfirm={() => handleBatchDelete(rows)}
+          >
+            <Button size="small" danger icon={<DeleteOutlined />}>
+              批量删除 ({rows.length})
+            </Button>
+          </Popconfirm>
+        )}
+        search={{
+          value: pointId ?? '',
+          onChange: (value) => {
+            setPointId(value || undefined)
+            setPage(1)
+          },
+          placeholder: '位点编号',
+        }}
+        filters={[
+          {
+            key: 'area',
+            label: '区域',
+            type: 'select',
+            options: AREA_OPTIONS.map((a) => ({ value: a, label: a })),
+          },
+        ]}
+        filterValues={{ area }}
+        onFilterChange={handleFilterChange}
+        onResetFilters={handleResetFilters}
+        extraFilters={
+          <Space wrap>
+            <RangePicker
+              value={dateRange}
+              onChange={(dates) => {
+                setDateRange(dates as [dayjs.Dayjs, dayjs.Dayjs] | null)
+                setPage(1)
+              }}
+            />
+          </Space>
+        }
+        toolbarExtra={
+          <Button icon={<ExportOutlined />} onClick={handleExport}>
+            导出
+          </Button>
+        }
+        onRefresh={() => queryClient.invalidateQueries({ queryKey: ['pressure-records-merged'] })}
+        pagination={{
+          current: page,
+          pageSize,
+          total,
+          showQuickJumper: true,
+          onChange: (p, ps) => {
+            setPage(p)
+            setPageSize(ps)
+          },
+        }}
+      />
+    </PageContainer>
   )
 }

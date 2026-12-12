@@ -1,6 +1,6 @@
 "use client"
 
-import ReactECharts from "echarts-for-react"
+import { EChart } from "@/components/ui/charts"
 import type { EChartsOption } from "echarts"
 import { CpvTrendResponse } from "@/types/quality-cpv"
 
@@ -132,11 +132,10 @@ export function CpvTrendChart({ trend, avgValue }: CpvTrendChartProps) {
         {trend.parameter_name} {trend.parameter_unit ? `(${trend.parameter_unit})` : ""} · 
         共 {trend.items.length} 个数据点，异常点 {trend.items.filter((i) => i.is_abnormal).length} 个
       </div>
-      <ReactECharts
+      <EChart
+        ariaLabel={`${trend.parameter_name} 趋势与异常点`}
         option={option}
-        style={{ height: "320px" }}
-        notMerge={true}
-        opts={{ renderer: "svg" }}
+        height={320}
       />
     </div>
   )

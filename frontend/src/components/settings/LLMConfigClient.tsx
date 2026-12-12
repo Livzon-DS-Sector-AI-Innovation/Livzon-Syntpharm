@@ -17,7 +17,6 @@ import {
   Select,
   Space,
   Switch,
-  Table,
   Tag,
   Tooltip,
 } from 'antd'
@@ -40,7 +39,7 @@ import {
 import type { LLMConfig } from '@/types/settings'
 import { usePermission } from '@/hooks/usePermission'
 import { PERM } from '@/lib/permissions/codes'
-import { SettingsListCard } from './SettingsListCard'
+import { DataTable, FieldHint, StatusBadge, type DataTableColumn } from '@/components/ui'
 
 const { TextArea } = Input
 
@@ -166,7 +165,7 @@ export default function LLMConfigClient({ embedded = false }: LLMConfigClientPro
     }
   }
 
-  const columns = [
+  const columns: DataTableColumn<LLMConfig>[] = [
     {
       title: '配置名称',
       dataIndex: 'config_name',
@@ -175,7 +174,7 @@ export default function LLMConfigClient({ embedded = false }: LLMConfigClientPro
       render: (name: string, record: LLMConfig) => (
         <Space>
           {name}
-          {record.is_active && <Tag color="success">当前使用</Tag>}
+          {record.is_active && <StatusBadge tone="success">当前使用</StatusBadge>}
         </Space>
       ),
     },
@@ -208,12 +207,16 @@ export default function LLMConfigClient({ embedded = false }: LLMConfigClientPro
       dataIndex: 'temperature',
       key: 'temperature',
       width: 110,
+      align: 'right' as const,
+      render: (value: number) => <span className="tabular-nums">{value}</span>,
     },
     {
       title: '超时(秒)',
       dataIndex: 'timeout_seconds',
       key: 'timeout_seconds',
       width: 100,
+      align: 'right' as const,
+      render: (value: number) => <span className="tabular-nums">{value}</span>,
     },
     // 操作列：无配置管理权限时整列不出现
     ...(canManage
@@ -264,13 +267,13 @@ export default function LLMConfigClient({ embedded = false }: LLMConfigClientPro
     <div className={embedded ? '' : 'p-6'}>
       <div className="mb-4 flex flex-col gap-3 md:flex-row md:items-start md:justify-between">
         <div>
-          <h2 className="m-0 text-[20px] font-semibold text-[var(--color-charcoal)]">
+          <h2 className="m-0 text-[length:var(--fs-title)] font-semibold text-[var(--color-charcoal)]">
             <SettingOutlined className="mr-2" />
             LLM 模型配置
           </h2>
-          <p className="m-0 mt-1 text-[13px] text-[var(--color-steel)]">
+          <FieldHint className="m-0 mt-1">
             配置 AI 大模型 API 连接参数。同一时间仅一个配置生效。
-          </p>
+          </FieldHint>
         </div>
         {!embedded && (
           <Button
@@ -283,8 +286,15 @@ export default function LLMConfigClient({ embedded = false }: LLMConfigClientPro
         )}
       </div>
 
-      <SettingsListCard
-        toolbar={
+      <DataTable<LLMConfig>
+        tableId="settings-llm-configs"
+        columns={columns}
+        dataSource={configs}
+        rowKey="id"
+        loading={loading}
+        pagination={false}
+        scroll={{ x: 1000 }}
+        toolbarExtra={
           canManage ? (
             <>
               <Button icon={<ApiOutlined />} onClick={handleTestConnection}>
@@ -296,24 +306,15 @@ export default function LLMConfigClient({ embedded = false }: LLMConfigClientPro
             </>
           ) : null
         }
-      >
-        <Table
-          scroll={{ x: 1000 }}
-          columns={columns}
-          dataSource={configs}
-          rowKey="id"
-          loading={loading}
-          pagination={false}
-          locale={{
-            emptyText: (
-              <Empty
-                image={Empty.PRESENTED_IMAGE_SIMPLE}
-                description="还没有 LLM 模型配置，先新建一条再分配给各模块使用"
-              />
-            ),
-          }}
-        />
-      </SettingsListCard>
+        locale={{
+          emptyText: (
+            <Empty
+              image={Empty.PRESENTED_IMAGE_SIMPLE}
+              description="还没有 LLM 模型配置，先新建一条再分配给各模块使用"
+            />
+          ),
+        }}
+      />
 
       <Modal
         title={editingConfig ? '编辑 LLM 配置' : '新建 LLM 配置'}

@@ -6,21 +6,18 @@ import {
   useEffect,
   useCallback } from 'react'
 import {App,
-  ConfigProvider,
   Tabs,
   Button,
   Collapse,
   InputNumber,
   Space,
 } from 'antd'
-import zhCN from 'antd/locale/zh_CN'
 import { PlusOutlined } from '@ant-design/icons'
 import {
   Equipment, EquipmentListResponse, FailureCode, WorkOrder, WorkOrderStatistics, CalibrationPlan, CalibrationRecord,
   MaintenancePlan,
 } from '@/types/equipment/generated-bridge'
 import { useEquipmentStore } from '@/stores/equipment'
-import { antdTheme } from '@/lib/antd-theme'
 import {
   fetchWorkOrdersClient, fetchWorkOrderStatisticsClient,
   fetchFailureCodesClient, fetchCalibrationPlansClient, fetchCalibrationRecordsClient,
@@ -334,7 +331,7 @@ export function MaintenancePage({
   ]
 
   return (
-    <ConfigProvider theme={antdTheme} locale={zhCN}>
+    <>
       <App>
         <div style={{ marginBottom: 24 }}>
           <h2 style={{
@@ -359,6 +356,6 @@ export function MaintenancePage({
         <MaintenancePlanDrawer equipments={equipments} onRefresh={fetchMaintenancePlanData} />
         <InspectionCompleteDrawer onRefresh={fetchWorkOrderData} />
       </App>
-    </ConfigProvider>
+    </>
   )
 }

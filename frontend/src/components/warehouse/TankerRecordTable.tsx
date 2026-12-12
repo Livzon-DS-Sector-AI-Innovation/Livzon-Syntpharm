@@ -1,8 +1,10 @@
 'use client'
 
 import { useRouter, useSearchParams } from 'next/navigation'
-import { Drawer, Empty, Table, Typography } from 'antd'
+import { Drawer, Table, Typography } from 'antd'
 import type { ColumnsType } from 'antd/es/table'
+
+import { EmptyState } from '@/components/ui'
 import { useState } from 'react'
 
 import type { TankerInboundRecord } from '@/types/warehouse'
@@ -138,7 +140,7 @@ export function TankerRecordTable({ items, total, page, pageSize }: TankerRecord
             body: { cell: { textAlign: 'center' } },
           }}
           locale={{
-            emptyText: <Empty image={Empty.PRESENTED_IMAGE_SIMPLE} description="暂无槽车溶剂入库记录" />,
+            emptyText: <EmptyState compact description="暂无槽车溶剂入库记录" />,
           }}
           pagination={{
             current: page,

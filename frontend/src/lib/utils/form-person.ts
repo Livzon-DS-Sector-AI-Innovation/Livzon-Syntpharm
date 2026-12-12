@@ -1,10 +1,10 @@
 /**
- * 人员选择器（`components/common/RemoteUserSelect`）回写值是 `{ id, name }` 对象，
+ * 人员选择器（`components/common/PersonSelect`）回写值是 `{ id, name }` 对象，
  * 而表单与提交载荷只认 UUID。这里统一做折回，供 `Form.Item normalize` 使用，
  * 同时兼容直接回填字符串（`setFieldsValue` / `initialValues`）的场景。
  */
 
-/** 人员选择器回写的人选结构（与 common/RemoteUserSelect 的 Person 一致） */
+/** 人员选择器回写的人选结构（与 common/PersonSelect 的 Person 一致） */
 export interface PickedPerson {
   id: string
   name: string

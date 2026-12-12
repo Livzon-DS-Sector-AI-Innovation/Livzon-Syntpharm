@@ -1,6 +1,7 @@
 'use client'
 
 import { useEffect } from 'react'
+import { BRAND } from '@/lib/design/colors'
 import { PAGE_COPY, TRACE_LABEL } from '@/lib/errors'
 
 /**
@@ -58,7 +59,7 @@ export default function GlobalError({
                 padding: '8px 20px',
                 borderRadius: 6,
                 border: 'none',
-                background: '#1677ff',
+                background: BRAND.primary,
                 color: '#fff',
                 cursor: 'pointer',
               }}

@@ -2,6 +2,7 @@ import { getCurrentUser } from '@/actions/auth'
 import { AccessRecordsClient, NoAccessResult, SettingsPageHeader } from '@/components/settings'
 import { PERM } from '@/lib/permissions/codes'
 import { hasPermission } from '@/lib/permissions/server'
+import { PageContainer } from '@/components/ui'
 
 export const dynamic = 'force-dynamic'
 
@@ -19,12 +20,12 @@ export default async function SettingsAccessRecordsPage() {
   }
 
   return (
-    <div className="settings-scope settings-enter mx-auto max-w-[1320px] md:px-6 md:py-6">
+    <PageContainer variant="list">
       <SettingsPageHeader
         title="访问记录"
         description="记录谁在何时访问了哪个页面的哪个功能栏、导出了哪些数据、哪些访问被拒绝，用于行为追溯与数据外带审计。"
       />
       <AccessRecordsClient />
-    </div>
+    </PageContainer>
   )
 }

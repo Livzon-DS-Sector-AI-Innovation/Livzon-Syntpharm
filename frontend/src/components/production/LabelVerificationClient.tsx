@@ -3,15 +3,12 @@
 import { useAppError } from '@/components/common/AppErrorProvider'
 import {
   useState } from 'react'
-import {Table,
+import {
   Input,
   Select,
   DatePicker,
   Button,
   Space,
-  Tag,
-  Card,
-  Statistic,
   Row,
   Col,
   Modal,
@@ -22,7 +19,16 @@ import {Table,
   Alert,
   Descriptions,
 } from 'antd'
-import {SearchOutlined, CheckCircleOutlined, CloseCircleOutlined, BarChartOutlined, PlusOutlined, UploadOutlined, LoadingOutlined, RobotOutlined} from '@ant-design/icons'
+import { CheckCircleOutlined, CloseCircleOutlined, BarChartOutlined, PlusOutlined, UploadOutlined, LoadingOutlined, RobotOutlined} from '@ant-design/icons'
+import {
+  DataTable,
+  PageContainer,
+  PageHeader,
+  StatCard,
+  StatRow,
+  StatusBadge,
+  type DataTableColumn,
+} from '@/components/ui'
 import { LabelVerification, LabelVerificationCreateInput } from '@/types/label-verification'
 import { fetchLabelVerifications, fetchLabelVerificationStatistics } from '@/lib/api/client/label-verification'
 import type { AutoCompareResult } from '@/types/label-verification'
@@ -43,12 +49,12 @@ interface LabelVerificationClientProps {
 const CheckItem = ({ label, passed }: { label: string; passed: boolean }) => (
   <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 8 }}>
     {passed ? (
-      <CheckCircleOutlined style={{ color: '#52c41a', fontSize: 16 }} />
+      <CheckCircleOutlined style={{ color: 'var(--ant-color-success)', fontSize: 16 }} />
     ) : (
-      <CloseCircleOutlined style={{ color: '#ff4d4f', fontSize: 16 }} />
+      <CloseCircleOutlined style={{ color: 'var(--ant-color-error)', fontSize: 16 }} />
     )}
     <span>{label}</span>
-    <Tag color={passed ? 'success' : 'error'}>{passed ? '一致' : '不一致'}</Tag>
+    <StatusBadge tone={passed ? 'success' : 'error'}>{passed ? '一致' : '不一致'}</StatusBadge>
   </div>
 )
 
@@ -66,15 +72,15 @@ const AutoCompareResultPanel = ({ result }: { result: AutoCompareResult }) => {
   }
 
   return (
-    <div style={{ background: '#fafafa', borderRadius: 8, padding: 16, marginTop: 8, marginBottom: 16 }}>
+    <div className="mb-4 mt-2 rounded-lg bg-[var(--bg-subtle)] p-4">
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 12 }}>
         <strong><RobotOutlined /> AI 自动对比结果</strong>
         <Space>
-          <Tag color={result.confidence >= 70 ? 'success' : result.confidence >= 50 ? 'warning' : 'error'}>
+          <StatusBadge tone={result.confidence >= 70 ? 'success' : result.confidence >= 50 ? 'warning' : 'error'}>
             置信度 {result.confidence}%
-          </Tag>
-          <Tag>提取 {result.frames_count} 帧</Tag>
-          {result.retry_count > 0 && <Tag color="orange">重试 {result.retry_count} 次</Tag>}
+          </StatusBadge>
+          <StatusBadge tone="neutral">提取 {result.frames_count} 帧</StatusBadge>
+          {result.retry_count > 0 && <StatusBadge tone="warning">重试 {result.retry_count} 次</StatusBadge>}
         </Space>
       </div>
 
@@ -83,13 +89,13 @@ const AutoCompareResultPanel = ({ result }: { result: AutoCompareResult }) => {
         {Object.entries(result.checks).map(([key, passed]) => (
           <div key={key} style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 4 }}>
             {passed ? (
-              <CheckCircleOutlined style={{ color: '#52c41a' }} />
+              <CheckCircleOutlined style={{ color: 'var(--ant-color-success)' }} />
             ) : (
-              <CloseCircleOutlined style={{ color: '#ff4d4f' }} />
+              <CloseCircleOutlined style={{ color: 'var(--ant-color-error)' }} />
             )}
             <span style={{ fontSize: 13 }}>{checkLabels[key] || key}</span>
             {result.reasons?.[key] && (
-              <span style={{ fontSize: 12, color: '#999', marginLeft: 4 }}>
+              <span className="ml-1 text-xs text-[var(--text-tertiary)]">
                 — {result.reasons[key]}
               </span>
             )}
@@ -108,13 +114,13 @@ const AutoCompareResultPanel = ({ result }: { result: AutoCompareResult }) => {
       </Descriptions>
 
       {result.notes && (
-        <Alert type="info" title={result.notes} style={{ marginTop: 8 }} showIcon />
+        <Alert type="info" message={result.notes} style={{ marginTop: 8 }} showIcon />
       )}
 
       {result.confidence < 70 && (
         <Alert
           type="warning"
-          title="置信度较低，建议人工复核"
+          message="置信度较低，建议人工复核"
           description="AI 识别不够清晰，已自动降低帧率多次尝试，但仍建议人工确认结果。"
           style={{ marginTop: 8 }}
           showIcon
@@ -178,6 +184,19 @@ export default function LabelVerificationClient({
   const handlePageChange = (newPage: number, newPageSize: number) => {
     setPage(newPage)
     setPageSize(newPageSize)
+  }
+
+  const handleFilterChange = (key: string, value: unknown) => {
+    if (key === 'result_status') setFilterStatus((value as string) || '')
+    setPage(1)
+  }
+
+  const handleResetFilters = () => {
+    setBatchNumber('')
+    setProductName('')
+    setFilterStatus('')
+    setDateRange(null)
+    setPage(1)
   }
 
   const handleVideoUpload = async (file: File) => {
@@ -307,7 +326,7 @@ export default function LabelVerificationClient({
     setDetailModalOpen(true)
   }
 
-  const columns = [
+  const columns: DataTableColumn<LabelVerification>[] = [
     {
       title: '批号',
       dataIndex: 'batch_number',
@@ -356,9 +375,7 @@ export default function LabelVerificationClient({
       key: 'result_status',
       width: 120,
       render: (status: string) => (
-        <Tag color={status === '全部一致' ? 'success' : 'error'}>
-          {status}
-        </Tag>
+        <StatusBadge tone={status === '全部一致' ? 'success' : 'error'}>{status}</StatusBadge>
       ),
     },
     {
@@ -384,104 +401,100 @@ export default function LabelVerificationClient({
 
 
   return (
-    <div className="space-y-4">
-      <h1 className="text-[22px] font-semibold text-[var(--color-charcoal)]">标签复核</h1>
+    <PageContainer variant="list">
+      <PageHeader title="标签复核" />
+
       {/* 统计卡片 */}
       {statistics && (
-        <Row gutter={16}>
-          <Col span={6}>
-            <Card>
-              <Statistic title="总复核次数" value={statistics?.total} prefix={<BarChartOutlined />} />
-            </Card>
-          </Col>
-          <Col span={6}>
-            <Card>
-              <Statistic
-                title="全部一致"
-                value={statistics?.all_match}
-                styles={{ content: { color: '#52c41a' } }}
-                prefix={<CheckCircleOutlined />}
-              />
-            </Card>
-          </Col>
-          <Col span={6}>
-            <Card>
-              <Statistic
-                title="存在差异"
-                value={statistics?.has_difference}
-                styles={{ content: { color: '#ff4d4f' } }}
-                prefix={<CloseCircleOutlined />}
-              />
-            </Card>
-          </Col>
-          <Col span={6}>
-            <Card>
-              <Statistic
-                title="一致率"
-                value={statistics?.match_rate}
-                precision={1}
-                suffix="%"
-                styles={{ content: { color: statistics?.match_rate >= 90 ? '#52c41a' : '#faad14' } }}
-              />
-            </Card>
-          </Col>
-        </Row>
+        <StatRow columns={4}>
+          <StatCard label="总复核次数" value={statistics.total ?? 0} icon={<BarChartOutlined />} />
+          <StatCard
+            label="全部一致"
+            value={statistics.all_match ?? 0}
+            tone="success"
+            icon={<CheckCircleOutlined />}
+          />
+          <StatCard
+            label="存在差异"
+            value={statistics.has_difference ?? 0}
+            tone="error"
+            icon={<CloseCircleOutlined />}
+          />
+          <StatCard
+            label="一致率"
+            value={Number(statistics.match_rate ?? 0).toFixed(1)}
+            suffix="%"
+            tone={statistics.match_rate >= 90 ? 'success' : 'warning'}
+          />
+        </StatRow>
       )}
 
       {/* 筛选和表格 */}
-      <Card>
-        <Space style={{ marginBottom: 16 }} wrap>
+      <DataTable<LabelVerification>
+        tableId="production-label-verifications"
+        columns={columns}
+        dataSource={verifications}
+        rowKey="id"
+        loading={loading}
+        serverSide
+        toolbarExtra={
           <Button type="primary" icon={<PlusOutlined />} onClick={() => setCreateModalOpen(true)}>
             新增
           </Button>
-          <Input
-            placeholder="批号搜索"
-            prefix={<SearchOutlined />}
-            value={batchNumber}
-            onChange={(e) => setBatchNumber(e.target.value)}
-            style={{ width: 180 }}
-            allowClear
-          />
-          <Input
-            placeholder="产品名称搜索"
-            value={productName}
-            onChange={(e) => setProductName(e.target.value)}
-            style={{ width: 180 }}
-            allowClear
-          />
-          <Select
-            placeholder="结论状态"
-            value={filterStatus || undefined}
-            onChange={(val) => setFilterStatus(val || '')}
-            style={{ width: 140 }}
-            allowClear
-          >
-            <Option value="全部一致">全部一致</Option>
-            <Option value="存在差异">存在差异</Option>
-          </Select>
-          <RangePicker
-            value={dateRange}
-            onChange={(dates) => setDateRange(dates as [dayjs.Dayjs | null, dayjs.Dayjs | null] | null)}
-            placeholder={['复核开始日期', '复核结束日期']}
-          />
-        </Space>
-
-        <Table
-          columns={columns}
-          dataSource={verifications}
-          rowKey="id"
-          loading={loading}
-          pagination={{
-            current: page,
-            pageSize: pageSize,
-            total: total,
-            showSizeChanger: true,
-            showTotal: (total) => `共 ${total} 条`,
-            onChange: handlePageChange,
-          }}
-          scroll={{ x: 1200 }}
-        />
-      </Card>
+        }
+        search={{
+          value: batchNumber,
+          onChange: (value) => {
+            setBatchNumber(value)
+            setPage(1)
+          },
+          placeholder: '批号搜索',
+        }}
+        filters={[
+          {
+            key: 'result_status',
+            label: '结论状态',
+            type: 'select',
+            options: [
+              { value: '全部一致', label: '全部一致' },
+              { value: '存在差异', label: '存在差异' },
+            ],
+          },
+        ]}
+        filterValues={{ result_status: filterStatus }}
+        onFilterChange={handleFilterChange}
+        onResetFilters={handleResetFilters}
+        extraFilters={
+          <Space wrap>
+            <Input
+              placeholder="产品名称搜索"
+              value={productName}
+              onChange={(e) => {
+                setProductName(e.target.value)
+                setPage(1)
+              }}
+              style={{ width: 180 }}
+              allowClear
+            />
+            <RangePicker
+              value={dateRange}
+              onChange={(dates) => {
+                setDateRange(dates as [dayjs.Dayjs | null, dayjs.Dayjs | null] | null)
+                setPage(1)
+              }}
+              placeholder={['复核开始日期', '复核结束日期']}
+            />
+          </Space>
+        }
+        pagination={{
+          current: page,
+          pageSize,
+          total,
+          showQuickJumper: true,
+          onChange: handlePageChange,
+        }}
+        scroll={{ x: 1200 }}
+      />
 
       {/* 新增弹窗 */}
       <Modal
@@ -608,7 +621,7 @@ export default function LabelVerificationClient({
                     {autoComparing ? '正在分析视频...' : '自动对比（AI 分析视频与表单数据）'}
                   </Button>
                   {autoComparing && (
-                    <div style={{ textAlign: 'center', color: '#666', fontSize: 13 }}>
+                    <div className="text-center text-[13px] text-[var(--text-secondary)]">
                       <LoadingOutlined style={{ marginRight: 8 }} />
                       {autoCompareProgress || 'AI 正在识别标签信息，请稍候...'}
                     </div>
@@ -624,7 +637,7 @@ export default function LabelVerificationClient({
           {/* 8项核对结论（可手动修改） */}
           <div style={{ marginBottom: 16, fontWeight: 600 }}>
             8项核对结论
-            <span style={{ fontSize: 12, color: '#999', fontWeight: 'normal', marginLeft: 8 }}>
+            <span className="ml-2 text-xs font-normal text-[var(--text-tertiary)]">
               （可通过自动对比填充，也可手动修改）
             </span>
           </div>
@@ -728,9 +741,11 @@ export default function LabelVerificationClient({
 
             <div style={{ marginTop: 24 }}>
               <strong>总体结论：</strong>
-              <Tag color={selectedRecord.result_status === '全部一致' ? 'success' : 'error'} style={{ marginLeft: 8 }}>
-                {selectedRecord.result_summary}
-              </Tag>
+              <span style={{ marginLeft: 8 }}>
+                <StatusBadge tone={selectedRecord.result_status === '全部一致' ? 'success' : 'error'}>
+                  {selectedRecord.result_summary}
+                </StatusBadge>
+              </span>
             </div>
 
             {selectedRecord.video_file_name && (
@@ -746,6 +761,6 @@ export default function LabelVerificationClient({
           </div>
         )}
       </Modal>
-    </div>
+    </PageContainer>
   )
 }

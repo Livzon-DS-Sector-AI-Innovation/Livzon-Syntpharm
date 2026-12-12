@@ -4,7 +4,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import type { KeyboardEvent, ReactNode } from 'react'
 import { usePathname, useRouter } from 'next/navigation'
 import { CloseOutlined } from '@ant-design/icons'
-import { Empty } from 'antd'
+import { Empty, Modal } from 'antd'
 import { ModuleIcon, SearchIcon } from '@/components/Icons'
 import type { ResolvedModule } from '@/lib/menu/resolve'
 import { buildSearchIndex, searchEntries, type SearchEntry } from '@/lib/menu/search'
@@ -13,6 +13,14 @@ import { MenuLockLabel } from './MenuLockLabel'
 interface TopNavSearchProps {
   /** AppShell 统一解析后的权限菜单树：搜得到即进得去 */
   menus: ResolvedModule[]
+  /** 色彩场景：default = 常规表面；on-dark = 深蓝品牌顶栏反白态 */
+  tone?: 'default' | 'on-dark'
+  /** 触发按钮形态：bar = 全宽搜索条；header = 顶栏响应式搜索框（小屏图标 / 桌面搜索框）；icon = 图标按钮 */
+  layout?: 'bar' | 'header' | 'icon'
+  /** 是否绑定全局 Ctrl+K / ⌘K 快捷键（同一视口仅由一个实例开启，避免重复弹窗） */
+  enableShortcut?: boolean
+  /** 选中结果跳转后的回调（用于移动端抽屉自动关闭） */
+  onNavigate?: () => void
 }
 
 /**
@@ -56,7 +64,7 @@ function highlightLabel(label: string, query: string): ReactNode {
   merged.forEach(([start, end]) => {
     if (start > cursor) nodes.push(label.slice(cursor, start))
     nodes.push(
-      <mark key={`${start}-${end}`} className="bg-transparent text-[var(--color-primary)]">
+      <mark key={`${start}-${end}`} className="bg-transparent font-semibold text-[var(--brand-primary)]">
         {label.slice(start, end)}
       </mark>,
     )
@@ -67,19 +75,22 @@ function highlightLabel(label: string, query: string): ReactNode {
 }
 
 /**
- * 顶栏内联搜索：点图标展开输入框，输入即出下拉结果。
- *
- * 桌面端内联在顶栏右侧；移动端顶栏空间不足，展开为覆盖顶栏的输入行。
+ * 全局页面搜索：点击触发或按 Ctrl+K / ⌘K 呼出居中命令面板，输入即出匹配结果。
  * 纯前端匹配，不发请求。
  */
-export function TopNavSearch({ menus }: TopNavSearchProps) {
+export function TopNavSearch({
+  menus,
+  tone = 'default',
+  layout = 'icon',
+  enableShortcut = true,
+  onNavigate,
+}: TopNavSearchProps) {
   const router = useRouter()
   const pathname = usePathname()
   const [open, setOpen] = useState(false)
   const [query, setQuery] = useState('')
   const [activeIndex, setActiveIndex] = useState(0)
 
-  const containerRef = useRef<HTMLDivElement>(null)
   const inputRef = useRef<HTMLInputElement>(null)
   const itemRefs = useRef<Array<HTMLButtonElement | null>>([])
 
@@ -111,17 +122,29 @@ export function TopNavSearch({ menus }: TopNavSearchProps) {
     }
   }
 
-  // 外部点击关闭：用 mousedown 而非 blur，避免点结果时先触发 blur 导致点不中
+  // 全局 ⌘K / Ctrl+K 快捷键唤起搜索（跳过正在输入表单控件的场景）
   useEffect(() => {
-    if (!open) return
-    const handlePointerDown = (event: MouseEvent) => {
-      if (!containerRef.current?.contains(event.target as Node)) closeSearch()
+    if (!enableShortcut) return
+    const handleGlobalKeyDown = (event: globalThis.KeyboardEvent) => {
+      if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === 'k') {
+        const target = event.target as HTMLElement | null
+        const tag = target?.tagName?.toLowerCase()
+        if (!open && (tag === 'input' || tag === 'textarea' || target?.isContentEditable)) {
+          return
+        }
+        event.preventDefault()
+        if (open) {
+          closeSearch()
+        } else {
+          openSearch()
+        }
+      }
     }
-    document.addEventListener('mousedown', handlePointerDown)
-    return () => document.removeEventListener('mousedown', handlePointerDown)
-  }, [open, closeSearch])
+    window.addEventListener('keydown', handleGlobalKeyDown)
+    return () => window.removeEventListener('keydown', handleGlobalKeyDown)
+  }, [enableShortcut, open, openSearch, closeSearch])
 
-  // 高亮项滚动进可视区（结果超出 320px 时）
+  // 高亮项滚动进可视区（结果超出最大高度时）
   useEffect(() => {
     if (active < 0) return
     itemRefs.current[active]?.scrollIntoView({ block: 'nearest' })
@@ -131,8 +154,9 @@ export function TopNavSearch({ menus }: TopNavSearchProps) {
     (entry: SearchEntry) => {
       closeSearch()
       router.push(entry.path)
+      onNavigate?.()
     },
-    [closeSearch, router],
+    [closeSearch, onNavigate, router],
   )
 
   /**
@@ -170,24 +194,87 @@ export function TopNavSearch({ menus }: TopNavSearchProps) {
   }
 
   return (
-    <div
-      ref={containerRef}
-      className={open ? 'fixed inset-x-3 top-2 z-50 md:static md:inset-auto' : 'relative'}
-    >
-      {!open ? (
+    <>
+      {layout === 'bar' ? (
         <button
           type="button"
           onClick={openSearch}
-          aria-label="搜索页面"
-          title="搜索页面"
-          className="flex h-8 w-8 items-center justify-center rounded-[var(--rounded-sm)] text-[var(--color-steel)] transition-colors hover:bg-[var(--color-surface)] hover:text-[var(--color-charcoal)]"
+          aria-label="搜索页面 (Ctrl+K)"
+          title="搜索页面 / 功能 (Ctrl+K)"
+          className="inline-flex items-center justify-center rounded-md flex h-8 w-full gap-2 rounded-[var(--radius-ctrl)] border border-[var(--border-default)] bg-[var(--bg-surface)] px-2.5 text-[var(--text-secondary)] hover:border-[var(--brand-primary)] hover:text-[var(--text-primary)] cursor-pointer"
         >
-          <SearchIcon className="h-[18px] w-[18px]" />
+          <SearchIcon className="h-[15px] w-[15px] shrink-0" />
+          <span className="flex-1 truncate text-left text-xs text-[var(--text-tertiary)]">
+            搜索页面...
+          </span>
+          <kbd className="inline-flex items-center rounded border border-[var(--border-default)] bg-[var(--bg-subtle)] px-1.5 py-0.5 text-xs font-medium text-[var(--text-tertiary)] font-mono">
+            ⌘K
+          </kbd>
+        </button>
+      ) : layout === 'header' ? (
+        <button
+          type="button"
+          onClick={openSearch}
+          aria-label="搜索页面 (Ctrl+K)"
+          title="搜索页面 / 功能 (Ctrl+K)"
+          className={`inline-flex items-center justify-center rounded-md flex h-8 items-center justify-center gap-2 rounded-[var(--radius-ctrl)] border px-2 sm:w-[200px] sm:justify-start sm:px-2.5 lg:w-[240px] cursor-pointer ${
+            tone === 'on-dark'
+              ? 'border-transparent text-[var(--brand-on-primary)]/80 hover:border-white/25 hover:bg-[var(--bg-surface)]/12 hover:text-[var(--brand-on-primary)] sm:border-white/20 sm:bg-[var(--bg-surface)]/10'
+              : 'border-transparent text-[var(--text-secondary)] hover:border-[var(--border-default)] hover:bg-[var(--bg-hover)] hover:text-[var(--text-primary)] sm:border-[var(--border-default)] sm:bg-[var(--bg-subtle)]'
+          }`}
+        >
+          <SearchIcon className="h-[15px] w-[15px] shrink-0" />
+          <span
+            className={`hidden flex-1 truncate text-left text-xs sm:inline ${
+              tone === 'on-dark' ? 'text-[var(--brand-on-primary)]/75' : 'text-[var(--text-tertiary)]'
+            }`}
+          >
+            搜索页面...
+          </span>
+          <kbd
+            className={`hidden items-center rounded border px-1.5 py-0.5 text-xs font-medium font-mono sm:inline-flex ${
+              tone === 'on-dark'
+                ? 'border-white/25 bg-[var(--bg-surface)]/12 text-[var(--brand-on-primary)]/85'
+                : 'border-[var(--border-default)] bg-[var(--bg-surface)] text-[var(--text-tertiary)]'
+            }`}
+          >
+            ⌘K
+          </kbd>
         </button>
       ) : (
-        <div className="relative" onKeyDown={handleKeyDown}>
-          <div className="flex h-10 items-center gap-2 rounded-[var(--rounded-md)] border border-[var(--color-hairline)] bg-[var(--color-canvas)] px-2.5 shadow-sm md:h-8 md:w-[220px] md:border-transparent md:bg-[var(--color-surface)] md:px-2 md:shadow-none lg:w-[260px]">
-            <SearchIcon className="h-[16px] w-[16px] shrink-0 text-[var(--color-steel)]" />
+        <button
+          type="button"
+          onClick={openSearch}
+          aria-label="搜索页面 (Ctrl+K)"
+          title="搜索页面 / 功能 (Ctrl+K)"
+          className={`inline-flex items-center justify-center rounded-md flex h-8 w-8 items-center justify-center rounded-[var(--radius-ctrl)] cursor-pointer ${
+            tone === 'on-dark'
+              ? 'text-[var(--brand-on-primary)]/80 hover:bg-[var(--bg-surface)]/12 hover:text-[var(--brand-on-primary)]'
+              : 'text-[var(--text-secondary)] hover:bg-[var(--bg-hover)] hover:text-[var(--text-primary)]'
+          }`}
+        >
+          <SearchIcon className="h-[16px] w-[16px] shrink-0" />
+        </button>
+      )}
+
+      <Modal
+        open={open}
+        onCancel={closeSearch}
+        footer={null}
+        closable={false}
+        keyboard={false}
+        width={520}
+        centered={false}
+        style={{ top: 88 }}
+        styles={{ body: { padding: 0 } }}
+        afterOpenChange={(visible) => {
+          if (visible) inputRef.current?.focus()
+        }}
+        destroyOnHidden
+      >
+        <div onKeyDown={handleKeyDown}>
+          <div className="flex h-12 items-center gap-2.5 border-b border-[var(--border-default)] px-3.5">
+            <SearchIcon className="h-[17px] w-[17px] shrink-0 text-[var(--brand-primary)]" />
             <input
               ref={inputRef}
               value={query}
@@ -202,27 +289,27 @@ export function TopNavSearch({ menus }: TopNavSearchProps) {
               aria-controls="topnav-search-results"
               aria-autocomplete="list"
               aria-activedescendant={active >= 0 ? `topnav-search-option-${active}` : undefined}
-              className="min-w-0 flex-1 bg-transparent text-[13px] text-[var(--color-ink)] outline-none placeholder:text-[var(--color-stone)]"
+              className="min-w-0 flex-1 bg-transparent text-sm text-[var(--text-primary)] outline-none placeholder:text-[var(--text-tertiary)]"
             />
             <button
               type="button"
               onClick={closeSearch}
               aria-label="关闭搜索"
-              className="shrink-0 text-[12px] text-[var(--color-steel)] transition-colors hover:text-[var(--color-charcoal)]"
+              className="shrink-0 text-xs text-[var(--text-secondary)] transition-colors hover:text-[var(--text-primary)] cursor-pointer"
             >
               <CloseOutlined />
             </button>
           </div>
 
-          <div className="absolute left-0 right-0 top-full z-50 mt-1.5 overflow-hidden rounded-[var(--rounded-lg)] border border-[var(--color-hairline)] bg-[var(--color-canvas)] shadow-lg md:left-auto md:right-0 md:w-[420px]">
+          <div>
             {trimmedQuery === '' ? (
-              <p className="px-3 py-4 text-[12px] leading-5 text-[var(--color-stone)]">
+              <p className="m-0 px-4 py-4 text-xs leading-6 text-[var(--text-tertiary)]">
                 输入模块名或页面名，如「偏差」「菜单管理」「deviation」
                 <br />
                 ↑↓ 选择，回车打开，Esc 关闭
               </p>
             ) : results.length === 0 ? (
-              <div className="px-3 py-3">
+              <div className="px-3 py-4">
                 <Empty image={Empty.PRESENTED_IMAGE_SIMPLE} description="未找到匹配页面" />
               </div>
             ) : (
@@ -230,7 +317,7 @@ export function TopNavSearch({ menus }: TopNavSearchProps) {
                 id="topnav-search-results"
                 role="listbox"
                 aria-label="搜索结果"
-                className="max-h-[320px] overflow-y-auto p-1"
+                className="max-h-[360px] overflow-y-auto p-1.5"
               >
                 {results.map((entry, entryIndex) => (
                   <button
@@ -245,20 +332,20 @@ export function TopNavSearch({ menus }: TopNavSearchProps) {
                     onMouseEnter={() => setActiveIndex(entryIndex)}
                     onClick={() => navigate(entry)}
                     className={[
-                      'flex w-full items-center gap-2.5 rounded-[var(--rounded-sm)] px-2.5 py-2 text-left transition-colors',
-                      entryIndex === active ? 'bg-[var(--color-surface)]' : '',
+                      'flex w-full items-center gap-2.5 rounded-[var(--radius-ctrl)] px-2.5 py-2 text-left transition-colors cursor-pointer',
+                      entryIndex === active ? 'bg-[var(--brand-tint)]' : '',
                     ].join(' ')}
                   >
-                    <ModuleIcon name={entry.icon} className="h-4 w-4 shrink-0 text-[var(--color-steel)]" />
+                    <ModuleIcon name={entry.icon} className="h-4 w-4 shrink-0 text-[var(--text-secondary)]" />
                     <span className="min-w-0 flex-1">
-                      <span className="block truncate text-[13px] text-[var(--color-ink)]">
+                      <span className="block truncate text-sm text-[var(--text-primary)]">
                         {entry.noAccess ? (
                           <MenuLockLabel label={entry.label} />
                         ) : (
                           highlightLabel(entry.label, trimmedQuery)
                         )}
                       </span>
-                      <span className="mt-0.5 block truncate text-[11px] text-[var(--color-steel)]">
+                      <span className="mt-0.5 block truncate text-xs text-[var(--text-tertiary)]">
                         {entry.breadcrumb}
                       </span>
                     </span>
@@ -268,7 +355,7 @@ export function TopNavSearch({ menus }: TopNavSearchProps) {
             )}
           </div>
         </div>
-      )}
-    </div>
+      </Modal>
+    </>
   )
 }

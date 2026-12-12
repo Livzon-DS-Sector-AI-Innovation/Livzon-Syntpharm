@@ -1,12 +1,13 @@
 'use client'
 
-import { Tabs, Tooltip } from 'antd'
+import { Spin, Tabs, Tooltip } from 'antd'
 import { usePermission } from '@/hooks/usePermission'
 import { PERM } from '@/lib/permissions/codes'
 import AgentSkillManagementClient from './AgentSkillManagementClient'
 import FeishuSettingsClient from './FeishuSettingsClient'
 import LLMConfigClient from './LLMConfigClient'
 import { SettingsPageHeader } from './SettingsPageHeader'
+import { PageContainer } from '@/components/ui'
 
 /**
  * 系统设置：平台级配置（LLM / 飞书 / Livzon Skill）。
@@ -20,9 +21,15 @@ export default function SettingsAdminClient() {
 
   if (loading) {
     return (
-      <div className="mx-auto max-w-[1320px] md:px-6 md:py-6 text-[13px] text-[var(--color-steel)]">
-        正在加载…
-      </div>
+      <PageContainer variant="list">
+        <SettingsPageHeader
+          title="系统配置"
+          description="统一 LLM 模型配置、飞书设置与 Livzon Skill。用户与权限相关功能见左侧对应菜单。"
+        />
+        <div className="flex justify-center py-16">
+          <Spin />
+        </div>
+      </PageContainer>
     )
   }
 
@@ -57,12 +64,12 @@ export default function SettingsAdminClient() {
   ]
 
   return (
-    <div className="settings-scope settings-enter mx-auto max-w-[1320px] md:px-6 md:py-6">
+    <PageContainer variant="list">
       <SettingsPageHeader
         title="系统配置"
         description="统一 LLM 模型配置、飞书设置与 Livzon Skill。用户与权限相关功能见左侧对应菜单。"
       />
       <Tabs defaultActiveKey={items[0]?.key} items={items} />
-    </div>
+    </PageContainer>
   )
 }

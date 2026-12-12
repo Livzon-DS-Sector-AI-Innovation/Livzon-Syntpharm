@@ -1,9 +1,8 @@
 'use client'
 
-import { useAppError } from '@/components/common/AppErrorProvider'
+import { useState } from 'react'
 import {
-  useState } from 'react'
-import { Card,
+  Card,
   Row,
   Col,
   Typography,
@@ -13,21 +12,21 @@ import { Card,
   Modal,
   Form,
   Input,
-  Breadcrumb,
   Select,
   DatePicker,
 } from 'antd'
-const { RangePicker } = DatePicker
-import { PlusOutlined, AppstoreOutlined, HomeOutlined } from '@ant-design/icons'
+import { PlusOutlined } from '@ant-design/icons'
 import { useRouter, useParams } from 'next/navigation'
-import Link from 'next/link'
-import { getProductsByWorkshop, createWorkshopProduct, deleteProduct } from '@/actions/product'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
+import { PageContainer, PageHeader } from '@/components/ui'
+import { useAppError } from '@/components/common/AppErrorProvider'
+import { getProductsByWorkshop, createWorkshopProduct, deleteProduct } from '@/actions/product'
 import { getSummary, getBatchCount } from '@/actions/product-output'
 import type { WorkshopProduct } from '@/types/workshop-product'
 import dayjs from 'dayjs'
 
-const { Title, Text } = Typography
+const { RangePicker } = DatePicker
+const { Text } = Typography
 
 const MONTHS = Array.from({ length: 12 }, (_, i) => ({
   label: `${i + 1}月`,
@@ -57,7 +56,7 @@ export default function WorkshopProductsPage() {
   const { message, modal } = useAppError()
 
   const queryClient = useQueryClient()
-    const [viewMode, setViewMode] = useState<ViewMode>('month')
+  const [viewMode, setViewMode] = useState<ViewMode>('month')
   const [selectedDate, setSelectedDate] = useState(dayjs())
   const [selectedMonth, setSelectedMonth] = useState(dayjs().month() + 1)
   const [selectedYear, setSelectedYear] = useState(dayjs().year())
@@ -237,104 +236,83 @@ export default function WorkshopProductsPage() {
     }
   }
 
+  /** 单个时间维度的产量/批次：数值走主文本色，单位与批次走次要色，不再用装饰性分类色 */
+  const renderMetric = (label: string, weight: number, batches: number, span: number) => (
+    <Col span={span} className="text-center">
+      <div className="text-xs text-[var(--text-tertiary)]">{label}</div>
+      <div className="text-base font-semibold text-[var(--text-primary)]">
+        {weight} <span className="text-xs font-normal text-[var(--text-tertiary)]">kg</span>
+      </div>
+      <div className="text-xs text-[var(--text-tertiary)]">{batches} 批</div>
+    </Col>
+  )
+
   const renderStats = (s: ProductSummary) => {
     if (viewMode === 'range') {
       const startLabel = dateRange[0] ? dateRange[0].format('MM-DD') : ''
       const endLabel = dateRange[1] ? dateRange[1].format('MM-DD') : ''
       return (
         <Row gutter={8}>
-          <Col span={24} className="text-center">
-            <div className="text-xs text-gray-400">{startLabel} ~ {endLabel}</div>
-            <div className="text-base font-semibold text-purple-600">{s.monthly} <span className="text-xs font-normal text-gray-400">kg</span></div>
-            <div className="text-xs text-purple-500">{s.monthlyBatches} 批</div>
-          </Col>
+          {renderMetric(`${startLabel} ~ ${endLabel}`, s.monthly, s.monthlyBatches, 24)}
         </Row>
       )
     }
     if (viewMode === 'day') {
       return (
         <Row gutter={8}>
-          <Col span={8} className="text-center">
-            <div className="text-xs text-gray-400">今日</div>
-            <div className="text-base font-semibold text-blue-600">{s.daily} <span className="text-xs font-normal text-gray-400">kg</span></div>
-            <div className="text-xs text-blue-500">{s.dailyBatches} 批</div>
-          </Col>
-          <Col span={8} className="text-center">
-            <div className="text-xs text-gray-400">本月</div>
-            <div className="text-base font-semibold text-green-600">{s.monthly} <span className="text-xs font-normal text-gray-400">kg</span></div>
-            <div className="text-xs text-green-500">{s.monthlyBatches} 批</div>
-          </Col>
-          <Col span={8} className="text-center">
-            <div className="text-xs text-gray-400">本年</div>
-            <div className="text-base font-semibold text-orange-600">{s.yearly} <span className="text-xs font-normal text-gray-400">kg</span></div>
-            <div className="text-xs text-orange-500">{s.yearlyBatches} 批</div>
-          </Col>
+          {renderMetric('今日', s.daily, s.dailyBatches, 8)}
+          {renderMetric('本月', s.monthly, s.monthlyBatches, 8)}
+          {renderMetric('本年', s.yearly, s.yearlyBatches, 8)}
         </Row>
       )
     } else if (viewMode === 'month') {
       return (
         <Row gutter={8}>
-          <Col span={12} className="text-center">
-            <div className="text-xs text-gray-400">{selectedMonth}月</div>
-            <div className="text-base font-semibold text-green-600">{s.monthly} <span className="text-xs font-normal text-gray-400">kg</span></div>
-            <div className="text-xs text-green-500">{s.monthlyBatches} 批</div>
-          </Col>
-          <Col span={12} className="text-center">
-            <div className="text-xs text-gray-400">本年</div>
-            <div className="text-base font-semibold text-orange-600">{s.yearly} <span className="text-xs font-normal text-gray-400">kg</span></div>
-            <div className="text-xs text-orange-500">{s.yearlyBatches} 批</div>
-          </Col>
+          {renderMetric(`${selectedMonth}月`, s.monthly, s.monthlyBatches, 12)}
+          {renderMetric('本年', s.yearly, s.yearlyBatches, 12)}
         </Row>
       )
     } else {
       return (
         <Row gutter={8}>
-          <Col span={24} className="text-center">
-            <div className="text-xs text-gray-400">{selectedYear}年</div>
-            <div className="text-base font-semibold text-orange-600">{s.yearly} <span className="text-xs font-normal text-gray-400">kg</span></div>
-            <div className="text-xs text-orange-500">{s.yearlyBatches} 批</div>
-          </Col>
+          {renderMetric(`${selectedYear}年`, s.yearly, s.yearlyBatches, 24)}
         </Row>
       )
     }
   }
 
   return (
-    <div className="p-6">
-      <Breadcrumb className="mb-4" items={[
-        { title: <Link href="/production/product-output"><HomeOutlined /><span style={{ marginLeft: 4 }}>产品管理</span></Link> },
-        { title: workshop },
-      ]} />
-
-      <div className="flex items-center justify-between mb-6">
-        <div>
-          <Title level={4} style={{ margin: 0 }}>
-            <AppstoreOutlined style={{ marginRight: 8 }} />
-            {workshop} - 产品列表
-          </Title>
-          <Text type="secondary">选择产品查看产量记录</Text>
-        </div>
-        <div className="flex items-center gap-3">
-          <Select
-            value={viewMode}
-            onChange={setViewMode}
-            options={[
-              { label: '按日', value: 'day' },
-              { label: '按月', value: 'month' },
-              { label: '按年', value: 'year' },
-              { label: '自定义', value: 'range' },
-            ]}
-            style={{ width: 100 }}
-          />
-          {renderDateSelector()}
-          <Button type="primary" icon={<PlusOutlined />} onClick={() => setModalVisible(true)}>
-            新增产品
-          </Button>
-        </div>
-      </div>
+    <PageContainer variant="detail">
+      <PageHeader
+        title={`${workshop} - 产品列表`}
+        subtitle="选择产品查看产量记录"
+        breadcrumbs={[
+          { label: '产品管理', href: '/production/product-output' },
+          { label: workshop },
+        ]}
+        actions={
+          <>
+            <Select
+              value={viewMode}
+              onChange={setViewMode}
+              options={[
+                { label: '按日', value: 'day' },
+                { label: '按月', value: 'month' },
+                { label: '按年', value: 'year' },
+                { label: '自定义', value: 'range' },
+              ]}
+              style={{ width: 100 }}
+            />
+            {renderDateSelector()}
+            <Button type="primary" icon={<PlusOutlined />} onClick={() => setModalVisible(true)}>
+              新增产品
+            </Button>
+          </>
+        }
+      />
 
       {loading ? (
-        <div className="flex items-center justify-center h-64">
+        <div className="flex h-64 items-center justify-center">
           <Spin size="large" />
         </div>
       ) : products.length === 0 ? (
@@ -364,10 +342,14 @@ export default function WorkshopProductsPage() {
                   ]}
                 >
                   <Card.Meta
-                    title={<Text strong style={{ fontSize: 16 }}>{product.name}</Text>}
+                    title={
+                      <Text strong style={{ fontSize: 16 }}>
+                        {product.name}
+                      </Text>
+                    }
                     description={product.description || '暂无描述'}
                   />
-                  <div className="mt-4 pt-3 border-t border-gray-100">
+                  <div className="mt-4 border-t border-[var(--border-subtle)] pt-3">
                     {renderStats(s)}
                   </div>
                 </Card>
@@ -400,6 +382,6 @@ export default function WorkshopProductsPage() {
           </Form.Item>
         </Form>
       </Modal>
-    </div>
+    </PageContainer>
   )
 }

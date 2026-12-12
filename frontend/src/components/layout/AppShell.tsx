@@ -1,16 +1,19 @@
 'use client'
 
-import { useEffect, useMemo, useState } from "react"
-import { App, Drawer } from "antd"
+import { useCallback, useEffect, useMemo, useRef, useState } from "react"
+import { Drawer, FloatButton, Grid, Layout, theme } from "antd"
 import { useQueryClient } from "@tanstack/react-query"
 import { usePathname } from "next/navigation"
 import { TopNav } from "./TopNav"
 import { PageViewTracker } from "./PageViewTracker"
 import { AppErrorBoundary } from "@/components/common/AppErrorBoundary"
 import { Sidebar } from "./Sidebar"
+import { AppBreadcrumb } from "./AppBreadcrumb"
+import { BreadcrumbProvider } from "./BreadcrumbContext"
 import { resolveMenus } from "@/lib/menu/resolve"
 import type { PermissionView } from "@/lib/permissions/modules"
 import type { User } from "@/types/user"
+import { useSidebarStore } from "@/stores/sidebar"
 
 interface AppShellProps {
   children: React.ReactNode
@@ -33,65 +36,130 @@ export function AppShell({
   avatarUrl,
   externalLinks = {},
 }: AppShellProps) {
-  const [sidebarOpen, setSidebarOpen] = useState(false)
+  const { collapsed } = useSidebarStore()
+  const { token } = theme.useToken()
   const queryClient = useQueryClient()
   const pathname = usePathname()
+  const mainRef = useRef<HTMLElement>(null)
+  const prevPathRef = useRef<string | null>(null)
+  const screens = Grid.useBreakpoint()
+  // 与 Sider / 顶栏按钮的 992px 媒体查询保持一致
+  const isDesktop = screens.lg ?? true
 
-  // 菜单树只解析一次：TopNav 与两处 Sidebar（桌面 + 移动抽屉）共用同一份结果，
-  // 以前每处各自 resolveMenus，同一次渲染里要算 3 遍。
+  // 抽屉开合由「请求 + 当时路径」派生：路径一变即自动失效，
+  // 避免在 effect 里同步 setState（React Compiler 的 set-state-in-effect 规则）。
+  const [drawerRequest, setDrawerRequest] = useState<{ open: boolean; path: string }>({
+    open: false,
+    path: pathname,
+  })
+  const isDrawerOpen = drawerRequest.open && drawerRequest.path === pathname && !isDesktop
+  const openDrawer = () => setDrawerRequest({ open: true, path: pathname })
+  const closeDrawer = () => setDrawerRequest({ open: false, path: pathname })
+
+  // 菜单树只解析一次：TopNav（全局搜索）与 Sidebar（桌面 + 移动抽屉）共用同一份结果
   const resolvedMenus = useMemo(
     () => resolveMenus(permissionView.menuConfig, new Set(permissionView.granted), permissionView.isSuperuser),
     [permissionView],
   )
 
-  // 切换账号（换 cookie 后服务端渲染出新 user.id）时，客户端 React Query 里可能
-  // 还留着上一个账号的 current-user / my-permissions。清空缓存，避免新账号沿用
-  // 旧权限渲染按钮与菜单，必须手动刷新才正常。
-  //
-  // 只有「缓存里确实有另一个账号」才清：首屏 current-user 往往还没拉取，
-  // 无条件 clear() 会把子组件刚挂载的查询（如顶栏待办）一并清掉，且不会自动重取。
+  // 切换账号（换 cookie 后服务端渲染出新 user.id）时清空客户端 React Query 缓存
   useEffect(() => {
-    const cached = queryClient.getQueryData<User | null>(['current-user'])
+    const cached = queryClient.getQueryData<User | null>(["current-user"])
     if (cached && cached.id !== userId) {
       queryClient.clear()
     }
   }, [userId, queryClient])
 
+  // 内容区是真实滚动容器；未挂载时退回 document.body，避免 BackTop 监听 window 却读不到滚动位置
+  const getScrollTarget = useCallback(
+    () => mainRef.current ?? document.body,
+    [],
+  )
+
+  // 路由切换时回到内容区顶部
+  useEffect(() => {
+    const prev = prevPathRef.current
+    prevPathRef.current = pathname
+    if (prev === null || prev === pathname) return
+    mainRef.current?.scrollTo({ top: 0 })
+  }, [pathname])
+
   return (
-    <App>
+    <>
       <PageViewTracker />
-      <div className="h-screen flex flex-col overflow-hidden">
+      <Layout style={{ height: "100dvh", overflow: "hidden" }}>
         <TopNav
           menus={resolvedMenus}
           userName={userName}
           avatarUrl={avatarUrl}
-          onMenuClick={() => setSidebarOpen(true)}
+          onMenuClick={openDrawer}
         />
-        <div className="flex flex-1 overflow-hidden">
-          {/* 桌面侧栏：md(≥768px) 显示；移动端由下方 Drawer 承载，用 CSS 决定显示避免首屏闪动 */}
-          <div className="hidden md:flex shrink-0 overflow-hidden">
-            <Sidebar permissionView={permissionView} menus={resolvedMenus} externalLinks={externalLinks} />
-          </div>
+
+        <Layout style={{ minHeight: 0 }}>
+          {/* 桌面侧栏：lg(≥992px) 显示，宽度取 antd 默认 200 / 折叠 80 */}
+          <Layout.Sider
+            width={200}
+            collapsedWidth={80}
+            collapsed={collapsed}
+            trigger={null}
+            theme="light"
+            className="hidden min-[992px]:block"
+            // 侧栏与内容区之间用浅灰细线区分（移动端为抽屉，不参与该分隔）；
+            // overflow 放开 + zIndex 抬升，让折叠把手能越出侧栏右缘浮在内容区之上
+            style={{
+              overflow: "visible",
+              zIndex: 1,
+              background: "var(--bg-sidebar)",
+              borderInlineEnd: `1px solid ${token.colorBorderSecondary}`,
+            }}
+          >
+            <Sidebar
+              permissionView={permissionView}
+              menus={resolvedMenus}
+              externalLinks={externalLinks}
+              collapsible
+            />
+          </Layout.Sider>
+
+          {/* 移动端抽屉侧边栏 */}
           <Drawer
             placement="left"
-            open={sidebarOpen}
-            onClose={() => setSidebarOpen(false)}
-            styles={{ body: { padding: 0 }, wrapper: { width: 256 } }}
+            open={isDrawerOpen}
+            onClose={closeDrawer}
+            closable={false}
+            styles={{ body: { padding: 0 } }}
+            width={200}
           >
             <Sidebar
               permissionView={permissionView}
               menus={resolvedMenus}
               externalLinks={externalLinks}
               forceExpanded
-              onNavigate={() => setSidebarOpen(false)}
+              onClose={closeDrawer}
+              onNavigate={closeDrawer}
             />
           </Drawer>
-          <main className="flex-1 overflow-y-auto bg-[var(--color-surface)] p-3 md:p-6">
-            {/* 内容区局部兜底：组件渲染崩溃时保留侧边导航，并给统一中文错误页 + 重试 */}
-            <AppErrorBoundary resetKey={pathname}>{children}</AppErrorBoundary>
-          </main>
-        </div>
-      </div>
-    </App>
+
+          <Layout.Content
+            ref={mainRef as never}
+            style={{
+              minWidth: 0,
+              overflowY: "auto",
+              background: token.colorBgLayout,
+              position: "relative",
+            }}
+          >
+            <BreadcrumbProvider>
+              <div style={{ padding: 24 }}>
+                <AppBreadcrumb menus={resolvedMenus} />
+                {/* 内容区局部兜底：组件渲染崩溃时保留侧边导航，并给统一中文错误页 + 重试 */}
+                <AppErrorBoundary resetKey={pathname}>{children}</AppErrorBoundary>
+              </div>
+            </BreadcrumbProvider>
+            <FloatButton.BackTop target={getScrollTarget} visibilityHeight={360} />
+          </Layout.Content>
+        </Layout>
+      </Layout>
+    </>
   )
 }

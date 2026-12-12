@@ -20,8 +20,9 @@ for (const { path, name } of PROTECTED_ROUTES) {
   test(`${name} 未登录时重定向到登录页 (${path})`, async ({ page }) => {
     await page.goto(path)
     await expect(page).toHaveURL(/\/login/)
+    // 登录页改版后 h1 为「欢迎回来智合平台」，此处同步真实文案（仍断言 h1 可见）
     await expect(
-      page.getByRole('heading', { name: '工厂管理平台' }),
+      page.getByRole('heading', { name: '欢迎回来智合平台' }),
     ).toBeVisible()
   })
 }

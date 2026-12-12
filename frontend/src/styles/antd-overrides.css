@@ -1,0 +1,27 @@
+/**
+ * antd 样式覆盖的唯一批准入口（frontend/DESIGN.md §12 第 9 条）。
+ *
+ * 准入标准：antd 组件 token 表达不了的「形态」才允许写在这里，且必须注明原因。
+ * 能用 theme.components 表达的一律走 `lib/design/antd-theme.ts`，不要搬到这里。
+ *
+ * 当前只有一条：
+ *   侧栏当前项左侧 3px 渐变指示条 —— antd 的 `activeBarWidth` 只支持纯色边框，
+ *   渐变必须用伪元素背景图实现；`::after` 在 activeBarWidth=0 时是空占位，可安全接管。
+ */
+
+/* 侧栏当前项：3px 渐变指示条（不只靠底色区分）+ 加粗 */
+.ant-menu-inline .ant-menu-item.ant-menu-item-selected::after {
+  inset-block: 8px;
+  inset-inline-start: 0;
+  inset-inline-end: auto;
+  width: 3px;
+  border: 0;
+  border-radius: 999px;
+  background-image: var(--brand-indicator-gradient);
+  opacity: 1;
+  transform: none;
+}
+
+.ant-menu-inline .ant-menu-item.ant-menu-item-selected {
+  font-weight: 600;
+}

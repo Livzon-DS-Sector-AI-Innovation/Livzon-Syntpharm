@@ -32,13 +32,8 @@ export interface DataUnavailableProps {
   description?: string
   /** 原始异常：仅用于展示错误编号，不会展示其英文原文 */
   error?: unknown
-  /**
-   * 重试回调，通常传 React Query 的 `refetch`。
-   *
-   * 服务端组件无法向客户端组件传函数（不可序列化），这类调用点省略即可，
-   * 组件内退化为整页刷新。
-   */
-  onRetry?: () => void
+  /** 重试回调，通常传 React Query 的 `refetch` */
+  onRetry: () => void
   /** 紧凑模式：用于表格内嵌 / `Table.locale.emptyText`，而非整块区域 */
   compact?: boolean
   /** 额外类名，用于局部间距微调 */
@@ -59,8 +54,6 @@ export function DataUnavailable({
   compact = false,
   className,
 }: DataUnavailableProps) {
-  // 服务端组件里没法传回调，退化为整页刷新；客户端调用方仍走各自的 refetch
-  const handleRetry = onRetry ?? (() => window.location.reload())
   // 只取编号：异常原文（可能是英文/SQL）一律不上屏
   const traceId = error === undefined ? undefined : normalizeError(error).traceId
 
@@ -71,11 +64,15 @@ export function DataUnavailable({
           .filter(Boolean)
           .join(' ')}
       >
-        <ExclamationCircleOutlined style={{ fontSize: 20, color: '#faad14' }} />
-        <span className="text-[13px] text-gray-600">{title}</span>
-        <span className="text-[12px] text-gray-400">{description}</span>
-        {traceId && <span className="text-[12px] text-gray-400">{`${TRACE_LABEL}：${traceId}`}</span>}
-        <Button size="small" onClick={handleRetry}>
+        <ExclamationCircleOutlined style={{ fontSize: 'var(--fs-dialog)', color: 'var(--sem-warning)' }} />
+        <span className="text-sm font-medium text-[var(--color-text-primary)]">{title}</span>
+        <span className="text-xs text-[var(--color-text-secondary)]">{description}</span>
+        {traceId && (
+          <span className="font-mono text-xs text-[var(--color-text-tertiary)]">
+            {`${TRACE_LABEL}：${traceId}`}
+          </span>
+        )}
+        <Button size="small" onClick={onRetry}>
           {RETRY_LABEL}
         </Button>
       </div>
@@ -89,12 +86,16 @@ export function DataUnavailable({
       subTitle={
         <>
           <span>{description}</span>
-          {traceId && <div className="mt-1 text-[12px]">{`${TRACE_LABEL}：${traceId}`}</div>}
+          {traceId && (
+            <div className="font-mono mt-1 text-xs text-[var(--color-text-tertiary)]">
+              {`${TRACE_LABEL}：${traceId}`}
+            </div>
+          )}
         </>
       }
       className={className}
       extra={
-        <Button type="primary" onClick={handleRetry}>
+        <Button type="primary" onClick={onRetry}>
           {RETRY_LABEL}
         </Button>
       }

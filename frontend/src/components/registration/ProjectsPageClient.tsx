@@ -47,7 +47,7 @@ import {
 } from '@/actions/registration'
 import { fetchDrugs } from '@/lib/api/client/registration'
 import type { PreStage, ProjectCreatePayload, RegistrationProject } from '@/types/registration'
-import { RemoteUserSelect } from '@/components/common/RemoteUserSelect'
+import PersonSelect from '@/components/common/PersonSelect'
 import { DataUnavailable } from '@/components/common/DataUnavailable'
 import { PROJECT_STATUS_OPTIONS, isPostAcceptance, projectStatusMeta } from './projectStatus'
 import { RegistrationPageHeader } from './RegistrationPageHeader'
@@ -931,7 +931,7 @@ export function ProjectsPageClient() {
                 // 人员选择统一存 UUID；姓名快照由后端按 owner_id 回填
                 getValueFromEvent={(person: { id: string; name: string } | null) => person?.id ?? null}
               >
-                <RemoteUserSelect placeholder="选择负责人" allowClear feishuBoundOnly={false} />
+                <PersonSelect placeholder="选择负责人" allowClear feishuBoundOnly={false} />
               </Form.Item>
             </div>
 

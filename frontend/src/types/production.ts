@@ -42,33 +42,34 @@ export enum OperationType {
   PACKAGING = 'packaging',
 }
 
+// 状态的颜色语义（tone）统一在 `@/lib/production/status-map`，此处只保留业务文案
 export const BATCH_STATUS_OPTIONS = [
-  { value: BatchStatus.DRAFT, label: '草稿', color: 'default' },
-  { value: BatchStatus.RELEASED, label: '已下达', color: 'blue' },
-  { value: BatchStatus.IN_PROGRESS, label: '执行中', color: 'processing' },
-  { value: BatchStatus.COMPLETED, label: '已完成', color: 'success' },
-  { value: BatchStatus.CANCELLED, label: '已取消', color: 'error' },
+  { value: BatchStatus.DRAFT, label: '草稿' },
+  { value: BatchStatus.RELEASED, label: '已下达' },
+  { value: BatchStatus.IN_PROGRESS, label: '执行中' },
+  { value: BatchStatus.COMPLETED, label: '已完成' },
+  { value: BatchStatus.CANCELLED, label: '已取消' },
 ]
 
 export const PLAN_STATUS_OPTIONS = [
-  { value: PlanStatus.DRAFT, label: '草稿', color: 'default' },
-  { value: PlanStatus.APPROVED, label: '已批准', color: 'blue' },
-  { value: PlanStatus.EXECUTING, label: '执行中', color: 'processing' },
-  { value: PlanStatus.COMPLETED, label: '已完成', color: 'success' },
+  { value: PlanStatus.DRAFT, label: '草稿' },
+  { value: PlanStatus.APPROVED, label: '已批准' },
+  { value: PlanStatus.EXECUTING, label: '执行中' },
+  { value: PlanStatus.COMPLETED, label: '已完成' },
 ]
 
 export const PROCESS_SPEC_STATUS_OPTIONS = [
-  { value: ProcessSpecStatus.DRAFT, label: '草稿', color: 'default' },
-  { value: ProcessSpecStatus.APPROVED, label: '已批准', color: 'blue' },
-  { value: ProcessSpecStatus.EFFECTIVE, label: '已生效', color: 'success' },
-  { value: ProcessSpecStatus.ARCHIVED, label: '已归档', color: 'warning' },
+  { value: ProcessSpecStatus.DRAFT, label: '草稿' },
+  { value: ProcessSpecStatus.APPROVED, label: '已批准' },
+  { value: ProcessSpecStatus.EFFECTIVE, label: '已生效' },
+  { value: ProcessSpecStatus.ARCHIVED, label: '已归档' },
 ]
 
 export const TASK_STATUS_OPTIONS = [
-  { value: TaskStatus.PENDING, label: '待执行', color: 'default' },
-  { value: TaskStatus.ASSIGNED, label: '已分配', color: 'blue' },
-  { value: TaskStatus.IN_PROGRESS, label: '执行中', color: 'processing' },
-  { value: TaskStatus.COMPLETED, label: '已完成', color: 'success' },
+  { value: TaskStatus.PENDING, label: '待执行' },
+  { value: TaskStatus.ASSIGNED, label: '已分配' },
+  { value: TaskStatus.IN_PROGRESS, label: '执行中' },
+  { value: TaskStatus.COMPLETED, label: '已完成' },
 ]
 
 export const OPERATION_TYPE_OPTIONS = [

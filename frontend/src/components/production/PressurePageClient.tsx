@@ -2,18 +2,7 @@
 
 import { useEffect, useState } from 'react'
 import { useRouter } from 'next/navigation'
-import {
-  Card,
-  Row,
-  Col,
-  Statistic,
-  Tag,
-  Typography,
-  Space,
-  Spin,
-  Table,
-} from 'antd'
-import type { ColumnsType } from 'antd/es/table'
+import { Spin } from 'antd'
 import {
   FormOutlined,
   CameraOutlined,
@@ -22,10 +11,22 @@ import {
   AuditOutlined,
   ArrowRightOutlined,
 } from '@ant-design/icons'
+import {
+  DataTable,
+  PageContainer,
+  PageHeader,
+  SectionCard,
+  StatCard,
+  StatRow,
+  StatusBadge,
+  type DataTableColumn,
+} from '@/components/ui'
 import { getPressureDashboard, getMergedPressureRecords } from '@/actions/pressure'
 import type { DashboardStats, MergedPressureRow } from '@/types/pressure'
-
-const { Title, Text } = Typography
+import {
+  PRESSURE_AUDIT_STATUS,
+  productionStatusMeta,
+} from '@/lib/production/status-map'
 
 const menuItems = [
   {
@@ -33,38 +34,33 @@ const menuItems = [
     title: '数据记录',
     description: '压差记录查看、筛选、导出',
     icon: <UnorderedListOutlined />,
-    color: '#5645d4',
   },
   {
     key: '/production/pressure/manual-input',
     title: '手动录入',
     description: '矩阵表格批量录入压差',
     icon: <FormOutlined />,
-    color: '#1aae39',
   },
   {
     key: '/production/pressure/ocr-input',
     title: 'OCR 识别',
     description: '拍照识别纸质记录',
     icon: <CameraOutlined />,
-    color: '#dd5b00',
   },
   {
     key: '/production/pressure/point-management',
     title: '位点管理',
     description: '维护位点编号与区域',
     icon: <EnvironmentOutlined />,
-    color: '#e03131',
   },
   {
     key: '/production/pressure/audit',
     title: '审核管理',
     description: '审核/驳回压差记录',
     icon: <AuditOutlined />,
-    color: '#8b5cf6',
   },
-
 ]
+
 export function PressurePageClient() {
   const router = useRouter()
   const [stats, setStats] = useState<DashboardStats>({
@@ -98,22 +94,12 @@ export function PressurePageClient() {
     }
   }
 
-  const getStatusTag = (status: string) => {
-    const map: Record<string, { color: string; label: string }> = {
-      pending: { color: 'warning', label: '待审核' },
-      approved: { color: 'success', label: '已通过' },
-      rejected: { color: 'error', label: '已驳回' },
-    }
-    const config = map[status] || { color: 'default', label: status }
-    return <Tag color={config.color}>{config.label}</Tag>
-  }
-
-  const recentColumns: ColumnsType<MergedPressureRow> = [
+  const recentColumns: DataTableColumn<MergedPressureRow>[] = [
     {
       title: '位点编号',
       dataIndex: 'point_id',
       key: 'point_id',
-      render: (text: string) => <Text strong>{text}</Text>,
+      mono: true,
     },
     {
       title: '区域',
@@ -124,22 +110,23 @@ export function PressurePageClient() {
       title: '日期',
       dataIndex: 'date',
       key: 'date',
+      mono: true,
     },
     {
       title: '状态',
       dataIndex: 'status',
       key: 'status',
       width: 80,
-      render: (status: string) => getStatusTag(status),
+      render: (status: string) => {
+        const meta = productionStatusMeta(PRESSURE_AUDIT_STATUS, status)
+        return <StatusBadge tone={meta.tone}>{meta.label}</StatusBadge>
+      },
     },
   ]
 
   return (
-    <div className="space-y-6">
-      <div>
-        <Title level={4} className="mb-1">压差统计</Title>
-        <Text type="secondary">车间压差巡检记录管理</Text>
-      </div>
+    <PageContainer variant="dashboard">
+      <PageHeader title="压差统计" subtitle="车间压差巡检记录管理" />
 
       {loading ? (
         <div className="flex justify-center py-12">
@@ -147,106 +134,68 @@ export function PressurePageClient() {
         </div>
       ) : (
         <>
-          <Row gutter={16}>
-            <Col span={8}>
-              <Card variant="borderless" className="shadow-sm">
-                <Statistic
-                  title="今日记录"
-                  value={stats.today_count}
-                  styles={{ content: { color: '#5645d4'  } }}
-                />
-              </Card>
-            </Col>
-            <Col span={8}>
-              <Card variant="borderless" className="shadow-sm">
-                <Statistic
-                  title="待审核"
-                  value={stats.pending_count}
-                  styles={{ content: { color: '#dd5b00'  } }}
-                />
-              </Card>
-            </Col>
-            <Col span={8}>
-              <Card variant="borderless" className="shadow-sm">
-                <Statistic
-                  title="最后记录时间"
-                  value={
-                    stats.last_record_time
-                      ? new Date(stats.last_record_time).toLocaleString('zh-CN')
-                      : '暂无'
-                  }
-                  styles={{ content: { fontSize: 16  } }}
-                />
-              </Card>
-            </Col>
-          </Row>
+          <StatRow columns={3}>
+            <StatCard label="今日记录" value={stats.today_count} tone="brand" />
+            <StatCard label="待审核" value={stats.pending_count} tone="warning" />
+            <StatCard
+              label="最后记录时间"
+              value={
+                stats.last_record_time
+                  ? new Date(stats.last_record_time).toLocaleString('zh-CN')
+                  : '暂无'
+              }
+            />
+          </StatRow>
 
-          <Row gutter={24}>
-            <Col span={14}>
-              <Card title="快速入口" variant="borderless" className="shadow-sm h-full">
-                <Row gutter={[16, 16]}>
+          <div className="grid grid-cols-1 gap-4 xl:grid-cols-5">
+            <div className="xl:col-span-3">
+              <SectionCard title="快速入口" className="h-full">
+                <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
                   {menuItems.map((item) => (
-                    <Col span={12} key={item.key}>
-                      <div
-                        className="p-4 rounded-lg border border-[var(--color-hairline)] hover:border-[var(--color-primary)] cursor-pointer transition-colors"
-                        onClick={() => router.push(item.key)}
-                      >
-                        <Space align="start">
-                          <div
-                            className="w-10 h-10 rounded-lg flex items-center justify-center text-white text-lg"
-                            style={{ backgroundColor: item.color }}
-                          >
-                            {item.icon}
-                          </div>
-                          <div>
-                            <Text strong className="block">{item.title}</Text>
-                            <Text type="secondary" className="text-xs">
-                              {item.description}
-                            </Text>
-                          </div>
-                          <ArrowRightOutlined className="text-[var(--color-muted)] ml-auto" />
-                        </Space>
-                      </div>
-                    </Col>
+                    <div
+                      key={item.key}
+                      className="flex cursor-pointer items-start gap-3 rounded-lg border border-[var(--border-subtle)] p-4 transition-colors hover:border-[var(--brand-primary)]"
+                      onClick={() => router.push(item.key)}
+                    >
+                      <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-[var(--brand-tint)] text-lg text-[var(--brand-primary)]">
+                        {item.icon}
+                      </span>
+                      <span className="min-w-0 flex-1">
+                        <span className="block font-medium text-[var(--text-primary)]">{item.title}</span>
+                        <span className="block text-xs text-[var(--text-secondary)]">{item.description}</span>
+                      </span>
+                      <ArrowRightOutlined className="mt-1 text-[var(--text-tertiary)]" />
+                    </div>
                   ))}
-                </Row>
-              </Card>
-            </Col>
+                </div>
+              </SectionCard>
+            </div>
 
-            <Col span={10}>
-              <Card
+            <div className="xl:col-span-2">
+              <SectionCard
                 title="最近记录"
-                variant="borderless"
-                className="shadow-sm h-full"
+                className="h-full"
                 extra={
-                  <a onClick={() => router.push('/production/pressure/records')}>
-                    查看全部
-                  </a>
+                  <a onClick={() => router.push('/production/pressure/records')}>查看全部</a>
                 }
               >
-                {recentRecords.length > 0 ? (
-                  <Table
-                    columns={recentColumns}
-                    dataSource={recentRecords}
-                    rowKey={(r) => `${r.point_id}-${r.date}`}
-                    size="small"
-                    pagination={false}
-                    className="cursor-pointer"
-                    onRow={(_record) => ({
-                      onClick: () =>
-                        router.push('/production/pressure/records'),
-                    })}
-                  />
-                ) : (
-                  <div className="text-center py-8 text-[var(--color-muted)]">
-                    暂无记录数据
-                  </div>
-                )}
-              </Card>
-            </Col>
-          </Row>
+                <DataTable<MergedPressureRow>
+                  tableId="production-recent-pressure-records"
+                  columns={recentColumns}
+                  dataSource={recentRecords}
+                  rowKey={(r) => `${r.point_id}-${r.date}`}
+                  pagination={false}
+                  showTools={false}
+                  className="cursor-pointer"
+                  onRow={() => ({
+                    onClick: () => router.push('/production/pressure/records'),
+                  })}
+                />
+              </SectionCard>
+            </div>
+          </div>
         </>
       )}
-    </div>
+    </PageContainer>
   )
 }

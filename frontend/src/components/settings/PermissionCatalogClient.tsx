@@ -2,22 +2,29 @@
 
 import { useState } from 'react'
 import { useQuery } from '@tanstack/react-query'
-import { Empty, Input, Table, Tabs, Tag, Typography } from 'antd'
+import { Empty, Tabs, Tag } from 'antd'
 import { fetchApiBindings, fetchPermissions } from '@/actions/permission'
 import type { PermissionItem } from '@/types/permission'
-import { SettingsListCard } from './SettingsListCard'
+import { DataTable, FieldHint, StatusBadge, type DataTableColumn } from '@/components/ui'
+import { PERMISSION_STATUS } from './statusMeta'
 
-const { Text } = Typography
+interface ApiBindingItem {
+  id: string
+  method: string
+  route_template: string
+  permission_code: string | null
+  scope_required: boolean
+}
 
 function PermissionTable() {
   const [keyword, setKeyword] = useState('')
-  const { data: permissions = [], isLoading } = useQuery({
+  const { data: permissions = [], isLoading, error } = useQuery({
     queryKey: ['permission-catalog'],
     queryFn: fetchPermissions,
   })
 
-  const columns = [
-    { title: '权限码', dataIndex: 'code', width: 260 },
+  const columns: DataTableColumn<PermissionItem>[] = [
+    { title: '权限码', dataIndex: 'code', width: 260, mono: true },
     { title: '名称', dataIndex: 'name', width: 160 },
     // 模块/资源/动作三列展示中文，中文由后端从注册表派生；
     // registry 已退役但库里仍存在的历史码没有中文，回退英文原值而不是留空
@@ -43,9 +50,10 @@ function PermissionTable() {
       title: '状态',
       dataIndex: 'status',
       width: 100,
-      render: (v: string) => (
-        <Tag color={v === 'active' ? 'success' : 'default'}>{v === 'active' ? '启用' : '已退役'}</Tag>
-      ),
+      render: (v: string) => {
+        const meta = PERMISSION_STATUS[v as keyof typeof PERMISSION_STATUS]
+        return <StatusBadge tone={meta?.tone ?? 'neutral'}>{meta?.label ?? v}</StatusBadge>
+      },
     },
     { title: '说明', dataIndex: 'description', render: (v: string | null) => v || '-' },
   ]
@@ -61,63 +69,48 @@ function PermissionTable() {
     : permissions
 
   return (
-    <SettingsListCard
-      toolbar={
-        <div className="flex w-full flex-wrap items-center justify-between gap-3">
-          <div className="w-full md:w-[320px]">
-            <Input.Search
-              allowClear
-              placeholder="搜索权限码、名称、模块、资源"
-              style={{ width: '100%' }}
-              value={keyword}
-              onChange={(event) => setKeyword(event.target.value)}
-            />
-          </div>
-          <Text className="text-[12px] text-[var(--color-steel)]">
-            共 {permissions.length} 条，筛选后 {visiblePermissions.length} 条
-          </Text>
-        </div>
-      }
-    >
-      <Table
-        columns={columns}
-        dataSource={visiblePermissions}
-        rowKey="id"
-        loading={isLoading}
-        scroll={{ x: 1000 }}
-        pagination={{
-          pageSize: 20,
-          showSizeChanger: true,
-          showTotal: (t) => `共 ${t} 条`,
-        }}
-        locale={{
-          emptyText: query ? (
-            <Empty image={Empty.PRESENTED_IMAGE_SIMPLE} description="没有匹配的权限码，换个关键词试试" />
-          ) : (
-            <Empty image={Empty.PRESENTED_IMAGE_SIMPLE} description="权限目录还没有数据" />
-          ),
-        }}
-      />
-    </SettingsListCard>
+    <DataTable<PermissionItem>
+      tableId="settings-permission-catalog"
+      columns={columns}
+      dataSource={visiblePermissions}
+      rowKey="id"
+      loading={isLoading}
+      error={error}
+      search={{ value: keyword, onChange: setKeyword, placeholder: '搜索权限码、名称、模块、资源' }}
+      headerMeta={`共 ${permissions.length} 条，筛选后 ${visiblePermissions.length} 条`}
+      pagination={{ pageSize: 20 }}
+      locale={{
+        emptyText: query ? (
+          <Empty image={Empty.PRESENTED_IMAGE_SIMPLE} description="没有匹配的权限码，换个关键词试试" />
+        ) : (
+          <Empty image={Empty.PRESENTED_IMAGE_SIMPLE} description="权限目录还没有数据" />
+        ),
+      }}
+    />
   )
 }
 
 function ApiBindingTable() {
   const [keyword, setKeyword] = useState('')
-  const { data: bindings = [], isLoading } = useQuery({
+  const { data: bindings = [], isLoading, error } = useQuery({
     queryKey: ['permission-api-bindings'],
     queryFn: fetchApiBindings,
   })
 
-  const columns = [
-    { title: '方法', dataIndex: 'method', width: 90, render: (v: string) => <Tag color="geekblue">{v}</Tag> },
-    { title: '路由模板', dataIndex: 'route_template', width: 360 },
-    { title: '权限码', dataIndex: 'permission_code', width: 240 },
+  const columns: DataTableColumn<ApiBindingItem>[] = [
+    {
+      title: '方法',
+      dataIndex: 'method',
+      width: 90,
+      render: (v: string) => <Tag color="geekblue">{v}</Tag>,
+    },
+    { title: '路由模板', dataIndex: 'route_template', width: 360, mono: true },
+    { title: '权限码', dataIndex: 'permission_code', width: 240, mono: true },
     {
       title: '需数据范围',
       dataIndex: 'scope_required',
       width: 110,
-      render: (v: boolean) => (v ? <Tag color="warning">是</Tag> : '-'),
+      render: (v: boolean) => (v ? <StatusBadge tone="warning">是</StatusBadge> : '-'),
     },
   ]
 
@@ -132,44 +125,24 @@ function ApiBindingTable() {
     : bindings
 
   return (
-    <SettingsListCard
-      toolbar={
-        <div className="flex w-full flex-wrap items-center justify-between gap-3">
-          <div className="w-full md:w-[320px]">
-            <Input.Search
-              allowClear
-              placeholder="搜索路由模板、权限码"
-              style={{ width: '100%' }}
-              value={keyword}
-              onChange={(event) => setKeyword(event.target.value)}
-            />
-          </div>
-          <Text className="text-[12px] text-[var(--color-steel)]">
-            共 {bindings.length} 条，筛选后 {visibleBindings.length} 条
-          </Text>
-        </div>
-      }
-    >
-      <Table
-        columns={columns}
-        dataSource={visibleBindings}
-        rowKey="id"
-        loading={isLoading}
-        scroll={{ x: 900 }}
-        pagination={{
-          pageSize: 20,
-          showSizeChanger: true,
-          showTotal: (t) => `共 ${t} 条`,
-        }}
-        locale={{
-          emptyText: query ? (
-            <Empty image={Empty.PRESENTED_IMAGE_SIMPLE} description="没有匹配的接口绑定" />
-          ) : (
-            <Empty image={Empty.PRESENTED_IMAGE_SIMPLE} description="还没有登记接口绑定" />
-          ),
-        }}
-      />
-    </SettingsListCard>
+    <DataTable<ApiBindingItem>
+      tableId="settings-permission-api-bindings"
+      columns={columns}
+      dataSource={visibleBindings}
+      rowKey="id"
+      loading={isLoading}
+      error={error}
+      search={{ value: keyword, onChange: setKeyword, placeholder: '搜索路由模板、权限码' }}
+      headerMeta={`共 ${bindings.length} 条，筛选后 ${visibleBindings.length} 条`}
+      pagination={{ pageSize: 20 }}
+      locale={{
+        emptyText: query ? (
+          <Empty image={Empty.PRESENTED_IMAGE_SIMPLE} description="没有匹配的接口绑定" />
+        ) : (
+          <Empty image={Empty.PRESENTED_IMAGE_SIMPLE} description="还没有登记接口绑定" />
+        ),
+      }}
+    />
   )
 }
 
@@ -177,10 +150,8 @@ export default function PermissionCatalogClient() {
   return (
     <div className="space-y-4">
       <div>
-        <h2 className="m-0 text-[20px] font-semibold text-[var(--color-charcoal)]">权限目录</h2>
-        <p className="m-0 mt-1 text-[13px] text-[var(--color-steel)]">
-          代码注册表为唯一权威，本页只读展示。权限码一经发布不可删除、只能退役。
-        </p>
+        <h2 className="m-0 text-[length:var(--fs-title)] font-semibold text-[var(--color-charcoal)]">权限目录</h2>
+        <FieldHint className="mt-1">代码注册表为唯一权威，本页只读展示。权限码一经发布不可删除、只能退役。</FieldHint>
       </div>
 
       <Tabs

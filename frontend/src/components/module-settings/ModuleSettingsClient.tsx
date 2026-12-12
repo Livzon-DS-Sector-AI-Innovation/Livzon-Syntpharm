@@ -2,19 +2,9 @@
 
 import { useAppError } from '@/components/common/AppErrorProvider'
 import { formatError } from '@/lib/errors'
-import { useMemo,
-  useState } from 'react'
-import { useQuery,
-  useQueryClient } from '@tanstack/react-query'
-import {
-  Button,
-  Empty,
-  Input,
-  Skeleton,
-  Switch,
-  Tag,
-  Tooltip,
-} from 'antd'
+import { useMemo, useState } from 'react'
+import { useQuery, useQueryClient } from '@tanstack/react-query'
+import { Button, Empty, Input, Skeleton, Switch, Tooltip } from 'antd'
 import {
   DownloadOutlined,
   ReloadOutlined,
@@ -26,7 +16,8 @@ import { batchUpdateModuleSettings, getModuleSettings } from '@/actions/module-s
 import type { ModuleSetting } from '@/types/module-settings'
 import { usePermission } from '@/hooks/usePermission'
 import { PERM } from '@/lib/permissions/codes'
-import { BatchResultModal, SettingsListCard, SettingsPageHeader, type BatchResult } from '@/components/settings'
+import { BatchResultModal, type BatchResult } from '@/components/settings'
+import { FieldHint, PageContainer, PageHeader, SectionCard } from '@/components/ui'
 import BatchToggleModal from './BatchToggleModal'
 import ImportSettingsModal from './ImportSettingsModal'
 import RuntimeSettingGroups from './RuntimeSettingGroups'
@@ -127,80 +118,75 @@ export default function ModuleSettingsClient({
     message.success('已导出配置（密钥类不含明文），可用于备份或导入到其它环境')
   }
 
-  return (
-    <div className={embedded ? '' : 'settings-scope settings-enter mx-auto max-w-[1320px] md:px-6 md:py-6'}>
-      {embedded ? null : <SettingsPageHeader title={`${moduleName}配置`} description={moduleDescription} />}
+  const countMeta = `共 ${settings.length} 项${filtering ? ` · 筛选出 ${visibleCount} 项` : ''}${
+    adjustedCount > 0 ? ` · ${adjustedCount} 项已调整` : ''
+  }`
 
-      <SettingsListCard
+  const body = (
+    <>
+      {embedded ? null : <PageHeader title={`${moduleName}配置`} subtitle={moduleDescription} />}
+
+      <SectionCard
         title="可调参数"
+        meta={countMeta}
         className="settings-region-card"
         extra={
-          <span className="text-[12px] text-[var(--color-steel)]">
-            共 {settings.length} 项
-            {filtering ? ` · 筛选出 ${visibleCount} 项` : ''}
-            {adjustedCount > 0 ? ` · ${adjustedCount} 项已调整` : ''}
-          </span>
-        }
-        toolbar={
-          <div className="flex w-full flex-wrap items-center gap-2">
-            <Input
-              allowClear
-              prefix={<SearchOutlined className="text-[var(--color-stone)]" />}
-              placeholder="搜索配置名称、键名或说明"
-              value={query.keyword}
-              onChange={(event) => setQuery((prev) => ({ ...prev, keyword: event.target.value }))}
-              style={{ width: 260 }}
-            />
-            <Tooltip title="只看被人工修改过的配置项">
-              <span className="flex items-center gap-2 text-[12px] text-[var(--color-steel)]">
-                <Switch
-                  size="small"
-                  checked={query.onlyAdjusted}
-                  onChange={(checked) => setQuery((prev) => ({ ...prev, onlyAdjusted: checked }))}
-                />
-                只看已调整
-              </span>
+          <div className="flex flex-wrap items-center gap-2">
+            <Button icon={<ReloadOutlined />} onClick={() => void refresh()} aria-label="刷新配置" />
+            <Tooltip title="导出为文件，可备份或拿到其它环境导入（密钥类不含明文）">
+              <Button icon={<DownloadOutlined />} onClick={exportJson} disabled={settings.length === 0}>
+                导出配置
+              </Button>
             </Tooltip>
-            <div className="ml-auto flex items-center gap-2">
-              <Tooltip title="重新拉取最新配置">
-                <Button icon={<ReloadOutlined />} onClick={() => void refresh()} />
-              </Tooltip>
-              <Tooltip title="导出为文件，可备份或拿到其它环境导入（密钥类不含明文）">
-                <Button icon={<DownloadOutlined />} onClick={exportJson} disabled={settings.length === 0}>
-                  导出配置
-                </Button>
-              </Tooltip>
-              {canManage && (
-                <Tooltip title="从导出文件恢复，导入前会先逐条比对">
-                  <Button
-                    icon={<UploadOutlined />}
-                    disabled={settings.length === 0}
-                    onClick={() => setImportOpen(true)}
-                  >
-                    导入配置
-                  </Button>
-                </Tooltip>
-              )}
-              {canManage && (
+            {canManage && (
+              <Tooltip title="从导出文件恢复，导入前会先逐条比对">
                 <Button
-                  icon={<ThunderboltOutlined />}
-                  disabled={switches.length === 0}
-                  onClick={() => setBatchOpen(true)}
+                  icon={<UploadOutlined />}
+                  disabled={settings.length === 0}
+                  onClick={() => setImportOpen(true)}
                 >
-                  批量启停
+                  导入配置
                 </Button>
-              )}
-            </div>
+              </Tooltip>
+            )}
+            {canManage && (
+              <Button
+                icon={<ThunderboltOutlined />}
+                disabled={switches.length === 0}
+                onClick={() => setBatchOpen(true)}
+              >
+                批量启停
+              </Button>
+            )}
           </div>
         }
       >
+        <div className="mb-4 flex flex-wrap items-center gap-3">
+          <Input
+            allowClear
+            prefix={<SearchOutlined className="text-[var(--color-stone)]" />}
+            placeholder="搜索配置名称、键名或说明"
+            value={query.keyword}
+            onChange={(event) => setQuery((prev) => ({ ...prev, keyword: event.target.value }))}
+            style={{ width: 260 }}
+          />
+          <span className="flex items-center gap-2 text-[length:var(--fs-caption)] text-[var(--color-steel)]">
+            <Switch
+              size="small"
+              checked={query.onlyAdjusted}
+              onChange={(checked) => setQuery((prev) => ({ ...prev, onlyAdjusted: checked }))}
+            />
+            只看已调整
+          </span>
+        </div>
+
         {isLoading ? (
           <Skeleton active paragraph={{ rows: 6 }} className="py-4" />
         ) : settings.length === 0 ? (
           <Empty
             className="py-10"
             description={
-              <div className="text-[13px] text-[var(--color-steel)]">
+              <div className="text-[length:var(--fs-body)] text-[var(--color-steel)]">
                 <div className="text-[var(--color-charcoal)]">本模块还没有可调参数</div>
                 <div className="mt-1">
                   新增配置项请联系系统管理员在「系统配置」中登记；登记后会自动出现在这里。
@@ -212,7 +198,7 @@ export default function ModuleSettingsClient({
           <Empty
             className="py-10"
             description={
-              <div className="text-[13px] text-[var(--color-steel)]">
+              <div className="text-[length:var(--fs-body)] text-[var(--color-steel)]">
                 <div className="text-[var(--color-charcoal)]">没有符合条件的配置项</div>
                 <div className="mt-1">试试换一个关键词，或清空搜索条件。</div>
               </div>
@@ -229,12 +215,11 @@ export default function ModuleSettingsClient({
             onGroupBatch={(targets, value) => void runBatch(targets, value)}
           />
         )}
-      </SettingsListCard>
+      </SectionCard>
 
-      <div className="mt-4 flex items-center gap-2 text-[12px] text-[var(--color-steel)]">
-        <Tag className="!mr-0">提示</Tag>
+      <FieldHint className="mt-4">
         改完保存立即生效，不确定的项建议先「导出配置」备份；密钥类只显示掩码，需要时单独重新填写。
-      </div>
+      </FieldHint>
 
       {batchOpen && (
         <BatchToggleModal
@@ -255,6 +240,8 @@ export default function ModuleSettingsClient({
       )}
 
       <BatchResultModal result={result} onClose={() => setResult(null)} />
-    </div>
+    </>
   )
+
+  return embedded ? body : <PageContainer variant="list" className="settings-scope">{body}</PageContainer>
 }

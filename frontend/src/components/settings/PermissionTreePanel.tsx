@@ -63,7 +63,7 @@ function NodeTitle({ node }: { node: PermissionTreeNode }) {
         <span className={node.disabled ? 'text-[var(--color-muted)]' : 'font-medium'}>
           {node.title}
           {node.disabled && (
-            <Text className="ml-2 text-[12px] text-[var(--color-muted)]">待接入</Text>
+            <Text className="ml-2 text-[length:var(--fs-caption)] text-[var(--color-muted)]">待接入</Text>
           )}
         </span>
       </Tooltip>
@@ -71,14 +71,14 @@ function NodeTitle({ node }: { node: PermissionTreeNode }) {
   }
   // 权限叶子双行：中文名 + 中文说明，界面上不出现英文权限码（点接口数才在浮层里看到）
   return (
-    <div className="flex flex-col justify-center py-[2px]">
+    <div className="flex flex-col justify-center py-1">
       <div className="flex items-center">
-        <span className="text-[13px] font-medium text-[var(--color-ink)]">{node.title}</span>
+        <span className="text-[length:var(--fs-body)] font-medium text-[var(--color-ink)]">{node.title}</span>
         <PermissionApiBindingPopover code={node.code ?? ''} count={node.binding_count ?? 0} />
       </div>
       <div className="max-w-[560px]">
         <span
-          className="block truncate text-[12px] text-[var(--color-steel)]"
+          className="block truncate text-[length:var(--fs-caption)] text-[var(--color-steel)]"
           title={node.description ?? undefined}
         >
           {node.description}
@@ -138,7 +138,7 @@ export default function PermissionTreePanel({
         <Button size="small" disabled={disabled} onClick={() => onChange?.([])}>
           清空
         </Button>
-        <Text className="text-[12px] text-[var(--color-steel)]">
+        <Text className="text-[length:var(--fs-caption)] text-[var(--color-steel)]">
           已选 {value.length} / {allCodes.length} 项
         </Text>
       </div>

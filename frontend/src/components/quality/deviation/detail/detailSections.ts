@@ -50,25 +50,25 @@ export interface SectionTone {
  * 导航 chip 统一主色：chip 表达的是「当前位置」，与板块是否待办无关，
  * 因此两套 tone 共用同一组 chip 样式。
  */
-const CHIP_ACTIVE = 'border-[#5645D4] bg-[#5645D4]'
-const CHIP_HOVER_BORDER = 'hover:border-[#5645D4]'
-const CHIP_HOVER_TEXT = 'group-hover:text-[#5645D4]'
+const CHIP_ACTIVE = 'border-[var(--brand-primary)] bg-[var(--brand-primary)]'
+const CHIP_HOVER_BORDER = 'hover:border-[var(--brand-primary)]'
+const CHIP_HOVER_TEXT = 'group-hover:text-[var(--brand-primary)]'
 
 /** 常态：中性灰，只做区域分隔，不抢注意力 */
 export const SECTION_TONE: SectionTone = {
   bar: 'bg-[var(--color-hairline-strong)]',
   headerBg: 'bg-[var(--color-surface-soft)]',
-  iconBox: 'bg-[#ECEEF1] text-[#6B7280]',
+  iconBox: 'bg-[var(--color-fill)] text-[var(--text-secondary)]',
   chipActive: CHIP_ACTIVE,
   chipHoverBorder: CHIP_HOVER_BORDER,
   chipHoverText: CHIP_HOVER_TEXT,
 }
 
-/** 待办：主色紫，语义是「当前登录人需要在这里动手」 */
+/** 待办：主色，语义是「当前登录人需要在这里动手」（DESIGN.md §3.4 判例 1：待办 = brand） */
 export const PENDING_TONE: SectionTone = {
-  bar: 'bg-[#5645D4]',
-  headerBg: 'bg-[#F6F4FE]',
-  iconBox: 'bg-[#EBE8FB] text-[#5645D4]',
+  bar: 'bg-[var(--brand-primary)]',
+  headerBg: 'bg-[var(--brand-tint)]',
+  iconBox: 'bg-[var(--brand-tint)] text-[var(--brand-primary)]',
   chipActive: CHIP_ACTIVE,
   chipHoverBorder: CHIP_HOVER_BORDER,
   chipHoverText: CHIP_HOVER_TEXT,
@@ -89,7 +89,8 @@ const SECTION_LIST: DeviationSectionMeta[] = [
   {
     key: 'basic-info',
     label: '基本信息',
-    subtitle: '编号、发生部门、发现信息与责任人',
+    // 字段标签已自解释，复述字段名属 L0 噪音（DESIGN.md §5.4.1）
+    subtitle: '',
     icon: ProfileOutlined,
     pendingLabel: '待补全',
     inNav: true,
@@ -97,7 +98,7 @@ const SECTION_LIST: DeviationSectionMeta[] = [
   {
     key: 'ai-analysis',
     label: 'AI 智能分析',
-    subtitle: '结构化建议，需人工核对后保存',
+    subtitle: '建议需人工核对后保存',
     icon: RobotOutlined,
     pendingLabel: '待分析',
     inNav: true,
@@ -105,7 +106,7 @@ const SECTION_LIST: DeviationSectionMeta[] = [
   {
     key: 'investigation',
     label: '调查记录',
-    subtitle: '调查报告与附件，提交后进入审核',
+    subtitle: '提交后进入部门负责人审核',
     icon: FileSearchOutlined,
     pendingLabel: '待补充',
     inNav: true,
@@ -113,7 +114,7 @@ const SECTION_LIST: DeviationSectionMeta[] = [
   {
     key: 'cross-dept-review',
     label: '跨部门会签',
-    subtitle: '各部门调查与负责人审核进度',
+    subtitle: '每行：部门调查 → 负责人审核',
     icon: TeamOutlined,
     pendingLabel: '待会签',
     inNav: true,
@@ -121,7 +122,7 @@ const SECTION_LIST: DeviationSectionMeta[] = [
   {
     key: 'review',
     label: '审核流转',
-    subtitle: '通过、退回与重新提交',
+    subtitle: '',
     icon: AuditOutlined,
     pendingLabel: '待审核',
     inNav: true,
@@ -137,7 +138,7 @@ const SECTION_LIST: DeviationSectionMeta[] = [
   {
     key: 'review-timeline',
     label: '审核记录',
-    subtitle: '历次审核意见、结果与操作人',
+    subtitle: '',
     icon: HistoryOutlined,
     pendingLabel: '',
     inNav: true,
@@ -145,7 +146,7 @@ const SECTION_LIST: DeviationSectionMeta[] = [
   {
     key: 'flow',
     label: '审核流程',
-    subtitle: '环节、责任角色与当前处理人',
+    subtitle: '',
     icon: BranchesOutlined,
     pendingLabel: '',
     inNav: true,

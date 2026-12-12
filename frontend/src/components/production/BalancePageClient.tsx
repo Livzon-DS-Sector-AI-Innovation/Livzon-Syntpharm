@@ -1,29 +1,18 @@
 'use client'
-import { formatError } from '@/lib/errors'
 
-import { useAppError } from '@/components/common/AppErrorProvider'
-import {
-  useState } from 'react'
-import {
-  Button,
-  Space,
-  Select,
-  Card,
-  Row,
-  Col,
-  Typography,
-  Statistic,
-  Progress,
-  InputNumber,
-  Alert,
-  Switch,
-} from 'antd'
-import {
-  CalculatorOutlined,
-  ReloadOutlined,
-  EditOutlined,
-} from '@ant-design/icons'
+import { useState } from 'react'
+import { Alert, Button, InputNumber, Progress, Select, Space, Switch, Typography, theme } from 'antd'
+import { CalculatorOutlined, EditOutlined, ReloadOutlined } from '@ant-design/icons'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
+import {
+  PageContainer,
+  PageHeader,
+  SectionCard,
+  StatCard,
+  StatRow,
+} from '@/components/ui'
+import { useAppError } from '@/components/common/AppErrorProvider'
+import { formatError } from '@/lib/errors'
 import { getBatches, getMaterialBalance, calculateMaterialBalance } from '@/actions/production'
 import type { Batch } from '@/types/production'
 
@@ -31,6 +20,7 @@ const { Text } = Typography
 
 export function BalancePageClient() {
   const { message } = useAppError()
+  const { token } = theme.useToken()
   const queryClient = useQueryClient()
   const [selectedBatchId, setSelectedBatchId] = useState<string | undefined>()
   const [minBalanceRate, setMinBalanceRate] = useState<number>(95)
@@ -126,46 +116,44 @@ export function BalancePageClient() {
   }
 
   return (
-    <div className="p-6">
-      <Card
+    <PageContainer variant="form">
+      <PageHeader
         title="物料平衡"
-        extra={
+        actions={
           <Space>
             <Text type="secondary">手动输入</Text>
             <Switch size="small" checked={editMode} onChange={setEditMode} />
-            <Button
-              size="small"
-              icon={<EditOutlined />}
-              onClick={() => setEditMode(!editMode)}
-            >
+            <Button size="small" icon={<EditOutlined />} onClick={() => setEditMode(!editMode)}>
               {editMode ? '取消编辑' : '编辑'}
             </Button>
           </Space>
         }
-      >
-        <Row gutter={16} className="mb-4">
-          <Col span={8}>
+      />
+
+      <SectionCard title="批次与参数">
+        <div className="grid grid-cols-1 gap-4 md:grid-cols-12">
+          <div className="md:col-span-6">
             <Select
               placeholder="选择批次"
               value={selectedBatchId}
               onChange={(value) => setSelectedBatchId(value)}
-              style={{ width: '100%' }}
+              className="w-full"
               showSearch
-              optionFilterProp="children"
+              optionFilterProp="label"
               options={(batches as Batch[]).map((b) => ({
                 value: b.id,
                 label: `${b.batch_no} - ${b.product_name || b.product_code}`,
               }))}
             />
-          </Col>
-          <Col span={4}>
-            <Space.Compact style={{ width: '100%' }}>
+          </div>
+          <div className="md:col-span-4">
+            <Space.Compact className="w-full">
               <InputNumber
                 min={0}
                 max={100}
                 value={minBalanceRate}
                 onChange={(v) => setMinBalanceRate(v || 95)}
-                style={{ width: '70%' }}
+                className="w-2/3"
                 suffix="%"
               />
               <Button
@@ -177,8 +165,8 @@ export function BalancePageClient() {
                 自动计算
               </Button>
             </Space.Compact>
-          </Col>
-          <Col span={4}>
+          </div>
+          <div className="md:col-span-2">
             <Button
               icon={<ReloadOutlined />}
               onClick={() => queryClient.invalidateQueries({ queryKey: ['material-balance'] })}
@@ -186,181 +174,152 @@ export function BalancePageClient() {
             >
               刷新
             </Button>
-          </Col>
-        </Row>
+          </div>
+        </div>
+      </SectionCard>
 
-        {materialBalanceLoading ? (
-          <div className="text-center py-12">
+      {materialBalanceLoading ? (
+        <SectionCard>
+          <div className="py-8 text-center">
             <Text type="secondary">加载中...</Text>
           </div>
-        ) : materialBalance ? (
-          <>
+        </SectionCard>
+      ) : materialBalance ? (
+        <>
+          <Alert
+            type={materialBalance.is_balanced ? 'success' : 'warning'}
+            title={materialBalance.is_balanced ? '物料平衡合格' : '物料平衡不合格'}
+            description={`平衡率 ${materialBalance.balance_rate?.toFixed(2)}% ${
+              materialBalance.is_balanced
+                ? '满足最低要求'
+                : `低于最低要求 ${materialBalance.min_balance_rate}%`
+            }`}
+            showIcon
+          />
+
+          {editMode && (
             <Alert
-              type={materialBalance.is_balanced ? 'success' : 'warning'}
-              title={materialBalance.is_balanced ? '物料平衡合格' : '物料平衡不合格'}
-              description={`平衡率 ${materialBalance.balance_rate?.toFixed(2)}% ${
-                materialBalance.is_balanced
-                  ? '满足最低要求'
-                  : `低于最低要求 ${materialBalance.min_balance_rate}%`
-              }`}
+              type="info"
+              title="编辑模式"
+              description="您可以手动修改投入总量和产出总量，系统将自动计算平衡率"
               showIcon
-              className="mb-4"
-              style={{ borderRadius: 8 }}
             />
+          )}
 
-            {/* 投入产出编辑区域 */}
-            {editMode && (
-              <Alert
-                type="info"
-                title="编辑模式"
-                description="您可以手动修改投入总量和产出总量，系统将自动计算平衡率"
-                style={{ marginBottom: 16 }}
-                showIcon
+          <StatRow columns={4}>
+            {editMode ? (
+              <SectionCard title="投入总量">
+                <InputNumber
+                  min={0}
+                  value={manualInput.input_qty}
+                  onChange={(v) => setManualInput({ ...manualInput, input_qty: v || 0 })}
+                  className="w-full"
+                  size="large"
+                  precision={2}
+                  prefix="≈"
+                  suffix="kg"
+                />
+              </SectionCard>
+            ) : (
+              <StatCard label="投入总量" value={(materialBalance.input_qty || 0).toFixed(2)} suffix="kg" />
+            )}
+            {editMode ? (
+              <SectionCard title="产出总量">
+                <InputNumber
+                  min={0}
+                  value={manualInput.output_qty}
+                  onChange={(v) => setManualInput({ ...manualInput, output_qty: v || 0 })}
+                  className="w-full"
+                  size="large"
+                  precision={2}
+                  prefix="≈"
+                  suffix="kg"
+                />
+              </SectionCard>
+            ) : (
+              <StatCard label="产出总量" value={(materialBalance.output_qty || 0).toFixed(2)} suffix="kg" />
+            )}
+            <StatCard label="损耗总量" value={(materialBalance.loss_qty || 0).toFixed(2)} suffix="kg" />
+            <StatCard
+              label="平衡率"
+              value={(materialBalance.balance_rate || 0).toFixed(2)}
+              suffix="%"
+              tone={materialBalance.is_balanced ? 'success' : 'error'}
+            />
+          </StatRow>
+
+          <SectionCard title="平衡详情">
+            <div className="grid grid-cols-1 gap-4 md:grid-cols-3">
+              <div>
+                <Text type="secondary">最低平衡率要求：</Text>
+                <Text strong>{materialBalance.min_balance_rate}%</Text>
+              </div>
+              <div>
+                <Text type="secondary">偏差率：</Text>
+                <Text strong>{materialBalance.deviation_rate?.toFixed(2) || 0}%</Text>
+              </div>
+              <div>
+                <Text type="secondary">计算时间：</Text>
+                <Text>
+                  {materialBalance.calculated_at
+                    ? new Date(materialBalance.calculated_at).toLocaleString('zh-CN')
+                    : '-'}
+                </Text>
+              </div>
+            </div>
+            <div className="mt-4">
+              <Text type="secondary">平衡率</Text>
+              <Progress
+                percent={materialBalance.balance_rate || 0}
+                strokeColor={materialBalance.is_balanced ? token.colorSuccess : token.colorWarning}
+                showInfo={false}
               />
+            </div>
+            {materialBalance.notes && (
+              <div className="mt-4">
+                <Text type="secondary">备注：</Text>
+                <Text>{materialBalance.notes}</Text>
+              </div>
             )}
+          </SectionCard>
 
-            <Row gutter={16} className="mb-4">
-              <Col span={6}>
-                <Card>
-                  {editMode ? (
-                    <>
-                      <Text type="secondary">投入总量</Text>
-                      <InputNumber
-                        min={0}
-                        value={manualInput.input_qty}
-                        onChange={(v) => setManualInput({ ...manualInput, input_qty: v || 0 })}
-                        style={{ width: '100%', marginTop: 4 }}
-                        size="large"
-                        precision={2}
-                        prefix="≈"
-                        suffix="kg"
-                      />
-                    </>
-                  ) : (
-                    <Statistic
-                      title="投入总量"
-                      value={materialBalance.input_qty || 0}
-                      precision={2}
-                      suffix="kg"
-                    />
-                  )}
-                </Card>
-              </Col>
-              <Col span={6}>
-                <Card>
-                  {editMode ? (
-                    <>
-                      <Text type="secondary">产出总量</Text>
-                      <InputNumber
-                        min={0}
-                        value={manualInput.output_qty}
-                        onChange={(v) => setManualInput({ ...manualInput, output_qty: v || 0 })}
-                        style={{ width: '100%', marginTop: 4 }}
-                        size="large"
-                        precision={2}
-                        prefix="≈"
-                        suffix="kg"
-                      />
-                    </>
-                  ) : (
-                    <Statistic
-                      title="产出总量"
-                      value={materialBalance.output_qty || 0}
-                      precision={2}
-                      suffix="kg"
-                    />
-                  )}
-                </Card>
-              </Col>
-              <Col span={6}>
-                <Card>
-                  <Statistic
-                    title="损耗总量"
-                    value={materialBalance.loss_qty || 0}
-                    precision={2}
-                    suffix="kg"
-                  />
-                </Card>
-              </Col>
-              <Col span={6}>
-                <Card>
-                  <Statistic
-                    title="平衡率"
-                    value={materialBalance.balance_rate || 0}
-                    precision={2}
-                    suffix="%"
-                  />
-                  <Progress
-                    percent={materialBalance.balance_rate || 0}
-                    strokeColor={materialBalance.is_balanced ? '#52c41a' : '#faad14'}
-                    showInfo={false}
-                    className="mt-2"
-                  />
-                </Card>
-              </Col>
-            </Row>
-
-            <Card title="平衡详情" className="mb-4">
-              <Row gutter={16}>
-                <Col span={8}>
-                  <Text type="secondary">最低平衡率要求：</Text>
-                  <Text strong>{materialBalance.min_balance_rate}%</Text>
-                </Col>
-                <Col span={8}>
-                  <Text type="secondary">偏差率：</Text>
-                  <Text strong>{materialBalance.deviation_rate?.toFixed(2) || 0}%</Text>
-                </Col>
-                <Col span={8}>
-                  <Text type="secondary">计算时间：</Text>
-                  <Text>
-                    {materialBalance.calculated_at
-                      ? new Date(materialBalance.calculated_at).toLocaleString('zh-CN')
-                      : '-'}
-                  </Text>
-                </Col>
-              </Row>
-              {materialBalance.notes && (
-                <Row className="mt-4">
-                  <Col span={24}>
-                    <Text type="secondary">备注：</Text>
-                    <Text>{materialBalance.notes}</Text>
-                  </Col>
-                </Row>
-              )}
-            </Card>
-
-            {editMode && (
-              <Button type="primary" onClick={calculateManualBalance}>
-                保存手动输入
-              </Button>
-            )}
-          </>
-        ) : (
-          <div className="text-center py-12">
+          {editMode && (
+            <Button type="primary" onClick={calculateManualBalance}>
+              保存手动输入
+            </Button>
+          )}
+        </>
+      ) : (
+        <SectionCard>
+          <div className="py-8 text-center">
             <Text type="secondary">
               {selectedBatchId
                 ? '暂无物料平衡数据，请点击"自动计算"按钮进行计算'
                 : '请选择批次查看物料平衡数据'}
             </Text>
           </div>
-        )}
-      </Card>
+        </SectionCard>
+      )}
 
-      <Card title="使用说明" className="mt-4">
-        <Text type="secondary">
-          <ul style={{ paddingLeft: 20, margin: 0 }}>
-            <li style={{ marginBottom: 8 }}>
+      <SectionCard title="使用说明">
+        <ul className="m-0 list-disc space-y-2 pl-5">
+          <li>
+            <Text type="secondary">
               <strong>自动计算：</strong>根据批次关联的物料数据和批次产量自动计算投入产出平衡
-            </li>
-            <li style={{ marginBottom: 8 }}>
+            </Text>
+          </li>
+          <li>
+            <Text type="secondary">
               <strong>手动输入：</strong>开启编辑模式后，可直接输入投入总量和产出总量进行计算
-            </li>
-            <li>
+            </Text>
+          </li>
+          <li>
+            <Text type="secondary">
               <strong>平衡率标准：</strong>默认要求平衡率 ≥ 最低平衡率（默认95%），低于此值会触发预警
-            </li>
-          </ul>
-        </Text>
-      </Card>
-    </div>
+            </Text>
+          </li>
+        </ul>
+      </SectionCard>
+    </PageContainer>
   )
 }

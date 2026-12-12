@@ -23,8 +23,8 @@ type StageState = 'done' | 'active' | 'error' | 'wait'
 
 /** 图标颜色用内联 style：@ant-design/icons 的 `.anticon { color: inherit }` 会盖掉 Tailwind text-* */
 const STAGE_ICON = {
-  done: <CheckCircleFilled style={{ color: '#1AAE39' }} />,
-  error: <ExclamationCircleFilled style={{ color: '#E03131' }} />,
+  done: <CheckCircleFilled style={{ color: 'var(--sem-success)' }} />,
+  error: <ExclamationCircleFilled style={{ color: 'var(--sem-error)' }} />,
 } as const
 
 /**
@@ -43,23 +43,23 @@ export function AiAnalysisProgress({ percent, elapsedMs, failed, onRetry, onDism
         <div className="flex min-w-0 items-center gap-2">
           <span className="relative flex h-2 w-2 shrink-0">
             {!failed && (
-              <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-[#5645D4] opacity-70" />
+              <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-[var(--brand-primary)] opacity-70" />
             )}
             <span
               className={`relative inline-flex h-2 w-2 rounded-full ${
-                failed ? 'bg-[var(--color-error)]' : 'bg-[#5645D4]'
+                failed ? 'bg-[var(--color-error)]' : 'bg-[var(--brand-primary)]'
               }`}
             />
           </span>
           <span
-            className={`truncate text-[13px] font-medium ${
+            className={`truncate text-[length:var(--fs-body)] font-medium ${
               failed ? 'text-[var(--color-error)]' : 'animate-pulse text-[var(--color-ink)]'
             }`}
           >
             {failed ? '分析已中断' : `${currentStage.label}…`}
           </span>
         </div>
-        <span className="shrink-0 text-[12px] tabular-nums text-[var(--color-stone)]">
+        <span className="shrink-0 text-[length:var(--fs-caption)] tabular-nums text-[var(--color-stone)]">
           已用 {elapsedSeconds(elapsedMs)} 秒
         </span>
       </div>
@@ -70,10 +70,10 @@ export function AiAnalysisProgress({ percent, elapsedMs, failed, onRetry, onDism
           showInfo={false}
           size="small"
           status={failed ? 'exception' : 'active'}
-          strokeColor={failed ? '#E03131' : '#5645D4'}
-          railColor="#EEECFB"
+          strokeColor={failed ? 'var(--sem-error)' : 'var(--brand-primary)'}
+          railColor="var(--brand-border-tint)"
         />
-        <span className="text-[12px] leading-4 text-[var(--color-stone)]">
+        <span className="text-[length:var(--fs-caption)] leading-4 text-[var(--color-stone)]">
           {failed ? `中断在 ${percent}%，可重试或稍后重新进入详情页查看` : 'AI 分析通常需要 20–60 秒，请勿关闭页面'}
         </span>
       </div>
@@ -94,13 +94,13 @@ export function AiAnalysisProgress({ percent, elapsedMs, failed, onRetry, onDism
 
           return (
             <li key={stage.label} className="flex items-start gap-2">
-              <span className="flex h-4 w-4 shrink-0 items-center justify-center text-[12px] leading-none">
+              <span className="flex h-4 w-4 shrink-0 items-center justify-center text-[length:var(--fs-caption)] leading-none">
                 {state === 'done' || state === 'error' ? (
                   STAGE_ICON[state]
                 ) : state === 'active' ? (
                   <span className="relative flex h-1.5 w-1.5">
-                    <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-[#5645D4] opacity-70" />
-                    <span className="relative inline-flex h-1.5 w-1.5 rounded-full bg-[#5645D4]" />
+                    <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-[var(--brand-primary)] opacity-70" />
+                    <span className="relative inline-flex h-1.5 w-1.5 rounded-full bg-[var(--brand-primary)]" />
                   </span>
                 ) : (
                   <span className="h-1.5 w-1.5 rounded-full border border-[var(--color-hairline-strong)]" />
@@ -108,9 +108,9 @@ export function AiAnalysisProgress({ percent, elapsedMs, failed, onRetry, onDism
               </span>
               <div className="min-w-0">
                 <span
-                  className={`text-[12px] leading-4 ${
+                  className={`text-[length:var(--fs-caption)] leading-4 ${
                     state === 'active'
-                      ? 'font-medium text-[#4534B3]'
+                      ? 'font-medium text-[var(--brand-active)]'
                       : state === 'error'
                         ? 'font-medium text-[var(--color-error)]'
                         : state === 'done'
@@ -121,7 +121,7 @@ export function AiAnalysisProgress({ percent, elapsedMs, failed, onRetry, onDism
                   {stage.label}
                 </span>
                 {state === 'active' && (
-                  <p className="text-[12px] leading-4 text-[var(--color-slate)]">{stage.hint}</p>
+                  <p className="text-[length:var(--fs-caption)] leading-4 text-[var(--color-slate)]">{stage.hint}</p>
                 )}
               </div>
             </li>
@@ -147,7 +147,7 @@ export function AiAnalysisProgress({ percent, elapsedMs, failed, onRetry, onDism
           }
         />
       ) : (
-        <p className="text-[12px] leading-4 text-[var(--color-stone)]">
+        <p className="text-[length:var(--fs-caption)] leading-4 text-[var(--color-stone)]">
           分析结果不会自动保存，生成后请人工校对再保存。
         </p>
       )}

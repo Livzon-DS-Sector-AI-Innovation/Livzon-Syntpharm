@@ -12,9 +12,9 @@ import {
   Input,
   Select,
   Space,
-  Tag,
 } from 'antd'
 import { FormOutlined, HistoryOutlined } from '@ant-design/icons'
+import { StatusBadge } from '@/components/ui'
 import {
   completeDeviationAiAnalysis,
   getDeviationJobStatus,
@@ -56,10 +56,10 @@ interface AnalysisRun {
 const EMPTY_DRAFT: Draft = { description: '', reason: '', risk_assessment: '', capa_suggestion: '' }
 
 const FIELDS: { key: keyof Draft; label: string; rows: number; placeholder: string }[] = [
-  { key: 'description', label: '偏差描述（AI 结构化）', rows: 3, placeholder: 'AI 将根据上报信息整理偏差描述' },
-  { key: 'reason', label: '可能原因', rows: 3, placeholder: 'AI 将给出可能原因，可人工修改' },
-  { key: 'risk_assessment', label: '风险评估', rows: 3, placeholder: 'AI 将评估质量风险' },
-  { key: 'capa_suggestion', label: '提出 CAPA', rows: 3, placeholder: 'AI 将给出 CAPA 建议（仅文本，不建 CAPA 单）' },
+  { key: 'description', label: '偏差描述（AI 结构化）', rows: 3, placeholder: 'AI 生成，可人工修改' },
+  { key: 'reason', label: '可能原因', rows: 3, placeholder: 'AI 生成，可人工修改' },
+  { key: 'risk_assessment', label: '风险评估', rows: 3, placeholder: 'AI 生成，可人工修改' },
+  { key: 'capa_suggestion', label: '提出 CAPA', rows: 3, placeholder: 'AI 生成，可人工修改' },
 ]
 
 /**
@@ -185,11 +185,11 @@ export function AiAnalysisCard({ ledger, onUpdated, onFillInvestigation }: AiAna
       ledger={ledger}
       badge={
         run?.phase === 'failed' ? (
-          <Tag color="error">AI 分析失败</Tag>
+          <StatusBadge tone="error">AI 分析失败</StatusBadge>
         ) : running ? (
-          <Tag color="processing">AI 分析中</Tag>
+          <StatusBadge tone="info">AI 分析中</StatusBadge>
         ) : dirty ? (
-          <Tag color="orange">有未保存的修改</Tag>
+          <StatusBadge tone="warning">有未保存的修改</StatusBadge>
         ) : null
       }
       extra={
@@ -242,36 +242,36 @@ export function AiAnalysisCard({ ledger, onUpdated, onFillInvestigation }: AiAna
           onDismiss={() => setRun(null)}
         />
       ) : !hasContent ? (
-        <Empty
-          image={Empty.PRESENTED_IMAGE_SIMPLE}
-          description="暂无 AI 分析结果，点击右上角「开始分析」自动生成"
-        />
+        <Empty image={Empty.PRESENTED_IMAGE_SIMPLE} description="暂无分析结果" />
       ) : (
         <div className="flex flex-col gap-3">
           {ledger.ai_analysis?.model && (
-            <p className="text-[12px] text-[var(--color-stone)]">
+            <p className="m-0 text-[length:var(--fs-caption)] text-[var(--color-stone)]">
               模型：{ledger.ai_analysis.model} · 生成时间：
               {ledger.ai_analysis.generated_at
                 ? new Date(ledger.ai_analysis.generated_at).toLocaleString('zh-CN', { hour12: false })
                 : '-'}
-              <Tag className="ml-2" color="blue">
-                AI 结果需人工核对
-              </Tag>
             </p>
           )}
           {FIELDS.map((field) => (
             <div key={field.key}>
-              <label className="mb-1 block text-[13px] font-medium text-[var(--color-ink)]">
+              <label className="mb-1 block text-[length:var(--fs-body)] font-medium text-[var(--color-ink)]">
                 {field.label}
               </label>
-              <Input.TextArea
-                autoSize={{ minRows: field.rows }}
-                value={draft[field.key]}
-                placeholder={field.placeholder}
-                disabled={!editable}
-                maxLength={4000}
-                onChange={(event) => updateDraft({ ...draft, [field.key]: event.target.value })}
-              />
+              {editable ? (
+                <Input.TextArea
+                  autoSize={{ minRows: field.rows }}
+                  value={draft[field.key]}
+                  placeholder={field.placeholder}
+                  maxLength={4000}
+                  onChange={(event) => updateDraft({ ...draft, [field.key]: event.target.value })}
+                />
+              ) : (
+                // 只读时用正文呈现：disabled 的 textarea 按 minRows 收口，长文会被内部滚动截断
+                <p className="whitespace-pre-wrap break-words text-[length:var(--fs-body)] leading-5 text-[var(--color-ink)]">
+                  {draft[field.key] || '-'}
+                </p>
+              )}
             </div>
           ))}
         </div>

@@ -76,6 +76,28 @@ run_lint() {
     else
         log_info "Linter passed"
     fi
+    run_design
+}
+
+run_token_sync() {
+    log_section "Design Token 一致性（src/lib/design ↔ globals.css）"
+    check_node_version || return 1
+    if ! node scripts/check-design-token-sync.mjs; then
+        log_error "Design token 与 globals.css 不一致！唯一来源是 src/lib/design，改一侧必须同步另一侧"; FAILED=1
+    else
+        log_info "Design token sync passed"
+    fi
+}
+
+run_design() {
+    log_section "Design System Gate (硬编码颜色 / !important / .ant-* 覆盖)"
+    check_node_version || return 1
+    if ! node scripts/design-gate.mjs; then
+        log_error "Design system gate failed! 规则见 frontend/DESIGN.md §12，白名单 frontend/design-gate/baseline.json"; FAILED=1
+    else
+        log_info "Design system gate passed"
+    fi
+    run_token_sync
 }
 
 run_build() {
@@ -107,13 +129,15 @@ SUBCOMMANDS=()
 for arg in "$@"; do
     case "$arg" in
         --help|-h)
-            echo "Usage: $0 [typecheck|lint|build|clean-db]"
+            echo "Usage: $0 [typecheck|lint|design|token-sync|build|clean-db]"
             echo ""
             echo "Domain CI checks. Cross-project checks (openapi, e2e) at root: scripts/ci.sh"
             echo ""
             echo "Commands:"
             echo "  typecheck  - Run TypeScript type check"
-            echo "  lint       - Run ESLint"
+            echo "  lint       - Run ESLint + Design System gate + token sync"
+            echo "  design     - Run Design System gate + token sync (颜色 / !important / .ant-*)"
+            echo "  token-sync - Check src/lib/design ↔ globals.css consistency"
             echo "  build      - Run Next.js build"
             echo "  clean-db   - Clean .next and node_modules"
             exit 0
@@ -124,7 +148,7 @@ for arg in "$@"; do
 done
 
 if [ ${#SUBCOMMANDS[@]} -eq 0 ]; then
-    echo "Usage: $0 [typecheck|lint|build|clean-db]"
+    echo "Usage: $0 [typecheck|lint|design|build|clean-db]"
     echo "Cross-project checks (openapi, e2e) at root: scripts/ci.sh"
     exit 1
 fi
@@ -133,6 +157,8 @@ for cmd in "${SUBCOMMANDS[@]}"; do
     case "${cmd}" in
         typecheck) run_typecheck ;;
         lint)      run_lint ;;
+        design)    run_design ;;
+        token-sync) run_token_sync ;;
         build)     run_build ;;
         clean-db)  run_clean_db ;;
         *) echo "Unknown command: ${cmd}"; exit 1 ;;

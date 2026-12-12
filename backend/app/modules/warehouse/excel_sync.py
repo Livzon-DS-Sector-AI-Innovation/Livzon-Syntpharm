@@ -8,6 +8,7 @@
 
 from __future__ import annotations
 
+import asyncio
 import logging
 from datetime import UTC, date, datetime
 from typing import Any
@@ -196,7 +197,8 @@ async def sync_excel_to_feishu(*, trigger_type: str = "manual") -> UUID:
         excel_config = await load_excel_config()
         if not excel_config.configured:
             raise AppException(message="请验表路径未配置，请联系仓储管理员在模块配置中填写")
-        rows = read_rows(excel_config)
+        # 共享盘读取 + openpyxl 全量解析是同步阻塞调用，放线程池避免卡住事件循环
+        rows = await asyncio.to_thread(read_rows, excel_config)
         if excel_config.sync_mode == EXCEL_SYNC_MODE_EXTERNAL:
             counts = await _finish_external(log_id, rows)
         else:

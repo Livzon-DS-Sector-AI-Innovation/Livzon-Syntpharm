@@ -11,16 +11,14 @@ import {
   Button,
   Checkbox,
   Form,
-  Input,
   Modal,
   Popconfirm,
   Select,
   Space,
-  Table,
   Tag,
   Typography,
 } from 'antd'
-import { EyeOutlined, PlusOutlined, ReloadOutlined } from '@ant-design/icons'
+import { EyeOutlined, PlusOutlined } from '@ant-design/icons'
 import {
   batchCreateGrants,
   batchDeleteGrants,
@@ -39,7 +37,8 @@ import { usePermission } from '@/hooks/usePermission'
 import { PERM } from '@/lib/permissions/codes'
 import { UserLabel } from '@/components/common/UserAvatar'
 import { PersonMultiSelect, PersonSelect } from '@/components/common/PersonSelect'
-import { SettingsListCard } from './SettingsListCard'
+import { DataTable, FieldHint, StatusBadge, type DataTableColumn } from '@/components/ui'
+import { ACCOUNT_STATUS } from './statusMeta'
 import { BatchActionBar, BatchDeleteConfirmModal, BatchResultModal } from './BatchOperations'
 import { moduleMenus } from '@/lib/menu-config'
 import { MODULE_ACCESS_PERMS, SUBMENU_ACCESS_PERMS, canAccess } from '@/lib/permissions/modules'
@@ -215,7 +214,7 @@ export default function GrantManagementClient() {
           title: '确认给「全员」授予所选角色？',
           width: 520,
           content: (
-            <div className="space-y-2 text-[13px]">
+            <div className="space-y-2 text-[length:var(--fs-body)]">
               <p className="m-0">角色：{roleNames.join('、')}</p>
               <p className="m-0">
                 将给全部启用账号授权（HR 在册且已有系统账号，未建号员工不参与）。 命中{' '}
@@ -223,7 +222,7 @@ export default function GrantManagementClient() {
                 {summary.existing} 条；跳过本人 {summary.skipped_self} 人、超管{' '}
                 {summary.skipped_superadmin} 人。
               </p>
-              <Text type="secondary" className="text-[12px]">
+              <Text type="secondary" className="text-[length:var(--fs-caption)]">
                 不会自动跟随后续新入职账号；如需撤销，可在授权列表按角色搜索后批量停用或删除。
               </Text>
             </div>
@@ -422,7 +421,7 @@ export default function GrantManagementClient() {
 
   const selectedGrants = grants.filter((grant) => selectedRowKeys.some((key) => String(key) === grant.id))
 
-  const columns = [
+  const columns: DataTableColumn<GrantItem>[] = [
     {
       title: '用户',
       key: 'user',
@@ -439,7 +438,7 @@ export default function GrantManagementClient() {
       render: (_: unknown, r: GrantItem) => (
         <div>
           <div className="font-medium text-[var(--color-charcoal)]">{r.role_name || '-'}</div>
-          <Text className="text-[12px] text-[var(--color-steel)]">{r.role_code || '-'}</Text>
+          <Text className="text-[length:var(--fs-caption)] text-[var(--color-steel)]">{r.role_code || '-'}</Text>
         </div>
       ),
     },
@@ -447,7 +446,10 @@ export default function GrantManagementClient() {
       title: '状态',
       dataIndex: 'status',
       width: 90,
-      render: (v: string) => <Tag color={v === 'active' ? 'success' : 'default'}>{v === 'active' ? '启用' : '禁用'}</Tag>,
+      render: (v: string) => {
+        const meta = ACCOUNT_STATUS[v as keyof typeof ACCOUNT_STATUS]
+        return <StatusBadge tone={meta?.tone ?? 'neutral'}>{meta?.label ?? v}</StatusBadge>
+      },
     },
     // 操作列：无管理权限时整列不出现
     ...(canManage
@@ -477,14 +479,24 @@ export default function GrantManagementClient() {
   return (
     <div className="space-y-4">
       <div>
-        <h2 className="m-0 text-[20px] font-semibold text-[var(--color-charcoal)]">授权管理</h2>
-        <p className="m-0 mt-1 text-[13px] text-[var(--color-steel)]">
+        <h2 className="m-0 text-[length:var(--fs-title)] font-semibold text-[var(--color-charcoal)]">授权管理</h2>
+        <FieldHint className="m-0 mt-1">
           给用户发角色，他就拥有该角色的全部权限；新建授权可一次选多个用户、多个角色。默认不限制可见数据；需要限制时勾选「限制可见数据」。
-        </p>
+        </FieldHint>
       </div>
 
-      <SettingsListCard
-        toolbar={
+      <DataTable<GrantItem>
+        tableId="settings-grants"
+        columns={columns}
+        dataSource={visibleGrants}
+        rowKey="id"
+        loading={isLoading}
+        rowSelection={rowSelection}
+        scroll={{ x: 1000 }}
+        search={{ value: keyword, onChange: setKeyword, placeholder: '搜索用户或角色' }}
+        onResetFilters={() => setKeyword('')}
+        onRefresh={() => void queryClient.invalidateQueries({ queryKey: ['permission-grants'] })}
+        toolbarExtra={
           <>
             <BatchActionBar count={selectedRowKeys.length} loading={batching} onClear={clearSelection}>
               <Button size="small" loading={batching} onClick={() => handleBatchStatus('active')}>
@@ -497,21 +509,6 @@ export default function GrantManagementClient() {
                 批量删除
               </Button>
             </BatchActionBar>
-            <div className="w-full sm:w-[240px]">
-              <Input.Search
-                allowClear
-                placeholder="搜索用户或角色"
-                style={{ width: '100%' }}
-                value={keyword}
-                onChange={(event) => setKeyword(event.target.value)}
-              />
-            </div>
-            <Button
-              icon={<ReloadOutlined />}
-              onClick={() => queryClient.invalidateQueries({ queryKey: ['permission-grants'] })}
-            >
-              刷新
-            </Button>
             <Button icon={<EyeOutlined />} onClick={() => setPreviewOpen(true)}>
               生效预览
             </Button>
@@ -522,21 +519,8 @@ export default function GrantManagementClient() {
             )}
           </>
         }
-      >
-        <Table
-          columns={columns}
-          dataSource={visibleGrants}
-          rowKey="id"
-          loading={isLoading}
-          rowSelection={rowSelection}
-          scroll={{ x: 1000 }}
-          pagination={{
-            pageSize: 20,
-            showSizeChanger: true,
-            showTotal: (t) => `共 ${t} 条`,
-          }}
-        />
-      </SettingsListCard>
+        pagination={{ pageSize: 20 }}
+      />
 
       <BatchResultModal result={batchResult} onClose={() => setBatchResult(null)} />
       <BatchDeleteConfirmModal
@@ -586,7 +570,7 @@ export default function GrantManagementClient() {
                   />
                 </div>
               </Form.Item>
-              <Text className="text-[12px] text-[var(--color-steel)]">
+              <Text className="text-[length:var(--fs-caption)] text-[var(--color-steel)]">
                 这里调整的是该用户的全部角色授权：勾选＝新增角色，取消勾选＝移除角色。
               </Text>
             </>
@@ -603,7 +587,7 @@ export default function GrantManagementClient() {
                 </Form.Item>
               )}
               {grantAllMode ? (
-                <Text type="secondary" className="block -mt-2 mb-4 text-[12px]">
+                <Text type="secondary" className="block -mt-2 mb-4 text-[length:var(--fs-caption)]">
                   全员 = 当前全部启用账号（HR 在册且已有系统账号，未建号员工不参与）。不会自动跟随
                   后续新入职账号；超管角色、模块负责人 / 代表角色不可全员授予，数据范围固定为全部。
                 </Text>
@@ -642,7 +626,7 @@ export default function GrantManagementClient() {
               placeholder="可一次选择多个角色"
             />
           </Form.Item>
-          <Text type="secondary" className="block -mt-2 mb-4 text-[12px]">
+          <Text type="secondary" className="block -mt-2 mb-4 text-[length:var(--fs-caption)]">
             模块代表可由系统管理员在本页授予/移除，模块负责人也可在「模块配置 → 权限管理」维护。
           </Text>
           {!grantAllMode && (
@@ -715,24 +699,24 @@ export default function GrantManagementClient() {
               {previewIsSuper && (
                 <Tag color="gold" className="mb-2">超级管理员（拥有全部权限）</Tag>
               )}
-              <Text strong className="text-[13px]">可见模块：</Text>
+              <Text strong className="text-[length:var(--fs-body)]">可见模块：</Text>
               <div className="mt-1">
                 {previewVisibleModules.length ? (
                   previewVisibleModules.map((m) => (
                     <Tag key={m} color="blue" className="mb-1">{m}</Tag>
                   ))
                 ) : (
-                  <span className="text-[12px] text-[var(--color-steel)]">无</span>
+                  <span className="text-[length:var(--fs-caption)] text-[var(--color-steel)]">无</span>
                 )}
               </div>
-              <Text strong className="mt-3 block text-[13px]">可见后台页面：</Text>
+              <Text strong className="mt-3 block text-[length:var(--fs-body)]">可见后台页面：</Text>
               <div className="mt-1">
                 {previewVisibleSubmenus.length ? (
                   previewVisibleSubmenus.map((s) => (
                     <Tag key={s} color="green" className="mb-1">{s}</Tag>
                   ))
                 ) : (
-                  <span className="text-[12px] text-[var(--color-steel)]">无</span>
+                  <span className="text-[length:var(--fs-caption)] text-[var(--color-steel)]">无</span>
                 )}
               </div>
             </>

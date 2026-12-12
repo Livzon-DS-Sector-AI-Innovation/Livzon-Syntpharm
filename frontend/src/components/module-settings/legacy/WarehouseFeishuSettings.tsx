@@ -1,6 +1,6 @@
 'use client'
 
-import { useEffect, useState } from 'react'
+import { useQuery } from '@tanstack/react-query'
 import { Skeleton } from 'antd'
 
 import { getWarehouseFeishuConfig, getWarehouseFeishuTables } from '@/actions/warehouse'
@@ -24,52 +24,42 @@ const EMPTY_CONFIG: WarehouseFeishuConfig = {
   updated_at: null,
 }
 
+const SETTINGS_QUERY_KEY = ['warehouse', 'module-settings', 'feishu-config'] as const
+
 /**
  * 仓储「飞书配置」迁移为模块配置页签后的容器。
  *
  * 配置页签挂在客户端页签容器里，拿不到服务端 props，因此经 server action 取数；
  * 任一接口失败都降级为空配置，不阻塞页签渲染（与旧页面一致）。
+ * 取数走 React Query（见 frontend/AGENTS.md「React Hooks 与 React Compiler」第 1 条）。
  */
 export default function WarehouseFeishuSettings() {
-  const [config, setConfig] = useState<WarehouseFeishuConfig | null>(null)
-  const [tables, setTables] = useState<WarehouseFeishuTable[]>([])
+  const configQuery = useQuery<WarehouseFeishuConfig>({
+    queryKey: [...SETTINGS_QUERY_KEY, 'config'],
+    queryFn: () => getWarehouseFeishuConfig(),
+    retry: false,
+    staleTime: 30_000,
+  })
 
-  useEffect(() => {
-    let cancelled = false
+  const tablesQuery = useQuery<WarehouseFeishuTable[]>({
+    queryKey: [...SETTINGS_QUERY_KEY, 'tables'],
+    queryFn: () => getWarehouseFeishuTables(),
+    retry: false,
+    staleTime: 30_000,
+  })
 
-    async function load() {
-      const [configResult, tablesResult] = await Promise.allSettled([
-        getWarehouseFeishuConfig(),
-        getWarehouseFeishuTables(),
-      ])
-      if (cancelled) return
-
-      if (configResult.status === 'fulfilled') {
-        setConfig(configResult.value)
-      } else {
-        console.warn('仓储飞书配置加载失败，使用空配置降级:', configResult.reason)
-        setConfig(EMPTY_CONFIG)
-      }
-      if (tablesResult.status === 'fulfilled') {
-        setTables(tablesResult.value)
-      } else {
-        console.warn('仓储飞书表目录加载失败，使用空列表降级:', tablesResult.reason)
-      }
-    }
-
-    void load()
-    return () => {
-      cancelled = true
-    }
-  }, [])
-
-  if (config === null) {
+  // 两个请求都结束（成功或失败）再渲染：FeishuConfigClient 用 props 初始化本地 state，
+  // 提前挂载会让后到的表目录被丢弃。失败分支降级为空配置 / 空列表。
+  if (configQuery.isPending || tablesQuery.isPending) {
     return (
       <div className="py-8">
         <Skeleton active paragraph={{ rows: 6 }} />
       </div>
     )
   }
+
+  const config = configQuery.data ?? EMPTY_CONFIG
+  const tables = tablesQuery.data ?? []
 
   return <FeishuConfigClient initialConfig={config} initialTables={tables} embedded />
 }
