@@ -23,7 +23,7 @@ export function DetailSectionNav({ ledger, activeId }: DetailSectionNavProps) {
   return (
     <nav
       aria-label="页面板块导航"
-      className="flex items-center gap-2 rounded-xl border border-[var(--color-hairline)] bg-[var(--color-canvas)] px-3 py-2 shadow-sm"
+      className="flex items-center gap-2 rounded-[var(--radius-panel)] border border-[var(--color-hairline)] bg-[var(--color-canvas)] px-3 py-2"
     >
       <span className="hidden shrink-0 items-center gap-1 text-[length:var(--fs-caption)] text-[var(--color-stone)] sm:flex">
         <CompassOutlined />
@@ -57,7 +57,7 @@ export function DetailSectionNav({ ledger, activeId }: DetailSectionNavProps) {
               >
                 {pending ? (
                   <span
-                    className={`h-1.5 w-1.5 shrink-0 rounded-full ${active ? 'bg-white' : 'bg-[#5645D4]'}`}
+                    className={`h-1.5 w-1.5 shrink-0 rounded-full ${active ? 'bg-white' : 'bg-[var(--brand-primary)]'}`}
                     aria-hidden
                   />
                 ) : null}

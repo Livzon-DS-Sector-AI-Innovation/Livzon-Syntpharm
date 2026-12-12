@@ -1,13 +1,14 @@
 'use client'
 
 import type { ReactNode } from 'react'
-import { Progress, Tag } from 'antd'
+import { Progress } from 'antd'
 import {
   CheckCircleFilled,
   ClockCircleFilled,
   ExclamationCircleFilled,
   MinusCircleOutlined,
 } from '@ant-design/icons'
+import { StatusBadge } from '@/components/ui'
 import type { DeviationLedgerDetail } from '@/types/quality'
 import { PeopleInline } from '../PersonInline'
 import { SectionCard } from './SectionCard'
@@ -37,26 +38,26 @@ function stepStatus(ledger: DeviationLedgerDetail, index: number): 'wait' | 'pro
 // 图标颜色用内联 style：@ant-design/icons 自带 `.anticon { color: inherit }`（未分层），
 // 会盖掉 Tailwind 的 text-* 工具类
 const STEP_ICON: Record<StepState, ReactNode> = {
-  finish: <CheckCircleFilled style={{ color: '#1AAE39' }} />,
-  process: <ClockCircleFilled style={{ color: '#5645D4' }} />,
-  error: <ExclamationCircleFilled style={{ color: '#E03131' }} />,
-  wait: <MinusCircleOutlined style={{ color: '#A4A097' }} />,
-  skip: <MinusCircleOutlined style={{ color: '#C8C4BE' }} />,
+  finish: <CheckCircleFilled style={{ color: 'var(--sem-success)' }} />,
+  process: <ClockCircleFilled style={{ color: 'var(--brand-primary)' }} />,
+  error: <ExclamationCircleFilled style={{ color: 'var(--sem-error)' }} />,
+  wait: <MinusCircleOutlined style={{ color: 'var(--text-quaternary)' }} />,
+  skip: <MinusCircleOutlined style={{ color: 'var(--color-hairline-strong)' }} />,
 }
 
-/** 环节卡片配色：进行中高亮、退回告警、待处理留白、不适用虚线置灰 */
+/** 环节卡片配色：进行中高亮（brand）、退回告警（error）、待处理留白、不适用虚线置灰 */
 const STEP_BOX: Record<StepState, string> = {
   finish: 'border-[var(--color-hairline)] bg-[var(--color-surface-soft)]',
-  process: 'border-[#5645D4] bg-[#F6F4FE] shadow-sm',
-  error: 'border-[#E03131] bg-[#FEF2F2]',
+  process: 'border-[var(--brand-primary)] bg-[var(--brand-tint)]',
+  error: 'border-[var(--sem-error)] bg-[var(--sem-error-bg)]',
   wait: 'border-[var(--color-hairline)] bg-[var(--color-canvas)]',
   skip: 'border-dashed border-[var(--color-hairline)] bg-[var(--color-surface-soft)]',
 }
 
 const STEP_TITLE: Record<StepState, string> = {
   finish: 'text-[var(--color-ink)]',
-  process: 'font-semibold text-[#4534B3]',
-  error: 'font-semibold text-[var(--color-error)]',
+  process: 'font-semibold text-[var(--brand-active)]',
+  error: 'font-semibold text-[var(--sem-error)]',
   wait: 'text-[var(--color-slate)]',
   skip: 'text-[var(--color-stone)]',
 }
@@ -81,9 +82,9 @@ export function FlowPanel({ ledger }: FlowPanelProps) {
       ledger={ledger}
       badge={
         steps.length > 0 ? (
-          <Tag color={allDone ? 'success' : 'processing'} className="!mr-0">
+          <StatusBadge tone={allDone ? 'success' : 'info'}>
             已完成 {finishedCount}/{applicableSteps.length}
-          </Tag>
+          </StatusBadge>
         ) : null
       }
     >
@@ -100,8 +101,8 @@ export function FlowPanel({ ledger }: FlowPanelProps) {
               percent={percent}
               showInfo={false}
               size="small"
-              strokeColor="#5645D4"
-              railColor="#EEECFB"
+              strokeColor="var(--brand-primary)"
+              railColor="var(--brand-border-tint)"
             />
           </div>
 
@@ -130,15 +131,17 @@ export function FlowPanel({ ledger }: FlowPanelProps) {
                     <div className="flex flex-wrap items-center gap-x-1.5 gap-y-1">
                       <span className={`text-[length:var(--fs-body)] leading-4 ${STEP_TITLE[state]}`}>{step.label}</span>
                       {!applicable && (
-                        <Tag className="!mr-0 !px-1 !text-[length:var(--fs-caption)] !leading-4">不适用</Tag>
+                        <StatusBadge tone="neutral" className="!mr-0 !px-1 !text-[length:var(--fs-caption)] !leading-4">
+                          不适用
+                        </StatusBadge>
                       )}
                       {applicable && step.step === ledger.current_step && ledger.status !== 'closed' && (
-                        <Tag
-                          color={ledger.status === 'returned' ? 'red' : 'processing'}
+                        <StatusBadge
+                          tone={ledger.status === 'returned' ? 'error' : 'info'}
                           className="!mr-0 !px-1 !text-[length:var(--fs-caption)] !leading-4"
                         >
                           {ledger.status === 'returned' ? '待重提' : '进行中'}
-                        </Tag>
+                        </StatusBadge>
                       )}
                     </div>
 
@@ -158,12 +161,12 @@ export function FlowPanel({ ledger }: FlowPanelProps) {
                       </span>
                       {subItems.map((row) => (
                         <span key={row.department} className="flex flex-wrap items-center gap-1">
-                          <Tag
-                            color={row.state === 'approved' ? 'success' : 'gold'}
+                          <StatusBadge
+                            tone={row.state === 'approved' ? 'success' : 'warning'}
                             className="!mr-0 !px-1 !text-[length:var(--fs-caption)] !leading-4"
                           >
                             {row.department}
-                          </Tag>
+                          </StatusBadge>
                           <span className="truncate">{(row.reviewer_names ?? []).join('、') || '部门负责人'}</span>
                           {row.state === 'approved' ? (
                             <span className="text-[var(--color-success)]">

@@ -2,6 +2,7 @@
 
 import { useAppError } from '@/components/common/AppErrorProvider'
 import PersonSelect from '@/components/common/PersonSelect'
+import { DraftBanner, FieldHint, OverrideReasonField } from '@/components/ui'
 import { formatError } from '@/lib/errors'
 import { useEffect,
   useMemo,
@@ -487,28 +488,22 @@ export function InvestigationRecordForm({
     <Form<FormValues>
       form={form}
       layout="vertical"
-      className="mt-3 rounded-lg border border-[var(--color-hairline)] bg-[var(--color-surface-soft,#fafafa)] p-3"
+      className="mt-3 rounded-lg bg-[var(--color-surface-soft)] p-4"
       initialValues={{ capa_proposals: [{}], has_urgent: false }}
       onFinish={handleSubmit}
       scrollToFirstError
     >
       {draftSavedAt && (
-        <div className="mb-3 flex flex-wrap items-center justify-between gap-2 rounded-md border border-[#c7d7fb] bg-[#eff4ff] px-2.5 py-1.5 text-[length:var(--fs-caption)] text-[#2f4b8f]">
-          <span>草稿已暂存 · {formatDraftTime(draftSavedAt)}</span>
-          <Button type="link" size="small" className="!h-auto !p-0 !text-[length:var(--fs-caption)]" onClick={handleClearDraft}>
-            清除草稿
-          </Button>
-        </div>
+        <DraftBanner
+          className="mb-3"
+          message={`草稿已暂存 · ${formatDraftTime(draftSavedAt)}`}
+          actionText="清除草稿"
+          onAction={handleClearDraft}
+        />
       )}
 
-      {viaAttachment ? (
-        <div className="mb-3 rounded-lg border border-blue-200 bg-blue-50 p-3 text-[length:var(--fs-body)] text-blue-800">
-          已引用调查报告附件：下方文本与 CAPA 可不填，由审核人查阅文档。取消附件引用后将恢复必填。
-        </div>
-      ) : (
-        <div className="mb-3 text-[length:var(--fs-caption)] text-[var(--color-slate)]">
-          填写调查记录，或在下方「调查文档」中上传/引用调查报告（二者满足其一即可提交）。
-        </div>
+      {viaAttachment && (
+        <FieldHint className="mb-3">已引用调查报告附件，下方文本与 CAPA 可不填；取消引用后恢复必填。</FieldHint>
       )}
 
       <Form.Item
@@ -516,12 +511,7 @@ export function InvestigationRecordForm({
         label="不符合事项描述"
         rules={viaAttachment ? [] : [{ required: true, whitespace: true, message: '请填写不符合事项描述' }]}
       >
-        <TextArea
-          autoSize={{ minRows: 3 }}
-          maxLength={4000}
-          showCount
-          placeholder="客观描述偏差事实：发生了什么、何时何地、涉及什么"
-        />
+        <TextArea autoSize={{ minRows: 3 }} maxLength={4000} showCount placeholder="例：2026-12-01 14:30 配料间称量记录与批记录不一致" />
       </Form.Item>
 
       <Form.Item
@@ -529,12 +519,7 @@ export function InvestigationRecordForm({
         label="根本原因分析"
         rules={viaAttachment ? [] : [{ required: true, whitespace: true, message: '请填写根本原因分析' }]}
       >
-        <TextArea
-          autoSize={{ minRows: 3 }}
-          maxLength={4000}
-          showCount
-          placeholder="说明导致偏差的根本原因（人/机/料/法/环）"
-        />
+        <TextArea autoSize={{ minRows: 3 }} maxLength={4000} showCount placeholder="例：称量岗位未执行双人复核" />
       </Form.Item>
 
       <Form.Item
@@ -542,12 +527,7 @@ export function InvestigationRecordForm({
         label="风险评估"
         rules={viaAttachment ? [] : [{ required: true, whitespace: true, message: '请填写风险评估' }]}
       >
-        <TextArea
-          autoSize={{ minRows: 3 }}
-          maxLength={4000}
-          showCount
-          placeholder="评估对本批次/后续批次/患者与合规的影响"
-        />
+        <TextArea autoSize={{ minRows: 3 }} maxLength={4000} showCount placeholder="例：影响本批次 3 个包装单位，后续批次不受影响" />
       </Form.Item>
 
       <div className="mb-1 text-[length:var(--fs-body)] font-medium">改进建议（CAPA）{viaAttachment ? '（可空）' : '，至少一条'}</div>
@@ -567,7 +547,7 @@ export function InvestigationRecordForm({
         {(fields, { add, remove }) => (
           <div className="mb-2 flex flex-col gap-2">
             {fields.map((field, index) => (
-              <div key={field.key} className="rounded-lg border border-[var(--color-hairline)] p-2">
+              <div key={field.key} className="rounded-lg bg-[var(--color-canvas)] p-3">
                 <div className="flex items-start gap-2">
                   <span className="mt-1.5 w-5 shrink-0 text-center text-[length:var(--fs-caption)] text-[var(--color-slate)]">
                     {index + 1}
@@ -619,28 +599,19 @@ export function InvestigationRecordForm({
             rules={[{ required: true, whitespace: true, message: '勾选后请填写紧急处理措施' }]}
             className="!mb-0"
           >
-            <TextArea
-              autoSize={{ minRows: 2 }}
-              maxLength={2000}
-              showCount
-              placeholder="为防止偏差扩大已立即采取的措施"
-            />
+            <TextArea autoSize={{ minRows: 2 }} maxLength={2000} showCount placeholder="例：已隔离该批次并暂停该工序" />
           </Form.Item>
         </div>
       )}
 
-      <Form.Item
-        name="attachment_file_ids"
-        label="调查文档"
-        extra="上传后自动引用到本记录；提交后文档只能预览与下载"
-      >
+      <Form.Item name="attachment_file_ids" label="调查文档">
         <Select
           mode="multiple"
           allowClear
-          placeholder="从已上传的台账文档中选择（可先上传再选）"
+          placeholder="选择已上传的调查报告"
           options={attachments.map((item) => ({ value: item.file_id, label: item.file_name }))}
           optionFilterProp="label"
-          notFoundContent="暂无台账文档，可先上传"
+          notFoundContent="暂无台账文档"
         />
       </Form.Item>
 
@@ -649,7 +620,7 @@ export function InvestigationRecordForm({
           {referencedAttachments.map((attachment) => (
             <div
               key={attachment.file_id}
-              className="flex flex-wrap items-center justify-between gap-2 rounded-md bg-white px-2.5 py-1.5 transition-colors hover:bg-[var(--color-fill,#f4f4f5)]"
+              className="flex flex-wrap items-center justify-between gap-2 rounded-md bg-white px-2.5 py-1.5 transition-colors hover:bg-[var(--color-fill)]"
             >
               <span className="flex min-w-0 items-center gap-1.5 text-[length:var(--fs-caption)]">
                 <FileTextOutlined className="shrink-0 text-[var(--color-slate)]" />
@@ -712,7 +683,7 @@ export function InvestigationRecordForm({
           </Button>
         </Upload>
         {uploadKind === 'report' && !aiAnalysisSaved && (
-          <span className="text-[length:var(--fs-caption)] text-[#d46b08]">请先在上方完成 AI 分析并保存</span>
+          <span className="text-[length:var(--fs-body)] text-[var(--sem-warning)]">请先在上方完成 AI 分析并保存</span>
         )}
       </Space>
 
@@ -739,30 +710,17 @@ export function InvestigationRecordForm({
         destroyOnHidden
       >
         <div className="flex flex-col gap-2">
-          <p className="text-[length:var(--fs-body)] text-[var(--color-slate)]">
-            提交后进入部门负责人审核，本次提交说明会记录在「审核记录」中。
-          </p>
+          <FieldHint>提交说明会记录在「审核记录」中。</FieldHint>
           <TextArea
             autoSize={{ minRows: 3 }}
             value={submitInfo}
             maxLength={500}
             showCount
-            placeholder="提交信息（选填），如：已完成根本原因分析与 CAPA 制定"
+            placeholder="例：已完成根本原因分析与 CAPA 制定"
             onChange={(event) => setSubmitInfo(event.target.value)}
           />
           {ledger.viewer_is_superuser && (
-            <div>
-              <p className="mb-1 text-[length:var(--fs-caption)] text-[var(--color-slate)]">
-                管理员代审原因（非本部门调查人操作时必填）
-              </p>
-              <Input
-                value={overrideReason}
-                maxLength={200}
-                allowClear
-                placeholder="如：本部门调查人休假，管理员代提交；将写入审计日志"
-                onChange={(event) => setOverrideReason(event.target.value)}
-              />
-            </div>
+            <OverrideReasonField value={overrideReason} onChange={setOverrideReason} roleLabel="本部门调查人" />
           )}
         </div>
       </Modal>

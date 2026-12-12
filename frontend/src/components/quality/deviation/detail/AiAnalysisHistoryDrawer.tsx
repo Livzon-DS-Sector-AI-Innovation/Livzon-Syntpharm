@@ -2,7 +2,8 @@
 
 import { useState } from 'react'
 import { useQuery } from '@tanstack/react-query'
-import { Button, Drawer, Empty, Select, Space, Spin, Tag, Tooltip } from 'antd'
+import { Button, Drawer, Empty, Select, Space, Spin, Tooltip } from 'antd'
+import { StatusBadge, type StatusTone } from '@/components/ui'
 import { DiffOutlined, ReloadOutlined } from '@ant-design/icons'
 import { compareDeviationAiAnalysis, listDeviationAiAnalysisRecords } from '@/actions/quality'
 import { useAppError } from '@/components/common/AppErrorProvider'
@@ -21,11 +22,7 @@ const TYPE_OPTIONS = [
   { value: 'proofread', label: '错别字校对' },
 ]
 
-const TYPE_COLORS: Record<string, string> = {
-  logic: 'blue',
-  regulation: 'purple',
-  proofread: 'gold',
-}
+// 分析类型是分类而非状态：不借语义色，避免「紫/金」被读成状态（DESIGN.md §3.4）
 
 /**
  * AI 分析记录抽屉：历次分析按时间倒序留痕，可任选两条对比（新增 / 已整改 / 仍存在），
@@ -124,7 +121,7 @@ export function AiAnalysisHistoryDrawer({ open, ledgerId, onClose }: AiAnalysisH
           onChange={setVersion}
           options={(data?.versions ?? []).map((item) => ({ value: item, label: `第 ${item} 版` }))}
         />
-        <span className="text-[length:var(--fs-caption)] text-[var(--color-stone,#a4a097)]">
+        <span className="text-[length:var(--fs-caption)] text-[var(--color-stone)]">
           共 {data?.total ?? 0} 条 · 勾选两条可对比
         </span>
       </div>
@@ -173,28 +170,28 @@ function RecordCard({
     <div
       className={`cursor-pointer rounded-md border px-3 py-2 transition ${
         checked
-          ? 'border-[var(--color-brand,#1f6feb)] bg-[#f3f7ff]'
-          : 'border-[var(--color-hairline,#e5e3df)] bg-white hover:border-[#c9c5bd]'
+          ? 'border-[var(--brand-primary)] bg-[var(--sem-info-bg)]'
+          : 'border-[var(--color-hairline)] bg-white hover:border-[var(--color-hairline-strong)]'
       }`}
       onClick={onToggle}
     >
       <div className="flex flex-wrap items-center gap-2">
-        <Tag color={TYPE_COLORS[record.analysis_type] ?? 'default'}>{record.analysis_type_label}</Tag>
-        <span className="text-[length:var(--fs-body)] font-medium text-[var(--color-ink,#1a1a1a)]">
+        <StatusBadge tone="neutral">{record.analysis_type_label}</StatusBadge>
+        <span className="text-[length:var(--fs-body)] font-medium text-[var(--color-ink)]">
           {new Date(record.created_at).toLocaleString('zh-CN', { hour12: false })}
         </span>
-        <span className="text-[length:var(--fs-caption)] text-[var(--color-slate,#5d5b54)]">
+        <span className="text-[length:var(--fs-caption)] text-[var(--color-slate)]">
           {record.actor_name || '-'} · {record.document_version ? `第 ${record.document_version} 版` : '无版本'}
           {record.document_name ? ` · ${record.document_name}` : ''}
         </span>
-        {issueCount > 0 && <Tag color="volcano">{issueCount} 个问题</Tag>}
-        {checked && <Tag color="blue">已选</Tag>}
+        {issueCount > 0 && <StatusBadge tone="warning">{issueCount} 个问题</StatusBadge>}
+        {checked && <StatusBadge tone="info">已选</StatusBadge>}
       </div>
-      <p className={`mt-1 text-[length:var(--fs-caption)] text-[var(--color-slate,#5d5b54)] ${expanded ? '' : 'line-clamp-2'}`}>
+      <p className={`mt-1 text-[length:var(--fs-caption)] text-[var(--color-slate)] ${expanded ? '' : 'line-clamp-2'}`}>
         {record.result.description || record.result.reason || '（无结论摘要）'}
       </p>
       {expanded && (
-        <div className="mt-2 space-y-2 border-t border-[var(--color-hairline,#e5e3df)] pt-2 text-[length:var(--fs-caption)] leading-relaxed">
+        <div className="mt-2 space-y-2 border-t border-[var(--color-hairline)] pt-2 text-[length:var(--fs-caption)] leading-relaxed">
           {[
             ['偏差描述复核', record.result.description],
             ['可能原因', record.result.reason],
@@ -220,7 +217,7 @@ function RecordCard({
       )}
       <button
         type="button"
-        className="mt-1 text-[length:var(--fs-caption)] text-[#1f6feb]"
+        className="mt-1 text-[length:var(--fs-caption)] text-[var(--sem-info)]"
         onClick={(event) => {
           event.stopPropagation()
           setExpanded((prev) => !prev)
@@ -234,22 +231,22 @@ function RecordCard({
 
 function ComparePanel({ data }: { data: DeviationAiAnalysisCompare }) {
   return (
-    <div className="mt-5 rounded-md border border-[var(--color-hairline,#e5e3df)] bg-[#faf9f7] p-3">
-      <div className="mb-2 text-[length:var(--fs-body)] font-semibold text-[var(--color-ink,#1a1a1a)]">
+    <div className="mt-5 rounded-lg bg-[var(--color-surface-soft)] p-4">
+      <div className="mb-2 text-[length:var(--fs-body)] font-semibold text-[var(--color-ink)]">
         对比：{data.base_label} → {data.target_label}
       </div>
-      <Group title="新增问题" color="volcano" items={data.added} />
-      <Group title="已整改" color="green" items={data.resolved} />
-      <Group title="仍存在" color="gold" items={data.persisting} />
+      <Group title="新增问题" tone="warning" items={data.added} />
+      <Group title="已整改" tone="success" items={data.resolved} />
+      <Group title="仍存在" tone="warning" items={data.persisting} />
       {(data.field_diff ?? []).length > 0 && (
         <div className="mt-2">
-          <div className="mb-1 text-[length:var(--fs-caption)] font-medium text-[var(--color-slate,#5d5b54)]">结论差异</div>
+          <div className="mb-1 text-[length:var(--fs-caption)] font-medium text-[var(--color-slate)]">结论差异</div>
           {(data.field_diff ?? []).map((item) => (
             <div key={item.field} className="mb-1 text-[length:var(--fs-caption)] leading-relaxed">
               <span className="font-medium">{item.field}：</span>
-              <span className="text-[#a8071a]">{item.base || '（空）'}</span>
+              <span className="text-[var(--sem-error)]">{item.base || '（空）'}</span>
               <span className="mx-1">→</span>
-              <span className="text-[#237804]">{item.target || '（空）'}</span>
+              <span className="text-[var(--sem-success)]">{item.target || '（空）'}</span>
             </div>
           ))}
         </div>
@@ -260,19 +257,19 @@ function ComparePanel({ data }: { data: DeviationAiAnalysisCompare }) {
 
 function Group({
   title,
-  color,
+  tone,
   items,
 }: {
   title: string
-  color: string
+  tone: StatusTone
   items: DeviationAiAnalysisCompare['added'] | undefined
 }) {
   if (!items || items.length === 0) return null
   return (
     <div className="mb-2">
       <div className="mb-1 flex items-center gap-2">
-        <Tag color={color}>{title}</Tag>
-        <span className="text-[length:var(--fs-caption)] text-[var(--color-stone,#a4a097)]">{items.length} 项</span>
+        <StatusBadge tone={tone}>{title}</StatusBadge>
+        <span className="text-[length:var(--fs-caption)] text-[var(--color-stone)]">{items.length} 项</span>
       </div>
       {items.map((issue, index) => (
         <div key={`${issue.quote}-${index}`} className="mb-1 text-[length:var(--fs-caption)] leading-relaxed">
@@ -280,7 +277,7 @@ function Group({
             <span className="font-medium">「{issue.quote}」</span>
           </Tooltip>
           {issue.suggestion && (
-            <span className="text-[var(--color-slate,#5d5b54)]">：{issue.suggestion}</span>
+            <span className="text-[var(--color-slate)]">：{issue.suggestion}</span>
           )}
         </div>
       ))}

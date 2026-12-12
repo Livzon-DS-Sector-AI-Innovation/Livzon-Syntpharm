@@ -15,6 +15,7 @@ import { Alert,
 } from 'antd'
 import { ArrowLeftOutlined, DeleteOutlined, ReloadOutlined, VerticalAlignTopOutlined } from '@ant-design/icons'
 import { useBreadcrumbItems } from '@/lib/menu/breadcrumb-context'
+import { FieldHint } from '@/components/ui'
 import { deleteDeviationLedger } from '@/actions/quality'
 import type {
   DeviationInvestigationPrefill,
@@ -111,7 +112,7 @@ export function DeviationDetailPage({
   }
 
   return (
-    <div ref={pageRef} className="flex flex-col gap-4">
+    <div ref={pageRef} className="flex flex-col gap-3">
       {/* 顶部只放页面级操作：编号与标题统一由下方摘要条承载，避免同一信息在一屏内出现两次 */}
       <div className="flex flex-wrap items-center justify-between gap-2">
         <Link href={DEVIATION_LEDGER_PATH}>
@@ -134,15 +135,10 @@ export function DeviationDetailPage({
       <DetailSectionNav ledger={ledger} activeId={activeSection} />
 
       {optionsError && (
-        <Alert
-          type="warning"
-          showIcon
-          title="部门候选加载失败"
-          description="详情仍可查看；如需编辑基础信息或切换部门，请刷新页面重试。调查人下拉改为展开时远端加载，不受影响。"
-        />
+        <Alert type="warning" showIcon title="部门候选加载失败" description="详情仍可查看；需要编辑时请刷新页面重试。" />
       )}
 
-      <div className="grid grid-cols-1 items-start gap-4 lg:grid-cols-3">
+      <div className="mt-1 grid grid-cols-1 items-start gap-4 lg:grid-cols-3">
         <div className="flex min-w-0 flex-col gap-4 lg:col-span-2">
           <BasicInfoCard ledger={ledger} departmentOptions={departmentOptions} onUpdated={setLedger} />
           <AiAnalysisCard
@@ -189,17 +185,16 @@ export function DeviationDetailPage({
         onOk={handleDelete}
         onCancel={() => setDeleteOpen(false)}
       >
-        <p className="mb-2 text-[length:var(--fs-body)] text-[var(--color-slate,#5d5b54)]">
-          删除后不再出现在台账中（软删除，数据仍可追溯），删除人与原因会记入审计日志。
-        </p>
+        <FieldHint className="mb-2">软删除，数据仍可追溯；删除人与原因会记入审计日志。</FieldHint>
         <Input.TextArea
           rows={3}
           maxLength={200}
           showCount
           value={deleteReason}
-          placeholder="请填写删除原因（不少于 4 个字）"
+          placeholder="例：重复录入"
           onChange={(event) => setDeleteReason(event.target.value)}
         />
+        <FieldHint className="mt-1">不少于 4 个字</FieldHint>
       </Modal>
     </div>
   )

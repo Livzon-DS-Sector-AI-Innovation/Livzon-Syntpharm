@@ -80,11 +80,12 @@ export function SectionCard({
     return (
       <section
         id={id}
-        className={`relative overflow-hidden rounded-[var(--radius-panel)] border border-[var(--color-hairline)] bg-[var(--color-canvas)] shadow-sm${scrollMargin ? ' scroll-mt-6' : ''}${className ? ` ${className}` : ''}`}
+        className={`relative overflow-hidden rounded-[var(--radius-panel)] border border-[var(--color-hairline)] bg-[var(--color-canvas)]${scrollMargin ? ' scroll-mt-6' : ''}${className ? ` ${className}` : ''}`}
       >
         {tone && <span className={`absolute inset-y-0 left-0 w-[3px] ${tone.bar}`} aria-hidden />}
+        {/* 对齐 antd Card head：左右 padding 24（headerPadding = paddingLG），上下留白由两行内容自然撑开 */}
         <header
-          className={`flex flex-wrap items-center justify-between gap-x-3 gap-y-2 border-b border-[var(--color-hairline)] py-2.5 pl-4 pr-3 ${tone?.headerBg ?? ''}`}
+          className={`flex flex-wrap items-center justify-between gap-x-3 gap-y-2 border-b border-[var(--color-hairline)] px-6 py-3 ${tone?.headerBg ?? ''}`}
         >
           <div className="flex min-w-0 items-center gap-2">
             {icon && (
@@ -104,7 +105,7 @@ export function SectionCard({
                 {badge}
               </div>
               {subtitle && (
-                <p className="m-0 mt-0.5 text-[length:var(--fs-caption)] leading-4 text-[var(--color-stone)]">
+                <p className="m-0 mt-0.5 text-[length:var(--fs-body)] leading-5 text-[var(--color-slate)]">
                   {subtitle}
                 </p>
               )}
@@ -112,7 +113,8 @@ export function SectionCard({
           </div>
           {extra && <div className="flex flex-wrap items-center justify-end gap-2">{extra}</div>}
         </header>
-        <div className={noPadding ? '' : 'px-4 py-3'}>{children}</div>
+        {/* 对齐 antd Card body：padding 24（bodyPadding = paddingLG） */}
+        <div className={noPadding ? '' : 'px-6 py-6'}>{children}</div>
         {footerNode}
       </section>
     )

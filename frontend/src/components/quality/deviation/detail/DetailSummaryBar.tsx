@@ -5,7 +5,7 @@ import { Button, Space } from 'antd'
 import type { DeviationLedgerDetail } from '@/types/quality'
 import { StatusBadge } from '@/components/ui'
 import { deviationLevelMeta, deviationStatusMeta } from '../status'
-import { PeopleInline, PersonInline } from '../PersonInline'
+import { PeopleInline } from '../PersonInline'
 import { scrollToSection } from './detailScroll'
 
 interface DetailSummaryBarProps {
@@ -46,7 +46,7 @@ export function DetailSummaryBar({ ledger, busy = false }: DetailSummaryBarProps
     if (scrollToSection(href.replace('#', ''))) event.preventDefault()
   }
   return (
-    <section className="flex flex-col gap-3 rounded-xl border border-[var(--color-hairline)] bg-[var(--color-canvas)] p-4 shadow-sm">
+    <section className="flex flex-col gap-3 rounded-[var(--radius-panel)] border border-[var(--color-hairline)] bg-[var(--color-canvas)] p-6">
       <div className="flex flex-wrap items-start justify-between gap-x-4 gap-y-2">
         <div className="min-w-0 flex-1 basis-[280px]">
           <div className="flex flex-wrap items-center gap-2">
@@ -74,12 +74,7 @@ export function DetailSummaryBar({ ledger, busy = false }: DetailSummaryBarProps
           <h1 className="mt-1 break-words text-[length:var(--fs-dialog)] font-semibold leading-7 text-[var(--color-ink)]">
             {ledger.title}
           </h1>
-          <p className="mt-1 flex flex-wrap items-center gap-1 text-[length:var(--fs-body)] text-[var(--color-slate)]">
-            <span>
-              {ledger.department} · 发现日期 {ledger.discovery_date} · 上报人
-            </span>
-            <PersonInline person={ledger.reporter ?? { name: ledger.reporter_name }} avatarSize={20} />
-          </p>
+          {/* 部门、发现日期、上报人已在下方「基本信息」板块完整展示，此处不重复（DESIGN.md §5.4.5 第 3 条） */}
         </div>
         <Space wrap size={8} className="shrink-0">
           {(crossDeptPending ? [...actions, { href: '#cross-dept-review', label: '跨部门审批', type: 'primary' as const }] : actions).map(

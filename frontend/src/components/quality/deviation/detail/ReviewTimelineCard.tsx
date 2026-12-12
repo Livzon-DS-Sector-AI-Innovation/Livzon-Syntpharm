@@ -1,6 +1,7 @@
 'use client'
 
-import { Empty, Tag, Timeline } from 'antd'
+import { Empty, Timeline } from 'antd'
+import { StatusBadge } from '@/components/ui'
 import type { DeviationReviewOpinion } from '@/types/quality'
 import { PersonInline } from '../PersonInline'
 import { SectionCard } from './SectionCard'
@@ -9,11 +10,14 @@ interface ReviewTimelineCardProps {
   opinions: DeviationReviewOpinion[]
 }
 
-const RESULT_META: Record<string, { color: string; label: string; tag: string }> = {
-  approved: { color: 'green', label: '通过', tag: 'success' },
-  rejected: { color: 'red', label: '退回', tag: 'error' },
-  resubmitted: { color: 'blue', label: '重新提交', tag: 'processing' },
+/** 时间轴圆点色与状态徽标同源，均取语义 token（DESIGN.md §3.4） */
+const RESULT_META: Record<string, { dot: string; label: string; tone: 'success' | 'error' | 'info' }> = {
+  approved: { dot: 'var(--sem-success)', label: '通过', tone: 'success' },
+  rejected: { dot: 'var(--sem-error)', label: '退回', tone: 'error' },
+  resubmitted: { dot: 'var(--sem-info)', label: '重新提交', tone: 'info' },
 }
+
+const RESULT_FALLBACK = { dot: 'var(--color-stone)', label: '其他', tone: 'neutral' as const }
 
 export function ReviewTimelineCard({ opinions }: ReviewTimelineCardProps) {
   const items = [...opinions].reverse()
@@ -27,16 +31,16 @@ export function ReviewTimelineCard({ opinions }: ReviewTimelineCardProps) {
       ) : (
         <Timeline
           items={items.map((opinion) => {
-            const meta = RESULT_META[opinion.result] ?? { color: 'gray', label: '其他', tag: 'default' }
+            const meta = RESULT_META[opinion.result] ?? RESULT_FALLBACK
             return {
-              color: meta.color,
+              color: meta.dot,
               content: (
                 <div className="flex flex-col gap-1 text-[length:var(--fs-body)]">
                   <div className="flex flex-wrap items-center gap-2">
                     <span className="font-medium text-[var(--color-ink)]">
                       {opinion.step_label || opinion.step}
                     </span>
-                    <Tag color={meta.tag}>{meta.label}</Tag>
+                    <StatusBadge tone={meta.tone}>{meta.label}</StatusBadge>
                     <span className="flex flex-wrap items-center gap-1 text-[length:var(--fs-caption)] text-[var(--color-slate)]">
                       <PersonInline
                         person={{ id: opinion.author_id, name: opinion.author_name, avatar_url: opinion.author_avatar }}

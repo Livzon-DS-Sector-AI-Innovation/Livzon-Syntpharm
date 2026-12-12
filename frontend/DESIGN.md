@@ -50,6 +50,7 @@
 ## 1. 设计原则
 
 1. **Ant Design 是唯一组件底座。** 不重写 `Button/Input/Select/Form/Table/Modal/Drawer/Tabs/Tag`，不自研基础控件，不引入第二套 UI 库或 CSS 框架。
+    **默认值优先取 antd**：能沿用 antd 组件默认（padding、圆角、阴影、间距、控件高度）时，不得自造更"好看"的值。确需偏离时，必须①说明 antd 原值、②说明偏离理由、③登记到 §13 待补充与已知差异，否则视为违规。判定基准以 `theme.getDesignToken()` 与组件源码为准，不以"看起来差不多"为准。
 2. **三层颜色互不越界。** 品牌色（强调）／语义色（状态）／数据色（图表分类）各有独立用途，任一层的颜色不得挪用到另一层。
 3. **一个语义只有一种实现。** 页面骨架、表格外壳、状态徽标、卡片容器、空状态，全站各只有一个入口。
 4. **页面不自写外层。** 外边距、限宽、标题、面包屑由容器组件决定；页面内出现的 `padding: 24`、第二个 `h1` 均视为缺陷。
@@ -183,6 +184,14 @@ FONT_SIZE.page            // ↔ --fs-page
 | 当前选中、品牌强调（非状态） | `brand` |
 
 > 注意：`warning` 不等于"重要"，`error` 不等于"删除按钮"。业务含义决定语义，不按视觉强度选。
+
+**判例 1（2026-12-12 偏差详情页收口）：「待办 / 当前环节 / 流程进行中」一律走 `brand`，不进语义色。**
+
+理由：待办表达的是「轮到谁」，属工作流位置而非异常状态；`warning` 已被「临期 / 超期 / 有偏差未超限」占用，两者同屏会让人误判优先级。板块标题的待办态（主色色条 + 主色图标底 + 待办标签）、导航条当前项、流程节点进行中，三处同源，统一用 brand 系（`--brand-primary` / `--brand-tint` / `--brand-active` / `--brand-tint`）。
+
+**判例 2：`<Tag>` 的预设色（`color="gold|blue|success|red|processing"`）不得用于状态表达。**
+
+antd 预设色板（gold=`#faad14`）不读 `colorWarning`，即使 `antd-theme.ts` 已绑定语义色也不会跟随，结果就是「同一状态在 Tag 上是 antd 默认色、在别处是语义色」。状态一律用 `components/ui/StatusBadge`（tone → 语义 token）。
 
 ### 3.5 数据层（Chart）
 
@@ -391,6 +400,62 @@ FONT_SIZE.page            // ↔ --fs-page
 - 表头底色、表头文字色、表头分隔线由 `antd-theme.ts` 的 `components.Table` 统一提供：`headerBg`=`NEUTRAL.fill`、`headerColor`=`NEUTRAL.textSecondary`、`headerSplitColor`=`NEUTRAL.border`（取值以 `src/lib/design/colors.ts` 为准，不引用 CSS 别名以免二次漂移）。页面禁止自写 `styles.header` 或 `.ant-table` 选择器。
 - 中文正文不使用斜体；英文缩写首次出现给中文全称（属内容规范，此处仅提示）。
 
+### 5.4 信息密度与文案克制
+
+后台用户是受训岗位人员，不是首次使用者。**解释性文字是负债而非服务**：每多一句说明，用户就多一次扫描、多一次判断「这句要不要读」。本节约束的是「什么时候才允许出现说明文字」，与 §5.3「文字怎么显示」互补。
+
+#### 5.4.1 提示语分级（只有 L2 / L3 允许常驻）
+
+| 级别 | 场景 | 唯一允许位置 | 上限 | 示例 |
+|---|---|---|---|---|
+| **L0** | 标签已自解释（「发生部门」「发现日期」） | **无**，禁止任何补充 | — | 不得给「发生部门」加「请选择偏差发生的部门」 |
+| **L1** | 格式示例 | `placeholder` | ≤20 字 | `例：14:30`、`例：DEV-2026-001` |
+| **L2** | 影响决策的业务规则 | `Form.Item extra` / `FieldHint` | ≤40 字单句 | 「提交后进入部门负责人审核」 |
+| **L3** | 高风险、不可逆、合规强制 | `Alert` | 一页 ≤1 个 | 「删除后不再出现在台账中，操作记入审计日志」 |
+
+#### 5.4.2 说明文字只能走四个通道
+
+| 通道 | 层级 | 组件 | 位置 |
+|---|---|---|---|
+| `SectionCard.subtitle` | 板块级 | `SectionCard` | 区块标题下方 |
+| `FieldHint` | 字段级 | `components/ui/FieldHint` | 字段下方或 `Form.Item extra` |
+| `DraftBanner` | 状态级 | `components/ui/DraftBanner` | 区块内容区顶部（草稿/未提交提示） |
+| `Alert` | 页面级 | antd `Alert` | 页面或区块顶部 |
+
+**禁止**：手写灰字段落（`<p className="text-[var(--color-slate)]">`、`Typography.Text type="secondary"`）承担说明职能；在卡片内自绘彩色提示框（`border` + `bg` + `rounded` 的 div）代替 `DraftBanner` / `Alert`。
+
+#### 5.4.3 条数上限（可数，review 直接判定）
+
+| 范围 | 上限 |
+|---|---|
+| 一个页面 `Alert` | ≤1（状态类；表单校验与错误提示不计） |
+| 一个页面 `Tooltip` | ≤3 |
+| 一个 `SectionCard` 内的说明文字 | ≤2 处 |
+| 一个字段的说明（`FieldHint` + `extra`） | 1 处，不得 label、extra、placeholder 三处重复同一规则 |
+
+> 必读业务规则**不得只写在 `Tooltip` 里**：Tooltip 在打印、窄屏、键盘操作下会丢失。
+
+#### 5.4.4 `placeholder` 只放格式示例，禁放规则
+
+凡 `placeholder` 含「将 / 会 / 不可 / 需 / 请先 / 满足其一 / 二者」等规则性表述，一律视为规则说明违规，须移到 `FieldHint`。理由：placeholder 在用户开始输入时消失，此时正是最需要规则的时候。
+
+#### 5.4.5 AI 生成文案的准入自检
+
+生成任何界面文案前，必须能回答：
+
+1. **删掉它，用户会不会做错？** 答不出 → 删。
+2. **这条规则有没有后端实现或设计文档依据？** 找不到 → 标 `待确认` 上报，不得写进界面（AI 编造业务规则比文案冗余危险得多）。
+3. **同一事实是否已在页面别处出现？** 已出现 → 不写第二遍。
+
+#### 5.4.6 字号职能
+
+| 用途 | 字号 | 颜色 |
+|---|---|---|
+| 规则说明、字段提示 | 14（`--fs-body`） | `--text-secondary` |
+| 纯元信息（时间、条数、单位、模型名） | 12（`--fs-caption`） | `--text-tertiary` |
+
+**12px 不得承担规则说明职能**：它与 14px 正文仅差 2px，同为灰色时读不出结构，且中文 12px 在 1440 屏上偏小。层级靠字号与字重区分，不靠继续降低对比度（与 §3.6 一致）。
+
 ---
 
 ## 6. 间距与栅格
@@ -401,7 +466,7 @@ FONT_SIZE.page            // ↔ --fs-page
 |---|---|---|
 | 内容区外边距 | 24 | `AppShell` |
 | 页面内区块间距 | 16 | `PageContainer`（`space-y-4`，页面不自加间距） |
-| 区块内边距 | 24 | `SectionCard`（antd Card 默认，不覆盖） |
+| 区块内边距 | 24 | `SectionCard`：内容区 `px-6 py-6`、标题区 `px-6 py-3`，对齐 antd `bodyPadding` / `headerPadding`（= `paddingLG` = 24）。页面不得覆盖 |
 | 表格工具栏与表格间 | 12 | `DataTable`/`FilterBar` |
 | 栅格列间距 | 16 | `Row gutter={[16,16]}` |
 | 表单字段纵向间距 | 16 | antd `Form` 默认 |
@@ -429,8 +494,13 @@ FONT_SIZE.page            // ↔ --fs-page
 
 ## 7. 圆角、阴影与控件尺寸
 
-- 圆角只用 §3.7 四档；禁止 `borderRadius: 12/14/20` 之类字面量。
+- 圆角只用 §3.7 四档；禁止 `borderRadius: 12/14/20` 之类字面量（`rounded-xl` 即 12px，视同违规）。
 - 阴影只用三档；禁止自定义 `boxShadow` 字符串。
+- **带边框的容器不加常态阴影**：antd `Card` 的行为是 `&:not(.ant-card-bordered)` 才用 `boxShadowTertiary`，即「有边框靠边框分隔，无边框才靠阴影」。业务容器普遍已有 1px 边框，因此常态不应再叠 `shadow-sm`。
+- **hover 抬升用 `--shadow-panel`**（= antd `boxShadowCard`，`0 1px 2px -2px / 0 3px 6px / 0 5px 12px`），由 `@theme inline` 注册为 `shadow-panel` 工具类。
+- **选中 / 高亮不得用阴影模拟描边**：`box-shadow: 0 0 0 Npx` 是零偏移零模糊的实心环，本质是描边不是投影，应改 `border` / `outline` / `ring` 配合语义色。
+- **浮层阴影由 antd 提供**（Modal / Drawer / Dropdown / Popover），页面不手写；`--shadow-hover` / `--shadow-float` 仅用于确有悬浮语义的场景。
+- 叠加在内容上的半透明标记层（如 PDF 批注高亮）用 `color-mix(in srgb, var(--sem-*) N%, transparent)` 表达，不写 `rgba()` 字面值。
 - 控件高度**沿用 antd 默认**（不自定义）；设备模块现有的 `controlHeight: 44` 属待收口遗留。
 - 表格行高 44–48（`size="middle"` 为基准），紧凑模式仅用于高密度台账并在页面内说明。
 
@@ -525,6 +595,21 @@ PageContainer(variant="dashboard")
 | 选人 / 选部门 | `PersonSelect` / `PersonMultiSelect` / `DepartmentTreeSelect` | `@/components/common` | 全量 options 下拉、Client 直连人员接口 |
 | 图表 | `EChart`（`@/components/ui/charts`） | `@/components/ui/charts` | 直接 `import ReactECharts`、`@ant-design/charts` |
 
+### 9.1.1 卡片层级（对齐 antd Card）
+
+antd `Card` 的源码规则（`antd/es/card/style`）：带边框（默认）时 `boxShadow: none`；`&:not(.ant-card-bordered)` 才用 `boxShadowTertiary`；`hoverable:hover` 才加 `boxShadowCard` 并 `z-index: 1`；`type="inner"` 的内层不画边框，头部用 `colorFillAlter`（`rgba(0,0,0,0.02)`）浅灰底托起内容。`bodyPadding` = `headerPadding` = `paddingLG` = **24**。
+
+| 层级 | 实现 | 视觉手段 | 禁止 |
+|---|---|---|---|
+| 第一层（页面板块） | `SectionCard` | 1px 边框 + 圆角 8 + padding 24，**无常态阴影** | 边框与阴影叠用；`shadow-sm` |
+| 第二层（板块内分组） | `rounded-lg bg-[var(--color-surface-soft)] p-4` | **无边框 + 浅灰底**（= `colorFillAlter` 0.02） | 再描一圈边框 |
+| 列表项 / 独立文件项 | 保留 1px 边框 | 边框 | 边框 + 底色 + 阴影三者同用 |
+| hover 抬升 | `hover:relative hover:z-[1] hover:shadow-panel` | `boxShadowCard` | `hover:shadow-sm`；hover 改尺寸或位移 |
+
+**卡片只有两层**：`Card` → `Card type="inner"`。出现第三层容器（卡片里套带边框的块、块里再套带底色的块）即视为密度缺陷。
+
+> 例外：语义提示块（`Alert`、`.sem-warning` 系列）保留边框，因为它的边框承担状态语义，不是层级分隔。
+
 ### 9.2 状态规范
 
 - 状态字典**只有一处**定义：`defineStatusMap`，跨模块通用放 `lib/design/status.ts`（`@/lib/status` 为兼容别名），模块内放该模块的唯一位置（如 `lib/production/status-map.ts`）。
@@ -591,7 +676,7 @@ PageContainer(variant="dashboard")
 
 ## 12. AI Coding 约束（强制）
 
-以下 13 条对 AI 生成与人工提交一视同仁，code review 与 lint 均可判定。
+以下 20 条对 AI 生成与人工提交一视同仁，code review 与 lint 均可判定。
 
 | # | 约束 | 判定方式 |
 |---|---|---|
@@ -608,6 +693,13 @@ PageContainer(variant="dashboard")
 | 11 | 页面标题必须是真 `<h1>` 且全页唯一 | E2E heading 断言 |
 | 12 | 交付前必须运行 `bash scripts/ci.sh lint` 与 `bash scripts/ci.sh typecheck`，并说明未运行项及原因 | 提交说明 |
 | 13 | 表头对齐与表头视觉不得在页面内自定义（禁止 `styles={{ header }}`、`.ant-table` 覆盖）；列只写内容对齐的 `align`，表头居中由 `DataTable` 统一注入 | grep `styles={{`、grep `.ant-table` |
+| 14 | 说明文字只能走 `SectionCard.subtitle` / `FieldHint` / `DraftBanner` / `Alert` 四通道；禁止手写灰字段落或自绘彩色提示框承担说明职能（见 §5.4.2） | code review + grep `text-[var(--color-slate)]` |
+| 15 | 一个页面 `Alert` ≤1、`Tooltip` ≤3；一个 `SectionCard` 内说明文字 ≤2 处；必读规则不得只写在 Tooltip（见 §5.4.3） | code review + grep `<Alert`、`<Tooltip` |
+| 16 | `placeholder` 只放格式示例（≤20 字），禁含「将 / 会 / 不可 / 需 / 请先 / 满足其一 / 二者」等规则表述（见 §5.4.4） | grep `placeholder=` 人工核对 |
+| 17 | 状态标签禁用 antd 预设色（`<Tag color="gold\|blue\|success\|red\|processing">`），一律用 `StatusBadge`（见 §3.4 判例 2） | grep `Tag color=` |
+| 18 | 阴影：带边框容器不加常态阴影；hover 抬升只用 `shadow-panel`；禁止 `shadow-sm/md/lg/xl`、`shadow-[...]` 非 `var()` 值、内联 `boxShadow` 字面量；选中态不得用 `box-shadow: 0 0 0 Npx` 模拟描边（见 §7） | grep `shadow-sm`、grep `boxShadow:`、grep `0 0 0` |
+| 19 | 卡片最多两层：外层 `SectionCard`（边框 + padding 24，无常态阴影）→ 内层分组用「无边框 + `--color-surface-soft` 浅灰底」；禁止第三层嵌套，禁止边框 + 底色 + 阴影三者叠加（见 §9.1.1） | code review + grep 容器嵌套层数 |
+| 20 | 能沿用 antd 组件默认值时不得自造：padding、圆角、阴影、控件高度优先取 antd token；偏离须在 §13 登记并写明 antd 原值与理由（见 §1 第 1 条） | code review；对照 `theme.getDesignToken()` |
 
 补充：
 
@@ -641,6 +733,8 @@ PageContainer(variant="dashboard")
 | 14 | 业务页面硬编码旧色 | `#1677ff`/`#5645d4` 仍在 safety/research/hr 等模块 | 与新主色并存 | **待办（S6）**，S3 闸门拦截增量；旧值→新值对照见 `src/lib/design/colors.ts` 的 `LEGACY_COLOR_MAP` 与验证报告 §6 |
 | 15 | `/production/settings` 不在 S4 范围 | 该页使用 12 模块共用的 `ModuleSettingsPage`，不属 production 自研页面 | S4 的 production 口径为 19 页（不含 settings），否则页数永远差 1 | **已登记（S4 · B7）**，全站 ModuleSettingsPage 统一治理单列后续任务 |
 | 16 | 可编辑网格是否迁 `DataTable` | S4 已把压差手动录入（6 时段列）与 OCR 核对（5 列）迁入 `DataTable`（`sortMode="server"` + `columnFilterMode="manual"` + `showTools={false}`） | 后续若出现保留裸 `<Table>` 的例外，必须在此登记，否则 §9.1「裸 Table = 0」不成立 | **已解决（S4 · D6）** |
+| 17 | 卡片头形态 | 项目 `SectionCard` 用「左侧 3px 色条 + 图标块 + 副标题 + 待办徽标」，antd `Card` head 只有标题与 extra，无图标位 | 属项目扩展，非 antd 原生形态；不影响其他规范 | **已登记为项目扩展**（2026-12-12） |
+| 18 | 区块内边距 | 曾按实现写成 16 / 12，与 antd `bodyPadding` = `paddingLG` = 24 不符 | 页面观感偏挤，且与 antd 基准不一致 | **已解决**（2026-12-12 回归 24，见 §6.1、§9.1.1） |
 
 > 差异项 4/5/6 属"设计稿与存量实现不一致"，本规范取**存量实现值**（D-04/D-05/D-06 已批准沿用）；如设计方坚持需求文档值，按 ADR 追加决策后统一改，不在迁移中逐页自行取舍。
 > Logo 相关（1/2）保持**待确认**，不得猜测官方色值；代码里 `--logo-*` 为既有资产，未做改动。

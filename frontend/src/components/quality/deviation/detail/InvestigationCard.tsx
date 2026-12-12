@@ -14,6 +14,7 @@ import {
   Space,
 } from 'antd'
 import { DownloadOutlined, FileTextOutlined, SendOutlined, WarningOutlined } from '@ant-design/icons'
+import { DraftBanner, FieldHint, OverrideReasonField } from '@/components/ui'
 import { submitDeviationInvestigationForReview } from '@/actions/quality'
 import type {
   DeviationAttachment,
@@ -60,11 +61,11 @@ function formatTime(value?: string | null): string {
   return date.toLocaleString('zh-CN', { hour12: false })
 }
 
-/** 正文小节：统一「灰字标题 + 正文」排版 */
+/** 正文小节：小标题 + 正文，不叠加底色（避免「卡片套卡片套色块」三层嵌套） */
 function Section({ title, text }: { title: string; text: string }) {
   return (
-    <div className="rounded-md bg-[var(--color-surface-soft,#fafafa)] px-2.5 py-2">
-      <div className="text-[length:var(--fs-caption)] font-medium text-[var(--color-slate)]">{title}</div>
+    <div>
+      <div className="text-[length:var(--fs-body)] font-medium text-[var(--color-slate)]">{title}</div>
       <p className="mt-0.5 whitespace-pre-wrap break-words text-[length:var(--fs-body)] leading-5 text-[var(--color-ink)]">{text}</p>
     </div>
   )
@@ -107,20 +108,20 @@ function RecordBody({
   return (
     <div className="flex flex-col gap-2">
       {viaAttachmentOnly && (
-        <span className="text-[length:var(--fs-caption)] text-[#2f6fed]">以调查报告附件形式提交，文本内容见下方附件。</span>
+        <span className="text-[length:var(--fs-body)] text-[var(--sem-info)]">以调查报告附件形式提交，文本内容见下方附件。</span>
       )}
       {sections.map((section) => (
         <Section key={section.title} title={section.title} text={section.text ?? ''} />
       ))}
       {capaRows.length > 0 && (
-        <div className="rounded-md bg-[var(--color-surface-soft,#fafafa)] px-2.5 py-2">
-          <div className="text-[length:var(--fs-caption)] font-medium text-[var(--color-slate)]">改进建议（CAPA）</div>
+        <div>
+          <div className="text-[length:var(--fs-body)] font-medium text-[var(--color-slate)]">改进建议（CAPA）</div>
           <ol className="mt-1 flex list-decimal flex-col gap-1 pl-5 text-[length:var(--fs-body)] text-[var(--color-ink)]">
             {capaRows.map((row, index) => (
               <li key={row.sequence ?? index} className="break-words">
                 {row.summary}
                 {(row.executor || row.expected_completion_date) && (
-                  <span className="text-[length:var(--fs-caption)] text-[var(--color-slate)]">
+                  <span className="text-[length:var(--fs-caption)] text-[var(--color-stone)]">
                     {' '}
                     —— {row.executor ?? '执行人待定'}
                     {row.expected_completion_date ? ` · 预计 ${row.expected_completion_date}` : ''}
@@ -132,12 +133,12 @@ function RecordBody({
         </div>
       )}
       {record.urgent_measures && (
-        <div className="rounded-md border border-amber-300 bg-amber-50 p-2">
-          <span className="flex items-center gap-1 text-[length:var(--fs-caption)] font-medium text-amber-800">
+        <div className="rounded-md border border-[var(--sem-warning-bd)] bg-[var(--sem-warning-bg)] p-2">
+          <span className="flex items-center gap-1 text-[length:var(--fs-body)] font-medium text-[var(--sem-warning)]">
             <WarningOutlined />
             紧急处理措施
           </span>
-          <p className="mt-1 whitespace-pre-wrap break-words text-[length:var(--fs-body)] leading-5 text-amber-900">
+          <p className="mt-1 whitespace-pre-wrap break-words text-[length:var(--fs-body)] leading-5 text-[var(--sem-warning)]">
             {record.urgent_measures}
           </p>
         </div>
@@ -150,7 +151,7 @@ function RecordBody({
           {recordAttachments.map((attachment) => (
             <div
               key={attachment.file_id}
-              className="flex flex-wrap items-center justify-between gap-2 rounded-md border border-[var(--color-hairline)] px-2.5 py-1.5 transition-colors hover:bg-[var(--color-fill,#f4f4f5)]"
+              className="flex flex-wrap items-center justify-between gap-2 rounded-md border border-[var(--color-hairline)] px-2.5 py-1.5 transition-colors hover:bg-[var(--color-fill)]"
             >
               <span className="flex min-w-0 items-center gap-1.5 text-[length:var(--fs-caption)]">
                 <FileTextOutlined className="shrink-0 text-[var(--color-slate)]" />
@@ -276,14 +277,12 @@ export function InvestigationCard({ ledger, onUpdated, prefill, onPrefillApplied
       }
     >
       {mainDraft && formMode === null && (
-        <div className="mb-3 flex flex-wrap items-center justify-between gap-2 rounded-lg border border-[#c7d7fb] bg-[#eff4ff] px-3 py-2">
-          <span className="text-[length:var(--fs-caption)] text-[#2f4b8f]">
-            有未提交的调查草稿 · 暂存于 {formatTime(mainDraft.updated_at)}
-          </span>
-          <Button type="link" size="small" className="!h-auto !p-0 !text-[length:var(--fs-caption)]" onClick={() => setFormMode('submit')}>
-            继续填写
-          </Button>
-        </div>
+        <DraftBanner
+          className="mb-3"
+          message={`有未提交的调查草稿 · 暂存于 ${formatTime(mainDraft.updated_at)}`}
+          actionText="继续填写"
+          onAction={() => setFormMode('submit')}
+        />
       )}
 
       {records.length === 0 ? (
@@ -293,10 +292,10 @@ export function InvestigationCard({ ledger, onUpdated, prefill, onPrefillApplied
           {records.map((record, index) => (
             <div
               key={`${record.create_time ?? ''}-${index}`}
-              className="rounded-lg border border-[var(--color-hairline)] bg-white p-3 transition-all hover:border-[#c7d7fb] hover:shadow-sm"
+              className="rounded-lg bg-[var(--color-surface-soft)] p-4 transition-all hover:relative hover:z-[1] hover:shadow-panel"
             >
               <div className="mb-2 flex flex-wrap items-center gap-1.5 text-[length:var(--fs-caption)] text-[var(--color-slate)]">
-                <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-[#eff4ff] text-[length:var(--fs-caption)] font-medium text-[#2f6fed]">
+                <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-[var(--brand-tint)] text-[length:var(--fs-caption)] font-medium text-[var(--brand-primary)]">
                   {index + 1}
                 </span>
                 <PersonInline
@@ -304,7 +303,7 @@ export function InvestigationCard({ ledger, onUpdated, prefill, onPrefillApplied
                   avatarSize={20}
                 />
                 {record.department && (
-                  <span className="rounded-full bg-[var(--color-fill,#f4f4f5)] px-1.5 py-0.5 text-[length:var(--fs-caption)]">
+                  <span className="rounded-full bg-[var(--color-fill)] px-1.5 py-0.5 text-[length:var(--fs-caption)]">
                     跨部门 · {record.department}
                   </span>
                 )}
@@ -318,11 +317,7 @@ export function InvestigationCard({ ledger, onUpdated, prefill, onPrefillApplied
 
       {(canInvestigate || canAppend) && formMode === null && (
         <div className="mt-3 flex flex-col gap-2 border-t border-[var(--color-hairline)] pt-3">
-          <span className="text-[length:var(--fs-caption)] text-[var(--color-stone)]">
-            {canInvestigate
-              ? '填写结构化调查报告，或上传调查报告文档——二者满足其一即可提交，提交后进入部门负责人审核。'
-              : '流程已进入审核，此处补充调查记录仅追加内容，不会改变流程状态。'}
-          </span>
+          {canAppend && <FieldHint>仅追加记录，不改变流程状态。</FieldHint>}
           <div className="flex flex-wrap justify-end gap-2">
             <Button
               type={canInvestigate && !hasInvestigationMaterial ? 'primary' : 'default'}
@@ -368,8 +363,8 @@ export function InvestigationCard({ ledger, onUpdated, prefill, onPrefillApplied
       )}
 
       {ledger.returned_step === 'investigation' && (
-        <p className="mt-3 text-[length:var(--fs-body)] text-[var(--color-error)]">
-          调查报告已被退回：请补充调查记录或调查报告附件后，点击「提交调查报告」重新提交。
+        <p className="mt-3 text-[length:var(--fs-body)] text-[var(--sem-error)]">
+          调查报告已被退回，请补充后重新提交。
         </p>
       )}
 
@@ -384,30 +379,17 @@ export function InvestigationCard({ ledger, onUpdated, prefill, onPrefillApplied
         destroyOnHidden
       >
         <div className="flex flex-col gap-2">
-          <p className="text-[length:var(--fs-body)] text-[var(--color-slate)]">
-            已填写的调查记录将提交部门负责人审核，本次提交说明会记录在「审核记录」中。
-          </p>
+          <FieldHint>提交说明会记录在「审核记录」中。</FieldHint>
           <Input.TextArea
             autoSize={{ minRows: 3 }}
             value={submitInfo}
             maxLength={500}
             showCount
-            placeholder="提交信息（选填），如：已按退回意见补充根本原因分析"
+            placeholder="例：已按退回意见补充根因分析"
             onChange={(event) => setSubmitInfo(event.target.value)}
           />
           {ledger.viewer_is_superuser && (
-            <div>
-              <p className="mb-1 text-[length:var(--fs-caption)] text-[var(--color-slate)]">
-                管理员代审原因（非调查人操作时必填）
-              </p>
-              <Input
-                value={overrideReason}
-                maxLength={200}
-                allowClear
-                placeholder="如：调查人休假，管理员代提交；将写入审计日志"
-                onChange={(event) => setOverrideReason(event.target.value)}
-              />
-            </div>
+            <OverrideReasonField value={overrideReason} onChange={setOverrideReason} roleLabel="调查人" />
           )}
         </div>
       </Modal>

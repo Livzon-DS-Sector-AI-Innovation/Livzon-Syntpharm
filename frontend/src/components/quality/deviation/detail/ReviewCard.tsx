@@ -9,9 +9,9 @@ import { Alert,
   Input,
   Modal,
   Select,
-  Tag,
 } from 'antd'
 import { CheckOutlined, RollbackOutlined, SendOutlined } from '@ant-design/icons'
+import { FieldHint, OverrideReasonField, StatusBadge } from '@/components/ui'
 import { resubmitDeviation, reviewDeviation } from '@/actions/quality'
 import type { DeviationLedgerDetail } from '@/types/quality'
 import { DEVIATION_LEVEL_OPTIONS } from '../constants'
@@ -145,19 +145,19 @@ export function ReviewCard({ ledger, onUpdated }: ReviewCardProps) {
       section="review"
       ledger={ledger}
       badge={
-        <Tag color={ledger.status === 'returned' ? 'red' : 'gold'}>
-          {ledger.current_step_label ?? ledger.status_label}
-        </Tag>
+        <>
+          <StatusBadge tone={ledger.status === 'returned' ? 'error' : 'warning'}>
+            {ledger.current_step_label ?? ledger.status_label}
+          </StatusBadge>
+          {ledger.viewer_is_quality_head && (canApprove || canReject) && (
+            <StatusBadge tone="warning">跨节点代审</StatusBadge>
+          )}
+        </>
       }
     >
       <div className="flex flex-col gap-3">
         {ledger.viewer_is_quality_head && (canApprove || canReject) && (
-          <Alert
-            type="info"
-            showIcon
-            title="质量负责人跨节点审核"
-            description="你可以在当前环节直接通过（推进到下一环节）或退回；本次操作会标记为跨节点代审并记入审计日志。"
-          />
+          <FieldHint>质量负责人可在本环节直接通过或退回，操作会记为跨节点代审。</FieldHint>
         )}
 
         {returnedTo && lastReject && (
@@ -182,32 +182,37 @@ export function ReviewCard({ ledger, onUpdated }: ReviewCardProps) {
         )}
 
         {canResubmit && (
-          <p className="text-[length:var(--fs-caption)] text-[var(--color-slate)]">
-            修改后点击「重新提交」，将点对点回到
-            「{ledger.returned_from_step ? (ledger.returned_from_step_label ?? ledger.returned_from_step) : (ledger.returned_step_label ?? '退回环节')}」
-            继续审核，不再重走中间环节。
-          </p>
+          <FieldHint>
+            重新提交将点对点回到
+            「{ledger.returned_from_step ? (ledger.returned_from_step_label ?? ledger.returned_from_step) : (ledger.returned_step_label ?? '退回环节')}
+            」，不重走中间环节。
+          </FieldHint>
         )}
 
         {(needReason || needLevel) && (
           <div className={`grid gap-3 ${needReason && needLevel ? 'sm:grid-cols-2' : ''}`}>
             {needReason && (
               <div>
-                <p className="mb-1 text-[length:var(--fs-caption)] text-[var(--color-slate)]">原因分类（通过必填）</p>
+                <label className="mb-1 block text-[length:var(--fs-body)] font-medium text-[var(--color-ink)]">
+                  原因分类
+                </label>
                 {/* 原因分类改为自由填写：后端只做非空与长度校验，不再限定枚举 */}
                 <Input
                   value={reasonCategory}
-                  placeholder="填写原因分类，如：人员、设施设备、文件、环境、其它"
+                  placeholder="例：人员/设施设备/文件/环境"
                   maxLength={50}
                   allowClear
                   onChange={(event) => setReasonCategory(event.target.value)}
                 />
+                <FieldHint className="mt-1">通过前必填</FieldHint>
               </div>
             )}
 
             {needLevel && (
               <div>
-                <p className="mb-1 text-[length:var(--fs-caption)] text-[var(--color-slate)]">偏差分级（通过必填）</p>
+                <label className="mb-1 block text-[length:var(--fs-body)] font-medium text-[var(--color-ink)]">
+                  偏差分级
+                </label>
                 <Select
                   value={deviationLevel}
                   placeholder="选择偏差分级"
@@ -216,6 +221,7 @@ export function ReviewCard({ ledger, onUpdated }: ReviewCardProps) {
                   options={DEVIATION_LEVEL_OPTIONS.map((item) => ({ value: item.value, label: item.label }))}
                   onChange={(value) => setDeviationLevel(value)}
                 />
+                <FieldHint className="mt-1">通过前必填</FieldHint>
               </div>
             )}
           </div>
@@ -226,21 +232,16 @@ export function ReviewCard({ ledger, onUpdated }: ReviewCardProps) {
           value={content}
           maxLength={2000}
           showCount
-          placeholder={canResubmit ? '重新提交说明（可选）' : '审核意见（退回时必填）'}
+          placeholder={canResubmit ? '重新提交说明' : '审核意见'}
           onChange={(event) => setContent(event.target.value)}
         />
 
         {ledger.viewer_is_superuser && (
-          <div>
-            <p className="mb-1 text-[length:var(--fs-caption)] text-[var(--color-slate)]">管理员代审原因（非本环节处理人操作时必填）</p>
-            <Input
-              value={overrideReason}
-              maxLength={200}
-              allowClear
-              placeholder="如：本环节处理人休假，管理员代处理；将写入审核意见与审计日志"
-              onChange={(event) => setOverrideReason(event.target.value)}
-            />
-          </div>
+          <OverrideReasonField
+            value={overrideReason}
+            onChange={setOverrideReason}
+            roleLabel="本环节处理人"
+          />
         )}
 
         {/* 卡片内操作区统一：顶部细分隔线 + 右对齐，与调查/报告/最终编号三张卡一致 */}
@@ -285,29 +286,28 @@ export function ReviewCard({ ledger, onUpdated }: ReviewCardProps) {
       >
         <div className="flex flex-col gap-3">
           <div>
-            <p className="mb-1 text-[length:var(--fs-body)] text-[var(--color-slate)]">退回目标环节</p>
+            <label className="mb-1 block text-[length:var(--fs-body)] font-medium text-[var(--color-ink)]">
+              退回目标环节
+            </label>
             <Select
               value={rejectTarget}
               className="w-full"
-              placeholder="选择退回到哪个环节"
+              placeholder="选择退回环节"
               options={returnTargets.map((item) => ({
                 value: item.step,
                 label: `${item.label}（${item.role_label}）`,
               }))}
               onChange={(value) => setRejectTarget(value)}
             />
-            <p className="mt-1 text-[length:var(--fs-caption)] text-[var(--color-stone)]">
-              退回后记录直接落到该环节待办，由该环节处理人重新处理；默认退回到上一环节。
-            </p>
+            <FieldHint className="mt-1">退回后由该环节处理人重新处理；默认上一环节。</FieldHint>
           </div>
           <div>
-            <p className="mb-1 text-[length:var(--fs-body)] text-[var(--color-slate)]">退回意见（取上方审核意见）</p>
+            <label className="mb-1 block text-[length:var(--fs-body)] font-medium text-[var(--color-ink)]">
+              退回意见
+            </label>
             <div className="max-h-[140px] overflow-auto whitespace-pre-wrap break-words rounded-lg border border-[var(--color-hairline)] bg-[var(--color-surface-soft)] px-3 py-2 text-[length:var(--fs-body)] text-[var(--color-ink)]">
               {content.trim()}
             </div>
-            <p className="mt-1 text-[length:var(--fs-caption)] text-[var(--color-stone)]">
-              如需修改，取消后在页面上方「审核意见」中编辑。
-            </p>
           </div>
         </div>
       </Modal>

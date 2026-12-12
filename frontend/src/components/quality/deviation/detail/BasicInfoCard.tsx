@@ -16,6 +16,7 @@ import {
 import dayjs from 'dayjs'
 import { updateDeviationLedger } from '@/actions/quality'
 import { PersonMultiSelect } from '@/components/common/PersonSelect'
+import { FieldHint } from '@/components/ui'
 import { toPersonIds } from '@/lib/utils/form-person'
 import {
   CrossDeptReviewerFields,
@@ -190,7 +191,7 @@ export function BasicInfoCard({
             <DatePicker className="w-full" />
           </Form.Item>
           <Form.Item name="discovery_time" label="发现时间">
-            <Input placeholder="如 14:30" maxLength={20} />
+            <Input placeholder="例：14:30" maxLength={20} />
           </Form.Item>
           <Form.Item name="discovery_location" label="发现地点">
             <Input maxLength={255} />
@@ -207,12 +208,7 @@ export function BasicInfoCard({
           <Input.TextArea rows={4} maxLength={4000} showCount />
         </Form.Item>
 
-        <Form.Item
-          name="handler_ids"
-          label="调查人"
-          extra="调查人收到调查任务，可为多人"
-          normalize={toPersonIds}
-        >
+        <Form.Item name="handler_ids" label="调查人" normalize={toPersonIds}>
           <PersonMultiSelect
             placeholder="搜索姓名选择调查人，可多选"
             labels={handlerLabels}
@@ -225,12 +221,8 @@ export function BasicInfoCard({
           <ReadOnlyBasicInfo ledger={ledger} bare />
         )}
 
-        <div className={canEditCrossDeptOnly ? 'rounded-lg border border-[var(--color-hairline)] bg-[var(--color-surface-soft)] p-3' : undefined}>
-          {canEditCrossDeptOnly && (
-            <p className="mb-2 text-xs text-[var(--color-slate)]">
-              调查环节中仅可维护跨部门会签名单（部门 + 调查人 + 部门负责人）；已通过的行在保存后保持通过状态。
-            </p>
-          )}
+        <div className={canEditCrossDeptOnly ? 'rounded-lg bg-[var(--color-surface-soft)] p-4' : undefined}>
+          {canEditCrossDeptOnly && <FieldHint className="mb-2">本环节仅可维护跨部门会签名单；已通过的行保存后保持通过。</FieldHint>}
           <Form.Item
             name="needs_cross_dept_review"
             label="是否需要跨部门审核"
@@ -294,7 +286,7 @@ function ReadOnlyBasicInfo({ ledger, bare = false }: { ledger: DeviationLedgerDe
         ]}
       />
       {crossDeptRows.length > 0 && (
-        <div className="rounded-lg border border-[var(--color-hairline)] bg-[var(--color-surface-soft)] p-3">
+        <div className="rounded-lg bg-[var(--color-surface-soft)] p-4">
           <p className="mb-2 text-[length:var(--fs-body)] font-medium text-[var(--color-ink)]">跨部门会签</p>
           <ul className="flex flex-col gap-1.5">
             {crossDeptRows.map((row, index) => (

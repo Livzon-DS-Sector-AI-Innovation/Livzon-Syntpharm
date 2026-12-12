@@ -50,7 +50,7 @@ export function SectionCard({ section, ledger, badge, extra, children, className
       badge={
         <>
           {showPendingLabel ? (
-            <span className="inline-flex items-center rounded-full border border-[#5645D4] bg-[#EBE8FB] px-1.5 text-[length:var(--fs-caption)] font-medium leading-4 text-[#4534B3]">
+            <span className="inline-flex items-center rounded-full border border-[var(--brand-primary)] bg-[var(--brand-tint)] px-1.5 text-[length:var(--fs-body)] font-medium leading-4 text-[var(--brand-active)]">
               {meta.pendingLabel}
             </span>
           ) : null}

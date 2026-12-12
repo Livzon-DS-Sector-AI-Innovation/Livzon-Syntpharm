@@ -177,8 +177,8 @@ export function DocumentViewer({
             wrapper.dataset.page = String(index)
             wrapper.style.maxWidth = '820px'
             wrapper.style.margin = '0 auto 16px'
-            wrapper.style.background = '#fff'
-            wrapper.style.boxShadow = '0 1px 3px rgba(0, 0, 0, 0.08)'
+            wrapper.style.background = 'var(--bg-surface)'
+            wrapper.style.boxShadow = 'var(--shadow-panel)'
             const canvas = document.createElement('canvas')
             canvas.width = viewport.width
             canvas.height = viewport.height
@@ -458,15 +458,15 @@ export function DocumentViewer({
   )
 
   return (
-    <div className="flex h-full min-h-0 flex-col bg-[var(--color-surface,#f6f5f4)]">
+    <div className="flex h-full min-h-0 flex-col bg-[var(--color-surface)]">
       <div ref={scrollRef} className="preview-scroll min-h-0 flex-1 overflow-auto px-6 py-5">
         <div ref={bodyRef} className="deviation-doc-viewer" />
         {state === 'loading' && (
           <div className="flex h-64 flex-col items-center justify-center gap-3">
             <Spin />
-            <span className="text-[length:var(--fs-body)] text-[var(--color-slate,#5d5b54)]">正在渲染文档…</span>
+            <span className="text-[length:var(--fs-body)] text-[var(--color-slate)]">正在渲染文档…</span>
             {legacyDoc && (
-              <span className="text-[length:var(--fs-caption)] text-[var(--color-stone,#a4a097)]">
+              <span className="text-[length:var(--fs-caption)] text-[var(--color-stone)]">
                 首次预览需转换 .doc 格式，约需数秒
               </span>
             )}
@@ -475,13 +475,13 @@ export function DocumentViewer({
         {(state === 'error' || state === 'unsupported') && (
           <div className="flex h-64 items-center justify-center">
             <Empty
-              image={<FileTextOutlined style={{ fontSize: 40, color: '#a4a097' }} />}
+              image={<FileTextOutlined style={{ fontSize: 40, color: 'var(--text-quaternary)' }} />}
               description={
                 <div className="space-y-1">
-                  <div className="text-[length:var(--fs-body)] text-[var(--color-ink,#1a1a1a)]">
+                  <div className="text-[length:var(--fs-body)] text-[var(--color-ink)]">
                     {state === 'unsupported' ? '该文件类型不支持在线预览' : '文档渲染失败'}
                   </div>
-                  <div className="text-[length:var(--fs-caption)] text-[var(--color-stone,#a4a097)]">
+                  <div className="text-[length:var(--fs-caption)] text-[var(--color-stone)]">
                     {state === 'unsupported' ? '可下载原文件后用本地应用打开' : errorMessage}
                   </div>
                 </div>
@@ -503,8 +503,8 @@ export function DocumentViewer({
         }
         .deviation-doc-viewer .docx-wrapper > section {
           margin: 0 auto !important;
-          background: #fff;
-          box-shadow: 0 1px 3px rgba(0, 0, 0, 0.08);
+          background: var(--bg-surface);
+          box-shadow: var(--shadow-panel);
         }
         .deviation-doc-viewer [data-page] {
           position: relative;
@@ -515,32 +515,34 @@ export function DocumentViewer({
           z-index: 1;
           pointer-events: none;
         }
+        /* 批注高亮是叠加在文档内容上的半透明填充层，必须保留 alpha 让正文透出；
+           颜色由 warning 语义色按比例混合得到，不写 rgba 字面值（DESIGN.md §12 第 1 条）。
+           描边用 outline 而不是 box-shadow：0 0 0 Npx 本质是实心环，不是投影。 */
         .deviation-anchor-layer > div {
-          background: rgba(250, 173, 20, 0.3);
+          background: color-mix(in srgb, var(--sem-warning) 18%, transparent);
           transition: background 150ms ease;
         }
         .deviation-anchor-layer[data-active='true'] {
           z-index: 3;
         }
         .deviation-anchor-layer[data-active='true'] > div {
-          background: rgba(250, 173, 20, 0.55);
-          box-shadow: 0 0 0 1px rgba(240, 164, 32, 0.9);
+          background: color-mix(in srgb, var(--sem-warning) 32%, transparent);
+          outline: 1px solid var(--sem-warning);
+          outline-offset: -1px;
         }
         .deviation-anchor-layer[data-pulse='true'] > div {
           animation: deviation-anchor-pulse 1.2s ease-out 1;
         }
         @keyframes deviation-anchor-pulse {
           0% {
-            background: rgba(240, 164, 32, 0.85);
-            box-shadow: 0 0 0 2px rgba(221, 91, 0, 0.75);
+            background: color-mix(in srgb, var(--sem-warning) 50%, transparent);
+            outline-color: var(--sem-warning);
           }
           60% {
-            background: rgba(250, 173, 20, 0.45);
-            box-shadow: 0 0 0 1px rgba(240, 164, 32, 0.6);
+            background: color-mix(in srgb, var(--sem-warning) 26%, transparent);
           }
           100% {
-            background: rgba(250, 173, 20, 0.55);
-            box-shadow: 0 0 0 1px rgba(240, 164, 32, 0.9);
+            background: color-mix(in srgb, var(--sem-warning) 32%, transparent);
           }
         }
         .deviation-doc-viewer .textLayer {
@@ -557,21 +559,21 @@ export function DocumentViewer({
           z-index: 2;
         }
         .deviation-doc-viewer .textLayer ::selection {
-          background: rgba(31, 111, 235, 0.28);
+          background: color-mix(in srgb, var(--sem-info) 28%, transparent);
         }
         .deviation-doc-viewer table {
           border-collapse: collapse;
         }
         .deviation-doc-viewer td,
         .deviation-doc-viewer th {
-          border-color: #d9d6d1 !important;
+          border-color: var(--color-hairline) !important;
         }
         .preview-scroll::-webkit-scrollbar {
           width: 8px;
           height: 8px;
         }
         .preview-scroll::-webkit-scrollbar-thumb {
-          background: rgba(0, 0, 0, 0.16);
+          background: var(--text-quaternary);
           border-radius: 4px;
         }
       `}</style>

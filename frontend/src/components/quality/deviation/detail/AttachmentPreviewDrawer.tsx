@@ -240,15 +240,15 @@ export function AttachmentPreviewDrawer({
       styles={{ body: { padding: 0, height: '100%', overflow: 'hidden' } }}
       title={
         <div className="flex items-center gap-3 pr-2">
-          <span className="max-w-[46%] truncate text-[length:var(--fs-title)] font-semibold text-[var(--color-ink,#1a1a1a)]">
+          <span className="max-w-[46%] truncate text-[length:var(--fs-title)] font-semibold text-[var(--color-ink)]">
             {fileName || '文档预览'}
           </span>
-          <span className="rounded bg-[#f1efec] px-1.5 py-0.5 text-[length:var(--fs-caption)] text-[var(--color-slate,#5d5b54)]">
+          <span className="rounded bg-[var(--color-fill)] px-1.5 py-0.5 text-[length:var(--fs-caption)] text-[var(--color-slate)]">
             {describeType(fileName)}
           </span>
           {pageInfo.count > 0 && (
             <Tooltip title="左侧当前浏览页，新增批注会自动带上该页码">
-              <span className="text-[length:var(--fs-caption)] text-[var(--color-stone,#a4a097)]">
+              <span className="text-[length:var(--fs-caption)] text-[var(--color-stone)]">
                 {pageInfo.page} / {pageInfo.count}
               </span>
             </Tooltip>
@@ -285,19 +285,19 @@ export function AttachmentPreviewDrawer({
           <div className="flex min-w-0 flex-1 flex-col">
             <div className="min-h-0 flex-1">{viewer}</div>
           </div>
-          <div className="w-[320px] shrink-0 border-l border-[var(--color-hairline,#e5e3df)]">{panel}</div>
+          <div className="w-[320px] shrink-0 border-l border-[var(--color-hairline)]">{panel}</div>
           {connector && (
             <svg className="pointer-events-none absolute inset-0 z-30 h-full w-full" aria-hidden>
               <path
                 d={connector.path}
                 fill="none"
-                stroke="#e08a17"
+                stroke="var(--sem-warning)"
                 strokeWidth={1.2}
                 strokeDasharray="4 3"
                 strokeLinecap="round"
               />
-              <circle cx={connector.targetX} cy={connector.targetY} r={3} fill="#e08a17" />
-              <circle cx={connector.targetX} cy={connector.targetY} r={6} fill="none" stroke="#e08a17" opacity={0.35} />
+              <circle cx={connector.targetX} cy={connector.targetY} r={3} fill="var(--sem-warning)" />
+              <circle cx={connector.targetX} cy={connector.targetY} r={6} fill="none" stroke="var(--sem-warning)" opacity={0.35} />
             </svg>
           )}
         </div>

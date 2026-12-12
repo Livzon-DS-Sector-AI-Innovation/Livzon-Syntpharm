@@ -157,4 +157,29 @@ export const LEGACY_COLOR_MAP: Record<string, string> = {
   // 中立/停用
   '#526477': SEMANTIC.neutral.base,
   '#edf0f3': SEMANTIC.neutral.bg,
+  // 偏差详情页收口新增（2026-12-12）：一批自建色板，语义依据见 DESIGN.md §3.4
+  '#2f6fed': SEMANTIC.info.base, // 草稿/进行中
+  '#2f4b8f': SEMANTIC.info.base, // 草稿条文字
+  '#eff4ff': SEMANTIC.info.bg,
+  '#c7d7fb': SEMANTIC.info.border,
+  '#c0392b': SEMANTIC.error.base, // 退回理由
+  '#d46b08': SEMANTIC.warning.base, // 前置条件未满足
+  '#ebe8fb': BRAND.tint, // 待办标签底
+  '#f6f4fe': BRAND.tint, // 待办区块头底
+  '#eeecfb': BRAND.border, // 进度条轨道 / 流程浅底
+  '#fff': NEUTRAL.surface,
+  '#faf9f7': NEUTRAL.surfaceSubtle,
+  '#fafaf9': NEUTRAL.surfaceSubtle,
+  '#f1efec': NEUTRAL.fill,
+  '#c9c5bd': NEUTRAL.border,
+  '#d9d6d1': NEUTRAL.border,
+  '#e08a17': SEMANTIC.warning.base, // 批注连接线
+  '#f0c48a': SEMANTIC.warning.border, // 待处理批注描边
+  '#fffbe6': SEMANTIC.warning.bg, // 待处理批注底
+  '#8c6d1f': SEMANTIC.warning.base,
+  '#eaf7ec': SEMANTIC.success.bg, // 已解决批注底
+  '#237804': SEMANTIC.success.base,
+  '#a8071a': SEMANTIC.error.base, // 对比基准值
+  '#1f6feb': SEMANTIC.info.base, // 选中态文字
+  '#f3f7ff': SEMANTIC.info.bg, // 选中态底
 }
