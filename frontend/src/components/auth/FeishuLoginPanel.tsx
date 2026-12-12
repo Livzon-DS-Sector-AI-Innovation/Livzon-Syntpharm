@@ -1,15 +1,15 @@
 'use client'
 
 import { formatError } from '@/lib/errors'
+import Image from 'next/image'
 import { useEffect, useState, useSyncExternalStore } from 'react'
-import { Alert, Button, Spin, Typography } from 'antd'
-import { ArrowRightOutlined } from '@ant-design/icons'
+import { Alert, Spin } from 'antd'
+import { ArrowRightOutlined, SafetyCertificateOutlined, TeamOutlined } from '@ant-design/icons'
 import type { components } from '@/types/generated/schema'
 import { loginWithFeishuCode } from '@/actions/auth'
 import { requestFeishuPreauthCode } from '@/lib/feishu/h5sdk'
-import { BrandMark } from '@/components/layout/BrandMark'
-import { ThemeSwitcher } from '@/components/layout/ThemeSwitcher'
-import MolecularCanvas from './MolecularCanvas'
+import { LOGIN_BRAND } from '@/lib/design/colors'
+import { IntelliOneLogoMark } from '@/components/layout/BrandMark'
 
 
 const errorMessages: Record<string, string> = {
@@ -24,6 +24,8 @@ const errorMessages: Record<string, string> = {
 /** 同一次会话只自动尝试一次：失败后不重试，避免反复弹授权 / 死循环。 */
 const AUTO_TRY_FLAG = 'feishu_h5_login_tried'
 
+const CORP_NAME = '珠海保税区丽珠合成制药有限公司'
+
 function subscribeAutoTryFlag(): () => void {
   return () => {}
 }
@@ -36,6 +38,59 @@ function getAutoTryServerSnapshot(): boolean {
   return false
 }
 
+/**
+ * 左侧品牌画布：SVG 厂区动画图（云、管道气泡、天光）+ 白色柔和遮罩。
+ * 动画全部写在 SVG 内部，并在 prefers-reduced-motion 下自动关闭。
+ */
+function LoginHero() {
+  return (
+    <section className="io-login-hero">
+      <Image
+        src="/brand/plant-scene.svg"
+        alt=""
+        width={1200}
+        height={1500}
+        className="io-login-hero-media"
+        priority
+        unoptimized
+      />
+      <div className="io-login-hero-veil" aria-hidden="true" />
+
+      <div className="io-login-hero-inner">
+        <div className="io-login-brands">
+          <Image
+            src="/brand/livzon-logo-official-crop.png"
+            alt="丽珠医药 LIVZON"
+            width={190}
+            height={90}
+            className="io-login-logo"
+            priority
+          />
+          <span className="io-login-brand-divider" aria-hidden="true" />
+          <span className="io-login-brand-product">
+            <IntelliOneLogoMark size={38} />
+            <span className="io-login-brand-product-text">
+              <span className="io-login-brand-product-cn">智合</span>
+              <span className="io-login-brand-product-en">IntelliOne</span>
+            </span>
+          </span>
+        </div>
+        <p className="io-login-brand-name">{CORP_NAME}</p>
+      </div>
+
+      <div className="io-login-hero-inner">
+        <div
+          className="io-login-vermilion-rule"
+          style={{ background: LOGIN_BRAND.vermilion }}
+          aria-hidden="true"
+        />
+        <p className="io-login-slogan">创新制药 · 服务生命</p>
+        <p className="io-login-slogan">让好药更可及 · 让健康更美好</p>
+      </div>
+    </section>
+  )
+}
+
 interface FeishuLoginPanelProps {
   inFeishu: boolean
   h5Config: components['schemas']['FeishuH5ConfigData']
@@ -45,9 +100,9 @@ interface FeishuLoginPanelProps {
 }
 
 /**
- * 智合 · IntelliOne 登录页（红蓝品牌左右分栏，支持亮/暗/跟随系统模式）。
+ * 登录页：左侧丽珠园区品牌画布 + 右侧企业身份认证白卡。
  * 完整保留飞书客户端自动免登与错误回显逻辑，不暴露账号密码登录入口。
- * <h1>欢迎登录智合</h1> 与登录相关 E2E 断言保持同步。
+ * <h1>欢迎回来</h1> 与 e2e/auth/unauthenticated.spec.ts 的断言保持同步。
  */
 export default function FeishuLoginPanel({
   inFeishu,
@@ -97,11 +152,20 @@ export default function FeishuLoginPanel({
 
   if (shouldAutoLogin && !autoError) {
     return (
-      <div className="flex min-h-screen items-center justify-center bg-[var(--bg-canvas)]">
-        <div className="io-card flex flex-col items-center gap-3 px-10 py-8">
-          <Spin size="large" />
-          <Typography.Text type="secondary">飞书登录中…</Typography.Text>
-        </div>
+      <div className="io-login-shell">
+        <LoginHero />
+        <section className="io-login-form-panel">
+          <div className="io-login-card">
+            <span className="io-login-badge">
+              <SafetyCertificateOutlined /> 企业身份认证
+            </span>
+            <h1 className="io-login-title">正在进入平台</h1>
+            <p className="io-login-subtitle">飞书授权校验中，请稍候…</p>
+            <div className="io-login-loading">
+              <Spin size="large" />
+            </div>
+          </div>
+        </section>
       </div>
     )
   }
@@ -110,108 +174,86 @@ export default function FeishuLoginPanel({
 
   return (
     <div className="io-login-shell">
-      {/* 左侧：丽珠蓝 × 丽珠红动态品牌画布（1024px 以下隐藏） */}
-      <section className="io-login-brand-panel">
-        <div className="io-login-orb-blue -left-24 -top-24" aria-hidden="true" />
-        <div className="io-login-orb-red -bottom-28 -right-20" aria-hidden="true" />
-        <div className="io-login-orb-accent right-12 top-16" aria-hidden="true" />
+      <LoginHero />
 
-        <div className="io-login-brand-grid pointer-events-none absolute inset-0 opacity-85" aria-hidden="true" />
-
-        <div style={{ position: 'relative', zIndex: 10 }}>
-          <BrandMark asLink={false} size="hero" variant="on-dark" showCorpOnMobile />
-        </div>
-
-        <MolecularCanvas />
-
-        <div style={{ position: 'relative', zIndex: 10 }}>
-          <div style={{ maxWidth: 440, marginBottom: 20 }}>
-            <div className="io-login-beam-bar" style={{ height: 3, width: 56, borderRadius: 9999, marginBottom: 14 }} aria-hidden="true" />
-            <p className="io-text-display" style={{ margin: 0, fontWeight: 600, lineHeight: 1.3, letterSpacing: '-0.02em', color: 'var(--brand-on-primary)' }}>
-              一体协同，精益智造
-            </p>
-          </div>
-
-          <div
-            className="io-text-caption"
-            style={{
-              display: 'flex',
-              alignItems: 'center',
-              justifyContent: 'space-between',
-              borderTop: '1px solid color-mix(in srgb, var(--brand-on-primary) 12%, transparent)',
-              paddingTop: 16,
-              color: 'color-mix(in srgb, var(--brand-on-primary) 65%, transparent)',
-            }}
-          >
-            <span style={{ display: 'inline-flex', alignItems: 'center', gap: 8 }}>
-              <span style={{ display: 'inline-flex', alignItems: 'center', gap: 4 }} aria-hidden="true">
-                <span style={{ display: 'inline-block', width: 6, height: 6, borderRadius: 9999, background: 'var(--ant-blue-4)' }} />
-                <span style={{ display: 'inline-block', width: 6, height: 6, borderRadius: 9999, background: 'var(--ant-red-4)' }} />
-              </span>
-              <span>IntelliOne Platform</span>
-            </span>
-            <span>Livzon Syntpharm</span>
-          </div>
-        </div>
-      </section>
-
-      {/* 右侧：极简飞书统一认证区 */}
       <section className="io-login-form-panel">
-        <div className="io-login-form-bg" aria-hidden="true">
-          <div className="io-login-form-grid" />
-          <div className="io-login-form-orb io-login-form-orb-blue" />
-          <div className="io-login-form-orb io-login-form-orb-red" />
-        </div>
-
-        <div style={{ position: 'absolute', right: 20, top: 20, zIndex: 2 }}>
-          <ThemeSwitcher variant="segmented" />
-        </div>
-
         <div className="io-login-mobile-brand">
-          <BrandMark asLink={false} size="hero" showCorpOnMobile />
+          <div className="io-login-brands">
+            <Image
+              src="/brand/livzon-logo-official-crop.png"
+              alt="丽珠医药 LIVZON"
+              width={190}
+              height={90}
+              className="io-login-logo"
+              priority
+            />
+            <span className="io-login-brand-divider" aria-hidden="true" />
+            <span className="io-login-brand-product">
+              <IntelliOneLogoMark size={30} />
+              <span className="io-login-brand-product-text">
+                <span className="io-login-brand-product-cn">智合</span>
+                <span className="io-login-brand-product-en">IntelliOne</span>
+              </span>
+            </span>
+          </div>
+          <p className="io-login-brand-name">{CORP_NAME}</p>
         </div>
 
-        <div className="io-card io-login-card" style={{ width: '100%', maxWidth: 400, overflow: 'hidden' }}>
-          <div className="io-topbar-brand-ribbon" aria-hidden="true" />
-          <div style={{ padding: 32 }}>
-            <div style={{ marginBottom: 24 }}>
-              <h1 className="io-text-page" style={{ margin: 0, fontWeight: 600, letterSpacing: '-0.01em', color: 'var(--text-primary)' }}>
-                欢迎登录智合
-              </h1>
-              <p className="io-text-sub" style={{ margin: '6px 0 0', color: 'var(--text-secondary)' }}>
-                请使用飞书企业账号完成统一认证
-              </p>
+        <div className="io-login-card">
+          <span className="io-login-badge">
+            <SafetyCertificateOutlined /> 企业身份认证
+          </span>
+          <h1 className="io-login-title">欢迎回来</h1>
+          <p className="io-login-subtitle">请使用丽珠飞书企业账号登录智合平台</p>
+
+          {errorText && (
+            <div style={{ marginTop: 16 }}>
+              <Alert
+                type="error"
+                showIcon
+                message={errorText}
+                description={error === 'auth_failed' && detail ? detail : undefined}
+              />
             </div>
+          )}
 
-            {errorText && (
-              <div style={{ marginBottom: 16 }}>
-                <Alert
-                  type="error"
-                  showIcon
-                  message={errorText}
-                  description={error === 'auth_failed' && detail ? detail : undefined}
-                />
-              </div>
-            )}
+          {autoError && (
+            <div style={{ marginTop: 16 }}>
+              <Alert type="warning" showIcon message={`自动登录未成功：${autoError}`} />
+            </div>
+          )}
 
-            {autoError && (
-              <div style={{ marginBottom: 16 }}>
-                <Alert type="warning" showIcon message={`自动登录未成功：${autoError}`} />
-              </div>
-            )}
-
-            <Button
-              type="primary"
-              size="large"
-              block
-              href="/api/v1/identity/auth/login"
-              icon={<ArrowRightOutlined />}
-              iconPlacement="end"
-              style={{ height: 44 }}
-            >
-              飞书登录
-            </Button>
+          <div className="io-login-account">
+            <span className="io-login-account-icon">
+              <TeamOutlined />
+            </span>
+            <span>
+              <span className="io-login-account-main">飞书企业账号</span>
+              <br />
+              <span className="io-login-account-sub">{CORP_NAME}</span>
+            </span>
           </div>
+
+          {/* eslint-disable-next-line @next/next/no-html-link-for-pages -- 后端 OAuth 重定向端点，不是页面路由，必须整页跳转 */}
+          <a className="io-login-cta" href="/api/v1/identity/auth/login">
+            飞书一键登录
+            <ArrowRightOutlined />
+          </a>
+
+          <ol className="io-login-steps">
+            <li className="io-login-step io-login-step--active">
+              <span className="io-login-step-dot">1</span>
+              <span className="io-login-step-label">飞书授权</span>
+            </li>
+            <li className="io-login-step">
+              <span className="io-login-step-dot">2</span>
+              <span className="io-login-step-label">验证身份</span>
+            </li>
+            <li className="io-login-step">
+              <span className="io-login-step-dot">3</span>
+              <span className="io-login-step-label">进入平台</span>
+            </li>
+          </ol>
         </div>
       </section>
     </div>

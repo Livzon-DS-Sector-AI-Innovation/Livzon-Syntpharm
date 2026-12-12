@@ -1,7 +1,7 @@
 # 智合 IntelliOne 后台设计规范
 
 - 生效日期：2026-12-11
-- 版本：v1.0（S1 规范落地）
+- 版本：以 git 提交历史为准（本文件不维护变更记录）
 - 效力：**`frontend/` 下 UI 与组件样式的唯一权威规范**
 - 决策依据：[ADR 0009 设计系统基础决策](../docs/adr/0009-design-system-foundation.md)
 - 未定稿项与推导过程：[`docs/draft/design-system.md`](../docs/draft/design-system.md)（非权威）
@@ -23,7 +23,8 @@
 
 | 对象 | 原因 |
 |---|---|
-| 登录页品牌画布（`globals.css` 的 `.io-login-*`、分子动效、logo 渐变） | 独立品牌资产，颜色只接入 Token，版式不复用后台规范 |
+| 登录页品牌画布（`globals.css` 的 `.io-login-*`、厂区 SVG 插画 `public/brand/plant-scene.svg`、官方 logo `public/brand/livzon-logo-official-crop.png`、朱砂线） | 独立品牌资产，颜色只接入 Token，版式不复用后台规范。**朱砂线 `#E14D2A` 为全站唯一一处**，定义在 `lib/design/colors.ts` 的 `LOGIN_BRAND`，不得在业务代码复写。插画口径：**纯厂区元素**（厂房、主楼、道路、绿化、卡车、路灯，不画化工装置与储罐）、**动效只保留云朵单向无缝循环**、不含闪烁 / 呼吸 / 悬浮小点等装饰性假动效；`prefers-reduced-motion` 下静止（该媒体查询经 `<img>` 加载时不生效，见 §13 第 19 项） |
+| 站点图标 `app/icon.svg`、`public/favicon.ico` | 品牌资产（智合标图形），非业务样式；图形与配色同 `IntelliOneLogoMark`，改图形时两处同步 |
 | `components/registration/**` 的 6 个 CSS Module | 自成一套视觉语言，属冻结专项，单独治理 |
 | `components/equipment/StatsDashboard.tsx`、`components/safety/SopContentEditor.tsx`、`app/(dashboard)/quality/static-data/hplc-reference/page.tsx` | 巨型单文件冻结清单，先治理再纳规 |
 | `types/generated/schema.ts` | 自动生成，禁止手改 |
@@ -43,6 +44,7 @@
 
 - 引用本规范时写「`frontend/DESIGN.md` + 章节名」，**禁止**引用行号。
 - 本文件变更：颜色、字号、骨架、组件强制项四类内容变更必须同步一份 ADR 或在既有 ADR 追加决策；纯笔误修正可直接改。
+- 本文件不维护变更记录：改动历史以 `git log -p frontend/DESIGN.md` 为准，正文只描述**当前生效**的规则。
 - 本文件中凡标注「S2 起生效」的条目，在对应阶段落地前不构成对现有代码的返工要求。
 
 ---
@@ -758,22 +760,10 @@ antd `Card` 的源码规则（`antd/es/card/style`）：带边框（默认）时
 | 16 | 可编辑网格是否迁 `DataTable` | S4 已把压差手动录入（6 时段列）与 OCR 核对（5 列）迁入 `DataTable`（`sortMode="server"` + `columnFilterMode="manual"` + `showTools={false}`） | 后续若出现保留裸 `<Table>` 的例外，必须在此登记，否则 §9.1「裸 Table = 0」不成立 | **已解决（S4 · D6）** |
 | 17 | 卡片头形态 | 项目 `SectionCard` 用「左侧 3px 色条 + 图标块 + 副标题 + 待办徽标」，antd `Card` head 只有标题与 extra，无图标位 | 属项目扩展，非 antd 原生形态；不影响其他规范 | **已登记为项目扩展**（2026-12-12） |
 | 18 | 区块内边距 | 曾按实现写成 16 / 12，与 antd `bodyPadding` = `paddingLG` = 24 不符 | 页面观感偏挤，且与 antd 基准不一致 | **已解决**（2026-12-12 回归 24，见 §6.1、§9.1.1） |
+| 19 | 登录页插画无法响应「减少动态效果」 | SVG 以 `<img>`（`next/image`）加载时，Chromium 不向 SVG 文档传递 `prefers-reduced-motion`，内部媒体查询形同失效；`<object>` / `<iframe>` 加载则正常 | 系统开启「减少动态效果」的用户仍会看到云漂移 | **待修**：需在 `FeishuLoginPanel` 侧按 `matchMedia` 切换静态版资源，或改用 `<object>`；当前只剩云漂移一项动效，影响面小（2026-12-12） |
 
 > 差异项 4/5/6 属"设计稿与存量实现不一致"，本规范取**存量实现值**（D-04/D-05/D-06 已批准沿用）；如设计方坚持需求文档值，按 ADR 追加决策后统一改，不在迁移中逐页自行取舍。
 > Logo 相关（1/2）保持**待确认**，不得猜测官方色值；代码里 `--logo-*` 为既有资产，未做改动。
-
----
-
-## 14. 变更记录
-
-| 日期 | 版本 | 变更 | 依据 |
-|---|---|---|---|
-| 2026-12-11 | v1.0 | 全文重写为后台设计规范：主色 `#0E7490`、语义五组、图表独立色板、4 类页面模板、组件唯一实现、AI Coding 12 条约束；原 Notion 分析归档至 `docs/reference/notion-tokens.md` | ADR 0009 |
-| 2026-12-11 | v1.1 | S2 收尾同步：回填品牌十角色/语义描边/中性/图表 8+2 全部实际色值与对比度；§3.8 改为 S2 完成态；§4.3 细分"正文 4.5 / 大字 3 / 功能性控件边界 3 / 功能性图形 3 / 装饰分割线豁免"；新增 `--text-secondary-on-surface` 与画布禁用规则；§11.1 补充强制浅色（`LIGHT_ONLY`）；§13 更新 14 项状态 | ADR 0009 + S2 决策（D-01/D-02/D-03/D-04/D-05/D-06） |
-| 2026-12-11 | v1.2 | S3 闸门上线：§12 补充三条规则的自动判定方式、白名单位置与「不得加 ignore」约束；§13 第 12 项标注 `globals.css` 已进白名单、目标完成时间改为 S6 | ADR 0009 D7 |
-| 2026-12-11 | v1.3 | S4 样板收尾：§3.7 page 档实现说明改为「PageHeader 真 `<h1>`」并写清 antd v6 `Typography.Title` 的标签限制；§13 新增 `/production/settings` 排除项与可编辑网格结论 | ADR 0009 S4 |
-| 2026-12-11 | v1.4 | 表格表头收口：§2.2 第 3 条把 antd 组件级覆盖落点改为 `antd-theme.ts` 的 `components`；§5.3 补表头居中/内容按类型对齐口径与表头视觉来源；§9.1 表格行补禁止页面自写表头样式；§12 第 9 条同步覆盖落点并新增第 13 条禁止页面级表头覆盖 | 生产计划表头对齐与表头底色不可辨问题 |
-| 2026-12-12 | v1.5 | 表头对齐改为默认左对齐并跟随列 `align`（数字右、居中列居中），废止「一律居中」；§5.3 与 §12 第 13 条同步 | ADR 0009 D8 |
 
 ---
 

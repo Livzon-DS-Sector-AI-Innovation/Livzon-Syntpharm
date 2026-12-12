@@ -30,7 +30,7 @@ export default function PasswordLoginPage() {
       <Card style={{ width: '100%', maxWidth: 396 }} styles={{ body: { padding: 32 } }}>
         <Flex vertical gap={16}>
           <Flex justify="center">
-            <BrandMark asLink={false} size="hero" showCorpOnMobile />
+            <BrandMark asLink={false} size="hero" />
           </Flex>
 
           <Typography.Title level={1} style={{ margin: 0, textAlign: 'center' }}>

@@ -459,7 +459,7 @@ export function Sidebar({
       {forceExpanded && (
         <div className="flex items-center justify-between gap-2 border-b border-[var(--border-subtle)] px-3.5 py-3">
           <div className="min-w-0">
-            <BrandMark showCorpOnMobile />
+            <BrandMark />
           </div>
           {onClose && (
             <Button type="text" onClick={onClose} title="关闭菜单" aria-label="关闭菜单" icon={<CloseOutlined />} />

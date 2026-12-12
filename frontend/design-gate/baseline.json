@@ -4,10 +4,10 @@
   "generatedAt": "2026-12-12",
   "note": "白名单只减不增。违规内容按「文件 + 规则 + 规范化值」记录并带指纹；--update 只能下调/删除。",
   "totals": {
-    "files": 289,
-    "occurrences": 4744,
+    "files": 288,
+    "occurrences": 4689,
     "byRule": {
-      "color": 4294,
+      "color": 4239,
       "important": 149,
       "antOverride": 301
     }
@@ -3297,7 +3297,7 @@
         {
           "rule": "color",
           "value": "#000000",
-          "count": 3,
+          "count": 1,
           "fp": "2f95febee329"
         },
         {
@@ -3314,51 +3314,9 @@
         },
         {
           "rule": "color",
-          "value": "#050f1e",
-          "count": 1,
-          "fp": "1fe352d316b9"
-        },
-        {
-          "rule": "color",
-          "value": "#062142",
-          "count": 1,
-          "fp": "82f162033fea"
-        },
-        {
-          "rule": "color",
-          "value": "#08203f",
-          "count": 1,
-          "fp": "65d517d0a995"
-        },
-        {
-          "rule": "color",
-          "value": "#0a3f7a",
-          "count": 1,
-          "fp": "dc0e06f2c39a"
-        },
-        {
-          "rule": "color",
-          "value": "#0b4078",
-          "count": 1,
-          "fp": "e7dc804a6027"
-        },
-        {
-          "rule": "color",
           "value": "#0d6ec8",
-          "count": 2,
+          "count": 1,
           "fp": "abb0a314f516"
-        },
-        {
-          "rule": "color",
-          "value": "#1c1a35",
-          "count": 1,
-          "fp": "83de1451fd97"
-        },
-        {
-          "rule": "color",
-          "value": "#1d356e",
-          "count": 1,
-          "fp": "f80bd988e47a"
         },
         {
           "rule": "color",
@@ -3380,12 +3338,6 @@
         },
         {
           "rule": "color",
-          "value": "#4ea8f8",
-          "count": 1,
-          "fp": "6463d998395e"
-        },
-        {
-          "rule": "color",
           "value": "#539fa3",
           "count": 1,
           "fp": "bfe882904664"
@@ -3401,12 +3353,6 @@
           "value": "#627486",
           "count": 1,
           "fp": "3e921cb5221a"
-        },
-        {
-          "rule": "color",
-          "value": "#74bcfa",
-          "count": 1,
-          "fp": "7cfa98de8035"
         },
         {
           "rule": "color",
@@ -3453,7 +3399,7 @@
         {
           "rule": "color",
           "value": "#f46470",
-          "count": 2,
+          "count": 1,
           "fp": "43e7bd4c635f"
         },
         {
@@ -3470,69 +3416,9 @@
         },
         {
           "rule": "color",
-          "value": "#ffffff",
-          "count": 1,
-          "fp": "16cee943982d"
-        },
-        {
-          "rule": "color",
           "value": "#ffffffd9",
           "count": 1,
           "fp": "a4543e9ea021"
-        },
-        {
-          "rule": "color",
-          "value": "rgba(0,0,0,0.95)",
-          "count": 1,
-          "fp": "9f7b2bf087e8"
-        },
-        {
-          "rule": "color",
-          "value": "rgba(13,110,200,0.12)",
-          "count": 1,
-          "fp": "74255e5baa8d"
-        },
-        {
-          "rule": "color",
-          "value": "rgba(217,45,58,0.12)",
-          "count": 1,
-          "fp": "64572c5e56ea"
-        },
-        {
-          "rule": "color",
-          "value": "rgba(217,45,58,0.36)",
-          "count": 1,
-          "fp": "2105b6908b9e"
-        },
-        {
-          "rule": "color",
-          "value": "rgba(244,100,112,0.26)",
-          "count": 1,
-          "fp": "87fcf6f712cc"
-        },
-        {
-          "rule": "color",
-          "value": "rgba(255,255,255,0.05)",
-          "count": 2,
-          "fp": "24a07e46351e"
-        },
-        {
-          "rule": "color",
-          "value": "rgba(255,255,255,0.78)",
-          "count": 1,
-          "fp": "b0afb49c5114"
-        },
-        {
-          "rule": "color",
-          "value": "rgba(78,168,248,0.08)",
-          "count": 1,
-          "fp": "4c8e3ece0573"
-        },
-        {
-          "rule": "color",
-          "value": "rgba(78,168,248,0.42)",
-          "count": 1,
-          "fp": "7d4ca33e8a38"
         },
         {
           "rule": "antOverride",
@@ -4434,175 +4320,6 @@
           "value": "#a4a097",
           "count": 1,
           "fp": "8099be958bdc"
-        }
-      ]
-    },
-    {
-      "path": "src/components/auth/MolecularCanvas.tsx",
-      "category": "legacy-color-dict",
-      "reason": "auth 文件内色板/状态色字典（text/bg/dot 等键 + 字面色值，色值 31 处/27 种）；状态语义改 defineStatusMap + StatusBadge，装饰色改 lib/design token",
-      "violations": [
-        {
-          "rule": "color",
-          "value": "#60b8ff",
-          "count": 1,
-          "fp": "fa2a88632152"
-        },
-        {
-          "rule": "color",
-          "value": "#67e8f9",
-          "count": 1,
-          "fp": "52f7c65cb65b"
-        },
-        {
-          "rule": "color",
-          "value": "#68c0ff",
-          "count": 1,
-          "fp": "96a79dcd6e49"
-        },
-        {
-          "rule": "color",
-          "value": "#7cc8ff",
-          "count": 1,
-          "fp": "229989db8e55"
-        },
-        {
-          "rule": "color",
-          "value": "#9ed2ff",
-          "count": 1,
-          "fp": "5557eec1be41"
-        },
-        {
-          "rule": "color",
-          "value": "#e6f1ff",
-          "count": 1,
-          "fp": "5817d43e1e99"
-        },
-        {
-          "rule": "color",
-          "value": "#ff5a68",
-          "count": 1,
-          "fp": "871147afbf31"
-        },
-        {
-          "rule": "color",
-          "value": "#ff5c6b",
-          "count": 1,
-          "fp": "0556ee75e5ad"
-        },
-        {
-          "rule": "color",
-          "value": "#ff707c",
-          "count": 1,
-          "fp": "fcedecb63260"
-        },
-        {
-          "rule": "color",
-          "value": "#ff9ca4",
-          "count": 1,
-          "fp": "d0050b431639"
-        },
-        {
-          "rule": "color",
-          "value": "#ffd26a",
-          "count": 1,
-          "fp": "892e7237e1b8"
-        },
-        {
-          "rule": "color",
-          "value": "#ffffff",
-          "count": 1,
-          "fp": "0b6b4114d9d5"
-        },
-        {
-          "rule": "color",
-          "value": "rgba(103,232,249,0.36)",
-          "count": 1,
-          "fp": "bbbd21ffed8c"
-        },
-        {
-          "rule": "color",
-          "value": "rgba(103,232,249,0.52)",
-          "count": 1,
-          "fp": "b58640a8272b"
-        },
-        {
-          "rule": "color",
-          "value": "rgba(124,200,255,0.55)",
-          "count": 1,
-          "fp": "0d14d6135794"
-        },
-        {
-          "rule": "color",
-          "value": "rgba(219,238,255,0.22)",
-          "count": 1,
-          "fp": "7eb89b4e5126"
-        },
-        {
-          "rule": "color",
-          "value": "rgba(226,240,255,0.56)",
-          "count": 1,
-          "fp": "a93ea2ad2131"
-        },
-        {
-          "rule": "color",
-          "value": "rgba(242,92,104,0.42)",
-          "count": 1,
-          "fp": "93fa48bb3f86"
-        },
-        {
-          "rule": "color",
-          "value": "rgba(255,112,124,0.55)",
-          "count": 1,
-          "fp": "1c592d154503"
-        },
-        {
-          "rule": "color",
-          "value": "rgba(255,210,106,0.38)",
-          "count": 1,
-          "fp": "a6510dfae7ed"
-        },
-        {
-          "rule": "color",
-          "value": "rgba(255,210,106,0.52)",
-          "count": 1,
-          "fp": "16012fcb7158"
-        },
-        {
-          "rule": "color",
-          "value": "rgba(255,255,255,0.22)",
-          "count": 1,
-          "fp": "b0a15e19d64d"
-        },
-        {
-          "rule": "color",
-          "value": "rgba(255,255,255,0.4)",
-          "count": 4,
-          "fp": "80f437d561cc"
-        },
-        {
-          "rule": "color",
-          "value": "rgba(255,255,255,0.45)",
-          "count": 2,
-          "fp": "172cda5111a9"
-        },
-        {
-          "rule": "color",
-          "value": "rgba(59,155,245,0.42)",
-          "count": 1,
-          "fp": "1b9ff575b2fd"
-        },
-        {
-          "rule": "color",
-          "value": "rgba(7,29,59,0.78)",
-          "count": 1,
-          "fp": "161b51dc1941"
-        },
-        {
-          "rule": "color",
-          "value": "rgba(94,176,248,0.25)",
-          "count": 1,
-          "fp": "65568aa996cd"
         }
       ]
     },

@@ -148,6 +148,18 @@ export const AVATAR_SERIES = [
 export const AVATAR_ON = '#FFFFFF'
 
 /**
+ * 登录页专属品牌资产。
+ *
+ * 需求文档《UI 重设计》指定：朱砂细线 `#E14D2A` 为全系统唯一新增红，
+ * 仅出现在登录页品牌画布，不参与业务语义（不替代任何 SEMANTIC 角色）。
+ * 其余登录页颜色与标量一律取 BRAND / NEUTRAL / tokens，不得另开色值。
+ */
+export const LOGIN_BRAND = {
+  /** slogan 上方细线（全站唯一一处） */
+  vermilion: '#E14D2A',
+} as const
+
+/**
  * 旧 Token → 新 Token 映射（清理期参考，S3 之后可删）。
  *
  * 旧值来自 `lib/antd-theme.ts`（Notion 紫，仅设备模块生效）与散落字面量；
