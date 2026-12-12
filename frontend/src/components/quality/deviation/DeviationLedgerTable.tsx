@@ -8,7 +8,6 @@ import Link from 'next/link'
 import { useRouter } from 'next/navigation'
 import { Alert,
   AutoComplete,
-  Breadcrumb,
   Button,
   Empty,
   Input,
@@ -21,6 +20,7 @@ import { Alert,
 } from 'antd'
 import type { ColumnsType } from 'antd/es/table'
 import { DeleteOutlined, PlusOutlined, ReloadOutlined, SearchOutlined } from '@ant-design/icons'
+import { PageHeader } from '@/components/ui'
 import { batchUpdateDeviationStatus, deleteDeviationLedger } from '@/actions/quality'
 import type {
   DeviationLedgerFilters,
@@ -213,6 +213,7 @@ export function DeviationLedgerTable({
       title: '序号',
       key: 'index',
       align: 'center',
+      width: 56,
       onCell: nowrapCell,
       render: (_: unknown, __: DeviationLedgerItem, index: number) => (
         <span className="whitespace-nowrap tabular-nums text-[13px] text-[var(--color-slate)]">
@@ -224,7 +225,7 @@ export function DeviationLedgerTable({
       title: '偏差名称',
       dataIndex: 'title',
       key: 'title',
-      width: 220,
+      width: 190,
       onCell: () => ({ style: { minWidth: 110, maxWidth: 280 } }),
       render: (value: string, row) => (
         // 名称列宽度随页面伸缩（110~280px），文字按列宽换行（最多两行），悬停显示全称
@@ -239,43 +240,26 @@ export function DeviationLedgerTable({
       ),
     },
     {
-      title: '发生部门',
-      dataIndex: 'department',
-      key: 'department',
-      onCell: nowrapCell,
-      render: (value: string) => <span className="whitespace-nowrap">{value}</span>,
-    },
-    {
-      title: '发现日期',
-      dataIndex: 'discovery_date',
-      key: 'discovery_date',
-      onCell: nowrapCell,
-      render: (value: string | null) => <span className="whitespace-nowrap">{value || '-'}</span>,
-    },
-    {
       title: '状态',
       dataIndex: 'status',
       key: 'status',
+      width: 150,
       onCell: nowrapCell,
       render: (_: string, row) => {
-        // 状态列固定两行：首行「状态 + 超期 + 退回信息」，次行当前处理人（头像+姓名）
+        // 状态列只承载「状态 + 退回标记 + 当前处理人」；超期移到独立列，避免一列塞三类信息
         const handlers = (row.current_handlers ?? []).filter((person) => Boolean(person.name))
         const visibleHandlers = handlers.slice(0, 2)
         const restHandlerNames = handlers.slice(2).map((person) => person.name as string)
         const handlerFallback = handlers.length === 0 ? row.current_handler : null
         return (
-          <div className="mx-auto flex h-[47px] w-max min-w-[180px] flex-col items-center justify-center gap-0.5">
+          <div className="mx-auto flex h-[47px] w-max min-w-[130px] flex-col items-center justify-center gap-0.5">
             <div className="flex min-w-0 items-center gap-1.5 whitespace-nowrap text-[12px] leading-4">
               <Tag color={DEVIATION_STATUS_COLORS[row.status] ?? 'default'}>{row.status_label}</Tag>
-              {row.is_overdue && (
-                <span className="shrink-0 text-[var(--color-error)]">超期 {row.overdue_days} 天</span>
-              )}
-              {row.is_overdue && row.returned_step_label && (
-                <span className="shrink-0 text-[var(--color-stone)]">·</span>
-              )}
               {row.returned_step_label && (
-                <Tooltip title={`退回：${row.returned_step_label}`}>
-                  <span className="min-w-0 text-[var(--color-error)]">退回：{row.returned_step_label}</span>
+                <Tooltip title={`退回至：${row.returned_step_label}`}>
+                  <Tag color="error" variant="outlined">
+                    退回
+                  </Tag>
                 </Tooltip>
               )}
             </div>
@@ -304,10 +288,42 @@ export function DeviationLedgerTable({
       },
     },
     {
+      title: '超期',
+      dataIndex: 'overdue_days',
+      key: 'overdue_days',
+      align: 'center',
+      width: 84,
+      onCell: nowrapCell,
+      render: (_: unknown, row) =>
+        row.is_overdue ? (
+          <span className="whitespace-nowrap text-[13px] font-medium text-[var(--color-error)]">
+            {row.overdue_days} 天
+          </span>
+        ) : (
+          <span className="text-[var(--color-stone)]">-</span>
+        ),
+    },
+    {
+      title: '发生部门',
+      dataIndex: 'department',
+      key: 'department',
+      width: 120,
+      render: (value: string) => <span className="break-words">{value}</span>,
+    },
+    {
+      title: '发现日期',
+      dataIndex: 'discovery_date',
+      key: 'discovery_date',
+      width: 104,
+      onCell: nowrapCell,
+      render: (value: string | null) => <span className="whitespace-nowrap">{value || '-'}</span>,
+    },
+    {
       title: '分级',
       dataIndex: 'deviation_level',
       key: 'deviation_level',
-      onCell: nowrapCell,
+      width: 76,
+            onCell: nowrapCell,
       render: (_: string | null, row) =>
         row.deviation_level ? (
           <Tag color={DEVIATION_LEVEL_COLORS[row.deviation_level] ?? 'default'}>{row.level_label}</Tag>
@@ -319,7 +335,8 @@ export function DeviationLedgerTable({
       title: '上报人',
       dataIndex: 'reporter_name',
       key: 'reporter_name',
-      onCell: nowrapCell,
+      width: 126,
+            onCell: nowrapCell,
       render: (_: string | null, row) =>
         row.reporter?.name ? (
           <PersonInline person={row.reporter} avatarSize={22} />
@@ -331,7 +348,8 @@ export function DeviationLedgerTable({
       title: '调查人',
       dataIndex: 'handler_names',
       key: 'handler_names',
-      onCell: nowrapCell,
+      width: 126,
+            onCell: nowrapCell,
       render: (value: string[], row) => {
         const people = (row.handlers ?? []).filter((person) => Boolean(person.name))
         if (people.length > 0) {
@@ -357,79 +375,76 @@ export function DeviationLedgerTable({
     {
       title: '操作',
       key: 'action',
+      // 不固定右侧：fixed 列在 390 宽下会盖住紧邻的状态列；删除入口详情页同样有
+      width: 88,
       onCell: nowrapCell,
-      render: (_: unknown, row) => (
-        <Space size={4}>
-          <Link href={deviationDetailPath(row.id)}>
-            <Button type="link" size="small">
-              查看
-            </Button>
-          </Link>
-          {row.can_delete && (
-            <Button
-              type="link"
-              size="small"
-              danger
-              icon={<DeleteOutlined />}
-              onClick={() => {
-                setDeleteTarget(row)
-                setDeleteReason('')
-              }}
-            >
-              删除
-            </Button>
-          )}
-        </Space>
-      ),
+      render: (_: unknown, row) =>
+        // 「查看」与偏差名称链接重复，操作列只保留删除
+        row.can_delete ? (
+          <Button
+            type="link"
+            size="small"
+            danger
+            icon={<DeleteOutlined />}
+            onClick={() => {
+              setDeleteTarget(row)
+              setDeleteReason('')
+            }}
+          >
+            删除
+          </Button>
+        ) : (
+          <span className="text-[var(--color-stone)]">-</span>
+        ),
     },
   ]
 
   return (
     <div className="flex flex-col gap-4">
-      <header className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
-        <div>
-          <Breadcrumb
-            className="mb-1"
-            items={[
-              { title: <Link href="/quality">质量管理</Link> },
-              { title: <Link href="/quality/deviation">偏差管理</Link> },
-              { title: '偏差台账' },
-            ]}
-          />
-          <h1 className="text-[22px] font-semibold text-[var(--color-ink)]">偏差台账</h1>
-          <p className="mt-1 text-[13px] text-[var(--color-slate)]">
-            全部偏差的登记与流转状态，可按偏差名称、原因分类、状态与发生部门筛选
-          </p>
-        </div>
-        <Link href="/quality/deviation/new" className="shrink-0 self-start sm:self-auto">
-          <Button type="primary" icon={<PlusOutlined />}>
-            新建偏差
-          </Button>
-        </Link>
-      </header>
+      {/* 面包屑由 PageHeader 提升到 AppShell 的统一面包屑，页面内不再单独渲染 */}
+      <PageHeader
+        title="偏差台账"
+        subtitle="全部偏差的登记与流转状态，可按偏差名称、原因分类、状态与发生部门筛选"
+        breadcrumbs={[
+          { label: '质量管理', href: '/quality' },
+          { label: '偏差管理', href: '/quality/deviation' },
+          { label: '偏差台账' },
+        ]}
+        actions={
+          <Link href="/quality/deviation/new">
+            <Button type="primary" icon={<PlusOutlined />}>
+              新建偏差
+            </Button>
+          </Link>
+        }
+      />
 
       {loadError && <Alert type="warning" showIcon title="台账数据加载失败" description={loadError} />}
 
       <section className="rounded-xl border border-[var(--color-hairline)] bg-[var(--color-canvas)] p-4">
         <div className="flex flex-wrap items-center gap-3">
-          <Input
-            allowClear
-            prefix={<SearchOutlined className="text-[var(--color-stone)]" />}
-            placeholder="偏差名称（模糊匹配）"
-            className="w-full sm:w-[200px]"
-            value={draft.title}
-            onChange={(event) => setDraft((prev) => ({ ...prev, title: event.target.value || undefined }))}
-            onPressEnter={handleSearch}
-          />
+          {/* 宽度包在容器上：antd 的 .ant-input-affix-wrapper 固定 100%，直接写在控件上会被覆盖 */}
+          <div className="w-full shrink-0 sm:w-[200px]">
+            <Input
+              allowClear
+              prefix={<SearchOutlined className="text-[var(--color-stone)]" />}
+              placeholder="偏差名称（模糊匹配）"
+              value={draft.title}
+              onChange={(event) => setDraft((prev) => ({ ...prev, title: event.target.value || undefined }))}
+              onPressEnter={handleSearch}
+            />
+          </div>
           {/* 原因分类已改为自由填写，筛选侧同步允许直接输入（候选项仅作提示） */}
-          <AutoComplete
-            allowClear
-            placeholder="原因分类（可输入）"
-            className="w-full sm:w-[180px]"
-            value={draft.reasonCategory}
-            options={REASON_CATEGORY_OPTIONS}
-            onChange={(value) => setDraft((prev) => ({ ...prev, reasonCategory: value || undefined }))}
-          />
+          <div className="w-full shrink-0 sm:w-[180px]">
+            <AutoComplete
+              allowClear
+              placeholder="原因分类（可输入）"
+              className="w-full"
+              value={draft.reasonCategory}
+              options={REASON_CATEGORY_OPTIONS}
+              onChange={(value) => setDraft((prev) => ({ ...prev, reasonCategory: value || undefined }))}
+            />
+          </div>
           <Select
             allowClear
             placeholder="请选择状态"
@@ -491,7 +506,8 @@ export function DeviationLedgerTable({
             preserveSelectedRowKeys: true,
             onChange: (keys) => setSelectedKeys(keys.map((key) => String(key))),
           }}
-          scroll={{ x: 1020 }}
+          tableLayout="fixed"
+          scroll={{ x: 1152 }}
           styles={{
             header: { cell: { textAlign: 'center', whiteSpace: 'nowrap' } },
             body: { cell: { textAlign: 'center' } },

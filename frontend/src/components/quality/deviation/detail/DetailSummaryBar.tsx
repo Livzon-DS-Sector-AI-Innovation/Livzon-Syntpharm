@@ -20,7 +20,8 @@ const ACTION_ANCHORS: Record<string, { href: string; label: string; type: 'prima
   investigate: { href: '#investigation', label: '提交调查报告', type: 'primary' },
   approve: { href: '#review', label: '审核处理', type: 'primary' },
   reject: { href: '#review', label: '审核处理', type: 'primary' },
-  resubmit: { href: '#review', label: '重新提交', type: 'primary' },
+  // 退回后重提与首次提交是同一个动作、同一个落点，统一文案后按 href+label 去重为单个按钮
+  resubmit: { href: '#investigation', label: '提交调查报告', type: 'primary' },
 }
 
 export function DetailSummaryBar({ ledger, busy = false }: DetailSummaryBarProps) {
@@ -51,7 +52,7 @@ export function DetailSummaryBar({ ledger, busy = false }: DetailSummaryBarProps
             <span className="font-mono text-[15px] font-semibold text-[var(--color-ink)]">
               {ledger.display_code}
             </span>
-            {ledger.final_code && ledger.final_code !== ledger.code && (
+            {ledger.final_code && ledger.final_code !== ledger.display_code && (
               <Tag color="cyan">最终编号 {ledger.final_code}</Tag>
             )}
             <Tag color={DEVIATION_STATUS_COLORS[ledger.status] ?? 'default'}>{ledger.status_label}</Tag>

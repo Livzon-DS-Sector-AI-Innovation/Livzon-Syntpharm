@@ -46,7 +46,7 @@ export function DeviationStatCards({ statistics, loading = false }: DeviationSta
     {
       key: 'pending',
       label: '待处理',
-      hint: '处于审核 / 调查等流转环节',
+      hint: `处于审核 / 调查等流转环节（含已退回 ${stats.returned} 条）`,
       value: stats.pending,
       icon: <ClockCircleOutlined />,
       accent: 'var(--color-warning)',
@@ -73,7 +73,8 @@ export function DeviationStatCards({ statistics, loading = false }: DeviationSta
   ]
 
   return (
-    <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
+    <div className="flex flex-col gap-2">
+      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
       {cards.map((card) => {
         const body = (
           <>
@@ -99,7 +100,7 @@ export function DeviationStatCards({ statistics, loading = false }: DeviationSta
             <p className="mt-2 line-clamp-2 text-[12px] leading-5 text-[var(--color-stone)]">{card.hint}</p>
             {card.href ? (
               <span className="mt-2 inline-flex items-center gap-1 text-[12px] font-medium text-[var(--color-slate)] transition-colors group-hover:text-[var(--color-primary)]">
-                查看看板 →
+                查看台账 →
               </span>
             ) : (
               <span className="mt-2 block h-[18px]" />
@@ -123,6 +124,11 @@ export function DeviationStatCards({ statistics, loading = false }: DeviationSta
           </div>
         )
       })}
+      </div>
+      {/* 四卡口径不互斥：待处理与已退回重叠，这里显式说明，避免「数字加起来不等于总数」被当成数据错误 */}
+      <p className="text-[length:var(--fs-caption)] leading-5 text-[var(--color-stone)]">
+        口径：偏差总数为在册单据；待处理含已退回；已退回与已关闭为独立维度，四卡数值不可直接相加。
+      </p>
     </div>
   )
 }

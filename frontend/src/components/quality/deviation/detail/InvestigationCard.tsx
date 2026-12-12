@@ -231,7 +231,7 @@ export function InvestigationCard({ ledger, onUpdated, prefill, onPrefillApplied
 
   const handleSubmitForReview = async () => {
     if (ledger.ai_analysis_saved !== true) {
-      message.warning('请先完成 AI 分析并保存，再提交审核')
+      message.warning('请先完成 AI 分析并保存，再提交调查报告')
       return
     }
     setSubmitting(true)
@@ -336,13 +336,13 @@ export function InvestigationCard({ ledger, onUpdated, prefill, onPrefillApplied
                 icon={<SendOutlined />}
                 onClick={() => {
                   if (!hasInvestigationMaterial) {
-                    message.warning('请先填写调查记录，或上传并引用调查报告附件后再提交审核')
+                    message.warning('请先填写调查记录，或上传并引用调查报告附件后再提交调查报告')
                     return
                   }
                   setSubmitOpen(true)
                 }}
               >
-                提交审核
+                提交调查报告
               </Button>
             )}
           </div>
@@ -369,13 +369,13 @@ export function InvestigationCard({ ledger, onUpdated, prefill, onPrefillApplied
 
       {ledger.returned_step === 'investigation' && (
         <p className="mt-3 text-[13px] text-[var(--color-error)]">
-          调查报告已被退回：请补充调查记录或调查报告附件后，点击「提交审核」重新提交。
+          调查报告已被退回：请补充调查记录或调查报告附件后，点击「提交调查报告」重新提交。
         </p>
       )}
 
       <Modal
         open={submitOpen}
-        title="确认提交审核？"
+        title="确认提交调查报告？"
         okText="确认提交"
         cancelText="取消"
         confirmLoading={submitting}

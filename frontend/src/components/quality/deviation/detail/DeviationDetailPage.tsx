@@ -8,13 +8,13 @@ import { useCallback,
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
 import { Alert,
-  Breadcrumb,
   Button,
   FloatButton,
   Input,
   Modal,
 } from 'antd'
 import { ArrowLeftOutlined, DeleteOutlined, ReloadOutlined, VerticalAlignTopOutlined } from '@ant-design/icons'
+import { useBreadcrumbItems } from '@/lib/menu/breadcrumb-context'
 import { deleteDeviationLedger } from '@/actions/quality'
 import type {
   DeviationInvestigationPrefill,
@@ -84,6 +84,14 @@ export function DeviationDetailPage({
   // 当前滚动到的板块：驱动分区导航高亮
   const activeSection = useActiveSection(pageRef, SCROLLSPY_SECTION_KEYS)
 
+  // 面包屑提升到 AppShell 的统一面包屑（页面内不再渲染第二条）
+  useBreadcrumbItems([
+    { label: '质量管理', href: '/quality' },
+    { label: '偏差管理', href: '/quality/deviation' },
+    { label: '偏差台账', href: DEVIATION_LEDGER_PATH },
+    { label: '偏差详情' },
+  ])
+
   const handleDelete = async () => {
     const reason = deleteReason.trim()
     if (reason.length < 4) {
@@ -104,14 +112,6 @@ export function DeviationDetailPage({
 
   return (
     <div ref={pageRef} className="flex flex-col gap-4">
-      <Breadcrumb
-        items={[
-          { title: <Link href="/quality">质量管理</Link> },
-          { title: <Link href="/quality/deviation">偏差管理</Link> },
-          { title: <Link href={DEVIATION_LEDGER_PATH}>偏差台账</Link> },
-          { title: '偏差详情' },
-        ]}
-      />
       {/* 顶部只放页面级操作：编号与标题统一由下方摘要条承载，避免同一信息在一屏内出现两次 */}
       <div className="flex flex-wrap items-center justify-between gap-2">
         <Link href={DEVIATION_LEDGER_PATH}>

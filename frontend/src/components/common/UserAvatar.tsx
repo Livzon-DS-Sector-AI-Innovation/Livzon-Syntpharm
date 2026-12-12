@@ -66,6 +66,35 @@ export function UserAvatar({ name, src, size = 28, className, style }: UserAvata
   const initials = initialsOf(name)
   const numericSize = typeof size === 'number' ? size : undefined
 
+  // 无头像时自绘首字圆圈：antd Avatar 的首字要等组件挂载后才把 opacity 从 0 改成 1，
+  // 首屏会只显示纯色圆点（偏差台账实测约 5s）。自绘版本首帧即完整，视觉与 antd 兜底一致。
+  // 非数值 size（small/default/large 或响应式对象）仍交给 antd，避免尺寸语义丢失。
+  if (!src && numericSize) {
+    return (
+      <span
+        className={className}
+        style={{
+          display: 'inline-flex',
+          alignItems: 'center',
+          justifyContent: 'center',
+          width: numericSize,
+          height: numericSize,
+          borderRadius: '50%',
+          backgroundColor: avatarColorOf(name),
+          color: avatarForegroundOf(name),
+          fontSize: Math.max(10, Math.round(numericSize * 0.4)),
+          fontWeight: 600,
+          lineHeight: 1,
+          flexShrink: 0,
+          verticalAlign: 'middle',
+          ...style,
+        }}
+      >
+        {initials || <UserOutlined />}
+      </span>
+    )
+  }
+
   return (
     <Avatar
       size={size}

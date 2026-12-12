@@ -264,14 +264,20 @@ export function AiAnalysisCard({ ledger, onUpdated, onFillInvestigation }: AiAna
               <label className="mb-1 block text-[13px] font-medium text-[var(--color-ink)]">
                 {field.label}
               </label>
-              <Input.TextArea
-                autoSize={{ minRows: field.rows }}
-                value={draft[field.key]}
-                placeholder={field.placeholder}
-                disabled={!editable}
-                maxLength={4000}
-                onChange={(event) => updateDraft({ ...draft, [field.key]: event.target.value })}
-              />
+              {editable ? (
+                <Input.TextArea
+                  autoSize={{ minRows: field.rows }}
+                  value={draft[field.key]}
+                  placeholder={field.placeholder}
+                  maxLength={4000}
+                  onChange={(event) => updateDraft({ ...draft, [field.key]: event.target.value })}
+                />
+              ) : (
+                // 只读时用正文呈现：disabled 的 textarea 按 minRows 收口，长文会被内部滚动截断
+                <p className="whitespace-pre-wrap break-words text-[13px] leading-5 text-[var(--color-ink)]">
+                  {draft[field.key] || '-'}
+                </p>
+              )}
             </div>
           ))}
         </div>

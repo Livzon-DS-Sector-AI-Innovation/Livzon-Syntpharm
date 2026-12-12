@@ -1,6 +1,6 @@
 'use client'
 
-import { useMemo, type CSSProperties, type ReactNode } from 'react'
+import { useEffect, useMemo, useState, type CSSProperties, type ReactNode } from 'react'
 import ReactECharts from 'echarts-for-react'
 import type { EChartsOption } from 'echarts'
 import { Empty, Skeleton } from 'antd'
@@ -48,6 +48,15 @@ export function EChart({
 }: EChartProps) {
   const themedOption = useMemo(() => withChartTheme(option), [option])
   const boxHeight = typeof height === 'number' ? `${height}px` : height
+  // 图表实例就绪前先盖骨架：echarts-for-react 首次 init 需要几帧到数秒，
+  // 期间容器是空的，直接露白会被当成「图表坏了」（DESIGN §图表必须有空态与加载态）。
+  const [ready, setReady] = useState(false)
+
+  useEffect(() => {
+    // 兜底：实例迟迟不回调时不让骨架长期遮挡
+    const timer = setTimeout(() => setReady(true), 4000)
+    return () => clearTimeout(timer)
+  }, [])
 
   const placeholder = (node: ReactNode) => (
     <div
@@ -67,15 +76,26 @@ export function EChart({
   }
 
   return (
-    <div role="img" aria-label={ariaLabel} className={className} style={{ height: boxHeight, ...style }}>
+    <div
+      role="img"
+      aria-label={ariaLabel}
+      className={`relative ${className}`.trim()}
+      style={{ height: boxHeight, ...style }}
+    >
       <ReactECharts
         echarts={echarts}
         option={themedOption}
         notMerge
         lazyUpdate
+        onChartReady={() => setReady(true)}
         style={{ height: '100%', width: '100%' }}
         opts={{ renderer }}
       />
+      {!ready && (
+        <div className="absolute inset-0 flex items-center justify-center bg-[var(--color-canvas)]">
+          <Skeleton active title={false} paragraph={{ rows: 4, width: ['80%', '100%', '92%', '70%'] }} />
+        </div>
+      )}
     </div>
   )
 }

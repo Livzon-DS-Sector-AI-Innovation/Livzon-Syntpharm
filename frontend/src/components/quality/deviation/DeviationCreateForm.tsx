@@ -4,9 +4,7 @@ import { formatError } from '@/lib/errors'
 
 import { useState, useTransition } from 'react'
 import { useRouter } from 'next/navigation'
-import Link from 'next/link'
 import {
-  Breadcrumb,
   Button,
   Col,
   DatePicker,
@@ -18,6 +16,7 @@ import {
   TimePicker,
 } from 'antd'
 import type { Dayjs } from 'dayjs'
+import { PageHeader } from '@/components/ui'
 import { createDeviationLedger } from '@/actions/quality'
 import type {
   DeviationLedgerCreateInput,
@@ -69,8 +68,9 @@ export function DeviationCreateForm({
   const [, startTransition] = useTransition()
   const crossReview = Form.useWatch('needs_cross_dept_review', form)
   const discovererId = Form.useWatch('discoverer_id', form)
-  // 发现人默认是当前登录人：仅在选中人仍是登录人时传姓名/头像快照，改选他人后交给下拉自身快照回显，避免错位
-  const isSelfDiscoverer = Boolean(discovererId) && discovererId === currentUserId
+  // 发现人默认是当前登录人：首帧 useWatch 还读不到 initialValues，按「未产生选择即默认本人」处理，
+  // 避免姓名快照为空时下拉把账号 UUID 当作姓名渲染；改选他人后交给下拉自身的姓名回显。
+  const isSelfDiscoverer = !discovererId || discovererId === currentUserId
   const discovererLabel = isSelfDiscoverer ? currentUserName : undefined
   const discovererAvatar = isSelfDiscoverer ? currentUserAvatar || undefined : undefined
 
@@ -117,26 +117,18 @@ export function DeviationCreateForm({
 
   return (
     <div className="flex flex-col gap-4">
-      <header className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
-        <div>
-          <Breadcrumb
-            className="mb-1"
-            items={[
-              { title: <Link href="/quality">质量管理</Link> },
-              { title: <Link href="/quality/deviation">偏差管理</Link> },
-              { title: <Link href={DEVIATION_LEDGER_PATH}>偏差台账</Link> },
-              { title: '新建偏差' },
-            ]}
-          />
-          <h1 className="text-[22px] font-semibold text-[var(--color-ink)]">新建偏差</h1>
-          <p className="mt-1 text-[13px] text-[var(--color-slate)]">
-            提交后偏差自动进入 AI 分析环节，编号按「PC+日期+序号」自动生成
-          </p>
-        </div>
-        <Button className="self-start sm:self-auto" onClick={handleCancel}>
-          返回台账
-        </Button>
-      </header>
+      {/* 面包屑由 PageHeader 提升到 AppShell 的统一面包屑，页面内不再单独渲染 */}
+      <PageHeader
+        title="新建偏差"
+        subtitle="提交后偏差自动进入 AI 分析环节，编号按「PC+日期+序号」自动生成"
+        breadcrumbs={[
+          { label: '质量管理', href: '/quality' },
+          { label: '偏差管理', href: '/quality/deviation' },
+          { label: '偏差台账', href: DEVIATION_LEDGER_PATH },
+          { label: '新建偏差' },
+        ]}
+        actions={<Button onClick={handleCancel}>返回台账</Button>}
+      />
 
       <section className="rounded-xl border border-[var(--color-hairline)] bg-[var(--color-canvas)] p-4 shadow-sm sm:p-6">
         <Form<FormValues>
