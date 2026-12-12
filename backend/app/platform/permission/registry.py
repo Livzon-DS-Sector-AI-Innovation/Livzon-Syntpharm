@@ -1396,12 +1396,15 @@ API_BINDINGS: tuple[ApiBindingDef, ...] = (
     ApiBindingDef("platform:role:read", "GET", "/api/v1/permission/permissions/{code}/api-bindings"),
     ApiBindingDef("platform:api-binding:read", "GET", "/api/v1/permission/api-bindings"),
     # 授权管理
+    # 授权表单的部门下拉：平台 grant:read/manage 或任一模块管理入口均可（#279）
     ApiBindingDef("platform:grant:read", "GET", "/api/v1/permission/departments"),
     ApiBindingDef("platform:grant:read", "GET", "/api/v1/permission/grants"),
     ApiBindingDef("platform:grant:read", "GET", "/api/v1/permission/preview/{user_id}"),
+    # 单条 / 批量授权与批量启停、删除：入口均为 require_module_management
+    # （超管 / 平台角色管理员 / 任一模块负责人·代表），并逐条复用 delegation 护栏（#279）。
+    # 绑定码仍登记 platform:grant:manage，供权限树展示「哪些码保护授权管理接口」。
     ApiBindingDef("platform:grant:manage", "POST", "/api/v1/permission/grants"),
     ApiBindingDef("platform:grant:manage", "POST", "/api/v1/permission/grants/batch-create"),
-    # 全员授权：入口是 require_module_management（超管 / 负责人），与 batch-create 同组登记
     ApiBindingDef("platform:grant:manage", "POST", "/api/v1/permission/grants/batch-create-all"),
     ApiBindingDef("platform:grant:manage", "PUT", "/api/v1/permission/grants/{id}"),
     ApiBindingDef("platform:grant:manage", "DELETE", "/api/v1/permission/grants/{id}"),

@@ -20,7 +20,15 @@ import { Alert,
 import { PlusOutlined, SearchOutlined } from '@ant-design/icons'
 import GrantCreateModal from './GrantCreateModal'
 import RoleEditModal from './RoleEditModal'
-import { createGrant, deleteGrant, deleteRole, fetchGrants, fetchPermissionTree, fetchRoles } from '@/actions/permission'
+import {
+  batchCreateGrants,
+  deleteGrant,
+  deleteRole,
+  fetchGrants,
+  fetchPermissionTree,
+  fetchRoles,
+} from '@/actions/permission'
+import { DataUnavailable } from '@/components/common/DataUnavailable'
 import { UserLabel } from '@/components/common/UserAvatar'
 import { PersonMultiSelect } from '@/components/common/PersonSelect'
 import {
@@ -89,12 +97,22 @@ export default function ModulePermissionPanel({
   const [delegateCandidates, setDelegateCandidates] = useState<Array<{ id: string; name: string }>>([])
   const [assigningDelegate, setAssigningDelegate] = useState(false)
 
-  const { data: roles = [], isLoading: rolesLoading } = useQuery({
+  const {
+    data: roles = [],
+    isLoading: rolesLoading,
+    error: rolesError,
+    refetch: refetchRoles,
+  } = useQuery({
     queryKey: ['module-roles', moduleCode],
     queryFn: () => fetchRoles(moduleCode),
   })
 
-  const { data: grants = [], isLoading: grantsLoading } = useQuery({
+  const {
+    data: grants = [],
+    isLoading: grantsLoading,
+    error: grantsError,
+    refetch: refetchGrants,
+  } = useQuery({
     queryKey: ['module-grants', moduleCode],
     queryFn: () => fetchGrants(undefined, moduleCode),
   })
@@ -244,8 +262,10 @@ export default function ModulePermissionPanel({
   }
 
   /**
-   * 指派模块代表：支持一次选多人，逐个复用单条授权接口（后端按 role_type=delegate
-   * 做「系统管理员或本模块负责人」校验；批量接口要求平台级权限码，模块负责人走不了）。
+   * 指派模块代表：支持一次选多人，走批量授权接口。
+   *
+   * 批量入口自 #279 起与单条授权同一准入（require_module_management），模块负责人、
+   * 模块代表都能调用；逐对复用 delegation 护栏，已持有代表角色的人按幂等跳过。
    */
   const assignDelegate = async () => {
     if (!delegateRole) {
@@ -257,24 +277,29 @@ export default function ModulePermissionPanel({
       return
     }
     setAssigningDelegate(true)
-    const succeeded: string[] = []
-    const failed: string[] = []
     try {
-      for (const person of delegateCandidates) {
-        try {
-          await createGrant({ user_id: person.id, role_id: delegateRole.id, scope_type: 'all' })
-          succeeded.push(person.name)
-        } catch (error) {
-          failed.push(`${person.name}（${formatError(error, '失败')}）`)
-        }
+      const result = await batchCreateGrants({
+        user_ids: delegateCandidates.map((person) => person.id),
+        role_ids: [delegateRole.id],
+        scope_type: 'all',
+        scope_dept_codes: [],
+      })
+      if (!result.ok) {
+        message.error(formatError(result))
+        return
       }
+      const { succeeded, failed } = result.data
       if (succeeded.length > 0) {
         message.success(`已指派 ${succeeded.length} 名模块代表`)
         setDelegateCandidates([])
         await refreshGrants()
       }
       if (failed.length > 0) {
-        message.warning(`未指派 ${failed.length} 人：${failed.join('；')}`)
+        message.warning(
+          `未指派 ${failed.length} 项：${failed
+            .map((item) => `${item.label || item.key}（${item.reason}）`)
+            .join('；')}`,
+        )
       }
     } finally {
       setAssigningDelegate(false)
@@ -554,7 +579,7 @@ export default function ModulePermissionPanel({
       {canAssignDelegates && (
         <SectionCard
           title="模块代表"
-          meta={`共 ${delegateGrants.filter((grant) => grant.status === 'active').length} 名`}
+          meta={grantsError ? '—' : `共 ${delegateGrants.filter((grant) => grant.status === 'active').length} 名`}
           className={SECTION_CARD_CLASS}
         >
           <FieldHint className="mb-3">
@@ -588,14 +613,20 @@ export default function ModulePermissionPanel({
             dataSource={delegateGrants}
             pagination={{ pageSize: 10, hideOnSinglePage: true, showSizeChanger: false }}
             scroll={{ x: 'max-content' }}
-            locale={{ emptyText: '尚未指派模块代表' }}
+            locale={{
+              emptyText: grantsError ? (
+                <DataUnavailable compact error={grantsError} onRetry={() => void refetchGrants()} />
+              ) : (
+                '尚未指派模块代表'
+              ),
+            }}
           />
         </SectionCard>
       )}
 
       <SectionCard
         title="岗位角色"
-        meta={`共 ${jobRoles.length} 个`}
+        meta={rolesError ? '—' : `共 ${jobRoles.length} 个`}
         className={SECTION_CARD_CLASS}
         extra={
           <Button type="primary" icon={<PlusOutlined />} disabled={!canManage} onClick={openCreateRole}>
@@ -613,7 +644,7 @@ export default function ModulePermissionPanel({
             style={{ width: 240 }}
           />
           <span className="text-[length:var(--fs-caption)] text-[var(--color-steel)]">
-            筛选出 {visibleRoles.length} 个
+            {rolesError ? '—' : `筛选出 ${visibleRoles.length} 个`}
           </span>
         </div>
         <DataTable<RoleDetail>
@@ -626,23 +657,24 @@ export default function ModulePermissionPanel({
           scroll={{ x: 'max-content' }}
           pagination={{ pageSize: 10, hideOnSinglePage: true, showSizeChanger: false }}
           locale={{
-            emptyText:
-              roles.length === 0 ? (
-                <Empty image={Empty.PRESENTED_IMAGE_SIMPLE} description="还没有岗位角色">
-                  <Button size="small" type="primary" disabled={!canManage} onClick={openCreateRole}>
-                    新建第一个角色
-                  </Button>
-                </Empty>
-              ) : (
-                <Empty image={Empty.PRESENTED_IMAGE_SIMPLE} description="没有匹配的角色，换个关键词试试" />
-              ),
+            emptyText: rolesError ? (
+              <DataUnavailable compact error={rolesError} onRetry={() => void refetchRoles()} />
+            ) : roles.length === 0 ? (
+              <Empty image={Empty.PRESENTED_IMAGE_SIMPLE} description="还没有岗位角色">
+                <Button size="small" type="primary" disabled={!canManage} onClick={openCreateRole}>
+                  新建第一个角色
+                </Button>
+              </Empty>
+            ) : (
+              <Empty image={Empty.PRESENTED_IMAGE_SIMPLE} description="没有匹配的角色，换个关键词试试" />
+            ),
           }}
         />
       </SectionCard>
 
       <SectionCard
         title="授权"
-        meta={`共 ${grants.length} 条`}
+        meta={grantsError ? '—' : `共 ${grants.length} 条`}
         className={SECTION_CARD_CLASS}
         extra={
           <Button
@@ -674,7 +706,7 @@ export default function ModulePermissionPanel({
             optionFilterProp="label"
           />
           <span className="text-[length:var(--fs-caption)] text-[var(--color-steel)]">
-            筛选出 {visibleGrants.length} 条
+            {grantsError ? '—' : `筛选出 ${visibleGrants.length} 条`}
           </span>
         </div>
         <DataTable<GrantItem>
@@ -687,21 +719,22 @@ export default function ModulePermissionPanel({
           scroll={{ x: 'max-content' }}
           pagination={{ pageSize: 10, hideOnSinglePage: true, showSizeChanger: false }}
           locale={{
-            emptyText:
-              grants.length === 0 ? (
-                <Empty image={Empty.PRESENTED_IMAGE_SIMPLE} description="还没有授权">
-                  <Button
-                    size="small"
-                    type="primary"
-                    disabled={!canManage || grantableRoles.length === 0}
-                    onClick={() => setGrantModalOpen(true)}
-                  >
-                    新建授权
-                  </Button>
-                </Empty>
-              ) : (
-                <Empty image={Empty.PRESENTED_IMAGE_SIMPLE} description="没有匹配的授权，换个关键词试试" />
-              ),
+            emptyText: grantsError ? (
+              <DataUnavailable compact error={grantsError} onRetry={() => void refetchGrants()} />
+            ) : grants.length === 0 ? (
+              <Empty image={Empty.PRESENTED_IMAGE_SIMPLE} description="还没有授权">
+                <Button
+                  size="small"
+                  type="primary"
+                  disabled={!canManage || grantableRoles.length === 0}
+                  onClick={() => setGrantModalOpen(true)}
+                >
+                  新建授权
+                </Button>
+              </Empty>
+            ) : (
+              <Empty image={Empty.PRESENTED_IMAGE_SIMPLE} description="没有匹配的授权，换个关键词试试" />
+            ),
           }}
         />
       </SectionCard>

@@ -101,6 +101,7 @@ def _patch(
     blocked_users: set[Any] | None = None,
     forbidden_roles: set[Any] | None = None,
     scope: ModuleScope | None = None,
+    platform_admin: bool = True,
 ):
     """接管角色查询 / 人员映射 / 护栏 / 审计 / 缓存失效。"""
     audits: list[dict[str, Any]] = []
@@ -142,6 +143,10 @@ def _patch(
     async def fake_evict(user_id: Any) -> None:
         evicted.append(user_id)
 
+    async def fake_is_platform_admin(db: Any, user: Any) -> bool:
+        return platform_admin
+
+    monkeypatch.setattr(permission_api, "is_platform_admin", fake_is_platform_admin)
     monkeypatch.setattr(permission_api, "get_role", fake_get_role)
     monkeypatch.setattr(permission_api, "GrantRepository", lambda: repo)
     monkeypatch.setattr(permission_api, "assert_actor_can_grant_role", fake_guard_role)
@@ -397,4 +402,91 @@ async def test_batch_create_rejects_delegate_for_other_module_owner(monkeypatch:
 
     assert resp.data["succeeded"] == []
     assert "只有系统管理员或本模块负责人可以指派或移除模块代表" in resp.data["failed"][0]["reason"]
+    assert holder["repo"].created == []
+
+
+# ── #279：模块负责人/代表走模块作用域，不套平台级层级与子集校验 ──────
+
+
+def _job_role(module_code: str = "quality") -> Role:
+    role = Role(
+        code=f"{module_code}:deviation-viewer",
+        name="偏差查看员",
+        status="active",
+        role_type="job",
+        module_code=module_code,
+        is_builtin=False,
+    )
+    role.id = uuid.uuid4()
+    role.is_superuser = False
+    return role
+
+
+@pytest.mark.parametrize("owners", [("quality",), ()])
+async def test_batch_create_module_actor_skips_platform_guards(
+    monkeypatch: pytest.MonkeyPatch, owners: tuple[str, ...]
+) -> None:
+    """负责人（owners 含本模块）与代表（owners 为空）都能批量授本模块岗位角色。
+
+    目标账号即便被平台级护栏判为「不可操作」、角色即便不在操作者子集内，
+    也不应影响模块内授权——这两条平台护栏只对平台管理员生效（#279）。
+    """
+    operator = _user(name="quality-owner-or-delegate")
+    target = _user(name="张三")
+    role = _job_role("quality")
+    scope = ModuleScope(
+        user_id=operator.id,
+        is_system_admin=False,
+        modules=frozenset({"quality"}),
+        owner_modules=frozenset(owners),
+    )
+    holder = _patch(
+        monkeypatch,
+        roles=[role],
+        resolve_map={target.id: target.id},
+        scope=scope,
+        blocked_users={target.id},
+        forbidden_roles={role.id},
+        platform_admin=False,
+    )
+
+    resp = await batch_create_grants(
+        permission_api.GrantBatchCreate(user_ids=[target.id], role_ids=[role.id]),
+        ctx=_ctx(operator),
+        db=StubSession([target]),
+    )
+
+    assert resp.data["failed"] == []
+    assert holder["repo"].created == [(target.id, role.id)]
+
+
+async def test_batch_create_module_actor_still_rejects_other_module_role(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """放开入口不等于放开作用域：跨模块角色仍按作用域逐条失败。"""
+    operator = _user(name="safety-owner")
+    target = _user(name="张三")
+    role = _job_role("quality")
+    scope = ModuleScope(
+        user_id=operator.id,
+        is_system_admin=False,
+        modules=frozenset({"safety"}),
+        owner_modules=frozenset({"safety"}),
+    )
+    holder = _patch(
+        monkeypatch,
+        roles=[role],
+        resolve_map={target.id: target.id},
+        scope=scope,
+        platform_admin=False,
+    )
+
+    resp = await batch_create_grants(
+        permission_api.GrantBatchCreate(user_ids=[target.id], role_ids=[role.id]),
+        ctx=_ctx(operator),
+        db=StubSession([target]),
+    )
+
+    assert resp.data["succeeded"] == []
+    assert "无权管理该模块的权限" in resp.data["failed"][0]["reason"]
     assert holder["repo"].created == []
