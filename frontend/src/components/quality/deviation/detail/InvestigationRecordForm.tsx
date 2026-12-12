@@ -502,7 +502,7 @@ export function InvestigationRecordForm({
       )}
 
       {viaAttachment ? (
-        <div className="mb-3 rounded-lg border border-blue-200 bg-blue-50 p-3 text-[13px] text-blue-800">
+        <div className="mb-3 rounded-lg border border-blue-200 bg-blue-50 p-3 text-[length:var(--fs-body)] text-blue-800">
           已引用调查报告附件：下方文本与 CAPA 可不填，由审核人查阅文档。取消附件引用后将恢复必填。
         </div>
       ) : (
@@ -550,7 +550,7 @@ export function InvestigationRecordForm({
         />
       </Form.Item>
 
-      <div className="mb-1 text-[13px] font-medium">改进建议（CAPA）{viaAttachment ? '（可空）' : '，至少一条'}</div>
+      <div className="mb-1 text-[length:var(--fs-body)] font-medium">改进建议（CAPA）{viaAttachment ? '（可空）' : '，至少一条'}</div>
       <Form.List
         name="capa_proposals"
         rules={
@@ -605,7 +605,7 @@ export function InvestigationRecordForm({
 
       <Form.Item name="has_urgent" valuePropName="checked" className="!mb-2">
         <Checkbox>
-          <span className="inline-flex items-center gap-1 text-[13px]">
+          <span className="inline-flex items-center gap-1 text-[length:var(--fs-body)]">
             <WarningOutlined className="text-amber-600" />
             有紧急处理措施
           </span>
@@ -739,7 +739,7 @@ export function InvestigationRecordForm({
         destroyOnHidden
       >
         <div className="flex flex-col gap-2">
-          <p className="text-[13px] text-[var(--color-slate)]">
+          <p className="text-[length:var(--fs-body)] text-[var(--color-slate)]">
             提交后进入部门负责人审核，本次提交说明会记录在「审核记录」中。
           </p>
           <TextArea

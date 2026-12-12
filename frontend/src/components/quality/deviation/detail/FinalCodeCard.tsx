@@ -20,13 +20,13 @@ export function FinalCodeCard({ ledger }: FinalCodeCardProps) {
     <SectionCard section="final-code" ledger={ledger}>
       <Descriptions size="small" column={{ xs: 1, sm: 2, md: 3 }} bordered>
         <Descriptions.Item label="最终编号">
-          <span className="font-mono text-[13px] font-semibold">{ledger.final_code ?? '-'}</span>
+          <span className="font-mono text-[length:var(--fs-body)] font-semibold">{ledger.final_code ?? '-'}</span>
         </Descriptions.Item>
         <Descriptions.Item label="当前状态">
           <Tag color={ledger.status === 'closed' ? 'green' : 'default'}>{ledger.status_label}</Tag>
         </Descriptions.Item>
         <Descriptions.Item label="系统编号">
-          <span className="whitespace-nowrap font-mono text-[13px]">{ledger.code}</span>
+          <span className="whitespace-nowrap font-mono text-[length:var(--fs-body)]">{ledger.code}</span>
         </Descriptions.Item>
       </Descriptions>
       <p className="mt-2 text-[length:var(--fs-caption)] leading-4 text-[var(--color-stone)]">

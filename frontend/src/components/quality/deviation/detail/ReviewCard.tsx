@@ -285,7 +285,7 @@ export function ReviewCard({ ledger, onUpdated }: ReviewCardProps) {
       >
         <div className="flex flex-col gap-3">
           <div>
-            <p className="mb-1 text-[13px] text-[var(--color-slate)]">退回目标环节</p>
+            <p className="mb-1 text-[length:var(--fs-body)] text-[var(--color-slate)]">退回目标环节</p>
             <Select
               value={rejectTarget}
               className="w-full"
@@ -301,8 +301,8 @@ export function ReviewCard({ ledger, onUpdated }: ReviewCardProps) {
             </p>
           </div>
           <div>
-            <p className="mb-1 text-[13px] text-[var(--color-slate)]">退回意见（取上方审核意见）</p>
-            <div className="max-h-[140px] overflow-auto whitespace-pre-wrap break-words rounded-lg border border-[var(--color-hairline)] bg-[var(--color-surface-soft)] px-3 py-2 text-[13px] text-[var(--color-ink)]">
+            <p className="mb-1 text-[length:var(--fs-body)] text-[var(--color-slate)]">退回意见（取上方审核意见）</p>
+            <div className="max-h-[140px] overflow-auto whitespace-pre-wrap break-words rounded-lg border border-[var(--color-hairline)] bg-[var(--color-surface-soft)] px-3 py-2 text-[length:var(--fs-body)] text-[var(--color-ink)]">
               {content.trim()}
             </div>
             <p className="mt-1 text-[length:var(--fs-caption)] text-[var(--color-stone)]">

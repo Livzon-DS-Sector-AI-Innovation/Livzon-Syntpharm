@@ -240,10 +240,10 @@ export function AttachmentPreviewDrawer({
       styles={{ body: { padding: 0, height: '100%', overflow: 'hidden' } }}
       title={
         <div className="flex items-center gap-3 pr-2">
-          <span className="max-w-[46%] truncate text-[15px] font-semibold text-[var(--color-ink,#1a1a1a)]">
+          <span className="max-w-[46%] truncate text-[length:var(--fs-title)] font-semibold text-[var(--color-ink,#1a1a1a)]">
             {fileName || '文档预览'}
           </span>
-          <span className="rounded bg-[#f1efec] px-1.5 py-0.5 text-[11px] text-[var(--color-slate,#5d5b54)]">
+          <span className="rounded bg-[#f1efec] px-1.5 py-0.5 text-[length:var(--fs-caption)] text-[var(--color-slate,#5d5b54)]">
             {describeType(fileName)}
           </span>
           {pageInfo.count > 0 && (

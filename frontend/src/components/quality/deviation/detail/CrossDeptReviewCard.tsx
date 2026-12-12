@@ -141,7 +141,7 @@ export function CrossDeptReviewCard({ ledger, onUpdated }: CrossDeptReviewCardPr
               <div className="flex flex-col gap-2 sm:flex-row sm:items-start sm:justify-between">
                 <div className="min-w-0 flex-1">
                   <Space size={6} wrap>
-                    <Text strong className="text-[13px]">
+                    <Text strong className="text-[length:var(--fs-body)]">
                       {row.department}
                     </Text>
                     <Tag color="blue" className="!mr-0">
@@ -290,7 +290,7 @@ export function CrossDeptReviewCard({ ledger, onUpdated }: CrossDeptReviewCardPr
               onChange={(event) => setRejectReason(event.target.value)}
             />
           ) : (
-            <div className="max-h-[140px] overflow-auto whitespace-pre-wrap break-words rounded-lg border border-[var(--color-hairline)] bg-[var(--color-surface-soft)] px-3 py-2 text-[13px] text-[var(--color-ink)]">
+            <div className="max-h-[140px] overflow-auto whitespace-pre-wrap break-words rounded-lg border border-[var(--color-hairline)] bg-[var(--color-surface-soft)] px-3 py-2 text-[length:var(--fs-body)] text-[var(--color-ink)]">
               {opinions[rejectingDept ?? ''] ?? ''}
             </div>
           )}

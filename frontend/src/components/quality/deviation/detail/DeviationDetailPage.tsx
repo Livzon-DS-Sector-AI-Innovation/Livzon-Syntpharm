@@ -189,7 +189,7 @@ export function DeviationDetailPage({
         onOk={handleDelete}
         onCancel={() => setDeleteOpen(false)}
       >
-        <p className="mb-2 text-[13px] text-[var(--color-slate,#5d5b54)]">
+        <p className="mb-2 text-[length:var(--fs-body)] text-[var(--color-slate,#5d5b54)]">
           删除后不再出现在台账中（软删除，数据仍可追溯），删除人与原因会记入审计日志。
         </p>
         <Input.TextArea

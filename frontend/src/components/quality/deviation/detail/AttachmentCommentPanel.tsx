@@ -123,23 +123,23 @@ function CommentCard({
         }`}
       />
       <div className="flex items-center gap-2">
-        <Avatar size={24} src={comment.author_avatar || undefined} className="shrink-0 bg-[#5645d4] text-[11px]">
+        <Avatar size={24} src={comment.author_avatar || undefined} className="shrink-0 bg-[#5645d4] text-[length:var(--fs-caption)]">
           {(comment.author_name || '?').slice(0, 1)}
         </Avatar>
-        <span className="text-[13px] font-medium text-[var(--color-ink,#1a1a1a)]">
+        <span className="text-[length:var(--fs-body)] font-medium text-[var(--color-ink,#1a1a1a)]">
           {comment.author_name || '未知用户'}
         </span>
         <span className="text-[length:var(--fs-caption)] text-[var(--color-stone,#a4a097)]">{formatTime(comment.created_at)}</span>
         <span className="ml-auto flex items-center gap-1">
           {comment.page_no ? (
-            <span className="rounded bg-[#f1efec] px-1.5 py-0.5 text-[11px] text-[var(--color-slate,#5d5b54)]">
+            <span className="rounded bg-[#f1efec] px-1.5 py-0.5 text-[length:var(--fs-caption)] text-[var(--color-slate,#5d5b54)]">
               P{comment.page_no}
             </span>
           ) : null}
           {resolved ? (
-            <span className="rounded bg-[#eaf7ec] px-1.5 py-0.5 text-[11px] text-[#1aae39]">已解决</span>
+            <span className="rounded bg-[#eaf7ec] px-1.5 py-0.5 text-[length:var(--fs-caption)] text-[#1aae39]">已解决</span>
           ) : (
-            <span className="rounded border border-[#f0c48a] px-1.5 py-0.5 text-[11px] text-[#dd5b00]">待处理</span>
+            <span className="rounded border border-[#f0c48a] px-1.5 py-0.5 text-[length:var(--fs-caption)] text-[#dd5b00]">待处理</span>
           )}
         </span>
       </div>
@@ -149,7 +149,7 @@ function CommentCard({
         </p>
       )}
       <p
-        className={`mt-1.5 whitespace-pre-wrap break-words pl-8 text-[13px] leading-[1.6] ${
+        className={`mt-1.5 whitespace-pre-wrap break-words pl-8 text-[length:var(--fs-body)] leading-[1.6] ${
           resolved ? 'text-[var(--color-stone,#a4a097)]' : 'text-[var(--color-slate,#5d5b54)]'
         }`}
       >
@@ -305,7 +305,7 @@ export function AttachmentCommentPanel({
     <div className="flex h-full min-h-0 w-full flex-col bg-white">
       <div className="flex items-center justify-between border-b border-[var(--color-hairline,#e5e3df)] px-4 py-3">
         <div className="flex items-baseline gap-2">
-          <span className="text-[15px] font-semibold text-[var(--color-ink,#1a1a1a)]">文档批注</span>
+          <span className="text-[length:var(--fs-title)] font-semibold text-[var(--color-ink,#1a1a1a)]">文档批注</span>
           <span className="text-[length:var(--fs-caption)] text-[var(--color-stone,#a4a097)]">
             待处理 {openCount} · 全部 {total}
           </span>
@@ -337,7 +337,7 @@ export function AttachmentCommentPanel({
           </Empty>
         ) : visibleComments.length === 0 ? (
           <div className="px-4 py-10 text-center">
-            <div className="text-[13px] text-[var(--color-slate,#5d5b54)]">
+            <div className="text-[length:var(--fs-body)] text-[var(--color-slate,#5d5b54)]">
               {filter === 'open' ? '没有待处理的批注' : '还没有批注'}
             </div>
             <div className="mt-1 text-[length:var(--fs-caption)] leading-relaxed text-[var(--color-stone,#a4a097)]">

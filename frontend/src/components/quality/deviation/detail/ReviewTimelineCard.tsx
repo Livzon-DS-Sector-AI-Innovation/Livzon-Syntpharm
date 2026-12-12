@@ -31,7 +31,7 @@ export function ReviewTimelineCard({ opinions }: ReviewTimelineCardProps) {
             return {
               color: meta.color,
               content: (
-                <div className="flex flex-col gap-1 text-[13px]">
+                <div className="flex flex-col gap-1 text-[length:var(--fs-body)]">
                   <div className="flex flex-wrap items-center gap-2">
                     <span className="font-medium text-[var(--color-ink)]">
                       {opinion.step_label || opinion.step}
@@ -46,7 +46,7 @@ export function ReviewTimelineCard({ opinions }: ReviewTimelineCardProps) {
                     </span>
                   </div>
                   {opinion.content && (
-                    <p className="whitespace-pre-wrap break-words text-[13px] leading-5 text-[var(--color-slate)]">
+                    <p className="whitespace-pre-wrap break-words text-[length:var(--fs-body)] leading-5 text-[var(--color-slate)]">
                       {opinion.content}
                     </p>
                   )}

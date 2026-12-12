@@ -295,10 +295,10 @@ function ReadOnlyBasicInfo({ ledger, bare = false }: { ledger: DeviationLedgerDe
       />
       {crossDeptRows.length > 0 && (
         <div className="rounded-lg border border-[var(--color-hairline)] bg-[var(--color-surface-soft)] p-3">
-          <p className="mb-2 text-[13px] font-medium text-[var(--color-ink)]">跨部门会签</p>
+          <p className="mb-2 text-[length:var(--fs-body)] font-medium text-[var(--color-ink)]">跨部门会签</p>
           <ul className="flex flex-col gap-1.5">
             {crossDeptRows.map((row, index) => (
-              <li key={`${row.department}-${index}`} className="text-[13px] leading-5 text-[var(--color-slate)]">
+              <li key={`${row.department}-${index}`} className="text-[length:var(--fs-body)] leading-5 text-[var(--color-slate)]">
                 <span className="font-medium text-[var(--color-ink)]">{row.department}</span>
                 {' · 调查人：'}
                 {(row.investigator_names ?? []).length > 0

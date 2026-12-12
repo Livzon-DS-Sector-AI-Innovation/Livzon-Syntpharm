@@ -211,7 +211,7 @@ export function DeviationLedgerTable({
       width: 56,
       onCell: nowrapCell,
       render: (_: unknown, __: DeviationLedgerItem, index: number) => (
-        <span className="whitespace-nowrap tabular-nums text-[13px] text-[var(--color-slate)]">
+        <span className="whitespace-nowrap tabular-nums text-[length:var(--fs-body)] text-[var(--color-slate)]">
           {(page - 1) * pageSize + index + 1}
         </span>
       ),
@@ -227,7 +227,7 @@ export function DeviationLedgerTable({
         <Tooltip title={value} placement="topLeft">
           <Link
             href={deviationDetailPath(row.id)}
-            className="line-clamp-2 max-w-full break-words text-[13px] leading-5 text-[var(--color-ink)] hover:text-[var(--color-primary)]"
+            className="line-clamp-2 max-w-full break-words text-[length:var(--fs-body)] leading-5 text-[var(--color-ink)] hover:text-[var(--color-primary)]"
           >
             {value}
           </Link>
@@ -292,7 +292,7 @@ export function DeviationLedgerTable({
       onCell: nowrapCell,
       render: (_: unknown, row) =>
         row.is_overdue ? (
-          <span className="whitespace-nowrap text-[13px] font-medium text-[var(--color-error)]">
+          <span className="whitespace-nowrap text-[length:var(--fs-body)] font-medium text-[var(--color-error)]">
             {row.overdue_days} 天
           </span>
         ) : (
@@ -422,7 +422,7 @@ export function DeviationLedgerTable({
       {/* 批量操作条置于表格上方：只对当前勾选生效，不跨页 */}
       {selectedKeys.length > 0 && (
         <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg bg-[var(--color-surface-soft)] px-3 py-2">
-          <span className="text-[13px] text-[var(--color-slate)]">已选 {selectedKeys.length} 条</span>
+          <span className="text-[length:var(--fs-body)] text-[var(--color-slate)]">已选 {selectedKeys.length} 条</span>
           <Space wrap>
             <Select
               placeholder="目标状态"
@@ -526,7 +526,7 @@ export function DeviationLedgerTable({
         onCancel={() => setDeleteTarget(null)}
       >
         <div className="space-y-3">
-          <p className="text-[13px] text-[var(--color-slate,#5d5b54)]">
+          <p className="text-[length:var(--fs-body)] text-[var(--color-slate,#5d5b54)]">
             将删除「{deleteTarget?.display_code} {deleteTarget?.title}」。删除后不再出现在台账中（软删除，
             数据仍可追溯），删除人与原因会记入审计日志。
           </p>

@@ -52,7 +52,7 @@ export function AiAnalysisProgress({ percent, elapsedMs, failed, onRetry, onDism
             />
           </span>
           <span
-            className={`truncate text-[13px] font-medium ${
+            className={`truncate text-[length:var(--fs-body)] font-medium ${
               failed ? 'text-[var(--color-error)]' : 'animate-pulse text-[var(--color-ink)]'
             }`}
           >

@@ -464,7 +464,7 @@ export function DocumentViewer({
         {state === 'loading' && (
           <div className="flex h-64 flex-col items-center justify-center gap-3">
             <Spin />
-            <span className="text-[13px] text-[var(--color-slate,#5d5b54)]">正在渲染文档…</span>
+            <span className="text-[length:var(--fs-body)] text-[var(--color-slate,#5d5b54)]">正在渲染文档…</span>
             {legacyDoc && (
               <span className="text-[length:var(--fs-caption)] text-[var(--color-stone,#a4a097)]">
                 首次预览需转换 .doc 格式，约需数秒
@@ -478,7 +478,7 @@ export function DocumentViewer({
               image={<FileTextOutlined style={{ fontSize: 40, color: '#a4a097' }} />}
               description={
                 <div className="space-y-1">
-                  <div className="text-[13px] text-[var(--color-ink,#1a1a1a)]">
+                  <div className="text-[length:var(--fs-body)] text-[var(--color-ink,#1a1a1a)]">
                     {state === 'unsupported' ? '该文件类型不支持在线预览' : '文档渲染失败'}
                   </div>
                   <div className="text-[length:var(--fs-caption)] text-[var(--color-stone,#a4a097)]">

@@ -88,7 +88,7 @@ export function FlowPanel({ ledger }: FlowPanelProps) {
       }
     >
       {steps.length === 0 ? (
-        <p className="text-[13px] text-[var(--color-stone)]">流程信息加载失败，请刷新页面重试。</p>
+        <p className="text-[length:var(--fs-body)] text-[var(--color-stone)]">流程信息加载失败，请刷新页面重试。</p>
       ) : (
         <div className="flex flex-col gap-3">
           <div className="flex flex-col gap-1">
@@ -116,7 +116,7 @@ export function FlowPanel({ ledger }: FlowPanelProps) {
               return (
                 <li key={`${step.step}-${index}`} className="flex gap-2">
                   <div className="relative flex w-4 shrink-0 flex-col items-center">
-                    <span className="z-10 flex h-4 w-4 items-center justify-center bg-[var(--color-canvas)] text-[13px] leading-none">
+                    <span className="z-10 flex h-4 w-4 items-center justify-center bg-[var(--color-canvas)] text-[length:var(--fs-body)] leading-none">
                       {STEP_ICON[state]}
                     </span>
                     {!isLast && <span className="absolute bottom-0 top-4 w-px bg-[var(--color-hairline-strong)]" />}
@@ -128,14 +128,14 @@ export function FlowPanel({ ledger }: FlowPanelProps) {
                     }`}
                   >
                     <div className="flex flex-wrap items-center gap-x-1.5 gap-y-1">
-                      <span className={`text-[13px] leading-4 ${STEP_TITLE[state]}`}>{step.label}</span>
+                      <span className={`text-[length:var(--fs-body)] leading-4 ${STEP_TITLE[state]}`}>{step.label}</span>
                       {!applicable && (
-                        <Tag className="!mr-0 !px-1 !text-[11px] !leading-4">不适用</Tag>
+                        <Tag className="!mr-0 !px-1 !text-[length:var(--fs-caption)] !leading-4">不适用</Tag>
                       )}
                       {applicable && step.step === ledger.current_step && ledger.status !== 'closed' && (
                         <Tag
                           color={ledger.status === 'returned' ? 'red' : 'processing'}
-                          className="!mr-0 !px-1 !text-[11px] !leading-4"
+                          className="!mr-0 !px-1 !text-[length:var(--fs-caption)] !leading-4"
                         >
                           {ledger.status === 'returned' ? '待重提' : '进行中'}
                         </Tag>
@@ -160,7 +160,7 @@ export function FlowPanel({ ledger }: FlowPanelProps) {
                         <span key={row.department} className="flex flex-wrap items-center gap-1">
                           <Tag
                             color={row.state === 'approved' ? 'success' : 'gold'}
-                            className="!mr-0 !px-1 !text-[11px] !leading-4"
+                            className="!mr-0 !px-1 !text-[length:var(--fs-caption)] !leading-4"
                           >
                             {row.department}
                           </Tag>

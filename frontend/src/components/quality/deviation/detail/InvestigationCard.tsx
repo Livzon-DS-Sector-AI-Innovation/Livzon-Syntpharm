@@ -65,7 +65,7 @@ function Section({ title, text }: { title: string; text: string }) {
   return (
     <div className="rounded-md bg-[var(--color-surface-soft,#fafafa)] px-2.5 py-2">
       <div className="text-[length:var(--fs-caption)] font-medium text-[var(--color-slate)]">{title}</div>
-      <p className="mt-0.5 whitespace-pre-wrap break-words text-[13px] leading-5 text-[var(--color-ink)]">{text}</p>
+      <p className="mt-0.5 whitespace-pre-wrap break-words text-[length:var(--fs-body)] leading-5 text-[var(--color-ink)]">{text}</p>
     </div>
   )
 }
@@ -92,11 +92,11 @@ function RecordBody({
   // 附件路线：只引用了调查报告附件、未填文本，属于有效提交形态
   const viaAttachmentOnly = !hasTextContent && recordAttachments.length > 0
   if (!hasTextContent && !record.content && !viaAttachmentOnly) {
-    return <p className="text-[13px] text-[var(--color-stone)]">（无文本内容）</p>
+    return <p className="text-[length:var(--fs-body)] text-[var(--color-stone)]">（无文本内容）</p>
   }
   if (!hasTextContent && record.content) {
     return (
-      <p className="whitespace-pre-wrap break-words text-[13px] leading-5 text-[var(--color-ink)]">{record.content}</p>
+      <p className="whitespace-pre-wrap break-words text-[length:var(--fs-body)] leading-5 text-[var(--color-ink)]">{record.content}</p>
     )
   }
   const sections = [
@@ -115,7 +115,7 @@ function RecordBody({
       {capaRows.length > 0 && (
         <div className="rounded-md bg-[var(--color-surface-soft,#fafafa)] px-2.5 py-2">
           <div className="text-[length:var(--fs-caption)] font-medium text-[var(--color-slate)]">改进建议（CAPA）</div>
-          <ol className="mt-1 flex list-decimal flex-col gap-1 pl-5 text-[13px] text-[var(--color-ink)]">
+          <ol className="mt-1 flex list-decimal flex-col gap-1 pl-5 text-[length:var(--fs-body)] text-[var(--color-ink)]">
             {capaRows.map((row, index) => (
               <li key={row.sequence ?? index} className="break-words">
                 {row.summary}
@@ -137,7 +137,7 @@ function RecordBody({
             <WarningOutlined />
             紧急处理措施
           </span>
-          <p className="mt-1 whitespace-pre-wrap break-words text-[13px] leading-5 text-amber-900">
+          <p className="mt-1 whitespace-pre-wrap break-words text-[length:var(--fs-body)] leading-5 text-amber-900">
             {record.urgent_measures}
           </p>
         </div>
@@ -296,7 +296,7 @@ export function InvestigationCard({ ledger, onUpdated, prefill, onPrefillApplied
               className="rounded-lg border border-[var(--color-hairline)] bg-white p-3 transition-all hover:border-[#c7d7fb] hover:shadow-sm"
             >
               <div className="mb-2 flex flex-wrap items-center gap-1.5 text-[length:var(--fs-caption)] text-[var(--color-slate)]">
-                <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-[#eff4ff] text-[11px] font-medium text-[#2f6fed]">
+                <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-[#eff4ff] text-[length:var(--fs-caption)] font-medium text-[#2f6fed]">
                   {index + 1}
                 </span>
                 <PersonInline
@@ -304,7 +304,7 @@ export function InvestigationCard({ ledger, onUpdated, prefill, onPrefillApplied
                   avatarSize={20}
                 />
                 {record.department && (
-                  <span className="rounded-full bg-[var(--color-fill,#f4f4f5)] px-1.5 py-0.5 text-[11px]">
+                  <span className="rounded-full bg-[var(--color-fill,#f4f4f5)] px-1.5 py-0.5 text-[length:var(--fs-caption)]">
                     跨部门 · {record.department}
                   </span>
                 )}
@@ -368,7 +368,7 @@ export function InvestigationCard({ ledger, onUpdated, prefill, onPrefillApplied
       )}
 
       {ledger.returned_step === 'investigation' && (
-        <p className="mt-3 text-[13px] text-[var(--color-error)]">
+        <p className="mt-3 text-[length:var(--fs-body)] text-[var(--color-error)]">
           调查报告已被退回：请补充调查记录或调查报告附件后，点击「提交调查报告」重新提交。
         </p>
       )}
@@ -384,7 +384,7 @@ export function InvestigationCard({ ledger, onUpdated, prefill, onPrefillApplied
         destroyOnHidden
       >
         <div className="flex flex-col gap-2">
-          <p className="text-[13px] text-[var(--color-slate)]">
+          <p className="text-[length:var(--fs-body)] text-[var(--color-slate)]">
             已填写的调查记录将提交部门负责人审核，本次提交说明会记录在「审核记录」中。
           </p>
           <Input.TextArea

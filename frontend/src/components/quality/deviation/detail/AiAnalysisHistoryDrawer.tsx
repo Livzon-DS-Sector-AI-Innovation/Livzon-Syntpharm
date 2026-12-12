@@ -180,7 +180,7 @@ function RecordCard({
     >
       <div className="flex flex-wrap items-center gap-2">
         <Tag color={TYPE_COLORS[record.analysis_type] ?? 'default'}>{record.analysis_type_label}</Tag>
-        <span className="text-[13px] font-medium text-[var(--color-ink,#1a1a1a)]">
+        <span className="text-[length:var(--fs-body)] font-medium text-[var(--color-ink,#1a1a1a)]">
           {new Date(record.created_at).toLocaleString('zh-CN', { hour12: false })}
         </span>
         <span className="text-[length:var(--fs-caption)] text-[var(--color-slate,#5d5b54)]">
@@ -235,7 +235,7 @@ function RecordCard({
 function ComparePanel({ data }: { data: DeviationAiAnalysisCompare }) {
   return (
     <div className="mt-5 rounded-md border border-[var(--color-hairline,#e5e3df)] bg-[#faf9f7] p-3">
-      <div className="mb-2 text-[13px] font-semibold text-[var(--color-ink,#1a1a1a)]">
+      <div className="mb-2 text-[length:var(--fs-body)] font-semibold text-[var(--color-ink,#1a1a1a)]">
         对比：{data.base_label} → {data.target_label}
       </div>
       <Group title="新增问题" color="volcano" items={data.added} />

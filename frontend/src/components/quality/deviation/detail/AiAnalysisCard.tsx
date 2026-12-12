@@ -261,7 +261,7 @@ export function AiAnalysisCard({ ledger, onUpdated, onFillInvestigation }: AiAna
           )}
           {FIELDS.map((field) => (
             <div key={field.key}>
-              <label className="mb-1 block text-[13px] font-medium text-[var(--color-ink)]">
+              <label className="mb-1 block text-[length:var(--fs-body)] font-medium text-[var(--color-ink)]">
                 {field.label}
               </label>
               {editable ? (
@@ -274,7 +274,7 @@ export function AiAnalysisCard({ ledger, onUpdated, onFillInvestigation }: AiAna
                 />
               ) : (
                 // 只读时用正文呈现：disabled 的 textarea 按 minRows 收口，长文会被内部滚动截断
-                <p className="whitespace-pre-wrap break-words text-[13px] leading-5 text-[var(--color-ink)]">
+                <p className="whitespace-pre-wrap break-words text-[length:var(--fs-body)] leading-5 text-[var(--color-ink)]">
                   {draft[field.key] || '-'}
                 </p>
               )}

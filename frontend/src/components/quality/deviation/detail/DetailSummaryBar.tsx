@@ -50,7 +50,7 @@ export function DetailSummaryBar({ ledger, busy = false }: DetailSummaryBarProps
       <div className="flex flex-wrap items-start justify-between gap-x-4 gap-y-2">
         <div className="min-w-0 flex-1 basis-[280px]">
           <div className="flex flex-wrap items-center gap-2">
-            <span className="font-mono text-[15px] font-semibold text-[var(--color-ink)]">
+            <span className="font-mono text-[length:var(--fs-title)] font-semibold text-[var(--color-ink)]">
               {ledger.display_code}
             </span>
             {ledger.final_code && ledger.final_code !== ledger.display_code && (
@@ -71,10 +71,10 @@ export function DetailSummaryBar({ ledger, busy = false }: DetailSummaryBarProps
               </StatusBadge>
             )}
           </div>
-          <h1 className="mt-1 break-words text-[20px] font-semibold leading-7 text-[var(--color-ink)]">
+          <h1 className="mt-1 break-words text-[length:var(--fs-dialog)] font-semibold leading-7 text-[var(--color-ink)]">
             {ledger.title}
           </h1>
-          <p className="mt-1 flex flex-wrap items-center gap-1 text-[13px] text-[var(--color-slate)]">
+          <p className="mt-1 flex flex-wrap items-center gap-1 text-[length:var(--fs-body)] text-[var(--color-slate)]">
             <span>
               {ledger.department} · 发现日期 {ledger.discovery_date} · 上报人
             </span>
@@ -98,7 +98,7 @@ export function DetailSummaryBar({ ledger, busy = false }: DetailSummaryBarProps
         </Space>
       </div>
 
-      <div className="flex flex-wrap items-center gap-x-6 gap-y-1 border-t border-[var(--color-hairline)] pt-2 text-[13px]">
+      <div className="flex flex-wrap items-center gap-x-6 gap-y-1 border-t border-[var(--color-hairline)] pt-2 text-[length:var(--fs-body)]">
         <span className="text-[var(--color-slate)]">
           当前环节：
           <span className="font-medium text-[var(--color-ink)]">{ledger.current_step_label || '-'}</span>
