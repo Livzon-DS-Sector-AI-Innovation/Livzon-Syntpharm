@@ -103,7 +103,7 @@ export default function BatchToggleModal({ settings, onClose, onSaved }: BatchTo
         <Empty description="本模块没有开关类配置" />
       ) : (
         <>
-          <Text type="secondary" className="text-[12px]">
+          <Text type="secondary" className="text-[length:var(--fs-caption)]">
             只提交被改动的项；保存后逐条返回结果，失败项不会影响其他配置。
           </Text>
           <div className="mt-3 max-h-[50vh] overflow-auto">
@@ -117,7 +117,7 @@ export default function BatchToggleModal({ settings, onClose, onSaved }: BatchTo
                 >
                   <div className="min-w-0">
                     <div className="flex items-center gap-2">
-                      <span className="truncate text-[13px] text-[var(--color-charcoal)]">
+                      <span className="truncate text-[length:var(--fs-body)] text-[var(--color-charcoal)]">
                         {settingTitle(setting)}
                       </span>
                       <Tag className="!mr-0">{settingGroup(setting)}</Tag>
@@ -127,7 +127,7 @@ export default function BatchToggleModal({ settings, onClose, onSaved }: BatchTo
                         </Tag>
                       )}
                     </div>
-                    <div className="truncate font-mono text-[11px] text-[var(--color-steel)]">{setting.key}</div>
+                    <div className="truncate font-mono text-[length:var(--fs-caption)] text-[var(--color-steel)]">{setting.key}</div>
                   </div>
                   <Switch
                     checked={value}
@@ -158,7 +158,7 @@ function BatchOutcome({ result }: { result: ModuleSettingBatchResult }) {
         className="mb-3"
       />
       {result.failed.length > 0 && (
-        <ul className="max-h-[300px] space-y-1 overflow-auto text-[13px]">
+        <ul className="max-h-[300px] space-y-1 overflow-auto text-[length:var(--fs-body)]">
           {result.failed.map((item) => (
             <li key={`${item.module}:${item.key}`}>
               <Text code>{item.label || item.key}</Text>：{item.reason}

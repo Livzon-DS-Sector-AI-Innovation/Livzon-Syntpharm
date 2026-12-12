@@ -1,26 +1,17 @@
 'use client'
 
-import { useAppError } from '@/components/common/AppErrorProvider'
-import {
-  useState } from 'react'
+import { useState } from 'react'
 import { useQuery } from '@tanstack/react-query'
-import {
-  Button,
-  Empty,
-  Input,
-  Result,
-  Select,
-  Table,
-  Tag,
-} from 'antd'
-import { DownloadOutlined, ReloadOutlined, SearchOutlined } from '@ant-design/icons'
+import { Button, Empty, Tag } from 'antd'
+import { DownloadOutlined } from '@ant-design/icons'
+import { useAppError } from '@/components/common/AppErrorProvider'
 import { getAuditLogs } from '@/actions/audit'
 import type { AuditLogItem } from '@/types/audit'
 import { auditDiffRows, auditDiffSummary } from '@/lib/auditFormat'
 import { moduleMenus } from '@/lib/menu-config'
 import { locateMenu } from '@/lib/menu/locate'
 import { UserLabel } from '@/components/common/UserAvatar'
-import { SettingsListCard } from './SettingsListCard'
+import { DataTable, type DataTableColumn } from '@/components/ui'
 
 const ACTION_LABEL: Record<string, string> = {
   'user.create': '新建用户',
@@ -48,6 +39,8 @@ const RESOURCE_LABEL: Record<string, string> = {
 
 /** 板块筛选选项：取菜单配置的模块级 path（与后端 page_prefix 前缀匹配口径一致） */
 const MODULE_OPTIONS = moduleMenus.map((mod) => ({ value: mod.path, label: mod.label }))
+const ACTION_OPTIONS = Object.entries(ACTION_LABEL).map(([value, label]) => ({ value, label }))
+const RESOURCE_OPTIONS = Object.entries(RESOURCE_LABEL).map(([value, label]) => ({ value, label }))
 
 /** 来源名称：优先用写入时的名称快照（记录当时所见），缺失时按路由实时解析 */
 function resolveSourceLabel(record: AuditLogItem): string | null {
@@ -74,9 +67,9 @@ function SourceLine({ record }: { record: AuditLogItem }) {
   if (record.ip_address) parts.push(record.ip_address)
 
   if (!parts.length) {
-    return <div className="mb-2 text-[12px] text-[var(--color-steel)]">来源：无记录（历史数据或系统内部操作）</div>
+    return <div className="mb-2 text-[length:var(--fs-caption)] text-[var(--color-steel)]">来源：无记录（历史数据或系统内部操作）</div>
   }
-  return <div className="mb-2 text-[12px] text-[var(--color-steel)]">来源：{parts.join(' · ')}</div>
+  return <div className="mb-2 text-[length:var(--fs-caption)] text-[var(--color-steel)]">来源：{parts.join(' · ')}</div>
 }
 
 /**
@@ -147,21 +140,7 @@ export default function AuditLogsClient() {
     }
   }
 
-  if (error) {
-    return (
-      <Result
-        status="403"
-        title="操作记录加载失败"
-        subTitle={
-          error instanceof Error && error.message
-            ? error.message
-            : '请确认账号拥有「操作记录查看」权限，或稍后重试。'
-        }
-      />
-    )
-  }
-
-  const columns = [
+  const columns: DataTableColumn<AuditLogItem>[] = [
     {
       title: '操作者',
       dataIndex: 'user_name',
@@ -177,7 +156,7 @@ export default function AuditLogsClient() {
       dataIndex: 'action',
       key: 'action',
       width: 130,
-      render: (action: string) => ACTION_LABEL[action] || action,
+      render: (record_action: string) => ACTION_LABEL[record_action] || record_action,
     },
     {
       title: '对象',
@@ -195,15 +174,15 @@ export default function AuditLogsClient() {
         const label = resolveSourceLabel(record)
         const route = record.client_route
         if (!label && !route) {
-          return <span className="text-[12px] text-[var(--color-steel)]">—</span>
+          return <span className="text-[length:var(--fs-caption)] text-[var(--color-steel)]">—</span>
         }
         return (
           <div className="leading-tight">
-            <div className="truncate text-[13px]" title={label || route || ''}>
+            <div className="truncate text-[length:var(--fs-body)]" title={label || route || ''}>
               {label || route}
             </div>
             {route ? (
-              <div className="truncate text-[11px] text-[var(--color-steel)]" title={route}>
+              <div className="truncate text-[length:var(--fs-caption)] text-[var(--color-steel)]" title={route}>
                 {route}
               </div>
             ) : null}
@@ -216,7 +195,7 @@ export default function AuditLogsClient() {
       key: 'summary',
       ellipsis: true,
       render: (_: unknown, record: AuditLogItem) => (
-        <span className="text-[12px] text-[var(--color-steel)]" title={auditDiffSummary(record, 99)}>
+        <span className="text-[length:var(--fs-caption)] text-[var(--color-steel)]" title={auditDiffSummary(record, 99)}>
           {auditDiffSummary(record)}
         </span>
       ),
@@ -226,101 +205,82 @@ export default function AuditLogsClient() {
       dataIndex: 'created_at',
       key: 'created_at',
       width: 180,
+      mono: true,
       render: (text: string) => new Date(text).toLocaleString(),
     },
   ]
 
   return (
-    <SettingsListCard
-      toolbar={
-        <>
-          <div className="w-full sm:w-[150px]">
-            <Select
-              placeholder="所属模块"
-              allowClear
-              style={{ width: '100%' }}
-              value={pagePrefix}
-              onChange={(v) => { setPagePrefix(v); setPage(1) }}
-              options={MODULE_OPTIONS}
-            />
-          </div>
-          <div className="w-full sm:w-[160px]">
-            <Select
-              placeholder="动作类型"
-              allowClear
-              style={{ width: '100%' }}
-              value={action}
-              onChange={(v) => { setAction(v); setPage(1) }}
-              options={Object.entries(ACTION_LABEL).map(([value, label]) => ({ value, label }))}
-            />
-          </div>
-          <div className="w-full sm:w-[140px]">
-            <Select
-              placeholder="对象类型"
-              allowClear
-              style={{ width: '100%' }}
-              value={resourceType}
-              onChange={(v) => { setResourceType(v); setPage(1) }}
-              options={Object.entries(RESOURCE_LABEL).map(([value, label]) => ({ value, label }))}
-            />
-          </div>
-          <div className="w-full sm:w-[220px]">
-            <Input
-              placeholder="搜索操作者姓名 / 账号"
-              prefix={<SearchOutlined />}
-              style={{ width: '100%' }}
-              value={keyword}
-              onChange={(e) => setKeyword(e.target.value)}
-              onPressEnter={() => setPage(1)}
-              allowClear
-            />
-          </div>
-          <Button icon={<ReloadOutlined />} onClick={() => refetch()} className="shrink-0">
-            刷新
-          </Button>
-          <Button icon={<DownloadOutlined />} onClick={handleExport} className="shrink-0">
-            导出 CSV
-          </Button>
-        </>
+    <DataTable<AuditLogItem>
+      tableId="settings-audit-logs"
+      serverSide
+      rowKey="id"
+      columns={columns}
+      dataSource={data?.items || []}
+      loading={isLoading}
+      error={error}
+      onRefresh={() => void refetch()}
+      search={{
+        value: keyword,
+        onChange: setKeyword,
+        onSearch: () => setPage(1),
+        placeholder: '搜索操作者姓名 / 账号',
+      }}
+      filters={[
+        { key: 'pagePrefix', label: '所属模块', type: 'select', options: MODULE_OPTIONS },
+        { key: 'action', label: '动作类型', type: 'select', options: ACTION_OPTIONS },
+        { key: 'resourceType', label: '对象类型', type: 'select', options: RESOURCE_OPTIONS },
+      ]}
+      filterValues={{ pagePrefix, action, resourceType }}
+      onFilterChange={(key, value) => {
+        if (key === 'pagePrefix') setPagePrefix(value as string | undefined)
+        if (key === 'action') setAction(value as string | undefined)
+        if (key === 'resourceType') setResourceType(value as string | undefined)
+        setPage(1)
+      }}
+      onResetFilters={() => {
+        setPagePrefix(undefined)
+        setAction(undefined)
+        setResourceType(undefined)
+        setKeyword('')
+        setPage(1)
+      }}
+      toolbarExtra={
+        <Button icon={<DownloadOutlined />} onClick={handleExport}>
+          导出 CSV
+        </Button>
       }
-    >
-      <Table
-        rowKey="id"
-        columns={columns}
-        dataSource={data?.items || []}
-        loading={isLoading}
-        scroll={{ x: 'max-content' }}
-        locale={{
-          emptyText:
-            action || resourceType || keyword || pagePrefix ? (
-              <Empty image={Empty.PRESENTED_IMAGE_SIMPLE} description="没有符合筛选条件的记录，试试放宽条件" />
-            ) : (
-              <Empty image={Empty.PRESENTED_IMAGE_SIMPLE} description="还没有操作记录" />
-            ),
-        }}
-        expandable={{
-          expandedRowRender: (record: AuditLogItem) => {
-            if (record.action === 'user.reset_password' || record.action === 'user.change_password') {
-              return (
-                <div>
-                  <SourceLine record={record} />
-                  <span className="text-[12px] text-[var(--color-steel)]">口令已更新（内容不展示）</span>
-                </div>
-              )
-            }
-            const rows = auditDiffRows(record)
-            if (!rows.length) {
-              return (
-                <div>
-                  <SourceLine record={record} />
-                  <span className="text-[12px] text-[var(--color-steel)]">无字段变更</span>
-                </div>
-              )
-            }
+      locale={{
+        emptyText:
+          action || resourceType || keyword || pagePrefix ? (
+            <Empty image={Empty.PRESENTED_IMAGE_SIMPLE} description="没有符合筛选条件的记录，试试放宽条件" />
+          ) : (
+            <Empty image={Empty.PRESENTED_IMAGE_SIMPLE} description="还没有操作记录" />
+          ),
+      }}
+      expandable={{
+        expandedRowRender: (record: AuditLogItem) => {
+          if (record.action === 'user.reset_password' || record.action === 'user.change_password') {
             return (
               <div>
                 <SourceLine record={record} />
-              <table className="w-full text-[12px]">
+                <span className="text-[length:var(--fs-caption)] text-[var(--color-steel)]">口令已更新（内容不展示）</span>
+              </div>
+            )
+          }
+          const rows = auditDiffRows(record)
+          if (!rows.length) {
+            return (
+              <div>
+                <SourceLine record={record} />
+                <span className="text-[length:var(--fs-caption)] text-[var(--color-steel)]">无字段变更</span>
+              </div>
+            )
+          }
+          return (
+            <div>
+              <SourceLine record={record} />
+              <table className="w-full text-[length:var(--fs-caption)]">
                 <thead>
                   <tr className="text-left text-[var(--color-steel)]">
                     <th className="w-[200px] pb-1 font-normal">字段</th>
@@ -338,19 +298,19 @@ export default function AuditLogsClient() {
                   ))}
                 </tbody>
               </table>
-              </div>
-            )
-          },
-        }}
-        pagination={{
-          current: page,
-          pageSize,
-          total: data?.total || 0,
-          showSizeChanger: true,
-          showTotal: (t) => `共 ${t} 条`,
-          onChange: (p, ps) => { setPage(p); setPageSize(ps) },
-        }}
-      />
-    </SettingsListCard>
+            </div>
+          )
+        },
+      }}
+      pagination={{
+        current: page,
+        pageSize,
+        total: data?.total || 0,
+        onChange: (nextPage, nextPageSize) => {
+          setPage(nextPageSize === pageSize ? nextPage : 1)
+          setPageSize(nextPageSize)
+        },
+      }}
+    />
   )
 }

@@ -17,11 +17,9 @@ import {
   Input,
   Modal,
   Popconfirm,
-  Result,
   Select,
   Space,
   Switch,
-  Table,
   Tag,
   Tooltip,
   Typography,
@@ -33,7 +31,6 @@ import {
   MoreOutlined,
   PlusOutlined,
   ProfileOutlined,
-  ReloadOutlined,
   UserSwitchOutlined,
 } from '@ant-design/icons'
 import {
@@ -51,6 +48,9 @@ import {
 } from '@/actions/users'
 import { createGrant, fetchRoles } from '@/actions/permission'
 import { UserAvatar, UserLabel } from '@/components/common/UserAvatar'
+import { DataUnavailable } from '@/components/common/DataUnavailable'
+import { DataTable, StatusBadge, type DataTableColumn } from '@/components/ui'
+import { ACCOUNT_STATUS } from './statusMeta'
 import type {
   LocalUserCreate,
   UserBatchStatusResult,
@@ -62,7 +62,6 @@ import type { RoleDetail } from '@/types/permission'
 import { usePermission } from '@/hooks/usePermission'
 import { PERM } from '@/lib/permissions/codes'
 import { invalidateUserDirectoryQueries } from '@/lib/query/userDirectory'
-import { SettingsListCard } from './SettingsListCard'
 import { BatchActionBar, BatchDeleteConfirmModal } from './BatchOperations'
 
 const { Text } = Typography
@@ -130,6 +129,8 @@ export default function UserManagementClient() {
     avatarSrc: string | null
   } | null>(null)
   const [keyword, setKeyword] = useState('')
+  // 输入态与查询态分离：搜索框只在回车/清空时提交，避免每敲一个字就请求后端
+  const [keywordInput, setKeywordInput] = useState('')
   const [authSource, setAuthSource] = useState<AuthSourceValue | undefined>()
   // 运营筛选：待改密 / 未绑定飞书（互斥单选）
   const [pendingFilter, setPendingFilter] = useState<'pending_change' | 'unbound' | undefined>()
@@ -197,13 +198,7 @@ export default function UserManagementClient() {
     : undefined
 
   if (error) {
-    return (
-      <Result
-        status="403"
-        title="无权限访问用户管理"
-        subTitle={formatError(error, '请联系管理员为你授权')}
-      />
-    )
+    return <DataUnavailable title="用户列表加载失败" error={error} onRetry={() => void loadUsers()} />
   }
 
   // 批量删除强确认：按当前页解析姓名；跨页选中时回退 id，避免弹窗出现空白项
@@ -593,7 +588,7 @@ export default function UserManagementClient() {
   // 角色只读展示：真实角色来自「授权管理」，不在此处编辑
   const editingRoles = editingUser?.roles ?? []
 
-  const columns = [
+  const columns: DataTableColumn<UserManagementItem>[] = [
     {
       title: '姓名 / 账号',
       key: 'name',
@@ -626,7 +621,7 @@ export default function UserManagementClient() {
                   label
                 )}
               </span>
-              <span className="mt-0.5 block truncate text-[12px] text-[var(--color-steel)]">
+              <span className="mt-0.5 block truncate text-[length:var(--fs-caption)] text-[var(--color-steel)]">
                 {record.username || '未分配账号'}
               </span>
             </div>
@@ -640,7 +635,7 @@ export default function UserManagementClient() {
       key: 'department',
       width: 150,
       ellipsis: true,
-      render: (department: string | null) => <span className="text-[13px]">{department || '-'}</span>,
+      render: (department: string | null) => <span className="text-[length:var(--fs-body)]">{department || '-'}</span>,
     },
     {
       title: '角色',
@@ -649,7 +644,7 @@ export default function UserManagementClient() {
       // 角色来自权限管理的授权（含模块归属），空值显示「—」而不是空白
       render: (_: unknown, record: UserManagementItem) => {
         const details = record.role_details ?? []
-        if (details.length === 0) return <span className="text-[13px] text-[var(--color-steel)]">—</span>
+        if (details.length === 0) return <span className="text-[length:var(--fs-body)] text-[var(--color-steel)]">—</span>
         return (
           <Space size={[4, 4]} wrap>
             {details.map((role) => (
@@ -675,9 +670,9 @@ export default function UserManagementClient() {
           )
         }
         return record.employment_status === 'active' ? (
-          <Tag color="success">在职</Tag>
+          <StatusBadge tone="success">在职</StatusBadge>
         ) : (
-          <Tag>已离职/调出</Tag>
+          <StatusBadge tone="neutral">已离职/调出</StatusBadge>
         )
       },
     },
@@ -689,9 +684,11 @@ export default function UserManagementClient() {
       render: (status: string, record: UserManagementItem) => (
         <Space size={4}>
           {/* 只有「启用」用绿色；「禁用」是正常业务状态，不用红色制造紧张感 */}
-          <Tag color={status === 'active' ? 'success' : undefined}>{status === 'active' ? '启用' : '禁用'}</Tag>
+          <StatusBadge tone={ACCOUNT_STATUS[status as keyof typeof ACCOUNT_STATUS]?.tone ?? 'neutral'}>
+            {ACCOUNT_STATUS[status as keyof typeof ACCOUNT_STATUS]?.label ?? status}
+          </StatusBadge>
           {/* 管理员重置过密码但用户还没改 → 提示该账号仍在用初始密码 */}
-          {record.must_change_password && <Tag color="warning">待改密</Tag>}
+          {record.must_change_password && <StatusBadge tone="warning">待改密</StatusBadge>}
         </Space>
       ),
     },
@@ -701,7 +698,7 @@ export default function UserManagementClient() {
       key: 'last_login_at',
       width: 170,
       render: (value: string | null) => (
-        <span className="text-[12px] text-[var(--color-steel)]">
+        <span className="text-[length:var(--fs-caption)] text-[var(--color-steel)]">
           {value ? formatDateTime(value) : '从未登录'}
         </span>
       ),
@@ -784,108 +781,105 @@ export default function UserManagementClient() {
 
   return (
     <>
-      <SettingsListCard
-        toolbar={
-          <>
-            {canManage && (
-              <BatchActionBar count={selectedRowKeys.length} loading={batching} onClear={() => setSelectedRowKeys([])}>
-                <Button size="small" loading={batching} onClick={() => handleBatchStatus('active')}>
-                  批量启用
-                </Button>
-                <Button size="small" loading={batching} onClick={() => handleBatchStatus('disabled')}>
-                  批量禁用
-                </Button>
-                {canDelete && (
-                  <Button size="small" danger loading={batching} onClick={() => setBatchDeleteOpen(true)}>
-                    批量删除
+      <div className="cursor-grab" onPointerDown={handleTablePointerDown}>
+        <DataTable<UserManagementItem>
+          tableId="settings-users"
+          serverSide
+          columns={columns}
+          dataSource={users}
+          rowKey="id"
+          loading={loading}
+          rowSelection={rowSelection}
+          // 固定操作列需要明确的滚动宽度，否则「编辑 / 启停 / ⋯」会被挤断
+          // 列宽合计：多选 50 + 姓名账号 220 + 部门 150 + 是否在职 120 + 账号状态 130 + 上次登录 170 + 操作 180
+          scroll={{ x: 1020 }}
+          search={{
+            value: keywordInput,
+            onChange: (value) => {
+              setKeywordInput(value)
+              if (!value) {
+                setKeyword('')
+                resetPaging()
+              }
+            },
+            onSearch: (value) => {
+              setKeyword(value)
+              resetPaging()
+            },
+            placeholder: '搜索姓名、账号、邮箱',
+          }}
+          filters={[
+            { key: 'authSource', label: '登录来源', type: 'select', options: authSourceOptions },
+            {
+              key: 'pendingFilter',
+              label: '账号属性',
+              type: 'select',
+              options: [
+                { value: 'pending_change', label: '待改密' },
+                { value: 'unbound', label: '未绑定飞书' },
+              ],
+            },
+          ]}
+          filterValues={{ authSource, pendingFilter }}
+          onFilterChange={(key, value) => {
+            if (key === 'authSource') setAuthSource(value as AuthSourceValue | undefined)
+            if (key === 'pendingFilter') {
+              setPendingFilter(value as 'pending_change' | 'unbound' | undefined)
+            }
+            resetPaging()
+          }}
+          onResetFilters={() => {
+            setKeyword('')
+            setKeywordInput('')
+            setAuthSource(undefined)
+            setPendingFilter(undefined)
+            resetPaging()
+          }}
+          onRefresh={loadUsers}
+          toolbarExtra={
+            <>
+              {canManage && (
+                <BatchActionBar count={selectedRowKeys.length} loading={batching} onClear={() => setSelectedRowKeys([])}>
+                  <Button size="small" loading={batching} onClick={() => handleBatchStatus('active')}>
+                    批量启用
                   </Button>
-                )}
-              </BatchActionBar>
-            )}
-            <div className="w-full sm:w-[130px]">
-              <Select
-                allowClear
-                placeholder="登录来源"
-                style={{ width: '100%' }}
-                value={authSource}
-                onChange={(value) => {
-                  setAuthSource(value)
-                  resetPaging()
-                }}
-                options={authSourceOptions}
-              />
-            </div>
-            <div className="w-full sm:w-[140px]">
-              <Select
-                allowClear
-                placeholder="账号属性"
-                style={{ width: '100%' }}
-                value={pendingFilter}
-                onChange={(value) => {
-                  setPendingFilter(value)
-                  resetPaging()
-                }}
-                options={[
-                  { value: 'pending_change', label: '待改密' },
-                  { value: 'unbound', label: '未绑定飞书' },
-                ]}
-              />
-            </div>
-            <div className="w-full sm:w-[260px]">
-              <Input.Search
-                allowClear
-                placeholder="搜索姓名、账号、邮箱"
-                onSearch={(value) => {
-                  setKeyword(value)
-                  resetPaging()
-                }}
-                style={{ width: '100%' }}
-              />
-            </div>
-            <Button icon={<ReloadOutlined />} onClick={loadUsers}>
-              刷新
-            </Button>
-            {canManage && (
-              <Button type="primary" icon={<PlusOutlined />} onClick={handleCreate}>
-                新建用户
-              </Button>
-            )}
-          </>
-        }
-      >
-        <div className="cursor-grab" onPointerDown={handleTablePointerDown}>
-          <Table
-            columns={columns}
-            dataSource={users}
-            rowKey="id"
-            loading={loading}
-            rowSelection={rowSelection}
-            // 固定操作列需要明确的滚动宽度，否则「编辑 / 启停 / ⋯」会被挤断
-            // 列宽合计：多选 50 + 姓名账号 220 + 部门 150 + 是否在职 120 + 账号状态 130 + 上次登录 170 + 操作 180
-            scroll={{ x: 1020 }}
-            pagination={{
-              current: page,
-              pageSize,
-              total,
-              showSizeChanger: true,
-              showTotal: (t) => `共 ${t} 条`,
-              onChange: (nextPage, nextPageSize) => {
-                // 每页条数变了就回第 1 页，避免落在超出范围的空页上
-                setPage(nextPageSize === pageSize ? nextPage : 1)
-                setPageSize(nextPageSize)
-              },
-            }}
-            locale={{
-              emptyText:
-                keyword || authSource || pendingFilter ? (
-                  <Empty image={Empty.PRESENTED_IMAGE_SIMPLE} description="没有符合筛选条件的账号" />
-                ) : (
-                  <Empty image={Empty.PRESENTED_IMAGE_SIMPLE} description="还没有账号，飞书同步或新建后会出现在这里" />
-                ),
-            }}
-          />
-        </div>
-      </SettingsListCard>
+                  <Button size="small" loading={batching} onClick={() => handleBatchStatus('disabled')}>
+                    批量禁用
+                  </Button>
+                  {canDelete && (
+                    <Button size="small" danger loading={batching} onClick={() => setBatchDeleteOpen(true)}>
+                      批量删除
+                    </Button>
+                  )}
+                </BatchActionBar>
+              )}
+              {canManage && (
+                <Button type="primary" icon={<PlusOutlined />} onClick={handleCreate}>
+                  新建用户
+                </Button>
+              )}
+            </>
+          }
+          pagination={{
+            current: page,
+            pageSize,
+            total,
+            onChange: (nextPage, nextPageSize) => {
+              // 每页条数变了就回第 1 页，避免落在超出范围的空页上
+              setPage(nextPageSize === pageSize ? nextPage : 1)
+              setPageSize(nextPageSize)
+            },
+          }}
+          locale={{
+            emptyText:
+              keyword || authSource || pendingFilter ? (
+                <Empty image={Empty.PRESENTED_IMAGE_SIMPLE} description="没有符合筛选条件的账号" />
+              ) : (
+                <Empty image={Empty.PRESENTED_IMAGE_SIMPLE} description="还没有账号，飞书同步或新建后会出现在这里" />
+              ),
+          }}
+        />
+      </div>
 
       <Modal
         title={editingUser ? '编辑用户' : '新建本地用户'}
@@ -899,7 +893,7 @@ export default function UserManagementClient() {
       >
         <Form form={form} layout="vertical" style={{ marginTop: 16 }}>
           {isFeishuUser && (
-            <Text type="warning" className="text-[13px]">
+            <Text type="warning" className="text-[length:var(--fs-body)]">
               该账号已绑定飞书：姓名 / 邮箱 / 手机号 / 工号 / 部门 / 职位由飞书自动同步，不能手工编辑；
               状态仍可修改。
             </Text>
@@ -923,7 +917,7 @@ export default function UserManagementClient() {
             <Input placeholder="请输入登录账号" disabled={!!editingUser} />
           </Form.Item>
           {!editingUser && (
-            <Text type="secondary" className="block -mt-2 mb-4 text-[12px]">
+            <Text type="secondary" className="block -mt-2 mb-4 text-[length:var(--fs-caption)]">
               初始密码由系统自动生成，创建成功后只显示一次，该用户首次登录需自行修改密码。
             </Text>
           )}
@@ -948,7 +942,7 @@ export default function UserManagementClient() {
                     <Tag>未授权</Tag>
                   )}
                 </Space>
-                <Text className="text-[12px] text-[var(--color-steel)]">
+                <Text className="text-[length:var(--fs-caption)] text-[var(--color-steel)]">
                   角色由「权限管理 → 授权管理」分配，此处不可修改 ·{' '}
                   <Link
                     href="/settings/permission?tab=grants"
@@ -965,7 +959,7 @@ export default function UserManagementClient() {
           </Space>
           {editingUser && (
             // 来源/飞书绑定/创建时间不再占列表列，收敛到这里只读展示（背景信息）
-            <Text type="secondary" className="mb-4 block -mt-2 text-[12px]">
+            <Text type="secondary" className="mb-4 block -mt-2 text-[length:var(--fs-caption)]">
               登录来源：{AUTH_SOURCE_LABEL[editingUser.auth_source ?? ''] ?? editingUser.auth_source ?? '-'}
               {' · '}飞书：{editingUser.feishu_open_id || editingUser.feishu_user_id ? '已绑定' : '未绑定'}
               {' · '}创建时间：{formatDateTime(editingUser.created_at)}
@@ -978,7 +972,7 @@ export default function UserManagementClient() {
               <Select
                 mode="multiple"
                 allowClear
-                placeholder="可选：创建后立即授予角色（可在授权管理中调整）"
+                placeholder="选择角色"
                 options={roles
                   .filter((r) => !r.is_superuser)
                   .map((r) => ({ value: r.id, label: `${r.name}（${r.code}）` }))}
@@ -1008,7 +1002,7 @@ export default function UserManagementClient() {
           {/* 账号操作：随机密码 / 飞书解绑（仅编辑已有用户时） */}
           {editingUser && (
             <div className="mt-2 rounded-md border border-[var(--color-hairline)] p-3">
-              <Text strong className="text-[13px]">
+              <Text strong className="text-[length:var(--fs-body)]">
                 账号操作
               </Text>
               <div className="mt-3 space-y-3">
@@ -1022,13 +1016,13 @@ export default function UserManagementClient() {
                     >
                       生成随机密码
                     </Button>
-                    {editingUser.must_change_password && <Tag color="warning">待改密</Tag>}
+                    {editingUser.must_change_password && <StatusBadge tone="warning">待改密</StatusBadge>}
                   </Space>
-                  <div className="mt-2 text-[12px] text-[var(--color-steel)]">
+                  <div className="mt-2 text-[length:var(--fs-caption)] text-[var(--color-steel)]">
                     飞书首次登录只自动分配账号（
                     <Text code>{editingUser.username || '未分配'}</Text>
                     ），不发密码；需要账号密码登录时点这里生成。随机密码
-                    <Text strong className="text-[12px]">
+                    <Text strong className="text-[length:var(--fs-caption)]">
                       只显示一次
                     </Text>
                     ，请当场复制并发给本人；本人首次登录会被要求修改。
@@ -1037,7 +1031,7 @@ export default function UserManagementClient() {
                 <div>
                   {isFeishuUser ? (
                     <Space>
-                      <Tag color="success">已绑定飞书</Tag>
+                      <StatusBadge tone="success">已绑定飞书</StatusBadge>
                       <Popconfirm
                         title={
                           editingUser.auth_source === 'feishu'
@@ -1055,7 +1049,7 @@ export default function UserManagementClient() {
                       </Popconfirm>
                     </Space>
                   ) : (
-                    <Text className="text-[12px] text-[var(--color-steel)]">
+                    <Text className="text-[length:var(--fs-caption)] text-[var(--color-steel)]">
                       未绑定飞书。用户本人首次用飞书登录时自动绑定，管理员不代绑。
                     </Text>
                   )}
@@ -1103,7 +1097,7 @@ export default function UserManagementClient() {
               className="mb-3"
             />
             {batchResult.failed.length > 0 && (
-              <ul className="max-h-[280px] space-y-1 overflow-auto text-[13px]">
+              <ul className="max-h-[280px] space-y-1 overflow-auto text-[length:var(--fs-body)]">
                 {batchResult.failed.map((item) => (
                   <li key={item.id}>
                     <Text code>{item.username || item.id}</Text>：{item.reason}
@@ -1147,7 +1141,7 @@ export default function UserManagementClient() {
           description="该账号本人再次用飞书登录时，系统会自动恢复这个账号，但不再有任何权限，需管理员重新授予角色。如需彻底禁止登录，请改用「禁用」。历史单据仍保留其姓名，账号名不会被释放。"
           className="mb-4"
         />
-        <div className="flex flex-wrap items-center gap-1 text-[13px]">
+        <div className="flex flex-wrap items-center gap-1 text-[length:var(--fs-body)]">
           <span>请输入{deleteTarget?.username ? '账号' : '姓名'}</span>
           {!deleteTarget?.username && deleteTarget?.name ? (
             <UserAvatar
@@ -1190,7 +1184,7 @@ export default function UserManagementClient() {
         />
         {oneTimePassword && (
           <div className="space-y-2">
-            <div className="text-[13px] text-[var(--color-steel)]">
+            <div className="text-[length:var(--fs-body)] text-[var(--color-steel)]">
               <span className="mr-1">账号：</span>
               <UserAvatar name={oneTimePassword.name} src={oneTimePassword.avatarSrc} size={22} />
               <Text strong className="ml-1.5">
@@ -1203,13 +1197,13 @@ export default function UserManagementClient() {
             <div className="rounded-md border border-[var(--color-hairline)] bg-[var(--color-surface-soft)] p-3 text-center">
               <Text
                 strong
-                className="text-[18px] tracking-wider"
+                className="text-[length:var(--fs-dialog)] tracking-wider"
                 copyable={{ text: oneTimePassword.password }}
               >
                 {oneTimePassword.password}
               </Text>
             </div>
-            <div className="text-[12px] text-[var(--color-steel)]">
+            <div className="text-[length:var(--fs-caption)] text-[var(--color-steel)]">
               该用户首次登录后会被要求立即修改密码（账号 / 邮箱 / 手机号 / 工号均可登录）。
             </div>
           </div>
@@ -1250,7 +1244,9 @@ export default function UserManagementClient() {
         ]}
         width="min(720px, calc(100vw - 24px))"
       >
-        <Table
+        <DataTable<UserSession>
+          tableId="settings-user-sessions"
+          showTools={false}
           rowKey="jti"
           dataSource={sessions}
           loading={sessionsLoading}

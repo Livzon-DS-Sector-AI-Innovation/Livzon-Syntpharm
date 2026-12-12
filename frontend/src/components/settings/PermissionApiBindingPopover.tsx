@@ -33,7 +33,7 @@ function methodStyle(method: string): { color: string; backgroundColor: string }
 function CodeLine({ code }: { code: string }) {
   return (
     <div className="mb-2 border-b border-[var(--color-hairline)] pb-2">
-      <code className="break-all font-mono text-[11px] text-[var(--color-steel)]">{code}</code>
+      <code className="break-all font-mono text-[length:var(--fs-caption)] text-[var(--color-steel)]">{code}</code>
     </div>
   )
 }
@@ -58,11 +58,11 @@ function BindingList({ code, open }: { code: string; open: boolean }) {
   if (isError) {
     return (
       <div className="flex flex-col items-center gap-2 py-5">
-        <span className="text-[12px] text-[var(--color-error)]">接口清单加载失败</span>
+        <span className="text-[length:var(--fs-caption)] text-[var(--color-error)]">接口清单加载失败</span>
         <button
           type="button"
           onClick={() => void refetch()}
-          className="cursor-pointer text-[12px] text-[var(--color-primary)] hover:underline disabled:cursor-not-allowed"
+          className="cursor-pointer text-[length:var(--fs-caption)] text-[var(--color-primary)] hover:underline disabled:cursor-not-allowed"
           disabled={isFetching}
         >
           重试
@@ -72,22 +72,22 @@ function BindingList({ code, open }: { code: string; open: boolean }) {
   }
 
   if (items.length === 0) {
-    return <div className="py-6 text-center text-[12px] text-[var(--color-steel)]">该权限码当前未绑定任何接口</div>
+    return <div className="py-6 text-center text-[length:var(--fs-caption)] text-[var(--color-steel)]">该权限码当前未绑定任何接口</div>
   }
 
   return (
     <div>
-      <div className="mb-2 text-[12px] text-[var(--color-steel)]">该权限码绑定的接口</div>
+      <div className="mb-2 text-[length:var(--fs-caption)] text-[var(--color-steel)]">该权限码绑定的接口</div>
       <ul className="max-h-[240px] space-y-1 overflow-auto pr-1">
         {items.map((item) => (
           <li key={`${item.method}-${item.route_template}`} className="flex items-start gap-2">
             <span
-              className="mt-[3px] inline-flex w-[52px] shrink-0 justify-center rounded px-1 py-[1px] text-[11px] font-medium"
+              className="mt-[3px] inline-flex w-[52px] shrink-0 justify-center rounded px-1 py-[1px] text-[length:var(--fs-caption)] font-medium"
               style={methodStyle(item.method)}
             >
               {item.method}
             </span>
-            <code className="break-all font-mono text-[12px] leading-5 text-[var(--color-charcoal)]">
+            <code className="break-all font-mono text-[length:var(--fs-caption)] leading-5 text-[var(--color-charcoal)]">
               {item.route_template}
             </code>
           </li>
@@ -115,7 +115,7 @@ export default function PermissionApiBindingPopover({ code, count }: PermissionA
         content={
           <div className="w-[320px] max-w-[76vw]">
             <CodeLine code={code} />
-            <div className="py-2 text-[12px] text-[var(--color-steel)]">
+            <div className="py-2 text-[length:var(--fs-caption)] text-[var(--color-steel)]">
               该权限暂未绑定任何接口，勾选后不会立即产生实际权限。
             </div>
           </div>
@@ -123,7 +123,7 @@ export default function PermissionApiBindingPopover({ code, count }: PermissionA
       >
         <button
           type="button"
-          className="ml-2 shrink-0 cursor-pointer border-0 bg-transparent p-0 text-[12px] text-[var(--color-muted)] hover:text-[var(--color-steel)] hover:underline"
+          className="ml-2 shrink-0 cursor-pointer border-0 bg-transparent p-0 text-[length:var(--fs-caption)] text-[var(--color-muted)] hover:text-[var(--color-steel)] hover:underline"
           // 阻止冒泡：点接口计数不应触发树节点选中 / 勾选
           onClick={(event) => event.stopPropagation()}
           title="查看权限码（当前未绑定接口）"
@@ -150,7 +150,7 @@ export default function PermissionApiBindingPopover({ code, count }: PermissionA
     >
       <button
         type="button"
-        className="ml-2 shrink-0 cursor-pointer border-0 bg-transparent p-0 text-[12px] text-[var(--color-primary)] hover:text-[var(--color-primary-pressed)] hover:underline"
+        className="ml-2 shrink-0 cursor-pointer border-0 bg-transparent p-0 text-[length:var(--fs-caption)] text-[var(--color-primary)] hover:text-[var(--color-primary-pressed)] hover:underline"
         // 阻止冒泡：点接口计数不应触发树节点选中 / 勾选
         onClick={(event) => event.stopPropagation()}
         title={`查看 ${code} 绑定的接口`}

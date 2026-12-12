@@ -1,7 +1,9 @@
 'use client'
 
 import { useMemo, useState } from 'react'
-import { Alert, Button, Input, Modal, Space, Table, Tag, Upload, Typography } from 'antd'
+import { Alert, Button, Input, Modal, Space, Upload, Typography } from 'antd'
+import { DataTable, StatusBadge, type DataTableColumn } from '@/components/ui'
+import { IMPORT_ACTION } from './statusMeta'
 import { InboxOutlined } from '@ant-design/icons'
 import { batchUpdateModuleSettings } from '@/actions/module-settings'
 import { useAppError } from '@/components/common/AppErrorProvider'
@@ -12,12 +14,7 @@ import { buildImportItems, planImport, type ImportPlan, type ImportRow } from '.
 /** 与后端 `_BATCH_LIMIT` 对齐：超过就分片提交，避免整包被 422 挡回 */
 const BATCH_LIMIT = 100
 
-const ACTION_META: Record<ImportRow['action'], { label: string; color: string }> = {
-  update: { label: '将修改', color: 'gold' },
-  same: { label: '无需修改', color: 'green' },
-  skip: { label: '跳过', color: 'default' },
-  invalid: { label: '格式问题', color: 'red' },
-}
+
 
 interface ImportSettingsModalProps {
   moduleCode: string
@@ -117,7 +114,7 @@ export default function ImportSettingsModal({
     if (succeeded > 0) onImported()
   }
 
-  const columns = [
+  const columns: DataTableColumn<ImportRow>[] = [
     {
       title: '配置项',
       dataIndex: 'label',
@@ -125,10 +122,10 @@ export default function ImportSettingsModal({
       width: 200,
       render: (_: unknown, row: ImportRow) => (
         <div className="min-w-0">
-          <div className="truncate text-[13px] text-[var(--color-charcoal)]" title={row.label}>
+          <div className="truncate text-[length:var(--fs-body)] text-[var(--color-charcoal)]" title={row.label}>
             {row.label}
           </div>
-          <div className="truncate font-mono text-[11px] text-[var(--color-steel)]" title={row.key}>
+          <div className="truncate font-mono text-[length:var(--fs-caption)] text-[var(--color-steel)]" title={row.key}>
             {row.key}
           </div>
         </div>
@@ -141,11 +138,11 @@ export default function ImportSettingsModal({
       width: 180,
       render: (value: string, row: ImportRow) =>
         row.action === 'update' ? (
-          <Typography.Text type="secondary" className="text-[12px] break-all">
+          <Typography.Text type="secondary" className="text-[length:var(--fs-caption)] break-all">
             {value || '（空）'}
           </Typography.Text>
         ) : (
-          <span className="text-[12px] break-all text-[var(--color-steel)]">{value || '—'}</span>
+          <span className="text-[length:var(--fs-caption)] break-all text-[var(--color-steel)]">{value || '—'}</span>
         ),
     },
     {
@@ -154,7 +151,7 @@ export default function ImportSettingsModal({
       key: 'incoming',
       width: 180,
       render: (value: string, row: ImportRow) => (
-        <span className={`text-[12px] break-all ${row.action === 'update' ? 'text-[var(--color-primary-deep)]' : 'text-[var(--color-steel)]'}`}>
+        <span className={`text-[length:var(--fs-caption)] break-all ${row.action === 'update' ? 'text-[var(--color-primary-deep)]' : 'text-[var(--color-steel)]'}`}>
           {value || '—'}
         </span>
       ),
@@ -163,13 +160,13 @@ export default function ImportSettingsModal({
       title: '处理结果',
       key: 'action',
       render: (_: unknown, row: ImportRow) => {
-        const meta = ACTION_META[row.action]
+        const meta = IMPORT_ACTION[row.action]
         return (
           <Space size={6} wrap>
-            <Tag color={meta.color} className="!mr-0">
+            <StatusBadge tone={meta.tone} className="!mr-0">
               {meta.label}
-            </Tag>
-            {row.reason && <span className="text-[12px] text-[var(--color-steel)]">{row.reason}</span>}
+            </StatusBadge>
+            {row.reason && <span className="text-[length:var(--fs-caption)] text-[var(--color-steel)]">{row.reason}</span>}
           </Space>
         )
       },
@@ -185,7 +182,7 @@ export default function ImportSettingsModal({
       destroyOnHidden
       footer={
         <div className="flex flex-wrap items-center gap-2">
-          <span className="text-[12px] text-[var(--color-steel)]">
+          <span className="text-[length:var(--fs-caption)] text-[var(--color-steel)]">
             {plan
               ? `将修改 ${plan.updateCount} 项 · 无需修改 ${plan.sameCount} 项 · 跳过 ${plan.skipCount} 项 · 格式问题 ${plan.invalidCount} 项`
               : '选择文件后会自动比对，确认前不会写入任何内容'}
@@ -227,7 +224,7 @@ export default function ImportSettingsModal({
       </Upload.Dragger>
 
       <div className="mt-3">
-        <div className="mb-1 text-[12px] text-[var(--color-steel)]">也可以直接粘贴文件内容：</div>
+        <div className="mb-1 text-[length:var(--fs-caption)] text-[var(--color-steel)]">也可以直接粘贴文件内容：</div>
         <Input.TextArea
           rows={4}
           value={text}
@@ -236,7 +233,7 @@ export default function ImportSettingsModal({
             setFailures([])
           }}
           placeholder='{"settings": [{"key": "...", "value": "..."}]}'
-          className="font-mono text-[12px]"
+          className="font-mono text-[length:var(--fs-caption)]"
         />
       </div>
 
@@ -251,11 +248,11 @@ export default function ImportSettingsModal({
           description={
             <ul className="m-0 pl-4">
               {failures.slice(0, 5).map((failure) => (
-                <li key={`${failure.key}-${failure.reason}`} className="text-[12px]">
+                <li key={`${failure.key}-${failure.reason}`} className="text-[length:var(--fs-caption)]">
                   {failure.label}：{failure.reason}
                 </li>
               ))}
-              {failures.length > 5 && <li className="text-[12px]">…另有 {failures.length - 5} 项</li>}
+              {failures.length > 5 && <li className="text-[length:var(--fs-caption)]">…另有 {failures.length - 5} 项</li>}
             </ul>
           }
         />
@@ -263,12 +260,13 @@ export default function ImportSettingsModal({
 
       {plan && (
         <div className="mt-3">
-          <Table
+          <DataTable<ImportRow>
+            tableId="module-settings-import-plan"
+            showTools={false}
             rowKey={(row: ImportRow) => row.key}
-            size="small"
             columns={columns}
             dataSource={plan.rows}
-            pagination={plan.rows.length > 10 ? { pageSize: 10, size: 'small' } : false}
+            pagination={plan.rows.length > 10 ? { pageSize: 10 } : false}
             scroll={{ y: 300 }}
           />
         </div>

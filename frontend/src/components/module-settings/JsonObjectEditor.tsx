@@ -92,7 +92,7 @@ export default function JsonObjectEditor({ value, onChange, onValidityChange }: 
 
   return (
     <div className="flex flex-col gap-2">
-      <div className="text-[12px] text-[var(--color-steel)]">
+      <div className="text-[length:var(--fs-caption)] text-[var(--color-steel)]">
         左边填名称、右边填对应值。留空的行不会保存；键名重复会提示，避免互相覆盖。
       </div>
       <div className="flex flex-col gap-2">
@@ -116,15 +116,15 @@ export default function JsonObjectEditor({ value, onChange, onValidityChange }: 
             </Space.Compact>
           )
         })}
-        {rows.length === 0 && <div className="text-[12px] text-[var(--color-steel)]">还没有内容，点下面新增一行。</div>}
+        {rows.length === 0 && <div className="text-[length:var(--fs-caption)] text-[var(--color-steel)]">还没有内容，点下面新增一行。</div>}
       </div>
       <div className="flex items-center gap-3">
         <Button size="small" icon={<PlusOutlined />} onClick={add}>
           新增一行
         </Button>
-        {missingKey && <span className="text-[12px] text-[var(--color-error)]">有行只填了值没填名称</span>}
+        {missingKey && <span className="text-[length:var(--fs-caption)] text-[var(--color-error)]">有行只填了值没填名称</span>}
         {duplicated.length > 0 && (
-          <span className="text-[12px] text-[var(--color-error)]">名称重复：{[...new Set(duplicated)].join('、')}</span>
+          <span className="text-[length:var(--fs-caption)] text-[var(--color-error)]">名称重复：{[...new Set(duplicated)].join('、')}</span>
         )}
       </div>
     </div>

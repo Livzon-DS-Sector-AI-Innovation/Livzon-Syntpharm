@@ -17,5 +17,5 @@ interface SettingsPageHeaderProps {
  * 本组件只保留 settings 域的固定下间距，不再自建标题 / 副标题样式。
  */
 export function SettingsPageHeader({ title, description, extra }: SettingsPageHeaderProps) {
-  return <PageHeader title={title} subtitle={description} actions={extra} className="mb-5" />
+  return <PageHeader title={title} subtitle={description} actions={extra} />
 }

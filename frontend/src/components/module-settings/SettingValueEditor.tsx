@@ -109,7 +109,7 @@ export default function SettingValueEditor({ setting, canManage, onSaved }: Sett
 
   const metaLine = (
     <Tooltip title={formatFullTime(setting.updated_at)}>
-      <span className="text-[11px] text-[var(--color-stone)]">{describeChange(setting)}</span>
+      <span className="text-[length:var(--fs-caption)] text-[var(--color-stone)]">{describeChange(setting)}</span>
     </Tooltip>
   )
 
@@ -119,7 +119,7 @@ export default function SettingValueEditor({ setting, canManage, onSaved }: Sett
       <div className="flex flex-col items-start gap-1 md:items-end">
         <Space size={6}>
           <KeyOutlined className="text-[var(--color-stone)]" />
-          <Text code className="text-[12px]">
+          <Text code className="text-[length:var(--fs-caption)]">
             {setting.has_value ? (setting.value_masked ?? '已配置') : '未配置'}
           </Text>
           {canManage && (
@@ -145,7 +145,7 @@ export default function SettingValueEditor({ setting, canManage, onSaved }: Sett
           cancelText="取消"
           width="min(520px, calc(100vw - 24px))"
         >
-          <Text type="secondary" className="text-[12px]">
+          <Text type="secondary" className="text-[length:var(--fs-caption)]">
             出于安全考虑，已保存的密钥不会回显。填写新值后保存会整体替换；留空离开不会改动原值。
           </Text>
           <Input.Password
@@ -156,7 +156,7 @@ export default function SettingValueEditor({ setting, canManage, onSaved }: Sett
             autoComplete="new-password"
           />
           {setting.value_hint && (
-            <div className="mt-2 text-[12px] text-[var(--color-steel)]">{setting.value_hint}</div>
+            <div className="mt-2 text-[length:var(--fs-caption)] text-[var(--color-steel)]">{setting.value_hint}</div>
           )}
         </Modal>
       </div>
@@ -190,7 +190,7 @@ export default function SettingValueEditor({ setting, canManage, onSaved }: Sett
             className="inline-block h-4 w-4 rounded align-middle"
             style={{ background: color, border: '1px solid #d9d9d9' }}
           />
-          <Text code className="text-[12px]">
+          <Text code className="text-[length:var(--fs-caption)]">
             {setting.value || '未设置'}
           </Text>
           {canManage && (
@@ -204,7 +204,7 @@ export default function SettingValueEditor({ setting, canManage, onSaved }: Sett
           )}
         </Space>
         {setting.value_hint && (
-          <span className="text-[11px] text-[var(--color-steel)]">{setting.value_hint}</span>
+          <span className="text-[length:var(--fs-caption)] text-[var(--color-steel)]">{setting.value_hint}</span>
         )}
         {metaLine}
       </div>
@@ -248,7 +248,7 @@ export default function SettingValueEditor({ setting, canManage, onSaved }: Sett
           <Button size="small" icon={<CloseOutlined />} onClick={() => setInlineEditing(false)} />
         </Space.Compact>
         {setting.value_hint && (
-          <span className="text-[11px] text-[var(--color-steel)]">{setting.value_hint}</span>
+          <span className="text-[length:var(--fs-caption)] text-[var(--color-steel)]">{setting.value_hint}</span>
         )}
       </div>
     )
@@ -259,11 +259,11 @@ export default function SettingValueEditor({ setting, canManage, onSaved }: Sett
   const jsonSummary = setting.value_type === 'json' ? summarizeJsonValue(setting.value) : null
   const display =
     setting.value_type === 'json' ? (
-      <Text className="text-[12px]">
+      <Text className="text-[length:var(--fs-caption)]">
         {jsonSummary ? `${jsonSummary}已填写` : <span className="text-[var(--color-steel)]">未填写</span>}
       </Text>
     ) : (
-      <Text code className="text-[12px] break-all">
+      <Text code className="text-[length:var(--fs-caption)] break-all">
         {setting.value?.trim() ? setting.value : <span className="text-[var(--color-steel)]">未设置</span>}
       </Text>
     )
@@ -330,7 +330,7 @@ export default function SettingValueEditor({ setting, canManage, onSaved }: Sett
           </Space>
         }
       >
-        <div className="mb-2 text-[12px] text-[var(--color-steel)]">
+        <div className="mb-2 text-[length:var(--fs-caption)] text-[var(--color-steel)]">
           {setting.value_hint || setting.description || '按要求填写即可，保存后立即生效'}
         </div>
         {setting.value_type === 'json' && (
@@ -358,12 +358,12 @@ export default function SettingValueEditor({ setting, canManage, onSaved }: Sett
             rows={setting.value_type === 'json' ? 16 : 8}
             value={draft}
             onChange={(event) => setDraft(event.target.value)}
-            className="font-mono text-[12px]"
+            className="font-mono text-[length:var(--fs-caption)]"
           />
         )}
         {setting.value_type === 'json' && jsonMode === 'raw' && <JsonHint value={draft} />}
         {setting.description && (
-          <div className="mt-3 text-[12px] text-[var(--color-steel)]">{setting.description}</div>
+          <div className="mt-3 text-[length:var(--fs-caption)] text-[var(--color-steel)]">{setting.description}</div>
         )}
       </Drawer>
     </div>
@@ -373,7 +373,7 @@ export default function SettingValueEditor({ setting, canManage, onSaved }: Sett
 /** JSON 实时校验提示：合法时给字段数，非法时给行列号 */
 function JsonHint({ value }: { value: string }) {
   if (!value.trim()) {
-    return <div className="mt-2 text-[12px] text-[var(--color-warning)]">内容为空，保存会失败</div>
+    return <div className="mt-2 text-[length:var(--fs-caption)] text-[var(--color-warning)]">内容为空，保存会失败</div>
   }
   let sizeText: string | null = null
   let errorText: string | null = null
@@ -387,9 +387,9 @@ function JsonHint({ value }: { value: string }) {
   }
 
   if (errorText) {
-    return <div className="mt-2 text-[12px] text-[var(--color-error)]">JSON 不合法：{errorText}</div>
+    return <div className="mt-2 text-[length:var(--fs-caption)] text-[var(--color-error)]">JSON 不合法：{errorText}</div>
   }
-  return <div className="mt-2 text-[12px] text-[var(--color-success)]">JSON 合法，共 {sizeText}</div>
+  return <div className="mt-2 text-[length:var(--fs-caption)] text-[var(--color-success)]">JSON 合法，共 {sizeText}</div>
 }
 
 /** 把原生 JSON 报错换算成「第 X 行第 Y 列」，便于直接定位 */

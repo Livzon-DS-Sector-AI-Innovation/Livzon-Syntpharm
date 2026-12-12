@@ -12,16 +12,16 @@ import { Alert,
   Popconfirm,
   Skeleton,
   Space,
-  Table,
   Tag,
   Tooltip,
   Typography,
 } from 'antd'
-import type { ColumnsType } from 'antd/es/table'
 import PersonSelect from '@/components/common/PersonSelect'
 import { UserAvatar } from '@/components/common/UserAvatar'
 import { disableAllUserAccess, fetchUserAccess } from '@/actions/permission'
+import { DataTable, StatusBadge, type DataTableColumn } from '@/components/ui'
 import { ROLE_TYPE_META } from './roleMeta'
+import { ACCOUNT_STATUS } from './statusMeta'
 import type { UserAccessItem } from '@/types/permission'
 
 const { Text } = Typography
@@ -66,7 +66,7 @@ export default function UserAccessPanel() {
     }
   }
 
-  const columns: ColumnsType<UserAccessItem> = [
+  const columns: DataTableColumn<UserAccessItem>[] = [
     {
       title: '模块',
       dataIndex: 'module_code',
@@ -96,7 +96,10 @@ export default function UserAccessPanel() {
     {
       title: '状态',
       dataIndex: 'status',
-      render: (status: string) => (status === 'active' ? <Tag color="green">生效中</Tag> : <Tag>已停用</Tag>),
+      render: (status: string) => {
+        const meta = ACCOUNT_STATUS[status as keyof typeof ACCOUNT_STATUS]
+        return <StatusBadge tone={meta?.tone ?? 'neutral'}>{meta?.label ?? status}</StatusBadge>
+      },
     },
   ]
 
@@ -145,12 +148,13 @@ export default function UserAccessPanel() {
             </Popconfirm>
           }
         >
-          <Table
+          <DataTable<UserAccessItem>
+            tableId="settings-user-access"
             rowKey="grant_id"
-            size="small"
             columns={columns}
             dataSource={items}
             pagination={false}
+            showTools={false}
             scroll={{ x: 'max-content' }}
             locale={{
               emptyText: (

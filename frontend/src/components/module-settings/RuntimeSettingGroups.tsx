@@ -42,7 +42,7 @@ export default function RuntimeSettingGroups({
       key: group.name,
       label: (
         <Space size={8} wrap>
-          <span className="text-[14px] font-semibold text-[var(--color-primary-deep)]">{group.name}</span>
+          <span className="text-[length:var(--fs-body)] font-semibold text-[var(--color-primary-deep)]">{group.name}</span>
           <Tag className="!mr-0">{group.items.length} 项</Tag>
           {adjusted > 0 && (
             <Tooltip title="本组有配置项被人工修改过">
@@ -60,7 +60,7 @@ export default function RuntimeSettingGroups({
             <div className="mb-2 flex items-center justify-end gap-2">
               <button
                 type="button"
-                className="cursor-pointer border-0 bg-transparent px-1 text-[12px] text-[var(--color-primary)] hover:underline disabled:cursor-not-allowed disabled:text-[var(--color-muted)]"
+                className="cursor-pointer border-0 bg-transparent px-1 text-[length:var(--fs-caption)] text-[var(--color-primary)] hover:underline disabled:cursor-not-allowed disabled:text-[var(--color-muted)]"
                 disabled={batchLoading}
                 onClick={() => onGroupBatch(switches, 'true')}
               >
@@ -69,7 +69,7 @@ export default function RuntimeSettingGroups({
               <span className="text-[var(--color-hairline-strong)]">|</span>
               <button
                 type="button"
-                className="cursor-pointer border-0 bg-transparent px-1 text-[12px] text-[var(--color-primary)] hover:underline disabled:cursor-not-allowed disabled:text-[var(--color-muted)]"
+                className="cursor-pointer border-0 bg-transparent px-1 text-[length:var(--fs-caption)] text-[var(--color-primary)] hover:underline disabled:cursor-not-allowed disabled:text-[var(--color-muted)]"
                 disabled={batchLoading}
                 onClick={() => onGroupBatch(switches, 'false')}
               >
@@ -101,7 +101,7 @@ export default function RuntimeSettingGroups({
                 <Tooltip title={`键名：${setting.key}（点击复制，排障时给技术同学）`}>
                   <button
                     type="button"
-                    className="mt-0.5 flex cursor-copy items-center gap-1 border-0 bg-transparent p-0 text-[12px] text-[var(--color-steel)] hover:text-[var(--color-primary)]"
+                    className="mt-0.5 flex cursor-copy items-center gap-1 border-0 bg-transparent p-0 text-[length:var(--fs-caption)] text-[var(--color-steel)] hover:text-[var(--color-primary)]"
                     onClick={() => {
                       void navigator.clipboard
                         ?.writeText(setting.key)
@@ -114,7 +114,7 @@ export default function RuntimeSettingGroups({
                   </button>
                 </Tooltip>
                 {setting.description && (
-                  <div className="mt-0.5 line-clamp-2 text-[12px] text-[var(--color-steel)]">
+                  <div className="mt-0.5 line-clamp-2 text-[length:var(--fs-caption)] text-[var(--color-steel)]">
                     {setting.description}
                   </div>
                 )}

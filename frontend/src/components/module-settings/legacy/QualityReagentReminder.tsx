@@ -5,6 +5,7 @@ import { formatError } from '@/lib/errors'
 import { useState, useEffect } from 'react'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { queryKeys } from '@/lib/query/keys'
+import { DataTable, StatusBadge, type DataTableColumn } from '@/components/ui'
 import {
   Card,
   Form,
@@ -13,7 +14,6 @@ import {
   Switch,
   Button,
   Space,
-  Table,
   Tag,
   Divider,
   Typography,
@@ -136,10 +136,10 @@ export default function ReagentReminderPage({ embedded = false }: { embedded?: b
 
 
 
-  const columns = [
+  const columns: DataTableColumn<LowStockItem>[] = [
     { title: '试剂名称', dataIndex: 'reagent_name', key: 'reagent_name', ellipsis: true },
-    { title: '数量', dataIndex: 'count', key: 'count', width: 80 },
-    { title: '状态', dataIndex: 'statuses', key: 'statuses', render: (v: string) => <Tag color="orange">{v}</Tag> },
+    { title: '数量', dataIndex: 'count', key: 'count', width: 80, align: 'right' as const, mono: true },
+    { title: '状态', dataIndex: 'statuses', key: 'statuses', render: (v: string) => <StatusBadge tone="warning">{v}</StatusBadge> },
     { title: '单位', dataIndex: 'units', key: 'units', width: 80 },
     {
       title: '提醒开关',
@@ -254,23 +254,24 @@ export default function ReagentReminderPage({ embedded = false }: { embedded?: b
                   刷新
                 </Button>
               </div>
-              <Table
+              <DataTable<LowStockItem>
+                tableId="module-settings-reagent-low-stock"
+                showTools={false}
                 columns={columns}
                 dataSource={lowStockList}
                 rowKey="reagent_name"
                 loading={lowStockLoading}
                 pagination={false}
-                size="small"
                 scroll={{ x: isMobile ? 400 : undefined }}
               />
               {lowStockList.length === 0 && !lowStockLoading && (
                 <div className="empty-reminder">
-                  <RobotOutlined style={{ fontSize: 40, color: '#10b981' }} />
+                  <RobotOutlined style={{ fontSize: 40, color: 'var(--sem-success)' }} />
                   <Text type="secondary">所有试剂库存充足，暂无提醒项</Text>
                 </div>
               )}
               <div className="reminder-tip">
-                <InfoCircleOutlined style={{ color: '#6b7280' }} />
+                <InfoCircleOutlined style={{ color: 'var(--sem-neutral)' }} />
                 <span>关闭单个试剂的提醒开关后，该试剂将不会收到库存不足提醒</span>
               </div>
             </Card>

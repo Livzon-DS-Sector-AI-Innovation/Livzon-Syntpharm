@@ -4,12 +4,12 @@
   "generatedAt": "2026-12-12",
   "note": "白名单只减不增。违规内容按「文件 + 规则 + 规范化值」记录并带指纹；--update 只能下调/删除。",
   "totals": {
-    "files": 290,
-    "occurrences": 4752,
+    "files": 289,
+    "occurrences": 4744,
     "byRule": {
-      "color": 4299,
-      "important": 150,
-      "antOverride": 303
+      "color": 4294,
+      "important": 149,
+      "antOverride": 301
     }
   },
   "entries": [
@@ -9841,12 +9841,6 @@
       "violations": [
         {
           "rule": "color",
-          "value": "#10b981",
-          "count": 1,
-          "fp": "df0aba652aa4"
-        },
-        {
-          "rule": "color",
           "value": "#1f2937",
           "count": 1,
           "fp": "819cebf621f1"
@@ -9860,7 +9854,7 @@
         {
           "rule": "color",
           "value": "#6b7280",
-          "count": 3,
+          "count": 2,
           "fp": "b531a10091c7"
         },
         {
@@ -9888,30 +9882,6 @@
       "category": "legacy-css-file",
       "reason": "module-settings 模块页面级 CSS 文件（色值 3 处/3 种、!important 1 处、.ant-* 15 处），S6 随模块迁移收敛到 token",
       "violations": [
-        {
-          "rule": "color",
-          "value": "#c9bff0",
-          "count": 1,
-          "fp": "f07ca5769902"
-        },
-        {
-          "rule": "color",
-          "value": "#e6e0f5",
-          "count": 1,
-          "fp": "375e87d5b330"
-        },
-        {
-          "rule": "color",
-          "value": "#f1edfb",
-          "count": 1,
-          "fp": "b2e00e6a8894"
-        },
-        {
-          "rule": "important",
-          "value": "!important",
-          "count": 1,
-          "fp": "4a9d890bc78c"
-        },
         {
           "rule": "antOverride",
           "value": ".ant-card-head",
@@ -16805,19 +16775,6 @@
           "value": "#e03131",
           "count": 1,
           "fp": "a1474bc39340"
-        }
-      ]
-    },
-    {
-      "path": "src/components/settings/SettingsListCard.tsx",
-      "category": "legacy-ant-override",
-      "reason": "settings 组件级 .ant-* 覆盖（色值 0 处/0 种、.ant-* 2 处，无自建色值），迁 theme.components 或 src/styles/antd-overrides.css",
-      "violations": [
-        {
-          "rule": "antOverride",
-          "value": ".ant-table",
-          "count": 2,
-          "fp": "13081c3968cd"
         }
       ]
     },
