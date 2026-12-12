@@ -1,9 +1,10 @@
 'use client'
 
 import type { MouseEvent } from 'react'
-import { Button, Space, Tag } from 'antd'
+import { Button, Space } from 'antd'
 import type { DeviationLedgerDetail } from '@/types/quality'
-import { DEVIATION_LEVEL_COLORS, DEVIATION_STATUS_COLORS } from '../constants'
+import { StatusBadge } from '@/components/ui'
+import { deviationLevelMeta, deviationStatusMeta } from '../status'
 import { PeopleInline, PersonInline } from '../PersonInline'
 import { scrollToSection } from './detailScroll'
 
@@ -53,19 +54,21 @@ export function DetailSummaryBar({ ledger, busy = false }: DetailSummaryBarProps
               {ledger.display_code}
             </span>
             {ledger.final_code && ledger.final_code !== ledger.display_code && (
-              <Tag color="cyan">最终编号 {ledger.final_code}</Tag>
+              <StatusBadge tone="info">最终编号 {ledger.final_code}</StatusBadge>
             )}
-            <Tag color={DEVIATION_STATUS_COLORS[ledger.status] ?? 'default'}>{ledger.status_label}</Tag>
-            {ledger.is_overdue && <Tag color="red">超期 {ledger.overdue_days} 天</Tag>}
+            <StatusBadge tone={deviationStatusMeta(ledger.status).tone}>
+              {ledger.status_label || deviationStatusMeta(ledger.status).label}
+            </StatusBadge>
+            {ledger.is_overdue && <StatusBadge tone="error">超期 {ledger.overdue_days} 天</StatusBadge>}
             {ledger.deviation_level && (
-              <Tag color={DEVIATION_LEVEL_COLORS[ledger.deviation_level] ?? 'default'}>
-                {ledger.level_label}
-              </Tag>
+              <StatusBadge tone={deviationLevelMeta(ledger.deviation_level).tone}>
+                {ledger.level_label || deviationLevelMeta(ledger.deviation_level).label}
+              </StatusBadge>
             )}
             {ledger.reason_category && (
-              <Tag className="max-w-full truncate" title={ledger.reason_category}>
+              <StatusBadge tone="neutral" className="max-w-full truncate">
                 原因分类：{ledger.reason_category}
-              </Tag>
+              </StatusBadge>
             )}
           </div>
           <h1 className="mt-1 break-words text-[20px] font-semibold leading-7 text-[var(--color-ink)]">

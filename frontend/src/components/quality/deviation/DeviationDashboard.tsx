@@ -3,9 +3,10 @@
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
 import { useTransition } from 'react'
-import { Alert, Button } from 'antd'
+import { Button } from 'antd'
 import { PlusOutlined, ReloadOutlined } from '@ant-design/icons'
 import { PageHeader } from '@/components/ui'
+import { DataUnavailable } from '@/components/common/DataUnavailable'
 import type { DeviationLedgerStatistics } from '@/types/quality'
 import { DeviationDistributionCharts } from './DeviationDistributionCharts'
 import { DeviationStatCards } from './DeviationStatCards'
@@ -47,18 +48,18 @@ export function DeviationDashboard({ initialStatistics }: DeviationDashboardProp
         }
       />
 
-      {initialStatistics === null && (
-        <Alert
-          type="warning"
-          showIcon
-          title="统计数据暂时不可用"
-          description="后端统计接口未返回数据，下方看盘为空态。可点击右上「刷新」重试，或先进入偏差台账查看明细。"
+      {initialStatistics === null ? (
+        // 取数失败渲染降级区块，而不是用 0 值和空图冒充「暂无数据」
+        <DataUnavailable
+          description="统计接口未返回数据，看板暂不可用；可重试，或直接进入偏差台账查看明细。"
+          onRetry={handleRefresh}
         />
+      ) : (
+        <>
+          <DeviationStatCards statistics={initialStatistics} loading={isRefreshing} />
+          <DeviationDistributionCharts statistics={initialStatistics} />
+        </>
       )}
-
-      <DeviationStatCards statistics={initialStatistics} loading={isRefreshing} />
-
-      <DeviationDistributionCharts statistics={initialStatistics} />
 
       <div className="flex items-start gap-2 rounded-xl border border-[var(--color-hairline-soft)] bg-[var(--color-surface-soft)] px-4 py-3">
         <span className="mt-0.5 h-1.5 w-1.5 shrink-0 rounded-full bg-[var(--color-warning)]" />
