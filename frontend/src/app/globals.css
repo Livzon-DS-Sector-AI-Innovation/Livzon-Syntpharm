@@ -138,19 +138,7 @@
   --violet-600: var(--ant-purple);
   --violet-50: var(--ant-purple-1);
 
-  /* 姓名头像兜底色板 */
-  --avatar-bg-1: var(--ant-blue);
-  --avatar-bg-2: var(--ant-cyan);
-  --avatar-bg-3: var(--ant-green);
-  --avatar-bg-4: var(--ant-geekblue);
-  --avatar-bg-5: var(--ant-gold);
-  --avatar-bg-6: var(--ant-purple);
-  --avatar-fg-1: var(--ant-color-text-light-solid);
-  --avatar-fg-2: var(--ant-color-text-light-solid);
-  --avatar-fg-3: var(--ant-color-text-light-solid);
-  --avatar-fg-4: var(--ant-color-text-light-solid);
-  --avatar-fg-5: var(--ant-color-text-light-solid);
-  --avatar-fg-6: var(--ant-color-text-light-solid);
+  /* 姓名头像兜底色板已迁至 lib/design/avatar.css（DESIGN.md §3.9），此处不再维护 */
 
   /* 设备 / 仪器等模块遗留前缀 */
   --ins-bg: var(--ant-color-bg-container);

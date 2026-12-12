@@ -100,6 +100,7 @@
 | 品牌层 brand | 强调色是什么 | `--brand-*` | 是（二期深色时） |
 | 语义层 sem | 状态表达什么 | `--sem-*` | 否（固定值，一期深色也不改色相） |
 | 数据层 chart | 图表第 N 个系列用什么色 | `--chart-*` | 是（二期提供深色变体） |
+| 身份层 identity | 这个人是谁（头像兜底底色） | `--avatar-*` | 否（固定值，同姓名跨主题同色） |
 | 中性层 neutral | 背景/边框/文字 | `--bg-*` `--border-*` `--text-*` | 是 |
 | 标量层 scalar | 字号/间距/圆角/阴影 | `--fs-*` `--space-*` `--radius-*` `--shadow-*` | 否 |
 
@@ -314,6 +315,27 @@ antd 预设色板（gold=`#faad14`）不读 `colorWarning`，即使 `antd-theme.
 - 状态字典与渲染器同样单一来源：`lib/design/status.ts`（`defineStatusMap`）+ `components/ui/StatusBadge`；`lib/status` 仅作兼容 re-export。
 - 验收命令：`grep -rn "ConfigProvider" src --include=*.tsx` 只应命中 `components/Providers.tsx`。
 
+### 3.9 身份层（Identity）
+
+姓名头像的兜底底色（无飞书头像时显示「姓名首字 + 色块」）。与品牌 / 语义 / 数据层职责正交：它不表达强调、状态或数据分类，只回答「这个人是谁」。**仅**允许 `UserAvatar` / `UserLabel` 的兜底底色使用，不得挪作标签、图表、状态点或装饰背景。
+
+| 槽 | 变量 | 值 | 定位 | 白字对比度 |
+|---|---|---|---|---|
+| 1 | `--avatar-bg-1` | `#218279` | 青 | 4.63 |
+| 2 | `--avatar-bg-2` | `#3179b7` | 蓝 | 4.62 |
+| 3 | `--avatar-bg-3` | `#4e63ae` | 靛 | 5.65 |
+| 4 | `--avatar-bg-4` | `#756aba` | 蓝紫 | 4.64 |
+| 5 | `--avatar-bg-5` | `#83559e` | 紫 | 5.59 |
+| 6 | `--avatar-bg-6` | `#a15a94` | 紫红 | 4.77 |
+
+- 前景统一 `--avatar-fg-*` = `#FFFFFF`：6 槽白字对比度均 ≥4.62（§4.3 门槛 4.5）。
+- 槽位由姓名 hash 取模决定（纯函数，同姓名永远同色，SSR/CSR 一致）。
+- **不随主题翻转**：二期深色沿用同一组值，认人线索不漂移。
+- 已实测分离度（脚本与数据见 `logs/avatar-palette-20261212/`）：相邻槽 OKLab 距离 ≥0.061；距品牌主色 ≥0.066；距任一语义色 ≥0.060。
+- 色域限定冷色（OKLCH H 186–334），**禁止**引入红 / 绿 / 黄等状态色相，否则头像会被读成状态徽标。
+- 唯一来源是 `src/lib/design/colors.ts` 的 `AVATAR_SERIES` / `AVATAR_ON`；CSS 镜像在 `src/lib/design/avatar.css`，由 `scripts/check-design-token-sync.mjs` 防漂移。
+- 新增或调整槽位必须重算对比度并在本表登记。
+
 ---
 
 ## 4. 颜色规范
@@ -325,6 +347,7 @@ antd 预设色板（gold=`#faad14`）不读 `colorWarning`，即使 `antd-theme.
 | 品牌色 | 主按钮、链接、选中态、导航当前项指示条、聚焦环、强调图标/左边框 | 状态徽标、图表系列色、错误/警告提示、表格 zebra |
 | 语义色 | `StatusBadge`、`Alert`、表单校验、KPI 异常值、状态相关的左边框/圆点 | 主按钮填充、导航、普通链接、图表系列色、装饰性背景 |
 | 数据色 | 图表系列、图例、数据驱动的色块（如甘特条） | 任何非数据语境（按钮、标签、状态） |
+| 身份色 | 人名头像兜底底色（`UserAvatar` / `UserLabel`） | 标签、图表、状态点、按钮、装饰性背景 |
 | 中性色 | 背景、边框、文字、分割线 | 需要表达语义的地方（用语义色而非灰） |
 
 ### 4.2 表面层级（由深到浅三档）

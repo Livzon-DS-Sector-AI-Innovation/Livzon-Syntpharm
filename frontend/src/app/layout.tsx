@@ -1,6 +1,7 @@
 import type { Metadata, Viewport } from "next"
 import { AntdRegistry } from "@ant-design/nextjs-registry"
 import "./globals.css"
+import "@/lib/design/avatar.css"
 import { Providers } from "@/components/Providers"
 import { BRAND } from "@/lib/design/colors"
 import { buildThemeBootstrapScript } from "@/lib/theme-tokens"

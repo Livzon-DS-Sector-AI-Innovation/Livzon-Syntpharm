@@ -39,16 +39,22 @@ export function avatarForegroundOf(name?: string | null): string {
   return `var(--avatar-fg-${avatarSlotOf(name) + 1})`
 }
 
-/** 姓名首字：中文取前 2 字，英文取首尾单词首字母；空姓名返回空串（由图标兜底）。 */
-export function initialsOf(name?: string | null): string {
+/**
+ * 姓名首字：中文取前 N 字，英文多词取首尾单词首字母；空姓名返回空串（由图标兜底）。
+ *
+ * `maxChars` 默认 2。小尺寸圆（<22px）必须传 1：字号下限 10px 时两个中文字
+ * 宽 20px 已超过圆直径，会逐字换行、显示成竖排（偏差流程右栏 18px 实测）。
+ */
+export function initialsOf(name?: string | null, maxChars = 2): string {
   const text = (name ?? '').trim()
   if (!text) return ''
-  if (/[\u4e00-\u9fa5]/.test(text)) return text.slice(0, 2)
+  const limit = Math.max(1, maxChars)
+  if (/[\u4e00-\u9fa5]/.test(text)) return text.slice(0, limit)
   const parts = text.split(/\s+/)
   if (parts.length >= 2) {
-    return (parts[0][0] + parts[parts.length - 1][0]).toUpperCase()
+    return (parts[0][0] + parts[parts.length - 1][0]).slice(0, limit).toUpperCase()
   }
-  return text.slice(0, 2).toUpperCase()
+  return text.slice(0, limit).toUpperCase()
 }
 
 export interface UserAvatarProps {
@@ -63,8 +69,10 @@ export interface UserAvatarProps {
 }
 
 export function UserAvatar({ name, src, size = 28, className, style }: UserAvatarProps) {
-  const initials = initialsOf(name)
   const numericSize = typeof size === 'number' ? size : undefined
+  // 直径 <22 时只放 1 个字：字号下限 10px，两个中文字宽 20px 会撑破圆、逐字换行
+  const maxChars = numericSize !== undefined && numericSize < 22 ? 1 : 2
+  const initials = initialsOf(name, maxChars)
 
   // 无头像时自绘首字圆圈：antd Avatar 的首字要等组件挂载后才把 opacity 从 0 改成 1，
   // 首屏会只显示纯色圆点（偏差台账实测约 5s）。自绘版本首帧即完整，视觉与 antd 兜底一致。
@@ -85,6 +93,7 @@ export function UserAvatar({ name, src, size = 28, className, style }: UserAvata
           fontSize: Math.max(10, Math.round(numericSize * 0.4)),
           fontWeight: 600,
           lineHeight: 1,
+          whiteSpace: 'nowrap',
           flexShrink: 0,
           verticalAlign: 'middle',
           ...style,

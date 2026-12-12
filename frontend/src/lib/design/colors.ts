@@ -120,6 +120,34 @@ export function chartColorAt(index: number): string {
 }
 
 /**
+ * 身份层（Identity）：姓名头像的兜底底色。
+ *
+ * 规范：frontend/DESIGN.md §3.9
+ * 生成方式：OKLCH 冷色域（青 → 蓝 → 靛 → 蓝紫 → 紫 → 紫红）派生，
+ *   脚本与完整校验数据见 `logs/avatar-palette-20261212/`（search_avatar_palette.py / final.json）。
+ *
+ * 硬约束（脚本已验证）：
+ * - 白字于底色对比度 4.62–5.65（DESIGN.md §4.3 普通文字门槛 4.5）
+ * - 相邻槽 OKLab 距离 ≥0.061；距品牌主色 ≥0.066；距任一语义色 ≥0.060
+ * - 只取冷色域，不引入红 / 绿 / 黄等状态色相，避免头像被读成状态徽标
+ * - 不随主题翻转：同一姓名在亮/暗模式下同色，认人线索不漂移
+ *
+ * 消费方：`components/common/UserAvatar.tsx` 经 CSS 变量
+ * `--avatar-bg-1..6` / `--avatar-fg-1..6` 读取（镜像文件 `avatar.css`）。
+ */
+export const AVATAR_SERIES = [
+  '#218279', // 1 青
+  '#3179b7', // 2 蓝
+  '#4e63ae', // 3 靛
+  '#756aba', // 4 蓝紫
+  '#83559e', // 5 紫
+  '#a15a94', // 6 紫红
+] as const
+
+/** 头像首字前景色：6 槽对白字均 ≥4.6，统一白字（不随主题翻转）。 */
+export const AVATAR_ON = '#FFFFFF'
+
+/**
  * 旧 Token → 新 Token 映射（清理期参考，S3 之后可删）。
  *
  * 旧值来自 `lib/antd-theme.ts`（Notion 紫，仅设备模块生效）与散落字面量；
