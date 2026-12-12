@@ -11,12 +11,21 @@ import { AutoComplete,
   Empty,
   Input,
   Modal,
+  Pagination,
   Select,
   Space,
   Tooltip,
 } from 'antd'
 import { DeleteOutlined, PlusOutlined, SearchOutlined } from '@ant-design/icons'
-import { DataTable, PageHeader, StatusBadge, type DataTableColumn } from '@/components/ui'
+import {
+  DataTable,
+  FilterBar,
+  PageHeader,
+  StatusBadge,
+  type DataTableColumn,
+  type FilterFieldConfig,
+} from '@/components/ui'
+import { DataUnavailable } from '@/components/common/DataUnavailable'
 import { batchUpdateDeviationStatus, deleteDeviationLedger } from '@/actions/quality'
 import type {
   DeviationLedgerFilters,
@@ -399,6 +408,60 @@ export function DeviationLedgerTable({
     },
   ]
 
+  // 桌面 DataTable 与移动端卡片列表共用同一套筛选配置，避免两处逻辑漂移
+  const searchConfig = {
+    value: draft.title ?? '',
+    onChange: (value: string) => setDraft((prev) => ({ ...prev, title: value || undefined })),
+    onSearch: handleSearch,
+    placeholder: '偏差名称（模糊匹配）',
+    width: 200,
+  }
+  const filterFields: FilterFieldConfig[] = [
+    {
+      key: 'status',
+      label: '状态',
+      type: 'select',
+      options: statusOptions.map((item) => ({ value: item.value, label: item.label })),
+      width: 180,
+    },
+    {
+      key: 'department',
+      label: '发生部门',
+      type: 'select',
+      options: departmentOptions.map((item) => ({ value: item.value, label: item.label })),
+      width: 180,
+    },
+  ]
+  const filterValues = { status: draft.status, department: draft.department }
+  // 筛选控件只回填草稿，点「查询」才跳转，保持与后端分页一致的提交语义
+  const handleFilterChange = (key: string, value: unknown) =>
+    setDraft((prev) => ({ ...prev, [key]: (value as string) || undefined }))
+  const reasonFilter = (
+    <div className="w-full shrink-0 sm:w-[180px]">
+      <AutoComplete
+        allowClear
+        placeholder="原因分类（可输入）"
+        className="w-full"
+        value={draft.reasonCategory}
+        options={REASON_CATEGORY_OPTIONS}
+        onChange={(value) => setDraft((prev) => ({ ...prev, reasonCategory: value || undefined }))}
+      />
+    </div>
+  )
+  const queryButton = (
+    <Button type="primary" icon={<SearchOutlined />} loading={isPending} onClick={handleSearch}>
+      查询
+    </Button>
+  )
+  const paginationConfig = {
+    current: page,
+    pageSize,
+    total,
+    pageSizeOptions: ['10', '20', '50', '100'],
+    onChange: (nextPage: number, nextPageSize: number) =>
+      navigate(buildQuery({ page: nextPage, page_size: nextPageSize })),
+  }
+
   return (
     <div className="flex flex-col gap-4">
       {/* 面包屑由 PageHeader 提升到 AppShell 的统一面包屑，页面内不再单独渲染 */}
@@ -441,81 +504,132 @@ export function DeviationLedgerTable({
         </div>
       )}
 
-      <DataTable<DeviationLedgerItem>
-        tableId="quality-deviation-ledger"
-        // 后端分页：禁用本地排序/列头筛选，避免只对当前页生效造成误导
-        serverSide
-        rowKey="id"
-        columns={columns}
-        dataSource={items}
-        loading={isPending}
-        rowSelection={{
-          selectedRowKeys: selectedKeys,
-          preserveSelectedRowKeys: true,
-          onChange: (keys) => setSelectedKeys(keys.map((key) => String(key))),
-        }}
-        tableLayout="fixed"
-        scroll={{ x: 1152 }}
-        locale={{ emptyText: <Empty image={Empty.PRESENTED_IMAGE_SIMPLE} description="暂无偏差记录" /> }}
-        pagination={{
-          current: page,
-          pageSize,
-          total,
-          pageSizeOptions: ['10', '20', '50', '100'],
-          showQuickJumper: true,
-          onChange: (nextPage, nextPageSize) =>
-            navigate(buildQuery({ page: nextPage, page_size: nextPageSize })),
-        }}
-        search={{
-          value: draft.title ?? '',
-          onChange: (value) => setDraft((prev) => ({ ...prev, title: value || undefined })),
-          onSearch: handleSearch,
-          placeholder: '偏差名称（模糊匹配）',
-          width: 200,
-        }}
-        filters={[
-          {
-            key: 'status',
-            label: '状态',
-            type: 'select',
-            options: statusOptions.map((item) => ({ value: item.value, label: item.label })),
-            width: 180,
-          },
-          {
-            key: 'department',
-            label: '发生部门',
-            type: 'select',
-            options: departmentOptions.map((item) => ({ value: item.value, label: item.label })),
-            width: 180,
-          },
-        ]}
-        filterValues={{ status: draft.status, department: draft.department }}
-        // 筛选控件只回填草稿，点「查询」才跳转，保持与后端分页一致的提交语义
-        onFilterChange={(key, value) =>
-          setDraft((prev) => ({ ...prev, [key]: (value as string) || undefined }))
-        }
-        onResetFilters={handleReset}
-        extraFilters={
-          <div className="w-full shrink-0 sm:w-[180px]">
-            <AutoComplete
-              allowClear
-              placeholder="原因分类（可输入）"
-              className="w-full"
-              value={draft.reasonCategory}
-              options={REASON_CATEGORY_OPTIONS}
-              onChange={(value) => setDraft((prev) => ({ ...prev, reasonCategory: value || undefined }))}
-            />
+      {/* 桌面：DataTable（后端分页，关闭只对当前页生效的本地排序/列头筛选） */}
+      <div className="hidden md:block">
+        <DataTable<DeviationLedgerItem>
+          tableId="quality-deviation-ledger"
+          serverSide
+          rowKey="id"
+          columns={columns}
+          dataSource={items}
+          loading={isPending}
+          rowSelection={{
+            selectedRowKeys: selectedKeys,
+            preserveSelectedRowKeys: true,
+            onChange: (keys) => setSelectedKeys(keys.map((key) => String(key))),
+          }}
+          tableLayout="fixed"
+          scroll={{ x: 1152 }}
+          locale={{ emptyText: <Empty image={Empty.PRESENTED_IMAGE_SIMPLE} description="暂无偏差记录" /> }}
+          pagination={paginationConfig}
+          search={searchConfig}
+          filters={filterFields}
+          filterValues={filterValues}
+          onFilterChange={handleFilterChange}
+          onResetFilters={handleReset}
+          extraFilters={reasonFilter}
+          toolbarExtra={queryButton}
+          error={loadError ?? undefined}
+          onRetry={handleSearch}
+          onRefresh={handleSearch}
+        />
+      </div>
+
+      {/* 移动端：卡片列表。手机上台账是「浏览 + 进详情」，横滑找状态列不可用 */}
+      <div className="flex flex-col gap-3 md:hidden">
+        <div className="rounded-[var(--radius-panel)] border border-[var(--color-hairline)] bg-[var(--bg-surface)] p-3">
+          <FilterBar
+            search={searchConfig}
+            filters={filterFields}
+            filterValues={filterValues}
+            onFilterChange={handleFilterChange}
+            onReset={handleReset}
+            extraFilters={reasonFilter}
+            actions={queryButton}
+          />
+        </div>
+
+        {loadError ? (
+          <DataUnavailable error={loadError} onRetry={handleSearch} compact />
+        ) : items.length === 0 ? (
+          <div className="rounded-[var(--radius-panel)] border border-[var(--color-hairline)] bg-[var(--bg-surface)] p-8">
+            <Empty image={Empty.PRESENTED_IMAGE_SIMPLE} description="暂无偏差记录" />
           </div>
-        }
-        toolbarExtra={
-          <Button type="primary" icon={<SearchOutlined />} loading={isPending} onClick={handleSearch}>
-            查询
-          </Button>
-        }
-        error={loadError ?? undefined}
-        onRetry={handleSearch}
-        onRefresh={handleSearch}
-      />
+        ) : (
+          <div className="flex flex-col gap-2">
+            {items.map((item) => {
+              const handlers = (item.current_handlers ?? []).filter((person) => Boolean(person.name))
+              const restCount = Math.max(0, handlers.length - 3)
+              const fallback = handlers.length === 0 ? item.current_handler : null
+              return (
+                <article
+                  key={item.id}
+                  className="rounded-[var(--radius-panel)] border border-[var(--color-hairline)] bg-[var(--bg-surface)] p-3 shadow-sm"
+                >
+                  <div className="flex items-start justify-between gap-2">
+                    <Link
+                      href={deviationDetailPath(item.id)}
+                      className="min-w-0 flex-1 break-words text-[length:var(--fs-body)] font-medium leading-5 text-[var(--color-ink)]"
+                    >
+                      {item.title}
+                    </Link>
+                    {item.can_delete && (
+                      <Button
+                        type="text"
+                        size="small"
+                        danger
+                        icon={<DeleteOutlined />}
+                        aria-label="删除偏差"
+                        onClick={() => {
+                          setDeleteTarget(item)
+                          setDeleteReason('')
+                        }}
+                      />
+                    )}
+                  </div>
+                  <div className="mt-2 flex flex-wrap items-center gap-1.5">
+                    <StatusBadge tone={deviationStatusMeta(item.status).tone}>
+                      {item.status_label || deviationStatusMeta(item.status).label}
+                    </StatusBadge>
+                    {item.returned_step_label && (
+                      <Tooltip title={`退回至：${item.returned_step_label}`}>
+                        <StatusBadge tone="error">退回</StatusBadge>
+                      </Tooltip>
+                    )}
+                    {item.is_overdue && <StatusBadge tone="error">超期 {item.overdue_days} 天</StatusBadge>}
+                    {item.deviation_level && (
+                      <StatusBadge tone={deviationLevelMeta(item.deviation_level).tone}>
+                        {item.level_label || deviationLevelMeta(item.deviation_level).label}
+                      </StatusBadge>
+                    )}
+                  </div>
+                  <p className="mt-2 text-[length:var(--fs-caption)] text-[var(--color-slate)]">
+                    {item.department} · 发现日期 {item.discovery_date || '-'}
+                  </p>
+                  <div className="mt-1 flex flex-wrap items-center gap-1.5 text-[length:var(--fs-caption)] text-[var(--color-stone)]">
+                    <span>处理人：</span>
+                    {handlers.slice(0, 3).map((person, index) => (
+                      <PersonInline
+                        key={person.id ?? `${person.name}-${index}`}
+                        person={person}
+                        avatarSize={18}
+                      />
+                    ))}
+                    {restCount > 0 && <span>+{restCount}</span>}
+                    {fallback && <span>{fallback}</span>}
+                    {handlers.length === 0 && !fallback && <span>暂无（自动跳过）</span>}
+                  </div>
+                </article>
+              )
+            })}
+          </div>
+        )}
+
+        <div className="flex justify-end">
+          <Pagination {...paginationConfig} size="small" showSizeChanger={false} />
+        </div>
+      </div>
+
       <Modal
         open={deleteTarget !== null}
         title="删除偏差"
