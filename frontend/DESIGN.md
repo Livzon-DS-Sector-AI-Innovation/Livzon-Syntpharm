@@ -419,7 +419,7 @@ antd 预设色板（gold=`#faad14`）不读 `colorWarning`，即使 `antd-theme.
 | 链接 | 继承字号 | `--brand-primary`，hover `--brand-hover` |
 | 数字（KPI） | 24 / 600 | 默认 `--text-primary`；异常值可用语义色 |
 
-- **表格对齐口径**：表头一律居中且不换行（`DataTable` 统一注入，页面不得自行覆盖）；内容按类型对齐——文本列左对齐、数字列右对齐并使用 `tabular-nums`。列上只写内容对齐的 `align`，不要为了「表头好看」把文本列改成居中。
+- **表格对齐口径**：表头默认左对齐、不换行，并跟随列内容对齐——数字列（`align="right"`）表头右对齐、居中列表头居中（`DataTable` 按同一 `align` 统一注入，页面不得自行覆盖）；内容按类型对齐——文本列左对齐、数字列右对齐并使用 `tabular-nums`。列上只写 `align`，表头对齐由 `DataTable` 推导，不要为了「表头好看」单独改某一侧。
 - 表头底色、表头文字色、表头分隔线由 `antd-theme.ts` 的 `components.Table` 统一提供：`headerBg`=`NEUTRAL.fill`、`headerColor`=`NEUTRAL.textSecondary`、`headerSplitColor`=`NEUTRAL.border`（取值以 `src/lib/design/colors.ts` 为准，不引用 CSS 别名以免二次漂移）。页面禁止自写 `styles.header` 或 `.ant-table` 选择器。
 - 中文正文不使用斜体；英文缩写首次出现给中文全称（属内容规范，此处仅提示）。
 
@@ -715,7 +715,7 @@ antd `Card` 的源码规则（`antd/es/card/style`）：带边框（默认）时
 | 10 | 不新建与 `components/ui` 同义的组件（`Button`/`Card`/`Tag` 之类） | code review |
 | 11 | 页面标题必须是真 `<h1>` 且全页唯一 | E2E heading 断言 |
 | 12 | 交付前必须运行 `bash scripts/ci.sh lint` 与 `bash scripts/ci.sh typecheck`，并说明未运行项及原因 | 提交说明 |
-| 13 | 表头对齐与表头视觉不得在页面内自定义（禁止 `styles={{ header }}`、`.ant-table` 覆盖）；列只写内容对齐的 `align`，表头居中由 `DataTable` 统一注入 | grep `styles={{`、grep `.ant-table` |
+| 13 | 表头对齐与表头视觉不得在页面内自定义（禁止 `styles={{ header }}`、`.ant-table` 覆盖）；列只写 `align`，表头由 `DataTable` 按同一 `align` 统一注入（默认左、数字右、居中列居中） | grep `styles={{`、grep `.ant-table` |
 | 14 | 说明文字只能走 `SectionCard.subtitle` / `FieldHint` / `DraftBanner` / `Alert` 四通道；禁止手写灰字段落或自绘彩色提示框承担说明职能（见 §5.4.2） | code review + grep `text-[var(--color-slate)]` |
 | 15 | 一个页面 `Alert` ≤1、`Tooltip` ≤3；一个 `SectionCard` 内说明文字 ≤2 处；必读规则不得只写在 Tooltip（见 §5.4.3） | code review + grep `<Alert`、`<Tooltip` |
 | 16 | `placeholder` 只放格式示例（≤20 字），禁含「将 / 会 / 不可 / 需 / 请先 / 满足其一 / 二者」等规则表述（见 §5.4.4） | grep `placeholder=` 人工核对 |
@@ -773,6 +773,7 @@ antd `Card` 的源码规则（`antd/es/card/style`）：带边框（默认）时
 | 2026-12-11 | v1.2 | S3 闸门上线：§12 补充三条规则的自动判定方式、白名单位置与「不得加 ignore」约束；§13 第 12 项标注 `globals.css` 已进白名单、目标完成时间改为 S6 | ADR 0009 D7 |
 | 2026-12-11 | v1.3 | S4 样板收尾：§3.7 page 档实现说明改为「PageHeader 真 `<h1>`」并写清 antd v6 `Typography.Title` 的标签限制；§13 新增 `/production/settings` 排除项与可编辑网格结论 | ADR 0009 S4 |
 | 2026-12-11 | v1.4 | 表格表头收口：§2.2 第 3 条把 antd 组件级覆盖落点改为 `antd-theme.ts` 的 `components`；§5.3 补表头居中/内容按类型对齐口径与表头视觉来源；§9.1 表格行补禁止页面自写表头样式；§12 第 9 条同步覆盖落点并新增第 13 条禁止页面级表头覆盖 | 生产计划表头对齐与表头底色不可辨问题 |
+| 2026-12-12 | v1.5 | 表头对齐改为默认左对齐并跟随列 `align`（数字右、居中列居中），废止「一律居中」；§5.3 与 §12 第 13 条同步 | ADR 0009 D8 |
 
 ---
 

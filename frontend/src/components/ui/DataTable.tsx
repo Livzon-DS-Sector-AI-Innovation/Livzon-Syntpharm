@@ -304,12 +304,13 @@ export function DataTable<T extends object>({
         filterIcon: resolvedFilterIcon,
         onFilter: resolvedOnFilter,
         className: mergedClassName || undefined,
-        // 表头统一居中且不换行：覆盖列 align 对 th 的作用，内容对齐仍由 align 控制（DESIGN.md §5.3）
+        // 表头跟随列内容对齐：默认左对齐，数字列（align=right）右对齐，居中列居中（DESIGN.md §5.3）
         onHeaderCell: (column) => {
           const base = onHeaderCell?.(column)
+          const headerAlign = rest.align === 'right' ? 'right' : rest.align === 'center' ? 'center' : 'left'
           return {
             ...base,
-            style: { textAlign: 'center', whiteSpace: 'nowrap', ...base?.style },
+            style: { textAlign: headerAlign, whiteSpace: 'nowrap', ...base?.style },
           }
         },
       })

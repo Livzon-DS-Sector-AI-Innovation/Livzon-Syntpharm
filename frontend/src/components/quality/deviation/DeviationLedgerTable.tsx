@@ -44,10 +44,10 @@ import { PersonInline } from './PersonInline'
 const BATCH_TARGET_STATUSES = ['cancelled', 'pending_ai_analysis']
 
 /**
- * 列宽策略：表格按容器宽度自适应（auto layout）。
- * - 偏差名称列有默认宽度，随页面压缩到最小值后不再缩，文字在列宽内换行；
- * - 其余列以内容宽度为下限（单元格 nowrap），保证内容完整不截断；
- * - 所有列任何宽度都不隐藏；容器小于列最小宽度之和时由 `scroll.x` 出横向滚动条。
+ * 列宽策略：固定列宽（`tableLayout="fixed"`），仅名称列可伸缩。
+ * - 偏差名称列在 110–280px 内随页面伸缩，文字按列宽换行（最多两行）；
+ * - 其余列以配置宽度为基准（单元格 nowrap），保证内容完整不截断；
+ * - 所有列任何宽度都不隐藏；容器小于列宽之和时由 `scroll.x` 出横向滚动条。
  */
 const nowrapCell = () => ({ style: { whiteSpace: 'nowrap' as const } })
 
@@ -216,7 +216,6 @@ export function DeviationLedgerTable({
     {
       title: '序号',
       key: 'index',
-      align: 'center',
       width: 56,
       onCell: nowrapCell,
       render: (_: unknown, __: DeviationLedgerItem, index: number) => (
@@ -248,7 +247,6 @@ export function DeviationLedgerTable({
       dataIndex: 'status',
       key: 'status',
       width: 150,
-      align: 'center',
       onCell: nowrapCell,
       render: (_: string, row) => {
         // 状态列只承载「状态 + 退回标记 + 当前处理人」；超期移到独立列，避免一列塞三类信息
@@ -257,7 +255,7 @@ export function DeviationLedgerTable({
         const restHandlerNames = handlers.slice(2).map((person) => person.name as string)
         const handlerFallback = handlers.length === 0 ? row.current_handler : null
         return (
-          <div className="mx-auto flex h-[47px] w-max min-w-[130px] flex-col items-center justify-center gap-0.5">
+          <div className="flex h-[47px] w-full flex-col items-start justify-center gap-0.5">
             <div className="flex min-w-0 items-center gap-1.5 whitespace-nowrap text-[length:var(--fs-caption)] leading-4">
               <StatusBadge tone={deviationStatusMeta(row.status).tone}>
                 {row.status_label || deviationStatusMeta(row.status).label}
@@ -301,7 +299,7 @@ export function DeviationLedgerTable({
       onCell: nowrapCell,
       render: (_: unknown, row) =>
         row.is_overdue ? (
-          <span className="whitespace-nowrap text-[length:var(--fs-body)] font-medium text-[var(--color-error)]">
+          <span className="whitespace-nowrap tabular-nums text-[length:var(--fs-body)] font-medium text-[var(--color-error)]">
             {row.overdue_days} 天
           </span>
         ) : (
@@ -328,8 +326,7 @@ export function DeviationLedgerTable({
       dataIndex: 'deviation_level',
       key: 'deviation_level',
       width: 76,
-      align: 'center',
-            onCell: nowrapCell,
+      onCell: nowrapCell,
       render: (_: string | null, row) =>
         row.deviation_level ? (
           <StatusBadge tone={deviationLevelMeta(row.deviation_level).tone}>
