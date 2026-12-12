@@ -323,11 +323,14 @@
 
 /* ============================================================
    登录页（品牌画布）
-   版式按需求文档 §2.3：左侧园区实景 + 右侧白卡；
-   颜色与标量一律取 DESIGN.md 令牌，不引入新色值。
+   版式按需求文档 §2.3：左侧园区实景 + 右侧白卡。
+   颜色：品牌青蓝取令牌；朱砂为登录页专属色，来源 lib/design/colors.ts 的
+   LOGIN_BRAND（对白底 3.96，只能用于图形，不得当文字色）。
+   飞书图标为官方品牌资产，不改色。
    ============================================================ */
 
 .io-login-shell {
+  /* --login-vermilion 由 FeishuLoginPanel 从 LOGIN_BRAND 注入，本文件不写色值 */
   display: grid;
   grid-template-columns: 1fr;
   min-height: 100vh;
@@ -366,18 +369,24 @@
   object-position: center 72%;
 }
 
-/* 白色柔和遮罩：保证深色文字可读 */
+/* 遮罩只压文字区：顶部保公司名、底部保 slogan，中段留透，不冲淡实景色彩 */
 .io-login-hero-veil {
   position: absolute;
   inset: 0;
   pointer-events: none;
-  background: linear-gradient(
-    180deg,
-    color-mix(in srgb, var(--bg-surface) 30%, transparent) 0%,
-    color-mix(in srgb, var(--bg-surface) 8%, transparent) 34%,
-    color-mix(in srgb, var(--bg-surface) 18%, transparent) 72%,
-    color-mix(in srgb, var(--bg-surface) 42%, transparent) 100%
-  );
+  background:
+    linear-gradient(
+      180deg,
+      color-mix(in srgb, var(--bg-surface) 58%, transparent) 0%,
+      color-mix(in srgb, var(--bg-surface) 24%, transparent) 14%,
+      transparent 34%
+    ),
+    linear-gradient(
+      0deg,
+      color-mix(in srgb, var(--bg-surface) 80%, transparent) 0%,
+      color-mix(in srgb, var(--bg-surface) 42%, transparent) 9%,
+      transparent 21%
+    );
 }
 
 .io-login-hero-inner {
@@ -444,6 +453,7 @@
   height: 3px;
   margin-bottom: 14px;
   border-radius: 9999px;
+  background: var(--login-vermilion);
 }
 
 .io-login-slogan {
@@ -544,6 +554,11 @@
   letter-spacing: 0.02em;
 }
 
+/* 徽标盾牌：朱砂点睛，仅图形（对 tint 底 3.6:1 达图形门槛） */
+.io-login-badge .anticon {
+  color: var(--login-vermilion);
+}
+
 .io-login-title {
   margin: 14px 0 0;
   font-size: var(--fs-page);
@@ -560,43 +575,6 @@
   color: var(--text-secondary-on-surface);
 }
 
-.io-login-account {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  margin: 22px 0 20px;
-  padding: 12px 14px;
-  border: 1px solid var(--border-default);
-  border-radius: var(--radius-ctrl);
-  background: var(--bg-canvas);
-}
-
-.io-login-account-icon {
-  display: inline-flex;
-  flex: none;
-  align-items: center;
-  justify-content: center;
-  width: 32px;
-  height: 32px;
-  border-radius: var(--radius-ctrl);
-  background: var(--brand-tint);
-  color: var(--brand-primary);
-  font-size: 16px;
-}
-
-.io-login-account-main {
-  font-size: var(--fs-sub);
-  font-weight: 600;
-  line-height: 1.4;
-  color: var(--text-primary);
-}
-
-.io-login-account-sub {
-  font-size: var(--fs-caption);
-  line-height: 1.5;
-  color: var(--text-secondary-on-surface);
-}
-
 /* 主 CTA：需求文档渐变白名单第 2 处（登录 CTA） */
 .io-login-cta {
   display: flex;
@@ -605,6 +583,7 @@
   gap: 8px;
   width: 100%;
   height: 48px;
+  margin-top: 20px;
   border: none;
   border-radius: var(--radius-ctrl);
   background-image: linear-gradient(135deg, var(--brand-hover), var(--brand-primary));
@@ -616,6 +595,16 @@
   transition:
     box-shadow var(--dur-base) var(--ease-out-expo),
     transform var(--dur-base) var(--ease-out-expo);
+}
+
+/* CTA 内的飞书官方图标：自带白色圆角底板，不加描边与阴影 */
+.io-login-cta-icon {
+  flex: none;
+  border-radius: var(--radius-sm);
+}
+
+.io-login-cta-label {
+  white-space: nowrap;
 }
 
 .io-login-cta:hover {

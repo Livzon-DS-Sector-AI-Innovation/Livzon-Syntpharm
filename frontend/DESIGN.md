@@ -23,7 +23,7 @@
 
 | 对象 | 原因 |
 |---|---|
-| 登录页品牌画布（`globals.css` 的 `.io-login-*`、厂区 SVG 插画 `public/brand/plant-scene.svg`、官方 logo `public/brand/livzon-logo-official-crop.png`、朱砂线） | 独立品牌资产，颜色只接入 Token，版式不复用后台规范。**朱砂线 `#E14D2A` 为全站唯一一处**，定义在 `lib/design/colors.ts` 的 `LOGIN_BRAND`，不得在业务代码复写。插画口径：**纯厂区元素**（厂房、主楼、道路、绿化、卡车、路灯，不画化工装置与储罐）、**动效只保留云朵单向无缝循环**、不含闪烁 / 呼吸 / 悬浮小点等装饰性假动效；`prefers-reduced-motion` 下静止（该媒体查询经 `<img>` 加载时不生效，见 §13 第 19 项） |
+| 登录页品牌画布（`globals.css` 的 `.io-login-*`、园区配图 `public/brand/login-facade-official-logo.png`、官方 logo `public/brand/livzon-logo-official-crop.png`、朱砂细线） | 独立品牌资产，颜色只接入 Token，版式不复用后台规范。登录页专属色只有 **朱砂 `#E14D2A`**，定义在 `lib/design/colors.ts` 的 `LOGIN_BRAND`，CSS 侧由 `--login-vermilion`（`FeishuLoginPanel` 注入）读取，不得在业务代码复写；用途限 slogan 上方细线、徽标盾牌图标，白底 3.96 不达文字 AA，只能当图形。**飞书图标**为官方品牌资产（`public/brand/feishu-app-icon.png`，取自 App Store 官方 512px 应用图标，仅做圆角裁切，不改色），只出现在登录按钮内。配图口径：**纯厂区实景/写实插画**（厂房、主楼、道路、绿化、卡车、路灯，不画化工装置与储罐），立面 logo 为官方样式、不改色；无动效（云朵漂移动效已随 SVG 插画下线，见 §13 第 19 项） |
 | 站点图标 `app/icon.svg`、`public/favicon.ico` | 品牌资产（智合标图形），非业务样式；图形与配色同 `IntelliOneLogoMark`，改图形时两处同步 |
 | `components/registration/**` 的 6 个 CSS Module | 自成一套视觉语言，属冻结专项，单独治理 |
 | `components/equipment/StatsDashboard.tsx`、`components/safety/SopContentEditor.tsx`、`app/(dashboard)/quality/static-data/hplc-reference/page.tsx` | 巨型单文件冻结清单，先治理再纳规 |
@@ -760,7 +760,7 @@ antd `Card` 的源码规则（`antd/es/card/style`）：带边框（默认）时
 | 16 | 可编辑网格是否迁 `DataTable` | S4 已把压差手动录入（6 时段列）与 OCR 核对（5 列）迁入 `DataTable`（`sortMode="server"` + `columnFilterMode="manual"` + `showTools={false}`） | 后续若出现保留裸 `<Table>` 的例外，必须在此登记，否则 §9.1「裸 Table = 0」不成立 | **已解决（S4 · D6）** |
 | 17 | 卡片头形态 | 项目 `SectionCard` 用「左侧 3px 色条 + 图标块 + 副标题 + 待办徽标」，antd `Card` head 只有标题与 extra，无图标位 | 属项目扩展，非 antd 原生形态；不影响其他规范 | **已登记为项目扩展**（2026-12-12） |
 | 18 | 区块内边距 | 曾按实现写成 16 / 12，与 antd `bodyPadding` = `paddingLG` = 24 不符 | 页面观感偏挤，且与 antd 基准不一致 | **已解决**（2026-12-12 回归 24，见 §6.1、§9.1.1） |
-| 19 | 登录页插画无法响应「减少动态效果」 | SVG 以 `<img>`（`next/image`）加载时，Chromium 不向 SVG 文档传递 `prefers-reduced-motion`，内部媒体查询形同失效；`<object>` / `<iframe>` 加载则正常 | 系统开启「减少动态效果」的用户仍会看到云漂移 | **待修**：需在 `FeishuLoginPanel` 侧按 `matchMedia` 切换静态版资源，或改用 `<object>`；当前只剩云漂移一项动效，影响面小（2026-12-12） |
+| 19 | 登录页插画无法响应「减少动态效果」 | SVG 以 `<img>`（`next/image`）加载时，Chromium 不向 SVG 文档传递 `prefers-reduced-motion`，内部媒体查询形同失效 | 该问题已随配图替换消失 | **已解决**：左栏改用静态园区配图 `login-facade-official-logo.png`，登录页不再有动效（2026-12-12） |
 
 > 差异项 4/5/6 属"设计稿与存量实现不一致"，本规范取**存量实现值**（D-04/D-05/D-06 已批准沿用）；如设计方坚持需求文档值，按 ADR 追加决策后统一改，不在迁移中逐页自行取舍。
 > Logo 相关（1/2）保持**待确认**，不得猜测官方色值；代码里 `--logo-*` 为既有资产，未做改动。

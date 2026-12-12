@@ -2,15 +2,23 @@
 
 import { formatError } from '@/lib/errors'
 import Image from 'next/image'
+import type { CSSProperties } from 'react'
 import { useEffect, useState, useSyncExternalStore } from 'react'
 import { Alert, Spin } from 'antd'
-import { ArrowRightOutlined, SafetyCertificateOutlined, TeamOutlined } from '@ant-design/icons'
+import { ArrowRightOutlined, SafetyCertificateOutlined } from '@ant-design/icons'
 import type { components } from '@/types/generated/schema'
 import { loginWithFeishuCode } from '@/actions/auth'
 import { requestFeishuPreauthCode } from '@/lib/feishu/h5sdk'
 import { LOGIN_BRAND } from '@/lib/design/colors'
 import { IntelliOneLogoMark } from '@/components/layout/BrandMark'
 
+/**
+ * 登录页专属色以 CSS 变量下发给 `.io-login-*`，globals.css 内不写任何色值，
+ * 保证唯一来源是 `lib/design/colors.ts` 的 `LOGIN_BRAND`（DESIGN.md §0.2）。
+ */
+const LOGIN_COLOR_VARS = {
+  '--login-vermilion': LOGIN_BRAND.vermilion,
+} as CSSProperties
 
 const errorMessages: Record<string, string> = {
   invalid_state: '登录状态已过期，请重新登录',
@@ -39,17 +47,17 @@ function getAutoTryServerSnapshot(): boolean {
 }
 
 /**
- * 左侧品牌画布：SVG 厂区动画图（云、管道气泡、天光）+ 白色柔和遮罩。
- * 动画全部写在 SVG 内部，并在 prefers-reduced-motion 下自动关闭。
+ * 左侧品牌画布：官方园区配图（立面 logo 为官方样式）+ 白色柔和遮罩。
+ * 图片来源：需求文档《UI 重设计》2.3 指定的 login-facade-official-logo.png，不改色。
  */
 function LoginHero() {
   return (
     <section className="io-login-hero">
       <Image
-        src="/brand/plant-scene.svg"
+        src="/brand/login-facade-official-logo.png"
         alt=""
-        width={1200}
-        height={1500}
+        width={1100}
+        height={1430}
         className="io-login-hero-media"
         priority
         unoptimized
@@ -79,11 +87,7 @@ function LoginHero() {
       </div>
 
       <div className="io-login-hero-inner">
-        <div
-          className="io-login-vermilion-rule"
-          style={{ background: LOGIN_BRAND.vermilion }}
-          aria-hidden="true"
-        />
+        <div className="io-login-vermilion-rule" aria-hidden="true" />
         <p className="io-login-slogan">创新制药 · 服务生命</p>
         <p className="io-login-slogan">让好药更可及 · 让健康更美好</p>
       </div>
@@ -152,7 +156,7 @@ export default function FeishuLoginPanel({
 
   if (shouldAutoLogin && !autoError) {
     return (
-      <div className="io-login-shell">
+      <div className="io-login-shell" style={LOGIN_COLOR_VARS}>
         <LoginHero />
         <section className="io-login-form-panel">
           <div className="io-login-card">
@@ -173,7 +177,7 @@ export default function FeishuLoginPanel({
   const errorText = error ? errorMessages[error] || '登录出错，请重试' : null
 
   return (
-    <div className="io-login-shell">
+    <div className="io-login-shell" style={LOGIN_COLOR_VARS}>
       <LoginHero />
 
       <section className="io-login-form-panel">
@@ -223,20 +227,17 @@ export default function FeishuLoginPanel({
             </div>
           )}
 
-          <div className="io-login-account">
-            <span className="io-login-account-icon">
-              <TeamOutlined />
-            </span>
-            <span>
-              <span className="io-login-account-main">飞书企业账号</span>
-              <br />
-              <span className="io-login-account-sub">{CORP_NAME}</span>
-            </span>
-          </div>
-
           {/* eslint-disable-next-line @next/next/no-html-link-for-pages -- 后端 OAuth 重定向端点，不是页面路由，必须整页跳转 */}
           <a className="io-login-cta" href="/api/v1/identity/auth/login">
-            飞书一键登录
+            <Image
+              className="io-login-cta-icon"
+              src="/brand/feishu-app-icon.png"
+              alt=""
+              width={22}
+              height={22}
+              unoptimized
+            />
+            <span className="io-login-cta-label">飞书企业号一键登录</span>
             <ArrowRightOutlined />
           </a>
 

@@ -150,12 +150,18 @@ export const AVATAR_ON = '#FFFFFF'
 /**
  * 登录页专属品牌资产。
  *
- * 需求文档《UI 重设计》指定：朱砂细线 `#E14D2A` 为全系统唯一新增红，
- * 仅出现在登录页品牌画布，不参与业务语义（不替代任何 SEMANTIC 角色）。
- * 其余登录页颜色与标量一律取 BRAND / NEUTRAL / tokens，不得另开色值。
+ * 需求文档《UI 重设计》指定：朱砂 `#E14D2A` 只出现在登录页品牌画布，
+ * 不参与业务语义（不替代任何 SEMANTIC 角色）。
+ * 其余登录页颜色与标量一律取 BRAND / NEUTRAL / tokens，不得另开色值；
+ * 飞书图标为官方品牌资产（`public/brand/feishu-app-icon.png`），不改色。
+ *
+ * 对比度实测（白底）：朱砂 3.96，**不达文字 4.5:1**，
+ * 因此只允许做图形（≥3:1）：细线、图标，禁止当文字色。
+ * CSS 侧由 `.io-login-vermilion-rule` / `.io-login-card::before` 读
+ * `--login-vermilion`，该变量由 `FeishuLoginPanel` 从本常量注入。
  */
 export const LOGIN_BRAND = {
-  /** slogan 上方细线（全站唯一一处） */
+  /** slogan 上方细线、徽标盾牌图标 */
   vermilion: '#E14D2A',
 } as const
 
