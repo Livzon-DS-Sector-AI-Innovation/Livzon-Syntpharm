@@ -2,7 +2,9 @@
 
 import { useMemo } from 'react'
 import { useRouter, useSearchParams } from 'next/navigation'
-import { Empty, Table } from 'antd'
+import { Table } from 'antd'
+
+import { EmptyState } from '@/components/ui'
 
 import type { InboundRecord } from '@/types/warehouse'
 import { ALL_COLUMNS } from './inboundColumns'
@@ -56,7 +58,7 @@ export function InboundRecordTable({ items, total, page, pageSize }: InboundReco
           },
         }}
         locale={{
-          emptyText: <Empty image={Empty.PRESENTED_IMAGE_SIMPLE} description="暂无入库记录，请先完成飞书多维表同步" />,
+          emptyText: <EmptyState compact description="暂无入库记录，请先完成飞书多维表同步" />,
         }}
         pagination={{
           current: page,

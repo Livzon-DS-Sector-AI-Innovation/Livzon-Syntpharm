@@ -2,14 +2,15 @@
 
 import { useState } from 'react'
 import { Card, Row, Col, Typography, Button, Select, Tabs } from 'antd'
-import { HomeOutlined, AppstoreOutlined, FilterOutlined } from '@ant-design/icons'
+import { AppstoreOutlined, FilterOutlined } from '@ant-design/icons'
 import { useRouter } from 'next/navigation'
 import dayjs from 'dayjs'
+import { PageContainer, PageHeader } from '@/components/ui'
 import { WORKSHOPS } from '@/types/product-output'
 import WorkshopRankingTrend from '@/components/production/WorkshopRankingTrend'
 import AnnualReviewTab from '@/components/production/AnnualReviewTab'
 
-const { Title, Text } = Typography
+const { Text } = Typography
 
 const YEAR_OPTIONS = Array.from({ length: 5 }, (_, i) => {
   const y = dayjs().year() - 2 + i
@@ -38,7 +39,7 @@ export default function ProductOutputPage() {
           <WorkshopRankingTrend year={chartYear} />
 
           {/* Workshop cards */}
-          <Row gutter={[16, 16]}>
+          <Row gutter={[16, 16]} className="mt-4">
             {WORKSHOPS.map((workshop) => (
               <Col key={workshop} xs={24} sm={12} md={8} lg={6}>
                 <Card
@@ -47,13 +48,17 @@ export default function ProductOutputPage() {
                   className="h-full"
                 >
                   <div className="flex items-center gap-3">
-                    <div className="w-12 h-12 rounded-lg bg-blue-50 flex items-center justify-center">
-                      <AppstoreOutlined className="text-2xl text-blue-500" />
+                    <div className="flex h-12 w-12 items-center justify-center rounded-lg bg-[var(--brand-tint)]">
+                      <AppstoreOutlined className="text-2xl text-[var(--brand-primary)]" />
                     </div>
                     <div>
-                      <Text strong className="text-base">{workshop}</Text>
+                      <Text strong className="text-base">
+                        {workshop}
+                      </Text>
                       <br />
-                      <Text type="secondary" className="text-sm">点击查看产品</Text>
+                      <Text type="secondary" className="text-sm">
+                        点击查看产品
+                      </Text>
                     </div>
                   </div>
                 </Card>
@@ -71,39 +76,37 @@ export default function ProductOutputPage() {
   ]
 
   return (
-    <div className="p-6 space-y-6">
-      <div className="flex items-center justify-between">
-        <div>
-          <Title level={4} style={{ margin: 0 }}>
-            <HomeOutlined style={{ marginRight: 8 }} />
-            产品管理
-          </Title>
-          <Text type="secondary">选择车间查看产品产量</Text>
-        </div>
-        <div className="flex items-center gap-3">
-          <Select
-            value={chartYear}
-            onChange={setChartYear}
-            options={YEAR_OPTIONS}
-            style={{ width: 110 }}
-          />
-          <Button
-            type="primary"
-            icon={<FilterOutlined />}
-            onClick={handleFilterProducts}
+    <PageContainer variant="dashboard">
+      <PageHeader
+        title="产品管理"
+        subtitle="选择车间查看产品产量"
+        actions={
+          <>
+            <Select
+              value={chartYear}
+              onChange={setChartYear}
+              options={YEAR_OPTIONS}
+              style={{ width: 110 }}
+            />
+            <Button
+              type="primary"
+              icon={<FilterOutlined />}
+              onClick={handleFilterProducts}
+              size="large"
+            >
+              筛选产品
+            </Button>
+          </>
+        }
+        footer={
+          <Tabs
+            activeKey={activeTab}
+            onChange={setActiveTab}
+            items={tabItems}
             size="large"
-          >
-            筛选产品
-          </Button>
-        </div>
-      </div>
-
-      <Tabs
-        activeKey={activeTab}
-        onChange={setActiveTab}
-        items={tabItems}
-        size="large"
+          />
+        }
       />
-    </div>
+    </PageContainer>
   )
 }

@@ -1,29 +1,29 @@
 'use client'
-import { formatError } from '@/lib/errors'
 
-import { useAppError } from '@/components/common/AppErrorProvider'
+import { useState, useEffect, useRef } from 'react'
+import { useQuery, useQueryClient } from '@tanstack/react-query'
 import {
-  useState,
-  useEffect,
-  useRef } from 'react'
-import { useQuery,
-  useQueryClient } from '@tanstack/react-query'
-import {
-  Card,
-  Typography,
-  Select,
-  DatePicker,
   Button,
-  Table,
-  InputNumber,
-  Space,
-  Spin,
-  Modal,
+  DatePicker,
+  Empty,
   Form,
   Input,
-  Empty,
+  InputNumber,
+  Modal,
+  Select,
+  Space,
+  Spin,
 } from 'antd'
-import { SendOutlined, ReloadOutlined, PlusOutlined } from '@ant-design/icons'
+import { PlusOutlined, ReloadOutlined, SendOutlined } from '@ant-design/icons'
+import {
+  DataTable,
+  PageContainer,
+  PageHeader,
+  SectionCard,
+  type DataTableColumn,
+} from '@/components/ui'
+import { useAppError } from '@/components/common/AppErrorProvider'
+import { formatError } from '@/lib/errors'
 import {
   getPointMappings,
   createPointMapping,
@@ -33,8 +33,6 @@ import {
 import { AREA_OPTIONS } from '@/types/pressure'
 import type { PointMapping } from '@/types/pressure'
 import dayjs from 'dayjs'
-
-const { Title, Text } = Typography
 
 export function PressureManualInputPageClient() {
   const { message } = useAppError()
@@ -73,8 +71,6 @@ export function PressureManualInputPageClient() {
     }
     prevPointsLengthRef.current = points.length
   }, [points, timeSlots])
-
-
 
   const handleAddPoint = async () => {
     try {
@@ -139,20 +135,20 @@ export function PressureManualInputPageClient() {
     }
   }
 
-  const columns = [
+  const columns: DataTableColumn<PointMapping>[] = [
     {
       title: '位点编号',
       dataIndex: 'point_id',
       key: 'point_id',
       width: 150,
-      render: (text: string) => <Text strong>{text}</Text>,
+      mono: true,
     },
     {
       title: '标准压差 (Pa)',
       dataIndex: 'standard_pressure',
       key: 'standard_pressure',
       width: 120,
-      align: 'center' as const,
+      align: 'center',
     },
     ...timeSlots.map((slot: string) => ({
       title: slot,
@@ -175,10 +171,17 @@ export function PressureManualInputPageClient() {
   ]
 
   return (
-    <div className="space-y-4">
-      <Title level={4}>手动录入</Title>
+    <PageContainer variant="form">
+      <PageHeader
+        title="手动录入"
+        actions={
+          <Button type="primary" icon={<SendOutlined />} loading={submitting} onClick={handleSubmit}>
+            提交
+          </Button>
+        }
+      />
 
-      <Card variant="borderless" className="shadow-sm">
+      <SectionCard title="录入矩阵">
         <Space wrap className="mb-4">
           <Select
             value={area}
@@ -190,17 +193,19 @@ export function PressureManualInputPageClient() {
             value={selectedDate}
             onChange={(d) => d && setSelectedDate(d)}
           />
-          <Button icon={<ReloadOutlined />} onClick={() => queryClient.invalidateQueries({ queryKey: ['point-mappings', area] })}>刷新位点</Button>
+          <Button
+            icon={<ReloadOutlined />}
+            onClick={() => queryClient.invalidateQueries({ queryKey: ['point-mappings', area] })}
+          >
+            刷新位点
+          </Button>
           <Button icon={<PlusOutlined />} onClick={() => setAddModalOpen(true)}>
             新增位点
-          </Button>
-          <Button type="primary" icon={<SendOutlined />} loading={submitting} onClick={handleSubmit}>
-            提交
           </Button>
         </Space>
 
         <div className="mb-2">
-          <Text type="secondary">时段列：</Text>
+          <span className="text-[var(--text-secondary)]">时段列：</span>
           <Space>
             {timeSlots.map((slot: string, idx: number) => (
               <Input
@@ -228,22 +233,28 @@ export function PressureManualInputPageClient() {
             image={Empty.PRESENTED_IMAGE_SIMPLE}
           />
         ) : (
-          <Table
+          <DataTable<PointMapping>
+            tableId="production-pressure-manual-input"
             columns={columns}
             dataSource={points}
             rowKey="id"
             pagination={false}
-            size="small"
+            showTools={false}
+            sortMode="server"
+            columnFilterMode="manual"
             scroll={{ y: 500 }}
           />
         )}
-      </Card>
+      </SectionCard>
 
       <Modal
         title="新增位点"
         open={addModalOpen}
         onOk={handleAddPoint}
-        onCancel={() => { setAddModalOpen(false); addForm.resetFields() }}
+        onCancel={() => {
+          setAddModalOpen(false)
+          addForm.resetFields()
+        }}
       >
         <Form form={addForm} layout="vertical">
           <Form.Item
@@ -262,6 +273,6 @@ export function PressureManualInputPageClient() {
           </Form.Item>
         </Form>
       </Modal>
-    </div>
+    </PageContainer>
   )
 }

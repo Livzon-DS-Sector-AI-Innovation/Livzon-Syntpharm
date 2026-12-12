@@ -1,5 +1,4 @@
 import { redirect } from 'next/navigation'
-import { AntdProvider } from '@/components/AntdProvider'
 import { ChangePasswordClient } from '@/components/settings'
 import { getCurrentUser } from '@/actions/auth'
 
@@ -19,9 +18,5 @@ export default async function ChangePasswordPage() {
     redirect('/login')
   }
 
-  return (
-    <AntdProvider>
-      <ChangePasswordClient userName={user.name} forced={!!user.must_change_password} />
-    </AntdProvider>
-  )
+  return <ChangePasswordClient userName={user.name} forced={!!user.must_change_password} />
 }

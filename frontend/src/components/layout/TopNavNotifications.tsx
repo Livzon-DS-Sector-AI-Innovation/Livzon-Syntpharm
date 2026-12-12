@@ -12,7 +12,8 @@ import {
   Empty,
   Skeleton,
 } from 'antd'
-import { CheckOutlined, ReloadOutlined } from '@ant-design/icons'
+import type { DropdownProps } from 'antd'
+import { CheckOutlined, ReloadOutlined, RightOutlined } from '@ant-design/icons'
 import { BellIcon } from '@/components/Icons'
 import { WorkbenchItemRow } from '@/components/home'
 import { markAllTodosRead, markTodoRead } from '@/actions/workbench'
@@ -43,7 +44,13 @@ function toReadMark(item: FlatTodoItem): TodoReadMark {
  * 已读状态由后端按内容指纹持久化：点击条目 / 「标为已读」只影响角标，
  * 单据状态或环节变化后会自动重新计入未读（见 platform/workbench/read_marks.py）。
  */
-export function TopNavNotifications() {
+export function TopNavNotifications({
+  tone = 'default',
+  placement = 'bottomRight',
+}: {
+  tone?: 'default' | 'on-dark'
+  placement?: DropdownProps['placement']
+}) {
   const [open, setOpen] = useState(false)
   const [markingAll, setMarkingAll] = useState(false)
   const queryClient = useQueryClient()
@@ -128,14 +135,14 @@ export function TopNavNotifications() {
 
   const panel = (
     <div
-      className="overflow-hidden rounded-[var(--rounded-lg)] border border-[var(--color-hairline)] bg-[var(--color-canvas)] shadow-lg"
+      className="overflow-hidden rounded-[var(--radius-panel)] border border-[var(--border-default)] bg-[var(--bg-elevated)] shadow-[var(--shadow-float)]"
       style={{ width: panelWidth }}
     >
-      <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[var(--color-hairline)] px-4 py-3">
+      <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[var(--border-subtle)] px-4 py-3">
         <div className="flex items-baseline gap-2">
-          <span className="text-[14px] font-semibold text-[var(--color-ink)]">待办提醒</span>
+          <span className="text-sm font-semibold text-[var(--text-primary)]">待办提醒</span>
           {!isError && (
-            <span className="text-[12px] text-[var(--color-steel)]">
+            <span className="tabular-nums text-xs text-[var(--text-tertiary)]">
               未读 {unread} / 共 {total}
               {hasMore ? '+' : ''}
             </span>
@@ -146,7 +153,7 @@ export function TopNavNotifications() {
             type="button"
             onClick={markAll}
             disabled={unread === 0 || markingAll}
-            className="flex items-center gap-1 text-[12px] text-[var(--color-steel)] transition-colors hover:text-[var(--color-primary)] disabled:cursor-default disabled:opacity-40"
+            className="flex cursor-pointer items-center gap-1 text-xs text-[var(--text-secondary)] transition-colors hover:text-[var(--brand-primary)] disabled:cursor-default disabled:opacity-40"
           >
             <CheckOutlined />
             全部已读
@@ -155,7 +162,7 @@ export function TopNavNotifications() {
             type="button"
             onClick={() => void refetch()}
             disabled={isFetching}
-            className="flex items-center gap-1 text-[12px] text-[var(--color-steel)] transition-colors hover:text-[var(--color-primary)] disabled:opacity-50"
+            className="flex cursor-pointer items-center gap-1 text-xs text-[var(--text-secondary)] transition-colors hover:text-[var(--brand-primary)] disabled:opacity-50"
           >
             <ReloadOutlined spin={isFetching} />
             刷新
@@ -165,7 +172,7 @@ export function TopNavNotifications() {
 
       <div className="max-h-[360px] overflow-y-auto">
         {degradedSources.length > 0 && (
-          <p className="border-b border-[var(--color-hairline-soft)] bg-[var(--color-surface)] px-4 py-2 text-[12px] text-[var(--color-warning)]">
+          <p className="border-b border-[var(--border-subtle)] bg-[var(--sem-warning-bg)] px-4 py-2 text-xs text-[var(--sem-warning)]">
             部分数据源暂不可用，待办可能不完整
           </p>
         )}
@@ -176,11 +183,11 @@ export function TopNavNotifications() {
           </div>
         ) : isError ? (
           <div className="px-4 py-6 text-center">
-            <p className="text-[12px] text-[var(--color-steel)]">待办数据暂时不可用</p>
+            <p className="text-xs text-[var(--text-secondary)]">待办数据暂时不可用</p>
             <button
               type="button"
               onClick={() => void refetch()}
-              className="mt-2 text-[12px] text-[var(--color-primary)] hover:underline"
+              className="mt-2 cursor-pointer text-xs text-[var(--brand-primary)] hover:underline"
             >
               点击重试
             </button>
@@ -216,7 +223,7 @@ export function TopNavNotifications() {
                             event.stopPropagation()
                             markOne(item)
                           }}
-                          className="pointer-events-none rounded-[4px] border border-[var(--color-hairline-strong)] bg-[var(--color-canvas)] px-2 py-1 text-[11px] text-[var(--color-steel)] opacity-0 transition-opacity hover:border-[var(--color-primary)] hover:text-[var(--color-primary)] focus-visible:pointer-events-auto focus-visible:opacity-100 group-hover:pointer-events-auto group-hover:opacity-100"
+                          className="pointer-events-none cursor-pointer rounded-[var(--radius-sm)] border border-[var(--border-control)] bg-[var(--bg-surface)] px-2 py-1 text-xs text-[var(--text-secondary)] opacity-0 transition-opacity hover:border-[var(--brand-primary)] hover:text-[var(--brand-primary)] focus-visible:pointer-events-auto focus-visible:opacity-100 group-hover:pointer-events-auto group-hover:opacity-100"
                         >
                           标为已读
                         </button>
@@ -230,16 +237,17 @@ export function TopNavNotifications() {
         )}
       </div>
 
-      <div className="flex items-center justify-between border-t border-[var(--color-hairline)] px-4 py-2">
-        <span className="text-[12px] text-[var(--color-steel)]">
+      <div className="flex items-center justify-between border-t border-[var(--border-subtle)] px-4 py-2.5">
+        <span className="tabular-nums text-xs text-[var(--text-tertiary)]">
           {todos && todos.person_total > 0 ? `待我审批 ${todos.person_total} 项` : '按权限汇总'}
         </span>
         <Link
           href="/home"
           onClick={() => setOpen(false)}
-          className="text-[12px] text-[var(--color-primary)] hover:underline"
+          className="inline-flex items-center gap-1 text-xs font-medium text-[var(--brand-primary)] hover:underline"
         >
-          查看全部待办 →
+          <span>查看全部待办</span>
+          <RightOutlined className="text-xs" aria-hidden="true" />
         </Link>
       </div>
     </div>
@@ -250,18 +258,22 @@ export function TopNavNotifications() {
       open={open}
       onOpenChange={handleOpenChange}
       trigger={['click']}
-      placement="bottomRight"
+      placement={placement}
       popupRender={() => panel}
     >
       <button
         type="button"
         aria-label={unread > 0 ? `消息提醒，${badgeText} 条未读` : '消息提醒'}
         title="待办提醒"
-        className="relative flex h-8 w-8 items-center justify-center rounded-[var(--rounded-sm)] text-[var(--color-steel)] transition-colors hover:bg-[var(--color-surface)] hover:text-[var(--color-charcoal)]"
+        className={`inline-flex items-center justify-center rounded-md relative flex h-8 w-8 items-center justify-center rounded-[var(--radius-ctrl)] cursor-pointer ${
+          tone === 'on-dark'
+            ? 'text-[var(--brand-on-primary)]/80 hover:bg-[var(--bg-surface)]/12 hover:text-[var(--brand-on-primary)]'
+            : 'text-[var(--text-secondary)] hover:bg-[var(--bg-hover)] hover:text-[var(--text-primary)]'
+        }`}
       >
-        <BellIcon className="h-[18px] w-[18px]" />
+        <BellIcon className="h-[17px] w-[17px]" />
         {unread > 0 && (
-          <span className="absolute -right-0.5 -top-0.5 flex h-4 min-w-4 items-center justify-center rounded-full bg-[var(--color-error)] px-1 text-[10px] font-medium leading-none text-white">
+          <span className="tabular-nums absolute -right-0.5 -top-0.5 flex h-4 min-w-4 items-center justify-center rounded-full bg-[var(--brand-crimson)] px-1 text-xs font-semibold leading-none text-[var(--brand-on-primary)] shadow-xs">
             {badgeText}
           </span>
         )}

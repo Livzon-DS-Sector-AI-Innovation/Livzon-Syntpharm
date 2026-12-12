@@ -1,27 +1,17 @@
 'use client'
 
-import { useAppError } from '@/components/common/AppErrorProvider'
-import {
-  useEffect,
-  useState } from 'react'
+import { useEffect, useState } from 'react'
 import { useQuery } from '@tanstack/react-query'
-import {
-  Button,
-  Empty,
-  Input,
-  Result,
-  Select,
-  Table,
-  Tag,
-} from 'antd'
-import { DownloadOutlined, ReloadOutlined, SearchOutlined } from '@ant-design/icons'
+import { Button, Empty } from 'antd'
+import { DownloadOutlined } from '@ant-design/icons'
+import { useAppError } from '@/components/common/AppErrorProvider'
 import { getAccessRecords } from '@/actions/access-records'
 import { ACCESS_PAGE_VIEW_EVENT } from '@/lib/access-track'
 import type { AccessEventType, AccessRecordItem, AccessTimeRange } from '@/types/access-record'
 import { locateMenu } from '@/lib/menu/locate'
 import { moduleMenus } from '@/lib/menu-config'
 import { UserLabel } from '@/components/common/UserAvatar'
-import { SettingsListCard } from './SettingsListCard'
+import { DataTable, StatusBadge, type DataTableColumn, type StatusTone } from '@/components/ui'
 
 const EVENT_LABEL: Record<AccessEventType, string> = {
   page_view: '页面访问',
@@ -30,12 +20,12 @@ const EVENT_LABEL: Record<AccessEventType, string> = {
   external_link: '外部跳转',
 }
 
-/** 数据导出用琥珀色强调（涉及数据外带），拒绝访问用红色，外部跳转用蓝色 */
-const EVENT_COLOR: Record<AccessEventType, string> = {
-  page_view: 'default',
-  download: 'orange',
-  denied: 'red',
-  external_link: 'blue',
+/** 语义：导出涉及数据外带 → warning；拒绝访问 → error；外部跳转 → info；普通访问 → neutral */
+const EVENT_TONE: Record<AccessEventType, StatusTone> = {
+  page_view: 'neutral',
+  download: 'warning',
+  denied: 'error',
+  external_link: 'info',
 }
 
 const TIME_RANGE_OPTIONS: { value: AccessTimeRange; label: string }[] = [
@@ -46,6 +36,7 @@ const TIME_RANGE_OPTIONS: { value: AccessTimeRange; label: string }[] = [
 ]
 
 const MODULE_OPTIONS = moduleMenus.map((mod) => ({ value: mod.path, label: mod.label }))
+const EVENT_OPTIONS = Object.entries(EVENT_LABEL).map(([value, label]) => ({ value, label }))
 
 function timeRangeToParams(range: AccessTimeRange): { start_time?: string; end_time?: string } {
   if (range === 'all') return {}
@@ -102,19 +93,15 @@ export default function AccessRecordsClient() {
         event_type: eventType,
         page_prefix: modulePath,
         keyword: keyword || undefined,
-        // 时间范围在每次请求时现算：用渲染时快照会让 end_time 冻结，
-        // 刚发生的记录会落在区间之外（表现为刷新也看不到最新一条）。
         ...timeRangeToParams(timeRange),
       }),
-    // 全局默认 staleTime 是 5 分钟且关闭了窗口聚焦刷新，而访问记录是「越新越有价值」的审计数据：
-    // 每次进入页面都必须重新拉取，否则会看到 5 分钟前的旧列表（表现为"点了刷新才出现新记录"）。
+    // 审计类列表进入即最新：全局默认 staleTime 5 分钟会让刚发生的访问看似"没记录"
     staleTime: 0,
     refetchOnMount: 'always',
     refetchOnWindowFocus: true,
   })
 
-  // 进入本页自身也会产生一条 page_view，但它由 PageViewTracker 异步上报，
-  // 可能晚于上面的首次查询；上报成功后立即补拉一次，保证首屏就能看到刚进入的记录。
+  // 页面访问事件写入后自动刷新，保证当前页操作立即出现在列表里
   useEffect(() => {
     const handleRecorded = () => {
       void refetch()
@@ -123,7 +110,7 @@ export default function AccessRecordsClient() {
     return () => window.removeEventListener(ACCESS_PAGE_VIEW_EVENT, handleRecorded)
   }, [refetch])
 
-  const buildExportQuery = (): string => {
+  const handleExport = async () => {
     const params = new URLSearchParams()
     if (eventType) params.set('event_type', eventType)
     if (modulePath) params.set('page_prefix', modulePath)
@@ -131,11 +118,7 @@ export default function AccessRecordsClient() {
     const range = timeRangeToParams(timeRange)
     if (range.start_time) params.set('start_time', range.start_time)
     if (range.end_time) params.set('end_time', range.end_time)
-    return params.toString()
-  }
-
-  const handleExport = async () => {
-    const query = buildExportQuery()
+    const query = params.toString()
     const url = `/api/v1/audit/access-events/export${query ? `?${query}` : ''}`
 
     try {
@@ -163,26 +146,13 @@ export default function AccessRecordsClient() {
     }
   }
 
-  if (error) {
-    return (
-      <Result
-        status="403"
-        title="访问记录加载失败"
-        subTitle={
-          error instanceof Error && error.message
-            ? error.message
-            : '请确认账号拥有「操作记录查看」权限，或稍后重试。'
-        }
-      />
-    )
-  }
-
-  const columns = [
+  const columns: DataTableColumn<AccessRecordItem>[] = [
     {
       title: '时间',
       dataIndex: 'created_at',
       key: 'created_at',
       width: 175,
+      mono: true,
       render: (text: string) => new Date(text).toLocaleString(),
     },
     {
@@ -200,7 +170,7 @@ export default function AccessRecordsClient() {
       key: 'event_type',
       width: 100,
       render: (value: AccessEventType) => (
-        <Tag color={EVENT_COLOR[value] || 'default'}>{EVENT_LABEL[value] || value}</Tag>
+        <StatusBadge tone={EVENT_TONE[value] ?? 'neutral'}>{EVENT_LABEL[value] ?? value}</StatusBadge>
       ),
     },
     {
@@ -210,15 +180,15 @@ export default function AccessRecordsClient() {
       render: (_: unknown, record: AccessRecordItem) => {
         const label = record.page_label || (record.client_route ? locateMenu(record.client_route)?.pageLabel : null)
         if (!label && !record.client_route) {
-          return <span className="text-[12px] text-[var(--color-steel)]">—</span>
+          return <span className="text-[length:var(--fs-caption)] text-[var(--color-steel)]">—</span>
         }
         return (
           <div className="leading-tight">
-            <div className="truncate text-[13px]" title={label || record.client_route || ''}>
+            <div className="truncate text-[length:var(--fs-body)]" title={label || record.client_route || ''}>
               {label || record.client_route}
             </div>
             {record.client_route ? (
-              <div className="truncate text-[11px] text-[var(--color-steel)]" title={record.client_route}>
+              <div className="truncate text-[length:var(--fs-caption)] text-[var(--color-steel)]" title={record.client_route}>
                 {record.client_route}
               </div>
             ) : null}
@@ -231,7 +201,7 @@ export default function AccessRecordsClient() {
       key: 'target',
       ellipsis: true,
       render: (_: unknown, record: AccessRecordItem) => (
-        <span className="text-[12px] text-[var(--color-steel)]" title={renderTarget(record)}>
+        <span className="text-[length:var(--fs-caption)] text-[var(--color-steel)]" title={renderTarget(record)}>
           {renderTarget(record)}
         </span>
       ),
@@ -242,8 +212,9 @@ export default function AccessRecordsClient() {
       key: 'duration_ms',
       width: 110,
       align: 'right' as const,
+      mono: true,
       render: (value: number | null) => (
-        <span className="text-[12px] text-[var(--color-steel)]">{formatDuration(value)}</span>
+        <span className="text-[length:var(--fs-caption)] text-[var(--color-steel)]">{formatDuration(value)}</span>
       ),
     },
     {
@@ -251,97 +222,68 @@ export default function AccessRecordsClient() {
       dataIndex: 'ip_address',
       key: 'ip_address',
       width: 130,
-      render: (value: string | null) => <span className="text-[12px]">{value || '—'}</span>,
+      mono: true,
+      render: (value: string | null) => <span className="text-[length:var(--fs-caption)]">{value || '—'}</span>,
     },
   ]
 
   return (
-    <SettingsListCard
-      toolbar={
-        <>
-          <div className="w-full sm:w-[140px]">
-            <Select
-              placeholder="事件类型"
-              allowClear
-              style={{ width: '100%' }}
-              value={eventType}
-              onChange={(v) => {
-                setEventType(v)
-                setPage(1)
-              }}
-              options={Object.entries(EVENT_LABEL).map(([value, label]) => ({ value, label }))}
-            />
-          </div>
-          <div className="w-full sm:w-[150px]">
-            <Select
-              placeholder="所属模块"
-              allowClear
-              style={{ width: '100%' }}
-              value={modulePath}
-              onChange={(v) => {
-                setModulePath(v)
-                setPage(1)
-              }}
-              options={MODULE_OPTIONS}
-            />
-          </div>
-          <div className="w-full sm:w-[130px]">
-            <Select
-              style={{ width: '100%' }}
-              value={timeRange}
-              onChange={(v) => {
-                setTimeRange(v)
-                setPage(1)
-              }}
-              options={TIME_RANGE_OPTIONS}
-            />
-          </div>
-          <div className="w-full sm:w-[200px]">
-            <Input
-              placeholder="搜索操作者姓名 / 账号"
-              prefix={<SearchOutlined />}
-              style={{ width: '100%' }}
-              value={keyword}
-              onChange={(e) => setKeyword(e.target.value)}
-              onPressEnter={() => setPage(1)}
-              allowClear
-            />
-          </div>
-          <Button icon={<ReloadOutlined />} onClick={() => refetch()} className="shrink-0">
-            刷新
-          </Button>
-          <Button icon={<DownloadOutlined />} onClick={handleExport} className="shrink-0">
-            导出 CSV
-          </Button>
-        </>
+    <DataTable<AccessRecordItem>
+      tableId="settings-access-records"
+      serverSide
+      rowKey="id"
+      columns={columns}
+      dataSource={data?.items || []}
+      loading={isLoading}
+      error={error}
+      onRefresh={() => void refetch()}
+      search={{
+        value: keyword,
+        onChange: setKeyword,
+        onSearch: () => setPage(1),
+        placeholder: '搜索操作者姓名 / 账号',
+      }}
+      filters={[
+        { key: 'eventType', label: '事件类型', type: 'select', options: EVENT_OPTIONS },
+        { key: 'modulePath', label: '所属模块', type: 'select', options: MODULE_OPTIONS },
+        { key: 'timeRange', label: '时间范围', type: 'select', options: TIME_RANGE_OPTIONS },
+      ]}
+      filterValues={{ eventType, modulePath, timeRange }}
+      onFilterChange={(key, value) => {
+        if (key === 'eventType') setEventType(value as AccessEventType | undefined)
+        if (key === 'modulePath') setModulePath(value as string | undefined)
+        if (key === 'timeRange') setTimeRange((value as AccessTimeRange) ?? '7d')
+        setPage(1)
+      }}
+      onResetFilters={() => {
+        setEventType(undefined)
+        setModulePath(undefined)
+        setTimeRange('7d')
+        setKeyword('')
+        setPage(1)
+      }}
+      toolbarExtra={
+        <Button icon={<DownloadOutlined />} onClick={handleExport}>
+          导出 CSV
+        </Button>
       }
-    >
-      <Table
-        rowKey="id"
-        columns={columns}
-        dataSource={data?.items || []}
-        loading={isLoading}
-        scroll={{ x: 'max-content' }}
-        locale={{
-          emptyText:
-            eventType || modulePath || keyword || timeRange !== 'all' ? (
-              <Empty image={Empty.PRESENTED_IMAGE_SIMPLE} description="没有符合筛选条件的记录，试试放宽条件" />
-            ) : (
-              <Empty image={Empty.PRESENTED_IMAGE_SIMPLE} description="还没有访问记录" />
-            ),
-        }}
-        pagination={{
-          current: page,
-          pageSize,
-          total: data?.total || 0,
-          showSizeChanger: true,
-          showTotal: (t) => `共 ${t} 条`,
-          onChange: (p, ps) => {
-            setPage(p)
-            setPageSize(ps)
-          },
-        }}
-      />
-    </SettingsListCard>
+      locale={{
+        emptyText:
+          eventType || modulePath || keyword || timeRange !== 'all' ? (
+            <Empty image={Empty.PRESENTED_IMAGE_SIMPLE} description="没有符合筛选条件的记录，试试放宽条件" />
+          ) : (
+            <Empty image={Empty.PRESENTED_IMAGE_SIMPLE} description="还没有访问记录" />
+          ),
+      }}
+      pagination={{
+        current: page,
+        pageSize,
+        total: data?.total || 0,
+        onChange: (nextPage, nextPageSize) => {
+          setPage(nextPageSize === pageSize ? nextPage : 1)
+          setPageSize(nextPageSize)
+        },
+      }}
+    />
   )
 }

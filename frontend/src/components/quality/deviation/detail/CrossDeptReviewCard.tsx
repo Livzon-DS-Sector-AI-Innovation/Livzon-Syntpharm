@@ -9,10 +9,10 @@ import {
   Input,
   Modal,
   Space,
-  Tag,
   Typography,
 } from 'antd'
 import { CheckCircleOutlined, ClockCircleOutlined, FileTextOutlined, RollbackOutlined } from '@ant-design/icons'
+import { FieldHint, OverrideReasonField, StatusBadge } from '@/components/ui'
 import { approveDeviationCrossDeptRow, rejectDeviationCrossDeptRow } from '@/actions/quality'
 import type { DeviationAttachment, DeviationCrossDeptReviewer, DeviationLedgerDetail } from '@/types/quality'
 import { AttachmentPreviewDrawer } from './AttachmentPreviewDrawer'
@@ -104,25 +104,14 @@ export function CrossDeptReviewCard({ ledger, onUpdated }: CrossDeptReviewCardPr
       section="cross-dept-review"
       ledger={ledger}
       badge={
-        <Tag color={approvedCount === rows.length ? 'success' : 'processing'}>
+        <StatusBadge tone={approvedCount === rows.length ? 'success' : 'info'}>
           {approvedCount}/{rows.length} 行已通过
-        </Tag>
+        </StatusBadge>
       }
     >
       <div className="flex flex-col gap-3">
         {isCrossStep && ledger.viewer_is_superuser && (
-          <div>
-            <p className="mb-1 text-[12px] text-[var(--color-slate)]">
-              管理员代审原因（非本行审核人操作时必填）
-            </p>
-            <Input
-              value={overrideReason}
-              maxLength={200}
-              allowClear
-              placeholder="如：该行审核人休假，管理员代处理；将写入审核意见与审计日志"
-              onChange={(event) => setOverrideReason(event.target.value)}
-            />
-          </div>
+          <OverrideReasonField value={overrideReason} onChange={setOverrideReason} roleLabel="该行审核人" />
         )}
         {rows.map((row) => {
           const approved = row.review_state === 'approved'
@@ -136,35 +125,35 @@ export function CrossDeptReviewCard({ ledger, onUpdated }: CrossDeptReviewCardPr
           return (
             <div
               key={row.department}
-              className="flex flex-col gap-2 rounded-lg border border-[var(--color-hairline)] p-3"
+              className="flex flex-col gap-2 rounded-lg bg-[var(--color-surface-soft)] p-4"
             >
               <div className="flex flex-col gap-2 sm:flex-row sm:items-start sm:justify-between">
                 <div className="min-w-0 flex-1">
                   <Space size={6} wrap>
-                    <Text strong className="text-[13px]">
+                    <Text strong className="text-[length:var(--fs-body)]">
                       {row.department}
                     </Text>
-                    <Tag color="blue" className="!mr-0">
-                      跨部门
-                    </Tag>
-                    <Tag color={investigated || !needsInvestigation ? 'success' : 'default'} className="!mr-0">
+                    <StatusBadge tone="info">跨部门</StatusBadge>
+                    <StatusBadge
+                      tone={!needsInvestigation ? 'neutral' : investigated ? 'success' : 'warning'}
+                    >
                       {needsInvestigation
                         ? investigated
                           ? `调查已提交${row.investigate_submitted_name ? ` · ${row.investigate_submitted_name}` : ''}`
                           : '待调查'
                         : '无调查人（负责人直接审核）'}
-                    </Tag>
+                    </StatusBadge>
                     {approved ? (
-                      <Tag color="success" icon={<CheckCircleOutlined />} className="!mr-0">
-                        已通过
-                      </Tag>
+                      <StatusBadge tone="success">
+                        <CheckCircleOutlined /> 已通过
+                      </StatusBadge>
                     ) : (
-                      <Tag color="gold" icon={<ClockCircleOutlined />} className="!mr-0">
-                        待审核
-                      </Tag>
+                      <StatusBadge tone="warning">
+                        <ClockCircleOutlined /> 待审核
+                      </StatusBadge>
                     )}
                   </Space>
-                  <div className="mt-1 text-[12px] text-[var(--color-slate)]">
+                  <div className="mt-1 text-[length:var(--fs-body)] text-[var(--color-slate)]">
                     调查人：{(row.investigator_names ?? []).join('、') || '未指定'} · 审核人：
                     {(row.reviewer_names ?? []).join('、') || '部门负责人'}
                     {approved && (
@@ -176,13 +165,13 @@ export function CrossDeptReviewCard({ ledger, onUpdated }: CrossDeptReviewCardPr
                     )}
                   </div>
                   {approved && row.opinion && (
-                    <div className="mt-1 text-[12px] text-[var(--color-ink)]">审核意见：{row.opinion}</div>
+                    <div className="mt-1 text-[length:var(--fs-body)] text-[var(--color-ink)]">审核意见：{row.opinion}</div>
                   )}
                   {!approved && row.opinion && (
-                    <div className="mt-1 text-[12px] text-[#c0392b]">退回理由：{row.opinion}</div>
+                    <div className="mt-1 text-[length:var(--fs-body)] text-[var(--sem-error)]">退回理由：{row.opinion}</div>
                   )}
                   {!approved && rowDraft && !investigating && (
-                    <div className="mt-1 text-[12px] text-[#2f6fed]">
+                    <div className="mt-1 text-[length:var(--fs-body)] text-[var(--sem-info)]">
                       有未提交的草稿 · 暂存于 {formatTime(rowDraft.updated_at)}
                     </div>
                   )}
@@ -201,7 +190,7 @@ export function CrossDeptReviewCard({ ledger, onUpdated }: CrossDeptReviewCardPr
                   {!approved && row.can_approve && (
                     <Space.Compact className="w-full sm:w-[320px]">
                       <Input
-                        placeholder="审核意见（可选）"
+                        placeholder="审核意见"
                         value={opinions[row.department] ?? ''}
                         onChange={(e) => setOpinions((prev) => ({ ...prev, [row.department]: e.target.value }))}
                         maxLength={500}
@@ -233,7 +222,7 @@ export function CrossDeptReviewCard({ ledger, onUpdated }: CrossDeptReviewCardPr
                     </Button>
                   )}
                   {!approved && needsInvestigation && !investigated && !row.can_investigate && !row.can_approve && (
-                    <span className="text-[12px] text-[var(--color-stone)]">等待该部门调查人提交调查</span>
+                    <span className="text-[length:var(--fs-body)] text-[var(--color-stone)]">等待该部门调查人提交调查</span>
                   )}
                 </Space>
               </div>
@@ -257,12 +246,7 @@ export function CrossDeptReviewCard({ ledger, onUpdated }: CrossDeptReviewCardPr
           )
         })}
       </div>
-      {isCrossStep && (
-        <p className="mt-3 text-[12px] text-[var(--color-stone)]">
-          每行两个节点：该部门调查人提交调查记录 → 该部门负责人审核通过。配置了调查人的行需先提交调查才可审核，
-          全部行通过后自动流转所属QA审核；按部门退回只重置该部门，整环节退回到上一节点时所有行会重置为待审核。
-        </p>
-      )}
+      {/* 原来此处有 3 行流程说明，已并入板块副标题「每行：部门调查 → 负责人审核」（DESIGN.md §5.4.5 第 3 条） */}
       <Modal
         open={rejectingDept !== null}
         title={`退回「${rejectingDept ?? ''}」`}
@@ -277,9 +261,7 @@ export function CrossDeptReviewCard({ ledger, onUpdated }: CrossDeptReviewCardPr
         destroyOnHidden
       >
         <div className="flex flex-col gap-2">
-          <p className="text-[12px] text-[var(--color-slate)]">
-            退回后该部门的调查与审核需要重做，其他部门已通过的结果保留，流程仍停留在跨部门审核环节。
-          </p>
+          <FieldHint>退回后该部门的调查与审核需重做，其他部门已通过的结果保留。</FieldHint>
           {rejectNeedsReason ? (
             <Input.TextArea
               rows={3}
@@ -290,7 +272,7 @@ export function CrossDeptReviewCard({ ledger, onUpdated }: CrossDeptReviewCardPr
               onChange={(event) => setRejectReason(event.target.value)}
             />
           ) : (
-            <div className="max-h-[140px] overflow-auto whitespace-pre-wrap break-words rounded-lg border border-[var(--color-hairline)] bg-[var(--color-surface-soft)] px-3 py-2 text-[13px] text-[var(--color-ink)]">
+            <div className="max-h-[140px] overflow-auto whitespace-pre-wrap break-words rounded-lg border border-[var(--color-hairline)] bg-[var(--color-surface-soft)] px-3 py-2 text-[length:var(--fs-body)] text-[var(--color-ink)]">
               {opinions[rejectingDept ?? ''] ?? ''}
             </div>
           )}

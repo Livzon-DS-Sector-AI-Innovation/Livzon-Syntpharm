@@ -119,6 +119,7 @@ export const dynamic = 'force-dynamic'
 | 客户端列表写后刷新 | `useListRefresh` | `@/hooks/useListRefresh` | 只调 `router.refresh()` / `revalidatePath` 或全局 `invalidateQueries()` |
 | 异步任务轮询 | `usePollingJob` | `@/hooks/usePollingJob` | 在组件内手写 `setInterval` / `useEffect` 轮询 |
 | 客户端权限判断 | `usePermission` | `@/hooks/usePermission` | `loading` 为 `true` 时渲染受控按钮导致闪烁 |
+| 列表筛选条件回链 URL（S4 起） | `useUrlFilterState` | `@/hooks/useUrlFilterState` | 页面自拼 `useSearchParams` + `router.replace`；筛选值再存一份独立 `useState` 导致地址栏与界面不一致 |
 
 后续每新增一个要求全站复用的公共组件或 Hook，必须同步在本表登记一行。
 

@@ -1,10 +1,11 @@
 'use client'
 
 import type { MouseEvent } from 'react'
-import { Button, Space, Tag } from 'antd'
+import { Button, Space } from 'antd'
 import type { DeviationLedgerDetail } from '@/types/quality'
-import { DEVIATION_LEVEL_COLORS, DEVIATION_STATUS_COLORS } from '../constants'
-import { PeopleInline, PersonInline } from '../PersonInline'
+import { StatusBadge } from '@/components/ui'
+import { deviationLevelMeta, deviationStatusMeta } from '../status'
+import { PeopleInline } from '../PersonInline'
 import { scrollToSection } from './detailScroll'
 
 interface DetailSummaryBarProps {
@@ -20,7 +21,8 @@ const ACTION_ANCHORS: Record<string, { href: string; label: string; type: 'prima
   investigate: { href: '#investigation', label: '提交调查报告', type: 'primary' },
   approve: { href: '#review', label: '审核处理', type: 'primary' },
   reject: { href: '#review', label: '审核处理', type: 'primary' },
-  resubmit: { href: '#review', label: '重新提交', type: 'primary' },
+  // 退回后重提与首次提交是同一个动作、同一个落点，统一文案后按 href+label 去重为单个按钮
+  resubmit: { href: '#investigation', label: '提交调查报告', type: 'primary' },
 }
 
 export function DetailSummaryBar({ ledger, busy = false }: DetailSummaryBarProps) {
@@ -44,38 +46,35 @@ export function DetailSummaryBar({ ledger, busy = false }: DetailSummaryBarProps
     if (scrollToSection(href.replace('#', ''))) event.preventDefault()
   }
   return (
-    <section className="flex flex-col gap-3 rounded-xl border border-[var(--color-hairline)] bg-[var(--color-canvas)] p-4 shadow-sm">
+    <section className="flex flex-col gap-3 rounded-[var(--radius-panel)] border border-[var(--color-hairline)] bg-[var(--color-canvas)] p-6">
       <div className="flex flex-wrap items-start justify-between gap-x-4 gap-y-2">
         <div className="min-w-0 flex-1 basis-[280px]">
           <div className="flex flex-wrap items-center gap-2">
-            <span className="font-mono text-[15px] font-semibold text-[var(--color-ink)]">
+            <span className="font-mono text-[length:var(--fs-title)] font-semibold text-[var(--color-ink)]">
               {ledger.display_code}
             </span>
-            {ledger.final_code && ledger.final_code !== ledger.code && (
-              <Tag color="cyan">最终编号 {ledger.final_code}</Tag>
+            {ledger.final_code && ledger.final_code !== ledger.display_code && (
+              <StatusBadge tone="info">最终编号 {ledger.final_code}</StatusBadge>
             )}
-            <Tag color={DEVIATION_STATUS_COLORS[ledger.status] ?? 'default'}>{ledger.status_label}</Tag>
-            {ledger.is_overdue && <Tag color="red">超期 {ledger.overdue_days} 天</Tag>}
+            <StatusBadge tone={deviationStatusMeta(ledger.status).tone}>
+              {ledger.status_label || deviationStatusMeta(ledger.status).label}
+            </StatusBadge>
+            {ledger.is_overdue && <StatusBadge tone="error">超期 {ledger.overdue_days} 天</StatusBadge>}
             {ledger.deviation_level && (
-              <Tag color={DEVIATION_LEVEL_COLORS[ledger.deviation_level] ?? 'default'}>
-                {ledger.level_label}
-              </Tag>
+              <StatusBadge tone={deviationLevelMeta(ledger.deviation_level).tone}>
+                {ledger.level_label || deviationLevelMeta(ledger.deviation_level).label}
+              </StatusBadge>
             )}
             {ledger.reason_category && (
-              <Tag className="max-w-full truncate" title={ledger.reason_category}>
+              <StatusBadge tone="neutral" className="max-w-full truncate">
                 原因分类：{ledger.reason_category}
-              </Tag>
+              </StatusBadge>
             )}
           </div>
-          <h1 className="mt-1 break-words text-[20px] font-semibold leading-7 text-[var(--color-ink)]">
+          <h1 className="mt-1 break-words text-[length:var(--fs-dialog)] font-semibold leading-7 text-[var(--color-ink)]">
             {ledger.title}
           </h1>
-          <p className="mt-1 flex flex-wrap items-center gap-1 text-[13px] text-[var(--color-slate)]">
-            <span>
-              {ledger.department} · 发现日期 {ledger.discovery_date} · 上报人
-            </span>
-            <PersonInline person={ledger.reporter ?? { name: ledger.reporter_name }} avatarSize={20} />
-          </p>
+          {/* 部门、发现日期、上报人已在下方「基本信息」板块完整展示，此处不重复（DESIGN.md §5.4.5 第 3 条） */}
         </div>
         <Space wrap size={8} className="shrink-0">
           {(crossDeptPending ? [...actions, { href: '#cross-dept-review', label: '跨部门审批', type: 'primary' as const }] : actions).map(
@@ -94,7 +93,7 @@ export function DetailSummaryBar({ ledger, busy = false }: DetailSummaryBarProps
         </Space>
       </div>
 
-      <div className="flex flex-wrap items-center gap-x-6 gap-y-1 border-t border-[var(--color-hairline)] pt-2 text-[13px]">
+      <div className="flex flex-wrap items-center gap-x-6 gap-y-1 border-t border-[var(--color-hairline)] pt-2 text-[length:var(--fs-body)]">
         <span className="text-[var(--color-slate)]">
           当前环节：
           <span className="font-medium text-[var(--color-ink)]">{ledger.current_step_label || '-'}</span>

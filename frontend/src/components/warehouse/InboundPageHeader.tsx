@@ -1,5 +1,4 @@
-import Link from 'next/link'
-import { Breadcrumb } from 'antd'
+import { PageHeader } from '@/components/ui'
 
 interface InboundPageHeaderProps {
   title: string
@@ -7,23 +6,21 @@ interface InboundPageHeaderProps {
 }
 
 /**
- * 入库管理四个子页共用的页头：面包屑 + 语义化 h1 + 说明。
- * 与质检「偏差台账」保持同一套页头结构（frontend/AGENTS.md「新增页面的步骤」要求独立 h1）。
+ * 入库管理四个子页共用的页头。
+ *
+ * 渲染委托 `components/ui/PageHeader`：面包屑由它写入全局面包屑上下文，
+ * 由 AppShell 统一渲染，页面内不再重复画一条面包屑；标题为真 `<h1>`。
  */
 export function InboundPageHeader({ title, description }: InboundPageHeaderProps) {
   return (
-    <header className="flex flex-col gap-2">
-      <Breadcrumb
-        items={[
-          { title: <Link href="/warehouse">仓储管理</Link> },
-          { title: <Link href="/warehouse/inbound/raw-materials">入库管理</Link> },
-          { title },
-        ]}
-      />
-      <div>
-        <h1 className="text-[22px] font-semibold text-[var(--color-ink)]">{title}</h1>
-        <p className="mt-1 text-[13px] text-[var(--color-slate)]">{description}</p>
-      </div>
-    </header>
+    <PageHeader
+      title={title}
+      subtitle={description}
+      breadcrumbs={[
+        { label: '仓储管理', href: '/warehouse' },
+        { label: '入库管理', href: '/warehouse/inbound/raw-materials' },
+        { label: title },
+      ]}
+    />
   )
 }

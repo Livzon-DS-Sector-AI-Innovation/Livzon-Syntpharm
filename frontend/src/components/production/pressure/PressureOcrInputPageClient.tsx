@@ -1,26 +1,19 @@
 'use client'
-import { formatError } from '@/lib/errors'
 
+import { useState } from 'react'
+import { Button, Input, InputNumber, Space, Spin, Steps, Upload } from 'antd'
+import { CameraOutlined, SendOutlined } from '@ant-design/icons'
+import {
+  DataTable,
+  PageContainer,
+  PageHeader,
+  SectionCard,
+  type DataTableColumn,
+} from '@/components/ui'
 import { useAppError } from '@/components/common/AppErrorProvider'
-import {
-  useState } from 'react'
-import {
-  Card,
-  Typography,
-  Upload,
-  Button,
-  Table,
-  InputNumber,
-  Input,
-  Space,
-  Spin,
-  Steps,
-} from 'antd'
-import {SendOutlined, CameraOutlined} from '@ant-design/icons'
+import { formatError } from '@/lib/errors'
 import { createOcrTask, submitOcrTaskResult } from '@/actions/pressure'
 import type { OcrResultRecord } from '@/types/pressure'
-
-const { Title, Text } = Typography
 
 export function PressureOcrInputPageClient() {
   const { message } = useAppError()
@@ -103,7 +96,7 @@ export function PressureOcrInputPageClient() {
     setEditableRecords(updated)
   }
 
-  const columns = [
+  const columns: DataTableColumn<OcrResultRecord>[] = [
     {
       title: '位点编号',
       key: 'point_id',
@@ -146,7 +139,7 @@ export function PressureOcrInputPageClient() {
       key: 'record_time',
       width: 170,
       render: (_: unknown, record: OcrResultRecord, index: number) => (
-        <Text>{editableRecords[index]?.record_time}</Text>
+        <span className="font-mono tabular-nums">{editableRecords[index]?.record_time}</span>
       ),
     },
     {
@@ -154,16 +147,16 @@ export function PressureOcrInputPageClient() {
       key: 'recorder',
       width: 100,
       render: (_: unknown, record: OcrResultRecord, index: number) => (
-        <Text>{editableRecords[index]?.recorder}</Text>
+        <span>{editableRecords[index]?.recorder}</span>
       ),
     },
   ]
 
   return (
-    <div className="space-y-4">
-      <Title level={4}>OCR 识别录入</Title>
+    <PageContainer variant="form">
+      <PageHeader title="OCR 识别录入" />
 
-      <Card variant="borderless" className="shadow-sm">
+      <SectionCard>
         <Steps
           current={currentStep}
           items={[
@@ -175,7 +168,7 @@ export function PressureOcrInputPageClient() {
         />
 
         {currentStep === 0 && (
-          <div className="text-center py-12">
+          <div className="py-12 text-center">
             {uploading ? (
               <Spin size="large" tip="正在识别中..." />
             ) : (
@@ -183,13 +176,13 @@ export function PressureOcrInputPageClient() {
                 accept="image/*"
                 showUploadList={false}
                 beforeUpload={handleUpload}
-                className="max-w-md mx-auto"
+                className="mx-auto max-w-md"
               >
-                <p className="text-4xl mb-4 text-[var(--color-primary)]">
+                <p className="mb-4 text-4xl text-[var(--brand-primary)]">
                   <CameraOutlined />
                 </p>
-                <p className="text-lg mb-2">点击或拖拽上传图片</p>
-                <p className="text-sm text-[var(--color-muted)]">
+                <p className="mb-2 text-lg">点击或拖拽上传图片</p>
+                <p className="text-sm text-[var(--text-tertiary)]">
                   支持 JPG、PNG 格式，系统将自动识别压差记录
                 </p>
               </Upload.Dragger>
@@ -199,8 +192,8 @@ export function PressureOcrInputPageClient() {
 
         {currentStep === 1 && (
           <div>
-            <div className="mb-4 flex justify-between items-center">
-              <Text>共识别到 {editableRecords.length} 条记录，请核对后提交</Text>
+            <div className="mb-4 flex items-center justify-between">
+              <span>共识别到 {editableRecords.length} 条记录，请核对后提交</span>
               <Space>
                 <Button onClick={handleReset}>重新上传</Button>
                 <Button
@@ -213,26 +206,29 @@ export function PressureOcrInputPageClient() {
                 </Button>
               </Space>
             </div>
-            <Table
+            <DataTable<OcrResultRecord>
+              tableId="production-pressure-ocr-result"
               columns={columns}
               dataSource={editableRecords}
               rowKey={(_, index) => String(index)}
               pagination={false}
-              size="small"
+              showTools={false}
+              sortMode="server"
+              columnFilterMode="manual"
             />
           </div>
         )}
 
         {currentStep === 2 && (
-          <div className="text-center py-12">
-            <p className="text-4xl mb-4 text-green-500">✓</p>
-            <p className="text-lg mb-4">提交成功！</p>
+          <div className="py-12 text-center">
+            <p className="mb-4 text-4xl text-[var(--ant-color-success)]">✓</p>
+            <p className="mb-4 text-lg">提交成功！</p>
             <Button type="primary" onClick={handleReset}>
               继续录入
             </Button>
           </div>
         )}
-      </Card>
-    </div>
+      </SectionCard>
+    </PageContainer>
   )
 }

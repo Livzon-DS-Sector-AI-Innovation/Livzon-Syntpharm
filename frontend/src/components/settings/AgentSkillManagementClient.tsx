@@ -24,7 +24,6 @@ import {
   Popconfirm,
   Select,
   Space,
-  Table,
   Tag,
   Typography,
 } from 'antd'
@@ -32,7 +31,6 @@ import {
   DeleteOutlined,
   EditOutlined,
   PlusOutlined,
-  ReloadOutlined,
 } from '@ant-design/icons'
 import {
   createAgentSkill,
@@ -45,7 +43,8 @@ import {
 import type { AgentSkill } from '@/types/agent-skills'
 import { usePermission } from '@/hooks/usePermission'
 import { PERM } from '@/lib/permissions/codes'
-import { SettingsListCard } from './SettingsListCard'
+import { DataTable, FieldHint, StatusBadge, type DataTableColumn } from '@/components/ui'
+import { ACCOUNT_STATUS } from './statusMeta'
 
 const { Text } = Typography
 const { TextArea } = Input
@@ -173,7 +172,7 @@ export default function AgentSkillManagementClient() {
       )
     : skills
 
-  const columns = [
+  const columns: DataTableColumn<AgentSkill>[] = [
     {
       title: 'Skill',
       key: 'skill',
@@ -181,7 +180,7 @@ export default function AgentSkillManagementClient() {
       render: (_: unknown, record: AgentSkill) => (
         <div>
           <div className="font-medium text-[var(--color-charcoal)]">{record.title}</div>
-          <Text className="text-[12px] text-[var(--color-steel)]">{record.name}</Text>
+          <Text className="text-[length:var(--fs-caption)] text-[var(--color-steel)]">{record.name}</Text>
         </div>
       ),
     },
@@ -189,11 +188,10 @@ export default function AgentSkillManagementClient() {
       title: '状态',
       dataIndex: 'status',
       width: 100,
-      render: (status: string) => (
-        <Tag color={status === 'active' ? 'success' : 'default'}>
-          {status === 'active' ? '启用' : '停用'}
-        </Tag>
-      ),
+      render: (status: string) => {
+        const meta = ACCOUNT_STATUS[status as keyof typeof ACCOUNT_STATUS]
+        return <StatusBadge tone={meta?.tone ?? 'neutral'}>{meta?.label ?? status}</StatusBadge>
+      },
     },
     {
       title: '类型',
@@ -259,50 +257,33 @@ export default function AgentSkillManagementClient() {
   return (
     <>
       <div className="mb-4">
-        <h2 className="m-0 text-[20px] font-semibold text-[var(--color-charcoal)]">
+        <h2 className="m-0 text-[length:var(--fs-title)] font-semibold text-[var(--color-charcoal)]">
           Livzon Skill 管理
         </h2>
-        <p className="m-0 mt-1 text-[13px] text-[var(--color-steel)]">
+        <FieldHint className="m-0 mt-1">
           管理助手渐进式披露的 Skill。普通用户只能使用，不能创建或修改。
-        </p>
+        </FieldHint>
       </div>
 
-      <SettingsListCard
-        toolbar={
-          <>
-            <div className="w-full sm:w-[240px]">
-              <Input.Search
-                allowClear
-                placeholder="搜索标题、名称、触发词"
-                style={{ width: '100%' }}
-                value={keyword}
-                onChange={(event) => setKeyword(event.target.value)}
-              />
-            </div>
-            <Button icon={<ReloadOutlined />} onClick={() => void refetchSkills()}>
-              刷新
+      <DataTable<AgentSkill>
+        tableId="settings-agent-skills"
+        columns={columns}
+        dataSource={visibleSkills}
+        rowKey="id"
+        loading={loading}
+        scroll={{ x: 1080 }}
+        search={{ value: keyword, onChange: setKeyword, placeholder: '搜索标题、名称、触发词' }}
+        onResetFilters={() => setKeyword('')}
+        onRefresh={() => void refetchSkills()}
+        toolbarExtra={
+          canManage ? (
+            <Button type="primary" icon={<PlusOutlined />} onClick={handleCreate}>
+              新建 Skill
             </Button>
-            {canManage && (
-              <Button type="primary" icon={<PlusOutlined />} onClick={handleCreate}>
-                新建 Skill
-              </Button>
-            )}
-          </>
+          ) : null
         }
-      >
-        <Table
-          columns={columns}
-          dataSource={visibleSkills}
-          rowKey="id"
-          loading={loading}
-          scroll={{ x: 1080 }}
-          pagination={{
-            pageSize: 20,
-            showSizeChanger: true,
-            showTotal: (t) => `共 ${t} 条`,
-          }}
-        />
-      </SettingsListCard>
+        pagination={{ pageSize: 20 }}
+      />
 
       <Modal
         title={editingSkill ? '编辑 Skill' : '新建 Skill'}

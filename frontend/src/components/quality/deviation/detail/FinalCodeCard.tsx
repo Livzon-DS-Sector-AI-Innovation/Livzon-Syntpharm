@@ -1,6 +1,7 @@
 'use client'
 
-import { Descriptions, Tag } from 'antd'
+import { Descriptions } from 'antd'
+import { FieldHint, StatusBadge } from '@/components/ui'
 import type { DeviationLedgerDetail } from '@/types/quality'
 import { SectionCard } from './SectionCard'
 import { isSectionVisible } from './detailSections'
@@ -20,18 +21,16 @@ export function FinalCodeCard({ ledger }: FinalCodeCardProps) {
     <SectionCard section="final-code" ledger={ledger}>
       <Descriptions size="small" column={{ xs: 1, sm: 2, md: 3 }} bordered>
         <Descriptions.Item label="最终编号">
-          <span className="font-mono text-[13px] font-semibold">{ledger.final_code ?? '-'}</span>
+          <span className="font-mono text-[length:var(--fs-body)] font-semibold">{ledger.final_code ?? '-'}</span>
         </Descriptions.Item>
         <Descriptions.Item label="当前状态">
-          <Tag color={ledger.status === 'closed' ? 'green' : 'default'}>{ledger.status_label}</Tag>
+          <StatusBadge tone={ledger.status === 'closed' ? 'success' : 'neutral'}>{ledger.status_label}</StatusBadge>
         </Descriptions.Item>
         <Descriptions.Item label="系统编号">
-          <span className="whitespace-nowrap font-mono text-[13px]">{ledger.code}</span>
+          <span className="whitespace-nowrap font-mono text-[length:var(--fs-body)]">{ledger.code}</span>
         </Descriptions.Item>
       </Descriptions>
-      <p className="mt-2 text-[12px] leading-4 text-[var(--color-stone)]">
-        质量负责人审核通过后，系统自动采用系统编号作为最终编号并关闭偏差，流程终结；第 8 个环节仅作留痕展示。
-      </p>
+      <FieldHint className="mt-2">审核通过后系统自动采用，本环节仅作留痕展示。</FieldHint>
     </SectionCard>
   )
 }

@@ -14,18 +14,17 @@ import {
   CheckCircleOutlined, CalendarOutlined,
   FileTextOutlined, AlertOutlined,
 } from '@ant-design/icons'
-import dynamic from 'next/dynamic'
 import dayjs from 'dayjs'
+import type { EChartsOption } from 'echarts'
 import Link from 'next/link'
 import {
   DashboardData, PriorityDocument,
   fetchDashboard,
 } from '@/lib/api/client/regulatory-tracker'
+import { EChart } from '@/components/ui/charts'
 import { RegistrationPageHeader } from './RegistrationPageHeader'
 import ui from './registration-ui.module.css'
 import { IconActivity, IconRefresh, IconWarn } from './RegistrationIcons'
-
-const ReactECharts = dynamic(() => import('echarts-for-react'), { ssr: false })
 
 // 影响等级 → 设计令牌标签类
 const IMPACT_TAG: Record<string, string> = {
@@ -78,7 +77,7 @@ export default function RegulationDashboardClient() {
 
   if (!data) return null
 
-  const trendOption = {
+  const trendOption: EChartsOption = {
     tooltip: { trigger: 'axis' as const },
     grid: { left: 40, right: 20, top: 20, bottom: 30 },
     xAxis: {
@@ -119,7 +118,7 @@ export default function RegulationDashboardClient() {
     .sort((a, b) => b[1] - a[1])
     .slice(0, 6)
 
-  const classOption = {
+  const classOption: EChartsOption = {
     tooltip: { trigger: 'axis' as const },
     grid: { left: 80, right: 20, top: 10, bottom: 30 },
     xAxis: {
@@ -358,7 +357,7 @@ export default function RegulationDashboardClient() {
               <div className={ui.panelTitle}>近 7 天新增趋势</div>
             </div>
             <div className="p-4">
-              <ReactECharts option={trendOption} style={{ height: 200 }} />
+              <EChart ariaLabel="近 7 天法规新增趋势" option={trendOption} height={200} />
             </div>
           </div>
           <div className={ui.panel}>
@@ -366,7 +365,7 @@ export default function RegulationDashboardClient() {
               <div className={ui.panelTitle}>分类分布</div>
             </div>
             <div className="p-4">
-              <ReactECharts option={classOption} style={{ height: 200 }} />
+              <EChart ariaLabel="法规分类分布" option={classOption} height={200} />
             </div>
           </div>
         </div>

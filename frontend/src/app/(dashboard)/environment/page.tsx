@@ -1,6 +1,7 @@
 import { fetchModuleInfo } from '@/lib/api/server/environment'
 import { loadPageData } from '@/lib/api/server/page-data'
 import { PageBoundary } from '@/components/common/PageBoundary'
+import { PageHeader } from '@/components/ui'
 
 export const dynamic = 'force-dynamic'
 
@@ -11,9 +12,7 @@ export default async function EnvironmentPage() {
 
   return (
     <div>
-      <h1 className="text-[22px] font-semibold text-[var(--color-charcoal)] mb-2">
-        环保管理
-      </h1>
+      <PageHeader title="环保管理" className="mb-2" />
       <PageBoundary result={result} level="block">
         {(moduleInfo) => (
           <div className="bg-white p-4 rounded shadow">

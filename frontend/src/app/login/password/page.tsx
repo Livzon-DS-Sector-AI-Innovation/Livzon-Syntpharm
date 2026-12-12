@@ -2,82 +2,71 @@
 
 import { useActionState } from "react"
 import Link from "next/link"
-import { Button, Card, Divider, Input, Typography } from "antd"
+import { Alert, Button, Card, Flex, Input, Typography } from "antd"
 import { LockOutlined, UserOutlined } from "@ant-design/icons"
 import { loginWithPassword } from "@/actions/auth"
+import { BrandMark } from "@/components/layout/BrandMark"
+import { ThemeSwitcher } from "@/components/layout/ThemeSwitcher"
 import type { LoginActionState } from "@/types/auth"
 
 const INITIAL_STATE: LoginActionState = {}
 
 /**
- * 账号密码登录页（独立页面）。
- *
- * 默认登录页 `/login` 只放飞书登录；本页是它的补充入口，
- * 底部提供「返回飞书登录」链接。
+ * 账号密码登录页（独立入口，Ant Design 原生卡片 + 表单控件）。
  */
 export default function PasswordLoginPage() {
   const [state, formAction, pending] = useActionState(loginWithPassword, INITIAL_STATE)
 
   return (
-    <div className="flex min-h-screen items-center justify-center bg-gray-50">
-      <Card className="w-full max-w-sm shadow-lg" variant="borderless">
-        <div className="mb-6 text-center">
-          <h1 className="sr-only">账号密码登录</h1>
-          <Typography.Title level={3} style={{ marginBottom: 4 }}>
+    <Flex
+      align="center"
+      justify="center"
+      style={{ minHeight: '100vh', padding: 24, position: 'relative' }}
+    >
+      <div style={{ position: 'absolute', right: 20, top: 20 }}>
+        <ThemeSwitcher variant="segmented" />
+      </div>
+
+      <Card style={{ width: '100%', maxWidth: 396 }} styles={{ body: { padding: 32 } }}>
+        <Flex vertical gap={16}>
+          <Flex justify="center">
+            <BrandMark asLink={false} size="hero" />
+          </Flex>
+
+          <Typography.Title level={1} style={{ margin: 0, textAlign: 'center' }}>
             账号密码登录
           </Typography.Title>
-          <Typography.Text type="secondary">
-            原料药制药厂综合业务管理系统
+
+          <form action={formAction}>
+            <Flex vertical gap={14}>
+              <Input
+                name="username"
+                size="large"
+                placeholder="账号 / 邮箱 / 手机号 / 工号"
+                prefix={<UserOutlined />}
+                autoComplete="username"
+                required
+              />
+              <Input.Password
+                name="password"
+                size="large"
+                placeholder="密码"
+                prefix={<LockOutlined />}
+                autoComplete="current-password"
+                required
+              />
+              {state.error && <Alert type="error" showIcon message={state.error} />}
+              <Button type="primary" size="large" block htmlType="submit" loading={pending}>
+                登录
+              </Button>
+            </Flex>
+          </form>
+
+          <Typography.Text type="secondary" style={{ textAlign: 'center' }}>
+            <Link href="/login">返回飞书登录</Link>
           </Typography.Text>
-        </div>
-
-        <form action={formAction}>
-          <div className="space-y-4">
-            <Input
-              name="username"
-              size="large"
-              placeholder="账号 / 邮箱 / 手机号 / 工号"
-              prefix={<UserOutlined className="text-[var(--color-stone)]" />}
-              autoComplete="username"
-              required
-            />
-            <Input.Password
-              name="password"
-              size="large"
-              placeholder="密码"
-              prefix={<LockOutlined className="text-[var(--color-stone)]" />}
-              autoComplete="current-password"
-              required
-            />
-            {state.error && (
-              <div className="rounded-md bg-red-50 p-2 text-[13px] text-red-600">
-                {state.error}
-              </div>
-            )}
-            <Button
-              type="primary"
-              size="large"
-              block
-              htmlType="submit"
-              loading={pending}
-              style={{ height: 44 }}
-            >
-              登录
-            </Button>
-          </div>
-        </form>
-
-        <Divider plain className="!my-5">
-          <span className="text-[12px] text-[var(--color-stone)]">或</span>
-        </Divider>
-
-        <Link
-          href="/login"
-          className="block text-center text-[13px] text-[var(--color-primary)] hover:underline"
-        >
-          返回飞书登录
-        </Link>
+        </Flex>
       </Card>
-    </div>
+    </Flex>
   )
 }

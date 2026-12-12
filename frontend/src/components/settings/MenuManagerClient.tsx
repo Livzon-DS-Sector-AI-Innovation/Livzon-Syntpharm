@@ -17,11 +17,10 @@ import {
   Select,
   Space,
   Switch,
-  Table,
   Tag,
   Typography,
 } from 'antd'
-import { CheckOutlined, EditOutlined, PlusOutlined, ReloadOutlined, SearchOutlined } from '@ant-design/icons'
+import { CheckOutlined, EditOutlined, PlusOutlined } from '@ant-design/icons'
 import { moduleMenus, type SubMenuItem } from '@/lib/menu-config'
 import { getMenuConfig, saveMenuConfig } from '@/actions/menu'
 import { fetchPermissions } from '@/actions/permission'
@@ -31,7 +30,8 @@ import { isKnownRoute } from '@/lib/navigation/known-routes'
 import type { CustomMenuItem, MenuConfigData, MenuItemOverride } from '@/types/menu-admin'
 import { usePermission } from '@/hooks/usePermission'
 import { PERM } from '@/lib/permissions/codes'
-import { SettingsListCard } from './SettingsListCard'
+import { DataTable, FieldHint, StatusBadge, type DataTableColumn } from '@/components/ui'
+import { MENU_VISIBILITY } from './statusMeta'
 
 const { Text } = Typography
 const SORT_STEP = 10
@@ -301,7 +301,7 @@ export default function MenuManagerClient() {
   const [createForm] = Form.useForm()
   const [editForm] = Form.useForm()
 
-  const { data: config, isLoading, isFetching, refetch } = useQuery({
+  const { data: config, isLoading, refetch } = useQuery({
     queryKey: ['menu-config'],
     queryFn: getMenuConfig,
   })
@@ -534,7 +534,7 @@ export default function MenuManagerClient() {
     await commit(next, '自定义菜单已删除')
   }
 
-  const columns = [
+  const columns: DataTableColumn<MenuRow>[] = [
     {
       title: '菜单项',
       key: 'label',
@@ -542,7 +542,7 @@ export default function MenuManagerClient() {
         <div className="flex items-center gap-2">
           <span className="font-medium text-[var(--color-charcoal)]">{row.label}</span>
           {!row.isCustom && row.label !== row.defaultLabel && (
-            <Text className="text-[12px] text-[var(--color-steel)]">（原名：{row.defaultLabel}）</Text>
+            <Text className="text-[length:var(--fs-caption)] text-[var(--color-steel)]">（原名：{row.defaultLabel}）</Text>
           )}
           {row.isCustom && <Tag color="blue">自定义</Tag>}
           {!row.isCustom && row.children && <Tag>分组</Tag>}
@@ -554,21 +554,24 @@ export default function MenuManagerClient() {
       key: 'path',
       width: 240,
       render: (_: unknown, row: MenuRow) => (
-        <Text className="text-[12px] text-[var(--color-steel)]">{row.path || row.key}</Text>
+        <Text className="text-[length:var(--fs-caption)] text-[var(--color-steel)]">{row.path || row.key}</Text>
       ),
     },
     {
       title: '显示',
       key: 'visible',
       width: 90,
-      render: (_: unknown, row: MenuRow) =>
-        row.visible ? <Tag color="success">显示</Tag> : <Tag>隐藏</Tag>,
+      render: (_: unknown, row: MenuRow) => {
+        const meta = MENU_VISIBILITY[row.visible ? 'visible' : 'hidden']
+        return <StatusBadge tone={meta.tone}>{meta.label}</StatusBadge>
+      },
     },
     {
       title: '排列权重',
       dataIndex: 'sort',
       width: 100,
       align: 'right' as const,
+      render: (value: number) => <span className="tabular-nums">{value}</span>,
     },
     {
       title: '可见范围',
@@ -584,7 +587,7 @@ export default function MenuManagerClient() {
             ))}
           </Space>
         ) : (
-          <Text className="text-[12px] text-[var(--color-steel)]">不限制</Text>
+          <Text className="text-[length:var(--fs-caption)] text-[var(--color-steel)]">不限制</Text>
         ),
     },
     // 操作列只在编辑模式出现
@@ -621,35 +624,33 @@ export default function MenuManagerClient() {
 
   return (
     <>
-      <p className="mb-3 text-[13px] text-[var(--color-steel)]">
+      <FieldHint className="mb-3">
         权重数字越小排越前；「显示」关掉后所有人（含超管）都看不到该项 —— 系统管理入口、系统设置与菜单管理本身受保护，不可隐藏。
         {mode === 'view' ? '点「编辑」后可逐项修改（改完立即生效）。' : '编辑模式下逐项修改，改完立即生效。'}
-      </p>
+      </FieldHint>
 
-      <SettingsListCard
-        toolbar={
+      <DataTable<MenuRow>
+        tableId="settings-menus"
+        rowKey="key"
+        columns={columns}
+        dataSource={visibleRows}
+        loading={isLoading}
+        // 菜单是层级结构，分页会把子项割到下一页，这里用检索 + 自动展开代替分页
+        pagination={false}
+        scroll={{ x: 1050 }}
+        search={{ value: keyword, onChange: setKeyword, placeholder: '搜索菜单名称、路径或权限码' }}
+        onResetFilters={() => setKeyword('')}
+        headerMeta={
+          keyword.trim() ? (
+            <span className="text-[length:var(--fs-caption)] text-[var(--color-steel)]">已按关键词过滤，命中项自动展开</span>
+          ) : undefined
+        }
+        onRefresh={() => {
+          setExpandedKeys([])
+          void refetch()
+        }}
+        toolbarExtra={
           <>
-            <Input
-              allowClear
-              prefix={<SearchOutlined className="text-[var(--color-stone)]" />}
-              placeholder="搜索菜单名称、路径或权限码"
-              value={keyword}
-              onChange={(event) => setKeyword(event.target.value)}
-              style={{ width: 280 }}
-            />
-            {keyword.trim() ? (
-              <span className="text-[12px] text-[var(--color-steel)]">已按关键词过滤，命中项自动展开</span>
-            ) : null}
-            <Button
-              icon={<ReloadOutlined />}
-              loading={isFetching}
-              onClick={() => {
-                setExpandedKeys([])
-                void refetch()
-              }}
-            >
-              刷新
-            </Button>
             {canManage && mode === 'edit' && (
               <Button
                 icon={<PlusOutlined />}
@@ -680,30 +681,20 @@ export default function MenuManagerClient() {
               ))}
           </>
         }
-      >
-        <Table
-          rowKey="key"
-          columns={columns}
-          dataSource={visibleRows}
-          loading={isLoading}
-          // 菜单是层级结构，分页会把子项割到下一页，这里用检索 + 自动展开代替分页
-          pagination={false}
-          scroll={{ x: 1050 }}
-          expandable={{
-            // 默认全部折叠；检索时自动展开命中路径，其余时间受控于用户点击
-            expandedRowKeys: keyword.trim() ? searchExpandedKeys : expandedKeys,
-            onExpandedRowsChange: (keys) => setExpandedKeys(keys.map(String)),
-            indentSize: 18,
-          }}
-          locale={{
-            emptyText: keyword.trim() ? (
-              <Empty image={Empty.PRESENTED_IMAGE_SIMPLE} description="没有匹配的菜单项，换个关键词试试" />
-            ) : (
-              <Empty image={Empty.PRESENTED_IMAGE_SIMPLE} description="暂无菜单配置" />
-            ),
-          }}
-        />
-      </SettingsListCard>
+        expandable={{
+          // 默认全部折叠；检索时自动展开命中路径，其余时间受控于用户点击
+          expandedRowKeys: keyword.trim() ? searchExpandedKeys : expandedKeys,
+          onExpandedRowsChange: (keys) => setExpandedKeys(keys.map(String)),
+          indentSize: 18,
+        }}
+        locale={{
+          emptyText: keyword.trim() ? (
+            <Empty image={Empty.PRESENTED_IMAGE_SIMPLE} description="没有匹配的菜单项，换个关键词试试" />
+          ) : (
+            <Empty image={Empty.PRESENTED_IMAGE_SIMPLE} description="暂无菜单配置" />
+          ),
+        }}
+      />
 
       {/* 行编辑：改完立即提交，无需全局保存 */}
       <Modal
@@ -771,7 +762,7 @@ export default function MenuManagerClient() {
               }
             />
           </Form.Item>
-          <Text className="text-[12px] text-[var(--color-steel)]">
+          <Text className="text-[length:var(--fs-caption)] text-[var(--color-steel)]">
             与代码默认一致（权重、权限都没改）时不会写入覆盖项，配置保持干净；改了即生效。
           </Text>
         </Form>

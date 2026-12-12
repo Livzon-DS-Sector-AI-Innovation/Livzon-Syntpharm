@@ -1,44 +1,36 @@
 'use client'
 
+import { StatusBadge as UiStatusBadge } from '@/components/ui'
+import type { StatusTone } from '@/lib/status'
 import { EquipmentStatus } from '@/types/equipment/generated-bridge'
 
 interface StatusBadgeProps {
   status: EquipmentStatus
 }
 
-const statusBadgeMap: Record<EquipmentStatus, { icon: string; color: string; bg: string; label: string }> = {
-  '在用':   { icon: '🟢', color: '#10b981', bg: '#d1fae5', label: '运行中' },
-  '备用':   { icon: '🔵', color: '#6366f1', bg: '#e0e7ff', label: '待命' },
-  '维修中': { icon: '🟠', color: '#f97316', bg: '#ffedd5', label: '维护' },
-  '停用':   { icon: '⚪', color: '#94a3b8', bg: '#f1f5f9', label: '离线' },
-  '报废':   { icon: '🔴', color: '#ef4444', bg: '#fee2e2', label: '已报废' },
+/**
+ * 设备状态徽标：保留设备域的展示文案，渲染统一委托 `components/ui/StatusBadge`。
+ * 颜色只走全站语义 tone，不再维护模块内色板（原 #10b981 / #6366f1 等硬编码）。
+ */
+const STATUS_META: Record<EquipmentStatus, { tone: StatusTone; icon: string; label: string }> = {
+  '在用': { tone: 'success', icon: '🟢', label: '运行中' },
+  '备用': { tone: 'info', icon: '🔵', label: '待命' },
+  '维修中': { tone: 'warning', icon: '🟠', label: '维护' },
+  '停用': { tone: 'neutral', icon: '⚪', label: '离线' },
+  '报废': { tone: 'error', icon: '🔴', label: '已报废' },
 }
 
 export function StatusBadge({ status }: StatusBadgeProps) {
-  const config = statusBadgeMap[status] || { 
-    icon: '⚪', 
-    color: '#94a3b8', 
-    bg: '#f1f5f9', 
-    label: status 
+  const meta = STATUS_META[status]
+
+  // 后端新增枚举值时兜底：不崩、不猜语义，直接展示原值
+  if (!meta) {
+    return <UiStatusBadge tone="neutral">⚪ {status}</UiStatusBadge>
   }
 
   return (
-    <span
-      style={{
-        display: 'inline-flex',
-        alignItems: 'center',
-        gap: 4,
-        padding: '4px 8px',
-        borderRadius: 12,
-        backgroundColor: config.bg,
-        color: config.color,
-        fontSize: 12,
-        fontWeight: 500,
-        whiteSpace: 'nowrap',
-      }}
-    >
-      <span>{config.icon}</span>
-      <span>{config.label}</span>
-    </span>
+    <UiStatusBadge tone={meta.tone}>
+      {meta.icon} {meta.label}
+    </UiStatusBadge>
   )
 }

@@ -1,4 +1,4 @@
-import type { components } from '@/types/generated/schema'
+import type { components, operations } from '@/types/generated/schema'
 
 export type RawMaterial = components['schemas']['RawMaterialResponse']
 export type RawMaterialListResponse = components['schemas']['RawMaterialListResponse']
@@ -61,3 +61,12 @@ export type MaterialMasterListResponse =
 export type MaterialOcrJobState = components['schemas']['MaterialOcrJobState']
 export type MaterialOcrResult = components['schemas']['MaterialOcrResultPayload']
 export type MaterialOcrAccepted = components['schemas']['AsyncJobAccepted']
+
+// ── 入库台账查询参数（从 OpenAPI 契约派生，两个台账的参数集不同）────────
+
+export type InboundRawMaterialQuery = NonNullable<
+  operations['list_inbound_raw_materials_api_v1_warehouse_inbound_raw_materials_get']['parameters']['query']
+>
+export type InboundTankerQuery = NonNullable<
+  operations['list_inbound_tankers_api_v1_warehouse_inbound_tankers_get']['parameters']['query']
+>

@@ -17,7 +17,7 @@
   --warn-50: #FCF3E3;
   --risk-600: #C03A2E;
   --risk-50: #FBEBE9;
-  --teal-600: #0E7490;
+  --teal-600: var(--brand-primary);
   --teal-50: #ECF9FC;
   --ink-1: #1F2333;
   --ink-2: #4D5266;

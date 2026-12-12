@@ -17,7 +17,6 @@ import {
   List,
   Space,
   Switch,
-  Tag,
 } from 'antd'
 import {
   ApiOutlined,
@@ -25,6 +24,8 @@ import {
   SafetyCertificateOutlined,
   SaveOutlined,
 } from '@ant-design/icons'
+import { FieldHint, StatusBadge } from '@/components/ui'
+import { DIAGNOSTIC_STATUS } from './statusMeta'
 import {
   getLivzonFeishuConfig,
   saveLivzonFeishuConfig,
@@ -39,12 +40,6 @@ import { usePermission } from '@/hooks/usePermission'
 import { PERM } from '@/lib/permissions/codes'
 
 type DiagnosticStep = NonNullable<FeishuDiagnosticResult['steps']>[number]
-
-const STATUS_COLOR: Record<string, string> = {
-  ok: 'success',
-  warning: 'warning',
-  error: 'error',
-}
 
 const DEFAULT_VALUES: FeishuConfigUpsert = {
   config_name: 'Livzon 助手飞书设置',
@@ -184,15 +179,15 @@ export default function FeishuSettingsClient() {
   }
 
   return (
-    <div className="settings-stagger max-w-[1120px]">
+    <div className="settings-stagger">
       <div className="mb-5">
-        <h2 className="m-0 text-[20px] font-semibold text-[var(--color-charcoal)]">
+        <h2 className="m-0 text-[length:var(--fs-title)] font-semibold text-[var(--color-charcoal)]">
           <SafetyCertificateOutlined className="mr-2" />
           Livzon 助手飞书设置
         </h2>
-        <p className="m-0 mt-1 text-[13px] text-[var(--color-steel)]">
+        <FieldHint className="m-0 mt-1">
           此配置仅用于 Livzon 助手通讯录同步和权限诊断，不影响仓储、安全、设备等模块的飞书应用配置。
-        </p>
+        </FieldHint>
       </div>
 
       <Alert
@@ -200,7 +195,7 @@ export default function FeishuSettingsClient() {
         type="info"
         showIcon
         title="仅针对 Livzon 助手"
-        description="这里保存的 App ID、App Secret 和卡片回调配置只会用于 Livzon 助手通讯录、消息发送和权限诊断，不影响其他模块。"
+        description={`这里保存的 App ID、App Secret 和卡片回调配置只会用于 Livzon 助手通讯录、消息发送和权限诊断，不影响其他模块。生产环境可配置 HTTP 回调地址：${config?.card_callback_url || '/api/v1/identity/feishu/card-callback'}；开发环境可在后端开启 LIVZON_FEISHU_CARD_CALLBACK_WS_ENABLED=true，并在飞书开放平台选择使用长连接接收回调。`}
       />
 
       <Card title="Livzon 助手专用飞书应用">
@@ -236,7 +231,7 @@ export default function FeishuSettingsClient() {
             }
             rules={[{ required: !configuredSecret, message: '请输入 App Secret' }]}
           >
-            <Input.Password placeholder={configuredSecret ? '留空则不修改' : '请输入 App Secret'} />
+            <Input.Password placeholder={configuredSecret ? '••••••••' : '请输入 App Secret'} />
           </Form.Item>
 
           <Space size="large" wrap align="start" className="w-full">
@@ -250,7 +245,7 @@ export default function FeishuSettingsClient() {
                   : 'HTTP 回调模式用于校验请求；长连接模式可留空。'
               }
             >
-              <Input.Password style={{ width: '100%' }} placeholder="留空则不修改" />
+              <Input.Password style={{ width: '100%' }} placeholder="••••••••" />
             </Form.Item>
 
             <Form.Item
@@ -263,17 +258,9 @@ export default function FeishuSettingsClient() {
                   : '可选。配置后后端会进行回调签名校验，密钥加密入库。'
               }
             >
-              <Input.Password style={{ width: '100%' }} placeholder="留空则不修改" />
+              <Input.Password style={{ width: '100%' }} placeholder="••••••••" />
             </Form.Item>
           </Space>
-
-          <Alert
-            className="mb-4"
-            type="warning"
-            showIcon
-            title="交互卡片回调方式"
-            description={`生产环境可配置 HTTP 回调地址：${config?.card_callback_url || '/api/v1/identity/feishu/card-callback'}；开发环境可在后端开启 LIVZON_FEISHU_CARD_CALLBACK_WS_ENABLED=true，并在飞书开放平台选择使用长连接接收回调。`}
-          />
 
           <Space size="large" wrap className="w-full">
             <Form.Item
@@ -329,9 +316,9 @@ export default function FeishuSettingsClient() {
           <Descriptions.Item label="最近诊断">
             {config?.last_diagnostic_status ? (
               <Space>
-                <Tag color={STATUS_COLOR[config.last_diagnostic_status] || 'default'}>
-                  {config.last_diagnostic_status}
-                </Tag>
+                <StatusBadge tone={DIAGNOSTIC_STATUS[config.last_diagnostic_status as keyof typeof DIAGNOSTIC_STATUS]?.tone ?? 'neutral'}>
+                  {DIAGNOSTIC_STATUS[config.last_diagnostic_status as keyof typeof DIAGNOSTIC_STATUS]?.label ?? config.last_diagnostic_status}
+                </StatusBadge>
                 <span>{config.last_diagnostic_message}</span>
               </Space>
             ) : (
@@ -356,7 +343,9 @@ export default function FeishuSettingsClient() {
                   <List.Item.Meta
                     title={
                       <Space>
-                        <Tag color={STATUS_COLOR[item.status] || 'default'}>{item.status}</Tag>
+                        <StatusBadge tone={DIAGNOSTIC_STATUS[item.status as keyof typeof DIAGNOSTIC_STATUS]?.tone ?? 'neutral'}>
+                          {DIAGNOSTIC_STATUS[item.status as keyof typeof DIAGNOSTIC_STATUS]?.label ?? item.status}
+                        </StatusBadge>
                         <span className="font-medium text-[var(--color-charcoal)]">{item.name}</span>
                       </Space>
                     }
@@ -364,7 +353,7 @@ export default function FeishuSettingsClient() {
                       <div>
                         <div>{item.message}</div>
                         {item.suggestion && (
-                          <span className="text-[12px] text-[var(--color-steel)]">
+                          <span className="text-[length:var(--fs-caption)] text-[var(--color-steel)]">
                             {item.suggestion}
                           </span>
                         )}

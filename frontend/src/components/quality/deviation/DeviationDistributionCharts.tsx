@@ -1,10 +1,11 @@
 'use client'
 
-import ReactECharts from 'echarts-for-react'
+import { EChart } from '@/components/ui/charts'
 import type { EChartsOption } from 'echarts'
 import { Empty } from 'antd'
 import type { DeviationLedgerStatistics } from '@/types/quality'
-import { DEVIATION_CHART_COLORS } from './constants'
+import { chartColorAt, SEMANTIC } from '@/lib/design'
+import { deviationStatusMeta } from './status'
 
 interface DeviationDistributionChartsProps {
   statistics: DeviationLedgerStatistics | null
@@ -21,11 +22,11 @@ export function DeviationDistributionCharts({ statistics }: DeviationDistributio
   const statuses = statistics?.status_distribution ?? []
 
   return (
-    <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
+    <div className="grid grid-cols-1 gap-4 xl:grid-cols-2">
       <section className={CARD_CLASS}>
         <header className="mb-3">
-          <h2 className="text-[15px] font-semibold text-[var(--color-ink)]">部门分布</h2>
-          <p className="mt-1 text-[12px] text-[var(--color-stone)]">按发生部门统计偏差数量，取前 {MAX_DEPARTMENT_BARS} 个部门</p>
+          <h2 className="text-[length:var(--fs-title)] font-semibold text-[var(--color-ink)]">部门分布</h2>
+          <p className="mt-1 text-[length:var(--fs-caption)] text-[var(--color-stone)]">按发生部门统计偏差数量，取前 {MAX_DEPARTMENT_BARS} 个部门</p>
         </header>
         {departments.length === 0 ? (
           <div className="flex h-[300px] items-center justify-center">
@@ -40,8 +41,8 @@ export function DeviationDistributionCharts({ statistics }: DeviationDistributio
 
       <section className={CARD_CLASS}>
         <header className="mb-3">
-          <h2 className="text-[15px] font-semibold text-[var(--color-ink)]">状态分布</h2>
-          <p className="mt-1 text-[12px] text-[var(--color-stone)]">按当前所处环节统计，含已关闭与已取消</p>
+          <h2 className="text-[length:var(--fs-title)] font-semibold text-[var(--color-ink)]">状态分布</h2>
+          <p className="mt-1 text-[length:var(--fs-caption)] text-[var(--color-stone)]">按当前所处环节统计，含已关闭与已取消</p>
         </header>
         {statuses.length === 0 ? (
           <div className="flex h-[300px] items-center justify-center">
@@ -49,7 +50,12 @@ export function DeviationDistributionCharts({ statistics }: DeviationDistributio
           </div>
         ) : (
           <StatusDonutChart
-            data={statuses.map((item) => ({ name: item.label, value: item.count }))}
+            data={statuses.map((item) => {
+              const meta = deviationStatusMeta(item.status)
+              // brand 不在语义色板里（状态字典也用不到），统一回落 info
+              const tone = meta.tone === 'brand' ? 'info' : meta.tone
+              return { name: item.label, value: item.count, tone }
+            })}
           />
         )}
       </section>
@@ -96,7 +102,7 @@ function DepartmentBarChart({ data }: { data: { name: string; value: number }[] 
           value: item.value,
           itemStyle: {
             borderRadius: [0, 4, 4, 0],
-            color: DEVIATION_CHART_COLORS[(data.length - 1 - index) % DEVIATION_CHART_COLORS.length],
+            color: chartColorAt(data.length - 1 - index),
           },
         })),
         barMaxWidth: 18,
@@ -108,12 +114,17 @@ function DepartmentBarChart({ data }: { data: { name: string; value: number }[] 
   // 部门条数越多越高，避免 10 条时挤在 300px 内
   const height = Math.max(300, data.length * 34)
 
-  return <ReactECharts option={option} style={{ height }} opts={{ renderer: 'svg' }} notMerge />
+  return <EChart ariaLabel="偏差按部门分布" option={option} height={height} />
 }
 
-function StatusDonutChart({ data }: { data: { name: string; value: number }[] }) {
+function StatusDonutChart({
+  data,
+}: {
+  data: { name: string; value: number; tone: keyof typeof SEMANTIC }[]
+}) {
   const option: EChartsOption = {
-    color: DEVIATION_CHART_COLORS,
+    // 与状态徽标同源：按语义色着色，避免同一状态在图上是紫、在标签上是橙
+    color: data.map((item) => SEMANTIC[item.tone].base),
     tooltip: {
       trigger: 'item',
       formatter: '{b}<br/>偏差数 <strong>{c}</strong> 条（{d}%）',
@@ -142,5 +153,5 @@ function StatusDonutChart({ data }: { data: { name: string; value: number }[] })
     ],
   }
 
-  return <ReactECharts option={option} style={{ height: 320 }} opts={{ renderer: 'svg' }} notMerge />
+  return <EChart ariaLabel="偏差按状态分布" option={option} height={320} />
 }

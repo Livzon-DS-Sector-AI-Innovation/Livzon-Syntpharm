@@ -7,6 +7,7 @@ import { useMemo,
 import {
   Button,
   DatePicker,
+  Descriptions,
   Form,
   Input,
   Select,
@@ -15,6 +16,7 @@ import {
 import dayjs from 'dayjs'
 import { updateDeviationLedger } from '@/actions/quality'
 import { PersonMultiSelect } from '@/components/common/PersonSelect'
+import { FieldHint } from '@/components/ui'
 import { toPersonIds } from '@/lib/utils/form-person'
 import {
   CrossDeptReviewerFields,
@@ -83,13 +85,18 @@ export function BasicInfoCard({
     return map
   }, [ledger.handlers, ledger.cross_dept_reviewers])
 
-  // 快照与已选 UUID 同序：表单值变化后重新按 id 取名，避免删人后姓名错位
-  const handlerIds = Form.useWatch<string[]>('handler_ids', form) ?? []
+  // 快照与已选 UUID 同序：表单值变化后重新按 id 取名，避免删人后姓名错位。
+  // useWatch 首帧读不到 initialValues，回落到单据自带的 handler_ids，避免把 UUID 当姓名渲染。
+  const watchedHandlerIds = Form.useWatch<string[]>('handler_ids', form)
+  const handlerIds = watchedHandlerIds ?? ((ledger.handler_ids ?? []) as string[])
   const handlerLabels = handlerIds.map((id) => personSnapshots.get(id)?.name ?? '未知人员')
   const handlerAvatars = handlerIds.map((id) => personSnapshots.get(id)?.avatar ?? null)
 
   // pending_investigation 环节（上报人∪调查人）可动态增删改跨部门名单，其余字段后端锁定
   const canEditCrossDeptOnly = !ledger.editable && Boolean(ledger.can_edit_cross_dept)
+  // 基础字段是否可编辑：不可编辑时用 Descriptions 展示，避免 disabled 输入框看起来仍可填写
+  const editable = Boolean(ledger.editable)
+  const showCrossDeptEditor = editable || Boolean(ledger.can_edit_cross_dept)
 
   const handleSave = async () => {
     const values = await form.validateFields()
@@ -127,6 +134,15 @@ export function BasicInfoCard({
     }
   }
 
+  // 完全只读：基础信息与跨部门名单都用描述列表呈现，不渲染 disabled 表单控件
+  if (!showCrossDeptEditor) {
+    return (
+      <SectionCard section="basic-info" ledger={ledger}>
+        <ReadOnlyBasicInfo ledger={ledger} />
+      </SectionCard>
+    )
+  }
+
   return (
     <SectionCard
       section="basic-info"
@@ -157,6 +173,8 @@ export function BasicInfoCard({
           cross_dept_reviewers: (ledger.cross_dept_reviewers ?? []) as BasicFormValues['cross_dept_reviewers'],
         }}
       >
+        {editable ? (
+          <>
         <Form.Item name="title" label="偏差名称" rules={[{ required: true, message: '请填写偏差名称' }]}>
           <Input maxLength={500} showCount />
         </Form.Item>
@@ -173,7 +191,7 @@ export function BasicInfoCard({
             <DatePicker className="w-full" />
           </Form.Item>
           <Form.Item name="discovery_time" label="发现时间">
-            <Input placeholder="如 14:30" maxLength={20} />
+            <Input placeholder="例：14:30" maxLength={20} />
           </Form.Item>
           <Form.Item name="discovery_location" label="发现地点">
             <Input maxLength={255} />
@@ -190,12 +208,7 @@ export function BasicInfoCard({
           <Input.TextArea rows={4} maxLength={4000} showCount />
         </Form.Item>
 
-        <Form.Item
-          name="handler_ids"
-          label="调查人"
-          extra="调查人收到调查任务，可为多人"
-          normalize={toPersonIds}
-        >
+        <Form.Item name="handler_ids" label="调查人" normalize={toPersonIds}>
           <PersonMultiSelect
             placeholder="搜索姓名选择调查人，可多选"
             labels={handlerLabels}
@@ -203,13 +216,13 @@ export function BasicInfoCard({
             feishuBoundOnly={false}
           />
         </Form.Item>
+          </>
+        ) : (
+          <ReadOnlyBasicInfo ledger={ledger} bare />
+        )}
 
-        <div className={canEditCrossDeptOnly ? 'rounded-lg border border-[var(--color-hairline)] bg-[var(--color-surface-soft)] p-3' : undefined}>
-          {canEditCrossDeptOnly && (
-            <p className="mb-2 text-xs text-[var(--color-slate)]">
-              调查环节中仅可维护跨部门会签名单（部门 + 调查人 + 部门负责人）；已通过的行在保存后保持通过状态。
-            </p>
-          )}
+        <div className={canEditCrossDeptOnly ? 'rounded-lg bg-[var(--color-surface-soft)] p-4' : undefined}>
+          {canEditCrossDeptOnly && <FieldHint className="mb-2">本环节仅可维护跨部门会签名单；已通过的行保存后保持通过。</FieldHint>}
           <Form.Item
             name="needs_cross_dept_review"
             label="是否需要跨部门审核"
@@ -230,5 +243,68 @@ export function BasicInfoCard({
         </div>
       </Form>
     </SectionCard>
+  )
+}
+
+/**
+ * 只读基础信息：用 Descriptions 呈现，替代 disabled 表单控件（避免「看起来还能编辑」）。
+ * bare=true 时只渲染基础字段，跨部门名单交给下方可编辑区块。
+ */
+function ReadOnlyBasicInfo({ ledger, bare = false }: { ledger: DeviationLedgerDetail; bare?: boolean }) {
+  const handlerNames = (ledger.handler_ids ?? [])
+    .map((id) => (ledger.handlers ?? []).find((person) => person.id === id)?.name)
+    .filter((name): name is string => Boolean(name))
+  const crossDeptRows = bare ? [] : (ledger.cross_dept_reviewers ?? [])
+
+  return (
+    <div className="flex flex-col gap-3">
+      <Descriptions
+        size="small"
+        column={{ xs: 1, sm: 1, md: 2 }}
+        items={[
+          { key: 'title', label: '偏差名称', children: ledger.title, span: 2 },
+          { key: 'department', label: '发生部门', children: ledger.department },
+          { key: 'discovery_date', label: '发现日期', children: ledger.discovery_date || '-' },
+          { key: 'discovery_time', label: '发现时间', children: ledger.discovery_time || '-' },
+          { key: 'discovery_location', label: '发现地点', children: ledger.discovery_location || '-' },
+          { key: 'affected_items', label: '涉及物料', children: ledger.affected_items || '-' },
+          { key: 'batch_number', label: '涉及批次', children: ledger.batch_number || '-' },
+          {
+            key: 'handlers',
+            label: '调查人',
+            span: 2,
+            children: handlerNames.length ? handlerNames.join('、') : '-',
+          },
+          {
+            key: 'description',
+            label: '偏差描述',
+            span: 2,
+            children: (
+              <span className="whitespace-pre-wrap break-words">{ledger.description || '-'}</span>
+            ),
+          },
+        ]}
+      />
+      {crossDeptRows.length > 0 && (
+        <div className="rounded-lg bg-[var(--color-surface-soft)] p-4">
+          <p className="mb-2 text-[length:var(--fs-body)] font-medium text-[var(--color-ink)]">跨部门会签</p>
+          <ul className="flex flex-col gap-1.5">
+            {crossDeptRows.map((row, index) => (
+              <li key={`${row.department}-${index}`} className="text-[length:var(--fs-body)] leading-5 text-[var(--color-slate)]">
+                <span className="font-medium text-[var(--color-ink)]">{row.department}</span>
+                {' · 调查人：'}
+                {(row.investigator_names ?? []).length > 0
+                  ? (row.investigator_names ?? []).join('、')
+                  : '未指定'}
+                {' · 负责人：'}
+                {row.dept_head_name || '未指定'}
+                {' · '}
+                {row.review_state === 'approved' ? '已通过' : '待审核'}
+              </li>
+            ))}
+          </ul>
+        </div>
+      )}
+    </div>
   )
 }

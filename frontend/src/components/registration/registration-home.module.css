@@ -9,7 +9,7 @@
   /* 继承注册模块设计令牌（--brand/--info/--ok/--warn/--risk/--ink/--line/--bg 等） */
   composes: tokenScope from './registration-ui.module.css';
   /* 功能识别色（仅作功能卡识别，不作状态语义） */
-  --teal-600: #0E7490;
+  --teal-600: var(--brand-primary);
   --teal-50: #ECF9FC;
   --pink-600: #BE185D;
   --pink-50: #FDF0F6;

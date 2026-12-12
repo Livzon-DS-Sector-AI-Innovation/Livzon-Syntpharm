@@ -15,9 +15,11 @@ import type {
   WarehouseFeishuTableBatchEnablePayload,
   WarehouseFeishuTableSyncResult,
   WarehouseFeishuWsStatus,
+  InboundRawMaterialQuery,
   InboundRecord,
   InboundRecordListResponse,
   InboundSyncLog,
+  InboundTankerQuery,
   MaterialMaster,
   MaterialMasterListResponse,
   MaterialMasterUpsert,
@@ -38,12 +40,9 @@ export async function fetchModuleInfo(): Promise<{
   name: string
   description: string
 }> {
-  return unwrapResponse(await apiFetch<{
-    code: number
-    data: { code: string; name: string; description: string }
-    message?: string
-    meta?: unknown
-  }>(BASE))
+  return unwrapResponse(
+    await apiFetch<ApiResponse<{ code: string; name: string; description: string }>>(BASE),
+  )
 }
 
 export async function fetchRawMaterials(): Promise<RawMaterial[]> {
@@ -59,7 +58,7 @@ export async function fetchProducts(): Promise<ProductInventory[]> {
 }
 
 export async function fetchWarehouseFeishuConfig(): Promise<WarehouseFeishuConfig> {
-  return unwrapResponse(await apiFetch<{ code: number; data: WarehouseFeishuConfig; message?: string; meta?: unknown }>(`${BASE}/feishu-config`))
+  return unwrapResponse(await apiFetch<ApiResponse<WarehouseFeishuConfig>>(`${BASE}/feishu-config`))
 }
 
 export async function fetchWarehouseFeishuTables(): Promise<WarehouseFeishuTable[]> {
@@ -76,7 +75,7 @@ export async function fetchWarehouseFeishuTablesByParams(params?: {
   if (params?.keyword) search.set('keyword', params.keyword)
   if (params?.enabled !== undefined) search.set('enabled', String(params.enabled))
   const suffix = search.toString() ? `?${search.toString()}` : ''
-  return unwrapResponse(await apiFetch<{ code: number; data: WarehouseFeishuTable[]; message?: string; meta?: unknown }>(`${BASE}/feishu/tables${suffix}`)) || []
+  return unwrapResponse(await apiFetch<ApiResponse<WarehouseFeishuTable[]>>(`${BASE}/feishu/tables${suffix}`)) || []
 }
 
 export async function fetchWarehouseFeishuDomainRecords(
@@ -100,7 +99,11 @@ export async function fetchWarehouseFeishuDomainRecords(
   if (params?.page) search.set('page', String(params.page))
   if (params?.page_size) search.set('page_size', String(params.page_size))
   const suffix = search.toString() ? `?${search.toString()}` : ''
-  return unwrapResponse(await apiFetch<{ code: number; data: WarehouseFeishuRawRecordData; message?: string; meta?: unknown }>(`${BASE}/feishu/domains/${businessDomain}/records${suffix}`))
+  return unwrapResponse(
+    await apiFetch<ApiResponse<WarehouseFeishuRawRecordData>>(
+      `${BASE}/feishu/domains/${businessDomain}/records${suffix}`,
+    ),
+  )
 }
 
 export async function fetchWarehouseFeishuTableRecords(
@@ -122,11 +125,17 @@ export async function fetchWarehouseFeishuTableRecords(
   if (params?.page) search.set('page', String(params.page))
   if (params?.page_size) search.set('page_size', String(params.page_size))
   const suffix = search.toString() ? `?${search.toString()}` : ''
-  return unwrapResponse(await apiFetch<{ code: number; data: WarehouseFeishuRawRecordData; message?: string; meta?: unknown }>(`${BASE}/feishu/tables/${tableId}/records${suffix}`))
+  return unwrapResponse(
+    await apiFetch<ApiResponse<WarehouseFeishuRawRecordData>>(
+      `${BASE}/feishu/tables/${tableId}/records${suffix}`,
+    ),
+  )
 }
 
 export async function fetchWarehouseFeishuWsStatus(): Promise<WarehouseFeishuWsStatus> {
-  return unwrapResponse(await apiFetch<{ code: number; data: WarehouseFeishuWsStatus; message?: string; meta?: unknown }>(`${BASE}/feishu/ws/status`))
+  return unwrapResponse(
+    await apiFetch<ApiResponse<WarehouseFeishuWsStatus>>(`${BASE}/feishu/ws/status`),
+  )
 }
 
 export async function saveWarehouseFeishuConfig(
@@ -209,18 +218,7 @@ export async function restartWarehouseFeishuWs(
 // ── 原料入库自动化（一期）─────────────────────────────────────────────
 
 
-export interface InboundRecordQuery {
-  keyword?: string
-  batch_no?: string
-  material_name?: string
-  vehicle_no?: string
-  start_date?: string
-  end_date?: string
-  page?: number
-  page_size?: number
-}
-
-function buildInboundQuery(params?: InboundRecordQuery): string {
+function buildInboundQuery<T extends object>(params?: T): string {
   const search = new URLSearchParams()
   Object.entries(params ?? {}).forEach(([key, value]) => {
     if (value !== undefined && value !== null && value !== '') {
@@ -232,7 +230,7 @@ function buildInboundQuery(params?: InboundRecordQuery): string {
 }
 
 export async function fetchInboundRawMaterials(
-  params?: InboundRecordQuery,
+  params?: InboundRawMaterialQuery,
 ): Promise<{ items: InboundRecord[]; total: number }> {
   const response = await apiFetch<InboundRecordListResponse>(
     `${BASE}/inbound/raw-materials${buildInboundQuery(params)}`,
@@ -244,7 +242,7 @@ export async function fetchInboundRawMaterials(
 }
 
 export async function fetchInboundTankers(
-  params?: InboundRecordQuery,
+  params?: InboundTankerQuery,
 ): Promise<{ items: TankerInboundRecord[]; total: number }> {
   const response = await apiFetch<TankerRecordListResponse>(
     `${BASE}/inbound/tankers${buildInboundQuery(params)}`,
@@ -290,9 +288,7 @@ export async function triggerFeishuToInbound(
 export async function fetchTankerRules(): Promise<TankerMaterialRule[]> {
   return (
     unwrapResponse(
-      await apiFetch<{ code: number; data: TankerMaterialRule[]; message?: string; meta?: unknown }>(
-        `${BASE}/inbound/tanker-rules`,
-      ),
+      await apiFetch<ApiResponse<TankerMaterialRule[]>>(`${BASE}/inbound/tanker-rules`),
     ) ?? []
   )
 }

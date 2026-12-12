@@ -15,30 +15,46 @@ import { UserOutlined } from '@ant-design/icons'
  * - 底色由姓名 hash 决定（纯函数），同一姓名永远同色，SSR/CSR 渲染一致。
  */
 
-/** 6 色姓名色板（取自设计 token 派生色，同一姓名恒定同色）。 */
-const AVATAR_COLORS = ['#5645d4', '#7b3ff2', '#dd5b00', '#0075de', '#1aae39', '#2a9d99']
+/** 姓名色板槽位数（与 globals.css 的 `--avatar-bg-1..6` 一一对应）。 */
+const AVATAR_SLOTS = 6
 
-/** 按姓名算兜底色（纯函数，禁止随机，避免 hydration 不一致）。 */
-export function avatarColorOf(name?: string | null): string {
+/** 按姓名算色板槽位（纯函数，禁止随机，避免 hydration 不一致）。 */
+function avatarSlotOf(name?: string | null): number {
   const text = (name ?? '').trim()
-  if (!text) return AVATAR_COLORS[0]
+  if (!text) return 0
   let hash = 0
   for (let i = 0; i < text.length; i++) {
     hash = text.charCodeAt(i) + ((hash << 5) - hash)
   }
-  return AVATAR_COLORS[Math.abs(hash) % AVATAR_COLORS.length]
+  return Math.abs(hash) % AVATAR_SLOTS
 }
 
-/** 姓名首字：中文取前 2 字，英文取首尾单词首字母；空姓名返回空串（由图标兜底）。 */
-export function initialsOf(name?: string | null): string {
+/** 按姓名算兜底底色（返回语义 CSS 变量，随亮/暗模式联动）。 */
+export function avatarColorOf(name?: string | null): string {
+  return `var(--avatar-bg-${avatarSlotOf(name) + 1})`
+}
+
+/** 与底色配套的前景色（暗色模式下为浅色字）。 */
+export function avatarForegroundOf(name?: string | null): string {
+  return `var(--avatar-fg-${avatarSlotOf(name) + 1})`
+}
+
+/**
+ * 姓名首字：中文取前 N 字，英文多词取首尾单词首字母；空姓名返回空串（由图标兜底）。
+ *
+ * `maxChars` 默认 2。小尺寸圆（<22px）必须传 1：字号下限 10px 时两个中文字
+ * 宽 20px 已超过圆直径，会逐字换行、显示成竖排（偏差流程右栏 18px 实测）。
+ */
+export function initialsOf(name?: string | null, maxChars = 2): string {
   const text = (name ?? '').trim()
   if (!text) return ''
-  if (/[\u4e00-\u9fa5]/.test(text)) return text.slice(0, 2)
+  const limit = Math.max(1, maxChars)
+  if (/[\u4e00-\u9fa5]/.test(text)) return text.slice(0, limit)
   const parts = text.split(/\s+/)
   if (parts.length >= 2) {
-    return (parts[0][0] + parts[parts.length - 1][0]).toUpperCase()
+    return (parts[0][0] + parts[parts.length - 1][0]).slice(0, limit).toUpperCase()
   }
-  return text.slice(0, 2).toUpperCase()
+  return text.slice(0, limit).toUpperCase()
 }
 
 export interface UserAvatarProps {
@@ -53,8 +69,40 @@ export interface UserAvatarProps {
 }
 
 export function UserAvatar({ name, src, size = 28, className, style }: UserAvatarProps) {
-  const initials = initialsOf(name)
   const numericSize = typeof size === 'number' ? size : undefined
+  // 直径 <22 时只放 1 个字：字号下限 10px，两个中文字宽 20px 会撑破圆、逐字换行
+  const maxChars = numericSize !== undefined && numericSize < 22 ? 1 : 2
+  const initials = initialsOf(name, maxChars)
+
+  // 无头像时自绘首字圆圈：antd Avatar 的首字要等组件挂载后才把 opacity 从 0 改成 1，
+  // 首屏会只显示纯色圆点（偏差台账实测约 5s）。自绘版本首帧即完整，视觉与 antd 兜底一致。
+  // 非数值 size（small/default/large 或响应式对象）仍交给 antd，避免尺寸语义丢失。
+  if (!src && numericSize) {
+    return (
+      <span
+        className={className}
+        style={{
+          display: 'inline-flex',
+          alignItems: 'center',
+          justifyContent: 'center',
+          width: numericSize,
+          height: numericSize,
+          borderRadius: '50%',
+          backgroundColor: avatarColorOf(name),
+          color: avatarForegroundOf(name),
+          fontSize: Math.max(10, Math.round(numericSize * 0.4)),
+          fontWeight: 600,
+          lineHeight: 1,
+          whiteSpace: 'nowrap',
+          flexShrink: 0,
+          verticalAlign: 'middle',
+          ...style,
+        }}
+      >
+        {initials || <UserOutlined />}
+      </span>
+    )
+  }
 
   return (
     <Avatar
@@ -63,6 +111,7 @@ export function UserAvatar({ name, src, size = 28, className, style }: UserAvata
       className={className}
       style={{
         backgroundColor: avatarColorOf(name),
+        color: avatarForegroundOf(name),
         flexShrink: 0,
         fontWeight: 600,
         fontSize: numericSize ? Math.max(10, Math.round(numericSize * 0.4)) : undefined,
@@ -107,9 +156,9 @@ export function UserLabel({
     <span className={['inline-flex min-w-0 items-center gap-2', className].filter(Boolean).join(' ')} style={style}>
       <UserAvatar name={text} src={src} size={avatarSize} />
       <span className="min-w-0 leading-tight">
-        <span className="block truncate text-[13px] text-[var(--color-ink)]">{text ?? fallback}</span>
+        <span className="block truncate text-sm font-medium text-[var(--color-text-primary)]">{text ?? fallback}</span>
         {secondary ? (
-          <span className="block truncate text-[12px] text-[var(--color-steel)]">{secondary}</span>
+          <span className="block truncate text-xs text-[var(--color-text-secondary)]">{secondary}</span>
         ) : null}
       </span>
     </span>

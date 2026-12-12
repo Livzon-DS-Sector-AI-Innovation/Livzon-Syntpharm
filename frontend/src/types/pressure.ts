@@ -39,11 +39,8 @@ export enum DataSource {
   OCR = 'ocr',
 }
 
-export const AUDIT_STATUS_OPTIONS = [
-  { value: AuditStatus.PENDING, label: '待审核', color: 'warning' },
-  { value: AuditStatus.APPROVED, label: '已通过', color: 'success' },
-  { value: AuditStatus.REJECTED, label: '已驳回', color: 'error' },
-]
+// 审核状态的唯一来源是 `@/lib/production/status-map` 的 `PRESSURE_AUDIT_STATUS`，
+// 本文件不再承载颜色（DESIGN §9.2：字典只有一处定义）。
 
 // ============ Interfaces ============
 

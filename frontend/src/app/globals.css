@@ -1,8 +1,11 @@
 @import url('https://fonts.googleapis.com/css2?family=Manrope:wght@500;600;700;800&display=swap');
 @import "tailwindcss";
-@import "antd/dist/reset.css";
 
-/* CPV 设计稿：数字用 Manrope + 等宽数字，卡片入场动画 riseIn */
+/* Tailwind CSS v4：dark:* 工具类绑定三态主题开关（跟随系统 / 浅色 / 深色） */
+@custom-variant dark (&:where([data-theme="dark"], [data-theme="dark"] *, .dark, .dark *));
+
+/* CPV 设计稿：数字用 Manrope + 等宽数字，卡片入场动画 riseIn
+   （uat 侧 quality CPV 页面在用，合并时保留） */
 .cpv-num {
   font-family: "Manrope", "Inter", "PingFang SC", "Microsoft YaHei", system-ui, sans-serif;
   font-variant-numeric: tabular-nums;
@@ -23,904 +26,843 @@
   animation: cpvRiseIn 0.45s cubic-bezier(0.22, 0.8, 0.3, 1) both;
 }
 
+/* 同一选择器、声明在后，无需 !important 即可覆盖（DESIGN.md §12 第 6 条禁 !important） */
 @media (prefers-reduced-motion: reduce) {
   .cpv-rise {
-    animation-duration: 0.01ms !important;
-  }
-}
-
-:root {
-  /* Brand & Primary */
-  --color-primary: #5645d4;
-  --color-primary-pressed: #4534b3;
-  --color-primary-deep: #3a2a99;
-  --color-on-primary: #ffffff;
-  --color-brand-navy: #0a1530;
-  --color-brand-navy-deep: #070f24;
-  --color-brand-navy-mid: #1a2a52;
-
-  /* Surface */
-  --color-canvas: #ffffff;
-  --color-surface: #f6f5f4;
-  --color-surface-soft: #fafaf9;
-  --color-hairline: #e5e3df;
-  --color-hairline-soft: #ede9e4;
-  --color-hairline-strong: #c8c4be;
-
-  /* Text */
-  --color-ink-deep: #000000;
-  --color-ink: #1a1a1a;
-  --color-charcoal: #37352f;
-  --color-slate: #5d5b54;
-  --color-steel: #787671;
-  --color-stone: #a4a097;
-  --color-muted: #bbb8b1;
-  --color-on-dark: #ffffff;
-  --color-on-dark-muted: #a4a097;
-
-  /* Semantic */
-  --color-success: #1aae39;
-  --color-warning: #dd5b00;
-  --color-error: #e03131;
-
-  /* Border Radius */
-  --rounded-xs: 4px;
-  --rounded-sm: 6px;
-  --rounded-md: 8px;
-  --rounded-lg: 12px;
-  --rounded-xl: 16px;
-  --rounded-xxl: 20px;
-  --rounded-xxxl: 24px;
-  --rounded-full: 9999px;
-}
-
-@theme inline {
-  --color-primary: var(--color-primary);
-  --color-primary-pressed: var(--color-primary-pressed);
-  --color-primary-deep: var(--color-primary-deep);
-  --color-on-primary: var(--color-on-primary);
-  --color-brand-navy: var(--color-brand-navy);
-  --color-brand-navy-deep: var(--color-brand-navy-deep);
-  --color-brand-navy-mid: var(--color-brand-navy-mid);
-  --color-canvas: var(--color-canvas);
-  --color-surface: var(--color-surface);
-  --color-surface-soft: var(--color-surface-soft);
-  --color-hairline: var(--color-hairline);
-  --color-hairline-soft: var(--color-hairline-soft);
-  --color-hairline-strong: var(--color-hairline-strong);
-  --color-ink-deep: var(--color-ink-deep);
-  --color-ink: var(--color-ink);
-  --color-charcoal: var(--color-charcoal);
-  --color-slate: var(--color-slate);
-  --color-steel: var(--color-steel);
-  --color-stone: var(--color-stone);
-  --color-muted: var(--color-muted);
-  --color-on-dark: var(--color-on-dark);
-  --color-on-dark-muted: var(--color-on-dark-muted);
-  --color-success: var(--color-success);
-  --color-warning: var(--color-warning);
-  --color-error: var(--color-error);
-  --font-sans: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
-}
-
-body {
-  background: var(--color-surface);
-  color: var(--color-ink);
-  font-family: var(--font-sans), "PingFang SC", "Microsoft YaHei", -apple-system, system-ui, sans-serif;
-}
-
-/* Sidebar Menu Styles - Following DESIGN.md */
-.sidebar-menu.ant-menu {
-  background: transparent;
-}
-
-.sidebar-menu.ant-menu .ant-menu-item {
-  font-size: 14px;
-  font-weight: 500;
-  line-height: 1.50;
-  color: var(--color-charcoal);
-  border-radius: 8px;
-  margin-inline: 8px;
-  margin-block: 2px;
-  padding-inline: 12px;
-  height: 36px;
-}
-
-.sidebar-menu.ant-menu .ant-menu-item:hover {
-  background-color: var(--color-surface);
-  color: var(--color-ink);
-}
-
-.sidebar-menu.ant-menu .ant-menu-item-selected {
-  background-color: rgba(86, 69, 212, 0.06);
-  color: var(--color-primary);
-  font-weight: 500;
-}
-
-.sidebar-menu.ant-menu .ant-menu-item-selected::after {
-  display: none;
-}
-
-.sidebar-menu.ant-menu .ant-menu-submenu-title {
-  font-size: 14px;
-  font-weight: 500;
-  line-height: 1.50;
-  color: var(--color-charcoal);
-  border-radius: 8px;
-  margin-inline: 8px;
-  margin-block: 2px;
-  padding-inline: 12px;
-  height: 36px;
-}
-
-.sidebar-menu.ant-menu .ant-menu-submenu-title:hover {
-  background-color: var(--color-surface);
-  color: var(--color-ink);
-}
-
-.sidebar-menu.ant-menu .ant-menu-submenu .ant-menu-item {
-  font-size: 14px;
-  font-weight: 500;
-  line-height: 1.50;
-  color: var(--color-charcoal);
-  border-radius: 8px;
-  margin-inline: 8px;
-  margin-block: 2px;
-  padding-inline: 12px;
-  height: 36px;
-}
-
-/* Ant Design 全局样式覆盖 - 符合 DESIGN.md */
-
-/* 表格样式 */
-.ant-table {
-  border-radius: 12px;
-  overflow: hidden;
-}
-
-.ant-table-thead > tr > th,
-.ant-table-thead > tr > td {
-  background: #ffffff;
-  color: #5d5b54;
-  font-weight: 500;
-  font-size: 13px;
-  border-bottom: 1px solid #ede9e4;
-  padding: 6px 12px !important;
-}
-
-.ant-table-tbody > tr > td {
-  border-bottom: 1px solid #f0eeec;
-  padding: 4px 12px !important;
-  font-size: 13px;
-  line-height: 1.4;
-}
-
-.ant-table-tbody > tr:hover > td {
-  background: #f6f5f4;
-}
-
-/* small size 进一步压缩 */
-.ant-table-small .ant-table-thead > tr > th,
-.ant-table-small .ant-table-thead > tr > td {
-  padding: 4px 8px !important;
-  font-size: 12px;
-}
-
-.ant-table-small .ant-table-tbody > tr > td {
-  padding: 3px 8px !important;
-  font-size: 12px;
-}
-
-/* 分页样式 */
-.ant-pagination-item {
-  border-radius: 8px;
-}
-
-.ant-pagination-item-active {
-  background: #5645d4;
-  border-color: #5645d4;
-}
-
-/* 标签页样式 */
-.ant-tabs-tab {
-  font-size: 14px;
-  font-weight: 500;
-  color: #787671;
-}
-
-.ant-tabs-tab-active .ant-tabs-tab-btn {
-  color: #1a1a1a;
-  font-weight: 500;
-}
-
-.ant-tabs-ink-bar {
-  background: #1a1a1a;
-}
-
-/* 树样式 */
-.ant-tree-title {
-  font-size: 14px;
-}
-
-.ant-tree-treenode-selected .ant-tree-title {
-  color: #5645d4;
-}
-
-/* 抽屉样式 */
-.ant-drawer-header {
-  border-bottom: 1px solid #e5e3df;
-}
-
-.ant-drawer-title {
-  font-size: 18px;
-  font-weight: 600;
-  color: #1a1a1a;
-}
-
-/* 表单样式 */
-.ant-form-item-label > label {
-  font-size: 14px;
-  font-weight: 500;
-  color: #1a1a1a;
-}
-
-/* 按钮样式 */
-.ant-btn-primary {
-  background: #5645d4;
-  border-color: #5645d4;
-  box-shadow: none;
-}
-
-.ant-btn-primary:hover {
-  background: #6b5ddb;
-  border-color: #6b5ddb;
-}
-
-.ant-btn-primary:active {
-  background: #4534b3;
-  border-color: #4534b3;
-}
-
-/* 卡片样式 */
-.ant-card {
-  border-radius: 12px;
-  border: 1px solid #e5e3df;
-}
-
-.ant-card-hoverable:hover {
-  border-color: #b8adeb;
-  box-shadow: 0 4px 12px 0 rgba(15, 15, 15, 0.08);
-}
-
-/* 空状态样式 */
-.ant-empty-description {
-  color: #787671;
-  font-size: 14px;
-}
-
-/* 表格固定列样式 */
-.ant-table-cell-fix-left,
-.ant-table-cell-fix-right {
-  background: #ffffff !important;
-}
-
-.ant-table-cell-fix-left::after,
-.ant-table-cell-fix-right::after {
-  content: '';
-  position: absolute;
-  top: 0;
-  bottom: 0;
-  width: 20px;
-  pointer-events: none;
-  transition: box-shadow 0.3s;
-}
-
-.ant-table-cell-fix-left::after {
-  right: -20px;
-  box-shadow: inset 6px 0 8px -3px rgba(0, 0, 0, 0.05);
-}
-
-.ant-table-cell-fix-right::after {
-  left: -20px;
-  box-shadow: inset -6px 0 8px -3px rgba(0, 0, 0, 0.05);
-}
-
-.ant-table-ping-left .ant-table-cell-fix-left::after {
-  box-shadow: inset 6px 0 8px -3px rgba(0, 0, 0, 0.1);
-}
-
-.ant-table-ping-right .ant-table-cell-fix-right::after {
-  box-shadow: inset -6px 0 8px -3px rgba(0, 0, 0, 0.1);
-}
-
-/* 表格滚动条样式 */
-.ant-table-content {
-  scrollbar-width: thin;
-  scrollbar-color: #c8c4be transparent;
-}
-
-.ant-table-content::-webkit-scrollbar {
-  height: 6px;
-  width: 6px;
-}
-
-.ant-table-content::-webkit-scrollbar-track {
-  background: transparent;
-}
-
-.ant-table-content::-webkit-scrollbar-thumb {
-  background-color: #c8c4be;
-  border-radius: 3px;
-}
-
-.ant-table-content::-webkit-scrollbar-thumb:hover {
-  background-color: #a4a097;
-}
-
-.agent-markdown p {
-  margin: 0 0 8px;
-  max-width: 72ch;
-}
-
-.agent-assistant-bubble {
-  animation: agent-bubble-in 180ms cubic-bezier(0.22, 1, 0.36, 1);
-}
-
-.agent-markdown-streaming {
-  position: relative;
-}
-
-.agent-markdown-streaming::after {
-  position: absolute;
-  inset: 0;
-  pointer-events: none;
-  border-radius: 10px;
-  background: linear-gradient(90deg, transparent, rgba(86, 69, 212, 0.05), transparent);
-  content: "";
-  opacity: 0;
-  animation: agent-stream-sheen 220ms cubic-bezier(0.22, 1, 0.36, 1);
-}
-
-.agent-stream-cursor {
-  display: inline-block;
-  width: 2px;
-  height: 15px;
-  margin-left: 2px;
-  transform: translateY(2px);
-  border-radius: 2px;
-  background: #5645d4;
-  animation: agent-cursor-blink 900ms ease-in-out infinite;
-}
-
-.agent-thinking-dots {
-  display: inline-flex;
-  min-height: 20px;
-  align-items: center;
-  gap: 5px;
-}
-
-.agent-thinking-dots span {
-  width: 6px;
-  height: 6px;
-  border-radius: 9999px;
-  background: #a4a097;
-  animation: agent-thinking-dot 900ms ease-in-out infinite;
-}
-
-.agent-thinking-dots span:nth-child(2) {
-  animation-delay: 120ms;
-}
-
-.agent-thinking-dots span:nth-child(3) {
-  animation-delay: 240ms;
-}
-
-.agent-markdown p:last-child {
-  margin-bottom: 0;
-}
-
-.agent-markdown ul,
-.agent-markdown ol {
-  margin: 6px 0;
-  padding-left: 18px;
-}
-
-.agent-table-scroll {
-  width: 100%;
-  max-width: 100%;
-  margin: 10px 0;
-  overflow-x: auto;
-  overflow-y: hidden;
-  border: 1px solid #e5e3df;
-  border-radius: 8px;
-  background: #ffffff;
-  scrollbar-width: thin;
-  scrollbar-color: #c8c4be transparent;
-}
-
-.agent-table-scroll::-webkit-scrollbar {
-  height: 6px;
-}
-
-.agent-table-scroll::-webkit-scrollbar-track {
-  background: transparent;
-}
-
-.agent-table-scroll::-webkit-scrollbar-thumb {
-  background-color: #c8c4be;
-  border-radius: 9999px;
-}
-
-.agent-markdown table {
-  min-width: 760px;
-  width: 100%;
-  max-width: none;
-  table-layout: fixed;
-  border-collapse: collapse;
-  margin: 0;
-  font-size: 12px;
-  line-height: 1.55;
-}
-
-.agent-markdown th,
-.agent-markdown td {
-  border: 0;
-  border-bottom: 1px solid #ede9e4;
-  border-right: 1px solid #ede9e4;
-  padding: 8px 10px;
-  text-align: left;
-  vertical-align: top;
-  color: #37352f;
-  white-space: normal;
-  overflow-wrap: anywhere;
-  word-break: break-word;
-}
-
-.agent-markdown th:last-child,
-.agent-markdown td:last-child {
-  border-right: 0;
-}
-
-.agent-markdown tbody tr:last-child td {
-  border-bottom: 0;
-}
-
-.agent-markdown th {
-  position: sticky;
-  top: 0;
-  z-index: 1;
-  background: #f7f5f2;
-  color: #5d5b54;
-  font-weight: 600;
-  white-space: nowrap;
-}
-
-.agent-markdown tbody tr:nth-child(even) td {
-  background: #fafaf9;
-}
-
-.agent-markdown td:nth-child(1),
-.agent-markdown th:nth-child(1) {
-  width: 76px;
-}
-
-.agent-markdown td:nth-child(2),
-.agent-markdown th:nth-child(2) {
-  width: 148px;
-}
-
-.agent-markdown td:nth-child(3),
-.agent-markdown th:nth-child(3) {
-  width: 280px;
-}
-
-.agent-markdown td:nth-child(n+4),
-.agent-markdown th:nth-child(n+4) {
-  width: 160px;
-}
-
-.agent-markdown td:has(strong) {
-  color: #1a1a1a;
-}
-
-.agent-markdown strong {
-  font-weight: 650;
-  color: #1a1a1a;
-}
-
-.agent-business-panel {
-  margin: 10px 0;
-  overflow: hidden;
-  border: 1px solid #e5e3df;
-  border-radius: 10px;
-  background: #ffffff;
-}
-
-.agent-business-panel-head {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px;
-  padding: 8px 10px;
-  border-bottom: 1px solid #ede9e4;
-  background: #fafaf9;
-  color: #5d5b54;
-  font-size: 12px;
-  font-weight: 600;
-}
-
-.agent-business-kv-list {
-  display: grid;
-  gap: 0;
-}
-
-.agent-business-kv {
-  display: grid;
-  grid-template-columns: 92px minmax(0, 1fr);
-  gap: 10px;
-  padding: 9px 10px;
-  border-bottom: 1px solid #f0eeec;
-}
-
-.agent-business-kv:last-child {
-  border-bottom: 0;
-}
-
-.agent-business-label {
-  min-width: 0;
-  color: #787671;
-  font-size: 12px;
-  font-weight: 500;
-  line-height: 1.5;
-}
-
-.agent-business-value {
-  min-width: 0;
-  color: #1a1a1a;
-  font-size: 13px;
-  line-height: 1.55;
-  overflow-wrap: anywhere;
-}
-
-.agent-business-card-list {
-  display: grid;
-  gap: 8px;
-  padding: 10px;
-}
-
-.agent-business-card {
-  border: 1px solid #ede9e4;
-  border-radius: 8px;
-  background: #ffffff;
-}
-
-.agent-business-card-title {
-  padding: 8px 10px 6px;
-  color: #1a1a1a;
-  font-size: 13px;
-  font-weight: 650;
-  line-height: 1.45;
-}
-
-.agent-business-fields {
-  display: grid;
-  gap: 0;
-  padding: 0 10px 8px;
-}
-
-.agent-business-field {
-  display: grid;
-  grid-template-columns: 80px minmax(0, 1fr);
-  gap: 8px;
-  padding: 5px 0;
-  border-top: 1px solid #f4f2ef;
-}
-
-.agent-business-details {
-  min-width: 0;
-}
-
-.agent-business-details summary {
-  display: flex;
-  cursor: pointer;
-  list-style: none;
-  align-items: center;
-  justify-content: space-between;
-  gap: 8px;
-  color: #37352f;
-}
-
-.agent-business-details summary::-webkit-details-marker {
-  display: none;
-}
-
-.agent-business-details-action {
-  flex: 0 0 auto;
-  border: 1px solid #e5e3df;
-  border-radius: 6px;
-  padding: 1px 6px;
-  color: #5645d4;
-  font-size: 11px;
-  font-weight: 600;
-  line-height: 1.6;
-}
-
-.agent-business-details-body {
-  margin-top: 7px;
-  border-radius: 8px;
-  background: #fafaf9;
-  padding: 8px 10px;
-  color: #37352f;
-}
-
-.agent-business-details-body ul,
-.agent-business-details-body ol {
-  margin: 0;
-  padding-left: 18px;
-}
-
-.agent-business-more {
-  width: calc(100% - 20px);
-  min-height: 32px;
-  margin: 0 10px 10px;
-  border: 1px solid #d8d2ef;
-  border-radius: 8px;
-  background: #f7f5ff;
-  color: #5645d4;
-  font-size: 13px;
-  font-weight: 600;
-  cursor: pointer;
-}
-
-.agent-business-more:hover {
-  background: #f0edff;
-}
-
-@media (max-width: 480px) {
-  .agent-business-kv,
-  .agent-business-field {
-    grid-template-columns: 1fr;
-    gap: 3px;
-  }
-}
-
-@keyframes agent-bubble-in {
-  from {
-    opacity: 0;
-    transform: translateY(4px);
-  }
-  to {
-    opacity: 1;
-    transform: translateY(0);
-  }
-}
-
-@keyframes agent-stream-sheen {
-  from {
-    opacity: 0.8;
-  }
-  to {
-    opacity: 0;
-  }
-}
-
-@keyframes agent-cursor-blink {
-  0%,
-  46% {
-    opacity: 1;
-  }
-  47%,
-  100% {
-    opacity: 0.25;
-  }
-}
-
-@keyframes agent-thinking-dot {
-  0%,
-  100% {
-    opacity: 0.35;
-    transform: translateY(0);
-  }
-  45% {
-    opacity: 1;
-    transform: translateY(-2px);
+    animation-duration: 0.01ms;
   }
 }
 
 /* ============================================================
-   Settings 统一规范（系统管理）
-   作用域：.settings-scope —— 由 settings 各页面容器承载，
-   antd 组件作为后代被统一覆盖；不污染其他业务模块。
-   配套：.settings-enter（页面入场）/ .settings-stagger（卡片阶梯入场）
+   全站视觉 = Ant Design 6 算法 + lib/design 的品牌/语义/中性令牌
+   （令牌经根 Providers 的 ConfigProvider 注入，见 frontend/DESIGN.md §3.8）。
+   本文件只保留：
+   1. 页面基线（背景、标题层级、横向溢出防护）
+   2. 兼容别名 —— 把历史代码里的令牌名指向 antd 6 输出的 CSS 变量
+      （--ant-* 由 antd CSS-in-JS 在运行时注册，随亮/暗算法自动翻转）
+   3. 规范新增的标量（--space-*）与图表数据色（--chart-*）
+
+   兼容别名只减不增：模块级样式清理完成后，逐步删除对应条目。
+
+   作用域必须同时包含 :root 与 :where(.ant-app)：
+   antd 6 的 --ant-* 令牌只写在 .ant-app（及组件自身）上，SSR HTML 里
+   <html> 上没有这些变量。若别名只声明在 :root，首次绘制时 var(--ant-*)
+   解析失败 → 别名变成 guaranteed-invalid 并继承给全站，卡片丢底色/描边，
+   要等 Providers 的 AntdCssVarBridge 在 hydration 后把变量抄到 :root 才恢复，
+   表现为「先显示一个样、加载完才变正确」。声明在 .ant-app 上则首帧即可解析，
+   亮/暗随 antd 算法自动翻转；:root 那份继续由 Bridge 补齐，覆盖 portal。
    ============================================================ */
+:root,
+:where(.ant-app) {
+  /* 品牌徽标（丽珠蓝 × 丽珠红，与登录页品牌画布一致） */
+  --logo-blue: #0d6ec8;
+  --logo-red: #d92d3a;
+  --logo-blue-on-dark: #4aa8ff;
+  --logo-red-on-dark: #ff5260;
 
-/* ---- 动效令牌 ---- */
-@keyframes settings-page-enter {
-  from {
-    opacity: 0;
-    transform: translateY(6px);
-  }
-  to {
-    opacity: 1;
-    transform: translateY(0);
-  }
+  /* 文字 */
+  --text-primary: var(--ant-color-text);
+  /* 仅白卡/白底内可用的次级文字（画布上不达标，规范禁止用于画布） */
+  --text-secondary-on-surface: #627486;
+  --text-secondary: var(--ant-color-text-secondary);
+  --text-tertiary: var(--ant-color-text-tertiary);
+  --text-disabled: var(--ant-color-text-disabled);
+  --color-text-primary: var(--ant-color-text);
+  --color-text-secondary: var(--ant-color-text-secondary);
+  --color-text-tertiary: var(--ant-color-text-tertiary);
+  --color-ink-deep: var(--ant-color-text);
+  --color-ink: var(--ant-color-text);
+  --color-charcoal: var(--ant-color-text);
+  --color-slate: var(--ant-color-text-secondary);
+  --color-steel: var(--ant-color-text-secondary);
+  --color-stone: var(--ant-color-text-tertiary);
+  --color-muted: var(--ant-color-text-quaternary);
+  --ink: var(--ant-color-text);
+  --ink-2: var(--ant-color-text-secondary);
+  --ink-3: var(--ant-color-text-tertiary);
+
+  /* 表面与边框 */
+  --bg-canvas: var(--ant-color-bg-layout);
+  --bg-surface: var(--ant-color-bg-container);
+  /* 侧栏底：与画布同档（NEUTRAL.canvas #F3F5F7），靠 1px 边框与内容区分隔 */
+  --bg-sidebar: var(--ant-color-bg-layout);
+  --bg-elevated: var(--ant-color-bg-elevated);
+  --bg-subtle: var(--ant-color-fill-quaternary);
+  --bg-hover: var(--ant-color-fill-secondary);
+  --color-bg-surface: var(--ant-color-bg-container);
+  --color-bg-canvas: var(--ant-color-bg-layout);
+  --color-bg-subtle: var(--ant-color-fill-quaternary);
+  --color-canvas: var(--ant-color-bg-container);
+  --color-surface: var(--ant-color-bg-layout);
+  --color-surface-soft: var(--ant-color-fill-quaternary);
+  --color-fill: var(--ant-color-fill-tertiary);
+  --border-default: var(--ant-color-border-secondary);
+  --border-subtle: var(--ant-color-border-secondary);
+  --border-control: var(--ant-color-border);
+  --border-control-hover: var(--ant-color-primary-hover);
+  --color-border: var(--ant-color-border-secondary);
+  --color-hairline: var(--ant-color-border-secondary);
+  --color-hairline-soft: var(--ant-color-border-secondary);
+  --color-hairline-strong: var(--ant-color-border);
+  --line: var(--ant-color-border-secondary);
+  --hairline: var(--ant-color-border-secondary);
+
+  /* 品牌（antd 默认蓝） */
+  --brand-primary: var(--ant-color-primary);
+  --brand-hover: var(--ant-color-primary-hover);
+  --brand-active: var(--ant-color-primary-active);
+  --brand-deep: var(--ant-color-primary-active);
+  --brand-tint: var(--ant-color-primary-bg);
+  --brand-tint-hover: var(--ant-color-primary-bg-hover);
+  --brand-border-tint: var(--ant-color-primary-border);
+  --brand-ring: var(--ant-color-primary-border);
+  --brand-glow: var(--ant-color-primary-border);
+  --brand-on-primary: var(--ant-color-text-light-solid);
+  --brand-border: var(--ant-color-border);
+  --brand-50: var(--ant-color-primary-bg);
+  --brand-500: var(--ant-color-primary);
+  --brand-600: var(--ant-color-primary-active);
+  /*
+    页头色带用色（DESIGN.md §3.3「页头 tint / 渐变浅端」）。
+    不写死 #E2F5FC / #F3FCFF：由主色按固定比例混白派生，换主色时自动跟随，
+    同时避免在 globals.css 新增硬编码色值（design-gate 的 color 规则）。
+  */
+  --brand-header-tint: color-mix(in srgb, var(--brand-primary) 9%, white);
+  --brand-grad-end: color-mix(in srgb, var(--brand-primary) 4%, white);
+  /* 侧栏当前项 3px 指示条：同色相两档渐变，不使用品牌红（红在本系统专表错误） */
+  --brand-indicator-gradient: linear-gradient(180deg, var(--brand-primary) 0%, var(--brand-active) 100%);
+  --accent-primary: var(--ant-color-primary);
+  --color-primary: var(--ant-color-primary);
+  --color-primary-pressed: var(--ant-color-primary-active);
+  --color-primary-deep: var(--ant-color-primary-active);
+
+  /* 品牌强调红（历史入口，统一指向 antd 错误色） */
+  --brand-crimson: var(--ant-color-error);
+  --brand-crimson-tint: var(--ant-color-error-bg);
+  --brand-crimson-border-tint: var(--ant-color-error-border);
+
+  /* 语义色 */
+  --sem-success: var(--ant-color-success);
+  --sem-success-bg: var(--ant-color-success-bg);
+  --sem-success-bd: var(--ant-color-success-border);
+  --sem-warning: var(--ant-color-warning);
+  --sem-warning-bg: var(--ant-color-warning-bg);
+  --sem-warning-bd: var(--ant-color-warning-border);
+  --sem-error: var(--ant-color-error);
+  --sem-error-bg: var(--ant-color-error-bg);
+  --sem-error-bd: var(--ant-color-error-border);
+  --sem-info: var(--ant-color-info);
+  --sem-info-bg: var(--ant-color-info-bg);
+  --sem-info-bd: var(--ant-color-info-border);
+  --sem-neutral: var(--ant-color-text-secondary);
+  --sem-neutral-bg: var(--ant-color-fill-quaternary);
+  --sem-neutral-bd: var(--ant-color-border-secondary);
+  --color-success: var(--ant-color-success);
+  --color-warning: var(--ant-color-warning);
+  --color-error: var(--ant-color-error);
+  --color-brand-green: var(--ant-color-success);
+  --color-brand-orange: var(--ant-orange);
+  --info-600: var(--ant-color-info);
+  --info-50: var(--ant-color-info-bg);
+  --ok-600: var(--ant-color-success);
+  --ok-50: var(--ant-color-success-bg);
+  --warn-600: var(--ant-color-warning);
+  --warn-50: var(--ant-color-warning-bg);
+  --risk-600: var(--ant-color-error);
+  --risk-50: var(--ant-color-error-bg);
+  --red: var(--ant-color-error);
+  --red-bg: var(--ant-color-error-bg);
+  --red-border: var(--ant-color-error-border);
+  --teal-600: var(--ant-cyan);
+  --teal-50: var(--ant-cyan-1);
+  --violet-600: var(--ant-purple);
+  --violet-50: var(--ant-purple-1);
+
+  /* 姓名头像兜底色板已迁至 lib/design/avatar.css（DESIGN.md §3.9），此处不再维护 */
+
+  /* 设备 / 仪器等模块遗留前缀 */
+  --ins-bg: var(--ant-color-bg-container);
+  --ins-border: var(--ant-color-border-secondary);
+  --ins-primary: var(--ant-color-primary);
+  --ins-primary-bg: var(--ant-color-primary-bg);
+  --ins-success: var(--ant-color-success);
+  --ins-success-bg: var(--ant-color-success-bg);
+  --ins-warning: var(--ant-color-warning);
+  --ins-warning-bg: var(--ant-color-warning-bg);
+  --ins-danger: var(--ant-color-error);
+  --ins-danger-bg: var(--ant-color-error-bg);
+  --ins-text: var(--ant-color-text);
+  --ins-text-light: var(--ant-color-text-tertiary);
+  --ins-text-secondary: var(--ant-color-text-secondary);
+  --ins-shadow-sm: var(--ant-box-shadow-tertiary);
+  --ins-shadow-md: var(--ant-box-shadow-secondary);
+  --ins-shadow-lg: var(--ant-box-shadow);
+  --ins-card-radius: var(--ant-border-radius-lg);
+
+  /* 圆角 / 阴影 / 字体 / 动效 */
+  --radius-panel: var(--ant-border-radius-lg);
+  --radius-ctrl: var(--ant-border-radius);
+  --radius-sm: var(--ant-border-radius-sm);
+  /* 页头色带专用档（DESIGN.md §7：圆角五档，14 只给 band 页头，不得他用） */
+  --radius-header: 14px;
+  --rounded-md: var(--ant-border-radius);
+  --shadow-panel: var(--ant-box-shadow-card);
+  --shadow-hover: var(--ant-box-shadow-secondary);
+  --shadow-float: var(--ant-box-shadow);
+  --fs-display: var(--ant-font-size-heading-1);
+  --fs-page: var(--ant-font-size-heading-3);
+  /* 色带页头标题档（28px）：仅 PageHeader variant="band" 使用 */
+  --fs-page-band: 28px;
+  --fs-dialog: var(--ant-font-size-xl);
+  --fs-card-title: var(--ant-font-size-lg);
+  --fs-title: var(--ant-font-size-lg);
+  --fs-body: var(--ant-font-size);
+  --fs-sub: var(--ant-font-size);
+  --fs-caption: var(--ant-font-size-sm);
+  --fs-micro: var(--ant-font-size-sm);
+  --fs-metric: var(--ant-font-size-heading-3);
+  --font-sans: var(--ant-font-family);
+  --font-mono: var(--ant-font-family-code);
+  --ease-out-expo: var(--ant-motion-ease-out);
+  --ease-spring-subtle: cubic-bezier(0.34, 1.32, 0.64, 1);
+  --dur-fast: 130ms;
+  --dur-base: 180ms;
+  --brand-dual-gradient: linear-gradient(90deg, var(--ant-color-primary) 0%, var(--ant-color-primary-active) 55%, var(--ant-color-error) 100%);
+
+  /* 间距阶梯（frontend/DESIGN.md §3.7，与 src/lib/design/tokens.ts 的 SPACE 同源） */
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-5: 20px;
+  --space-6: 24px;
+  --space-8: 32px;
+  --space-10: 40px;
+
+  /* 图表数据色板（DESIGN.md §3.5，与 src/lib/design/colors.ts 的 CHART_SERIES 同源）
+     独立于品牌色与语义色：距品牌色最小感知距离 0.114，距任一语义色最小 0.10 */
+  --chart-1: #547ecd;
+  --chart-2: #ca7e31;
+  --chart-3: #835bae;
+  --chart-4: #00976d;
+  --chart-5: #d46565;
+  --chart-6: #539fa3;
+  --chart-7: #a85a99;
+  --chart-8: #a2933b;
+  --chart-9: #3e4348;
+  --chart-10: #8d9195;
 }
 
-@keyframes settings-item-enter {
-  from {
-    opacity: 0;
-    transform: translateY(8px);
-  }
-  to {
-    opacity: 1;
-    transform: translateY(0);
-  }
+/* Tailwind 主题映射：仅保留仍在使用的工具类（border-primary/70） */
+@theme inline {
+  --color-primary: var(--ant-color-primary);
+  --shadow-panel: var(--ant-box-shadow-card);
 }
 
-.settings-enter {
-  animation: settings-page-enter 180ms cubic-bezier(0.22, 1, 0.36, 1) both;
+
+/* ============================================================
+   登录页品牌画布（保留原分子动画设计）
+   仅在 /login 使用：品牌渐变面板 + 分子晶格动效 + 文本语义类。
+   颜色全部走 :root 兼容别名（指向 antd 默认令牌）。
+   ============================================================ */
+.io-card,
+.pharma-panel {
+  background: var(--bg-surface);
+  border: 1px solid var(--border-default);
+  border-radius: var(--radius-panel);
+  box-shadow: var(--shadow-panel);
+  transition:
+    border-color var(--dur-base) ease,
+    box-shadow var(--dur-base) ease,
+    background-color var(--dur-base) ease;
 }
 
-.settings-stagger > * {
-  animation: settings-item-enter 200ms cubic-bezier(0.22, 1, 0.36, 1) both;
+.io-card-interactive,
+.pharma-interactive-card {
+  background: var(--bg-surface);
+  border: 1px solid var(--border-default);
+  border-radius: var(--radius-panel);
+  box-shadow: var(--shadow-panel);
+  transition:
+    transform var(--dur-base) var(--ease-out-expo),
+    box-shadow var(--dur-base) var(--ease-out-expo),
+    border-color var(--dur-fast) ease,
+    background-color var(--dur-fast) ease;
+  will-change: transform;
 }
 
-.settings-stagger > *:nth-child(2) {
-  animation-delay: 30ms;
+.io-card-interactive:hover,
+.pharma-interactive-card:hover {
+  transform: translateY(-1px);
+  box-shadow: var(--shadow-hover);
+  border-color: var(--brand-border-tint);
 }
 
-.settings-stagger > *:nth-child(3) {
-  animation-delay: 60ms;
+.io-card-interactive:active,
+.pharma-interactive-card:active {
+  transform: translateY(0);
 }
 
-.settings-stagger > *:nth-child(4) {
-  animation-delay: 90ms;
+
+
+.io-text-display {
+  font-size: var(--fs-display);
+  font-weight: 600;
+  line-height: 1.2;
+  letter-spacing: -0.02em;
 }
 
-.settings-stagger > *:nth-child(5) {
-  animation-delay: 120ms;
+.io-text-page {
+  font-size: var(--fs-page);
+  font-weight: 600;
+  line-height: 1.25;
+  letter-spacing: -0.01em;
 }
 
-.settings-stagger > *:nth-child(n + 6) {
-  animation-delay: 150ms;
+.io-text-dialog {
+  font-size: var(--fs-dialog);
+  font-weight: 600;
+  line-height: 1.3;
+  letter-spacing: -0.01em;
 }
 
-/* ---- 列表：表格（默认档 = middle 13px；.ant-table-small 保持密集档不受影响）---- */
-.settings-scope .ant-table:not(.ant-table-small) .ant-table-thead > tr > th {
-  padding: 10px 12px !important;
-  font-size: 13px;
-  font-weight: 500;
-  color: var(--color-slate);
+.io-text-card-title {
+  font-size: var(--fs-card-title);
+  font-weight: 600;
+  line-height: 1.375;
 }
 
-.settings-scope .ant-table:not(.ant-table-small) .ant-table-tbody > tr > td {
-  padding: 8px 12px !important;
-  font-size: 13px;
+.io-text-title {
+  font-size: var(--fs-title);
+  font-weight: 600;
+  line-height: 1.375;
+}
+
+.io-text-body {
+  font-size: var(--fs-body);
   line-height: 1.5;
 }
 
-.settings-scope .ant-table-tbody > tr {
-  transition: background-color 150ms ease;
+.io-text-sub {
+  font-size: var(--fs-sub);
+  line-height: 1.5;
 }
 
-.settings-scope .ant-table-tbody > tr:hover > td {
-  background: var(--color-surface);
+.io-text-caption {
+  font-size: var(--fs-caption);
+  line-height: 1.5;
 }
 
-/* ---- 列表：模块配置 · 权限管理（岗位角色 / 授权）统一行高 ----
-   两张表都是 size="small"，默认 3px 内边距会让「纯文字行」与「带按钮/头像行」
-   高低不一；这里统一成固定行高并垂直居中，行间距保持一致。 */
-.settings-scope .ant-table-tbody > tr.module-perm-row > td {
-  height: 40px;
-  padding-top: 0 !important;
-  padding-bottom: 0 !important;
-  vertical-align: middle;
+.io-text-micro {
+  font-size: var(--fs-micro);
+  line-height: 1.4;
 }
 
-/* ---- 展开 / 折叠项：入场动画（antd 表格展开行与树形子行自带 no motion，默认瞬变）---- */
-@keyframes settings-expand-enter {
-  from {
-    opacity: 0;
-    transform: translateY(-4px);
-  }
-  to {
-    opacity: 1;
-    transform: translateY(0);
-  }
-}
-
-/* 行展开（expandedRowRender）与树形子行（children，level ≥ 1）共用同一动效 */
-.settings-scope .ant-table-expanded-row > td,
-.settings-scope .ant-table-tbody > tr.ant-table-row:not(.ant-table-row-level-0) > td {
-  animation: settings-expand-enter 200ms cubic-bezier(0.22, 1, 0.36, 1) both;
-}
-
-/* 展开 / 折叠图标：统一旋转时长与缓动（antd 默认 0.3s ease） */
-.settings-scope .ant-table-row-expand-icon {
-  transition:
-    transform 200ms cubic-bezier(0.22, 1, 0.36, 1),
-    background-color 150ms ease,
-    border-color 150ms ease;
-}
-
-/* ---- 列表：分页 / 空态 ---- */
-.settings-scope .ant-pagination {
-  font-size: 13px;
-}
-
-.settings-scope .ant-empty-description {
-  font-size: 13px;
-  color: var(--color-steel);
-}
-
-/* ---- 列表：卡片 ---- */
-.settings-scope .ant-card {
-  transition: border-color 150ms ease, box-shadow 150ms ease;
-}
-
-.settings-scope .ant-card > .ant-card-body {
-  padding: 16px;
-}
-
-.settings-scope .ant-card > .ant-card-head {
-  min-height: 44px;
-  padding: 0 16px;
-}
-
-.settings-scope .ant-card > .ant-card-head .ant-card-head-title {
-  font-size: 16px;
+.io-text-metric {
+  font-size: var(--fs-metric);
   font-weight: 600;
-  color: var(--color-charcoal);
+  line-height: 1;
+  letter-spacing: -0.01em;
 }
 
-/* ---- 列表：描述列表文字 ---- */
-.settings-scope .ant-descriptions-item-label,
-.settings-scope .ant-descriptions-item-content {
-  font-size: 13px;
+/* ============================================================
+   登录页（品牌画布）
+   版式按需求文档 §2.3：左侧园区实景 + 右侧白卡。
+   颜色：品牌青蓝取令牌；朱砂为登录页专属色，来源 lib/design/colors.ts 的
+   LOGIN_BRAND（对白底 3.96，只能用于图形，不得当文字色）。
+   飞书图标为官方品牌资产，不改色。
+   ============================================================ */
+
+.io-login-shell {
+  /* --login-vermilion 由 FeishuLoginPanel 从 LOGIN_BRAND 注入，本文件不写色值 */
+  display: grid;
+  grid-template-columns: 1fr;
+  min-height: 100vh;
+  background: var(--bg-canvas);
 }
 
-/* ---- 无障碍：尊重系统「减少动态效果」---- */
+@media (min-width: 1024px) {
+  .io-login-shell {
+    grid-template-columns: 56fr 44fr;
+  }
+}
+
+/* 左栏：园区实景（缓慢漂移）+ 指针视差 + 光晕跟随 */
+.io-login-hero {
+  position: relative;
+  display: none;
+  flex-direction: column;
+  justify-content: space-between;
+  padding: 44px 48px;
+  overflow: hidden;
+  background-color: var(--bg-canvas);
+}
+
+@media (min-width: 1024px) {
+  .io-login-hero {
+    display: flex;
+  }
+}
+
+.io-login-hero-media {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: center 72%;
+}
+
+/* 遮罩只压文字区：顶部保公司名、底部保 slogan，中段留透，不冲淡实景色彩 */
+.io-login-hero-veil {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background:
+    linear-gradient(
+      180deg,
+      color-mix(in srgb, var(--bg-surface) 58%, transparent) 0%,
+      color-mix(in srgb, var(--bg-surface) 24%, transparent) 14%,
+      transparent 34%
+    ),
+    linear-gradient(
+      0deg,
+      color-mix(in srgb, var(--bg-surface) 80%, transparent) 0%,
+      color-mix(in srgb, var(--bg-surface) 42%, transparent) 9%,
+      transparent 21%
+    );
+}
+
+.io-login-hero-inner {
+  position: relative;
+  z-index: 1;
+}
+
+.io-login-brands {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+}
+
+.io-login-logo {
+  display: block;
+  height: 56px;
+  width: auto;
+}
+
+.io-login-brand-divider {
+  flex: none;
+  width: 1px;
+  height: 40px;
+  background: var(--border-default);
+}
+
+.io-login-brand-product {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.io-login-brand-product-text {
+  display: inline-flex;
+  flex-direction: column;
+  line-height: 1.15;
+}
+
+.io-login-brand-product-cn {
+  font-size: 16px;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+  color: var(--text-primary);
+}
+
+.io-login-brand-product-en {
+  font-size: var(--fs-caption);
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  color: var(--text-secondary);
+}
+
+.io-login-brand-name {
+  margin: 18px 0 0;
+  font-size: 24px;
+  font-weight: 600;
+  line-height: 1.3;
+  letter-spacing: 0.01em;
+  color: var(--text-primary);
+}
+
+.io-login-vermilion-rule {
+  width: 40px;
+  height: 3px;
+  margin-bottom: 14px;
+  border-radius: 9999px;
+  background: var(--login-vermilion);
+}
+
+.io-login-slogan {
+  margin: 0;
+  font-size: var(--fs-sub);
+  font-weight: 500;
+  line-height: 1.7;
+  letter-spacing: 0.06em;
+  color: var(--text-primary);
+}
+
+/* 右栏：白底认证区 */
+.io-login-form-panel {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 40px 20px;
+  background: var(--bg-surface);
+}
+
+@media (min-width: 768px) {
+  .io-login-form-panel {
+    padding: 40px 48px;
+  }
+}
+
+.io-login-mobile-brand {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 24px;
+  text-align: center;
+}
+
+.io-login-mobile-brand .io-login-brands {
+  gap: 12px;
+}
+
+.io-login-mobile-brand .io-login-logo {
+  height: 40px;
+}
+
+.io-login-mobile-brand .io-login-brand-divider {
+  height: 30px;
+}
+
+.io-login-mobile-brand .io-login-brand-product-cn {
+  font-size: var(--fs-sub);
+}
+
+.io-login-mobile-brand .io-login-brand-name {
+  margin: 0;
+  font-size: var(--fs-sub);
+  letter-spacing: 0.02em;
+}
+
+@media (min-width: 1024px) {
+  .io-login-mobile-brand {
+    display: none;
+  }
+}
+
+.io-login-card {
+  position: relative;
+  width: 100%;
+  max-width: 420px;
+  padding: 36px 36px 32px;
+  background: var(--bg-surface);
+  border: 1px solid var(--border-default);
+  border-radius: var(--radius-panel);
+  box-shadow: var(--shadow-panel);
+  transition:
+    box-shadow var(--dur-base) var(--ease-out-expo),
+    transform var(--dur-base) var(--ease-out-expo),
+    border-color var(--dur-base) var(--ease-out-expo);
+}
+
+.io-login-card:hover {
+  transform: translateY(-2px);
+  border-color: color-mix(in srgb, var(--brand-primary) 26%, var(--border-default));
+  box-shadow: var(--shadow-float);
+}
+
+.io-login-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 24px;
+  padding: 0 10px;
+  border-radius: 9999px;
+  background: var(--brand-tint);
+  color: var(--brand-primary);
+  font-size: var(--fs-caption);
+  font-weight: 600;
+  letter-spacing: 0.02em;
+}
+
+/* 徽标盾牌：朱砂点睛，仅图形（对 tint 底 3.6:1 达图形门槛） */
+.io-login-badge .anticon {
+  color: var(--login-vermilion);
+}
+
+.io-login-title {
+  margin: 14px 0 0;
+  font-size: var(--fs-page);
+  font-weight: 600;
+  line-height: 1.3;
+  letter-spacing: -0.01em;
+  color: var(--text-primary);
+}
+
+.io-login-subtitle {
+  margin: 6px 0 0;
+  font-size: var(--fs-sub);
+  line-height: 1.6;
+  color: var(--text-secondary-on-surface);
+}
+
+/* 主 CTA：需求文档渐变白名单第 2 处（登录 CTA） */
+.io-login-cta {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  width: 100%;
+  height: 48px;
+  margin-top: 20px;
+  border: none;
+  border-radius: var(--radius-ctrl);
+  background-image: linear-gradient(135deg, var(--brand-hover), var(--brand-primary));
+  color: var(--brand-on-primary);
+  font-size: var(--fs-sub);
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  cursor: pointer;
+  transition:
+    box-shadow var(--dur-base) var(--ease-out-expo),
+    transform var(--dur-base) var(--ease-out-expo);
+}
+
+/* CTA 内的飞书官方图标：自带白色圆角底板，不加描边与阴影 */
+.io-login-cta-icon {
+  flex: none;
+  border-radius: var(--radius-sm);
+}
+
+.io-login-cta-label {
+  white-space: nowrap;
+}
+
+.io-login-cta:hover {
+  color: var(--brand-on-primary);
+  box-shadow: 0 4px 14px color-mix(in srgb, var(--brand-primary) 22%, transparent);
+  transform: translateY(-1px);
+}
+
+.io-login-cta:active {
+  transform: translateY(0);
+}
+
+.io-login-cta:focus-visible {
+  outline: 2px solid var(--brand-primary);
+  outline-offset: 2px;
+}
+
+/* 三步流程指示 */
+.io-login-steps {
+  display: flex;
+  align-items: flex-start;
+  gap: 4px;
+  margin: 22px 0 0;
+  padding: 18px 0 0;
+  border-top: 1px solid var(--border-default);
+  list-style: none;
+}
+
+.io-login-step {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  text-align: center;
+}
+
+.io-login-step-dot {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 22px;
+  height: 22px;
+  border: 1px solid var(--border-default);
+  border-radius: 9999px;
+  background: var(--bg-surface);
+  color: var(--text-secondary-on-surface);
+  font-size: var(--fs-caption);
+  font-style: normal;
+  font-weight: 600;
+}
+
+.io-login-step--active .io-login-step-dot {
+  border-color: transparent;
+  background: var(--brand-primary);
+  color: var(--brand-on-primary);
+}
+
+.io-login-step-label {
+  font-size: var(--fs-caption);
+  line-height: 1.4;
+  color: var(--text-secondary-on-surface);
+}
+
+.io-login-step--active .io-login-step-label {
+  color: var(--text-primary);
+  font-weight: 600;
+}
+
+.io-login-loading {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 16px;
+  padding: 8px 0;
+}
+
 @media (prefers-reduced-motion: reduce) {
-  .settings-enter,
-  .settings-stagger > * {
-    animation: none;
+  .io-login-card,
+  .io-login-cta {
+    transition: none;
   }
 
-  .settings-scope *,
-  .settings-scope *::before,
-  .settings-scope *::after {
-    animation-duration: 0.001ms !important;
-    animation-iteration-count: 1 !important;
-    transition-duration: 0.001ms !important;
-    scroll-behavior: auto !important;
+  .io-login-card:hover,
+  .io-login-cta:hover,
+  .io-login-cta:active {
+    transform: none;
   }
 }
 
-/* 工业风格主题色彩令牌 */
 
-/* ===== 移动端全局防护层（路线 A：全局兜底，<768px）===== */
+/* 品牌徽标：丽珠蓝 × 丽珠红（唯一允许出现品牌字面色的视觉资产） */
+.io-logo-blue,
+.io-logo-red {
+  transition: transform 240ms var(--ease-spring-subtle);
+  transform-box: fill-box;
+  transform-origin: center;
+}
+
+.io-brand-link:hover .io-logo-red {
+  transform: translate3d(1.1px, -1.1px, 0) scale(1.04);
+}
+
+.io-brand-link:hover .io-logo-blue {
+  transform: translate3d(-0.5px, 0.5px, 0);
+}
+
+.io-brand-link:active .io-logo-red {
+  transform: scale(0.96);
+}
+
+
+
+/* ============================================================
+   页面基线
+   ============================================================ */
 html,
 body {
   max-width: 100vw;
   overflow-x: hidden;
 }
 
-@media (max-width: 767px) {
-  /* 宽弹窗不再撑爆视口：贴顶 + 收窄 + 内边距收紧 */
-  .ant-modal {
-    max-width: calc(100vw - 16px);
-    top: 8px;
-    margin: 8px auto;
-  }
-  .ant-modal-content {
-    padding: 16px 12px;
-  }
-  /* 抽屉不超屏 */
-  .ant-drawer-content-wrapper {
-    max-width: 100vw;
-  }
-  /* 卡片内边距收紧 */
-  .ant-card-body {
-    padding: 16px 12px;
-  }
+html {
+  background: #f5f5f5;
+}
+
+html[data-theme="dark"] {
+  background: #000000;
+  --logo-blue: #3b9bf5;
+  --logo-red: #f46470;
+}
+
+body {
+  margin: 0;
+  min-height: 100%;
+  background: inherit;
+  color: #000000e0;
+  font-family:
+    -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, 'PingFang SC',
+    'Hiragino Sans GB', 'Microsoft YaHei', sans-serif;
+  font-size: 14px;
+  line-height: 1.5714;
+}
+
+html[data-theme="dark"] body {
+  color: #ffffffd9;
+}
+
+/* 原生标题层级（antd 默认字号阶梯），供未使用 Typography 的页面继承 */
+h1,
+h2,
+h3,
+h4,
+h5,
+h6 {
+  margin: 0;
+  color: inherit;
+  font-weight: 600;
+  line-height: 1.35;
+}
+
+h1 {
+  font-size: 30px;
+}
+
+h2 {
+  font-size: 24px;
+}
+
+h3 {
+  font-size: 20px;
+}
+
+h4 {
+  font-size: 16px;
+}
+
+h5,
+h6 {
+  font-size: 14px;
+}
+
+/* ============================================================
+   侧栏滚动条：隐藏原生滚动条（不占布局宽度、不产生出现/消失的宽度抖动），
+   视觉改用 Sidebar 渲染的悬浮拇指 .sidebar-scroll-thumb —— 绝对定位覆盖在
+   侧栏右缘上，只在鼠标靠近侧栏时淡入。
+   ============================================================ */
+.sidebar-scroll {
+  scrollbar-width: none; /* Firefox */
+  -ms-overflow-style: none; /* 旧版 Edge */
+}
+
+.sidebar-scroll::-webkit-scrollbar {
+  width: 0;
+  height: 0;
+  display: none;
+}
+
+.sidebar-scroll-thumb {
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--ant-color-text) 22%, transparent);
+}
+
+/* ============================================================
+   页头色带右缘渐隐斜纹丝带（frontend/DESIGN.md §8.7）
+   纹理本身只是「主色低透明度 45° 斜纹 + 向右渐隐」，底色仍由
+   --brand-header-tint 承担；宽度由组件给，此处只管纹理。
+   ============================================================ */
+.io-header-ribbon {
+  background-image: repeating-linear-gradient(
+    135deg,
+    color-mix(in srgb, var(--brand-primary) 10%, transparent) 0 5px,
+    transparent 5px 13px
+  );
+  -webkit-mask-image: linear-gradient(to left, black 0%, transparent 100%);
+  mask-image: linear-gradient(to left, black 0%, transparent 100%);
 }

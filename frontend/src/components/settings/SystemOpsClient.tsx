@@ -16,15 +16,13 @@ import {
   Modal,
   Popconfirm,
   Progress,
-  Select,
   Space,
   Switch,
-  Table,
   Tabs,
   Tag,
   Typography,
 } from 'antd'
-import { DeleteOutlined, ReloadOutlined, SearchOutlined } from '@ant-design/icons'
+import { DeleteOutlined, ReloadOutlined } from '@ant-design/icons'
 import {
   batchSetApiSwitch,
   batchToggleScheduledTasks,
@@ -54,7 +52,9 @@ import type {
 } from '@/types/system-ops'
 import { usePermission } from '@/hooks/usePermission'
 import { PERM } from '@/lib/permissions/codes'
-import { SettingsListCard } from './SettingsListCard'
+import { DataTable, FieldHint, PageContainer, StatusBadge, type DataTableColumn } from '@/components/ui'
+import { SettingsPageHeader } from './SettingsPageHeader'
+import { HEALTH_STATUS, LOG_LEVEL } from './statusMeta'
 import { BatchActionBar, BatchResultModal } from './BatchOperations'
 
 const { Text } = Typography
@@ -86,7 +86,7 @@ function HealthTab() {
   return (
     <div className="space-y-4">
       <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
-        <Text className="text-[13px] text-[var(--color-steel)]">
+        <Text className="text-[length:var(--fs-body)] text-[var(--color-steel)]">
           每 30 秒自动刷新；redis 为共享实例（本机与 UAT 共用）
         </Text>
         <Button
@@ -103,11 +103,11 @@ function HealthTab() {
           <Card key={item.name} size="small">
             <div className="flex items-center justify-between">
               <span className="font-medium text-[var(--color-charcoal)]">{item.name}</span>
-              <Tag color={item.status === 'ok' ? 'success' : item.status === 'disabled' ? 'default' : 'error'}>
-                {item.status === 'ok' ? '正常' : item.status === 'disabled' ? '未启用' : '异常'}
-              </Tag>
+              <StatusBadge tone={HEALTH_STATUS[item.status as keyof typeof HEALTH_STATUS]?.tone ?? 'neutral'}>
+                {HEALTH_STATUS[item.status as keyof typeof HEALTH_STATUS]?.label ?? item.status}
+              </StatusBadge>
             </div>
-            <div className="mt-2 text-[12px] text-[var(--color-steel)]">
+            <div className="mt-2 text-[length:var(--fs-caption)] text-[var(--color-steel)]">
               {[
                 item.latency_ms != null ? `${item.latency_ms} ms` : null,
                 item.uptime_seconds != null ? `运行时长 ${formatUptime(item.uptime_seconds)}` : null,
@@ -126,9 +126,7 @@ function HealthTab() {
           <Descriptions column={{ xs: 1, sm: 2 }} size="small" bordered>
             <Descriptions.Item label="应用">{info.app_name}</Descriptions.Item>
             <Descriptions.Item label="环境">
-              <Tag color={info.app_env === 'production' ? 'red' : info.app_env === 'development' ? 'blue' : 'orange'}>
-                {info.app_env}
-              </Tag>
+              <StatusBadge tone="neutral">{info.app_env}</StatusBadge>
             </Descriptions.Item>
             <Descriptions.Item label="版本">{info.version}</Descriptions.Item>
             <Descriptions.Item label="Python">{info.python_version}</Descriptions.Item>
@@ -168,7 +166,7 @@ function ResourcesTab() {
           status={disk.percent >= 85 ? 'exception' : 'normal'}
           format={(p) => `${p}%`}
         />
-        <div className="mt-1 text-[13px] text-[var(--color-steel)]">
+        <div className="mt-1 text-[length:var(--fs-body)] text-[var(--color-steel)]">
           总 {disk.total_gb} GB · 已用 {disk.used_gb} GB · 剩余{' '}
           <span className={disk.percent >= 85 ? 'font-semibold text-red-600' : ''}>{disk.free_gb} GB</span>
           {disk.percent >= 85 && ' · 磁盘紧张，建议 docker system prune'}
@@ -177,7 +175,7 @@ function ResourcesTab() {
 
       <Card size="small" title="内存">
         <Progress percent={memory.percent} status={memory.percent >= 90 ? 'exception' : 'normal'} />
-        <div className="mt-1 text-[13px] text-[var(--color-steel)]">
+        <div className="mt-1 text-[length:var(--fs-body)] text-[var(--color-steel)]">
           总 {memory.total_gb} GB · 已用 {memory.used_gb} GB · 可用 {memory.available_gb} GB
         </div>
       </Card>
@@ -227,8 +225,8 @@ function RedisTab() {
     }
   }
 
-  const columns = [
-    { title: 'Key', dataIndex: 'key', ellipsis: true },
+  const columns: DataTableColumn<{ key: string }>[] = [
+    { title: 'Key', dataIndex: 'key', ellipsis: true, mono: true },
   ]
 
   return (
@@ -247,20 +245,25 @@ function RedisTab() {
         </Card>
       )}
 
-      <SettingsListCard
-        title="按前缀查询 / 清理"
-        toolbar={
+      <DataTable<{ key: string }>
+        tableId="settings-ops-redis-keys"
+        headerMeta="按前缀查询 / 清理"
+        columns={columns}
+        dataSource={(keysData?.keys ?? []).map((k) => ({ key: k }))}
+        rowKey="key"
+        loading={isLoading}
+        search={{
+          value: prefix,
+          onChange: setPrefix,
+          onSearch: () => setQueryPrefix(prefix),
+          placeholder: 'key 前缀（留空 = 全部）',
+        }}
+        onResetFilters={() => {
+          setPrefix('')
+          setQueryPrefix('')
+        }}
+        toolbarExtra={
           <>
-            <div className="w-full sm:w-[360px]">
-              <Input
-                placeholder="key 前缀（留空 = 全部，至少 2 字符才能清理）"
-                value={prefix}
-                onChange={(e) => setPrefix(e.target.value)}
-                onPressEnter={() => setQueryPrefix(prefix)}
-                style={{ width: '100%' }}
-                prefix={<SearchOutlined />}
-              />
-            </div>
             <Button type="primary" onClick={() => setQueryPrefix(prefix)}>
               查询
             </Button>
@@ -275,26 +278,16 @@ function RedisTab() {
             </Popconfirm>
           </>
         }
-      >
-        <Table
-          columns={columns}
-          dataSource={(keysData?.keys ?? []).map((k) => ({ key: k }))}
-          rowKey="key"
-          size="small"
-          loading={isLoading}
-          pagination={{ pageSize: 20, showSizeChanger: true, showTotal: (t) => `共 ${t} 条` }}
-          locale={{
-            emptyText: queryPrefix ? `无匹配 key（${queryPrefix}*）` : '暂无 key',
-          }}
-          footer={() =>
-            keysData ? (
-              <Text className="text-[12px] text-[var(--color-steel)]">
-                共 {keysData.total_scanned} 个{keysData.truncated ? '（已截断，仅显示前 200）' : ''}
-              </Text>
-            ) : null
-          }
-        />
-      </SettingsListCard>
+        pagination={{ pageSize: 20 }}
+        locale={{
+          emptyText: queryPrefix ? `无匹配 key（${queryPrefix}*）` : '暂无 key',
+        }}
+      />
+      {keysData ? (
+        <span className="text-[length:var(--fs-caption)] text-[var(--color-steel)]">
+          共 {keysData.total_scanned} 个{keysData.truncated ? '（已截断，仅显示前 200）' : ''}
+        </span>
+      ) : null}
     </div>
   )
 }
@@ -361,7 +354,7 @@ function TasksTab() {
       }
     : undefined
 
-  const columns = [
+  const columns: DataTableColumn<ScheduledTaskItem>[] = [
     { title: '任务名', dataIndex: 'name', width: 240 },
     {
       title: '类型',
@@ -413,53 +406,36 @@ function TasksTab() {
 
   return (
     <>
-      <p className="mb-3 text-[13px] text-[var(--color-steel)]">
+      <FieldHint className="mb-3">
         任务来自代码注册（调度引擎 / 后台进程 / 轮询循环）。执行历史需等执行记录表落地。
-      </p>
-      <SettingsListCard
-        toolbar={
-          <>
-            <BatchActionBar
-              count={selectedRowKeys.length}
-              loading={batching}
-              onClear={() => setSelectedRowKeys([])}
-            >
-              <Button size="small" loading={batching} onClick={() => handleBatchToggle(true)}>
-                批量启用
-              </Button>
-              <Button size="small" loading={batching} onClick={() => handleBatchToggle(false)}>
-                批量禁用
-              </Button>
-            </BatchActionBar>
-            <div className="w-full sm:w-[260px]">
-              <Input.Search
-                allowClear
-                placeholder="搜索任务名、模块、说明"
-                style={{ width: '100%' }}
-                value={keyword}
-                onChange={(event) => setKeyword(event.target.value)}
-              />
-            </div>
-            <Button
-              icon={<ReloadOutlined />}
-              onClick={() => queryClient.invalidateQueries({ queryKey: ['ops-tasks'] })}
-            >
-              刷新
+      </FieldHint>
+      <DataTable<ScheduledTaskItem>
+        tableId="settings-ops-tasks"
+        columns={columns}
+        dataSource={visibleTasks}
+        rowKey="name"
+        loading={isLoading}
+        rowSelection={rowSelection}
+        scroll={{ x: 'max-content' }}
+        search={{ value: keyword, onChange: setKeyword, placeholder: '搜索任务名、模块、说明' }}
+        onResetFilters={() => setKeyword('')}
+        onRefresh={() => void queryClient.invalidateQueries({ queryKey: ['ops-tasks'] })}
+        toolbarExtra={
+          <BatchActionBar
+            count={selectedRowKeys.length}
+            loading={batching}
+            onClear={() => setSelectedRowKeys([])}
+          >
+            <Button size="small" loading={batching} onClick={() => handleBatchToggle(true)}>
+              批量启用
             </Button>
-          </>
+            <Button size="small" loading={batching} onClick={() => handleBatchToggle(false)}>
+              批量禁用
+            </Button>
+          </BatchActionBar>
         }
-      >
-        <Table
-          columns={columns}
-          dataSource={visibleTasks}
-          rowKey="name"
-          size="small"
-          loading={isLoading}
-          rowSelection={rowSelection}
-          scroll={{ x: 'max-content' }}
-          pagination={{ pageSize: 20, showSizeChanger: true }}
-        />
-      </SettingsListCard>
+        pagination={{ pageSize: 20 }}
+      />
       <BatchResultModal result={batchResult} onClose={() => setBatchResult(null)} />
     </>
   )
@@ -561,7 +537,7 @@ function ApiTab() {
       }
     : undefined
 
-  const columns = [
+  const columns: DataTableColumn<ApiRouteItem>[] = [
     {
       title: '方法',
       dataIndex: 'method',
@@ -575,9 +551,9 @@ function ApiTab() {
       key: 'status',
       width: 110,
       render: (_: unknown, r: ApiRouteItem) => {
-        if (r.disabled) return <Tag color="error">已禁用</Tag>
-        if (r.protected) return <Tag color="gold">保护名单</Tag>
-        return <Tag color="success">启用</Tag>
+        if (r.disabled) return <StatusBadge tone="neutral">已禁用</StatusBadge>
+        if (r.protected) return <StatusBadge tone="info">保护名单</StatusBadge>
+        return <StatusBadge tone="success">启用</StatusBadge>
       },
     },
     // 操作列：无运维管理权限时整列不出现
@@ -589,7 +565,7 @@ function ApiTab() {
             width: 130,
             fixed: 'right' as const,
             render: (_: unknown, r: ApiRouteItem) => {
-              if (r.protected) return <span className="text-[12px] text-[var(--color-steel)]">不可禁用</span>
+              if (r.protected) return <span className="text-[length:var(--fs-caption)] text-[var(--color-steel)]">不可禁用</span>
               if (r.disabled) {
                 return (
                   <Popconfirm title="确认重新启用该接口？" onConfirm={() => handleEnable(r)}>
@@ -612,85 +588,71 @@ function ApiTab() {
 
   return (
     <>
-      <SettingsListCard
-        toolbar={
-          <>
-            <BatchActionBar
-              count={selectedRowKeys.length}
-              loading={batching}
-              onClear={() => setSelectedRowKeys([])}
+      <DataTable<ApiRouteItem>
+        tableId="settings-ops-api-routes"
+        columns={columns}
+        dataSource={filtered}
+        rowKey={(r) => `${r.method} ${r.route}`}
+        loading={isLoading}
+        rowSelection={rowSelection}
+        scroll={{ x: 1000 }}
+        search={{ value: keyword, onChange: setKeyword, placeholder: '搜索路径或说明' }}
+        filters={[
+          {
+            key: 'methodFilter',
+            label: '方法',
+            type: 'select',
+            options: ['GET', 'POST', 'PUT', 'DELETE', 'PATCH'].map((m) => ({ value: m, label: m })),
+          },
+          {
+            key: 'statusFilter',
+            label: '状态',
+            type: 'select',
+            options: [
+              { value: 'all', label: '全部状态' },
+              { value: 'disabled', label: '已禁用' },
+              { value: 'normal', label: '正常启用' },
+              { value: 'protected', label: '保护名单' },
+            ],
+          },
+        ]}
+        filterValues={{ methodFilter, statusFilter }}
+        onFilterChange={(key, value) => {
+          if (key === 'methodFilter') setMethodFilter(value as string | undefined)
+          if (key === 'statusFilter') setStatusFilter((value as string) ?? 'all')
+        }}
+        onResetFilters={() => {
+          setKeyword('')
+          setMethodFilter(undefined)
+          setStatusFilter('all')
+        }}
+        onRefresh={() => void queryClient.invalidateQueries({ queryKey: ['ops-api-routes'] })}
+        headerMeta={`共 ${routes.length} 条，筛选后 ${filtered.length} 条；禁用后立即 403，无需重启`}
+        toolbarExtra={
+          <BatchActionBar
+            count={selectedRowKeys.length}
+            loading={batching}
+            onClear={() => setSelectedRowKeys([])}
+          >
+            <Popconfirm
+              title="确认批量禁用选中的接口？禁用后立即 403。"
+              onConfirm={() => handleBatchSwitch(false)}
+              okText="确认禁用"
+              cancelText="取消"
             >
-              <Popconfirm
-                title="确认批量禁用选中的接口？禁用后立即 403。"
-                onConfirm={() => handleBatchSwitch(false)}
-                okText="确认禁用"
-                cancelText="取消"
-              >
-                <Button size="small" danger loading={batching}>
-                  批量禁用
-                </Button>
-              </Popconfirm>
-              <Popconfirm title="确认批量启用选中的接口？" onConfirm={() => handleBatchSwitch(true)}>
-                <Button size="small" loading={batching}>
-                  批量启用
-                </Button>
-              </Popconfirm>
-            </BatchActionBar>
-            <div className="w-full sm:w-[320px]">
-              <Input.Search
-                allowClear
-                placeholder="搜索路径或说明"
-                style={{ width: '100%' }}
-                value={keyword}
-                onChange={(e) => setKeyword(e.target.value)}
-              />
-            </div>
-            <div className="w-full sm:w-[120px]">
-              <Select
-                allowClear
-                placeholder="方法"
-                style={{ width: '100%' }}
-                value={methodFilter}
-                onChange={setMethodFilter}
-                options={['GET', 'POST', 'PUT', 'DELETE', 'PATCH'].map((m) => ({ value: m, label: m }))}
-              />
-            </div>
-            <div className="w-full sm:w-[140px]">
-              <Select
-                style={{ width: '100%' }}
-                value={statusFilter}
-                onChange={setStatusFilter}
-                options={[
-                  { value: 'all', label: '全部状态' },
-                  { value: 'disabled', label: '已禁用' },
-                  { value: 'normal', label: '正常启用' },
-                  { value: 'protected', label: '保护名单' },
-                ]}
-              />
-            </div>
-            <Button
-              icon={<ReloadOutlined />}
-              onClick={() => queryClient.invalidateQueries({ queryKey: ['ops-api-routes'] })}
-            >
-              刷新
-            </Button>
-            <Text className="text-[12px] text-[var(--color-steel)]">
-              共 {routes.length} 条，筛选后 {filtered.length} 条；禁用后立即 403，无需重启
-            </Text>
-          </>
+              <Button size="small" danger loading={batching}>
+                批量禁用
+              </Button>
+            </Popconfirm>
+            <Popconfirm title="确认批量启用选中的接口？" onConfirm={() => handleBatchSwitch(true)}>
+              <Button size="small" loading={batching}>
+                批量启用
+              </Button>
+            </Popconfirm>
+          </BatchActionBar>
         }
-      >
-        <Table
-          columns={columns}
-          dataSource={filtered}
-          rowKey={(r) => `${r.method} ${r.route}`}
-          size="small"
-          loading={isLoading}
-          rowSelection={rowSelection}
-          scroll={{ x: 1000 }}
-          pagination={{ pageSize: 20, showSizeChanger: true, showTotal: (t) => `共 ${t} 条` }}
-        />
-      </SettingsListCard>
+        pagination={{ pageSize: 20 }}
+      />
 
       <BatchResultModal result={batchResult} onClose={() => setBatchResult(null)} />
 
@@ -709,9 +671,9 @@ function ApiTab() {
         width="min(480px, calc(100vw - 24px))"
       >
         <div className="mt-3 space-y-2">
-          <p className="m-0 text-[13px] text-[var(--color-steel)]">
+          <FieldHint className="m-0">
             禁用后该接口对所有调用方立即返回 403；填写原因便于排查（记入操作记录）。
-          </p>
+          </FieldHint>
           <Input.TextArea
             rows={3}
             placeholder="禁用原因（可选），例如：接口异常，临时下线排查"
@@ -725,14 +687,6 @@ function ApiTab() {
 }
 
 // ── Tab 6：日志管理 ──────────────────────────────────────────────
-
-const levelColor: Record<string, string> = {
-  DEBUG: 'default',
-  INFO: 'blue',
-  WARNING: 'orange',
-  ERROR: 'red',
-  CRITICAL: 'magenta',
-}
 
 function LogsTab() {
   const { message } = useAppError()
@@ -759,13 +713,16 @@ function LogsTab() {
     }
   }
 
-  const columns = [
-    { title: '时间', dataIndex: 'timestamp', width: 170 },
+  const columns: DataTableColumn<LogItem>[] = [
+    { title: '时间', dataIndex: 'timestamp', width: 170, mono: true },
     {
       title: '级别',
       dataIndex: 'level',
       width: 100,
-      render: (v: string) => <Tag color={levelColor[v] ?? 'default'}>{v}</Tag>,
+      render: (v: string) => {
+        const meta = LOG_LEVEL[v as keyof typeof LOG_LEVEL]
+        return <StatusBadge tone={meta?.tone ?? 'neutral'}>{meta?.label ?? v}</StatusBadge>
+      },
     },
     { title: '来源', dataIndex: 'logger', width: 280, ellipsis: true },
     { title: '消息', dataIndex: 'message', ellipsis: true },
@@ -779,67 +736,54 @@ function LogsTab() {
 
   return (
     <>
-      <div className="mb-3 rounded-md bg-[var(--color-surface-soft)] px-3 py-2 text-[12px] text-[var(--color-steel)]">
+      <div className="mb-3 rounded-md bg-[var(--color-surface-soft)] px-3 py-2 text-[length:var(--fs-caption)] text-[var(--color-steel)]">
         当前展示的是内存缓冲（最近约 2000 条，服务重启后清空）。完整历史：生产环境按模块落盘到
         <Text code className="mx-1">logs/*.log</Text>（10MB×轮转）；本地开发可查看后端容器的 stdout 日志
         （<Text code>docker logs local-backend</Text>）。
       </div>
 
-      <SettingsListCard
-        toolbar={
-          <>
-            <div className="w-full sm:w-[260px]">
-              <Select
-                mode="multiple"
-                allowClear
-                placeholder="级别（默认全部）"
-                style={{ width: '100%' }}
-                value={levels}
-                onChange={setLevels}
-                options={['DEBUG', 'INFO', 'WARNING', 'ERROR', 'CRITICAL'].map((lv) => ({ value: lv, label: lv }))}
-              />
-            </div>
-            <div className="w-full sm:w-[300px]">
-              <Input.Search
-                allowClear
-                placeholder="搜索消息 / 来源"
-                style={{ width: '100%' }}
-                value={keyword}
-                onChange={(e) => setKeyword(e.target.value)}
-              />
-            </div>
-            <Space size={6}>
-              <span className="text-[13px] text-[var(--color-steel)]">自动刷新</span>
-              <Switch checked={autoRefresh} onChange={setAutoRefresh} size="small" />
-            </Space>
-            <Button
-              icon={<ReloadOutlined />}
-              onClick={() => queryClient.invalidateQueries({ queryKey: ['ops-logs'] })}
-            >
-              刷新
-            </Button>
-            <Popconfirm title="确认清空内存日志缓冲？" onConfirm={handleClear}>
-              <Button danger icon={<DeleteOutlined />}>
-                清空缓冲
-              </Button>
-            </Popconfirm>
-            <Text className="text-[12px] text-[var(--color-steel)]">
-              内存环形缓冲：最多 2000 条、重启清空（不落盘，避免磁盘压力）。当前 {data?.buffer_size ?? 0} 条、
-              筛选后 {data?.total ?? 0} 条；更早的日志可用 <code>docker logs local-backend</code> 查看。
-            </Text>
-          </>
+      <DataTable<LogItem>
+        tableId="settings-ops-logs"
+        columns={columns}
+        dataSource={data?.items ?? []}
+        rowKey={(r: LogItem) => String(r.seq)}
+        loading={isLoading}
+        scroll={{ x: 1100 }}
+        search={{ value: keyword, onChange: setKeyword, placeholder: '搜索消息 / 来源' }}
+        filters={[
+          {
+            key: 'levels',
+            label: '级别',
+            type: 'multiSelect',
+            placeholder: '级别（默认全部）',
+            options: ['DEBUG', 'INFO', 'WARNING', 'ERROR', 'CRITICAL'].map((lv) => ({ value: lv, label: lv })),
+          },
+        ]}
+        filterValues={{ levels }}
+        onFilterChange={(key, value) => {
+          if (key === 'levels') setLevels((value as string[]) ?? [])
+        }}
+        onResetFilters={() => {
+          setKeyword('')
+          setLevels([])
+        }}
+        extraFilters={
+          <Space size={8}>
+            <span className="text-[length:var(--fs-body)] text-[var(--color-steel)]">自动刷新</span>
+            <Switch checked={autoRefresh} onChange={setAutoRefresh} size="small" />
+          </Space>
         }
-      >
-        <Table
-          columns={columns}
-          dataSource={data?.items ?? []}
-          rowKey={(r: LogItem) => String(r.seq)}
-          size="small"
-          loading={isLoading}
-          scroll={{ x: 1100 }}
-          pagination={{ pageSize: 20, showSizeChanger: true, showTotal: (t) => `共 ${t} 条` }}
-        />
-      </SettingsListCard>
+        onRefresh={() => void queryClient.invalidateQueries({ queryKey: ['ops-logs'] })}
+        headerMeta={`内存环形缓冲：最多 2000 条、重启清空（不落盘，避免磁盘压力）。当前 ${data?.buffer_size ?? 0} 条、筛选后 ${data?.total ?? 0} 条`}
+        toolbarExtra={
+          <Popconfirm title="确认清空内存日志缓冲？" onConfirm={handleClear}>
+            <Button danger icon={<DeleteOutlined />}>
+              清空缓冲
+            </Button>
+          </Popconfirm>
+        }
+        pagination={{ pageSize: 20 }}
+      />
     </>
   )
 }
@@ -877,6 +821,7 @@ function shortType(dataType: string): string {
 
 function DbTab() {
   const [keyword, setKeyword] = useState('')
+  const [keywordInput, setKeywordInput] = useState('')
   const [detail, setDetail] = useState<DbTableItem | null>(null)
 
   const { data, isLoading } = useQuery({
@@ -919,29 +864,27 @@ function DbTab() {
         </Card>
       )}
 
-      <p className="mb-3 text-[13px] text-[var(--color-steel)]">
+      <FieldHint className="mb-3">
         只读视图：仅展示表结构与体积，不含任何数据内容；行数为统计估算值（ANALYZE 后准确）。
-      </p>
+      </FieldHint>
 
-      <SettingsListCard
-        toolbar={
-          <div className="w-full sm:w-[240px]">
-            <Input.Search
-              allowClear
-              placeholder="搜索表名 / schema"
-              style={{ width: '100%' }}
-              onSearch={(value) => setKeyword(value)}
-            />
-          </div>
-        }
-      >
-        <Table
+      <DataTable<DbTableItem>
+        tableId="settings-ops-db-tables"
         rowKey={(row: DbTableItem) => `${row.schema}.${row.table}`}
         loading={isLoading}
         dataSource={items}
-        size="small"
         scroll={{ x: 900 }}
-        pagination={{ pageSize: 20, showSizeChanger: true, showTotal: (t) => `共 ${t} 条` }}
+        search={{
+          value: keywordInput,
+          onChange: setKeywordInput,
+          onSearch: (value) => setKeyword(value),
+          placeholder: '搜索表名 / schema',
+        }}
+        onResetFilters={() => {
+          setKeyword('')
+          setKeywordInput('')
+        }}
+        pagination={{ pageSize: 20 }}
         columns={[
           {
             title: '表名',
@@ -950,7 +893,7 @@ function DbTab() {
             render: (_: unknown, row: DbTableItem) => (
               <div>
                 <div className="font-medium text-[var(--color-charcoal)]">{row.table}</div>
-                <Text className="text-[12px] text-[var(--color-steel)]">{row.schema}</Text>
+                <Text className="text-[length:var(--fs-caption)] text-[var(--color-steel)]">{row.schema}</Text>
               </div>
             ),
           },
@@ -959,22 +902,28 @@ function DbTab() {
             dataIndex: 'est_rows',
             width: 110,
             align: 'right' as const,
-            render: (value: number) => value.toLocaleString('zh-CN'),
+            render: (value: number) => <span className="tabular-nums">{value.toLocaleString('zh-CN')}</span>,
           },
           {
             title: '占用',
             dataIndex: 'total_bytes',
             width: 100,
             align: 'right' as const,
-            render: (value: number) => formatBytes(value),
+            render: (value: number) => <span className="tabular-nums">{formatBytes(value)}</span>,
           },
-          { title: '列数', dataIndex: 'column_count', width: 80, align: 'right' as const },
+          {
+            title: '列数',
+            dataIndex: 'column_count',
+            width: 80,
+            align: 'right' as const,
+            render: (value: number) => <span className="tabular-nums">{value}</span>,
+          },
           {
             title: '最后分析',
             dataIndex: 'last_analyze',
             width: 170,
             render: (value: string | null) =>
-              value ? value.replace('T', ' ').slice(0, 19) : <span className="text-[12px] text-[var(--color-steel)]">从未</span>,
+              value ? value.replace('T', ' ').slice(0, 19) : <span className="text-[length:var(--fs-caption)] text-[var(--color-steel)]">从未</span>,
           },
           {
             title: '操作',
@@ -988,8 +937,7 @@ function DbTab() {
             ),
           },
         ]}
-        />
-      </SettingsListCard>
+      />
 
       <Drawer
         title={detail ? `${detail.schema}.${detail.table}` : '表字段'}
@@ -1000,21 +948,22 @@ function DbTab() {
         {detail && (
           <div className="space-y-3">
             <Space size="large" wrap>
-              <Text className="text-[13px] text-[var(--color-steel)]">
+              <Text className="text-[length:var(--fs-body)] text-[var(--color-steel)]">
                 估算行数 {detail.est_rows.toLocaleString('zh-CN')}
               </Text>
-              <Text className="text-[13px] text-[var(--color-steel)]">
+              <Text className="text-[length:var(--fs-body)] text-[var(--color-steel)]">
                 占用 {formatBytes(detail.total_bytes)}
               </Text>
-              <Text className="text-[13px] text-[var(--color-steel)]">
+              <Text className="text-[length:var(--fs-body)] text-[var(--color-steel)]">
                 字段 {columns?.items.length ?? detail.column_count} 个
               </Text>
             </Space>
-            <Table
+            <DataTable<DbColumnItem>
+              tableId="settings-ops-db-columns"
+              showTools={false}
               rowKey={(row: DbColumnItem) => String(row.ordinal)}
               loading={columnsLoading}
               dataSource={columns?.items ?? []}
-              size="small"
               pagination={false}
               scroll={{ x: 'max-content' }}
               columns={[
@@ -1056,13 +1005,11 @@ function DbTab() {
 
 export default function SystemOpsClient() {
   return (
-    <div className="settings-scope settings-enter mx-auto max-w-[1320px] md:px-6 md:py-6">
-      <div className="mb-5">
-        <h1 className="m-0 text-[24px] font-semibold text-[var(--color-charcoal)]">系统运维</h1>
-        <p className="m-0 mt-1 text-[13px] text-[var(--color-steel)]">
-          服务健康、资源监控、缓存管理、后台任务清单与数据库结构。
-        </p>
-      </div>
+    <PageContainer variant="list">
+      <SettingsPageHeader
+        title="系统运维"
+        description="服务健康、资源监控、缓存管理、后台任务清单与数据库结构。"
+      />
       <Tabs
         defaultActiveKey="health"
         items={[
@@ -1075,6 +1022,6 @@ export default function SystemOpsClient() {
           { key: 'db', label: '数据库', children: <DbTab /> },
         ]}
       />
-    </div>
+    </PageContainer>
   )
 }

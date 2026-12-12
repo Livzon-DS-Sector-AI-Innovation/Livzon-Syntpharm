@@ -1,6 +1,8 @@
 'use client'
 
 import { useAppError } from '@/components/common/AppErrorProvider'
+import { DataUnavailable } from '@/components/common/DataUnavailable'
+import { DataTable, FieldHint, type DataTableColumn } from '@/components/ui'
 import { formatError } from '@/lib/errors'
 import { useState,
   type Key } from 'react'
@@ -14,13 +16,11 @@ import {
   Input,
   Modal,
   Popconfirm,
-  Result,
   Select,
   Space,
-  Table,
   Tag,
 } from 'antd'
-import { PlusOutlined, ReloadOutlined } from '@ant-design/icons'
+import { PlusOutlined } from '@ant-design/icons'
 import {
   batchDeleteRoles,
   batchUpdateRoleStatus,
@@ -32,7 +32,6 @@ import {
   updateRole,
 } from '@/actions/permission'
 import PermissionTreePanel from './PermissionTreePanel'
-import { SettingsListCard } from './SettingsListCard'
 import { BatchActionBar, BatchDeleteConfirmModal, BatchResultModal } from './BatchOperations'
 import type { BatchResult, RoleCreateInput, RoleDetail, RoleUpdateInput } from '@/types/permission'
 import { usePermission } from '@/hooks/usePermission'
@@ -79,12 +78,13 @@ export default function RoleManagementClient() {
   const permissionError = rolesError ?? treeError
   if (permissionError) {
     return (
-      <Result
-        status="403"
-        title="无权限访问角色管理"
-        subTitle={
-          formatError(permissionError, '请联系管理员为你授权')
-        }
+      <DataUnavailable
+        title="角色数据加载失败"
+        error={permissionError}
+        onRetry={() => {
+          void queryClient.invalidateQueries({ queryKey: ['permission-roles'] })
+          void queryClient.invalidateQueries({ queryKey: ['permission-tree'] })
+        }}
       />
     )
   }
@@ -246,8 +246,8 @@ export default function RoleManagementClient() {
 
   const selectedRoles = roles.filter((role) => selectedRowKeys.some((key) => String(key) === role.id))
 
-  const columns = [
-    { title: '角色编码', dataIndex: 'code', width: 200 },
+  const columns: DataTableColumn<RoleDetail>[] = [
+    { title: '角色编码', dataIndex: 'code', width: 200, mono: true },
     { title: '名称', dataIndex: 'name', width: 180 },
     {
       title: '类型',
@@ -319,14 +319,24 @@ export default function RoleManagementClient() {
   return (
     <div className="space-y-4">
       <div>
-        <h2 className="m-0 text-[20px] font-semibold text-[var(--color-charcoal)]">角色管理</h2>
-        <p className="m-0 mt-1 text-[13px] text-[var(--color-steel)]">
+        <h2 className="m-0 text-[length:var(--fs-title)] font-semibold text-[var(--color-charcoal)]">角色管理</h2>
+        <FieldHint className="m-0 mt-1">
           新建角色只填名称与权限，<b>编码由系统自动生成</b>；内置角色（模块负责人 / 模块代表）可由系统管理员手工调整权限，调整后将不再自动同步，可随时「恢复默认」。
-        </p>
+        </FieldHint>
       </div>
 
-      <SettingsListCard
-        toolbar={
+      <DataTable<RoleDetail>
+        tableId="settings-roles"
+        columns={columns}
+        dataSource={visibleRoles}
+        rowKey="id"
+        loading={isLoading}
+        rowSelection={rowSelection}
+        scroll={{ x: 1000 }}
+        search={{ value: keyword, onChange: setKeyword, placeholder: '搜索角色编码、名称、模块' }}
+        onResetFilters={() => setKeyword('')}
+        onRefresh={() => void queryClient.invalidateQueries({ queryKey: ['permission-roles'] })}
+        toolbarExtra={
           <>
             <BatchActionBar count={selectedRowKeys.length} loading={batching} onClear={clearSelection}>
               <Button size="small" loading={batching} onClick={() => handleBatchStatus('active')}>
@@ -339,21 +349,6 @@ export default function RoleManagementClient() {
                 批量删除
               </Button>
             </BatchActionBar>
-            <div className="w-full sm:w-[260px]">
-              <Input.Search
-                allowClear
-                placeholder="搜索角色编码、名称、模块"
-                style={{ width: '100%' }}
-                value={keyword}
-                onChange={(event) => setKeyword(event.target.value)}
-              />
-            </div>
-            <Button
-              icon={<ReloadOutlined />}
-              onClick={() => queryClient.invalidateQueries({ queryKey: ['permission-roles'] })}
-            >
-              刷新
-            </Button>
             {canManage && (
               <Button type="primary" icon={<PlusOutlined />} onClick={() => handleOpen(null)}>
                 新建角色
@@ -361,29 +356,16 @@ export default function RoleManagementClient() {
             )}
           </>
         }
-      >
-        <Table
-          columns={columns}
-          dataSource={visibleRoles}
-          rowKey="id"
-          loading={isLoading}
-          rowSelection={rowSelection}
-          scroll={{ x: 1000 }}
-          pagination={{
-            pageSize: 20,
-            showSizeChanger: true,
-            showTotal: (t) => `共 ${t} 条`,
-          }}
-          locale={{
-            emptyText:
-              roles.length > 0 ? (
-                <Empty image={Empty.PRESENTED_IMAGE_SIMPLE} description="没有匹配的角色，换个关键词试试" />
-              ) : (
-                <Empty image={Empty.PRESENTED_IMAGE_SIMPLE} description="还没有角色，先新建一个再授权" />
-              ),
-          }}
-        />
-      </SettingsListCard>
+        pagination={{ pageSize: 20 }}
+        locale={{
+          emptyText:
+            roles.length > 0 ? (
+              <Empty image={Empty.PRESENTED_IMAGE_SIMPLE} description="没有匹配的角色，换个关键词试试" />
+            ) : (
+              <Empty image={Empty.PRESENTED_IMAGE_SIMPLE} description="还没有角色，先新建一个再授权" />
+            ),
+        }}
+      />
 
       <BatchResultModal result={batchResult} onClose={() => setBatchResult(null)} />
       <BatchDeleteConfirmModal

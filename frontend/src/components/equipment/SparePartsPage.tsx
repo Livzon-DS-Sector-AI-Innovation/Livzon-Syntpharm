@@ -1,11 +1,9 @@
 'use client'
 
 import { useEffect, useCallback } from 'react'
-import {App, ConfigProvider} from 'antd'
-import zhCN from 'antd/locale/zh_CN'
+import {App} from 'antd'
 import { SparePart, StockWarning } from '@/types/equipment/generated-bridge'
 import { useEquipmentStore } from '@/stores/equipment'
-import { antdTheme } from '@/lib/antd-theme'
 import { fetchSparePartsClient, fetchStockWarningsClient } from '@/lib/api/client/equipment'
 import { SparePartTable } from './SparePartTable'
 import { SparePartDrawer } from './SparePartDrawer'
@@ -59,7 +57,7 @@ export function SparePartsPage({
   }, [fetchData])
 
   return (
-    <ConfigProvider theme={antdTheme} locale={zhCN}>
+    <>
       <App>
         <div style={{ marginBottom: 24 }}>
           <h2 style={{
@@ -86,6 +84,6 @@ export function SparePartsPage({
         <SparePartDrawer onRefresh={fetchData} />
         <StockInboundDrawer onRefresh={fetchData} />
       </App>
-    </ConfigProvider>
+    </>
   )
 }
