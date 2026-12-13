@@ -16529,7 +16529,7 @@
       ]
     },
     {
-      "path": "src/styles/industrial-theme.css",
+      "path": "src/app/industrial-theme.css",
       "category": "legacy-css-file",
       "reason": "styles 模块页面级 CSS 文件（色值 19 处/17 种、!important 1 处、.ant-* 9 处），S6 随模块迁移收敛到 token",
       "violations": [
@@ -16537,163 +16537,163 @@
           "rule": "color",
           "value": "#0ea5e9",
           "count": 1,
-          "fp": "80d0ce9a4100"
+          "fp": "0949fc88cc93"
         },
         {
           "rule": "color",
           "value": "#10b981",
           "count": 2,
-          "fp": "4ed9ecdae0be"
+          "fp": "671e6ea21d1c"
         },
         {
           "rule": "color",
           "value": "#1c1917",
           "count": 1,
-          "fp": "cf47cef8b15b"
+          "fp": "e938a61aad84"
         },
         {
           "rule": "color",
           "value": "#1e293b",
           "count": 1,
-          "fp": "d6742f42c2c0"
+          "fp": "c91fe882148b"
         },
         {
           "rule": "color",
           "value": "#6366f1",
           "count": 1,
-          "fp": "927de6b020a6"
+          "fp": "0571d41e2e36"
         },
         {
           "rule": "color",
           "value": "#94a3b8",
           "count": 1,
-          "fp": "20fb846d7742"
+          "fp": "cba3be9ce291"
         },
         {
           "rule": "color",
           "value": "#d1fae5",
           "count": 1,
-          "fp": "eba897998249"
+          "fp": "2fd16cbf022b"
         },
         {
           "rule": "color",
           "value": "#e0e7ff",
           "count": 1,
-          "fp": "3612a01a6c4c"
+          "fp": "da7edeebdc55"
         },
         {
           "rule": "color",
           "value": "#e2e8f0",
           "count": 1,
-          "fp": "eea2c20b2a4f"
+          "fp": "e1bfaec63c6f"
         },
         {
           "rule": "color",
           "value": "#ef4444",
           "count": 1,
-          "fp": "e788219b3586"
+          "fp": "b51c8a8b1a98"
         },
         {
           "rule": "color",
           "value": "#f1f5f9",
           "count": 1,
-          "fp": "988af4951f5a"
+          "fp": "b7b971dd72f8"
         },
         {
           "rule": "color",
           "value": "#f8fafc",
           "count": 1,
-          "fp": "b8085c689226"
+          "fp": "8c11939374ee"
         },
         {
           "rule": "color",
           "value": "#f97316",
           "count": 2,
-          "fp": "ade30ccd8a80"
+          "fp": "c45ceb3eaa0b"
         },
         {
           "rule": "color",
           "value": "#fafaf9",
           "count": 1,
-          "fp": "1043a5e5c2eb"
+          "fp": "e20ec5fa1e86"
         },
         {
           "rule": "color",
           "value": "#fee2e2",
           "count": 1,
-          "fp": "fd921de5a31c"
+          "fp": "3939a82e70ed"
         },
         {
           "rule": "color",
           "value": "#ffedd5",
           "count": 1,
-          "fp": "fc7b4654eb7a"
+          "fp": "8da04240b7b0"
         },
         {
           "rule": "color",
           "value": "#ffffff",
           "count": 1,
-          "fp": "544dc665bf76"
+          "fp": "86569daf04b7"
         },
         {
           "rule": "important",
           "value": "!important",
           "count": 1,
-          "fp": "8dab0e2b1962"
+          "fp": "85b862a0f415"
         },
         {
           "rule": "antOverride",
           "value": ".ant-spin-container",
           "count": 1,
-          "fp": "ef2f97c0d918"
+          "fp": "aa244e8eeac3"
         },
         {
           "rule": "antOverride",
           "value": ".ant-spin-nested-loading",
           "count": 1,
-          "fp": "11d446e92347"
+          "fp": "3f09f0338884"
         },
         {
           "rule": "antOverride",
           "value": ".ant-table",
           "count": 1,
-          "fp": "be0d86b3c16b"
+          "fp": "d90c3002e3fa"
         },
         {
           "rule": "antOverride",
           "value": ".ant-table-body",
           "count": 1,
-          "fp": "7c581e2efcb2"
+          "fp": "d279d3c619c9"
         },
         {
           "rule": "antOverride",
           "value": ".ant-table-column-sorter",
           "count": 1,
-          "fp": "f64fb0464ef7"
+          "fp": "ca8bc7749ff4"
         },
         {
           "rule": "antOverride",
           "value": ".ant-table-container",
           "count": 1,
-          "fp": "22be7da0ac1f"
+          "fp": "30adaf7fe178"
         },
         {
           "rule": "antOverride",
           "value": ".ant-table-header",
           "count": 1,
-          "fp": "15e9214747af"
+          "fp": "9f4fe071991f"
         },
         {
           "rule": "antOverride",
           "value": ".ant-table-tbody",
           "count": 1,
-          "fp": "fe6153b42b80"
+          "fp": "e25745a438e6"
         },
         {
           "rule": "antOverride",
           "value": ".ant-table-thead",
           "count": 1,
-          "fp": "739c7d22c876"
+          "fp": "d1e85dbb29c0"
         }
       ]
     },

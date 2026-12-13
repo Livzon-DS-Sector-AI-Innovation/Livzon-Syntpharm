@@ -14,7 +14,10 @@ import {
 import { useAppError } from '@/components/common/AppErrorProvider'
 import { formatError } from '@/lib/errors'
 import { getBatches, getMaterialBalance, calculateMaterialBalance } from '@/actions/production'
-import type { Batch } from '@/types/production'
+import { unwrapResponse } from '@/lib/api/envelope'
+import { queryKeys } from '@/lib/query/keys'
+import { useListRefresh } from '@/hooks/useListRefresh'
+import type { Batch, MaterialBalance } from '@/types/production'
 
 const { Text } = Typography
 
@@ -22,6 +25,7 @@ export function BalancePageClient() {
   const { message } = useAppError()
   const { token } = theme.useToken()
   const queryClient = useQueryClient()
+  const refreshList = useListRefresh()
   const [selectedBatchId, setSelectedBatchId] = useState<string | undefined>()
   const [minBalanceRate, setMinBalanceRate] = useState<number>(95)
   const [editMode, setEditMode] = useState(false)
@@ -29,28 +33,19 @@ export function BalancePageClient() {
 
   // Load batches for the dropdown
   const { data: batches = [] } = useQuery({
-    queryKey: ['production-batches-balance'],
-    queryFn: async () => {
-      const response = await getBatches({ page: 1, page_size: 100 })
-      if (response.code === 200) {
-        return response.data
-      }
-      return []
-    },
+    queryKey: queryKeys.productionBatches('balance'),
+    queryFn: async () => unwrapResponse<Batch[]>(await getBatches({ page: 1, page_size: 100 })) ?? [],
   })
 
   // Load material balance for the selected batch
   const { data: materialBalance = null, isLoading: materialBalanceLoading } = useQuery({
-    queryKey: ['material-balance', selectedBatchId],
+    queryKey: queryKeys.materialBalance(selectedBatchId),
     queryFn: async () => {
       if (!selectedBatchId) return null
       const response = await getMaterialBalance(selectedBatchId)
-      if (response.code === 200) {
-        return response.data
-      } else if (response.code === 404) {
-        return null
-      }
-      return null
+      // 404 是「该批次还没有平衡记录」的业务语义，不是故障
+      if (response.code === 404) return null
+      return unwrapResponse<MaterialBalance>(response)
     },
     enabled: !!selectedBatchId,
   })
@@ -70,17 +65,18 @@ export function BalancePageClient() {
     setCalculating(true)
     try {
       const response = await calculateMaterialBalance(selectedBatchId, minBalanceRate)
-      if (response.code === 200) {
-        message.success('计算成功')
-        queryClient.invalidateQueries({ queryKey: ['material-balance'] })
-        if (response.data) {
-          setManualDraft({
-            input_qty: response.data.input_qty || 0,
-            output_qty: response.data.output_qty || 0,
-          })
-        }
-      } else {
+      if (response.code !== 200) {
         message.error(formatError({ message: response.message }, '计算失败'))
+        return
+      }
+      message.success('计算成功')
+      await refreshList([queryKeys.materialBalance()])
+      const result = unwrapResponse<MaterialBalance>(response)
+      if (result) {
+        setManualDraft({
+          input_qty: result.input_qty || 0,
+          output_qty: result.output_qty || 0,
+        })
       }
     } catch {
       message.error('计算失败')
@@ -89,7 +85,8 @@ export function BalancePageClient() {
     }
   }
 
-  // 手动计算平衡（基于用户输入的值）
+  // 手动试算（基于用户输入的值）。后端没有「保存手动平衡」接口，
+  // 这里只把结果写进当前查询缓存做试算展示，不落库；文案必须如实反映这一点。
   const calculateManualBalance = () => {
     if (!materialBalance) return
 
@@ -100,8 +97,7 @@ export function BalancePageClient() {
     const isBalanced = balanceRate >= minBalanceRate
     const deviationRate = Math.abs(balanceRate - 100)
 
-    // Update the cache with manually calculated values
-    queryClient.setQueryData(['material-balance', selectedBatchId], {
+    queryClient.setQueryData(queryKeys.materialBalance(selectedBatchId), {
       ...materialBalance,
       input_qty: input,
       output_qty: output,
@@ -112,7 +108,7 @@ export function BalancePageClient() {
       calculated_at: new Date().toISOString(),
     })
     setEditMode(false)
-    message.success('已更新物料平衡数据')
+    message.success('已按本次输入试算，结果仅本页生效，不会写入批次记录')
   }
 
   return (
@@ -289,7 +285,7 @@ export function BalancePageClient() {
 
           {editMode && (
             <Button type="primary" onClick={calculateManualBalance}>
-              保存手动输入
+              试算（仅本页）
             </Button>
           )}
         </>
@@ -314,7 +310,7 @@ export function BalancePageClient() {
           </li>
           <li>
             <Text type="secondary">
-              <strong>手动输入：</strong>开启编辑模式后，可直接输入投入总量和产出总量进行计算
+              <strong>手动输入：</strong>开启编辑模式后，可直接输入投入总量和产出总量做本地试算（结果不落库）
             </Text>
           </li>
           <li>

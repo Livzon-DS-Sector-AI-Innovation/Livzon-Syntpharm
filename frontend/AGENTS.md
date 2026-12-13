@@ -45,6 +45,7 @@ frontend/src/
 ├── app/(dashboard)/<模块>/   # 路由页面（Server Component，只做数据获取和布局）
 ├── components/<模块>/        # 该模块所有 UI 组件
 ├── components/common/        # 跨模块共享组件（BoundaryResult、DataUnavailable 等）
+├── components/ui/            # 设计系统基础组件（PageHeader、DataTable、StatCard 等，无业务逻辑）
 ├── components/shared/        # 历史约定路径，当前仓库不存在；新增公共组件放 common/
 ├── actions/<模块>.ts         # 该模块所有写操作（Server Actions）
 ├── stores/<模块>.ts          # 该模块客户端状态
