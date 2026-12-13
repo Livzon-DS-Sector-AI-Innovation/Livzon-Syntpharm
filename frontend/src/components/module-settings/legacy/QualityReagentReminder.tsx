@@ -79,21 +79,17 @@ export default function ReagentReminderPage({ embedded = false }: { embedded?: b
     enabled: configData != null,
   })
 
-  // 保存配置
+  // 保存配置（失败由 apiFetch 的 HTTP 层抛错，此处不再手判 code）
   const handleSave = async () => {
     try {
       const values = await form.validateFields()
       setSaving(true)
-      const data = await saveReagentReminderConfig(values)
-      if (data.code === 200) {
-        queryClient.invalidateQueries({ queryKey: queryKeys.reagentReminderConfig })
-        queryClient.invalidateQueries({ queryKey: queryKeys.reagentLowStock })
-        message.success('保存成功')
-      } else {
-        message.error(formatError({ message: data.message }, '保存失败'))
-      }
+      await saveReagentReminderConfig(values)
+      queryClient.invalidateQueries({ queryKey: queryKeys.reagentReminderConfig })
+      queryClient.invalidateQueries({ queryKey: queryKeys.reagentLowStock })
+      message.success('保存成功')
     } catch (_error) {
-      message.error('保存失败')
+      message.error(formatError(_error, '保存失败'))
     } finally {
       setSaving(false)
     }
@@ -103,15 +99,11 @@ export default function ReagentReminderPage({ embedded = false }: { embedded?: b
     setChecking(true)
     try {
       await handleSave()
-      const data = await triggerReagentReminderCheck()
-      if (data.code === 200) {
-        message.success(data.message || '检查完成')
-        refetchLowStock()
-      } else {
-        message.error(formatError({ message: data.message }, '检查失败'))
-      }
+      await triggerReagentReminderCheck()
+      message.success('检查完成')
+      refetchLowStock()
     } catch (_error) {
-      message.error('检查失败')
+      message.error(formatError(_error, '检查失败'))
     } finally {
       setChecking(false)
     }
@@ -120,15 +112,11 @@ export default function ReagentReminderPage({ embedded = false }: { embedded?: b
   const handleSetItemReminder = async (reagentName: string, isEnabled: boolean) => {
     setSettingItem(reagentName)
     try {
-      const data = await setReagentItemReminder(reagentName, isEnabled)
-      if (data.code === 200) {
-        message.success(isEnabled ? '已开启提醒' : '已关闭提醒')
-        queryClient.invalidateQueries({ queryKey: queryKeys.reagentLowStock })
-      } else {
-        message.error(formatError({ message: data.message }, '设置失败'))
-      }
+      await setReagentItemReminder(reagentName, isEnabled)
+      message.success(isEnabled ? '已开启提醒' : '已关闭提醒')
+      queryClient.invalidateQueries({ queryKey: queryKeys.reagentLowStock })
     } catch (_error) {
-      message.error('设置失败')
+      message.error(formatError(_error, '设置失败'))
     } finally {
       setSettingItem(null)
     }

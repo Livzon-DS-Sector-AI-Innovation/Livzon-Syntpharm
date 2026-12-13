@@ -7,7 +7,7 @@ import { Breadcrumb } from 'antd'
 import { HomeOutlined } from '@ant-design/icons'
 import type { ResolvedModule } from '@/lib/menu/resolve'
 import { resolveBreadcrumbTrail, type BreadcrumbTrailItem } from '@/lib/menu/breadcrumb'
-import { useBreadcrumbOverrideState } from './BreadcrumbContext'
+import { useBreadcrumbOverrideState } from '@/lib/menu/breadcrumb-context'
 
 interface AppBreadcrumbProps {
   menus: ResolvedModule[]

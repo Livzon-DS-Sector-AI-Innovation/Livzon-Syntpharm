@@ -60,7 +60,7 @@ export function PressureAuditPageClient() {
   const { data: recordsData, isLoading: loading } = useQuery({
     queryKey: ['pressure-audit-records', { page, page_size: pageSize, status, area, dateRange: dateRange ? [dateRange[0].toISOString(), dateRange[1].toISOString()] : null }],
     queryFn: async () => {
-      const params: Record<string, unknown> = { page, page_size: pageSize, status }
+      const params: NonNullable<Parameters<typeof getPressureRecords>[0]> = { page, page_size: pageSize, status }
       if (area) params.area = area
       if (dateRange) {
         params.start_date = dateRange[0].startOf('day').toISOString()

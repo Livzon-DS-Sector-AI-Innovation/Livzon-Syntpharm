@@ -212,9 +212,9 @@ export function BatchesPageClient() {
           message.error(formatError({ message: response.message }, '导出失败'))
           return
         }
-        const items = response.data || []
+        const { items, total: pageTotal } = unwrapPaginated<Batch>(response)
         all.push(...items)
-        total = response.meta?.total ?? all.length
+        total = pageTotal || all.length
         if (items.length < exportPageSize) break
         exportPage += 1
       }

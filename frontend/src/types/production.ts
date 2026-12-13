@@ -42,28 +42,9 @@ export enum OperationType {
   PACKAGING = 'packaging',
 }
 
-// 状态的颜色语义（tone）统一在 `@/lib/production/status-map`，此处只保留业务文案
-export const PLAN_STATUS_OPTIONS = [
-  { value: PlanStatus.DRAFT, label: '草稿' },
-  { value: PlanStatus.APPROVED, label: '已批准' },
-  { value: PlanStatus.EXECUTING, label: '执行中' },
-  { value: PlanStatus.COMPLETED, label: '已完成' },
-]
-
-export const PROCESS_SPEC_STATUS_OPTIONS = [
-  { value: ProcessSpecStatus.DRAFT, label: '草稿' },
-  { value: ProcessSpecStatus.APPROVED, label: '已批准' },
-  { value: ProcessSpecStatus.EFFECTIVE, label: '已生效' },
-  { value: ProcessSpecStatus.ARCHIVED, label: '已归档' },
-]
-
-export const TASK_STATUS_OPTIONS = [
-  { value: TaskStatus.PENDING, label: '待执行' },
-  { value: TaskStatus.ASSIGNED, label: '已分配' },
-  { value: TaskStatus.IN_PROGRESS, label: '执行中' },
-  { value: TaskStatus.COMPLETED, label: '已完成' },
-]
-
+// 状态文案与颜色统一在 `@/lib/production/status-map`（BATCH / PLAN / PROCESS_SPEC / TASK 四张字典，
+// 需要下拉选项时用 `statusFilterOptions(map)`），此处不再重复定义 `*_STATUS_OPTIONS`，
+// 避免同一份业务文案出现两处来源。
 export const OPERATION_TYPE_OPTIONS = [
   { value: OperationType.MATERIAL_ADD, label: '投料' },
   { value: OperationType.TRANSFER, label: '转序' },
