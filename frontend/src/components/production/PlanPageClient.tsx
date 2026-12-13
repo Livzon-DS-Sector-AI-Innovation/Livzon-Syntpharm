@@ -3,18 +3,21 @@
 import { useState } from 'react'
 import { Button, Form, Input, Modal, Select, Space } from 'antd'
 import { DeleteOutlined, EditOutlined, PlusOutlined } from '@ant-design/icons'
-import { useQuery, useQueryClient } from '@tanstack/react-query'
+import { useQuery } from '@tanstack/react-query'
 import { DataTable, PageContainer, PageHeader, StatusBadge, type DataTableColumn } from '@/components/ui'
 import { useAppError } from '@/components/common/AppErrorProvider'
 import { useUrlFilterState } from '@/hooks/useUrlFilterState'
+import { useListRefresh } from '@/hooks/useListRefresh'
+import { queryKeys } from '@/lib/query/keys'
 import { formatError } from '@/lib/errors'
 import { PLAN_STATUS, productionStatusMeta, statusFilterOptions } from '@/lib/production/status-map'
+import { unwrapPaginated } from '@/lib/api/envelope'
 import { getPlans, createPlan, updatePlan, deletePlan } from '@/actions/production'
 import type { ProductionPlan, ProductionPlanFormData, PlanStatus } from '@/types/production'
 
 export function PlanPageClient() {
   const { message, modal } = useAppError()
-  const queryClient = useQueryClient()
+  const invalidateKeys = useListRefresh()
   const [form] = Form.useForm()
   const [editForm] = Form.useForm()
   const [modalVisible, setModalVisible] = useState(false)
@@ -31,27 +34,22 @@ export function PlanPageClient() {
   const statusFilter = (filters.status || undefined) as PlanStatus | undefined
 
   const { data: plansData, isLoading: loading } = useQuery({
-    queryKey: ['production-plans', { page, page_size: pageSize, status: statusFilter, plan_month: searchMonth }],
-    queryFn: async () => {
-      const response = await getPlans({
+    queryKey: queryKeys.productionPlans({ page, page_size: pageSize, status: statusFilter, plan_month: searchMonth }),
+    queryFn: () =>
+      getPlans({
         page,
         page_size: pageSize,
         status: statusFilter,
         plan_month: searchMonth,
-      })
-      if (response.code === 200) {
-        return { data: response.data, total: response.meta?.total || 0 }
-      }
-      return { data: [], total: 0 }
-    },
+      }).then((response) => unwrapPaginated<ProductionPlan>(response)),
   })
 
-  const plans = plansData?.data || []
-  const planTotal = plansData?.total || 0
+  const plans = plansData?.items ?? []
+  const planTotal = plansData?.total ?? 0
 
   const handleSearch = () => {
     setPage(1)
-    queryClient.invalidateQueries({ queryKey: ['production-plans'] })
+    invalidateKeys([queryKeys.productionPlans()])
   }
 
   const handleFilterChange = (key: string, value: unknown) => {
@@ -87,7 +85,7 @@ export function PlanPageClient() {
           const response = await deletePlan(id)
           if (response.code === 200) {
             message.success('删除成功')
-            queryClient.invalidateQueries({ queryKey: ['production-plans'] })
+            invalidateKeys([queryKeys.productionPlans()])
           } else {
             message.error(formatError({ message: response.message }, '删除失败'))
           }
@@ -107,7 +105,7 @@ export function PlanPageClient() {
         if (response.code === 200) {
           message.success('更新成功')
           setModalVisible(false)
-          queryClient.invalidateQueries({ queryKey: ['production-plans'] })
+          invalidateKeys([queryKeys.productionPlans()])
         } else {
           message.error(formatError({ message: response.message }, '更新失败'))
         }
@@ -117,7 +115,7 @@ export function PlanPageClient() {
           message.success('创建成功')
           setModalVisible(false)
           form.resetFields()
-          queryClient.invalidateQueries({ queryKey: ['production-plans'] })
+          invalidateKeys([queryKeys.productionPlans()])
         } else {
           message.error(formatError({ message: response.message }, '创建失败'))
         }

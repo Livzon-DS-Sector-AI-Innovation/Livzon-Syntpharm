@@ -16,7 +16,8 @@ import {
 import { EChart } from '@/components/ui/charts'
 import type { MonthlyTrend, WorkshopRanking } from '@/types/product-output'
 import { fetchAnnualReview, fetchExportAnnualReview } from '@/actions/product-output'
-import type { AnnualReviewData, TopProduct } from '@/types/product-output'
+import { queryKeys } from '@/lib/query/keys'
+import type { TopProduct } from '@/types/product-output'
 
 interface Props {
   year: number
@@ -25,14 +26,8 @@ interface Props {
 export default function AnnualReviewTab({ year }: Props) {
   const { token } = theme.useToken()
   const { data, isLoading: loading, error: queryError } = useQuery({
-    queryKey: ['annual-review', year],
-    queryFn: async () => {
-      const res = await fetchAnnualReview(year)
-      if (res.code !== 200) {
-        throw new Error((res.message as string) || '加载数据失败')
-      }
-      return res.data as AnnualReviewData
-    },
+    queryKey: queryKeys.annualReview(year),
+    queryFn: () => fetchAnnualReview(year),
   })
 
   const error = queryError?.message || null

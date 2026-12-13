@@ -31,6 +31,8 @@ import {
 } from '@/components/ui'
 import { LabelVerification, LabelVerificationCreateInput } from '@/types/label-verification'
 import { fetchLabelVerifications, fetchLabelVerificationStatistics } from '@/lib/api/client/label-verification'
+import { unwrapPaginated, unwrapResponse } from '@/lib/api/envelope'
+import { queryKeys } from '@/lib/query/keys'
 import type { AutoCompareResult } from '@/types/label-verification'
 import { createLabelVerification, autoCompareVideo } from '@/actions/label-verification'
 import dayjs from 'dayjs'
@@ -160,30 +162,34 @@ export default function LabelVerificationClient({
   const [autoCompareProgress, setAutoCompareProgress] = useState('')
 
   const { data: verificationsData, isLoading: loading } = useQuery({
-    queryKey: ['label-verifications', { batchNumber, productName, filterStatus, dateRange: dateRange ? [dateRange[0]?.toISOString(), dateRange[1]?.toISOString()] : null, page, pageSize }],
-    queryFn: async () => {
-      const res = await fetchLabelVerifications({
-        batch_number: batchNumber || undefined,
-        product_name: productName || undefined,
-        result_status: filterStatus || undefined,
-        start_date: dateRange?.[0]?.format('YYYY-MM-DD'),
-        end_date: dateRange?.[1]?.format('YYYY-MM-DD'),
-        page,
-        page_size: pageSize,
-      })
-      return { data: res.data, total: res.meta?.total || 0 }
-    },
+    queryKey: queryKeys.labelVerifications({
+      batchNumber,
+      productName,
+      filterStatus,
+      dateRange: dateRange ? [dateRange[0]?.toISOString(), dateRange[1]?.toISOString()] : null,
+      page,
+      pageSize,
+    }),
+    queryFn: async () =>
+      unwrapPaginated<LabelVerification>(
+        await fetchLabelVerifications({
+          batch_number: batchNumber || undefined,
+          product_name: productName || undefined,
+          result_status: filterStatus || undefined,
+          start_date: dateRange?.[0]?.format('YYYY-MM-DD'),
+          end_date: dateRange?.[1]?.format('YYYY-MM-DD'),
+          page,
+          page_size: pageSize,
+        }),
+      ),
   })
 
-  const verifications = verificationsData?.data || initialVerifications
-  const total = verificationsData?.total || initialTotal
+  const verifications = verificationsData?.items ?? initialVerifications
+  const total = verificationsData?.total ?? initialTotal
 
   const { data: statistics = null } = useQuery({
-    queryKey: ['label-verification-statistics'],
-    queryFn: async () => {
-      const res = await fetchLabelVerificationStatistics()
-      return res.data
-    },
+    queryKey: queryKeys.labelVerificationStatistics,
+    queryFn: async () => unwrapResponse(await fetchLabelVerificationStatistics()),
   })
 
   const handlePageChange = (newPage: number, newPageSize: number) => {

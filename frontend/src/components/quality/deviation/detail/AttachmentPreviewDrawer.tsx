@@ -4,6 +4,10 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { Button, Drawer, Tabs, Tooltip } from 'antd'
 import { DownloadOutlined } from '@ant-design/icons'
 import type { DeviationAttachment, DeviationAttachmentComment } from '@/types/quality'
+import {
+  deviationAttachmentDownloadUrl,
+  deviationAttachmentPreviewUrl,
+} from '@/lib/api/client/quality'
 import { AttachmentCommentPanel } from './AttachmentCommentPanel'
 import { DocumentViewer, type ActiveHighlightRect, type HighlightAnchor } from './DocumentViewer'
 import type { SelectionAnchor } from './documentAnchor'
@@ -106,11 +110,11 @@ export function AttachmentPreviewDrawer({
   const fileName = attachment?.file_name ?? ''
 
   const previewUrl = useMemo(
-    () => `/api/v1/quality/deviation/ledger/${ledgerId}/attachments/${fileId}/preview`,
+    () => deviationAttachmentPreviewUrl(ledgerId, fileId),
     [fileId, ledgerId],
   )
   const downloadUrl = useMemo(
-    () => `/api/v1/quality/deviation/ledger/${ledgerId}/attachments/${fileId}/download`,
+    () => deviationAttachmentDownloadUrl(ledgerId, fileId),
     [fileId, ledgerId],
   )
 

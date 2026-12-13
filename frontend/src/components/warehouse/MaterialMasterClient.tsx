@@ -26,6 +26,7 @@ import {
   updateMaterialMaster,
 } from '@/actions/warehouse'
 import { fetchMaterialOcrJob } from '@/lib/api/client/warehouse'
+import { unwrapResponse } from '@/lib/api/envelope'
 import { ErrorAlert } from '@/components/common/ErrorAlert'
 import { usePermission } from '@/hooks/usePermission'
 import { usePollingJob } from '@/hooks/usePollingJob'
@@ -205,12 +206,13 @@ export function MaterialMasterClient({
     startTransition(async () => {
       try {
         const response = await recognizeMaterialDocument(formData)
-        if (response.code >= 400 || !response.data?.job_id) {
+        const payload = unwrapResponse<{ job_id?: string }>(response)
+        if (response.code >= 400 || !payload?.job_id) {
           setOcrSubmitError(response)
           return
         }
         setOcrStartedAt(Date.now())
-        setOcrJobId(response.data.job_id)
+        setOcrJobId(payload.job_id)
       } catch (err) {
         setOcrSubmitError(err)
       }

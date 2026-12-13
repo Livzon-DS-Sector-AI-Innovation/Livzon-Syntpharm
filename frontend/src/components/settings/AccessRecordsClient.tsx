@@ -11,6 +11,8 @@ import type { AccessEventType, AccessRecordItem, AccessTimeRange } from '@/types
 import { locateMenu } from '@/lib/menu/locate'
 import { moduleMenus } from '@/lib/menu-config'
 import { UserLabel } from '@/components/common/UserAvatar'
+import { fetchAccessEventsExport } from '@/lib/api/client/audit'
+import { filenameDateStamp, saveBlob } from '@/lib/utils/download'
 import { DataTable, StatusBadge, type DataTableColumn, type StatusTone } from '@/components/ui'
 
 const EVENT_LABEL: Record<AccessEventType, string> = {
@@ -111,38 +113,18 @@ export default function AccessRecordsClient() {
   }, [refetch])
 
   const handleExport = async () => {
-    const params = new URLSearchParams()
-    if (eventType) params.set('event_type', eventType)
-    if (modulePath) params.set('page_prefix', modulePath)
-    if (keyword) params.set('keyword', keyword)
     const range = timeRangeToParams(timeRange)
-    if (range.start_time) params.set('start_time', range.start_time)
-    if (range.end_time) params.set('end_time', range.end_time)
-    const query = params.toString()
-    const url = `/api/v1/audit/access-events/export${query ? `?${query}` : ''}`
-
     try {
-      const res = await fetch(url)
-      if (!res.ok) {
-        message.error('导出失败，请确认账号拥有「操作记录查看」权限')
-        return
-      }
-      const blob = await res.blob()
-      const now = new Date()
-      const stamp = [
-        now.getFullYear(),
-        String(now.getMonth() + 1).padStart(2, '0'),
-        String(now.getDate()).padStart(2, '0'),
-      ].join('')
-      const link = document.createElement('a')
-      link.href = URL.createObjectURL(blob)
-      link.download = `access_events_${stamp}.csv`
-      document.body.appendChild(link)
-      link.click()
-      document.body.removeChild(link)
-      URL.revokeObjectURL(link.href)
+      const blob = await fetchAccessEventsExport({
+        event_type: eventType,
+        page_prefix: modulePath,
+        keyword,
+        start_time: range.start_time,
+        end_time: range.end_time,
+      })
+      saveBlob(blob, `access_events_${filenameDateStamp()}.csv`)
     } catch {
-      message.error('导出失败，请稍后重试')
+      message.error('导出失败，请确认账号拥有「操作记录查看」权限')
     }
   }
 

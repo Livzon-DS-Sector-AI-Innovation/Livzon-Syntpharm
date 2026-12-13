@@ -1,6 +1,7 @@
 'use client'
 
 import { formatError } from '@/lib/errors'
+import { fetchAttachmentResource } from '@/lib/api/client/quality'
 import { useEffect, useRef, useState } from 'react'
 import { Button, Empty, Spin } from 'antd'
 import { DownloadOutlined, FileTextOutlined } from '@ant-design/icons'
@@ -135,10 +136,7 @@ export function DocumentViewer({
 
     const render = async () => {
       try {
-        const response = await fetch(previewUrl, {
-          signal: controller.signal,
-          credentials: 'same-origin',
-        })
+        const response = await fetchAttachmentResource(previewUrl, controller.signal)
         if (!response.ok) {
           throw new Error(await readErrorMessage(response))
         }
