@@ -146,14 +146,16 @@ function attachmentUrl(ledgerId: string, fileId: string): string {
   return `/api/v1/quality/deviation/ledger/${ledgerId}/attachments/${fileId}/download`
 }
 
-/** 台账内所有附件的未处理批注总数；取不到时返回 0，不阻断提交 */
-async function countPendingAttachmentComments(ledgerId: string): Promise<number> {
+/**
+ * 台账内所有附件的未处理批注总数。
+ * 取数失败返回 null（而不是 0）：批注汇总属提醒性质，不能把故障伪装成「没有未处理批注」。
+ */
+async function countPendingAttachmentComments(ledgerId: string): Promise<number | null> {
   try {
     const summary = await fetchDeviationAttachmentCommentSummary(ledgerId)
     return (summary.items ?? []).reduce((total, item) => total + (item.open_count ?? 0), 0)
   } catch {
-    // 批注汇总属提醒性质，失败时按「无未处理批注」处理
-    return 0
+    return null
   }
 }
 
@@ -390,7 +392,10 @@ export function InvestigationRecordForm({
     }
     if (mode !== 'append') {
       const pending = await countPendingAttachmentComments(ledger.id)
-      if (pending > 0) {
+      if (pending === null) {
+        // 汇总取数失败：提示但不阻断，避免把故障当成「没有未处理批注」
+        message.warning('批注汇总暂时取不到，本次提交不校验未处理批注')
+      } else if (pending > 0) {
         modal.confirm({
           title: `还有 ${pending} 条未处理批注`,
           content: '未处理的文档批注不会阻断流程。建议先处理或标记解决后再提交调查。',

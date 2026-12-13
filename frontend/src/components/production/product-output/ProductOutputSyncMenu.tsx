@@ -7,7 +7,7 @@ import { useAppError } from '@/components/common/AppErrorProvider'
 import { formatError } from '@/lib/errors'
 import { fetchPreviewPush, fetchPreviewPull, fetchUndoLastSync } from '@/actions/product-sync'
 import { pushToFeishu, pullFromFeishu } from '@/actions/product-output'
-import ProductSyncConfig from '@/components/production/product/ProductSyncConfig'
+import { ProductSyncConfig } from '@/components/production/product'
 
 interface Props {
   productId: string

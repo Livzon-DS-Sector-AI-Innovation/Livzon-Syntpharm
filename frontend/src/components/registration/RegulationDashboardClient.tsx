@@ -1,10 +1,7 @@
 'use client'
 
-import { useAppError } from '@/components/common/AppErrorProvider'
-import {
-  useState } from 'react'
-import { useQuery,
-  useQueryClient } from '@tanstack/react-query'
+import { useState } from 'react'
+import { useQuery } from '@tanstack/react-query'
 import { useRouter } from 'next/navigation'
 import { Space,
   Spin,
@@ -22,6 +19,9 @@ import {
   fetchDashboard,
 } from '@/lib/api/client/regulatory-tracker'
 import { EChart } from '@/components/ui/charts'
+import { DataUnavailable } from '@/components/common/DataUnavailable'
+import { useListRefresh } from '@/hooks/useListRefresh'
+import { queryKeys } from '@/lib/query/keys'
 import { RegistrationPageHeader } from './RegistrationPageHeader'
 import ui from './registration-ui.module.css'
 import { IconActivity, IconRefresh, IconWarn } from './RegistrationIcons'
@@ -46,25 +46,22 @@ function accentStyle(accent: string, accentBg: string): React.CSSProperties {
 
 export default function RegulationDashboardClient() {
   const router = useRouter()
-  const { message } = useAppError()
   const [secondaryExpanded, setSecondaryExpanded] = useState(false)
-  const queryClient = useQueryClient()
+  const refreshList = useListRefresh()
 
-  const { data, isLoading: loading, refetch: _refetch } = useQuery<DashboardData | null>({
-    queryKey: ['regulation-dashboard'],
-    queryFn: async () => {
-      try {
-        const result = await fetchDashboard()
-        return result
-      } catch {
-        message.error('加载仪表盘数据失败')
-        return null
-      }
-    },
+  const {
+    data,
+    isLoading: loading,
+    isError,
+    error,
+    refetch,
+  } = useQuery<DashboardData>({
+    queryKey: queryKeys.regulationDashboard,
+    queryFn: fetchDashboard,
   })
 
   const loadData = () => {
-    queryClient.invalidateQueries({ queryKey: ['regulation-dashboard'] })
+    void refreshList([queryKeys.regulationDashboard])
   }
 
   if (loading && !data) {
@@ -75,7 +72,18 @@ export default function RegulationDashboardClient() {
     )
   }
 
-  if (!data) return null
+  if (isError || !data) {
+    return (
+      <div className={ui.regUi}>
+        <RegistrationPageHeader
+          icon={IconActivity}
+          title="法规跟踪"
+          sub="CDE 法规动态监测与影响分析"
+        />
+        <DataUnavailable error={error} onRetry={() => void refetch()} />
+      </div>
+    )
+  }
 
   const trendOption: EChartsOption = {
     tooltip: { trigger: 'axis' as const },

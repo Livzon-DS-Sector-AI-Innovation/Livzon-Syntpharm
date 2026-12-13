@@ -5,9 +5,9 @@ import { useCallback, useMemo, useState, useSyncExternalStore } from 'react'
 import { usePathname, useRouter, useSearchParams } from 'next/navigation'
 import { App, Tabs, Button, Pagination } from 'antd'
 import { MenuFoldOutlined, MenuUnfoldOutlined, ReloadOutlined } from '@ant-design/icons'
-import { useQueryClient } from '@tanstack/react-query'
 import { EquipmentCategory, Location, Equipment, EquipmentStatistics } from '@/types/equipment/generated-bridge'
 import { useEquipmentStore } from '@/stores/equipment'
+import { useListRefresh } from '@/hooks/useListRefresh'
 import {
   EQUIPMENT_LIST_KEY,
   EQUIPMENT_STATISTICS_KEY,
@@ -102,7 +102,6 @@ export function EquipmentPage({
 }: EquipmentPageProps) {
   const { failureCodes, openEquipmentDrawer } = useEquipmentStore()
 
-  const queryClient = useQueryClient()
 
   const [sidebarCollapsed, setSidebarCollapsed] = useState(false)
   const [columnConfigOpen, setColumnConfigOpen] = useState(false)
@@ -168,18 +167,19 @@ export function EquipmentPage({
   const equipments = equipmentsQuery.data?.items ?? initialEquipments
   const total = equipmentsQuery.data?.total ?? initialTotal
 
-  // 数据变更后重取（新增/编辑/删除/导入完成）
-  const refreshList = useCallback(() => {
-    queryClient.invalidateQueries({ queryKey: EQUIPMENT_LIST_KEY })
-  }, [queryClient])
+  // 数据变更后重取（新增/编辑/删除/导入完成），统一走 useListRefresh
+  const invalidateKeys = useListRefresh()
+  const refreshList = useCallback(() => void invalidateKeys([EQUIPMENT_LIST_KEY]), [invalidateKeys])
 
-  const refreshStatistics = useCallback(() => {
-    queryClient.invalidateQueries({ queryKey: EQUIPMENT_STATISTICS_KEY })
-  }, [queryClient])
+  const refreshStatistics = useCallback(
+    () => void invalidateKeys([EQUIPMENT_STATISTICS_KEY]),
+    [invalidateKeys],
+  )
 
-  const refreshTaxonomy = useCallback(() => {
-    queryClient.invalidateQueries({ queryKey: EQUIPMENT_TAXONOMY_KEY })
-  }, [queryClient])
+  const refreshTaxonomy = useCallback(
+    () => void invalidateKeys([EQUIPMENT_TAXONOMY_KEY]),
+    [invalidateKeys],
+  )
 
   const tabItems = [
     {

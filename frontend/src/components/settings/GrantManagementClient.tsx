@@ -99,6 +99,8 @@ export default function GrantManagementClient() {
     staleTime: 5 * 60_000,
   })
 
+  // 数据范围存的是「部门编码」（hr.departments.code），DepartmentTreeSelect 只写 id/name，
+  // 因此这里保留按 code 取值的受限下拉，不做替换。
   const departmentOptions = departments.map((d) => ({ value: d.code, label: `${d.name}（${d.code}）` }))
 
   // 模块代表：系统管理员可在本页直接授予/移除（2026-11-30 口径）；

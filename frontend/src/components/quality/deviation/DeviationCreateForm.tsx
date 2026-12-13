@@ -160,6 +160,11 @@ export function DeviationCreateForm({
                 rules={[{ required: true, message: '请选择所属部门' }]}
                 tooltip="候选来自部门联系人配置，未配置联系人的部门不可选（避免节点负责人无法指派）"
               >
+                {/*
+                  候选是「已配置部门联系人」的子集而不是全量组织树，
+                  用 DepartmentTreeSelect 会放开未配置联系人的部门（节点负责人无法指派），
+                  因此这里保留受限 Select，存储值仍是部门名。
+                */}
                 <Select
                   showSearch
                   optionFilterProp="label"

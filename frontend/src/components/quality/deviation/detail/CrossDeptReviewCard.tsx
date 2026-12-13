@@ -1,6 +1,7 @@
 'use client'
 
 import { useAppError } from '@/components/common/AppErrorProvider'
+import { UserLabel } from '@/components/common/UserAvatar'
 import { PeopleNamesInline } from '../PersonInline'
 import { formatError } from '@/lib/errors'
 import { useCallback,
@@ -160,7 +161,7 @@ export function CrossDeptReviewCard({ ledger, onUpdated }: CrossDeptReviewCardPr
                     {approved && (
                       <>
                         {' · '}
-                        {row.approved_name ?? '已确认'}
+                        <UserLabel name={row.approved_name} avatarSize={18} fallback="已确认" />
                         {formatTime(row.approved_at) && `（${formatTime(row.approved_at)}）`}
                       </>
                     )}

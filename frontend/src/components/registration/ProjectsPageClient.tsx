@@ -15,8 +15,7 @@ import { useMemo,
   useState } from 'react'
 import Link from 'next/link'
 import { useSearchParams } from 'next/navigation'
-import { useQuery,
-  useQueryClient } from '@tanstack/react-query'
+import { useQuery } from '@tanstack/react-query'
 import {
   DatePicker,
   Drawer,
@@ -46,8 +45,11 @@ import {
   updateRegistrationProject,
 } from '@/actions/registration'
 import { fetchDrugs } from '@/lib/api/client/registration'
+import { useListRefresh } from '@/hooks/useListRefresh'
+import { queryKeys } from '@/lib/query/keys'
 import type { PreStage, ProjectCreatePayload, RegistrationProject } from '@/types/registration'
 import PersonSelect from '@/components/common/PersonSelect'
+import { UserLabel } from '@/components/common/UserAvatar'
 import { DataUnavailable } from '@/components/common/DataUnavailable'
 import { PROJECT_STATUS_OPTIONS, isPostAcceptance, projectStatusMeta } from './projectStatus'
 import { RegistrationPageHeader } from './RegistrationPageHeader'
@@ -147,7 +149,7 @@ function SystemLogText({ content }: { content: string }) {
 
 export function ProjectsPageClient() {
   const { message } = useAppError()
-  const queryClient = useQueryClient()
+  const invalidateKeys = useListRefresh()
 
   const [search, setSearch] = useState('')
   const [typeFilter, setTypeFilter] = useState<string>('全部')
@@ -170,7 +172,7 @@ export function ProjectsPageClient() {
 
   // 集合端点规范路径带尾斜杠，浏览器直连会被 trailingSlash 归一化打断 → 统一走 Server Action 服务端取数
   const projectsQuery = useQuery({
-    queryKey: ['registration-projects', search, typeFilter, statusFilter],
+    queryKey: queryKeys.registrationProjects(search, typeFilter, statusFilter),
     queryFn: () =>
       fetchRegistrationProjectsServer({
         search: search || undefined,
@@ -184,7 +186,7 @@ export function ProjectsPageClient() {
   // 申报进度页「查看 ›」跳转：当前筛选结果里找不到时，用 React Query 拉全量再定位；
   // 目标项目由 URL + 列表派生（useMemo），不在 effect 里 setState
   const deepLinkQuery = useQuery({
-    queryKey: ['registration-projects', 'deep-link', projectParam],
+    queryKey: queryKeys.registrationProjects('deep-link', projectParam),
     queryFn: () => fetchRegistrationProjectsServer({}),
     enabled: Boolean(projectParam) && !projectsQuery.isPending && !projects.some(p => p.id === projectParam),
     staleTime: 30_000,
@@ -205,20 +207,20 @@ export function ProjectsPageClient() {
 
 
   const kpiQuery = useQuery({
-    queryKey: ['registration-projects-kpi'],
+    queryKey: queryKeys.registrationProjectKpi,
     queryFn: fetchProjectKpiServer,
   })
 
   const logsQuery = useQuery({
-    queryKey: ['registration-project-logs', activeProject?.id],
-    queryFn: () => fetchProjectLogsServer(selected!.id),
+    queryKey: queryKeys.registrationProjectLogs(activeProject?.id),
+    queryFn: () => fetchProjectLogsServer(activeProject!.id),
     enabled: !!activeProject && drawerOpen,
   })
   const logs = useMemo(() => logsQuery.data ?? [], [logsQuery.data])
 
   // 审评品种候选（关联入口）：与申报进度页共用同一缓存键，切换页面不重复拉取
   const drugsQuery = useQuery({
-    queryKey: ['registration-drugs'],
+    queryKey: queryKeys.registrationDrugs,
     queryFn: fetchDrugs,
     staleTime: 60_000,
   })
@@ -238,9 +240,11 @@ export function ProjectsPageClient() {
   )
 
   const refreshAll = () => {
-    void queryClient.invalidateQueries({ queryKey: ['registration-projects'] })
-    void queryClient.invalidateQueries({ queryKey: ['registration-projects-kpi'] })
-    void queryClient.invalidateQueries({ queryKey: ['registration-project-logs'] })
+    void invalidateKeys([
+      queryKeys.registrationProjects(),
+      queryKeys.registrationProjectKpi,
+      queryKeys.registrationProjectLogs(),
+    ])
   }
 
   // ── 派生数据 ──
@@ -323,13 +327,15 @@ export function ProjectsPageClient() {
     setAdvancing(true)
     try {
       const result = await advanceProjectStage(activeProject.id, stageKey)
-      if (!result.success) {
-        message.error(formatError(result))
+      if (result.code !== 200) {
+        message.error(formatError({ message: result.message }, '阶段推进失败'))
         return
       }
-      if (result.data) setSelected(result.data as RegistrationProject)
+      if (result.data) setSelected(result.data)
       message.success('阶段已更新')
       refreshAll()
+    } catch (error) {
+      message.error(formatError(error, '阶段推进失败'))
     } finally {
       setAdvancing(false)
     }
@@ -341,13 +347,15 @@ export function ProjectsPageClient() {
     setLogSaving(true)
     try {
       const result = await addProjectProgressLog(activeProject.id, content)
-      if (!result.success) {
-        message.error(formatError(result))
+      if (result.code !== 200) {
+        message.error(formatError({ message: result.message }, '添加记录失败'))
         return
       }
       message.success('记录已添加')
       setLogText('')
       refreshAll()
+    } catch (error) {
+      message.error(formatError(error, '添加记录失败'))
     } finally {
       setLogSaving(false)
     }
@@ -370,7 +378,7 @@ export function ProjectsPageClient() {
         message.error(formatError({ message: result.message }, '操作失败'))
         return
       }
-      if (result.data) setSelected(result.data as RegistrationProject)
+      if (result.data) setSelected(result.data)
       setLinkOpen(false)
       message.success(
         drugId ? '已关联审评品种，状态已按申报进度对齐并持续同步' : '已解除关联，状态不再随申报进度同步',
@@ -482,7 +490,13 @@ export function ProjectsPageClient() {
             <div className={styles.note}>{p.latest_log.content}</div>
             <div className={styles.noteMeta}>
               {dayjs(p.latest_log.created_at).format('YYYY-MM-DD')} ·{' '}
-              {p.latest_log.created_by_name || (p.latest_log.log_type === 'system' ? '系统自动' : '—')}
+              {p.latest_log.created_by_name ? (
+                <UserLabel name={p.latest_log.created_by_name} avatarSize={18} fallback="—" />
+              ) : p.latest_log.log_type === 'system' ? (
+                '系统自动'
+              ) : (
+                '—'
+              )}
             </div>
           </div>
         ) : (
@@ -642,7 +656,8 @@ export function ProjectsPageClient() {
                 <StatusTag status={activeProject.status} />
               </div>
               <div className={styles.drawerSub}>
-                {activeProject.project_no || '—'} · {activeProject.product_name} · 负责人 {activeProject.owner || '—'}
+                {activeProject.project_no || '—'} · {activeProject.product_name} · 负责人{' '}
+                <UserLabel name={activeProject.owner} avatarSize={18} fallback="—" />
               </div>
             </div>
           )
@@ -712,7 +727,9 @@ export function ProjectsPageClient() {
                 </div>
                 <div className={styles.kv}>
                   <div className={styles.kvK}>负责人</div>
-                  <div className={styles.kvV}>{activeProject.owner || '—'}</div>
+                  <div className={styles.kvV}>
+                    <UserLabel name={activeProject.owner} avatarSize={22} fallback="—" />
+                  </div>
                 </div>
                 <div className={styles.kv}>
                   <div className={styles.kvK}>预计递交日期</div>
@@ -787,7 +804,13 @@ export function ProjectsPageClient() {
                         </div>
                         <div className={styles.logMeta}>
                           {dayjs(log.created_at).format('YYYY-MM-DD')} ·{' '}
-                          {log.created_by_name || (log.log_type === 'system' ? '系统自动' : '—')}
+                          {log.created_by_name ? (
+                            <UserLabel name={log.created_by_name} avatarSize={18} fallback="—" />
+                          ) : log.log_type === 'system' ? (
+                            '系统自动'
+                          ) : (
+                            '—'
+                          )}
                         </div>
                       </div>
                     </div>

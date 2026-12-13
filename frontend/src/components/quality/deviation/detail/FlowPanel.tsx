@@ -9,6 +9,7 @@ import {
   MinusCircleOutlined,
 } from '@ant-design/icons'
 import { StatusBadge } from '@/components/ui'
+import { UserLabel } from '@/components/common/UserAvatar'
 import type { DeviationLedgerDetail } from '@/types/quality'
 import { PeopleInline, PeopleNamesInline } from '../PersonInline'
 import { SectionCard } from './SectionCard'
@@ -171,8 +172,9 @@ export function FlowPanel({ ledger }: FlowPanelProps) {
                             <PeopleNamesInline names={row.reviewer_names} emptyText="部门负责人" />
                           </span>
                           {row.state === 'approved' ? (
-                            <span className="text-[var(--color-success)]">
-                              已通过{row.approved_by_name ? ` · ${row.approved_by_name}` : ''}
+                            <span className="flex flex-wrap items-center gap-1 text-[var(--color-success)]">
+                              已通过
+                              {row.approved_by_name && <UserLabel name={row.approved_by_name} avatarSize={18} fallback="-" />}
                             </span>
                           ) : (
                             <span>待审核</span>

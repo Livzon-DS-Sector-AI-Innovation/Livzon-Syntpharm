@@ -206,12 +206,9 @@ export function AttachmentCommentPanel({
   const openCount = data?.open_count ?? 0
   const total = data?.total ?? comments.length
 
-  useEffect(() => {
-    onCountChange?.(openCount, total)
-  }, [onCountChange, openCount, total])
-
-  useEffect(() => {
-    onHighlightChange?.(
+  // 派生高亮锚点：纯计算放 useMemo，effect 只负责通知父级
+  const highlightAnchors = useMemo(
+    () =>
       comments
         .filter((item) => item.status === 'open' && item.page_no)
         .map((item) => ({
@@ -220,8 +217,16 @@ export function AttachmentCommentPanel({
           anchor: toSelectionAnchor(item.anchor),
           rects: (item.anchor?.rects ?? []).map((rect) => ({ x: rect.x, y: rect.y, w: rect.w, h: rect.h })),
         })),
-    )
-  }, [comments, onHighlightChange])
+    [comments],
+  )
+
+  useEffect(() => {
+    onCountChange?.(openCount, total)
+  }, [onCountChange, openCount, total])
+
+  useEffect(() => {
+    onHighlightChange?.(highlightAnchors)
+  }, [highlightAnchors, onHighlightChange])
 
   // 激活批注：在批注列表内部滚动到可见位置（不动整页）
   useEffect(() => {

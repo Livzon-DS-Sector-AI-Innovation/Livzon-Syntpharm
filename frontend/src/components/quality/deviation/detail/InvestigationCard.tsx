@@ -15,6 +15,7 @@ import {
 } from 'antd'
 import { DownloadOutlined, FileTextOutlined, SendOutlined, WarningOutlined } from '@ant-design/icons'
 import { DraftBanner, FieldHint, OverrideReasonField } from '@/components/ui'
+import { UserLabel } from '@/components/common/UserAvatar'
 import { submitDeviationInvestigationForReview } from '@/actions/quality'
 import type {
   DeviationAttachment,
@@ -123,7 +124,12 @@ function RecordBody({
                 {(row.executor || row.expected_completion_date) && (
                   <span className="text-[length:var(--fs-caption)] text-[var(--color-stone)]">
                     {' '}
-                    —— {row.executor ?? '执行人待定'}
+                    ——{' '}
+                    {row.executor ? (
+                      <UserLabel name={row.executor} avatarSize={18} fallback="执行人待定" />
+                    ) : (
+                      '执行人待定'
+                    )}
                     {row.expected_completion_date ? ` · 预计 ${row.expected_completion_date}` : ''}
                   </span>
                 )}
