@@ -676,7 +676,8 @@ const registrationRoutes: RouteCase[] = [
 ]
 
 const researchRoutes: RouteCase[] = [
-  { path: '/research', module: 'research', kind: 'normal', expected: heading('研发管理') },
+  // 研发概览页自身 h1 是「研发统计」；「研发管理」只是导航里的模块名（menuitem，非 heading）
+  { path: '/research', module: 'research', kind: 'normal', expected: heading('研发统计') },
   { path: '/research/projects', module: 'research', kind: 'normal', expected: heading('研发项目') },
   { path: '/research/initiations', module: 'research', kind: 'normal', expected: heading('立项管理') },
   { path: '/research/research-tracks', module: 'research', kind: 'normal', expected: heading('研究项管理') },
