@@ -1,8 +1,8 @@
 'use client'
 
-import { useEffect, useState } from 'react'
 import { useRouter } from 'next/navigation'
 import { Spin } from 'antd'
+import { useQuery } from '@tanstack/react-query'
 import {
   FormOutlined,
   CameraOutlined,
@@ -22,6 +22,9 @@ import {
   type DataTableColumn,
 } from '@/components/ui'
 import { getPressureDashboard, getMergedPressureRecords } from '@/actions/pressure'
+import { unwrapPaginated, unwrapResponse } from '@/lib/api/envelope'
+import { queryKeys } from '@/lib/query/keys'
+import { DataUnavailable } from '@/components/common/DataUnavailable'
 import type { DashboardStats, MergedPressureRow } from '@/types/pressure'
 import {
   PRESSURE_AUDIT_STATUS,
@@ -63,36 +66,26 @@ const menuItems = [
 
 export function PressurePageClient() {
   const router = useRouter()
-  const [stats, setStats] = useState<DashboardStats>({
-    today_count: 0,
-    pending_count: 0,
-    last_record_time: null,
-  })
-  const [recentRecords, setRecentRecords] = useState<MergedPressureRow[]>([])
-  const [loading, setLoading] = useState(true)
-
-  useEffect(() => {
-    loadData()
-  }, [])
-
-  const loadData = async () => {
-    try {
+  const { data: dashboard, isLoading: loading, isError, error, refetch } = useQuery({
+    queryKey: queryKeys.pressureDashboard,
+    queryFn: async () => {
       const [statsRes, recordsRes] = await Promise.all([
         getPressureDashboard(),
         getMergedPressureRecords({ page: 1, page_size: 5 }),
       ])
-      if (statsRes.code === 200) {
-        setStats(statsRes.data)
+      return {
+        stats: unwrapResponse<DashboardStats>(statsRes),
+        records: unwrapPaginated<MergedPressureRow>(recordsRes).items,
       }
-      if (recordsRes.code === 200) {
-        setRecentRecords(recordsRes.data || [])
-      }
-    } catch (error) {
-      console.error('Failed to load dashboard data:', error)
-    } finally {
-      setLoading(false)
-    }
+    },
+  })
+
+  const stats: DashboardStats = dashboard?.stats ?? {
+    today_count: 0,
+    pending_count: 0,
+    last_record_time: null,
   }
+  const recentRecords = dashboard?.records ?? []
 
   const recentColumns: DataTableColumn<MergedPressureRow>[] = [
     {
@@ -132,6 +125,8 @@ export function PressurePageClient() {
         <div className="flex justify-center py-12">
           <Spin size="large" />
         </div>
+      ) : isError ? (
+        <DataUnavailable error={error} onRetry={() => void refetch()} />
       ) : (
         <>
           <StatRow columns={3}>

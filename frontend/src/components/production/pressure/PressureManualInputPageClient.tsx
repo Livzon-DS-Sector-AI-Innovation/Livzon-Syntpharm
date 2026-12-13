@@ -1,7 +1,7 @@
 'use client'
 
-import { useState, useEffect, useRef } from 'react'
-import { useQuery, useQueryClient } from '@tanstack/react-query'
+import { useState } from 'react'
+import { useQuery } from '@tanstack/react-query'
 import {
   Button,
   DatePicker,
@@ -33,6 +33,9 @@ import {
 import { AREA_OPTIONS } from '@/types/pressure'
 import type { PointMapping } from '@/types/pressure'
 import dayjs from 'dayjs'
+import { unwrapResponse } from '@/lib/api/envelope'
+import { queryKeys } from '@/lib/query/keys'
+import { useListRefresh } from '@/hooks/useListRefresh'
 
 export function PressureManualInputPageClient() {
   const { message } = useAppError()
@@ -42,35 +45,15 @@ export function PressureManualInputPageClient() {
   const [timeSlots, setTimeSlots] = useState<string[]>(['00:00', '04:00', '08:00', '12:00', '16:00', '20:00'])
   const [addModalOpen, setAddModalOpen] = useState(false)
   const [addForm] = Form.useForm()
-  const queryClient = useQueryClient()
+  const invalidateKeys = useListRefresh()
 
   const { data: points = [], isLoading: loading } = useQuery({
-    queryKey: ['point-mappings', area],
-    queryFn: async () => {
-      const res = await getPointMappings({ area, page_size: 200 })
-      if (res.code === 200) {
-        return res.data || []
-      }
-      return []
-    },
+    queryKey: queryKeys.pressureManualPointMappings(area),
+    queryFn: async () => unwrapResponse<PointMapping[]>(await getPointMappings({ area, page_size: 200 })) ?? [],
   })
 
+  // 录入值只保存用户真正填过的单元格（稀疏）：未填即为空，不需要预铺矩阵
   const [values, setValues] = useState<Record<string, number | null>>({})
-  const prevPointsLengthRef = useRef(0)
-
-  // Initialize values when points or timeSlots change (only once per data load)
-  useEffect(() => {
-    if (points.length > 0 && prevPointsLengthRef.current === 0) {
-      const initial: Record<string, number | null> = {}
-      for (const p of points) {
-        for (const slot of timeSlots) {
-          initial[`${p.point_id}::${slot}`] = null as number | null
-        }
-      }
-      setValues(initial)
-    }
-    prevPointsLengthRef.current = points.length
-  }, [points, timeSlots])
 
   const handleAddPoint = async () => {
     try {
@@ -88,7 +71,7 @@ export function PressureManualInputPageClient() {
         message.success('位点添加成功')
         setAddModalOpen(false)
         addForm.resetFields()
-        queryClient.invalidateQueries({ queryKey: ['point-mappings', area] })
+        invalidateKeys([queryKeys.pressureManualPointMappings(area)])
       } else {
         message.error(formatError({ message: res.message }, '添加失败'))
       }
@@ -120,11 +103,7 @@ export function PressureManualInputPageClient() {
       })
       if (res.code === 200) {
         message.success(`成功提交 ${res.data?.success_count || 0} 条记录`)
-        const cleared: Record<string, number | null> = {}
-        for (const key of Object.keys(values)) {
-          cleared[key] = null
-        }
-        setValues(cleared)
+        setValues({})
       } else {
         message.error(formatError({ message: res.message }, '提交失败'))
       }
@@ -195,7 +174,7 @@ export function PressureManualInputPageClient() {
           />
           <Button
             icon={<ReloadOutlined />}
-            onClick={() => queryClient.invalidateQueries({ queryKey: ['point-mappings', area] })}
+            onClick={() => invalidateKeys([queryKeys.pressureManualPointMappings(area)])}
           >
             刷新位点
           </Button>

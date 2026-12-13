@@ -6,6 +6,7 @@ import {
   useState,
   useEffect,
   useCallback } from 'react'
+import { useQuery } from '@tanstack/react-query'
 import {App,
   Tabs,
   Button,
@@ -15,20 +16,19 @@ import {App,
 } from 'antd'
 import { PlusOutlined } from '@ant-design/icons'
 import {
-  Equipment, EquipmentListResponse, FailureCode, WorkOrder, WorkOrderStatistics, CalibrationPlan, CalibrationRecord,
+  Equipment, FailureCode, WorkOrder, WorkOrderStatistics, CalibrationPlan, CalibrationRecord,
   MaintenancePlan,
 } from '@/types/equipment/generated-bridge'
 import { useEquipmentStore } from '@/stores/equipment'
+import { queryKeys } from '@/lib/query/keys'
 import {
   fetchWorkOrdersClient, fetchWorkOrderStatisticsClient,
   fetchFailureCodesClient, fetchCalibrationPlansClient, fetchCalibrationRecordsClient,
   fetchMaintenancePlansClient,
   fetchEquipmentsClient,
-  fetchCategoriesClient,
   fetchClaimTimeoutConfigClient,
 } from '@/lib/api/client/equipment'
 import { updateClaimTimeoutConfig } from '@/actions/equipment'
-import { EquipmentCategory } from '@/types/equipment/generated-bridge'
 import { WorkOrderStatsCards } from './WorkOrderStatsCards'
 import { WorkOrderTable } from './WorkOrderTable'
 import { WorkOrderDrawer } from './WorkOrderDrawer'
@@ -42,6 +42,8 @@ import { CalibrationRecordDrawer } from './CalibrationRecordDrawer'
 import { MaintenancePlanTable } from './MaintenancePlanTable'
 import { MaintenancePlanDrawer } from './MaintenancePlanDrawer'
 import { InspectionCompleteDrawer } from './InspectionCompleteDrawer'
+
+const DEFAULT_CLAIM_TIMEOUT = { emergency: 15, high: 30, medium: 60, low: 120 }
 
 interface MaintenancePageProps {
   initialEquipments: Equipment[]
@@ -82,41 +84,37 @@ export function MaintenancePage({
     openMaintenancePlanDrawer,
   } = useEquipmentStore()
 
-  // 超时配置
-  const [claimTimeoutConfig, setClaimTimeoutConfig] = useState({
-    emergency: 15, high: 30, medium: 60, low: 120,
+  // 超时配置：服务端值为准，编辑态存本地草稿（不在 effect 里回灌 state）
+  const claimTimeoutQuery = useQuery({
+    queryKey: queryKeys.equipmentClaimTimeoutConfig,
+    queryFn: fetchClaimTimeoutConfigClient,
   })
-
-  useEffect(() => {
-    fetchClaimTimeoutConfigClient().then(setClaimTimeoutConfig).catch(() => {})
-  }, [])
+  const [claimTimeoutDraft, setClaimTimeoutDraft] = useState<typeof DEFAULT_CLAIM_TIMEOUT | null>(null)
+  const claimTimeoutConfig = claimTimeoutDraft ?? claimTimeoutQuery.data ?? DEFAULT_CLAIM_TIMEOUT
 
   const { message: configMsg } = useAppError()
 
   const handleSaveConfig = async () => {
     try {
       await updateClaimTimeoutConfig(claimTimeoutConfig)
+      setClaimTimeoutDraft(null)
+      await claimTimeoutQuery.refetch()
       configMsg.success('超时配置保存成功')
     } catch (error: unknown) {
       configMsg.error((error instanceof Error ? error.message : null) || '保存配置失败')
     }
   }
 
-  // 设备列表和分类（客户端回退）
-  const [equipments, setEquipmentsState] = useState<Equipment[]>(initialEquipments)
-  const [_categories, setCategoriesState] = useState<EquipmentCategory[]>([])
+  // 设备列表（服务端没拿到时客户端回退取数，走 React Query）
+  const equipmentsQuery = useQuery({
+    queryKey: queryKeys.equipmentList({ page: 1, page_size: 200 }),
+    queryFn: () => fetchEquipmentsClient({ page: 1, page_size: 200 }),
+    enabled: initialEquipments.length === 0,
+  })
+  const equipments: Equipment[] = equipmentsQuery.data?.items ?? initialEquipments
 
-  useEffect(() => {
-    // 如果服务端没拿到设备数据，客户端重新获取
-    if (initialEquipments.length === 0) {
-      fetchEquipmentsClient({ page: 1, page_size: 200 }).then((res: EquipmentListResponse) => {
-        setEquipmentsState(res.items)
-      }).catch(() => {})
-    }
-    fetchCategoriesClient().then(setCategoriesState).catch(() => {})
-  }, [initialEquipments.length])
-
-  // 初始化
+  // 初始化 store：服务端下发的首屏数据在渲染期无法写入外部 store，
+  // 只能用 effect 同步一次；这是 store 分发架构的一部分，不是「effect 取数」。
   useEffect(() => {
     setWorkOrders(initialWorkOrders)
     setWorkOrderTotal(initialWorkOrderTotal)
@@ -141,27 +139,131 @@ export function MaintenancePage({
     setMaintenancePlans, setMaintenancePlanTotal,
   ])
 
-  const fetchWorkOrderData = useCallback(async () => {
-    setWorkOrderLoading(true)
-    try {
+  // ── 列表取数统一走 React Query；结果同步进 store（store 是多个子组件共享的外部状态） ──
+  const workOrdersQuery = useQuery({
+    queryKey: queryKeys.equipmentWorkOrders({
+      status: workOrderStatusFilter,
+      priority: workOrderPriorityFilter,
+      order_type: workOrderTypeFilter,
+      page: workOrderPage,
+      page_size: workOrderPageSize,
+    }),
+    queryFn: async () => {
       const [ordersRes, stats] = await Promise.all([
         fetchWorkOrdersClient({
           status: workOrderStatusFilter || undefined,
           priority: workOrderPriorityFilter || undefined,
           order_type: workOrderTypeFilter || undefined,
-          page: workOrderPage, page_size: workOrderPageSize,
+          page: workOrderPage,
+          page_size: workOrderPageSize,
         }),
         fetchWorkOrderStatisticsClient(),
       ])
-      setWorkOrders(ordersRes.items)
-      setWorkOrderTotal(ordersRes.total)
-      setWorkOrderStatistics(stats)
-    } catch (e) {
-      console.error('获取工单数据失败:', e)
-    } finally {
-      setWorkOrderLoading(false)
-    }
-  }, [workOrderStatusFilter, workOrderPriorityFilter, workOrderTypeFilter, workOrderPage, workOrderPageSize, setWorkOrders, setWorkOrderTotal, setWorkOrderStatistics, setWorkOrderLoading])
+      return { items: ordersRes.items, total: ordersRes.total, stats }
+    },
+    enabled: maintenanceTab === 'work-orders',
+    refetchOnMount: 'always',
+  })
+
+  const calibrationPlansQuery = useQuery({
+    queryKey: queryKeys.equipmentCalibrationPlans({
+      status: calibrationPlanStatusFilter,
+      page: calibrationPlanPage,
+      page_size: calibrationPlanPageSize,
+    }),
+    queryFn: () =>
+      fetchCalibrationPlansClient({
+        status: calibrationPlanStatusFilter || undefined,
+        page: calibrationPlanPage,
+        page_size: calibrationPlanPageSize,
+      }),
+    enabled: maintenanceTab === 'calibration',
+    refetchOnMount: 'always',
+  })
+
+  const calibrationRecordsQuery = useQuery({
+    queryKey: queryKeys.equipmentCalibrationRecords({
+      page: calibrationRecordPage,
+      page_size: calibrationRecordPageSize,
+    }),
+    queryFn: () =>
+      fetchCalibrationRecordsClient({
+        page: calibrationRecordPage,
+        page_size: calibrationRecordPageSize,
+      }),
+    enabled: maintenanceTab === 'calibration',
+    refetchOnMount: 'always',
+  })
+
+  const maintenancePlansQuery = useQuery({
+    queryKey: queryKeys.equipmentMaintenancePlans({
+      status: maintenancePlanStatusFilter,
+      page: maintenancePlanPage,
+      page_size: maintenancePlanPageSize,
+    }),
+    queryFn: () =>
+      fetchMaintenancePlansClient({
+        status: maintenancePlanStatusFilter || undefined,
+        page: maintenancePlanPage,
+        page_size: maintenancePlanPageSize,
+      }),
+    enabled: maintenanceTab === 'maintenance-plans',
+    refetchOnMount: 'always',
+  })
+
+  useEffect(() => {
+    const payload = workOrdersQuery.data
+    if (!payload) return
+    setWorkOrders(payload.items)
+    setWorkOrderTotal(payload.total)
+    setWorkOrderStatistics(payload.stats)
+  }, [workOrdersQuery.data, setWorkOrders, setWorkOrderTotal, setWorkOrderStatistics])
+
+  useEffect(() => {
+    setWorkOrderLoading(workOrdersQuery.isFetching)
+  }, [workOrdersQuery.isFetching, setWorkOrderLoading])
+
+  useEffect(() => {
+    const payload = calibrationPlansQuery.data
+    if (!payload) return
+    setCalibrationPlans(payload.items)
+    setCalibrationPlanTotal(payload.total)
+  }, [calibrationPlansQuery.data, setCalibrationPlans, setCalibrationPlanTotal])
+
+  useEffect(() => {
+    setCalibrationPlanLoading(calibrationPlansQuery.isFetching)
+  }, [calibrationPlansQuery.isFetching, setCalibrationPlanLoading])
+
+  useEffect(() => {
+    const payload = calibrationRecordsQuery.data
+    if (!payload) return
+    setCalibrationRecords(payload.items)
+    setCalibrationRecordTotal(payload.total)
+  }, [calibrationRecordsQuery.data, setCalibrationRecords, setCalibrationRecordTotal])
+
+  useEffect(() => {
+    setCalibrationRecordLoading(calibrationRecordsQuery.isFetching)
+  }, [calibrationRecordsQuery.isFetching, setCalibrationRecordLoading])
+
+  useEffect(() => {
+    const payload = maintenancePlansQuery.data
+    if (!payload) return
+    setMaintenancePlans(payload.items)
+    setMaintenancePlanTotal(payload.total)
+  }, [maintenancePlansQuery.data, setMaintenancePlans, setMaintenancePlanTotal])
+
+  useEffect(() => {
+    setMaintenancePlanLoading(maintenancePlansQuery.isFetching)
+  }, [maintenancePlansQuery.isFetching, setMaintenancePlanLoading])
+
+  const { refetch: refetchWorkOrders } = workOrdersQuery
+  const { refetch: refetchCalibrationPlans } = calibrationPlansQuery
+  const { refetch: refetchCalibrationRecords } = calibrationRecordsQuery
+  const { refetch: refetchMaintenancePlans } = maintenancePlansQuery
+
+  const fetchWorkOrderData = useCallback(() => {
+    void refetchWorkOrders()
+  }, [refetchWorkOrders])
 
   const fetchFailureCodeData = useCallback(async () => {
     try {
@@ -178,68 +280,17 @@ export function MaintenancePage({
     }
   }, [setFailureCodes])
 
-  const fetchCalibrationPlanData = useCallback(async () => {
-    setCalibrationPlanLoading(true)
-    try {
-      const res = await fetchCalibrationPlansClient({
-        status: calibrationPlanStatusFilter || undefined,
-        page: calibrationPlanPage, page_size: calibrationPlanPageSize,
-      })
-      setCalibrationPlans(res.items)
-      setCalibrationPlanTotal(res.total)
-    } catch (e) {
-      console.error('获取校准计划数据失败:', e)
-    } finally {
-      setCalibrationPlanLoading(false)
-    }
-  }, [calibrationPlanStatusFilter, calibrationPlanPage, calibrationPlanPageSize, setCalibrationPlans, setCalibrationPlanTotal, setCalibrationPlanLoading])
+  const fetchCalibrationPlanData = useCallback(() => {
+    void refetchCalibrationPlans()
+  }, [refetchCalibrationPlans])
 
-  const fetchCalibrationRecordData = useCallback(async () => {
-    setCalibrationRecordLoading(true)
-    try {
-      const res = await fetchCalibrationRecordsClient({
-        page: calibrationRecordPage, page_size: calibrationRecordPageSize,
-      })
-      setCalibrationRecords(res.items)
-      setCalibrationRecordTotal(res.total)
-    } catch (e) {
-      console.error('获取校准记录数据失败:', e)
-    } finally {
-      setCalibrationRecordLoading(false)
-    }
-  }, [calibrationRecordPage, calibrationRecordPageSize, setCalibrationRecords, setCalibrationRecordTotal, setCalibrationRecordLoading])
+  const fetchCalibrationRecordData = useCallback(() => {
+    void refetchCalibrationRecords()
+  }, [refetchCalibrationRecords])
 
-  const fetchMaintenancePlanData = useCallback(async () => {
-    setMaintenancePlanLoading(true)
-    try {
-      const res = await fetchMaintenancePlansClient({
-        status: maintenancePlanStatusFilter || undefined,
-        page: maintenancePlanPage, page_size: maintenancePlanPageSize,
-      })
-      setMaintenancePlans(res.items)
-      setMaintenancePlanTotal(res.total)
-    } catch (e) {
-      console.error('获取维护计划数据失败:', e)
-    } finally {
-      setMaintenancePlanLoading(false)
-    }
-  }, [maintenancePlanStatusFilter, maintenancePlanPage, maintenancePlanPageSize, setMaintenancePlans, setMaintenancePlanTotal, setMaintenancePlanLoading])
-
-  useEffect(() => {
-    if (maintenanceTab === 'work-orders') fetchWorkOrderData()
-  }, [maintenanceTab, fetchWorkOrderData])
-
-  useEffect(() => {
-    if (maintenanceTab === 'calibration') fetchCalibrationPlanData()
-  }, [maintenanceTab, fetchCalibrationPlanData])
-
-  useEffect(() => {
-    if (maintenanceTab === 'calibration') fetchCalibrationRecordData()
-  }, [maintenanceTab, fetchCalibrationRecordData])
-
-  useEffect(() => {
-    if (maintenanceTab === 'maintenance-plans') fetchMaintenancePlanData()
-  }, [maintenanceTab, fetchMaintenancePlanData])
+  const fetchMaintenancePlanData = useCallback(() => {
+    void refetchMaintenancePlans()
+  }, [refetchMaintenancePlans])
 
   const tabItems = [
     {
@@ -268,7 +319,7 @@ export function MaintenancePage({
                         <InputNumber
                           min={1} max={1440}
                           value={claimTimeoutConfig[key as keyof typeof claimTimeoutConfig]}
-                          onChange={(v) => setClaimTimeoutConfig(prev => ({ ...prev, [key]: v || 15 }))}
+                          onChange={(v) => setClaimTimeoutDraft({ ...claimTimeoutConfig, [key]: v || 15 })}
                         />
                         <Button disabled>分钟</Button>
                       </Space.Compact>

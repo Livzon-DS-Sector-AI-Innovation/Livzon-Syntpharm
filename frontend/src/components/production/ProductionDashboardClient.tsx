@@ -1,8 +1,9 @@
 'use client'
 
-import { useEffect, useState } from 'react'
+import { useMemo } from 'react'
 import { useRouter } from 'next/navigation'
 import { Spin } from 'antd'
+import { useQuery } from '@tanstack/react-query'
 import {
   AppstoreOutlined,
   ProjectOutlined,
@@ -22,6 +23,9 @@ import {
   type DataTableColumn,
 } from '@/components/ui'
 import { getBatches } from '@/actions/production'
+import { unwrapPaginated } from '@/lib/api/envelope'
+import { queryKeys } from '@/lib/query/keys'
+import { DataUnavailable } from '@/components/common/DataUnavailable'
 import { BATCH_STATUS, productionStatusMeta } from '@/lib/production/status-map'
 import { BatchStatus } from '@/types/production'
 
@@ -75,38 +79,27 @@ const menuItems = [
 
 export function ProductionDashboardClient() {
   const router = useRouter()
-  const [stats, setStats] = useState<DashboardStats>({
-    totalBatches: 0,
-    inProgressBatches: 0,
-    completedBatches: 0,
-    draftBatches: 0,
-  })
-  const [recentBatches, setRecentBatches] = useState<BatchRecord[]>([])
-  const [loading, setLoading] = useState(true)
 
-  useEffect(() => {
-    loadDashboardData()
-  }, [])
-
-  const loadDashboardData = async () => {
-    try {
+  const { data, isLoading: loading, isError, error, refetch } = useQuery({
+    queryKey: queryKeys.productionDashboard,
+    queryFn: async () => {
       const response = await getBatches({ page_size: 100 })
-      if (response.code === 200) {
-        const batches = response.data || []
-        setStats({
-          totalBatches: batches.length,
-          inProgressBatches: batches.filter((b: BatchRecord) => b.status === BatchStatus.IN_PROGRESS).length,
-          completedBatches: batches.filter((b: BatchRecord) => b.status === BatchStatus.COMPLETED).length,
-          draftBatches: batches.filter((b: BatchRecord) => b.status === BatchStatus.DRAFT).length,
-        })
-        setRecentBatches(batches.slice(0, 5))
-      }
-    } catch (error) {
-      console.error('Failed to load dashboard data:', error)
-    } finally {
-      setLoading(false)
-    }
-  }
+      return unwrapPaginated<BatchRecord>(response).items
+    },
+  })
+
+  // 计数由批次列表派生（useMemo），不在 effect 里 setState
+  const batches = useMemo(() => data ?? [], [data])
+  const stats = useMemo<DashboardStats>(
+    () => ({
+      totalBatches: batches.length,
+      inProgressBatches: batches.filter((b) => b.status === BatchStatus.IN_PROGRESS).length,
+      completedBatches: batches.filter((b) => b.status === BatchStatus.COMPLETED).length,
+      draftBatches: batches.filter((b) => b.status === BatchStatus.DRAFT).length,
+    }),
+    [batches],
+  )
+  const recentBatches = useMemo(() => batches.slice(0, 5), [batches])
 
   const recentColumns: DataTableColumn<BatchRecord>[] = [
     {
@@ -135,6 +128,8 @@ export function ProductionDashboardClient() {
         <div className="flex justify-center py-12">
           <Spin size="large" />
         </div>
+      ) : isError ? (
+        <DataUnavailable error={error} onRetry={() => void refetch()} />
       ) : (
         <>
           <StatRow columns={4}>
