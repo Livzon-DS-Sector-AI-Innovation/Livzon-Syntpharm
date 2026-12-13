@@ -1,7 +1,6 @@
 'use client'
 import { PageHeader } from '@/components/ui'
 
-import '../../../../styles/industrial-theme.css';
 import { useCallback, useMemo, useState, useSyncExternalStore } from 'react'
 import { usePathname, useRouter, useSearchParams } from 'next/navigation'
 import { App, Tabs, Button, Pagination } from 'antd'

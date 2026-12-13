@@ -1,65 +1,22 @@
 /**
- * 工业风格主题色彩令牌
- * 用于设备台账页面的视觉增强
+ * 装备台账页布局补充（DESIGN.md §12 第 9 条的例外，仅保留 token 无法表达的形态）。
+ *
+ * 约束：
+ * - 不新增任何色值：所有颜色取 `globals.css` 的 token；
+ * - 只处理「一屏三段式」的 flex 高度链与表格对齐，不重定义组件视觉；
+ * - 由 `app/layout.tsx` 全局引入，组件不再反向 import。
  */
 
-:root {
-  /* 主色调 */
-  --color-deep-steel: #1e293b;    /* 深蓝灰，用于标题和重点文字 */
-  --color-machine-blue: #0ea5e9;  /* 机械蓝，用于链接和强调 */
-  --color-safety-orange: #f97316; /* 安全橙，用于警示和操作按钮 */
-  --color-signal-green: #10b981;  /* 信号绿，用于成功状态 */
-  
-  /* 背景层 */
-  --color-panel-base: #f8fafc;    /* 面板底 */
-  --color-surface: #ffffff;       /* 卡片面 */
-  --color-border: #e2e8f0;        /* 分割线 */
-  
-  /* 状态色（与 StatusBadge 保持一致） */
-  --status-running-bg: #d1fae5;
-  --status-running-text: #10b981;
-  --status-standby-bg: #e0e7ff;
-  --status-standby-text: #6366f1;
-  --status-maintenance-bg: #ffedd5;
-  --status-maintenance-text: #f97316;
-  --status-offline-bg: #f1f5f9;
-  --status-offline-text: #94a3b8;
-  --status-scrapped-bg: #fee2e2;
-  --status-scrapped-text: #ef4444;
-}
-
-/* 应用工业色彩到设备台账页面 */
-.equipment-page-title {
-  color: var(--color-deep-steel);
-}
-
-.equipment-page-subtitle {
-  color: var(--color-deep-steel);
-  opacity: 0.7;
-}
-
-/**
- * 台账排版：编号 / 位号 / 日期 / 金额列数位对齐（D8）。
- * 靠等宽 + tabular-nums 建立秩序，不改行高。
- */
+/* 台账排版：编号 / 位号 / 日期 / 金额列数位对齐（D8）。 */
 .equipment-cell-mono {
   font-family: ui-monospace, 'SF Mono', 'Cascadia Mono', Menlo, Consolas, monospace;
   font-variant-numeric: tabular-nums;
 }
 
 /**
- * 换序动效（D9）：仅表头指示器方向切换与表体淡入，均不超过 150ms。
- * prefers-reduced-motion 下完全跳过。
- */
-
-/**
  * 一屏三段式布局：页面 100vh 无滚动，表格内部滚动。
  * antd Table 的 DOM 层级较深（wrapper > spin > .ant-table > header / body），
- * 默认按内容撑高，不会在 flex 容器中自动填满。
- * 以下规则逐层打通 flex 高度链，使 scroll.y 的百分比基准生效。
- *
- * 关键：antd 给 .ant-table-body 内联了 height:100%（等于父容器全高），
- * 加上 header 就溢出。用 height:auto !important 覆盖，让 flex:1 接管。
+ * 默认按内容撑高，不会在 flex 容器中自动填满，以下规则逐层打通高度链。
  */
 .equipment-table-fill {
   flex: 1;
@@ -113,6 +70,8 @@
   flex: 0 0 auto;
 }
 
+/* antd 给 .ant-table-body 内联了 height:100%，只能靠 !important 让 flex 接管（见上）；
+   这是本文件唯一允许的 !important，原因写明于此。 */
 .equipment-table-fill .ant-table-body {
   flex: 1;
   min-height: 0;
@@ -120,10 +79,10 @@
 }
 
 .equipment-table-fill .ant-table-thead > tr > th {
-  font-size: 15px;
+  font-size: var(--fs-body);
   font-weight: 700;
-  background: #FAFAF9;
-  color: #1C1917;
+  background: var(--bg-subtle);
+  color: var(--text-primary);
 }
 
 @media (prefers-reduced-motion: no-preference) {
@@ -137,6 +96,10 @@
 }
 
 @keyframes equipment-tbody-fade {
-  from { opacity: 0.4; }
-  to { opacity: 1; }
+  from {
+    opacity: 0.4;
+  }
+  to {
+    opacity: 1;
+  }
 }
