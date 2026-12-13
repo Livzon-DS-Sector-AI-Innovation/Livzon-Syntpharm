@@ -7,8 +7,7 @@ import { useRouter } from 'next/navigation'
 import dayjs from 'dayjs'
 import { PageContainer, PageHeader } from '@/components/ui'
 import { WORKSHOPS } from '@/types/product-output'
-import WorkshopRankingTrend from '@/components/production/WorkshopRankingTrend'
-import AnnualReviewTab from '@/components/production/AnnualReviewTab'
+import { AnnualReviewTab, WorkshopRankingTrend } from '@/components/production'
 
 const { Text } = Typography
 

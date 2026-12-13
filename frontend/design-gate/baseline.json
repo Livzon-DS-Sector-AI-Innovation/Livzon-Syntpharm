@@ -4,10 +4,10 @@
   "generatedAt": "2026-12-12",
   "note": "白名单只减不增。违规内容按「文件 + 规则 + 规范化值」记录并带指纹；--update 只能下调/删除。",
   "totals": {
-    "files": 288,
-    "occurrences": 4689,
+    "files": 286,
+    "occurrences": 4687,
     "byRule": {
-      "color": 4239,
+      "color": 4237,
       "important": 149,
       "antOverride": 301
     }
@@ -16533,19 +16533,6 @@
       ]
     },
     {
-      "path": "src/components/ui/charts/chart-theme.ts",
-      "category": "legacy-echarts-config",
-      "reason": "ui ECharts 配置内手写系列色（色值 1 处/1 种），按 DESIGN.md §3.5 改 CHART_SERIES",
-      "violations": [
-        {
-          "rule": "color",
-          "value": "rgba(15,23,32,0.08)",
-          "count": 1,
-          "fp": "eeee1c05c46d"
-        }
-      ]
-    },
-    {
       "path": "src/components/warehouse/FeishuConfigClient.tsx",
       "category": "legacy-inline-style",
       "reason": "warehouse 组件内联 style / 局部写法里的字面色值（色值 2 处/2 种），S6 随模块迁移改 token / 组件属性",
@@ -16618,19 +16605,6 @@
           "value": "#e03131",
           "count": 1,
           "fp": "491dc7925684"
-        }
-      ]
-    },
-    {
-      "path": "src/lib/theme-tokens.ts",
-      "category": "approved-central",
-      "reason": "浏览器 theme-color 元信息（品牌主色/深色画布占位，色值 2 处/2 种），随 DESIGN.md §3.3 主色维护，非业务样式",
-      "violations": [
-        {
-          "rule": "color",
-          "value": "#000000",
-          "count": 1,
-          "fp": "88a1df8e6354"
         }
       ]
     },

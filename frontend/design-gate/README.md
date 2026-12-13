@@ -30,7 +30,7 @@
 | 范围 | 处理 | 理由 |
 |---|---|---|
 | `src/lib/design/**` | **硬豁免**（完全不扫描） | Token 唯一来源，必须允许新增/调整色值，否则规范无法演进 |
-| `src/styles/antd-overrides.css` | 只豁免 `antOverride` 规则 | DESIGN.md §12 第 9 条指定的唯一 antd 覆盖入口；文件当前不存在，一旦创建不会被误报 |
+| `src/styles/antd-overrides.css` | 只豁免 `antOverride` 规则 | DESIGN.md §12 第 9 条指定的唯一 antd 覆盖入口；已落地（侧栏 3px 指示条等 token 无法表达的覆盖），文件内注明原因 |
 | `src/app/globals.css`、`src/lib/theme-tokens.ts`、`src/app/layout.tsx`、`src/app/global-error.tsx`、`src/components/Providers.tsx` | 登记为 `approved-central`，**与其他文件一样锁基线** | 集中入口确实要写字面色值（兼容别名、theme-color、根错误页兜底、`--ant-*` 变量桥接），但同样只减不增 |
 
 除此之外**没有**任何 ignore glob。不允许通过 `// design-gate-ignore` 之类注释局部绕过——没有实现该能力，也不打算实现。

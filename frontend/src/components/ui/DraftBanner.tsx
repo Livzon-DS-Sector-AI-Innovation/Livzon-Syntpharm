@@ -31,7 +31,7 @@ export function DraftBanner({ message, actionText, onAction, className = '' }: D
         <Button
           type="link"
           size="small"
-          className="!h-auto !p-0 !text-[length:var(--fs-body)]"
+          className="h-auto px-0 text-[length:var(--fs-body)]"
           onClick={onAction}
         >
           {actionText}

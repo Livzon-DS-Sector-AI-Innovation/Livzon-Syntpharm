@@ -210,19 +210,19 @@ export default function FeishuLoginPanel({
           <h1 className="io-login-title">欢迎回来智合平台</h1>
 
           {errorText && (
-            <div style={{ marginTop: 16 }}>
+            <div className="mt-4">
               <Alert
                 type="error"
                 showIcon
-                message={errorText}
+                title={errorText}
                 description={error === 'auth_failed' && detail ? detail : undefined}
               />
             </div>
           )}
 
           {autoError && (
-            <div style={{ marginTop: 16 }}>
-              <Alert type="warning" showIcon message={`自动登录未成功：${autoError}`} />
+            <div className="mt-4">
+              <Alert type="warning" showIcon title={`自动登录未成功：${autoError}`} />
             </div>
           )}
 

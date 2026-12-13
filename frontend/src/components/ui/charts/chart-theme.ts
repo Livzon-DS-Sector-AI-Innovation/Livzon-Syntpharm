@@ -9,8 +9,7 @@
  */
 
 import type { EChartsOption } from 'echarts'
-import { CHART_AUX, CHART_SERIES } from '@/lib/design/colors'
-import { FONT_FAMILY, FONT_SIZE } from '@/lib/design/tokens'
+import { CHART_AUX, CHART_SERIES, FONT_FAMILY, FONT_SIZE, RADIUS, SHADOW } from '@/lib/design'
 
 type AnyRecord = Record<string, unknown>
 
@@ -22,10 +21,23 @@ const AXIS_DEFAULTS: AnyRecord = {
   nameTextStyle: { color: CHART_AUX.axis, fontSize: FONT_SIZE.caption },
 }
 
+function mergeNested(defaults: AnyRecord, given: AnyRecord): AnyRecord {
+  const merged: AnyRecord = { ...defaults, ...given }
+  for (const key of Object.keys(defaults)) {
+    const def = defaults[key]
+    const val = given[key]
+    if (def && typeof def === 'object' && !Array.isArray(def) && val && typeof val === 'object' && !Array.isArray(val)) {
+      merged[key] = mergeNested(def as AnyRecord, val as AnyRecord)
+    }
+  }
+  return merged
+}
+
 function mergeAxis(axis: unknown): unknown {
   if (Array.isArray(axis)) return axis.map((a) => mergeAxis(a))
   if (axis && typeof axis === 'object') {
-    return { ...AXIS_DEFAULTS, ...(axis as AnyRecord) }
+    // 两层深合并：业务只给 formatter 时不能丢掉默认的 color / fontSize / lineStyle
+    return mergeNested(AXIS_DEFAULTS, axis as AnyRecord)
   }
   return axis
 }
@@ -49,7 +61,7 @@ export function withChartTheme(option: EChartsOption): EChartsOption {
       borderColor: CHART_AUX.tooltipBorder,
       borderWidth: 1,
       textStyle: { color: CHART_AUX.tooltipText, fontSize: FONT_SIZE.caption },
-      extraCssText: 'box-shadow: 0 4px 12px rgba(15, 23, 32, 0.08); border-radius: 6px;',
+      extraCssText: `box-shadow: ${SHADOW.hover}; border-radius: ${RADIUS.ctrl}px;`,
     },
     legend: {
       textStyle: { color: CHART_AUX.axis, fontSize: FONT_SIZE.caption },

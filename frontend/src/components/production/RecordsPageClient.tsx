@@ -1,4 +1,5 @@
 'use client'
+import { UserLabel } from '@/components/common/UserAvatar'
 
 import { useState } from 'react'
 import { Button, DatePicker, Form, Input, InputNumber, Modal, Select, Space } from 'antd'
@@ -207,6 +208,7 @@ export function RecordsPageClient() {
       dataIndex: 'operator_name',
       key: 'operator_name',
       width: 120,
+      render: (value: string) => <UserLabel name={value} />,
     },
     {
       title: '操作时间',

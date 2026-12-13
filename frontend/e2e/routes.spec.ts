@@ -457,7 +457,8 @@ const administrationRoutes: RouteCase[] = [
   // { path: '/administration/meeting/requisitions', module: 'administration', kind: 'normal', expected: heading('领用记录') },
   { path: '/administration/approval', module: 'administration', kind: 'normal', expected: heading('文件审批') },
   { path: '/administration/it-tickets', module: 'administration', kind: 'external-iframe', expected: text('报修温馨提示'), heading: 'IT工单' },
-  { path: '/administration/login-logs', module: 'administration', kind: 'normal', expected: heading('登录记录') },
+  // 实现是服务端 redirect 到 settings 的登录记录页，按 redirect 口径断言目标路由
+  { path: '/administration/login-logs', module: 'administration', kind: 'redirect', expectedPath: '/settings/login-logs', expected: heading('登录记录'), skipContentCheck: true },
   // Disabled: calls /api/v1/administration/regulations (returns 404)
   // { path: '/administration/notice', module: 'administration', kind: 'normal', expected: heading('公告通知') },
   // Disabled: calls /api/v1/administration/regulations (returns 404)

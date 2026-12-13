@@ -5,10 +5,10 @@ import { Card, Row, Col, Typography, Spin, Empty, Input } from 'antd'
 import { SearchOutlined } from '@ant-design/icons'
 import { useRouter } from 'next/navigation'
 import { PageContainer, PageHeader } from '@/components/ui'
-import { getProductOutputs } from '@/actions/product-output'
+import { fetchAllProductOutputs } from '@/lib/production/product-output-stats'
 import { useAppError } from '@/components/common/AppErrorProvider'
 import { formatError } from '@/lib/errors'
-import type { ProductOutput } from '@/types/product-output'
+// ProductOutput 由 @/lib/production/product-output-stats 内部收窄，页面不再直接引用
 
 const { Text } = Typography
 
@@ -41,10 +41,9 @@ export default function AllProductsPage() {
   const loadAllProducts = async () => {
     setLoading(true)
     try {
-      const response = await getProductOutputs({ page_size: 200 })
-
-      if (response.code === 200 && response.data) {
-        const records = response.data as ProductOutput[]
+      // 分页拉全量：单页 200 条会把合计算小
+      const records = await fetchAllProductOutputs()
+      {
         const productMap = new Map<string, ProductInfo>()
 
         records.forEach((record) => {
@@ -78,12 +77,10 @@ export default function AllProductsPage() {
         })
 
         setProducts(Array.from(productMap.values()))
-      } else {
-        message.error(formatError({ message: response.message }, '加载数据失败'))
       }
     } catch (error) {
       console.error('加载产品数据失败:', error)
-      message.error('加载数据失败，请检查网络连接')
+      message.error(formatError(error, '加载数据失败，请检查网络连接'))
     } finally {
       setLoading(false)
     }
@@ -135,7 +132,7 @@ export default function AllProductsPage() {
               >
                 <Card.Meta
                   title={
-                    <Text strong style={{ fontSize: 16 }}>
+                    <Text strong className="text-[length:var(--fs-title)]">
                       {product.product_name}
                     </Text>
                   }

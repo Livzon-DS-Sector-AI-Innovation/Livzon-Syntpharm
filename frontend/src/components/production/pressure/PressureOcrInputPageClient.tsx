@@ -1,4 +1,5 @@
 'use client'
+import { UserLabel } from '@/components/common/UserAvatar'
 
 import { useState } from 'react'
 import { Button, Input, InputNumber, Space, Spin, Steps, Upload } from 'antd'
@@ -147,7 +148,7 @@ export function PressureOcrInputPageClient() {
       key: 'recorder',
       width: 100,
       render: (_: unknown, record: OcrResultRecord, index: number) => (
-        <span>{editableRecords[index]?.recorder}</span>
+        <UserLabel name={editableRecords[index]?.recorder} />
       ),
     },
   ]

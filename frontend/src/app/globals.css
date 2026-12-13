@@ -36,6 +36,8 @@
   --text-secondary-on-surface: #627486;
   --text-secondary: var(--ant-color-text-secondary);
   --text-tertiary: var(--ant-color-text-tertiary);
+  /* 仅禁用态与装饰图标（DESIGN.md §3.6），此前缺失导致业务引用取到继承色 */
+  --text-quaternary: var(--ant-color-text-quaternary);
   --text-disabled: var(--ant-color-text-disabled);
   --color-text-primary: var(--ant-color-text);
   --color-text-secondary: var(--ant-color-text-secondary);
@@ -65,8 +67,10 @@
   --color-canvas: var(--ant-color-bg-container);
   --color-surface: var(--ant-color-bg-layout);
   --color-surface-soft: var(--ant-color-fill-quaternary);
-  --color-fill: var(--ant-color-fill-tertiary);
-  --border-default: var(--ant-color-border-secondary);
+  /* hover 填充（DESIGN.md §3.6 #E9EEF0）对应 antd colorFillSecondary */
+  --color-fill: var(--ant-color-fill-secondary);
+  /* 面板/卡片/表格边框 #DFE7EB 对应 colorBorder；分割线 #E3E8EA 对应 colorBorderSecondary */
+  --border-default: var(--ant-color-border);
   --border-subtle: var(--ant-color-border-secondary);
   --border-control: var(--ant-color-border);
   --border-control-hover: var(--ant-color-primary-hover);
@@ -81,12 +85,12 @@
   --brand-primary: var(--ant-color-primary);
   --brand-hover: var(--ant-color-primary-hover);
   --brand-active: var(--ant-color-primary-active);
-  --brand-deep: var(--ant-color-primary-active);
+  /* --brand-deep / --brand-ring / --brand-glow 由 lib/design/brand-vars.css 提供固定值：
+     antd 的 colorPrimary* 没有这三个角色，继续指向 primary-active/primary-border 会取到错误色
+     （焦点环会退到 1.48:1，低于 DESIGN.md §4.3 的 3:1）。 */
   --brand-tint: var(--ant-color-primary-bg);
   --brand-tint-hover: var(--ant-color-primary-bg-hover);
   --brand-border-tint: var(--ant-color-primary-border);
-  --brand-ring: var(--ant-color-primary-border);
-  --brand-glow: var(--ant-color-primary-border);
   --brand-on-primary: var(--ant-color-text-light-solid);
   --brand-border: var(--ant-color-border);
   --brand-50: var(--ant-color-primary-bg);
@@ -173,6 +177,7 @@
   --radius-panel: var(--ant-border-radius-lg);
   --radius-ctrl: var(--ant-border-radius);
   --radius-sm: var(--ant-border-radius-sm);
+  --radius-full: 9999px;
   /* 页头色带专用档（DESIGN.md §7：圆角五档，14 只给 band 页头，不得他用） */
   --radius-header: 14px;
   --rounded-md: var(--ant-border-radius);

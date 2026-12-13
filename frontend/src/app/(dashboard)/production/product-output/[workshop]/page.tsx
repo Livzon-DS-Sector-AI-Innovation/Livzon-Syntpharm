@@ -159,8 +159,10 @@ export default function WorkshopProductsPage() {
       } else {
         message.error((response.message as string) || '创建失败')
       }
-    } catch {
-      message.error('创建失败')
+    } catch (err) {
+      // 表单校验失败时 antd 已在字段下方提示，不能再报「创建失败」
+      const isFieldError = !!err && typeof err === 'object' && 'errorFields' in err
+      if (!isFieldError) message.error('创建失败')
     } finally {
       setSubmitting(false)
     }
@@ -343,7 +345,7 @@ export default function WorkshopProductsPage() {
                 >
                   <Card.Meta
                     title={
-                      <Text strong style={{ fontSize: 16 }}>
+                      <Text strong className="text-[length:var(--fs-title)]">
                         {product.name}
                       </Text>
                     }

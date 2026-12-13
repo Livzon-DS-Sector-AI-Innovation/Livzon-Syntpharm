@@ -1,6 +1,6 @@
 'use client'
 
-import { useCallback, useEffect, useMemo, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 
 /** @deprecated 全站已取消行高密度切换，统一使用标准行高；保留类型仅为兼容历史引用。 */
 export type DataTableDensity = 'middle' | 'small'
@@ -59,14 +59,21 @@ export function useTablePreferences({
   columnKeys,
   defaultHiddenKeys,
 }: UseTablePreferencesOptions): TablePreferencesResult {
-  const [hiddenKeys, setHiddenKeys] = useState<Set<string>>(() => {
+  // 首帧只用默认值：SSR 与客户端水合必须输出同一列集合，否则水合不一致。
+  // 本地偏好在挂载后的 effect 里读取（服务端渲染拿不到 localStorage）。
+  const [hiddenKeys, setHiddenKeys] = useState<Set<string>>(() => new Set(defaultHiddenKeys))
+  const columnKeysRef = useRef(columnKeys)
+
+  useEffect(() => {
+    columnKeysRef.current = columnKeys
+  }, [columnKeys])
+
+  useEffect(() => {
     const stored = readStored(tableId)
-    if (stored?.hidden) {
-      const available = new Set(columnKeys)
-      return new Set(stored.hidden.filter((key) => available.has(key)))
-    }
-    return new Set(defaultHiddenKeys)
-  })
+    if (!stored?.hidden) return
+    const available = new Set(columnKeysRef.current)
+    setHiddenKeys(new Set(stored.hidden.filter((key) => available.has(key))))
+  }, [tableId])
 
   // 落盘：列显隐变化时写入（未传 tableId 则跳过）
   useEffect(() => {

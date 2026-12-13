@@ -65,7 +65,7 @@ export function PageHeader({
       {!hasGlobalBreadcrumb && breadcrumbs && breadcrumbs.length > 0 && (
         <Breadcrumb
           aria-label="面包屑导航"
-          style={{ marginBottom: 8 }}
+          className="mb-2"
           items={breadcrumbs.map((crumb, idx) => {
             const isLast = idx === breadcrumbs.length - 1
             return {
@@ -124,24 +124,23 @@ export function PageHeader({
           {subtitle && (
             <Typography.Paragraph
               type="secondary"
-              className={isBand ? 'line-clamp-1' : undefined}
-              style={{ margin: isBand ? '6px 0 0' : '4px 0 0' }}
+              className={isBand ? 'line-clamp-1 mt-1.5' : 'mt-1'}
             >
               {subtitle}
             </Typography.Paragraph>
           )}
 
           {meta && (
-            <Typography.Text type="secondary" style={{ display: 'block', marginTop: 4 }}>
+            <Typography.Text type="secondary" className="mt-1 block">
               {meta}
             </Typography.Text>
           )}
 
-          {footer && <div style={{ marginTop: 12 }}>{footer}</div>}
+          {footer && <div className="mt-3">{footer}</div>}
         </div>
       </div>
 
-      {divider && <Divider style={{ margin: '12px 0' }} />}
+      {divider && <Divider className="my-3" />}
     </header>
   )
 }

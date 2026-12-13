@@ -2,6 +2,7 @@
 import { formatError } from '@/lib/errors'
 
 import { useAppError } from '@/components/common/AppErrorProvider'
+import { UserLabel } from '@/components/common/UserAvatar'
 import {
   useCallback,
   useEffect,
@@ -10,7 +11,6 @@ import {
   useState } from 'react'
 import { useQuery } from '@tanstack/react-query'
 import {
-  Avatar,
   Button,
   Empty,
   Input,
@@ -123,12 +123,7 @@ function CommentCard({
         }`}
       />
       <div className="flex items-center gap-2">
-        <Avatar size={24} src={comment.author_avatar || undefined} className="shrink-0 bg-[var(--brand-primary)] text-[length:var(--fs-caption)]">
-          {(comment.author_name || '?').slice(0, 1)}
-        </Avatar>
-        <span className="text-[length:var(--fs-body)] font-medium text-[var(--color-ink)]">
-          {comment.author_name || '未知用户'}
-        </span>
+        <UserLabel name={comment.author_name} src={comment.author_avatar || undefined} avatarSize={24} />
         <span className="text-[length:var(--fs-caption)] text-[var(--color-stone)]">{formatTime(comment.created_at)}</span>
         <span className="ml-auto flex items-center gap-1">
           {comment.page_no ? (
@@ -157,7 +152,7 @@ function CommentCard({
       </p>
       {!frozen && (
         <div className="mt-1 flex items-center justify-end gap-1 opacity-0 transition-opacity duration-150 group-hover:opacity-100 focus-within:opacity-100">
-          <Button type="text" size="small" onClick={() => onToggleStatus(comment)} className="!text-[length:var(--fs-caption)]">
+          <Button type="text" size="small" onClick={() => onToggleStatus(comment)} className="text-[length:var(--fs-caption)]">
             {resolved ? <ReloadOutlined /> : <CheckCircleOutlined />}
             <span className="ml-1">{resolved ? '重新打开' : '标记已解决'}</span>
           </Button>
@@ -169,7 +164,7 @@ function CommentCard({
               okButtonProps={{ danger: true }}
               onConfirm={() => onDelete(comment)}
             >
-              <Button type="text" size="small" danger icon={<DeleteOutlined />} className="!text-[length:var(--fs-caption)]">
+              <Button type="text" size="small" danger icon={<DeleteOutlined />} className="text-[length:var(--fs-caption)]">
                 删除
               </Button>
             </Popconfirm>

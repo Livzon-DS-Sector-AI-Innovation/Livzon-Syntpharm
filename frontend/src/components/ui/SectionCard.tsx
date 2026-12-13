@@ -1,7 +1,7 @@
 'use client'
 
 import type { ReactNode } from 'react'
-import { Card, Flex, Typography, theme } from 'antd'
+import { Card, Flex, Typography } from 'antd'
 
 /** 区块色调（由调用方给类名，组件只负责布局，不在 UI 层写死色值） */
 export interface SectionCardTone {
@@ -61,18 +61,13 @@ export function SectionCard({
   tone,
   scrollMargin = false,
 }: SectionCardProps) {
-  const { token } = theme.useToken()
   const hasHeader = Boolean(title || meta || extra)
 
   // 「色条 + 图标 + 副标题」形态：详情页板块使用；未传新属性时仍走 antd Card，保持存量页面不变
   if (icon || subtitle || badge || tone) {
     const footerNode = footer && (
       <div
-        style={{
-          marginTop: 16,
-          paddingTop: 12,
-          borderTop: `1px solid ${token.colorBorderSecondary}`,
-        }}
+        className="mt-4 border-t border-[var(--border-subtle)] pt-3"
       >
         {footer}
       </div>
@@ -139,11 +134,7 @@ export function SectionCard({
       <div className={bodyClassName}>{children}</div>
       {footer && (
         <div
-          style={{
-            marginTop: 16,
-            paddingTop: 12,
-            borderTop: `1px solid ${token.colorBorderSecondary}`,
-          }}
+          className="mt-4 border-t border-[var(--border-subtle)] pt-3"
         >
           {footer}
         </div>

@@ -1,0 +1,18 @@
+/**
+ * 品牌层 CSS 变量（DESIGN.md §3.3）。
+ *
+ * 放在 `src/lib/design/` 下：该目录是色值唯一来源，design-gate 对其硬豁免。
+ * antd 的 `colorPrimary*` 不提供 deep / ring / glow 三个角色，无法由 token 派生，
+ * 因此在这里声明固定值，globals.css 不再重复定义（避免出现第二套取值）。
+ *
+ * 作用域与 globals.css 一致：:root 供 SSR 首帧解析，.ant-app 供 antd 容器内解析。
+ */
+:root,
+:where(.ant-app) {
+  /* 深压层级、图表柱深端（对比度 6.92 于白） */
+  --brand-deep: #004d61;
+  /* 焦点环：于白 3.55:1，满足 DESIGN.md §4.3 非文本 ≥3:1 */
+  --brand-ring: #4b91a9;
+  /* 光晕（仅主操作区，叠加层无对比度要求） */
+  --brand-glow: rgba(14, 116, 144, 0.16);
+}

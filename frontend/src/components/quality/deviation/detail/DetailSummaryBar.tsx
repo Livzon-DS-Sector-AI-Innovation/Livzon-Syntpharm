@@ -71,9 +71,10 @@ export function DetailSummaryBar({ ledger, busy = false }: DetailSummaryBarProps
               </StatusBadge>
             )}
           </div>
-          <h1 className="mt-1 break-words text-[length:var(--fs-dialog)] font-semibold leading-7 text-[var(--color-ink)]">
+          {/* 页题为 PageHeader 的唯一 <h1>，此处只是摘要信息，不再重复一级标题 */}
+          <p className="mt-1 break-words text-[length:var(--fs-dialog)] font-semibold leading-7 text-[var(--color-ink)]">
             {ledger.title}
-          </h1>
+          </p>
           {/* 部门、发现日期、上报人已在下方「基本信息」板块完整展示，此处不重复（DESIGN.md §5.4.5 第 3 条） */}
         </div>
         <Space wrap size={8} className="shrink-0">

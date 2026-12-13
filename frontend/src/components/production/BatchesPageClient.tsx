@@ -203,7 +203,13 @@ export function BatchesPageClient() {
       let exportPage = 1
       let total = Number.POSITIVE_INFINITY
       while (all.length < total) {
-        const response = await getBatches({ page: exportPage, page_size: exportPageSize })
+        // 导出必须与当前筛选一致，否则用户拿到的文件与界面不是同一份数据
+        const response = await getBatches({
+          page: exportPage,
+          page_size: exportPageSize,
+          status: statusFilter,
+          batch_no: searchText || undefined,
+        })
         if (response.code !== 200) {
           message.error(formatError({ message: response.message }, '导出失败'))
           return

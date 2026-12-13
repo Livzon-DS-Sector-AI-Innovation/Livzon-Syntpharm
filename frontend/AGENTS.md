@@ -160,7 +160,7 @@ export const dynamic = 'force-dynamic'
 ## 新增页面的步骤
 
 1. 在 `app/(dashboard)/<模块>/` 下新建目录和 `page.tsx`
-   - 每个 `page.tsx` 必须有独立语义化标题：`<h1>标题</h1>` 或 `<Title level={1}>标题</Title>`，不得用 `<Card title="...">` 替代；标题文本与 E2E heading 断言一致
+   - 每个 `page.tsx` 必须有独立语义化标题，且**只能由 `PageHeader` 渲染**（内部已是真 `<h1>`，见 `frontend/DESIGN.md` §9.1）；禁止自写 `<h1>` 或 `Typography.Title`，不得用 `<Card title="...">` 替代；标题文本与 E2E heading 断言一致
 2. `page.tsx` 里 fetch 数据，传给 `components/<模块>/` 里的组件
 3. 组件写在 `components/<模块>/` 里，需要交互的加 `'use client'`
 4. 如果有写操作，写在 `actions/<模块>.ts` 里

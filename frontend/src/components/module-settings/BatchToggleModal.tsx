@@ -120,9 +120,9 @@ export default function BatchToggleModal({ settings, onClose, onSaved }: BatchTo
                       <span className="truncate text-[length:var(--fs-body)] text-[var(--color-charcoal)]">
                         {settingTitle(setting)}
                       </span>
-                      <Tag className="!mr-0">{settingGroup(setting)}</Tag>
+                      <Tag className="mr-0">{settingGroup(setting)}</Tag>
                       {dirty && (
-                        <Tag color="gold" className="!mr-0">
+                        <Tag color="gold" className="mr-0">
                           待保存
                         </Tag>
                       )}

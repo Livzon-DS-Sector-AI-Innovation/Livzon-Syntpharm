@@ -163,7 +163,7 @@ export default function ImportSettingsModal({
         const meta = IMPORT_ACTION[row.action]
         return (
           <Space size={6} wrap>
-            <StatusBadge tone={meta.tone} className="!mr-0">
+            <StatusBadge tone={meta.tone} className="mr-0">
               {meta.label}
             </StatusBadge>
             {row.reason && <span className="text-[length:var(--fs-caption)] text-[var(--color-steel)]">{row.reason}</span>}

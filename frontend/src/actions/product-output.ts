@@ -164,10 +164,10 @@ export async function fetchExportAnnualReview(year: number): Promise<Response> {
   return fetchExportAnnualReviewApi(year, authHeaders)
 }
 
-export async function fetchPreviewImport(formData: FormData): Promise<Record<string, unknown>> {
+export async function fetchPreviewImport(formData: FormData) {
   const authHeaders = await getAuthHeaders()
-  const result = await fetchPreviewImportApi(formData, authHeaders)
-  return result as Record<string, unknown>
+  // 返回 apiFetch 的完整信封，调用点不再各自手写响应类型
+  return fetchPreviewImportApi(formData, authHeaders)
 }
 
 export async function fetchUndoImport(batchId: string) {

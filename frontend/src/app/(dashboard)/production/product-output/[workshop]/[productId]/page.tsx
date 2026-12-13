@@ -20,11 +20,13 @@ import {
 import { getProduct } from '@/actions/product'
 import type { ProductOutput, ProductOutputQueryParams } from '@/types/product-output'
 import type { Product } from '@/types/product'
-import { ProductOutputKpiCards } from '@/components/production/product-output/ProductOutputKpiCards'
-import { ProductOutputToolbar } from '@/components/production/product-output/ProductOutputToolbar'
-import { ProductOutputTable } from '@/components/production/product-output/ProductOutputTable'
-import { ProductOutputRecordModal } from '@/components/production/product-output/ProductOutputRecordModal'
-import { ProductOutputImportModal } from '@/components/production/product-output/ProductOutputImportModal'
+import {
+  ProductOutputImportModal,
+  ProductOutputKpiCards,
+  ProductOutputRecordModal,
+  ProductOutputTable,
+  ProductOutputToolbar,
+} from '@/components/production'
 import dayjs from 'dayjs'
 
 const { RangePicker } = DatePicker

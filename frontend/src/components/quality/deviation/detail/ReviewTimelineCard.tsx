@@ -2,22 +2,15 @@
 
 import { Empty, Timeline } from 'antd'
 import { StatusBadge } from '@/components/ui'
+import { SEMANTIC } from '@/lib/design'
 import type { DeviationReviewOpinion } from '@/types/quality'
 import { PersonInline } from '../PersonInline'
 import { SectionCard } from './SectionCard'
+import { deviationReviewResultMeta } from '../status'
 
 interface ReviewTimelineCardProps {
   opinions: DeviationReviewOpinion[]
 }
-
-/** 时间轴圆点色与状态徽标同源，均取语义 token（DESIGN.md §3.4） */
-const RESULT_META: Record<string, { dot: string; label: string; tone: 'success' | 'error' | 'info' }> = {
-  approved: { dot: 'var(--sem-success)', label: '通过', tone: 'success' },
-  rejected: { dot: 'var(--sem-error)', label: '退回', tone: 'error' },
-  resubmitted: { dot: 'var(--sem-info)', label: '重新提交', tone: 'info' },
-}
-
-const RESULT_FALLBACK = { dot: 'var(--color-stone)', label: '其他', tone: 'neutral' as const }
 
 export function ReviewTimelineCard({ opinions }: ReviewTimelineCardProps) {
   const items = [...opinions].reverse()
@@ -31,9 +24,9 @@ export function ReviewTimelineCard({ opinions }: ReviewTimelineCardProps) {
       ) : (
         <Timeline
           items={items.map((opinion) => {
-            const meta = RESULT_META[opinion.result] ?? RESULT_FALLBACK
+            const meta = deviationReviewResultMeta(opinion.result)
             return {
-              color: meta.dot,
+              color: meta.tone === 'brand' ? 'var(--brand-primary)' : SEMANTIC[meta.tone].base,
               content: (
                 <div className="flex flex-col gap-1 text-[length:var(--fs-body)]">
                   <div className="flex flex-wrap items-center gap-2">

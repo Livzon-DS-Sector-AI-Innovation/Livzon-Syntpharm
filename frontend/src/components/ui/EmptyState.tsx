@@ -22,7 +22,7 @@ export function EmptyState({
     <div className={`flex flex-col items-center justify-center text-center ${className}`}>
       <Empty
         image={Empty.PRESENTED_IMAGE_SIMPLE}
-        style={{ margin: compact ? '12px 0' : '24px 0' }}
+        className={compact ? 'my-3' : 'my-6'}
         description={
           <div className="space-y-1">
             <div>{description}</div>

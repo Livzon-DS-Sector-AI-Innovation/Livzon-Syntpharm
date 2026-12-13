@@ -159,13 +159,13 @@ function RecordBody({
                 <span className="shrink-0 text-[var(--color-stone)]">{formatSize(attachment.size)}</span>
               </span>
               <Space size={2} className="shrink-0">
-                <Button type="link" size="small" className="!px-1" onClick={() => onPreview(attachment)}>
+                <Button type="link" size="small" className="px-1" onClick={() => onPreview(attachment)}>
                   预览
                 </Button>
                 <Button
                   type="link"
                   size="small"
-                  className="!px-1"
+                  className="px-1"
                   icon={<DownloadOutlined />}
                   href={attachmentUrl(ledgerId, attachment.file_id)}
                 >

@@ -1,7 +1,8 @@
 'use client'
 
 import { useEffect, useMemo, useState, type CSSProperties, type ReactNode } from 'react'
-import ReactECharts from 'echarts-for-react'
+// 走 core 入口：主入口会 require 全量 echarts，使 echarts-setup 的按需注册失效
+import ReactEChartsCore from 'echarts-for-react/lib/core'
 import type { EChartsOption } from 'echarts'
 import { Empty, Skeleton } from 'antd'
 import { echarts } from './echarts-setup'
@@ -82,7 +83,7 @@ export function EChart({
       className={`relative ${className}`.trim()}
       style={{ height: boxHeight, ...style }}
     >
-      <ReactECharts
+      <ReactEChartsCore
         echarts={echarts}
         option={themedOption}
         notMerge

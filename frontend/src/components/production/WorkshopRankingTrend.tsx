@@ -167,7 +167,7 @@ export default function WorkshopRankingTrend({ year }: Props) {
     return (
       <SectionCard>
         <Alert
-          message="加载失败"
+          title="加载失败"
           description={error}
           type="warning"
           showIcon

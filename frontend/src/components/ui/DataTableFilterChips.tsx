@@ -22,7 +22,7 @@ export function DataTableFilterChips({ chips, onResetAll }: DataTableFilterChips
   if (chips.length === 0) return null
 
   return (
-    <Flex wrap align="center" gap={6} style={{ marginTop: 8 }}>
+    <Flex wrap align="center" gap={6} className="mt-2">
       <Typography.Text type="secondary">已按列筛选：</Typography.Text>
       {chips.map((chip) => (
         <Tag key={chip.key} closable color="processing" onClose={chip.clear}>

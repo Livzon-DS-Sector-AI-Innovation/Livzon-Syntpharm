@@ -1,6 +1,8 @@
 'use client'
 
 import { useAppError } from '@/components/common/AppErrorProvider'
+import { UserLabel } from '@/components/common/UserAvatar'
+import { PeopleNamesInline } from '../PersonInline'
 import { formatError } from '@/lib/errors'
 import { useMemo,
   useState } from 'react'
@@ -273,7 +275,7 @@ function ReadOnlyBasicInfo({ ledger, bare = false }: { ledger: DeviationLedgerDe
             key: 'handlers',
             label: '调查人',
             span: 2,
-            children: handlerNames.length ? handlerNames.join('、') : '-',
+            children: handlerNames.length ? <PeopleNamesInline names={handlerNames} /> : '-',
           },
           {
             key: 'description',
@@ -293,11 +295,9 @@ function ReadOnlyBasicInfo({ ledger, bare = false }: { ledger: DeviationLedgerDe
               <li key={`${row.department}-${index}`} className="text-[length:var(--fs-body)] leading-5 text-[var(--color-slate)]">
                 <span className="font-medium text-[var(--color-ink)]">{row.department}</span>
                 {' · 调查人：'}
-                {(row.investigator_names ?? []).length > 0
-                  ? (row.investigator_names ?? []).join('、')
-                  : '未指定'}
+                <PeopleNamesInline names={row.investigator_names} emptyText="未指定" />
                 {' · 负责人：'}
-                {row.dept_head_name || '未指定'}
+                <UserLabel name={row.dept_head_name} />
                 {' · '}
                 {row.review_state === 'approved' ? '已通过' : '待审核'}
               </li>

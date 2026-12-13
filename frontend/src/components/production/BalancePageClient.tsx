@@ -189,22 +189,22 @@ export function BalancePageClient() {
           <Alert
             type={materialBalance.is_balanced ? 'success' : 'warning'}
             title={materialBalance.is_balanced ? '物料平衡合格' : '物料平衡不合格'}
-            description={`平衡率 ${materialBalance.balance_rate?.toFixed(2)}% ${
-              materialBalance.is_balanced
-                ? '满足最低要求'
-                : `低于最低要求 ${materialBalance.min_balance_rate}%`
-            }`}
+            description={
+              <>
+                <div>
+                  {`平衡率 ${materialBalance.balance_rate?.toFixed(2)}% ${
+                    materialBalance.is_balanced
+                      ? '满足最低要求'
+                      : `低于最低要求 ${materialBalance.min_balance_rate}%`
+                  }`}
+                </div>
+                {editMode && (
+                  <div>编辑模式：可手动修改投入总量和产出总量，系统将自动计算平衡率。</div>
+                )}
+              </>
+            }
             showIcon
           />
-
-          {editMode && (
-            <Alert
-              type="info"
-              title="编辑模式"
-              description="您可以手动修改投入总量和产出总量，系统将自动计算平衡率"
-              showIcon
-            />
-          )}
 
           <StatRow columns={4}>
             {editMode ? (

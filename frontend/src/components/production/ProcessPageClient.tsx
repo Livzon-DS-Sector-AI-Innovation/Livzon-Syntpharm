@@ -1,8 +1,9 @@
 'use client'
+import { UserLabel } from '@/components/common/UserAvatar'
 
 import { useState } from 'react'
 import { Button, Form, Input, Modal, Space } from 'antd'
-import { DeleteOutlined, EditOutlined, EyeOutlined, PlusOutlined } from '@ant-design/icons'
+import { DeleteOutlined, EditOutlined, PlusOutlined } from '@ant-design/icons'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { DataTable, PageContainer, PageHeader, StatusBadge, type DataTableColumn } from '@/components/ui'
 import { useAppError } from '@/components/common/AppErrorProvider'
@@ -183,6 +184,7 @@ export function ProcessPageClient() {
       dataIndex: 'approved_by_name',
       key: 'approved_by_name',
       width: 100,
+      render: (value: string) => <UserLabel name={value} />,
     },
     {
       title: '生效日期',
@@ -205,9 +207,6 @@ export function ProcessPageClient() {
       fixed: 'right',
       render: (_, record) => (
         <Space size="small">
-          <Button type="link" size="small" icon={<EyeOutlined />}>
-            查看
-          </Button>
           <Button type="link" size="small" icon={<EditOutlined />} onClick={() => handleEdit(record)}>
             编辑
           </Button>

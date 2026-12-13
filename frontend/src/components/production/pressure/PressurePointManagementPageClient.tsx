@@ -61,6 +61,7 @@ export function PressurePointManagementPageClient() {
   const handleSubmit = async () => {
     try {
       const values = await form.validateFields()
+      let saved = false
       if (editingId) {
         const res = await updatePointMapping(editingId, {
           area: values.area,
@@ -68,6 +69,7 @@ export function PressurePointManagementPageClient() {
         })
         if (res.code === 200) {
           message.success('更新成功')
+          saved = true
         } else {
           message.error(formatError({ message: res.message }, '更新失败'))
         }
@@ -80,10 +82,13 @@ export function PressurePointManagementPageClient() {
         const res = await createPointMapping(values)
         if (res.code === 200) {
           message.success('创建成功')
+          saved = true
         } else {
           message.error(formatError({ message: res.message }, '创建失败'))
         }
       }
+      // 保存失败时保留弹窗与用户输入，便于直接重试
+      if (!saved) return
       setModalOpen(false)
       form.resetFields()
       setEditingId(null)

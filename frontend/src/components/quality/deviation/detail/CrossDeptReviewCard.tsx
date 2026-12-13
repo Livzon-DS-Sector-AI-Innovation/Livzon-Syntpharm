@@ -1,6 +1,7 @@
 'use client'
 
 import { useAppError } from '@/components/common/AppErrorProvider'
+import { PeopleNamesInline } from '../PersonInline'
 import { formatError } from '@/lib/errors'
 import { useCallback,
   useState } from 'react'
@@ -153,9 +154,9 @@ export function CrossDeptReviewCard({ ledger, onUpdated }: CrossDeptReviewCardPr
                       </StatusBadge>
                     )}
                   </Space>
-                  <div className="mt-1 text-[length:var(--fs-body)] text-[var(--color-slate)]">
-                    调查人：{(row.investigator_names ?? []).join('、') || '未指定'} · 审核人：
-                    {(row.reviewer_names ?? []).join('、') || '部门负责人'}
+                  <div className="mt-1 flex flex-wrap items-center gap-x-1 text-[length:var(--fs-body)] text-[var(--color-slate)]">
+                    调查人：<PeopleNamesInline names={row.investigator_names} emptyText="未指定" /> · 审核人：
+                    <PeopleNamesInline names={row.reviewer_names} emptyText="部门负责人" />
                     {approved && (
                       <>
                         {' · '}

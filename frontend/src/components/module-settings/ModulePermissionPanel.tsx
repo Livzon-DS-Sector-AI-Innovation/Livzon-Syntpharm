@@ -606,7 +606,7 @@ export default function ModulePermissionPanel({
             </Button>
           </div>
           <DataTable<GrantItem>
-            tableId="module-permission-delegates"
+            tableId={`module-permission-delegates-${moduleCode}`}
             showTools={false}
             rowKey="id"
             columns={delegateColumns}
@@ -648,7 +648,7 @@ export default function ModulePermissionPanel({
           </span>
         </div>
         <DataTable<RoleDetail>
-          tableId="module-permission-roles"
+          tableId={`module-permission-roles-${moduleCode}`}
           showTools={false}
           rowKey="id"
           loading={rolesLoading}
@@ -710,7 +710,7 @@ export default function ModulePermissionPanel({
           </span>
         </div>
         <DataTable<GrantItem>
-          tableId="module-permission-grants"
+          tableId={`module-permission-grants-${moduleCode}`}
           showTools={false}
           rowKey="id"
           loading={grantsLoading}

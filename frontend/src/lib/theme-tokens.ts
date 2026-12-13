@@ -22,7 +22,8 @@ export const LIGHT_ONLY = true
 
 /** 浏览器地址栏配色：品牌主色 / 深色画布 */
 const THEME_COLOR_LIGHT = BRAND.primary
-const THEME_COLOR_DARK = '#000000'
+// 深色一期不启用，仅作为浏览器地址栏占位；取品牌深压色而不是手写 hex
+const THEME_COLOR_DARK = BRAND.deep
 
 export function isThemeMode(value: unknown): value is ThemeMode {
   return value === 'system' || value === 'light' || value === 'dark'
