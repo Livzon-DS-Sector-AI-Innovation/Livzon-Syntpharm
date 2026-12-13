@@ -1,13 +1,13 @@
 {
   "version": 1,
   "generatedBy": "frontend/scripts/design-gate.mjs",
-  "generatedAt": "2026-12-12",
+  "generatedAt": "2026-12-13",
   "note": "白名单只减不增。违规内容按「文件 + 规则 + 规范化值」记录并带指纹；--update 只能下调/删除。",
   "totals": {
-    "files": 286,
-    "occurrences": 4687,
+    "files": 284,
+    "occurrences": 4670,
     "byRule": {
-      "color": 4237,
+      "color": 4220,
       "important": 149,
       "antOverride": 301
     }
@@ -9526,12 +9526,6 @@
       "violations": [
         {
           "rule": "color",
-          "value": "#d9d9d9",
-          "count": 1,
-          "fp": "9b224b0a1059"
-        },
-        {
-          "rule": "color",
           "value": "#ff3b30",
           "count": 1,
           "fp": "1139e08d8ec9"
@@ -9548,49 +9542,6 @@
           "value": "rgba(79,70,229,0.25)",
           "count": 1,
           "fp": "44b197479e72"
-        }
-      ]
-    },
-    {
-      "path": "src/components/module-settings/legacy/QualityReagentReminder.tsx",
-      "category": "legacy-styled-jsx",
-      "reason": "module-settings 组件内 styled-jsx + 内联 style 局部样式（色值 9 处/7 种），S6 改 theme.components / 组件类名",
-      "violations": [
-        {
-          "rule": "color",
-          "value": "#1f2937",
-          "count": 1,
-          "fp": "819cebf621f1"
-        },
-        {
-          "rule": "color",
-          "value": "#5645d4",
-          "count": 1,
-          "fp": "72d1730e486d"
-        },
-        {
-          "rule": "color",
-          "value": "#6b7280",
-          "count": 2,
-          "fp": "b531a10091c7"
-        },
-        {
-          "rule": "color",
-          "value": "#e5e7eb",
-          "count": 1,
-          "fp": "a7aa01bf0ef9"
-        },
-        {
-          "rule": "color",
-          "value": "#f59e0b",
-          "count": 1,
-          "fp": "0d44b3372090"
-        },
-        {
-          "rule": "color",
-          "value": "#f9fafb",
-          "count": 1,
-          "fp": "1157734fb993"
         }
       ]
     },
@@ -9677,37 +9628,6 @@
           "value": "rgba(15,15,15,0.12)",
           "count": 1,
           "fp": "c3ba9bee5c51"
-        }
-      ]
-    },
-    {
-      "path": "src/components/quality/CpvTrendChart.tsx",
-      "category": "legacy-echarts-config",
-      "reason": "quality ECharts 配置内手写系列色（色值 9 处/4 种），按 DESIGN.md §3.5 改 CHART_SERIES",
-      "violations": [
-        {
-          "rule": "color",
-          "value": "#10b981",
-          "count": 2,
-          "fp": "27d4310cd2fd"
-        },
-        {
-          "rule": "color",
-          "value": "#3b82f6",
-          "count": 2,
-          "fp": "debd14fd947c"
-        },
-        {
-          "rule": "color",
-          "value": "#ef4444",
-          "count": 3,
-          "fp": "6abf4b667327"
-        },
-        {
-          "rule": "color",
-          "value": "#f59e0b",
-          "count": 2,
-          "fp": "457d74827bf7"
         }
       ]
     },

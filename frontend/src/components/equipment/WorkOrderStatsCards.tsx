@@ -26,48 +26,48 @@ const statusCardConfig: {
     key: 'total',
     title: '全部工单',
     icon: <FileTextOutlined />,
-    color: 'var(--ant-color-primary)',
-    bgColor: 'var(--ant-color-primary-bg)',
+    color: 'var(--brand-primary)',
+    bgColor: 'var(--brand-tint)',
     statusFilter: '',
   },
   {
     key: 'pending',
     title: '待处理',
     icon: <ExclamationCircleOutlined />,
-    color: 'var(--ant-color-error)',
-    bgColor: 'var(--ant-color-error-bg)',
+    color: 'var(--sem-error)',
+    bgColor: 'var(--sem-error-bg)',
     statusFilter: '待处理',
   },
   {
     key: 'executing',
     title: '执行中',
     icon: <ToolOutlined />,
-    color: 'var(--ant-color-warning)',
-    bgColor: 'var(--ant-color-warning-bg)',
+    color: 'var(--sem-warning)',
+    bgColor: 'var(--sem-warning-bg)',
     statusFilter: '执行中',
   },
   {
     key: 'pending_verify',
     title: '待验收',
     icon: <ClockCircleOutlined />,
-    color: 'var(--ant-color-info)',
-    bgColor: 'var(--ant-color-info-bg)',
+    color: 'var(--sem-info)',
+    bgColor: 'var(--sem-info-bg)',
     statusFilter: '待验收',
   },
   {
     key: 'completed',
     title: '已完成',
     icon: <CheckCircleOutlined />,
-    color: 'var(--ant-color-success)',
-    bgColor: 'var(--ant-color-success-bg)',
+    color: 'var(--sem-success)',
+    bgColor: 'var(--sem-success-bg)',
     statusFilter: '已完成',
   },
   {
     key: 'closed',
     title: '已关闭',
     icon: <StopOutlined />,
-    color: 'var(--ant-color-text-tertiary)',
-    bgColor: 'var(--ant-color-fill-quaternary)',
+    color: 'var(--text-tertiary)',
+    bgColor: 'var(--bg-subtle)',
     statusFilter: '已关闭',
   },
 ]
@@ -76,7 +76,8 @@ interface WorkOrderStatsCardsProps {
   statistics: WorkOrderStatistics | null
 }
 
-/** 设备域的状态识别图标块；卡片本体统一走 `components/ui/StatCard`。 */
+/** 设备域的状态识别图标块；卡片本体统一走 `components/ui/StatCard`。
+ * 配色只取语义 token（不再用 --ant-color-* 内部变量），状态文案仍由 statusFilter 决定。 */
 function StatusIcon({ color, bgColor, children }: { color: string; bgColor: string; children: React.ReactNode }) {
   return (
     <span

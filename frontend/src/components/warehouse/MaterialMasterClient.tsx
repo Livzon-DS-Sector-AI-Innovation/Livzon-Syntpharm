@@ -17,7 +17,7 @@ import {
 } from 'antd'
 import { UploadOutlined } from '@ant-design/icons'
 
-import { EmptyState } from '@/components/ui'
+import { EmptyState, StatusBadge } from '@/components/ui'
 
 import {
   createMaterialMaster,
@@ -340,7 +340,9 @@ export function MaterialMasterClient({
               dataIndex: 'is_active',
               key: 'is_active',
               width: 90,
-              render: (value: boolean) => (value ? <Tag color="green">启用</Tag> : <Tag>停用</Tag>),
+              render: (value: boolean) => (
+                <StatusBadge tone={value ? 'success' : 'neutral'}>{value ? '启用' : '停用'}</StatusBadge>
+              ),
             },
             {
               title: '更新时间',
@@ -358,7 +360,7 @@ export function MaterialMasterClient({
                   {!loading && canUpdate ? (
                     <button
                       type="button"
-                      className="cursor-pointer text-[13px] text-[var(--color-primary)] hover:underline"
+                      className="cursor-pointer text-[length:var(--fs-body)] text-[var(--color-primary)] hover:underline"
                       onClick={() => openEdit(record)}
                     >
                       编辑
@@ -372,7 +374,7 @@ export function MaterialMasterClient({
                       cancelText="取消"
                       onConfirm={() => remove(record)}
                     >
-                      <button type="button" className="cursor-pointer text-[13px] text-[var(--color-error)] hover:underline">
+                      <button type="button" className="cursor-pointer text-[length:var(--fs-body)] text-[var(--color-error)] hover:underline">
                         删除
                       </button>
                     </Popconfirm>
@@ -399,7 +401,7 @@ export function MaterialMasterClient({
           <div className="flex flex-wrap items-center justify-between gap-2">
             <div>
               <Text strong>OCR 识别（可选）</Text>
-              <div className="mt-1 text-[12px] text-[var(--color-steel)]">
+              <div className="mt-1 text-[length:var(--fs-caption)] text-[var(--color-steel)]">
                 上传供应商报告单或物料标签，识别结果只用于预填下方表单，请人工核对后保存
               </div>
             </div>

@@ -25,7 +25,6 @@ export function BalancePageClient() {
   const [selectedBatchId, setSelectedBatchId] = useState<string | undefined>()
   const [minBalanceRate, setMinBalanceRate] = useState<number>(95)
   const [editMode, setEditMode] = useState(false)
-  const [manualInput, setManualInput] = useState({ input_qty: 0, output_qty: 0 })
   const [calculating, setCalculating] = useState(false)
 
   // Load batches for the dropdown
@@ -47,12 +46,6 @@ export function BalancePageClient() {
       if (!selectedBatchId) return null
       const response = await getMaterialBalance(selectedBatchId)
       if (response.code === 200) {
-        if (response.data) {
-          setManualInput({
-            input_qty: response.data.input_qty || 0,
-            output_qty: response.data.output_qty || 0,
-          })
-        }
         return response.data
       } else if (response.code === 404) {
         return null
@@ -61,6 +54,13 @@ export function BalancePageClient() {
     },
     enabled: !!selectedBatchId,
   })
+
+  // 表单默认值由服务端数据派生；用户编辑或「计算」结果写入草稿覆盖，queryFn 保持纯取数
+  const [manualDraft, setManualDraft] = useState<{ input_qty: number; output_qty: number } | null>(null)
+  const manualInput = manualDraft ?? {
+    input_qty: materialBalance?.input_qty || 0,
+    output_qty: materialBalance?.output_qty || 0,
+  }
 
   const handleCalculate = async () => {
     if (!selectedBatchId) {
@@ -74,7 +74,7 @@ export function BalancePageClient() {
         message.success('计算成功')
         queryClient.invalidateQueries({ queryKey: ['material-balance'] })
         if (response.data) {
-          setManualInput({
+          setManualDraft({
             input_qty: response.data.input_qty || 0,
             output_qty: response.data.output_qty || 0,
           })
@@ -136,7 +136,11 @@ export function BalancePageClient() {
             <Select
               placeholder="选择批次"
               value={selectedBatchId}
-              onChange={(value) => setSelectedBatchId(value)}
+              onChange={(value) => {
+                // 切换批次时丢弃上一批次的编辑草稿，回到新批次的服务端值
+                setManualDraft(null)
+                setSelectedBatchId(value)
+              }}
               className="w-full"
               showSearch
               optionFilterProp="label"
@@ -212,7 +216,7 @@ export function BalancePageClient() {
                 <InputNumber
                   min={0}
                   value={manualInput.input_qty}
-                  onChange={(v) => setManualInput({ ...manualInput, input_qty: v || 0 })}
+                  onChange={(v) => setManualDraft({ ...manualInput, input_qty: v || 0 })}
                   className="w-full"
                   size="large"
                   precision={2}
@@ -228,7 +232,7 @@ export function BalancePageClient() {
                 <InputNumber
                   min={0}
                   value={manualInput.output_qty}
-                  onChange={(v) => setManualInput({ ...manualInput, output_qty: v || 0 })}
+                  onChange={(v) => setManualDraft({ ...manualInput, output_qty: v || 0 })}
                   className="w-full"
                   size="large"
                   precision={2}

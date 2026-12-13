@@ -280,7 +280,7 @@ export default function ReagentReminderPage({ embedded = false }: { embedded?: b
       </Spin>
 
       {/* 页面样式 */}
-      <style jsx global>{`
+      <style jsx>{`
         .reminder-page {
           padding: 12px;
           min-height: 100%;
@@ -307,7 +307,7 @@ export default function ReagentReminderPage({ embedded = false }: { embedded?: b
 
         .reminder-icon {
           font-size: 28px;
-          color: #f59e0b;
+          color: var(--sem-warning);
         }
 
         @media (min-width: 768px) {
@@ -320,7 +320,7 @@ export default function ReagentReminderPage({ embedded = false }: { embedded?: b
           font-size: 20px;
           font-weight: 700;
           margin: 0;
-          color: #1f2937;
+          color: var(--text-primary);
         }
 
         @media (min-width: 768px) {
@@ -331,13 +331,13 @@ export default function ReagentReminderPage({ embedded = false }: { embedded?: b
 
         .reminder-header p {
           font-size: 13px;
-          color: #6b7280;
+          color: var(--text-secondary);
           margin: 2px 0 0 0;
         }
 
         .reminder-card {
           border-radius: 12px;
-          border: 1px solid #e5e7eb;
+          border: 1px solid var(--border-subtle);
         }
 
         .card-title-area {
@@ -355,7 +355,7 @@ export default function ReagentReminderPage({ embedded = false }: { embedded?: b
         }
 
         .card-icon {
-          color: #5645d4;
+          color: var(--brand-primary);
         }
 
         .reminder-alert {
@@ -377,10 +377,10 @@ export default function ReagentReminderPage({ embedded = false }: { embedded?: b
           gap: 6px;
           margin-top: 12px;
           padding: 8px 10px;
-          background: #f9fafb;
+          background: var(--bg-subtle);
           border-radius: 6px;
           font-size: 12px;
-          color: #6b7280;
+          color: var(--text-secondary);
         }
 
         @media (min-width: 768px) {
