@@ -1,4 +1,5 @@
 'use client'
+import { PageHeader } from '@/components/ui'
 
 import { useAppError } from '@/components/common/AppErrorProvider'
 import {
@@ -258,8 +259,8 @@ export function MaintenancePage({
                   {[
                     { key: 'emergency', label: '紧急', color: '#e03131' },
                     { key: 'high', label: '高', color: '#dd5b00' },
-                    { key: 'medium', label: '中', color: '#5645d4' },
-                    { key: 'low', label: '低', color: '#787671' },
+                    { key: 'medium', label: '中', color: 'var(--brand-primary)' },
+                    { key: 'low', label: '低', color: 'var(--text-secondary)' },
                   ].map(({ key, label, color }) => (
                     <div key={key}>
                       <div style={{ marginBottom: 4, fontSize: 13, color, fontWeight: 500 }}>{label}优先级</div>
@@ -281,7 +282,7 @@ export function MaintenancePage({
 
           <div style={{ marginTop: 16 }}>
             <div className="flex items-center justify-between mb-4">
-              <h2 className="font-semibold" style={{ fontSize: 18, color: '#1a1a1a', lineHeight: 1.4, margin: 0 }}>
+              <h2 className="font-semibold" style={{ fontSize: 18, color: 'var(--text-primary)', lineHeight: 1.4, margin: 0 }}>
                 工单列表
               </h2>
               <Button type="primary" icon={<PlusOutlined />} onClick={() => openWorkOrderDrawer()}>
@@ -317,7 +318,7 @@ export function MaintenancePage({
       children: (
         <div>
           <div className="flex items-center justify-between mb-4">
-            <h2 className="font-semibold" style={{ fontSize: 18, color: '#1a1a1a', lineHeight: 1.4, margin: 0 }}>
+            <h2 className="font-semibold" style={{ fontSize: 18, color: 'var(--text-primary)', lineHeight: 1.4, margin: 0 }}>
               维护计划列表
             </h2>
             <Button type="primary" icon={<PlusOutlined />} onClick={() => openMaintenancePlanDrawer()}>
@@ -333,18 +334,8 @@ export function MaintenancePage({
   return (
     <>
       <App>
-        <div style={{ marginBottom: 24 }}>
-          <h2 style={{
-            fontSize: 22, fontWeight: 600, color: '#1a1a1a',
-            margin: 0, marginBottom: 4, lineHeight: 1.3,
-          }}>
-            维护保养
-          </h2>
-          <p style={{ fontSize: 14, color: '#787671', margin: 0, lineHeight: 1.5 }}>
-            工单管理 · 故障代码 · 校准计划 · 维护计划
-          </p>
-        </div>
-        <div style={{ background: '#ffffff', padding: 20, borderRadius: 12, border: '1px solid #e5e3df' }}>
+        <PageHeader title="维护保养" subtitle="工单管理 · 故障代码 · 校准计划 · 维护计划" />
+        <div className="rounded-[var(--radius-panel)] border border-[var(--border-default)] bg-[var(--bg-surface)] p-5">
           <Tabs activeKey={maintenanceTab} onChange={setMaintenanceTab} items={tabItems} />
         </div>
 

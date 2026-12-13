@@ -1,4 +1,5 @@
 'use client'
+import { PageHeader } from '@/components/ui'
 
 import { useEffect, useCallback } from 'react'
 import {App} from 'antd'
@@ -59,25 +60,8 @@ export function SparePartsPage({
   return (
     <>
       <App>
-        <div style={{ marginBottom: 24 }}>
-          <h2 style={{
-            fontSize: 22, fontWeight: 600, color: '#1a1a1a',
-            margin: 0, marginBottom: 4, lineHeight: 1.3,
-          }}>
-            备件管理
-          </h2>
-          <p style={{ fontSize: 14, color: '#787671', margin: 0, lineHeight: 1.5 }}>
-            备件库存 · 入库管理 · 库存预警 · 物料追踪
-          </p>
-        </div>
-        <div
-          style={{
-            background: '#ffffff',
-            padding: 20,
-            borderRadius: 12,
-            border: '1px solid #e5e3df',
-          }}
-        >
+        <PageHeader title="备件管理" subtitle="备件库存 · 入库管理 · 库存预警 · 物料追踪" />
+        <div className="rounded-[var(--radius-panel)] border border-[var(--border-default)] bg-[var(--bg-surface)] p-5">
           <SparePartTable onRefresh={fetchData} />
         </div>
 
