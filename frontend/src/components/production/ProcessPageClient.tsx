@@ -4,10 +4,13 @@ import { UserLabel } from '@/components/common/UserAvatar'
 import { useState } from 'react'
 import { Button, Form, Input, Modal, Space } from 'antd'
 import { DeleteOutlined, EditOutlined, PlusOutlined } from '@ant-design/icons'
-import { useQuery, useQueryClient } from '@tanstack/react-query'
+import { useQuery } from '@tanstack/react-query'
 import { DataTable, PageContainer, PageHeader, StatusBadge, type DataTableColumn } from '@/components/ui'
 import { useAppError } from '@/components/common/AppErrorProvider'
 import { useUrlFilterState } from '@/hooks/useUrlFilterState'
+import { useListRefresh } from '@/hooks/useListRefresh'
+import { queryKeys } from '@/lib/query/keys'
+import { unwrapPaginated } from '@/lib/api/envelope'
 import { formatError } from '@/lib/errors'
 import {
   PROCESS_SPEC_STATUS,
@@ -19,7 +22,7 @@ import type { ProcessSpec, ProcessSpecFormData, ProcessSpecStatus } from '@/type
 
 export function ProcessPageClient() {
   const { message, modal } = useAppError()
-  const queryClient = useQueryClient()
+  const invalidateKeys = useListRefresh()
   const [form] = Form.useForm()
   const [editForm] = Form.useForm()
   const [modalVisible, setModalVisible] = useState(false)
@@ -36,30 +39,29 @@ export function ProcessPageClient() {
   const statusFilter = (filters.status || undefined) as ProcessSpecStatus | undefined
 
   const { data: specsData, isLoading: loading } = useQuery({
-    queryKey: [
-      'production-process-specs',
-      { page, page_size: pageSize, status: statusFilter, product_code: searchText },
-    ],
-    queryFn: async () => {
-      const response = await getProcessSpecs({
-        page,
-        page_size: pageSize,
-        status: statusFilter,
-        product_code: searchText,
-      })
-      if (response.code === 200) {
-        return { data: response.data, total: response.meta?.total || 0 }
-      }
-      return { data: [], total: 0 }
-    },
+    queryKey: queryKeys.productionProcessSpecs({
+      page,
+      page_size: pageSize,
+      status: statusFilter,
+      product_code: searchText,
+    }),
+    queryFn: async () =>
+      unwrapPaginated<ProcessSpec>(
+        await getProcessSpecs({
+          page,
+          page_size: pageSize,
+          status: statusFilter,
+          product_code: searchText,
+        }),
+      ),
   })
 
-  const processSpecs = specsData?.data || []
+  const processSpecs = specsData?.items ?? []
   const processSpecTotal = specsData?.total || 0
 
   const handleSearch = () => {
     setPage(1)
-    queryClient.invalidateQueries({ queryKey: ['production-process-specs'] })
+    invalidateKeys([queryKeys.productionProcessSpecs()])
   }
 
   const handleFilterChange = (key: string, value: unknown) => {
@@ -95,7 +97,7 @@ export function ProcessPageClient() {
           const response = await deleteProcessSpec(id)
           if (response.code === 200) {
             message.success('删除成功')
-            queryClient.invalidateQueries({ queryKey: ['production-process-specs'] })
+            invalidateKeys([queryKeys.productionProcessSpecs()])
           } else {
             message.error(formatError({ message: response.message }, '删除失败'))
           }
@@ -115,7 +117,7 @@ export function ProcessPageClient() {
         if (response.code === 200) {
           message.success('更新成功')
           setModalVisible(false)
-          queryClient.invalidateQueries({ queryKey: ['production-process-specs'] })
+          invalidateKeys([queryKeys.productionProcessSpecs()])
         } else {
           message.error(formatError({ message: response.message }, '更新失败'))
         }
@@ -125,7 +127,7 @@ export function ProcessPageClient() {
           message.success('创建成功')
           setModalVisible(false)
           form.resetFields()
-          queryClient.invalidateQueries({ queryKey: ['production-process-specs'] })
+          invalidateKeys([queryKeys.productionProcessSpecs()])
         } else {
           message.error(formatError({ message: response.message }, '创建失败'))
         }

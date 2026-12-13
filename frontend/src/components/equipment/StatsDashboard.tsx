@@ -60,11 +60,17 @@ function useCountUp(target: number, duration = 1200) {
   const startTime = useRef(0)
   const fromValue = useRef(value)
   const prevTarget = useRef(target)
+  // 动画起点的最新值用 ref 承接：value 放进依赖会让每次逐帧 setValue 都重启动画
+  const valueRef = useRef(value)
+
+  useEffect(() => {
+    valueRef.current = value
+  }, [value])
 
   useEffect(() => {
     if (prevTarget.current === target) return
     prevTarget.current = target
-    fromValue.current = value
+    fromValue.current = valueRef.current
     startTime.current = 0
     let active = true
 
@@ -82,7 +88,6 @@ function useCountUp(target: number, duration = 1200) {
 
     raf.current = requestAnimationFrame(animate)
     return () => { active = false; cancelAnimationFrame(raf.current) }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [target, duration])
 
   return value

@@ -4,8 +4,7 @@ import { useAppError } from '@/components/common/AppErrorProvider'
 import { formatError } from '@/lib/errors'
 import { useMemo,
   useState } from 'react'
-import { useQuery,
-  useQueryClient } from '@tanstack/react-query'
+import { useQuery } from '@tanstack/react-query'
 import { Alert,
   Button,
   Empty,
@@ -31,6 +30,8 @@ import {
 import { DataUnavailable } from '@/components/common/DataUnavailable'
 import { UserLabel } from '@/components/common/UserAvatar'
 import { PersonMultiSelect } from '@/components/common/PersonSelect'
+import { useListRefresh } from '@/hooks/useListRefresh'
+import { queryKeys } from '@/lib/query/keys'
 import {
   READONLY_ROLE_TYPES,
   ROLE_TYPE_META,
@@ -86,7 +87,7 @@ export default function ModulePermissionPanel({
   isSystemAdmin,
 }: ModulePermissionPanelProps) {
   const { message } = useAppError()
-  const queryClient = useQueryClient()
+  const invalidateKeys = useListRefresh()
   const [roleModalOpen, setRoleModalOpen] = useState(false)
   const [editingRole, setEditingRole] = useState<RoleDetail | null>(null)
   const [grantModalOpen, setGrantModalOpen] = useState(false)
@@ -103,7 +104,7 @@ export default function ModulePermissionPanel({
     error: rolesError,
     refetch: refetchRoles,
   } = useQuery({
-    queryKey: ['module-roles', moduleCode],
+    queryKey: queryKeys.moduleRoles(moduleCode),
     queryFn: () => fetchRoles(moduleCode),
   })
 
@@ -113,12 +114,12 @@ export default function ModulePermissionPanel({
     error: grantsError,
     refetch: refetchGrants,
   } = useQuery({
-    queryKey: ['module-grants', moduleCode],
+    queryKey: queryKeys.moduleGrants(moduleCode),
     queryFn: () => fetchGrants(undefined, moduleCode),
   })
 
   const { data: treeData, error: treeError } = useQuery({
-    queryKey: ['permission-tree'],
+    queryKey: queryKeys.permissionTree,
     queryFn: () => fetchPermissionTree(),
     // 只有打开角色弹窗才需要权限树，避免进页面就多打一个大接口
     enabled: roleModalOpen,
@@ -238,8 +239,8 @@ export default function ModulePermissionPanel({
     setRoleModalOpen(true)
   }
 
-  const refreshRoles = () => queryClient.invalidateQueries({ queryKey: ['module-roles', moduleCode] })
-  const refreshGrants = () => queryClient.invalidateQueries({ queryKey: ['module-grants', moduleCode] })
+  const refreshRoles = () => invalidateKeys([queryKeys.moduleRoles(moduleCode)])
+  const refreshGrants = () => invalidateKeys([queryKeys.moduleGrants(moduleCode)])
 
   const removeRole = async (role: RoleDetail) => {
     const result = await deleteRole(role.id)

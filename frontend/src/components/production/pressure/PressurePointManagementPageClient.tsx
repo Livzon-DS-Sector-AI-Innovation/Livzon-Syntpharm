@@ -12,7 +12,7 @@ import {
   Space,
 } from 'antd'
 import { DeleteOutlined, EditOutlined, PlusOutlined } from '@ant-design/icons'
-import { useQuery, useQueryClient } from '@tanstack/react-query'
+import { useQuery } from '@tanstack/react-query'
 import {
   DataTable,
   PageContainer,
@@ -30,10 +30,13 @@ import {
 import { AREA_OPTIONS } from '@/types/pressure'
 import type { PointMapping } from '@/types/pressure'
 import { formatError } from '@/lib/errors'
+import { unwrapPaginated } from '@/lib/api/envelope'
+import { queryKeys } from '@/lib/query/keys'
+import { useListRefresh } from '@/hooks/useListRefresh'
 
 export function PressurePointManagementPageClient() {
   const { message } = useAppError()
-  const queryClient = useQueryClient()
+  const invalidateKeys = useListRefresh()
   const [page, setPage] = useState(1)
   const [pageSize, setPageSize] = useState(20)
   const [area, setArea] = useState<string>()
@@ -45,17 +48,14 @@ export function PressurePointManagementPageClient() {
   const [form] = Form.useForm()
 
   const { data: mappingsData, isLoading: loading } = useQuery({
-    queryKey: ['pressure-point-mappings', { area, keyword, page, page_size: pageSize }],
-    queryFn: async () => {
-      const res = await getPointMappings({ area, keyword, page, page_size: pageSize })
-      if (res.code === 200) {
-        return { data: res.data || [], total: res.meta?.total || 0 }
-      }
-      return { data: [], total: 0 }
-    },
+    queryKey: queryKeys.pressurePointMappings({ area, keyword, page, page_size: pageSize }),
+    queryFn: async () =>
+      unwrapPaginated<PointMapping>(
+        await getPointMappings({ area, keyword, page, page_size: pageSize }),
+      ),
   })
 
-  const mappings = mappingsData?.data || []
+  const mappings = mappingsData?.items ?? []
   const total = mappingsData?.total || 0
 
   const handleSubmit = async () => {
@@ -92,7 +92,7 @@ export function PressurePointManagementPageClient() {
       setModalOpen(false)
       form.resetFields()
       setEditingId(null)
-      queryClient.invalidateQueries({ queryKey: ['pressure-point-mappings'] })
+      invalidateKeys([queryKeys.pressurePointMappings()])
     } catch {
       // validation error
     }
@@ -112,7 +112,7 @@ export function PressurePointManagementPageClient() {
     const res = await deletePointMapping(id)
     if (res.code === 200) {
       message.success('删除成功')
-      queryClient.invalidateQueries({ queryKey: ['pressure-point-mappings'] })
+      invalidateKeys([queryKeys.pressurePointMappings()])
     }
   }
 
@@ -203,7 +203,7 @@ export function PressurePointManagementPageClient() {
         filterValues={{ area }}
         onFilterChange={handleFilterChange}
         onResetFilters={handleResetFilters}
-        onRefresh={() => queryClient.invalidateQueries({ queryKey: ['pressure-point-mappings'] })}
+        onRefresh={() => invalidateKeys([queryKeys.pressurePointMappings()])}
         pagination={{
           current: page,
           pageSize,

@@ -3,7 +3,7 @@
 import { useAppError } from '@/components/common/AppErrorProvider'
 import { formatError } from '@/lib/errors'
 import { useMemo, useState } from 'react'
-import { useQuery, useQueryClient } from '@tanstack/react-query'
+import { useQuery } from '@tanstack/react-query'
 import { Button, Empty, Input, Skeleton, Switch, Tooltip } from 'antd'
 import {
   DownloadOutlined,
@@ -15,6 +15,8 @@ import {
 import { batchUpdateModuleSettings, getModuleSettings } from '@/actions/module-settings'
 import type { ModuleSetting } from '@/types/module-settings'
 import { usePermission } from '@/hooks/usePermission'
+import { useListRefresh } from '@/hooks/useListRefresh'
+import { queryKeys } from '@/lib/query/keys'
 import { PERM } from '@/lib/permissions/codes'
 import { BatchResultModal, type BatchResult } from '@/components/settings'
 import { FieldHint, PageContainer, PageHeader, SectionCard } from '@/components/ui'
@@ -56,7 +58,7 @@ export default function ModuleSettingsClient({
   embedded = false,
 }: ModuleSettingsClientProps) {
   const { message } = useAppError()
-  const queryClient = useQueryClient()
+  const invalidateKeys = useListRefresh()
 
   // hook 必须写在任何 early return 之前
   const { can, loading: permissionLoading } = usePermission()
@@ -70,7 +72,7 @@ export default function ModuleSettingsClient({
   const [importOpen, setImportOpen] = useState(false)
 
   const { data: settings = [], isLoading } = useQuery({
-    queryKey: ['module-settings', moduleCode],
+    queryKey: queryKeys.moduleSettings(moduleCode),
     queryFn: async () => {
       const res = await getModuleSettings(moduleCode)
       return res || []
@@ -83,7 +85,7 @@ export default function ModuleSettingsClient({
   const switches = boolSettings(settings)
   const filtering = query.keyword.trim() !== '' || query.onlyAdjusted
 
-  const refresh = () => queryClient.invalidateQueries({ queryKey: ['module-settings', moduleCode] })
+  const refresh = () => invalidateKeys([queryKeys.moduleSettings(moduleCode)])
 
   const runBatch = async (targets: ModuleSetting[], value: 'true' | 'false') => {
     if (targets.length === 0) return
