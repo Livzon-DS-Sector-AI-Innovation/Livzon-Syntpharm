@@ -25,6 +25,7 @@ from typing import Any
 
 from docx import Document
 from docx.document import Document as DocxDocument
+from docx.shared import Inches
 from docx.table import Table, _Cell
 from docx.text.paragraph import Paragraph
 from fastapi import UploadFile
@@ -48,6 +49,7 @@ from app.modules.research.safety_assessment.constants import (
 from app.modules.research.safety_assessment.schemas import ReportExportResponse, TemplateFileInfo
 from app.modules.research.safety_assessment.service import files, hazop_risk, report_zh
 from app.modules.research.safety_assessment.service import overall as overall_service
+from app.modules.research.safety_assessment.service import structure as structure_service
 from app.modules.research.safety_assessment.service import thermal as thermal_service
 
 logger = logging.getLogger(__name__)
@@ -215,6 +217,73 @@ def document_text(doc: DocxDocument) -> str:
     return "\n".join(p.text for p in _all_paragraphs(doc))
 
 
+#: 插图宽度（A4 正文宽度约 6.3 英寸，留一点边距）
+_PICTURE_WIDTH_INCH = 5.6
+
+
+def _fill_picture_placeholders(doc: DocxDocument, images: Mapping[str, Any]) -> None:
+    """把含 `{{ equation_image }}` 的段落替换成图片。
+
+    Word 无法用"文本替换"插图，只能定位到段落、清空文字后 add_picture。
+    """
+    if not images:
+        return
+    for paragraph in _all_paragraphs(doc):
+        text = paragraph.text
+        if "equation_image" not in text:
+            continue
+        png = images.get("equation")
+        if not png:
+            continue
+        for run in paragraph.runs:
+            run.text = ""
+        run = paragraph.add_run()
+        run.add_picture(io.BytesIO(png), width=Inches(_PICTURE_WIDTH_INCH))  # type: ignore[attr-defined]
+
+
+def append_structure_appendix(content: bytes, context: Mapping[str, Any]) -> bytes:
+    """在文末追加结构图附录（方程式图 + 物料结构式）。
+
+    放在导出流程的最后调用：中文母本会先生成附录 A（HAZOP）、附录 B（综合评价），
+    结构图必须排在它们之后，编号才是 A→B→C。
+    """
+    rows: list[dict[str, Any]] = list(context.get("_material_images") or [])
+    images: Mapping[str, Any] = context.get("_images") or {}
+    equation_png = images.get("equation")
+    if not rows and not equation_png:
+        return content
+
+    doc = Document(io.BytesIO(content))
+    doc.add_heading("附录 C：结构式", level=1)
+
+    if equation_png:
+        doc.add_paragraph("反应方程式")
+        doc.add_paragraph().add_run().add_picture(  # type: ignore[attr-defined]
+            io.BytesIO(equation_png), width=Inches(_PICTURE_WIDTH_INCH)
+        )
+
+    if rows:
+        doc.add_paragraph("物料结构式")
+        table = doc.add_table(rows=1, cols=4)
+        table.style = "Table Grid"
+        for index, header in enumerate(["物料名称", "分子式", "CAS 号", "结构式"]):
+            table.cell(0, index).text = header
+        for row in rows:
+            cells = table.add_row().cells
+            cells[0].text = str(row.get("name") or "")
+            cells[1].text = str(row.get("formula") or "")
+            cells[2].text = str(row.get("cas") or "")
+            png = row.get("png")
+            if png:
+                cells[3].paragraphs[0].add_run().add_picture(  # type: ignore[attr-defined]
+                    io.BytesIO(png), width=Inches(1.4)
+                )
+
+    buffer = io.BytesIO()
+    doc.save(buffer)
+    return buffer.getvalue()
+
+
 def render_report(template_bytes: bytes, context: Mapping[str, Any]) -> bytes:
     """按 21 键上下文渲染母本，返回 docx 字节。"""
     try:
@@ -230,6 +299,9 @@ def render_report(template_bytes: bytes, context: Mapping[str, Any]) -> bytes:
         _fill_table(table, context)
     for paragraph in _all_paragraphs(doc):
         _fill_paragraph(paragraph, context)
+
+    # 图片占位符（{{ equation_image }}）与物料结构式附录：docx 无法用文本替换插图，单独处理
+    _fill_picture_placeholders(doc, context.get("_images") or {})
 
     buffer = io.BytesIO()
     doc.save(buffer)
@@ -716,6 +788,27 @@ async def build_context(db: AsyncSession, reaction_id: uuid.UUID) -> dict[str, A
     }
     # 中文母本需要的槽位文案（项目介绍、易制毒辨识、热评估导语…）由已有数据即时拼
     context.update(report_zh.build_zh_values(context))
+
+    # 结构图：docx 里不能放 data URI，这里直接准备 PNG 字节，交由 render_report 插图
+    smiles_pair = reaction.equation_smiles or {}
+    equation_image = structure_service.equation_png(
+        [str(item) for item in (smiles_pair.get("reactants") or [])],
+        [str(item) for item in (smiles_pair.get("products") or [])],
+    )
+    material_images: list[dict[str, Any]] = []
+    for material in materials:
+        png = structure_service.structure_png(material.smiles or "")
+        if png:
+            material_images.append(
+                {
+                    "name": material.name,
+                    "formula": material.molecular_formula or "",
+                    "cas": material.cas_number or "",
+                    "png": png,
+                }
+            )
+    context["_images"] = {"equation": equation_image} if equation_image else {}
+    context["_material_images"] = material_images
     return context
 
 
@@ -913,6 +1006,9 @@ async def export_report(db: AsyncSession, reaction_id: uuid.UUID, user_id: uuid.
     template_text = document_text(Document(io.BytesIO(template_bytes)))
     if "{{ hazop." not in template_text and "{{ overall." not in template_text:
         content = _append_hazop_overall(content, context)
+
+    # 结构图附录放最后，保证编号顺序 A（HAZOP）→ B（综合评价）→ C（结构式）
+    content = append_structure_appendix(content, context)
 
     object_key = f"{REPORT_KEY_PREFIX}/{reaction_id}/{uuid.uuid4().hex}.docx"
     await files.store_object(object_key, content, DOCX_CT)

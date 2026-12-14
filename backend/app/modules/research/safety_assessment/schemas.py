@@ -678,6 +678,20 @@ class SaEquationReparseApiResponse(BaseModel):
     data: EquationReparseResult
 
 
+class ProjectReportResult(BaseModel):
+    """项目报告导出结果。"""
+
+    object_key: str
+    file_name: str
+    file_size: int | None = None
+
+
+class SaProjectReportApiResponse(BaseModel):
+    code: int = 200
+    message: str = "success"
+    data: ProjectReportResult
+
+
 class SaProcessExtractApiResponse(BaseModel):
     code: int = 200
     message: str = "success"

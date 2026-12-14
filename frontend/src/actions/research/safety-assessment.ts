@@ -9,6 +9,7 @@ import {
   deleteSaMaterial,
   deleteSaReaction,
   deleteSaReportTemplate,
+  exportProjectReport,
   exportSaReport,
   fetchSaReportTemplates,
   uploadSaReportTemplate,
@@ -343,5 +344,17 @@ export async function reparseEquationAction(reactionId: string): Promise<SaVoidR
     }
   } catch (error) {
     return { ok: false, message: toMessage(error, '重新解析失败') }
+  }
+}
+
+/** 导出项目级报告（全部反应步骤汇总） */
+export async function exportProjectReportAction(
+  projectId: string,
+): Promise<{ ok: true; objectKey: string; fileName: string } | { ok: false; message: string }> {
+  try {
+    const result = await exportProjectReport(projectId)
+    return { ok: true, objectKey: result.object_key, fileName: result.file_name }
+  } catch (error) {
+    return { ok: false, message: toMessage(error, '导出项目报告失败') }
   }
 }

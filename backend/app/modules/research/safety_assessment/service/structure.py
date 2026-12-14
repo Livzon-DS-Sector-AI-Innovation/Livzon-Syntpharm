@@ -120,6 +120,26 @@ def render_equation_data_uri(reactants: list[str], products: list[str]) -> str:
         return ""
 
 
+def _data_uri_to_bytes(data_uri: str) -> bytes | None:
+    """data URI → 原始 PNG 字节；空串返回 None。"""
+    if not data_uri or "," not in data_uri:
+        return None
+    try:
+        return base64.b64decode(data_uri.split(",", 1)[1])
+    except (ValueError, TypeError):
+        return None
+
+
+def structure_png(smiles: str) -> bytes | None:
+    """物料结构式 PNG（复用 data URI 缓存，不重复渲染）。"""
+    return _data_uri_to_bytes(render_smiles_data_uri(smiles or ""))
+
+
+def equation_png(reactants: list[str], products: list[str]) -> bytes | None:
+    """方程式结构图 PNG。"""
+    return _data_uri_to_bytes(render_equation_data_uri(reactants, products))
+
+
 def clear_cache() -> None:
     """测试用：清空渲染缓存。"""
     render_smiles_data_uri.cache_clear()

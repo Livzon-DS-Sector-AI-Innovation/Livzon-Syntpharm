@@ -19,6 +19,7 @@ from app.modules.research.safety_assessment.service import cas_lookup, heat_pars
 from app.modules.research.safety_assessment.service import files as file_service
 from app.modules.research.safety_assessment.service import overall as overall_service
 from app.modules.research.safety_assessment.service import reaction as reaction_service
+from app.modules.research.safety_assessment.service import report_project as report_project_service
 from app.modules.research.safety_assessment.service import thermal as thermal_service
 
 logger = logging.getLogger(__name__)
@@ -173,6 +174,8 @@ async def upsert_thermal_api(
     db: AsyncSession = Depends(get_db),
 ) -> schemas.SaThermalStudyApiResponse:
     row = await reaction_service.upsert_thermal(db, reaction_id, data, current_user.id)
+    # 热释放变了，综合评价跟着变；写回 latest_grade，总览统计才不会与实际结论脱节
+    await overall_service.sync_grade(db, reaction_id)
     await db.commit()
     return schemas.SaThermalStudyApiResponse(data=row)
 
@@ -368,6 +371,22 @@ async def reparse_equation_api(
     data = await file_service.reparse_equation(db, reaction_id, current_user.id)
     await db.commit()
     return schemas.SaEquationReparseApiResponse(data=schemas.EquationReparseResult(**data))
+
+
+@router.post(
+    "/projects/{project_id}/report/export",
+    response_model=schemas.SaProjectReportApiResponse,
+    summary="导出项目级报告（全部反应步骤汇总）",
+)
+async def export_project_report_api(
+    project_id: uuid.UUID,
+    current_user: RequiredUser,
+    ctx: PermissionContext = Depends(require_permission(_PERM_READ)),
+    db: AsyncSession = Depends(get_db),
+) -> schemas.SaProjectReportApiResponse:
+    data = await report_project_service.export_project_report(db, project_id, current_user.id)
+    await db.commit()
+    return schemas.SaProjectReportApiResponse(data=schemas.ProjectReportResult(**data))
 
 
 __all__ = ["router"]

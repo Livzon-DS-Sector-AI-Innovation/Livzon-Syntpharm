@@ -22,6 +22,7 @@ from app.modules.research.safety_assessment import repository as repo
 from app.modules.research.safety_assessment import schemas
 from app.modules.research.safety_assessment.models import SaHazopJob
 from app.modules.research.safety_assessment.service import hazop as hazop_service
+from app.modules.research.safety_assessment.service import overall as overall_service
 
 logger = logging.getLogger(__name__)
 
@@ -169,6 +170,8 @@ async def generate_hazop_grid_api(
         raise AppException(status_code=404, message="反应评估不存在或已删除")
 
     summary = await hazop_service.generate_grid(db, reaction, str(current_user.id))
+    await db.flush()
+    await overall_service.sync_grade(db, reaction_id)
     await db.commit()
     return schemas.HazopGenerateApiResponse(
         data=schemas.HazopGenerateResult(
@@ -234,6 +237,8 @@ async def generate_hazop_content_api(
             target.job_id = job_id
             await session.commit()
             await hazop_service.generate_content(session, target, user_id)
+            # 内容评定完，HAZOP 维度才有等级，同步一次综合评价
+            await overall_service.sync_grade(session, reaction_id)
         return {"reaction_id": str(reaction_id)}
 
     job_id = await submit_job(HAZOP_CONTENT_JOB, _runner)

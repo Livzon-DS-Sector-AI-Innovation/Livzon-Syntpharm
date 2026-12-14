@@ -12,6 +12,7 @@
 
 from __future__ import annotations
 
+import logging
 import uuid
 from collections.abc import Sequence
 from typing import Any
@@ -30,6 +31,8 @@ from app.modules.research.safety_assessment.constants import (
 from app.modules.research.safety_assessment.models import SaHazopDeviation
 from app.modules.research.safety_assessment.service import hazop_risk
 from app.modules.research.safety_assessment.service import thermal as thermal_service
+
+logger = logging.getLogger(__name__)
 
 #: 风险等级的排序（越大越严重）；unknown 不参与比较
 RATING_ORDER: dict[str, int] = {GRADE_LOW: 1, GRADE_MEDIUM: 2, GRADE_HIGH: 3}
@@ -94,6 +97,31 @@ def hazop_rollup(deviations: Sequence[SaHazopDeviation]) -> dict[str, Any]:
             top_band = band
 
     return {"rating": rating, "top_band": top_band, "counts": counts}
+
+
+async def sync_grade(db: AsyncSession, reaction_id: uuid.UUID) -> str | None:
+    """把综合评价写回 `reaction.latest_grade`。
+
+    之前综合评价只在页面上现算，总览页的「高风险反应」计数读的是 latest_grade，
+    于是出现「综合评价=高风险、总览统计里不算高风险」的不一致。热释放或 HAZOP
+    一变就调用本函数同步一次；算不出结论（unknown）时不动已有等级。
+    """
+    data = await compute(db, reaction_id)
+    grade = data.get("overall_grade")
+    if not grade or grade == GRADE_UNKNOWN:
+        return None
+
+    reaction = await repo.get_reaction(db, reaction_id)
+    if reaction is None:
+        return None
+    if reaction.latest_grade != grade:
+        reaction.latest_grade = grade
+        await db.flush()
+        logger.info(
+            "overall grade synced to reaction",
+            extra={"biz_module": "research", "reaction_id": str(reaction_id), "grade": grade},
+        )
+    return grade
 
 
 async def compute(db: AsyncSession, reaction_id: uuid.UUID) -> dict[str, Any]:

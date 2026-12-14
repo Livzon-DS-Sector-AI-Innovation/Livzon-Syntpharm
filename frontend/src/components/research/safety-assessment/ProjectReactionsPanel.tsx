@@ -19,9 +19,9 @@ import {
   Typography,
 } from 'antd'
 import type { ColumnsType } from 'antd/es/table'
-import { DeleteOutlined, PlusOutlined, ReloadOutlined } from '@ant-design/icons'
+import { DeleteOutlined, FileWordOutlined, PlusOutlined, ReloadOutlined } from '@ant-design/icons'
 
-import { createReactionAction, deleteReactionAction } from '@/actions/research/safety-assessment'
+import { createReactionAction, exportProjectReportAction, deleteReactionAction } from '@/actions/research/safety-assessment'
 import {
   SA_GRADE_LABELS,
   SA_GRADE_TAG_COLORS,
@@ -57,6 +57,24 @@ interface ReactionFormValues {
  * （工艺描述先用文本录入），文件解析在「文件」页签完成。
  */
 export function ProjectReactionsPanel({ project, reactions, canCreate, canDelete }: ProjectReactionsPanelProps) {
+  const [exporting, setExporting] = useState(false)
+
+  /** 导出项目报告：后端生成 docx，浏览器经附件代理下载 */
+  async function handleExportProject() {
+    setExporting(true)
+    try {
+      const result = await exportProjectReportAction(project.id)
+      if (!result.ok) {
+        message.error(result.message)
+        return
+      }
+      const query = new URLSearchParams({ object_key: result.objectKey, file_name: result.fileName })
+      window.open(`/files/safety-assessment?${query.toString()}`, '_blank', 'noopener,noreferrer')
+    } finally {
+      setExporting(false)
+    }
+  }
+
   const { message } = App.useApp()
   const [rows, setRows] = useState<SaReactionRead[]>(reactions)
   const [open, setOpen] = useState(false)
@@ -183,6 +201,9 @@ export function ProjectReactionsPanel({ project, reactions, canCreate, canDelete
           <Link href="/research/safety-assessment">
             <Button icon={<ReloadOutlined />}>返回总览</Button>
           </Link>
+          <Button icon={<FileWordOutlined />} loading={exporting} onClick={handleExportProject}>
+            导出项目报告
+          </Button>
           {canCreate && (
             <Button type="primary" icon={<PlusOutlined />} onClick={openCreateDialog}>
               添加反应

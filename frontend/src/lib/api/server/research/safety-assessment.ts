@@ -274,3 +274,13 @@ export async function reparseSaEquation(
     { method: 'POST' },
   )
 }
+
+/** 导出项目级报告（返回对象键，下载走附件代理） */
+export async function exportProjectReport(
+  projectId: string,
+): Promise<{ object_key: string; file_name: string; file_size: number | null }> {
+  return apiFetchData<{ object_key: string; file_name: string; file_size: number | null }>(
+    saUrl(`/projects/${projectId}/report/export`),
+    { method: 'POST' },
+  )
+}
