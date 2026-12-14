@@ -105,9 +105,6 @@ export const moduleMenus: ModuleMenu[] = [
             label: "风险分级管控",
             path: "",
             children: [
-              { key: "hazard-identification", label: "危险源辨识工作流", path: "/safety/hazard-identification" },
-              { key: "hazard-identification-new", label: "新建危险源辨识", path: "/safety/hazard-identification/new" },
-              { key: "hazard-ledger", label: "危险源辨识台账", path: "/safety/hazard-identification/ledger" },
               {
                 key: "work-activity-ledger",
                 label: "作业活动危险源台账",
@@ -126,7 +123,6 @@ export const moduleMenus: ModuleMenu[] = [
             path: "",
             children: [
               { key: "hazard-inspection-ledger", label: "隐患台账", path: "/safety/hazard-ledger" },
-              { key: "hazard", label: "隐患管理", path: "/safety/hazard" },
             ],
           },
           {
