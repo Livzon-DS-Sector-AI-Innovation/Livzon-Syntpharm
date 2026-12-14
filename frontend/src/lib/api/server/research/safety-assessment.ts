@@ -290,3 +290,27 @@ export async function exportProjectReport(
     { method: 'POST' },
   )
 }
+
+/** 发起一键评估（同反应运行中会复用） */
+export async function submitSaAssessment(
+  reactionId: string,
+): Promise<{ run_id: string; job_id: string; reused: boolean }> {
+  return apiFetchData<{ run_id: string; job_id: string; reused: boolean }>(
+    saUrl(`/reactions/${reactionId}/assess`),
+    { method: 'POST' },
+  )
+}
+
+/** 查询评估进度（阶段 / 进度条 / 结论等级） */
+export async function fetchSaAssessmentJob(runId: string): Promise<{
+  run_id: string
+  status: string
+  stage: string | null
+  stage_index: number
+  stage_total: number
+  grade: string | null
+  error: string | null
+  finished: boolean
+}> {
+  return apiFetchData(saUrl(`/jobs/${runId}`))
+}

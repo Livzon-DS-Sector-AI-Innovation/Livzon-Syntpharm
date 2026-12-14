@@ -13,11 +13,13 @@ import {
   exportSaReport,
   fetchSaReportTemplates,
   uploadSaReportTemplate,
+  fetchSaAssessmentJob,
   fetchSaThermalGrading,
   generateHazopGrid,
   patchHazopDeviation,
   reparseSaEquation,
   startCasLookup,
+  submitSaAssessment,
   startProcessExtract,
   startSdsParse,
   submitHazopContent,
@@ -357,5 +359,46 @@ export async function exportProjectReportAction(
     return { ok: true, objectKey: result.object_key, fileName: result.file_name }
   } catch (error) {
     return { ok: false, message: toMessage(error, '导出项目报告失败') }
+  }
+}
+
+/** 发起一键评估：返回 run_id 供前端轮询进度 */
+export async function runAssessmentAction(
+  reactionId: string,
+): Promise<{ ok: true; runId: string; reused: boolean } | { ok: false; message: string }> {
+  try {
+    const result = await submitSaAssessment(reactionId)
+    revalidatePath(LIST_PATH)
+    return { ok: true, runId: result.run_id, reused: result.reused }
+  } catch (error) {
+    return { ok: false, message: toMessage(error, '发起评估失败') }
+  }
+}
+
+export interface SaAssessmentJobView {
+  status: string
+  stage: string | null
+  stageIndex: number
+  stageTotal: number
+  finished: boolean
+  grade: string | null
+  error: string | null
+}
+
+/** 查询评估进度（供客户端轮询） */
+export async function getAssessmentJobAction(runId: string): Promise<SaAssessmentJobView | null> {
+  try {
+    const job = await fetchSaAssessmentJob(runId)
+    return {
+      status: job.status,
+      stage: job.stage,
+      stageIndex: job.stage_index,
+      stageTotal: job.stage_total,
+      finished: job.finished,
+      grade: job.grade,
+      error: job.error,
+    }
+  } catch {
+    return null
   }
 }

@@ -2,10 +2,15 @@
 
 import { useState } from 'react'
 import Link from 'next/link'
+import { useRouter } from 'next/navigation'
 import { App, Button, Card, Descriptions, Modal, Space, Tabs, Tag, Tooltip, Typography } from 'antd'
-import { ArrowLeftOutlined, FileWordOutlined } from '@ant-design/icons'
+import { ArrowLeftOutlined, FileWordOutlined, PlayCircleOutlined } from '@ant-design/icons'
 
-import { exportReportAction } from '@/actions/research/safety-assessment'
+import {
+  exportReportAction,
+  getAssessmentJobAction,
+  runAssessmentAction,
+} from '@/actions/research/safety-assessment'
 import {
   SA_GRADE_LABELS,
   SA_GRADE_TAG_COLORS,
@@ -69,11 +74,50 @@ export function ReactionWorkspace({
   canUpdate,
   canDelete,
 }: ReactionWorkspaceProps) {
+  const router = useRouter()
   const { message } = App.useApp()
   const status = normalizeReactionStatus(reaction.status)
   const grade = normalizeGrade(reaction.latest_grade)
 
   const [exporting, setExporting] = useState(false)
+  const [assessing, setAssessing] = useState(false)
+  const [assessStage, setAssessStage] = useState<string | null>(null)
+
+  /** 发起一键评估并轮询阶段进度；结束后刷新整页拿最新数据 */
+  async function handleAssess() {
+    setAssessing(true)
+    setAssessStage('排队中')
+    try {
+      const submitted = await runAssessmentAction(reaction.id)
+      if (!submitted.ok) {
+        message.error(submitted.message)
+        return
+      }
+      if (submitted.reused) {
+        message.info('该反应已有评估在运行，正在跟进进度')
+      }
+
+      for (let attempt = 0; attempt < 60; attempt += 1) {
+        await new Promise((resolve) => setTimeout(resolve, 3000))
+        const job = await getAssessmentJobAction(submitted.runId)
+        if (!job) continue
+        setAssessStage(job.stage ?? '处理中')
+        if (job.finished) {
+          if (job.error) {
+            message.error(`评估失败：${job.error}`)
+          } else {
+            message.success('评估已完成，页面将刷新')
+            router.refresh()
+          }
+          return
+        }
+      }
+      message.warning('评估仍在后台运行，稍后刷新页面查看结果')
+    } finally {
+      setAssessing(false)
+      setAssessStage(null)
+    }
+  }
   const [equationPreview, setEquationPreview] = useState(false)
 
   /** 导出报告：后端生成 docx，浏览器经附件代理下载（token 在 httpOnly cookie 里） */
@@ -233,6 +277,15 @@ export function ReactionWorkspace({
           <div style={{ color: '#86909C', fontSize: 12, marginTop: 4 }}>反应安全评估工作台</div>
         </div>
         <Space size={8}>
+          <Button
+            type="primary"
+            icon={<PlayCircleOutlined />}
+            onClick={handleAssess}
+            loading={assessing}
+            disabled={assessing}
+          >
+            {assessing ? assessStage ?? '评估中…' : '运行评估'}
+          </Button>
           <Button icon={<FileWordOutlined />} onClick={handleExport} loading={exporting}>
             导出报告
           </Button>
