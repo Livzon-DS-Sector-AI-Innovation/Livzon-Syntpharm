@@ -100,8 +100,6 @@ import type {
   ScheduledTaskLog,
   DataSourceOption,
   FeishuChat,
-  HazardRevisionRecord,
-  HazardRevisionArchive,
   HazardLedgerStats,
 } from '@/types/safety'
 
@@ -1729,81 +1727,4 @@ export async function verifyRectification(id: string, data: Record<string, unkno
   const response = await safetyApi.verifyRectification(id, data, authHeaders)
   revalidatePath('/safety/hazard-ledger')
   return response as unknown as ApiResponse<HazardReport>
-}
-
-// ============ Hazard Revision Actions ============
-
-export async function getHazardRevisionRecords(params: Record<string, unknown>) {
-  const authHeaders = await getAuthHeaders()
-  return safetyApi.getHazardRevisionRecords(params, authHeaders) as Promise<ApiResponse<HazardRevisionRecord[]>>
-}
-
-export async function createHazardRevisionRecord(data: Record<string, unknown>) {
-  const authHeaders = await getAuthHeaders()
-  const response = await safetyApi.createHazardRevisionRecord(data, authHeaders)
-  revalidatePath('/safety/hazard-identification-legacy')
-  return response as unknown as ApiResponse<HazardRevisionRecord>
-}
-
-export async function updateHazardRevisionRecord(id: string, data: Record<string, unknown>) {
-  const authHeaders = await getAuthHeaders()
-  const response = await safetyApi.updateHazardRevisionRecord(id, data, authHeaders)
-  revalidatePath('/safety/hazard-identification-legacy')
-  return response as unknown as ApiResponse<HazardRevisionRecord>
-}
-
-export async function deleteHazardRevisionRecord(id: string) {
-  const authHeaders = await getAuthHeaders()
-  const response = await safetyApi.deleteHazardRevisionRecord(id, authHeaders)
-  revalidatePath('/safety/hazard-identification-legacy')
-  return response as ApiResponse<null>
-}
-
-export async function approveHazardRevision(id: string) {
-  const authHeaders = await getAuthHeaders()
-  const response = await safetyApi.approveHazardRevision(id, authHeaders)
-  revalidatePath('/safety/hazard-identification-legacy')
-  return response as unknown as ApiResponse<HazardRevisionRecord>
-}
-
-export async function uploadHazardRevisionDocument(id: string, file: File) {
-  const formData = new FormData()
-  formData.append('file', file)
-  const authHeaders = await getAuthHeaders()
-  const response = await safetyApi.uploadHazardRevisionDocument(id, formData, authHeaders)
-  revalidatePath('/safety/hazard-identification-legacy')
-  return response as ApiResponse<Record<string, unknown>>
-}
-
-export async function linkRevisionToArchive(revisionId: string, archiveId: string) {
-  const authHeaders = await getAuthHeaders()
-  const response = await safetyApi.linkRevisionToArchive(revisionId, archiveId, authHeaders)
-  revalidatePath('/safety/hazard-identification-legacy')
-  return response as unknown as ApiResponse<HazardRevisionRecord>
-}
-
-export async function getHazardRevisionArchives(params: Record<string, unknown>) {
-  const authHeaders = await getAuthHeaders()
-  return safetyApi.getHazardRevisionArchives(params, authHeaders) as Promise<ApiResponse<HazardRevisionArchive[]>>
-}
-
-export async function createHazardRevisionArchive(data: Record<string, unknown>) {
-  const authHeaders = await getAuthHeaders()
-  const response = await safetyApi.createHazardRevisionArchive(data, authHeaders)
-  revalidatePath('/safety/hazard-identification-legacy')
-  return response as unknown as ApiResponse<HazardRevisionArchive>
-}
-
-export async function updateHazardRevisionArchive(id: string, data: Record<string, unknown>) {
-  const authHeaders = await getAuthHeaders()
-  const response = await safetyApi.updateHazardRevisionArchive(id, data, authHeaders)
-  revalidatePath('/safety/hazard-identification-legacy')
-  return response as unknown as ApiResponse<HazardRevisionArchive>
-}
-
-export async function deleteHazardRevisionArchive(id: string) {
-  const authHeaders = await getAuthHeaders()
-  const response = await safetyApi.deleteHazardRevisionArchive(id, authHeaders)
-  revalidatePath('/safety/hazard-identification-legacy')
-  return response as ApiResponse<null>
 }

@@ -446,13 +446,10 @@ export const moduleMenus: ModuleMenu[] = [
     path: "/procurement",
     children: [
       { key: "procurement-overview", label: "采购概览", path: "/procurement" },
-      { key: "request", label: "采购申请", path: "/procurement/request" },
       { key: "supplier", label: "供应商管理", path: "/procurement/supplier" },
       { key: "order", label: "采购订单", path: "/procurement/order" },
       { key: "invoice-recognition", label: "发票识别", path: "/procurement/invoice-recognition" },
       { key: "contract-summary", label: "合同汇总", path: "/procurement/contract-summary" },
-      { key: "contract-generation", label: "合同生成", path: "/procurement/contract-generation" },
-      { key: "procurement-approval", label: "审批流程", path: "/procurement/approval" },
       { key: "procurement-settings", label: "模块配置", path: "/procurement/settings" },
     ],
   },

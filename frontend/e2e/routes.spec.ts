@@ -694,7 +694,7 @@ const researchRoutes: RouteCase[] = [
 ]
 
 const safetyRoutes: RouteCase[] = [
-  { path: '/safety', module: 'safety', kind: 'normal', expected: heading('安全管理总览') },
+  { path: '/safety', module: 'safety', kind: 'normal', expected: heading('安全管理总览'), topLevelHeading: '安全管理总览' },
   {
     path: '/safety/risk-grading/work-activity-ledger',
     module: 'safety',

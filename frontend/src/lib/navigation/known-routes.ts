@@ -93,10 +93,6 @@ export const KNOWN_STATIC_ROUTES: readonly string[] = [
   '/production/records',
   '/production/settings',
   '/profile',
-  '/prototype/hr-departments',
-  '/prototype/hr-departure',
-  '/prototype/hr-onboarding',
-  '/prototype/hr-personnel',
   '/quality',
   '/quality/ai-log',
   '/quality/calculator',
@@ -215,7 +211,6 @@ export const KNOWN_STATIC_ROUTES: readonly string[] = [
 
 /** 动态路径模板（参数段已转成正则片段，按正则匹配） */
 export const KNOWN_DYNAMIC_ROUTE_PATTERNS: readonly string[] = [
-  '/[^/]+',
   '/agent/ppt-videos/[^/]+',
   '/hr/recruitment/[^/]+',
   '/procurement/approval/[^/]+/[^/]+',
