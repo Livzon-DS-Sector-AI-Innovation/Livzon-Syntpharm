@@ -184,6 +184,9 @@ class SaThermalStudy(BaseModel):
     params: Mapped[dict[str, Any] | None] = mapped_column(JSON, nullable=True, comment="8 个放热参数")
     source: Mapped[str] = mapped_column(String(20), default="pdf", comment="pdf/manual")
     study_ref: Mapped[str | None] = mapped_column(String(200), nullable=True, comment="报告编号")
+    report_page: Mapped[str | None] = mapped_column(
+        String(100), nullable=True, comment="报告中对应页码，如「第23、25页」"
+    )
     notes: Mapped[str | None] = mapped_column(Text, nullable=True, comment="备注")
 
 

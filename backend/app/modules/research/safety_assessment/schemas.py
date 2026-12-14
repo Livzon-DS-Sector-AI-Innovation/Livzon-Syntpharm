@@ -323,6 +323,7 @@ class ThermalStudyRead(BaseModel):
     params: dict[str, Any] | None
     source: str
     study_ref: str | None
+    report_page: str | None = None
     notes: str | None
     created_at: datetime
 
@@ -330,6 +331,7 @@ class ThermalStudyRead(BaseModel):
 class ThermalStudyUpsert(BaseModel):
     params: ThermalParams
     study_ref: str | None = Field(default=None, max_length=200)
+    report_page: str | None = Field(default=None, max_length=100, description="报告页码，如「第23、25页」")
     notes: str | None = None
 
 

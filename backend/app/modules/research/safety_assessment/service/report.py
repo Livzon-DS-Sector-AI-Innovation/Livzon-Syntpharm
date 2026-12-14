@@ -25,7 +25,10 @@ from typing import Any
 
 from docx import Document
 from docx.document import Document as DocxDocument
-from docx.shared import Inches
+from docx.enum.section import WD_ORIENT, WD_SECTION
+from docx.oxml import OxmlElement
+from docx.oxml.ns import qn
+from docx.shared import Cm, Inches, Pt
 from docx.table import Table, _Cell
 from docx.text.paragraph import Paragraph
 from fastapi import UploadFile
@@ -220,6 +223,105 @@ def document_text(doc: DocxDocument) -> str:
 #: 插图宽度（A4 正文宽度约 6.3 英寸，留一点边距）
 _PICTURE_WIDTH_INCH = 5.6
 
+#: 附录大表字号：6 列长文本在 A4 里只有降到 8.5pt 才不至于每行占十几行
+_TABLE_FONT_PT = 8.5
+#: 1 厘米 = 566.93 twips（1 英寸 1440 twips），写 gridCol 用
+_CM_TO_TWIPS = 1440 / 2.54
+#: 附录 A 各列宽度（cm）：合计 24.7，正好占满横向 A4 的可用宽度（29.7 - 2×2）
+_HAZOP_COL_WIDTHS = (2.2, 3.2, 2.3, 5.6, 5.6, 5.8)
+#: 附录 C 各列宽度（cm）：竖版可用 16cm，结构图列留 4.2 给图片
+_STRUCTURE_COL_WIDTHS = (4.2, 3.6, 3.6, 4.2)
+#: 附录 B 两列表
+_KV_COL_WIDTHS = (5.0, 11.0)
+
+
+def _switch_section(doc: DocxDocument, landscape: bool) -> None:
+    """新开一节并切换纸张方向（附录 A 的大表需要横向页）。"""
+    section = doc.add_section(WD_SECTION.NEW_PAGE)
+    width, height = section.page_width, section.page_height
+    if landscape and width < height:
+        section.page_width, section.page_height = height, width
+    if not landscape and width > height:
+        section.page_width, section.page_height = height, width
+    section.orientation = WD_ORIENT.LANDSCAPE if landscape else WD_ORIENT.PORTRAIT
+    # 横向页收窄边距，把空间让给表格
+    margin = Cm(2.0) if landscape else Cm(2.5)
+    section.left_margin = margin
+    section.right_margin = margin
+
+
+def _apply_table_layout(
+    table: Any,
+    widths_cm: tuple[float, ...],
+    font_pt: float = _TABLE_FONT_PT,
+    repeat_header: bool = True,
+) -> None:
+    """固定列宽 + 缩小字号 + 表头重复 + 单行不跨页。
+
+    三个细节缺一不可：
+    - `autofit=False` 且写入 `w:tblLayout=fixed`，否则 Word 打开会按内容重排，列宽形同虚设；
+    - 列宽要写到**每个单元格**上（python-docx 没有整列宽度接口）；
+    - 表头 `w:tblHeader` 让表格跨页后每页仍有列名。
+    """
+    table.autofit = False
+    tbl_pr = table._tbl.tblPr  # noqa: SLF001 - python-docx 未暴露 tblLayout
+    for existing in tbl_pr.findall(qn("w:tblLayout")):
+        tbl_pr.remove(existing)
+    layout = OxmlElement("w:tblLayout")
+    layout.set(qn("w:type"), "fixed")
+    tbl_pr.append(layout)
+
+    # 关键：Word 排版以 tblGrid 的 gridCol 为准，只改 tcW（单元格宽度）不起作用，
+    # 会出现「列宽看着没变、图片溢到列外被裁掉」。必须把网格宽度一并对齐。
+    total_twips = int(sum(widths_cm) * _CM_TO_TWIPS)
+    table_width = tbl_pr.find(qn("w:tblW"))
+    if table_width is None:
+        table_width = OxmlElement("w:tblW")
+        tbl_pr.append(table_width)
+    table_width.set(qn("w:type"), "dxa")
+    table_width.set(qn("w:w"), str(total_twips))
+
+    grid = table._tbl.tblGrid  # noqa: SLF001
+    if grid is not None:
+        for column in list(grid.findall(qn("w:gridCol"))):
+            grid.remove(column)
+        for width in widths_cm:
+            grid_col = OxmlElement("w:gridCol")
+            grid_col.set(qn("w:w"), str(int(width * _CM_TO_TWIPS)))
+            grid.append(grid_col)
+
+    for row_index, row in enumerate(table.rows):
+        tr_pr = row._tr.get_or_add_trPr()  # noqa: SLF001
+        if row_index == 0 and repeat_header:
+            tr_pr.append(OxmlElement("w:tblHeader"))
+        tr_pr.append(OxmlElement("w:cantSplit"))
+
+        for column, width in enumerate(widths_cm):
+            if column >= len(row.cells):
+                break
+            cell = row.cells[column]
+            cell.width = Cm(width)
+            if row_index == 0:
+                shd = OxmlElement("w:shd")
+                shd.set(qn("w:fill"), "D9D9D9")
+                cell._tc.get_or_add_tcPr().append(shd)  # noqa: SLF001
+            for paragraph in cell.paragraphs:
+                fmt = paragraph.paragraph_format
+                fmt.space_before = Pt(0)
+                fmt.space_after = Pt(0)
+                fmt.line_spacing = 1.0
+                for run in paragraph.runs:
+                    run.font.size = Pt(font_pt)
+                    run.font.name = "宋体"
+                    rpr = run._element.get_or_add_rPr()  # noqa: SLF001
+                    rfonts = rpr.find(qn("w:rFonts"))
+                    if rfonts is None:
+                        rfonts = OxmlElement("w:rFonts")
+                        rpr.append(rfonts)
+                    rfonts.set(qn("w:eastAsia"), "宋体")
+                    if row_index == 0:
+                        run.font.bold = True
+
 
 def _fill_picture_placeholders(doc: DocxDocument, images: Mapping[str, Any]) -> None:
     """把含 `{{ equation_image }}` 的段落替换成图片。
@@ -276,8 +378,9 @@ def append_structure_appendix(content: bytes, context: Mapping[str, Any]) -> byt
             png = row.get("png")
             if png:
                 cells[3].paragraphs[0].add_run().add_picture(  # type: ignore[attr-defined]
-                    io.BytesIO(png), width=Inches(1.4)
+                    io.BytesIO(png), width=Inches(1.25)
                 )
+        _apply_table_layout(table, _STRUCTURE_COL_WIDTHS)
 
     buffer = io.BytesIO()
     doc.save(buffer)
@@ -446,6 +549,7 @@ def build_default_template() -> bytes:
     doc.add_paragraph("评估人：{{ assessor }}")
     doc.add_paragraph("评估时间：{{ assessed_at }}")
 
+    _switch_section(doc, landscape=True)
     doc.add_heading("附录 A：HAZOP 分析", level=1)
     doc.add_paragraph(
         "本次 HAZOP 共 {{ hazop_summary.nodes }} 个节点、{{ hazop_summary.deviations }} 条偏差"
@@ -465,7 +569,9 @@ def build_default_template() -> bytes:
             "{{ hazop.recommendation }}",
         ],
     )
+    _apply_table_layout(doc.tables[-1], _HAZOP_COL_WIDTHS)
 
+    _switch_section(doc, landscape=False)
     doc.add_heading("附录 B：综合评价", level=1)
     _add_kv_table(
         doc,
@@ -476,6 +582,7 @@ def build_default_template() -> bytes:
             ("工艺危险度", "{{ overall.hazard_level }}"),
         ],
     )
+    _apply_table_layout(doc.tables[-1], _KV_COL_WIDTHS)
     doc.add_paragraph("{{ overall.note }}")
 
     doc.add_paragraph("本报告的综合结论以附录 B 的综合评价为准；正文第四节为热释放维度单独评级，不等同于综合风险等级。")
@@ -787,6 +894,10 @@ async def build_context(db: AsyncSession, reaction_id: uuid.UUID) -> dict[str, A
         "assessed_at": _fmt_dt(reaction.assessed_at or (run.finished_at if run else None)),
     }
     # 中文母本需要的槽位文案（项目介绍、易制毒辨识、热评估导语…）由已有数据即时拼
+    # 判据句要按温度关系表述，直接给原始参数；页码用于表4「评估报告页码」列
+    context["thermal_raw_params"] = params or {}
+    context["report_page"] = (study.report_page if study else "") or ""
+
     context.update(report_zh.build_zh_values(context))
 
     # 结构图：docx 里不能放 data URI，这里直接准备 PNG 字节，交由 render_report 插图
@@ -823,6 +934,8 @@ def _append_hazop_overall(content: bytes, context: Mapping[str, Any]) -> bytes:
     doc = Document(io.BytesIO(content))
 
     summary = context.get("hazop_summary") or {}
+    # 6 列长文本在竖版 A4（可用 16cm）里必然挤压，附录 A 单独用横向页
+    _switch_section(doc, landscape=True)
     doc.add_heading("附录 A：HAZOP 分析", level=1)
     doc.add_paragraph(
         f"本次 HAZOP 共 {summary.get('nodes', 0)} 个节点、{summary.get('deviations', 0)} 条偏差"
@@ -844,8 +957,11 @@ def _append_hazop_overall(content: bytes, context: Mapping[str, Any]) -> bytes:
         cells[3].text = str(row.get("causes", ""))
         cells[4].text = str(row.get("consequences", ""))
         cells[5].text = str(row.get("recommendation", ""))
+    _apply_table_layout(table, _HAZOP_COL_WIDTHS)
 
     overall = context.get("overall") or {}
+    # 附录 B/C 是普通文本表，切回竖版
+    _switch_section(doc, landscape=False)
     doc.add_heading("附录 B：综合评价", level=1)
     _add_kv_table(
         doc,
@@ -856,6 +972,7 @@ def _append_hazop_overall(content: bytes, context: Mapping[str, Any]) -> bytes:
             ("工艺危险度", str(overall.get("hazard_level", ""))),
         ],
     )
+    _apply_table_layout(doc.tables[-1], _KV_COL_WIDTHS)
     doc.add_paragraph(str(overall.get("note", "")))
     doc.add_paragraph("本报告的综合结论以附录 B 的综合评价为准；正文中的热释放评级为单维度结果，不等同于综合风险等级。")
 

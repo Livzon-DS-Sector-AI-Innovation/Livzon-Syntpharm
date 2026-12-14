@@ -214,6 +214,8 @@ export interface SaThermalStudyRead {
   params: SaThermalParams | null
   source: string
   study_ref: string | null
+  /** 报告中对应页码（报告表4「评估报告页码」列） */
+  report_page: string | null
   notes: string | null
   created_at: string
 }

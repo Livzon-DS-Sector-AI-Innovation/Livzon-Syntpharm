@@ -119,10 +119,16 @@ export async function upsertSaThermal(
   params: SaThermalParams,
   studyRef?: string | null,
   notes?: string | null,
+  reportPage?: string | null,
 ): Promise<SaThermalStudyRead> {
   return apiFetchData<SaThermalStudyRead>(saUrl(`/reactions/${reactionId}/thermal`), {
     method: 'PUT',
-    body: JSON.stringify({ params, study_ref: studyRef ?? null, notes: notes ?? null }),
+    body: JSON.stringify({
+      params,
+      study_ref: studyRef ?? null,
+      notes: notes ?? null,
+      report_page: reportPage ?? null,
+    }),
   })
 }
 

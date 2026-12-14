@@ -313,3 +313,114 @@ def _level_text(level: int | None) -> str | None:
         return None
     index = level - 1
     return GBT_LEVEL_LABELS[index] if 0 <= index < len(GBT_LEVEL_LABELS) else None
+
+
+# ---------------------------------------------------------------- 报告判据与建议
+def build_judgement(step_name: str, params: dict[str, float], levels: dict[str, str]) -> str:
+    """生成「工艺危险度 X级（…），判据为 …」这句话。
+
+    原系统报告里这句话是评审最常看的一行：它把等级和原始温度关系放在一起，
+    评审不用回翻表格就能判断结论是否站得住。等级仍来自 GB/T 计算，这里只负责表述。
+    """
+    mtt = params.get("mtt")
+    mtsr = params.get("mtsr")
+    td24 = params.get("td24")
+    hazard = levels.get("hazard") or "—"
+    severity = levels.get("severity") or "—"
+    likelihood = levels.get("likelihood") or "—"
+    matrix = levels.get("matrix") or "—"
+    # 风险矩阵是罗马数字（I/II/III），报告里习惯写「I级」，缺了统一补上
+    if matrix in {"I", "II", "III", "IV"}:
+        matrix = f"{matrix}级"
+
+    head = (
+        f"{step_name} 工艺危险度 {hazard}（失控严重度 {severity}、失控可能性 {likelihood}、"
+        f"风险矩阵 {matrix}）"
+    )
+
+    if mtt is None or mtsr is None or td24 is None:
+        return head + "；缺少 MTT / MTSR / TD24 数据，无法给出判据。"
+
+    def fmt(value: float) -> str:
+        return f"{value:g}℃"
+
+    if mtsr < mtt:
+        relation = f"MTSR（{fmt(mtsr)}）< MTT（{fmt(mtt)}）"
+        tail = "，冷却失效后温度不会达到 MTT。"
+    elif mtsr < td24:
+        relation = f"MTT（{fmt(mtt)}）≤ MTSR（{fmt(mtsr)}）< TD24（{fmt(td24)}）"
+        tail = "，冷却失效后体系可能因溶剂汽化或高能物质分解发生冲料。"
+    elif mtt <= td24 <= mtsr:
+        relation = f"MTT（{fmt(mtt)}）≤ TD24（{fmt(td24)}）≤ MTSR（{fmt(mtsr)}）"
+        tail = "，冷却失效后可达分解温度，存在二次分解与超压风险。"
+    else:
+        relation = f"TD24（{fmt(td24)}）< MTT（{fmt(mtt)}）≤ MTSR（{fmt(mtsr)}）"
+        tail = "，工艺温度窗口落进分解区，风险最高。"
+
+    margin = td24 - mtsr
+    if margin < 50:
+        tail += f"MTSR 与 TD24 的裕量仅 {margin:g}℃，需重点核对二次分解。"
+
+    return f"{head}，判据为 {relation}{tail}"
+
+
+def build_measures(params: dict[str, float], levels: dict[str, str]) -> list[str]:
+    """按参数生成建议措施（规则，不调模型）。
+
+    每条都带具体数值，避免「应加强管理」这种没有落点的建议；没有触发的规则不输出，
+    宁少不滥。顺序按重要性：超温联锁 → 加料控制 → 二次分解 → 应急措施。
+    """
+    measures: list[str] = []
+    mtt = params.get("mtt")
+    mtsr = params.get("mtsr")
+    td24 = params.get("td24")
+    tmrad = params.get("tmrad")
+    decomposition_heat = params.get("decomposition_heat")
+    delta_tad = params.get("delta_tad")
+
+    if mtt is not None and mtsr is not None and mtsr >= mtt:
+        measures.append(
+            f"应设置反应温度超温报警与冷却系统联锁，联锁参考值不高于 MTT（{mtt:g}℃）；"
+            "加料速率应与冷却能力匹配，避免热量累积。"
+        )
+
+    if tmrad is not None:
+        if tmrad <= 8:
+            measures.append(
+                f"TMRad 为 {tmrad:g} h，绝热条件下温升较快，滴加过程应控制单批累积量并实时监控温度，"
+                "必要时采用慢速滴加与分段保温。"
+            )
+        elif tmrad <= 24:
+            measures.append(
+                f"TMRad 为 {tmrad:g} h，处于需关注区间，应保证冷却与搅拌有效，滴加期间不得中断温度监控。"
+            )
+
+    if decomposition_heat is not None:
+        if decomposition_heat >= 1200:
+            measures.append(
+                f"物质分解热为 {decomposition_heat:g} J/g，二次分解风险较高，应评估紧急泄放与急冷措施，"
+                "并确认起始分解温度与工艺温度的裕量。"
+            )
+        elif decomposition_heat >= 400:
+            measures.append(
+                f"物质分解热为 {decomposition_heat:g} J/g，应确认起始分解温度高于 MTSR，"
+                "并避免局部过热与长时间高温停留。"
+            )
+
+    if td24 is not None and mtsr is not None and (td24 - mtsr) < 50:
+        measures.append(
+            f"MTSR（{mtsr:g}℃）与 TD24（{td24:g}℃）裕量较小，应制定冷却失效后的应急方案"
+            "（急冷、泄放或转移物料），并定期演练。"
+        )
+
+    if delta_tad is not None and delta_tad >= 200:
+        measures.append(
+            f"绝热温升 ΔTad 为 {delta_tad:g} K，一旦失控升温幅度大，应设置紧急冷却与超温联锁，"
+            "并核实反应釜的耐压能力。"
+        )
+
+    if not measures:
+        measures.append(
+            "当前参数未触发专项措施；仍应按操作规程控制温度与加料速率，并保留温度记录以备复核。"
+        )
+    return measures

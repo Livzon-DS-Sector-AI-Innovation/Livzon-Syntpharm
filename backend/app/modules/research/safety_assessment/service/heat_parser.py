@@ -61,7 +61,8 @@ USER_PROMPT = """请从下面的放热研究报告正文中抽取数据，返回
     "likelihood": 报告自称的失控反应可能性（如 "3级"）,
     "matrix": 报告自称的风险矩阵等级（如 "II" 或 "II级"）,
     "hazard": 报告自称的工艺危险度（如 "4级"）,
-    "ref": 报告编号（没有就 null）
+    "ref": 报告编号（没有就 null）,
+    "page": "这些参数所在页码，格式「第23、25页」（正文里有 [[第N页]] 标记，按标记填写；不确定就 null）
   }},
   "evidence": {{
     "tp": "原文片段（含该数值的那句话）"
@@ -96,7 +97,10 @@ def extract_pdf_text(content: bytes) -> str:
 
     try:
         with pdfplumber.open(BytesIO(content)) as pdf:
-            pages = [page.extract_text() or "" for page in pdf.pages]
+            # 每页加标记：报告里要填「评估报告页码」，模型必须知道数值出自第几页
+            pages = [
+                f"[[第{index}页]]\n{page.extract_text() or ''}" for index, page in enumerate(pdf.pages, start=1)
+            ]
     except Exception as error:  # noqa: BLE001 - pdfplumber 异常类型不稳定
         raise AppException(status_code=400, message=f"放热报告读取失败：{error}") from error
 
@@ -159,7 +163,7 @@ def normalize_result(raw: dict[str, Any]) -> dict[str, Any]:
         params[key] = round(value, 3)
 
     reported: dict[str, str] = {}
-    for key in ("severity", "likelihood", "matrix", "hazard", "ref"):
+    for key in ("severity", "likelihood", "matrix", "hazard", "ref", "page"):
         value = reported_raw.get(key)
         if isinstance(value, str) and value.strip():
             reported[key] = value.strip()[:50]
@@ -245,6 +249,7 @@ async def parse_and_store(
     study.updated_by = user_id
     if parsed["reported"].get("ref"):
         study.study_ref = parsed["reported"]["ref"]
+        study.report_page = parsed["reported"].get("page")
 
     notes = list(parsed["notes"])
     differences = _compare_levels(merged, parsed["reported"])

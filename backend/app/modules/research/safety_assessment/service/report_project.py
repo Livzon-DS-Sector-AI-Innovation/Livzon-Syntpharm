@@ -32,6 +32,7 @@ from app.modules.research.safety_assessment.constants import (
 )
 from app.modules.research.safety_assessment.service import files
 from app.modules.research.safety_assessment.service import overall as overall_service
+from app.modules.research.safety_assessment.service.report import _apply_table_layout
 
 logger = logging.getLogger(__name__)
 
@@ -93,6 +94,12 @@ async def _collect(db: AsyncSession, project_id: uuid.UUID) -> dict[str, Any]:
                     }
                 )
 
+        # 现算不出综合等级时回落到 latest_grade：老反应在评估运行里给过结论，
+        # 报告不能因为「现在没数据」就写成未评估，否则和反应列表自相矛盾
+        overall_grade = overall.get("overall_grade") or GRADE_UNKNOWN
+        if overall_grade == GRADE_UNKNOWN:
+            overall_grade = reaction.latest_grade or GRADE_UNKNOWN
+
         rows.append(
             {
                 "step_no": reaction.step_no,
@@ -100,7 +107,7 @@ async def _collect(db: AsyncSession, project_id: uuid.UUID) -> dict[str, Any]:
                 "status": REACTION_STATUS_LABELS.get(reaction.status, reaction.status),
                 "heat": _label(overall.get("heat_grade")),
                 "hazop": _label(overall.get("hazop_grade")),
-                "overall": _label(overall.get("overall_grade")),
+                "overall": _label(overall_grade),
                 "hazard_level": overall.get("hazard_level") or "—",
                 "pending": pending,
                 "assessed_at": reaction.assessed_at.strftime("%Y-%m-%d") if reaction.assessed_at else "—",
@@ -142,12 +149,14 @@ def _render(data: dict[str, Any]) -> bytes:
         cells[0].text = str(label)
         cells[1].text = str(value)
 
+    _apply_table_layout(info, (5.0, 11.0))
     doc.add_heading("二、各步骤风险汇总", level=1)
     summary = doc.add_table(rows=1, cols=8)
     summary.style = "Table Grid"
     headers = ["步骤", "名称", "状态", "热释放", "HAZOP", "综合评价", "工艺危险度", "待处置偏差"]
     for index, header in enumerate(headers):
         summary.cell(0, index).text = header
+    _apply_table_layout(summary, (2.0, 3.2, 1.7, 1.6, 1.6, 1.7, 1.7, 1.9))
     for row in rows:
         cells = summary.add_row().cells
         values = [
@@ -184,6 +193,7 @@ def _render(data: dict[str, Any]) -> bytes:
         table.style = "Table Grid"
         for index, header in enumerate(["步骤", "节点", "偏差", "档位", "建议措施"]):
             table.cell(0, index).text = header
+        _apply_table_layout(table, (3.0, 2.6, 3.2, 1.6, 5.4))
         for item in appendix:
             cells = table.add_row().cells
             cells[0].text = item["step"]

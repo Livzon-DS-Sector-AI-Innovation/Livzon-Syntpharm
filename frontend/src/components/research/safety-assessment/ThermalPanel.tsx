@@ -32,6 +32,7 @@ interface ThermalPanelProps {
 
 interface ThermalFormValues extends SaThermalParams {
   study_ref?: string
+  report_page?: string
   notes?: string
 }
 
@@ -128,6 +129,7 @@ export function ThermalPanel({ reactionId, thermal, grading, canUpdate }: Therma
         nextParams,
         values.study_ref?.trim() || null,
         values.notes?.trim() || null,
+        values.report_page?.trim() || null,
       )
       if (!saveResult.ok) {
         message.error(saveResult.message)
@@ -299,6 +301,7 @@ export function ThermalPanel({ reactionId, thermal, grading, canUpdate }: Therma
           delta_h: params.delta_h ?? null,
           decomposition_heat: params.decomposition_heat ?? null,
           study_ref: saved?.study_ref ?? '',
+          report_page: saved?.report_page ?? '',
           notes: saved?.notes ?? '',
         }}
       >
@@ -316,6 +319,15 @@ export function ThermalPanel({ reactionId, thermal, grading, canUpdate }: Therma
           <Col xs={24} sm={12}>
             <Form.Item name="study_ref" label="报告编号 / 实验编号">
               <Input placeholder="例如：R-2026-018" />
+            </Form.Item>
+          </Col>
+          <Col xs={24} sm={12}>
+            <Form.Item
+              name="report_page"
+              label="报告页码"
+              extra="填了会写进报告表4「评估报告页码」列，方便评审回查原始数据"
+            >
+              <Input placeholder="例如：第23、25页" />
             </Form.Item>
           </Col>
           <Col xs={24} sm={12}>

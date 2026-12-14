@@ -292,6 +292,7 @@ async def upsert_thermal(
             params=params,
             source="manual",
             study_ref=data.study_ref,
+            report_page=data.report_page,
             notes=data.notes,
             created_by=user_id,
             updated_by=user_id,
@@ -300,6 +301,7 @@ async def upsert_thermal(
     else:
         study.params = params
         study.study_ref = data.study_ref
+        study.report_page = data.report_page
         study.notes = data.notes
         study.source = "manual"
         study.updated_by = user_id

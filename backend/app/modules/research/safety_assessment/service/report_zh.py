@@ -22,6 +22,8 @@ from docx.document import Document as DocxDocument
 from docx.table import Table, _Cell
 from docx.text.paragraph import Paragraph
 
+from app.modules.research.safety_assessment.service import thermal as thermal_service
+
 logger = logging.getLogger(__name__)
 
 #: 中文键 → 平台上下文路径（这些是「一一对应」的，直接换名即可）
@@ -98,6 +100,7 @@ THERMAL_SUMMARY_RULES: list[tuple[tuple[str, ...], str]] = [
     (("风险矩阵", "矩阵"), "matrix"),
     (("MTSR",), "mtsr"),
     (("TD24", "T_D24", "TD 24"), "td24"),
+    (("页码", "附件"), "report_page"),
 ]
 
 #: 平台字段 → 取值（供表头匹配后使用）
@@ -187,6 +190,7 @@ def _thermal_summary_values(context: Mapping[str, Any]) -> dict[str, str]:
         "matrix": find_indicator("风险矩阵"),
         "mtsr": find_param("MTSR"),
         "td24": find_param("T_D24") or find_param("TD24"),
+        "report_page": str(context.get("report_page") or ""),
     }
 
 
@@ -307,6 +311,14 @@ def _identify_text(context: Mapping[str, Any], keyword: str, law: str) -> str:
     return f"本项目涉及{'、'.join(items[:10])}，须按{law}的相关要求管理。"
 
 
+def _find_indicator(indicators: list[Any], keyword: str) -> str:
+    """从指标行里按关键字取等级（如「工艺危险度」→ 3级）。"""
+    for row in indicators:
+        if isinstance(row, Mapping) and keyword in str(row.get("label") or ""):
+            return str(row.get("grade_label") or "")
+    return ""
+
+
 def build_zh_values(context: Mapping[str, Any]) -> dict[str, str]:
     """依据平台已有数据，拼出中文母本需要、但平台没有独立字段的那些槽位。"""
     project = str(context.get("project_name") or "")
@@ -331,12 +343,14 @@ def build_zh_values(context: Mapping[str, Any]) -> dict[str, str]:
 
     feeding_text = _NONE_TEXT
     if feeding:
-        lines = [
-            f"{row.get('step_desc')}：{row.get('reason')}（{row.get('risk_level_label')}）"
-            for row in feeding
-            if isinstance(row, Mapping)
+        step = str(context.get("step_name") or "本工序")
+        items = [
+            f"{index}. {row.get('step_desc')}：{row.get('reason')}（{row.get('risk_level_label')}）"
+            for index, row in enumerate(
+                (row for row in feeding if isinstance(row, Mapping)), start=1
+            )
         ]
-        feeding_text = "\n".join(line for line in lines if line)
+        feeding_text = f"本工序重点投料风险共 {len(items)} 条：\n（1）{step}：\n" + "\n".join(items)
 
     storage_text = "尚未录入物质 SDS，暂无储存与使用风险数据。"
     if hazards:
@@ -352,12 +366,16 @@ def build_zh_values(context: Mapping[str, Any]) -> dict[str, str]:
 
     waste_text = "尚未生成三废清单（需先完成一次完整评估）。"
     if wastes:
-        lines = [
-            f"{row.get('type_label')}：{row.get('component')}，{row.get('amount') or '量未估算'}，{row.get('handling')}"
-            for row in wastes
-            if isinstance(row, Mapping)
+        step = str(context.get("step_name") or "本工序")
+        items = [
+            f"{index}. {row.get('type_label')}：包含物质 {row.get('component')}；"
+            f"产生量 {row.get('amount') or '未估算'}；处置 {row.get('handling')}"
+            for index, row in enumerate(
+                (row for row in wastes if isinstance(row, Mapping)), start=1
+            )
         ]
-        waste_text = "\n".join(line for line in lines if line) or _NONE_TEXT
+        if items:
+            waste_text = f"本项目共产生废料 {len(items)} 项：\n（1）{step}：\n" + "\n".join(items)
 
     flammable = [
         str(row.get("name"))
@@ -396,9 +414,27 @@ def build_zh_values(context: Mapping[str, Any]) -> dict[str, str]:
         "根据反应量热与绝热加速量热数据计算工艺危险度。"
     )
     thermal_conclusion = indicator_text or "尚无可用的放热参数，无法给出热风险评估结论。"
-    thermal_measures = (
-        f"综合评级为{grade_label}。" if grade_label else "综合评级待评估。"
-    ) + "应按评估结论控制工艺温度与加料速率，必要时设置紧急冷却与泄放设施。"
+    # 判据句与建议措施由参数规则生成（带具体数值），比通用套话更有说服力
+    raw_params = context.get("thermal_raw_params") or {}
+    levels = {
+        "hazard": _find_indicator(indicators, "工艺危险度"),
+        "severity": _find_indicator(indicators, "严重度"),
+        "likelihood": _find_indicator(indicators, "可能性"),
+        "matrix": _find_indicator(indicators, "风险矩阵"),
+    }
+    if raw_params:
+        step = str(context.get("step_name") or "本工序")
+        judgement = thermal_service.build_judgement(step, raw_params, levels)
+        thermal_conclusion = f"{judgement}\n{indicator_text}" if indicator_text else judgement
+        bullets = thermal_service.build_measures(raw_params, levels)
+        marks = "①②③④⑤⑥⑦⑧⑨⑩"
+        thermal_measures = "\n".join(
+            f"{marks[index] if index < len(marks) else '-'} {text}" for index, text in enumerate(bullets)
+        )
+    else:
+        thermal_measures = (
+            f"综合评级为{grade_label}。" if grade_label else "综合评级待评估。"
+        ) + "应按评估结论控制工艺温度与加料速率，必要时设置紧急冷却与泄放设施。"
 
     explosive_items = _hit_items(context, "易制爆")
     explosive_note = (

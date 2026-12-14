@@ -187,3 +187,101 @@ def test_doc_bytes_roundtrip_after_translate() -> None:
     buffer = BytesIO()
     doc.save(buffer)
     assert buffer.getvalue()[:2] == b"PK"
+
+
+# ---------------------------------------------------------- 判据句与建议措施
+def test_judgement_uses_measured_relation() -> None:
+    """判据句要把温度关系写出来，评审能核对结论是否站得住。"""
+    from app.modules.research.safety_assessment.service import thermal
+
+    params = {"mtt": 64.7, "mtsr": 88.6, "td24": 107.9}
+    levels = {"hazard": "3级", "severity": "2级", "likelihood": "1级", "matrix": "I"}
+
+    text = thermal.build_judgement("MN-IN1", params, levels)
+
+    assert "工艺危险度 3级" in text
+    assert "64.7" in text and "88.6" in text and "107.9" in text
+    assert "≤ MTSR" in text
+
+
+def test_judgement_without_params_is_honest() -> None:
+    from app.modules.research.safety_assessment.service import thermal
+
+    text = thermal.build_judgement("X", {}, {"hazard": "—"})
+
+    assert "无法给出判据" in text
+
+
+def test_measures_include_interlock_when_mtsr_over_mtt() -> None:
+    from app.modules.research.safety_assessment.service import thermal
+
+    measures = thermal.build_measures({"mtt": 64.7, "mtsr": 88.6, "td24": 107.9}, {})
+
+    assert any("联锁" in item for item in measures)
+    assert any("64.7" in item for item in measures)
+
+
+def test_measures_add_emergency_when_margin_small() -> None:
+    from app.modules.research.safety_assessment.service import thermal
+
+    measures = thermal.build_measures({"mtt": 60, "mtsr": 88.6, "td24": 100}, {})
+
+    assert any("应急方案" in item for item in measures)
+
+
+def test_measures_fallback_when_nothing_triggered() -> None:
+    from app.modules.research.safety_assessment.service import thermal
+
+    measures = thermal.build_measures({"mtt": 100, "mtsr": 50, "td24": 200, "tmrad": 48}, {})
+
+    assert len(measures) == 1
+    assert "未触发专项措施" in measures[0]
+
+
+# ------------------------------------------------------ 三废/投料 分组编号
+def test_waste_text_is_numbered_per_step() -> None:
+    context = {
+        "step_name": "MN-IN1",
+        "wastes": [
+            {"type_label": "废液", "component": "甲醇、水", "amount": "3.2 kg", "handling": "委外处置"},
+            {"type_label": "废渣", "component": "滤饼", "amount": "0.4 kg", "handling": "焚烧"},
+        ],
+    }
+
+    text = report_zh.build_zh_values(context)["zh_waste"]
+
+    assert "共产生废料 2 项" in text
+    assert "（1）MN-IN1" in text
+    assert text.count("\n1. ") + text.count("1. 废液") >= 1
+    assert "3.2 kg" in text
+
+
+def test_feeding_text_is_numbered() -> None:
+    context = {
+        "step_name": "MN-IN1",
+        "feeding_risks": [
+            {"step_desc": "滴加双氧水", "reason": "加料过快", "risk_level_label": "中风险"},
+        ],
+    }
+
+    text = report_zh.build_zh_values(context)["zh_feeding"]
+
+    assert "共 1 条" in text
+    assert "1. 滴加双氧水" in text
+
+
+def test_thermal_summary_includes_report_page() -> None:
+    context = {
+        "step_name": "MN-IN1",
+        "report_page": "第23、25页",
+        "indicators": [{"label": "工艺危险度评估", "value": "", "grade_label": "3级"}],
+    }
+    doc = Document()
+    table = doc.add_table(rows=2, cols=2)
+    table.cell(0, 0).text = "反应步骤"
+    table.cell(0, 1).text = "评估报告页码"
+    table.cell(1, 0).text = "{{热评估行}}"
+
+    report_zh.apply_chinese_template(doc, context)
+
+    assert table.rows[1].cells[1].text == "第23、25页"

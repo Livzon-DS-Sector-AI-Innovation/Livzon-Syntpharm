@@ -158,10 +158,11 @@ export async function saveThermalAction(
   params: SaThermalParams,
   studyRef?: string | null,
   notes?: string | null,
+  reportPage?: string | null,
 ): Promise<SaWriteResult<SaThermalSavePayload>> {
   let study: SaThermalStudyRead
   try {
-    study = await upsertSaThermal(reactionId, params, studyRef, notes)
+    study = await upsertSaThermal(reactionId, params, studyRef, notes, reportPage)
   } catch (error) {
     return { ok: false, message: toMessage(error, '保存放热参数失败') }
   }
