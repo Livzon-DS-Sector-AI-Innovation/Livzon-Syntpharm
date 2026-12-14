@@ -1,10 +1,8 @@
 /**
- * Safety module domain model types (ViewModels).
- * These response types are not in the OpenAPI spec (backend uses dict responses).
- * API input types (Create/Update) use @/types/generated/schema.
+ * 作业规程：响应/请求契约全部来自 @/types/generated/schema。
  */
 
-// ============ Regulation Enums ============
+import type { Schemas, QueryOf } from './schema'
 
 export enum RevisionType {
   MANUAL = 'manual',
@@ -36,36 +34,8 @@ export const REVIEW_OPINION_OPTIONS = [
   { value: ReviewOpinion.APPROVED, label: '已审核', color: 'success' },
 ]
 
+export type OperationRegulation = Schemas['OperationRegulationResponse']
 
-// ============ OperationRegulation Types ============
+export type OperationRegulationFormData = Schemas['OperationRegulationCreate']
 
-export interface OperationRegulation {
-  id: string
-  regulation_no: string
-  regulation_name: string
-  document_path?: string
-  document_original_name?: string
-  position?: string
-  notes?: string
-  content?: string        // SOP standardized markdown content
-  status?: string         // draft | generated | reviewed | exported
-  source_document_path?: string  // original uploaded draft path
-  created_at: string
-  updated_at: string
-}
-
-export interface OperationRegulationFormData {
-  regulation_no: string
-  regulation_name: string
-  position?: string
-  notes?: string
-}
-
-export interface OperationRegulationQueryParams {
-  page?: number
-  page_size?: number
-  position?: string
-  keyword?: string
-  status?: string
-}
-
+export type OperationRegulationQueryParams = QueryOf<'/api/v1/safety/regulations', 'get'>

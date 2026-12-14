@@ -5,6 +5,7 @@ import {
   getDailyRiskReports,
 } from '@/actions/safety'
 import SafetyDashboardWrapper from '@/components/safety/SafetyDashboardWrapper'
+import { PageHeader } from '@/components/ui/PageHeader'
 import { unwrapResponse } from '@/lib/api/server/base'
 import type { SpecialOperationReport, DailyRiskReport, TrainingRecord } from '@/types/safety'
 
@@ -26,7 +27,7 @@ async function settle<T>(
   }
 }
 
-function isToday(dateStr?: string): boolean {
+function isToday(dateStr?: string | null): boolean {
   if (!dateStr) return false
   const today = new Date()
   const d = new Date(dateStr)
@@ -71,9 +72,9 @@ export default async function SafetyPage() {
   const data = await fetchDashboardData()
 
   return (
-    <>
-      <h1 className="sr-only">安全管理总览</h1>
+    <div className="space-y-6">
+      <PageHeader title="安全管理总览" subtitle="实时监控安全管理状态 · 保障安全生产" />
       <SafetyDashboardWrapper data={data} />
-    </>
+    </div>
   )
 }

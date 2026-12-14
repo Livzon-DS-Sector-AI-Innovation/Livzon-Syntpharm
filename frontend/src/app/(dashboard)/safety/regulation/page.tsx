@@ -462,7 +462,7 @@ export default function RegulationPage() {
 
   // ── Status rendering helpers ──
 
-  const renderContentStatus = (status: string | undefined, content: string | undefined) => {
+  const renderContentStatus = (status: string | null | undefined, content: string | null | undefined) => {
     if (content && status === 'reviewed') return <span style={pillPurple}>已审核</span>
     if (content && status === 'generated') return <span style={pillInfo}>已生成</span>
     if (content && status === 'exported') return <span style={pillSuccess}>已导出</span>
@@ -470,7 +470,7 @@ export default function RegulationPage() {
     return <span style={pillDefault}>无内容</span>
   }
 
-  const renderDocStatus = (path: string | undefined, name: string | undefined) => {
+  const renderDocStatus = (path: string | null | undefined, name: string | null | undefined) => {
     if (path) {
       return (
         <span style={{ display: 'inline-flex', alignItems: 'center', gap: 6, fontSize: 13, color: T.slate }}>

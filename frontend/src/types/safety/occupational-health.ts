@@ -4,6 +4,8 @@
  * API input types (Create/Update) use @/types/generated/schema.
  */
 
+import type { Schemas, QueryOf } from './schema'
+
 // ==================== 职业危害因素监测 ====================
 
 
@@ -150,101 +152,44 @@ export interface AbnormalityRecord {
   remarks?: string
 }
 
-// 主实体接口
-export interface OhHazardMonitor {
-  id: string
-  monitor_no: string
-  workplace: string
-  location?: string
-  equipment_info?: string
-  detection_type: string
-  detection_date?: string
-  detection_agency?: string
-  status: string
-  inspector_name?: string
-  verifier_name?: string
+// 主实体接口（契约来自 OpenAPI；JSON 子结构保留精确类型）
+export type OhHazardMonitor = Omit<
+  Schemas['OhHazardMonitorResponse'],
+  'detection_results' | 'abnormality_records' | 'attachments'
+> & {
   detection_results?: DetectionResultItem[]
   abnormality_records?: AbnormalityRecord[]
   attachments?: { name: string; path: string }[]
-  notes?: string
-  created_at: string
-  updated_at: string
 }
 
-export interface OhHealthExam {
-  id: string
-  exam_no: string
-  employee_name: string
-  employee_id?: string
-  department?: string
-  job_position?: string
-  exam_type: string
-  status: string
-  exam_agency?: string
-  scheduled_date?: string
-  exam_date?: string
-  report_date?: string
-  hazard_factors?: string[]
-  overall_conclusion?: string
+export type OhHealthExam = Omit<
+  Schemas['OhHealthExamResponse'],
+  'exam_items' | 'abnormality_records' | 'attachments'
+> & {
   exam_items?: ExamResultItem[]
   abnormality_records?: AbnormalityRecord[]
   attachments?: { name: string; path: string }[]
-  notes?: string
-  created_at: string
-  updated_at: string
 }
 
-// FormData 接口
-export interface OhHazardMonitorFormData {
-  monitor_no: string
-  workplace: string
-  location?: string
-  equipment_info?: string
-  detection_type: string
-  detection_date?: string
-  detection_agency?: string
-  inspector_name?: string
+export type OhHazardMonitorFormData = Omit<
+  Schemas['OhHazardMonitorCreate'],
+  'detection_results' | 'abnormality_records' | 'attachments'
+> & {
   detection_results?: DetectionResultItem[]
   abnormality_records?: AbnormalityRecord[]
   attachments?: { name: string; path: string }[]
-  notes?: string
 }
 
-export interface OhHealthExamFormData {
-  exam_no: string
-  employee_name: string
-  employee_id?: string
-  department?: string
-  job_position?: string
-  exam_type: string
-  exam_agency?: string
-  scheduled_date?: string
-  exam_date?: string
-  report_date?: string
-  hazard_factors?: string[]
-  overall_conclusion?: string
+export type OhHealthExamFormData = Omit<
+  Schemas['OhHealthExamCreate'],
+  'exam_items' | 'abnormality_records' | 'attachments'
+> & {
   exam_items?: ExamResultItem[]
   abnormality_records?: AbnormalityRecord[]
   attachments?: { name: string; path: string }[]
-  notes?: string
 }
 
-// QueryParams 接口
-export interface OhHazardMonitorQueryParams {
-  page?: number
-  page_size?: number
-  status?: string
-  detection_type?: string
-  workplace?: string
-  keyword?: string
-}
+export type OhHazardMonitorQueryParams = QueryOf<'/api/v1/safety/oh-hazard-monitors', 'get'>
 
-export interface OhHealthExamQueryParams {
-  page?: number
-  page_size?: number
-  status?: string
-  exam_type?: string
-  department?: string
-  keyword?: string
-}
+export type OhHealthExamQueryParams = QueryOf<'/api/v1/safety/oh-health-exams', 'get'>
 

@@ -1,104 +1,33 @@
 /**
- * Safety module domain model types (ViewModels).
- * These response types are not in the OpenAPI spec (backend uses dict responses).
- * API input types (Create/Update) use @/types/generated/schema.
+ * Contractor：响应/请求契约全部来自 @/types/generated/schema。
+ * 资质枚举收窄为本地 enum；JSON 子结构保留精确类型。
  */
 
-// ============ Contractor Types ============
+import type { Schemas, QueryOf } from './schema'
+import type { QualificationTypeEnum, QualificationLevelEnum } from './enums'
 
-import {QualificationTypeEnum, QualificationLevelEnum} from "./enums"
-export interface Contractor {
-  id: string
-  contractor_no: string
-  company_name: string
-  legal_representative?: string
-  contact_person: string
-  contact_phone?: string
-  business_scope?: string
+type SpecialOpPersonnel = { name: string; cert_type: string; cert_no: string; expiry?: string }
+type Violation = { date: string; description: string; severity: string; handler?: string; result?: string }
+type Evaluation = { score: number; comments?: string; evaluator?: string; date?: string }
+
+export type Contractor = Schemas['ContractorResponse']
+
+export type ContractorFormData = Omit<
+  Schemas['ContractorCreate'],
+  'qualification_type' | 'qualification_level' | 'special_op_personnel'
+> & {
   qualification_type: QualificationTypeEnum
   qualification_level?: QualificationLevelEnum
-  qualification_cert_no?: string
-  qualification_expiry?: string
-  safety_license_no?: string
-  safety_license_expiry?: string
-  insurance_info?: string
-  insurance_expiry?: string
-  safety_officer_name?: string
-  safety_officer_phone?: string
-  special_op_personnel?: { name: string; cert_type: string; cert_no: string; expiry?: string }[]
-  training_status: string
-  training_date?: string
-  safety_performance_score?: number
-  blacklisted: boolean
-  status: string
-  notes?: string
-  created_at: string
-  updated_at: string
+  special_op_personnel?: SpecialOpPersonnel[]
 }
 
-export interface ContractorFormData {
-  contractor_no: string
-  company_name: string
-  legal_representative?: string
-  contact_person: string
-  contact_phone?: string
-  business_scope?: string
-  qualification_type: QualificationTypeEnum
-  qualification_level?: QualificationLevelEnum
-  qualification_cert_no?: string
-  qualification_expiry?: string
-  safety_license_no?: string
-  safety_license_expiry?: string
-  insurance_info?: string
-  insurance_expiry?: string
-  safety_officer_name?: string
-  safety_officer_phone?: string
-  special_op_personnel?: { name: string; cert_type: string; cert_no: string; expiry?: string }[]
-  notes?: string
+export type ContractorQueryParams = QueryOf<'/api/v1/safety/contractors', 'get'>
+
+export type ContractorWorkRecord = Omit<Schemas['ContractorWorkRecordResponse'], 'violations' | 'evaluation'> & {
+  violations?: Violation[]
+  evaluation?: Evaluation
 }
 
-export interface ContractorQueryParams {
-  page?: number
-  page_size?: number
-  status?: string
-  qualification_type?: string
-  training_status?: string
-  keyword?: string
+export type ContractorWorkRecordFormData = Omit<Schemas['ContractorWorkRecordCreate'], 'violations'> & {
+  violations?: Violation[]
 }
-
-export interface ContractorWorkRecord {
-  id: string
-  contractor_id: string
-  work_content: string
-  work_location?: string
-  planned_start: string
-  planned_end: string
-  actual_start?: string
-  actual_end?: string
-  permit_id?: string
-  leading_person?: string
-  worker_count?: number
-  safety_briefing_done: boolean
-  violations?: { date: string; description: string; severity: string; handler?: string; result?: string }[]
-  evaluation?: { score: number; comments?: string; evaluator?: string; date?: string }
-  status: string
-  notes?: string
-  created_at: string
-  updated_at: string
-}
-
-export interface ContractorWorkRecordFormData {
-  work_content: string
-  work_location?: string
-  planned_start: string
-  planned_end: string
-  actual_start?: string
-  actual_end?: string
-  permit_id?: string
-  leading_person?: string
-  worker_count?: number
-  safety_briefing_done: boolean
-  violations?: { date: string; description: string; severity: string; handler?: string; result?: string }[]
-  notes?: string
-}
-

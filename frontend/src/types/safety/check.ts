@@ -1,54 +1,15 @@
 /**
- * Safety module domain model types (ViewModels).
- * These response types are not in the OpenAPI spec (backend uses dict responses).
- * API input types (Create/Update) use @/types/generated/schema.
+ * SafetyCheck：响应/请求契约全部来自 @/types/generated/schema。
+ * check_type 收窄为本地 enum 以便选项渲染。
  */
 
-// ============ SafetyCheck Types ============
+import type { Schemas, QueryOf } from './schema'
+import type { CheckType } from './enums'
 
-import { CheckType } from "./enums"
-export interface SafetyCheck {
-  id: string
-  check_no: string
+export type SafetyCheck = Schemas['SafetyCheckResponse']
+
+export type SafetyCheckFormData = Omit<Schemas['SafetyCheckCreate'], 'check_type'> & {
   check_type: CheckType
-  check_date: string
-  department?: string
-  inspector?: string
-  inspector_name?: string
-  location?: string
-  findings?: string
-  result?: string
-  rectification_required: boolean
-  rectification_deadline?: string
-  rectification_status?: string
-  inspector_confirmed: boolean
-  safety_officer_confirmed: boolean
-  status: string
-  notes?: string
-  created_at: string
-  updated_at: string
 }
 
-export interface SafetyCheckFormData {
-  check_no: string
-  check_type: CheckType
-  check_date: string
-  department?: string
-  inspector?: string
-  inspector_name?: string
-  location?: string
-  findings?: string
-  result?: string
-  rectification_required?: boolean
-  rectification_deadline?: string
-  notes?: string
-}
-
-export interface SafetyCheckQueryParams {
-  page?: number
-  page_size?: number
-  status?: string
-  check_type?: string
-  department?: string
-}
-
+export type SafetyCheckQueryParams = QueryOf<'/api/v1/safety/checks', 'get'>

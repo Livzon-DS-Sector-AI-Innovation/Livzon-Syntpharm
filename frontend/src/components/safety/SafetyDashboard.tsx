@@ -18,7 +18,7 @@ import { DataUnavailable } from '@/components/common/DataUnavailable'
 import { UserLabel } from '@/components/common/UserAvatar'
 import { T } from './sharedStyles'
 
-const { Title, Text } = Typography
+const { Text } = Typography
 
 // ── Types ──
 
@@ -66,7 +66,7 @@ function opTypeLabel(type: string): string {
 
 // ── Risk level config ──
 
-function riskLevelConfig(level?: string): { color: string; bg: string; label: string } {
+function riskLevelConfig(level?: string | null): { color: string; bg: string; label: string } {
   const l = level ?? ''
   if (l.includes('一') || l.includes('重大') || l.includes('1')) {
     return { color: '#DC2626', bg: '#fef2f2', label: l || '一级' }
@@ -85,7 +85,7 @@ function riskLevelConfig(level?: string): { color: string; bg: string; label: st
 
 // ── Certificate expiry status ──
 
-function certExpiryTag(expiry: string | undefined, nowMs: number): { color: string; bg: string; text: string } {
+function certExpiryTag(expiry: string | null | undefined, nowMs: number): { color: string; bg: string; text: string } {
   if (!expiry) return { color: T.steel, bg: T.surface, text: '未知' }
   const days = Math.ceil((new Date(expiry).getTime() - nowMs) / 86400000)
   if (days < 0) return { color: '#DC2626', bg: '#fef2f2', text: '已过期' }
@@ -258,8 +258,8 @@ export default function SafetyDashboard({ data }: { data: DashboardData }) {
         department: r.department || '-',
         responsiblePerson: r.work_leader_name || r.guardian_name || '-',
         timeRange: [r.planned_start_time, r.planned_end_time]
-          .filter(Boolean)
-          .map((t) => (t ? new Date(t).toLocaleTimeString('zh-CN', { hour: '2-digit', minute: '2-digit' }) : ''))
+          .filter((t): t is string => Boolean(t))
+          .map((t) => new Date(t).toLocaleTimeString('zh-CN', { hour: '2-digit', minute: '2-digit' }))
           .join(' – ') || '-',
         status: r.status,
       }
@@ -277,8 +277,8 @@ export default function SafetyDashboard({ data }: { data: DashboardData }) {
         department: r.department || '-',
         responsiblePerson: r.responsible_person || r.applicant_name || '-',
         timeRange: [r.planned_start_time, r.planned_end_time]
-          .filter(Boolean)
-          .map((t) => (t ? new Date(t).toLocaleTimeString('zh-CN', { hour: '2-digit', minute: '2-digit' }) : ''))
+          .filter((t): t is string => Boolean(t))
+          .map((t) => new Date(t).toLocaleTimeString('zh-CN', { hour: '2-digit', minute: '2-digit' }))
           .join(' – ') || '-',
         status: r.status,
       }
@@ -291,16 +291,6 @@ export default function SafetyDashboard({ data }: { data: DashboardData }) {
 
   return (
     <div className="space-y-6 pb-8">
-      {/* ── Header ── */}
-      <div>
-        <Title level={4} className="!mb-1" style={{ fontFamily: "'Notion Sans', Inter, system-ui, sans-serif" }}>
-          安全管理总览
-        </Title>
-        <Text style={{ color: T.slate, fontSize: 14 }}>
-          实时监控安全管理状态 · 保障安全生产
-        </Text>
-      </div>
-
       {/* ── Alert Banner ── */}
       {hasAlerts && (
         <div

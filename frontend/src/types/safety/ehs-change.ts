@@ -5,6 +5,8 @@
  */
 
 
+import type { Schemas, QueryOf } from './schema'
+
 // ============ EHS变更管理 (MOC) ============
 
 // Enums
@@ -190,77 +192,31 @@ export interface ClosureData {
   restored_date?: string
 }
 
-// Main interfaces
-export interface EhsChange {
-  id: string
-  change_no: string
-  title: string
-  change_type: string
-  change_grade: string
-  change_duration: string
-  department?: string
-  location_unit?: string
-  description?: string
-  technical_basis?: string
-  expected_start?: string
-  expected_completion?: string
-  actual_start?: string
-  actual_completion?: string
-  expected_effect?: string
-  applicant_id?: string
-  applicant_name?: string
-  status: string
-  equipment_tags?: string[]
-  documents_to_update?: { name: string; number?: string }[]
-  attachments?: { name: string; path: string }[]
+// Main interfaces（契约来自 OpenAPI；JSON 子结构保留精确类型）
+export type EhsChange = Omit<
+  Schemas['EhsChangeResponse'],
+  | 'risk_assessments'
+  | 'approval_chain'
+  | 'action_items'
+  | 'pssr_checklist'
+  | 'verification'
+  | 'closure'
+  | 'documents_to_update'
+  | 'attachments'
+> & {
   risk_assessments?: RiskAssessmentItem[]
   approval_chain?: ApprovalChainItem[]
   action_items?: ActionItem[]
   pssr_checklist?: PSSRChecklistItem[]
   verification?: VerificationData
   closure?: ClosureData
-  linked_safety_check_id?: string
-  notes?: string
-  created_at: string
-  updated_at: string
-}
-
-export interface EhsChangeFormData {
-  change_no: string
-  title: string
-  change_type: string
-  change_grade?: string
-  change_duration?: string
-  department?: string
-  location_unit?: string
-  description?: string
-  technical_basis?: string
-  expected_start?: string
-  expected_completion?: string
-  expected_effect?: string
-  applicant_name?: string
-  equipment_tags?: string[]
   documents_to_update?: { name: string; number?: string }[]
   attachments?: { name: string; path: string }[]
-  risk_assessments?: RiskAssessmentItem[]
-  approval_chain?: ApprovalChainItem[]
-  action_items?: ActionItem[]
-  pssr_checklist?: PSSRChecklistItem[]
-  verification?: VerificationData
-  closure?: ClosureData
-  linked_safety_check_id?: string
-  notes?: string
 }
 
-export interface EhsChangeQueryParams {
-  page?: number
-  page_size?: number
-  status?: string
-  change_type?: string
-  change_grade?: string
-  change_duration?: string
-  department?: string
-  keyword?: string
-}
+export type EhsChangeFormData = Schemas['EhsChangeCreate']
+
+export type EhsChangeQueryParams = QueryOf<'/api/v1/safety/ehs-changes', 'get'>
+
 
 

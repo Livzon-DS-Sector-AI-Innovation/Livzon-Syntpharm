@@ -1,10 +1,8 @@
 /**
- * Safety module domain model types (ViewModels).
- * These response types are not in the OpenAPI spec (backend uses dict responses).
- * API input types (Create/Update) use @/types/generated/schema.
+ * 风险作业报备：响应/请求契约全部来自 @/types/generated/schema。
  */
 
-// ==================== 风险作业报备 ====================
+import type { Schemas, QueryOf } from './schema'
 
 export enum ReportStatus {
   DRAFT = 'draft',
@@ -25,102 +23,39 @@ export const REPORT_TYPE_OPTIONS = [
   { value: 'non_regular', label: '非常规作业', color: 'orange' },
 ]
 
-// ── 八大特殊作业报备 ──
-
-export interface SpecialOperationReport {
-  id: string
-  report_no: string
-  permit_id?: string
+type ReportFormOverrides = {
   operation_type: string
   operation_level: string
-  department?: string
-  location?: string
-  equipment_tag?: string
-  work_description?: string
-  planned_start_time?: string
-  planned_end_time?: string
-  work_leader_name?: string
-  operator_names?: string
-  guardian_name?: string
-  risk_level?: string
-  safety_measures?: string
-  emergency_equipment?: string
-  gas_analysis?: string
-  risk_assessment?: string
-  applicant_name?: string
-  approver_name?: string
-  approved_at?: string
-  rejection_reason?: string
-  status: string
-  notes?: string
-  is_critical: boolean
-  is_critical_reason?: string
-  is_critical_updated_by?: string
-  created_at: string
-  updated_at: string
 }
 
-export interface SpecialOperationReportFormData {
-  report_no: string
-  permit_id?: string
+export type SpecialOperationReport = Omit<
+  Schemas['SpecialOperationReportResponse'],
+  'operation_type' | 'operation_level'
+> & {
   operation_type: string
   operation_level: string
-  department?: string
-  location?: string
-  equipment_tag?: string
-  work_description?: string
-  planned_start_time?: string
-  planned_end_time?: string
-  work_leader_name?: string
-  operator_names?: string
-  guardian_name?: string
-  risk_level?: string
-  safety_measures?: string
-  emergency_equipment?: string
-  gas_analysis?: string
-  risk_assessment?: string
-  applicant_name?: string
-  approver_name?: string
-  notes?: string
 }
 
-export interface SpecialOperationReportQueryParams {
-  page?: number
-  page_size?: number
-  status?: string
-  operation_type?: string
-  operation_level?: string
-  risk_level?: string
-  department?: string
-  date_from?: string
-  date_to?: string
-  keyword?: string
-  is_critical?: boolean
-}
+export type SpecialOperationReportFormData = Omit<
+  Schemas['SpecialOperationReportCreate'],
+  keyof ReportFormOverrides
+> &
+  ReportFormOverrides
 
-// ── 特殊作业台账 ──
+export type SpecialOperationReportQueryParams = QueryOf<'/api/v1/safety/special-operation-reports', 'get'>
 
-export interface SpecialOperationLedgerQueryParams {
-  page?: number
-  page_size?: number
-  operation_type?: string
-  operation_level?: string
-  risk_level?: string
-  department?: string
-  date_from?: string
-  date_to?: string
-  keyword?: string
-  is_critical?: boolean
-}
+export type SpecialOperationLedgerQueryParams = QueryOf<'/api/v1/safety/special-operation-reports', 'get'>
 
-export interface SpecialOperationLedgerStats {
+export type SpecialOperationLedgerStats = {
   operation_type: string
   count: number
   critical_count: number
 }
 
-// ── 危险源选项（用于每日风险报备关联） ──
-
+/**
+ * 危险源选项。后端该接口尚未声明 response_model，契约暂未进入 OpenAPI；
+ * Commit 3 补齐后端模型后改为生成类型。
+ */
 export interface HazardRiskOption {
   id: string
   hazard_id_no: string
@@ -135,63 +70,8 @@ export interface HazardRiskOption {
   existing_emergency_measures?: string
 }
 
-// ── 每日风险作业报备 ──
+export type DailyRiskReport = Schemas['DailyRiskReportResponse']
 
-export interface DailyRiskReport {
-  id: string
-  report_no: string
-  report_date: string
-  report_type?: string
-  department?: string
-  hazard_identification_id?: string
-  operation_description: string
-  operation_steps?: string
-  hazard_factors?: string
-  risk_level?: string
-  control_measures?: string
-  responsible_person?: string
-  operator_count?: number
-  location?: string
-  planned_start_time?: string
-  planned_end_time?: string
-  applicant_name?: string
-  approver_name?: string
-  approved_at?: string
-  rejection_reason?: string
-  status: string
-  notes?: string
-  created_at: string
-  updated_at: string
-}
+export type DailyRiskReportFormData = Schemas['DailyRiskReportCreate']
 
-export interface DailyRiskReportFormData {
-  report_no: string
-  report_date: string
-  report_type?: string
-  department?: string
-  hazard_identification_id?: string
-  operation_description: string
-  operation_steps?: string
-  hazard_factors?: string
-  risk_level?: string
-  control_measures?: string
-  responsible_person?: string
-  operator_count?: number
-  location?: string
-  planned_start_time?: string
-  planned_end_time?: string
-  applicant_name?: string
-  approver_name?: string
-  notes?: string
-}
-
-export interface DailyRiskReportQueryParams {
-  page?: number
-  page_size?: number
-  status?: string
-  department?: string
-  report_date?: string
-  report_type?: string
-  keyword?: string
-}
-
+export type DailyRiskReportQueryParams = QueryOf<'/api/v1/safety/daily-risk-reports', 'get'>

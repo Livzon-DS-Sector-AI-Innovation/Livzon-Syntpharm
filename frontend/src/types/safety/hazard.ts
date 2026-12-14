@@ -7,6 +7,7 @@
 // ============ HazardReport Types ============
 
 import type { components } from "@/types/generated/schema"
+import type { QueryOf } from "./schema"
 import { HazardType, HazardLevel } from "./enums"
 
 type HazardReportApi = components["schemas"]["HazardReportResponse"]
@@ -26,18 +27,7 @@ export type HazardReportFormData = Partial<components["schemas"]["HazardReportCr
   rectification_status?: string
 }
 
-export interface HazardReportQueryParams {
-  page?: number
-  page_size?: number
-  status?: string
-  rectification_status?: string
-  overall_status?: string
-  hazard_type?: string
-  hazard_level?: string
-  hazard_category?: string
-  inspection_category?: string
-  department?: string
-  keyword?: string
+export type HazardReportQueryParams = QueryOf<'/api/v1/safety/hazards', 'get'> & {
   /** "pending" 时只返回人员待匹配记录（有姓名、未绑定系统用户） */
   person_match?: 'pending'
 }

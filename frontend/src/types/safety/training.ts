@@ -1,94 +1,32 @@
 /**
- * Safety module domain model types (ViewModels).
- * These response types are not in the OpenAPI spec (backend uses dict responses).
- * API input types (Create/Update) use @/types/generated/schema.
+ * 培训：响应/请求契约全部来自 @/types/generated/schema。
+ * 培训类型/方式收窄为本地 enum；records 保留精确类型。
  */
 
-// ============ SafetyTraining Types ============
+import type { Schemas, QueryOf } from './schema'
+import type { TrainingType, TrainingMode } from './enums'
 
-import {TrainingType, TrainingMode} from "./enums"
-export interface SafetyTraining {
-  id: string
-  training_no: string
-  training_name: string
+export type TrainingRecord = Schemas['TrainingRecordResponse']
+
+export type SafetyTraining = Omit<
+  Schemas['SafetyTrainingResponse'],
+  'training_type' | 'training_mode' | 'records'
+> & {
   training_type: TrainingType
   training_mode: TrainingMode
-  training_level?: string
-  trainer?: string
-  trainer_name?: string
-  training_date: string
-  duration_hours?: number
-  location?: string
-  content?: string
-  department?: string
-  exam_passing_score?: number
-  course_material_path?: string
-  status: string
-  notes?: string
-  created_at: string
-  updated_at: string
   records?: TrainingRecord[]
 }
 
-export interface SafetyTrainingFormData {
-  training_no: string
-  training_name: string
+export type SafetyTrainingFormData = Omit<
+  Schemas['SafetyTrainingCreate'],
+  'training_type' | 'training_mode'
+> & {
   training_type: TrainingType
   training_mode: TrainingMode
-  training_level?: string
-  trainer?: string
-  trainer_name?: string
-  training_date: string
-  duration_hours?: number
-  location?: string
-  content?: string
-  department?: string
-  exam_passing_score?: number
-  course_material_path?: string
-  notes?: string
 }
 
-export interface SafetyTrainingQueryParams {
-  page?: number
-  page_size?: number
-  status?: string
-  training_type?: string
-  department?: string
+export type SafetyTrainingQueryParams = QueryOf<'/api/v1/safety/trainings', 'get'>
+
+export type TrainingRecordFormData = Omit<Schemas['TrainingRecordCreate'], 'training_id'> & {
+  training_id?: string
 }
-
-// ============ TrainingRecord Types ============
-
-export interface TrainingRecord {
-  id: string
-  training_id: string
-  employee_id?: string
-  employee_name?: string
-  department?: string
-  position?: string
-  attendance: boolean
-  score?: number
-  passed?: boolean
-  certificate_no?: string
-  certificate_expiry?: string
-  certificate_status?: string
-  certificate_file_path?: string
-  notes?: string
-  created_at: string
-  updated_at: string
-}
-
-export interface TrainingRecordFormData {
-  employee_id?: string
-  employee_name?: string
-  department?: string
-  position?: string
-  attendance?: boolean
-  score?: number
-  passed?: boolean
-  certificate_no?: string
-  certificate_expiry?: string
-  certificate_file_path?: string
-  notes?: string
-}
-
-// ============ HazardIdentification Types ============
