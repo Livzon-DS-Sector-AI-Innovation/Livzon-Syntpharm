@@ -12,10 +12,12 @@ from collections import Counter, defaultdict
 from datetime import date
 from typing import Any
 
+from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.exceptions import AppException, NotFoundException
 from app.modules.quality.cpv.models.cpv_product import CpvProduct
+from app.modules.quality.cpv.models.cpv_product_standard import CpvProductStandard
 from app.modules.quality.cpv.schemas.cpv_cqa import (
     CpvCqaAnalysis,
     CpvCqaChip,
@@ -27,6 +29,7 @@ from app.modules.quality.cpv.schemas.cpv_cqa import (
     CpvQcStandardOption,
 )
 from app.modules.quality.qc_report import public_api as qc_api
+from app.modules.quality.qc_report.public_api import QcItemBrief
 
 logger = logging.getLogger(__name__)
 
@@ -174,6 +177,14 @@ async def _require_product(db: AsyncSession, cpv_product_id: uuid.UUID) -> CpvPr
         raise NotFoundException("CPV 品种不存在")
     if not product.qc_product_id:
         raise AppException(status_code=400, message="该 CPV 品种尚未绑定质量检验品种，无法进行 CQA 分析")
+    # 来源品种被删后，页面上没有可分析的数据，直接给出可操作的提示，
+    # 避免用户在空页签上反复点「添加标准」
+    brief = await qc_api.get_product_brief(db, product.qc_product_id)
+    if brief is None:
+        raise AppException(
+            status_code=400,
+            message="该 CPV 品种绑定的质量检验品种已被删除，请重新选择品种后再查看 CQA 分析",
+        )
     return product
 
 
@@ -181,10 +192,35 @@ async def _resolve_standard(
     db: AsyncSession,
     qc_product_id: uuid.UUID,
     standard_id: uuid.UUID | None,
+    cpv_product_id: uuid.UUID | None = None,
 ) -> tuple[uuid.UUID | None, str]:
+    """解析要使用的标准：优先已关联到该 CPV 品种的标准。
+
+    QC 台账里新建的标准不会自动参与 CPV 的计算，必须先通过「＋ 添加标准」关联。
+    """
     standards = await qc_api.list_standards(db, qc_product_id)
     if not standards:
         return None, ""
+
+    if cpv_product_id is not None:
+        linked_ids = set(
+            (
+                await db.execute(
+                    select(CpvProductStandard.qc_standard_id).where(
+                        CpvProductStandard.cpv_product_id == cpv_product_id,
+                        CpvProductStandard.is_deleted == False,  # noqa: E712
+                    )
+                )
+            )
+            .scalars()
+            .all()
+        )
+        # 绑定为空就是没绑定：不再回退「品种全部标准」，
+        # 否则删掉标准或删掉品种后，CPV 会继续显示早已不存在的页签
+        standards = [standard for standard in standards if standard.id in linked_ids]
+        if not standards:
+            return None, ""
+
     if standard_id is not None:
         for standard in standards:
             if standard.id == standard_id:
@@ -198,6 +234,16 @@ async def _resolve_standard(
     return default.id, default.code
 
 
+def _is_quant_item(item: QcItemBrief, has_numeric: bool) -> bool:
+    """定量判定：声明为数值型，且至少一条记录能解析出数字。
+
+    不看有没有合格限值：粒度这类只记录数值、不判合格的项目仍是定量，
+    趋势图照常出图，只是没有参考线；而「可见异物初检」这类标为数值型、
+    值却是缺陷编码的项目没有数值，按定性看待。
+    """
+    return item.value_type == "quant" and has_numeric
+
+
 async def list_chips(
     db: AsyncSession,
     cpv_product_id: uuid.UUID,
@@ -207,8 +253,13 @@ async def list_chips(
     product = await _require_product(db, cpv_product_id)
     qc_product_id = product.qc_product_id
     assert qc_product_id is not None
-    resolved_standard_id, standard_code = await _resolve_standard(db, qc_product_id, standard_id)
+    resolved_standard_id, standard_code = await _resolve_standard(db, qc_product_id, standard_id, cpv_product_id)
+    if resolved_standard_id is None:
+        # 没有绑定任何标准：页签与考察项都为空，交给界面走空态，
+        # 不能拿「品种全部项目」凑出内容
+        return CpvCqaChipsData(standard_code="", standard_id=None, standards=[], chips=[])
     items = await qc_api.list_items(db, qc_product_id, resolved_standard_id)
+    numeric_item_ids = await qc_api.list_numeric_item_ids(db, qc_product_id, [item.id for item in items])
 
     grouped: dict[str, list[CpvCqaItem]] = defaultdict(list)
     orders: dict[str, int] = {}
@@ -223,7 +274,7 @@ async def list_chips(
                 name=item.item_name,
                 unit=item.unit,
                 value_type=item.value_type,
-                is_quant=item.value_type == "quant",
+                is_quant=_is_quant_item(item, item.id in numeric_item_ids),
                 usl=limits["usl"],
                 lsl=limits["lsl"],
                 internal_upper=limits["internal_upper"],
@@ -240,7 +291,23 @@ async def list_chips(
         for name, values in grouped.items()
     ]
     chips.sort(key=lambda chip: (chip.order, chip.name))
-    standards = await qc_api.list_standards(db, qc_product_id)
+    # 页签只显示该 CPV 品种已关联的标准：QC 台账里新建的标准不会自动出现在这里，
+    # 必须先在 CQA 页走「＋ 添加标准」关联并勾选考察项。
+    linked_ids = set(
+        (
+            await db.execute(
+                select(CpvProductStandard.qc_standard_id).where(
+                    CpvProductStandard.cpv_product_id == cpv_product_id,
+                    CpvProductStandard.is_deleted == False,  # noqa: E712
+                )
+            )
+        )
+        .scalars()
+        .all()
+    )
+    all_standards = await qc_api.list_standards(db, qc_product_id)
+    # 没有绑定就没有页签（可用性由 list_standards 保证：品种已删时它返回空）
+    standards = [standard for standard in all_standards if standard.id in linked_ids]
     return CpvCqaChipsData(
         standard_code=standard_code,
         standard_id=resolved_standard_id,
@@ -264,7 +331,12 @@ async def analyze(
     product = await _require_product(db, cpv_product_id)
     qc_product_id = product.qc_product_id
     assert qc_product_id is not None
-    resolved_standard_id, standard_code = await _resolve_standard(db, qc_product_id, standard_id)
+    resolved_standard_id, standard_code = await _resolve_standard(db, qc_product_id, standard_id, cpv_product_id)
+    if resolved_standard_id is None:
+        raise AppException(
+            status_code=400,
+            message="该品种还没有绑定任何质量标准，请先添加标准并勾选考察项",
+        )
     items = await qc_api.list_items(db, qc_product_id, resolved_standard_id)
 
     group = [item for item in items if item.is_cqa and item.cqa_name == cqa_name and item.is_applicable]
@@ -272,6 +344,25 @@ async def analyze(
         raise NotFoundException("该 CQA 考察项在品种档案中没有对应检验项目")
 
     group.sort(key=lambda item: item.sort_order)
+
+    # 先取全部 CQA 项目的数值：「定量」是否名副其实要看有没有可解析的数字，
+    # 所以这段必须在构造 ui_items 之前完成（如「可见异物初检」标为 quant 但值是缺陷编码）
+    candidates = [item for item in items if item.is_cqa and item.is_applicable]
+    grouped_series, truncated = await qc_api.get_series_by_item(
+        db,
+        qc_product_id,
+        [item.id for item in candidates],
+        standard_id=resolved_standard_id,
+        batch_from=batch_from,
+        batch_to=batch_to,
+        date_from=date_from,
+        date_to=date_to,
+        max_rows=50000,
+    )
+
+    def _has_numeric(target_id: uuid.UUID) -> bool:
+        return any(row.numeric_value is not None for row in grouped_series.get(target_id, []))
+
     ui_items = []
     for item in group:
         limits = qc_api.item_limits(item.legal_text, item.internal_text)
@@ -281,7 +372,7 @@ async def analyze(
                 name=item.item_name,
                 unit=item.unit,
                 value_type=item.value_type,
-                is_quant=item.value_type == "quant",
+                is_quant=_is_quant_item(item, _has_numeric(item.id)),
                 usl=limits["usl"],
                 lsl=limits["lsl"],
                 internal_upper=limits["internal_upper"],
@@ -293,22 +384,6 @@ async def analyze(
     # 从别的考察项/标准带过来的旧 id 一律当作未指定，交给下面的自动选优
     requested = next((item for item in ui_items if item.id == item_id), None)
     current = requested or next((item for item in ui_items if item.is_quant), ui_items[0])
-
-    # 先取全部 CQA 项目的数值，下面据此判断哪些项目其实没有数值（如「细菌内毒素」标为 quant 但值全是「符合规定」）
-    candidates = [item for item in items if item.is_cqa and item.is_applicable]
-    grouped_series, truncated = await qc_api.get_series_by_item(
-        db,
-        qc_product_id,
-        [item.id for item in candidates],
-        batch_from=batch_from,
-        batch_to=batch_to,
-        date_from=date_from,
-        date_to=date_to,
-        max_rows=50000,
-    )
-
-    def _has_numeric(item_id: uuid.UUID) -> bool:
-        return any(row.numeric_value is not None for row in grouped_series.get(item_id, []))
 
     # 定性汇总表覆盖：文字型项目 + 带子列的数值项（如「点」）+ 标为数值但实际没有数值的项目（如细菌内毒素）。
     # 真正有数值的项目（不溶性微粒、酸碱度等）只在趋势图里出现，不重复进表格
@@ -343,7 +418,8 @@ async def analyze(
                 name=display_name,
                 unit=item.unit,
                 value_type=item.value_type,
-                is_quant=item.value_type == "quant",
+                # 本集合本身就是「进定性汇总表」的项目，字段固定 False，避免自相矛盾
+                is_quant=False,
                 stage=stage,
                 sub_label=sub_label,
                 sort_order=item.sort_order,

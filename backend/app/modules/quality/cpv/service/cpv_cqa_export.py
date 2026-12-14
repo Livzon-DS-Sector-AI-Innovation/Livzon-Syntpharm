@@ -58,6 +58,8 @@ async def export_cqa_xlsx(
         raise AppException(status_code=400, message="该品种尚未绑定质量检验品种，无法导出 CQA 数据")
 
     resolved_standard_id, standard_code = await _resolve_standard(db, qc_product_id, standard_id)
+    if resolved_standard_id is None:
+        raise AppException(status_code=400, message="该品种还没有绑定任何质量标准，无法导出 CQA 数据")
     items = await qc_api.list_items(db, qc_product_id, resolved_standard_id)
 
     selected = [
@@ -72,6 +74,7 @@ async def export_cqa_xlsx(
         db,
         qc_product_id,
         [item.id for item in selected],
+        standard_id=standard_id,
         batch_from=batch_from,
         batch_to=batch_to,
         date_from=date_from,

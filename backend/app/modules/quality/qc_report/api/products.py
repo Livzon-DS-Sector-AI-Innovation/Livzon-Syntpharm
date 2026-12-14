@@ -28,12 +28,14 @@ from app.modules.quality.qc_report.schemas import (
     QcItemUpdate,
     QcProductApiResponse,
     QcProductCreate,
+    QcProductDeleteImpactApiResponse,
     QcProductListApiResponse,
     QcProductUpdate,
     QcRejudgeApiResponse,
 )
 from app.modules.quality.qc_report.service import import_service
 from app.modules.quality.qc_report.service import product as product_service
+from app.platform.permission.deps import PermissionContext, require_permission
 
 logger = logging.getLogger(__name__)
 
@@ -116,6 +118,22 @@ async def update_product_api(
     return QcProductApiResponse(data=updated)
 
 
+@router.get(
+    "/products/{product_id}/delete-impact",
+    summary="删除品种前的影响面",
+    response_model=QcProductDeleteImpactApiResponse,
+)
+async def get_product_delete_impact_api(
+    current_user: RequiredUser,
+    product_id: uuid.UUID,
+    ctx: PermissionContext = Depends(require_permission("quality:qc-report:read")),
+    db: AsyncSession = Depends(get_db),
+) -> QcProductDeleteImpactApiResponse:
+    """删除前先看清：几个标准、多少批次、多少 CQA 项、哪些 CPV 品种在用。"""
+    data = await product_service.get_delete_impact(db, product_id)
+    return QcProductDeleteImpactApiResponse(data=data)
+
+
 @router.delete("/products/{product_id}", response_model=QcDeleteApiResponse, summary="删除品种（软删）")
 async def delete_product_api(
     current_user: RequiredUser,
@@ -132,9 +150,11 @@ async def delete_product_api(
 async def list_items_api(
     current_user: RequiredUser,
     product_id: uuid.UUID,
+    standard_id: uuid.UUID | None = None,
     db: AsyncSession = Depends(get_db),
 ) -> QcItemListApiResponse:
-    items = await product_service.get_items(db, product_id)
+    """不传 standard_id 时返回品种级视图（历史行为），传了则按该标准的限值与 CQA 标记返回。"""
+    items = await product_service.get_items(db, product_id, standard_id)
     return QcItemListApiResponse(data=items)
 
 
@@ -150,13 +170,15 @@ async def update_item_api(
     return QcItemApiResponse(data=updated)
 
 
-@router.post("/products/{product_id}/rejudge", response_model=QcRejudgeApiResponse, summary="标准变更后重算全部批次")
+@router.post("/products/{product_id}/rejudge", response_model=QcRejudgeApiResponse, summary="标准变更后重算批次")
 async def rejudge_api(
     current_user: RequiredUser,
     product_id: uuid.UUID,
+    standard_id: uuid.UUID | None = None,
     db: AsyncSession = Depends(get_db),
 ) -> QcRejudgeApiResponse:
-    result = await product_service.rejudge_product(db, product_id, current_user.id)
+    """不传 standard_id 时按品种全量重判（历史行为），传了只重算该标准。"""
+    result = await product_service.rejudge_product(db, product_id, current_user.id, standard_id=standard_id)
     await db.commit()
     return QcRejudgeApiResponse(data=result)
 

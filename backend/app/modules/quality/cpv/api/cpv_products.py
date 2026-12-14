@@ -19,6 +19,7 @@ from app.modules.quality.cpv.schemas import (
     CpvParameterCreate,
     CpvParameterResponse,
     CpvParameterUpdate,
+    CpvProductAttachStandard,
     CpvProductCreate,
     CpvProductListApiResponse,
     CpvProductResponse,
@@ -48,6 +49,31 @@ async def create_product(
     product = await service.create_product(db, data)
 
     return build_response(data=CpvProductResponse.model_validate(product))
+
+
+@router.post(
+    "/products/{product_id}/standards",
+    summary="给已有品种关联质量标准",
+    response_model=DataResponse[CpvProductResponse],
+)
+async def attach_standard(
+    current_user: RequiredUser,
+    product_id: uuid.UUID,
+    data: CpvProductAttachStandard,
+    ctx: PermissionContext = Depends(require_permission("quality:cpv:update")),
+    db: AsyncSession = Depends(get_db),
+) -> ApiResponse:
+    """新建品种时只绑一个标准；其余标准在品种建好后从这里追加，各自一套 CQA。"""
+    product = await service.cpv_product.attach_standard(
+        db,
+        product_id,
+        data.standard_id,
+        data.cqa_item_ids,
+        current_user.id,
+        data.qc_product_id,
+    )
+    detail = await service.cpv_product.get_product_by_id(db, product.id)
+    return build_response(detail)
 
 
 @router.get("/products", summary="获取产品列表", response_model=CpvProductListApiResponse)
@@ -121,7 +147,7 @@ async def delete_product(
 ) -> ApiResponse:
     """删除CPV产品（软删除）"""
 
-    await service.delete_product(db, product_id)
+    await service.delete_product(db, product_id, current_user.id)
 
     return build_response(message="删除成功")
 

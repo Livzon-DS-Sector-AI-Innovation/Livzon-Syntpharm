@@ -11,6 +11,7 @@ type Schemas = components['schemas']
 
 export type QcLevel = 'oos' | 'internal' | 'trend' | 'normal' | 'skip' | 'pending'
 
+/** 本台账只管理成品；`raw` / `intermediate` 仅用于历史数据反序列化兼容。 */
 export type QcCategory = 'raw' | 'intermediate' | 'finished'
 
 export type QcValueType = 'quant' | 'qual' | 'grade'
@@ -36,6 +37,25 @@ export type QcRejudgeResult = Schemas['QcRejudgeResponse']
 
 /** 请求体：直接复用后端 schema（含 sigma_basis_period / is_enabled） */
 export type QcItemUpdatePayload = Schemas['QcItemUpdate']
+
+/** 品种下的质量标准 */
+export type QcStandard = Required<Schemas['QcStandardResponse']>
+export type QcStandardCreateInput = Schemas['QcStandardCreate']
+export type QcStandardUpdateInput = Schemas['QcStandardUpdate']
+
+/** 删除标准前的影响面 */
+export type QcStandardDeleteImpact = Required<Schemas['QcStandardDeleteImpact']>
+
+/** 删除品种前的影响面 */
+export type QcProductDeleteImpact = Required<Schemas['QcProductDeleteImpact']>
+
+/** 新增标准前的成套比对结果 */
+export type QcStandardBundlePreview = Required<Schemas['QcStandardBundlePreview']>
+export type QcStandardBundleMapping = Required<Schemas['QcStandardBundleMapping']>
+
+/** 标准表项目名 → 台账项目名的对应关系（本品种） */
+export type QcItemAlias = Required<Schemas['QcItemAliasResponse']>
+
 export type QcBatchCreateInput = Schemas['QcBatchCreate']
 export type QcProductCreateInput = Schemas['QcProductCreate']
 
@@ -73,12 +93,6 @@ export const QC_CATEGORY_LABEL: Record<string, string> = {
   intermediate: '中间体',
   finished: '成品',
 }
-
-/** 只保留成品与中间体；`raw` 仅用于兼容历史数据显示。 */
-export const QC_CATEGORY_OPTIONS: { value: QcCategory; label: string }[] = [
-  { value: 'finished', label: '成品' },
-  { value: 'intermediate', label: '中间体' },
-]
 
 export const QC_LEVEL_OPTIONS: { value: QcLevel; label: string }[] = [
   { value: 'oos', label: '超法定' },

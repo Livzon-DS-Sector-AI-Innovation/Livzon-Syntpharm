@@ -12,6 +12,7 @@ from decimal import Decimal
 
 from sqlalchemy import (
     Boolean,
+    CheckConstraint,
     Date,
     DateTime,
     ForeignKey,
@@ -71,18 +72,35 @@ class QcItem(BaseModel):
         # 同名项目是合法的：可见异物初检横跨 4 列同名、不溶性微粒两列也同名。
         # 因此唯一性从「项目名」改为「列位」——sort_order 即 Excel 列号，
         # 既允许重名，又把「第几列」锁死，任何重排都会在数据库层被拦住。
+        # 拆成两条：标准专属项目按 (品种, 标准, 列号)，历史通用项目按 (品种, 列号)。
+        # 这样不同标准的列号可以各自从 1 开始，不会互相冲突。
         Index(
             "uq_qc_items_product_order",
             "product_id",
             "sort_order",
             unique=True,
-            postgresql_where=text("is_deleted = false"),
+            postgresql_where=text("is_deleted = false AND standard_id IS NULL"),
         ),
+        Index(
+            "uq_qc_items_product_std_order",
+            "product_id",
+            "standard_id",
+            "sort_order",
+            unique=True,
+            postgresql_where=text("is_deleted = false AND standard_id IS NOT NULL"),
+        ),
+        Index("ix_qc_items_standard", "standard_id", postgresql_where=text("is_deleted = false")),
         {"schema": _SCHEMA, "comment": "质量检验-检验项目"},
     )
 
     product_id: Mapped[uuid.UUID] = mapped_column(
         ForeignKey("quality.qc_products.id"), nullable=False, comment="品种ID"
+    )
+    # NULL = 品种级通用项目（历史数据）；有值 = 该标准专属项目
+    standard_id: Mapped[uuid.UUID | None] = mapped_column(
+        ForeignKey("quality.qc_standards.id"),
+        nullable=True,
+        comment="所属标准；NULL 表示品种级通用项目（历史数据）",
     )
     item_no: Mapped[int] = mapped_column(Integer, nullable=False, default=0, comment="顺序号（= Excel 列号）")
     item_name: Mapped[str] = mapped_column(
@@ -162,11 +180,25 @@ class QcBatch(BaseModel):
         Index("ix_qc_batches_product", "product_id"),
         Index("ix_qc_batches_product_level", "product_id", "level"),
         Index("ix_qc_batches_product_production_date", "product_id", "production_date"),
+        # 批次按标准隔离：同一批号可在 ChP / USP 下各存一条，唯一性带上标准
         Index(
-            "uq_qc_batches_product_batch",
+            "uq_qc_batches_product_standard_batch",
             "product_id",
+            "standard_id",
             "batch_no",
             unique=True,
+            postgresql_where=text("is_deleted = false"),
+        ),
+        Index("ix_qc_batches_standard", "standard_id", postgresql_where=text("is_deleted = false")),
+        # 未删批次必须挂在某个标准下：漏写即报错，避免产生「台账看不见」的孤儿批次
+        CheckConstraint(
+            "is_deleted = true OR standard_id IS NOT NULL",
+            name="ck_qc_batches_standard_required",
+        ),
+        Index(
+            "ix_qc_batches_standard_date",
+            "standard_id",
+            "production_date",
             postgresql_where=text("is_deleted = false"),
         ),
         {"schema": _SCHEMA, "comment": "质量检验-批次"},
@@ -174,6 +206,10 @@ class QcBatch(BaseModel):
 
     product_id: Mapped[uuid.UUID] = mapped_column(
         ForeignKey("quality.qc_products.id"), nullable=False, comment="品种ID"
+    )
+    # 未删批次必须有标准归属（数据库 CHECK 约束保证）；历史软删行允许为空
+    standard_id: Mapped[uuid.UUID | None] = mapped_column(
+        ForeignKey("quality.qc_standards.id"), nullable=True, comment="所属质量标准；批次按标准隔离"
     )
     batch_no: Mapped[str] = mapped_column(String(64), nullable=False, comment="批号（文本，保留前导字母）")
     level: Mapped[str] = mapped_column(
@@ -290,6 +326,14 @@ class QcStandardItem(BaseModel):
         Boolean, nullable=False, default=True, server_default="true", comment="该标准是否适用此项目"
     )
     sort_order: Mapped[int] = mapped_column(Integer, nullable=False, default=0, comment="展示排序")
+    # CQA 标记下沉到「标准 × 项目」：同一品种的 ChP 与 USP 可以有各自的考察项
+    is_cqa: Mapped[bool] = mapped_column(
+        Boolean, nullable=False, default=False, server_default="false", comment="该标准下是否纳入 CQA"
+    )
+    cqa_name: Mapped[str | None] = mapped_column(String(64), nullable=True, comment="CQA 考察项名称")
+    cqa_order: Mapped[int] = mapped_column(
+        Integer, nullable=False, default=99, server_default="99", comment="CQA 考察项排序"
+    )
 
     standard: Mapped[QcStandard] = relationship("QcStandard", back_populates="items")
     item: Mapped[QcItem] = relationship("QcItem")
@@ -334,6 +378,36 @@ class QcCqaGroupRule(BaseModel):
     )
 
 
+class QcItemAlias(BaseModel):
+    """标准表项目名 → 台账项目名的别名。
+
+    标准表写「有关物质-反乌头酸（%）」、台账写「反式乌头酸」这类用词差异，
+    用户手动指定一次后记住，下次上传自动命中。别名只对本品种生效。
+    """
+
+    __tablename__ = "qc_item_aliases"
+    __table_args__ = (
+        Index(
+            "uq_qc_item_aliases_product_key",
+            "product_id",
+            "alias_key",
+            unique=True,
+            postgresql_where=text("is_deleted = false"),
+        ),
+        {"schema": _SCHEMA, "comment": "质量检验-标准表项目名别名"},
+    )
+
+    product_id: Mapped[uuid.UUID] = mapped_column(
+        ForeignKey("quality.qc_products.id"), nullable=False, comment="所属品种"
+    )
+    alias_key: Mapped[str] = mapped_column(String(200), nullable=False, comment="标准表项目名归一化后的键")
+    alias_name: Mapped[str] = mapped_column(String(200), nullable=False, comment="标准表里的原始写法")
+    target_name: Mapped[str] = mapped_column(String(200), nullable=False, comment="台账里的项目名")
+    is_enabled: Mapped[bool] = mapped_column(
+        Boolean, nullable=False, default=True, server_default="true", comment="是否启用"
+    )
+
+
 __all__ = [
     "QcProduct",
     "QcItem",
@@ -342,4 +416,5 @@ __all__ = [
     "QcStandard",
     "QcStandardItem",
     "QcCqaGroupRule",
+    "QcItemAlias",
 ]
