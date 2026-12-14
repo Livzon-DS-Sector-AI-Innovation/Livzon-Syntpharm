@@ -18,6 +18,7 @@ from app.modules.research.safety_assessment import schemas
 from app.modules.research.safety_assessment.service import cas_lookup, heat_parser, process_parser
 from app.modules.research.safety_assessment.service import files as file_service
 from app.modules.research.safety_assessment.service import overall as overall_service
+from app.modules.research.safety_assessment.service import prose as prose_service
 from app.modules.research.safety_assessment.service import reaction as reaction_service
 from app.modules.research.safety_assessment.service import report_project as report_project_service
 from app.modules.research.safety_assessment.service import thermal as thermal_service
@@ -387,6 +388,26 @@ async def export_project_report_api(
     data = await report_project_service.export_project_report(db, project_id, current_user.id)
     await db.commit()
     return schemas.SaProjectReportApiResponse(data=schemas.ProjectReportResult(**data))
+
+
+@router.post(
+    "/reactions/{reaction_id}/report/prose",
+    response_model=schemas.SaProseDraftApiResponse,
+    summary="重新起草报告正文（项目介绍 / 结论）",
+)
+async def draft_report_prose_api(
+    reaction_id: uuid.UUID,
+    current_user: RequiredUser,
+    ctx: PermissionContext = Depends(require_permission(_PERM_READ)),
+    db: AsyncSession = Depends(get_db),
+) -> schemas.SaProseDraftApiResponse:
+    drafted = await prose_service.ensure_prose(db, reaction_id, force=True)
+    await db.commit()
+    if drafted is None:
+        raise AppException(status_code=503, message="模型暂时不可用，正文未能起草，报告将沿用规则文案")
+    return schemas.SaProseDraftApiResponse(
+        data=schemas.ProseDraftResult(intro=drafted["intro"], conclusion=drafted["conclusion"])
+    )
 
 
 __all__ = ["router"]

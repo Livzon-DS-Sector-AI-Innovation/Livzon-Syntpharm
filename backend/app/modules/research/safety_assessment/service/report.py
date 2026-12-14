@@ -52,6 +52,7 @@ from app.modules.research.safety_assessment.constants import (
 from app.modules.research.safety_assessment.schemas import ReportExportResponse, TemplateFileInfo
 from app.modules.research.safety_assessment.service import files, hazop_risk, report_zh
 from app.modules.research.safety_assessment.service import overall as overall_service
+from app.modules.research.safety_assessment.service import prose as prose_service
 from app.modules.research.safety_assessment.service import structure as structure_service
 from app.modules.research.safety_assessment.service import thermal as thermal_service
 
@@ -883,7 +884,8 @@ async def build_context(db: AsyncSession, reaction_id: uuid.UUID) -> dict[str, A
         "overall": overall_block,
         "hazop_summary": hazop_summary,
         "hazop": hazop_rows,
-        "conclusion": _build_conclusion(
+        "prose_intro": (reaction.intro_draft or "").strip(),
+        "conclusion": (reaction.conclusion_draft or "").strip() or _build_conclusion(
             overall.get("overall_grade") or grade,
             findings,
             hazop_high_total,
@@ -1115,6 +1117,8 @@ async def export_report(db: AsyncSession, reaction_id: uuid.UUID, user_id: uuid.
         template = await ensure_template(db)
     template_bytes, _ = await files.load_object(template.file_object_key or "")
 
+    # 正文（项目介绍/结论）用模型起草：没有草稿才生成，失败则退回规则文案
+    await prose_service.ensure_prose(db, reaction_id)
     context = await build_context(db, reaction_id)
     content = render_report(template_bytes, context)
 

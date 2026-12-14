@@ -314,3 +314,13 @@ export async function fetchSaAssessmentJob(runId: string): Promise<{
 }> {
   return apiFetchData(saUrl(`/jobs/${runId}`))
 }
+
+/** 重新起草报告正文（项目介绍 / 结论） */
+export async function draftSaReportProse(
+  reactionId: string,
+): Promise<{ intro: string | null; conclusion: string | null }> {
+  return apiFetchData<{ intro: string | null; conclusion: string | null }>(
+    saUrl(`/reactions/${reactionId}/report/prose`),
+    { method: 'POST' },
+  )
+}

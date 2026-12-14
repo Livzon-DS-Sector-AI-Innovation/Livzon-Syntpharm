@@ -694,6 +694,19 @@ class SaProjectReportApiResponse(BaseModel):
     data: ProjectReportResult
 
 
+class ProseDraftResult(BaseModel):
+    """报告正文起草结果。"""
+
+    intro: str | None = None
+    conclusion: str | None = None
+
+
+class SaProseDraftApiResponse(BaseModel):
+    code: int = 200
+    message: str = "success"
+    data: ProseDraftResult
+
+
 class SaProcessExtractApiResponse(BaseModel):
     code: int = 200
     message: str = "success"

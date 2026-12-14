@@ -36,6 +36,7 @@ from app.modules.research.safety_assessment.schemas import (
     ThermalStudyUpsert,
     WasteStreamRead,
 )
+from app.modules.research.safety_assessment.service import prose as prose_service
 from app.modules.research.safety_assessment.service import structure as structure_service
 
 logger = logging.getLogger(__name__)
@@ -306,4 +307,6 @@ async def upsert_thermal(
         study.source = "manual"
         study.updated_by = user_id
     await db.flush()
+    # 参数变了，报告正文（项目介绍/结论）里的叙述会过期
+    await prose_service.invalidate(db, reaction_id)
     return ThermalStudyRead.model_validate(study)

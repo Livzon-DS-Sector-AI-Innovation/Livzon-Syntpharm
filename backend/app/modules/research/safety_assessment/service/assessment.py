@@ -130,6 +130,11 @@ async def execute_run(db: AsyncSession, run_id: uuid.UUID, job_id: uuid.UUID) ->
 
     try:
         await _execute_stages(db, run)
+        # 评估产出（投料/三废/等级）变了，报告正文草稿随之过期
+        from app.modules.research.safety_assessment.service import prose as prose_service
+
+        await prose_service.invalidate(db, run.reaction_id)
+        await db.commit()
     except Exception as exc:  # noqa: BLE001 — 失败要落库并让任务标 failed
         logger.exception("assessment failed", extra={"run_id": str(run_id), "biz_module": "research"})
         run.status = RUN_STATUS_FAILED

@@ -69,6 +69,9 @@ class SaReaction(BaseModel):
     is_balanced: Mapped[bool | None] = mapped_column(Boolean, nullable=True, comment="配平校验结果，None 表示未校验")
     balance_message: Mapped[str | None] = mapped_column(Text, nullable=True, comment="配平校验说明")
     process_description: Mapped[str | None] = mapped_column(Text, nullable=True, comment="工艺描述原文")
+    intro_draft: Mapped[str | None] = mapped_column(Text, nullable=True, comment="AI 起草的项目介绍")
+    conclusion_draft: Mapped[str | None] = mapped_column(Text, nullable=True, comment="AI 起草的结论")
+    draft_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True, comment="草稿生成时间")
     process_object_key: Mapped[str | None] = mapped_column(
         String(500), nullable=True, comment="工艺描述 .docx 的 MinIO 对象键（供下载原文件）"
     )

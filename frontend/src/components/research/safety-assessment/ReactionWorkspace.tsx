@@ -3,10 +3,11 @@
 import { useState } from 'react'
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
-import { App, Button, Card, Descriptions, Modal, Space, Tabs, Tag, Tooltip, Typography } from 'antd'
-import { ArrowLeftOutlined, FileWordOutlined, PlayCircleOutlined } from '@ant-design/icons'
+import { App, Button, Card, Descriptions, Dropdown, Modal, Space, Tabs, Tag, Tooltip, Typography } from 'antd'
+import { ArrowLeftOutlined, DownOutlined, FileWordOutlined, PlayCircleOutlined, SyncOutlined } from '@ant-design/icons'
 
 import {
+  draftReportProseAction,
   exportReportAction,
   getAssessmentJobAction,
   runAssessmentAction,
@@ -80,8 +81,24 @@ export function ReactionWorkspace({
   const grade = normalizeGrade(reaction.latest_grade)
 
   const [exporting, setExporting] = useState(false)
+  const [drafting, setDrafting] = useState(false)
   const [assessing, setAssessing] = useState(false)
   const [assessStage, setAssessStage] = useState<string | null>(null)
+
+  /** 重写报告正文（模型起草项目介绍与结论），十几秒 */
+  async function handleDraftProse() {
+    setDrafting(true)
+    try {
+      const result = await draftReportProseAction(reaction.id)
+      if (!result.ok) {
+        message.error(result.message)
+        return
+      }
+      message.success(result.message ?? '正文已重新起草')
+    } finally {
+      setDrafting(false)
+    }
+  }
 
   /** 发起一键评估并轮询阶段进度；结束后刷新整页拿最新数据 */
   async function handleAssess() {
@@ -286,9 +303,27 @@ export function ReactionWorkspace({
           >
             {assessing ? assessStage ?? '评估中…' : '运行评估'}
           </Button>
-          <Button icon={<FileWordOutlined />} onClick={handleExport} loading={exporting}>
-            导出报告
-          </Button>
+          <Space.Compact>
+            <Button icon={<FileWordOutlined />} onClick={handleExport} loading={exporting}>
+              导出报告
+            </Button>
+            <Dropdown
+              trigger={['click']}
+              menu={{
+                items: [
+                  {
+                    key: 'draft',
+                    icon: <SyncOutlined />,
+                    label: drafting ? '正在重新起草…' : '重新起草正文',
+                    disabled: drafting,
+                  },
+                ],
+                onClick: () => void handleDraftProse(),
+              }}
+            >
+              <Button icon={<DownOutlined />} loading={drafting} aria-label="报告相关操作" />
+            </Dropdown>
+          </Space.Compact>
           <Link href={`/research/safety-assessment/projects/${reaction.project_id}`}>
             <Button icon={<ArrowLeftOutlined />}>返回项目</Button>
           </Link>

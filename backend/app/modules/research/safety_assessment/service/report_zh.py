@@ -339,7 +339,9 @@ def build_zh_values(context: Mapping[str, Any]) -> dict[str, str]:
     intro_parts = [f"本项目为{owner}的{step}工序" if owner else f"{step}工序"]
     if names:
         intro_parts.append(f"涉及原料及助剂 {len(names)} 种：{'、'.join(names[:8])}")
-    intro = "，".join(intro_parts) + "。"
+    # 有 AI 草稿就用草稿（多段叙述）；没有则退回模板句
+    draft_intro = str(context.get("prose_intro") or "").strip()
+    intro = draft_intro or ("，".join(intro_parts) + "。")
 
     feeding_text = _NONE_TEXT
     if feeding:

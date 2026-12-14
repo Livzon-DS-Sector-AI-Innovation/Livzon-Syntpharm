@@ -9,6 +9,7 @@ import {
   deleteSaMaterial,
   deleteSaReaction,
   deleteSaReportTemplate,
+  draftSaReportProse,
   exportProjectReport,
   exportSaReport,
   fetchSaReportTemplates,
@@ -400,5 +401,16 @@ export async function getAssessmentJobAction(runId: string): Promise<SaAssessmen
     }
   } catch {
     return null
+  }
+}
+
+/** 重新起草报告正文（模型起草，可能耗时十几秒） */
+export async function draftReportProseAction(reactionId: string): Promise<SaVoidResult> {
+  try {
+    await draftSaReportProse(reactionId)
+    revalidatePath(LIST_PATH)
+    return { ok: true, message: '正文已重新起草，下次导出报告生效' }
+  } catch (error) {
+    return { ok: false, message: toMessage(error, '起草正文失败') }
   }
 }
