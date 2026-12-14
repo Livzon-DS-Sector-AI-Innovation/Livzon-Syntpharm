@@ -34,6 +34,9 @@ const CUSTOM_COMPONENTS: Record<ModuleSettingsCustomComponent, React.ComponentTy
   'warehouse-feishu': dynamic(() => import('./legacy/WarehouseFeishuSettings'), {
     loading: TAB_FALLBACK,
   }),
+  'production-master-data': dynamic(() => import('@/components/production').then((mod) => mod.PlanMasterDataClient), {
+    loading: TAB_FALLBACK,
+  }),
 }
 
 /**

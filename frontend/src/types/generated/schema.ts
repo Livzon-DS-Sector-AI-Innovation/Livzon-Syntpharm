@@ -17864,6 +17864,299 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/production/plan-workshops": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** 车间列表 */
+        get: operations["list_plan_workshops_api_v1_production_plan_workshops_get"];
+        put?: never;
+        /** 新增车间 */
+        post: operations["create_plan_workshop_api_v1_production_plan_workshops_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/production/plan-workshops/{workshop_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** 车间详情 */
+        get: operations["get_plan_workshop_api_v1_production_plan_workshops__workshop_id__get"];
+        /** 修改车间 */
+        put: operations["update_plan_workshop_api_v1_production_plan_workshops__workshop_id__put"];
+        post?: never;
+        /** 删除车间（软删除） */
+        delete: operations["delete_plan_workshop_api_v1_production_plan_workshops__workshop_id__delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/production/plan-steps": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** 工序列表 */
+        get: operations["list_plan_steps_api_v1_production_plan_steps_get"];
+        put?: never;
+        /** 新增工序 */
+        post: operations["create_plan_step_api_v1_production_plan_steps_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/production/plan-steps/{step_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** 工序详情 */
+        get: operations["get_plan_step_api_v1_production_plan_steps__step_id__get"];
+        /** 修改工序 */
+        put: operations["update_plan_step_api_v1_production_plan_steps__step_id__put"];
+        post?: never;
+        /** 删除工序（软删除） */
+        delete: operations["delete_plan_step_api_v1_production_plan_steps__step_id__delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/production/plan-workshop-steps": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** 车间可用工序列表 */
+        get: operations["list_plan_workshop_steps_api_v1_production_plan_workshop_steps_get"];
+        put?: never;
+        /** 新增车间可用工序 */
+        post: operations["create_plan_workshop_step_api_v1_production_plan_workshop_steps_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/production/plan-workshop-steps/{link_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** 删除车间可用工序（软删除） */
+        delete: operations["delete_plan_workshop_step_api_v1_production_plan_workshop_steps__link_id__delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/production/plan-step-links": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** 工序链列表 */
+        get: operations["list_plan_step_links_api_v1_production_plan_step_links_get"];
+        put?: never;
+        /** 新增工序链 */
+        post: operations["create_plan_step_link_api_v1_production_plan_step_links_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/production/plan-step-links/{link_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** 修改工序链 */
+        put: operations["update_plan_step_link_api_v1_production_plan_step_links__link_id__put"];
+        post?: never;
+        /** 删除工序链（软删除） */
+        delete: operations["delete_plan_step_link_api_v1_production_plan_step_links__link_id__delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/production/product-catalog": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** 产品档案列表 */
+        get: operations["list_product_catalog_api_v1_production_product_catalog_get"];
+        put?: never;
+        /** 新增产品档案 */
+        post: operations["create_product_catalog_api_v1_production_product_catalog_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/production/product-catalog/{product_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** 产品档案详情 */
+        get: operations["get_product_catalog_api_v1_production_product_catalog__product_id__get"];
+        /** 修改产品档案 */
+        put: operations["update_product_catalog_api_v1_production_product_catalog__product_id__put"];
+        post?: never;
+        /** 删除产品档案（软删除） */
+        delete: operations["delete_product_catalog_api_v1_production_product_catalog__product_id__delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/production/customers": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** 客户列表 */
+        get: operations["list_customers_api_v1_production_customers_get"];
+        put?: never;
+        /** 新增客户 */
+        post: operations["create_customer_api_v1_production_customers_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/production/customers/{customer_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** 客户详情 */
+        get: operations["get_customer_api_v1_production_customers__customer_id__get"];
+        /** 修改客户 */
+        put: operations["update_customer_api_v1_production_customers__customer_id__put"];
+        post?: never;
+        /** 删除客户（软删除） */
+        delete: operations["delete_customer_api_v1_production_customers__customer_id__delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/production/salespeople": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** 业务员列表 */
+        get: operations["list_salespeople_api_v1_production_salespeople_get"];
+        put?: never;
+        /** 新增业务员 */
+        post: operations["create_salesperson_api_v1_production_salespeople_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/production/salespeople/{salesperson_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** 业务员详情 */
+        get: operations["get_salesperson_api_v1_production_salespeople__salesperson_id__get"];
+        /** 修改业务员 */
+        put: operations["update_salesperson_api_v1_production_salespeople__salesperson_id__put"];
+        post?: never;
+        /** 删除业务员（软删除） */
+        delete: operations["delete_salesperson_api_v1_production_salespeople__salesperson_id__delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/production/batch-sizes": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** 批量与日批上限列表 */
+        get: operations["list_batch_sizes_api_v1_production_batch_sizes_get"];
+        put?: never;
+        /** 新增批量配置 */
+        post: operations["create_batch_size_api_v1_production_batch_sizes_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/production/batch-sizes/{batch_size_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** 批量配置详情 */
+        get: operations["get_batch_size_api_v1_production_batch_sizes__batch_size_id__get"];
+        /** 修改批量配置 */
+        put: operations["update_batch_size_api_v1_production_batch_sizes__batch_size_id__put"];
+        post?: never;
+        /** 删除批量配置（软删除） */
+        delete: operations["delete_batch_size_api_v1_production_batch_sizes__batch_size_id__delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/production/products": {
         parameters: {
             query?: never;
@@ -23733,6 +24026,12 @@ export interface components {
             data: components["schemas"]["app__platform__system__ops_schemas__BatchResultData"];
         };
         /**
+         * BatchSizeStatus
+         * @description 批量配置状态。
+         * @enum {string}
+         */
+        BatchSizeStatus: "draft" | "approved" | "archived";
+        /**
          * BatchStatus
          * @description 批次状态枚举
          * @enum {string}
@@ -28319,6 +28618,55 @@ export interface components {
              */
             visible: boolean;
         };
+        /** CustomerCatalogResponse */
+        CustomerCatalogResponse: {
+            /** Created At */
+            created_at?: string | null;
+            /** Updated At */
+            updated_at?: string | null;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Code */
+            code: string;
+            /** Name */
+            name: string;
+            /** Customer Type */
+            customer_type: string;
+            /** Is Active */
+            is_active: boolean;
+            /** Remark */
+            remark?: string | null;
+        };
+        /** CustomerCatalogUpsert */
+        CustomerCatalogUpsert: {
+            /**
+             * Code
+             * @description 客户编码
+             */
+            code: string;
+            /**
+             * Name
+             * @description 客户名称
+             */
+            name: string;
+            customer_type: components["schemas"]["CustomerType"];
+            /**
+             * Is Active
+             * @default true
+             */
+            is_active: boolean;
+            /** Remark */
+            remark?: string | null;
+        };
+        /**
+         * CustomerType
+         * @description 客户类型：外部 / 内供 / 关联方 / 自用。
+         * @enum {string}
+         */
+        CustomerType: "external" | "internal_supply" | "related_party" | "self_use";
         /**
          * DailyRiskReportApiResponse
          * @description Single daily risk report response wrapper
@@ -29060,6 +29408,21 @@ export interface components {
             data?: components["schemas"]["CpvImportTaskResponse"] | null;
             meta?: components["schemas"]["PaginationMeta"] | null;
         };
+        /** DataResponse[CustomerCatalogResponse] */
+        DataResponse_CustomerCatalogResponse_: {
+            /**
+             * Code
+             * @default 200
+             */
+            code: number;
+            /**
+             * Message
+             * @default success
+             */
+            message: string;
+            data?: components["schemas"]["CustomerCatalogResponse"] | null;
+            meta?: components["schemas"]["PaginationMeta"] | null;
+        };
         /** DataResponse[DashboardSummaryResponse] */
         DataResponse_DashboardSummaryResponse_: {
             /**
@@ -29796,6 +30159,66 @@ export interface components {
             data?: components["schemas"]["PilotWorkflowStepResponse"] | null;
             meta?: components["schemas"]["PaginationMeta"] | null;
         };
+        /** DataResponse[PlanStepLinkResponse] */
+        DataResponse_PlanStepLinkResponse_: {
+            /**
+             * Code
+             * @default 200
+             */
+            code: number;
+            /**
+             * Message
+             * @default success
+             */
+            message: string;
+            data?: components["schemas"]["PlanStepLinkResponse"] | null;
+            meta?: components["schemas"]["PaginationMeta"] | null;
+        };
+        /** DataResponse[PlanStepResponse] */
+        DataResponse_PlanStepResponse_: {
+            /**
+             * Code
+             * @default 200
+             */
+            code: number;
+            /**
+             * Message
+             * @default success
+             */
+            message: string;
+            data?: components["schemas"]["PlanStepResponse"] | null;
+            meta?: components["schemas"]["PaginationMeta"] | null;
+        };
+        /** DataResponse[PlanWorkshopResponse] */
+        DataResponse_PlanWorkshopResponse_: {
+            /**
+             * Code
+             * @default 200
+             */
+            code: number;
+            /**
+             * Message
+             * @default success
+             */
+            message: string;
+            data?: components["schemas"]["PlanWorkshopResponse"] | null;
+            meta?: components["schemas"]["PaginationMeta"] | null;
+        };
+        /** DataResponse[PlanWorkshopStepResponse] */
+        DataResponse_PlanWorkshopStepResponse_: {
+            /**
+             * Code
+             * @default 200
+             */
+            code: number;
+            /**
+             * Message
+             * @default success
+             */
+            message: string;
+            data?: components["schemas"]["PlanWorkshopStepResponse"] | null;
+            meta?: components["schemas"]["PaginationMeta"] | null;
+        };
         /** DataResponse[PrejobTemplateResponse] */
         DataResponse_PrejobTemplateResponse_: {
             /**
@@ -29824,6 +30247,21 @@ export interface components {
              */
             message: string;
             data?: components["schemas"]["ProblemHandleResult"] | null;
+            meta?: components["schemas"]["PaginationMeta"] | null;
+        };
+        /** DataResponse[ProductCatalogResponse] */
+        DataResponse_ProductCatalogResponse_: {
+            /**
+             * Code
+             * @default 200
+             */
+            code: number;
+            /**
+             * Message
+             * @default success
+             */
+            message: string;
+            data?: components["schemas"]["ProductCatalogResponse"] | null;
             meta?: components["schemas"]["PaginationMeta"] | null;
         };
         /** DataResponse[ProgressLogResponse] */
@@ -30156,6 +30594,21 @@ export interface components {
             data?: components["schemas"]["RouteUpdateResult"] | null;
             meta?: components["schemas"]["PaginationMeta"] | null;
         };
+        /** DataResponse[SalespersonResponse] */
+        DataResponse_SalespersonResponse_: {
+            /**
+             * Code
+             * @default 200
+             */
+            code: number;
+            /**
+             * Message
+             * @default success
+             */
+            message: string;
+            data?: components["schemas"]["SalespersonResponse"] | null;
+            meta?: components["schemas"]["PaginationMeta"] | null;
+        };
         /** DataResponse[ScheduledJobDetail] */
         DataResponse_ScheduledJobDetail_: {
             /**
@@ -30349,6 +30802,21 @@ export interface components {
              */
             message: string;
             data?: components["schemas"]["StatsOverviewResponse"] | null;
+            meta?: components["schemas"]["PaginationMeta"] | null;
+        };
+        /** DataResponse[StepBatchSizeResponse] */
+        DataResponse_StepBatchSizeResponse_: {
+            /**
+             * Code
+             * @default 200
+             */
+            code: number;
+            /**
+             * Message
+             * @default success
+             */
+            message: string;
+            data?: components["schemas"]["StepBatchSizeResponse"] | null;
             meta?: components["schemas"]["PaginationMeta"] | null;
         };
         /** DataResponse[SyncStatusResponse] */
@@ -30706,6 +31174,22 @@ export interface components {
             data?: components["schemas"]["CpvImportTaskResponse"][] | null;
             meta?: components["schemas"]["PaginationMeta"] | null;
         };
+        /** DataResponse[list[CustomerCatalogResponse]] */
+        DataResponse_list_CustomerCatalogResponse__: {
+            /**
+             * Code
+             * @default 200
+             */
+            code: number;
+            /**
+             * Message
+             * @default success
+             */
+            message: string;
+            /** Data */
+            data?: components["schemas"]["CustomerCatalogResponse"][] | null;
+            meta?: components["schemas"]["PaginationMeta"] | null;
+        };
         /** DataResponse[list[DepartmentResponse]] */
         DataResponse_list_DepartmentResponse__: {
             /**
@@ -30992,6 +31476,86 @@ export interface components {
             message: string;
             /** Data */
             data?: components["schemas"]["PilotWorkflowResponse"][] | null;
+            meta?: components["schemas"]["PaginationMeta"] | null;
+        };
+        /** DataResponse[list[PlanStepLinkResponse]] */
+        DataResponse_list_PlanStepLinkResponse__: {
+            /**
+             * Code
+             * @default 200
+             */
+            code: number;
+            /**
+             * Message
+             * @default success
+             */
+            message: string;
+            /** Data */
+            data?: components["schemas"]["PlanStepLinkResponse"][] | null;
+            meta?: components["schemas"]["PaginationMeta"] | null;
+        };
+        /** DataResponse[list[PlanStepResponse]] */
+        DataResponse_list_PlanStepResponse__: {
+            /**
+             * Code
+             * @default 200
+             */
+            code: number;
+            /**
+             * Message
+             * @default success
+             */
+            message: string;
+            /** Data */
+            data?: components["schemas"]["PlanStepResponse"][] | null;
+            meta?: components["schemas"]["PaginationMeta"] | null;
+        };
+        /** DataResponse[list[PlanWorkshopResponse]] */
+        DataResponse_list_PlanWorkshopResponse__: {
+            /**
+             * Code
+             * @default 200
+             */
+            code: number;
+            /**
+             * Message
+             * @default success
+             */
+            message: string;
+            /** Data */
+            data?: components["schemas"]["PlanWorkshopResponse"][] | null;
+            meta?: components["schemas"]["PaginationMeta"] | null;
+        };
+        /** DataResponse[list[PlanWorkshopStepResponse]] */
+        DataResponse_list_PlanWorkshopStepResponse__: {
+            /**
+             * Code
+             * @default 200
+             */
+            code: number;
+            /**
+             * Message
+             * @default success
+             */
+            message: string;
+            /** Data */
+            data?: components["schemas"]["PlanWorkshopStepResponse"][] | null;
+            meta?: components["schemas"]["PaginationMeta"] | null;
+        };
+        /** DataResponse[list[ProductCatalogResponse]] */
+        DataResponse_list_ProductCatalogResponse__: {
+            /**
+             * Code
+             * @default 200
+             */
+            code: number;
+            /**
+             * Message
+             * @default success
+             */
+            message: string;
+            /** Data */
+            data?: components["schemas"]["ProductCatalogResponse"][] | null;
             meta?: components["schemas"]["PaginationMeta"] | null;
         };
         /** DataResponse[list[ProductInfo]] */
@@ -31314,6 +31878,22 @@ export interface components {
             data?: components["schemas"]["RoleResponse"][] | null;
             meta?: components["schemas"]["PaginationMeta"] | null;
         };
+        /** DataResponse[list[SalespersonResponse]] */
+        DataResponse_list_SalespersonResponse__: {
+            /**
+             * Code
+             * @default 200
+             */
+            code: number;
+            /**
+             * Message
+             * @default success
+             */
+            message: string;
+            /** Data */
+            data?: components["schemas"]["SalespersonResponse"][] | null;
+            meta?: components["schemas"]["PaginationMeta"] | null;
+        };
         /** DataResponse[list[ScheduledJobListItem]] */
         DataResponse_list_ScheduledJobListItem__: {
             /**
@@ -31344,6 +31924,22 @@ export interface components {
             message: string;
             /** Data */
             data?: components["schemas"]["SopAiConfigResponse"][] | null;
+            meta?: components["schemas"]["PaginationMeta"] | null;
+        };
+        /** DataResponse[list[StepBatchSizeResponse]] */
+        DataResponse_list_StepBatchSizeResponse__: {
+            /**
+             * Code
+             * @default 200
+             */
+            code: number;
+            /**
+             * Message
+             * @default success
+             */
+            message: string;
+            /** Data */
+            data?: components["schemas"]["StepBatchSizeResponse"][] | null;
             meta?: components["schemas"]["PaginationMeta"] | null;
         };
         /** DataResponse[list[TrainingLedgerPageResponse]] */
@@ -49537,11 +50133,132 @@ export interface components {
             updated_at: string;
         };
         /**
+         * PlanBlock
+         * @description 头孢 / 非头孢。
+         * @enum {string}
+         */
+        PlanBlock: "cephalosporin" | "non_cephalosporin";
+        /**
          * PlanStatus
          * @description 计划状态枚举
          * @enum {string}
          */
         PlanStatus: "draft" | "approved" | "executing" | "completed";
+        /** PlanStepLinkResponse */
+        PlanStepLinkResponse: {
+            /** Created At */
+            created_at?: string | null;
+            /** Updated At */
+            updated_at?: string | null;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /**
+             * Upstream Step Id
+             * Format: uuid
+             */
+            upstream_step_id: string;
+            /**
+             * Downstream Step Id
+             * Format: uuid
+             */
+            downstream_step_id: string;
+            /** Consumption Kg Per Batch */
+            consumption_kg_per_batch: string;
+            /** Remark */
+            remark?: string | null;
+        };
+        /** PlanStepLinkUpsert */
+        PlanStepLinkUpsert: {
+            /**
+             * Upstream Step Id
+             * Format: uuid
+             */
+            upstream_step_id: string;
+            /**
+             * Downstream Step Id
+             * Format: uuid
+             */
+            downstream_step_id: string;
+            /**
+             * Consumption Kg Per Batch
+             * @description 下游每批耗用上游 KG
+             */
+            consumption_kg_per_batch: number | string;
+            /** Remark */
+            remark?: string | null;
+        };
+        /** PlanStepResponse */
+        PlanStepResponse: {
+            /** Created At */
+            created_at?: string | null;
+            /** Updated At */
+            updated_at?: string | null;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Code */
+            code: string;
+            /** Name */
+            name: string;
+            /**
+             * Product Id
+             * Format: uuid
+             */
+            product_id: string;
+            /** Step Type */
+            step_type: string;
+            /** Unit */
+            unit: string;
+            /** Yield Rate */
+            yield_rate?: string | null;
+            /** Is Active */
+            is_active: boolean;
+            /** Remark */
+            remark?: string | null;
+        };
+        /**
+         * PlanStepType
+         * @description 工序产出物类型：中间体 / 成品。
+         * @enum {string}
+         */
+        PlanStepType: "intermediate" | "finished";
+        /** PlanStepUpsert */
+        PlanStepUpsert: {
+            /**
+             * Code
+             * @description 工序编码
+             */
+            code: string;
+            /**
+             * Name
+             * @description 工序名称
+             */
+            name: string;
+            /**
+             * Product Id
+             * Format: uuid
+             * @description 产出物产品档案
+             */
+            product_id: string;
+            step_type: components["schemas"]["PlanStepType"];
+            /**
+             * Yield Rate
+             * @description 收率（0-1）
+             */
+            yield_rate?: number | string | null;
+            /**
+             * Is Active
+             * @default true
+             */
+            is_active: boolean;
+            /** Remark */
+            remark?: string | null;
+        };
         /**
          * PlanTaskApiResponse
          * @description 计划任务响应包装
@@ -49719,6 +50436,98 @@ export interface components {
              * @description 备注
              */
             notes?: string | null;
+        };
+        /** PlanWorkshopResponse */
+        PlanWorkshopResponse: {
+            /** Created At */
+            created_at?: string | null;
+            /** Updated At */
+            updated_at?: string | null;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Code */
+            code: string;
+            /** Name */
+            name: string;
+            /** Block */
+            block: string;
+            /** Clean Grade */
+            clean_grade?: string | null;
+            /** Sort Order */
+            sort_order: number;
+            /** Is Active */
+            is_active: boolean;
+            /** Remark */
+            remark?: string | null;
+        };
+        /** PlanWorkshopStepResponse */
+        PlanWorkshopStepResponse: {
+            /** Created At */
+            created_at?: string | null;
+            /** Updated At */
+            updated_at?: string | null;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /**
+             * Workshop Id
+             * Format: uuid
+             */
+            workshop_id: string;
+            /**
+             * Step Id
+             * Format: uuid
+             */
+            step_id: string;
+        };
+        /** PlanWorkshopStepUpsert */
+        PlanWorkshopStepUpsert: {
+            /**
+             * Workshop Id
+             * Format: uuid
+             */
+            workshop_id: string;
+            /**
+             * Step Id
+             * Format: uuid
+             */
+            step_id: string;
+        };
+        /** PlanWorkshopUpsert */
+        PlanWorkshopUpsert: {
+            /**
+             * Code
+             * @description 车间编码
+             */
+            code: string;
+            /**
+             * Name
+             * @description 车间名称
+             */
+            name: string;
+            block: components["schemas"]["PlanBlock"];
+            /**
+             * Clean Grade
+             * @description 洁净级别
+             */
+            clean_grade?: string | null;
+            /**
+             * Sort Order
+             * @default 0
+             */
+            sort_order: number;
+            /**
+             * Is Active
+             * @default true
+             */
+            is_active: boolean;
+            /** Remark */
+            remark?: string | null;
         };
         /** PointMappingCreate */
         PointMappingCreate: {
@@ -50646,6 +51455,64 @@ export interface components {
              */
             notes?: string | null;
         };
+        /** ProductCatalogResponse */
+        ProductCatalogResponse: {
+            /** Created At */
+            created_at?: string | null;
+            /** Updated At */
+            updated_at?: string | null;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Code */
+            code: string;
+            /** Name */
+            name: string;
+            /** Standard */
+            standard: string;
+            /** Spec */
+            spec?: string | null;
+            /** Unit */
+            unit: string;
+            /** Product Type */
+            product_type: string;
+            /** Block */
+            block: string;
+            /** Is Active */
+            is_active: boolean;
+            /** Remark */
+            remark?: string | null;
+        };
+        /** ProductCatalogUpsert */
+        ProductCatalogUpsert: {
+            /**
+             * Code
+             * @description 产品编码
+             */
+            code: string;
+            /**
+             * Name
+             * @description 品名
+             */
+            name: string;
+            standard: components["schemas"]["ProductStandard"];
+            /**
+             * Spec
+             * @description 规格
+             */
+            spec?: string | null;
+            product_type: components["schemas"]["ProductType"];
+            block: components["schemas"]["PlanBlock"];
+            /**
+             * Is Active
+             * @default true
+             */
+            is_active: boolean;
+            /** Remark */
+            remark?: string | null;
+        };
         /** ProductCreate */
         ProductCreate: {
             /** Workshop */
@@ -51021,6 +51888,12 @@ export interface components {
             notes?: string | null;
         };
         /**
+         * ProductStandard
+         * @description 产品标准（销售计划按「品名 + 标准」小计）。
+         * @enum {string}
+         */
+        ProductStandard: "internal_normal" | "internal_consistency" | "export" | "self_use" | "internal_supply";
+        /**
          * ProductSyncConfigCreate
          * @description 创建同步配置
          */
@@ -51094,6 +51967,12 @@ export interface components {
              */
             sync_direction?: string | null;
         };
+        /**
+         * ProductType
+         * @description 成品 / 中间体。
+         * @enum {string}
+         */
+        ProductType: "finished" | "intermediate";
         /** ProductUpdate */
         ProductUpdate: {
             /** Name */
@@ -58132,6 +59011,53 @@ export interface components {
              */
             notes?: string | null;
         };
+        /** SalespersonResponse */
+        SalespersonResponse: {
+            /** Created At */
+            created_at?: string | null;
+            /** Updated At */
+            updated_at?: string | null;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Name */
+            name: string;
+            /** Identity User Id */
+            identity_user_id?: string | null;
+            /** Is External */
+            is_external: boolean;
+            /** Is Active */
+            is_active: boolean;
+            /** Remark */
+            remark?: string | null;
+        };
+        /** SalespersonUpsert */
+        SalespersonUpsert: {
+            /**
+             * Name
+             * @description 业务员姓名
+             */
+            name: string;
+            /**
+             * Identity User Id
+             * @description 关联系统账号（外部人员留空）
+             */
+            identity_user_id?: string | null;
+            /**
+             * Is External
+             * @default true
+             */
+            is_external: boolean;
+            /**
+             * Is Active
+             * @default true
+             */
+            is_active: boolean;
+            /** Remark */
+            remark?: string | null;
+        };
         /**
          * SampleNodeStatus
          * @description 取样节点状态
@@ -62390,6 +63316,93 @@ export interface components {
             label: string;
             /** Count */
             count: number;
+        };
+        /** StepBatchSizeResponse */
+        StepBatchSizeResponse: {
+            /** Created At */
+            created_at?: string | null;
+            /** Updated At */
+            updated_at?: string | null;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /**
+             * Workshop Id
+             * Format: uuid
+             */
+            workshop_id: string;
+            /**
+             * Step Id
+             * Format: uuid
+             */
+            step_id: string;
+            /** Equipment Code */
+            equipment_code?: string | null;
+            /** Equipment Name */
+            equipment_name?: string | null;
+            /** Batch Size Kg */
+            batch_size_kg: string;
+            /** Daily Batch Limit */
+            daily_batch_limit: number;
+            /** Status */
+            status: string;
+            /**
+             * Effective From
+             * Format: date
+             */
+            effective_from: string;
+            /** Approved By */
+            approved_by?: string | null;
+            /** Approved By Name */
+            approved_by_name?: string | null;
+            /** Approved At */
+            approved_at?: string | null;
+            /** Remark */
+            remark?: string | null;
+        };
+        /** StepBatchSizeUpsert */
+        StepBatchSizeUpsert: {
+            /**
+             * Workshop Id
+             * Format: uuid
+             */
+            workshop_id: string;
+            /**
+             * Step Id
+             * Format: uuid
+             */
+            step_id: string;
+            /**
+             * Equipment Code
+             * @description 设备编码
+             */
+            equipment_code?: string | null;
+            /**
+             * Equipment Name
+             * @description 设备名称
+             */
+            equipment_name?: string | null;
+            /**
+             * Batch Size Kg
+             * @description 批量 KG
+             */
+            batch_size_kg: number | string;
+            /**
+             * Daily Batch Limit
+             * @description 日批上限（仅后台配置可见）
+             */
+            daily_batch_limit: number;
+            /** @default draft */
+            status: components["schemas"]["BatchSizeStatus"];
+            /**
+             * Effective From
+             * Format: date
+             */
+            effective_from: string;
+            /** Remark */
+            remark?: string | null;
         };
         /**
          * StepBreakdownItem
@@ -111339,6 +112352,1304 @@ export interface operations {
                 };
                 content: {
                     "application/json; charset=utf-8": unknown;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_plan_workshops_api_v1_production_plan_workshops_get: {
+        parameters: {
+            query?: {
+                keyword?: string | null;
+                block?: string | null;
+                is_active?: boolean | null;
+                page?: number;
+                page_size?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: {
+                auth_token?: string | null;
+            };
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json; charset=utf-8": components["schemas"]["DataResponse_list_PlanWorkshopResponse__"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    create_plan_workshop_api_v1_production_plan_workshops_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: {
+                auth_token?: string | null;
+            };
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PlanWorkshopUpsert"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json; charset=utf-8": components["schemas"]["DataResponse_PlanWorkshopResponse_"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_plan_workshop_api_v1_production_plan_workshops__workshop_id__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                workshop_id: string;
+            };
+            cookie?: {
+                auth_token?: string | null;
+            };
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json; charset=utf-8": components["schemas"]["DataResponse_PlanWorkshopResponse_"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    update_plan_workshop_api_v1_production_plan_workshops__workshop_id__put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                workshop_id: string;
+            };
+            cookie?: {
+                auth_token?: string | null;
+            };
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PlanWorkshopUpsert"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json; charset=utf-8": components["schemas"]["DataResponse_PlanWorkshopResponse_"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    delete_plan_workshop_api_v1_production_plan_workshops__workshop_id__delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                workshop_id: string;
+            };
+            cookie?: {
+                auth_token?: string | null;
+            };
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json; charset=utf-8": components["schemas"]["DataResponse_PlanWorkshopResponse_"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_plan_steps_api_v1_production_plan_steps_get: {
+        parameters: {
+            query?: {
+                keyword?: string | null;
+                product_id?: string | null;
+                step_type?: string | null;
+                is_active?: boolean | null;
+                page?: number;
+                page_size?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: {
+                auth_token?: string | null;
+            };
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json; charset=utf-8": components["schemas"]["DataResponse_list_PlanStepResponse__"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    create_plan_step_api_v1_production_plan_steps_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: {
+                auth_token?: string | null;
+            };
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PlanStepUpsert"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json; charset=utf-8": components["schemas"]["DataResponse_PlanStepResponse_"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_plan_step_api_v1_production_plan_steps__step_id__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                step_id: string;
+            };
+            cookie?: {
+                auth_token?: string | null;
+            };
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json; charset=utf-8": components["schemas"]["DataResponse_PlanStepResponse_"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    update_plan_step_api_v1_production_plan_steps__step_id__put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                step_id: string;
+            };
+            cookie?: {
+                auth_token?: string | null;
+            };
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PlanStepUpsert"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json; charset=utf-8": components["schemas"]["DataResponse_PlanStepResponse_"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    delete_plan_step_api_v1_production_plan_steps__step_id__delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                step_id: string;
+            };
+            cookie?: {
+                auth_token?: string | null;
+            };
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json; charset=utf-8": components["schemas"]["DataResponse_PlanStepResponse_"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_plan_workshop_steps_api_v1_production_plan_workshop_steps_get: {
+        parameters: {
+            query?: {
+                workshop_id?: string | null;
+                step_id?: string | null;
+                page?: number;
+                page_size?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: {
+                auth_token?: string | null;
+            };
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json; charset=utf-8": components["schemas"]["DataResponse_list_PlanWorkshopStepResponse__"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    create_plan_workshop_step_api_v1_production_plan_workshop_steps_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: {
+                auth_token?: string | null;
+            };
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PlanWorkshopStepUpsert"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json; charset=utf-8": components["schemas"]["DataResponse_PlanWorkshopStepResponse_"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    delete_plan_workshop_step_api_v1_production_plan_workshop_steps__link_id__delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                link_id: string;
+            };
+            cookie?: {
+                auth_token?: string | null;
+            };
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json; charset=utf-8": components["schemas"]["DataResponse_PlanWorkshopStepResponse_"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_plan_step_links_api_v1_production_plan_step_links_get: {
+        parameters: {
+            query?: {
+                upstream_step_id?: string | null;
+                downstream_step_id?: string | null;
+                page?: number;
+                page_size?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: {
+                auth_token?: string | null;
+            };
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json; charset=utf-8": components["schemas"]["DataResponse_list_PlanStepLinkResponse__"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    create_plan_step_link_api_v1_production_plan_step_links_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: {
+                auth_token?: string | null;
+            };
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PlanStepLinkUpsert"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json; charset=utf-8": components["schemas"]["DataResponse_PlanStepLinkResponse_"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    update_plan_step_link_api_v1_production_plan_step_links__link_id__put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                link_id: string;
+            };
+            cookie?: {
+                auth_token?: string | null;
+            };
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PlanStepLinkUpsert"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json; charset=utf-8": components["schemas"]["DataResponse_PlanStepLinkResponse_"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    delete_plan_step_link_api_v1_production_plan_step_links__link_id__delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                link_id: string;
+            };
+            cookie?: {
+                auth_token?: string | null;
+            };
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json; charset=utf-8": components["schemas"]["DataResponse_PlanStepLinkResponse_"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_product_catalog_api_v1_production_product_catalog_get: {
+        parameters: {
+            query?: {
+                keyword?: string | null;
+                standard?: string | null;
+                product_type?: string | null;
+                block?: string | null;
+                is_active?: boolean | null;
+                page?: number;
+                page_size?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: {
+                auth_token?: string | null;
+            };
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json; charset=utf-8": components["schemas"]["DataResponse_list_ProductCatalogResponse__"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    create_product_catalog_api_v1_production_product_catalog_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: {
+                auth_token?: string | null;
+            };
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ProductCatalogUpsert"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json; charset=utf-8": components["schemas"]["DataResponse_ProductCatalogResponse_"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_product_catalog_api_v1_production_product_catalog__product_id__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                product_id: string;
+            };
+            cookie?: {
+                auth_token?: string | null;
+            };
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json; charset=utf-8": components["schemas"]["DataResponse_ProductCatalogResponse_"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    update_product_catalog_api_v1_production_product_catalog__product_id__put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                product_id: string;
+            };
+            cookie?: {
+                auth_token?: string | null;
+            };
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ProductCatalogUpsert"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json; charset=utf-8": components["schemas"]["DataResponse_ProductCatalogResponse_"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    delete_product_catalog_api_v1_production_product_catalog__product_id__delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                product_id: string;
+            };
+            cookie?: {
+                auth_token?: string | null;
+            };
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json; charset=utf-8": components["schemas"]["DataResponse_ProductCatalogResponse_"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_customers_api_v1_production_customers_get: {
+        parameters: {
+            query?: {
+                keyword?: string | null;
+                customer_type?: string | null;
+                is_active?: boolean | null;
+                page?: number;
+                page_size?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: {
+                auth_token?: string | null;
+            };
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json; charset=utf-8": components["schemas"]["DataResponse_list_CustomerCatalogResponse__"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    create_customer_api_v1_production_customers_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: {
+                auth_token?: string | null;
+            };
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CustomerCatalogUpsert"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json; charset=utf-8": components["schemas"]["DataResponse_CustomerCatalogResponse_"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_customer_api_v1_production_customers__customer_id__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                customer_id: string;
+            };
+            cookie?: {
+                auth_token?: string | null;
+            };
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json; charset=utf-8": components["schemas"]["DataResponse_CustomerCatalogResponse_"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    update_customer_api_v1_production_customers__customer_id__put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                customer_id: string;
+            };
+            cookie?: {
+                auth_token?: string | null;
+            };
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CustomerCatalogUpsert"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json; charset=utf-8": components["schemas"]["DataResponse_CustomerCatalogResponse_"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    delete_customer_api_v1_production_customers__customer_id__delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                customer_id: string;
+            };
+            cookie?: {
+                auth_token?: string | null;
+            };
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json; charset=utf-8": components["schemas"]["DataResponse_CustomerCatalogResponse_"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_salespeople_api_v1_production_salespeople_get: {
+        parameters: {
+            query?: {
+                keyword?: string | null;
+                is_external?: boolean | null;
+                is_active?: boolean | null;
+                page?: number;
+                page_size?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: {
+                auth_token?: string | null;
+            };
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json; charset=utf-8": components["schemas"]["DataResponse_list_SalespersonResponse__"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    create_salesperson_api_v1_production_salespeople_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: {
+                auth_token?: string | null;
+            };
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SalespersonUpsert"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json; charset=utf-8": components["schemas"]["DataResponse_SalespersonResponse_"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_salesperson_api_v1_production_salespeople__salesperson_id__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                salesperson_id: string;
+            };
+            cookie?: {
+                auth_token?: string | null;
+            };
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json; charset=utf-8": components["schemas"]["DataResponse_SalespersonResponse_"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    update_salesperson_api_v1_production_salespeople__salesperson_id__put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                salesperson_id: string;
+            };
+            cookie?: {
+                auth_token?: string | null;
+            };
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SalespersonUpsert"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json; charset=utf-8": components["schemas"]["DataResponse_SalespersonResponse_"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    delete_salesperson_api_v1_production_salespeople__salesperson_id__delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                salesperson_id: string;
+            };
+            cookie?: {
+                auth_token?: string | null;
+            };
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json; charset=utf-8": components["schemas"]["DataResponse_SalespersonResponse_"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_batch_sizes_api_v1_production_batch_sizes_get: {
+        parameters: {
+            query?: {
+                workshop_id?: string | null;
+                step_id?: string | null;
+                status?: string | null;
+                page?: number;
+                page_size?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: {
+                auth_token?: string | null;
+            };
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json; charset=utf-8": components["schemas"]["DataResponse_list_StepBatchSizeResponse__"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    create_batch_size_api_v1_production_batch_sizes_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: {
+                auth_token?: string | null;
+            };
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["StepBatchSizeUpsert"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json; charset=utf-8": components["schemas"]["DataResponse_StepBatchSizeResponse_"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_batch_size_api_v1_production_batch_sizes__batch_size_id__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                batch_size_id: string;
+            };
+            cookie?: {
+                auth_token?: string | null;
+            };
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json; charset=utf-8": components["schemas"]["DataResponse_StepBatchSizeResponse_"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    update_batch_size_api_v1_production_batch_sizes__batch_size_id__put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                batch_size_id: string;
+            };
+            cookie?: {
+                auth_token?: string | null;
+            };
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["StepBatchSizeUpsert"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json; charset=utf-8": components["schemas"]["DataResponse_StepBatchSizeResponse_"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    delete_batch_size_api_v1_production_batch_sizes__batch_size_id__delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                batch_size_id: string;
+            };
+            cookie?: {
+                auth_token?: string | null;
+            };
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json; charset=utf-8": components["schemas"]["DataResponse_StepBatchSizeResponse_"];
                 };
             };
             /** @description Validation Error */

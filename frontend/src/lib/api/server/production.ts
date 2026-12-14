@@ -1,4 +1,5 @@
 import {apiFetch, getApiBaseUrl} from '@/lib/api/server/base'
+import type { components } from '@/types/generated/schema'
 import type {
   BatchFormData,
   BatchMaterialFormData,
@@ -308,4 +309,133 @@ export async function uploadLabelVerificationVideo(formData: FormData) {
     method: 'POST',
     body: formData,
   })
+}
+// ============ 生产计划主数据（M0）============
+
+type Schemas = components['schemas']
+
+const MASTER_BASE = '/api/v1/production'
+
+interface MasterEnvelope<T> {
+  code: number
+  message?: string
+  data?: T | null
+}
+
+/** 主数据写操作统一入口：新增（id 为空）/ 修改 / 软删除。 */
+async function writeMaster<T>(
+  path: string,
+  method: 'POST' | 'PUT' | 'DELETE',
+  id: string | null,
+  payload?: Record<string, unknown>,
+): Promise<MasterEnvelope<T>> {
+  const url = id ? `${MASTER_BASE}${path}/${id}` : `${MASTER_BASE}${path}`
+  return apiFetch<MasterEnvelope<T>>(url, {
+    method,
+    ...(payload ? { body: JSON.stringify(payload) } : {}),
+  })
+}
+
+export function savePlanWorkshop(id: string | null, payload: Schemas['PlanWorkshopUpsert']) {
+  return writeMaster<Schemas['PlanWorkshopResponse']>(
+    '/plan-workshops',
+    id ? 'PUT' : 'POST',
+    id,
+    payload as unknown as Record<string, unknown>,
+  )
+}
+
+export function deletePlanWorkshop(id: string) {
+  return writeMaster<Schemas['PlanWorkshopResponse']>('/plan-workshops', 'DELETE', id)
+}
+
+export function savePlanStep(id: string | null, payload: Schemas['PlanStepUpsert']) {
+  return writeMaster<Schemas['PlanStepResponse']>(
+    '/plan-steps',
+    id ? 'PUT' : 'POST',
+    id,
+    payload as unknown as Record<string, unknown>,
+  )
+}
+
+export function deletePlanStep(id: string) {
+  return writeMaster<Schemas['PlanStepResponse']>('/plan-steps', 'DELETE', id)
+}
+
+export function createPlanWorkshopStep(payload: Schemas['PlanWorkshopStepUpsert']) {
+  return writeMaster<Schemas['PlanWorkshopStepResponse']>(
+    '/plan-workshop-steps',
+    'POST',
+    null,
+    payload as unknown as Record<string, unknown>,
+  )
+}
+
+export function deletePlanWorkshopStepById(id: string) {
+  return writeMaster<Schemas['PlanWorkshopStepResponse']>('/plan-workshop-steps', 'DELETE', id)
+}
+
+export function savePlanStepLink(id: string | null, payload: Schemas['PlanStepLinkUpsert']) {
+  return writeMaster<Schemas['PlanStepLinkResponse']>(
+    '/plan-step-links',
+    id ? 'PUT' : 'POST',
+    id,
+    payload as unknown as Record<string, unknown>,
+  )
+}
+
+export function deletePlanStepLink(id: string) {
+  return writeMaster<Schemas['PlanStepLinkResponse']>('/plan-step-links', 'DELETE', id)
+}
+
+export function saveProductCatalog(id: string | null, payload: Schemas['ProductCatalogUpsert']) {
+  return writeMaster<Schemas['ProductCatalogResponse']>(
+    '/product-catalog',
+    id ? 'PUT' : 'POST',
+    id,
+    payload as unknown as Record<string, unknown>,
+  )
+}
+
+export function deleteProductCatalog(id: string) {
+  return writeMaster<Schemas['ProductCatalogResponse']>('/product-catalog', 'DELETE', id)
+}
+
+export function saveCustomer(id: string | null, payload: Schemas['CustomerCatalogUpsert']) {
+  return writeMaster<Schemas['CustomerCatalogResponse']>(
+    '/customers',
+    id ? 'PUT' : 'POST',
+    id,
+    payload as unknown as Record<string, unknown>,
+  )
+}
+
+export function deleteCustomer(id: string) {
+  return writeMaster<Schemas['CustomerCatalogResponse']>('/customers', 'DELETE', id)
+}
+
+export function saveSalesperson(id: string | null, payload: Schemas['SalespersonUpsert']) {
+  return writeMaster<Schemas['SalespersonResponse']>(
+    '/salespeople',
+    id ? 'PUT' : 'POST',
+    id,
+    payload as unknown as Record<string, unknown>,
+  )
+}
+
+export function deleteSalesperson(id: string) {
+  return writeMaster<Schemas['SalespersonResponse']>('/salespeople', 'DELETE', id)
+}
+
+export function saveStepBatchSize(id: string | null, payload: Schemas['StepBatchSizeUpsert']) {
+  return writeMaster<Schemas['StepBatchSizeResponse']>(
+    '/batch-sizes',
+    id ? 'PUT' : 'POST',
+    id,
+    payload as unknown as Record<string, unknown>,
+  )
+}
+
+export function deleteStepBatchSize(id: string) {
+  return writeMaster<Schemas['StepBatchSizeResponse']>('/batch-sizes', 'DELETE', id)
 }

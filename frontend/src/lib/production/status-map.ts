@@ -78,6 +78,50 @@ export const PRESSURE_VALUE_STATE = defineStatusMap({
   deviation: { label: '超差', tone: 'error' },
 })
 
+// ── 计划主数据（M0）：车间区块 / 产品标准 / 产品类型 / 客户类型 / 工序类型 / 批量状态 ──
+
+/** 车间区块：头孢 / 非头孢 */
+export const PLAN_BLOCK = defineStatusMap({
+  cephalosporin: { label: '头孢', tone: 'info' },
+  non_cephalosporin: { label: '非头孢', tone: 'neutral' },
+})
+
+/** 产品标准（销售计划按「品名 + 标准」小计） */
+export const PRODUCT_STANDARD = defineStatusMap({
+  internal_normal: { label: '内销·普通', tone: 'neutral' },
+  internal_consistency: { label: '内销·一致性', tone: 'info' },
+  export: { label: '出口', tone: 'brand' },
+  self_use: { label: '自用', tone: 'warning' },
+  internal_supply: { label: '内供', tone: 'info' },
+})
+
+/** 产品类型：成品 / 中间体 */
+export const PRODUCT_TYPE = defineStatusMap({
+  finished: { label: '成品', tone: 'success' },
+  intermediate: { label: '中间体', tone: 'info' },
+})
+
+/** 客户类型：外部 / 内供 / 关联方 / 自用 */
+export const CUSTOMER_TYPE = defineStatusMap({
+  external: { label: '外部', tone: 'neutral' },
+  internal_supply: { label: '内供', tone: 'info' },
+  related_party: { label: '关联方', tone: 'warning' },
+  self_use: { label: '自用', tone: 'neutral' },
+})
+
+/** 工序产出物类型 */
+export const PLAN_STEP_TYPE = defineStatusMap({
+  intermediate: { label: '中间体', tone: 'info' },
+  finished: { label: '成品', tone: 'success' },
+})
+
+/** 批量配置状态 */
+export const STEP_BATCH_SIZE_STATUS = defineStatusMap({
+  draft: { label: '草稿', tone: 'neutral' },
+  approved: { label: '已审批', tone: 'success' },
+  archived: { label: '已归档', tone: 'neutral' },
+})
+
 /**
  * 按业务状态值取元信息（含未知值兜底）。
  *

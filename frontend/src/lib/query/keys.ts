@@ -131,4 +131,13 @@ export const queryKeys = {
   hazardIdentificationsLedgerStats: ['hazard-identifications-ledger-stats'] as QueryKey,
   safetyHazard: ['safety-hazard'] as QueryKey,
   knowledgeArticle: ['knowledge-article'] as QueryKey,
+  // 生产计划主数据（M0，模块配置 → 计划主数据页签）
+  planMasterWorkshops: ['plan-master-workshops'] as QueryKey,
+  planMasterSteps: ['plan-master-steps'] as QueryKey,
+  planMasterWorkshopSteps: ['plan-master-workshop-steps'] as QueryKey,
+  planMasterStepLinks: ['plan-master-step-links'] as QueryKey,
+  planMasterProducts: ['plan-master-products'] as QueryKey,
+  planMasterCustomers: ['plan-master-customers'] as QueryKey,
+  planMasterSalespeople: ['plan-master-salespeople'] as QueryKey,
+  planMasterBatchSizes: ['plan-master-batch-sizes'] as QueryKey,
 } as const

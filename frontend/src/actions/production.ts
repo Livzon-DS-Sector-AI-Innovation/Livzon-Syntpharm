@@ -2,6 +2,7 @@
 
 import { revalidatePath } from 'next/cache'
 import { getAuthHeaders } from '@/lib/auth'
+import type { components } from '@/types/generated/schema'
 import type {
   BatchFormData,
   BatchMaterialFormData,
@@ -54,7 +55,25 @@ import {
   getMaterialBalance as getMaterialBalanceApi,
   calculateMaterialBalance as calculateMaterialBalanceApi,
   uploadLabelVerificationVideo as uploadLabelVerificationVideoApi,
+  savePlanWorkshop as savePlanWorkshopServer,
+  deletePlanWorkshop as deletePlanWorkshopServer,
+  savePlanStep as savePlanStepServer,
+  deletePlanStep as deletePlanStepServer,
+  createPlanWorkshopStep as createPlanWorkshopStepServer,
+  deletePlanWorkshopStepById as deletePlanWorkshopStepServer,
+  savePlanStepLink as savePlanStepLinkServer,
+  deletePlanStepLink as deletePlanStepLinkServer,
+  saveProductCatalog as saveProductCatalogServer,
+  deleteProductCatalog as deleteProductCatalogServer,
+  saveCustomer as saveCustomerServer,
+  deleteCustomer as deleteCustomerServer,
+  saveSalesperson as saveSalespersonServer,
+  deleteSalesperson as deleteSalespersonServer,
+  saveStepBatchSize as saveStepBatchSizeServer,
+  deleteStepBatchSize as deleteStepBatchSizeServer,
 } from '@/lib/api/server/production'
+
+type Schemas = components['schemas']
 
 // ============ Batch Actions ============
 
@@ -297,5 +316,105 @@ export async function uploadLabelVerificationVideo(file: File) {
   formData.append('file', file)
   const response = await uploadLabelVerificationVideoApi(formData)
   revalidatePath('/production/label-verification')
+  return response
+}
+// ============ 生产计划 / 销售计划主数据（M0）============
+// 只在「模块配置 → 计划主数据」页签使用；写后刷新配置页与计划相关页面。
+
+const MASTER_SETTINGS_PATH = '/production/settings'
+
+export async function savePlanWorkshopMaster(id: string | null, payload: Schemas['PlanWorkshopUpsert']) {
+  const response = await savePlanWorkshopServer(id, payload)
+  revalidatePath(MASTER_SETTINGS_PATH)
+  return response
+}
+
+export async function deletePlanWorkshopMaster(id: string) {
+  const response = await deletePlanWorkshopServer(id)
+  revalidatePath(MASTER_SETTINGS_PATH)
+  return response
+}
+
+export async function savePlanStepMaster(id: string | null, payload: Schemas['PlanStepUpsert']) {
+  const response = await savePlanStepServer(id, payload)
+  revalidatePath(MASTER_SETTINGS_PATH)
+  return response
+}
+
+export async function deletePlanStepMaster(id: string) {
+  const response = await deletePlanStepServer(id)
+  revalidatePath(MASTER_SETTINGS_PATH)
+  return response
+}
+
+export async function createPlanWorkshopStepMaster(payload: Schemas['PlanWorkshopStepUpsert']) {
+  const response = await createPlanWorkshopStepServer(payload)
+  revalidatePath(MASTER_SETTINGS_PATH)
+  return response
+}
+
+export async function deletePlanWorkshopStepMaster(id: string) {
+  const response = await deletePlanWorkshopStepServer(id)
+  revalidatePath(MASTER_SETTINGS_PATH)
+  return response
+}
+
+export async function savePlanStepLinkMaster(id: string | null, payload: Schemas['PlanStepLinkUpsert']) {
+  const response = await savePlanStepLinkServer(id, payload)
+  revalidatePath(MASTER_SETTINGS_PATH)
+  return response
+}
+
+export async function deletePlanStepLinkMaster(id: string) {
+  const response = await deletePlanStepLinkServer(id)
+  revalidatePath(MASTER_SETTINGS_PATH)
+  return response
+}
+
+export async function saveProductCatalogMaster(id: string | null, payload: Schemas['ProductCatalogUpsert']) {
+  const response = await saveProductCatalogServer(id, payload)
+  revalidatePath(MASTER_SETTINGS_PATH)
+  return response
+}
+
+export async function deleteProductCatalogMaster(id: string) {
+  const response = await deleteProductCatalogServer(id)
+  revalidatePath(MASTER_SETTINGS_PATH)
+  return response
+}
+
+export async function saveCustomerMaster(id: string | null, payload: Schemas['CustomerCatalogUpsert']) {
+  const response = await saveCustomerServer(id, payload)
+  revalidatePath(MASTER_SETTINGS_PATH)
+  return response
+}
+
+export async function deleteCustomerMaster(id: string) {
+  const response = await deleteCustomerServer(id)
+  revalidatePath(MASTER_SETTINGS_PATH)
+  return response
+}
+
+export async function saveSalespersonMaster(id: string | null, payload: Schemas['SalespersonUpsert']) {
+  const response = await saveSalespersonServer(id, payload)
+  revalidatePath(MASTER_SETTINGS_PATH)
+  return response
+}
+
+export async function deleteSalespersonMaster(id: string) {
+  const response = await deleteSalespersonServer(id)
+  revalidatePath(MASTER_SETTINGS_PATH)
+  return response
+}
+
+export async function saveStepBatchSizeMaster(id: string | null, payload: Schemas['StepBatchSizeUpsert']) {
+  const response = await saveStepBatchSizeServer(id, payload)
+  revalidatePath(MASTER_SETTINGS_PATH)
+  return response
+}
+
+export async function deleteStepBatchSizeMaster(id: string) {
+  const response = await deleteStepBatchSizeServer(id)
+  revalidatePath(MASTER_SETTINGS_PATH)
   return response
 }

@@ -11,6 +11,7 @@ from app.modules.hr import router as hr_router
 from app.modules.hr.ai_exam import router as ai_exam_router
 from app.modules.procurement import router as procurement_router
 from app.modules.production import router as production_router
+from app.modules.production.master_data import master_data_router
 from app.modules.production.product import output_router as product_output_router
 from app.modules.production.product import product_router as workshop_product_router
 from app.modules.production.product.sync_config_api import router as product_sync_config_router
@@ -122,6 +123,11 @@ api_router.include_router(sop_ai_router, prefix="/quality/sop-ai", tags=["SOP AI
 api_router.include_router(ai_logs_router, prefix="/quality/ai", tags=["质量管理 - AI 交互日志"])
 api_router.include_router(label_verification_router, prefix="/quality", tags=["质量管理 - 标签复核"])
 api_router.include_router(material_report_router, tags=["质量管理 - 原料报告单"])
+api_router.include_router(
+    master_data_router,
+    prefix="/production",
+    tags=["生产管理 - 计划主数据"],
+)
 api_router.include_router(
     workshop_product_router,
     prefix="/production",
