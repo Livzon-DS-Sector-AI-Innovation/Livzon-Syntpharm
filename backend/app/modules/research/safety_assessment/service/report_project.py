@@ -40,6 +40,13 @@ DOCX_CT = "application/vnd.openxmlformats-officedocument.wordprocessingml.docume
 REPORT_KEY_PREFIX = f"{files.KEY_PREFIX}/reports"
 #: 附录里最多列多少条待处置偏差
 HAZOP_APPENDIX_LIMIT = 60
+#: 三废/投料附录的上限（避免项目大时报告膨胀）
+APPENDIX_LIMIT = 60
+
+#: 三废类型标签
+WASTE_TYPE_LABELS = {"liquid": "废液", "solid": "固废", "gas": "废气"}
+#: 投料风险等级标签
+RISK_LEVEL_LABELS = {"high": "高风险", "medium": "中风险", "low": "低风险"}
 
 
 def _label(grade: str | None) -> str:
@@ -62,6 +69,8 @@ async def _collect(db: AsyncSession, project_id: uuid.UUID) -> dict[str, Any]:
     reactions = list(await repo.list_reactions(db, project_id))
     rows: list[dict[str, Any]] = []
     appendix: list[dict[str, Any]] = []
+    waste_appendix: list[dict[str, Any]] = []
+    feeding_appendix: list[dict[str, Any]] = []
 
     for reaction in sorted(reactions, key=lambda r: (r.step_no, r.created_at or datetime.min)):
         overall = await overall_service.compute(db, reaction.id)
@@ -100,6 +109,32 @@ async def _collect(db: AsyncSession, project_id: uuid.UUID) -> dict[str, Any]:
         if overall_grade == GRADE_UNKNOWN:
             overall_grade = reaction.latest_grade or GRADE_UNKNOWN
 
+        # 投料风险与三废来自最近一次评估运行；没有运行就给 0 并在报告里标注
+        runs = await repo.list_runs(db, reaction.id, limit=1)
+        latest_run = runs[0] if runs else None
+        feeding = list(await repo.list_feeding_risks(db, latest_run.id)) if latest_run else []
+        wastes = list(await repo.list_waste_streams(db, latest_run.id)) if latest_run else []
+        for waste in wastes:
+            waste_appendix.append(
+                {
+                    "step": f"第{reaction.step_no}步",
+                    "type": WASTE_TYPE_LABELS.get(waste.waste_type, waste.waste_type),
+                    "component": waste.component or "",
+                    "amount": waste.amount or "未估算",
+                    "handling": waste.handling or "",
+                }
+            )
+        for risk in feeding:
+            feeding_appendix.append(
+                {
+                    "step": f"第{reaction.step_no}步",
+                    "desc": risk.step_desc or "",
+                    "level": RISK_LEVEL_LABELS.get(risk.risk_level, risk.risk_level),
+                    "reason": risk.reason or "",
+                    "suggestion": risk.suggestion or "",
+                }
+            )
+
         rows.append(
             {
                 "step_no": reaction.step_no,
@@ -110,6 +145,8 @@ async def _collect(db: AsyncSession, project_id: uuid.UUID) -> dict[str, Any]:
                 "overall": _label(overall_grade),
                 "hazard_level": overall.get("hazard_level") or "—",
                 "pending": pending,
+                "feeding": len(feeding),
+                "waste": len(wastes),
                 "assessed_at": reaction.assessed_at.strftime("%Y-%m-%d") if reaction.assessed_at else "—",
             }
         )
@@ -118,7 +155,14 @@ async def _collect(db: AsyncSession, project_id: uuid.UUID) -> dict[str, Any]:
     order = {_label(key): value for key, value in GRADE_ORDER.items()}
     worst = max(grades, key=lambda g: order.get(g, 0)) if grades else _label(GRADE_UNKNOWN)
 
-    return {"project": project, "rows": rows, "appendix": appendix, "worst": worst}
+    return {
+        "project": project,
+        "rows": rows,
+        "appendix": appendix,
+        "waste_appendix": waste_appendix[:APPENDIX_LIMIT],
+        "feeding_appendix": feeding_appendix[:APPENDIX_LIMIT],
+        "worst": worst,
+    }
 
 
 def _render(data: dict[str, Any]) -> bytes:
@@ -172,7 +216,22 @@ def _render(data: dict[str, Any]) -> bytes:
         for index, value in enumerate(values):
             cells[index].text = str(value)
 
-    doc.add_heading("三、结论", level=1)
+    doc.add_heading("三、三废与投料风险汇总", level=1)
+    supply = doc.add_table(rows=1, cols=5)
+    supply.style = "Table Grid"
+    for index, header in enumerate(["步骤", "名称", "投料风险", "三废项数", "主要三废类型"]):
+        supply.cell(0, index).text = header
+    _apply_table_layout(supply, (2.2, 4.4, 2.6, 2.6, 3.6))
+    for row in rows:
+        cells = supply.add_row().cells
+        types = [item["type"] for item in data["waste_appendix"] if item["step"] == f"第{row['step_no']}步"]
+        cells[0].text = f"第{row['step_no']}步"
+        cells[1].text = row["step_name"]
+        cells[2].text = f"{row['feeding']} 条"
+        cells[3].text = f"{row['waste']} 项"
+        cells[4].text = "、".join(dict.fromkeys(types)) or "—"
+
+    doc.add_heading("四、结论", level=1)
     high_steps = [r for r in rows if r["overall"] == _label(GRADE_HIGH)]
     medium_steps = [r for r in rows if r["overall"] == _label(GRADE_MEDIUM)]
     total_pending = sum(int(r["pending"]) for r in rows)
@@ -185,10 +244,17 @@ def _render(data: dict[str, Any]) -> bytes:
         text += f"HAZOP 待处置偏差共 {total_pending} 条，须按建议措施逐条落实。"
     elif not high_steps and not medium_steps:
         text += "未发现中高风险步骤。"
+    total_feeding = sum(int(r["feeding"]) for r in rows)
+    total_waste = sum(int(r["waste"]) for r in rows)
+    if total_feeding or total_waste:
+        text += (
+            f"全项目共识别投料风险 {total_feeding} 条、三废 {total_waste} 项，"
+            "详见附录 B、附录 C；处置方式与产生量需在工艺放大前复核。"
+        )
     doc.add_paragraph(text)
 
     if appendix:
-        doc.add_heading("附录：需处置的 HAZOP 偏差", level=1)
+        doc.add_heading("附录 A：需处置的 HAZOP 偏差", level=1)
         table = doc.add_table(rows=1, cols=5)
         table.style = "Table Grid"
         for index, header in enumerate(["步骤", "节点", "偏差", "档位", "建议措施"]):
@@ -201,6 +267,41 @@ def _render(data: dict[str, Any]) -> bytes:
             cells[2].text = item["deviation"]
             cells[3].text = item["band"]
             cells[4].text = item["recommendation"]
+
+    waste_rows: list[dict[str, Any]] = data["waste_appendix"]
+    if waste_rows:
+        doc.add_heading("附录 B：三废清单", level=1)
+        doc.add_paragraph(
+            f"共 {len(waste_rows)} 项（按步骤列出，产生量为量级估算，实际以物料衡算为准）。"
+        )
+        table_waste = doc.add_table(rows=1, cols=5)
+        table_waste.style = "Table Grid"
+        for index, header in enumerate(["步骤", "类型", "主要成分", "产生量", "处置方式"]):
+            table_waste.cell(0, index).text = header
+        _apply_table_layout(table_waste, (1.8, 1.4, 4.6, 2.0, 5.6))
+        for item in waste_rows:
+            cells = table_waste.add_row().cells
+            cells[0].text = item["step"]
+            cells[1].text = item["type"]
+            cells[2].text = item["component"]
+            cells[3].text = item["amount"]
+            cells[4].text = item["handling"]
+
+    feeding_rows: list[dict[str, Any]] = data["feeding_appendix"]
+    if feeding_rows:
+        doc.add_heading("附录 C：重点投料风险", level=1)
+        table_feeding = doc.add_table(rows=1, cols=5)
+        table_feeding.style = "Table Grid"
+        for index, header in enumerate(["步骤", "环节", "等级", "原因", "建议措施"]):
+            table_feeding.cell(0, index).text = header
+        _apply_table_layout(table_feeding, (1.8, 2.8, 1.6, 4.6, 4.6))
+        for item in feeding_rows:
+            cells = table_feeding.add_row().cells
+            cells[0].text = item["step"]
+            cells[1].text = item["desc"]
+            cells[2].text = item["level"]
+            cells[3].text = item["reason"]
+            cells[4].text = item["suggestion"]
 
     buffer = io.BytesIO()
     doc.save(buffer)

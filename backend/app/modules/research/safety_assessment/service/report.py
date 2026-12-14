@@ -611,20 +611,33 @@ def _fmt_number(value: Any) -> str:
 
 
 #: 闪点（℃）→ 火灾危险性类别：GB 50160 按闪点划分甲/乙/丙类
-def fire_class_of(flash_point: Any) -> str:
-    """把 SDS 里的闪点转成火灾危险性类别。
+#: 闪点字段里的"没数据"表述（SDS 常见写法）
+_NO_DATA_HINTS = ("无数据", "无资料", "无相关", "未知", "n/a", "na", "not available", "-")
+
+
+def fire_class_of(flash_point: Any, has_sds: bool = True) -> str:
+    """把 SDS 里的闪点转成火灾危险性类别（口径对齐原系统报告）。
 
     甲类：闪点 < 28 ℃；乙类：28 ℃ ≤ 闪点 ≤ 60 ℃；丙类：闪点 > 60 ℃。
-    报告里的「火险分类」「火灾危险性」列要的就是这个结论，但 SDS 只给闪点数值。
+
+    非数值的情况原系统是这么写的，报告评审看惯了这一套，照搬：
+    - 没有 SDS 记录 → 「未上传 SDS」
+    - 有 SDS 但闪点写着"无数据资料" → 「无数据资料」
+    - 有 SDS 且闪点为空（无机盐、水、双氧水等不燃物） → 「不适用」
     """
+    if not has_sds:
+        return "未上传 SDS"
     if flash_point is None:
-        return ""
+        return "不适用"
     text = str(flash_point).strip()
     if not text:
-        return ""
+        return "不适用"
+    lowered = text.lower()
+    if any(hint in lowered for hint in _NO_DATA_HINTS):
+        return "无数据资料"
     numbers = re.findall(r"-?\d+(?:\.\d+)?", text)
     if not numbers:
-        return ""
+        return "无数据资料"
     value = float(numbers[0])
     if "℉" in text or text.upper().endswith("F"):
         value = (value - 32) * 5 / 9
@@ -707,10 +720,11 @@ async def build_context(db: AsyncSession, reaction_id: uuid.UUID) -> dict[str, A
             "equivalents": _fmt_number(m.equivalents),
             "mass": _fmt_number(m.mass),
             "fire_class": fire_class_of(
-                (hazard_props.get((m.cas_number or "").strip()) or {}).get("flash_point")
+                (hazard_props.get((m.cas_number or "").strip()) or {}).get("flash_point"),
+                has_sds=(m.cas_number or "").strip() in hazard_props,
             ),
             "physical_state": str(
-                (hazard_props.get((m.cas_number or "").strip()) or {}).get("physical_state") or ""
+                (hazard_props.get((m.cas_number or "").strip()) or {}).get("physical_state") or "无资料"
             ),
         }
         for index, m in enumerate(materials)
@@ -757,7 +771,7 @@ async def build_context(db: AsyncSession, reaction_id: uuid.UUID) -> dict[str, A
             "ghs": "、".join(h.ghs_codes or []),
             "statements": "、".join(h.hazard_statements or []),
             "flash_point": str((h.physical_properties or {}).get("flash_point") or ""),
-            "fire_class": fire_class_of((h.physical_properties or {}).get("flash_point")),
+            "fire_class": fire_class_of((h.physical_properties or {}).get("flash_point"), has_sds=True),
         }
         for index, h in enumerate(hazards)
     ]

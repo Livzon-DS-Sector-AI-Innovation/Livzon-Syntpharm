@@ -138,13 +138,14 @@ def test_render_formats_bool_and_float() -> None:
         ("60", "乙类"),
         ("61", "丙类"),
         ("120 ℃", "丙类"),
-        (None, ""),
-        ("", ""),
-        ("未提供", ""),
+        # 无闪点数据按原系统口径写「不适用」；非数值文本写「无数据资料」
+        (None, "不适用"),
+        ("", "不适用"),
+        ("未提供", "无数据资料"),
     ],
 )
 def test_fire_class_of(flash_point, expected) -> None:
-    """GB 50160：闪点 <28 甲类、28~60 乙类、>60 丙类。"""
+    """GB 50160：闪点 <28 甲类、28~60 乙类、>60 丙类；缺失按原系统口径写文字。"""
     assert report.fire_class_of(flash_point) == expected
 
 

@@ -285,3 +285,35 @@ def test_thermal_summary_includes_report_page() -> None:
     report_zh.apply_chinese_template(doc, context)
 
     assert table.rows[1].cells[1].text == "第23、25页"
+
+
+# ---------------------------------------------------------- 火险分类口径
+def test_fire_class_marks_missing_sds() -> None:
+    from app.modules.research.safety_assessment.service.report import fire_class_of
+
+    assert fire_class_of(None, has_sds=False) == "未上传 SDS"
+    assert fire_class_of("9.7 °C", has_sds=False) == "未上传 SDS"
+
+
+def test_fire_class_not_applicable_without_flash_point() -> None:
+    """无机盐、水、双氧水这类没闪点的，原系统写「不适用」。"""
+    from app.modules.research.safety_assessment.service.report import fire_class_of
+
+    assert fire_class_of(None, has_sds=True) == "不适用"
+    assert fire_class_of("", has_sds=True) == "不适用"
+
+
+def test_fire_class_no_data_text() -> None:
+    from app.modules.research.safety_assessment.service.report import fire_class_of
+
+    assert fire_class_of("无数据资料", has_sds=True) == "无数据资料"
+    assert fire_class_of("N/A", has_sds=True) == "无数据资料"
+
+
+def test_fire_class_by_flash_point() -> None:
+    from app.modules.research.safety_assessment.service.report import fire_class_of
+
+    assert fire_class_of("9.7 °C", has_sds=True) == "甲类"
+    assert fire_class_of("35 ℃", has_sds=True) == "乙类"
+    assert fire_class_of("120 ℃", has_sds=True) == "丙类"
+    assert fire_class_of("140 ℉", has_sds=True) == "乙类"
