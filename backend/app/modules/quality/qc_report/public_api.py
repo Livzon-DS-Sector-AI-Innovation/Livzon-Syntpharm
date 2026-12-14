@@ -13,11 +13,12 @@ from __future__ import annotations
 
 import logging
 import uuid
+from collections.abc import Sequence
 from dataclasses import dataclass
 from datetime import date, datetime
 from typing import Any
 
-from sqlalchemy import func, insert, or_, select
+from sqlalchemy import Numeric, cast, func, insert, or_, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.modules.quality.qc_report.models import (
@@ -71,6 +72,9 @@ class QcItemBrief:
     internal_text: str | None
     sigma_text: str | None
     is_applicable: bool
+    standard_id: uuid.UUID | None = None
+    is_record_only: bool = False
+    column_group_start: int | None = None
 
 
 @dataclass(frozen=True)
@@ -82,10 +86,27 @@ class QcSeriesRow:
     level: str
 
 
+def batch_no_sort_key() -> tuple[Any, Any]:
+    """批号递增排序键：提取数字段按数值比较，无数字时退化为字符串倒序。
+
+    QS32610070 排在 QS32610069 之后（取最大即「最近」）；
+    CS6261103 不会因为字符串比较而排在 CS62611025 之前。
+    """
+    numeric = cast(
+        func.nullif(func.regexp_replace(QcBatch.batch_no, "[^0-9]", "", "g"), ""),
+        Numeric,
+    )
+    return numeric.desc().nullslast(), QcBatch.batch_no.desc()
+
+
 async def search_products(db: AsyncSession, keyword: str | None = None, limit: int = 20) -> list[QcProductBrief]:
     """检索在册品种，并带上批次数与最近批次。"""
+    # 按批号去重：同一批号在多个标准下各有一行，count(id) 会翻倍
     batch_count = (
-        select(QcBatch.product_id, func.count(QcBatch.id).label("cnt"))
+        select(
+            QcBatch.product_id,
+            func.count(func.distinct(QcBatch.batch_no)).label("cnt"),
+        )
         .where(QcBatch.is_deleted == False)  # noqa: E712
         .group_by(QcBatch.product_id)
         .subquery()
@@ -112,7 +133,7 @@ async def search_products(db: AsyncSession, keyword: str | None = None, limit: i
                     QcBatch.product_id == product.id,
                     QcBatch.is_deleted == False,  # noqa: E712
                 )
-                .order_by(QcBatch.batch_no.desc())
+                .order_by(*batch_no_sort_key())
                 .limit(1)
             )
         ).first()
@@ -143,14 +164,16 @@ async def get_product_brief(db: AsyncSession, product_id: uuid.UUID) -> QcProduc
     ).scalar_one_or_none()
     if product is None:
         return None
+    # 同样按批号去重：一个批号可能在多个标准下各有一行
     count = (
         await db.execute(
-            select(func.count(QcBatch.id)).where(
+            select(func.count(func.distinct(QcBatch.batch_no))).where(
                 QcBatch.product_id == product.id,
                 QcBatch.is_deleted == False,  # noqa: E712
             )
         )
     ).scalar_one()
+    # 最近批次按生产日期倒序：按批号字符串排会把 CS6261103 排在 CS62611025 之后
     last = (
         await db.execute(
             select(QcBatch.batch_no, QcBatch.created_at)
@@ -158,7 +181,7 @@ async def get_product_brief(db: AsyncSession, product_id: uuid.UUID) -> QcProduc
                 QcBatch.product_id == product.id,
                 QcBatch.is_deleted == False,  # noqa: E712
             )
-            .order_by(QcBatch.batch_no.desc())
+            .order_by(*batch_no_sort_key())
             .limit(1)
         )
     ).first()
@@ -175,7 +198,15 @@ async def get_product_brief(db: AsyncSession, product_id: uuid.UUID) -> QcProduc
 
 
 async def list_standards(db: AsyncSession, product_id: uuid.UUID) -> list[QcStandardBrief]:
-    """品种下的标准清单；没有标准时按 quality_standard 兜底返回一条虚拟标准。"""
+    """品种下的标准清单；没有标准时按 quality_standard 兜底返回一条虚拟标准。
+
+    品种本身已删除时直接返回空：否则已删品种的标准会被 CPV 等调用方当成有效页签，
+    出现「页签在、内容空」的空壳。
+    """
+    product = (await db.execute(select(QcProduct).where(QcProduct.id == product_id))).scalar_one_or_none()
+    if product is None or product.is_deleted:
+        return []
+
     rows = (
         (
             await db.execute(
@@ -202,9 +233,6 @@ async def list_standards(db: AsyncSession, product_id: uuid.UUID) -> list[QcStan
             for row in rows
         ]
 
-    product = await db.get(QcProduct, product_id)
-    if product is None:
-        return []
     code = (product.quality_standard or "ChP").strip() or "ChP"
     # 兜底标准 id 必须可复现：同一品种同一代码任何时候都返回同一个 id，
     # 否则前端把 chips 拿到的 id 传给 analysis 会查不到（历史 bug）。
@@ -314,6 +342,11 @@ async def ensure_default_standard(
             "sigma_text": item.sigma_text,
             "is_applicable": True,
             "sort_order": item.sort_order,
+            # CQA 标记一并带过去：否则新建标准后标准级标记为空，
+            # CQA 页会显示「暂无考察项」（覆盖导入后曾出现这个现象）
+            "is_cqa": item.is_cqa,
+            "cqa_name": item.cqa_name,
+            "cqa_order": item.cqa_order or 99,
         }
         for item in items
         if item.id not in linked
@@ -329,13 +362,74 @@ async def ensure_default_standard(
     return QcStandardBrief(id=standard.id, code=code, name=code, version=None, is_default=True)
 
 
+def scope_items(items: Sequence[QcItem], standard_id: uuid.UUID | None) -> list[QcItem]:
+    """按标准归属收窄项目集合——全平台唯一的作用域规则。
+
+    - 传标准：该标准专属项目优先；没有专属才回退品种级通用项目
+    - 不传：品种级通用项目；一个都没有时退回全部
+    任何「取某个标准的项目」都必须走这里，避免出现第二份口径。
+    """
+
+    def _owner(item: QcItem) -> uuid.UUID | None:
+        return getattr(item, "standard_id", None)
+
+    if standard_id is not None:
+        owned = [item for item in items if _owner(item) == standard_id]
+        if owned:
+            return owned
+        return [item for item in items if _owner(item) is None]
+
+    generic = [item for item in items if _owner(item) is None]
+    return generic or list(items)
+
+
+async def list_numeric_item_ids(
+    db: AsyncSession,
+    product_id: uuid.UUID,
+    item_ids: Sequence[uuid.UUID],
+) -> set[uuid.UUID]:
+    """这些项目里「至少有一条记录能解析出数字」的 item_id 集合。
+
+    CPV 用它判断「定量」是否名副其实：标为数值型、值却是缺陷编码或文字的项，
+    不应进趋势图与能力指数；只记录数值、没有合格限值的项（如粒度）仍算定量。
+    走 item_id 索引一次查完，避免逐项 N+1。
+    """
+    if not item_ids:
+        return set()
+    # numeric_value 是导入时解析好的，但历史数据里存在「值是纯数字、字段却没填」的记录
+    # （如 ChP 的粒度：actual_value = 24 / 23.3，numeric_value 为 NULL），
+    # 所以再用正则兜底认一次纯数字文本，避免把这类项目误判成定性
+    numeric_text = QcValue.actual_value.op("~")(r"^\s*-?[0-9]+(\.[0-9]+)?\s*$")
+    rows = (
+        (
+            await db.execute(
+                select(QcValue.item_id)
+                .where(
+                    QcValue.item_id.in_(list(item_ids)),
+                    QcValue.is_deleted == False,  # noqa: E712
+                    or_(QcValue.numeric_value.is_not(None), numeric_text),
+                )
+                .distinct()
+            )
+        )
+        .scalars()
+        .all()
+    )
+    return set(rows)
+
+
 async def list_items(
     db: AsyncSession,
     product_id: uuid.UUID,
     standard_id: uuid.UUID | None = None,
 ) -> list[QcItemBrief]:
-    """标准下的检验项目与三层限值（标准维度优先，读不到回退项目旧列）。"""
-    rows = (
+    """该标准下的检验项目与三层限值。
+
+    项目归属规则（每个标准一套独立项目）：
+    - 该标准有自己的专属项目 → 只返回这些，别的标准的项目不会混进来
+    - 该标准没有专属项目 → 返回品种级通用项目（历史数据，靠标准级标记区分适用性）
+    """
+    all_items: list[QcItem] = list(
         (
             await db.execute(
                 select(QcItem)
@@ -349,6 +443,8 @@ async def list_items(
         .scalars()
         .all()
     )
+
+    rows = scope_items(all_items, standard_id)
 
     limits: dict[uuid.UUID, QcStandardItem] = {}
     if standard_id is not None:
@@ -369,6 +465,11 @@ async def list_items(
     result: list[QcItemBrief] = []
     for item in rows:
         override = limits.get(item.id)
+        # CQA 标记以「标准 × 项目」为准：同品种的 ChP 与 USP 可以有各自的考察项；
+        # 标准下缺记录时回退项目自带标记，保证历史数据行为不变。
+        is_cqa = override.is_cqa if override is not None else item.is_cqa
+        cqa_name = override.cqa_name if override is not None else item.cqa_name
+        cqa_order = (override.cqa_order if override is not None else item.cqa_order) or 99
         result.append(
             QcItemBrief(
                 id=item.id,
@@ -378,14 +479,17 @@ async def list_items(
                 unit=item.unit,
                 sub_label=item.sub_label,
                 sort_order=item.sort_order,
-                is_cqa=item.is_cqa,
-                cqa_name=item.cqa_name,
-                cqa_order=item.cqa_order,
-                cluster=item.cluster,
+                is_cqa=bool(is_cqa),
+                cqa_name=cqa_name,
+                cqa_order=int(cqa_order),
+                cluster=cqa_name,
                 legal_text=(override.legal_text if override and override.legal_text else item.legal_text),
                 internal_text=(override.internal_text if override and override.internal_text else item.internal_text),
                 sigma_text=(override.sigma_text if override and override.sigma_text else item.sigma_text),
                 is_applicable=override.is_applicable if override else True,
+                standard_id=item.standard_id,
+                is_record_only=bool(item.is_record_only),
+                column_group_start=item.column_group_start,
             )
         )
     return result
@@ -460,6 +564,8 @@ async def get_series_by_item(
     db: AsyncSession,
     product_id: uuid.UUID,
     item_ids: list[uuid.UUID],
+    *,
+    standard_id: uuid.UUID | None = None,
     **kwargs: Any,
 ) -> tuple[dict[uuid.UUID, list[QcSeriesRow]], bool]:
     """按项目分组的明细，供 CQA 多子项一次取回。"""
@@ -472,6 +578,11 @@ async def get_series_by_item(
         QcValue.is_deleted == False,  # noqa: E712
         QcValue.item_id.in_(item_ids),
     ]
+    # 批次按标准隔离：CQA 分析只能统计该标准自己的批次
+    effective_standard_id = standard_id or kwargs.get("standard_id")
+    if effective_standard_id is not None:
+        conditions.append(QcBatch.standard_id == effective_standard_id)
+
     batch_from = kwargs.get("batch_from")
     batch_to = kwargs.get("batch_to")
     date_from = kwargs.get("date_from")
@@ -612,13 +723,16 @@ async def assign_cqa_items(
     db: AsyncSession,
     product_id: uuid.UUID,
     item_ids: list[uuid.UUID],
+    standard_id: uuid.UUID,
 ) -> int:
-    """按勾选结果重写该品种的 CQA 标记，返回纳入 CQA 的项目数。
+    """按勾选结果重写**指定标准**下的 CQA 标记，返回纳入 CQA 的项目数。
 
-    勾选的项目一律纳入 CQA，大项由 `resolve_cqa_group` 解析；
-    只有未勾选的项目才会被置为不纳入。
+    CQA 标记落在 `qc_standard_items`（标准 × 项目），同品种不同标准互不影响；
+    勾选即纳入、未勾选即不纳入，大项由 `resolve_cqa_group` 解析。
+    标准下缺项目记录时按项目自带三层文本补建，保证标记有落点。
     """
-    items = (
+    # 只处理该标准自己的项目：拿品种全量会给别的标准的项目也补建标记，污染后续判断
+    all_items = list(
         (
             await db.execute(
                 select(QcItem)
@@ -629,8 +743,23 @@ async def assign_cqa_items(
         .scalars()
         .all()
     )
+    items = scope_items(all_items, standard_id)
     if not items:
         return 0
+
+    rows = (
+        (
+            await db.execute(
+                select(QcStandardItem).where(
+                    QcStandardItem.standard_id == standard_id,
+                    QcStandardItem.is_deleted == False,  # noqa: E712
+                )
+            )
+        )
+        .scalars()
+        .all()
+    )
+    marks = {row.item_id: row for row in rows}
 
     rules = await load_cqa_group_rules(db, product_id)
     selected = set(item_ids)
@@ -638,33 +767,52 @@ async def assign_cqa_items(
     # 未进规则的考察项按名称排在最后，保证顺序稳定
     fallback_groups: dict[str, int] = {}
     for item in items:
+        mark = marks.get(item.id)
+        if mark is None:
+            mark = QcStandardItem(
+                standard_id=standard_id,
+                item_id=item.id,
+                legal_text=item.legal_text,
+                internal_text=item.internal_text,
+                sigma_text=item.sigma_text,
+                is_applicable=True,
+                sort_order=item.sort_order,
+            )
+            db.add(mark)
+            marks[item.id] = mark
+
         if item.id not in selected:
-            item.is_cqa = False
-            item.cqa_name = None
-            item.cluster = None
-            item.cqa_order = 99
+            mark.is_cqa = False
+            mark.cqa_name = None
+            mark.cqa_order = 99
             continue
+
         group_name, order = resolve_cqa_group(item.item_name, item.standard_item_name, rules)
         if order >= 900 and group_name not in fallback_groups:
             fallback_groups[group_name] = 900 + len(fallback_groups)
-        item.is_cqa = True
-        item.cqa_name = group_name
-        item.cluster = group_name
-        item.cqa_order = fallback_groups.get(group_name, order) if order >= 900 else order
+        mark.is_cqa = True
+        mark.cqa_name = group_name
+        mark.cqa_order = fallback_groups.get(group_name, order) if order >= 900 else order
 
     await db.flush()
-    groups = {item.cqa_name for item in items if item.is_cqa and item.cqa_name}
+    groups = {row.cqa_name for row in marks.values() if row.is_cqa and row.cqa_name}
     logger.info(
         "cqa items assigned",
-        extra={"qc_product": str(product_id), "items": len(selected), "groups": len(groups)},
+        extra={
+            "qc_product": str(product_id),
+            "standard": str(standard_id),
+            "items": len(selected),
+            "groups": len(groups),
+        },
     )
-    return sum(1 for item in items if item.is_cqa)
+    return sum(1 for item in items if marks[item.id].is_cqa)
 
 
 __all__ = [
     "QcProductBrief",
     "QcStandardBrief",
     "QcItemBrief",
+    "batch_no_sort_key",
     "QcSeriesRow",
     "search_products",
     "get_product_brief",
@@ -672,6 +820,8 @@ __all__ = [
     "real_standard_ids",
     "ensure_default_standard",
     "list_items",
+    "list_numeric_item_ids",
+    "scope_items",
     "get_series",
     "get_series_by_item",
     "item_limits",
