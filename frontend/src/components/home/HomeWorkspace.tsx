@@ -59,7 +59,7 @@ const REGION_DIVIDER_CLASS = 'border-t border-[var(--border-subtle)] pt-4'
 /** 首页高频动作入口：只收口已存在的新建/录入路由，不新增业务能力 */
 const QUICK_CREATE_ITEMS = [
   { key: 'deviation', label: '新建偏差', path: '/quality/deviation/new' },
-  { key: 'hazard', label: '隐患上报', path: '/safety/hazard-identification/new' },
+  { key: 'hazard', label: '隐患上报', path: '/safety/hazard-ledger' },
   { key: 'meeting', label: '会议台账', path: '/administration/meeting/ledger' },
   { key: 'agent', label: 'AI 对话', path: '/agent' },
 ]
