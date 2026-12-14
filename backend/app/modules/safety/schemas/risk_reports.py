@@ -325,3 +325,27 @@ class DailyRiskReportListApiResponse(BaseModel):
     message: str = "success"
     data: list[DailyRiskReportResponse]
     meta: dict[str, Any] | None = None
+
+
+class HazardRiskOptionListApiResponse(BaseModel):
+    """危险源风险选项列表响应（常规作业报备用）"""
+
+    code: int = 200
+    message: str = "success"
+    data: list[HazardRiskOption]
+    meta: dict[str, Any] | None = None
+
+
+class LedgerQueryParseData(BaseModel):
+    """自然语言筛选条件解析结果"""
+
+    explanation: str | None = None
+    filters: dict[str, Any] = Field(default_factory=dict)
+
+
+class LedgerQueryParseApiResponse(BaseModel):
+    """自然语言筛选条件解析响应"""
+
+    code: int = 200
+    message: str = "success"
+    data: LedgerQueryParseData | None = None

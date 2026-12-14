@@ -43,7 +43,11 @@ type OperationRegulationApiResponse = components['schemas']['OperationRegulation
 type RegulationRevisionApiResponse = components['schemas']['RegulationRevisionApiResponse']
 
 type ScheduledTaskApiResponse = components['schemas']['ScheduledTaskApiResponse']
+type ScheduledTaskLogApiResponse = components['schemas']['ScheduledTaskLogApiResponse']
+type CardPreviewApiResponse = components['schemas']['CardPreviewApiResponse']
 type ScheduledTaskLogListApiResponse = components['schemas']['ScheduledTaskLogListApiResponse']
+type DataSourceOptionListApiResponse = components['schemas']['DataSourceOptionListApiResponse']
+type FeishuChatListApiResponse = components['schemas']['FeishuChatListApiResponse']
 
 type OhHazardMonitorApiResponse = components['schemas']['OhHazardMonitorApiResponse']
 type OhHazardMonitorListApiResponse = components['schemas']['OhHazardMonitorListApiResponse']
@@ -1604,7 +1608,7 @@ export async function toggleScheduledTask(id: string, enabled: boolean, authHead
 }
 
 export async function runScheduledTaskNow(id: string, authHeaders?: Record<string, string>) {
-  return apiFetch<ScheduledTaskApiResponse>(`/api/v1/safety/scheduled-tasks/${id}/run`, {
+  return apiFetch<ScheduledTaskLogApiResponse>(`/api/v1/safety/scheduled-tasks/${id}/run`, {
     method: 'POST',
     headers: authHeaders,
   })
@@ -1618,40 +1622,22 @@ export async function getScheduledTaskLogs(taskId: string, authHeaders?: Record<
 }
 
 export async function getDataSourceOptions(authHeaders?: Record<string, string>) {
-  return safeApiFetch<unknown[]>('/api/v1/safety/scheduled-tasks/data-sources', {
+  return apiFetch<DataSourceOptionListApiResponse>('/api/v1/safety/scheduled-tasks/data-source-options', {
     method: 'GET',
     headers: authHeaders,
   })
 }
 
 export async function getFeishuChats(authHeaders?: Record<string, string>) {
-  return safeApiFetch<unknown[]>('/api/v1/safety/scheduled-tasks/feishu-chats', {
+  return apiFetch<FeishuChatListApiResponse>('/api/v1/safety/scheduled-tasks/feishu-chats', {
     method: 'GET',
     headers: authHeaders,
   })
 }
 
 export async function previewCard(data: Record<string, unknown>, authHeaders?: Record<string, string>) {
-  return apiFetch<ScheduledTaskApiResponse>('/api/v1/safety/scheduled-tasks/preview-card', {
+  return apiFetch<CardPreviewApiResponse>('/api/v1/safety/scheduled-tasks/preview-card', {
     method: 'POST',
-    headers: { ...authHeaders, 'Content-Type': 'application/json' },
-    body: JSON.stringify(data),
-  })
-}
-
-// ============ Hazard Legacy APIs ============
-
-export async function completeRectification(id: string, data: Record<string, unknown>, authHeaders?: Record<string, string>) {
-  return apiFetch<HazardApiResponse>(`/api/v1/safety/hazards/${id}/complete`, {
-    method: 'PUT',
-    headers: { ...authHeaders, 'Content-Type': 'application/json' },
-    body: JSON.stringify(data),
-  })
-}
-
-export async function verifyRectification(id: string, data: Record<string, unknown>, authHeaders?: Record<string, string>) {
-  return apiFetch<HazardApiResponse>(`/api/v1/safety/hazards/${id}/verify`, {
-    method: 'PUT',
     headers: { ...authHeaders, 'Content-Type': 'application/json' },
     body: JSON.stringify(data),
   })

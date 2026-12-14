@@ -32,6 +32,9 @@ from app.modules.safety.schemas import (
     HazardIdentificationUpdate,
     HazardLedgerExportRequest,
     HazardRiskOption,
+    HazardRiskOptionListApiResponse,
+    LedgerQueryParseApiResponse,
+    LedgerQueryParseData,
     RegulationStagesApiResponse,
 )
 from app.modules.safety.service import (
@@ -129,6 +132,7 @@ async def handler(  # noqa: F811
 
 @hazard_identifications_router.get(  # type: ignore[no-redef]
     "/hazard-identifications/risk-options",
+    response_model=HazardRiskOptionListApiResponse,
     summary="获取危险源风险选项（常规作业报备用）",
 )
 async def handler(  # noqa: F811
@@ -143,7 +147,7 @@ async def handler(  # noqa: F811
     service = SafetyService(db)
     skip = (page - 1) * page_size
     items, total = await service.get_hazard_risk_options(department, keyword, skip, page_size)
-    return build_response(
+    return HazardRiskOptionListApiResponse(
         data=[HazardRiskOption.model_validate(i) for i in items],
         meta={"page": page, "page_size": page_size, "total": total},
     )
@@ -348,7 +352,7 @@ async def handler(  # noqa: F811
 
 @hazard_identifications_router.post(  # type: ignore[no-redef]
     "/hazard-identifications/parse-query",
-    response_model=HazardIdentificationApiResponse,
+    response_model=LedgerQueryParseApiResponse,
     summary="AI 解析危险源辨识台账自然语言筛选条件",
 )
 async def handler(  # noqa: F811
@@ -359,7 +363,7 @@ async def handler(  # noqa: F811
     if not data.natural_query:
         return build_response(code=400, message="请提供自然语言查询")
     result = await service.parse_hazard_export_query(data.natural_query)
-    return HazardIdentificationApiResponse(data=result)
+    return LedgerQueryParseApiResponse(data=LedgerQueryParseData.model_validate(result))
 
 
 @hazard_identifications_router.post(  # type: ignore[no-redef]

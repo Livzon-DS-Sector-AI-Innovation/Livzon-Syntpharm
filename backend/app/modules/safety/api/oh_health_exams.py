@@ -11,6 +11,8 @@ from app.core.deps import RequiredUser
 from app.core.exceptions import NotFoundException
 from app.core.response import build_response
 from app.modules.safety.schemas import (
+    AbnormalityRecordItem,
+    ExamResultItem,
     OhHealthExamApiResponse,
     OhHealthExamCreate,
     OhHealthExamListApiResponse,
@@ -166,7 +168,7 @@ async def handler(  # noqa: F811
     summary="添加体检项目",
 )
 async def handler(  # noqa: F811
-    current_user: RequiredUser, exam_id: uuid.UUID, data: dict[str, Any], db: AsyncSession = Depends(get_db)
+    current_user: RequiredUser, exam_id: uuid.UUID, data: ExamResultItem, db: AsyncSession = Depends(get_db)
 ) -> Any:
     """追加体检项目到体检记录"""
     service = OhHealthExamService(db)
@@ -183,7 +185,7 @@ async def handler(  # noqa: F811
     summary="更新体检项目",
 )
 async def handler(  # noqa: F811
-    current_user: RequiredUser, exam_id: uuid.UUID, index: int, data: dict[str, Any], db: AsyncSession = Depends(get_db)
+    current_user: RequiredUser, exam_id: uuid.UUID, index: int, data: ExamResultItem, db: AsyncSession = Depends(get_db)
 ) -> Any:
     """更新指定索引的体检项目"""
     service = OhHealthExamService(db)
@@ -234,7 +236,7 @@ async def handler(  # noqa: F811
     summary="添加体检异常处置记录",
 )
 async def handler(  # noqa: F811
-    current_user: RequiredUser, exam_id: uuid.UUID, data: dict[str, Any], db: AsyncSession = Depends(get_db)
+    current_user: RequiredUser, exam_id: uuid.UUID, data: AbnormalityRecordItem, db: AsyncSession = Depends(get_db)
 ) -> Any:
     """追加异常处置记录到体检"""
     service = OhHealthExamService(db)

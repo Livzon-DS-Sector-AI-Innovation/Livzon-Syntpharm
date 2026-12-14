@@ -30,9 +30,6 @@ import type {
   SyncKnowledgeResponse,
   ParseDocumentResponse,
   DuplicateCheckRequest,
-  DataSourceOption,
-  FeishuChat,
-  HazardRiskOption,
 } from '@/types/safety'
 
 // Response type aliases for safety module
@@ -161,6 +158,17 @@ type HazardIdentificationBatchResponse = Schemas['HazardIdentificationBatchRespo
 type HazardIdentificationStats = Schemas['HazardIdentificationStatsData']
 type HazardLedgerStats = Schemas['HazardIdentificationLedgerStatsData']
 type RegulationStagesResponse = Schemas['RegulationStagesResponse']
+
+type RiskAssessmentItem = Schemas['RiskAssessmentItem']
+type SubmitVerificationRequest = Schemas['SubmitVerificationRequest']
+type DetectionResultItem = Schemas['DetectionResultItem']
+type AbnormalityRecordItem = Schemas['AbnormalityRecordItem']
+type ExamResultItem = Schemas['ExamResultItem']
+type CardPreviewResponse = Schemas['CardPreviewResponse']
+type LedgerQueryParseData = Schemas['LedgerQueryParseData']
+type DataSourceOption = Schemas['DataSourceOption']
+type FeishuChat = Schemas['FeishuChatItem']
+type HazardRiskOption = Schemas['HazardRiskOption']
 
 // ============ SafetyCheck Actions ============
 
@@ -719,9 +727,9 @@ export async function submitHazardIdentification(id: string) {
 export async function runHazardScript(
   id: string,
   scriptNumber: number,
-  aiOutput?: Record<string, unknown>
+  aiOutput?: Schemas['HazardIdentificationRunScript']['ai_output']
 ) {
-  const body: Record<string, unknown> = { script_number: scriptNumber }
+  const body: Schemas['HazardIdentificationRunScript'] = { script_number: scriptNumber }
   if (aiOutput) {
     body.ai_output = aiOutput
   }
@@ -749,7 +757,7 @@ export async function uploadHazardAttachment(id: string, file: File) {
   formData.append('file', file)
   const authHeaders = await getAuthHeaders()
   const response = await safetyApi.uploadHazardAttachment(id, formData, authHeaders)
-  return response as ApiResponse<{ attachment_path: string }>
+  return response as ApiResponse<HazardIdentification>
 }
 
 export async function deleteHazardIdentification(id: string) {
@@ -774,7 +782,7 @@ export async function exportHazardLedgerPdf(
 
 export async function getSafetyEnums() {
   const authHeaders = await getAuthHeaders()
-  return safetyApi.getSafetyEnums(authHeaders) as Promise<ApiResponse<Record<string, unknown>>>
+  return safetyApi.getSafetyEnums(authHeaders) as Promise<ApiResponse<Schemas['SafetyEnumsApiResponse']['data']>>
 }
 
 // ============ OperationRegulation Actions ============
@@ -1109,9 +1117,9 @@ export async function batchParseKnowledgeDocuments(files: File[]) {
 
 // ── 附件上传 ──
 
-export async function uploadKnowledgeAttachment(articleId: string, file: File): Promise<ApiResponse<{ attachment_path: string; attachment_original_name: string }>> {
+export async function uploadKnowledgeAttachment(articleId: string, file: File): Promise<ApiResponse<SafetyKnowledgeArticle>> {
   const authHeaders = await getAuthHeaders()
-  return safetyApi.uploadKnowledgeAttachment(articleId, file, authHeaders) as Promise<ApiResponse<{ attachment_path: string; attachment_original_name: string }>>
+  return safetyApi.uploadKnowledgeAttachment(articleId, file, authHeaders) as Promise<ApiResponse<SafetyKnowledgeArticle>>
 }
 
 // ── 重复检测 ──
@@ -1449,7 +1457,7 @@ export async function cancelEhsChange(id: string): Promise<ApiResponse<EhsChange
 }
 
 // JSON sub-record operations
-export async function addRiskAssessment(id: string, data: Record<string, unknown>): Promise<ApiResponse<EhsChange>> {
+export async function addRiskAssessment(id: string, data: RiskAssessmentItem): Promise<ApiResponse<EhsChange>> {
   const authHeaders = await getAuthHeaders()
   const response = await safetyApi.addRiskAssessment(id, data, authHeaders)
   revalidatePath('/safety/ehs-change')
@@ -1463,14 +1471,14 @@ export async function updateActionItem(id: string, index: number, status: string
   return response as ApiResponse<EhsChange>
 }
 
-export async function updatePSSRChecklist(id: string, data: Record<string, unknown>[] | object[]): Promise<ApiResponse<EhsChange>> {
+export async function updatePSSRChecklist(id: string, data: unknown[]): Promise<ApiResponse<EhsChange>> {
   const authHeaders = await getAuthHeaders()
   const response = await safetyApi.updatePSSRChecklist(id, data, authHeaders)
   revalidatePath('/safety/ehs-change')
   return response as ApiResponse<EhsChange>
 }
 
-export async function submitVerification(id: string, data: Record<string, unknown>): Promise<ApiResponse<EhsChange>> {
+export async function submitVerification(id: string, data: SubmitVerificationRequest): Promise<ApiResponse<EhsChange>> {
   const authHeaders = await getAuthHeaders()
   const response = await safetyApi.submitVerification(id, data, authHeaders)
   revalidatePath('/safety/ehs-change')
@@ -1535,14 +1543,14 @@ export async function verifyMonitor(id: string, data: VerifyMonitorRequest): Pro
 }
 
 // Monitor Sub-records
-export async function addDetectionResult(id: string, data: Record<string, unknown>): Promise<ApiResponse<OhHazardMonitor>> {
+export async function addDetectionResult(id: string, data: DetectionResultItem): Promise<ApiResponse<OhHazardMonitor>> {
   const authHeaders = await getAuthHeaders()
   const res = await safetyApi.addDetectionResult(id, data, authHeaders)
   revalidatePath('/safety/occupational-health')
   return res as unknown as ApiResponse<OhHazardMonitor>
 }
 
-export async function updateDetectionResult(id: string, index: number, data: Record<string, unknown>): Promise<ApiResponse<OhHazardMonitor>> {
+export async function updateDetectionResult(id: string, index: number, data: DetectionResultItem): Promise<ApiResponse<OhHazardMonitor>> {
   const authHeaders = await getAuthHeaders()
   const res = await safetyApi.updateDetectionResult(id, index, data, authHeaders)
   revalidatePath('/safety/occupational-health')
@@ -1556,7 +1564,7 @@ export async function deleteDetectionResult(id: string, index: number): Promise<
   return res as ApiResponse<null>
 }
 
-export async function addMonitorAbnormality(id: string, data: Record<string, unknown>): Promise<ApiResponse<OhHazardMonitor>> {
+export async function addMonitorAbnormality(id: string, data: AbnormalityRecordItem | Record<string, unknown>): Promise<ApiResponse<OhHazardMonitor>> {
   const authHeaders = await getAuthHeaders()
   const res = await safetyApi.addMonitorAbnormality(id, data, authHeaders)
   revalidatePath('/safety/occupational-health')
@@ -1628,14 +1636,14 @@ export async function archiveExam(id: string): Promise<ApiResponse<OhHealthExam>
 }
 
 // Exam Sub-records
-export async function addExamItem(id: string, data: Record<string, unknown>): Promise<ApiResponse<OhHealthExam>> {
+export async function addExamItem(id: string, data: ExamResultItem): Promise<ApiResponse<OhHealthExam>> {
   const authHeaders = await getAuthHeaders()
   const res = await safetyApi.addExamItem(id, data, authHeaders)
   revalidatePath('/safety/occupational-health')
   return res as ApiResponse<OhHealthExam>
 }
 
-export async function updateExamItem(id: string, index: number, data: Record<string, unknown>) {
+export async function updateExamItem(id: string, index: number, data: ExamResultItem) {
   const authHeaders = await getAuthHeaders()
   const res = await safetyApi.updateExamItem(id, index, data, authHeaders)
   revalidatePath('/safety/occupational-health')
@@ -1656,7 +1664,7 @@ export async function setExamConclusion(id: string, conclusion: string, remarks?
   return res as ApiResponse<OhHealthExam>
 }
 
-export async function addExamAbnormality(id: string, data: Record<string, unknown>) {
+export async function addExamAbnormality(id: string, data: AbnormalityRecordItem | Record<string, unknown>) {
   const authHeaders = await getAuthHeaders()
   const res = await safetyApi.addExamAbnormality(id, data, authHeaders)
   revalidatePath('/safety/occupational-health')
@@ -1674,10 +1682,10 @@ export async function updateExamAbnormalityStatus(id: string, index: number, sta
 
 export async function parseSpecialOpsExportQuery(query: string) {
   const authHeaders = await getAuthHeaders()
-  return safetyApi.parseSpecialOpsExportQuery(query, authHeaders) as Promise<ApiResponse<{ explanation?: string; filters?: Record<string, unknown> }>>
+  return safetyApi.parseSpecialOpsExportQuery(query, authHeaders) as Promise<ApiResponse<LedgerQueryParseData>>
 }
 
-export async function exportSpecialOpsLedger(filters: Record<string, unknown>): Promise<Blob> {
+export async function exportSpecialOpsLedger(filters: Schemas['LedgerExportRequest']): Promise<Blob> {
   return safetyApi.exportSpecialOpsLedger(filters) as Promise<Blob>
 }
 
@@ -1749,7 +1757,7 @@ export async function toggleScheduledTask(id: string, enabled: boolean) {
 
 export async function runScheduledTaskNow(id: string) {
   const authHeaders = await getAuthHeaders()
-  return safetyApi.runScheduledTaskNow(id, authHeaders) as Promise<ApiResponse<Record<string, unknown>>>
+  return safetyApi.runScheduledTaskNow(id, authHeaders) as Promise<ApiResponse<ScheduledTaskLog>>
 }
 
 export async function getScheduledTaskLogs(taskId: string) {
@@ -1769,21 +1777,6 @@ export async function getFeishuChats() {
 
 export async function previewCard(data: components['schemas']['CardPreviewRequest']) {
   const authHeaders = await getAuthHeaders()
-  return safetyApi.previewCard(data, authHeaders) as Promise<ApiResponse<Record<string, unknown>>>
+  return safetyApi.previewCard(data, authHeaders) as Promise<ApiResponse<CardPreviewResponse>>
 }
 
-// ============ Hazard Legacy Actions ============
-
-export async function completeRectification(id: string, data?: Record<string, unknown>) {
-  const authHeaders = await getAuthHeaders()
-  const response = await safetyApi.completeRectification(id, data || {}, authHeaders)
-  revalidatePath('/safety/hazard-ledger')
-  return response as unknown as ApiResponse<HazardReport>
-}
-
-export async function verifyRectification(id: string, data: Record<string, unknown>) {
-  const authHeaders = await getAuthHeaders()
-  const response = await safetyApi.verifyRectification(id, data, authHeaders)
-  revalidatePath('/safety/hazard-ledger')
-  return response as unknown as ApiResponse<HazardReport>
-}

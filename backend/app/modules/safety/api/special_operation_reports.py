@@ -13,6 +13,8 @@ from app.core.deps import RequiredUser
 from app.core.exceptions import NotFoundException
 from app.modules.safety.schemas import (
     LedgerExportRequest,
+    LedgerQueryParseApiResponse,
+    LedgerQueryParseData,
     SetCriticalRequest,
     SpecialOperationLedgerStats,
     SpecialOperationLedgerStatsApiResponse,
@@ -268,7 +270,7 @@ async def handler(  # noqa: F811
 
 @special_operation_reports_router.post(  # type: ignore[no-redef]
     "/special-operation-ledger/parse-query",
-    response_model=SpecialOperationReportApiResponse,
+    response_model=LedgerQueryParseApiResponse,
     summary="AI 解析自然语言筛选条件",
 )
 async def handler(  # noqa: F811
@@ -279,7 +281,7 @@ async def handler(  # noqa: F811
     if not data.natural_query:
         raise ValueError("请提供自然语言查询")
     result = await service.parse_natural_query(data.natural_query)
-    return SpecialOperationReportApiResponse(data=result)
+    return LedgerQueryParseApiResponse(data=LedgerQueryParseData.model_validate(result))
 
 
 @special_operation_reports_router.post(  # type: ignore[no-redef]

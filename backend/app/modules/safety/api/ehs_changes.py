@@ -17,6 +17,9 @@ from app.modules.safety.schemas import (
     EhsChangeListApiResponse,
     EhsChangeResponse,
     EhsChangeUpdate,
+    PSSRChecklistItem,
+    RiskAssessmentItem,
+    SubmitVerificationRequest,
 )
 from app.modules.safety.service import (
     EhsChangeService,
@@ -240,7 +243,7 @@ async def handler(  # noqa: F811
     summary="添加风险评估记录",
 )
 async def handler(  # noqa: F811
-    current_user: RequiredUser, change_id: uuid.UUID, data: dict[str, Any], db: AsyncSession = Depends(get_db)
+    current_user: RequiredUser, change_id: uuid.UUID, data: RiskAssessmentItem, db: AsyncSession = Depends(get_db)
 ) -> Any:
     """追加风险评估记录到变更"""
     service = EhsChangeService(db)
@@ -278,7 +281,7 @@ async def handler(  # noqa: F811
     summary="更新PSSR检查清单",
 )
 async def handler(  # noqa: F811
-    current_user: RequiredUser, change_id: uuid.UUID, data: list[dict[str, Any]], db: AsyncSession = Depends(get_db)
+    current_user: RequiredUser, change_id: uuid.UUID, data: list[PSSRChecklistItem], db: AsyncSession = Depends(get_db)
 ) -> Any:
     """更新PSSR检查清单"""
     service = EhsChangeService(db)
@@ -295,7 +298,10 @@ async def handler(  # noqa: F811
     summary="提交变更验证数据",
 )
 async def handler(  # noqa: F811
-    current_user: RequiredUser, change_id: uuid.UUID, data: dict[str, Any], db: AsyncSession = Depends(get_db)
+    current_user: RequiredUser,
+    change_id: uuid.UUID,
+    data: SubmitVerificationRequest,
+    db: AsyncSession = Depends(get_db),
 ) -> Any:
     """提交变更验证数据"""
     service = EhsChangeService(db)

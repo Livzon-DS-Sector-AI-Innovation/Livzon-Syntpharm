@@ -9,6 +9,8 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.core.database import get_db
 from app.core.deps import RequiredUser
 from app.modules.safety.schemas import (
+    AbnormalityRecordItem,
+    DetectionResultItem,
     OhHazardMonitorApiResponse,
     OhHazardMonitorCreate,
     OhHazardMonitorListApiResponse,
@@ -174,7 +176,7 @@ async def handler(  # noqa: F811
     summary="添加检测结果",
 )
 async def handler(  # noqa: F811
-    current_user: RequiredUser, monitor_id: uuid.UUID, data: dict[str, Any], db: AsyncSession = Depends(get_db)
+    current_user: RequiredUser, monitor_id: uuid.UUID, data: DetectionResultItem, db: AsyncSession = Depends(get_db)
 ) -> Any:
     """追加检测结果到监测记录"""
     service = OhHazardMonitorService(db)
@@ -194,7 +196,7 @@ async def handler(  # noqa: F811
     current_user: RequiredUser,
     monitor_id: uuid.UUID,
     index: int,
-    data: dict[str, Any],
+    data: DetectionResultItem,
     db: AsyncSession = Depends(get_db),
 ) -> Any:
     """更新指定索引的检测结果"""
@@ -229,7 +231,7 @@ async def handler(  # noqa: F811
     summary="添加异常处置记录",
 )
 async def handler(  # noqa: F811
-    current_user: RequiredUser, monitor_id: uuid.UUID, data: dict[str, Any], db: AsyncSession = Depends(get_db)
+    current_user: RequiredUser, monitor_id: uuid.UUID, data: AbnormalityRecordItem, db: AsyncSession = Depends(get_db)
 ) -> Any:
     """追加异常处置记录到监测"""
     service = OhHazardMonitorService(db)

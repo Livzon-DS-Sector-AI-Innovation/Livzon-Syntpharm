@@ -25028,9 +25028,7 @@
           "content": {
             "application/json": {
               "schema": {
-                "type": "object",
-                "additionalProperties": true,
-                "title": "Data"
+                "$ref": "#/components/schemas/RiskAssessmentItem"
               }
             }
           }
@@ -25182,8 +25180,7 @@
               "schema": {
                 "type": "array",
                 "items": {
-                  "type": "object",
-                  "additionalProperties": true
+                  "$ref": "#/components/schemas/PSSRChecklistItem"
                 },
                 "title": "Data"
               }
@@ -25255,9 +25252,7 @@
           "content": {
             "application/json": {
               "schema": {
-                "type": "object",
-                "additionalProperties": true,
-                "title": "Data"
+                "$ref": "#/components/schemas/SubmitVerificationRequest"
               }
             }
           }
@@ -26091,7 +26086,7 @@
             "content": {
               "application/json; charset=utf-8": {
                 "schema": {
-                  "title": "Response Handler Api V1 Safety Hazard Identifications Risk Options Get"
+                  "$ref": "#/components/schemas/HazardRiskOptionListApiResponse"
                 }
               }
             }
@@ -26727,7 +26722,7 @@
             "content": {
               "application/json; charset=utf-8": {
                 "schema": {
-                  "$ref": "#/components/schemas/HazardIdentificationApiResponse"
+                  "$ref": "#/components/schemas/LedgerQueryParseApiResponse"
                 }
               }
             }
@@ -30491,9 +30486,7 @@
           "content": {
             "application/json": {
               "schema": {
-                "type": "object",
-                "additionalProperties": true,
-                "title": "Data"
+                "$ref": "#/components/schemas/DetectionResultItem"
               }
             }
           }
@@ -30572,9 +30565,7 @@
           "content": {
             "application/json": {
               "schema": {
-                "type": "object",
-                "additionalProperties": true,
-                "title": "Data"
+                "$ref": "#/components/schemas/DetectionResultItem"
               }
             }
           }
@@ -30711,9 +30702,7 @@
           "content": {
             "application/json": {
               "schema": {
-                "type": "object",
-                "additionalProperties": true,
-                "title": "Data"
+                "$ref": "#/components/schemas/AbnormalityRecordItem"
               }
             }
           }
@@ -31424,9 +31413,7 @@
           "content": {
             "application/json": {
               "schema": {
-                "type": "object",
-                "additionalProperties": true,
-                "title": "Data"
+                "$ref": "#/components/schemas/ExamResultItem"
               }
             }
           }
@@ -31505,9 +31492,7 @@
           "content": {
             "application/json": {
               "schema": {
-                "type": "object",
-                "additionalProperties": true,
-                "title": "Data"
+                "$ref": "#/components/schemas/ExamResultItem"
               }
             }
           }
@@ -31714,9 +31699,7 @@
           "content": {
             "application/json": {
               "schema": {
-                "type": "object",
-                "additionalProperties": true,
-                "title": "Data"
+                "$ref": "#/components/schemas/AbnormalityRecordItem"
               }
             }
           }
@@ -34284,7 +34267,7 @@
             "content": {
               "application/json; charset=utf-8": {
                 "schema": {
-                  "$ref": "#/components/schemas/ScheduledTaskApiResponse"
+                  "$ref": "#/components/schemas/DataSourceOptionListApiResponse"
                 }
               }
             }
@@ -34344,7 +34327,7 @@
             "content": {
               "application/json; charset=utf-8": {
                 "schema": {
-                  "$ref": "#/components/schemas/ScheduledTaskApiResponse"
+                  "$ref": "#/components/schemas/CardPreviewApiResponse"
                 }
               }
             }
@@ -34394,7 +34377,7 @@
             "content": {
               "application/json; charset=utf-8": {
                 "schema": {
-                  "$ref": "#/components/schemas/ScheduledTaskApiResponse"
+                  "$ref": "#/components/schemas/FeishuChatListApiResponse"
                 }
               }
             }
@@ -34874,7 +34857,7 @@
             "content": {
               "application/json; charset=utf-8": {
                 "schema": {
-                  "$ref": "#/components/schemas/ScheduledTaskApiResponse"
+                  "$ref": "#/components/schemas/ScheduledTaskLogApiResponse"
                 }
               }
             }
@@ -36002,7 +35985,7 @@
             "content": {
               "application/json; charset=utf-8": {
                 "schema": {
-                  "$ref": "#/components/schemas/SpecialOperationReportApiResponse"
+                  "$ref": "#/components/schemas/LedgerQueryParseApiResponse"
                 }
               }
             }
@@ -98136,6 +98119,88 @@
         "title": "AIWorkflowConfigUpdate",
         "description": "\u66f4\u65b0 AI \u5de5\u4f5c\u6d41\u914d\u7f6e"
       },
+      "AbnormalityRecordItem": {
+        "properties": {
+          "abnormality_desc": {
+            "type": "string",
+            "title": "Abnormality Desc",
+            "description": "\u5f02\u5e38\u63cf\u8ff0"
+          },
+          "corrective_action": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Corrective Action",
+            "description": "\u7ea0\u6b63\u63aa\u65bd"
+          },
+          "responsible_person": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 100
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Responsible Person",
+            "description": "\u8d23\u4efb\u4eba"
+          },
+          "deadline": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Deadline",
+            "description": "\u622a\u6b62\u65e5\u671f"
+          },
+          "status": {
+            "type": "string",
+            "title": "Status",
+            "description": "\u72b6\u6001: open/investigating/corrected/closed",
+            "default": "open"
+          },
+          "completed_at": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Completed At",
+            "description": "\u5b8c\u6210\u65f6\u95f4"
+          },
+          "remarks": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Remarks",
+            "description": "\u5907\u6ce8"
+          }
+        },
+        "type": "object",
+        "required": [
+          "abnormality_desc"
+        ],
+        "title": "AbnormalityRecordItem",
+        "description": "\u5f02\u5e38\u5904\u7f6e\u8bb0\u5f55"
+      },
       "AccessEventCreate": {
         "properties": {
           "event_type": {
@@ -109189,6 +109254,33 @@
         "title": "CapaWorkflowStatus",
         "description": "CAPA \u5de5\u4f5c\u6d41\u72b6\u6001"
       },
+      "CardPreviewApiResponse": {
+        "properties": {
+          "code": {
+            "type": "integer",
+            "title": "Code",
+            "default": 200
+          },
+          "message": {
+            "type": "string",
+            "title": "Message",
+            "default": "success"
+          },
+          "data": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/CardPreviewResponse"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "type": "object",
+        "title": "CardPreviewApiResponse",
+        "description": "\u5361\u7247\u9884\u89c8\u54cd\u5e94\u5305\u88c5"
+      },
       "CardPreviewRequest": {
         "properties": {
           "data_sources": {
@@ -109217,6 +109309,35 @@
         ],
         "title": "CardPreviewRequest",
         "description": "\u5361\u7247\u9884\u89c8\u8bf7\u6c42"
+      },
+      "CardPreviewResponse": {
+        "properties": {
+          "card_json": {
+            "type": "string",
+            "title": "Card Json",
+            "description": "\u98de\u4e66\u5361\u7247 JSON"
+          },
+          "markdown_preview": {
+            "type": "string",
+            "title": "Markdown Preview",
+            "description": "\u6e32\u67d3\u540e\u7684 Markdown \u9884\u89c8"
+          },
+          "variables": {
+            "additionalProperties": {
+              "type": "string"
+            },
+            "type": "object",
+            "title": "Variables",
+            "description": "\u89e3\u6790\u540e\u7684\u53d8\u91cf\u503c"
+          }
+        },
+        "type": "object",
+        "required": [
+          "card_json",
+          "markdown_preview"
+        ],
+        "title": "CardPreviewResponse",
+        "description": "\u5361\u7247\u9884\u89c8\u54cd\u5e94"
       },
       "CertificateCreate": {
         "properties": {
@@ -123116,6 +123237,72 @@
         "title": "DataSourceItem",
         "description": "\u6570\u636e\u6765\u6e90\u914d\u7f6e\u9879"
       },
+      "DataSourceOption": {
+        "properties": {
+          "key": {
+            "type": "string",
+            "title": "Key",
+            "description": "\u6570\u636e\u6e90\u6807\u8bc6"
+          },
+          "label": {
+            "type": "string",
+            "title": "Label",
+            "description": "\u6570\u636e\u6e90\u663e\u793a\u540d"
+          },
+          "description": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Description",
+            "description": "\u6570\u636e\u6e90\u8bf4\u660e"
+          },
+          "default_enabled": {
+            "type": "boolean",
+            "title": "Default Enabled",
+            "description": "\u65b0\u5efa\u4efb\u52a1\u65f6\u9ed8\u8ba4\u662f\u5426\u52fe\u9009",
+            "default": false
+          }
+        },
+        "type": "object",
+        "required": [
+          "key",
+          "label"
+        ],
+        "title": "DataSourceOption",
+        "description": "\u53ef\u7528\u6570\u636e\u6765\u6e90\u9009\u9879"
+      },
+      "DataSourceOptionListApiResponse": {
+        "properties": {
+          "code": {
+            "type": "integer",
+            "title": "Code",
+            "default": 200
+          },
+          "message": {
+            "type": "string",
+            "title": "Message",
+            "default": "success"
+          },
+          "data": {
+            "items": {
+              "$ref": "#/components/schemas/DataSourceOption"
+            },
+            "type": "array",
+            "title": "Data"
+          }
+        },
+        "type": "object",
+        "required": [
+          "data"
+        ],
+        "title": "DataSourceOptionListApiResponse",
+        "description": "\u6570\u636e\u6765\u6e90\u9009\u9879\u5217\u8868\u54cd\u5e94"
+      },
       "DbColumnItem": {
         "properties": {
           "ordinal": {
@@ -125265,6 +125452,93 @@
         "type": "object",
         "title": "DetectedProblem",
         "description": "\u672c\u6b21\u6821\u9a8c\u68c0\u51fa\u7684\u95ee\u9898\n\n\u6765\u81ea\u5185\u5b58\u4e2d\u7684\u68c0\u6d4b\u7ed3\u679c\uff0c\u5c1a\u672a\u843d\u5e93\uff1b\u5b57\u6bb5\u968f\u6765\u6e90\uff08\u67e5\u91cd / AI \u51b2\u7a81 / AI \u5408\u89c4\uff09\u800c\u5b9a\u3002"
+      },
+      "DetectionResultItem": {
+        "properties": {
+          "factor_name": {
+            "type": "string",
+            "title": "Factor Name",
+            "description": "\u5371\u5bb3\u56e0\u7d20\u540d\u79f0"
+          },
+          "factor_category": {
+            "type": "string",
+            "title": "Factor Category",
+            "description": "\u5371\u5bb3\u56e0\u7d20\u7c7b\u522b: dust/chemical/physical"
+          },
+          "detection_value": {
+            "type": "number",
+            "title": "Detection Value",
+            "description": "\u68c0\u6d4b\u503c"
+          },
+          "unit": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Unit",
+            "description": "\u5355\u4f4d\uff08mg/m\u00b3, dB(A), \u00b0C \u7b49\uff09"
+          },
+          "oel_limit": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Oel Limit",
+            "description": "\u804c\u4e1a\u63a5\u89e6\u9650\u503c\uff08OEL\uff09"
+          },
+          "compliance_status": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Compliance Status",
+            "description": "\u5408\u89c4\u72b6\u6001: compliant/exceeding/marginal"
+          },
+          "sampling_method": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Sampling Method",
+            "description": "\u91c7\u6837\u65b9\u6cd5"
+          },
+          "standard_ref": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Standard Ref",
+            "description": "\u6807\u51c6\u53c2\u8003"
+          }
+        },
+        "type": "object",
+        "required": [
+          "factor_name",
+          "factor_category",
+          "detection_value"
+        ],
+        "title": "DetectionResultItem",
+        "description": "\u68c0\u6d4b\u7ed3\u679c\u8bb0\u5f55"
       },
       "DirectoryDepartmentNode": {
         "properties": {
@@ -135682,6 +135956,81 @@
         "type": "object",
         "title": "ExamExportRequest"
       },
+      "ExamResultItem": {
+        "properties": {
+          "item_name": {
+            "type": "string",
+            "title": "Item Name",
+            "description": "\u68c0\u67e5\u9879\u76ee\u540d\u79f0"
+          },
+          "category": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Category",
+            "description": "\u9879\u76ee\u7c7b\u522b"
+          },
+          "result": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Result",
+            "description": "\u68c0\u67e5\u7ed3\u679c"
+          },
+          "reference_range": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reference Range",
+            "description": "\u53c2\u8003\u8303\u56f4"
+          },
+          "is_abnormal": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Is Abnormal",
+            "description": "\u662f\u5426\u5f02\u5e38"
+          },
+          "remarks": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Remarks",
+            "description": "\u5907\u6ce8"
+          }
+        },
+        "type": "object",
+        "required": [
+          "item_name"
+        ],
+        "title": "ExamResultItem",
+        "description": "\u4f53\u68c0\u9879\u76ee\u7ed3\u679c"
+      },
       "ExecutionConfirm": {
         "properties": {
           "qaConfirmer": {
@@ -137946,6 +138295,52 @@
         ],
         "title": "FeishuBindRequest",
         "description": "\u7ed1\u5b9a\u98de\u4e66\u7528\u6237\uff1a\u628a\u5e93\u91cc\u5df2\u5b58\u5728\u7684\u98de\u4e66\u7528\u6237\u8bb0\u5f55\u5408\u5e76\u8fdb\u76ee\u6807\u8d26\u53f7\u3002"
+      },
+      "FeishuChatItem": {
+        "properties": {
+          "chat_id": {
+            "type": "string",
+            "title": "Chat Id"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          }
+        },
+        "type": "object",
+        "required": [
+          "chat_id",
+          "name"
+        ],
+        "title": "FeishuChatItem",
+        "description": "\u98de\u4e66\u7fa4\u804a\u9009\u9879"
+      },
+      "FeishuChatListApiResponse": {
+        "properties": {
+          "code": {
+            "type": "integer",
+            "title": "Code",
+            "default": 200
+          },
+          "message": {
+            "type": "string",
+            "title": "Message",
+            "default": "success"
+          },
+          "data": {
+            "items": {
+              "$ref": "#/components/schemas/FeishuChatItem"
+            },
+            "type": "array",
+            "title": "Data"
+          }
+        },
+        "type": "object",
+        "required": [
+          "data"
+        ],
+        "title": "FeishuChatListApiResponse",
+        "description": "\u98de\u4e66\u7fa4\u804a\u5217\u8868\u54cd\u5e94"
       },
       "FeishuConfigApiResponse": {
         "properties": {
@@ -143474,6 +143869,179 @@
         "type": "object",
         "title": "HazardReportUpdate",
         "description": "\u66f4\u65b0\u9690\u60a3\u62a5\u544a"
+      },
+      "HazardRiskOption": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "hazard_id_no": {
+            "type": "string",
+            "title": "Hazard Id No"
+          },
+          "department": {
+            "type": "string",
+            "title": "Department"
+          },
+          "position": {
+            "type": "string",
+            "title": "Position"
+          },
+          "production_step": {
+            "type": "string",
+            "title": "Production Step"
+          },
+          "specific_activity": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Specific Activity"
+          },
+          "inherent_risk_level": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Inherent Risk Level"
+          },
+          "inherent_risk_label": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Inherent Risk Label"
+          },
+          "hazard_type": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Hazard Type"
+          },
+          "possible_accident": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Possible Accident"
+          },
+          "existing_engineering_controls": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Existing Engineering Controls"
+          },
+          "existing_management_controls": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Existing Management Controls"
+          },
+          "existing_ppe": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Existing Ppe"
+          },
+          "existing_emergency_measures": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Existing Emergency Measures"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "hazard_id_no",
+          "department",
+          "position",
+          "production_step"
+        ],
+        "title": "HazardRiskOption",
+        "description": "\u5371\u9669\u6e90\u98ce\u9669\u9009\u9879 \u2014 \u4f9b\u5e38\u89c4\u4f5c\u4e1a\u62a5\u5907\u9009\u62e9\u5173\u8054\u5371\u9669\u6e90"
+      },
+      "HazardRiskOptionListApiResponse": {
+        "properties": {
+          "code": {
+            "type": "integer",
+            "title": "Code",
+            "default": 200
+          },
+          "message": {
+            "type": "string",
+            "title": "Message",
+            "default": "success"
+          },
+          "data": {
+            "items": {
+              "$ref": "#/components/schemas/HazardRiskOption"
+            },
+            "type": "array",
+            "title": "Data"
+          },
+          "meta": {
+            "anyOf": [
+              {
+                "additionalProperties": true,
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Meta"
+          }
+        },
+        "type": "object",
+        "required": [
+          "data"
+        ],
+        "title": "HazardRiskOptionListApiResponse",
+        "description": "\u5371\u9669\u6e90\u98ce\u9669\u9009\u9879\u5217\u8868\u54cd\u5e94\uff08\u5e38\u89c4\u4f5c\u4e1a\u62a5\u5907\u7528\uff09"
       },
       "HazardStatsApiResponse": {
         "properties": {
@@ -154684,6 +155252,56 @@
         ],
         "title": "LedgerOptionsApiResponse"
       },
+      "LedgerQueryParseApiResponse": {
+        "properties": {
+          "code": {
+            "type": "integer",
+            "title": "Code",
+            "default": 200
+          },
+          "message": {
+            "type": "string",
+            "title": "Message",
+            "default": "success"
+          },
+          "data": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/LedgerQueryParseData"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "type": "object",
+        "title": "LedgerQueryParseApiResponse",
+        "description": "\u81ea\u7136\u8bed\u8a00\u7b5b\u9009\u6761\u4ef6\u89e3\u6790\u54cd\u5e94"
+      },
+      "LedgerQueryParseData": {
+        "properties": {
+          "explanation": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Explanation"
+          },
+          "filters": {
+            "additionalProperties": true,
+            "type": "object",
+            "title": "Filters"
+          }
+        },
+        "type": "object",
+        "title": "LedgerQueryParseData",
+        "description": "\u81ea\u7136\u8bed\u8a00\u7b5b\u9009\u6761\u4ef6\u89e3\u6790\u7ed3\u679c"
+      },
       "LedgerStatisticsApiResponse": {
         "properties": {
           "code": {
@@ -162310,6 +162928,64 @@
           "updated_at"
         ],
         "title": "OverseasApprovalResponse"
+      },
+      "PSSRChecklistItem": {
+        "properties": {
+          "item": {
+            "type": "string",
+            "title": "Item",
+            "description": "\u68c0\u67e5\u9879"
+          },
+          "result": {
+            "type": "string",
+            "title": "Result",
+            "description": "\u7ed3\u679c: pass/fail/na",
+            "default": "na"
+          },
+          "checked_by": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 100
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Checked By",
+            "description": "\u68c0\u67e5\u4eba"
+          },
+          "checked_at": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Checked At",
+            "description": "\u68c0\u67e5\u65f6\u95f4"
+          },
+          "remarks": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Remarks",
+            "description": "\u5907\u6ce8"
+          }
+        },
+        "type": "object",
+        "required": [
+          "item"
+        ],
+        "title": "PSSRChecklistItem",
+        "description": "PSSR\u68c0\u67e5\u9879"
       },
       "PackagingMaterialListResponse": {
         "properties": {
@@ -181783,6 +182459,122 @@
         "title": "RevisionType",
         "description": "\u4fee\u8ba2\u7c7b\u578b\u679a\u4e3e"
       },
+      "RiskAssessmentItem": {
+        "properties": {
+          "method": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Method",
+            "description": "\u8bc4\u4f30\u65b9\u6cd5\uff08LEC/LS/JHA/HAZOP\u7b49\uff09"
+          },
+          "severity": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Severity",
+            "description": "\u4e25\u91cd\u6027"
+          },
+          "likelihood": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Likelihood",
+            "description": "\u53ef\u80fd\u6027"
+          },
+          "risk_level": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Risk Level",
+            "description": "\u98ce\u9669\u7b49\u7ea7"
+          },
+          "description": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Description",
+            "description": "\u98ce\u9669\u63cf\u8ff0"
+          },
+          "control_measures": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Control Measures",
+            "description": "\u63a7\u5236\u63aa\u65bd"
+          },
+          "assessed_by": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 100
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Assessed By",
+            "description": "\u8bc4\u4f30\u4eba"
+          },
+          "assessed_date": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Assessed Date",
+            "description": "\u8bc4\u4f30\u65e5\u671f"
+          },
+          "participants": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Participants",
+            "description": "\u53c2\u4e0e\u4eba\u5458"
+          }
+        },
+        "type": "object",
+        "title": "RiskAssessmentItem",
+        "description": "\u98ce\u9669\u8bc4\u4f30\u8bb0\u5f55"
+      },
       "RiskGradeThreshold": {
         "properties": {
           "grade": {
@@ -186452,6 +187244,33 @@
         ],
         "title": "ScheduledTaskListApiResponse",
         "description": "Scheduled task list response wrapper"
+      },
+      "ScheduledTaskLogApiResponse": {
+        "properties": {
+          "code": {
+            "type": "integer",
+            "title": "Code",
+            "default": 200
+          },
+          "message": {
+            "type": "string",
+            "title": "Message",
+            "default": "success"
+          },
+          "data": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ScheduledTaskLogResponse"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "type": "object",
+        "title": "ScheduledTaskLogApiResponse",
+        "description": "Single scheduled task log response wrapper"
       },
       "ScheduledTaskLogListApiResponse": {
         "properties": {
@@ -194627,6 +195446,74 @@
         },
         "type": "object",
         "title": "SubmitOcrTaskResultRequest"
+      },
+      "SubmitVerificationRequest": {
+        "properties": {
+          "expected_effect_achieved": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Expected Effect Achieved",
+            "description": "\u9884\u671f\u6548\u679c\u662f\u5426\u8fbe\u6210"
+          },
+          "comments": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Comments",
+            "description": "\u9a8c\u8bc1\u610f\u89c1"
+          },
+          "psi_updated": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Psi Updated",
+            "description": "\u5de5\u827a\u5b89\u5168\u4fe1\u606f\u662f\u5426\u5df2\u66f4\u65b0"
+          },
+          "documents_updated": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Documents Updated",
+            "description": "\u76f8\u5173\u6587\u4ef6\u662f\u5426\u5df2\u66f4\u65b0"
+          },
+          "accepted_by": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 100
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Accepted By",
+            "description": "\u9a8c\u6536\u4eba"
+          }
+        },
+        "type": "object",
+        "title": "SubmitVerificationRequest",
+        "description": "\u63d0\u4ea4\u9a8c\u8bc1\u6570\u636e\u8bf7\u6c42"
       },
       "SupplierImportResponse": {
         "properties": {

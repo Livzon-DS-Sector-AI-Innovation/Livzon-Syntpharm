@@ -21,16 +21,9 @@ export type ScheduledTaskFormData = Omit<Schemas['ScheduledTaskCreate'], 'header
   data_sources?: DataSourceItem[]
 }
 
-export interface DataSourceOption {
-  key: string
-  label: string
-  default_enabled: boolean
-}
+export type DataSourceOption = Schemas['DataSourceOption']
 
-export interface FeishuChat {
-  chat_id: string
-  name: string
-}
+export type FeishuChat = Schemas['FeishuChatItem']
 
 export type CardPreviewRequest = Omit<Schemas['CardPreviewRequest'], 'header_color' | 'data_sources'> & {
   header_color: HeaderColor

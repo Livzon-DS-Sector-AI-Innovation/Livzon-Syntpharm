@@ -53,22 +53,9 @@ export type SpecialOperationLedgerStats = {
 }
 
 /**
- * 危险源选项。后端该接口尚未声明 response_model，契约暂未进入 OpenAPI；
- * Commit 3 补齐后端模型后改为生成类型。
+ * 危险源选项（契约来自 OpenAPI 生成类型）。
  */
-export interface HazardRiskOption {
-  id: string
-  hazard_id_no: string
-  department: string
-  position: string
-  specific_activity: string
-  inherent_risk_level: string
-  inherent_risk_label: string
-  existing_engineering_controls?: string
-  existing_management_controls?: string
-  existing_ppe?: string
-  existing_emergency_measures?: string
-}
+export type HazardRiskOption = Schemas['HazardRiskOption']
 
 export type DailyRiskReport = Schemas['DailyRiskReportResponse']
 
