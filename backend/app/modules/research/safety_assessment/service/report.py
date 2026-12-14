@@ -898,6 +898,12 @@ async def build_context(db: AsyncSession, reaction_id: uuid.UUID) -> dict[str, A
     # 中文母本需要的槽位文案（项目介绍、易制毒辨识、热评估导语…）由已有数据即时拼
     # 判据句要按温度关系表述，直接给原始参数；页码用于表4「评估报告页码」列
     context["thermal_raw_params"] = params or {}
+    # 五项等级现算一份：评估运行的快照可能没有 indicators（旧数据），
+    # 判据句不能因此写成「工艺危险度 —」
+    live_grading = thermal_service.derive_gbt_ratings(params) if params else None
+    context["gbt_levels"] = (
+        {item.key: item.level for item in live_grading.ratings if item.level} if live_grading else {}
+    )
     context["report_page"] = (study.report_page if study else "") or ""
 
     context.update(report_zh.build_zh_values(context))

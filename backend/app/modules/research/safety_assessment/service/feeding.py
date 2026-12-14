@@ -5,6 +5,7 @@ from __future__ import annotations
 from dataclasses import dataclass
 
 from app.modules.research.safety_assessment.models import SaMaterial
+from app.modules.research.safety_assessment.service.process_steps import ProcessStep, operations_of
 
 _BATCH_HINTS = ("分批", "滴加", "缓慢加入", "滴入", "分次")
 _ONESHOT_HINTS = ("一次性加入", "一次性投入", "一次投料", "全量加入")
@@ -23,9 +24,63 @@ def infer_feeding_risks(
     materials: list[SaMaterial],
     process_description: str | None,
     thermal_grade: str | None,
+    steps: list[ProcessStep] | None = None,
 ) -> list[FeedingDraft]:
     text = process_description or ""
     drafts: list[FeedingDraft] = []
+    step_list = steps or []
+    operations = operations_of(step_list)
+
+    # ---------------- 工序层：每种操作类型的固有风险
+    if "淬灭" in operations:
+        quench = [m for m in materials if m.role in ("reagent", "solvent") and m.name]
+        quench_name = quench[0].name if quench else "淬灭剂"
+        drafts.append(
+            FeedingDraft(
+                step_desc="淬灭",
+                risk_level="high",
+                reason=f"淬灭剂（{quench_name}）用量不足或加入过快时，未反应的氧化剂/活性中间体残留，"
+                "可能在下游工序继续放热",
+                suggestion="按检测终点（如淀粉碘化钾试纸、中控含量）确认淬灭完全；"
+                "淬灭剂分批加入并控制内温，禁止一次性倒入",
+            )
+        )
+    if "浓缩" in operations:
+        drafts.append(
+            FeedingDraft(
+                step_desc="浓缩 / 蒸馏",
+                risk_level="medium",
+                reason="浓缩后期溶剂减少、移热能力下降，易出现局部过热或蒸干",
+                suggestion="设置最低液位与温度联锁，禁止蒸干；减压蒸馏并监控釜内温度",
+            )
+        )
+    if "过滤" in operations:
+        drafts.append(
+            FeedingDraft(
+                step_desc="过滤 / 离心",
+                risk_level="medium",
+                reason="滤饼中残留溶剂，敞口操作存在可燃蒸气与静电积累",
+                suggestion="密闭过滤或局部排风，设备接地，滤饼及时洗涤并控制停留时间",
+            )
+        )
+    if "干燥" in operations:
+        drafts.append(
+            FeedingDraft(
+                step_desc="干燥",
+                risk_level="medium",
+                reason="干燥尾气含可燃溶剂蒸气，粉尘与静电可能引发燃爆",
+                suggestion="真空/惰性气体干燥，控制氧含量，尾气冷凝回收并接地跨接",
+            )
+        )
+    if "取样" in operations:
+        drafts.append(
+            FeedingDraft(
+                step_desc="取样 / 中控",
+                risk_level="low",
+                reason="取样时开盖使体系暴露，高温或含氧化剂体系存在喷溅风险",
+                suggestion="采用密闭取样器，取样前降温至安全温度并佩戴防护",
+            )
+        )
 
     big_equivalents = [m for m in materials if (m.equivalents or 0) > 1.2]
     for material in big_equivalents:

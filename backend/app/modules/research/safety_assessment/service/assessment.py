@@ -40,6 +40,7 @@ from app.modules.research.safety_assessment.schemas import (
 from app.modules.research.safety_assessment.service import files as file_service
 from app.modules.research.safety_assessment.service.equation import assess_equation
 from app.modules.research.safety_assessment.service.feeding import infer_feeding_risks
+from app.modules.research.safety_assessment.service.process_steps import split_process_steps
 from app.modules.research.safety_assessment.service.thermal import grade_thermal
 from app.modules.research.safety_assessment.service.waste import infer_waste_streams
 
@@ -177,8 +178,10 @@ async def _execute_stages(db: AsyncSession, run: SaAssessmentRun) -> None:
 
     # 4. 投料与三废
     await _advance(db, run, STAGE_FEEDING)
-    feeding = infer_feeding_risks(materials, reaction.process_description, grade)
-    wastes = infer_waste_streams(materials, reaction.process_description)
+    # 先按工艺描述拆工序：投料风险与三废都要"逐工序"给结论（原系统报告就是这么列的）
+    steps = split_process_steps(reaction.process_description)
+    feeding = infer_feeding_risks(materials, reaction.process_description, grade, steps)
+    wastes = infer_waste_streams(materials, reaction.process_description, steps)
 
     # 5. 落库
     await _advance(db, run, STAGE_SAVE)

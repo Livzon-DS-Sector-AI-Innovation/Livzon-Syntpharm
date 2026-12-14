@@ -418,11 +418,12 @@ def build_zh_values(context: Mapping[str, Any]) -> dict[str, str]:
     thermal_conclusion = indicator_text or "尚无可用的放热参数，无法给出热风险评估结论。"
     # 判据句与建议措施由参数规则生成（带具体数值），比通用套话更有说服力
     raw_params = context.get("thermal_raw_params") or {}
+    live_levels = context.get("gbt_levels") or {}
     levels = {
-        "hazard": _find_indicator(indicators, "工艺危险度"),
-        "severity": _find_indicator(indicators, "严重度"),
-        "likelihood": _find_indicator(indicators, "可能性"),
-        "matrix": _find_indicator(indicators, "风险矩阵"),
+        "hazard": str(live_levels.get("hazard") or "") or _find_indicator(indicators, "工艺危险度"),
+        "severity": str(live_levels.get("severity") or "") or _find_indicator(indicators, "严重度"),
+        "likelihood": str(live_levels.get("likelihood") or "") or _find_indicator(indicators, "可能性"),
+        "matrix": str(live_levels.get("matrix") or "") or _find_indicator(indicators, "风险矩阵"),
     }
     if raw_params:
         step = str(context.get("step_name") or "本工序")
