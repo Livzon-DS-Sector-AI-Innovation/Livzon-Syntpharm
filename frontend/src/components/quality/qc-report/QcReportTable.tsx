@@ -31,13 +31,19 @@ interface HeaderGroup {
   span: number
 }
 
+/** 表头分组键：标准表大项优先，其次 Excel 合并表头，最后列号 */
+function groupKeyOf(item: QcItem): string {
+  return item.standard_item_name
+    ? `std:${item.standard_item_name}`
+    : String(item.column_group_start ?? item.sort_order)
+}
+
 function groupItems(items: QcItem[]): HeaderGroup[] {
   const groups: HeaderGroup[] = []
   for (const item of items) {
-    const key = item.column_group_start ?? item.sort_order
+    const key = groupKeyOf(item)
     const last = groups[groups.length - 1]
-    const lastKey = last ? (last.members[0].column_group_start ?? last.members[0].sort_order) : null
-    if (last && lastKey === key) {
+    if (last && groupKeyOf(last.members[0]) === key) {
       last.members.push(item)
       last.span += 1
     } else {
@@ -68,12 +74,20 @@ function columnWidth(item: QcItem): number {
   return 136
 }
 
-const STICKY_HEAD = { background: 'linear-gradient(180deg,#F6F5FE,#F1EFFD)' }
+// 表头冻结：纵向滚动时首行贴住容器顶部（首列另有 sticky left，左上角格子 zIndex 更高）
+const STICKY_HEAD = {
+  background: 'linear-gradient(180deg,#F6F5FE,#F1EFFD)',
+  position: 'sticky' as const,
+  top: 0,
+  zIndex: 5,
+}
 
 export function QcReportTable({ items, batches }: Props) {
   const [tip, setTip] = useState<TipState | null>(null)
   const groups = groupItems(items)
-  const hasSubHeader = items.some((item) => Boolean(item.sub_label))
+  // 有子标签，或存在按标准项合并的跨列组，都需要两行表头
+  const hasSubHeader =
+    items.some((item) => Boolean(item.sub_label)) || groups.some((group) => group.span > 1)
   const totalWidth = BATCH_COL_WIDTH + items.reduce((sum, item) => sum + columnWidth(item), 0)
 
   const topBarRef = useRef<HTMLDivElement>(null)
@@ -182,10 +196,11 @@ export function QcReportTable({ items, batches }: Props) {
           <div style={{ width: tableWidth || undefined, height: 1 }} />
         </div>
 
+        {/* 纵向可滚动：配合表头 sticky 实现首行冻结，一页 20 条约半屏高度 */}
         <div
           ref={bodyRef}
           onScroll={handleBodyScroll}
-          className="overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+          className="max-h-[calc(100vh-340px)] overflow-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
         >
         <table
           className="qc-table table-fixed border-separate border-spacing-0 text-[13px]"
@@ -221,8 +236,9 @@ export function QcReportTable({ items, batches }: Props) {
                   group.span > 1
                     ? `${colLetter(head.sort_order)}–${colLetter(group.members[group.span - 1].sort_order)}`
                     : colLetter(head.sort_order)
+                const headLabel = head.standard_item_name ?? head.item_name
                 const title = [
-                  head.item_name,
+                  headLabel,
                   `列 ${range}`,
                   `法定：${head.legal_text ?? QC_EMPTY}`,
                   `内控：${head.internal_text ?? QC_EMPTY}`,
@@ -233,7 +249,7 @@ export function QcReportTable({ items, batches }: Props) {
                 if (group.span > 1) {
                   return (
                     <th key={`g-${head.id}`} colSpan={group.span} title={title} className={baseClass} style={STICKY_HEAD}>
-                      <span className="block truncate leading-tight">{head.item_name}</span>
+                      <span className="block truncate leading-tight">{headLabel}</span>
                     </th>
                   )
                 }
@@ -245,7 +261,7 @@ export function QcReportTable({ items, batches }: Props) {
                     className={baseClass}
                     style={STICKY_HEAD}
                   >
-                    <span className="block truncate leading-tight">{head.item_name}</span>
+                    <span className="block truncate leading-tight">{headLabel}</span>
                   </th>
                 )
               })}
@@ -263,7 +279,9 @@ export function QcReportTable({ items, batches }: Props) {
                         className="border-b border-l border-[#E4E1F5] px-1 text-center text-[11px] font-medium"
                         style={{ ...STICKY_HEAD, color: '#8B87B0', height: 28 }}
                       >
-                        <span className="block truncate leading-tight">{member.sub_label ?? ''}</span>
+                        <span className="block truncate leading-tight">
+                          {member.sub_label || member.item_name}
+                        </span>
                       </th>
                     )),
                   )}

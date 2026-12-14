@@ -16725,6 +16725,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/quality/cpv/products/{product_id}/standards": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * 给已有品种关联质量标准
+         * @description 新建品种时只绑一个标准；其余标准在品种建好后从这里追加，各自一套 CQA。
+         */
+        post: operations["attach_standard_api_v1_quality_cpv_products__product_id__standards_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/quality/cpv/products/{product_id}": {
         parameters: {
             query?: never;
@@ -17146,6 +17166,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/quality/qc-report/products/{product_id}/delete-impact": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * 删除品种前的影响面
+         * @description 删除前先看清：几个标准、多少批次、多少 CQA 项、哪些 CPV 品种在用。
+         */
+        get: operations["get_product_delete_impact_api_api_v1_quality_qc_report_products__product_id__delete_impact_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/quality/qc-report/products/{product_id}/items": {
         parameters: {
             query?: never;
@@ -17153,7 +17193,10 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** 检验项目清单 */
+        /**
+         * 检验项目清单
+         * @description 不传 standard_id 时返回品种级视图（历史行为），传了则按该标准的限值与 CQA 标记返回。
+         */
         get: operations["list_items_api_api_v1_quality_qc_report_products__product_id__items_get"];
         put?: never;
         post?: never;
@@ -17189,7 +17232,10 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** 标准变更后重算全部批次 */
+        /**
+         * 标准变更后重算批次
+         * @description 不传 standard_id 时按品种全量重判（历史行为），传了只重算该标准。
+         */
         post: operations["rejudge_api_api_v1_quality_qc_report_products__product_id__rejudge_post"];
         delete?: never;
         options?: never;
@@ -17369,6 +17415,200 @@ export interface paths {
         post?: never;
         /** 删除 CQA 大项映射规则 */
         delete: operations["delete_cqa_group_rule_api_api_v1_quality_qc_report_cqa_group_rules__rule_id__delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/quality/qc-report/products/{product_id}/standards": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** 品种下的质量标准清单 */
+        get: operations["list_standards_api_api_v1_quality_qc_report_products__product_id__standards_get"];
+        put?: never;
+        /** 新增品种质量标准（可从既有标准复制） */
+        post: operations["create_standard_api_api_v1_quality_qc_report_products__product_id__standards_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/quality/qc-report/standards/{standard_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** 修改质量标准基本信息 */
+        put: operations["update_standard_api_api_v1_quality_qc_report_standards__standard_id__put"];
+        post?: never;
+        /** 删除质量标准 */
+        delete: operations["delete_standard_api_api_v1_quality_qc_report_standards__standard_id__delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/quality/qc-report/products/{product_id}/standards/preview": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * 上传标准表预检匹配情况
+         * @description 只解析比对、不落库：先让用户看清会写入多少项、缺哪些，再决定是否创建。
+         */
+        post: operations["preview_standard_api_api_v1_quality_qc_report_products__product_id__standards_preview_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/quality/qc-report/products/{product_id}/standards/import/preview": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * 新增标准前的成套比对
+         * @description 先比对再入库：标准表项目 vs 结果表列，缺列或未裁定不允许提交。
+         */
+        post: operations["preview_standard_bundle_api_api_v1_quality_qc_report_products__product_id__standards_import_preview_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/quality/qc-report/products/{product_id}/standards/import/bundle": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * 成套新增标准（标准表 + 结果表）
+         * @description 建标准 + 该标准专属项目 + 三层限值 + 批次，单事务完成。
+         */
+        post: operations["import_standard_bundle_api_api_v1_quality_qc_report_products__product_id__standards_import_bundle_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/quality/qc-report/products/{product_id}/standards/import": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * 上传标准表新建质量标准
+         * @description 解析上传的标准表，按项目名匹配台账项目并写入三层限值。
+         */
+        post: operations["import_standard_api_api_v1_quality_qc_report_products__product_id__standards_import_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/quality/qc-report/standards/{standard_id}/cqa-items": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * 设置该标准下纳入 CQA 的检验项目
+         * @description 一次提交整套勾选：传哪些项目就纳入，未传的置为不纳入。
+         */
+        put: operations["update_standard_cqa_items_api_api_v1_quality_qc_report_standards__standard_id__cqa_items_put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/quality/qc-report/standards/{standard_id}/delete-impact": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * 删除标准前的影响面
+         * @description 删除前先算清楚：几项限值、几项 CQA、几个批次、哪些品种在用、能不能删。
+         */
+        get: operations["get_standard_delete_impact_api_api_v1_quality_qc_report_standards__standard_id__delete_impact_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/quality/qc-report/products/{product_id}/item-aliases": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** 列出项目名对应关系 */
+        get: operations["list_item_aliases_api_api_v1_quality_qc_report_products__product_id__item_aliases_get"];
+        put?: never;
+        /**
+         * 新增项目名对应关系
+         * @description 手工补一条「标准表写法 → 台账项目」，下次上传标准表自动命中。
+         */
+        post: operations["create_item_alias_api_api_v1_quality_qc_report_products__product_id__item_aliases_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/quality/qc-report/item-aliases/{alias_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** 删除项目名对应关系 */
+        delete: operations["delete_item_alias_api_api_v1_quality_qc_report_item_aliases__alias_id__delete"];
         options?: never;
         head?: never;
         patch?: never;
@@ -24361,6 +24601,11 @@ export interface components {
              * @default append
              */
             mode: string;
+            /**
+             * Standard Id
+             * @description 本次导入归属的标准；不传取品种默认标准
+             */
+            standard_id?: string | null;
         };
         /** Body_import_excel_api_v1_equipment_equipments_import__post */
         Body_import_excel_api_v1_equipment_equipments_import__post: {
@@ -24371,6 +24616,89 @@ export interface components {
         Body_import_product_outputs_api_v1_production_product_output_import_post: {
             /** File */
             file: string;
+        };
+        /** Body_import_standard_api_api_v1_quality_qc_report_products__product_id__standards_import_post */
+        Body_import_standard_api_api_v1_quality_qc_report_products__product_id__standards_import_post: {
+            /**
+             * File
+             * @description 标准表 docx
+             */
+            file: string;
+            /**
+             * Code
+             * @description 标准代码：ChP / USP / EP / 企业标准
+             */
+            code: string;
+            /**
+             * Name
+             * @description 标准名称
+             */
+            name: string;
+            /** Version */
+            version?: string | null;
+            /**
+             * Overwrite
+             * @description 同缩写已存在时覆盖其限值
+             * @default false
+             */
+            overwrite: boolean;
+            /**
+             * Manual Mappings
+             * @description 手动对应关系 JSON：{"标准表项目名": "台账项目id"}
+             */
+            manual_mappings?: string | null;
+        };
+        /** Body_import_standard_bundle_api_api_v1_quality_qc_report_products__product_id__standards_import_bundle_post */
+        Body_import_standard_bundle_api_api_v1_quality_qc_report_products__product_id__standards_import_bundle_post: {
+            /**
+             * File
+             * @description 标准表 docx
+             */
+            file: string;
+            /**
+             * Result File
+             * @description 检验结果表 xlsx
+             */
+            result_file: string;
+            /**
+             * Code
+             * @description 标准代码：ChP / USP / EP
+             */
+            code: string;
+            /**
+             * Name
+             * @description 标准名称
+             */
+            name: string;
+            /** Version */
+            version?: string | null;
+            /**
+             * Overwrite
+             * @default false
+             */
+            overwrite: boolean;
+            /**
+             * Mode
+             * @default append
+             */
+            mode: string;
+            /** Resolutions */
+            resolutions?: string | null;
+            /**
+             * Mappings
+             * @description 人工确认的对应 JSON：{标准表项目名: 列字母}
+             */
+            mappings?: string | null;
+            /**
+             * Ignored Columns
+             * @description 不导入的列字母 JSON 数组
+             */
+            ignored_columns?: string | null;
+            /**
+             * Manual Limits
+             * @description 手填标准 JSON：{列字母: {legal_text, internal_text, sigma_text}}
+             */
+            manual_limits?: string | null;
         };
         /** Body_import_supplier_records_api_v1_procurement_suppliers_import_post */
         Body_import_supplier_records_api_v1_procurement_suppliers_import_post: {
@@ -24734,6 +25062,57 @@ export interface components {
              * @description 新的 PPT 文件（.ppt / .pptx）
              */
             file: string;
+        };
+        /** Body_preview_standard_api_api_v1_quality_qc_report_products__product_id__standards_preview_post */
+        Body_preview_standard_api_api_v1_quality_qc_report_products__product_id__standards_preview_post: {
+            /**
+             * File
+             * @description 标准表 docx
+             */
+            file: string;
+            /**
+             * Code
+             * @description 标准缩写，用于检查是否已存在
+             */
+            code: string;
+        };
+        /** Body_preview_standard_bundle_api_api_v1_quality_qc_report_products__product_id__standards_import_preview_post */
+        Body_preview_standard_bundle_api_api_v1_quality_qc_report_products__product_id__standards_import_preview_post: {
+            /**
+             * File
+             * @description 标准表 docx
+             */
+            file: string;
+            /**
+             * Result File
+             * @description 检验结果表 xlsx
+             */
+            result_file: string;
+            /**
+             * Code
+             * @description 标准代码：ChP / USP / EP
+             */
+            code: string;
+            /**
+             * Resolutions
+             * @description 冲突裁定 JSON：{列号|层: docx|excel}
+             */
+            resolutions?: string | null;
+            /**
+             * Mappings
+             * @description 人工指定的对应 JSON：{标准表项目名: 列字母}
+             */
+            mappings?: string | null;
+            /**
+             * Ignored Columns
+             * @description 不导入的列字母 JSON 数组
+             */
+            ignored_columns?: string | null;
+            /**
+             * Manual Limits
+             * @description 手填标准 JSON：{列字母: {legal_text, internal_text, sigma_text}}
+             */
+            manual_limits?: string | null;
         };
         /** Body_recognize_invoice_api_v1_procurement_invoices_recognize_post */
         Body_recognize_invoice_api_v1_procurement_invoices_recognize_post: {
@@ -28562,6 +28941,28 @@ export interface components {
             sort_order?: number | null;
         };
         /**
+         * CpvProductAttachStandard
+         * @description 给已有 CPV 品种追加一个质量标准，并可一并配好该标准下的 CQA 项目。
+         */
+        CpvProductAttachStandard: {
+            /**
+             * Standard Id
+             * Format: uuid
+             * @description 要关联的质量标准（必须属于该品种绑定的检验品种）
+             */
+            standard_id: string;
+            /**
+             * Cqa Item Ids
+             * @description 该标准下纳入 CQA 的检验项目；不传表示不改动既有标记
+             */
+            cqa_item_ids?: string[] | null;
+            /**
+             * Qc Product Id
+             * @description 指针为空时必须提供：本次要绑定的质量检验品种；指针已有则忽略
+             */
+            qc_product_id?: string | null;
+        };
+        /**
          * CpvProductCreate
          * @description 创建品种请求：绑定质量检验品种，勾选启用的标准。
          */
@@ -28572,8 +28973,13 @@ export interface components {
              */
             qc_product_id?: string | null;
             /**
+             * Standard Cqa
+             * @description 标准 + 该标准下的 CQA 项目；非空时优先于 standard_ids / cqa_item_ids
+             */
+            standard_cqa?: components["schemas"]["CpvStandardCqaInput"][];
+            /**
              * Standard Ids
-             * @description 启用的质量标准
+             * @description 启用的质量标准（兼容字段）
              */
             standard_ids?: string[];
             /**
@@ -28832,6 +29238,26 @@ export interface components {
             id: string;
             /** Code */
             code: string;
+        };
+        /**
+         * CpvStandardCqaInput
+         * @description 一个质量标准 + 该标准下纳入 CQA 的检验项目。
+         *
+         *     多标准场景下按标准分组传入：勾选的项目只挂到本组标准下，
+         *     标准之间互相隔离（ChP 与 USP 可以有完全不同的考察项）。
+         */
+        CpvStandardCqaInput: {
+            /**
+             * Standard Id
+             * Format: uuid
+             * @description 质量标准 id
+             */
+            standard_id: string;
+            /**
+             * Cqa Item Ids
+             * @description 该标准下纳入 CQA 的检验项目
+             */
+            cqa_item_ids?: string[];
         };
         /**
          * CpvStatisticsResponse
@@ -53571,6 +53997,11 @@ export interface components {
         QcBatchCreate: {
             /** Batch No */
             batch_no: string;
+            /**
+             * Standard Id
+             * @description 所属质量标准；不传取品种默认标准
+             */
+            standard_id?: string | null;
             /** Note */
             note?: string | null;
             /**
@@ -53661,6 +54092,8 @@ export interface components {
             id: string;
             /** Batch No */
             batch_no: string;
+            /** Standard Id */
+            standard_id?: string | null;
             /** Level */
             level: string;
             /** Note */
@@ -53805,15 +54238,20 @@ export interface components {
             sigma_text: string | null;
             /**
              * Matched Column
-             * @description 自动匹配到的结果表列名
+             * @description 自动匹配到的标准表项目名；空表示没配上
              */
             matched_column?: string | null;
             /**
              * Match Kind
-             * @description saved / exact / contain / pending
+             * @description diff / same / pending / only_excel
              * @default pending
              */
             match_kind: string;
+            /**
+             * Match Source
+             * @description 配对来源：saved=品种历史对应，exact=名称相等，contain=包含匹配，pending/only_excel=未配上
+             */
+            match_source?: string | null;
             /**
              * Candidates
              * @description 需要人工指认时的候选列
@@ -53844,6 +54282,11 @@ export interface components {
             items: components["schemas"]["QcImportPreviewItem"][];
             /** Extra Columns */
             extra_columns: components["schemas"]["QcImportExtraColumn"][];
+            /**
+             * Skipped Columns
+             * @description 默认忽略、不建项目的列（来源、收样日期等结果表信息列）
+             */
+            skipped_columns?: components["schemas"]["QcImportExtraColumn"][];
             /** Batch No Samples */
             batch_no_samples: string[];
             /** Sample Values */
@@ -53881,6 +54324,68 @@ export interface components {
             /** Skipped Standard Items */
             skipped_standard_items?: string[];
         };
+        /** QcItemAliasApiResponse */
+        QcItemAliasApiResponse: {
+            /**
+             * Code
+             * @default 200
+             */
+            code: number;
+            /**
+             * Message
+             * @default success
+             */
+            message: string;
+            data: components["schemas"]["QcItemAliasResponse"];
+        };
+        /** QcItemAliasCreate */
+        QcItemAliasCreate: {
+            /**
+             * Alias Name
+             * @description 标准表里的写法
+             */
+            alias_name: string;
+            /**
+             * Target Name
+             * @description 台账里的项目名
+             */
+            target_name: string;
+        };
+        /** QcItemAliasListApiResponse */
+        QcItemAliasListApiResponse: {
+            /**
+             * Code
+             * @default 200
+             */
+            code: number;
+            /**
+             * Message
+             * @default success
+             */
+            message: string;
+            /** Data */
+            data: components["schemas"]["QcItemAliasResponse"][];
+        };
+        /**
+         * QcItemAliasResponse
+         * @description 标准表项目名 → 台账项目名的对应关系（本品种）。
+         */
+        QcItemAliasResponse: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Alias Name */
+            alias_name: string;
+            /** Target Name */
+            target_name: string;
+            /**
+             * Is Enabled
+             * @default true
+             */
+            is_enabled: boolean;
+        };
         /** QcItemApiResponse */
         QcItemApiResponse: {
             /**
@@ -53910,7 +54415,10 @@ export interface components {
             /** Data */
             data: components["schemas"]["QcItemResponse"][];
         };
-        /** QcItemResponse */
+        /**
+         * QcItemResponse
+         * @description 检验项目；is_applicable 表示在当前标准下是否适用，standard_id 为所属标准。
+         */
         QcItemResponse: {
             /**
              * Id
@@ -53922,6 +54430,17 @@ export interface components {
              * Format: uuid
              */
             product_id: string;
+            /**
+             * Standard Id
+             * @description 所属标准；空表示品种级通用项目
+             */
+            standard_id?: string | null;
+            /**
+             * Is Applicable
+             * @description 在当前查看的标准下是否适用
+             * @default true
+             */
+            is_applicable: boolean;
             /** Item No */
             item_no: number;
             /** Item Name */
@@ -53960,6 +54479,12 @@ export interface components {
             is_enabled: boolean;
             /** Cqa Group */
             cqa_group?: string | null;
+            /**
+             * Is Cqa
+             * @description 该标准下是否已纳入 CQA
+             * @default false
+             */
+            is_cqa: boolean;
         };
         /**
          * QcItemUpdate
@@ -54008,10 +54533,11 @@ export interface components {
             abbr: string;
             /**
              * Category
-             * @description 物料分类
-             * @enum {string}
+             * @description 物料分类（固定成品）
+             * @default finished
+             * @constant
              */
-            category: "raw" | "intermediate" | "finished";
+            category: "finished";
             /**
              * Quality Standard
              * @description 质量标准
@@ -54023,6 +54549,65 @@ export interface components {
              * @default active
              */
             status: string;
+        };
+        /**
+         * QcProductDeleteImpact
+         * @description 删除品种前的影响面：删了会牵连什么。
+         */
+        QcProductDeleteImpact: {
+            /**
+             * Product Id
+             * Format: uuid
+             */
+            product_id: string;
+            /** Name */
+            name: string;
+            /**
+             * Standard Codes
+             * @description 该品种的检验标准代码
+             */
+            standard_codes?: string[];
+            /**
+             * Batch Count
+             * @description 该品种的检验批次数
+             * @default 0
+             */
+            batch_count: number;
+            /**
+             * Cqa Item Count
+             * @description 已纳入 CQA 的考察项数
+             * @default 0
+             */
+            cqa_item_count: number;
+            /**
+             * Bound Cpv Names
+             * @description 已建档并绑定该品种的 CPV 品种名
+             */
+            bound_cpv_names?: string[];
+            /**
+             * Can Delete
+             * @default true
+             */
+            can_delete: boolean;
+            /**
+             * Warnings
+             * @description 删除后的连带影响说明
+             */
+            warnings?: string[];
+        };
+        /** QcProductDeleteImpactApiResponse */
+        QcProductDeleteImpactApiResponse: {
+            /**
+             * Code
+             * @default 200
+             */
+            code: number;
+            /**
+             * Message
+             * @default success
+             */
+            message: string;
+            data: components["schemas"]["QcProductDeleteImpact"];
         };
         /** QcProductListApiResponse */
         QcProductListApiResponse: {
@@ -54061,6 +54646,17 @@ export interface components {
             category: string;
             /** Quality Standard */
             quality_standard: string | null;
+            /**
+             * Standard Count
+             * @description 该品种下的质量标准数量
+             * @default 0
+             */
+            standard_count: number;
+            /**
+             * Standard Codes
+             * @description 在库标准代码，如 ChP / USP
+             */
+            standard_codes?: string[];
             /** Status */
             status: string;
             /** Last Inspected At */
@@ -54145,7 +54741,7 @@ export interface components {
             /** Abbr */
             abbr?: string | null;
             /** Category */
-            category?: ("raw" | "intermediate" | "finished") | null;
+            category?: "finished" | null;
             /** Quality Standard */
             quality_standard?: string | null;
             /** Status */
@@ -54188,6 +54784,161 @@ export interface components {
              */
             changed_value_count: number;
         };
+        /** QcStandardApiResponse */
+        QcStandardApiResponse: {
+            /**
+             * Code
+             * @default 200
+             */
+            code: number;
+            /**
+             * Message
+             * @default success
+             */
+            message: string;
+            data: components["schemas"]["QcStandardResponse"];
+        };
+        /**
+         * QcStandardBundleMapping
+         * @description 结果表的一列与标准表项目的对应关系，逐条展示给人确认。
+         */
+        QcStandardBundleMapping: {
+            /**
+             * Column Letter
+             * @description 结果表列字母，同名重复列靠它区分
+             */
+            column_letter: string;
+            /**
+             * Column Name
+             * @description 结果表列名
+             */
+            column_name: string;
+            /**
+             * Column Index
+             * @description 结果表列号，写入时作 sort_order
+             * @default 0
+             */
+            column_index: number;
+            /**
+             * Standard Item Name
+             * @description 对应的标准表项目名；空表示该列没有项目
+             */
+            standard_item_name?: string | null;
+            /**
+             * Source
+             * @description history=品种历史对应；exact/contain=名称匹配；manual=本次人工指定；manual_limit=手填标准；ignored=不导入；unmatched=未处理
+             * @default unmatched
+             * @enum {string}
+             */
+            source: "history" | "exact" | "contain" | "manual" | "manual_limit" | "ignored" | "unmatched";
+            /**
+             * Warning
+             * @description 需要人核对时的提示
+             */
+            warning?: string | null;
+            /**
+             * Candidates
+             * @description 可选的标准表项目
+             */
+            candidates?: string[];
+            /**
+             * Unit
+             * @description 单位，用于提示限值填写口径
+             */
+            unit?: string | null;
+            /** Legal Text */
+            legal_text?: string | null;
+            /** Internal Text */
+            internal_text?: string | null;
+            /** Sigma Text */
+            sigma_text?: string | null;
+        };
+        /**
+         * QcStandardBundlePreview
+         * @description 新增标准时的成套比对结果（标准表 + 结果表，先看不写）。
+         */
+        QcStandardBundlePreview: {
+            /** Code */
+            code: string;
+            /**
+             * Docx Item Count
+             * @description 标准表解析出的项目数
+             * @default 0
+             */
+            docx_item_count: number;
+            /**
+             * Xlsx Column Count
+             * @description 结果表的数据列数
+             * @default 0
+             */
+            xlsx_column_count: number;
+            /**
+             * Batch Count
+             * @description 结果表的批次数
+             * @default 0
+             */
+            batch_count: number;
+            /**
+             * Auto Count
+             * @description 自动配上的列数
+             * @default 0
+             */
+            auto_count: number;
+            /**
+             * Pending Count
+             * @description 仍需人工处理的列数
+             * @default 0
+             */
+            pending_count: number;
+            /**
+             * History Hits
+             * @description 命中品种历史对应的列数
+             * @default 0
+             */
+            history_hits: number;
+            /**
+             * Ignored Count
+             * @description 标记为不导入的列数
+             * @default 0
+             */
+            ignored_count: number;
+            /**
+             * Manual Limit Count
+             * @description 手填考核标准的列数
+             * @default 0
+             */
+            manual_limit_count: number;
+            /** Mappings */
+            mappings?: components["schemas"]["QcStandardBundleMapping"][];
+            /**
+             * Missing Items
+             * @description 定稿后仍无列对应的标准表项目
+             */
+            missing_items?: string[];
+            /** Conflicts */
+            conflicts?: components["schemas"]["QcStandardConflict"][];
+            /**
+             * Can Import
+             * @default true
+             */
+            can_import: boolean;
+            /** Blocked Reasons */
+            blocked_reasons?: string[];
+        };
+        /** QcStandardBundlePreviewApiResponse */
+        QcStandardBundlePreviewApiResponse: {
+            /**
+             * Code
+             * @default 200
+             */
+            code: number;
+            /**
+             * Message
+             * @default success
+             */
+            message: string;
+            data: components["schemas"]["QcStandardBundlePreview"];
+        };
         /**
          * QcStandardConflict
          * @description 两份文件对同一层标准的写法不一致，交由人工判断。
@@ -54220,6 +54971,291 @@ export interface components {
             severity: string;
         };
         /**
+         * QcStandardCqaItemsUpdate
+         * @description 一次性提交该标准下纳入 CQA 的项目集合。
+         */
+        QcStandardCqaItemsUpdate: {
+            /**
+             * Item Ids
+             * @description 纳入 CQA 的检验项目
+             */
+            item_ids?: string[];
+        };
+        /**
+         * QcStandardCreate
+         * @description 新增品种下的一个质量标准；可从既有标准复制限值与 CQA 标记。
+         */
+        QcStandardCreate: {
+            /**
+             * Code
+             * @description 标准代码：ChP / USP / EP / 企业标准
+             */
+            code: string;
+            /**
+             * Name
+             * @description 标准名称
+             */
+            name: string;
+            /**
+             * Version
+             * @description 标准版本，如 2020
+             */
+            version?: string | null;
+            /**
+             * Is Default
+             * @description 是否设为该品种默认标准
+             * @default false
+             */
+            is_default: boolean;
+            /**
+             * Copy From Standard Id
+             * @description 从该标准复制项目限值与 CQA 标记
+             */
+            copy_from_standard_id?: string | null;
+        };
+        /**
+         * QcStandardDeleteImpact
+         * @description 删除标准前的影响面：删了会牵连什么，能不能删。
+         */
+        QcStandardDeleteImpact: {
+            /**
+             * Standard Id
+             * Format: uuid
+             */
+            standard_id: string;
+            /** Code */
+            code: string;
+            /** Name */
+            name: string;
+            /**
+             * Batch Count
+             * @description 该标准下未删批次数
+             * @default 0
+             */
+            batch_count: number;
+            /**
+             * Limit Count
+             * @description 该标准下的限值条数
+             * @default 0
+             */
+            limit_count: number;
+            /**
+             * Cqa Item Count
+             * @description 该标准下纳入 CQA 的项目数
+             * @default 0
+             */
+            cqa_item_count: number;
+            /**
+             * Bound Product Count
+             * @description 正在使用该标准的 CPV 品种数
+             * @default 0
+             */
+            bound_product_count: number;
+            /**
+             * Bound Product Names
+             * @description 品种名称，最多 5 个
+             */
+            bound_product_names?: string[];
+            /**
+             * Blocked Reasons
+             * @description 不可删除的原因
+             */
+            blocked_reasons?: string[];
+            /**
+             * Can Delete
+             * @description 是否可以删除
+             * @default true
+             */
+            can_delete: boolean;
+        };
+        /** QcStandardDeleteImpactApiResponse */
+        QcStandardDeleteImpactApiResponse: {
+            /**
+             * Code
+             * @default 200
+             */
+            code: number;
+            /**
+             * Message
+             * @default success
+             */
+            message: string;
+            data: components["schemas"]["QcStandardDeleteImpact"];
+        };
+        /** QcStandardImportApiResponse */
+        QcStandardImportApiResponse: {
+            /**
+             * Code
+             * @default 200
+             */
+            code: number;
+            /**
+             * Message
+             * @default success
+             */
+            message: string;
+            data: components["schemas"]["QcStandardImportResponse"];
+        };
+        /**
+         * QcStandardImportResponse
+         * @description 上传标准表建标准的结果：带上命中情况，前端据此提示未匹配项目。
+         */
+        QcStandardImportResponse: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /**
+             * Product Id
+             * Format: uuid
+             */
+            product_id: string;
+            /** Code */
+            code: string;
+            /** Name */
+            name: string;
+            /** Version */
+            version: string | null;
+            /** Is Default */
+            is_default: boolean;
+            /** Sort Order */
+            sort_order: number;
+            /**
+             * Cqa Item Count
+             * @description 该标准下纳入 CQA 的项目数
+             * @default 0
+             */
+            cqa_item_count: number;
+            /**
+             * Matched Count
+             * @description 按名称匹配上的项目数
+             * @default 0
+             */
+            matched_count: number;
+            /**
+             * Unmatched Items
+             * @description 标准表里有、台账里没有的项目名
+             */
+            unmatched_items?: string[];
+        };
+        /** QcStandardListApiResponse */
+        QcStandardListApiResponse: {
+            /**
+             * Code
+             * @default 200
+             */
+            code: number;
+            /**
+             * Message
+             * @default success
+             */
+            message: string;
+            /** Data */
+            data: components["schemas"]["QcStandardResponse"][];
+        };
+        /** QcStandardPreviewApiResponse */
+        QcStandardPreviewApiResponse: {
+            /**
+             * Code
+             * @default 200
+             */
+            code: number;
+            /**
+             * Message
+             * @default success
+             */
+            message: string;
+            data: components["schemas"]["QcStandardPreviewResponse"];
+        };
+        /**
+         * QcStandardPreviewItem
+         * @description 预览里的一项对应关系。
+         */
+        QcStandardPreviewItem: {
+            /**
+             * Standard Item
+             * @description 标准表里的项目名
+             */
+            standard_item: string;
+            /**
+             * Ledger Item
+             * @description 自动匹配到的台账项目名；空表示没匹配上
+             */
+            ledger_item?: string | null;
+            /** Ledger Item Id */
+            ledger_item_id?: string | null;
+        };
+        /**
+         * QcStandardPreviewResponse
+         * @description 标准表预检结果：确认前先看清楚会写入多少、缺哪些。
+         */
+        QcStandardPreviewResponse: {
+            /**
+             * Total Items
+             * @description 标准表解析出的项目数
+             * @default 0
+             */
+            total_items: number;
+            /**
+             * Matched Count
+             * @description 能在台账匹配上的项目数
+             * @default 0
+             */
+            matched_count: number;
+            /**
+             * Unmatched Items
+             * @description 台账里没有的项目名
+             */
+            unmatched_items?: string[];
+            /**
+             * Existing Standard Id
+             * @description 同缩写的已存在标准
+             */
+            existing_standard_id?: string | null;
+            /** Existing Standard Code */
+            existing_standard_code?: string | null;
+            /**
+             * Pairs
+             * @description 逐项匹配结果
+             */
+            pairs?: components["schemas"]["QcStandardPreviewItem"][];
+            /**
+             * Ledger Items
+             * @description 台账可选项目名，供手动对应
+             */
+            ledger_items?: string[];
+        };
+        /** QcStandardResponse */
+        QcStandardResponse: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /**
+             * Product Id
+             * Format: uuid
+             */
+            product_id: string;
+            /** Code */
+            code: string;
+            /** Name */
+            name: string;
+            /** Version */
+            version: string | null;
+            /** Is Default */
+            is_default: boolean;
+            /** Sort Order */
+            sort_order: number;
+            /**
+             * Cqa Item Count
+             * @description 该标准下纳入 CQA 的项目数
+             * @default 0
+             */
+            cqa_item_count: number;
+        };
+        /**
          * QcStandardSourceItem
          * @description 某一层的标准最终取自哪份文件，供导入完成页核对。
          */
@@ -54245,6 +55281,18 @@ export interface components {
              * @default false
              */
             from_choice: boolean;
+        };
+        /**
+         * QcStandardUpdate
+         * @description 标准基本信息；限值与 CQA 标记走项目接口维护。
+         */
+        QcStandardUpdate: {
+            /** Name */
+            name?: string | null;
+            /** Version */
+            version?: string | null;
+            /** Is Default */
+            is_default?: boolean | null;
         };
         /** QcStatsApiResponse */
         QcStatsApiResponse: {
@@ -109908,6 +110956,43 @@ export interface operations {
             };
         };
     };
+    attach_standard_api_v1_quality_cpv_products__product_id__standards_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                product_id: string;
+            };
+            cookie?: {
+                auth_token?: string | null;
+            };
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CpvProductAttachStandard"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json; charset=utf-8": components["schemas"]["DataResponse_CpvProductResponse_"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     get_product_api_v1_quality_cpv_products__product_id__get: {
         parameters: {
             query?: never;
@@ -110980,9 +112065,44 @@ export interface operations {
             };
         };
     };
-    list_items_api_api_v1_quality_qc_report_products__product_id__items_get: {
+    get_product_delete_impact_api_api_v1_quality_qc_report_products__product_id__delete_impact_get: {
         parameters: {
             query?: never;
+            header?: never;
+            path: {
+                product_id: string;
+            };
+            cookie?: {
+                auth_token?: string | null;
+            };
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json; charset=utf-8": components["schemas"]["QcProductDeleteImpactApiResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_items_api_api_v1_quality_qc_report_products__product_id__items_get: {
+        parameters: {
+            query?: {
+                standard_id?: string | null;
+            };
             header?: never;
             path: {
                 product_id: string;
@@ -111052,7 +112172,9 @@ export interface operations {
     };
     rejudge_api_api_v1_quality_qc_report_products__product_id__rejudge_post: {
         parameters: {
-            query?: never;
+            query?: {
+                standard_id?: string | null;
+            };
             header?: never;
             path: {
                 product_id: string;
@@ -111162,6 +112284,8 @@ export interface operations {
                 batch_no?: string | null;
                 /** @description 判定等级 */
                 level?: string | null;
+                /** @description 按标准筛选批次；不传取品种默认标准 */
+                standard_id?: string | null;
             };
             header?: never;
             path: {
@@ -111269,7 +112393,10 @@ export interface operations {
     };
     get_stats_api_api_v1_quality_qc_report_products__product_id__stats_get: {
         parameters: {
-            query?: never;
+            query?: {
+                /** @description 按标准统计；不传取品种默认标准 */
+                standard_id?: string | null;
+            };
             header?: never;
             path: {
                 product_id: string;
@@ -111346,6 +112473,8 @@ export interface operations {
                 date_from?: string | null;
                 /** @description 生产日期止 */
                 date_to?: string | null;
+                /** @description 按标准导出；不传取默认标准 */
+                standard_id?: string | null;
             };
             header?: never;
             path: {
@@ -111502,6 +112631,467 @@ export interface operations {
                 };
                 content: {
                     "application/json; charset=utf-8": components["schemas"]["CqaGroupRuleApiResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_standards_api_api_v1_quality_qc_report_products__product_id__standards_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                product_id: string;
+            };
+            cookie?: {
+                auth_token?: string | null;
+            };
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json; charset=utf-8": components["schemas"]["QcStandardListApiResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    create_standard_api_api_v1_quality_qc_report_products__product_id__standards_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                product_id: string;
+            };
+            cookie?: {
+                auth_token?: string | null;
+            };
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["QcStandardCreate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json; charset=utf-8": components["schemas"]["QcStandardApiResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    update_standard_api_api_v1_quality_qc_report_standards__standard_id__put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                standard_id: string;
+            };
+            cookie?: {
+                auth_token?: string | null;
+            };
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["QcStandardUpdate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json; charset=utf-8": components["schemas"]["QcStandardApiResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    delete_standard_api_api_v1_quality_qc_report_standards__standard_id__delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                standard_id: string;
+            };
+            cookie?: {
+                auth_token?: string | null;
+            };
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json; charset=utf-8": components["schemas"]["QcStandardApiResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    preview_standard_api_api_v1_quality_qc_report_products__product_id__standards_preview_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                product_id: string;
+            };
+            cookie?: {
+                auth_token?: string | null;
+            };
+        };
+        requestBody: {
+            content: {
+                "multipart/form-data": components["schemas"]["Body_preview_standard_api_api_v1_quality_qc_report_products__product_id__standards_preview_post"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json; charset=utf-8": components["schemas"]["QcStandardPreviewApiResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    preview_standard_bundle_api_api_v1_quality_qc_report_products__product_id__standards_import_preview_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                product_id: string;
+            };
+            cookie?: {
+                auth_token?: string | null;
+            };
+        };
+        requestBody: {
+            content: {
+                "multipart/form-data": components["schemas"]["Body_preview_standard_bundle_api_api_v1_quality_qc_report_products__product_id__standards_import_preview_post"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json; charset=utf-8": components["schemas"]["QcStandardBundlePreviewApiResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    import_standard_bundle_api_api_v1_quality_qc_report_products__product_id__standards_import_bundle_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                product_id: string;
+            };
+            cookie?: {
+                auth_token?: string | null;
+            };
+        };
+        requestBody: {
+            content: {
+                "multipart/form-data": components["schemas"]["Body_import_standard_bundle_api_api_v1_quality_qc_report_products__product_id__standards_import_bundle_post"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json; charset=utf-8": components["schemas"]["QcStandardImportApiResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    import_standard_api_api_v1_quality_qc_report_products__product_id__standards_import_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                product_id: string;
+            };
+            cookie?: {
+                auth_token?: string | null;
+            };
+        };
+        requestBody: {
+            content: {
+                "multipart/form-data": components["schemas"]["Body_import_standard_api_api_v1_quality_qc_report_products__product_id__standards_import_post"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json; charset=utf-8": components["schemas"]["QcStandardImportApiResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    update_standard_cqa_items_api_api_v1_quality_qc_report_standards__standard_id__cqa_items_put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                standard_id: string;
+            };
+            cookie?: {
+                auth_token?: string | null;
+            };
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["QcStandardCqaItemsUpdate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json; charset=utf-8": components["schemas"]["QcStandardApiResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_standard_delete_impact_api_api_v1_quality_qc_report_standards__standard_id__delete_impact_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                standard_id: string;
+            };
+            cookie?: {
+                auth_token?: string | null;
+            };
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json; charset=utf-8": components["schemas"]["QcStandardDeleteImpactApiResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_item_aliases_api_api_v1_quality_qc_report_products__product_id__item_aliases_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                product_id: string;
+            };
+            cookie?: {
+                auth_token?: string | null;
+            };
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json; charset=utf-8": components["schemas"]["QcItemAliasListApiResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    create_item_alias_api_api_v1_quality_qc_report_products__product_id__item_aliases_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                product_id: string;
+            };
+            cookie?: {
+                auth_token?: string | null;
+            };
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["QcItemAliasCreate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json; charset=utf-8": components["schemas"]["QcItemAliasApiResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    delete_item_alias_api_api_v1_quality_qc_report_item_aliases__alias_id__delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                alias_id: string;
+            };
+            cookie?: {
+                auth_token?: string | null;
+            };
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json; charset=utf-8": components["schemas"]["QcItemAliasApiResponse"];
                 };
             };
             /** @description Validation Error */

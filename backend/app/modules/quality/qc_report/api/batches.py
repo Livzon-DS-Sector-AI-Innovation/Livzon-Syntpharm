@@ -34,10 +34,17 @@ async def list_batches_api(
     page_size: int = Query(default=50, ge=1, le=200),
     batch_no: str | None = Query(default=None, description="批号模糊搜索"),
     level: str | None = Query(default=None, description="判定等级"),
+    standard_id: uuid.UUID | None = Query(default=None, description="按标准筛选批次；不传取品种默认标准"),
     db: AsyncSession = Depends(get_db),
 ) -> QcBatchPageApiResponse:
     data = await batch_service.list_batches(
-        db, product_id, page=page, page_size=page_size, batch_no=batch_no, level=level
+        db,
+        product_id,
+        page=page,
+        page_size=page_size,
+        batch_no=batch_no,
+        level=level,
+        standard_id=standard_id,
     )
     return QcBatchPageApiResponse(data=data)
 
@@ -64,6 +71,7 @@ async def import_batches_api(
     current_user: RequiredUser,
     file: UploadFile = File(..., description="检验结果表 xlsx"),
     mode: str = Form("append", description="append=跳过已存在批次并补日期；update=用新表覆盖已存在批次"),
+    standard_id: uuid.UUID | None = Form(None, description="本次导入归属的标准；不传取品种默认标准"),
     db: AsyncSession = Depends(get_db),
 ) -> QcBatchImportApiResponse:
     """上传结果表批量新增批次。
@@ -90,6 +98,7 @@ async def import_batches_api(
         user_id=current_user.id,
         user_name=current_user.name,
         mode=mode,
+        standard_id=standard_id,
     )
     await db.commit()
     return QcBatchImportApiResponse(data=QcBatchImportResult(**result.__dict__))

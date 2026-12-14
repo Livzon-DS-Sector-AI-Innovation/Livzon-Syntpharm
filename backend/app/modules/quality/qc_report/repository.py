@@ -5,7 +5,7 @@ from __future__ import annotations
 import uuid
 from collections.abc import Sequence
 
-from sqlalchemy import ColumnElement, Select, and_, case, func, or_, select
+from sqlalchemy import ColumnElement, Select, and_, case, distinct, func, or_, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.modules.quality.qc_report.constants import (
@@ -75,6 +75,18 @@ async def count_batches_by_level(db: AsyncSession, product_ids: Sequence[uuid.UU
     return result
 
 
+async def count_unique_batch_nos(db: AsyncSession, product_ids: Sequence[uuid.UUID]) -> dict[uuid.UUID, int]:
+    """按品种统计去重后的批号数（同一批号做多个标准只算一次）。"""
+    if not product_ids:
+        return {}
+    stmt = (
+        select(QcBatch.product_id, func.count(distinct(QcBatch.batch_no)))
+        .where(QcBatch.product_id.in_(product_ids), _alive(QcBatch))
+        .group_by(QcBatch.product_id)
+    )
+    return {product_id: int(count) for product_id, count in (await db.execute(stmt)).all()}
+
+
 async def get_batches_page(
     db: AsyncSession,
     product_id: uuid.UUID,
@@ -82,8 +94,12 @@ async def get_batches_page(
     page_size: int,
     batch_no: str | None = None,
     level: str | None = None,
+    standard_id: uuid.UUID | None = None,
 ) -> tuple[list[QcBatch], int]:
     conditions = [QcBatch.product_id == product_id, _alive(QcBatch)]
+    if standard_id is not None:
+        # 批次按标准隔离：切标准即换数据集
+        conditions.append(QcBatch.standard_id == standard_id)
     if batch_no:
         conditions.append(QcBatch.batch_no.ilike(f"%{batch_no.strip()}%"))
     if level:
@@ -132,21 +148,28 @@ async def get_batch(db: AsyncSession, batch_id: uuid.UUID) -> QcBatch | None:
     return (await db.execute(stmt)).scalar_one_or_none()
 
 
-async def get_batch_by_no(db: AsyncSession, product_id: uuid.UUID, batch_no: str) -> QcBatch | None:
-    stmt = select(QcBatch).where(
-        QcBatch.product_id == product_id,
-        QcBatch.batch_no == batch_no,
-        _alive(QcBatch),
-    )
-    return (await db.execute(stmt)).scalar_one_or_none()
+async def get_batch_by_no(
+    db: AsyncSession,
+    product_id: uuid.UUID,
+    batch_no: str,
+    standard_id: uuid.UUID | None = None,
+) -> QcBatch | None:
+    """按品种 + 批号查批次；传 standard_id 时限定在该标准内（跨标准允许同批号）。"""
+    conditions = [QcBatch.product_id == product_id, QcBatch.batch_no == batch_no, _alive(QcBatch)]
+    if standard_id is not None:
+        conditions.append(QcBatch.standard_id == standard_id)
+    return (await db.execute(select(QcBatch).where(and_(*conditions)))).scalar_one_or_none()
 
 
-async def stats_by_level(db: AsyncSession, product_id: uuid.UUID) -> dict[str, int]:
-    stmt = (
-        select(QcBatch.level, func.count())
-        .where(QcBatch.product_id == product_id, _alive(QcBatch))
-        .group_by(QcBatch.level)
-    )
+async def stats_by_level(
+    db: AsyncSession,
+    product_id: uuid.UUID,
+    standard_id: uuid.UUID | None = None,
+) -> dict[str, int]:
+    conditions = [QcBatch.product_id == product_id, _alive(QcBatch)]
+    if standard_id is not None:
+        conditions.append(QcBatch.standard_id == standard_id)
+    stmt = select(QcBatch.level, func.count()).where(and_(*conditions)).group_by(QcBatch.level)
     result: dict[str, int] = {}
     for level, count in (await db.execute(stmt)).all():
         result[str(level)] = int(count)

@@ -1,10 +1,16 @@
 'use client'
 
 import { formatError } from '@/lib/errors'
-import { useMemo, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import { useQuery } from '@tanstack/react-query'
-import { rejudgeQcProductAction, updateQcItemAction } from '@/actions/qc-report'
-import { fetchQcItems } from '@/lib/api/client/qc-report'
+import {
+  rejudgeQcProductAction,
+  updateQcItemAction,
+} from '@/actions/qc-report'
+import { QcItemAliasDialog } from '@/components/quality/qc-report/QcItemAliasDialog'
+import { QcStandardCreateDialog } from '@/components/quality/qc-report/QcStandardCreateDialog'
+import { QcStandardDeleteDialog } from '@/components/quality/qc-report/QcStandardDeleteDialog'
+import { fetchQcItems, fetchQcStandards } from '@/lib/api/client/qc-report'
 import type { QcItem, QcItemUpdatePayload } from '@/types/qc-report'
 
 interface Props {
@@ -63,12 +69,45 @@ export function QcStandardDrawer({
   const [saving, setSaving] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const [rejudged, setRejudged] = useState<number | null>(null)
+  // 当前标准：缺省取默认标准
+  const [pickedStandardId, setPickedStandardId] = useState('')
+  const [importTip, setImportTip] = useState<string | null>(null)
+  const [createOpen, setCreateOpen] = useState(false)
+  const [deletingStandard, setDeletingStandard] = useState<{ id: string; code: string } | null>(null)
+  const [aliasOpen, setAliasOpen] = useState(false)
+
+  // 关闭抽屉时清掉上次的结果提示，避免下次打开还挂着「已删除标准 XX」
+  const [lastOpen, setLastOpen] = useState(open)
+  if (open !== lastOpen) {
+    setLastOpen(open)
+    if (!open) {
+      setImportTip(null)
+      setError(null)
+    }
+  }
+
+  // 成功提示 6 秒后自动消失
+  useEffect(() => {
+    if (!importTip) return
+    const timer = setTimeout(() => setImportTip(null), 6000)
+    return () => clearTimeout(timer)
+  }, [importTip])
+
+  const standardsQuery = useQuery({
+    queryKey: ['qc-standards', productId],
+    queryFn: () => fetchQcStandards(productId),
+    enabled: open,
+    staleTime: 10_000,
+  })
+  const standards = useMemo(() => standardsQuery.data ?? [], [standardsQuery.data])
+  const activeStandardId =
+    pickedStandardId || standards[0]?.id || ''
 
   // 标准列表取数交给 React Query（打开抽屉才请求），不再用 effect + setState
   const itemsQuery = useQuery({
-    queryKey: ['qc-items', productId],
-    queryFn: () => fetchQcItems(productId),
-    enabled: open,
+    queryKey: ['qc-items', productId, activeStandardId],
+    queryFn: () => fetchQcItems(productId, activeStandardId || undefined),
+    enabled: open && Boolean(activeStandardId),
     staleTime: 10_000,
   })
   // 用 useMemo 固定引用：否则每次渲染都是新数组，依赖它的 useMemo 会反复重算
@@ -127,7 +166,8 @@ export function QcStandardDrawer({
         if ('sigma' in layers) payload.sigma_text = layers.sigma ?? ''
         await updateQcItemAction(itemId, payload)
       }
-      const result = await rejudgeQcProductAction(productId)
+      // 只重判当前标准的批次，避免把别的标准的批次一起重算
+      const result = await rejudgeQcProductAction(productId, activeStandardId)
       setRejudged(result.changed_batch_count)
       await itemsQuery.refetch()
       setDraft({})
@@ -204,6 +244,71 @@ export function QcStandardDrawer({
           </button>
         </header>
 
+        {/* 标准页签：一个品种可有 ChP / USP 等多个标准，各自一套限值与 CQA */}
+        <div className="flex flex-wrap items-center gap-2 border-b border-[#E9EAF2] px-6 py-2.5">
+          {standards.map((standard) => {
+            const active = standard.id === activeStandardId
+            return (
+              <button
+                key={standard.id}
+                type="button"
+                onClick={() => setPickedStandardId(standard.id)}
+                className={`cursor-pointer rounded-lg border px-3 py-1 text-[12.5px] font-semibold ${
+                  active
+                    ? 'border-[#4F46C9] bg-[#F0EFFC] text-[#4F46C9]'
+                    : 'border-[#E9EAF2] bg-white text-[#6B7280] hover:border-[#C9C3F2]'
+                }`}
+                title={`${standard.name} · CQA ${standard.cqa_item_count} 项`}
+              >
+                {standard.code}
+              </button>
+            )
+          })}
+          <div className="ml-auto flex items-center gap-1.5">
+            <button
+              type="button"
+              onClick={() => setAliasOpen(true)}
+              className="h-7 cursor-pointer rounded-md border border-[#E9EAF2] bg-white px-2.5 text-[12px] font-semibold text-[#6B7280] hover:border-[#C9C3F2] hover:text-[#4F46C9]"
+              title="标准表项目名与台账项目名的对应关系，上传时优先按它匹配"
+            >
+              项目对应关系
+            </button>
+            {activeStandardId && (
+              <button
+                type="button"
+                onClick={() => {
+                  if (standards.length <= 1) return
+                  const target = standards.find((entry) => entry.id === activeStandardId)
+                  if (!target) return
+                  setError(null)
+                  setImportTip(null)
+                  setDeletingStandard({ id: target.id, code: target.code })
+                }}
+                disabled={standards.length <= 1}
+                title={
+                  standards.length <= 1
+                    ? '这是该品种唯一的质量标准，如需删除请到品种台账删除整个品种'
+                    : '删除当前选中的标准'
+                }
+                className={`h-7 rounded-md border border-[#E9EAF2] bg-white px-2.5 text-[12px] font-semibold ${
+                  standards.length <= 1
+                    ? 'cursor-not-allowed text-[#C4C9D4]'
+                    : 'cursor-pointer text-[#6B7280] hover:border-[#D64545] hover:text-[#D64545]'
+                }`}
+              >
+                删除当前标准
+              </button>
+            )}
+            <button
+              type="button"
+              onClick={() => setCreateOpen(true)}
+              className="h-7 cursor-pointer rounded-md border border-dashed border-[#C9C3F2] bg-white px-2.5 text-[12px] font-semibold text-[#4F46C9] hover:bg-[#FBFAFF]"
+            >
+              ＋ 新建标准
+            </button>
+          </div>
+        </div>
+
         <div className="qc-std-body">
           {loading ? (
             <p className="px-6 py-12 text-center text-[12.5px] text-[#9CA3AF]">正在加载标准…</p>
@@ -265,6 +370,7 @@ export function QcStandardDrawer({
               保存后将按新标准重新判定全部在库批次历史数据
             </span>
             {error && <p className="mt-1 text-[11.5px] text-[#D64545]">{error}</p>}
+            {importTip && <p className="mt-1 text-[11.5px] text-[#1E8E5A]">{importTip}</p>}
             {rejudged !== null && (
               <p className="mt-1 text-[11.5px] text-[#1E8E5A]">
                 已重新判定，<b className="qc-num">{rejudged}</b> 个批次的等级有变化
@@ -296,6 +402,46 @@ export function QcStandardDrawer({
           </div>
         </footer>
       </aside>
+
+      {aliasOpen && (
+        <QcItemAliasDialog
+          productId={productId}
+          ledgerItems={items.map((item) => item.item_name)}
+          onClose={() => setAliasOpen(false)}
+        />
+      )}
+
+      {deletingStandard && (
+        <QcStandardDeleteDialog
+          standardId={deletingStandard.id}
+          code={deletingStandard.code}
+          onClose={() => setDeletingStandard(null)}
+          onDeleted={async ({ code, detached }) => {
+            setPickedStandardId('')
+            setImportTip(
+              detached > 0 ? `已删除标准 ${code}，并解除 ${detached} 个品种的 CQA 绑定` : `已删除标准 ${code}`,
+            )
+            await standardsQuery.refetch()
+            await itemsQuery.refetch()
+          }}
+        />
+      )}
+
+      {createOpen && (
+        <QcStandardCreateDialog
+          productId={productId}
+        existingCodes={standards.map((entry) => entry.code)}
+        onClose={() => setCreateOpen(false)}
+        onCreated={async (result) => {
+          // 先切到新标准，再刷新列表，避免页签跳回第一条
+          setPickedStandardId(result.standardId)
+          // 成套上传后项目与限值都归本标所有，不再有「台账里找不到」的情况
+          setImportTip(`已创建标准 ${result.code}：${result.matchedCount} 个检验项目与限值已写入`)
+          await standardsQuery.refetch()
+          await itemsQuery.refetch()
+          }}
+        />
+      )}
     </div>
   )
 }

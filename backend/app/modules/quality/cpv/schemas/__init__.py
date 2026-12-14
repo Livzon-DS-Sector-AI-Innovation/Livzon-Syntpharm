@@ -30,11 +30,13 @@ from app.modules.quality.cpv.schemas.cpv_parameter import (
     ParameterType,
 )
 from app.modules.quality.cpv.schemas.cpv_product import (
+    CpvProductAttachStandard,
     CpvProductCreate,
     CpvProductListApiResponse,
     CpvProductListResponse,
     CpvProductResponse,
     CpvProductUpdate,
+    CpvStandardCqaInput,
     ProductStatus,
 )
 from app.modules.quality.cpv.schemas.cpv_statistics import (
@@ -54,6 +56,8 @@ __all__ = [
     "CpvOverviewCppRow",
     # CPV Product
     "ProductStatus",
+    "CpvProductAttachStandard",
+    "CpvStandardCqaInput",
     "CpvProductCreate",
     "CpvProductUpdate",
     "CpvProductResponse",

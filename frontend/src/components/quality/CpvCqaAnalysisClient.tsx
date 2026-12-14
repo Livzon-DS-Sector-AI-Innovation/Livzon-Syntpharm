@@ -7,15 +7,18 @@ import {
   fetchCqaChipsServer,
   generateCqaAiAnalysisServer,
 } from '@/actions/quality-cpv'
+import { useRouter } from 'next/navigation'
+import { CpvAttachStandardDialog } from '@/components/quality/CpvAttachStandardDialog'
 import { CpvCqaQualTable } from '@/components/quality/CpvCqaQualTable'
 import { CpvCqaStageTable } from '@/components/quality/CpvCqaStageTable'
 import { CpvCqaTrendChart } from '@/components/quality/CpvCqaTrendChart'
 import { buildAiParagraphs, exportCqaReport } from '@/lib/cpv/cqa-report'
-import type { CpvCqaAiAnalysis, CpvCqaAnalysis, CpvCqaChipsData, CpvCqaItem } from '@/types/quality-cpv'
+import type { CpvCqaAiAnalysis, CpvCqaAnalysis, CpvCqaChip, CpvCqaChipsData, CpvCqaItem } from '@/types/quality-cpv'
 
 interface CpvCqaAnalysisClientProps {
   productId: string
   productName: string
+  qcProductId: string | null
   standards: string[]
   initialStandard: string
   initialChips: CpvCqaChipsData
@@ -39,17 +42,23 @@ function fmt(value: number | null | undefined): string {
 export function CpvCqaAnalysisClient({
   productId,
   productName,
+  qcProductId,
   standards,
   initialStandard,
   initialChips,
   initialAnalysis,
 }: CpvCqaAnalysisClientProps) {
+  const router = useRouter()
+  const [attachOpen, setAttachOpen] = useState(false)
   const [standard, setStandard] = useState(initialStandard)
   const [chipsData, setChipsData] = useState(initialChips)
   const [chipName, setChipName] = useState(initialAnalysis.cqa_name)
   const [itemId, setItemId] = useState(initialAnalysis.item.id)
   const [analysis, setAnalysis] = useState(initialAnalysis)
+  // 草稿态：输入框绑定它，打字不发请求
   const [filters, setFilters] = useState({ bf: '', bt: '', df: '', dt: '' })
+  // 生效态：请求参数与摘要都以它为准，点「确认筛选」才同步
+  const [applied, setApplied] = useState({ bf: '', bt: '', df: '', dt: '' })
   const [aiResult, setAiResult] = useState<CpvCqaAiAnalysis | null>(null)
   const [aiBusy, setAiBusy] = useState(false)
   const [aiError, setAiError] = useState<string | null>(null)
@@ -61,7 +70,7 @@ export function CpvCqaAnalysisClient({
     // eslint-disable-next-line react-hooks/set-state-in-effect
     setAiResult(null)
     setAiError(null)
-  }, [chipName, itemId, standard, filters])
+  }, [chipName, itemId, standard, applied])
 
   // 导出与页面筛选完全一致；不填筛选即导出该考察项全部批次
   const exportHref = useMemo(() => {
@@ -69,16 +78,92 @@ export function CpvCqaAnalysisClient({
     if (chipName) params.set('cqa_name', chipName)
     // 必须用标准 UUID：standard 是页签上的代码（ChP/USP），直接传会导致后端 422
     if (chipsData.standard_id) params.set('standard_id', chipsData.standard_id)
-    if (filters.bf) params.set('batch_from', filters.bf)
-    if (filters.bt) params.set('batch_to', filters.bt)
-    if (filters.df) params.set('date_from', filters.df)
-    if (filters.dt) params.set('date_to', filters.dt)
+    if (applied.bf) params.set('batch_from', applied.bf)
+    if (applied.bt) params.set('batch_to', applied.bt)
+    if (applied.df) params.set('date_from', applied.df)
+    if (applied.dt) params.set('date_to', applied.dt)
     return `/api/v1/quality/cpv/products/${productId}/cqa/export?${params.toString()}`
-  }, [chipName, chipsData.standard_id, filters, productId])
+  }, [chipName, chipsData.standard_id, applied, productId])
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState('')
 
   const activeChip = chipsData.chips.find((chip) => chip.name === chipName) ?? chipsData.chips[0]
+  // 该标准下一项 CQA 都没勾：隐藏主体区，改显示空态提示
+  const noCqa = chipsData.chips.length === 0
+
+  /** 定量组：任一子项有数值；定性组：全部子项都是文字结论 */
+  const quantChips = chipsData.chips.filter((chip) => chip.items.some((item) => item.is_quant))
+  const qualChips = chipsData.chips.filter((chip) => chip.items.every((item) => !item.is_quant))
+
+  /** 用户选的分组，默认「定量」 */
+  const [preferredGroup, setPreferredGroup] = useState<'quant' | 'qual'>('quant')
+  // 实际生效的分组由数据推导：所选组为空时自动退到另一组，无需在 effect 里改 state
+  const chipGroup: 'quant' | 'qual' =
+    preferredGroup === 'quant'
+      ? quantChips.length > 0 || qualChips.length === 0
+        ? 'quant'
+        : 'qual'
+      : qualChips.length > 0 || quantChips.length === 0
+        ? 'qual'
+        : 'quant'
+  /** 只渲染当前组的胶囊 */
+  const CHIP_GROUPS = [
+    ['quant', '定量', quantChips],
+    ['qual', '定性', qualChips],
+  ] as const
+  const visibleChips = chipGroup === 'quant' ? quantChips : qualChips
+
+  /** 当前选中的父项是否在正在展示的分组里（切换分组的过渡帧不显示别组子项） */
+  const activeChipInGroup = Boolean(
+    activeChip && visibleChips.some((chip) => chip.name === activeChip.name),
+  )
+  const showChildTabs = activeChipInGroup && groupChipItems(activeChip?.items ?? []).length > 1
+
+
+  function switchChipGroup(next: 'quant' | 'qual') {
+    const list = next === 'quant' ? quantChips : qualChips
+    if (list.length === 0) return
+    setPreferredGroup(next)
+    // 当前选中项不在新组时跳到该组首项，避免「选中了却看不见」
+    if (!list.some((chip) => chip.name === chipName)) void changeChip(list[0].name)
+  }
+
+  // 数据变化（换品种/标准）后选中项可能已失效，补一次选中；改 state 由 changeChip 内部完成
+  useEffect(() => {
+    if (chipsData.chips.length === 0 || visibleChips.length === 0) return
+    if (!visibleChips.some((chip) => chip.name === chipName)) void changeChip(visibleChips[0].name)
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [chipGroup, chipsData])
+
+  /** 考察项胶囊：定量实线、定性虚线，选中态两者一致（紫边紫字） */
+  function renderChip(chip: CpvCqaChip) {
+    const hasQuant = chip.items.some((item) => item.is_quant)
+    const active = chip.name === chipName
+    const count = groupChipItems(chip.items).length
+    return (
+      <button
+        key={chip.name}
+        type="button"
+        onClick={() => changeChip(chip.name)}
+        className={`inline-flex h-[30px] cursor-pointer items-center gap-1.5 rounded-lg border bg-white px-3 text-[12.5px] font-semibold transition-all ${
+          hasQuant ? '' : 'border-dashed'
+        }`}
+        style={{
+          color: active ? '#4F46C9' : '#9CA3AF',
+          borderColor: active ? '#4F46C9' : hasQuant ? '#E9EAF2' : '#D8DAE2',
+        }}
+      >
+        {chip.name}
+        {count > 1 && (
+          <span className="text-[9.5px] font-bold" style={{ color: active ? '#4F46C9' : '#9CA3AF' }}>
+            {count}
+          </span>
+        )}
+      </button>
+    )
+  }
+
+
   // 按「当前选中的子项」判断：初检/复检/可见异物判定这类带子列的文字项走表格，
   // 不溶性微粒这类纯数值项才出趋势图
   const hasNumeric = (analysis.series ?? []).some((point) => point.value !== null)
@@ -100,10 +185,10 @@ export function CpvCqaAnalysisClient({
         cqa_name: chipName,
         standard_id: chipsData.standard_id,
         item_id: itemId || null,
-        batch_from: filters.bf || undefined,
-        batch_to: filters.bt || undefined,
-        date_from: filters.df || undefined,
-        date_to: filters.dt || undefined,
+        batch_from: applied.bf || undefined,
+        batch_to: applied.bt || undefined,
+        date_from: applied.df || undefined,
+        date_to: applied.dt || undefined,
       })
       setAiResult(data)
     } catch (err) {
@@ -128,9 +213,22 @@ export function CpvCqaAnalysisClient({
     try {
       let chips = chipsData
       if (next.standard && next.standard !== standard) {
-        chips = await fetchCqaChipsServer(productId)
+        // 页签上是标准缩写（ChP/USP/EP），接口要 UUID；不传的话后端会按默认标准返回，
+        // 表现就是「页签切了、考察项还是原来那套」。
+        const targetStandard = chipsData.standards.find((entry) => entry.code === next.standard)
+        chips = await fetchCqaChipsServer(productId, targetStandard?.id ?? null)
         setChipsData(chips)
+        // 后端找不到该标准时会回退默认标准，以返回的 code 为准
+        setStandard(chips.standard_code || next.standard)
       }
+
+      if (chips.chips.length === 0) {
+        // 该标准下没有勾选任何考察项：清空选中态，界面走空态分支，不发起分析请求
+        setChipName('')
+        setItemId('')
+        return
+      }
+
       const targetChip = chips.chips.find((chip) => chip.name === nextChip) ?? chips.chips[0]
       const targetItem = targetChip?.items.find((item) => item.id === nextItem) ?? targetChip?.items[0]
       const result = await fetchCqaAnalysisServer(productId, {
@@ -167,9 +265,22 @@ export function CpvCqaAnalysisClient({
     void load({ itemId: id })
   }
 
+  const appliedSummary = useMemo(() => {
+    const parts: string[] = []
+    if (applied.bf || applied.bt) parts.push(`批号 ${applied.bf || '…'} ～ ${applied.bt || '…'}`)
+    if (applied.df || applied.dt) parts.push(`生产日期 ${applied.df || '…'} ～ ${applied.dt || '…'}`)
+    return parts.join(' · ')
+  }, [applied])
+
+  function confirmFilters() {
+    setApplied(filters)
+    void load({ filters })
+  }
+
   function clearFilters() {
     const empty = { bf: '', bt: '', df: '', dt: '' }
     setFilters(empty)
+    setApplied(empty)
     void load({ filters: empty })
   }
 
@@ -213,18 +324,34 @@ export function CpvCqaAnalysisClient({
                 {code}
               </button>
             ))}
+            {qcProductId && (
+              <button
+                type="button"
+                onClick={() => setAttachOpen(true)}
+                title="从质量检验台账选择标准，并勾选该标准下纳入 CQA 的考察项目"
+                className="h-[31px] cursor-pointer rounded-lg border border-dashed border-[#C9C3F2] px-3 text-[12px] font-bold text-[#4F46C9] hover:bg-[#FBFAFF]"
+              >
+                ＋ 添加标准
+              </button>
+            )}
           </div>
           <a
-            href={exportHref}
-            className="inline-flex h-9 items-center rounded-[10px] border border-[#E9EAF2] bg-white px-4 text-[13px] font-semibold text-[#6B7280] transition-colors hover:border-[#C9C3F2] hover:text-[#4F46C9]"
-            title="导出当前筛选范围内的 CQA 明细（批号、生产日期、各检验项目）"
+            href={noCqa ? undefined : exportHref}
+            aria-disabled={noCqa}
+            className={`inline-flex h-9 items-center rounded-[10px] border border-[#E9EAF2] bg-white px-4 text-[13px] font-semibold text-[#6B7280] transition-colors ${
+              noCqa ? 'pointer-events-none opacity-45' : 'hover:border-[#C9C3F2] hover:text-[#4F46C9]'
+            }`}
+            title={noCqa ? '该标准下没有考察项，无可导出数据' : '导出当前筛选范围内的 CQA 明细（批号、生产日期、各检验项目）'}
           >
             导出 Excel
           </a>
           <button
             type="button"
+            disabled={noCqa}
             onClick={() => exportCqaReport(analysis, productName, filterText, aiResult?.paragraphs)}
-            className="h-9 cursor-pointer rounded-[10px] px-4 text-[13px] font-semibold !text-white"
+            className={`h-9 rounded-[10px] px-4 text-[13px] font-semibold !text-white ${
+              noCqa ? 'cursor-not-allowed opacity-45' : 'cursor-pointer'
+            }`}
             style={{ background: 'linear-gradient(135deg,#5B54D1,#4F46C9)', color: '#ffffff' }}
           >
             导出分析报告
@@ -233,71 +360,68 @@ export function CpvCqaAnalysisClient({
       </header>
 
       <section className="rounded-[14px] border border-[#E9EAF2] bg-white px-4 py-2.5 shadow-sm md:shrink-0">
-        <div className="flex flex-wrap items-center gap-2">
-          <span className="mr-0.5 text-[10.5px] font-bold tracking-[0.1em] text-[#9CA3AF]">CQA</span>
-          {chipsData.chips.map((chip) => {
-            // 设计稿：全部子项都是文字结论时用虚线灰态区分（定性项目），有数值项则用紫色实线
-            const hasQuant = chip.items.some((item) => item.is_quant)
-            const active = chip.name === chipName
-            // 选中：紫边 + 紫字（无底色）；未选中：浅灰字 + 浅灰边；定性项用虚线边框区分
-            return (
-              <button
-                key={chip.name}
-                type="button"
-                onClick={() => changeChip(chip.name)}
-                className={`inline-flex h-[30px] cursor-pointer items-center gap-1.5 rounded-lg border bg-white px-3 text-[12.5px] font-semibold transition-all ${
-                  hasQuant ? '' : 'border-dashed'
-                }`}
-                style={{
-                  color: active ? '#4F46C9' : '#9CA3AF',
-                  borderColor: active ? '#4F46C9' : hasQuant ? '#E9EAF2' : '#D8DAE2',
-                }}
-              >
-                {chip.name}
-                {(() => {
-                  // 角标按逻辑考察项计（初检/复检各算一项），不按物理列数
-                  const count = groupChipItems(chip.items).length
-                  if (count <= 1) return null
-                  return (
-                    <span className="text-[9.5px] font-bold" style={{ color: active ? '#4F46C9' : '#9CA3AF' }}>
-                      {count}
-                    </span>
-                  )
-                })()}
-              </button>
-            )
-          })}
-        </div>
-
-        {activeChip && groupChipItems(activeChip.items).length > 1 && (
-          <div className="mt-2.5 flex flex-wrap items-center gap-1.5">
-            {groupChipItems(activeChip.items).map((group) => {
-              const selected = group.items.some((item) => item.id === itemId)
-              return (
+        {/* 考察项按 定量/定性 分段切换：默认停在定量，只渲染当前组的胶囊 */}
+        <div className="grid grid-cols-[auto_1fr] items-center gap-x-2.5 gap-y-2">
+          <span className="text-[10.5px] font-bold tracking-[0.1em] text-[#9CA3AF]">CQA</span>
+          <div className="justify-self-start">
+            <div className="inline-flex rounded-[9px] border border-[#E9EAF2] bg-[#F7F7FC] p-0.5">
+              {CHIP_GROUPS.map(([key, label, list]) => (
                 <button
-                  key={group.items[0].id}
+                  key={key}
                   type="button"
-                  onClick={() => changeItem(group.items[0].id)}
-                  className="h-[26px] max-w-[220px] cursor-pointer truncate rounded-[7px] border border-dashed bg-white px-2.5 text-[12px] font-semibold transition-all"
-                  style={{
-                    color: selected ? '#4F46C9' : '#9CA3AF',
-                    borderColor: selected ? '#4F46C9' : '#D8DAE2',
-                  }}
-                  title={group.label}
+                  disabled={list.length === 0}
+                  onClick={() => switchChipGroup(key)}
+                  className={`h-[26px] cursor-pointer rounded-[7px] px-3 text-[12px] font-bold transition-all disabled:cursor-not-allowed disabled:opacity-40 ${
+                    chipGroup === key
+                      ? 'bg-white text-[#4F46C9] shadow-[0_1px_2px_rgba(31,41,55,0.08)]'
+                      : 'text-[#9CA3AF] hover:text-[#4F46C9]'
+                  }`}
                 >
-                  {group.label}
+                  {label}
                 </button>
-              )
-            })}
+              ))}
+            </div>
           </div>
-        )}
+
+          <span />
+          <div className="flex flex-wrap items-center gap-2">{visibleChips.map(renderChip)}</div>
+
+          {/* 子项页签也放在第二列，左缘与分段控件、主胶囊齐平 */}
+          {showChildTabs && activeChip && (
+            <>
+              <span />
+              <div className="flex flex-wrap items-center gap-1.5">
+                {groupChipItems(activeChip.items).map((group) => {
+                  const selected = group.items.some((item) => item.id === itemId)
+                  return (
+                    <button
+                      key={group.items[0].id}
+                      type="button"
+                      onClick={() => changeItem(group.items[0].id)}
+                      className="h-[26px] max-w-[220px] cursor-pointer truncate rounded-[7px] border border-dashed bg-white px-2.5 text-[12px] font-semibold transition-all"
+                      style={{
+                        color: selected ? '#4F46C9' : '#9CA3AF',
+                        borderColor: selected ? '#4F46C9' : '#D8DAE2',
+                      }}
+                      title={group.label}
+                    >
+                      {group.label}
+                    </button>
+                  )
+                })}
+              </div>
+            </>
+          )}
+        </div>
 
         <div className="mt-2 flex flex-nowrap items-center gap-3 overflow-x-auto border-t border-dashed border-[#EFEDF8] pb-1 pt-2">
           <Field label="批号范围">
             <input
               value={filters.bf}
               onChange={(event) => setFilters({ ...filters, bf: event.target.value })}
-              onBlur={() => load({})}
+              onKeyDown={(event) => {
+                if (event.key === 'Enter') confirmFilters()
+              }}
               placeholder="起始批号"
               className="h-[32px] w-[108px] rounded-lg border border-[#E9EAF2] px-2.5 text-[12px] outline-none focus:border-[#4F46C9]"
             />
@@ -305,7 +429,9 @@ export function CpvCqaAnalysisClient({
             <input
               value={filters.bt}
               onChange={(event) => setFilters({ ...filters, bt: event.target.value })}
-              onBlur={() => load({})}
+              onKeyDown={(event) => {
+                if (event.key === 'Enter') confirmFilters()
+              }}
               placeholder="结束批号"
               className="h-[32px] w-[108px] rounded-lg border border-[#E9EAF2] px-2.5 text-[12px] outline-none focus:border-[#4F46C9]"
             />
@@ -314,25 +440,25 @@ export function CpvCqaAnalysisClient({
             <input
               type="date"
               value={filters.df}
-              onChange={(event) => {
-                const next = { ...filters, df: event.target.value }
-                setFilters(next)
-                void load({ filters: next })
-              }}
+              onChange={(event) => setFilters({ ...filters, df: event.target.value })}
               className="h-[32px] w-[124px] rounded-lg border border-[#E9EAF2] px-2 text-[12px] outline-none focus:border-[#4F46C9]"
             />
             <span className="flex-none text-[#9CA3AF]">—</span>
             <input
               type="date"
               value={filters.dt}
-              onChange={(event) => {
-                const next = { ...filters, dt: event.target.value }
-                setFilters(next)
-                void load({ filters: next })
-              }}
+              onChange={(event) => setFilters({ ...filters, dt: event.target.value })}
               className="h-[32px] w-[124px] rounded-lg border border-[#E9EAF2] px-2 text-[12px] outline-none focus:border-[#4F46C9]"
             />
           </Field>
+          <button
+            type="button"
+            onClick={confirmFilters}
+            className="h-[32px] flex-none cursor-pointer rounded-[10px] px-3.5 text-[12px] font-bold !text-white shadow-[0_4px_14px_rgba(79,70,201,0.24)]"
+            style={{ background: 'linear-gradient(135deg,#5B54D1,#4F46C9)', color: '#ffffff' }}
+          >
+            确认筛选
+          </button>
           <button
             type="button"
             onClick={clearFilters}
@@ -344,6 +470,12 @@ export function CpvCqaAnalysisClient({
             共 {analysis.batch_count} 批参与分析
           </span>
         </div>
+        {appliedSummary && (
+          <div className="mt-1.5 flex items-center gap-1.5 text-[11.5px] text-[#6B7280]">
+            <span className="rounded bg-[#F0EFFC] px-1.5 py-0.5 text-[10.5px] font-bold text-[#4F46C9]">已筛选</span>
+            {appliedSummary}
+          </div>
+        )}
       </section>
 
       {analysis.missing_date_count > 0 && (
@@ -356,7 +488,16 @@ export function CpvCqaAnalysisClient({
 
       {loading && <div className="rounded-lg bg-[#F8F7FE] px-3.5 py-2 text-xs text-[#6B7280]">分析中…</div>}
 
-      {isQuant ? (
+      {noCqa && (
+        <section className="rounded-[14px] border border-dashed border-[#C9C3F2] bg-[#FBFAFF] px-4 py-10 text-center">
+          <p className="text-[13px] font-bold text-[#1F2937]">该标准下还没有纳入 CQA 的检验项目</p>
+          <p className="mt-1 text-[11.5px] leading-relaxed text-[#9CA3AF]">
+            点右上角「＋ 添加标准」勾选该标准下的考察项，或切换到其他标准查看。
+          </p>
+        </section>
+      )}
+
+      {!noCqa && isQuant ? (
         <section className="grid grid-cols-2 gap-2 md:shrink-0 min-[1200px]:grid-cols-[repeat(6,1fr)_1.6fr]">
           <Kpi label="样本数量" value={stats?.sample_count ?? 0} unit="批" />
           <Kpi label="最小值" value={fmt(stats?.minimum)} unit={analysis.item.unit ?? ''} />
@@ -391,6 +532,7 @@ export function CpvCqaAnalysisClient({
         </section>
       ) : null}
 
+      {!noCqa && (
       <section
         className={`rounded-[14px] border border-[#E9EAF2] bg-white shadow-sm ${
           isQuant
@@ -434,9 +576,10 @@ export function CpvCqaAnalysisClient({
           </div>
         )}
       </section>
+      )}
 
       {/* 定性项没有趋势与能力分析，不占 AI 卡的位置，把空间完整让给结果表 */}
-      {isQuant && (
+      {!noCqa && isQuant && (
       <section className="rounded-[14px] border border-[#E4E1FA] bg-gradient-to-br from-[#FBFAFF] to-[#F4F2FE] px-4 py-3 shadow-sm md:shrink-0">
         <div className="mb-1.5 flex shrink-0 items-center gap-2">
           <span
@@ -452,7 +595,7 @@ export function CpvCqaAnalysisClient({
           <button
             type="button"
             onClick={() => void handleGenerateAi()}
-            disabled={aiBusy}
+            disabled={aiBusy || noCqa}
             className="ml-auto cursor-pointer rounded-[10px] px-3.5 py-1.5 text-[12.5px] font-semibold !text-white disabled:cursor-wait disabled:opacity-70"
             style={{ background: 'linear-gradient(135deg,#5B54D1,#4F46C9)', color: '#ffffff' }}
           >
@@ -483,6 +626,17 @@ export function CpvCqaAnalysisClient({
           </button>
         </div>
       </section>
+      )}
+
+      {qcProductId && (
+        <CpvAttachStandardDialog
+          isOpen={attachOpen}
+          productId={productId}
+          qcProductId={qcProductId}
+          attachedCodes={standards}
+          onClose={() => setAttachOpen(false)}
+          onDone={() => router.refresh()}
+        />
       )}
     </div>
   )

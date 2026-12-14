@@ -12,58 +12,110 @@ interface CpvProductCreateDrawerProps {
 
 const BRAND = '#4F46C9'
 
+/** 一组配置：一个标准 + 该标准下勾选的检验项目 */
+interface StandardBlock {
+  key: string
+  code: string
+  itemIds: string[]
+  items: QcProductItemOption[]
+  loading: boolean
+  error: string
+}
+
 /** 考察项归组以后端下发的 cqa_group 为准，前端不再自行推断，避免两处口径分叉 */
 function groupNameOf(item: QcProductItemOption): string {
   return item.cqa_group || item.item_name
+}
+
+function blockGroupCount(block: StandardBlock): number {
+  const groups = new Set<string>()
+  for (const id of block.itemIds) {
+    const item = block.items.find((entry) => entry.id === id)
+    if (item) groups.add(groupNameOf(item))
+  }
+  return groups.size
 }
 
 export function CpvProductCreateDrawer({ isOpen, onClose, onSuccess }: CpvProductCreateDrawerProps) {
   const [keyword, setKeyword] = useState('')
   const [candidates, setCandidates] = useState<CpvQcProductCandidate[]>([])
   const [picked, setPicked] = useState<CpvQcProductCandidate | null>(null)
-  const [stdCodes, setStdCodes] = useState<string[]>([])
   // 初始视为「检索中」：打开的瞬间不会先闪一下「未找到匹配品种」
   const [loading, setLoading] = useState(true)
   const [saving, setSaving] = useState(false)
   const [errorMsg, setErrorMsg] = useState('')
-  const [items, setItems] = useState<QcProductItemOption[]>([])
-  const [selectedItemIds, setSelectedItemIds] = useState<string[]>([])
-  const [itemsLoading, setItemsLoading] = useState(false)
-  const [itemsError, setItemsError] = useState('')
+  // 多组「标准 + 考察项」；新建时至少一组，可追加其他标准
+  const [blocks, setBlocks] = useState<StandardBlock[]>([])
 
-  // 选中品种后拉取其检验项目；新物种没有任何 CQA 标记，默认全选。
-  // 清空（更换/取消品种）在 pick/clearPicked 里做，避免 effect 里同步 setState。
-  useEffect(() => {
-    const qcProductId = picked?.id
-    if (!qcProductId) return
-    let cancelled = false
-    fetchQcProductItemsServer(qcProductId)
-      .then((rows) => {
-        if (cancelled) return
-        const sorted = [...rows].sort((a, b) => a.sort_order - b.sort_order)
-        setItems(sorted)
-        setSelectedItemIds(sorted.map((item) => item.id))
-      })
-      .catch((err) => {
-        console.error(err)
-        if (!cancelled) setItemsError('检验项目加载失败，可先创建品种、稍后再配置')
-      })
-      .finally(() => {
-        if (!cancelled) setItemsLoading(false)
-      })
-    return () => {
-      cancelled = true
-    }
-  }, [picked?.id])
+  const standardIdOf = (code: string): string | null =>
+    picked?.standards.find((standard) => standard.code === code)?.id ?? null
 
-  const groupCount = useMemo(() => {
-    const groups = new Set<string>()
-    for (const id of selectedItemIds) {
-      const item = items.find((entry) => entry.id === id)
-      if (item) groups.add(groupNameOf(item))
+  /** 拉某个标准下的检验项目；已配置过 CQA 就回显，否则默认全选 */
+  async function loadBlockItems(key: string, qcProductId: string, standardId: string | null) {
+    setBlocks((prev) => prev.map((b) => (b.key === key ? { ...b, loading: true, error: '' } : b)))
+    try {
+      const rows = await fetchQcProductItemsServer(qcProductId, standardId)
+      const sorted = [...rows].sort((a, b) => a.sort_order - b.sort_order)
+      // 只回显该标准已勾过的项目；从未配置就保持全空，由用户自己勾选
+      const marked = sorted.filter((item) => item.is_cqa)
+      setBlocks((prev) =>
+        prev.map((b) =>
+          b.key === key
+            ? {
+                ...b,
+                items: sorted,
+                itemIds: marked.map((item) => item.id),
+                loading: false,
+                error: '',
+              }
+            : b,
+        ),
+      )
+    } catch (err) {
+      console.error(err)
+      setBlocks((prev) =>
+        prev.map((b) =>
+          b.key === key ? { ...b, loading: false, error: '检验项目加载失败，可先创建品种、稍后再配置' } : b,
+        ),
+      )
     }
-    return groups.size
-  }, [items, selectedItemIds])
+  }
+
+  function addBlock(code?: string) {
+    if (!picked) return
+    const used = new Set(blocks.map((b) => b.code))
+    const nextCode = code ?? picked.std_codes.find((entry) => !used.has(entry)) ?? ''
+    const key = `blk-${Date.now()}-${blocks.length}`
+    setBlocks((prev) => [...prev, { key, code: nextCode, itemIds: [], items: [], loading: true, error: '' }])
+    void loadBlockItems(key, picked.id, standardIdOf(nextCode))
+  }
+
+  function removeBlock(key: string) {
+    setBlocks((prev) => prev.filter((b) => b.key !== key))
+  }
+
+  function changeBlockStd(key: string, code: string) {
+    if (!picked) return
+    // 换标准先清空该项目集合，避免把上一个标准的项目带过去
+    setBlocks((prev) =>
+      prev.map((b) => (b.key === key ? { ...b, code, itemIds: [], items: [], loading: true, error: '' } : b)),
+    )
+    void loadBlockItems(key, picked.id, standardIdOf(code))
+  }
+
+  function toggleBlockItem(key: string, itemId: string, checked: boolean) {
+    setBlocks((prev) =>
+      prev.map((b) =>
+        b.key === key
+          ? { ...b, itemIds: checked ? [...b.itemIds, itemId] : b.itemIds.filter((id) => id !== itemId) }
+          : b,
+      ),
+    )
+  }
+
+  function setBlockItems(key: string, ids: string[]) {
+    setBlocks((prev) => prev.map((b) => (b.key === key ? { ...b, itemIds: ids } : b)))
+  }
 
   useEffect(() => {
     if (!isOpen) return
@@ -91,45 +143,50 @@ export function CpvProductCreateDrawer({ isOpen, onClose, onSuccess }: CpvProduc
     setKeyword('')
     setCandidates([])
     setPicked(null)
-    setStdCodes([])
+    setBlocks([])
     setErrorMsg('')
   }
 
   function pick(candidate: CpvQcProductCandidate) {
     setPicked(candidate)
-    setStdCodes(candidate.std_codes.slice(0, 1))
-    // 加载态由事件回调置位，effect 里只发请求
-    setItemsLoading(true)
-    setItemsError('')
+    setBlocks([])
+    setErrorMsg('')
+    // 默认给出一组：标准取第一个，项目异步拉取
+    const firstCode = candidate.std_codes[0] ?? ''
+    const key = `blk-${Date.now()}-0`
+    setBlocks([{ key, code: firstCode, itemIds: [], items: [], loading: true, error: '' }])
+    const firstStandardId = candidate.standards.find((standard) => standard.code === firstCode)?.id ?? null
+    void loadBlockItems(key, candidate.id, firstStandardId)
   }
 
-  /** 更换/取消品种：同时清掉上一个品种的检验项目，由这里负责而不是 effect */
+  /** 更换/取消品种：清掉已配的所有组 */
   function clearPicked() {
     setPicked(null)
-    setItems([])
-    setSelectedItemIds([])
-    setItemsError('')
-    setItemsLoading(false)
+    setBlocks([])
   }
 
-  function toggleStd(code: string) {
-    setStdCodes((prev) => (prev.includes(code) ? prev : [...prev, code]))
-  }
+  const canSubmit = Boolean(picked) && blocks.length > 0 && blocks.every((b) => b.code !== '')
+  const totalGroups = useMemo(() => blocks.reduce((sum, block) => sum + blockGroupCount(block), 0), [blocks])
 
   async function handleCreate() {
-    if (!picked || stdCodes.length === 0) return
+    if (!picked || !canSubmit) return
     setSaving(true)
     setErrorMsg('')
     try {
-      const standardIds = picked.standards
-        .filter((standard) => stdCodes.includes(standard.code))
-        .map((standard) => standard.id)
+      const payloadBlocks = blocks
+        .map((block) => {
+          const standardId = standardIdOf(block.code)
+          return standardId
+            ? { standard_id: standardId, cqa_item_ids: block.items.length > 0 ? block.itemIds : [] }
+            : null
+        })
+        .filter((entry): entry is { standard_id: string; cqa_item_ids: string[] } => entry !== null)
+
       await createCpvProduct({
         qc_product_id: picked.id,
-        standard_ids: standardIds,
+        standard_ids: payloadBlocks.map((entry) => entry.standard_id),
         name: picked.name,
-        // 项目未加载成功时不传，避免误清空该品种既有的 CQA 标记
-        cqa_item_ids: items.length > 0 ? selectedItemIds : undefined,
+        standard_cqa: payloadBlocks,
       })
       reset()
       onSuccess()
@@ -146,7 +203,7 @@ export function CpvProductCreateDrawer({ isOpen, onClose, onSuccess }: CpvProduc
 
   return (
     <div className="fixed inset-0 z-50 flex justify-end bg-[rgba(23,26,40,0.44)] backdrop-blur-sm">
-      <div className="flex h-full w-[520px] max-w-[94vw] flex-col bg-white shadow-2xl">
+      <div className="flex h-full w-[560px] max-w-[94vw] flex-col bg-white shadow-2xl">
         <div className="flex items-center justify-between border-b border-[#E9EAF2] bg-gradient-to-br from-[#F8F7FE] to-[#F1EFFD] px-6 py-5">
           <div>
             <h3 className="text-base font-extrabold text-[#1F2937]">新建品种</h3>
@@ -193,7 +250,8 @@ export function CpvProductCreateDrawer({ isOpen, onClose, onSuccess }: CpvProduc
                   <span className="ml-2 text-[10px] font-bold text-[#1E8E5A]">已自动带入</span>
                 </div>
                 <div className="mt-0.5 text-[10.5px] text-[#9CA3AF]">
-                  缩写 {picked.abbr} · 在库 {picked.batch_count} 批
+                  缩写 {picked.abbr} · 在库 {picked.batch_count} 批 · 标准{' '}
+                  {picked.std_codes.join(' · ') || '未维护'}
                 </div>
               </div>
               <button
@@ -236,126 +294,166 @@ export function CpvProductCreateDrawer({ isOpen, onClose, onSuccess }: CpvProduc
             </div>
           )}
 
-          <div className="mb-3 mt-6 flex items-center gap-2 text-[11px] font-extrabold tracking-[0.14em] text-[#4F46C9]">
+          <div className="mb-2 mt-6 flex items-center gap-2 text-[11px] font-extrabold tracking-[0.14em] text-[#4F46C9]">
             <span className="h-0.5 w-4 rounded bg-gradient-to-r from-[#4F46C9] to-[#7C72F0]" />
-            质量标准
+            标准与 CQA 考察项
           </div>
-          <label className="text-xs font-semibold text-[#6B7280]">
-            启用该品种的标准（可多选）<span className="text-[#D64545]"> *</span>
-          </label>
-          <div className="mt-2 flex flex-wrap gap-2">
-            {(picked?.std_codes ?? []).map((code) => {
-              const active = stdCodes.includes(code)
-              return (
-                <button
-                  key={code}
-                  type="button"
-                  onClick={() => toggleStd(code)}
-                  className={`cursor-pointer rounded-lg border px-3.5 py-1.5 text-[12.5px] font-semibold ${
-                    active
-                      ? 'border-[#4F46C9] bg-[#F0EFFC] text-[#4F46C9]'
-                      : 'border-[#E9EAF2] bg-white text-[#6B7280]'
-                  }`}
-                >
-                  {code}
-                </button>
-              )
-            })}
-            {!picked && <span className="text-xs text-[#9CA3AF]">先选择品种，将列出其已有标准</span>}
-          </div>
-
-          <div className="mb-3 mt-6 flex items-center gap-2 text-[11px] font-extrabold tracking-[0.14em] text-[#4F46C9]">
-            <span className="h-0.5 w-4 rounded bg-gradient-to-r from-[#4F46C9] to-[#7C72F0]" />
-            CQA 考察项
-          </div>
-          <div className="flex items-start justify-between gap-2">
-            <p className="text-[11px] leading-relaxed text-[#9CA3AF]">
-              勾选纳入 CQA 的检验项目；初检、复检会自动归为一个考察项，无需手动分组。
-            </p>
-            {items.length > 0 && (
-              <div className="flex flex-none gap-1.5">
-                <button
-                  type="button"
-                  onClick={() => setSelectedItemIds(items.map((item) => item.id))}
-                  className="cursor-pointer rounded-md border border-[#E9EAF2] bg-white px-2 py-0.5 text-[10.5px] font-semibold text-[#6B7280] hover:border-[#4F46C9] hover:text-[#4F46C9]"
-                >
-                  全选
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setSelectedItemIds([])}
-                  className="cursor-pointer rounded-md border border-[#E9EAF2] bg-white px-2 py-0.5 text-[10.5px] font-semibold text-[#6B7280] hover:border-[#4F46C9] hover:text-[#4F46C9]"
-                >
-                  清空
-                </button>
-              </div>
-            )}
-          </div>
+          <p className="mb-3 text-[11px] leading-relaxed text-[#9CA3AF]">
+            每组选一个标准，下面勾选的项目只挂在该标准下；标准之间互相隔离，同一项目可在多个标准下分别考察。
+          </p>
 
           {!picked && (
-            <div className="mt-2 rounded-xl border border-dashed border-[#E9EAF2] px-3 py-4 text-center text-[11px] text-[#9CA3AF]">
-              先选择品种，将列出其检验项目供勾选
+            <div className="rounded-xl border border-dashed border-[#E9EAF2] px-3 py-4 text-center text-[11px] text-[#9CA3AF]">
+              先选择品种，将列出其标准与检验项目
             </div>
-          )}
-          {picked && itemsLoading && (
-            <div className="mt-2 rounded-xl border border-[#E9EAF2] px-3 py-4 text-center text-[11px] text-[#9CA3AF]">
-              加载检验项目…
-            </div>
-          )}
-          {picked && !itemsLoading && itemsError && (
-            <div className="mt-2 rounded-xl border border-[#F3E2C7] bg-[#FDF6EC] px-3 py-2 text-[11px] text-[#B26B00]">
-              {itemsError}
-            </div>
-          )}
-          {picked && !itemsLoading && !itemsError && items.length === 0 && (
-            <div className="mt-2 rounded-xl border border-dashed border-[#E9EAF2] px-3 py-4 text-center text-[11px] text-[#9CA3AF]">
-              该品种还没有检验项目，请先导入质量检验结果表
-            </div>
-          )}
-          {picked && !itemsLoading && items.length > 0 && (
-            <>
-              <div className="mt-2 max-h-[260px] overflow-y-auto rounded-xl border border-[#E9EAF2]">
-                {items.map((item) => {
-                  const checked = selectedItemIds.includes(item.id)
-                  return (
-                    <label
-                      key={item.id}
-                      className={`flex cursor-pointer items-center gap-2 border-b border-[#F1F2F7] px-3 py-2 last:border-b-0 hover:bg-[#FBFAFF] ${
-                        checked ? 'text-[#1F2937]' : 'text-[#9CA3AF]'
-                      }`}
-                    >
-                      <input
-                        type="checkbox"
-                        checked={checked}
-                        onChange={(event) =>
-                          setSelectedItemIds((prev) =>
-                            event.target.checked ? [...prev, item.id] : prev.filter((id) => id !== item.id),
-                          )
-                        }
-                        className="accent-[#4F46C9]"
-                      />
-                      <span className="min-w-0 flex-1 break-words text-[12.5px]">{item.item_name}</span>
-                      <span className="flex-none rounded bg-[#F3F4F6] px-1.5 py-0.5 text-[9.5px] text-[#6B7280]">
-                        {item.value_type === 'quant' ? '定量' : '定性'}
-                      </span>
-                      {item.unit && <span className="flex-none text-[10.5px] text-[#9CA3AF]">{item.unit}</span>}
-                    </label>
-                  )
-                })}
-              </div>
-              <div className="mt-2 rounded-lg bg-[#FBFAFF] px-3 py-2 text-[11.5px] text-[#6B7280]">
-                已选 <b className="text-[#4F46C9]">{selectedItemIds.length}</b> 项 · 将生成{' '}
-                <b className="text-[#4F46C9]">{groupCount}</b> 个考察项
-              </div>
-            </>
           )}
 
-          <div className="mt-6 rounded-xl border border-[#EDEBFA] bg-[#F8F7FE] px-3.5 py-3 text-[11.5px] leading-relaxed text-[#6B7280]">
+          {blocks.map((block, index) => {
+            const usedByOthers = new Set(blocks.filter((b) => b.key !== block.key).map((b) => b.code))
+            return (
+              <div
+                key={block.key}
+                className="mb-2.5 rounded-xl border border-[#E9EAF2] bg-white px-3.5 py-3 shadow-[0_1px_2px_rgba(31,41,55,0.04)]"
+              >
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <div className="flex flex-wrap items-center gap-1.5">
+                    <span className="mr-1 rounded bg-[#F0EFFC] px-1.5 py-0.5 text-[9.5px] font-extrabold text-[#4F46C9]">
+                      第 {index + 1} 组
+                    </span>
+                    {(picked?.std_codes ?? []).map((code) => {
+                      const active = block.code === code
+                      const disabled = usedByOthers.has(code)
+                      return (
+                        <button
+                          key={code}
+                          type="button"
+                          disabled={disabled}
+                          onClick={() => changeBlockStd(block.key, code)}
+                          title={disabled ? '该标准已在其他组中使用' : undefined}
+                          className={`rounded-lg border px-3 py-1 text-[12px] font-semibold ${
+                            active
+                              ? 'cursor-pointer border-[#4F46C9] bg-[#F0EFFC] text-[#4F46C9]'
+                              : disabled
+                                ? 'cursor-not-allowed border-[#F1F2F7] bg-[#F7F7FA] text-[#C4C9D4]'
+                                : 'cursor-pointer border-[#E9EAF2] bg-white text-[#6B7280] hover:border-[#C9C3F2]'
+                          }`}
+                        >
+                          {code}
+                        </button>
+                      )
+                    })}
+                    {!block.code && <span className="text-[11px] text-[#9CA3AF]">该品种没有可选标准</span>}
+                  </div>
+                  {blocks.length > 1 && (
+                    <button
+                      type="button"
+                      onClick={() => removeBlock(block.key)}
+                      className="cursor-pointer text-[11px] font-semibold text-[#9CA3AF] hover:text-[#D64545]"
+                    >
+                      删除这组
+                    </button>
+                  )}
+                </div>
+
+                <div className="mt-2 flex items-center justify-between text-[11px] text-[#6B7280]">
+                  <span>
+                    已选 <b className="text-[#4F46C9]">{block.itemIds.length}</b> 项 · 将生成{' '}
+                    <b className="text-[#4F46C9]">{blockGroupCount(block)}</b> 个考察项
+                  </span>
+                  {block.items.length > 0 && (
+                    <span className="flex gap-1.5">
+                      <button
+                        type="button"
+                        onClick={() =>
+                          setBlockItems(
+                            block.key,
+                            block.items.map((item) => item.id),
+                          )
+                        }
+                        className="cursor-pointer rounded-md border border-[#E9EAF2] bg-white px-2 py-0.5 text-[10.5px] font-semibold text-[#6B7280] hover:border-[#4F46C9] hover:text-[#4F46C9]"
+                      >
+                        全选
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => setBlockItems(block.key, [])}
+                        className="cursor-pointer rounded-md border border-[#E9EAF2] bg-white px-2 py-0.5 text-[10.5px] font-semibold text-[#6B7280] hover:border-[#4F46C9] hover:text-[#4F46C9]"
+                      >
+                        清空
+                      </button>
+                    </span>
+                  )}
+                </div>
+
+                {block.loading && (
+                  <div className="mt-2 rounded-lg border border-[#E9EAF2] px-3 py-3 text-center text-[11px] text-[#9CA3AF]">
+                    加载检验项目…
+                  </div>
+                )}
+                {!block.loading && block.error && (
+                  <div className="mt-2 rounded-lg border border-[#F3E2C7] bg-[#FDF6EC] px-3 py-2 text-[11px] text-[#B26B00]">
+                    {block.error}
+                  </div>
+                )}
+                {!block.loading && !block.error && block.items.length === 0 && (
+                  <div className="mt-2 rounded-lg border border-dashed border-[#E9EAF2] px-3 py-3 text-center text-[11px] text-[#9CA3AF]">
+                    该标准下没有检验项目
+                  </div>
+                )}
+                {!block.loading && !block.error && block.items.length > 0 && (
+                  <div className="mt-2 max-h-[220px] overflow-y-auto rounded-lg border border-[#E9EAF2]">
+                    {block.items.map((item) => {
+                      const checked = block.itemIds.includes(item.id)
+                      return (
+                        <label
+                          key={item.id}
+                          className={`flex cursor-pointer items-center gap-2 border-b border-[#F1F2F7] px-3 py-2 last:border-b-0 hover:bg-[#FBFAFF] ${
+                            checked ? 'text-[#1F2937]' : 'text-[#9CA3AF]'
+                          }`}
+                        >
+                          <input
+                            type="checkbox"
+                            checked={checked}
+                            onChange={(event) => toggleBlockItem(block.key, item.id, event.target.checked)}
+                            className="accent-[#4F46C9]"
+                          />
+                          <span className="min-w-0 flex-1 break-words text-[12.5px]">{item.item_name}</span>
+                          {item.cqa_group && item.cqa_group !== item.item_name && (
+                            <span className="flex-none rounded bg-[#F0EFFC] px-1.5 py-0.5 text-[9.5px] text-[#4F46C9]">
+                              {item.cqa_group}
+                            </span>
+                          )}
+                        </label>
+                      )
+                    })}
+                  </div>
+                )}
+              </div>
+            )
+          })}
+
+          {picked && (
+            <button
+              type="button"
+              onClick={() => addBlock()}
+              className="w-full cursor-pointer rounded-xl border border-dashed border-[#C9C3F2] bg-[#FBFAFF] py-2 text-[12px] font-semibold text-[#4F46C9] hover:bg-[#F4F2FE]"
+            >
+              ＋ 关联其他标准
+            </button>
+          )}
+
+          {picked && blocks.length > 0 && (
+            <p className="mt-2 text-[11px] text-[#9CA3AF]">
+              共 {blocks.length} 个标准 · 合计 {totalGroups} 个考察项
+            </p>
+          )}
+
+          <div className="mt-5 rounded-xl border border-[#EDEBFA] bg-[#F8F7FE] px-3.5 py-3 text-[11.5px] leading-relaxed text-[#6B7280]">
             <div className="mb-2 flex gap-2">
               <span className="rounded bg-[#F0EFFC] px-1.5 py-0.5 text-[9.5px] font-extrabold text-[#4F46C9]">
                 CQA
               </span>
-              <span>检验数据自动同步自质量检验台账，无需导入；切换标准后限值与判定随之变化。</span>
+              <span>检验数据自动同步自质量检验台账；限值（法定/内控/3σ）直接引用台账中该标准的值。</span>
             </div>
             <div className="flex gap-2">
               <span className="rounded bg-[#E9F7EF] px-1.5 py-0.5 text-[9.5px] font-extrabold text-[#1E8E5A]">
@@ -378,11 +476,11 @@ export function CpvProductCreateDrawer({ isOpen, onClose, onSuccess }: CpvProduc
           </button>
           <button
             type="button"
-            disabled={!picked || stdCodes.length === 0 || saving}
+            disabled={!canSubmit || saving}
             onClick={handleCreate}
-            style={{ background: picked && stdCodes.length > 0 ? BRAND : undefined }}
+            style={{ background: canSubmit ? BRAND : undefined }}
             className={`h-9 rounded-[10px] px-4 text-[13px] font-semibold text-white ${
-              picked && stdCodes.length > 0 ? 'cursor-pointer' : 'cursor-not-allowed bg-gray-300'
+              canSubmit ? 'cursor-pointer' : 'cursor-not-allowed bg-gray-300'
             }`}
           >
             {saving ? '创建中…' : '创建品种'}
@@ -392,5 +490,3 @@ export function CpvProductCreateDrawer({ isOpen, onClose, onSuccess }: CpvProduc
     </div>
   )
 }
-
-

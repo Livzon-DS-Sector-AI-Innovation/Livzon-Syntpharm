@@ -3,7 +3,6 @@
 import { useState } from 'react'
 import { useRouter } from 'next/navigation'
 import { deleteCpvProduct } from '@/actions/quality-cpv'
-import { CqaGroupRuleDrawer } from '@/components/quality/CqaGroupRuleDrawer'
 import { CpvProductCreateDrawer } from '@/components/quality/CpvProductCreateDrawer'
 import type { CpvProductWithStats } from '@/types/quality-cpv'
 
@@ -14,7 +13,6 @@ interface CpvProductListClientProps {
 export function CpvProductListClient({ initialProducts }: CpvProductListClientProps) {
   const router = useRouter()
   const [drawerOpen, setDrawerOpen] = useState(false)
-  const [ruleOpen, setRuleOpen] = useState(false)
   const products = initialProducts ?? []
 
   function openProduct(productId: string) {
@@ -35,17 +33,10 @@ export function CpvProductListClient({ initialProducts }: CpvProductListClientPr
               持续工艺确认
             </h2>
             <p className="mt-1 text-xs text-[#9CA3AF]">
-              共 <b className="font-extrabold text-[#6B7280]">{products.length}</b> 个品种 · 点击行进入品种详情，点击标准胶囊直达该标准 CQA 分析
+              共 <b className="font-extrabold text-[#6B7280]">{products.length}</b> 个品种 · 点击行进入品种详情，点击产品标准直达该标准 CQA 分析
             </p>
           </div>
           <div className="flex items-center gap-2">
-            <button
-              type="button"
-              onClick={() => setRuleOpen(true)}
-              className="h-[34px] cursor-pointer rounded-[9px] border border-[#E9EAF2] bg-white px-3.5 text-[13px] font-semibold text-[#6B7280] hover:border-[#C9C3F2] hover:text-[#4F46C9]"
-            >
-              CQA 大项映射
-            </button>
             <button
               type="button"
               onClick={() => setDrawerOpen(true)}
@@ -101,20 +92,35 @@ export function CpvProductListClient({ initialProducts }: CpvProductListClientPr
                 </div>
 
                 <div className="ml-2 flex gap-[22px]">
-                  <div>
-                    <div className="text-[15px] font-extrabold leading-tight text-[#1F2937]">
-                      {product.batch_count}
-                      <small className="ml-0.5 text-[10.5px] font-semibold text-[#9CA3AF]"> 批</small>
+                  {(product.std_codes ?? []).length > 0 ? (
+                    <>
+                      <div>
+                        <div className="max-w-[110px] truncate text-[13px] font-extrabold leading-tight text-[#1F2937]">
+                          {(product.std_codes ?? []).join('、')}
+                        </div>
+                        <div className="mt-0.5 whitespace-nowrap text-[10px] text-[#9CA3AF]">已绑定标准</div>
+                      </div>
+                      <div>
+                        <div className="text-[15px] font-extrabold leading-tight text-[#1F2937]">
+                          {product.cqa_batch_count}
+                          <small className="ml-0.5 text-[10.5px] font-semibold text-[#9CA3AF]"> 批</small>
+                        </div>
+                        <div className="mt-0.5 whitespace-nowrap text-[10px] text-[#9CA3AF]">在库批次</div>
+                      </div>
+                      <div>
+                        <div className="max-w-[110px] truncate text-[13px] font-extrabold leading-tight text-[#1F2937]">
+                          {product.last_batch_no ?? '—'}
+                        </div>
+                        <div className="mt-0.5 whitespace-nowrap text-[10px] text-[#9CA3AF]">最近入库批次</div>
+                      </div>
+                    </>
+                  ) : (
+                    // 没绑标准就没有 CQA 口径可言，不显示 0 这类无意义数字
+                    <div>
+                      <div className="text-[13px] font-bold leading-tight text-[#9CA3AF]">未绑定标准</div>
+                      <div className="mt-0.5 whitespace-nowrap text-[10px] text-[#9CA3AF]">—</div>
                     </div>
-                    <div className="mt-0.5 whitespace-nowrap text-[10px] text-[#9CA3AF]">CQA 批次</div>
-                  </div>
-                  <div>
-                    <div className="text-[15px] font-extrabold leading-tight text-[#1F2937]">
-                      {product.cqa_item_count}
-                      <small className="ml-0.5 text-[10.5px] font-semibold text-[#9CA3AF]"> 项</small>
-                    </div>
-                    <div className="mt-0.5 whitespace-nowrap text-[10px] text-[#9CA3AF]">CQA 项数</div>
-                  </div>
+                  )}
                   <div>
                     <div className="text-[15px] font-extrabold leading-tight text-[#1F2937]">
                       {product.cpp_parameter_count}
@@ -183,7 +189,6 @@ export function CpvProductListClient({ initialProducts }: CpvProductListClientPr
         onSuccess={() => router.refresh()}
       />
 
-      <CqaGroupRuleDrawer isOpen={ruleOpen} onClose={() => setRuleOpen(false)} />
     </>
   )
 }

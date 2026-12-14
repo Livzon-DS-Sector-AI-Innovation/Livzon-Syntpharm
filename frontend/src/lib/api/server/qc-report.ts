@@ -14,6 +14,10 @@ import type {
   QcBatchPageData,
   QcBatchRow,
   QcItem,
+  QcItemAlias,
+  QcStandard,
+  QcStandardCreateInput,
+  QcStandardUpdateInput,
   QcItemUpdatePayload,
   QcProduct,
   QcProductCreateInput,
@@ -61,9 +65,82 @@ export async function fetchQcProductOrNull(productId: string): Promise<QcProduct
   }
 }
 
-export async function fetchQcItems(productId: string): Promise<QcItem[]> {
-  const raw = await apiFetch<Schemas['QcItemListApiResponse']>(`${BASE}/products/${productId}/items`)
+export async function fetchQcItems(productId: string, standardId?: string | null): Promise<QcItem[]> {
+  // 传 standardId 时按该标准取限值与 CQA 标记（标准级隔离）
+  const query = standardId ? `?standard_id=${encodeURIComponent(standardId)}` : ''
+  const raw = await apiFetch<Schemas['QcItemListApiResponse']>(
+    `${BASE}/products/${productId}/items${query}`,
+  )
   return (unwrapResponse(raw) ?? []) as QcItem[]
+}
+
+export async function fetchQcItemAliases(productId: string): Promise<QcItemAlias[]> {
+  const raw = await apiFetch<Schemas['QcItemAliasListApiResponse']>(
+    `${BASE}/products/${productId}/item-aliases`,
+  )
+  return (unwrapResponse(raw) ?? []) as QcItemAlias[]
+}
+
+export async function createQcItemAlias(
+  productId: string,
+  input: { alias_name: string; target_name: string },
+): Promise<QcItemAlias> {
+  const raw = await apiFetch<Schemas['QcItemAliasApiResponse']>(
+    `${BASE}/products/${productId}/item-aliases`,
+    { method: 'POST', body: JSON.stringify(input) },
+  )
+  return unwrapResponse(raw) as QcItemAlias
+}
+
+export async function deleteQcItemAlias(aliasId: string): Promise<void> {
+  await apiFetch<Schemas['QcItemAliasApiResponse']>(`${BASE}/item-aliases/${aliasId}`, {
+    method: 'DELETE',
+  })
+}
+
+export async function fetchQcStandards(productId: string): Promise<QcStandard[]> {
+  const raw = await apiFetch<Schemas['QcStandardListApiResponse']>(`${BASE}/products/${productId}/standards`)
+  return (unwrapResponse(raw) ?? []) as QcStandard[]
+}
+
+export async function createQcStandard(
+  productId: string,
+  data: QcStandardCreateInput,
+): Promise<QcStandard> {
+  const raw = await apiFetch<Schemas['QcStandardApiResponse']>(`${BASE}/products/${productId}/standards`, {
+    method: 'POST',
+    body: JSON.stringify(data),
+  })
+  return unwrapResponse(raw) as QcStandard
+}
+
+export async function updateQcStandard(
+  standardId: string,
+  data: QcStandardUpdateInput,
+): Promise<QcStandard> {
+  const raw = await apiFetch<Schemas['QcStandardApiResponse']>(`${BASE}/standards/${standardId}`, {
+    method: 'PUT',
+    body: JSON.stringify(data),
+  })
+  return unwrapResponse(raw) as QcStandard
+}
+
+export async function updateQcStandardCqaItems(
+  standardId: string,
+  itemIds: string[],
+): Promise<QcStandard> {
+  const raw = await apiFetch<Schemas['QcStandardApiResponse']>(
+    `${BASE}/standards/${standardId}/cqa-items`,
+    { method: 'PUT', body: JSON.stringify({ item_ids: itemIds }) },
+  )
+  return unwrapResponse(raw) as QcStandard
+}
+
+export async function deleteQcStandard(standardId: string): Promise<QcStandard> {
+  const raw = await apiFetch<Schemas['QcStandardApiResponse']>(`${BASE}/standards/${standardId}`, {
+    method: 'DELETE',
+  })
+  return unwrapResponse(raw) as QcStandard
 }
 
 export async function fetchQcBatches(params: {
@@ -72,12 +149,15 @@ export async function fetchQcBatches(params: {
   page_size?: number
   batch_no?: string
   level?: string
+  /** 传了就用该标准限值实时重判（不落库），用于切换标准看合规差异 */
+  standard_id?: string
 }): Promise<QcBatchPageData> {
   const qs = buildQueryString({
     page: params.page,
     page_size: params.page_size,
     batch_no: params.batch_no,
     level: params.level,
+    standard_id: params.standard_id,
   })
   const raw = await apiFetch<Schemas['QcBatchPageApiResponse']>(
     `${BASE}/products/${params.productId}/batches${qs}`,
@@ -85,8 +165,10 @@ export async function fetchQcBatches(params: {
   return unwrapResponse(raw) as QcBatchPageData
 }
 
-export async function fetchQcStats(productId: string): Promise<QcStats> {
-  const raw = await apiFetch<Schemas['QcStatsApiResponse']>(`${BASE}/products/${productId}/stats`)
+export async function fetchQcStats(productId: string, standardId?: string | null): Promise<QcStats> {
+  // 批次按标准隔离：统计也要按标准取，否则切标准后 KPI 不变
+  const query = standardId ? `?standard_id=${encodeURIComponent(standardId)}` : ''
+  const raw = await apiFetch<Schemas['QcStatsApiResponse']>(`${BASE}/products/${productId}/stats${query}`)
   return unwrapResponse(raw) as QcStats
 }
 
@@ -127,9 +209,14 @@ export async function createQcBatch(
   return unwrapResponse(raw) as QcBatchRow
 }
 
-export async function rejudgeQcProduct(productId: string): Promise<QcRejudgeResult> {
+export async function rejudgeQcProduct(
+  productId: string,
+  standardId?: string | null,
+): Promise<QcRejudgeResult> {
+  // 只重判当前标准的批次：批次已按标准隔离，全量重判会让别的标准用错限值
+  const query = standardId ? `?standard_id=${encodeURIComponent(standardId)}` : ''
   const raw = await apiFetch<Schemas['QcRejudgeApiResponse']>(
-    `${BASE}/products/${productId}/rejudge`,
+    `${BASE}/products/${productId}/rejudge${query}`,
     { method: 'POST' },
   )
   return unwrapResponse(raw) as QcRejudgeResult
@@ -144,10 +231,13 @@ export async function importQcBatches(
   productId: string,
   file: File,
   mode: 'append' | 'update' = 'append',
+  standardId?: string | null,
 ): Promise<QcBatchImportResult> {
   const form = new FormData()
   form.append('file', file)
   form.append('mode', mode)
+  // 批次按标准隔离：导入必须落到当前页签的标准下
+  if (standardId) form.append('standard_id', standardId)
   const raw = await apiFetch<Schemas['QcBatchImportApiResponse']>(
     `${BASE}/products/${productId}/batches/import`,
     { method: 'POST', body: form },

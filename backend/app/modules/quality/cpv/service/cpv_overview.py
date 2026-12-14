@@ -61,7 +61,10 @@ async def _build_cqa_overview(db: AsyncSession, cpv_product_id: uuid.UUID) -> Cp
     if qc_product_id is None:
         return CpvOverviewCqa()
 
-    standard_id, standard_code = await _resolve_standard(db, qc_product_id, None)
+    standard_id, standard_code = await _resolve_standard(db, qc_product_id, None, cpv_product_id)
+    if standard_id is None:
+        # 没有任何绑定标准就没有考察项：否则会拿品种全部项目凑出内容
+        return CpvOverviewCqa()
     items = await qc_api.list_items(db, qc_product_id, standard_id)
     cqa_items = [item for item in items if item.is_cqa and item.is_applicable]
     if not cqa_items:
@@ -71,6 +74,7 @@ async def _build_cqa_overview(db: AsyncSession, cpv_product_id: uuid.UUID) -> Cp
         db,
         qc_product_id,
         [item.id for item in cqa_items],
+        standard_id=standard_id,
         max_rows=MAX_OVERVIEW_ROWS,
     )
 

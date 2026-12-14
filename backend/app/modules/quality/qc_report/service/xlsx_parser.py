@@ -28,12 +28,38 @@ from openpyxl.utils import get_column_letter
 from openpyxl.workbook.workbook import Workbook
 from openpyxl.worksheet.worksheet import Worksheet
 
+from app.modules.quality.qc_report.constants import RESULT_TABLE_SKIP_COLUMN_HEADERS
 from app.modules.quality.qc_report.service.sub_label_rules import fallback_sub_label
 
 logger = logging.getLogger(__name__)
 
 # A 列出现这些内容说明不是数据行
-_MARKER_KEYWORDS = ("法定标准", "企业内控", "考核标准", "年版", "药典", "标准依据")
+# 结果表里的说明行/表头行：批号列出现这些字样说明这一行不是批次数据
+_MARKER_KEYWORDS = (
+    "法定标准",
+    "企业内控",
+    "考核标准",
+    "年版",
+    "药典",
+    "标准依据",
+    "结果项",
+    "检验项目",
+    "项目名称",
+    "贮存期限",
+    "取样日期",
+    "报告日期",
+)
+
+
+def _looks_like_batch_no(value: str) -> bool:
+    """批号应是一串紧凑的字母数字；带空白、换行或过长说明是说明行而不是批次。"""
+    compact = value.strip()
+    if not compact or len(compact) > 40:
+        return False
+    if any(ch.isspace() for ch in compact):
+        return False
+    return True
+
 
 _BATCH_COLUMN_CANDIDATES = ("批号", "batch_no", "批 号", "lot_no")
 
@@ -96,6 +122,8 @@ class ParsedSheet:
     # 生产日期可能有多列（每个项目组各带一个同名表头），必须全部排除，
     # 否则除第一列外都会被当成检验项目建出来，报表上出现一串同名列。
     production_date_columns: list[int] = field(default_factory=list)
+    # 结果表自带的信息列（来源、收样日期等），不建项目但值仍保留在行数据里
+    skipped_columns: list[int] = field(default_factory=list)
 
     @property
     def production_date_column(self) -> int | None:
@@ -104,8 +132,8 @@ class ParsedSheet:
 
     @property
     def data_columns(self) -> list[ColumnHeader]:
-        """参与「按列位置对应项目」的列：剔除批号列与所有生产日期列。"""
-        excluded = {self.batch_column, *self.production_date_columns}
+        """参与「按列位置对应项目」的列：剔除批号列、生产日期列与默认忽略列。"""
+        excluded = {self.batch_column, *self.production_date_columns, *self.skipped_columns}
         return [header for header in self.headers if header.index not in excluded]
 
 
@@ -276,6 +304,20 @@ def _locate_date_columns(headers: list[ColumnHeader], batch_column: int) -> list
     return found
 
 
+def _locate_skip_columns(headers: list[ColumnHeader], batch_column: int) -> list[int]:
+    """返回默认不建项目的列（来源、收样日期等结果表自带信息列）。"""
+    found: list[int] = []
+    for header in headers:
+        if header.index == batch_column:
+            continue
+        compact = header.name.replace(" ", "").replace("（", "(").replace("）", ")").lower()
+        for candidate in RESULT_TABLE_SKIP_COLUMN_HEADERS:
+            if candidate.replace(" ", "").lower() in compact:
+                found.append(header.index)
+                break
+    return found
+
+
 def _parse_date(value: object) -> date | None:
     """把单元格解析成日期；无法解析返回 None。"""
     if value is None:
@@ -373,6 +415,8 @@ def parse_result_xlsx(content: bytes) -> ParsedSheet:
         # 生产日期列：可能有多列，全部不建项目、不参与列位置匹配
         date_cols = _locate_date_columns(headers, batch_col)
         date_col_set = set(date_cols)
+        # 结果表自带信息列（来源、收样日期）：同样不建项目
+        skip_cols = _locate_skip_columns(headers, batch_col)
 
         # 每列读自己那一列的法定 / 3σ / 内控标准
         standard_rows = _locate_standard_rows(ws, start_row)
@@ -412,6 +456,8 @@ def parse_result_xlsx(content: bytes) -> ParsedSheet:
             if not batch_no:
                 continue
             if any(keyword in batch_no for keyword in _MARKER_KEYWORDS):
+                continue
+            if not _looks_like_batch_no(batch_no):
                 continue
             # 日期列不写入 values（不建项目），但要从行里取出第一个日期给 CPV 用
             production_date = None
@@ -459,6 +505,7 @@ def parse_result_xlsx(content: bytes) -> ParsedSheet:
         batch_column=batch_col,
         data_start_row=start_row,
         production_date_columns=date_cols,
+        skipped_columns=skip_cols,
     )
 
 

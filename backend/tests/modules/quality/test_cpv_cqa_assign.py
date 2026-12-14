@@ -5,6 +5,7 @@ from __future__ import annotations
 import uuid
 from collections.abc import Sequence
 from types import SimpleNamespace
+from typing import Any
 
 import pytest
 
@@ -90,19 +91,34 @@ class _FakeResult:
 
 
 class _FakeSession:
-    """按调用顺序返回：先规则、后检验项目。"""
+    """按调用顺序返回：检验项目 → 标准项目行 → 规则。"""
 
-    def __init__(self, items: list[SimpleNamespace], rules: Sequence[object] | None = None) -> None:
+    def __init__(
+        self,
+        items: list[SimpleNamespace],
+        rules: Sequence[object] | None = None,
+        standard_rows: Sequence[object] | None = None,
+    ) -> None:
         self.items = items
-        # assign 先查检验项目、再查规则
+        self.standard_rows: list[object] = list(standard_rows or [])
+        # assign 的查询顺序：QcItem → QcStandardItem → 规则
         self._queue: list[_FakeResult] = [
             _FakeResult(items),
+            _FakeResult(self.standard_rows),
             _FakeResult(rules if rules is not None else _RULES),
         ]
         self.flushed = False
+        self.added: list[object] = []
 
     async def execute(self, *_: object, **__: object) -> _FakeResult:
-        return self._queue.pop(0) if self._queue else _FakeResult(self.items)
+        if self._queue:
+            return self._queue.pop(0)
+        return _FakeResult(self.standard_rows)
+
+    def add(self, obj: object) -> None:
+        self.added.append(obj)
+        # 新补建的标准项目行后续会被当成本次写入的目标
+        self.standard_rows.append(obj)
 
     async def flush(self) -> None:
         self.flushed = True
@@ -125,28 +141,39 @@ def _items() -> list[SimpleNamespace]:
             cqa_name=None,
             cluster=None,
             cqa_order=99,
+            # 标准项目补建时会读这三层文本与排序
+            legal_text=None,
+            internal_text=None,
+            sigma_text=None,
+            sort_order=0,
         )
         for name in names
     ]
 
 
+def _marks(session: _FakeSession) -> dict[uuid.UUID, Any]:
+    """按 item_id 索引写入后的标准项目行（测试里按属性断言）。"""
+    return {getattr(row, "item_id"): row for row in session.standard_rows}
+
+
 @pytest.mark.asyncio
-async def test_assign_cqa_items_uses_group_rules() -> None:
+async def test_assign_cqa_items_writes_standard_level_marks() -> None:
     items = _items()
     session = _FakeSession(items)
     selected = [items[0].id, items[1].id, items[2].id, items[3].id]
 
-    count = await qc_api.assign_cqa_items(session, uuid.uuid4(), selected)  # type: ignore[arg-type]
+    count = await qc_api.assign_cqa_items(session, uuid.uuid4(), selected, uuid.uuid4())  # type: ignore[arg-type]
 
     assert count == 4
     assert session.flushed is True
-    assert items[0].cqa_name == "性状"
-    assert items[1].cqa_name == items[2].cqa_name == "可见异物"
-    assert items[1].cqa_order == 7
-    assert items[3].cqa_name == "残留溶剂"
+    marks = _marks(session)
+    assert marks[items[0].id].cqa_name == "性状"
+    assert marks[items[1].id].cqa_name == marks[items[2].id].cqa_name == "可见异物"
+    assert marks[items[1].id].cqa_order == 7
+    assert marks[items[3].id].cqa_name == "残留溶剂"
     # 未勾选的项目不纳入
-    assert items[4].is_cqa is False
-    assert items[4].cqa_name is None
+    assert marks[items[4].id].is_cqa is False
+    assert marks[items[4].id].cqa_name is None
 
 
 @pytest.mark.asyncio
@@ -155,11 +182,12 @@ async def test_assign_cqa_items_includes_unmatched_selected() -> None:
     items = _items()
     session = _FakeSession(items)
 
-    count = await qc_api.assign_cqa_items(session, uuid.uuid4(), [items[4].id])  # type: ignore[arg-type]
+    count = await qc_api.assign_cqa_items(session, uuid.uuid4(), [items[4].id], uuid.uuid4())  # type: ignore[arg-type]
 
     assert count == 1
-    assert items[4].is_cqa is True
-    assert items[4].cqa_name == "无关的检查项"
+    marks = _marks(session)
+    assert marks[items[4].id].is_cqa is True
+    assert marks[items[4].id].cqa_name == "无关的检查项"
 
 
 @pytest.mark.asyncio
@@ -170,10 +198,11 @@ async def test_assign_cqa_items_empty_clears_all() -> None:
         item.cqa_name = item.item_name
     session = _FakeSession(items)
 
-    count = await qc_api.assign_cqa_items(session, uuid.uuid4(), [])  # type: ignore[arg-type]
+    count = await qc_api.assign_cqa_items(session, uuid.uuid4(), [], uuid.uuid4())  # type: ignore[arg-type]
 
     assert count == 0
-    assert all(item.is_cqa is False for item in items)
+    # 清空后所有标准级标记都不纳入
+    assert all(getattr(row, "is_cqa") is False for row in session.standard_rows)
 
 
 class _ScalarOneResult:

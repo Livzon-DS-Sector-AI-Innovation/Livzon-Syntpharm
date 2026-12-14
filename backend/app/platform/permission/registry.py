@@ -2508,6 +2508,30 @@ API_BINDINGS: tuple[ApiBindingDef, ...] = (
     ApiBindingDef("quality:doc-check:create", "POST", "/api/v1/quality/config"),
     ApiBindingDef("quality:doc-check:read", "GET", "/api/v1/quality/config/{config_id}"),
     ApiBindingDef("quality:doc-check:update", "PUT", "/api/v1/quality/config/{config_id}"),
+    ApiBindingDef("quality:cpv:update", "POST", "/api/v1/quality/cpv/products/{product_id}/standards"),
+    ApiBindingDef(
+        "quality:qc-report:update",
+        "POST",
+        "/api/v1/quality/qc-report/products/{product_id}/standards/preview",
+    ),
+    ApiBindingDef(
+        "quality:qc-report:update", "POST", "/api/v1/quality/qc-report/products/{product_id}/standards/import"
+    ),
+    ApiBindingDef(
+        "quality:qc-report:read", "POST", "/api/v1/quality/qc-report/products/{product_id}/standards/import/preview"
+    ),
+    ApiBindingDef(
+        "quality:qc-report:update", "POST", "/api/v1/quality/qc-report/products/{product_id}/standards/import/bundle"
+    ),
+    ApiBindingDef("quality:qc-report:read", "GET", "/api/v1/quality/qc-report/products/{product_id}/standards"),
+    ApiBindingDef("quality:qc-report:update", "POST", "/api/v1/quality/qc-report/products/{product_id}/standards"),
+    ApiBindingDef("quality:qc-report:read", "GET", "/api/v1/quality/qc-report/products/{product_id}/item-aliases"),
+    ApiBindingDef("quality:qc-report:update", "POST", "/api/v1/quality/qc-report/products/{product_id}/item-aliases"),
+    ApiBindingDef("quality:qc-report:update", "DELETE", "/api/v1/quality/qc-report/item-aliases/{alias_id}"),
+    ApiBindingDef("quality:qc-report:update", "PUT", "/api/v1/quality/qc-report/standards/{standard_id}"),
+    ApiBindingDef("quality:qc-report:update", "PUT", "/api/v1/quality/qc-report/standards/{standard_id}/cqa-items"),
+    ApiBindingDef("quality:qc-report:read", "GET", "/api/v1/quality/qc-report/standards/{standard_id}/delete-impact"),
+    ApiBindingDef("quality:qc-report:update", "DELETE", "/api/v1/quality/qc-report/standards/{standard_id}"),
     ApiBindingDef("quality:cpv:read", "GET", "/api/v1/quality/qc-report/cqa-group-rules"),
     ApiBindingDef("quality:cpv:update", "POST", "/api/v1/quality/qc-report/cqa-group-rules"),
     ApiBindingDef("quality:cpv:update", "PUT", "/api/v1/quality/qc-report/cqa-group-rules/{rule_id}"),
@@ -2542,6 +2566,7 @@ API_BINDINGS: tuple[ApiBindingDef, ...] = (
     ApiBindingDef("quality:qc-report:read", "GET", "/api/v1/quality/qc-report/products"),
     ApiBindingDef("quality:qc-report:create", "POST", "/api/v1/quality/qc-report/products"),
     ApiBindingDef("quality:qc-report:read", "GET", "/api/v1/quality/qc-report/products/{product_id}"),
+    ApiBindingDef("quality:qc-report:read", "GET", "/api/v1/quality/qc-report/products/{product_id}/delete-impact"),
     ApiBindingDef("quality:qc-report:update", "PUT", "/api/v1/quality/qc-report/products/{product_id}"),
     ApiBindingDef("quality:qc-report:delete", "DELETE", "/api/v1/quality/qc-report/products/{product_id}"),
     ApiBindingDef("quality:qc-report:read", "GET", "/api/v1/quality/qc-report/products/{product_id}/items"),

@@ -307,12 +307,19 @@ export interface CpvImportTask {
 export type CreateCpvProductInput = components['schemas']['CpvProductCreate']
 
 // 新建品种：绑定检验品种并勾选启用标准
+export interface CpvStandardCqaInput {
+  standard_id: string
+  cqa_item_ids: string[]
+}
+
 export interface CreateCpvProductPayload {
   qc_product_id: string
   standard_ids: string[]
   name?: string
-  /** 纳入 CQA 的检验项目；不传表示不改动既有标记 */
+  /** 纳入 CQA 的检验项目；不传表示不改动既有标记（单标准兼容字段） */
   cqa_item_ids?: string[]
+  /** 标准 + 该标准下的 CQA 项目；多标准时优先使用 */
+  standard_cqa?: CpvStandardCqaInput[]
 }
 
 /** 新建品种时可选的质量检验项目 */
@@ -346,6 +353,8 @@ export interface QcProductItemOption {
   is_enabled: boolean
   /** 后端按大项映射规则算好的考察项名，前端不再自行推断 */
   cqa_group?: string | null
+  /** 该标准下是否已纳入 CQA，用于切换标准时回显勾选 */
+  is_cqa?: boolean
 }
 
 export type UpdateCpvProductInput = components['schemas']['CpvProductUpdate']

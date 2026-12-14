@@ -9,7 +9,7 @@ from collections.abc import Sequence
 from datetime import UTC, datetime
 from typing import cast
 
-from sqlalchemy import Table, bindparam, update
+from sqlalchemy import Table, bindparam, func, select, update
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.exceptions import AppException, NotFoundException
@@ -22,14 +22,22 @@ from app.modules.quality.qc_report.constants import (
     LEVEL_SKIP,
     LEVEL_TREND,
 )
-from app.modules.quality.qc_report.models import QcBatch, QcItem, QcProduct, QcValue
+from app.modules.quality.qc_report.models import (
+    QcBatch,
+    QcItem,
+    QcProduct,
+    QcStandard,
+    QcStandardItem,
+    QcValue,
+)
 from app.modules.quality.qc_report.repository import (
     count_batches_by_level,
+    count_unique_batch_nos,
     get_all_batches,
-    get_all_values,
     get_item,
     get_product,
     get_product_by_abbr,
+    get_values_by_batch_ids,
     list_items,
     list_products,
 )
@@ -37,6 +45,7 @@ from app.modules.quality.qc_report.schemas import (
     QcItemResponse,
     QcItemUpdate,
     QcProductCreate,
+    QcProductDeleteImpact,
     QcProductListItem,
     QcProductResponse,
     QcProductUpdate,
@@ -144,8 +153,88 @@ async def update_product(
     return to_product_response(product)
 
 
+async def get_delete_impact(
+    db: AsyncSession,
+    product_id: uuid.UUID,
+) -> QcProductDeleteImpact:
+    """删除品种前的影响面：标准、批次、CQA 考察项、已绑定的 CPV 品种。"""
+    product = await get_product(db, product_id)
+    if product is None:
+        raise NotFoundException("品种", str(product_id))
+
+    standards = (
+        await db.execute(
+            select(QcStandard.id, QcStandard.code)
+            .where(
+                QcStandard.product_id == product_id,
+                QcStandard.is_deleted == False,  # noqa: E712
+            )
+            .order_by(QcStandard.sort_order, QcStandard.created_at)
+        )
+    ).all()
+    standard_ids = [row[0] for row in standards]
+
+    batch_count = int(
+        (
+            await db.execute(
+                select(func.count())
+                .select_from(QcBatch)
+                .where(
+                    QcBatch.product_id == product_id,
+                    QcBatch.is_deleted == False,  # noqa: E712
+                )
+            )
+        ).scalar_one()
+    )
+
+    cqa_item_count = 0
+    if standard_ids:
+        cqa_item_count = int(
+            (
+                await db.execute(
+                    select(func.count())
+                    .select_from(QcStandardItem)
+                    .where(
+                        QcStandardItem.standard_id.in_(standard_ids),
+                        QcStandardItem.is_deleted == False,  # noqa: E712
+                        QcStandardItem.is_cqa == True,  # noqa: E712
+                    )
+                )
+            ).scalar_one()
+        )
+
+    # 延迟 import：cpv 侧依赖 qc_report.public_api，模块级导入会成环
+    from app.modules.quality.cpv import public_api as cpv_api
+
+    bound = await cpv_api.list_bound_products(db, standard_ids)
+
+    warnings: list[str] = []
+    if standard_ids:
+        warnings.append(f"这 {len(standard_ids)} 个标准及全部限值一并删除")
+    if bound:
+        names = "、".join(item.name for item in bound)
+        warnings.append(f"CPV 中「{names}」与本品种的绑定被解除，该品种 CQA 页需重新选择品种、重新勾选考察项")
+    if batch_count:
+        warnings.append(f"{batch_count} 个批次与检验数据一并删除")
+
+    return QcProductDeleteImpact(
+        product_id=product.id,
+        name=product.name,
+        standard_codes=[row[1] for row in standards],
+        batch_count=batch_count,
+        cqa_item_count=cqa_item_count,
+        bound_cpv_names=[item.name for item in bound],
+        can_delete=True,
+        warnings=warnings,
+    )
+
+
 async def delete_product(db: AsyncSession, product_id: uuid.UUID, user_id: uuid.UUID | None) -> None:
-    """软删除品种，并联动软删项目、批次与实测值（应用层，不用数据库级联）。"""
+    """软删除品种，并联动清理它的标准、CPV 绑定、项目、批次与实测值。
+
+    顺序：先解 CPV 绑定 → 再软删标准限值 → 再软删标准 → 最后删品种自身数据。
+    标准与绑定若不一起处理，CPV 的 CQA 页会留下指向已删品种的空壳页签。
+    """
     product = await get_product(db, product_id)
     if product is None:
         raise NotFoundException("品种", str(product_id))
@@ -153,6 +242,48 @@ async def delete_product(db: AsyncSession, product_id: uuid.UUID, user_id: uuid.
     now = datetime.now(UTC)
     product.is_deleted = True
     product.updated_by = user_id
+
+    standard_ids = list(
+        (
+            await db.execute(
+                select(QcStandard.id).where(
+                    QcStandard.product_id == product_id,
+                    QcStandard.is_deleted == False,  # noqa: E712
+                )
+            )
+        )
+        .scalars()
+        .all()
+    )
+
+    detached_bindings = 0
+    if standard_ids:
+        # 延迟 import：cpv 侧依赖 qc_report.public_api，模块级导入会成环
+        from app.modules.quality.cpv import public_api as cpv_api
+
+        detached_bindings = await cpv_api.detach_standards(db, standard_ids, user_id)
+        await db.execute(
+            update(QcStandardItem)
+            .where(
+                QcStandardItem.standard_id.in_(standard_ids),
+                QcStandardItem.is_deleted == False,  # noqa: E712
+            )
+            .values(is_deleted=True, updated_at=now)
+        )
+        await db.execute(
+            update(QcStandard)
+            .where(
+                QcStandard.id.in_(standard_ids),
+                QcStandard.is_deleted == False,  # noqa: E712
+            )
+            .values(is_deleted=True, updated_by=user_id, updated_at=now)
+        )
+
+    # 方案 A：CPV 品种与这个质检品种彻底断开（解绑 + 指针置空），
+    # 否则会留下「指向已删行」的悬空引用，各处读取都要额外防御
+    from app.modules.quality.cpv import public_api as cpv_api_reset
+
+    detached_cpv_products = await cpv_api_reset.reset_qc_product_binding(db, product_id, user_id)
 
     batches = await get_all_batches(db, product_id)
     batch_ids = [batch.id for batch in batches]
@@ -177,6 +308,18 @@ async def delete_product(db: AsyncSession, product_id: uuid.UUID, user_id: uuid.
         )
     await db.flush()
 
+    logger.info(
+        "qc product deleted",
+        extra={
+            "biz_module": "quality",
+            "qc_product_id": str(product_id),
+            "standards": len(standard_ids),
+            "bindings": detached_bindings,
+            "detached_cpv_products": detached_cpv_products,
+            "batches": len(batch_ids),
+        },
+    )
+
 
 async def list_products_with_stats(
     db: AsyncSession,
@@ -189,6 +332,18 @@ async def list_products_with_stats(
         return []
 
     stats = await count_batches_by_level(db, [product.id for product in products])
+    # 一次分组查询拿到各品种的标准代码（按展示顺序）；批次可能跨标准重复，故单独统计去重批号
+    standard_rows = (
+        await db.execute(
+            select(QcStandard.product_id, QcStandard.code)
+            .where(QcStandard.is_deleted == False)  # noqa: E712
+            .order_by(QcStandard.product_id, QcStandard.sort_order, QcStandard.created_at)
+        )
+    ).all()
+    standard_codes: dict[uuid.UUID, list[str]] = {}
+    for std_product_id, code in standard_rows:
+        standard_codes.setdefault(std_product_id, []).append(code)
+    unique_batch_counts = await count_unique_batch_nos(db, [product.id for product in products])
     result: list[QcProductListItem] = []
     for product in products:
         level_counts = stats.get(product.id, {})
@@ -202,9 +357,12 @@ async def list_products_with_stats(
             abbr=product.abbr,
             category=product.category,
             quality_standard=product.quality_standard,
+            standard_count=len(standard_codes.get(product.id, [])),
+            standard_codes=standard_codes.get(product.id, []),
             status=product.status,
             last_inspected_at=product.last_inspected_at,
-            batch_count=total,
+            # 同一批号做了多个标准只算一批，避免被重复计数
+            batch_count=unique_batch_counts.get(product.id, total),
             normal_count=normal,
             oos_count=level_counts.get(LEVEL_OOS, 0),
             internal_count=level_counts.get(LEVEL_INTERNAL, 0),
@@ -228,22 +386,50 @@ def _top_level(level_counts: dict[str, int], total: int) -> str:
     return LEVEL_SKIP if level_counts.get(LEVEL_SKIP) else LEVEL_PENDING
 
 
-async def get_items(db: AsyncSession, product_id: uuid.UUID) -> list[QcItemResponse]:
+async def get_items(
+    db: AsyncSession,
+    product_id: uuid.UUID,
+    standard_id: uuid.UUID | None = None,
+) -> list[QcItemResponse]:
     product = await get_product(db, product_id)
     if product is None:
         raise NotFoundException("品种", str(product_id))
-    items = await list_items(db, product_id)
+
+    items = (
+        (
+            await db.execute(
+                select(QcItem)
+                .where(QcItem.product_id == product_id, QcItem.is_deleted == False)  # noqa: E712
+                .order_by(QcItem.sort_order, QcItem.item_no)
+            )
+        )
+        .scalars()
+        .all()
+    )
+
+    # 传标准时以该标准的限值与 CQA 标记为准（标准级隔离），不传则回退品种级旧字段
+    by_id: dict[uuid.UUID, qc_api.QcItemBrief] = {}
+    if standard_id is not None:
+        by_id = {brief.id: brief for brief in await qc_api.list_items(db, product_id, standard_id)}
+        # 只保留本标准自己的项目：否则两个标准的项目叠加，台账会渲染双份列
+        items = [item for item in items if item.id in by_id]
+
     # 归组与 CQA 落库共用同一套规则，前端展示的「将生成 N 个考察项」才与后端一致
     rules = await qc_api.load_cqa_group_rules(db, product_id)
     result: list[QcItemResponse] = []
     for item in items:
         response = _to_item_response(item)
-        # list_items 返回的是 brief，标准名与规则一起用来判定大项
-        group_name, _ = qc_api.resolve_cqa_group(
-            item.item_name,
-            getattr(item, "standard_item_name", None),
-            rules,
-        )
+        brief = by_id.get(item.id)
+        if brief is not None:
+            response.legal_text = brief.legal_text
+            response.internal_text = brief.internal_text
+            response.sigma_text = brief.sigma_text
+            response.is_cqa = brief.is_cqa
+            response.is_applicable = brief.is_applicable
+        else:
+            response.is_cqa = item.is_cqa
+            response.is_applicable = True
+        group_name, _ = qc_api.resolve_cqa_group(item.item_name, item.standard_item_name, rules)
         response.cqa_group = group_name
         result.append(response)
     return result
@@ -294,13 +480,19 @@ async def rejudge_product(
     db: AsyncSession,
     product_id: uuid.UUID,
     user_id: uuid.UUID | None,
+    standard_id: uuid.UUID | None = None,
 ) -> QcRejudgeResponse:
-    """标准或 3σ 修改后，按新标准重算全部批次的等级。"""
+    """标准或 3σ 修改后，按新标准重算批次等级。
+
+    传 `standard_id` 时只重算该标准的项目与批次：批次已按标准隔离，
+    拿品种全量会让别的标准的批次用错限值重算一遍。
+    """
     product = await get_product(db, product_id)
     if product is None:
         raise NotFoundException("品种", str(product_id))
 
-    items = [item for item in await list_items(db, product_id) if item.is_enabled]
+    # QcItemBrief 只含启用项目，且带标准的适用性标记
+    items = [item for item in await qc_api.list_items(db, product_id, standard_id) if item.is_applicable]
     if not items:
         return QcRejudgeResponse(product_id=product_id, batch_count=0, value_count=0, changed_batch_count=0)
 
@@ -317,8 +509,25 @@ async def rejudge_product(
     }
     limits = {item_id: compile_item_limits(judge_item) for item_id, judge_item in judge_items.items()}
 
-    batches = await get_all_batches(db, product_id)
-    values = await get_all_values(db, product_id)
+    batches: list[QcBatch]
+    if standard_id is not None:
+        batches = list(
+            (
+                await db.execute(
+                    select(QcBatch).where(
+                        QcBatch.product_id == product_id,
+                        QcBatch.standard_id == standard_id,
+                        QcBatch.is_deleted == False,  # noqa: E712
+                    )
+                )
+            )
+            .scalars()
+            .all()
+        )
+    else:
+        batches = list(await get_all_batches(db, product_id))
+    # 按批号集合取值：只处理本次要重判的批次，避免全品种遍历
+    values = await get_values_by_batch_ids(db, [batch.id for batch in batches]) if batches else []
 
     batch_levels: dict[uuid.UUID, list[str]] = {}
     value_updates: list[dict[str, object]] = []

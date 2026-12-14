@@ -57,19 +57,29 @@ export function CppProcessClient({
   )
   const [uploadOpen, setUploadOpen] = useState(Boolean(autoOpenUpload))
   const [adjustOpen, setAdjustOpen] = useState(false)
+  // 草稿态：输入框绑定它，打字不发请求
   const [filters, setFilters] = useState({ bf: '', bt: '', df: '', dt: '' })
+  // 生效态：图表、导出与统计都以它为准
+  const [applied, setApplied] = useState({ bf: '', bt: '', df: '', dt: '' })
 
   const active = parameters.find((parameter) => parameter.id === activeKey) ?? parameters[0]
 
+  const appliedSummary = useMemo(() => {
+    const parts: string[] = []
+    if (applied.bf || applied.bt) parts.push(`批号 ${applied.bf || '…'} ～ ${applied.bt || '…'}`)
+    if (applied.df || applied.dt) parts.push(`生产日期 ${applied.df || '…'} ～ ${applied.dt || '…'}`)
+    return parts.join(' · ')
+  }, [applied])
+
   const rows = useMemo(() => {
     return batches.filter((batch) => {
-      if (filters.bf && batch.batch_no < filters.bf) return false
-      if (filters.bt && batch.batch_no > filters.bt) return false
-      if (filters.df && (batch.production_date ?? '') < filters.df) return false
-      if (filters.dt && (batch.production_date ?? '') > filters.dt) return false
+      if (applied.bf && batch.batch_no < applied.bf) return false
+      if (applied.bt && batch.batch_no > applied.bt) return false
+      if (applied.df && (batch.production_date ?? '') < applied.df) return false
+      if (applied.dt && (batch.production_date ?? '') > applied.dt) return false
       return true
     })
-  }, [batches, filters])
+  }, [batches, applied])
 
   const points: TrendPoint[] = useMemo(() => {
     if (!active) return []
@@ -94,12 +104,12 @@ export function CppProcessClient({
   // 导出与页面筛选保持一致：带批号范围与生产日期范围
   const exportHref = useMemo(() => {
     const params = new URLSearchParams({ data_type: 'CPP' })
-    if (filters.bf) params.set('batch_from', filters.bf)
-    if (filters.bt) params.set('batch_to', filters.bt)
-    if (filters.df) params.set('start_date', filters.df)
-    if (filters.dt) params.set('end_date', filters.dt)
+    if (applied.bf) params.set('batch_from', applied.bf)
+    if (applied.bt) params.set('batch_to', applied.bt)
+    if (applied.df) params.set('start_date', applied.df)
+    if (applied.dt) params.set('end_date', applied.dt)
     return `/api/v1/quality/cpv/products/${productId}/export?${params.toString()}`
-  }, [productId, filters])
+  }, [productId, applied])
 
   return (
     // 桌面端：整页绑定视口高度，宽表在卡片内滚动，页面本身不滚
@@ -292,13 +302,31 @@ export function CppProcessClient({
           />
           <button
             type="button"
-            onClick={() => setFilters({ bf: '', bt: '', df: '', dt: '' })}
+            onClick={() => setApplied(filters)}
+            className="h-8 cursor-pointer rounded-lg px-3.5 text-[12px] font-bold !text-white shadow-[0_4px_14px_rgba(79,70,201,0.24)]"
+            style={{ background: 'linear-gradient(135deg,#5B54D1,#4F46C9)', color: '#ffffff' }}
+          >
+            确认筛选
+          </button>
+          <button
+            type="button"
+            onClick={() => {
+              const empty = { bf: '', bt: '', df: '', dt: '' }
+              setFilters(empty)
+              setApplied(empty)
+            }}
             className="h-8 cursor-pointer rounded-lg border border-[#E9EAF2] bg-white px-3 text-[12px] font-semibold text-[#6B7280]"
           >
             清除筛选
           </button>
           <span className="ml-auto text-[11px] text-[#9CA3AF]">共 {points.length} 批</span>
         </div>
+        {appliedSummary && (
+          <div className="flex items-center gap-1.5 border-b border-dashed border-[#EFEDF8] px-[18px] pb-2 text-[11.5px] text-[#6B7280]">
+            <span className="rounded bg-[#F0EFFC] px-1.5 py-0.5 text-[10.5px] font-bold text-[#4F46C9]">已筛选</span>
+            {appliedSummary}
+          </div>
+        )}
 
         <TrendSvg points={points} parameter={active} />
       </section>

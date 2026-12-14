@@ -193,10 +193,15 @@ export async function searchQcProductsServer(keyword?: string): Promise<CpvQcPro
   )
 }
 
-export async function fetchQcProductItems(qcProductId: string): Promise<QcProductItemOption[]> {
+export async function fetchQcProductItems(
+  qcProductId: string,
+  standardId?: string | null,
+): Promise<QcProductItemOption[]> {
   // 质量检验模块挂在 /quality/qc-report 前缀下（见 backend/app/api/router.py）
+  // 传 standardId 时按该标准取限值与 CQA 标记，实现标准级隔离
+  const query = standardId ? `?standard_id=${encodeURIComponent(standardId)}` : ''
   return apiFetchData<QcProductItemOption[]>(
-    `${getApiBaseUrl()}/api/v1/quality/qc-report/products/${qcProductId}/items`,
+    `${getApiBaseUrl()}/api/v1/quality/qc-report/products/${qcProductId}/items${query}`,
   )
 }
 
@@ -258,5 +263,25 @@ export async function generateCqaAiAnalysis(
   return apiFetchData<CpvCqaAiAnalysis>(
     `${getApiBaseUrl()}/api/v1/quality/cpv/products/${productId}/cqa/ai-analysis?${searchParams.toString()}`,
     { method: 'POST' },
+  )
+}
+
+/** 给已有 CPV 品种追加一个质量标准，可一并配置该标准的 CQA 项目。 */
+export async function attachCpvStandard(
+  productId: string,
+  data: { standard_id: string; cqa_item_ids?: string[] },
+): Promise<CpvProduct> {
+  return apiFetchData<CpvProduct>(
+    `${getApiBaseUrl()}/api/v1/quality/cpv/products/${productId}/standards`,
+    { method: 'POST', body: JSON.stringify(data) },
+  )
+}
+
+/** 取质量检验品种下的标准列表（供「关联标准」选择）。 */
+export async function fetchQcStandards(
+  qcProductId: string,
+): Promise<{ id: string; code: string; name: string; is_default: boolean }[]> {
+  return apiFetchData<{ id: string; code: string; name: string; is_default: boolean }[]>(
+    `${getApiBaseUrl()}/api/v1/quality/qc-report/products/${qcProductId}/standards`,
   )
 }
