@@ -168,13 +168,7 @@ export interface ActionItem {
   completed_at?: string
 }
 
-export interface PSSRChecklistItem {
-  item: string
-  result?: string
-  checked_by?: string
-  checked_at?: string
-  remarks?: string
-}
+export type PSSRChecklistItem = Schemas['PSSRChecklistItem']
 
 export interface VerificationData {
   expected_effect_achieved?: boolean

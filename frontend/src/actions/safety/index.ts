@@ -170,6 +170,12 @@ type DataSourceOption = Schemas['DataSourceOption']
 type FeishuChat = Schemas['FeishuChatItem']
 type HazardRiskOption = Schemas['HazardRiskOption']
 
+type TrainingCertificateQueryParams = QueryOf<'/api/v1/safety/training-certificates', 'get'>
+type HazardLedgerStatsQueryParams = QueryOf<'/api/v1/safety/hazard-identifications/ledger-stats', 'get'>
+type HazardRiskOptionQueryParams = QueryOf<'/api/v1/safety/hazard-identifications/risk-options', 'get'>
+type AIWorkflowConfigQueryParams = QueryOf<'/api/v1/safety/ai-workflow-configs', 'get'>
+type ScheduledTaskQueryParams = QueryOf<'/api/v1/safety/scheduled-tasks', 'get'>
+
 // ============ SafetyCheck Actions ============
 
 export async function getChecks(params: SafetyCheckQueryParams = {}): Promise<ApiResponse<SafetyCheck[]>> {
@@ -641,7 +647,7 @@ export async function deleteTrainingRecord(recordId: string): Promise<ApiRespons
 // ============ Training Certificate Actions ============
 
 export async function getTrainingCertificates(
-  params: { page?: number; page_size?: number; certificate_status?: string; keyword?: string } = {}
+  params: TrainingCertificateQueryParams = {}
 ) {
   const authHeaders = await getAuthHeaders()
   return safetyApi.getTrainingCertificates(params, authHeaders) as Promise<ApiResponse<TrainingRecord[]>>
@@ -663,22 +669,14 @@ export async function getHazardIdentifications(
 
 export async function getHIStats(): Promise<HazardIdentificationStats | null> {
   const authHeaders = await getAuthHeaders()
-  const res = await safetyApi.getHIStats(authHeaders)
-  return unwrapResponse<HazardIdentificationStats | null>({ code: res.code, message: res.message, data: res.data ?? null })
+  return unwrapResponse<HazardIdentificationStats | null>(await safetyApi.getHIStats(authHeaders))
 }
 
 export async function getHILedgerStats(
-  params: {
-    department?: string
-    position?: string
-    risk_level?: string
-    date_from?: string
-    date_to?: string
-  } = {}
+  params: HazardLedgerStatsQueryParams = {}
 ): Promise<HazardLedgerStats | null> {
   const authHeaders = await getAuthHeaders()
-  const res = await safetyApi.getHILedgerStats(params, authHeaders)
-  return unwrapResponse<HazardLedgerStats | null>({ code: res.code, message: res.message, data: res.data ?? null })
+  return unwrapResponse<HazardLedgerStats | null>(await safetyApi.getHILedgerStats(params, authHeaders))
 }
 
 export async function getHazardIdentification(id: string) {
@@ -1357,12 +1355,7 @@ export async function rejectDailyRiskReport(id: string, reason: string) {
   return response as ApiResponse<DailyRiskReport>
 }
 
-export async function getHazardRiskOptions(params?: {
-  department?: string
-  keyword?: string
-  page?: number
-  page_size?: number
-}) {
+export async function getHazardRiskOptions(params: HazardRiskOptionQueryParams = {}) {
   const authHeaders = await getAuthHeaders()
   return safetyApi.getHazardRiskOptions(params || {}, authHeaders) as Promise<ApiResponse<HazardRiskOption[]>>
 }
@@ -1471,7 +1464,7 @@ export async function updateActionItem(id: string, index: number, status: string
   return response as ApiResponse<EhsChange>
 }
 
-export async function updatePSSRChecklist(id: string, data: unknown[]): Promise<ApiResponse<EhsChange>> {
+export async function updatePSSRChecklist(id: string, data: Schemas['PSSRChecklistItem'][]): Promise<ApiResponse<EhsChange>> {
   const authHeaders = await getAuthHeaders()
   const response = await safetyApi.updatePSSRChecklist(id, data, authHeaders)
   revalidatePath('/safety/ehs-change')
@@ -1564,7 +1557,7 @@ export async function deleteDetectionResult(id: string, index: number): Promise<
   return res as ApiResponse<null>
 }
 
-export async function addMonitorAbnormality(id: string, data: AbnormalityRecordItem | Record<string, unknown>): Promise<ApiResponse<OhHazardMonitor>> {
+export async function addMonitorAbnormality(id: string, data: AbnormalityRecordItem): Promise<ApiResponse<OhHazardMonitor>> {
   const authHeaders = await getAuthHeaders()
   const res = await safetyApi.addMonitorAbnormality(id, data, authHeaders)
   revalidatePath('/safety/occupational-health')
@@ -1664,7 +1657,7 @@ export async function setExamConclusion(id: string, conclusion: string, remarks?
   return res as ApiResponse<OhHealthExam>
 }
 
-export async function addExamAbnormality(id: string, data: AbnormalityRecordItem | Record<string, unknown>) {
+export async function addExamAbnormality(id: string, data: AbnormalityRecordItem) {
   const authHeaders = await getAuthHeaders()
   const res = await safetyApi.addExamAbnormality(id, data, authHeaders)
   revalidatePath('/safety/occupational-health')
@@ -1691,7 +1684,7 @@ export async function exportSpecialOpsLedger(filters: Schemas['LedgerExportReque
 
 // ============ AI Workflow Config Actions ============
 
-export async function getAIWorkflowConfigs(params?: { page_size?: number; page?: number }) {
+export async function getAIWorkflowConfigs(params: AIWorkflowConfigQueryParams = {}) {
   const authHeaders = await getAuthHeaders()
   return safetyApi.getAIWorkflowConfigs(params || {}, authHeaders) as Promise<ApiResponse<AIWorkflowConfig[]>>
 }
@@ -1719,7 +1712,7 @@ export async function deleteAIWorkflowConfig(id: string) {
 
 // ============ Scheduled Task Actions ============
 
-export async function getScheduledTasks(params: { page?: number; page_size?: number }) {
+export async function getScheduledTasks(params: ScheduledTaskQueryParams = {}) {
   const authHeaders = await getAuthHeaders()
   return safetyApi.getScheduledTasks(params, authHeaders) as Promise<ApiResponse<ScheduledTask[]>>
 }

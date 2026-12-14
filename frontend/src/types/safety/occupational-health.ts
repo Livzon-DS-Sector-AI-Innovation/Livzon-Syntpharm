@@ -142,15 +142,9 @@ export interface ExamResultItem {
   remarks?: string
 }
 
-export interface AbnormalityRecord {
-  abnormality_desc: string
-  corrective_action?: string
-  responsible_person?: string
-  deadline?: string
-  status?: string
-  completed_at?: string
-  remarks?: string
-}
+export type AbnormalityRecord = Schemas['AbnormalityRecordItem']
+
+export type AbnormalityRecordItem = Schemas['AbnormalityRecordItem']
 
 // 主实体接口（契约来自 OpenAPI；JSON 子结构保留精确类型）
 export type OhHazardMonitor = Omit<

@@ -81,6 +81,7 @@ import {
   type OhHealthExam,
   type DetectionResultItem,
   type AbnormalityRecord,
+  type AbnormalityRecordItem,
 } from '@/types/safety'
 
 const { Title, Text } = Typography
@@ -1292,7 +1293,7 @@ function AbnormalityTab({
   onUpdateStatus,
 }: {
   records: AbnormalityRecord[]
-  onAdd: (data: Record<string, unknown>) => Promise<void>
+  onAdd: (data: AbnormalityRecordItem) => Promise<void>
   onUpdateStatus: (index: number, status: string) => Promise<void>
 }) {
   const [adding, setAdding] = useState(false)
@@ -1301,7 +1302,7 @@ function AbnormalityTab({
   const handleAdd = async () => {
     try {
       const values = await form.validateFields()
-      await onAdd(values)
+      await onAdd({ status: 'open', ...values } as AbnormalityRecordItem)
       setAdding(false)
       form.resetFields()
     } catch {
