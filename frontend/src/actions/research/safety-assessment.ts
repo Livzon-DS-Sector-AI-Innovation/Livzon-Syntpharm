@@ -10,6 +10,10 @@ import {
   deleteSaReaction,
   deleteSaReportTemplate,
   draftSaReportProse,
+  importSaRegulatoryList,
+  deleteSaRegulatoryList,
+  toggleSaRegulatoryList,
+  checkSaRegulatoryBatch,
   exportProjectReport,
   exportSaReport,
   fetchSaReportTemplates,
@@ -36,6 +40,8 @@ import type {
   SaHazopDeviationInput,
   SaGbtThermalResult,
   SaMaterialInput,
+  SaRegulatoryBatchResult,
+  SaRegulatoryImportReport,
   SaMaterialRead,
   SaProjectCreateInput,
   SaProjectInfo,
@@ -412,5 +418,69 @@ export async function draftReportProseAction(reactionId: string): Promise<SaVoid
     return { ok: true, message: '正文已重新起草，下次导出报告生效' }
   } catch (error) {
     return { ok: false, message: toMessage(error, '起草正文失败') }
+  }
+}
+
+/* ---------------------------------------------------- 法规清单管理 */
+
+/** 导入法规清单并返回校验报告 */
+export async function importRegulatoryListAction(formData: FormData): Promise<
+  { ok: true; report: SaRegulatoryImportReport } | { ok: false; message: string }
+> {
+  const file = formData.get('file')
+  const name = String(formData.get('name') ?? '').trim()
+  if (!name) return { ok: false, message: '请填写清单名称' }
+  if (!(file instanceof Blob) || file.size === 0) return { ok: false, message: '请选择要上传的文件' }
+
+  try {
+    const report = await importSaRegulatoryList({
+      name,
+      file,
+      fileName: (file as File).name ?? '清单.csv',
+      authority: String(formData.get('authority') ?? '').trim() || null,
+      version: String(formData.get('version') ?? '').trim() || null,
+      description: String(formData.get('description') ?? '').trim() || null,
+      mode: (String(formData.get('mode') ?? 'overwrite') as 'overwrite' | 'new_version') ?? 'overwrite',
+    })
+    revalidatePath(LIST_PATH)
+    revalidatePath('/research/safety-assessment/regulatory')
+    return { ok: true, report }
+  } catch (error) {
+    return { ok: false, message: toMessage(error, '导入法规清单失败') }
+  }
+}
+
+/** 删除法规清单（软删） */
+export async function deleteRegulatoryListAction(listId: string): Promise<SaVoidResult> {
+  try {
+    await deleteSaRegulatoryList(listId)
+    revalidatePath(LIST_PATH)
+    revalidatePath('/research/safety-assessment/regulatory')
+    return { ok: true, message: '已删除（历史报告不受影响）' }
+  } catch (error) {
+    return { ok: false, message: toMessage(error, '删除失败') }
+  }
+}
+
+/** 启用 / 停用法规清单 */
+export async function toggleRegulatoryListAction(listId: string, active: boolean): Promise<SaVoidResult> {
+  try {
+    await toggleSaRegulatoryList(listId, active)
+    revalidatePath('/research/safety-assessment/regulatory')
+    return { ok: true, message: active ? '已启用' : '已停用' }
+  } catch (error) {
+    return { ok: false, message: toMessage(error, '操作失败') }
+  }
+}
+
+/** 批量检查（服务端动作，供客户端按钮调用） */
+export async function runRegulatoryBatchAction(
+  projectId?: string | null,
+): Promise<{ ok: true; result: SaRegulatoryBatchResult } | { ok: false; message: string }> {
+  try {
+    const result = await checkSaRegulatoryBatch(projectId ?? null)
+    return { ok: true, result }
+  } catch (error) {
+    return { ok: false, message: toMessage(error, '批量检查失败') }
   }
 }

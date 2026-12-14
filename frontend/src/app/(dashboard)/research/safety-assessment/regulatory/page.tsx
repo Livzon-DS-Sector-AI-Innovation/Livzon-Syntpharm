@@ -1,7 +1,10 @@
+import { Space } from 'antd'
 import { getCurrentUser } from '@/actions/auth'
 import { RegulatoryPanel } from '@/components/research'
+import { RegulatoryAdminCard } from '@/components/research/safety-assessment/RegulatoryAdminCard'
+import { RegulatoryBatchCard } from '@/components/research/safety-assessment/RegulatoryBatchCard'
 import { NoAccessResult } from '@/components/settings'
-import { fetchSaRegulatoryLists } from '@/lib/api/server/research/safety-assessment'
+import { fetchSafetyOverview, fetchSaRegulatoryListsAdmin } from '@/lib/api/server/research/safety-assessment'
 import { PERM } from '@/lib/permissions/codes'
 import { hasPermission } from '@/lib/permissions/server'
 import type { SaRegulatoryList } from '@/types/research/safety-assessment'
@@ -29,10 +32,21 @@ export default async function SafetyAssessmentRegulatoryPage() {
 
   let lists: SaRegulatoryList[] = []
   try {
-    lists = await fetchSaRegulatoryLists()
+    // 管理页要连停用的一起看，否则停用后就找不到、也无法重新启用
+    lists = await fetchSaRegulatoryListsAdmin()
   } catch (error) {
     console.warn('法规清单加载失败:', error)
   }
+
+  let projects: { id: string; name: string }[] = []
+  try {
+    const overview = await fetchSafetyOverview()
+    projects = overview.items.map((item) => ({ id: item.project_id, name: item.project_name }))
+  } catch (error) {
+    console.warn('项目列表加载失败:', error)
+  }
+
+  const canManage = await hasPermission(PERM.researchSafetyAssessmentUpdate)
 
   return (
     <div>
@@ -42,7 +56,11 @@ export default async function SafetyAssessmentRegulatoryPage() {
           按 CAS 号检索受管制物质；反应物料是否命中，见各反应「概览」页签的法规提示。
         </p>
       </div>
-      <RegulatoryPanel lists={lists} />
+      <Space direction="vertical" size={16} style={{ width: '100%' }}>
+        <RegulatoryAdminCard lists={lists} canManage={canManage} />
+        <RegulatoryBatchCard projects={projects} />
+        <RegulatoryPanel lists={lists} />
+      </Space>
     </div>
   )
 }

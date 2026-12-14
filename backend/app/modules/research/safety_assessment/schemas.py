@@ -522,6 +522,10 @@ class RegulatoryListRead(BaseModel):
     description: str | None
     is_active: bool
     sort_order: int
+    #: seed=内置名录 / upload=企业上传
+    source: str = "seed"
+    #: 条目数（列表页直接展示，避免前端逐条请求）
+    entry_count: int = 0
 
 
 class RegulatoryHitRead(BaseModel):
@@ -858,3 +862,55 @@ class SaTemplateFileListApiResponse(BaseModel):
     code: int = 200
     message: str = "success"
     data: list[TemplateFileInfo]
+
+# ------------------------------------------------------------------ 法规清单管理
+class RegulatoryImportReportRead(BaseModel):
+    """导入结果：成功/跳过条数与逐行原因。"""
+
+    list_id: uuid.UUID | None = None
+    list_name: str = ""
+    mode: str = "overwrite"
+    inserted: int = 0
+    replaced: int = 0
+    skipped_total: int = 0
+    skipped: list[dict[str, Any]] = Field(default_factory=list)
+
+
+class SaRegulatoryImportApiResponse(BaseModel):
+    code: int = 200
+    message: str = "success"
+    data: RegulatoryImportReportRead
+
+
+class RegulatoryBatchListRef(BaseModel):
+    id: uuid.UUID
+    name: str
+
+
+class RegulatoryBatchRow(BaseModel):
+    """一个反应在各清单上的命中情况。"""
+
+    reaction_id: uuid.UUID
+    step_no: int
+    step_name: str
+    counts: dict[str, int] = Field(default_factory=dict, description="list_id → 命中物质数")
+    total: int = 0
+    details: list[dict[str, Any]] = Field(default_factory=list)
+
+
+class RegulatoryBatchCheckRead(BaseModel):
+    lists: list[RegulatoryBatchListRef] = Field(default_factory=list)
+    rows: list[RegulatoryBatchRow] = Field(default_factory=list)
+    totals: dict[str, int] = Field(default_factory=dict, description="list_id → 全库命中合计")
+
+
+class SaRegulatoryBatchApiResponse(BaseModel):
+    code: int = 200
+    message: str = "success"
+    data: RegulatoryBatchCheckRead
+
+
+class RegulatoryBatchCheckRequest(BaseModel):
+    """批量检查范围：不传 project_id 表示全库。"""
+
+    project_id: uuid.UUID | None = None

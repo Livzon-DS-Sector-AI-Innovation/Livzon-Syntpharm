@@ -305,6 +305,9 @@ class SaRegulatoryList(BaseModel):
     description: Mapped[str | None] = mapped_column(Text, nullable=True, comment="说明")
     is_active: Mapped[bool] = mapped_column(Boolean, default=True, comment="是否启用")
     sort_order: Mapped[int] = mapped_column(Integer, default=0, comment="展示顺序")
+    source: Mapped[str] = mapped_column(
+        String(20), default="seed", server_default="seed", comment="seed=内置名录 / upload=企业上传"
+    )
 
 
 class SaRegulatoryHit(BaseModel):

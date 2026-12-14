@@ -358,6 +358,10 @@ export interface SaRegulatoryList {
   description: string | null
   is_active: boolean
   sort_order: number
+  /** 条目数（列表页直接展示） */
+  entry_count?: number
+  /** seed=内置名录 / upload=企业上传 */
+  source?: string
 }
 
 /** 清单条目 / 命中记录 */
@@ -593,4 +597,41 @@ export interface SaReportTemplate {
   file_size: number | null
   file_object_key: string | null
   updated_at: string | null
+}
+
+/* ---------------------------------------------------------- 法规清单管理 */
+
+/** 导入校验报告：成功多少、跳过多少、每行原因 */
+export interface SaRegulatoryImportReport {
+  list_id: string | null
+  list_name: string
+  mode: string
+  inserted: number
+  replaced: number
+  skipped_total: number
+  skipped: { row: number; reason: string }[]
+}
+
+/** 批量检查结果：反应 × 清单命中矩阵 */
+export interface SaRegulatoryBatchRow {
+  reaction_id: string
+  step_no: number
+  step_name: string
+  counts: Record<string, number>
+  total: number
+  details: {
+    material: string
+    cas: string
+    list_id: string
+    list_name: string
+    item: string
+    category: string | null
+    limit: string | null
+  }[]
+}
+
+export interface SaRegulatoryBatchResult {
+  lists: { id: string; name: string }[]
+  rows: SaRegulatoryBatchRow[]
+  totals: Record<string, number>
 }

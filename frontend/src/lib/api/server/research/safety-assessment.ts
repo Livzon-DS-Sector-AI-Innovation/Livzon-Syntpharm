@@ -16,6 +16,8 @@ import type {
   SaReactionInput,
   SaReactionRead,
   SaRegulatoryHit,
+  SaRegulatoryBatchResult,
+  SaRegulatoryImportReport,
   SaRegulatoryList,
   SaSdsFile,
   SaThermalParams,
@@ -323,4 +325,55 @@ export async function draftSaReportProse(
     saUrl(`/reactions/${reactionId}/report/prose`),
     { method: 'POST' },
   )
+}
+
+/* ---------------------------------------------------- 法规清单管理（上传/批量检查） */
+
+/** 导入法规清单（CSV / JSON / XLSX），返回逐行校验报告 */
+export async function importSaRegulatoryList(input: {
+  name: string
+  file: Blob
+  fileName: string
+  authority?: string | null
+  version?: string | null
+  description?: string | null
+  mode?: 'overwrite' | 'new_version'
+}): Promise<SaRegulatoryImportReport> {
+  const form = new FormData()
+  form.append('name', input.name)
+  form.append('file', input.file, input.fileName)
+  if (input.authority) form.append('authority', input.authority)
+  if (input.version) form.append('version', input.version)
+  if (input.description) form.append('description', input.description)
+  form.append('mode', input.mode ?? 'overwrite')
+  return apiFetchData<SaRegulatoryImportReport>(saUrl('/regulatory/lists/import'), {
+    method: 'POST',
+    body: form,
+  })
+}
+
+/** 删除法规清单（软删） */
+export async function deleteSaRegulatoryList(listId: string): Promise<SaRegulatoryList[]> {
+  return apiFetchData<SaRegulatoryList[]>(saUrl(`/regulatory/lists/${listId}`), { method: 'DELETE' })
+}
+
+/** 启用 / 停用清单 */
+export async function toggleSaRegulatoryList(listId: string, active: boolean): Promise<SaRegulatoryList[]> {
+  return apiFetchData<SaRegulatoryList[]>(saUrl(`/regulatory/lists/${listId}/active?${new URLSearchParams({ active: String(active) })}`), {
+    method: 'PUT',
+  })
+}
+
+/** 全部清单（含停用与条目数） */
+export async function fetchSaRegulatoryListsAdmin(): Promise<SaRegulatoryList[]> {
+  return apiFetchData<SaRegulatoryList[]>(saUrl('/regulatory/lists'))
+}
+
+/** 批量检查：反应 × 清单命中矩阵 */
+export async function checkSaRegulatoryBatch(projectId?: string | null): Promise<SaRegulatoryBatchResult> {
+  return apiFetchData<SaRegulatoryBatchResult>(saUrl('/regulatory/check-batch'), {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ project_id: projectId ?? null }),
+  })
 }
