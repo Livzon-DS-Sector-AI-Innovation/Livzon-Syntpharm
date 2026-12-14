@@ -22,16 +22,18 @@ export function CpvProductDetailClient({
   cppParams,
   cppBatchCount,
   cppLastBatch,
-  cqaChips,
+  // 保留入参以兼容现有调用：CQA 指标已改由 stats 提供
+  cqaChips: _cqaChips,
   stats,
   overview,
 }: CpvProductDetailClientProps) {
   const abbr = stats?.abbr ?? product.name.slice(0, 2)
   const stdCodes = stats?.std_codes ?? []
-  const batchCount = stats?.batch_count ?? 0
-  const lastBatch = stats?.last_batch_no ?? '—'
-  const cqaCount = cqaChips?.chips.length ?? 0
-  const hasData = batchCount > 0 || cppParams.length > 0
+  // CQA 三格统一口径：绑定标准 / 该标准下去重批号数 / 最近入库批次
+  const cqaBatchCount = stats?.cqa_batch_count ?? 0
+  const cqaLastBatch = stats?.last_batch_no ?? null
+  // 有绑定的标准、或有工艺参数，才算「数据在库」
+  const hasData = stdCodes.length > 0 || cppParams.length > 0
 
   return (
     <div className="space-y-3">
@@ -62,7 +64,7 @@ export function CpvProductDetailClient({
             >
               {hasData ? '数据在库' : '数据待补充'}
             </span>
-            <span className="flex gap-[7px]">
+            <span className="flex flex-wrap items-center gap-[7px]">
               {stdCodes.map((code) => (
                 <span
                   key={code}
@@ -76,10 +78,15 @@ export function CpvProductDetailClient({
         </div>
 
         <div className="ml-auto flex flex-wrap gap-[26px]">
-          <Meta value={batchCount} unit=" 批" label="在库批次" />
-          <Meta value={cppParams.length} unit=" 项" label="CPP" />
-          <Meta value={cqaCount} unit=" 项" label="CQA" />
-          <Meta value={lastBatch} label="最近入库批次" />
+          {stdCodes.length > 0 ? (
+            <>
+              <Meta value={stdCodes.join('、')} label="已绑定标准" />
+              <Meta value={cqaBatchCount} unit=" 批" label="在库批次" />
+              <Meta value={cqaLastBatch ?? '—'} label="最近入库批次" />
+            </>
+          ) : (
+            <Meta value="未绑定标准" label="CQA" />
+          )}
         </div>
       </section>
 
@@ -116,21 +123,29 @@ export function CpvProductDetailClient({
           desc="按关键质量属性逐项输出描述性统计、过程能力评级、趋势图与 AI 分析报告。数据自动同步自检验台账。"
           color="linear-gradient(135deg,#4F46C9,#6D64E8)"
           icon={<CqaIcon />}
-          metrics={[
-            { value: cqaCount, unit: ' 项', label: '考核项目' },
-            { value: batchCount, unit: ' 批', label: 'CQA 批次' },
-            { value: lastBatch, label: 'CQA 最近批次' },
-          ]}
+          metrics={
+            stdCodes.length > 0
+              ? [
+                  { value: stdCodes.join('、'), label: '已绑定标准' },
+                  { value: cqaBatchCount, unit: ' 批', label: '在库批次' },
+                  { value: cqaLastBatch ?? '—', label: '最近入库批次' },
+                ]
+              : [{ value: '—', label: '尚未绑定标准' }]
+          }
           actionLabel="进入 CQA 参数"
         >
-          {overview?.cqa ? (
+          {overview?.cqa && overview.cqa.rows.length > 0 ? (
             <CpvOverviewCqa
               productId={productId}
               standardCode={overview.cqa.standard_code}
               batchCount={overview.cqa.batch_count}
               rows={overview.cqa.rows}
             />
-          ) : null}
+          ) : (
+            <p className="py-3 text-center text-[11.5px] text-[#9CA3AF]">
+              还没有绑定质量标准，进入后点「＋ 添加标准」勾选考察项
+            </p>
+          )}
         </GateCard>
       </div>
     </div>
@@ -144,7 +159,7 @@ function Meta({ value, unit, label }: { value: number | string; unit?: string; l
         {value}
         {unit && <small className="ml-0.5 text-[11px] font-semibold text-[#9CA3AF]">{unit}</small>}
       </div>
-      <div className="mt-0.5 text-[10.5px] text-[#9CA3AF]">{label}</div>
+      <div className="mt-0.5 whitespace-nowrap text-[10.5px] text-[#9CA3AF]">{label}</div>
     </div>
   )
 }
@@ -206,7 +221,7 @@ function GateCard({
               {metric.value}
               {metric.unit && <small className="ml-0.5 text-[11px] font-semibold text-[#9CA3AF]">{metric.unit}</small>}
             </div>
-            <div className="mt-0.5 text-[10.5px] text-[#9CA3AF]">{metric.label}</div>
+            <div className="mt-0.5 whitespace-nowrap text-[10.5px] text-[#9CA3AF]">{metric.label}</div>
           </div>
         ))}
       </div>
@@ -235,6 +250,7 @@ function GateCard({
         </span>
       </div>
     </section>
+
   )
 }
 

@@ -14,6 +14,7 @@ import type {
 import {
   createCpvProduct as createCpvProductApi,
   updateCpvProduct as updateCpvProductApi,
+  attachCpvStandard as attachCpvStandardApi,
   deleteCpvProduct as deleteCpvProductApi,
   fetchCqaGroupRules as fetchCqaGroupRulesApi,
   createCqaGroupRule as createCqaGroupRuleApi,
@@ -30,6 +31,7 @@ import {
   fetchCpvParameters as fetchCpvParametersApi,
   searchQcProductsServer as searchQcProductsApi,
   fetchQcProductItems as fetchQcProductItemsApi,
+  fetchQcStandards as fetchQcStandardsApi,
   fetchCqaChips as fetchCqaChipsApi,
   fetchCqaAnalysis as fetchCqaAnalysisApi,
   generateCqaAiAnalysis as generateCqaAiAnalysisApi,
@@ -110,8 +112,8 @@ export async function searchQcProductsServer(keyword?: string) {
   return searchQcProductsApi(keyword)
 }
 
-export async function fetchQcProductItemsServer(qcProductId: string) {
-  return fetchQcProductItemsApi(qcProductId)
+export async function fetchQcProductItemsServer(qcProductId: string, standardId?: string | null) {
+  return fetchQcProductItemsApi(qcProductId, standardId)
 }
 
 export async function fetchCqaGroupRulesServer() {
@@ -172,4 +174,16 @@ export async function fetchCpvOverviewServer(productId: string) {
 
 export async function fetchCpvParametersServer(productId: string, type: 'CPP' | 'CQA') {
   return fetchCpvParametersApi(productId, type)
+}
+export async function attachCpvStandardServer(
+  productId: string,
+  data: { standard_id: string; cqa_item_ids?: string[]; qc_product_id?: string },
+) {
+  const result = await attachCpvStandardApi(productId, data)
+  revalidatePath('/quality/cpv', 'layout')
+  return result
+}
+
+export async function fetchQcStandardsServer(qcProductId: string) {
+  return fetchQcStandardsApi(qcProductId)
 }

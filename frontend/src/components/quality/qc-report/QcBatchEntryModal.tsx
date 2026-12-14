@@ -9,6 +9,8 @@ import { QC_LEVEL_STYLE } from '@/types/qc-report'
 interface Props {
   open: boolean
   productId: string
+  /** 当前页签的标准：导入的批次落到该标准下 */
+  standardId?: string
   onClose: () => void
   onCreated: () => void
 }
@@ -27,7 +29,7 @@ function formatSize(bytes: number): string {
   return `${Math.max(1, Math.round(bytes / 1024))} KB`
 }
 
-export function QcBatchEntryModal({ open, productId, onClose, onCreated }: Props) {
+export function QcBatchEntryModal({ open, productId, standardId, onClose, onCreated }: Props) {
   const [file, setFile] = useState<File | null>(null)
   const [dragging, setDragging] = useState(false)
   const [busy, setBusy] = useState(false)
@@ -54,7 +56,7 @@ export function QcBatchEntryModal({ open, productId, onClose, onCreated }: Props
     setBusy(true)
     setError(null)
     try {
-      const data = await importQcBatchesAction(productId, file, mode)
+      const data = await importQcBatchesAction(productId, file, mode, standardId)
       setResult(data)
       onCreated()
     } catch (err: unknown) {

@@ -101,6 +101,12 @@ export function ImportPreviewSummary({
           工作表 {preview.sheet_title} · 首条批号{' '}
           <span className="font-mono">{preview.batch_no_samples[0] ?? '—'}</span>
         </p>
+        {(preview.skipped_columns ?? []).length > 0 && (
+          <p className="mt-1 text-[12px] text-[#9CA3AF]">
+            已自动忽略（不建项目）：
+            {(preview.skipped_columns ?? []).map((column) => column.column_name).join('、')}
+          </p>
+        )}
       </div>
 
       {unmatched.length > 0 && (
