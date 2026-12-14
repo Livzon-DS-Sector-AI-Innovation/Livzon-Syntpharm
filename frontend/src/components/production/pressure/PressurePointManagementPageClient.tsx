@@ -1,72 +1,75 @@
 'use client'
-import { formatError } from '@/lib/errors'
 
-import { useAppError } from '@/components/common/AppErrorProvider'
+import { useState } from 'react'
 import {
-  useState } from 'react'
-import {
-  Table,
   Button,
-  Space,
-  Select,
-  Card,
-  Typography,
-  Modal,
   Form,
   Input,
   InputNumber,
+  Modal,
   Popconfirm,
+  Select,
+  Space,
 } from 'antd'
-import type { ColumnsType } from 'antd/es/table'
-import { PlusOutlined, ReloadOutlined, EditOutlined, DeleteOutlined } from '@ant-design/icons'
-import { useQuery, useQueryClient } from '@tanstack/react-query'
+import { DeleteOutlined, EditOutlined, PlusOutlined } from '@ant-design/icons'
+import { useQuery } from '@tanstack/react-query'
+import {
+  DataTable,
+  PageContainer,
+  PageHeader,
+  type DataTableColumn,
+} from '@/components/ui'
+import { useAppError } from '@/components/common/AppErrorProvider'
 import {
   getPointMappings,
   createPointMapping,
   updatePointMapping,
   deletePointMapping,
-  checkPointIdUnique
+  checkPointIdUnique,
 } from '@/actions/pressure'
 import { AREA_OPTIONS } from '@/types/pressure'
 import type { PointMapping } from '@/types/pressure'
-
-const { Title } = Typography
+import { formatError } from '@/lib/errors'
+import { unwrapPaginated } from '@/lib/api/envelope'
+import { queryKeys } from '@/lib/query/keys'
+import { useListRefresh } from '@/hooks/useListRefresh'
 
 export function PressurePointManagementPageClient() {
   const { message } = useAppError()
-  const queryClient = useQueryClient()
+  const invalidateKeys = useListRefresh()
   const [page, setPage] = useState(1)
   const [pageSize, setPageSize] = useState(20)
   const [area, setArea] = useState<string>()
   const [keyword, setKeyword] = useState<string>()
+  // 搜索框的即时输入值：只有回车/点击搜索才提交为查询条件（与迁移前 Input.Search 一致）
+  const [keywordInput, setKeywordInput] = useState('')
   const [modalOpen, setModalOpen] = useState(false)
   const [editingId, setEditingId] = useState<string | null>(null)
   const [form] = Form.useForm()
 
   const { data: mappingsData, isLoading: loading } = useQuery({
-    queryKey: ['pressure-point-mappings', { area, keyword, page, page_size: pageSize }],
-    queryFn: async () => {
-      const res = await getPointMappings({ area, keyword, page, page_size: pageSize })
-      if (res.code === 200) {
-        return { data: res.data || [], total: res.meta?.total || 0 }
-      }
-      return { data: [], total: 0 }
-    },
+    queryKey: queryKeys.pressurePointMappings({ area, keyword, page, page_size: pageSize }),
+    queryFn: async () =>
+      unwrapPaginated<PointMapping>(
+        await getPointMappings({ area, keyword, page, page_size: pageSize }),
+      ),
   })
 
-  const mappings = mappingsData?.data || []
+  const mappings = mappingsData?.items ?? []
   const total = mappingsData?.total || 0
 
   const handleSubmit = async () => {
     try {
       const values = await form.validateFields()
+      let saved = false
       if (editingId) {
         const res = await updatePointMapping(editingId, {
           area: values.area,
-          standard_pressure: values.standard_pressure
+          standard_pressure: values.standard_pressure,
         })
         if (res.code === 200) {
           message.success('更新成功')
+          saved = true
         } else {
           message.error(formatError({ message: res.message }, '更新失败'))
         }
@@ -79,14 +82,17 @@ export function PressurePointManagementPageClient() {
         const res = await createPointMapping(values)
         if (res.code === 200) {
           message.success('创建成功')
+          saved = true
         } else {
           message.error(formatError({ message: res.message }, '创建失败'))
         }
       }
+      // 保存失败时保留弹窗与用户输入，便于直接重试
+      if (!saved) return
       setModalOpen(false)
       form.resetFields()
       setEditingId(null)
-      queryClient.invalidateQueries({ queryKey: ['pressure-point-mappings'] })
+      invalidateKeys([queryKeys.pressurePointMappings()])
     } catch {
       // validation error
     }
@@ -97,7 +103,7 @@ export function PressurePointManagementPageClient() {
     form.setFieldsValue({
       point_id: record.point_id,
       area: record.area,
-      standard_pressure: record.standard_pressure
+      standard_pressure: record.standard_pressure,
     })
     setModalOpen(true)
   }
@@ -106,82 +112,119 @@ export function PressurePointManagementPageClient() {
     const res = await deletePointMapping(id)
     if (res.code === 200) {
       message.success('删除成功')
-      queryClient.invalidateQueries({ queryKey: ['pressure-point-mappings'] })
+      invalidateKeys([queryKeys.pressurePointMappings()])
     }
   }
 
-  const columns: ColumnsType<PointMapping> = [
-    { title: '位点编号', dataIndex: 'point_id', key: 'point_id', width: 150 },
+  const handleFilterChange = (key: string, value: unknown) => {
+    if (key === 'area') setArea((value as string) || undefined)
+    setPage(1)
+  }
+
+  const handleResetFilters = () => {
+    setArea(undefined)
+    setKeyword(undefined)
+    setKeywordInput('')
+    setPage(1)
+  }
+
+  const columns: DataTableColumn<PointMapping>[] = [
+    { title: '位点编号', dataIndex: 'point_id', key: 'point_id', width: 150, mono: true },
     { title: '区域', dataIndex: 'area', key: 'area', width: 120 },
-    { title: '标准压差 (Pa)', dataIndex: 'standard_pressure', key: 'standard_pressure', width: 130, align: 'center' },
+    {
+      title: '标准压差 (Pa)',
+      dataIndex: 'standard_pressure',
+      key: 'standard_pressure',
+      width: 130,
+      align: 'center',
+    },
     {
       title: '操作',
       key: 'action',
       width: 120,
+      fixed: 'right',
       render: (_: unknown, record: PointMapping) => (
-        <Space>
-          <Button type="link" size="small" icon={<EditOutlined />} onClick={() => handleEdit(record)} />
+        <Space size="small">
+          <Button
+            type="link"
+            size="small"
+            icon={<EditOutlined />}
+            onClick={() => handleEdit(record)}
+          />
           <Popconfirm title="确认删除？" onConfirm={() => handleDelete(record.id)}>
             <Button type="link" danger size="small" icon={<DeleteOutlined />} />
           </Popconfirm>
         </Space>
-      )
+      ),
     },
   ]
 
   return (
-    <div className="space-y-4">
-      <div className="flex justify-between items-center">
-        <Title level={4}>位点管理</Title>
-        <Button
-          type="primary"
-          icon={<PlusOutlined />}
-          onClick={() => { setEditingId(null); form.resetFields(); setModalOpen(true) }}
-        >
-          新增位点
-        </Button>
-      </div>
+    <PageContainer variant="list">
+      <PageHeader title="位点管理" />
 
-      <Card variant="borderless" className="shadow-sm">
-        <Space wrap className="mb-4">
-          <Select
-            placeholder="区域筛选"
-            allowClear
-            style={{ width: 140 }}
-            options={AREA_OPTIONS.map((a) => ({ value: a, label: a }))}
-            onChange={(v) => { setArea(v); setPage(1) }}
-          />
-          <Input.Search
-            placeholder="搜索位点编号"
-            allowClear
-            style={{ width: 200 }}
-            onSearch={(v) => { setKeyword(v); setPage(1) }}
-          />
-          <Button icon={<ReloadOutlined />} onClick={() => queryClient.invalidateQueries({ queryKey: ['pressure-point-mappings'] })}>刷新</Button>
-        </Space>
-
-        <Table
-          columns={columns}
-          dataSource={mappings}
-          rowKey="id"
-          loading={loading}
-          pagination={{
-            current: page,
-            pageSize,
-            total,
-            showSizeChanger: true,
-            showTotal: (t) => `共 ${t} 条`,
-            onChange: (p, ps) => { setPage(p); setPageSize(ps) }
-          }}
-          size="middle"
-        />
-      </Card>
+      <DataTable<PointMapping>
+        tableId="production-pressure-points"
+        columns={columns}
+        dataSource={mappings}
+        rowKey="id"
+        loading={loading}
+        serverSide
+        toolbarExtra={
+          <Button
+            type="primary"
+            icon={<PlusOutlined />}
+            onClick={() => {
+              setEditingId(null)
+              form.resetFields()
+              setModalOpen(true)
+            }}
+          >
+            新增位点
+          </Button>
+        }
+        search={{
+          value: keywordInput,
+          onChange: setKeywordInput,
+          onSearch: (value) => {
+            setKeyword(value || undefined)
+            setPage(1)
+          },
+          placeholder: '搜索位点编号',
+        }}
+        filters={[
+          {
+            key: 'area',
+            label: '区域',
+            type: 'select',
+            options: AREA_OPTIONS.map((a) => ({ value: a, label: a })),
+          },
+        ]}
+        filterValues={{ area }}
+        onFilterChange={handleFilterChange}
+        onResetFilters={handleResetFilters}
+        onRefresh={() => invalidateKeys([queryKeys.pressurePointMappings()])}
+        pagination={{
+          current: page,
+          pageSize,
+          total,
+          showQuickJumper: true,
+          onChange: (p, ps) => {
+            setPage(p)
+            setPageSize(ps)
+          },
+        }}
+      />
 
       <Modal
         title={editingId ? '编辑位点' : '新增位点'}
         open={modalOpen}
         onOk={handleSubmit}
-        onCancel={() => { setModalOpen(false); setEditingId(null); form.resetFields() }}
+        onCancel={() => {
+          setModalOpen(false)
+          setEditingId(null)
+          form.resetFields()
+        }}
         destroyOnHidden
       >
         <Form form={form} layout="vertical">
@@ -208,6 +251,6 @@ export function PressurePointManagementPageClient() {
           </Form.Item>
         </Form>
       </Modal>
-    </div>
+    </PageContainer>
   )
 }

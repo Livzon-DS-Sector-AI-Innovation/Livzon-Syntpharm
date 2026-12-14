@@ -1,0 +1,258 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 1500" width="1200" height="1500" role="img" aria-label="厂区示意插画">
+  <title>厂区示意插画</title>
+  <style>
+    /* 云：单向无缝循环（远 / 近两层不同速度，形成轻微视差；全图唯一动效） */
+    .cloud-layer { animation: drift 300s linear infinite; }
+    .cloud-layer-near { animation-duration: 220s; }
+    @keyframes drift {
+      to { transform: translateX(-1200px); }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      .cloud-layer { animation: none; }
+    }
+  </style>
+
+  <defs>
+    <linearGradient id="sky" x1="0" y1="0" x2="0.25" y2="1">
+      <stop offset="0" stop-color="#ECF9FF" />
+      <stop offset="0.48" stop-color="#D9F0FB" />
+      <stop offset="1" stop-color="#C6E6F6" />
+    </linearGradient>
+    <linearGradient id="wall" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#FFFFFF" />
+      <stop offset="1" stop-color="#F0F6F8" />
+    </linearGradient>
+    <linearGradient id="glass" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#B7DAE8" />
+      <stop offset="1" stop-color="#8FBFD2" />
+    </linearGradient>
+    <linearGradient id="ground" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#DDEBF0" />
+      <stop offset="1" stop-color="#C9DCE3" />
+    </linearGradient>
+    <linearGradient id="road" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#C6D3D9" />
+      <stop offset="1" stop-color="#AEBEC6" />
+    </linearGradient>
+    <linearGradient id="green" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#D6E9EE" />
+      <stop offset="1" stop-color="#C2DCE4" />
+    </linearGradient>
+
+    <!-- 远层云：淡、小 -->
+    <g id="cloud-far">
+      <g fill="#FFFFFF" opacity="0.85">
+        <ellipse cx="760" cy="190" rx="96" ry="24" />
+        <ellipse cx="820" cy="178" rx="60" ry="20" />
+      </g>
+      <g fill="#FFFFFF" opacity="0.78">
+        <ellipse cx="980" cy="430" rx="110" ry="24" />
+        <ellipse cx="1050" cy="418" rx="66" ry="19" />
+      </g>
+    </g>
+
+    <!-- 近层云：浓、大 -->
+    <g id="cloud-near">
+      <g fill="#FFFFFF" opacity="0.92">
+        <ellipse cx="250" cy="300" rx="118" ry="30" />
+        <ellipse cx="322" cy="286" rx="78" ry="26" />
+        <ellipse cx="184" cy="292" rx="62" ry="22" />
+      </g>
+      <g fill="#FFFFFF" opacity="0.8">
+        <ellipse cx="520" cy="470" rx="104" ry="24" />
+        <ellipse cx="588" cy="458" rx="62" ry="18" />
+      </g>
+      <g fill="#FFFFFF" opacity="0.72">
+        <ellipse cx="150" cy="560" rx="92" ry="21" />
+        <ellipse cx="208" cy="550" rx="54" ry="16" />
+      </g>
+    </g>
+  </defs>
+
+  <rect width="1200" height="1500" fill="url(#sky)" />
+
+  <!-- 天光 -->
+  <circle cx="900" cy="290" r="330" fill="#FFFFFF" opacity="0.5" />
+  <circle cx="900" cy="290" r="190" fill="#FFFFFF" opacity="0.35" />
+
+  <!-- 云：两层各自复制一份右移一个画布宽，整体左移后归位即无缝 -->
+  <g class="cloud-layer">
+    <use href="#cloud-far" />
+    <use href="#cloud-far" x="1200" />
+  </g>
+  <g class="cloud-layer cloud-layer-near">
+    <use href="#cloud-near" />
+    <use href="#cloud-near" x="1200" />
+  </g>
+
+  <!-- 天空光带 -->
+  <rect x="0" y="556" width="1200" height="112" fill="#FFFFFF" opacity="0.24" />
+
+  <!-- 远山 -->
+  <path d="M0 812 L0 758 C 96 700 182 706 262 758 C 332 804 402 800 470 756 C 540 712 618 716 688 768 C 758 820 838 826 908 778 C 978 730 1066 736 1136 788 L1200 828 L1200 906 L0 906 Z"
+        fill="#B7DAE8" opacity="0.72" />
+  <path d="M0 856 L0 810 C 110 768 208 780 298 824 C 388 868 468 866 558 828 C 648 790 736 792 816 834 C 896 876 996 878 1086 836 L1200 792 L1200 946 L0 946 Z"
+        fill="#9FC9D8" opacity="0.82" />
+
+  <!-- 远景树线 -->
+  <g fill="#8FBECF" opacity="0.6">
+    <circle cx="72" cy="884" r="30" />
+    <circle cx="120" cy="902" r="22" />
+    <circle cx="170" cy="890" r="18" />
+    <circle cx="1078" cy="872" r="26" />
+    <circle cx="1128" cy="886" r="20" />
+  </g>
+
+  <!-- 地面与草坪 -->
+  <path d="M0 946 L1200 900 L1200 1500 L0 1500 Z" fill="url(#ground)" />
+  <path d="M0 1180 C 260 1150 420 1168 620 1196 C 820 1224 1010 1212 1200 1178 L1200 1250 C 1000 1284 820 1294 620 1266 C 420 1238 250 1224 0 1250 Z"
+        fill="url(#green)" />
+
+  <!-- 左侧厂房 -->
+  <g>
+    <rect x="40" y="940" width="260" height="224" fill="url(#wall)" stroke="#DFE7EB" stroke-width="2" />
+    <rect x="40" y="940" width="260" height="16" fill="#F4F7F9" />
+    <g fill="url(#glass)">
+      <rect x="60" y="976" width="220" height="34" opacity="0.82" />
+      <rect x="60" y="1030" width="220" height="34" opacity="0.72" />
+    </g>
+    <g stroke="#FFFFFF" stroke-width="3" opacity="0.85">
+      <line x1="115" y1="976" x2="115" y2="1064" />
+      <line x1="170" y1="976" x2="170" y2="1064" />
+      <line x1="225" y1="976" x2="225" y2="1064" />
+    </g>
+    <rect x="60" y="1090" width="110" height="74" fill="url(#glass)" opacity="0.66" />
+    <rect x="190" y="1090" width="90" height="74" fill="#D9F0FB" stroke="#DFE7EB" />
+  </g>
+
+  <!-- 中部厂房 -->
+  <g>
+    <rect x="320" y="880" width="260" height="284" fill="url(#wall)" stroke="#DFE7EB" stroke-width="2" />
+    <rect x="320" y="880" width="260" height="18" fill="#F4F7F9" />
+    <g fill="url(#glass)">
+      <rect x="340" y="918" width="220" height="36" opacity="0.85" />
+      <rect x="340" y="974" width="220" height="36" opacity="0.76" />
+      <rect x="340" y="1030" width="220" height="36" opacity="0.68" />
+    </g>
+    <g stroke="#FFFFFF" stroke-width="3" opacity="0.85">
+      <line x1="395" y1="918" x2="395" y2="1066" />
+      <line x1="450" y1="918" x2="450" y2="1066" />
+      <line x1="505" y1="918" x2="505" y2="1066" />
+    </g>
+    <rect x="340" y="1090" width="120" height="74" fill="url(#glass)" opacity="0.66" />
+    <rect x="480" y="1090" width="80" height="74" fill="#D9F0FB" stroke="#DFE7EB" />
+    <!-- 屋顶通风设备 -->
+    <rect x="500" y="846" width="40" height="34" rx="4" fill="#D9F0FB" stroke="#9FC9D8" stroke-width="2.5" />
+    <rect x="511" y="824" width="18" height="22" rx="4" fill="#FFFFFF" stroke="#9FC9D8" stroke-width="2.5" />
+  </g>
+
+  <!-- 主楼 -->
+  <g>
+    <rect x="596" y="796" width="524" height="368" fill="url(#wall)" stroke="#DFE7EB" stroke-width="2" />
+    <rect x="596" y="796" width="524" height="26" fill="#F4F7F9" />
+    <g fill="url(#glass)">
+      <rect x="620" y="838" width="476" height="56" opacity="0.9" />
+      <rect x="620" y="912" width="476" height="56" opacity="0.78" />
+    </g>
+    <g stroke="#FFFFFF" stroke-width="3" opacity="0.85">
+      <line x1="700" y1="838" x2="700" y2="968" />
+      <line x1="780" y1="838" x2="780" y2="968" />
+      <line x1="860" y1="838" x2="860" y2="968" />
+      <line x1="940" y1="838" x2="940" y2="968" />
+      <line x1="1020" y1="838" x2="1020" y2="968" />
+    </g>
+    <rect x="620" y="1000" width="140" height="164" fill="url(#glass)" opacity="0.7" />
+    <rect x="990" y="1000" width="106" height="164" fill="url(#glass)" opacity="0.7" />
+    <!-- 入口与雨棚 -->
+    <rect x="800" y="1010" width="160" height="154" fill="url(#glass)" />
+    <rect x="878" y="1010" width="4" height="154" fill="#FFFFFF" opacity="0.85" />
+    <rect x="772" y="990" width="216" height="16" rx="3" fill="#F4F7F9" stroke="#DFE7EB" stroke-width="2" />
+    <!-- 屋顶通风设备 -->
+    <rect x="652" y="760" width="44" height="36" rx="4" fill="#D9F0FB" stroke="#9FC9D8" stroke-width="2.5" />
+    <rect x="664" y="734" width="20" height="26" rx="4" fill="#FFFFFF" stroke="#9FC9D8" stroke-width="2.5" />
+    <rect x="1040" y="768" width="30" height="28" rx="4" fill="#D9F0FB" stroke="#9FC9D8" stroke-width="2.5" />
+  </g>
+
+  <!-- 道路与路缘石 -->
+  <path d="M0 1320 L1200 1240 L1200 1500 L0 1500 Z" fill="url(#road)" />
+  <path d="M0 1320 L1200 1240" stroke="#FFFFFF" stroke-width="8" opacity="0.85" />
+  <path d="M0 1338 L1200 1258" stroke="#FFFFFF" stroke-width="6" opacity="0.7" stroke-dasharray="72 58" />
+  <path d="M0 1458 L1200 1378" stroke="#FFFFFF" stroke-width="6" opacity="0.45" stroke-dasharray="72 58" />
+
+  <!-- 灌木球（厂房前） -->
+  <g fill="#8FBECF" opacity="0.92">
+    <circle cx="630" cy="1212" r="22" />
+    <circle cx="672" cy="1206" r="26" />
+    <circle cx="716" cy="1212" r="22" />
+    <circle cx="756" cy="1210" r="24" />
+  </g>
+  <g fill="#FFFFFF" opacity="0.25">
+    <circle cx="664" cy="1196" r="9" />
+    <circle cx="708" cy="1202" r="8" />
+    <circle cx="748" cy="1200" r="8" />
+  </g>
+  <!-- 修剪绿篱（主楼前） -->
+  <rect x="946" y="1192" width="190" height="34" rx="8" fill="#8FBECF" opacity="0.92" />
+  <rect x="946" y="1192" width="190" height="12" rx="6" fill="#FFFFFF" opacity="0.25" />
+
+  <!-- 行道树 -->
+  <g>
+    <rect x="246" y="1126" width="8" height="110" rx="3" fill="#8FA3B0" />
+    <g fill="#8FBECF">
+      <circle cx="250" cy="1100" r="34" />
+      <circle cx="222" cy="1122" r="24" />
+      <circle cx="280" cy="1120" r="22" />
+    </g>
+    <g fill="#FFFFFF" opacity="0.25">
+      <circle cx="238" cy="1088" r="14" />
+    </g>
+  </g>
+  <g>
+    <rect x="556" y="1122" width="8" height="110" rx="3" fill="#8FA3B0" />
+    <g fill="#8FBECF">
+      <circle cx="560" cy="1094" r="36" />
+      <circle cx="530" cy="1118" r="25" />
+      <circle cx="592" cy="1116" r="24" />
+    </g>
+    <g fill="#FFFFFF" opacity="0.25">
+      <circle cx="547" cy="1082" r="15" />
+    </g>
+  </g>
+
+  <!-- 路灯 -->
+  <g stroke="#AEBEC6" stroke-width="5" fill="none" stroke-linecap="round">
+    <path d="M960 1252 V 1164 H 998" />
+  </g>
+  <circle cx="1000" cy="1164" r="9" fill="#B7DAE8" />
+
+  <!-- 卡车（落在路面上） -->
+  <g>
+    <rect x="800" y="1214" width="76" height="52" rx="4" fill="#FFFFFF" stroke="#DFE7EB" stroke-width="2.5" />
+    <rect x="876" y="1228" width="34" height="38" rx="5" fill="#FFFFFF" stroke="#DFE7EB" stroke-width="2.5" />
+    <rect x="883" y="1234" width="20" height="14" rx="2" fill="url(#glass)" />
+    <g fill="#8FA3B0">
+      <circle cx="822" cy="1270" r="9" />
+      <circle cx="864" cy="1270" r="9" />
+      <circle cx="896" cy="1270" r="9" />
+    </g>
+  </g>
+
+  <!-- 前景树 -->
+  <g>
+    <rect x="112" y="1158" width="12" height="82" rx="4" fill="#8FA3B0" />
+    <g fill="#7FB3C7">
+      <circle cx="118" cy="1120" r="42" />
+      <circle cx="84" cy="1146" r="30" />
+      <circle cx="152" cy="1142" r="28" />
+    </g>
+    <g fill="#FFFFFF" opacity="0.28">
+      <circle cx="104" cy="1106" r="18" />
+      <circle cx="76" cy="1138" r="11" />
+    </g>
+  </g>
+  <g fill="#9FC9D8" opacity="0.8">
+    <circle cx="1120" cy="1146" r="42" />
+    <circle cx="1080" cy="1170" r="30" />
+    <circle cx="1160" cy="1168" r="28" />
+  </g>
+</svg>

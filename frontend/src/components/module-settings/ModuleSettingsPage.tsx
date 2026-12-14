@@ -1,5 +1,6 @@
 import { getCurrentUser } from '@/actions/auth'
-import { NoAccessResult, SettingsPageHeader } from '@/components/settings'
+import { NoAccessResult } from '@/components/settings'
+import { PageContainer, PageHeader } from '@/components/ui'
 import { ADMIN_ENTRY_PERM } from '@/lib/permissions/codes'
 import { getModuleContacts, getPermissionView, hasPermission } from '@/lib/permissions/server'
 import ModuleSettingsTabs from './ModuleSettingsTabs'
@@ -45,14 +46,14 @@ export default async function ModuleSettingsPage({ moduleCode }: ModuleSettingsP
   }
 
   return (
-    <div className="settings-scope settings-enter mx-auto max-w-[1320px] md:px-6 md:py-6">
-      <SettingsPageHeader title={`模块配置 · ${definition.moduleLabel}`} description={definition.description} />
+    <PageContainer variant="list" className="settings-scope">
+      <PageHeader title={`模块配置 · ${definition.moduleLabel}`} subtitle={definition.description} />
       <ModuleSettingsTabs
         definition={definition}
         canManage={allowed}
         currentUserId={user.id}
         isSystemAdmin={view.isSuperuser}
       />
-    </div>
+    </PageContainer>
   )
 }

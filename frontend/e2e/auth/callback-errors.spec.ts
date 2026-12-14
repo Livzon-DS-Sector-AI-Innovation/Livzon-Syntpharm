@@ -4,6 +4,12 @@ import { FRONTEND_ORIGIN } from '../../playwright.config'
 
 const LOGIN_URL = /\/login(?:\?.*)?$/
 
+/**
+ * 登录页 h1 文案：与 `components/auth/FeishuLoginPanel.tsx` 的
+ * `<h1>欢迎回来智合平台</h1>` 保持同步（改版前为「工厂管理平台」）。
+ */
+const LOGIN_HEADING = '欢迎回来智合平台'
+
 /** 写 cookie 需要的域：取自被测前端源，避免在用例里硬编码主机名 */
 const COOKIE_DOMAIN = new URL(FRONTEND_ORIGIN).hostname
 
@@ -14,7 +20,7 @@ test('missing token redirects to /login?error=callback_failed', async ({ page, r
 
   await page.goto('/login?error=callback_failed')
   await expect(page).toHaveURL(LOGIN_URL)
-  await expect(page.getByRole('heading', { name: '工厂管理平台' })).toBeVisible()
+  await expect(page.getByRole('heading', { name: LOGIN_HEADING })).toBeVisible()
 })
 
 test('empty token redirects to /login?error=callback_failed', async ({ page, request }) => {
@@ -24,7 +30,7 @@ test('empty token redirects to /login?error=callback_failed', async ({ page, req
 
   await page.goto('/login?error=callback_failed')
   await expect(page).toHaveURL(LOGIN_URL)
-  await expect(page.getByRole('heading', { name: '工厂管理平台' })).toBeVisible()
+  await expect(page.getByRole('heading', { name: LOGIN_HEADING })).toBeVisible()
 })
 
 test('garbage token set as cookie → dashboard rejects → redirects to /login', async ({ page }) => {

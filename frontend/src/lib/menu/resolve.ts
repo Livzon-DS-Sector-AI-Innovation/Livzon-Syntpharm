@@ -110,7 +110,7 @@ function filterChildren(
       key: c.id,
       label: c.title,
       path: c.path,
-      noAccess: !canAccess(granted, isSuperuser, c.perms.length > 0 ? c.perms : undefined),
+      noAccess: !canAccess(granted, isSuperuser, (c.perms?.length ?? 0) > 0 ? c.perms : undefined),
       __sort: c.sort,
       __order: 1000 + index,
     }))
@@ -170,7 +170,7 @@ export function resolveMenus(
       icon: c.icon,
       path: c.path,
       isCustom: true,
-      noAccess: !canAccess(granted, isSuperuser, c.perms.length > 0 ? c.perms : undefined),
+      noAccess: !canAccess(granted, isSuperuser, (c.perms?.length ?? 0) > 0 ? c.perms : undefined),
       children: filterChildren([], c.id, config, granted, isSuperuser),
       __sort: c.sort,
       __order: 1000 + index,

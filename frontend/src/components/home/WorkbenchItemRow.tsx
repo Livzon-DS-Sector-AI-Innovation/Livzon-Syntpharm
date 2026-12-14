@@ -22,7 +22,7 @@ interface WorkbenchItemRowProps {
   actionSlot?: ReactNode
 }
 
-const OVERDUE_COLOR = '#D97706'
+const OVERDUE_COLOR = 'var(--sem-warning)'
 
 function buildMeta(item: WorkbenchItem, variant: 'todo' | 'process'): string {
   const parts: string[] = []
@@ -44,28 +44,30 @@ export function WorkbenchItemRow({ item, variant = 'todo', isRead = false, actio
   const dotColor = item.overdue
     ? OVERDUE_COLOR
     : variant === 'todo' && item.match_kind === 'person'
-      ? 'var(--color-primary)'
-      : 'var(--color-hairline-strong)'
+      ? 'var(--brand-crimson)'
+      : 'var(--brand-primary)'
 
   const content = (
     <>
       <span
         aria-hidden
-        className="mt-[7px] h-1.5 w-1.5 shrink-0 rounded-full"
+        className={`mt-[7px] h-1.5 w-1.5 shrink-0 rounded-full ${
+          !isRead && item.overdue ? '' : ''
+        }`}
         style={{ backgroundColor: dotColor }}
       />
       <div className="min-w-0 flex-1">
         <div className="flex min-w-0 items-center gap-2">
-          <span className="shrink-0 rounded-[4px] bg-[var(--color-surface)] px-1.5 py-0.5 text-[11px] leading-[16px] text-[var(--color-steel)]">
+          <span className="shrink-0 rounded-[var(--radius-sm)] bg-[var(--color-bg-subtle)] px-1.5 py-0.5 text-xs font-medium leading-[16px] text-[var(--color-text-secondary)]">
             {item.doc_type_label}
           </span>
-          <span className="min-w-0 flex-1 truncate text-[13px] font-medium text-[var(--color-ink)]">
+          <span className="min-w-0 flex-1 truncate text-sm font-medium text-[var(--color-text-primary)] group-hover:text-[var(--accent-primary)] transition-colors">
             {item.title}
           </span>
         </div>
-        <div className="mt-1 flex min-w-0 items-center gap-x-1.5 text-[12px] text-[var(--color-steel)]">
+        <div className="mt-1 flex min-w-0 items-center gap-x-1.5 text-xs text-[var(--color-text-secondary)] tabular-nums">
           {isRead && (
-            <span className="shrink-0 rounded-[4px] border border-[var(--color-hairline-strong)] px-1 text-[10px] leading-[14px] text-[var(--color-stone)]">
+            <span className="shrink-0 rounded-[var(--radius-sm)] border border-[var(--color-hairline-strong)] px-1 text-xs leading-[14px] text-[var(--color-stone)]">
               已读
             </span>
           )}
@@ -81,10 +83,10 @@ export function WorkbenchItemRow({ item, variant = 'todo', isRead = false, actio
       {variant === 'todo' && (
         <span
           className={[
-            'mt-0.5 shrink-0 rounded-[4px] border px-1.5 py-0.5 text-[11px] leading-[16px]',
+            'mt-0.5 shrink-0 rounded-[var(--radius-sm)] border px-1.5 py-0.5 text-xs leading-[16px]',
             item.match_kind === 'person'
-              ? 'border-[var(--color-primary)] text-[var(--color-primary)]'
-              : 'border-[var(--color-hairline-strong)] text-[var(--color-steel)]',
+              ? 'border-[var(--brand-crimson-border-tint)] bg-[var(--brand-crimson-tint)] text-[var(--brand-crimson)]'
+              : 'border-[var(--border-default)] text-[var(--text-secondary)]',
             // 有行内操作位时，hover 让出右边缘给按钮（按钮宽度大于标签，避免文字重叠）
             actionSlot ? 'group-hover:invisible' : '',
           ].join(' ')}
@@ -93,15 +95,15 @@ export function WorkbenchItemRow({ item, variant = 'todo', isRead = false, actio
         </span>
       )}
       {!item.path ? (
-        <span className="mt-0.5 shrink-0 text-[11px] text-[var(--color-steel)] opacity-60">暂不可跳转</span>
+        <span className="mt-0.5 shrink-0 text-xs text-[var(--color-steel)] opacity-60">暂不可跳转</span>
       ) : actionSlot ? null : (
-        <ArrowRightOutlined className="mt-1 shrink-0 text-[12px] text-[var(--color-steel)] opacity-0 transition-opacity group-hover:opacity-100" />
+        <ArrowRightOutlined className="mt-1 shrink-0 text-xs text-[var(--text-tertiary)] opacity-0 transition-all duration-150 group-hover:translate-x-0.5 group-hover:text-[var(--brand-primary)] group-hover:opacity-100" />
       )}
     </>
   )
 
   const rowClass = [
-    'group flex min-w-0 items-start gap-3 rounded-[var(--rounded-md)] px-3 py-2.5 transition-colors',
+    'group flex min-w-0 items-start gap-3 rounded-[var(--rounded-md)] px-3 py-2.5 transition-all duration-150',
     isRead ? 'opacity-60' : '',
   ]
     .filter(Boolean)
@@ -114,7 +116,7 @@ export function WorkbenchItemRow({ item, variant = 'todo', isRead = false, actio
   ) : (
     <Link
       href={item.path}
-      className={`${rowClass} hover:bg-[var(--color-surface)] focus-visible:outline focus-visible:outline-2 focus-visible:outline-[var(--color-primary)]`}
+      className={`${rowClass} hover:bg-[var(--bg-hover)] focus-visible:outline focus-visible:outline-2 focus-visible:outline-[var(--brand-primary)]`}
     >
       {content}
     </Link>

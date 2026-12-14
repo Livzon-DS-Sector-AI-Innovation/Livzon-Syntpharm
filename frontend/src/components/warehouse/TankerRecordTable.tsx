@@ -1,8 +1,11 @@
 'use client'
 
 import { useRouter, useSearchParams } from 'next/navigation'
-import { Drawer, Empty, Table, Typography } from 'antd'
+import { Drawer, Table, Typography } from 'antd'
 import type { ColumnsType } from 'antd/es/table'
+
+import { EmptyState } from '@/components/ui'
+import { UserLabel } from '@/components/common/UserAvatar'
 import { useState } from 'react'
 
 import type { TankerInboundRecord } from '@/types/warehouse'
@@ -98,7 +101,7 @@ export function TankerRecordTable({ items, total, page, pageSize }: TankerRecord
       dataIndex: 'operator_name',
       key: 'operator_name',
       width: 100,
-      render: textOrDash,
+      render: (value: string | null) => <UserLabel name={value} />,
     },
     {
       title: '操作',
@@ -108,7 +111,7 @@ export function TankerRecordTable({ items, total, page, pageSize }: TankerRecord
       render: (_, record) => (
         <button
           type="button"
-          className="cursor-pointer text-[13px] text-[var(--color-primary)] hover:underline"
+          className="cursor-pointer text-[length:var(--fs-body)] text-[var(--color-primary)] hover:underline"
           onClick={() => setSelected(record)}
         >
           详情
@@ -138,7 +141,7 @@ export function TankerRecordTable({ items, total, page, pageSize }: TankerRecord
             body: { cell: { textAlign: 'center' } },
           }}
           locale={{
-            emptyText: <Empty image={Empty.PRESENTED_IMAGE_SIMPLE} description="暂无槽车溶剂入库记录" />,
+            emptyText: <EmptyState compact description="暂无槽车溶剂入库记录" />,
           }}
           pagination={{
             current: page,
@@ -158,7 +161,7 @@ export function TankerRecordTable({ items, total, page, pageSize }: TankerRecord
         onClose={() => setSelected(null)}
       >
         {selected ? (
-          <div className="space-y-2 text-[13px] text-[var(--color-charcoal)]">
+          <div className="space-y-2 text-[length:var(--fs-body)] text-[var(--color-charcoal)]">
             <Paragraph>
               <Text strong>批号：</Text>
               {selected.internal_batch_no}
@@ -205,7 +208,7 @@ export function TankerRecordTable({ items, total, page, pageSize }: TankerRecord
             </Paragraph>
             <Paragraph>
               <Text strong>操作人：</Text>
-              {textOrDash(selected.operator_name)}
+              <UserLabel name={selected.operator_name} />
             </Paragraph>
             <Paragraph>
               <Text strong>最近同步：</Text>

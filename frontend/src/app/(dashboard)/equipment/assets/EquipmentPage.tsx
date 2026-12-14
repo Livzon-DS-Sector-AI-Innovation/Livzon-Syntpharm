@@ -1,15 +1,13 @@
 'use client'
+import { PageHeader } from '@/components/ui'
 
-import '../../../../styles/industrial-theme.css';
 import { useCallback, useMemo, useState, useSyncExternalStore } from 'react'
 import { usePathname, useRouter, useSearchParams } from 'next/navigation'
-import { App, ConfigProvider, Tabs, Button, Pagination } from 'antd'
-import zhCN from 'antd/locale/zh_CN'
+import { App, Tabs, Button, Pagination } from 'antd'
 import { MenuFoldOutlined, MenuUnfoldOutlined, ReloadOutlined } from '@ant-design/icons'
-import { useQueryClient } from '@tanstack/react-query'
 import { EquipmentCategory, Location, Equipment, EquipmentStatistics } from '@/types/equipment/generated-bridge'
 import { useEquipmentStore } from '@/stores/equipment'
-import { antdTheme } from '@/lib/antd-theme'
+import { useListRefresh } from '@/hooks/useListRefresh'
 import {
   EQUIPMENT_LIST_KEY,
   EQUIPMENT_STATISTICS_KEY,
@@ -104,7 +102,6 @@ export function EquipmentPage({
 }: EquipmentPageProps) {
   const { failureCodes, openEquipmentDrawer } = useEquipmentStore()
 
-  const queryClient = useQueryClient()
 
   const [sidebarCollapsed, setSidebarCollapsed] = useState(false)
   const [columnConfigOpen, setColumnConfigOpen] = useState(false)
@@ -170,18 +167,19 @@ export function EquipmentPage({
   const equipments = equipmentsQuery.data?.items ?? initialEquipments
   const total = equipmentsQuery.data?.total ?? initialTotal
 
-  // 数据变更后重取（新增/编辑/删除/导入完成）
-  const refreshList = useCallback(() => {
-    queryClient.invalidateQueries({ queryKey: EQUIPMENT_LIST_KEY })
-  }, [queryClient])
+  // 数据变更后重取（新增/编辑/删除/导入完成），统一走 useListRefresh
+  const invalidateKeys = useListRefresh()
+  const refreshList = useCallback(() => void invalidateKeys([EQUIPMENT_LIST_KEY]), [invalidateKeys])
 
-  const refreshStatistics = useCallback(() => {
-    queryClient.invalidateQueries({ queryKey: EQUIPMENT_STATISTICS_KEY })
-  }, [queryClient])
+  const refreshStatistics = useCallback(
+    () => void invalidateKeys([EQUIPMENT_STATISTICS_KEY]),
+    [invalidateKeys],
+  )
 
-  const refreshTaxonomy = useCallback(() => {
-    queryClient.invalidateQueries({ queryKey: EQUIPMENT_TAXONOMY_KEY })
-  }, [queryClient])
+  const refreshTaxonomy = useCallback(
+    () => void invalidateKeys([EQUIPMENT_TAXONOMY_KEY]),
+    [invalidateKeys],
+  )
 
   const tabItems = [
     {
@@ -216,7 +214,7 @@ export function EquipmentPage({
       size="small"
       icon={<ReloadOutlined />}
       onClick={() => patchQuery({ category_id: '', location_id: '' })}
-      style={{ color: '#787671', marginRight: 4 }}
+      style={{ color: 'var(--text-secondary)', marginRight: 4 }}
     >
       重置
     </Button>
@@ -226,7 +224,7 @@ export function EquipmentPage({
   const isStatsOrListFetching = equipmentsQuery.isFetching || statisticsQuery.isFetching
 
   return (
-    <ConfigProvider theme={antdTheme} locale={zhCN}>
+    <>
       <App>
         {/* 页面根容器：固定高度，无页面级滚动 */}
         <div style={{ 
@@ -237,36 +235,11 @@ export function EquipmentPage({
         }}>
           {/* 第一段：标题 + 统计 + 筛选栏（固定高度） */}
           <div style={{ flexShrink: 0 }}>
-            {/* 标题行 */}
-            <div style={{ 
-              marginBottom: 8,
-              paddingBottom: 6,
-              borderBottom: '1px solid #E7E5E4',
-            }}>
-              <h2 className="equipment-page-title"
-                style={{
-                  fontSize: 24, 
-                  fontWeight: 700,
-                  margin: 0, 
-                  marginBottom: 6, 
-                  lineHeight: 1.2,
-                  color: '#1C1917',
-                  letterSpacing: '-0.02em',
-                }}
-              >
-                设备台账
-              </h2>
-              <p className="equipment-page-subtitle"
-                style={{ 
-                  fontSize: 14, 
-                  margin: 0, 
-                  lineHeight: 1.5,
-                  color: '#78716C',
-                  fontWeight: 400,
-                }}>
-                分类管理 · 位置管理 · 设备档案 · 状态追踪
-              </p>
-            </div>
+            <PageHeader
+              title="设备台账"
+              subtitle="分类管理 · 位置管理 · 设备档案 · 状态追踪"
+              divider
+            />
 
         {/* 工具栏：compact 统计 + 筛选条 + inline 摘要标签，三件套合成一条 sticky 块 */}
         <div
@@ -275,7 +248,7 @@ export function EquipmentPage({
             position: 'sticky',
             top: 0,
             zIndex: 10,
-            background: '#ffffff',
+            background: 'var(--bg-surface)',
             padding: '8px 0 6px 0',
             borderBottom: '1px solid #E7E5E4',
           }}
@@ -303,7 +276,7 @@ export function EquipmentPage({
               icon={<ReloadOutlined />}
               loading={isStatsOrListFetching}
               onClick={() => { refreshList(); refreshStatistics() }}
-              style={{ color: '#78716C', flexShrink: 0 }}
+              style={{ color: 'var(--text-secondary)', flexShrink: 0 }}
             >
               刷新
             </Button>
@@ -343,7 +316,7 @@ export function EquipmentPage({
               className="shrink-0"
               style={{
                 width: SIDEBAR_WIDTH,
-                background: '#ffffff',
+                background: 'var(--bg-surface)',
                 padding: 20,
                 borderRadius: 12,
                 border: '1px solid #E7E5E4',
@@ -358,7 +331,7 @@ export function EquipmentPage({
           <div
             className="flex-1 min-w-0"
             style={{
-              background: '#ffffff',
+              background: 'var(--bg-surface)',
               padding: '12px 16px',
               borderRadius: 12,
               border: '1px solid #E7E5E4',
@@ -402,8 +375,8 @@ export function EquipmentPage({
               justifyContent: 'space-between',
               alignItems: 'center',
             }}>
-              <span style={{ color: '#78716C', fontSize: 14 }}>
-                共 <strong style={{ color: '#1C1917' }}>{total}</strong> 条
+              <span style={{ color: 'var(--text-secondary)', fontSize: 14 }}>
+                共 <strong style={{ color: 'var(--text-primary)' }}>{total}</strong> 条
               </span>
               <Pagination
                 current={urlState.page}
@@ -444,6 +417,6 @@ export function EquipmentPage({
           onSuccess={refreshList}
         />
       </App>
-    </ConfigProvider>
+    </>
   )
 }

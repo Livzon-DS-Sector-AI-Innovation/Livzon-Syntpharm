@@ -68,7 +68,7 @@ export function BatchResultModal({ result, onClose }: { result: BatchResult | nu
             className="mb-3"
           />
           {result.failed.length > 0 && (
-            <ul className="max-h-[300px] space-y-1 overflow-auto text-[13px]">
+            <ul className="max-h-[300px] space-y-1 overflow-auto text-[length:var(--fs-body)]">
               {result.failed.map((item) => (
                 <li key={item.key}>
                   <Text code>{item.label || item.key}</Text>：{item.reason}
@@ -119,7 +119,7 @@ export function BatchDeleteConfirmModal({
         description={`将删除以下 ${items.length} 项，请确认没有误选：`}
         className="mb-3"
       />
-      <ul className="mb-3 max-h-[240px] space-y-1 overflow-auto text-[13px]">
+      <ul className="mb-3 max-h-[240px] space-y-1 overflow-auto text-[length:var(--fs-body)]">
         {items.map((item) => (
           <li key={item.key} className="flex items-center gap-1">
             <span className="shrink-0">·</span>
@@ -127,7 +127,7 @@ export function BatchDeleteConfirmModal({
           </li>
         ))}
       </ul>
-      <div className="text-[13px]">
+      <div className="text-[length:var(--fs-body)]">
         请输入 <Text code>删除</Text> 以确认：
       </div>
       <Input

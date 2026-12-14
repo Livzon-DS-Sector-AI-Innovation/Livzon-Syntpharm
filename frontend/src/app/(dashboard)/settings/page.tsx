@@ -8,6 +8,7 @@ import {
 } from '@/components/settings'
 import { PERM } from '@/lib/permissions/codes'
 import { getPermissionsSnapshot } from '@/lib/permissions/server'
+import { PageContainer } from '@/components/ui'
 
 export const dynamic = 'force-dynamic'
 
@@ -127,7 +128,7 @@ export default async function SettingsPage() {
   const count = groups.reduce((total, group) => total + group.items.length, 0)
 
   return (
-    <div className="settings-scope settings-enter mx-auto max-w-[1320px] md:px-6 md:py-6">
+    <PageContainer variant="list">
       <SettingsPageHeader
         title="系统管理"
         description={
@@ -137,6 +138,6 @@ export default async function SettingsPage() {
         }
       />
       <SettingsOverviewClient groups={groups} />
-    </div>
+    </PageContainer>
   )
 }

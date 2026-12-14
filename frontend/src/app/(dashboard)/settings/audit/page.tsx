@@ -2,6 +2,7 @@ import { getCurrentUser } from '@/actions/auth'
 import { AuditLogsClient, NoAccessResult, SettingsPageHeader } from '@/components/settings'
 import { PERM } from '@/lib/permissions/codes'
 import { hasPermission } from '@/lib/permissions/server'
+import { PageContainer } from '@/components/ui'
 
 export const dynamic = 'force-dynamic'
 
@@ -19,12 +20,12 @@ export default async function SettingsAuditPage() {
   }
 
   return (
-    <div className="settings-scope settings-enter mx-auto max-w-[1320px] md:px-6 md:py-6">
+    <PageContainer variant="list">
       <SettingsPageHeader
         title="操作记录"
         description="记录账号、角色与授权的关键变更（谁在何时改了什么，改前 / 改后值），用于追溯与定期审阅。"
       />
       <AuditLogsClient />
-    </div>
+    </PageContainer>
   )
 }

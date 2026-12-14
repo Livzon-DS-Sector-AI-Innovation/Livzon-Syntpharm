@@ -2,7 +2,9 @@
 
 import { revalidatePath } from 'next/cache'
 import { getAuthHeaders } from '@/lib/auth'
+import { unwrapResponse } from '@/lib/api/envelope'
 import type {
+  AnnualReviewData,
   ProductOutputFormData,
   ProductOutputQueryParams,
 } from '@/types/product-output'
@@ -153,10 +155,10 @@ import {
   fetchExportAnnualReview as fetchExportAnnualReviewApi,
 } from '@/lib/api/server/product-output'
 
-export async function fetchAnnualReview(year: number): Promise<Record<string, unknown>> {
+export async function fetchAnnualReview(year: number): Promise<AnnualReviewData> {
   const authHeaders = await getAuthHeaders()
   const result = await fetchAnnualReviewApi(year, authHeaders)
-  return result as Record<string, unknown>
+  return unwrapResponse<AnnualReviewData>(result)
 }
 
 export async function fetchExportAnnualReview(year: number): Promise<Response> {
@@ -164,10 +166,10 @@ export async function fetchExportAnnualReview(year: number): Promise<Response> {
   return fetchExportAnnualReviewApi(year, authHeaders)
 }
 
-export async function fetchPreviewImport(formData: FormData): Promise<Record<string, unknown>> {
+export async function fetchPreviewImport(formData: FormData) {
   const authHeaders = await getAuthHeaders()
-  const result = await fetchPreviewImportApi(formData, authHeaders)
-  return result as Record<string, unknown>
+  // 返回 apiFetch 的完整信封，调用点不再各自手写响应类型
+  return fetchPreviewImportApi(formData, authHeaders)
 }
 
 export async function fetchUndoImport(batchId: string) {

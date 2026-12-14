@@ -1,4 +1,5 @@
 import { PermissionDeniedError } from '@/lib/api/errors'
+import { unwrapPaginated } from '@/lib/api/envelope'
 import {
   AppError,
   displayText,
@@ -231,23 +232,20 @@ export async function apiFetchPaginated<T>(
   endpoint: string,
   options?: RequestInit,
 ): Promise<{ items: T[]; total: number; page: number; page_size: number }> {
-  const result = await apiFetch<{ code: number; data: T[]; message?: string; meta?: { page?: number; page_size?: number; total?: number } }>(endpoint, options)
-  return {
-    items: unwrapResponse(result),
-    total: result.meta?.total || 0,
-    page: result.meta?.page || 1,
-    page_size: result.meta?.page_size || 20,
-  }
+  const result = await apiFetch<{
+    code: number
+    data?: T[] | null
+    message?: string
+    meta?: { page?: number; page_size?: number; total?: number }
+  }>(endpoint, options)
+  return unwrapPaginated<T>(result)
 }
 
 /**
- * Extract the `data` payload from a wrapped API response envelope.
- * All server-side API responses follow the shape `{code, data, message, meta}`.
- * Use this helper instead of ad-hoc `.data` access at call sites.
+ * 信封解包统一实现在 `lib/api/envelope.ts`（客户端也要用，不能从本文件导入）。
+ * 这里再导出，保持既有 `@/lib/api/server/base` 导入路径不变。
  */
-export function unwrapResponse<T>(raw: { code: number; data?: T | null; message?: string; meta?: unknown }): T {
-  return raw.data as T
-}
+export { unwrapResponse, unwrapPaginated } from '../envelope'
 
 export function buildQueryString(params: Record<string, unknown>): string {
   const searchParams = new URLSearchParams()

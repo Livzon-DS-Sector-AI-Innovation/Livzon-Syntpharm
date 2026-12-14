@@ -9,20 +9,7 @@ export type FeishuConfigUpsert = components['schemas']['FeishuConfigUpsert']
 export type FeishuDiagnosticStep = components['schemas']['FeishuDiagnosticStep']
 export type FeishuDiagnosticResult = components['schemas']['FeishuDiagnosticResult']
 
-export interface LLMConfig {
-  id: string
-  config_name: string
-  config_type: string
-  api_base_url: string
-  api_key_masked: string
-  model_name: string
-  temperature: number
-  timeout_seconds: number
-  is_active: boolean
-  notes: string | null
-  created_at: string
-  updated_at: string
-}
+export type LLMConfig = components['schemas']['LLMConfigResponse']
 
 export type LLMConfigFormData = components['schemas']['LLMConfigCreate']
 

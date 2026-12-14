@@ -2,17 +2,22 @@
 
 import { useState } from 'react'
 import { useQuery } from '@tanstack/react-query'
-import { Button, Empty, Input, Result, Select, Table, Tag } from 'antd'
-import { ReloadOutlined, SearchOutlined } from '@ant-design/icons'
+import { Empty } from 'antd'
 import { getLoginLogs } from '@/actions/identity'
 import { UserLabel } from '@/components/common/UserAvatar'
+import { DataTable, StatusBadge, type DataTableColumn } from '@/components/ui'
 import type { LoginLog } from '@/types/identity'
-import { SettingsListCard } from './SettingsListCard'
+import { LOGIN_STATUS } from './statusMeta'
 
 const LOGIN_TYPE_LABEL: Record<string, string> = {
   feishu_sso: '飞书登录',
   local: '账号密码',
 }
+
+const STATUS_OPTIONS = [
+  { value: 'success', label: '成功' },
+  { value: 'failed', label: '失败' },
+]
 
 /**
  * 登录记录（用户登录历史）。
@@ -34,23 +39,7 @@ export default function LoginLogsClient() {
     },
   })
 
-  // 接口不可用 / 无权限时给出明确提示，而不是静默显示空表
-  // （空表会让人误以为「登录没有被记录」）
-  if (error) {
-    return (
-      <Result
-        status="403"
-        title="登录记录加载失败"
-        subTitle={
-          error instanceof Error && error.message
-            ? error.message
-            : '请确认账号拥有「操作记录查看」权限，或稍后重试。'
-        }
-      />
-    )
-  }
-
-  const columns = [
+  const columns: DataTableColumn<LoginLog>[] = [
     {
       title: '用户',
       dataIndex: 'user_name',
@@ -72,17 +61,17 @@ export default function LoginLogsClient() {
       dataIndex: 'status',
       key: 'status',
       width: 100,
-      render: (status: string) => (
-        <Tag color={status === 'success' ? 'success' : 'error'}>
-          {status === 'success' ? '成功' : '失败'}
-        </Tag>
-      ),
+      render: (status: string) => {
+        const meta = LOGIN_STATUS[status as keyof typeof LOGIN_STATUS]
+        return <StatusBadge tone={meta?.tone ?? 'neutral'}>{meta?.label ?? status}</StatusBadge>
+      },
     },
     {
       title: 'IP 地址',
       dataIndex: 'ip_address',
       key: 'ip_address',
       width: 140,
+      mono: true,
       render: (text: string | null) => text || '-',
     },
     {
@@ -112,66 +101,56 @@ export default function LoginLogsClient() {
       dataIndex: 'created_at',
       key: 'created_at',
       width: 180,
+      mono: true,
     },
   ]
 
   return (
-    <SettingsListCard
-      toolbar={
-        <>
-          <div className="w-full sm:w-[140px]">
-            <Select
-              placeholder="登录状态"
-              allowClear
-              style={{ width: '100%' }}
-              value={status}
-              onChange={(v) => { setStatus(v); setPage(1) }}
-              options={[
-                { value: 'success', label: '成功' },
-                { value: 'failed', label: '失败' },
-              ]}
-            />
-          </div>
-          <div className="w-full sm:w-[200px]">
-            <Input
-              placeholder="搜索账号"
-              prefix={<SearchOutlined />}
-              style={{ width: '100%' }}
-              value={keyword}
-              onChange={(e) => setKeyword(e.target.value)}
-              onPressEnter={() => { setPage(1) }}
-              allowClear
-            />
-          </div>
-          <Button icon={<ReloadOutlined />} onClick={() => refetch()} className="shrink-0">
-            刷新
-          </Button>
-        </>
-      }
-    >
-      <Table
-        rowKey="id"
-        columns={columns}
-        dataSource={data?.items || []}
-        loading={isLoading}
-        scroll={{ x: 'max-content' }}
-        locale={{
-          emptyText:
-            status || keyword ? (
-              <Empty image={Empty.PRESENTED_IMAGE_SIMPLE} description="没有符合筛选条件的登录记录" />
-            ) : (
-              <Empty image={Empty.PRESENTED_IMAGE_SIMPLE} description="还没有登录记录" />
-            ),
-        }}
-        pagination={{
-          current: page,
-          pageSize,
-          total: data?.total || 0,
-          showSizeChanger: true,
-          showTotal: (t) => `共 ${t} 条`,
-          onChange: (p, ps) => { setPage(p); setPageSize(ps) },
-        }}
-      />
-    </SettingsListCard>
+    <DataTable<LoginLog>
+      tableId="settings-login-logs"
+      serverSide
+      rowKey="id"
+      columns={columns}
+      dataSource={data?.items || []}
+      loading={isLoading}
+      error={error}
+      onRefresh={() => void refetch()}
+      search={{
+        value: keyword,
+        onChange: setKeyword,
+        onSearch: () => setPage(1),
+        placeholder: '搜索账号',
+      }}
+      filters={[{ key: 'status', label: '登录状态', type: 'select', options: STATUS_OPTIONS }]}
+      filterValues={{ status }}
+      onFilterChange={(key, value) => {
+        if (key === 'status') {
+          setStatus(value as string | undefined)
+          setPage(1)
+        }
+      }}
+      onResetFilters={() => {
+        setStatus(undefined)
+        setKeyword('')
+        setPage(1)
+      }}
+      locale={{
+        emptyText:
+          status || keyword ? (
+            <Empty image={Empty.PRESENTED_IMAGE_SIMPLE} description="没有符合筛选条件的登录记录" />
+          ) : (
+            <Empty image={Empty.PRESENTED_IMAGE_SIMPLE} description="还没有登录记录" />
+          ),
+      }}
+      pagination={{
+        current: page,
+        pageSize,
+        total: data?.total || 0,
+        onChange: (nextPage, nextPageSize) => {
+          setPage(nextPageSize === pageSize ? nextPage : 1)
+          setPageSize(nextPageSize)
+        },
+      }}
+    />
   )
 }

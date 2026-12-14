@@ -184,10 +184,14 @@ export async function revokeUserSessions(
 }
 
 /** 拉取全部在线会话（前端按 user_id 过滤到具体用户）。 */
-export async function listSessions(): Promise<UserSession[]> {
-  const token = await getAuthToken()
-  const data = unwrapResponse(await listSessionsServer(token))
-  return data ?? []
+export async function listSessions(): Promise<UsersActionResult<UserSession[]>> {
+  try {
+    const token = await getAuthToken()
+    const data = unwrapResponse(await listSessionsServer(token))
+    return { ok: true, data: data ?? [] }
+  } catch (error) {
+    return { ok: false, message: formatError(error, '获取在线会话失败') }
+  }
 }
 
 /** 吊销单个在线会话（踢下线）。 */

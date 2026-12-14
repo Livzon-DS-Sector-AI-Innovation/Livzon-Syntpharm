@@ -80,15 +80,27 @@ async function globalSetup(config: { projects?: Array<{ use?: { baseURL?: string
       }
     })
     
-    // 严格验证车间创建成功
-    if (!workshopResponse.ok()) {
-      const errorText = await workshopResponse.text()
-      throw new Error(`Failed to create workshop: ${workshopResponse.status()} ${errorText}`)
+    // 严格验证车间可用：干净库上创建成功；重复运行时 409 表示已存在，回查它的 id。
+    let workshop: { code: number; data: { id: string } }
+    if (workshopResponse.status() === 409) {
+      const existingResponse = await page.request.get(`${apiURL}/api/v1/energy/workshops?category=workshop`, {
+        headers: { 'Authorization': `Bearer ${token}` },
+      })
+      expect(existingResponse.ok()).toBe(true)
+      const existingData = await existingResponse.json()
+      const items = existingData.data?.items || existingData.items || existingData.data || []
+      const existing = items.find((w: { code?: string }) => w.code === 'E2E-001')
+      workshop = { code: 200, data: { id: String(existing?.id ?? '') } }
+    } else {
+      if (!workshopResponse.ok()) {
+        const errorText = await workshopResponse.text()
+        throw new Error(`Failed to create workshop: ${workshopResponse.status()} ${errorText}`)
+      }
+      workshop = await workshopResponse.json()
     }
-    
-    const workshop = await workshopResponse.json()
+
     expect(workshop.code).toBe(200)
-    expect(workshop.data?.id).toBeTruthy()
+    expect(workshop.data.id).toBeTruthy()
     
     // 验证车间可以被查询到
     const listResponse = await page.request.get(`${apiURL}/api/v1/energy/workshops?category=workshop`, {
@@ -134,13 +146,28 @@ async function globalSetup(config: { projects?: Array<{ use?: { baseURL?: string
       }
     })
     
-    if (!energyDataResponse.ok()) {
+    // 409 = 该记录已存在（重复运行时正常），等价于造数完成；其余状态码仍视为失败。
+    if (!energyDataResponse.ok() && energyDataResponse.status() !== 409) {
       const errorText = await energyDataResponse.text()
       console.error(`Failed to create energy data: ${energyDataResponse.status()} ${errorText}`)
       throw new Error(`Failed to create energy data: ${energyDataResponse.status()}`)
     }
     
     console.log('Energy data created successfully')
+
+    // 为 production「车间 → 产品 → 台账」下钻用例准备一条车间产品。
+    // 重复创建可能失败（同名/同车间已存在），不影响用例，故只记录不抛错。
+    const productSeedResponse = await page.request.post(`${apiURL}/api/v1/production/products`, {
+      headers: { 'Authorization': `Bearer ${token}` },
+      data: {
+        workshop: '101车间',
+        name: 'E2E 验证产品',
+        description: 'E2E 动态下钻用例所需',
+      },
+    })
+    if (!productSeedResponse.ok()) {
+      console.log(`Workshop product seed skipped: ${productSeedResponse.status()}`)
+    }
 
     // 保存认证状态
     await saveStorageState(context)

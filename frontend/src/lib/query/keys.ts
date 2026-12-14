@@ -25,14 +25,78 @@ export const queryKeys = {
 
   // 模块配置 · 权限 / 运行时配置
   permissionTree: ['permission-tree'] as QueryKey,
+  permissionRoles: ['permission-roles'] as QueryKey,
   moduleSettings: (moduleCode: string): QueryKey => ['module-settings', moduleCode],
   moduleRoles: (moduleCode: string): QueryKey => ['module-roles', moduleCode],
   moduleGrants: (moduleCode: string): QueryKey => ['module-grants', moduleCode],
 
   // 模块配置 · 设备人员
   equipmentRoles: ['equipment-roles'] as QueryKey,
+  equipmentSpareParts: (...params: unknown[]): QueryKey =>
+    params.length > 0 ? ['equipment-spare-parts', ...params] : ['equipment-spare-parts'],
+
+  // 装备 · 台账与维保列表
+  equipmentClaimTimeoutConfig: ['equipment-claim-timeout-config'] as QueryKey,
+  equipmentList: (...params: unknown[]): QueryKey =>
+    params.length > 0 ? ['equipment-list', ...params] : ['equipment-list'],
+  equipmentWorkOrders: (...params: unknown[]): QueryKey =>
+    params.length > 0 ? ['equipment-work-orders', ...params] : ['equipment-work-orders'],
+  equipmentCalibrationPlans: (...params: unknown[]): QueryKey =>
+    params.length > 0 ? ['equipment-calibration-plans', ...params] : ['equipment-calibration-plans'],
+  equipmentCalibrationRecords: (...params: unknown[]): QueryKey =>
+    params.length > 0 ? ['equipment-calibration-records', ...params] : ['equipment-calibration-records'],
+  equipmentMaintenancePlans: (...params: unknown[]): QueryKey =>
+    params.length > 0 ? ['equipment-maintenance-plans', ...params] : ['equipment-maintenance-plans'],
   equipmentPersonnel: (...params: unknown[]): QueryKey =>
     params.length > 0 ? ['equipment-personnel', ...params] : ['equipment-personnel'],
+
+  // 注册 · 法规跟踪仪表盘
+  regulationDashboard: ['regulation-dashboard'] as QueryKey,
+
+  // 注册 · 项目列表 / KPI / 进展记录 / 品种候选
+  registrationProjects: (...params: unknown[]): QueryKey =>
+    params.length > 0 ? ['registration-projects', ...params] : ['registration-projects'],
+  registrationProjectKpi: ['registration-projects-kpi'] as QueryKey,
+  registrationProjectLogs: (...params: unknown[]): QueryKey =>
+    params.length > 0 ? ['registration-project-logs', ...params] : ['registration-project-logs'],
+  registrationDrugs: ['registration-drugs'] as QueryKey,
+
+  // 生产 · 压差
+  pressureDashboard: ['pressure-dashboard'] as QueryKey,
+  pressurePointMappings: (...params: unknown[]): QueryKey =>
+    params.length > 0 ? ['pressure-point-mappings', ...params] : ['pressure-point-mappings'],
+  pressureRecordsMerged: (...params: unknown[]): QueryKey =>
+    params.length > 0 ? ['pressure-records-merged', ...params] : ['pressure-records-merged'],
+  /** 手动录入页的位点候选（原 key 前缀为 point-mappings，保持缓存结构不变） */
+  pressureManualPointMappings: (...params: unknown[]): QueryKey =>
+    params.length > 0 ? ['point-mappings', ...params] : ['point-mappings'],
+
+  // 生产 · 看板
+  productionDashboard: ['production-dashboard'] as QueryKey,
+
+  // 生产 · 批次 / 计划 / 工艺
+  productionBatches: (...filters: unknown[]): QueryKey =>
+    filters.length > 0 ? ['production-batches', ...filters] : ['production-batches'],
+  productionPlans: (...filters: unknown[]): QueryKey =>
+    filters.length > 0 ? ['production-plans', ...filters] : ['production-plans'],
+  productionProcessSpecs: (...params: unknown[]): QueryKey =>
+    params.length > 0 ? ['production-process-specs', ...params] : ['production-process-specs'],
+  materialBalance: (...params: unknown[]): QueryKey =>
+    params.length > 0 ? ['material-balance', ...params] : ['material-balance'],
+
+  // 生产 · 产品产量 / 标签复核
+  annualReview: (year: number): QueryKey => ['annual-review', year],
+  productOutputAllProducts: ['product-output-all-products'] as QueryKey,
+  labelVerifications: (...filters: unknown[]): QueryKey =>
+    filters.length > 0 ? ['label-verifications', ...filters] : ['label-verifications'],
+  labelVerificationStatistics: ['label-verification-statistics'] as QueryKey,
+
+  // 权限 · 按人查授权
+  userAccess: (...params: unknown[]): QueryKey =>
+    params.length > 0 ? ['user-access', ...params] : ['user-access'],
+
+  // 偏差 · AI 分析后台任务轮询
+  deviationAiAnalysisJob: (jobId: string): QueryKey => ['deviation-ai-analysis-job', jobId],
 
   // 偏差 · AI 分析记录（按台账 + 筛选条件缓存）
   deviationAiAnalysisRecords: (ledgerId: string, analysisType?: string, version?: number): QueryKey => [
@@ -41,6 +105,20 @@ export const queryKeys = {
     analysisType ?? null,
     version ?? null,
   ],
+
+  // 系统运维（设置页各 Tab）
+  opsHealth: ['ops-health'] as QueryKey,
+  opsInfo: ['ops-info'] as QueryKey,
+  opsResources: ['ops-resources'] as QueryKey,
+  opsRedis: ['ops-redis'] as QueryKey,
+  opsRedisKeys: (...params: unknown[]): QueryKey =>
+    params.length > 0 ? ['ops-redis-keys', ...params] : ['ops-redis-keys'],
+  opsTasks: ['ops-tasks'] as QueryKey,
+  opsApiRoutes: ['ops-api-routes'] as QueryKey,
+  opsLogs: (...params: unknown[]): QueryKey => (params.length > 0 ? ['ops-logs', ...params] : ['ops-logs']),
+  opsDbTables: ['ops-db-tables'] as QueryKey,
+  opsDbColumns: (...params: unknown[]): QueryKey =>
+    params.length > 0 ? ['ops-db-columns', ...params] : ['ops-db-columns'],
 
   // 安全管理 · 风险分级管控台账（失效前缀与组件内查询首段一致）
   workActivityHazards: ['work-activity-hazards'] as QueryKey,

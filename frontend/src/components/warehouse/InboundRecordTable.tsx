@@ -1,8 +1,10 @@
 'use client'
 
-import { useMemo } from 'react'
+import { useCallback, useMemo } from 'react'
 import { useRouter, useSearchParams } from 'next/navigation'
-import { Empty, Table } from 'antd'
+import { Table } from 'antd'
+
+import { EmptyState } from '@/components/ui'
 
 import type { InboundRecord } from '@/types/warehouse'
 import { ALL_COLUMNS } from './inboundColumns'
@@ -29,12 +31,15 @@ export function InboundRecordTable({ items, total, page, pageSize }: InboundReco
     [columns],
   )
 
-  const changePage = (nextPage: number, nextPageSize: number) => {
-    const params = new URLSearchParams(searchParams.toString())
-    params.set('page', String(nextPage))
-    params.set('page_size', String(nextPageSize))
-    router.push(`/warehouse/inbound/raw-materials?${params.toString()}`)
-  }
+  const changePage = useCallback(
+    (nextPage: number, nextPageSize: number) => {
+      const params = new URLSearchParams(searchParams.toString())
+      params.set('page', String(nextPage))
+      params.set('page_size', String(nextPageSize))
+      router.push(`/warehouse/inbound/raw-materials?${params.toString()}`)
+    },
+    [router, searchParams],
+  )
 
   return (
     <section className="rounded-xl border border-[var(--color-hairline)] bg-[var(--color-canvas)] p-4">
@@ -56,7 +61,7 @@ export function InboundRecordTable({ items, total, page, pageSize }: InboundReco
           },
         }}
         locale={{
-          emptyText: <Empty image={Empty.PRESENTED_IMAGE_SIMPLE} description="暂无入库记录，请先完成飞书多维表同步" />,
+          emptyText: <EmptyState compact description="暂无入库记录，请先完成飞书多维表同步" />,
         }}
         pagination={{
           current: page,
