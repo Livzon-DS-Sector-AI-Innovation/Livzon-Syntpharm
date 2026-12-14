@@ -10,7 +10,7 @@ interface CpvProductCreateDrawerProps {
   onSuccess: () => void
 }
 
-const BRAND = '#4F46C9'
+const BRAND = 'var(--brand-primary)'
 
 /** 一组配置：一个标准 + 该标准下勾选的检验项目 */
 interface StandardBlock {
@@ -204,40 +204,40 @@ export function CpvProductCreateDrawer({ isOpen, onClose, onSuccess }: CpvProduc
   return (
     <div className="fixed inset-0 z-50 flex justify-end bg-[rgba(23,26,40,0.44)] backdrop-blur-sm">
       <div className="flex h-full w-[560px] max-w-[94vw] flex-col bg-white shadow-2xl">
-        <div className="flex items-center justify-between border-b border-[#E9EAF2] bg-gradient-to-br from-[#F8F7FE] to-[#F1EFFD] px-6 py-5">
+        <div className="flex items-center justify-between border-b border-[var(--border-default)] bg-gradient-to-br from-[var(--brand-tint-hover)] to-[var(--brand-tint)] px-6 py-5">
           <div>
-            <h3 className="text-base font-extrabold text-[#1F2937]">新建品种</h3>
-            <p className="mt-1 text-[11.5px] text-[#6B7280]">
+            <h3 className="text-base font-extrabold text-[var(--text-primary)]">新建品种</h3>
+            <p className="mt-1 text-[11.5px] text-[var(--text-secondary)]">
               从质量检验台账检索并绑定已有品种，不再维护独立台账
             </p>
           </div>
           <button
             type="button"
             onClick={onClose}
-            className="h-8 w-8 cursor-pointer rounded-lg border border-[#E9EAF2] text-[#6B7280] hover:border-[#4F46C9] hover:text-[#4F46C9]"
+            className="h-8 w-8 cursor-pointer rounded-lg border border-[var(--border-default)] text-[var(--text-secondary)] hover:border-[var(--brand-primary)] hover:text-[var(--brand-primary)]"
           >
             ✕
           </button>
         </div>
 
         <div className="flex-1 overflow-y-auto px-6 py-5">
-          <div className="mb-3 flex items-center gap-2 text-[11px] font-extrabold tracking-[0.14em] text-[#4F46C9]">
-            <span className="h-0.5 w-4 rounded bg-gradient-to-r from-[#4F46C9] to-[#7C72F0]" />
+          <div className="mb-3 flex items-center gap-2 text-[11px] font-extrabold tracking-[0.14em] text-[var(--brand-primary)]">
+            <span className="h-0.5 w-4 rounded bg-gradient-to-r from-[var(--brand-primary)] to-[#7C72F0]" />
             选择品种
           </div>
 
-          <label className="text-xs font-semibold text-[#6B7280]">
-            检索检验品种 <span className="text-[#D64545]">*</span>
+          <label className="text-xs font-semibold text-[var(--text-secondary)]">
+            检索检验品种 <span className="text-[var(--red)]">*</span>
           </label>
           <input
             value={keyword}
             onChange={(event) => setKeyword(event.target.value)}
             placeholder="输入品种名称或缩写检索"
-            className="mt-1 h-9 w-full rounded-lg border border-[#E9EAF2] px-3 text-sm outline-none focus:border-[#4F46C9] focus:ring-2 focus:ring-[#4F46C9]/10"
+            className="mt-1 h-9 w-full rounded-lg border border-[var(--border-default)] px-3 text-sm outline-none focus:border-[var(--brand-primary)] focus:ring-2 focus:ring-[var(--brand-primary)]/10"
           />
 
           {picked ? (
-            <div className="mt-3 flex items-center gap-3 rounded-xl border border-[#DDD8F8] bg-gradient-to-br from-[#FBFAFF] to-[#F4F2FE] px-3.5 py-3">
+            <div className="mt-3 flex items-center gap-3 rounded-xl border border-[var(--brand-border-tint)] bg-gradient-to-br from-[var(--bg-surface)] to-[var(--brand-tint)] px-3.5 py-3">
               <span
                 className="flex h-9 w-9 items-center justify-center rounded-[10px] text-[12.5px] font-extrabold text-white"
                 style={{ background: 'linear-gradient(135deg,#4F46C9,#7C72F0)' }}
@@ -245,11 +245,11 @@ export function CpvProductCreateDrawer({ isOpen, onClose, onSuccess }: CpvProduc
                 {picked.abbr}
               </span>
               <div className="min-w-0">
-                <div className="text-[13.5px] font-extrabold text-[#1F2937]">
+                <div className="text-[13.5px] font-extrabold text-[var(--text-primary)]">
                   {picked.name}
-                  <span className="ml-2 text-[10px] font-bold text-[#1E8E5A]">已自动带入</span>
+                  <span className="ml-2 text-[10px] font-bold text-[var(--ok-600)]">已自动带入</span>
                 </div>
-                <div className="mt-0.5 text-[10.5px] text-[#9CA3AF]">
+                <div className="mt-0.5 text-[10.5px] text-[var(--text-tertiary)]">
                   缩写 {picked.abbr} · 在库 {picked.batch_count} 批 · 标准{' '}
                   {picked.std_codes.join(' · ') || '未维护'}
                 </div>
@@ -257,16 +257,16 @@ export function CpvProductCreateDrawer({ isOpen, onClose, onSuccess }: CpvProduc
               <button
                 type="button"
                 onClick={clearPicked}
-                className="ml-auto cursor-pointer rounded-md border border-[#E4E1FA] bg-white px-2.5 py-1 text-[11.5px] font-semibold text-[#4F46C9]"
+                className="ml-auto cursor-pointer rounded-md border border-[#E4E1FA] bg-white px-2.5 py-1 text-[11.5px] font-semibold text-[var(--brand-primary)]"
               >
                 更换
               </button>
             </div>
           ) : (
-            <div className="mt-2 max-h-56 overflow-y-auto rounded-xl border border-[#E9EAF2]">
-              {loading && <div className="px-3 py-6 text-center text-xs text-[#9CA3AF]">检索中…</div>}
+            <div className="mt-2 max-h-56 overflow-y-auto rounded-xl border border-[var(--border-default)]">
+              {loading && <div className="px-3 py-6 text-center text-xs text-[var(--text-tertiary)]">检索中…</div>}
               {!loading && candidates.length === 0 && (
-                <div className="px-3 py-6 text-center text-xs text-[#9CA3AF]">
+                <div className="px-3 py-6 text-center text-xs text-[var(--text-tertiary)]">
                   检验台账中未找到匹配品种
                   <br />
                   请先在质量报表模块建档该品种
@@ -278,14 +278,14 @@ export function CpvProductCreateDrawer({ isOpen, onClose, onSuccess }: CpvProduc
                     key={candidate.id}
                     type="button"
                     onClick={() => pick(candidate)}
-                    className="flex w-full cursor-pointer items-center gap-3 border-b border-[#F1F2F7] px-3 py-2.5 text-left last:border-b-0 hover:bg-[#F8F7FE]"
+                    className="flex w-full cursor-pointer items-center gap-3 border-b border-[var(--border-subtle)] px-3 py-2.5 text-left last:border-b-0 hover:bg-[var(--brand-tint-hover)]"
                   >
-                    <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-[#EFEDFD] text-[10.5px] font-extrabold text-[#4F46C9]">
+                    <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-[#EFEDFD] text-[10.5px] font-extrabold text-[var(--brand-primary)]">
                       {candidate.abbr}
                     </span>
                     <div>
-                      <div className="text-[12.5px] font-bold text-[#1F2937]">{candidate.name}</div>
-                      <div className="text-[10.5px] text-[#9CA3AF]">
+                      <div className="text-[12.5px] font-bold text-[var(--text-primary)]">{candidate.name}</div>
+                      <div className="text-[10.5px] text-[var(--text-tertiary)]">
                         {candidate.std_codes.join(' · ') || '未维护标准'} ｜ {candidate.batch_count} 批
                       </div>
                     </div>
@@ -294,16 +294,16 @@ export function CpvProductCreateDrawer({ isOpen, onClose, onSuccess }: CpvProduc
             </div>
           )}
 
-          <div className="mb-2 mt-6 flex items-center gap-2 text-[11px] font-extrabold tracking-[0.14em] text-[#4F46C9]">
-            <span className="h-0.5 w-4 rounded bg-gradient-to-r from-[#4F46C9] to-[#7C72F0]" />
+          <div className="mb-2 mt-6 flex items-center gap-2 text-[11px] font-extrabold tracking-[0.14em] text-[var(--brand-primary)]">
+            <span className="h-0.5 w-4 rounded bg-gradient-to-r from-[var(--brand-primary)] to-[#7C72F0]" />
             标准与 CQA 考察项
           </div>
-          <p className="mb-3 text-[11px] leading-relaxed text-[#9CA3AF]">
+          <p className="mb-3 text-[11px] leading-relaxed text-[var(--text-tertiary)]">
             每组选一个标准，下面勾选的项目只挂在该标准下；标准之间互相隔离，同一项目可在多个标准下分别考察。
           </p>
 
           {!picked && (
-            <div className="rounded-xl border border-dashed border-[#E9EAF2] px-3 py-4 text-center text-[11px] text-[#9CA3AF]">
+            <div className="rounded-xl border border-dashed border-[var(--border-default)] px-3 py-4 text-center text-[11px] text-[var(--text-tertiary)]">
               先选择品种，将列出其标准与检验项目
             </div>
           )}
@@ -313,11 +313,11 @@ export function CpvProductCreateDrawer({ isOpen, onClose, onSuccess }: CpvProduc
             return (
               <div
                 key={block.key}
-                className="mb-2.5 rounded-xl border border-[#E9EAF2] bg-white px-3.5 py-3 shadow-[0_1px_2px_rgba(31,41,55,0.04)]"
+                className="mb-2.5 rounded-xl border border-[var(--border-default)] bg-white px-3.5 py-3 shadow-[0_1px_2px_rgba(31,41,55,0.04)]"
               >
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <div className="flex flex-wrap items-center gap-1.5">
-                    <span className="mr-1 rounded bg-[#F0EFFC] px-1.5 py-0.5 text-[9.5px] font-extrabold text-[#4F46C9]">
+                    <span className="mr-1 rounded bg-[var(--brand-tint)] px-1.5 py-0.5 text-[9.5px] font-extrabold text-[var(--brand-primary)]">
                       第 {index + 1} 组
                     </span>
                     {(picked?.std_codes ?? []).map((code) => {
@@ -332,33 +332,33 @@ export function CpvProductCreateDrawer({ isOpen, onClose, onSuccess }: CpvProduc
                           title={disabled ? '该标准已在其他组中使用' : undefined}
                           className={`rounded-lg border px-3 py-1 text-[12px] font-semibold ${
                             active
-                              ? 'cursor-pointer border-[#4F46C9] bg-[#F0EFFC] text-[#4F46C9]'
+                              ? 'cursor-pointer border-[var(--brand-primary)] bg-[var(--brand-tint)] text-[var(--brand-primary)]'
                               : disabled
-                                ? 'cursor-not-allowed border-[#F1F2F7] bg-[#F7F7FA] text-[#C4C9D4]'
-                                : 'cursor-pointer border-[#E9EAF2] bg-white text-[#6B7280] hover:border-[#C9C3F2]'
+                                ? 'cursor-not-allowed border-[var(--border-subtle)] bg-[var(--bg-surface)] text-[var(--text-disabled)]'
+                                : 'cursor-pointer border-[var(--border-default)] bg-white text-[var(--text-secondary)] hover:border-[var(--brand-border-tint)]'
                           }`}
                         >
                           {code}
                         </button>
                       )
                     })}
-                    {!block.code && <span className="text-[11px] text-[#9CA3AF]">该品种没有可选标准</span>}
+                    {!block.code && <span className="text-[11px] text-[var(--text-tertiary)]">该品种没有可选标准</span>}
                   </div>
                   {blocks.length > 1 && (
                     <button
                       type="button"
                       onClick={() => removeBlock(block.key)}
-                      className="cursor-pointer text-[11px] font-semibold text-[#9CA3AF] hover:text-[#D64545]"
+                      className="cursor-pointer text-[11px] font-semibold text-[var(--text-tertiary)] hover:text-[var(--red)]"
                     >
                       删除这组
                     </button>
                   )}
                 </div>
 
-                <div className="mt-2 flex items-center justify-between text-[11px] text-[#6B7280]">
+                <div className="mt-2 flex items-center justify-between text-[11px] text-[var(--text-secondary)]">
                   <span>
-                    已选 <b className="text-[#4F46C9]">{block.itemIds.length}</b> 项 · 将生成{' '}
-                    <b className="text-[#4F46C9]">{blockGroupCount(block)}</b> 个考察项
+                    已选 <b className="text-[var(--brand-primary)]">{block.itemIds.length}</b> 项 · 将生成{' '}
+                    <b className="text-[var(--brand-primary)]">{blockGroupCount(block)}</b> 个考察项
                   </span>
                   {block.items.length > 0 && (
                     <span className="flex gap-1.5">
@@ -370,14 +370,14 @@ export function CpvProductCreateDrawer({ isOpen, onClose, onSuccess }: CpvProduc
                             block.items.map((item) => item.id),
                           )
                         }
-                        className="cursor-pointer rounded-md border border-[#E9EAF2] bg-white px-2 py-0.5 text-[10.5px] font-semibold text-[#6B7280] hover:border-[#4F46C9] hover:text-[#4F46C9]"
+                        className="cursor-pointer rounded-md border border-[var(--border-default)] bg-white px-2 py-0.5 text-[10.5px] font-semibold text-[var(--text-secondary)] hover:border-[var(--brand-primary)] hover:text-[var(--brand-primary)]"
                       >
                         全选
                       </button>
                       <button
                         type="button"
                         onClick={() => setBlockItems(block.key, [])}
-                        className="cursor-pointer rounded-md border border-[#E9EAF2] bg-white px-2 py-0.5 text-[10.5px] font-semibold text-[#6B7280] hover:border-[#4F46C9] hover:text-[#4F46C9]"
+                        className="cursor-pointer rounded-md border border-[var(--border-default)] bg-white px-2 py-0.5 text-[10.5px] font-semibold text-[var(--text-secondary)] hover:border-[var(--brand-primary)] hover:text-[var(--brand-primary)]"
                       >
                         清空
                       </button>
@@ -386,40 +386,40 @@ export function CpvProductCreateDrawer({ isOpen, onClose, onSuccess }: CpvProduc
                 </div>
 
                 {block.loading && (
-                  <div className="mt-2 rounded-lg border border-[#E9EAF2] px-3 py-3 text-center text-[11px] text-[#9CA3AF]">
+                  <div className="mt-2 rounded-lg border border-[var(--border-default)] px-3 py-3 text-center text-[11px] text-[var(--text-tertiary)]">
                     加载检验项目…
                   </div>
                 )}
                 {!block.loading && block.error && (
-                  <div className="mt-2 rounded-lg border border-[#F3E2C7] bg-[#FDF6EC] px-3 py-2 text-[11px] text-[#B26B00]">
+                  <div className="mt-2 rounded-lg border border-[#F3E2C7] bg-[#FDF6EC] px-3 py-2 text-[11px] text-[var(--warn-600)]">
                     {block.error}
                   </div>
                 )}
                 {!block.loading && !block.error && block.items.length === 0 && (
-                  <div className="mt-2 rounded-lg border border-dashed border-[#E9EAF2] px-3 py-3 text-center text-[11px] text-[#9CA3AF]">
+                  <div className="mt-2 rounded-lg border border-dashed border-[var(--border-default)] px-3 py-3 text-center text-[11px] text-[var(--text-tertiary)]">
                     该标准下没有检验项目
                   </div>
                 )}
                 {!block.loading && !block.error && block.items.length > 0 && (
-                  <div className="mt-2 max-h-[220px] overflow-y-auto rounded-lg border border-[#E9EAF2]">
+                  <div className="mt-2 max-h-[220px] overflow-y-auto rounded-lg border border-[var(--border-default)]">
                     {block.items.map((item) => {
                       const checked = block.itemIds.includes(item.id)
                       return (
                         <label
                           key={item.id}
-                          className={`flex cursor-pointer items-center gap-2 border-b border-[#F1F2F7] px-3 py-2 last:border-b-0 hover:bg-[#FBFAFF] ${
-                            checked ? 'text-[#1F2937]' : 'text-[#9CA3AF]'
+                          className={`flex cursor-pointer items-center gap-2 border-b border-[var(--border-subtle)] px-3 py-2 last:border-b-0 hover:bg-[var(--bg-surface)] ${
+                            checked ? 'text-[var(--text-primary)]' : 'text-[var(--text-tertiary)]'
                           }`}
                         >
                           <input
                             type="checkbox"
                             checked={checked}
                             onChange={(event) => toggleBlockItem(block.key, item.id, event.target.checked)}
-                            className="accent-[#4F46C9]"
+                            className="accent-[var(--brand-primary)]"
                           />
                           <span className="min-w-0 flex-1 break-words text-[12.5px]">{item.item_name}</span>
                           {item.cqa_group && item.cqa_group !== item.item_name && (
-                            <span className="flex-none rounded bg-[#F0EFFC] px-1.5 py-0.5 text-[9.5px] text-[#4F46C9]">
+                            <span className="flex-none rounded bg-[var(--brand-tint)] px-1.5 py-0.5 text-[9.5px] text-[var(--brand-primary)]">
                               {item.cqa_group}
                             </span>
                           )}
@@ -436,27 +436,27 @@ export function CpvProductCreateDrawer({ isOpen, onClose, onSuccess }: CpvProduc
             <button
               type="button"
               onClick={() => addBlock()}
-              className="w-full cursor-pointer rounded-xl border border-dashed border-[#C9C3F2] bg-[#FBFAFF] py-2 text-[12px] font-semibold text-[#4F46C9] hover:bg-[#F4F2FE]"
+              className="w-full cursor-pointer rounded-xl border border-dashed border-[var(--brand-border-tint)] bg-[var(--bg-surface)] py-2 text-[12px] font-semibold text-[var(--brand-primary)] hover:bg-[var(--brand-tint)]"
             >
               ＋ 关联其他标准
             </button>
           )}
 
           {picked && blocks.length > 0 && (
-            <p className="mt-2 text-[11px] text-[#9CA3AF]">
+            <p className="mt-2 text-[11px] text-[var(--text-tertiary)]">
               共 {blocks.length} 个标准 · 合计 {totalGroups} 个考察项
             </p>
           )}
 
-          <div className="mt-5 rounded-xl border border-[#EDEBFA] bg-[#F8F7FE] px-3.5 py-3 text-[11.5px] leading-relaxed text-[#6B7280]">
+          <div className="mt-5 rounded-xl border border-[#EDEBFA] bg-[var(--brand-tint-hover)] px-3.5 py-3 text-[11.5px] leading-relaxed text-[var(--text-secondary)]">
             <div className="mb-2 flex gap-2">
-              <span className="rounded bg-[#F0EFFC] px-1.5 py-0.5 text-[9.5px] font-extrabold text-[#4F46C9]">
+              <span className="rounded bg-[var(--brand-tint)] px-1.5 py-0.5 text-[9.5px] font-extrabold text-[var(--brand-primary)]">
                 CQA
               </span>
               <span>检验数据自动同步自质量检验台账；限值（法定/内控/3σ）直接引用台账中该标准的值。</span>
             </div>
             <div className="flex gap-2">
-              <span className="rounded bg-[#E9F7EF] px-1.5 py-0.5 text-[9.5px] font-extrabold text-[#1E8E5A]">
+              <span className="rounded bg-[#E9F7EF] px-1.5 py-0.5 text-[9.5px] font-extrabold text-[var(--ok-600)]">
                 CPP
               </span>
               <span>工艺参数来自车间 Excel 上传，创建后可跳过，随时在品种详情页补录。</span>
@@ -466,11 +466,11 @@ export function CpvProductCreateDrawer({ isOpen, onClose, onSuccess }: CpvProduc
           {errorMsg && <div className="mt-3 rounded-lg bg-red-50 px-3 py-2 text-xs text-red-600">{errorMsg}</div>}
         </div>
 
-        <div className="flex justify-end gap-2.5 border-t border-[#E9EAF2] bg-[#FCFCFE] px-6 py-3.5">
+        <div className="flex justify-end gap-2.5 border-t border-[var(--border-default)] bg-[#FCFCFE] px-6 py-3.5">
           <button
             type="button"
             onClick={onClose}
-            className="h-9 cursor-pointer rounded-[10px] border border-[#E9EAF2] bg-white px-4 text-[13px] font-semibold text-[#6B7280]"
+            className="h-9 cursor-pointer rounded-[10px] border border-[var(--border-default)] bg-white px-4 text-[13px] font-semibold text-[var(--text-secondary)]"
           >
             取消
           </button>

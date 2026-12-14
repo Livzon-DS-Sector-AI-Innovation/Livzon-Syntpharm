@@ -26,12 +26,12 @@ interface CpvCqaAnalysisClientProps {
 }
 
 const GRADE_STYLE: Record<string, string> = {
-  优: 'bg-[#E9F7EF] text-[#1E8E5A] border-[#BFE6D2]',
+  优: 'bg-[#E9F7EF] text-[var(--ok-600)] border-[#BFE6D2]',
   良: 'bg-[#EDF9F2] text-[#2E9E6B] border-[#C5EBD6]',
   一般: 'bg-[#FBF6DE] text-[#9A7B0A] border-[#EDE0A8]',
   需改进: 'bg-[#FDF3E7] text-[#D97A0B] border-[#F3D9B4]',
-  不足: 'bg-[#FDECEA] text-[#D64545] border-[#F5CDC8]',
-  不评级: 'bg-[#F3F4F6] text-[#9CA3AF] border-[#E5E7EB]',
+  不足: 'bg-[#FDECEA] text-[var(--red)] border-[#F5CDC8]',
+  不评级: 'bg-[var(--border-subtle)] text-[var(--text-tertiary)] border-[var(--border-default)]',
 }
 
 function fmt(value: number | null | undefined): string {
@@ -149,13 +149,13 @@ export function CpvCqaAnalysisClient({
           hasQuant ? '' : 'border-dashed'
         }`}
         style={{
-          color: active ? '#4F46C9' : '#9CA3AF',
-          borderColor: active ? '#4F46C9' : hasQuant ? '#E9EAF2' : '#D8DAE2',
+          color: active ? 'var(--brand-primary)' : 'var(--text-tertiary)',
+          borderColor: active ? 'var(--brand-primary)' : hasQuant ? 'var(--border-default)' : 'var(--border-default)',
         }}
       >
         {chip.name}
         {count > 1 && (
-          <span className="text-[9.5px] font-bold" style={{ color: active ? '#4F46C9' : '#9CA3AF' }}>
+          <span className="text-[9.5px] font-bold" style={{ color: active ? 'var(--brand-primary)' : 'var(--text-tertiary)' }}>
             {count}
           </span>
         )}
@@ -289,35 +289,35 @@ export function CpvCqaAnalysisClient({
     <div className="space-y-2 md:flex md:h-[calc(100dvh-112px)] md:min-h-[680px] md:flex-col md:gap-2 md:space-y-0 md:overflow-y-auto">
       <header className="flex flex-wrap items-end justify-between gap-2 md:shrink-0">
         <div>
-          <nav className="mb-1 flex items-center gap-1.5 text-[11px] text-[#9CA3AF]">
-            <Link href="/quality/cpv" className="font-semibold text-[#4F46C9] hover:opacity-75">
+          <nav className="mb-1 flex items-center gap-1.5 text-[11px] text-[var(--text-tertiary)]">
+            <Link href="/quality/cpv" className="font-semibold text-[var(--brand-primary)] hover:opacity-75">
               持续工艺确认
             </Link>
             <span>›</span>
-            <Link href={`/quality/cpv/${productId}`} className="font-semibold text-[#4F46C9] hover:opacity-75">
+            <Link href={`/quality/cpv/${productId}`} className="font-semibold text-[var(--brand-primary)] hover:opacity-75">
               {productName}
             </Link>
             <span>›</span>
-            <b className="text-[#6B7280]">CQA 参数</b>
+            <b className="text-[var(--text-secondary)]">CQA 参数</b>
           </nav>
-          <h1 className="flex items-center gap-2 text-[18px] font-extrabold tracking-tight text-[#1F2937]">
-            <span className="h-[18px] w-1 rounded-sm bg-gradient-to-b from-[#4F46C9] to-[#7C72F0]" />
+          <h1 className="flex items-center gap-2 text-[18px] font-extrabold tracking-tight text-[var(--text-primary)]">
+            <span className="h-[18px] w-1 rounded-sm bg-gradient-to-b from-[var(--brand-primary)] to-[#7C72F0]" />
             {productName} · CQA 参数
           </h1>
         </div>
         <div className="flex items-center gap-2.5">
-          <div className="inline-flex gap-0.5 rounded-[11px] border border-[#E9EAF2] bg-white p-[3px] shadow-sm">
+          <div className="inline-flex gap-0.5 rounded-[11px] border border-[var(--border-default)] bg-white p-[3px] shadow-sm">
             {standards.map((code) => (
               <button
                 key={code}
                 type="button"
                 onClick={() => changeStandard(code)}
                 className={`h-[31px] cursor-pointer rounded-lg px-4 text-[12.5px] font-bold tracking-[0.03em] ${
-                  code === standard ? '!text-white' : 'text-[#6B7280] hover:text-[#4F46C9]'
+                  code === standard ? '!text-white' : 'text-[var(--text-secondary)] hover:text-[var(--brand-primary)]'
                 }`}
                 style={
                   code === standard
-                    ? { background: 'linear-gradient(135deg,#4F46C9,#6D64E8)', color: '#ffffff' }
+                    ? { background: 'linear-gradient(135deg,var(--brand-primary),var(--brand-hover))', color: 'var(--brand-on-primary)' }
                     : undefined
                 }
               >
@@ -329,7 +329,7 @@ export function CpvCqaAnalysisClient({
                 type="button"
                 onClick={() => setAttachOpen(true)}
                 title="从质量检验台账选择标准，并勾选该标准下纳入 CQA 的考察项目"
-                className="h-[31px] cursor-pointer rounded-lg border border-dashed border-[#C9C3F2] px-3 text-[12px] font-bold text-[#4F46C9] hover:bg-[#FBFAFF]"
+                className="h-[31px] cursor-pointer rounded-lg border border-dashed border-[var(--brand-border-tint)] px-3 text-[12px] font-bold text-[var(--brand-primary)] hover:bg-[var(--bg-surface)]"
               >
                 ＋ 添加标准
               </button>
@@ -338,8 +338,8 @@ export function CpvCqaAnalysisClient({
           <a
             href={noCqa ? undefined : exportHref}
             aria-disabled={noCqa}
-            className={`inline-flex h-9 items-center rounded-[10px] border border-[#E9EAF2] bg-white px-4 text-[13px] font-semibold text-[#6B7280] transition-colors ${
-              noCqa ? 'pointer-events-none opacity-45' : 'hover:border-[#C9C3F2] hover:text-[#4F46C9]'
+            className={`inline-flex h-9 items-center rounded-[10px] border border-[var(--border-default)] bg-white px-4 text-[13px] font-semibold text-[var(--text-secondary)] transition-colors ${
+              noCqa ? 'pointer-events-none opacity-45' : 'hover:border-[var(--brand-border-tint)] hover:text-[var(--brand-primary)]'
             }`}
             title={noCqa ? '该标准下没有考察项，无可导出数据' : '导出当前筛选范围内的 CQA 明细（批号、生产日期、各检验项目）'}
           >
@@ -352,19 +352,19 @@ export function CpvCqaAnalysisClient({
             className={`h-9 rounded-[10px] px-4 text-[13px] font-semibold !text-white ${
               noCqa ? 'cursor-not-allowed opacity-45' : 'cursor-pointer'
             }`}
-            style={{ background: 'linear-gradient(135deg,#5B54D1,#4F46C9)', color: '#ffffff' }}
+            style={{ background: 'linear-gradient(135deg,var(--brand-hover),var(--brand-primary))', color: 'var(--brand-on-primary)' }}
           >
             导出分析报告
           </button>
         </div>
       </header>
 
-      <section className="rounded-[14px] border border-[#E9EAF2] bg-white px-4 py-2.5 shadow-sm md:shrink-0">
+      <section className="rounded-[14px] border border-[var(--border-default)] bg-white px-4 py-2.5 shadow-sm md:shrink-0">
         {/* 考察项按 定量/定性 分段切换：默认停在定量，只渲染当前组的胶囊 */}
         <div className="grid grid-cols-[auto_1fr] items-center gap-x-2.5 gap-y-2">
-          <span className="text-[10.5px] font-bold tracking-[0.1em] text-[#9CA3AF]">CQA</span>
+          <span className="text-[10.5px] font-bold tracking-[0.1em] text-[var(--text-tertiary)]">CQA</span>
           <div className="justify-self-start">
-            <div className="inline-flex rounded-[9px] border border-[#E9EAF2] bg-[#F7F7FC] p-0.5">
+            <div className="inline-flex rounded-[9px] border border-[var(--border-default)] bg-[var(--bg-surface)] p-0.5">
               {CHIP_GROUPS.map(([key, label, list]) => (
                 <button
                   key={key}
@@ -373,8 +373,8 @@ export function CpvCqaAnalysisClient({
                   onClick={() => switchChipGroup(key)}
                   className={`h-[26px] cursor-pointer rounded-[7px] px-3 text-[12px] font-bold transition-all disabled:cursor-not-allowed disabled:opacity-40 ${
                     chipGroup === key
-                      ? 'bg-white text-[#4F46C9] shadow-[0_1px_2px_rgba(31,41,55,0.08)]'
-                      : 'text-[#9CA3AF] hover:text-[#4F46C9]'
+                      ? 'bg-white text-[var(--brand-primary)] shadow-[0_1px_2px_rgba(31,41,55,0.08)]'
+                      : 'text-[var(--text-tertiary)] hover:text-[var(--brand-primary)]'
                   }`}
                 >
                   {label}
@@ -400,8 +400,8 @@ export function CpvCqaAnalysisClient({
                       onClick={() => changeItem(group.items[0].id)}
                       className="h-[26px] max-w-[220px] cursor-pointer truncate rounded-[7px] border border-dashed bg-white px-2.5 text-[12px] font-semibold transition-all"
                       style={{
-                        color: selected ? '#4F46C9' : '#9CA3AF',
-                        borderColor: selected ? '#4F46C9' : '#D8DAE2',
+                        color: selected ? 'var(--brand-primary)' : 'var(--text-tertiary)',
+                        borderColor: selected ? 'var(--brand-primary)' : 'var(--border-default)',
                       }}
                       title={group.label}
                     >
@@ -414,7 +414,7 @@ export function CpvCqaAnalysisClient({
           )}
         </div>
 
-        <div className="mt-2 flex flex-nowrap items-center gap-3 overflow-x-auto border-t border-dashed border-[#EFEDF8] pb-1 pt-2">
+        <div className="mt-2 flex flex-nowrap items-center gap-3 overflow-x-auto border-t border-dashed border-[var(--brand-tint-hover)] pb-1 pt-2">
           <Field label="批号范围">
             <input
               value={filters.bf}
@@ -423,9 +423,9 @@ export function CpvCqaAnalysisClient({
                 if (event.key === 'Enter') confirmFilters()
               }}
               placeholder="起始批号"
-              className="h-[32px] w-[108px] rounded-lg border border-[#E9EAF2] px-2.5 text-[12px] outline-none focus:border-[#4F46C9]"
+              className="h-[32px] w-[108px] rounded-lg border border-[var(--border-default)] px-2.5 text-[12px] outline-none focus:border-[var(--brand-primary)]"
             />
-            <span className="flex-none text-[#9CA3AF]">—</span>
+            <span className="flex-none text-[var(--text-tertiary)]">—</span>
             <input
               value={filters.bt}
               onChange={(event) => setFilters({ ...filters, bt: event.target.value })}
@@ -433,7 +433,7 @@ export function CpvCqaAnalysisClient({
                 if (event.key === 'Enter') confirmFilters()
               }}
               placeholder="结束批号"
-              className="h-[32px] w-[108px] rounded-lg border border-[#E9EAF2] px-2.5 text-[12px] outline-none focus:border-[#4F46C9]"
+              className="h-[32px] w-[108px] rounded-lg border border-[var(--border-default)] px-2.5 text-[12px] outline-none focus:border-[var(--brand-primary)]"
             />
           </Field>
           <Field label="生产日期范围">
@@ -441,38 +441,38 @@ export function CpvCqaAnalysisClient({
               type="date"
               value={filters.df}
               onChange={(event) => setFilters({ ...filters, df: event.target.value })}
-              className="h-[32px] w-[124px] rounded-lg border border-[#E9EAF2] px-2 text-[12px] outline-none focus:border-[#4F46C9]"
+              className="h-[32px] w-[124px] rounded-lg border border-[var(--border-default)] px-2 text-[12px] outline-none focus:border-[var(--brand-primary)]"
             />
-            <span className="flex-none text-[#9CA3AF]">—</span>
+            <span className="flex-none text-[var(--text-tertiary)]">—</span>
             <input
               type="date"
               value={filters.dt}
               onChange={(event) => setFilters({ ...filters, dt: event.target.value })}
-              className="h-[32px] w-[124px] rounded-lg border border-[#E9EAF2] px-2 text-[12px] outline-none focus:border-[#4F46C9]"
+              className="h-[32px] w-[124px] rounded-lg border border-[var(--border-default)] px-2 text-[12px] outline-none focus:border-[var(--brand-primary)]"
             />
           </Field>
           <button
             type="button"
             onClick={confirmFilters}
             className="h-[32px] flex-none cursor-pointer rounded-[10px] px-3.5 text-[12px] font-bold !text-white shadow-[0_4px_14px_rgba(79,70,201,0.24)]"
-            style={{ background: 'linear-gradient(135deg,#5B54D1,#4F46C9)', color: '#ffffff' }}
+            style={{ background: 'linear-gradient(135deg,var(--brand-hover),var(--brand-primary))', color: 'var(--brand-on-primary)' }}
           >
             确认筛选
           </button>
           <button
             type="button"
             onClick={clearFilters}
-            className="h-[32px] flex-none cursor-pointer rounded-[10px] border border-[#E9EAF2] bg-white px-3 text-[12px] font-semibold text-[#6B7280] hover:border-[#C9C3F2] hover:text-[#4F46C9]"
+            className="h-[32px] flex-none cursor-pointer rounded-[10px] border border-[var(--border-default)] bg-white px-3 text-[12px] font-semibold text-[var(--text-secondary)] hover:border-[var(--brand-border-tint)] hover:text-[var(--brand-primary)]"
           >
             清除筛选
           </button>
-          <span className="ml-auto shrink-0 whitespace-nowrap text-xs font-semibold text-[#9CA3AF]">
+          <span className="ml-auto shrink-0 whitespace-nowrap text-xs font-semibold text-[var(--text-tertiary)]">
             共 {analysis.batch_count} 批参与分析
           </span>
         </div>
         {appliedSummary && (
-          <div className="mt-1.5 flex items-center gap-1.5 text-[11.5px] text-[#6B7280]">
-            <span className="rounded bg-[#F0EFFC] px-1.5 py-0.5 text-[10.5px] font-bold text-[#4F46C9]">已筛选</span>
+          <div className="mt-1.5 flex items-center gap-1.5 text-[11.5px] text-[var(--text-secondary)]">
+            <span className="rounded bg-[var(--brand-tint)] px-1.5 py-0.5 text-[10.5px] font-bold text-[var(--brand-primary)]">已筛选</span>
             {appliedSummary}
           </div>
         )}
@@ -486,12 +486,12 @@ export function CpvCqaAnalysisClient({
 
       {error && <div className="rounded-lg bg-red-50 px-3.5 py-2 text-xs text-red-600">{error}</div>}
 
-      {loading && <div className="rounded-lg bg-[#F8F7FE] px-3.5 py-2 text-xs text-[#6B7280]">分析中…</div>}
+      {loading && <div className="rounded-lg bg-[var(--brand-tint-hover)] px-3.5 py-2 text-xs text-[var(--text-secondary)]">分析中…</div>}
 
       {noCqa && (
-        <section className="rounded-[14px] border border-dashed border-[#C9C3F2] bg-[#FBFAFF] px-4 py-10 text-center">
-          <p className="text-[13px] font-bold text-[#1F2937]">该标准下还没有纳入 CQA 的检验项目</p>
-          <p className="mt-1 text-[11.5px] leading-relaxed text-[#9CA3AF]">
+        <section className="rounded-[14px] border border-dashed border-[var(--brand-border-tint)] bg-[var(--bg-surface)] px-4 py-10 text-center">
+          <p className="text-[13px] font-bold text-[var(--text-primary)]">该标准下还没有纳入 CQA 的检验项目</p>
+          <p className="mt-1 text-[11.5px] leading-relaxed text-[var(--text-tertiary)]">
             点右上角「＋ 添加标准」勾选该标准下的考察项，或切换到其他标准查看。
           </p>
         </section>
@@ -506,18 +506,18 @@ export function CpvCqaAnalysisClient({
           <Kpi label="平均值" value={fmt(stats?.mean)} unit={analysis.item.unit ?? ''} />
           <Kpi label="标准差" value={fmt(stats?.std_dev)} unit={analysis.item.unit ?? ''} />
           <div
-            className="col-span-2 flex h-[40px] items-center gap-3 rounded-[10px] border border-[#E4E1FA] bg-gradient-to-br from-[#F8F7FE] to-[#EFEDFD] px-3 min-[1200px]:col-span-1"
+            className="col-span-2 flex h-[40px] items-center gap-3 rounded-[10px] border border-[#E4E1FA] bg-gradient-to-br from-[var(--brand-tint-hover)] to-[#EFEDFD] px-3 min-[1200px]:col-span-1"
             title={stats?.grade_reason ?? undefined}
           >
             <span className="flex items-baseline gap-1">
               <span className="text-[11px] font-bold tracking-[0.06em] text-[#8B84C9]">Cp</span>
-              <span className="text-[18px] font-extrabold leading-none text-[#4F46C9]">
+              <span className="text-[18px] font-extrabold leading-none text-[var(--brand-primary)]">
                 {stats?.cp === null || stats?.cp === undefined ? '—' : fmt(stats.cp)}
               </span>
             </span>
             <span className="flex items-baseline gap-1">
               <span className="text-[11px] font-bold tracking-[0.06em] text-[#8B84C9]">Cpk</span>
-              <span className="text-[18px] font-extrabold leading-none text-[#4F46C9]">
+              <span className="text-[18px] font-extrabold leading-none text-[var(--brand-primary)]">
                 {stats?.cpk === null || stats?.cpk === undefined ? '—' : fmt(stats.cpk)}
               </span>
             </span>
@@ -534,23 +534,23 @@ export function CpvCqaAnalysisClient({
 
       {!noCqa && (
       <section
-        className={`rounded-[14px] border border-[#E9EAF2] bg-white shadow-sm ${
+        className={`rounded-[14px] border border-[var(--border-default)] bg-white shadow-sm ${
           isQuant
             ? 'md:shrink-0'
             : 'md:flex md:min-h-0 md:flex-1 md:flex-col md:overflow-hidden'
         }`}
       >
-        <header className="flex flex-wrap items-center justify-between gap-2 border-b border-[#E9EAF2] px-4 py-2 md:shrink-0">
-          <h2 className="flex items-center gap-1.5 text-[13px] font-extrabold text-[#1F2937]">
-            <span className="h-3 w-1 rounded-sm bg-gradient-to-b from-[#4F46C9] to-[#7C72F0]" />
+        <header className="flex flex-wrap items-center justify-between gap-2 border-b border-[var(--border-default)] px-4 py-2 md:shrink-0">
+          <h2 className="flex items-center gap-1.5 text-[13px] font-extrabold text-[var(--text-primary)]">
+            <span className="h-3 w-1 rounded-sm bg-gradient-to-b from-[var(--brand-primary)] to-[#7C72F0]" />
             {isQuant ? `${analysis.item.name} 趋势图${analysis.item.unit ? `（${analysis.item.unit}）` : ''}` : '定性项批次汇总'}
           </h2>
           {isQuant && (
-            <div className="flex flex-wrap items-center gap-3 text-[10.5px] text-[#6B7280]">
-              <Legend color="#D64545" label="法定限 USL / LSL" />
+            <div className="flex flex-wrap items-center gap-3 text-[10.5px] text-[var(--text-secondary)]">
+              <Legend color="var(--red)" label="法定限 USL / LSL" />
               <Legend color="#C9A227" label="内控限" />
               <Legend color="#9B96C4" label="均值" solid />
-              <Legend color="#4F46C9" label="批次值" solid />
+              <Legend color="var(--brand-primary)" label="批次值" solid />
             </div>
           )}
         </header>
@@ -580,16 +580,16 @@ export function CpvCqaAnalysisClient({
 
       {/* 定性项没有趋势与能力分析，不占 AI 卡的位置，把空间完整让给结果表 */}
       {!noCqa && isQuant && (
-      <section className="rounded-[14px] border border-[#E4E1FA] bg-gradient-to-br from-[#FBFAFF] to-[#F4F2FE] px-4 py-3 shadow-sm md:shrink-0">
+      <section className="rounded-[14px] border border-[#E4E1FA] bg-gradient-to-br from-[var(--bg-surface)] to-[var(--brand-tint)] px-4 py-3 shadow-sm md:shrink-0">
         <div className="mb-1.5 flex shrink-0 items-center gap-2">
           <span
             className="flex h-[26px] w-[26px] items-center justify-center rounded-[8px] text-[12px] text-white"
-            style={{ background: 'linear-gradient(135deg,#5B54D1,#7C72F0)' }}
+            style={{ background: 'linear-gradient(135deg,var(--brand-hover),#7C72F0)' }}
           >
             ✦
           </span>
-          <h2 className="text-[14px] font-extrabold text-[#1F2937]">AI 趋势分析</h2>
-          <span className="rounded-full border border-[#DDD8F8] bg-white px-2.5 py-0.5 text-[10px] font-bold tracking-[0.06em] text-[#8B84C9]">
+          <h2 className="text-[14px] font-extrabold text-[var(--text-primary)]">AI 趋势分析</h2>
+          <span className="rounded-full border border-[var(--brand-border-tint)] bg-white px-2.5 py-0.5 text-[10px] font-bold tracking-[0.06em] text-[#8B84C9]">
             {aiResult?.source === 'llm' ? '大模型生成 · 需人工复核' : '规则分析 · 需人工复核'}
           </span>
           <button
@@ -597,13 +597,13 @@ export function CpvCqaAnalysisClient({
             onClick={() => void handleGenerateAi()}
             disabled={aiBusy || noCqa}
             className="ml-auto cursor-pointer rounded-[10px] px-3.5 py-1.5 text-[12.5px] font-semibold !text-white disabled:cursor-wait disabled:opacity-70"
-            style={{ background: 'linear-gradient(135deg,#5B54D1,#4F46C9)', color: '#ffffff' }}
+            style={{ background: 'linear-gradient(135deg,var(--brand-hover),var(--brand-primary))', color: 'var(--brand-on-primary)' }}
           >
             {aiBusy ? '大模型分析中…' : aiResult?.source === 'llm' ? '重新分析' : 'AI 深度分析'}
           </button>
         </div>
         {(aiResult?.degraded || aiError) && (
-          <p className="mb-1.5 rounded-[8px] border border-[#F3E2C7] bg-[#FDF6EC] px-2.5 py-1 text-[11px] text-[#B26B00]">
+          <p className="mb-1.5 rounded-[8px] border border-[#F3E2C7] bg-[#FDF6EC] px-2.5 py-1 text-[11px] text-[var(--warn-600)]">
             {aiResult?.reason ?? aiError}
           </p>
         )}
@@ -620,7 +620,7 @@ export function CpvCqaAnalysisClient({
           <button
             type="button"
             onClick={() => void load({})}
-            className="ml-auto cursor-pointer rounded-[10px] border border-[#E9EAF2] bg-white px-3.5 py-1.5 text-[13px] font-semibold text-[#6B7280] hover:border-[#C9C3F2] hover:text-[#4F46C9]"
+            className="ml-auto cursor-pointer rounded-[10px] border border-[var(--border-default)] bg-white px-3.5 py-1.5 text-[13px] font-semibold text-[var(--text-secondary)] hover:border-[var(--brand-border-tint)] hover:text-[var(--brand-primary)]"
           >
             重新生成
           </button>
@@ -646,7 +646,7 @@ function Field({ label, children }: { label: string; children: React.ReactNode }
   // 横向排布：标签在左、输入在右，整条筛选压成一行
   return (
     <div className="flex flex-none items-center gap-2">
-      <label className="whitespace-nowrap text-[10.5px] font-bold tracking-[0.1em] text-[#9CA3AF]">{label}</label>
+      <label className="whitespace-nowrap text-[10.5px] font-bold tracking-[0.1em] text-[var(--text-tertiary)]">{label}</label>
       <div className="flex items-center gap-2">{children}</div>
     </div>
   )
@@ -654,11 +654,11 @@ function Field({ label, children }: { label: string; children: React.ReactNode }
 
 function Kpi({ label, value, unit }: { label: string; value: string | number; unit?: string }) {
   return (
-    <div className="cpv-rise flex h-[40px] items-end justify-between gap-2 rounded-[10px] border border-[#E9EAF2] bg-white px-3 pb-[6px] pt-0 shadow-sm">
-      <span className="whitespace-nowrap pb-[1px] text-[12px] font-bold tracking-[0.06em] text-[#9CA3AF]">{label}</span>
-      <span className="cpv-num whitespace-nowrap text-[20px] font-extrabold leading-none tracking-tight text-[#1F2937]">
+    <div className="cpv-rise flex h-[40px] items-end justify-between gap-2 rounded-[10px] border border-[var(--border-default)] bg-white px-3 pb-[6px] pt-0 shadow-sm">
+      <span className="whitespace-nowrap pb-[1px] text-[12px] font-bold tracking-[0.06em] text-[var(--text-tertiary)]">{label}</span>
+      <span className="cpv-num whitespace-nowrap text-[20px] font-extrabold leading-none tracking-tight text-[var(--text-primary)]">
         {value}
-        {unit && <small className="ml-0.5 text-[11px] font-semibold text-[#9CA3AF]">{unit}</small>}
+        {unit && <small className="ml-0.5 text-[11px] font-semibold text-[var(--text-tertiary)]">{unit}</small>}
       </span>
     </div>
   )

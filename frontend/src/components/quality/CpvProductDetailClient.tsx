@@ -37,15 +37,15 @@ export function CpvProductDetailClient({
 
   return (
     <div className="space-y-3">
-      <nav className="flex items-center gap-1.5 text-xs text-[#9CA3AF]">
-        <Link href="/quality/cpv" className="font-semibold text-[#4F46C9] hover:opacity-75">
+      <nav className="flex items-center gap-1.5 text-xs text-[var(--text-tertiary)]">
+        <Link href="/quality/cpv" className="font-semibold text-[var(--brand-primary)] hover:opacity-75">
           持续工艺确认
         </Link>
         <span>›</span>
-        <b className="text-[#6B7280]">{product.name}</b>
+        <b className="text-[var(--text-secondary)]">{product.name}</b>
       </nav>
 
-      <section className="cpv-rise flex flex-wrap items-center gap-4 rounded-[14px] border border-[#E9EAF2] bg-white px-5 py-3.5 shadow-[0_1px_2px_rgba(31,41,55,0.05),0_4px_14px_rgba(31,41,55,0.04)]">
+      <section className="cpv-rise flex flex-wrap items-center gap-4 rounded-[14px] border border-[var(--border-default)] bg-white px-5 py-3.5 shadow-[0_1px_2px_rgba(31,41,55,0.05),0_4px_14px_rgba(31,41,55,0.04)]">
         <span
           className="flex h-[46px] w-[46px] items-center justify-center rounded-xl text-[15px] font-extrabold text-white"
           style={{ background: 'linear-gradient(135deg,#4F46C9,#7C72F0)' }}
@@ -53,13 +53,13 @@ export function CpvProductDetailClient({
           {abbr}
         </span>
         <div>
-          <div className="flex flex-wrap items-center gap-2.5 text-lg font-extrabold tracking-tight text-[#1F2937]">
+          <div className="flex flex-wrap items-center gap-2.5 text-lg font-extrabold tracking-tight text-[var(--text-primary)]">
             {product.name}
             <span
               className={`rounded-full border px-2.5 py-[3px] text-[10.5px] font-bold ${
                 hasData
-                  ? 'border-[#BFE6D2] bg-[#E9F7EF] text-[#1E8E5A]'
-                  : 'border-[#E5E7EB] bg-[#F3F4F6] text-[#9CA3AF]'
+                  ? 'border-[#BFE6D2] bg-[#E9F7EF] text-[var(--ok-600)]'
+                  : 'border-[var(--border-default)] bg-[var(--border-subtle)] text-[var(--text-tertiary)]'
               }`}
             >
               {hasData ? '数据在库' : '数据待补充'}
@@ -68,7 +68,7 @@ export function CpvProductDetailClient({
               {stdCodes.map((code) => (
                 <span
                   key={code}
-                  className="rounded-[7px] border border-[#E4E1FA] bg-[#F0EFFC] px-2.5 py-1 text-[11px] font-bold tracking-[0.04em] text-[#4F46C9]"
+                  className="rounded-[7px] border border-[#E4E1FA] bg-[var(--brand-tint)] px-2.5 py-1 text-[11px] font-bold tracking-[0.04em] text-[var(--brand-primary)]"
                 >
                   {code}
                 </span>
@@ -142,7 +142,7 @@ export function CpvProductDetailClient({
               rows={overview.cqa.rows}
             />
           ) : (
-            <p className="py-3 text-center text-[11.5px] text-[#9CA3AF]">
+            <p className="py-3 text-center text-[11.5px] text-[var(--text-tertiary)]">
               还没有绑定质量标准，进入后点「＋ 添加标准」勾选考察项
             </p>
           )}
@@ -155,11 +155,11 @@ export function CpvProductDetailClient({
 function Meta({ value, unit, label }: { value: number | string; unit?: string; label: string }) {
   return (
     <div>
-      <div className="text-[17px] font-extrabold leading-tight tracking-tight text-[#1F2937]">
+      <div className="text-[17px] font-extrabold leading-tight tracking-tight text-[var(--text-primary)]">
         {value}
-        {unit && <small className="ml-0.5 text-[11px] font-semibold text-[#9CA3AF]">{unit}</small>}
+        {unit && <small className="ml-0.5 text-[11px] font-semibold text-[var(--text-tertiary)]">{unit}</small>}
       </div>
-      <div className="mt-0.5 whitespace-nowrap text-[10.5px] text-[#9CA3AF]">{label}</div>
+      <div className="mt-0.5 whitespace-nowrap text-[10.5px] text-[var(--text-tertiary)]">{label}</div>
     </div>
   )
 }
@@ -191,9 +191,9 @@ function GateCard({
   children?: React.ReactNode
 }) {
   return (
-    <section className="cpv-rise group relative flex h-full flex-col overflow-hidden rounded-[14px] border border-[#E9EAF2] bg-white px-5 pb-3.5 pt-4 shadow-[0_1px_2px_rgba(31,41,55,0.05),0_4px_14px_rgba(31,41,55,0.04)] transition hover:-translate-y-0.5 hover:border-[#D9D4F5] hover:shadow-[0_2px_4px_rgba(31,41,55,0.05),0_12px_28px_rgba(31,41,55,0.08)]">
+    <section className="cpv-rise group relative flex h-full flex-col overflow-hidden rounded-[14px] border border-[var(--border-default)] bg-white px-5 pb-3.5 pt-4 shadow-[0_1px_2px_rgba(31,41,55,0.05),0_4px_14px_rgba(31,41,55,0.04)] transition hover:-translate-y-0.5 hover:border-[#D9D4F5] hover:shadow-[0_2px_4px_rgba(31,41,55,0.05),0_12px_28px_rgba(31,41,55,0.08)]">
       {/* 设计稿：hover 时左侧渐变竖条显现 */}
-      <span className="absolute inset-y-0 left-0 w-[3.5px] bg-gradient-to-b from-[#4F46C9] to-[#7C72F0] opacity-0 transition-opacity duration-150 group-hover:opacity-100" />
+      <span className="absolute inset-y-0 left-0 w-[3.5px] bg-gradient-to-b from-[var(--brand-primary)] to-[#7C72F0] opacity-0 transition-opacity duration-150 group-hover:opacity-100" />
       <div className="flex items-center gap-3">
         <span
           className="flex h-11 w-11 flex-none items-center justify-center rounded-xl text-white"
@@ -208,20 +208,20 @@ function GateCard({
           >
             {title}
           </h2>
-          <div className="mt-0.5 text-[10px] font-bold tracking-[0.09em] text-[#9CA3AF]">{en}</div>
+          <div className="mt-0.5 text-[10px] font-bold tracking-[0.09em] text-[var(--text-tertiary)]">{en}</div>
         </div>
       </div>
 
-      <p className="mb-4 mt-2.5 text-[12.5px] leading-relaxed text-[#6B7280]">{desc}</p>
+      <p className="mb-4 mt-2.5 text-[12.5px] leading-relaxed text-[var(--text-secondary)]">{desc}</p>
 
-      <div className="mb-3 flex gap-[26px] border-t border-dashed border-[#EFEDF8] py-3">
+      <div className="mb-3 flex gap-[26px] border-t border-dashed border-[var(--brand-tint-hover)] py-3">
         {metrics.map((metric) => (
           <div key={metric.label}>
-            <div className="text-[16.5px] font-extrabold tracking-tight text-[#1F2937]">
+            <div className="text-[16.5px] font-extrabold tracking-tight text-[var(--text-primary)]">
               {metric.value}
-              {metric.unit && <small className="ml-0.5 text-[11px] font-semibold text-[#9CA3AF]">{metric.unit}</small>}
+              {metric.unit && <small className="ml-0.5 text-[11px] font-semibold text-[var(--text-tertiary)]">{metric.unit}</small>}
             </div>
-            <div className="mt-0.5 whitespace-nowrap text-[10.5px] text-[#9CA3AF]">{metric.label}</div>
+            <div className="mt-0.5 whitespace-nowrap text-[10.5px] text-[var(--text-tertiary)]">{metric.label}</div>
           </div>
         ))}
       </div>
@@ -232,20 +232,20 @@ function GateCard({
       <div className="mt-auto flex items-center gap-2.5">
         <Link
           href={href}
-          className="inline-flex h-9 items-center rounded-[10px] bg-[#4F46C9] px-4 text-[13px] font-semibold !text-white shadow-[0_5px_15px_rgba(79,70,201,0.28)] transition-all hover:-translate-y-[1.5px] hover:shadow-[0_9px_20px_rgba(79,70,201,0.34)]"
-          style={{ background: 'linear-gradient(135deg,#5B54D1,#4F46C9)', color: '#ffffff' }}
+          className="inline-flex h-9 items-center rounded-[10px] bg-[var(--brand-primary)] px-4 text-[13px] font-semibold !text-white shadow-[0_5px_15px_rgba(79,70,201,0.28)] transition-all hover:-translate-y-[1.5px] hover:shadow-[0_9px_20px_rgba(79,70,201,0.34)]"
+          style={{ background: 'linear-gradient(135deg,#5B54D1,#4F46C9)', color: 'var(--brand-on-primary)' }}
         >
           {actionLabel}
         </Link>
         {extraHref && (
           <Link
             href={extraHref}
-            className="inline-flex h-9 items-center rounded-[10px] border border-[#E9EAF2] bg-white px-4 text-[13px] font-semibold text-[#6B7280] transition-all hover:border-[#C9C3F2] hover:bg-[#FBFAFF] hover:text-[#4F46C9]"
+            className="inline-flex h-9 items-center rounded-[10px] border border-[var(--border-default)] bg-white px-4 text-[13px] font-semibold text-[var(--text-secondary)] transition-all hover:border-[var(--brand-border-tint)] hover:bg-[var(--bg-surface)] hover:text-[var(--brand-primary)]"
           >
             {extraLabel}
           </Link>
         )}
-        <span className="ml-auto text-sm font-bold text-[#C4C9D4] transition group-hover:translate-x-1 group-hover:text-[#4F46C9]">
+        <span className="ml-auto text-sm font-bold text-[var(--text-disabled)] transition group-hover:translate-x-1 group-hover:text-[var(--brand-primary)]">
           →
         </span>
       </div>

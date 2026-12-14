@@ -156,7 +156,7 @@ export function QcProductListClient({ initialProducts, initialAttention, loadFai
   return (
     <div className="p-6">
       {deletedTip && (
-        <div className="mb-3 rounded-lg border border-[#D9F0E1] bg-[#EFFAF3] px-3.5 py-2 text-[12.5px] text-[#1E8E5A]">
+        <div className="mb-3 rounded-lg border border-[var(--sem-success-bd)] bg-[var(--ok-50)] px-3.5 py-2 text-[12.5px] text-[var(--ok-600)]">
           {deletedTip}
         </div>
       )}
@@ -309,7 +309,7 @@ export function QcProductListClient({ initialProducts, initialAttention, loadFai
                       <Link href={`/quality/inspection/${product.id}`} aria-label="进入报表">
                         <svg
                           viewBox="0 0 16 16"
-                          className="pointer-events-auto h-4 w-4 text-[#C4C9D4] transition-all duration-150 group-hover:translate-x-1 group-hover:text-[var(--brand)]"
+                          className="pointer-events-auto h-4 w-4 text-[var(--text-disabled)] transition-all duration-150 group-hover:translate-x-1 group-hover:text-[var(--brand)]"
                           fill="none"
                           stroke="currentColor"
                           strokeWidth="1.8"
@@ -323,7 +323,7 @@ export function QcProductListClient({ initialProducts, initialAttention, loadFai
                         type="button"
                         onClick={() => setPendingDelete(product)}
                         disabled={deletingId === product.id}
-                        className="pointer-events-auto ml-0.5 inline-flex h-[26px] w-[26px] items-center justify-center rounded-full text-[#D8DCE5] transition-colors duration-[140ms] hover:bg-[#FDF2F1] hover:text-[#D64545] disabled:cursor-not-allowed disabled:opacity-50"
+                        className="pointer-events-auto ml-0.5 inline-flex h-[26px] w-[26px] items-center justify-center rounded-full text-[#D8DCE5] transition-colors duration-[140ms] hover:bg-[#FDF2F1] hover:text-[var(--red)] disabled:cursor-not-allowed disabled:opacity-50"
                         title="删除品种"
                         aria-label={`删除 ${product.name}`}
                       >
@@ -382,7 +382,7 @@ export function QcProductListClient({ initialProducts, initialAttention, loadFai
 
       {deletingId && (
         <div className="fixed inset-0 z-[1100] flex items-center justify-center p-4">
-          <div className="absolute inset-0 bg-[#1F2937]/30" aria-hidden />
+          <div className="absolute inset-0 bg-[var(--text-primary)]/30" aria-hidden />
           <section
             role="status"
             aria-live="polite"
@@ -390,7 +390,7 @@ export function QcProductListClient({ initialProducts, initialAttention, loadFai
           >
             <div className="flex items-center gap-3">
               <span className="qc-spinner" aria-hidden />
-              <span className="text-[16px] font-semibold text-[#1F2937]">正在删除品种…</span>
+              <span className="text-[16px] font-semibold text-[var(--text-primary)]">正在删除品种…</span>
             </div>
           </section>
         </div>

@@ -62,37 +62,37 @@ export function QcStandardDeleteDialog({ standardId, code, onClose, onDeleted }:
   }
 
   return (
-    <div className="fixed inset-0 z-[80] flex items-center justify-center bg-[rgba(23,26,40,0.44)] p-4 backdrop-blur-sm">
+    <div className="fixed inset-0 z-[80] flex items-center justify-center bg-black/45 p-4 backdrop-blur-sm">
       <div className="w-[min(520px,96vw)] rounded-2xl bg-white p-5 shadow-2xl">
         <div className="flex items-start justify-between">
           <div>
-            <h3 className="text-[15px] font-extrabold text-[#1F2937]">删除标准 {code}</h3>
-            <p className="mt-1 text-[11.5px] leading-relaxed text-[#9CA3AF]">删除前请确认以下影响</p>
+            <h3 className="text-[15px] font-extrabold text-[var(--text-primary)]">删除标准 {code}</h3>
+            <p className="mt-1 text-[11.5px] leading-relaxed text-[var(--text-tertiary)]">删除前请确认以下影响</p>
           </div>
           <button
             type="button"
             onClick={onClose}
             disabled={busy}
-            className="cursor-pointer text-[#9CA3AF] hover:text-[#6B7280] disabled:cursor-not-allowed"
+            className="cursor-pointer text-[var(--text-tertiary)] hover:text-[var(--text-secondary)] disabled:cursor-not-allowed"
             aria-label="关闭"
           >
             ✕
           </button>
         </div>
 
-        <div className="mt-4 rounded-xl border border-[#E9EAF2] bg-[#FBFAFF] px-3.5 py-3">
+        <div className="mt-4 rounded-xl border border-[var(--border-default)] bg-[var(--bg-surface)] px-3.5 py-3">
           {loading ? (
-            <p className="text-[11.5px] text-[#9CA3AF]">正在统计影响范围…</p>
+            <p className="text-[11.5px] text-[var(--text-tertiary)]">正在统计影响范围…</p>
           ) : loadError ? (
-            <p className="text-[11.5px] text-[#D64545]">{loadError}</p>
+            <p className="text-[11.5px] text-[var(--red)]">{loadError}</p>
           ) : impact ? (
             <div className="space-y-1.5">
               <Row label="限值" value={`${impact.limit_count} 项`} />
               <Row label="纳入 CQA" value={`${impact.cqa_item_count} 项`} />
               <Row label="关联批次" value={`${impact.batch_count} 个`} />
               <div className="flex items-start gap-2 text-[12.5px]">
-                <span className="w-[72px] flex-none text-[#9CA3AF]">正在使用</span>
-                <span className="min-w-0 flex-1 break-words text-[#1F2937]">
+                <span className="w-[72px] flex-none text-[var(--text-tertiary)]">正在使用</span>
+                <span className="min-w-0 flex-1 break-words text-[var(--text-primary)]">
                   {boundCount > 0
                     ? `${boundCount} 个品种${
                         impact.bound_product_names.length > 0
@@ -107,35 +107,35 @@ export function QcStandardDeleteDialog({ standardId, code, onClose, onDeleted }:
         </div>
 
         {hasCqaRelation && (
-          <div className="mt-3 rounded-lg border border-[#F3E2C7] bg-[#FDF6EC] px-3 py-2 text-[11.5px] leading-relaxed text-[#B26B00]">
+          <div className="mt-3 rounded-lg border border-[var(--sem-warning-bd)] bg-[var(--sem-warning-bg)] px-3 py-2 text-[11.5px] leading-relaxed text-[var(--warn-600)]">
             删除后，该标准关联 CQA 模块下有关配置会一并移除
           </div>
         )}
 
         {(impact?.batch_count ?? 0) > 0 && (
-          <div className="mt-2 rounded-lg border border-[#F3E2C7] bg-[#FDF6EC] px-3 py-2 text-[11.5px] leading-relaxed text-[#B26B00]">
+          <div className="mt-2 rounded-lg border border-[var(--sem-warning-bd)] bg-[var(--sem-warning-bg)] px-3 py-2 text-[11.5px] leading-relaxed text-[var(--warn-600)]">
             该标准下在库批次会一并删除
           </div>
         )}
 
         {impact && !impact.can_delete && impact.blocked_reasons.length > 0 && (
-          <div className="mt-3 rounded-lg border border-[#F8D7D5] bg-[#FDECEA] px-3 py-2">
+          <div className="mt-3 rounded-lg border border-[var(--red-border)] bg-[var(--red-bg)] px-3 py-2">
             {impact.blocked_reasons.map((reason) => (
-              <p key={reason} className="text-[11.5px] leading-relaxed text-[#D64545]">
+              <p key={reason} className="text-[11.5px] leading-relaxed text-[var(--red)]">
                 {reason}
               </p>
             ))}
           </div>
         )}
 
-        {error && <p className="mt-3 text-[11.5px] text-[#D64545]">{error}</p>}
+        {error && <p className="mt-3 text-[11.5px] text-[var(--red)]">{error}</p>}
 
         <div className="mt-4 flex justify-end gap-2">
           <button
             type="button"
             onClick={onClose}
             disabled={busy}
-            className="cursor-pointer rounded-lg border border-[#E9EAF2] bg-white px-3.5 py-1.5 text-[12.5px] font-semibold text-[#6B7280] disabled:cursor-not-allowed"
+            className="cursor-pointer rounded-lg border border-[var(--border-default)] bg-white px-3.5 py-1.5 text-[12.5px] font-semibold text-[var(--text-secondary)] disabled:cursor-not-allowed"
           >
             取消
           </button>
@@ -146,7 +146,7 @@ export function QcStandardDeleteDialog({ standardId, code, onClose, onDeleted }:
             className={`rounded-lg px-3.5 py-1.5 text-[12.5px] font-bold !text-white ${
               canDelete ? 'cursor-pointer' : 'cursor-not-allowed bg-gray-300'
             }`}
-            style={canDelete ? { background: 'linear-gradient(135deg,#E45B5B,#D64545)', color: '#ffffff' } : undefined}
+            style={canDelete ? { background: 'linear-gradient(135deg,var(--red),var(--red))', color: 'var(--brand-on-primary)' } : undefined}
           >
             {busy ? '删除中…' : '确认删除'}
           </button>
@@ -159,8 +159,8 @@ export function QcStandardDeleteDialog({ standardId, code, onClose, onDeleted }:
 function Row({ label, value }: { label: string; value: string }) {
   return (
     <div className="flex items-center gap-2 text-[12.5px]">
-      <span className="w-[72px] flex-none text-[#9CA3AF]">{label}</span>
-      <span className="text-[#1F2937]">{value}</span>
+      <span className="w-[72px] flex-none text-[var(--text-tertiary)]">{label}</span>
+      <span className="text-[var(--text-primary)]">{value}</span>
     </div>
   )
 }

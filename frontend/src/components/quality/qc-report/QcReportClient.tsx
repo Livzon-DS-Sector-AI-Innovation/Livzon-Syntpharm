@@ -44,13 +44,13 @@ const KPI_DEFS: KpiDef[] = [
 const TONE_STYLE: Record<KpiDef['tone'], { background: string; color: string; bar: string }> = {
   total: {
     background: 'linear-gradient(135deg,#EFEDFD,#E4E1FB)',
-    color: '#4F46C9',
-    bar: 'linear-gradient(90deg,#4F46C9,#7C72F0)',
+    color: 'var(--brand-primary)',
+    bar: 'linear-gradient(90deg,var(--brand-primary),#7C72F0)',
   },
   green: {
     background: 'linear-gradient(135deg,#E9F7EF,#DCF1E5)',
-    color: '#1E8E5A',
-    bar: 'linear-gradient(90deg,#1E8E5A,#4CB783)',
+    color: 'var(--ok-600)',
+    bar: 'linear-gradient(90deg,var(--ok-600),#4CB783)',
   },
   yellow: {
     background: 'linear-gradient(135deg,#FBF6DE,#F7EEC9)',
@@ -64,8 +64,8 @@ const TONE_STYLE: Record<KpiDef['tone'], { background: string; color: string; ba
   },
   red: {
     background: 'linear-gradient(135deg,#FDECEA,#FBDDD9)',
-    color: '#D64545',
-    bar: 'linear-gradient(90deg,#D64545,#F06A5E)',
+    color: 'var(--red)',
+    bar: 'linear-gradient(90deg,var(--red),#F06A5E)',
   },
 }
 
@@ -198,7 +198,7 @@ export function QcReportClient({
         <div className="flex flex-wrap items-center gap-2.5">
           {standards.length > 1 && (
             <div
-              className="inline-flex gap-0.5 rounded-[11px] border border-[#E9EAF2] bg-white p-[3px] shadow-sm"
+              className="inline-flex gap-0.5 rounded-[11px] border border-[var(--border-default)] bg-white p-[3px] shadow-sm"
               title="切换标准后，表格按该标准的限值重新判定"
             >
               {standards.map((entry) => {
@@ -209,11 +209,11 @@ export function QcReportClient({
                     type="button"
                     onClick={() => switchStandard(entry.id)}
                     className={`h-[31px] cursor-pointer rounded-lg px-3.5 text-[12.5px] font-bold ${
-                      active ? '!text-white' : 'text-[#6B7280] hover:text-[#4F46C9]'
+                      active ? '!text-white' : 'text-[var(--text-secondary)] hover:text-[var(--brand-primary)]'
                     }`}
                     style={
                       active
-                        ? { background: 'linear-gradient(135deg,#4F46C9,#6D64E8)', color: '#ffffff' }
+                        ? { background: 'linear-gradient(135deg,var(--brand-primary),var(--brand-hover))', color: 'var(--brand-on-primary)' }
                         : undefined
                     }
                     title={entry.name}
@@ -341,7 +341,7 @@ export function QcReportClient({
       </div>
 
       {error && (
-        <p className="mb-3 rounded-lg border border-[#F5CDC8] bg-[#FDECEA] px-3 py-2 text-[12px] text-[#D64545]">
+        <p className="mb-3 rounded-lg border border-[#F5CDC8] bg-[#FDECEA] px-3 py-2 text-[12px] text-[var(--red)]">
           {error}
         </p>
       )}

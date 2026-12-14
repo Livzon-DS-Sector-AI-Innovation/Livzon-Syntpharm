@@ -25,16 +25,16 @@ export default async function CpvCqaPage({
 
   /** 三个分支都要能回到品种详情，统一用这条面包屑导航 */
   const crumb = (
-    <nav className="mb-3 flex items-center gap-1.5 text-[11.5px] text-[#9CA3AF]">
-      <Link href="/quality/cpv" className="hover:text-[#4F46C9]">
+    <nav className="mb-3 flex items-center gap-1.5 text-[11.5px] text-[var(--text-tertiary)]">
+      <Link href="/quality/cpv" className="hover:text-[var(--brand-primary)]">
         持续工艺验证
       </Link>
       <span>/</span>
-      <Link href={`/quality/cpv/${productId}`} className="hover:text-[#4F46C9]">
+      <Link href={`/quality/cpv/${productId}`} className="hover:text-[var(--brand-primary)]">
         {product?.name ?? '品种详情'}
       </Link>
       <span>/</span>
-      <span className="text-[#6B7280]">CQA 参数</span>
+      <span className="text-[var(--text-secondary)]">CQA 参数</span>
     </nav>
   )
 

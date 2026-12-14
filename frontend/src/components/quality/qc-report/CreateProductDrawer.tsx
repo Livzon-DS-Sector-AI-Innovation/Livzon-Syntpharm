@@ -83,7 +83,7 @@ function UploadBox({
 
   return (
     <div>
-      <p className="mb-1.5 text-[12px] font-medium text-[#1F2937]">{label}</p>
+      <p className="mb-1.5 text-[12px] font-medium text-[var(--text-primary)]">{label}</p>
       <label
         onDragOver={(event) => {
           event.preventDefault()
@@ -99,12 +99,12 @@ function UploadBox({
         }}
         className={`flex h-[96px] flex-col justify-center rounded-xl border border-dashed px-3 transition-colors ${
           disabled
-            ? 'cursor-not-allowed border-[#F1F2F7] bg-[#fafaf9] opacity-70'
+            ? 'cursor-not-allowed border-[var(--border-subtle)] bg-[var(--bg-surface)] opacity-70'
             : dragging
-              ? 'cursor-pointer border-[#4F46C9] bg-[#f6f4fd]'
+              ? 'cursor-pointer border-[var(--brand-primary)] bg-[#f6f4fd]'
               : file
-                ? 'cursor-pointer border-[#E9EAF2] bg-white hover:border-[#c8c4be]'
-                : 'cursor-pointer border-[#E9EAF2] bg-[#fafaf9] hover:border-[#c8c4be] hover:bg-[#f6f5f4]'
+                ? 'cursor-pointer border-[var(--border-default)] bg-white hover:border-[#c8c4be]'
+                : 'cursor-pointer border-[var(--border-default)] bg-[var(--bg-surface)] hover:border-[#c8c4be] hover:bg-[var(--bg-surface)]'
         }`}
       >
         <input
@@ -120,20 +120,20 @@ function UploadBox({
 
         {file ? (
           <div className="flex items-center gap-2.5">
-            <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-[#F0EFFC] text-[10px] font-semibold text-[#3E38A3]">
+            <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-[var(--brand-tint)] text-[10px] font-semibold text-[#3E38A3]">
               {extension}
             </span>
             <span className="min-w-0 flex-1">
-              <span className="block truncate text-[11.5px] text-[#1F2937]" title={file.name}>
+              <span className="block truncate text-[11.5px] text-[var(--text-primary)]" title={file.name}>
                 {file.name}
               </span>
-              <span className="block text-[10.5px] text-[#9CA3AF]">{formatSize(file.size)}</span>
+              <span className="block text-[10.5px] text-[var(--text-tertiary)]">{formatSize(file.size)}</span>
             </span>
           </div>
         ) : (
           <>
-            <span className="text-[11.5px] font-medium text-[#1F2937]">点击或拖入文件</span>
-            <span className="mt-0.5 text-[10.5px] text-[#9CA3AF]">{hint}</span>
+            <span className="text-[11.5px] font-medium text-[var(--text-primary)]">点击或拖入文件</span>
+            <span className="mt-0.5 text-[10.5px] text-[var(--text-tertiary)]">{hint}</span>
           </>
         )}
       </label>
@@ -392,23 +392,23 @@ export function CreateProductDrawer({ open, onClose, onCreated }: Props) {
         type="button"
         aria-label="关闭"
         onClick={handleClose}
-        className="absolute inset-0 bg-[#1F2937]/25"
+        className="absolute inset-0 bg-[var(--text-primary)]/25"
       />
       <section className="relative flex h-full w-full max-w-[900px] flex-col bg-white shadow-[-8px_0_24px_rgba(26,26,26,0.08)]">
-        <header className="flex items-start justify-between border-b border-[#E9EAF2] bg-[linear-gradient(135deg,#F8F7FE,#F1EFFD)] px-6 py-5">
+        <header className="flex items-start justify-between border-b border-[var(--border-default)] bg-[linear-gradient(135deg,var(--brand-tint-hover),var(--brand-tint))] px-6 py-5">
           <div>
-            <h2 className="flex items-center gap-2.5 text-[17px] font-extrabold tracking-[-0.01em] text-[#1F2937]">
-              <span className="inline-block h-4 w-1 rounded-[2px] bg-[linear-gradient(180deg,#4F46C9,#7C72F0)]" />
+            <h2 className="flex items-center gap-2.5 text-[17px] font-extrabold tracking-[-0.01em] text-[var(--text-primary)]">
+              <span className="inline-block h-4 w-1 rounded-[2px] bg-[linear-gradient(180deg,var(--brand-primary),#7C72F0)]" />
               新增品种
             </h2>
-            <p className="mt-1 text-[12px] text-[#6B7280]">
+            <p className="mt-1 text-[12px] text-[var(--text-secondary)]">
               一个品种可同时上传多个标准与结果表，各自解析、各自提交
             </p>
           </div>
           <button
             type="button"
             onClick={handleClose}
-            className="rounded-md p-1 text-[#9CA3AF] transition-colors hover:bg-[#f6f5f4] hover:text-[#1F2937]"
+            className="rounded-md p-1 text-[var(--text-tertiary)] transition-colors hover:bg-[var(--bg-surface)] hover:text-[var(--text-primary)]"
           >
             <svg viewBox="0 0 16 16" className="h-4 w-4" fill="none" stroke="currentColor" strokeWidth="1.6">
               <path d="M4 4l8 8M12 4l-8 8" strokeLinecap="round" />
@@ -418,10 +418,10 @@ export function CreateProductDrawer({ open, onClose, onCreated }: Props) {
 
         <div className="flex-1 space-y-4 overflow-y-auto px-6 py-5">
           <section className="space-y-3">
-            <p className="text-[12px] font-medium text-[#6B7280]">① 品种信息</p>
+            <p className="text-[12px] font-medium text-[var(--text-secondary)]">① 品种信息</p>
             <div className="grid grid-cols-2 gap-3">
               <div>
-                <label htmlFor="qc-name" className="mb-1 block text-[12px] font-medium text-[#1F2937]">
+                <label htmlFor="qc-name" className="mb-1 block text-[12px] font-medium text-[var(--text-primary)]">
                   品种名称
                 </label>
                 <input
@@ -433,11 +433,11 @@ export function CreateProductDrawer({ open, onClose, onCreated }: Props) {
                     setName(event.target.value)
                   }}
                   placeholder="上传后从文件名带出，可修改"
-                  className="h-8 w-full rounded-md border border-[#E9EAF2] px-2.5 text-[13px] text-[#1F2937] outline-none transition-colors placeholder:text-[#bbb8b1] focus:border-[#4F46C9] disabled:bg-[#f6f5f4] disabled:text-[#9CA3AF]"
+                  className="h-8 w-full rounded-md border border-[var(--border-default)] px-2.5 text-[13px] text-[var(--text-primary)] outline-none transition-colors placeholder:text-[#bbb8b1] focus:border-[var(--brand-primary)] disabled:bg-[var(--bg-surface)] disabled:text-[var(--text-tertiary)]"
                 />
               </div>
               <div>
-                <label htmlFor="qc-abbr" className="mb-1 block text-[12px] font-medium text-[#1F2937]">
+                <label htmlFor="qc-abbr" className="mb-1 block text-[12px] font-medium text-[var(--text-primary)]">
                   品名缩写 <span className="text-[#e03131]">*</span>
                 </label>
                 <input
@@ -447,21 +447,21 @@ export function CreateProductDrawer({ open, onClose, onCreated }: Props) {
                   onChange={(event) => setAbbr(event.target.value.toUpperCase())}
                   maxLength={16}
                   placeholder="如 QS"
-                  className="h-8 w-full rounded-md border border-[#E9EAF2] px-2.5 font-mono text-[13px] uppercase text-[#1F2937] outline-none transition-colors placeholder:font-sans placeholder:normal-case placeholder:text-[#bbb8b1] focus:border-[#4F46C9] disabled:bg-[#f6f5f4] disabled:text-[#9CA3AF]"
+                  className="h-8 w-full rounded-md border border-[var(--border-default)] px-2.5 font-mono text-[13px] uppercase text-[var(--text-primary)] outline-none transition-colors placeholder:font-sans placeholder:normal-case placeholder:text-[#bbb8b1] focus:border-[var(--brand-primary)] disabled:bg-[var(--bg-surface)] disabled:text-[var(--text-tertiary)]"
                 />
               </div>
             </div>
             {productId && (
-              <p className="rounded-lg border border-[#D7EFE2] bg-[#EFFAF3] px-3 py-1.5 text-[11.5px] text-[#1E8E5A]">
+              <p className="rounded-lg border border-[var(--sem-success-bd)] bg-[var(--ok-50)] px-3 py-1.5 text-[11.5px] text-[var(--ok-600)]">
                 品种已创建，可继续添加其他标准（已提交 {doneCount} 组）
               </p>
             )}
           </section>
 
-          <section className="space-y-3 border-t border-[#F1F2F7] pt-4">
+          <section className="space-y-3 border-t border-[var(--border-subtle)] pt-4">
             <div className="flex items-center justify-between">
-              <p className="text-[12px] font-medium text-[#6B7280]">② 标准与检验结果</p>
-              <span className="text-[11.5px] text-[#9CA3AF]">
+              <p className="text-[12px] font-medium text-[var(--text-secondary)]">② 标准与检验结果</p>
+              <span className="text-[11.5px] text-[var(--text-tertiary)]">
                 {groups.length} 组 · 已提交 {doneCount} 组
               </span>
             </div>
@@ -473,20 +473,20 @@ export function CreateProductDrawer({ open, onClose, onCreated }: Props) {
                 <div
                   key={group.key}
                   className={`rounded-xl border p-3.5 ${
-                    locked ? 'border-[#D7EFE2] bg-[#FAFEFB]' : 'border-[#E9EAF2] bg-white'
+                    locked ? 'border-[var(--sem-success-bd)] bg-[var(--bg-surface)]' : 'border-[var(--border-default)] bg-white'
                   }`}
                 >
                   <div className="mb-3 flex items-center justify-between gap-3">
                     <div className="flex items-center gap-2">
-                      <span className="text-[12px] font-bold text-[#1F2937]">第 {index + 1} 组</span>
+                      <span className="text-[12px] font-bold text-[var(--text-primary)]">第 {index + 1} 组</span>
                       {locked && (
-                        <span className="rounded bg-[#EFFAF3] px-1.5 py-0.5 text-[10.5px] font-bold text-[#1E8E5A]">
+                        <span className="rounded bg-[var(--ok-50)] px-1.5 py-0.5 text-[10.5px] font-bold text-[var(--ok-600)]">
                           已完成
                         </span>
                       )}
                     </div>
                     <div className="flex items-center gap-1.5">
-                      <label htmlFor={`code-${group.key}`} className="text-[11.5px] text-[#6B7280]">
+                      <label htmlFor={`code-${group.key}`} className="text-[11.5px] text-[var(--text-secondary)]">
                         产品标准
                       </label>
                       <input
@@ -495,14 +495,14 @@ export function CreateProductDrawer({ open, onClose, onCreated }: Props) {
                         disabled={locked}
                         onChange={(event) => patchGroup(group.key, { code: event.target.value })}
                         placeholder="ChP / USP / EP"
-                        className="h-7 w-[130px] rounded-md border border-[#E9EAF2] px-2 text-[12px] font-semibold text-[#1F2937] outline-none focus:border-[#4F46C9] disabled:bg-[#f6f5f4] disabled:text-[#9CA3AF]"
+                        className="h-7 w-[130px] rounded-md border border-[var(--border-default)] px-2 text-[12px] font-semibold text-[var(--text-primary)] outline-none focus:border-[var(--brand-primary)] disabled:bg-[var(--bg-surface)] disabled:text-[var(--text-tertiary)]"
                       />
                       {groups.length > 1 && !locked && (
                         <button
                           type="button"
                           onClick={() => removeGroup(group.key)}
                           disabled={busy}
-                          className="ml-1 h-7 cursor-pointer rounded-md border border-[#E9EAF2] px-2 text-[11.5px] text-[#9CA3AF] hover:border-[#D64545] hover:text-[#D64545] disabled:cursor-not-allowed"
+                          className="ml-1 h-7 cursor-pointer rounded-md border border-[var(--border-default)] px-2 text-[11.5px] text-[var(--text-tertiary)] hover:border-[var(--red)] hover:text-[var(--red)] disabled:cursor-not-allowed"
                         >
                           删除
                         </button>
@@ -540,7 +540,7 @@ export function CreateProductDrawer({ open, onClose, onCreated }: Props) {
                   </div>
 
                   {group.phase === 'parsing' && (
-                    <p className="mt-2 text-[11.5px] text-[#6B7280]">
+                    <p className="mt-2 text-[11.5px] text-[var(--text-secondary)]">
                       {group.message || '正在解析两个文件…'}
                     </p>
                   )}
@@ -565,17 +565,17 @@ export function CreateProductDrawer({ open, onClose, onCreated }: Props) {
                   )}
 
                   {group.summary && (
-                    <p className="mt-2 text-[11.5px] text-[#1E8E5A]">{group.summary}</p>
+                    <p className="mt-2 text-[11.5px] text-[var(--ok-600)]">{group.summary}</p>
                   )}
 
                   {group.error && (
-                    <p className="mt-2 rounded-lg border border-[#fde0ec] bg-[#fde0ec] px-2.5 py-1.5 text-[11.5px] text-[#9c0006]">
+                    <p className="mt-2 rounded-lg border border-[var(--red-bg)] bg-[var(--red-bg)] px-2.5 py-1.5 text-[11.5px] text-[var(--red)]">
                       {group.error}
                     </p>
                   )}
 
                   <div className="mt-3 flex items-center justify-between">
-                    <p className="text-[11px] text-[#9CA3AF]">
+                    <p className="text-[11px] text-[var(--text-tertiary)]">
                       {!productId && index > 0
                         ? '请先提交第 1 组以创建品种'
                         : group.phase === 'done'
@@ -586,7 +586,7 @@ export function CreateProductDrawer({ open, onClose, onCreated }: Props) {
                       type="button"
                       disabled={!canSubmit(group, index) || group.rematching}
                       onClick={() => void submitGroup(group.key)}
-                      className="h-7 rounded-md bg-[#4F46C9] px-3 text-[12px] font-semibold text-white transition-colors hover:bg-[#3E38A3] disabled:cursor-not-allowed disabled:bg-[#c8c4be]"
+                      className="h-7 rounded-md bg-[var(--brand-primary)] px-3 text-[12px] font-semibold text-white transition-colors hover:bg-[#3E38A3] disabled:cursor-not-allowed disabled:bg-[#c8c4be]"
                     >
                       {group.phase === 'submitting'
                         ? '提交中…'
@@ -602,28 +602,28 @@ export function CreateProductDrawer({ open, onClose, onCreated }: Props) {
             <button
               type="button"
               onClick={addGroup}
-              className="w-full cursor-pointer rounded-xl border border-dashed border-[#C9C3F2] bg-white py-2.5 text-[12.5px] font-semibold text-[#4F46C9] hover:bg-[#FBFAFF]"
+              className="w-full cursor-pointer rounded-xl border border-dashed border-[var(--brand-border-tint)] bg-white py-2.5 text-[12.5px] font-semibold text-[var(--brand-primary)] hover:bg-[var(--bg-surface)]"
             >
               ＋ 新增标准 / 结果表
             </button>
           </section>
 
           {error && (
-            <p className="rounded-lg border border-[#fde0ec] bg-[#fde0ec] px-3 py-2 text-[12px] text-[#9c0006]">
+            <p className="rounded-lg border border-[var(--red-bg)] bg-[var(--red-bg)] px-3 py-2 text-[12px] text-[var(--red)]">
               {error}
             </p>
           )}
         </div>
 
-        <footer className="flex items-center justify-between border-t border-[#F1F2F7] px-6 py-3">
-          <p className="text-[12px] text-[#9CA3AF]">
+        <footer className="flex items-center justify-between border-t border-[var(--border-subtle)] px-6 py-3">
+          <p className="text-[12px] text-[var(--text-tertiary)]">
             每个标准各自带自己的批次，提交后可在质检台账切换标准查看
           </p>
           <div className="flex gap-2">
             <button
               type="button"
               onClick={handleClose}
-              className="h-8 rounded-md border border-[#E9EAF2] px-3 text-[13px] text-[#6B7280] transition-colors hover:bg-[#f6f5f4]"
+              className="h-8 rounded-md border border-[var(--border-default)] px-3 text-[13px] text-[var(--text-secondary)] transition-colors hover:bg-[var(--bg-surface)]"
             >
               取消
             </button>

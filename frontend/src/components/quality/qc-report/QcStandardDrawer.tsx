@@ -24,8 +24,8 @@ interface Props {
 type Layer = 'legal' | 'internal' | 'sigma'
 
 const LAYERS: { key: Layer; label: string; dot: string; field: keyof QcItem }[] = [
-  { key: 'legal', label: '法定标准', dot: '#D64545', field: 'legal_text' },
-  { key: 'internal', label: '内控标准', dot: '#D97A0B', field: 'internal_text' },
+  { key: 'legal', label: '法定标准', dot: 'var(--red)', field: 'legal_text' },
+  { key: 'internal', label: '内控标准', dot: 'var(--warn-600)', field: 'internal_text' },
   { key: 'sigma', label: '3σ 趋势限', dot: '#C9A227', field: 'sigma_text' },
 ]
 
@@ -245,7 +245,7 @@ export function QcStandardDrawer({
         </header>
 
         {/* 标准页签：一个品种可有 ChP / USP 等多个标准，各自一套限值与 CQA */}
-        <div className="flex flex-wrap items-center gap-2 border-b border-[#E9EAF2] px-6 py-2.5">
+        <div className="flex flex-wrap items-center gap-2 border-b border-[var(--border-default)] px-6 py-2.5">
           {standards.map((standard) => {
             const active = standard.id === activeStandardId
             return (
@@ -255,8 +255,8 @@ export function QcStandardDrawer({
                 onClick={() => setPickedStandardId(standard.id)}
                 className={`cursor-pointer rounded-lg border px-3 py-1 text-[12.5px] font-semibold ${
                   active
-                    ? 'border-[#4F46C9] bg-[#F0EFFC] text-[#4F46C9]'
-                    : 'border-[#E9EAF2] bg-white text-[#6B7280] hover:border-[#C9C3F2]'
+                    ? 'border-[var(--brand-primary)] bg-[var(--brand-tint)] text-[var(--brand-primary)]'
+                    : 'border-[var(--border-default)] bg-white text-[var(--text-secondary)] hover:border-[var(--brand-border-tint)]'
                 }`}
                 title={`${standard.name} · CQA ${standard.cqa_item_count} 项`}
               >
@@ -268,7 +268,7 @@ export function QcStandardDrawer({
             <button
               type="button"
               onClick={() => setAliasOpen(true)}
-              className="h-7 cursor-pointer rounded-md border border-[#E9EAF2] bg-white px-2.5 text-[12px] font-semibold text-[#6B7280] hover:border-[#C9C3F2] hover:text-[#4F46C9]"
+              className="h-7 cursor-pointer rounded-md border border-[var(--border-default)] bg-white px-2.5 text-[12px] font-semibold text-[var(--text-secondary)] hover:border-[var(--brand-border-tint)] hover:text-[var(--brand-primary)]"
               title="标准表项目名与台账项目名的对应关系，上传时优先按它匹配"
             >
               项目对应关系
@@ -290,10 +290,10 @@ export function QcStandardDrawer({
                     ? '这是该品种唯一的质量标准，如需删除请到品种台账删除整个品种'
                     : '删除当前选中的标准'
                 }
-                className={`h-7 rounded-md border border-[#E9EAF2] bg-white px-2.5 text-[12px] font-semibold ${
+                className={`h-7 rounded-md border border-[var(--border-default)] bg-white px-2.5 text-[12px] font-semibold ${
                   standards.length <= 1
-                    ? 'cursor-not-allowed text-[#C4C9D4]'
-                    : 'cursor-pointer text-[#6B7280] hover:border-[#D64545] hover:text-[#D64545]'
+                    ? 'cursor-not-allowed text-[var(--text-disabled)]'
+                    : 'cursor-pointer text-[var(--text-secondary)] hover:border-[var(--red)] hover:text-[var(--red)]'
                 }`}
               >
                 删除当前标准
@@ -302,7 +302,7 @@ export function QcStandardDrawer({
             <button
               type="button"
               onClick={() => setCreateOpen(true)}
-              className="h-7 cursor-pointer rounded-md border border-dashed border-[#C9C3F2] bg-white px-2.5 text-[12px] font-semibold text-[#4F46C9] hover:bg-[#FBFAFF]"
+              className="h-7 cursor-pointer rounded-md border border-dashed border-[var(--brand-border-tint)] bg-white px-2.5 text-[12px] font-semibold text-[var(--brand-primary)] hover:bg-[var(--bg-surface)]"
             >
               ＋ 新建标准
             </button>
@@ -311,9 +311,9 @@ export function QcStandardDrawer({
 
         <div className="qc-std-body">
           {loading ? (
-            <p className="px-6 py-12 text-center text-[12.5px] text-[#9CA3AF]">正在加载标准…</p>
+            <p className="px-6 py-12 text-center text-[12.5px] text-[var(--text-tertiary)]">正在加载标准…</p>
           ) : items.length === 0 ? (
-            <p className="px-6 py-12 text-center text-[12.5px] text-[#9CA3AF]">该品种还没有检验项目</p>
+            <p className="px-6 py-12 text-center text-[12.5px] text-[var(--text-tertiary)]">该品种还没有检验项目</p>
           ) : (
             <table className="qc-std-table">
               <colgroup>
@@ -369,15 +369,15 @@ export function QcStandardDrawer({
               </svg>
               保存后将按新标准重新判定全部在库批次历史数据
             </span>
-            {error && <p className="mt-1 text-[11.5px] text-[#D64545]">{error}</p>}
-            {importTip && <p className="mt-1 text-[11.5px] text-[#1E8E5A]">{importTip}</p>}
+            {error && <p className="mt-1 text-[11.5px] text-[var(--red)]">{error}</p>}
+            {importTip && <p className="mt-1 text-[11.5px] text-[var(--ok-600)]">{importTip}</p>}
             {rejudged !== null && (
-              <p className="mt-1 text-[11.5px] text-[#1E8E5A]">
+              <p className="mt-1 text-[11.5px] text-[var(--ok-600)]">
                 已重新判定，<b className="qc-num">{rejudged}</b> 个批次的等级有变化
               </p>
             )}
             {changedCount > 0 && (
-              <p className="mt-1 text-[11.5px] text-[#4F46C9]">已修改 {changedCount} 项</p>
+              <p className="mt-1 text-[11.5px] text-[var(--brand-primary)]">已修改 {changedCount} 项</p>
             )}
           </div>
 

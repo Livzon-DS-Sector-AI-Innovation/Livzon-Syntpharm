@@ -27,11 +27,11 @@ interface TrendPoint {
   judge: string
 }
 
-const RED = '#D64545'
+const RED = 'var(--red)'
 const ORANGE = '#D97A0B'
 const YELLOW = '#C9A227'
 const MEAN = '#9B96C4'
-const BRAND = '#4F46C9'
+const BRAND = 'var(--brand-primary)'
 
 function fmt(value: number | null | undefined): string {
   if (value === null || value === undefined) return '—'
@@ -116,33 +116,33 @@ export function CppProcessClient({
     <div className="space-y-2 md:flex md:h-[calc(100dvh-112px)] md:min-h-[680px] md:flex-col md:gap-2 md:space-y-0 md:overflow-hidden">
       <header className="flex flex-wrap items-end justify-between gap-2 md:shrink-0">
         <div>
-          <nav className="mb-1 flex items-center gap-1.5 text-[11px] text-[#9CA3AF]">
-            <Link href="/quality/cpv" className="font-semibold text-[#4F46C9]">
+          <nav className="mb-1 flex items-center gap-1.5 text-[11px] text-[var(--text-tertiary)]">
+            <Link href="/quality/cpv" className="font-semibold text-[var(--brand-primary)]">
               持续工艺确认
             </Link>
             <span>›</span>
-            <Link href={`/quality/cpv/${productId}`} className="font-semibold text-[#4F46C9]">
+            <Link href={`/quality/cpv/${productId}`} className="font-semibold text-[var(--brand-primary)]">
               {productName}
             </Link>
             <span>›</span>
-            <b className="text-[#6B7280]">CPP 工艺参数</b>
+            <b className="text-[var(--text-secondary)]">CPP 工艺参数</b>
           </nav>
-          <h1 className="flex items-center gap-2 text-[18px] font-extrabold tracking-tight text-[#1F2937]">
-            <span className="h-[18px] w-1 rounded-sm bg-gradient-to-b from-[#4F46C9] to-[#7C72F0]" />
+          <h1 className="flex items-center gap-2 text-[18px] font-extrabold tracking-tight text-[var(--text-primary)]">
+            <span className="h-[18px] w-1 rounded-sm bg-gradient-to-b from-[var(--brand-primary)] to-[#7C72F0]" />
             CPP 工艺参数
           </h1>
-          <p className="mt-0.5 text-[11px] text-[#9CA3AF]">{productName} · 数据来自车间 Excel 导入</p>
+          <p className="mt-0.5 text-[11px] text-[var(--text-tertiary)]">{productName} · 数据来自车间 Excel 导入</p>
         </div>
         <div className="flex items-center gap-2.5">
           <Link
             href={`/quality/cpv/${productId}/cpp/batches`}
-            className="inline-flex h-9 items-center rounded-[10px] border border-[#E9EAF2] bg-white px-4 text-[13px] font-semibold text-[#6B7280] hover:border-[#C9C3F2] hover:text-[#4F46C9]"
+            className="inline-flex h-9 items-center rounded-[10px] border border-[var(--border-default)] bg-white px-4 text-[13px] font-semibold text-[var(--text-secondary)] hover:border-[var(--brand-border-tint)] hover:text-[var(--brand-primary)]"
           >
             查看批次数据
           </Link>
           <a
             href={exportHref}
-            className="inline-flex h-9 items-center rounded-[10px] border border-[#E9EAF2] bg-white px-4 text-[13px] font-semibold text-[#6B7280] hover:border-[#C9C3F2] hover:text-[#4F46C9]"
+            className="inline-flex h-9 items-center rounded-[10px] border border-[var(--border-default)] bg-white px-4 text-[13px] font-semibold text-[var(--text-secondary)] hover:border-[var(--brand-border-tint)] hover:text-[var(--brand-primary)]"
           >
             导出 Excel
           </a>
@@ -150,39 +150,39 @@ export function CppProcessClient({
             type="button"
             onClick={() => setUploadOpen(true)}
             className="h-9 cursor-pointer rounded-[10px] px-4 text-[13px] font-semibold !text-white"
-            style={{ background: 'linear-gradient(135deg,#5B54D1,#4F46C9)', color: '#ffffff' }}
+            style={{ background: 'linear-gradient(135deg,var(--brand-hover),var(--brand-primary))', color: 'var(--brand-on-primary)' }}
           >
             上传 Excel
           </button>
         </div>
       </header>
 
-      <section className="flex flex-wrap gap-6 rounded-[14px] border border-[#E9EAF2] bg-white px-4 py-2.5 shadow-sm md:shrink-0">
+      <section className="flex flex-wrap gap-6 rounded-[14px] border border-[var(--border-default)] bg-white px-4 py-2.5 shadow-sm md:shrink-0">
         <Summary value={parameters.length} unit="项" label={`监控参数（考核 ${parameters.filter((item) => item.is_enabled).length}）`} />
         <Summary value={totalBatches} unit="批" label="在库批次" />
         <Summary value={lastBatch} label="最近导入批次" />
-        <div className="ml-auto self-center text-[11px] text-[#9CA3AF]">上次导入：车间 Excel</div>
+        <div className="ml-auto self-center text-[11px] text-[var(--text-tertiary)]">上次导入：车间 Excel</div>
       </section>
 
-      <section className="overflow-hidden rounded-[14px] border border-[#E9EAF2] bg-white shadow-sm md:shrink-0">
-        <header className="flex flex-wrap items-center justify-between gap-2 border-b border-[#E9EAF2] px-4 py-2">
-          <h2 className="flex items-center gap-2 text-sm font-extrabold text-[#1F2937]">
-            <span className="h-3.5 w-1 rounded-sm bg-gradient-to-b from-[#4F46C9] to-[#7C72F0]" />
+      <section className="overflow-hidden rounded-[14px] border border-[var(--border-default)] bg-white shadow-sm md:shrink-0">
+        <header className="flex flex-wrap items-center justify-between gap-2 border-b border-[var(--border-default)] px-4 py-2">
+          <h2 className="flex items-center gap-2 text-sm font-extrabold text-[var(--text-primary)]">
+            <span className="h-3.5 w-1 rounded-sm bg-gradient-to-b from-[var(--brand-primary)] to-[#7C72F0]" />
             监控参数
-            <span className="text-[11px] font-normal text-[#9CA3AF]">列表已收纳 · 展开可查看并联动趋势图</span>
+            <span className="text-[11px] font-normal text-[var(--text-tertiary)]">列表已收纳 · 展开可查看并联动趋势图</span>
           </h2>
           <div className="flex gap-2">
             <button
               type="button"
               onClick={() => setAdjustOpen(true)}
-              className="h-8 cursor-pointer rounded-lg border border-[#E9EAF2] bg-white px-3 text-[12px] font-semibold text-[#6B7280] hover:border-[#C9C3F2] hover:text-[#4F46C9]"
+              className="h-8 cursor-pointer rounded-lg border border-[var(--border-default)] bg-white px-3 text-[12px] font-semibold text-[var(--text-secondary)] hover:border-[var(--brand-border-tint)] hover:text-[var(--brand-primary)]"
             >
               参数调整
             </button>
             <button
               type="button"
               onClick={() => setExpanded(!expanded)}
-              className="h-8 cursor-pointer rounded-lg border border-[#E9EAF2] bg-white px-3 text-[12px] font-semibold text-[#6B7280] hover:border-[#C9C3F2] hover:text-[#4F46C9]"
+              className="h-8 cursor-pointer rounded-lg border border-[var(--border-default)] bg-white px-3 text-[12px] font-semibold text-[var(--text-secondary)] hover:border-[var(--brand-border-tint)] hover:text-[var(--brand-primary)]"
             >
               {expanded ? '收起列表' : '展开列表'}
             </button>
@@ -190,8 +190,8 @@ export function CppProcessClient({
         </header>
 
         {/* 考察项切换：直接点选参数，联动下方趋势图与宽表高亮 */}
-        <div className="flex flex-wrap items-center gap-1.5 border-b border-[#F1F2F7] px-4 py-2">
-          <span className="mr-0.5 text-[10.5px] font-bold tracking-[0.1em] text-[#9CA3AF]">考察项</span>
+        <div className="flex flex-wrap items-center gap-1.5 border-b border-[var(--border-subtle)] px-4 py-2">
+          <span className="mr-0.5 text-[10.5px] font-bold tracking-[0.1em] text-[var(--text-tertiary)]">考察项</span>
           {parameters.map((parameter) => {
             const active = parameter.id === activeKey
             return (
@@ -203,8 +203,8 @@ export function CppProcessClient({
                   parameter.is_enabled ? '' : 'border-dashed'
                 }`}
                 style={{
-                  color: active ? '#4F46C9' : '#9CA3AF',
-                  borderColor: active ? '#4F46C9' : parameter.is_enabled ? '#E9EAF2' : '#D8DAE2',
+                  color: active ? 'var(--brand-primary)' : 'var(--text-tertiary)',
+                  borderColor: active ? 'var(--brand-primary)' : parameter.is_enabled ? 'var(--border-default)' : 'var(--border-default)',
                 }}
                 title={parameter.name}
               >
@@ -219,11 +219,11 @@ export function CppProcessClient({
           <div className="overflow-x-auto">
             <table className="w-full table-fixed border-collapse text-[12.5px]">
               <thead>
-                <tr className="bg-[#FAFAFE] text-[#6B7280]">
-                  <th className="w-[220px] border-b border-[#E9EAF2] px-3 py-2.5 text-center font-bold">参数名</th>
-                  <th className="w-[90px] border-b border-[#E9EAF2] px-3 py-2.5 text-center font-bold">单位</th>
-                  <th className="border-b border-[#E9EAF2] px-3 py-2.5 text-center font-bold">控制上下限</th>
-                  <th className="border-b border-[#E9EAF2] px-3 py-2.5 text-center font-bold">内控上下限</th>
+                <tr className="bg-[#FAFAFE] text-[var(--text-secondary)]">
+                  <th className="w-[220px] border-b border-[var(--border-default)] px-3 py-2.5 text-center font-bold">参数名</th>
+                  <th className="w-[90px] border-b border-[var(--border-default)] px-3 py-2.5 text-center font-bold">单位</th>
+                  <th className="border-b border-[var(--border-default)] px-3 py-2.5 text-center font-bold">控制上下限</th>
+                  <th className="border-b border-[var(--border-default)] px-3 py-2.5 text-center font-bold">内控上下限</th>
                 </tr>
               </thead>
               <tbody>
@@ -231,21 +231,21 @@ export function CppProcessClient({
                   <tr
                     key={parameter.id}
                     onClick={() => setActiveKey(parameter.id)}
-                    className={`cursor-pointer hover:bg-[#FAFAFE] ${parameter.id === activeKey ? 'bg-[#F8F7FE]' : ''} ${
+                    className={`cursor-pointer hover:bg-[#FAFAFE] ${parameter.id === activeKey ? 'bg-[var(--brand-tint-hover)]' : ''} ${
                       parameter.is_enabled ? '' : 'opacity-45'
                     }`}
                   >
-                    <td className="border-b border-[#F1F2F7] px-3 py-2.5 text-center font-semibold text-[#1F2937]">
+                    <td className="border-b border-[var(--border-subtle)] px-3 py-2.5 text-center font-semibold text-[var(--text-primary)]">
                       {parameter.name}
                       {!parameter.is_enabled && (
-                        <span className="ml-1.5 rounded bg-[#F3F4F6] px-1.5 py-0.5 text-[10px] text-[#9CA3AF]">不考核</span>
+                        <span className="ml-1.5 rounded bg-[var(--border-subtle)] px-1.5 py-0.5 text-[10px] text-[var(--text-tertiary)]">不考核</span>
                       )}
                     </td>
-                    <td className="border-b border-[#F1F2F7] px-3 py-2.5 text-center text-[#6B7280]">{parameter.unit ?? '—'}</td>
-                    <td className="border-b border-[#F1F2F7] px-3 py-2.5 text-center text-[#1F2937]">
+                    <td className="border-b border-[var(--border-subtle)] px-3 py-2.5 text-center text-[var(--text-secondary)]">{parameter.unit ?? '—'}</td>
+                    <td className="border-b border-[var(--border-subtle)] px-3 py-2.5 text-center text-[var(--text-primary)]">
                       {fmt(parameter.lower_limit)} ~ {fmt(parameter.upper_limit)}
                     </td>
-                    <td className="border-b border-[#F1F2F7] px-3 py-2.5 text-center text-[#6B7280]">
+                    <td className="border-b border-[var(--border-subtle)] px-3 py-2.5 text-center text-[var(--text-secondary)]">
                       {fmt(parameter.control_lower)} ~ {fmt(parameter.control_upper)}
                     </td>
                   </tr>
@@ -254,18 +254,18 @@ export function CppProcessClient({
             </table>
           </div>
         )}
-        <div className="border-t border-[#E9EAF2] px-[18px] py-2 text-[10.5px] text-[#9CA3AF]">
+        <div className="border-t border-[var(--border-default)] px-[18px] py-2 text-[10.5px] text-[var(--text-tertiary)]">
           点击行联动趋势图 · 「不考核」参数不参与超限判定
         </div>
       </section>
 
-      <section className="overflow-visible rounded-[14px] border border-[#E9EAF2] bg-white shadow-sm md:shrink-0">
-        <header className="flex flex-wrap items-center justify-between gap-2 border-b border-[#E9EAF2] px-4 py-2">
-          <h2 className="flex items-center gap-2 text-sm font-extrabold text-[#1F2937]">
-            <span className="h-3.5 w-1 rounded-sm bg-gradient-to-b from-[#4F46C9] to-[#7C72F0]" />
+      <section className="overflow-visible rounded-[14px] border border-[var(--border-default)] bg-white shadow-sm md:shrink-0">
+        <header className="flex flex-wrap items-center justify-between gap-2 border-b border-[var(--border-default)] px-4 py-2">
+          <h2 className="flex items-center gap-2 text-sm font-extrabold text-[var(--text-primary)]">
+            <span className="h-3.5 w-1 rounded-sm bg-gradient-to-b from-[var(--brand-primary)] to-[#7C72F0]" />
             {active ? `${active.name} 趋势图${active.unit ? `（${active.unit}）` : ''}` : '趋势图'}
           </h2>
-          <div className="flex flex-wrap items-center gap-3.5 text-[11px] text-[#6B7280]">
+          <div className="flex flex-wrap items-center gap-3.5 text-[11px] text-[var(--text-secondary)]">
             <Legend color={RED} label="控制限" />
             <Legend color={YELLOW} label="内控限" />
             <Legend color={MEAN} label="均值" solid />
@@ -273,38 +273,38 @@ export function CppProcessClient({
           </div>
         </header>
 
-        <div className="flex flex-wrap items-end gap-3 border-b border-dashed border-[#EFEDF8] px-[18px] py-2.5">
+        <div className="flex flex-wrap items-end gap-3 border-b border-dashed border-[var(--brand-tint-hover)] px-[18px] py-2.5">
           <input
             value={filters.bf}
             onChange={(event) => setFilters({ ...filters, bf: event.target.value })}
             placeholder="起始批号"
-            className="h-8 w-[126px] rounded-lg border border-[#E9EAF2] px-2 text-[12px] outline-none focus:border-[#4F46C9]"
+            className="h-8 w-[126px] rounded-lg border border-[var(--border-default)] px-2 text-[12px] outline-none focus:border-[var(--brand-primary)]"
           />
-          <span className="text-[#9CA3AF]">—</span>
+          <span className="text-[var(--text-tertiary)]">—</span>
           <input
             value={filters.bt}
             onChange={(event) => setFilters({ ...filters, bt: event.target.value })}
             placeholder="结束批号"
-            className="h-8 w-[126px] rounded-lg border border-[#E9EAF2] px-2 text-[12px] outline-none focus:border-[#4F46C9]"
+            className="h-8 w-[126px] rounded-lg border border-[var(--border-default)] px-2 text-[12px] outline-none focus:border-[var(--brand-primary)]"
           />
           <input
             type="date"
             value={filters.df}
             onChange={(event) => setFilters({ ...filters, df: event.target.value })}
-            className="h-8 rounded-lg border border-[#E9EAF2] px-2 text-[12px] outline-none focus:border-[#4F46C9]"
+            className="h-8 rounded-lg border border-[var(--border-default)] px-2 text-[12px] outline-none focus:border-[var(--brand-primary)]"
           />
-          <span className="text-[#9CA3AF]">—</span>
+          <span className="text-[var(--text-tertiary)]">—</span>
           <input
             type="date"
             value={filters.dt}
             onChange={(event) => setFilters({ ...filters, dt: event.target.value })}
-            className="h-8 rounded-lg border border-[#E9EAF2] px-2 text-[12px] outline-none focus:border-[#4F46C9]"
+            className="h-8 rounded-lg border border-[var(--border-default)] px-2 text-[12px] outline-none focus:border-[var(--brand-primary)]"
           />
           <button
             type="button"
             onClick={() => setApplied(filters)}
             className="h-8 cursor-pointer rounded-lg px-3.5 text-[12px] font-bold !text-white shadow-[0_4px_14px_rgba(79,70,201,0.24)]"
-            style={{ background: 'linear-gradient(135deg,#5B54D1,#4F46C9)', color: '#ffffff' }}
+            style={{ background: 'linear-gradient(135deg,var(--brand-hover),var(--brand-primary))', color: 'var(--brand-on-primary)' }}
           >
             确认筛选
           </button>
@@ -315,15 +315,15 @@ export function CppProcessClient({
               setFilters(empty)
               setApplied(empty)
             }}
-            className="h-8 cursor-pointer rounded-lg border border-[#E9EAF2] bg-white px-3 text-[12px] font-semibold text-[#6B7280]"
+            className="h-8 cursor-pointer rounded-lg border border-[var(--border-default)] bg-white px-3 text-[12px] font-semibold text-[var(--text-secondary)]"
           >
             清除筛选
           </button>
-          <span className="ml-auto text-[11px] text-[#9CA3AF]">共 {points.length} 批</span>
+          <span className="ml-auto text-[11px] text-[var(--text-tertiary)]">共 {points.length} 批</span>
         </div>
         {appliedSummary && (
-          <div className="flex items-center gap-1.5 border-b border-dashed border-[#EFEDF8] px-[18px] pb-2 text-[11.5px] text-[#6B7280]">
-            <span className="rounded bg-[#F0EFFC] px-1.5 py-0.5 text-[10.5px] font-bold text-[#4F46C9]">已筛选</span>
+          <div className="flex items-center gap-1.5 border-b border-dashed border-[var(--brand-tint-hover)] px-[18px] pb-2 text-[11.5px] text-[var(--text-secondary)]">
+            <span className="rounded bg-[var(--brand-tint)] px-1.5 py-0.5 text-[10.5px] font-bold text-[var(--brand-primary)]">已筛选</span>
             {appliedSummary}
           </div>
         )}
@@ -359,11 +359,11 @@ export function CppProcessClient({
 function Summary({ value, unit, label }: { value: number | string; unit?: string; label: string }) {
   return (
     <div>
-      <div className="text-[18px] font-extrabold leading-tight text-[#1F2937]">
+      <div className="text-[18px] font-extrabold leading-tight text-[var(--text-primary)]">
         {value}
-        {unit && <small className="ml-0.5 text-[11px] font-semibold text-[#9CA3AF]">{unit}</small>}
+        {unit && <small className="ml-0.5 text-[11px] font-semibold text-[var(--text-tertiary)]">{unit}</small>}
       </div>
-      <div className="mt-0.5 text-[10.5px] text-[#9CA3AF]">{label}</div>
+      <div className="mt-0.5 text-[10.5px] text-[var(--text-tertiary)]">{label}</div>
     </div>
   )
 }
@@ -437,7 +437,7 @@ function TrendSvg({ points, parameter }: { points: TrendPoint[]; parameter?: Cpv
   }
 
   if (!parameter || points.length === 0) {
-    return <div className="flex h-[150px] items-center justify-center text-[12px] text-[#9CA3AF]">当前筛选范围内无该参数数据</div>
+    return <div className="flex h-[150px] items-center justify-center text-[12px] text-[var(--text-tertiary)]">当前筛选范围内无该参数数据</div>
   }
 
   const CW = 920
@@ -539,8 +539,8 @@ function TrendSvg({ points, parameter }: { points: TrendPoint[]; parameter?: Cpv
           const value = low + ((high - low) * grid) / 4
           return (
             <g key={grid}>
-              <line x1={PL} y1={y(value)} x2={CW - PR} y2={y(value)} stroke="#EFEDF8" />
-              <text x={PL - 8} y={y(value) + 3.5} textAnchor="end" fontSize="8.5" fill="#9CA3AF">
+              <line x1={PL} y1={y(value)} x2={CW - PR} y2={y(value)} stroke="var(--brand-tint-hover)" />
+              <text x={PL - 8} y={y(value) + 3.5} textAnchor="end" fontSize="8.5" fill="var(--text-tertiary)">
                 {fmt(value)}
               </text>
             </g>
@@ -581,7 +581,7 @@ function TrendSvg({ points, parameter }: { points: TrendPoint[]; parameter?: Cpv
                 y1={PT}
                 x2={x(hover as number)}
                 y2={CH - PB}
-                stroke="#C9C3F2"
+                stroke="var(--brand-border-tint)"
                 strokeWidth="1"
                 strokeDasharray="3 3"
               />
@@ -607,7 +607,7 @@ function TrendSvg({ points, parameter }: { points: TrendPoint[]; parameter?: Cpv
               y={CH - 4}
               textAnchor="start"
               fontSize="7"
-              fill="#6B7280"
+              fill="var(--text-secondary)"
               transform={`rotate(-75 ${x(index)} ${CH - 4})`}
             >
               {point.batchNo}
@@ -634,10 +634,10 @@ function TrendSvg({ points, parameter }: { points: TrendPoint[]; parameter?: Cpv
       </svg>
 
       {/* 常驻操作提示：让滚轮缩放/拖动随时可发现；缩放后追加倍率 */}
-      <div className="pointer-events-none absolute right-3 top-1 flex items-center gap-1.5 text-[10px] text-[#9CA3AF]">
+      <div className="pointer-events-none absolute right-3 top-1 flex items-center gap-1.5 text-[10px] text-[var(--text-tertiary)]">
         <span className="rounded bg-white/85 px-1.5 py-0.5">滚轮缩放 · 拖动平移</span>
         {zoom.isZoomed && (
-          <span className="rounded bg-white/85 px-1.5 py-0.5 font-semibold text-[#4F46C9]">
+          <span className="rounded bg-white/85 px-1.5 py-0.5 font-semibold text-[var(--brand-primary)]">
             x{zoom.zoomLevel.toFixed(1)}
           </span>
         )}
@@ -650,7 +650,7 @@ function TrendSvg({ points, parameter }: { points: TrendPoint[]; parameter?: Cpv
             zoom.reset()
             setHover(null)
           }}
-          className="absolute right-3 top-6 cursor-pointer rounded border border-[#E9EAF2] bg-white px-2 py-0.5 text-[10.5px] font-semibold text-[#4F46C9] hover:border-[#C9C3F2]"
+          className="absolute right-3 top-6 cursor-pointer rounded border border-[var(--border-default)] bg-white px-2 py-0.5 text-[10.5px] font-semibold text-[var(--brand-primary)] hover:border-[var(--brand-border-tint)]"
         >
           重置
         </button>
@@ -658,7 +658,7 @@ function TrendSvg({ points, parameter }: { points: TrendPoint[]; parameter?: Cpv
 
       {hovered && (
         <div
-          className="pointer-events-none absolute z-10 -translate-x-1/2 -translate-y-full rounded-lg bg-[#1F2937] px-2 py-1 text-[10.5px] leading-[1.5] text-white shadow-[0_8px_20px_rgba(23,26,40,0.3)]"
+          className="pointer-events-none absolute z-10 -translate-x-1/2 -translate-y-full rounded-lg bg-[var(--text-primary)] px-2 py-1 text-[10.5px] leading-[1.5] text-white shadow-[0_8px_20px_rgba(23,26,40,0.3)]"
           style={{
             left: `${(x(hover as number) / CW) * 100}%`,
             top: `${(y(hovered.value as number) / CH) * 100}%`,
@@ -668,7 +668,7 @@ function TrendSvg({ points, parameter }: { points: TrendPoint[]; parameter?: Cpv
           <div className="font-bold">
             {hovered.batchNo} · {fmt(hovered.value)} {parameter.unit ?? ''}
           </div>
-          <div className="text-[#C4C9D4]">{hovered.judge}</div>
+          <div className="text-[var(--text-disabled)]">{hovered.judge}</div>
         </div>
       )}
     </div>
@@ -725,49 +725,49 @@ function AdjustModal({
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-[rgba(23,26,40,0.44)] backdrop-blur-sm">
       <div className="flex max-h-[88vh] w-[840px] max-w-[96vw] flex-col overflow-hidden rounded-2xl bg-white shadow-2xl">
-        <header className="border-b border-[#E9EAF2] bg-gradient-to-br from-[#F8F7FE] to-[#F1EFFD] px-6 py-4">
-          <h3 className="text-base font-extrabold text-[#1F2937]">参数调整</h3>
-          <p className="mt-1 text-[11.5px] text-[#6B7280]">参数名取自车间记录，只可调整单位、限值与是否考核</p>
+        <header className="border-b border-[var(--border-default)] bg-gradient-to-br from-[var(--brand-tint-hover)] to-[var(--brand-tint)] px-6 py-4">
+          <h3 className="text-base font-extrabold text-[var(--text-primary)]">参数调整</h3>
+          <p className="mt-1 text-[11.5px] text-[var(--text-secondary)]">参数名取自车间记录，只可调整单位、限值与是否考核</p>
         </header>
         <div className="flex-1 overflow-y-auto px-6 py-4">
           <table className="w-full border-collapse text-[12px]">
             <thead>
-              <tr className="bg-[#FAFAFE] text-[#6B7280]">
-                <th className="border-b border-[#E9EAF2] px-2 py-2 text-center font-bold">参数名</th>
-                <th className="border-b border-[#E9EAF2] px-2 py-2 text-center font-bold">单位</th>
-                <th className="border-b border-[#E9EAF2] px-2 py-2 text-center font-bold">控制下限</th>
-                <th className="border-b border-[#E9EAF2] px-2 py-2 text-center font-bold">控制上限</th>
-                <th className="border-b border-[#E9EAF2] px-2 py-2 text-center font-bold">内控下限</th>
-                <th className="border-b border-[#E9EAF2] px-2 py-2 text-center font-bold">内控上限</th>
-                <th className="border-b border-[#E9EAF2] px-2 py-2 text-center font-bold">考核</th>
+              <tr className="bg-[#FAFAFE] text-[var(--text-secondary)]">
+                <th className="border-b border-[var(--border-default)] px-2 py-2 text-center font-bold">参数名</th>
+                <th className="border-b border-[var(--border-default)] px-2 py-2 text-center font-bold">单位</th>
+                <th className="border-b border-[var(--border-default)] px-2 py-2 text-center font-bold">控制下限</th>
+                <th className="border-b border-[var(--border-default)] px-2 py-2 text-center font-bold">控制上限</th>
+                <th className="border-b border-[var(--border-default)] px-2 py-2 text-center font-bold">内控下限</th>
+                <th className="border-b border-[var(--border-default)] px-2 py-2 text-center font-bold">内控上限</th>
+                <th className="border-b border-[var(--border-default)] px-2 py-2 text-center font-bold">考核</th>
               </tr>
             </thead>
             <tbody>
               {draft.map((row, index) => (
                 <tr key={row.id} className={row.enabled ? '' : 'opacity-45'}>
-                  <td className="border-b border-[#F1F2F7] px-2 py-1.5 text-center font-semibold text-[#1F2937]">{row.name}</td>
-                  <td className="border-b border-[#F1F2F7] px-2 py-1.5 text-center">
+                  <td className="border-b border-[var(--border-subtle)] px-2 py-1.5 text-center font-semibold text-[var(--text-primary)]">{row.name}</td>
+                  <td className="border-b border-[var(--border-subtle)] px-2 py-1.5 text-center">
                     <input
                       value={row.unit}
                       onChange={(event) => patch(index, { unit: event.target.value })}
-                      className="h-[30px] w-[74px] rounded-md border border-[#E9EAF2] px-1.5 text-center text-[12px] outline-none focus:border-[#4F46C9]"
+                      className="h-[30px] w-[74px] rounded-md border border-[var(--border-default)] px-1.5 text-center text-[12px] outline-none focus:border-[var(--brand-primary)]"
                     />
                   </td>
                   {(['lower', 'upper', 'controlLower', 'controlUpper'] as const).map((field) => (
-                    <td key={field} className="border-b border-[#F1F2F7] px-2 py-1.5 text-center">
+                    <td key={field} className="border-b border-[var(--border-subtle)] px-2 py-1.5 text-center">
                       <input
                         value={row[field] === null || row[field] === undefined ? '' : String(row[field])}
                         onChange={(event) => patch(index, { [field]: event.target.value === '' ? null : Number(event.target.value) })}
-                        className="h-[30px] w-[74px] rounded-md border border-[#E9EAF2] px-1.5 text-center text-[12px] outline-none focus:border-[#4F46C9]"
+                        className="h-[30px] w-[74px] rounded-md border border-[var(--border-default)] px-1.5 text-center text-[12px] outline-none focus:border-[var(--brand-primary)]"
                       />
                     </td>
                   ))}
-                  <td className="border-b border-[#F1F2F7] px-2 py-1.5 text-center">
+                  <td className="border-b border-[var(--border-subtle)] px-2 py-1.5 text-center">
                     <input
                       type="checkbox"
                       checked={row.enabled}
                       onChange={(event) => patch(index, { enabled: event.target.checked })}
-                      className="accent-[#4F46C9]"
+                      className="accent-[var(--brand-primary)]"
                     />
                   </td>
                 </tr>
@@ -776,9 +776,9 @@ function AdjustModal({
           </table>
           {error && <div className="mt-3 rounded-lg bg-red-50 px-3 py-2 text-xs text-red-600">{error}</div>}
         </div>
-        <footer className="flex items-center justify-end gap-2.5 border-t border-[#E9EAF2] bg-[#FCFCFE] px-6 py-3.5">
-          <span className="mr-auto text-[10.5px] text-[#9CA3AF]">保存后超限判定即时重算</span>
-          <button type="button" onClick={onClose} className="h-9 cursor-pointer rounded-[10px] border border-[#E9EAF2] bg-white px-4 text-[13px] font-semibold text-[#6B7280]">
+        <footer className="flex items-center justify-end gap-2.5 border-t border-[var(--border-default)] bg-[#FCFCFE] px-6 py-3.5">
+          <span className="mr-auto text-[10.5px] text-[var(--text-tertiary)]">保存后超限判定即时重算</span>
+          <button type="button" onClick={onClose} className="h-9 cursor-pointer rounded-[10px] border border-[var(--border-default)] bg-white px-4 text-[13px] font-semibold text-[var(--text-secondary)]">
             取消
           </button>
           <button
@@ -786,7 +786,7 @@ function AdjustModal({
             onClick={save}
             disabled={saving}
             className="h-9 cursor-pointer rounded-[10px] px-4 text-[13px] font-semibold text-white"
-            style={{ background: 'linear-gradient(135deg,#5B54D1,#4F46C9)' }}
+            style={{ background: 'linear-gradient(135deg,var(--brand-hover),var(--brand-primary))' }}
           >
             {saving ? '保存中…' : '保存调整'}
           </button>

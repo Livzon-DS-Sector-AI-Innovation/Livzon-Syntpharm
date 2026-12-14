@@ -60,7 +60,7 @@ export function QcProductDeleteDialog({ productId, name, onClose, onConfirm }: P
   return (
     <div className="fixed inset-0 z-[1100] flex items-center justify-center p-4">
       <div
-        className="absolute inset-0 bg-[#1F2937]/30"
+        className="absolute inset-0 bg-[var(--text-primary)]/30"
         aria-hidden
         onClick={() => {
           if (!busy) onClose()
@@ -73,23 +73,23 @@ export function QcProductDeleteDialog({ productId, name, onClose, onConfirm }: P
       >
         <div className="flex items-start justify-between">
           <div>
-            <h3 className="text-[15px] font-bold text-[#1F2937]">删除品种 {name}</h3>
-            <p className="mt-1 text-[11.5px] text-[#9CA3AF]">删除前请确认以下影响</p>
+            <h3 className="text-[15px] font-bold text-[var(--text-primary)]">删除品种 {name}</h3>
+            <p className="mt-1 text-[11.5px] text-[var(--text-tertiary)]">删除前请确认以下影响</p>
           </div>
           <button
             type="button"
             onClick={onClose}
             disabled={busy}
-            className="cursor-pointer text-[#9CA3AF] hover:text-[#6B7280] disabled:cursor-not-allowed"
+            className="cursor-pointer text-[var(--text-tertiary)] hover:text-[var(--text-secondary)] disabled:cursor-not-allowed"
             aria-label="关闭"
           >
             ✕
           </button>
         </div>
 
-        <div className="mt-3 rounded-lg border border-[#E9EAF2] bg-[#FBFAFF] px-3.5 py-3 text-[12.5px] leading-relaxed">
+        <div className="mt-3 rounded-lg border border-[var(--border-default)] bg-[var(--bg-surface)] px-3.5 py-3 text-[12.5px] leading-relaxed">
           {impact === null && !error && (
-            <p className="text-[#6B7280]">正在统计影响范围…</p>
+            <p className="text-[var(--text-secondary)]">正在统计影响范围…</p>
           )}
           {impact !== null && (
             <div className="space-y-1.5">
@@ -113,15 +113,15 @@ export function QcProductDeleteDialog({ productId, name, onClose, onConfirm }: P
               />
             </div>
           )}
-          {error && <p className="text-[#D64545]">{error}</p>}
+          {error && <p className="text-[var(--red)]">{error}</p>}
         </div>
 
         {impact !== null && impact.warnings.length > 0 && (
-          <div className="mt-2 rounded-lg border border-[#F3E2C7] bg-[#FDF6EC] px-3.5 py-2.5">
-            <p className="text-[11.5px] font-semibold text-[#B26B00]">删除后：</p>
+          <div className="mt-2 rounded-lg border border-[var(--sem-warning-bd)] bg-[var(--sem-warning-bg)] px-3.5 py-2.5">
+            <p className="text-[11.5px] font-semibold text-[var(--warn-600)]">删除后：</p>
             <ul className="mt-1 space-y-0.5">
               {impact.warnings.map((item) => (
-                <li key={item} className="text-[11.5px] leading-relaxed text-[#B26B00]">
+                <li key={item} className="text-[11.5px] leading-relaxed text-[var(--warn-600)]">
                   · {item}
                 </li>
               ))}
@@ -134,7 +134,7 @@ export function QcProductDeleteDialog({ productId, name, onClose, onConfirm }: P
             type="button"
             onClick={onClose}
             disabled={busy}
-            className="cursor-pointer rounded-lg border border-[#E9EAF2] bg-white px-3.5 py-1.5 text-[12.5px] font-semibold text-[#6B7280] disabled:cursor-not-allowed"
+            className="cursor-pointer rounded-lg border border-[var(--border-default)] bg-white px-3.5 py-1.5 text-[12.5px] font-semibold text-[var(--text-secondary)] disabled:cursor-not-allowed"
           >
             取消
           </button>
@@ -142,7 +142,7 @@ export function QcProductDeleteDialog({ productId, name, onClose, onConfirm }: P
             type="button"
             onClick={() => void confirm()}
             disabled={!canDelete}
-            className="cursor-pointer rounded-lg bg-[#D64545] px-3.5 py-1.5 text-[12.5px] font-bold !text-white disabled:cursor-not-allowed disabled:bg-gray-300"
+            className="cursor-pointer rounded-lg bg-[var(--red)] px-3.5 py-1.5 text-[12.5px] font-bold !text-white disabled:cursor-not-allowed disabled:bg-gray-300"
           >
             {busy ? '删除中…' : '确认删除'}
           </button>
@@ -155,8 +155,8 @@ export function QcProductDeleteDialog({ productId, name, onClose, onConfirm }: P
 function Row({ label, value }: { label: string; value: string }) {
   return (
     <div className="flex items-start gap-2">
-      <span className="w-[72px] flex-none text-[#9CA3AF]">{label}</span>
-      <span className="min-w-0 flex-1 break-words text-[#1F2937]">{value}</span>
+      <span className="w-[72px] flex-none text-[var(--text-tertiary)]">{label}</span>
+      <span className="min-w-0 flex-1 break-words text-[var(--text-primary)]">{value}</span>
     </div>
   )
 }

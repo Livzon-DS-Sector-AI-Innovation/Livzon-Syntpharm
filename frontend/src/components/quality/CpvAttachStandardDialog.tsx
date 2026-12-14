@@ -20,7 +20,7 @@ interface CpvAttachStandardDialogProps {
   onDone: () => void
 }
 
-const BRAND = '#4F46C9'
+const BRAND = 'var(--brand-primary)'
 
 /**
  * 给已有品种关联其他质量标准。
@@ -141,15 +141,15 @@ export function CpvAttachStandardDialog({
       <div className="w-[min(560px,96vw)] rounded-2xl bg-white p-5 shadow-2xl">
         <div className="flex items-start justify-between">
           <div>
-            <h3 className="text-[15px] font-extrabold text-[#1F2937]">关联质量标准</h3>
-            <p className="mt-1 text-[11.5px] leading-relaxed text-[#9CA3AF]">
+            <h3 className="text-[15px] font-extrabold text-[var(--text-primary)]">关联质量标准</h3>
+            <p className="mt-1 text-[11.5px] leading-relaxed text-[var(--text-tertiary)]">
               为这个品种追加标准，并单独配置该标准下纳入 CQA 的检验项目；已有标准不受影响。
             </p>
           </div>
           <button
             type="button"
             onClick={onClose}
-            className="cursor-pointer text-[#9CA3AF] hover:text-[#6B7280]"
+            className="cursor-pointer text-[var(--text-tertiary)] hover:text-[var(--text-secondary)]"
             aria-label="关闭"
           >
             ✕
@@ -157,8 +157,8 @@ export function CpvAttachStandardDialog({
         </div>
 
         {!qcProductId && (
-          <div className="mt-4 rounded-lg border border-[#E9EAF2] bg-[#FBFAFF] px-3 py-2.5">
-            <p className="text-[11.5px] font-semibold text-[#B26B00]">
+          <div className="mt-4 rounded-lg border border-[var(--border-default)] bg-[var(--bg-surface)] px-3 py-2.5">
+            <p className="text-[11.5px] font-semibold text-[var(--warn-600)]">
               原绑定的质量检验品种已删除，请重新选择
             </p>
             <div className="mt-1.5 flex items-center gap-2">
@@ -175,7 +175,7 @@ export function CpvAttachStandardDialog({
                 onFocus={() => {
                   if (qcOptions.length === 0 && !loadingOptions) void loadQcOptions()
                 }}
-                className="h-8 min-w-0 flex-1 rounded-lg border border-[#E9EAF2] bg-white px-2 text-[12.5px] text-[#1F2937] outline-none focus:border-[#4F46C9]"
+                className="h-8 min-w-0 flex-1 rounded-lg border border-[var(--border-default)] bg-white px-2 text-[12.5px] text-[var(--text-primary)] outline-none focus:border-[var(--brand-primary)]"
               >
                 <option value="">
                   {loadingOptions ? '加载中…' : '选择质量检验品种'}
@@ -195,7 +195,7 @@ export function CpvAttachStandardDialog({
             type="button"
             onClick={() => void loadStandards()}
             disabled={loadingStandards}
-            className="mt-4 w-full cursor-pointer rounded-lg border border-dashed border-[#C9C3F2] py-2.5 text-[12.5px] font-semibold text-[BRAND] disabled:cursor-not-allowed"
+            className="mt-4 w-full cursor-pointer rounded-lg border border-dashed border-[var(--brand-border-tint)] py-2.5 text-[12.5px] font-semibold text-[BRAND] disabled:cursor-not-allowed"
             style={{ color: BRAND }}
           >
             {loadingStandards ? '加载中…' : '查看可关联的标准'}
@@ -203,14 +203,14 @@ export function CpvAttachStandardDialog({
         )}
 
         {loaded && standards.length === 0 && (
-          <p className="mt-4 rounded-lg border border-dashed border-[#E9EAF2] px-3 py-6 text-center text-[12px] text-[#9CA3AF]">
+          <p className="mt-4 rounded-lg border border-dashed border-[var(--border-default)] px-3 py-6 text-center text-[12px] text-[var(--text-tertiary)]">
             该检验品种下的标准都已关联。如需新的标准，请先在质量检验台账里新增。
           </p>
         )}
 
         {standards.length > 0 && (
           <div className="mt-4">
-            <p className="mb-1.5 text-[11.5px] text-[#6B7280]">选择要关联的标准</p>
+            <p className="mb-1.5 text-[11.5px] text-[var(--text-secondary)]">选择要关联的标准</p>
             <div className="grid max-h-[168px] grid-cols-3 gap-2 overflow-y-auto pr-0.5">
               {standards.map((standard) => {
                 const active = standard.id === pickedId
@@ -222,18 +222,18 @@ export function CpvAttachStandardDialog({
                     title={standard.name}
                     className={`flex cursor-pointer flex-col items-center justify-center gap-0.5 rounded-lg border px-2 py-2 ${
                       active
-                        ? 'border-[#4F46C9] bg-[#F0EFFC]'
-                        : 'border-[#E9EAF2] bg-white hover:border-[#C9C3F2]'
+                        ? 'border-[var(--brand-primary)] bg-[var(--brand-tint)]'
+                        : 'border-[var(--border-default)] bg-white hover:border-[var(--brand-border-tint)]'
                     }`}
                   >
                     <span
                       className={`w-full truncate text-center text-[12.5px] font-bold ${
-                        active ? 'text-[#4F46C9]' : 'text-[#6B7280]'
+                        active ? 'text-[var(--brand-primary)]' : 'text-[var(--text-secondary)]'
                       }`}
                     >
                       {standard.code}
                     </span>
-                    <span className="w-full truncate text-center text-[10.5px] text-[#9CA3AF]">
+                    <span className="w-full truncate text-center text-[10.5px] text-[var(--text-tertiary)]">
                       {standard.name && standard.name !== standard.code ? standard.name : '\u00a0'}
                     </span>
                   </button>
@@ -245,31 +245,31 @@ export function CpvAttachStandardDialog({
 
         {pickedId && (
           <>
-            <div className="mt-3 flex items-center justify-between text-[11.5px] text-[#6B7280]">
-              <span className="font-semibold text-[#1F2937]">选择该标准下纳入 CQA 的项目</span>
+            <div className="mt-3 flex items-center justify-between text-[11.5px] text-[var(--text-secondary)]">
+              <span className="font-semibold text-[var(--text-primary)]">选择该标准下纳入 CQA 的项目</span>
               <span className="flex gap-1.5">
                 <button
                   type="button"
                   onClick={() => setSelected(items.map((item) => item.id))}
-                  className="cursor-pointer rounded border border-[#E9EAF2] px-2 py-0.5 text-[10.5px] font-semibold hover:border-[#4F46C9] hover:text-[#4F46C9]"
+                  className="cursor-pointer rounded border border-[var(--border-default)] px-2 py-0.5 text-[10.5px] font-semibold hover:border-[var(--brand-primary)] hover:text-[var(--brand-primary)]"
                 >
                   全选
                 </button>
                 <button
                   type="button"
                   onClick={() => setSelected([])}
-                  className="cursor-pointer rounded border border-[#E9EAF2] px-2 py-0.5 text-[10.5px] font-semibold hover:border-[#4F46C9] hover:text-[#4F46C9]"
+                  className="cursor-pointer rounded border border-[var(--border-default)] px-2 py-0.5 text-[10.5px] font-semibold hover:border-[var(--brand-primary)] hover:text-[var(--brand-primary)]"
                 >
                   清空
                 </button>
               </span>
             </div>
 
-            <div className="mt-2 max-h-[260px] overflow-y-auto rounded-xl border border-[#E9EAF2]">
+            <div className="mt-2 max-h-[260px] overflow-y-auto rounded-xl border border-[var(--border-default)]">
               {loadingItems ? (
-                <p className="px-3 py-6 text-center text-[11.5px] text-[#9CA3AF]">正在加载项目…</p>
+                <p className="px-3 py-6 text-center text-[11.5px] text-[var(--text-tertiary)]">正在加载项目…</p>
               ) : items.length === 0 ? (
-                <p className="px-3 py-6 text-center text-[11.5px] text-[#9CA3AF]">
+                <p className="px-3 py-6 text-center text-[11.5px] text-[var(--text-tertiary)]">
                   该标准下没有检验项目
                 </p>
               ) : (
@@ -278,8 +278,8 @@ export function CpvAttachStandardDialog({
                   return (
                     <label
                       key={item.id}
-                      className={`grid cursor-pointer grid-cols-[16px_1fr_auto] items-center gap-2.5 border-b border-[#F1F2F7] px-3 py-2 last:border-b-0 hover:bg-[#FBFAFF] ${
-                        checked ? 'text-[#1F2937]' : 'text-[#9CA3AF]'
+                      className={`grid cursor-pointer grid-cols-[16px_1fr_auto] items-center gap-2.5 border-b border-[var(--border-subtle)] px-3 py-2 last:border-b-0 hover:bg-[var(--bg-surface)] ${
+                        checked ? 'text-[var(--text-primary)]' : 'text-[var(--text-tertiary)]'
                       }`}
                     >
                       <input
@@ -290,11 +290,11 @@ export function CpvAttachStandardDialog({
                             event.target.checked ? [...prev, item.id] : prev.filter((id) => id !== item.id),
                           )
                         }
-                        className="accent-[#4F46C9]"
+                        className="accent-[var(--brand-primary)]"
                       />
                       <span className="min-w-0 flex-1 break-words text-[12.5px]">{item.item_name}</span>
                       {item.cqa_group && item.cqa_group !== item.item_name && (
-                        <span className="flex-none rounded bg-[#F0EFFC] px-1.5 py-0.5 text-[9.5px] text-[#4F46C9]">
+                        <span className="flex-none rounded bg-[var(--brand-tint)] px-1.5 py-0.5 text-[9.5px] text-[var(--brand-primary)]">
                           {item.cqa_group}
                         </span>
                       )}
@@ -304,19 +304,19 @@ export function CpvAttachStandardDialog({
               )}
             </div>
 
-            <div className="mt-2 rounded-lg bg-[#FBFAFF] px-3 py-2 text-[11.5px] text-[#6B7280]">
+            <div className="mt-2 rounded-lg bg-[var(--bg-surface)] px-3 py-2 text-[11.5px] text-[var(--text-secondary)]">
               已选 <b style={{ color: BRAND }}>{selected.length}</b> 项
             </div>
           </>
         )}
 
-        {error && <p className="mt-2 text-[11.5px] text-[#D64545]">{error}</p>}
+        {error && <p className="mt-2 text-[11.5px] text-[var(--red)]">{error}</p>}
 
         <div className="mt-4 flex justify-end gap-2">
           <button
             type="button"
             onClick={onClose}
-            className="cursor-pointer rounded-lg border border-[#E9EAF2] px-3.5 py-1.5 text-[12.5px] font-semibold text-[#6B7280]"
+            className="cursor-pointer rounded-lg border border-[var(--border-default)] px-3.5 py-1.5 text-[12.5px] font-semibold text-[var(--text-secondary)]"
           >
             取消
           </button>
@@ -325,7 +325,7 @@ export function CpvAttachStandardDialog({
             onClick={() => void submit()}
             disabled={!pickedId || saving}
             className="cursor-pointer rounded-lg px-3.5 py-1.5 text-[12.5px] font-bold !text-white disabled:cursor-not-allowed disabled:bg-gray-300"
-            style={{ background: 'linear-gradient(135deg,#5B54D1,#4F46C9)', color: '#ffffff' }}
+            style={{ background: 'linear-gradient(135deg,var(--brand-hover),var(--brand-primary))', color: 'var(--brand-on-primary)' }}
           >
             {saving ? '关联中…' : '关联并保存 CQA'}
           </button>
