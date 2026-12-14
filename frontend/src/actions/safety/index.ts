@@ -187,7 +187,7 @@ export async function getDepartmentSafetyOfficer(departmentName: string): Promis
 export async function createHazard(data: HazardReportFormData): Promise<ApiResponse<HazardReport>> {
   const authHeaders = await getAuthHeaders()
   const response = await safetyApi.createHazard(data, authHeaders)
-  revalidatePath('/safety/hazard')
+  revalidatePath('/safety/hazard-ledger')
   return response as unknown as ApiResponse<HazardReport>
 }
 
@@ -218,14 +218,14 @@ export async function deleteHazardCategory(id: string): Promise<HazardCategoryAp
 export async function updateHazard(id: string, data: Partial<HazardReportFormData>): Promise<ApiResponse<HazardReport>> {
   const authHeaders = await getAuthHeaders()
   const response = await safetyApi.updateHazard(id, data, authHeaders)
-  revalidatePath('/safety/hazard')
+  revalidatePath('/safety/hazard-ledger')
   return response as unknown as ApiResponse<HazardReport>
 }
 
 export async function startRectification(id: string): Promise<ApiResponse<HazardReport>> {
   const authHeaders = await getAuthHeaders()
   const response = await safetyApi.startRectification(id, authHeaders)
-  revalidatePath('/safety/hazard')
+  revalidatePath('/safety/hazard-ledger')
   return response as unknown as ApiResponse<HazardReport>
 }
 
@@ -239,14 +239,14 @@ export async function confirmCheck(id: string, data: ConfirmCheckRequest): Promi
 export async function replyRectification(id: string, data: RectificationReplyRequest): Promise<ApiResponse<HazardReport>> {
   const authHeaders = await getAuthHeaders()
   const response = await safetyApi.replyRectification(id, data, authHeaders)
-  revalidatePath('/safety/hazard')
+  revalidatePath('/safety/hazard-ledger')
   return response as unknown as ApiResponse<HazardReport>
 }
 
 export async function verifyLevel(id: string, data: VerifyLevelRequest): Promise<ApiResponse<HazardReport>> {
   const authHeaders = await getAuthHeaders()
   const response = await safetyApi.verifyLevel(id, data, authHeaders)
-  revalidatePath('/safety/hazard')
+  revalidatePath('/safety/hazard-ledger')
   return response as unknown as ApiResponse<HazardReport>
 }
 
@@ -268,14 +268,14 @@ export async function triggerRectificationReview(id: string): Promise<ApiRespons
 export async function reworkRectification(id: string, data: RectificationReplyRequest): Promise<ApiResponse<HazardReport>> {
   const authHeaders = await getAuthHeaders()
   const response = await safetyApi.reworkRectification(id, data, authHeaders)
-  revalidatePath('/safety/hazard')
+  revalidatePath('/safety/hazard-ledger')
   return response as unknown as ApiResponse<HazardReport>
 }
 
 export async function deleteHazard(id: string): Promise<ApiResponse<null>> {
   const authHeaders = await getAuthHeaders()
   const response = await safetyApi.deleteHazard(id, authHeaders)
-  revalidatePath('/safety/hazard')
+  revalidatePath('/safety/hazard-ledger')
   return response as ApiResponse<null>
 }
 
@@ -284,7 +284,7 @@ export async function deleteHazards(ids: string[]) {
   const results = await Promise.allSettled(
     ids.map((id) => safetyApi.deleteHazard(id, authHeaders))
   )
-  revalidatePath('/safety/hazard')
+  revalidatePath('/safety/hazard-ledger')
   const succeeded = results.filter((r) => r.status === 'fulfilled').length
   const failed = results.filter((r) => r.status === 'rejected').length
   return { succeeded, failed, total: ids.length }
@@ -311,7 +311,7 @@ export async function uploadRectificationPhoto(id: string, file: File): Promise<
 export async function runHazardAI(hazardId: string, scriptNumber: number): Promise<ApiResponse<HazardAiRunData>> {
   const authHeaders = await getAuthHeaders()
   const response = await safetyApi.runHazardAI(hazardId, scriptNumber, authHeaders)
-  revalidatePath('/safety/hazard')
+  revalidatePath('/safety/hazard-ledger')
   return response as ApiResponse<HazardAiRunData>
 }
 
@@ -626,7 +626,6 @@ export async function createHazardIdentification(
 ) {
   const authHeaders = await getAuthHeaders()
   const response = await safetyApi.createHazardIdentification(data, authHeaders)
-  revalidatePath('/safety/hazard-identification')
   return response as HazardIdentificationApiResponse
 }
 
@@ -642,7 +641,6 @@ export async function createHazardIdentificationBatch(
 ) {
   const authHeaders = await getAuthHeaders()
   const response = await safetyApi.createHazardIdentificationBatch(data, authHeaders)
-  revalidatePath('/safety/hazard-identification')
   return response as ApiResponse<HazardIdentificationBatchResponse>
 }
 
@@ -652,14 +650,12 @@ export async function updateHazardIdentification(
 ) {
   const authHeaders = await getAuthHeaders()
   const response = await safetyApi.updateHazardIdentification(id, data, authHeaders)
-  revalidatePath('/safety/hazard-identification')
   return response as HazardIdentificationApiResponse
 }
 
 export async function submitHazardIdentification(id: string) {
   const authHeaders = await getAuthHeaders()
   const response = await safetyApi.submitHazardIdentification(id, authHeaders)
-  revalidatePath('/safety/hazard-identification')
   return response as HazardIdentificationApiResponse
 }
 
@@ -674,7 +670,6 @@ export async function runHazardScript(
   }
   const authHeaders = await getAuthHeaders()
   const response = await safetyApi.runHazardScript(id, body, authHeaders)
-  revalidatePath('/safety/hazard-identification')
   return response as HazardIdentificationApiResponse
 }
 
@@ -689,7 +684,6 @@ export async function reviewHazardScript(
     { script_number: scriptNumber, action },
     authHeaders
   )
-  revalidatePath('/safety/hazard-identification')
   return response as HazardIdentificationApiResponse
 }
 
@@ -698,14 +692,12 @@ export async function uploadHazardAttachment(id: string, file: File) {
   formData.append('file', file)
   const authHeaders = await getAuthHeaders()
   const response = await safetyApi.uploadHazardAttachment(id, formData, authHeaders)
-  revalidatePath('/safety/hazard-identification')
   return response as ApiResponse<{ attachment_path: string }>
 }
 
 export async function deleteHazardIdentification(id: string) {
   const authHeaders = await getAuthHeaders()
   const response = await safetyApi.deleteHazardIdentification(id, authHeaders)
-  revalidatePath('/safety/hazard-identification')
   return response as ApiResponse<null>
 }
 
@@ -1728,14 +1720,14 @@ export async function previewCard(data: components['schemas']['CardPreviewReques
 export async function completeRectification(id: string, data?: Record<string, unknown>) {
   const authHeaders = await getAuthHeaders()
   const response = await safetyApi.completeRectification(id, data || {}, authHeaders)
-  revalidatePath('/safety/hazard')
+  revalidatePath('/safety/hazard-ledger')
   return response as unknown as ApiResponse<HazardReport>
 }
 
 export async function verifyRectification(id: string, data: Record<string, unknown>) {
   const authHeaders = await getAuthHeaders()
   const response = await safetyApi.verifyRectification(id, data, authHeaders)
-  revalidatePath('/safety/hazard')
+  revalidatePath('/safety/hazard-ledger')
   return response as unknown as ApiResponse<HazardReport>
 }
 

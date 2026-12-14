@@ -5,7 +5,6 @@ import { useRouter } from 'next/navigation'
 import { Card, Row, Col, Typography, Space, Tag, Drawer, Table } from 'antd'
 import {
   WarningOutlined,
-  RobotOutlined,
   ArrowRightOutlined,
   CheckCircleOutlined,
   AlertOutlined,
@@ -24,7 +23,6 @@ const { Title, Text } = Typography
 
 export interface DashboardData {
   openHazardCount: number
-  unfinishedIdentCount: number
   expiringCerts: TrainingRecord[]
   todaySpecialOps: SpecialOperationReport[]
   todayDailyRisks: DailyRiskReport[]
@@ -322,7 +320,7 @@ export default function SafetyDashboard({ data }: { data: DashboardData }) {
             color={T.warning}
             bg={T.peach}
             icon={<WarningOutlined />}
-            onClick={() => router.push('/safety/hazard')}
+            onClick={() => router.push('/safety/hazard-ledger')}
           />
         </Col>
         <Col xs={24} sm={8}>
@@ -334,17 +332,6 @@ export default function SafetyDashboard({ data }: { data: DashboardData }) {
             bg={data.expiringCerts.length > 0 ? T.rose : T.mint}
             icon={<ClockCircleOutlined />}
             onClick={() => setCertDrawerOpen(true)}
-          />
-        </Col>
-        <Col xs={24} sm={8}>
-          <KpiCard
-            label="危险源辨识未完成"
-            value={data.unfinishedIdentCount}
-            suffix="条"
-            color={data.unfinishedIdentCount > 0 ? T.primary : T.success}
-            bg={T.lavender}
-            icon={<RobotOutlined />}
-            onClick={() => router.push('/safety/hazard-identification')}
           />
         </Col>
       </Row>

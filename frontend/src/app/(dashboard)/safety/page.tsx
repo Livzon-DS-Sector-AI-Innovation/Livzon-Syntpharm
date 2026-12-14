@@ -1,6 +1,5 @@
 import {
   getHazards,
-  getHazardIdentifications,
   getExpiringCertificates,
   getSpecialOperationReports,
   getDailyRiskReports,
@@ -28,13 +27,11 @@ async function fetchDashboardData() {
 
   const [
     hazardsRes,
-    identificationsRes,
     expiringCertsRes,
     specialOpReportsRes,
     dailyRiskReportsRes,
   ] = await Promise.all([
     getHazards({ page_size: 200 }),
-    getHazardIdentifications({ page_size: 200 }),
     getExpiringCertificates().catch(() => ({ data: [] })),
     getSpecialOperationReports({ page_size: 50 }).catch(() => ({ data: [], meta: { total: 0 } })),
     getDailyRiskReports({ page_size: 50, report_date: todayStr }).catch(() => ({ data: [], meta: { total: 0 } })),
@@ -45,13 +42,6 @@ async function fetchDashboardData() {
     : []
   const openHazardCount = hazardsAll.filter(
     (h) => h.status !== 'closed' && h.status !== 'verified'
-  ).length
-
-  const identificationsAll = Array.isArray((identificationsRes as { data?: unknown[] }).data)
-    ? (identificationsRes as { data: { overall_status: string }[] }).data
-    : []
-  const unfinishedIdentCount = identificationsAll.filter(
-    (i) => i.overall_status === 'draft' || i.overall_status === 'in_progress'
   ).length
 
   const expiringCerts = (Array.isArray(expiringCertsRes?.data) ? expiringCertsRes.data : []) as TrainingRecord[]
@@ -67,7 +57,6 @@ async function fetchDashboardData() {
 
   return {
     openHazardCount,
-    unfinishedIdentCount,
     expiringCerts,
     todaySpecialOps,
     todayDailyRisks: dailyRiskReports,
