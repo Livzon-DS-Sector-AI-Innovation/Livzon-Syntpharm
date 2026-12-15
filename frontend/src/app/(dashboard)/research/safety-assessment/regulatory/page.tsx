@@ -56,7 +56,7 @@ export default async function SafetyAssessmentRegulatoryPage() {
           按 CAS 号检索受管制物质；反应物料是否命中，见各反应「概览」页签的法规提示。
         </p>
       </div>
-      <Space direction="vertical" size={16} style={{ width: '100%' }}>
+      <Space orientation="vertical" size={16} style={{ width: '100%' }}>
         <RegulatoryAdminCard lists={lists} canManage={canManage} />
         <RegulatoryBatchCard projects={projects} />
         <RegulatoryPanel lists={lists} />

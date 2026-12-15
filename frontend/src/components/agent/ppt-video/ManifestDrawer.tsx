@@ -125,7 +125,7 @@ export default function ManifestDrawer({ open, versionId, versionNo, onClose }: 
       )}
 
       {manifest && (
-        <Space direction="vertical" size={16} className="w-full">
+        <Space orientation="vertical" size={16} className="w-full">
           <Descriptions size="small" column={2} bordered>
             <Descriptions.Item label="版本号" span={2}>
               <Typography.Text copyable className="font-mono text-[12px]">
