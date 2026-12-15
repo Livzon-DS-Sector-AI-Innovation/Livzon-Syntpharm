@@ -893,8 +893,11 @@ class RegulatoryBatchRow(BaseModel):
     reaction_id: uuid.UUID
     step_no: int
     step_name: str
-    counts: dict[str, int] = Field(default_factory=dict, description="list_id → 命中物质数")
+    counts: dict[str, int] = Field(default_factory=dict, description="list_id → 命中物质数（按 CAS 去重）")
+    #: 命中组合数（物质 × 清单），同一物质命中两份清单算两条
     total: int = 0
+    #: 涉及的物质种类数（按 CAS 去重），与 total 的区别要在界面上讲清楚
+    cas_count: int = 0
     details: list[dict[str, Any]] = Field(default_factory=list)
 
 

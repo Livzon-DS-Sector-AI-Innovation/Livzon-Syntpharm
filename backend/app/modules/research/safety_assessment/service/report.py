@@ -615,6 +615,43 @@ def _fmt_number(value: Any) -> str:
 _NO_DATA_HINTS = ("无数据", "无资料", "无相关", "未知", "n/a", "na", "not available", "-")
 
 
+def merge_material_rows(rows: list[dict[str, Any]]) -> list[dict[str, Any]]:
+    """把同一物质的重复物料行合并成一行（展示层去重，不改物料表）。
+
+    解析方程式时按分子式建了一条（H2O2），补全 CAS 时又按中文名建了一条（双氧水），
+    两者 CAS 相同。报告里若原样列出，评审会以为有 9 种物料，实际只有 7 种。
+
+    合并规则：优先按 CAS 归并，没有 CAS 的按名称；名称保留首条，其余写进括号，
+    当量/质量取第一个非空值（同一行数据的两种写法，不相加，避免数量翻倍）。
+    """
+    buckets: dict[str, dict[str, Any]] = {}
+    order: list[str] = []
+    for row in rows:
+        cas = str(row.get("cas_number") or "").strip()
+        key = cas or f"name:{row.get('name')}"
+        bucket = buckets.get(key)
+        if bucket is None:
+            buckets[key] = {"row": dict(row), "aliases": []}
+            order.append(key)
+            continue
+        alias = str(row.get("name") or "")
+        if alias and alias != bucket["row"]["name"] and alias not in bucket["aliases"]:
+            bucket["aliases"].append(alias)
+        for field in ("equivalents", "mass"):
+            if not bucket["row"].get(field) and row.get(field):
+                bucket["row"][field] = row[field]
+
+    merged: list[dict[str, Any]] = []
+    for index, key in enumerate(order, start=1):
+        bucket = buckets[key]
+        row = bucket["row"]
+        if bucket["aliases"]:
+            row["name"] = f"{row['name']}（{'、'.join(bucket['aliases'])}）"
+        row["no"] = index
+        merged.append(row)
+    return merged
+
+
 def fire_class_of(flash_point: Any, has_sds: bool = True) -> str:
     """把 SDS 里的闪点转成火灾危险性类别（口径对齐原系统报告）。
 
@@ -729,6 +766,8 @@ async def build_context(db: AsyncSession, reaction_id: uuid.UUID) -> dict[str, A
         }
         for index, m in enumerate(materials)
     ]
+    # 同一 CAS 的重复物料在报告里合并成一行（H2O2 / 双氧水 → H2O2（双氧水））
+    material_rows = merge_material_rows(material_rows)
 
     params = (study.params or {}) if study else {}
     thermal_param_rows = [

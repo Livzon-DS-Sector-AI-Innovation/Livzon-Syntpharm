@@ -204,3 +204,43 @@ def test_render_equation_empty_when_unrenderable() -> None:
 
     assert structure.render_equation_data_uri([], ["CO"]) == ""
     assert structure.render_equation_data_uri(["@@@bad"], ["CO"]) == ""
+
+
+# ------------------------------------------------------ 物料行按 CAS 合并
+def test_merge_material_rows_by_cas() -> None:
+    """同一物质两条物料行（H2O2 / 双氧水 同 CAS）在报告里合并成一行。"""
+    rows = [
+        {"no": 1, "name": "H2O2", "cas_number": "7722-84-1", "mass": "", "equivalents": ""},
+        {"no": 2, "name": "双氧水", "cas_number": "7722-84-1", "mass": "158.4", "equivalents": ""},
+        {"no": 3, "name": "甲醇", "cas_number": "67-56-1", "mass": "", "equivalents": ""},
+    ]
+
+    merged = report.merge_material_rows(rows)
+
+    assert len(merged) == 2
+    assert merged[0]["name"] == "H2O2（双氧水）"
+    assert merged[0]["mass"] == "158.4"  # 取非空值，不相加
+    assert merged[0]["no"] == 1 and merged[1]["no"] == 2
+
+
+def test_merge_material_rows_keeps_missing_cas_separate() -> None:
+    """没有 CAS 的物料按名称区分，不能互相吞掉。"""
+    rows = [
+        {"no": 1, "name": "MN-SMA DM002 B", "cas_number": "", "mass": "", "equivalents": ""},
+        {"no": 2, "name": "MN-IN1 DM003 A", "cas_number": "", "mass": "", "equivalents": ""},
+    ]
+
+    merged = report.merge_material_rows(rows)
+
+    assert len(merged) == 2
+
+
+def test_merge_material_rows_dedupes_same_name() -> None:
+    rows = [
+        {"no": 1, "name": "水", "cas_number": "", "mass": "", "equivalents": ""},
+        {"no": 2, "name": "水", "cas_number": "", "mass": "", "equivalents": ""},
+    ]
+
+    merged = report.merge_material_rows(rows)
+
+    assert len(merged) == 1

@@ -618,9 +618,12 @@ export interface SaRegulatoryBatchRow {
   step_no: number
   step_name: string
   counts: Record<string, number>
+  /** 命中组合数（物质 × 清单） */
   total: number
+  /** 涉及的物质种类数（按 CAS 去重） */
+  cas_count: number
   details: {
-    material: string
+    materials: string[]
     cas: string
     list_id: string
     list_name: string

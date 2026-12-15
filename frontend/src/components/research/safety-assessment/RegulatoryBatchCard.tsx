@@ -79,10 +79,18 @@ export function RegulatoryBatchCard({ projects }: RegulatoryBatchCardProps) {
       },
     })),
     {
-      title: '命中合计',
+      title: '命中 / 涉及物质',
       dataIndex: 'total',
-      width: 100,
-      render: (value: number) => (value ? <strong>{value}</strong> : <span style={{ color: '#bbb' }}>0</span>),
+      width: 130,
+      render: (value: number, row: SaRegulatoryBatchResult['rows'][number]) =>
+        value ? (
+          <span>
+            <strong>{value}</strong> 条
+            <span style={{ color: '#888' }}> / {row.cas_count} 种</span>
+          </span>
+        ) : (
+          <span style={{ color: '#bbb' }}>0</span>
+        ),
     },
   ]
 
@@ -116,7 +124,7 @@ export function RegulatoryBatchCard({ projects }: RegulatoryBatchCardProps) {
             showIcon
             style={{ marginBottom: 12 }}
             message={`检查范围：${scope === ALL ? '全库' : (projects.find((p) => p.id === scope)?.name ?? scope)} ｜ 反应 ${result.rows.length} 个 ｜ 清单 ${result.lists.length} 份`}
-            description="单元格数字表示该反应命中该清单的物质种类数；— 表示未命中。命中依据是物料 CAS 号，CAS 缺失的物料不参与比对。"
+            description="各清单列的数字是该反应命中该清单的物质种类数（同一 CAS 只算一种）；最右列「N 条 / M 种」中，N = 物质×清单 的命中组合数，M = 涉及的物质种类数。命中依据是物料 CAS 号，CAS 缺失的物料不参与比对。"
           />
           <Table
             size="small"
@@ -134,7 +142,12 @@ export function RegulatoryBatchCard({ projects }: RegulatoryBatchCardProps) {
                   dataSource={row.details}
                   pagination={false}
                   columns={[
-                    { title: '物料', dataIndex: 'material', width: 140 },
+                    {
+                      title: '物料',
+                      dataIndex: 'materials',
+                      width: 160,
+                      render: (value: string[]) => (value ?? []).join('、'),
+                    },
                     { title: 'CAS', dataIndex: 'cas', width: 110 },
                     { title: '清单', dataIndex: 'list_name', width: 180 },
                     { title: '条目', dataIndex: 'item' },

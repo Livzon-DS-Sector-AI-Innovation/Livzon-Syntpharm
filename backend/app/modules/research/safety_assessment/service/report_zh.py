@@ -243,6 +243,23 @@ def _fill_marker_table(table: Table, marker: str, context: Mapping[str, Any]) ->
     return True
 
 
+def trim_trailing_blank_rows(table: Table) -> int:
+    """删掉表格尾部完全空白的行（母本里给人工预留的行）。
+
+    母本的表 1 通常预留了十来个空行方便手填；平台按数据展开后，这些预留行会留在
+    报告里变成一片空白，评审会以为数据缺了。只删尾部连续空行，中间的空行不动
+    （中间空行可能是有意的分隔）。
+    """
+    removed = 0
+    while len(table.rows) > 1:
+        last_row = table.rows[-1]
+        if any(cell.text.strip() for cell in last_row.cells):
+            break
+        last_row._tr.getparent().remove(last_row._tr)  # noqa: SLF001 - python-docx 未公开删行
+        removed += 1
+    return removed
+
+
 def is_chinese_template(doc: DocxDocument) -> bool:
     """判断母本是不是中文键版式。"""
     text = "\n".join(p.text for p in _all_paragraphs(doc))
@@ -268,6 +285,7 @@ def apply_chinese_template(doc: DocxDocument, context: Mapping[str, Any]) -> int
         for marker in ROW_MARKERS:
             if _fill_marker_table(table, marker, context):
                 handled.add(marker)
+                trim_trailing_blank_rows(table)
 
     for paragraph in _all_paragraphs(doc):
         _replace_in_paragraph(paragraph, SIMPLE_MAP)
@@ -298,7 +316,9 @@ def _hit_items(context: Mapping[str, Any], list_keyword: str) -> list[str]:
             continue
         material = str(row.get("material_name") or "")
         item = str(row.get("matched_item") or "")
-        text = f"{material}（{item}）" if item else material
+        # 章节名本身常带含量括号（过氧化氢溶液（含量>8%）），再套一层就变成
+        # 「过氧化氢溶液（含量>8%）（过氧化氢溶液（含量>8%））」——重复时只留章节名
+        text = material if (not item or item in material) else f"{material}（{item}）"
         if text and text not in found:
             found.append(text)
     return found
@@ -453,8 +473,8 @@ def build_zh_values(context: Mapping[str, Any]) -> dict[str, str]:
         "zh_precursor": _identify_text(context, "易制毒", "《易制毒化学品管理条例》"),
         "zh_explosive": _identify_text(context, "易制爆", "《易制爆危险化学品名录》"),
         "zh_monitored": _identify_text(context, "监控化学品", "《各类监控化学品名录》"),
-        # 平台还没有《剧毒化学品目录》，不能凭空写「不涉及」——留空让人工填
-        "zh_highly_toxic": "",
+        # 剧毒清单（148 条）已随代码内置，可以给出确定结论
+        "zh_highly_toxic": _identify_text(context, "剧毒", "《剧毒化学品目录（2015 版）》"),
         "zh_feeding": feeding_text,
         "zh_storage": storage_text,
         "zh_waste": waste_text,

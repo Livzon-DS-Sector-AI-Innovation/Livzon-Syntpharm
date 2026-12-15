@@ -458,8 +458,10 @@ async def batch_check(db: AsyncSession, project_id: uuid.UUID | None = None) -> 
     rows: list[dict[str, Any]] = []
     totals: dict[str, int] = {str(list_id): 0 for list_id in list_names}
     for reaction in reactions:
+        # 明细按「CAS + 清单」聚合：同一物质在物料表里可能录成两条（H2O2 / 双氧水），
+        # 不合并就会出现「计数 3 种、明细 5 行」的错位观感
+        detail_map: dict[tuple[str, str], dict[str, Any]] = {}
         matched_cas: dict[str, set[str]] = {}
-        details: list[dict[str, Any]] = []
         for material in materials.get(reaction.id, []):
             cas = (material.cas_number or "").strip()
             if not cas:
@@ -467,9 +469,11 @@ async def batch_check(db: AsyncSession, project_id: uuid.UUID | None = None) -> 
             for hit in by_cas.get(cas, []):
                 list_id = str(hit.list_id)
                 matched_cas.setdefault(list_id, set()).add(cas)
-                details.append(
-                    {
-                        "material": material.name,
+                key = (cas, list_id)
+                entry = detail_map.get(key)
+                if entry is None:
+                    detail_map[key] = {
+                        "materials": [material.name],
                         "cas": cas,
                         "list_id": list_id,
                         "list_name": list_names.get(hit.list_id, ""),
@@ -477,17 +481,22 @@ async def batch_check(db: AsyncSession, project_id: uuid.UUID | None = None) -> 
                         "category": hit.category,
                         "limit": hit.limit_value,
                     }
-                )
+                elif material.name not in entry["materials"]:
+                    entry["materials"].append(material.name)
+
         counts = {list_id: len(items) for list_id, items in matched_cas.items()}
         for list_id, value in counts.items():
             totals[list_id] = totals.get(list_id, 0) + value
+        details = list(detail_map.values())
         rows.append(
             {
                 "reaction_id": str(reaction.id),
                 "step_no": reaction.step_no,
                 "step_name": reaction.step_name,
                 "counts": counts,
+                # total=命中组合数（物质×清单）；cas_count=涉及的物质种类数
                 "total": sum(counts.values()),
+                "cas_count": len({item["cas"] for item in details}),
                 "details": details,
             }
         )

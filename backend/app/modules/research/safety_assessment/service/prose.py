@@ -98,8 +98,16 @@ async def build_facts(db: AsyncSession, reaction_id: uuid.UUID) -> dict[str, Any
             hit_texts.append(text)
 
     roles: dict[str, list[str]] = {}
+    seen_material: set[str] = set()
+    unique_materials = 0
     for material in materials:
-        roles.setdefault(material.role, []).append(material.name)
+        key = (material.cas_number or "").strip() or f"name:{material.name}"
+        if key not in seen_material:
+            seen_material.add(key)
+            unique_materials += 1
+        names = roles.setdefault(material.role, [])
+        if material.name not in names:
+            names.append(material.name)
     role_text = "、".join(
         f"{name} {'、'.join(roles.get(name, [])[:8])}"
         for name in ("solvent", "reagent", "catalyst")
@@ -140,7 +148,7 @@ async def build_facts(db: AsyncSession, reaction_id: uuid.UUID) -> dict[str, Any
         "品种/API": (project.api_name if project else "") or "",
         "CAS 号": (project.cas_number if project else "") or "",
         "工序": f"第{reaction.step_no}步 {reaction.step_name}",
-        "物料数量": len(materials),
+        "物料数量": unique_materials,
         "主要溶剂/试剂/催化剂": role_text,
         "法规辨识结果": "；".join(hit_texts[:8]),
         "反应热风险": param_text,
