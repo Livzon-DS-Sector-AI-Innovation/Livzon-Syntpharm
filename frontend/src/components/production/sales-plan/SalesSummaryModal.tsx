@@ -49,8 +49,6 @@ export function SalesSummaryModal({ open, planId, row, onCancel, onSaved, onErro
         sales_qty_kg: Number(row.sales_qty_kg),
         confirmed_qty_kg: Number(row.confirmed_qty_kg),
         pending_qty_kg: Number(row.pending_qty_kg),
-        closing_stock_kg: toNumber(row.closing_stock_kg),
-        capacity_qty_kg: toNumber(row.capacity_qty_kg),
         last_month_inbound_kg: toNumber(row.last_month_inbound_kg),
         diff_note: row.diff_note ?? '',
         blank_status: row.blank_status ?? undefined,
@@ -71,8 +69,6 @@ export function SalesSummaryModal({ open, planId, row, onCancel, onSaved, onErro
           sales_qty_kg: values.sales_qty_kg ?? 0,
           confirmed_qty_kg: values.confirmed_qty_kg ?? 0,
           pending_qty_kg: values.pending_qty_kg ?? 0,
-          closing_stock_kg: values.closing_stock_kg ?? null,
-          capacity_qty_kg: values.capacity_qty_kg ?? null,
           last_month_inbound_kg: values.last_month_inbound_kg ?? null,
           diff_note: values.diff_note || null,
           blank_status: values.blank_status ?? null,
@@ -82,8 +78,6 @@ export function SalesSummaryModal({ open, planId, row, onCancel, onSaved, onErro
         response = await createSalesSummary(planId, {
           product_id: values.product_id,
           blank_status: values.blank_status,
-          closing_stock_kg: values.closing_stock_kg ?? null,
-          capacity_qty_kg: values.capacity_qty_kg ?? null,
           last_month_inbound_kg: values.last_month_inbound_kg ?? null,
           row_remark: values.row_remark || null,
         })
@@ -119,6 +113,8 @@ export function SalesSummaryModal({ open, planId, row, onCancel, onSaved, onErro
           <div>对外销量：{Number(row.external_qty_kg).toLocaleString()} KG</div>
           <div>本月可供销售：{Number(row.available_qty_kg).toLocaleString()} KG（公式生成）</div>
           <div>缺口：{Number(row.gap_qty_kg).toLocaleString()} KG（公式生成）</div>
+          <div>结账库存：{Number(row.closing_stock_kg ?? 0).toLocaleString()} KG（库存快照自动）</div>
+          <div>本月产能：{Number(row.capacity_qty_kg ?? 0).toLocaleString()} KG（生产下达量自动）</div>
           <div>差异率 &gt;5% 或差异量 &gt;1000KG 会标红提示</div>
         </div>
       ) : null}
@@ -154,12 +150,6 @@ export function SalesSummaryModal({ open, planId, row, onCancel, onSaved, onErro
           </div>
         )}
         <div className="grid grid-cols-3 gap-4">
-          <Form.Item name="closing_stock_kg" label="结账库存">
-            <InputNumber min={0} precision={2} addonAfter="KG" style={{ width: '100%' }} />
-          </Form.Item>
-          <Form.Item name="capacity_qty_kg" label="本月产能">
-            <InputNumber min={0} precision={2} addonAfter="KG" style={{ width: '100%' }} />
-          </Form.Item>
           <Form.Item name="last_month_inbound_kg" label="上月实际入库">
             <InputNumber min={0} precision={2} addonAfter="KG" style={{ width: '100%' }} />
           </Form.Item>

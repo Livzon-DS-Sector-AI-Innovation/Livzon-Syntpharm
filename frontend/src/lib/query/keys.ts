@@ -99,6 +99,9 @@ export const queryKeys = {
   salesPendingDeliveries: (planId?: string): QueryKey => ['sales-pending-deliveries', planId ?? null],
   salesOverdueDeliveries: (planId?: string): QueryKey => ['sales-overdue-deliveries', planId ?? null],
   salesDeliveryChanges: (lineId: string): QueryKey => ['sales-delivery-changes', lineId],
+  // 生产 · 销售衔接（M3）
+  salesGaps: (planId: string): QueryKey => ['sales-gaps', planId],
+  salesAnalytics: (planMonth: string): QueryKey => ['sales-analytics', planMonth],
   productionProcessSpecs: (...params: unknown[]): QueryKey =>
     params.length > 0 ? ['production-process-specs', ...params] : ['production-process-specs'],
   materialBalance: (...params: unknown[]): QueryKey =>

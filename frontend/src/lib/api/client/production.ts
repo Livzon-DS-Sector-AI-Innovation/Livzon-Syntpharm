@@ -145,3 +145,20 @@ export function fetchOverdueSalesDeliveries(planId?: string) {
     `${SALES_BASE}/sales-deliveries/overdue${buildQuery({ plan_id: planId })}`,
   )
 }
+
+// ── 销售衔接（M3，浏览器只读）─────────────────────────────────────────
+
+export function fetchSalesGaps(planId: string) {
+  return apiGet<Schemas['SalesGapItemResponse'][]>(
+    `${SALES_BASE}/sales-gaps${buildQuery({ plan_id: planId })}`,
+  )
+}
+
+export function fetchSalesAnalytics(planMonth: string) {
+  const query = buildQuery({ plan_month: planMonth })
+  return Promise.all([
+    apiGet<Schemas['PlanAccuracyResponse']>(`${SALES_BASE}/analytics/plan-accuracy${query}`),
+    apiGet<Schemas['CustomerStructureResponse']>(`${SALES_BASE}/analytics/customer-structure${query}`),
+    apiGet<Schemas['CapacityUtilizationResponse']>(`${SALES_BASE}/analytics/capacity-utilization${query}`),
+  ]).then(([accuracy, structure, utilization]) => ({ accuracy, structure, utilization }))
+}

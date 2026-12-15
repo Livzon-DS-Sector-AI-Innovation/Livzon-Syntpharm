@@ -3,7 +3,7 @@
 import { useMemo, useState } from 'react'
 import Link from 'next/link'
 import { Alert, Button, Space, Table, Tabs, type TableColumnsType } from 'antd'
-import { CheckOutlined, PlusOutlined, SendOutlined } from '@ant-design/icons'
+import { CheckOutlined, ImportOutlined, PlusOutlined, SendOutlined } from '@ant-design/icons'
 import { useQuery } from '@tanstack/react-query'
 import { PageContainer, PageHeader, StatusBadge } from '@/components/ui'
 import { UserLabel } from '@/components/common/UserAvatar'
@@ -37,6 +37,9 @@ import { SalesSummaryTable } from './SalesSummaryTable'
 import { SalesSummaryModal } from './SalesSummaryModal'
 import { SalesDeliveryPanel } from './SalesDeliveryPanel'
 import { SalesPendingPanel } from './SalesPendingPanel'
+import { SalesGapPanel } from './SalesGapPanel'
+import { SalesImportModal } from './SalesImportModal'
+import { SalesAnalyticsPanel } from './SalesAnalyticsPanel'
 
 type SalesSchemas = components['schemas']
 type SalesLine = SalesSchemas['SalesLineResponse']
@@ -54,6 +57,7 @@ export function SalesPlanDetailClient({ planId }: { planId: string }) {
     open: false,
     row: null,
   })
+  const [importOpen, setImportOpen] = useState(false)
 
   const { data: head } = useQuery({
     queryKey: queryKeys.salesPlanHead(planId),
@@ -78,14 +82,19 @@ export function SalesPlanDetailClient({ planId }: { planId: string }) {
   const notSuperseded = status !== 'superseded'
 
   const refreshAll = async () => {
-    await invalidateKeys([
+    const keys = [
       queryKeys.salesPlanHead(planId),
       queryKeys.salesLines(planId),
       queryKeys.salesSummaries(planId),
       queryKeys.salesValidation(planId),
       queryKeys.salesPendingDeliveries(planId),
       queryKeys.salesOverdueDeliveries(planId),
-    ])
+      queryKeys.salesGaps(planId),
+    ]
+    if (head?.plan_month) {
+      keys.push(queryKeys.salesAnalytics(head.plan_month))
+    }
+    await invalidateKeys(keys)
   }
 
   const handleTransition = (action: 'submit' | 'approve') => {
@@ -270,7 +279,7 @@ export function SalesPlanDetailClient({ planId }: { planId: string }) {
                 </Button>
               )}
               <span className="text-[12px] text-[var(--text-tertiary)]">
-                可供销售 = 结账库存 + 本月产能（公式生成不可覆盖）；销量默认等于明细合计，可手工覆盖并需填写差异说明
+                可供销售 = 结账库存 + 本月产能（公式生成不可覆盖；结账库存取库存快照、产能取同月已批准/执行中生产计划量产下达量，均为只读）；销量默认等于明细合计，可手工覆盖并需填写差异说明
               </span>
             </div>
             <SalesSummaryTable
@@ -299,6 +308,18 @@ export function SalesPlanDetailClient({ planId }: { planId: string }) {
         key: 'pending',
         label: '催办',
         children: <SalesPendingPanel planId={planId} />,
+      },
+      {
+        key: 'gaps',
+        label: '缺口清单',
+        children: (
+          <SalesGapPanel
+            planId={planId}
+            canPush={notSuperseded && can(PERM.salesGapsUpdate)}
+            onChanged={() => void refreshAll()}
+            onError={(msg) => message.error(msg)}
+          />
+        ),
       },
     ],
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -336,6 +357,11 @@ export function SalesPlanDetailClient({ planId }: { planId: string }) {
                 导出
               </Button>
             )}
+            {can(PERM.salesImportsCreate) && (
+              <Button size="small" icon={<ImportOutlined />} onClick={() => setImportOpen(true)}>
+                导入
+              </Button>
+            )}
             <Link href="/production/sales-plan" className="text-[13px] text-[var(--brand-primary)] hover:underline">
               返回列表
             </Link>
@@ -352,6 +378,10 @@ export function SalesPlanDetailClient({ planId }: { planId: string }) {
       )}
 
       <SalesValidationPanel validation={validation} loading={validationLoading} />
+
+      {head?.plan_month && can(PERM.planAnalyticsRead) && (
+        <SalesAnalyticsPanel planMonth={head.plan_month} />
+      )}
 
       <Tabs activeKey={tab} onChange={setTab} items={tabItems} />
 
@@ -380,6 +410,15 @@ export function SalesPlanDetailClient({ planId }: { planId: string }) {
           void refreshAll()
         }}
         onError={(msg) => message.error(msg)}
+      />
+
+      <SalesImportModal
+        open={importOpen}
+        planId={planId}
+        planMonth={head?.plan_month}
+        canDownloadTemplate={can(PERM.salesImportsRead)}
+        onCancel={() => setImportOpen(false)}
+        onChanged={() => void refreshAll()}
       />
     </PageContainer>
   )

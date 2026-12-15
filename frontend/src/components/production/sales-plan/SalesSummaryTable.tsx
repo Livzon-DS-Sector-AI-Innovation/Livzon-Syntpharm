@@ -120,6 +120,27 @@ export function SalesSummaryTable({ summary, loading, canEdit, onEdit }: SalesSu
       ),
     },
     {
+      title: '已发(KG)',
+      dataIndex: 'delivered_qty_kg',
+      width: 120,
+      align: 'right',
+      render: (_, record) => formatKg(record.delivered_qty_kg),
+    },
+    {
+      title: '已开票(KG)',
+      dataIndex: 'invoiced_qty_kg',
+      width: 120,
+      align: 'right',
+      render: (_, record) => formatKg(record.invoiced_qty_kg),
+    },
+    {
+      title: '已发货未开票(KG)',
+      dataIndex: 'shipped_not_invoiced_kg',
+      width: 150,
+      align: 'right',
+      render: (_, record) => formatKg(record.shipped_not_invoiced_kg),
+    },
+    {
       title: '上月入库(KG)',
       dataIndex: 'last_month_inbound_kg',
       width: 130,
@@ -185,7 +206,7 @@ export function SalesSummaryTable({ summary, loading, canEdit, onEdit }: SalesSu
             columns={columns}
             dataSource={group.rows}
             pagination={false}
-            scroll={{ x: 1900 }}
+            scroll={{ x: 2200 }}
             rowClassName={(record) =>
               record.backfill_suspected || record.diff_red
                 ? 'bg-[var(--sem-danger-bg)]'

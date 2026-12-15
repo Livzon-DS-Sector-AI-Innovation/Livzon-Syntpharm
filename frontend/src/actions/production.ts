@@ -95,6 +95,12 @@ import {
   updateSalesSummary as updateSalesSummaryServer,
   firstScheduleSalesDelivery as firstScheduleSalesDeliveryServer,
   changeSalesDelivery as changeSalesDeliveryServer,
+  pushSalesGap as pushSalesGapServer,
+  createStockSnapshot as createStockSnapshotServer,
+  previewSalesImport as previewSalesImportServer,
+  importSalesImport as importSalesImportServer,
+  undoSalesImport as undoSalesImportServer,
+  type SalesImportKind,
 } from '@/lib/api/server/production'
 
 type Schemas = components['schemas']
@@ -624,5 +630,40 @@ export async function changeSalesDelivery(lineId: string, data: Schemas['SalesDe
   const authHeaders = await getAuthHeaders()
   const response = await changeSalesDeliveryServer(lineId, data, authHeaders)
   revalidateSalesPlan()
+  return response
+}
+
+// ── 销售衔接与导入（M3）────────────────────────────────────────────────
+
+export async function pushSalesGap(planId: string, gapId: string) {
+  const authHeaders = await getAuthHeaders()
+  const response = await pushSalesGapServer(gapId, authHeaders)
+  revalidateSalesPlan(planId)
+  return response
+}
+
+export async function createStockSnapshot(planId: string, data: Schemas['StockSnapshotCreate']) {
+  const authHeaders = await getAuthHeaders()
+  const response = await createStockSnapshotServer(data, authHeaders)
+  revalidateSalesPlan(planId)
+  return response
+}
+
+export async function previewSalesImport(kind: SalesImportKind, formData: FormData) {
+  const authHeaders = await getAuthHeaders()
+  return previewSalesImportServer(kind, formData, authHeaders)
+}
+
+export async function importSalesImport(planId: string, kind: SalesImportKind, formData: FormData) {
+  const authHeaders = await getAuthHeaders()
+  const response = await importSalesImportServer(kind, formData, authHeaders)
+  revalidateSalesPlan(planId)
+  return response
+}
+
+export async function undoSalesImport(planId: string, batchId: string) {
+  const authHeaders = await getAuthHeaders()
+  const response = await undoSalesImportServer(batchId, authHeaders)
+  revalidateSalesPlan(planId)
   return response
 }

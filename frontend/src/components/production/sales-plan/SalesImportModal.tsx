@@ -1,0 +1,337 @@
+'use client'
+
+import { useState } from 'react'
+import { Button, Form, Input, InputNumber, Modal, Radio, Select, Space, Table, Upload, type TableColumnsType } from 'antd'
+import { DownloadOutlined, FileExcelOutlined } from '@ant-design/icons'
+import { useQuery } from '@tanstack/react-query'
+import { StatusBadge } from '@/components/ui'
+import { useAppError } from '@/components/common/AppErrorProvider'
+import type { components } from '@/types/generated/schema'
+import { queryKeys } from '@/lib/query/keys'
+import { fetchProductCatalog } from '@/lib/api/client/production'
+import { PRODUCT_STANDARD, productionStatusMeta } from '@/lib/production/status-map'
+import { createStockSnapshot, importSalesImport, previewSalesImport, undoSalesImport } from '@/actions/production'
+import type { SalesImportKind } from '@/lib/api/server/production'
+
+type Schemas = components['schemas']
+type PreviewRow = Record<string, unknown>
+
+type PreviewState = {
+  total: number
+  valid: number
+  errors: Schemas['ImportErrorRow'][]
+  records: PreviewRow[]
+}
+
+const KIND_OPTIONS: { value: SalesImportKind; label: string }[] = [
+  { value: 'shipments', label: '发货单导入' },
+  { value: 'invoices', label: '开票记录导入' },
+  { value: 'stock-snapshots', label: '结账库存导入' },
+]
+
+const KIND_HINT: Record<SalesImportKind, string> = {
+  shipments: '列：发货单号 / 客户 / 品名 / 标准 / 数量 / 单位(T 或 KG) / 发货日期 / 批号',
+  invoices: '列：发票号 / 客户 / 品名 / 标准 / 数量 / 单位(T 或 KG) / 开票日期',
+  'stock-snapshots': '列：计划月份(YYYY-MM) / 品名 / 标准 / 结账库存 / 单位(T 或 KG) / 备注',
+}
+
+function formatKg(value: unknown): string {
+  if (value === null || value === undefined) return '—'
+  return Number(value).toLocaleString('zh-CN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })
+}
+
+function previewColumns(kind: SalesImportKind): TableColumnsType<PreviewRow> {
+  const base: TableColumnsType<PreviewRow> = [
+    { title: '行号', dataIndex: 'row_num', width: 60, align: 'center' },
+  ]
+  if (kind === 'shipments') {
+    return [
+      ...base,
+      { title: '发货单号', dataIndex: 'shipment_no', width: 120 },
+      { title: '客户', dataIndex: 'customer_name', width: 140 },
+      { title: '品名', dataIndex: 'product_name', width: 140 },
+      { title: '标准', dataIndex: 'standard', width: 100 },
+      { title: '数量', dataIndex: 'quantity', width: 90, align: 'right' },
+      { title: '单位', dataIndex: 'unit', width: 60 },
+      { title: '折算 KG', dataIndex: 'shipped_qty_kg', width: 110, align: 'right', render: (_, r) => formatKg(r.shipped_qty_kg) },
+      { title: '发货日期', dataIndex: 'shipped_date', width: 110 },
+      { title: '批号', dataIndex: 'batch_no', width: 100 },
+    ]
+  }
+  if (kind === 'invoices') {
+    return [
+      ...base,
+      { title: '发票号', dataIndex: 'invoice_no', width: 120 },
+      { title: '客户', dataIndex: 'customer_name', width: 140 },
+      { title: '品名', dataIndex: 'product_name', width: 140 },
+      { title: '标准', dataIndex: 'standard', width: 100 },
+      { title: '数量', dataIndex: 'quantity', width: 90, align: 'right' },
+      { title: '单位', dataIndex: 'unit', width: 60 },
+      { title: '折算 KG', dataIndex: 'invoiced_qty_kg', width: 110, align: 'right', render: (_, r) => formatKg(r.invoiced_qty_kg) },
+      { title: '开票日期', dataIndex: 'invoice_date', width: 110 },
+    ]
+  }
+  return [
+    ...base,
+    { title: '计划月份', dataIndex: 'plan_month', width: 100 },
+    { title: '品名', dataIndex: 'product_name', width: 140 },
+    { title: '标准', dataIndex: 'standard', width: 100 },
+    { title: '数量', dataIndex: 'quantity', width: 90, align: 'right' },
+    { title: '单位', dataIndex: 'unit', width: 60 },
+    { title: '折算 KG', dataIndex: 'closing_stock_kg', width: 110, align: 'right', render: (_, r) => formatKg(r.closing_stock_kg) },
+    { title: '备注', dataIndex: 'remark', width: 120 },
+  ]
+}
+
+export interface SalesImportModalProps {
+  open: boolean
+  planId: string
+  planMonth?: string
+  canDownloadTemplate: boolean
+  onCancel: () => void
+  onChanged: () => void | Promise<void>
+}
+
+/** 销售导入弹窗：发货单 / 开票 / 结账库存（模板下载 → 预览 → 确认导入 → 撤销）。 */
+export function SalesImportModal({
+  open,
+  planId,
+  planMonth,
+  canDownloadTemplate,
+  onCancel,
+  onChanged,
+}: SalesImportModalProps) {
+  const { message } = useAppError()
+  const [kind, setKind] = useState<SalesImportKind>('shipments')
+  const [preview, setPreview] = useState<PreviewState | null>(null)
+  const [importFile, setImportFile] = useState<File | null>(null)
+  const [previewing, setPreviewing] = useState(false)
+  const [importing, setImporting] = useState(false)
+  const [undoBatchId, setUndoBatchId] = useState<string | null>(null)
+  const [manualForm] = Form.useForm()
+
+  const { data: products = [] } = useQuery({
+    queryKey: queryKeys.planMasterProducts,
+    queryFn: () => fetchProductCatalog().then((res) => res.items),
+    enabled: open && kind === 'stock-snapshots',
+  })
+
+  const handleKindChange = (value: SalesImportKind) => {
+    setKind(value)
+    setPreview(null)
+    setImportFile(null)
+  }
+
+  const handleClose = () => {
+    setKind('shipments')
+    setPreview(null)
+    setImportFile(null)
+    manualForm.resetFields()
+    onCancel()
+  }
+
+  const handlePreview = async (file: File) => {
+    setImportFile(file)
+    setPreview(null)
+    setPreviewing(true)
+    try {
+      const formData = new FormData()
+      formData.append('file', file)
+      const response = await previewSalesImport(kind, formData)
+      if (response.code === 200) {
+        const data = response.data as unknown as {
+          total_count: number
+          valid_count: number
+          errors: Schemas['ImportErrorRow'][]
+          records: PreviewRow[]
+        }
+        setPreview({
+          total: data.total_count,
+          valid: data.valid_count,
+          errors: data.errors ?? [],
+          records: data.records ?? [],
+        })
+      } else {
+        message.error(response.message || '预览失败')
+      }
+    } catch (error) {
+      message.error(error instanceof Error ? error.message : '预览失败')
+    } finally {
+      setPreviewing(false)
+    }
+    return false
+  }
+
+  const handleConfirmImport = async () => {
+    if (!importFile) return
+    setImporting(true)
+    try {
+      const formData = new FormData()
+      formData.append('file', importFile)
+      const response = await importSalesImport(planId, kind, formData)
+      if (response.code === 200) {
+        const data = response.data as unknown as Schemas['SalesImportResultResponse']
+        message.success(`成功导入 ${data?.imported ?? 0} 条`)
+        setUndoBatchId(data?.import_batch_id ?? null)
+        setPreview(null)
+        setImportFile(null)
+        await onChanged()
+      } else {
+        message.error(response.message || '导入失败')
+      }
+    } catch (error) {
+      message.error(error instanceof Error ? error.message : '导入失败')
+    } finally {
+      setImporting(false)
+    }
+  }
+
+  const handleUndo = async () => {
+    if (!undoBatchId) return
+    try {
+      const response = await undoSalesImport(planId, undoBatchId)
+      if (response.code === 200) {
+        message.success('已撤销本次导入')
+        setUndoBatchId(null)
+        await onChanged()
+      } else {
+        message.error(response.message || '撤销失败')
+      }
+    } catch (error) {
+      message.error(error instanceof Error ? error.message : '撤销失败')
+    }
+  }
+
+  const handleManualAdd = async () => {
+    if (!planMonth) return
+    const values = await manualForm.validateFields()
+    try {
+      const response = await createStockSnapshot(planId, {
+        plan_month: planMonth,
+        product_id: values.product_id,
+        closing_stock_kg: String(values.closing_stock_kg),
+        remark: values.remark || null,
+      })
+      if (response.code === 200) {
+        message.success('结账库存已保存')
+        manualForm.resetFields()
+        await onChanged()
+      } else {
+        message.error(response.message || '保存失败')
+      }
+    } catch (error) {
+      message.error(error instanceof Error ? error.message : '保存失败')
+    }
+  }
+
+  return (
+    <Modal
+      title="销售导入"
+      open={open}
+      onCancel={handleClose}
+      width={960}
+      footer={
+        <Space>
+          {undoBatchId && (
+            <Button onClick={() => void handleUndo()}>撤销本次导入</Button>
+          )}
+          <Button onClick={handleClose}>关闭</Button>
+          <Button type="primary" loading={importing} disabled={!preview || preview.errors.length > 0} onClick={() => void handleConfirmImport()}>
+            确认导入 {preview?.valid ?? 0} 条
+          </Button>
+        </Space>
+      }
+    >
+      <div className="flex flex-col gap-3">
+        <div className="flex flex-wrap items-center gap-3">
+          <Radio.Group
+            optionType="button"
+            value={kind}
+            options={KIND_OPTIONS}
+            onChange={(e) => handleKindChange(e.target.value as SalesImportKind)}
+          />
+          {canDownloadTemplate && (
+            <Button
+              size="small"
+              icon={<DownloadOutlined />}
+              onClick={() => window.open(`/api/v1/production/sales-imports/templates/${kind}`)}
+            >
+              下载模板
+            </Button>
+          )}
+        </div>
+        <div className="rounded-[6px] bg-[var(--surface-sunken)] p-3 text-[12px] text-[var(--text-secondary)]">
+          <div>模板列：{KIND_HINT[kind]}</div>
+          <div>单位 T 自动乘以 1000 换算为 KG 存储（1 吨 = 1000KG），全表统一 KG 两位小数；导入条数须与模板一致。</div>
+        </div>
+        <Upload
+          accept=".csv,.xlsx"
+          showUploadList={false}
+          beforeUpload={handlePreview}
+          disabled={previewing}
+        >
+          <Button icon={<FileExcelOutlined />} loading={previewing}>
+            选择文件（CSV 或 XLSX）
+          </Button>
+        </Upload>
+        {preview && (
+          <div className="rounded border p-3">
+            <div className="mb-2 flex items-center gap-2">
+              <span className="font-medium">预览结果</span>
+              <StatusBadge tone="success">可导入 {preview.valid} 条</StatusBadge>
+              <span className="text-[12px] text-[var(--text-tertiary)]">共 {preview.total} 行</span>
+              {preview.errors.length > 0 && (
+                <StatusBadge tone="error">错误 {preview.errors.length} 行（须修正后再导入）</StatusBadge>
+              )}
+            </div>
+            <Table<PreviewRow>
+              rowKey="row_num"
+              size="small"
+              columns={previewColumns(kind)}
+              dataSource={preview.records}
+              pagination={false}
+              scroll={{ x: 900, y: 260 }}
+            />
+            {preview.errors.length > 0 && (
+              <div className="mt-2 max-h-32 overflow-y-auto rounded border border-[var(--ant-color-error-border)] bg-[var(--ant-color-error-bg)] p-2 text-[12px] text-[var(--ant-color-error)]">
+                {preview.errors.map((item) => (
+                  <div key={item.row_num}>
+                    第 {item.row_num} 行：{item.message}
+                  </div>
+                ))}
+              </div>
+            )}
+          </div>
+        )}
+        {kind === 'stock-snapshots' && planMonth && (
+          <div className="rounded border p-3">
+            <div className="mb-2 text-[13px] font-medium">手工录入结账库存（{planMonth}）</div>
+            <Form form={manualForm} layout="inline" className="flex flex-wrap gap-2">
+              <Form.Item name="product_id" rules={[{ required: true, message: '请选择产品' }]}>
+                <Select
+                  showSearch
+                  optionFilterProp="label"
+                  style={{ width: 220 }}
+                  placeholder="产品（品名 + 标准）"
+                  options={products.map((item) => ({
+                    value: item.id,
+                    label: `${item.name} · ${productionStatusMeta(PRODUCT_STANDARD, item.standard).label}`,
+                  }))}
+                />
+              </Form.Item>
+              <Form.Item name="closing_stock_kg" rules={[{ required: true, message: '请输入数量' }]}>
+                <InputNumber min={0} precision={2} addonAfter="KG" placeholder="结账库存" style={{ width: 170 }} />
+              </Form.Item>
+              <Form.Item name="remark">
+                <Input placeholder="备注（选填）" style={{ width: 170 }} />
+              </Form.Item>
+              <Form.Item>
+                <Button onClick={() => void handleManualAdd()}>保存</Button>
+              </Form.Item>
+            </Form>
+          </div>
+        )}
+      </div>
+    </Modal>
+  )
+}

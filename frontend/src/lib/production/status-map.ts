@@ -197,6 +197,19 @@ export const SALES_BLANK_STATUS = defineStatusMap({
   not_applicable: { label: '不适用', tone: 'neutral' },
 })
 
+/** 销售缺口状态（resolved 仅缺口消除自动写入，不可人工改写） */
+export const SALES_GAP_STATUS = defineStatusMap({
+  open: { label: '待推送', tone: 'warning' },
+  pushed: { label: '已推送', tone: 'info' },
+  resolved: { label: '已消除', tone: 'success' },
+})
+
+/** 结账库存快照来源 */
+export const STOCK_SNAPSHOT_SOURCE = defineStatusMap({
+  manual: { label: '手工', tone: 'neutral' },
+  import: { label: '导入', tone: 'info' },
+})
+
 /**
  * 按业务状态值取元信息（含未知值兜底）。
  *

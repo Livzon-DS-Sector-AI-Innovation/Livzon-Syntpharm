@@ -676,3 +676,118 @@ export async function changeSalesDelivery(
     headers,
   })
 }
+
+// ============ Sales Linkage & Imports (M3) ============
+
+export type SalesImportKind = 'shipments' | 'invoices' | 'stock-snapshots'
+
+export async function getSalesGaps(
+  params: { plan_id?: string; plan_month?: string; status?: string },
+  headers: Record<string, string>,
+) {
+  const searchParams = new URLSearchParams()
+  if (params.plan_id) searchParams.set('plan_id', params.plan_id)
+  if (params.plan_month) searchParams.set('plan_month', params.plan_month)
+  if (params.status) searchParams.set('status', params.status)
+  const queryString = searchParams.toString()
+  const endpoint = `/api/v1/production/sales-gaps${queryString ? `?${queryString}` : ''}`
+  return apiFetch(`${getApiBaseUrl()}${endpoint}`, { headers })
+}
+
+export async function pushSalesGap(gapId: string, headers: Record<string, string>) {
+  return apiFetch(`${getApiBaseUrl()}/api/v1/production/sales-gaps/${gapId}/push`, {
+    method: 'POST',
+    headers,
+  })
+}
+
+export async function listStockSnapshots(
+  params: { plan_month?: string; product_id?: string; page?: number; page_size?: number },
+  headers: Record<string, string>,
+) {
+  const searchParams = new URLSearchParams()
+  if (params.plan_month) searchParams.set('plan_month', params.plan_month)
+  if (params.product_id) searchParams.set('product_id', params.product_id)
+  if (params.page) searchParams.set('page', String(params.page))
+  if (params.page_size) searchParams.set('page_size', String(params.page_size))
+  const queryString = searchParams.toString()
+  const endpoint = `/api/v1/production/stock-snapshots${queryString ? `?${queryString}` : ''}`
+  return apiFetch(`${getApiBaseUrl()}${endpoint}`, { headers })
+}
+
+export async function createStockSnapshot(
+  data: SalesSchemas['StockSnapshotCreate'],
+  headers: Record<string, string>,
+) {
+  return apiFetch(`${getApiBaseUrl()}/api/v1/production/stock-snapshots`, {
+    method: 'POST',
+    body: JSON.stringify(data),
+    headers,
+  })
+}
+
+export async function previewSalesImport(
+  kind: SalesImportKind,
+  formData: FormData,
+  headers: Record<string, string>,
+) {
+  const { 'Content-Type': _, ...restHeaders } = headers
+  return apiFetch(`${getApiBaseUrl()}/api/v1/production/sales-imports/${kind}/preview`, {
+    method: 'POST',
+    body: formData,
+    headers: restHeaders,
+  })
+}
+
+export async function importSalesImport(
+  kind: SalesImportKind,
+  formData: FormData,
+  headers: Record<string, string>,
+) {
+  const { 'Content-Type': _, ...restHeaders } = headers
+  return apiFetch(`${getApiBaseUrl()}/api/v1/production/sales-imports/${kind}/import`, {
+    method: 'POST',
+    body: formData,
+    headers: restHeaders,
+  })
+}
+
+export async function undoSalesImport(batchId: string, headers: Record<string, string>) {
+  return apiFetch(`${getApiBaseUrl()}/api/v1/production/sales-imports/${batchId}`, {
+    method: 'DELETE',
+    headers,
+  })
+}
+
+export async function getPlanAccuracy(
+  params: { plan_month?: string },
+  headers: Record<string, string>,
+) {
+  const searchParams = new URLSearchParams()
+  if (params.plan_month) searchParams.set('plan_month', params.plan_month)
+  const queryString = searchParams.toString()
+  const endpoint = `/api/v1/production/analytics/plan-accuracy${queryString ? `?${queryString}` : ''}`
+  return apiFetch(`${getApiBaseUrl()}${endpoint}`, { headers })
+}
+
+export async function getCustomerStructure(
+  params: { plan_month?: string },
+  headers: Record<string, string>,
+) {
+  const searchParams = new URLSearchParams()
+  if (params.plan_month) searchParams.set('plan_month', params.plan_month)
+  const queryString = searchParams.toString()
+  const endpoint = `/api/v1/production/analytics/customer-structure${queryString ? `?${queryString}` : ''}`
+  return apiFetch(`${getApiBaseUrl()}${endpoint}`, { headers })
+}
+
+export async function getCapacityUtilization(
+  params: { plan_month?: string },
+  headers: Record<string, string>,
+) {
+  const searchParams = new URLSearchParams()
+  if (params.plan_month) searchParams.set('plan_month', params.plan_month)
+  const queryString = searchParams.toString()
+  const endpoint = `/api/v1/production/analytics/capacity-utilization${queryString ? `?${queryString}` : ''}`
+  return apiFetch(`${getApiBaseUrl()}${endpoint}`, { headers })
+}
