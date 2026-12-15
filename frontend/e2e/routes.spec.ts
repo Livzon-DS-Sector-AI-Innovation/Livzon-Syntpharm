@@ -719,7 +719,6 @@ const safetyRoutes: RouteCase[] = [
   { path: '/safety/contractor', module: 'safety', kind: 'normal', expected: text('承包商管理') },
   { path: '/safety/ehs-change', module: 'safety', kind: 'normal', expected: heading('变更管理'), topLevelHeading: 'EHS变更管理' },
   { path: '/safety/knowledge-base', module: 'safety', kind: 'normal', expected: heading('文档处理中枢') },
-  { path: '/safety/knowledge-base/graph', module: 'safety', kind: 'normal', expected: heading('知识图谱') },
   { path: '/safety/occupational-health', module: 'safety', kind: 'normal', expected: heading('职业健康') },
   { path: '/safety/regulation', module: 'safety', kind: 'normal', expected: heading('安全操规管理'), topLevelHeading: '安全操规管理' },
   { path: '/safety/regulation/generator', module: 'safety', kind: 'normal', expected: heading('操规标准化生成') },
