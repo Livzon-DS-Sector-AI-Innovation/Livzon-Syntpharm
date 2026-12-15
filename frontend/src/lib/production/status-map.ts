@@ -30,12 +30,63 @@ export const BATCH_STATUS = defineStatusMap({
   cancelled: { label: '已取消', tone: 'neutral' },
 })
 
-/** 生产计划状态（原 `PLAN_STATUS_OPTIONS`） */
+/** 生产计划状态（M1 扩到 8 态：submit → review → approve，批准即锁定） */
 export const PLAN_STATUS = defineStatusMap({
   draft: { label: '草稿', tone: 'neutral' },
+  submitted: { label: '已提交', tone: 'info' },
+  reviewed: { label: '已审核', tone: 'warning' },
   approved: { label: '已批准', tone: 'success' },
   executing: { label: '执行中', tone: 'info' },
   completed: { label: '已完成', tone: 'success' },
+  cancelled: { label: '已取消', tone: 'neutral' },
+  superseded: { label: '已替代', tone: 'neutral' },
+})
+
+/** 计划性质（6 值）：仅 mass_production 计入销售达成与下限校验 */
+export const PLAN_NATURE = defineStatusMap({
+  formal: { label: '正式', tone: 'neutral' },
+  mass_production: { label: '量产', tone: 'success' },
+  trial: { label: '试制', tone: 'info' },
+  rd_sample: { label: '研发送样', tone: 'info' },
+  contract_processing: { label: '代加工', tone: 'warning' },
+  outsourced: { label: '委外', tone: 'warning' },
+})
+
+/** 零计划状态（全月 0 批的行必填） */
+export const PLAN_ZERO_STATUS = defineStatusMap({
+  no_demand: { label: '无需求', tone: 'neutral' },
+  stopped: { label: '停产', tone: 'neutral' },
+  to_schedule: { label: '待排产', tone: 'warning' },
+  maintenance: { label: '检修', tone: 'info' },
+})
+
+/** 占产事件类型（4 类，占产不计产量） */
+export const PLAN_EVENT_TYPE = defineStatusMap({
+  cleaning: { label: '清场换批', tone: 'info' },
+  validation: { label: '验证与确认', tone: 'warning' },
+  maintenance: { label: '检修与设备更换', tone: 'info' },
+  external: { label: '外部占用', tone: 'neutral' },
+})
+
+/** 周期口径 */
+export const PLAN_PERIOD_TYPE = defineStatusMap({
+  natural_month: { label: '自然月', tone: 'neutral' },
+  rolling_window: { label: '滚动窗口', tone: 'info' },
+})
+
+/** 欠产原因（与下调成品计划量原因同 4 值，禁「其他」） */
+export const SHORTAGE_REASON = defineStatusMap({
+  equipment_failure: { label: '设备故障', tone: 'warning' },
+  material_shortage: { label: '物料未到', tone: 'warning' },
+  staff_shortage: { label: '人员不足', tone: 'warning' },
+  validation_occupied: { label: '验证占产', tone: 'info' },
+})
+
+/** 委外登记状态 */
+export const PLAN_OUTSOURCE_STATUS = defineStatusMap({
+  sent: { label: '已发出', tone: 'info' },
+  partial: { label: '部分回货', tone: 'warning' },
+  closed: { label: '已核销', tone: 'success' },
 })
 
 /** 工艺规程状态（原 `PROCESS_SPEC_STATUS_OPTIONS`） */

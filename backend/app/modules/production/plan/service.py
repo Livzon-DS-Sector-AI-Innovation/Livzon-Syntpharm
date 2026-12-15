@@ -301,8 +301,12 @@ class PlanService:
                 cell = PlanCell(line_id=line_id, plan_date=item.plan_date)
                 self.session.add(cell)
             cell.batch_count = item.batch_count
-            cell.note = item.note
-            cell.shortage_reason = str(item.shortage_reason) if item.shortage_reason else None
+            # 部分更新：只改调用方显式传入的字段，避免保存批数时把备注/欠产原因清空
+            provided = item.model_fields_set
+            if "note" in provided:
+                cell.note = item.note
+            if "shortage_reason" in provided:
+                cell.shortage_reason = str(item.shortage_reason) if item.shortage_reason else None
             cells.append(cell)
         await self.session.flush()
         for cell in cells:

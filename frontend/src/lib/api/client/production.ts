@@ -67,3 +67,43 @@ export function fetchSalespeople(params?: { keyword?: string }) {
 export function fetchStepBatchSizes(params?: { workshop_id?: string; step_id?: string }) {
   return fetchMasterList<Schemas['StepBatchSizeResponse']>('/batch-sizes', { ...params, page_size: 200 })
 }
+
+// ── 生产计划矩阵（M1，浏览器只读）──────────────────────────────────────
+
+const PLAN_BASE = '/api/v1/production'
+
+export function fetchPlanHead(planId: string) {
+  return apiGet<Schemas['PlanHeadResponse']>(`${PLAN_BASE}/plans/${planId}`)
+}
+
+export function fetchPlanMatrix(planId: string, view = 'natural_month') {
+  return apiGet<Schemas['PlanMatrixResponse']>(`${PLAN_BASE}/plans/${planId}/matrix${buildQuery({ view })}`)
+}
+
+export function fetchPlanValidation(planId: string) {
+  return apiGet<Schemas['PlanValidationResponse']>(`${PLAN_BASE}/plans/${planId}/validation`)
+}
+
+export function fetchPlanStepSummary(planId: string, view = 'natural_month') {
+  return apiGet<Schemas['StepSummaryResponse']>(`${PLAN_BASE}/plans/${planId}/step-summary${buildQuery({ view })}`)
+}
+
+export function fetchPlanAchievement(planId: string, view = 'natural_month') {
+  return apiGet<Schemas['PlanAchievementResponse']>(`${PLAN_BASE}/plans/${planId}/achievement${buildQuery({ view })}`)
+}
+
+export function fetchPlanLines(planId: string) {
+  return apiGet<Schemas['PlanLineResponse'][]>(`${PLAN_BASE}/plans/${planId}/lines`)
+}
+
+export function fetchPlanEvents(lineId: string) {
+  return apiGet<Schemas['PlanEventResponse'][]>(`${PLAN_BASE}/lines/${lineId}/events`)
+}
+
+export function fetchPlanOutsource(lineId: string) {
+  return apiGet<Schemas['PlanOutsourceResponse'][]>(`${PLAN_BASE}/lines/${lineId}/outsource`)
+}
+
+export function fetchPlanChanges(planId: string) {
+  return apiGet<Schemas['PlanChangeResponse'][]>(`${PLAN_BASE}/plan-changes${buildQuery({ plan_id: planId })}`)
+}

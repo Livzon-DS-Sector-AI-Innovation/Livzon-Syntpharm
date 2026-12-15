@@ -79,6 +79,16 @@ export const queryKeys = {
     filters.length > 0 ? ['production-batches', ...filters] : ['production-batches'],
   productionPlans: (...filters: unknown[]): QueryKey =>
     filters.length > 0 ? ['production-plans', ...filters] : ['production-plans'],
+  // 生产 · 计划矩阵（M1）
+  planHead: (planId: string): QueryKey => ['plan-head', planId],
+  planMatrix: (planId: string, view = 'natural_month'): QueryKey => ['plan-matrix', planId, view],
+  planValidation: (planId: string): QueryKey => ['plan-validation', planId],
+  planStepSummary: (planId: string, view = 'natural_month'): QueryKey => ['plan-step-summary', planId, view],
+  planAchievement: (planId: string, view = 'natural_month'): QueryKey => ['plan-achievement', planId, view],
+  planLines: (planId: string): QueryKey => ['plan-lines', planId],
+  planEvents: (lineId: string): QueryKey => ['plan-events', lineId],
+  planOutsource: (lineId: string): QueryKey => ['plan-outsource', lineId],
+  planChanges: (planId: string): QueryKey => ['plan-changes', planId],
   productionProcessSpecs: (...params: unknown[]): QueryKey =>
     params.length > 0 ? ['production-process-specs', ...params] : ['production-process-specs'],
   materialBalance: (...params: unknown[]): QueryKey =>

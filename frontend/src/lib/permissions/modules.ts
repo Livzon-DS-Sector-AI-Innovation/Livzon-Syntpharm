@@ -96,6 +96,7 @@ export const SUBMENU_ACCESS_PERMS: Record<string, readonly PermissionCode[]> = {
   ops: [PERM.opsRead],
   'settings-menus': [PERM.opsRead],
   // 各模块「模块配置」入口（{module}-settings）由管理入口码守卫
+  plan: [PERM.plansRead],
   'production-settings': [PERM.productionAdmin],
   'equipment-settings': [PERM.equipmentAdmin],
   'safety-settings': [PERM.safetyAdmin],

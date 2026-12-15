@@ -409,3 +409,139 @@ export function saveStepBatchSize(id: string | null, payload: Schemas['StepBatch
 export function deleteStepBatchSize(id: string) {
   return writeMaster<Schemas['StepBatchSizeResponse']>('/batch-sizes', 'DELETE', id)
 }
+
+// ============ Production Plan Matrix Actions (M1) ============
+
+type PlanSchemas = components['schemas']
+const PLAN_BASE = '/api/v1/production'
+
+export async function submitPlan(planId: string, headers: Record<string, string>) {
+  return apiFetch(`${getApiBaseUrl()}${PLAN_BASE}/plans/${planId}/submit`, { method: 'POST', headers })
+}
+
+export async function reviewPlan(planId: string, headers: Record<string, string>) {
+  return apiFetch(`${getApiBaseUrl()}${PLAN_BASE}/plans/${planId}/review`, { method: 'POST', headers })
+}
+
+export async function approvePlan(planId: string, headers: Record<string, string>) {
+  return apiFetch(`${getApiBaseUrl()}${PLAN_BASE}/plans/${planId}/approve`, { method: 'POST', headers })
+}
+
+export async function createPlanLine(
+  planId: string,
+  data: PlanSchemas['PlanLineCreate'],
+  headers: Record<string, string>,
+) {
+  return apiFetch(`${getApiBaseUrl()}${PLAN_BASE}/plans/${planId}/lines`, {
+    method: 'POST',
+    body: JSON.stringify(data),
+    headers,
+  })
+}
+
+export async function updatePlanLine(
+  lineId: string,
+  data: PlanSchemas['PlanLineUpdate'],
+  headers: Record<string, string>,
+) {
+  return apiFetch(`${getApiBaseUrl()}${PLAN_BASE}/lines/${lineId}`, {
+    method: 'PUT',
+    body: JSON.stringify(data),
+    headers,
+  })
+}
+
+export async function deletePlanLine(lineId: string, headers: Record<string, string>) {
+  return apiFetch(`${getApiBaseUrl()}${PLAN_BASE}/lines/${lineId}`, { method: 'DELETE', headers })
+}
+
+export async function upsertPlanCells(
+  lineId: string,
+  data: PlanSchemas['PlanCellsUpsert'],
+  headers: Record<string, string>,
+) {
+  return apiFetch(`${getApiBaseUrl()}${PLAN_BASE}/lines/${lineId}/cells`, {
+    method: 'PUT',
+    body: JSON.stringify(data),
+    headers,
+  })
+}
+
+export async function upsertPlanActuals(
+  lineId: string,
+  data: PlanSchemas['PlanActualsUpsert'],
+  headers: Record<string, string>,
+) {
+  return apiFetch(`${getApiBaseUrl()}${PLAN_BASE}/lines/${lineId}/actuals`, {
+    method: 'POST',
+    body: JSON.stringify(data),
+    headers,
+  })
+}
+
+export async function createPlanEvent(
+  lineId: string,
+  data: PlanSchemas['PlanEventCreate'],
+  headers: Record<string, string>,
+) {
+  return apiFetch(`${getApiBaseUrl()}${PLAN_BASE}/lines/${lineId}/events`, {
+    method: 'POST',
+    body: JSON.stringify(data),
+    headers,
+  })
+}
+
+export async function updatePlanEvent(
+  eventId: string,
+  data: PlanSchemas['PlanEventUpdate'],
+  headers: Record<string, string>,
+) {
+  return apiFetch(`${getApiBaseUrl()}${PLAN_BASE}/plan-events/${eventId}`, {
+    method: 'PUT',
+    body: JSON.stringify(data),
+    headers,
+  })
+}
+
+export async function deletePlanEvent(eventId: string, headers: Record<string, string>) {
+  return apiFetch(`${getApiBaseUrl()}${PLAN_BASE}/plan-events/${eventId}`, { method: 'DELETE', headers })
+}
+
+export async function createPlanOutsource(
+  lineId: string,
+  data: PlanSchemas['PlanOutsourceCreate'],
+  headers: Record<string, string>,
+) {
+  return apiFetch(`${getApiBaseUrl()}${PLAN_BASE}/lines/${lineId}/outsource`, {
+    method: 'POST',
+    body: JSON.stringify(data),
+    headers,
+  })
+}
+
+export async function updatePlanOutsource(
+  recordId: string,
+  data: PlanSchemas['PlanOutsourceUpdate'],
+  headers: Record<string, string>,
+) {
+  return apiFetch(`${getApiBaseUrl()}${PLAN_BASE}/plan-outsource/${recordId}`, {
+    method: 'PUT',
+    body: JSON.stringify(data),
+    headers,
+  })
+}
+
+export async function createPlanChange(data: PlanSchemas['PlanChangeCreate'], headers: Record<string, string>) {
+  return apiFetch(`${getApiBaseUrl()}${PLAN_BASE}/plan-changes`, {
+    method: 'POST',
+    body: JSON.stringify(data),
+    headers,
+  })
+}
+
+export async function approvePlanChange(changeId: string, headers: Record<string, string>) {
+  return apiFetch(`${getApiBaseUrl()}${PLAN_BASE}/plan-changes/${changeId}/approve`, {
+    method: 'POST',
+    headers,
+  })
+}

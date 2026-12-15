@@ -66,6 +66,21 @@ import {
   deleteSalesperson as deleteSalespersonServer,
   saveStepBatchSize as saveStepBatchSizeServer,
   deleteStepBatchSize as deleteStepBatchSizeServer,
+  submitPlan as submitPlanServer,
+  reviewPlan as reviewPlanServer,
+  approvePlan as approvePlanServer,
+  createPlanLine as createPlanLineServer,
+  updatePlanLine as updatePlanLineServer,
+  deletePlanLine as deletePlanLineServer,
+  upsertPlanCells as upsertPlanCellsServer,
+  upsertPlanActuals as upsertPlanActualsServer,
+  createPlanEvent as createPlanEventServer,
+  updatePlanEvent as updatePlanEventServer,
+  deletePlanEvent as deletePlanEventServer,
+  createPlanOutsource as createPlanOutsourceServer,
+  updatePlanOutsource as updatePlanOutsourceServer,
+  createPlanChange as createPlanChangeServer,
+  approvePlanChange as approvePlanChangeServer,
 } from '@/lib/api/server/production'
 
 type Schemas = components['schemas']
@@ -387,5 +402,117 @@ export async function saveStepBatchSizeMaster(id: string | null, payload: Schema
 export async function deleteStepBatchSizeMaster(id: string) {
   const response = await deleteStepBatchSizeServer(id)
   revalidatePath(MASTER_SETTINGS_PATH)
+  return response
+}
+
+// ============ Production Plan Matrix Actions (M1) ============
+
+function revalidatePlan(planId?: string) {
+  revalidatePath('/production/plan')
+  if (planId) revalidatePath(`/production/plan/${planId}`)
+}
+
+export async function submitProductionPlan(planId: string) {
+  const authHeaders = await getAuthHeaders()
+  const response = await submitPlanServer(planId, authHeaders)
+  revalidatePlan(planId)
+  return response
+}
+
+export async function reviewProductionPlan(planId: string) {
+  const authHeaders = await getAuthHeaders()
+  const response = await reviewPlanServer(planId, authHeaders)
+  revalidatePlan(planId)
+  return response
+}
+
+export async function approveProductionPlan(planId: string) {
+  const authHeaders = await getAuthHeaders()
+  const response = await approvePlanServer(planId, authHeaders)
+  revalidatePlan(planId)
+  return response
+}
+
+export async function createPlanLine(planId: string, data: Schemas['PlanLineCreate']) {
+  const authHeaders = await getAuthHeaders()
+  const response = await createPlanLineServer(planId, data, authHeaders)
+  revalidatePlan(planId)
+  return response
+}
+
+export async function updatePlanLine(lineId: string, data: Schemas['PlanLineUpdate']) {
+  const authHeaders = await getAuthHeaders()
+  const response = await updatePlanLineServer(lineId, data, authHeaders)
+  revalidatePlan()
+  return response
+}
+
+export async function deletePlanLine(lineId: string) {
+  const authHeaders = await getAuthHeaders()
+  const response = await deletePlanLineServer(lineId, authHeaders)
+  revalidatePlan()
+  return response
+}
+
+export async function upsertPlanCells(lineId: string, data: Schemas['PlanCellsUpsert']) {
+  const authHeaders = await getAuthHeaders()
+  const response = await upsertPlanCellsServer(lineId, data, authHeaders)
+  revalidatePlan()
+  return response
+}
+
+export async function upsertPlanActuals(lineId: string, data: Schemas['PlanActualsUpsert']) {
+  const authHeaders = await getAuthHeaders()
+  const response = await upsertPlanActualsServer(lineId, data, authHeaders)
+  revalidatePlan()
+  return response
+}
+
+export async function createPlanEvent(lineId: string, data: Schemas['PlanEventCreate']) {
+  const authHeaders = await getAuthHeaders()
+  const response = await createPlanEventServer(lineId, data, authHeaders)
+  revalidatePlan()
+  return response
+}
+
+export async function updatePlanEvent(eventId: string, data: Schemas['PlanEventUpdate']) {
+  const authHeaders = await getAuthHeaders()
+  const response = await updatePlanEventServer(eventId, data, authHeaders)
+  revalidatePlan()
+  return response
+}
+
+export async function deletePlanEvent(eventId: string) {
+  const authHeaders = await getAuthHeaders()
+  const response = await deletePlanEventServer(eventId, authHeaders)
+  revalidatePlan()
+  return response
+}
+
+export async function createPlanOutsource(lineId: string, data: Schemas['PlanOutsourceCreate']) {
+  const authHeaders = await getAuthHeaders()
+  const response = await createPlanOutsourceServer(lineId, data, authHeaders)
+  revalidatePlan()
+  return response
+}
+
+export async function updatePlanOutsource(recordId: string, data: Schemas['PlanOutsourceUpdate']) {
+  const authHeaders = await getAuthHeaders()
+  const response = await updatePlanOutsourceServer(recordId, data, authHeaders)
+  revalidatePlan()
+  return response
+}
+
+export async function createPlanChange(data: Schemas['PlanChangeCreate']) {
+  const authHeaders = await getAuthHeaders()
+  const response = await createPlanChangeServer(data, authHeaders)
+  revalidatePlan(data.plan_id)
+  return response
+}
+
+export async function approvePlanChange(changeId: string) {
+  const authHeaders = await getAuthHeaders()
+  const response = await approvePlanChangeServer(changeId, authHeaders)
+  revalidatePlan()
   return response
 }
