@@ -30,6 +30,7 @@ from app.modules.research.safety_assessment.constants import (
     GRADE_UNKNOWN,
     REACTION_STATUS_LABELS,
 )
+from app.modules.research.safety_assessment.models import SaReportExport
 from app.modules.research.safety_assessment.service import files
 from app.modules.research.safety_assessment.service import overall as overall_service
 from app.modules.research.safety_assessment.service.report import _apply_table_layout
@@ -319,6 +320,22 @@ async def export_project_report(
     await files.store_object(object_key, content, DOCX_CT)
 
     file_name = f"{_safe_stem(data['project'].name)}-反应安全评估项目报告-{datetime.now().strftime('%Y%m%d')}.docx"
+    # 项目级报告同样留痕，页面按项目维度列出
+    await repo.create_report_export(
+        db,
+        SaReportExport(
+            scope="project",
+            project_id=project_id,
+            reaction_id=None,
+            step_name=None,
+            file_name=file_name,
+            object_key=object_key,
+            file_size=len(content),
+            template_name=None,
+            created_by=user_id,
+            updated_by=user_id,
+        ),
+    )
     logger.info(
         "safety assessment project report exported",
         extra={

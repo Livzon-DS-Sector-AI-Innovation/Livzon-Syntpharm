@@ -917,3 +917,33 @@ class RegulatoryBatchCheckRequest(BaseModel):
     """批量检查范围：不传 project_id 表示全库。"""
 
     project_id: uuid.UUID | None = None
+
+# ------------------------------------------------------------------ 报告导出记录
+class ReportExportItem(BaseModel):
+    """一次报告导出的记录。"""
+
+    model_config = _ORM
+
+    id: uuid.UUID
+    scope: str = "reaction"
+    project_id: uuid.UUID
+    reaction_id: uuid.UUID | None = None
+    step_name: str | None = None
+    file_name: str
+    object_key: str
+    file_size: int | None = None
+    template_name: str | None = None
+    created_at: datetime
+
+
+class ReportExportPage(BaseModel):
+    items: list[ReportExportItem] = Field(default_factory=list)
+    total: int = 0
+    page: int = 1
+    page_size: int = 20
+
+
+class SaReportExportPageApiResponse(BaseModel):
+    code: int = 200
+    message: str = "success"
+    data: ReportExportPage

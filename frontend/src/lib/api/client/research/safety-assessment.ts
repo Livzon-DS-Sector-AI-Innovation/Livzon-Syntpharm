@@ -3,6 +3,7 @@ import type {
   SaHazopGrid,
   SaOverviewResponse,
   SaReactionDetail,
+  SaReportExportPage,
   SaRegulatoryHitPage,
   SaRegulatoryList,
   SaSdsFile,
@@ -58,4 +59,21 @@ export async function fetchRegulatoryHits(
 /** 读取 HAZOP 网格（节点 + 偏差 + 三阶段） */
 export async function fetchHazopGrid(reactionId: string): Promise<SaHazopGrid> {
   return apiGet<SaHazopGrid>(`${API_BASE}/research/safety-assessment/reactions/${reactionId}/hazop`)
+}
+
+/** 历史导出报告（按反应或项目分页） */
+export async function fetchReportExports(params: {
+  projectId?: string
+  reactionId?: string
+  page?: number
+  pageSize?: number
+}): Promise<SaReportExportPage> {
+  const query = new URLSearchParams()
+  if (params.reactionId) query.set('reaction_id', params.reactionId)
+  else if (params.projectId) query.set('project_id', params.projectId)
+  query.set('page', String(params.page ?? 1))
+  query.set('page_size', String(params.pageSize ?? 20))
+  return apiGet<SaReportExportPage>(
+    `${API_BASE}/research/safety-assessment/reports/exports?${query.toString()}`,
+  )
 }

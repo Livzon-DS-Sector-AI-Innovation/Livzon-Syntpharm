@@ -638,3 +638,26 @@ export interface SaRegulatoryBatchResult {
   rows: SaRegulatoryBatchRow[]
   totals: Record<string, number>
 }
+
+/* ---------------------------------------------------------- 历史导出报告 */
+
+export interface SaReportExportItem {
+  id: string
+  /** reaction=单反应报告 / project=项目汇总报告 */
+  scope: string
+  project_id: string
+  reaction_id: string | null
+  step_name: string | null
+  file_name: string
+  object_key: string
+  file_size: number | null
+  template_name: string | null
+  created_at: string
+}
+
+export interface SaReportExportPage {
+  items: SaReportExportItem[]
+  total: number
+  page: number
+  page_size: number
+}

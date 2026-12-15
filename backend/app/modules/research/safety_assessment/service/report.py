@@ -49,6 +49,7 @@ from app.modules.research.safety_assessment.constants import (
     THERMAL_PARAM_LABELS,
     WASTE_LABELS,
 )
+from app.modules.research.safety_assessment.models import SaReportExport
 from app.modules.research.safety_assessment.schemas import ReportExportResponse, TemplateFileInfo
 from app.modules.research.safety_assessment.service import files, hazop_risk, report_zh
 from app.modules.research.safety_assessment.service import overall as overall_service
@@ -1192,9 +1193,25 @@ async def export_report(db: AsyncSession, reaction_id: uuid.UUID, user_id: uuid.
 
     object_key = f"{REPORT_KEY_PREFIX}/{reaction_id}/{uuid.uuid4().hex}.docx"
     await files.store_object(object_key, content, DOCX_CT)
-
     stem = _safe_file_stem(f"{context['project_name']}-{context['step_name']}-反应安全评估报告")
     file_name = f"{stem}-{datetime.now().strftime('%Y%m%d')}.docx"
+
+    # 留一条导出记录：导出完还能在页面回看/再下载（文件留在 MinIO，记录软删）
+    await repo.create_report_export(
+        db,
+        SaReportExport(
+            scope="reaction",
+            project_id=reaction.project_id,
+            reaction_id=reaction_id,
+            step_name=reaction.step_name,
+            file_name=file_name,
+            object_key=object_key,
+            file_size=len(content),
+            template_name=getattr(template, "file_name", None),
+            created_by=user_id,
+            updated_by=user_id,
+        ),
+    )
     logger.info(
         "safety assessment report exported",
         extra={

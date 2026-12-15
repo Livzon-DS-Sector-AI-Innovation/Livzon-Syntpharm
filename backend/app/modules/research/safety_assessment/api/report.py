@@ -6,12 +6,14 @@ import logging
 import uuid
 from urllib.parse import quote
 
-from fastapi import APIRouter, Depends, File, UploadFile
+from fastapi import APIRouter, Depends, File, Query, UploadFile
 from fastapi.responses import Response
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.database import get_db
 from app.core.deps import PermissionContext, RequiredUser, require_permission
+from app.core.exceptions import AppException
+from app.modules.research.safety_assessment import repository as repo
 from app.modules.research.safety_assessment import schemas
 from app.modules.research.safety_assessment.service import report as report_service
 
@@ -21,6 +23,8 @@ router = APIRouter()
 
 _PERM_EXPORT = "research:safety-assessment:export"
 _PERM_TEMPLATE = "research:safety-assessment:template"
+_PERM_READ = "research:safety-assessment:read"
+_PERM_UPDATE = "research:safety-assessment:update"
 
 
 @router.post(
@@ -110,3 +114,48 @@ async def delete_report_template_api(
 
 
 __all__ = ["router"]
+
+@router.get(
+    "/reports/exports",
+    response_model=schemas.SaReportExportPageApiResponse,
+    summary="历史导出报告列表（按反应或项目）",
+)
+async def list_report_exports_api(
+    current_user: RequiredUser,
+    ctx: PermissionContext = Depends(require_permission(_PERM_READ)),
+    project_id: uuid.UUID | None = Query(default=None),
+    reaction_id: uuid.UUID | None = Query(default=None),
+    page: int = Query(default=1, ge=1),
+    page_size: int = Query(default=20, ge=1, le=100),
+    db: AsyncSession = Depends(get_db),
+) -> schemas.SaReportExportPageApiResponse:
+    rows, total = await repo.list_report_exports(
+        db, project_id=project_id, reaction_id=reaction_id, page=page, page_size=page_size
+    )
+    return schemas.SaReportExportPageApiResponse(
+        data=schemas.ReportExportPage(
+            items=[schemas.ReportExportItem.model_validate(row) for row in rows],
+            total=total,
+            page=page,
+            page_size=page_size,
+        )
+    )
+
+
+@router.delete(
+    "/reports/exports/{export_id}",
+    summary="删除一条导出记录（软删，文件保留）",
+)
+async def delete_report_export_api(
+    export_id: uuid.UUID,
+    current_user: RequiredUser,
+    ctx: PermissionContext = Depends(require_permission(_PERM_UPDATE)),
+    db: AsyncSession = Depends(get_db),
+) -> dict[str, bool]:
+    row = await repo.get_report_export(db, export_id)
+    if row is None:
+        raise AppException(status_code=404, message="导出记录不存在")
+    row.is_deleted = True
+    row.updated_by = current_user.id
+    await db.commit()
+    return {"deleted": True}

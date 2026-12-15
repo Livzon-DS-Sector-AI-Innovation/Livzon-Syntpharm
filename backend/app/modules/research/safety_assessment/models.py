@@ -409,3 +409,29 @@ class SaHazopJob(BaseModel):
     done: Mapped[int] = mapped_column(Integer, default=0, comment="已生成偏差数")
     error: Mapped[str | None] = mapped_column(Text, nullable=True, comment="失败原因")
     finished_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True, comment="完成时间")
+
+class SaReportExport(BaseModel):
+    """报告导出记录：每导出一次留一条，供页面回看与再次下载。
+
+    导出文件本身存 MinIO，这里只记元数据。删除记录是软删，文件保留，
+    避免"点错删除"之后连文件也找不回来。
+    """
+
+    __tablename__ = "sa_report_exports"
+    __table_args__ = (
+        Index("ix_sa_report_exports_project", "project_id"),
+        Index("ix_sa_report_exports_reaction", "reaction_id"),
+        {"schema": SCHEMA},
+    )
+
+    #: reaction=单反应报告 / project=项目汇总报告
+    scope: Mapped[str] = mapped_column(String(20), default="reaction", comment="reaction/project")
+    project_id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), comment="所属项目")
+    reaction_id: Mapped[uuid.UUID | None] = mapped_column(
+        UUID(as_uuid=True), nullable=True, comment="单反应报告才有"
+    )
+    step_name: Mapped[str | None] = mapped_column(String(200), nullable=True, comment="反应步骤名（便于辨认）")
+    file_name: Mapped[str] = mapped_column(String(500), comment="下载时使用的文件名")
+    object_key: Mapped[str] = mapped_column(String(500), comment="MinIO 对象键")
+    file_size: Mapped[int | None] = mapped_column(Integer, nullable=True, comment="字节数")
+    template_name: Mapped[str | None] = mapped_column(String(200), nullable=True, comment="导出所用母本")

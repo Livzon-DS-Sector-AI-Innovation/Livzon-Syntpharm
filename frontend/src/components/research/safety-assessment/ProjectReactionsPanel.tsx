@@ -19,8 +19,9 @@ import {
   Typography,
 } from 'antd'
 import type { ColumnsType } from 'antd/es/table'
-import { DeleteOutlined, FileWordOutlined, PlusOutlined, ReloadOutlined } from '@ant-design/icons'
+import { DeleteOutlined, FileWordOutlined, HistoryOutlined, PlusOutlined, ReloadOutlined } from '@ant-design/icons'
 
+import { ReportHistoryDrawer } from './ReportHistoryDrawer'
 import { createReactionAction, exportProjectReportAction, deleteReactionAction } from '@/actions/research/safety-assessment'
 import {
   SA_GRADE_LABELS,
@@ -58,6 +59,7 @@ interface ReactionFormValues {
  */
 export function ProjectReactionsPanel({ project, reactions, canCreate, canDelete }: ProjectReactionsPanelProps) {
   const [exporting, setExporting] = useState(false)
+  const [historyOpen, setHistoryOpen] = useState(false)
 
   /** 导出项目报告：后端生成 docx，浏览器经附件代理下载 */
   async function handleExportProject() {
@@ -204,6 +206,9 @@ export function ProjectReactionsPanel({ project, reactions, canCreate, canDelete
           <Button icon={<FileWordOutlined />} loading={exporting} onClick={handleExportProject}>
             导出项目报告
           </Button>
+          <Button icon={<HistoryOutlined />} onClick={() => setHistoryOpen(true)}>
+            历史报告
+          </Button>
           {canCreate && (
             <Button type="primary" icon={<PlusOutlined />} onClick={openCreateDialog}>
               添加反应
@@ -284,6 +289,14 @@ export function ProjectReactionsPanel({ project, reactions, canCreate, canDelete
           </Form.Item>
         </Form>
       </Modal>
+      <ReportHistoryDrawer
+        open={historyOpen}
+        onClose={() => setHistoryOpen(false)}
+        scope="project"
+        targetId={project.id}
+        title="历史项目报告"
+        canDelete={canDelete}
+      />
     </div>
   )
 }

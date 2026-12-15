@@ -377,3 +377,8 @@ export async function checkSaRegulatoryBatch(projectId?: string | null): Promise
     body: JSON.stringify({ project_id: projectId ?? null }),
   })
 }
+
+/** 删除一条导出记录（软删，文件保留） */
+export async function deleteSaReportExport(exportId: string): Promise<{ deleted: boolean }> {
+  return apiFetchData<{ deleted: boolean }>(saUrl(`/reports/exports/${exportId}`), { method: 'DELETE' })
+}

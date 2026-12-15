@@ -12,6 +12,7 @@ import {
   draftSaReportProse,
   importSaRegulatoryList,
   deleteSaRegulatoryList,
+  deleteSaReportExport,
   toggleSaRegulatoryList,
   checkSaRegulatoryBatch,
   exportProjectReport,
@@ -482,5 +483,15 @@ export async function runRegulatoryBatchAction(
     return { ok: true, result }
   } catch (error) {
     return { ok: false, message: toMessage(error, '批量检查失败') }
+  }
+}
+
+/** 删除一条历史导出记录 */
+export async function deleteReportExportAction(exportId: string): Promise<SaVoidResult> {
+  try {
+    await deleteSaReportExport(exportId)
+    return { ok: true, message: '已删除记录（文件保留，可联系管理员恢复）' }
+  } catch (error) {
+    return { ok: false, message: toMessage(error, '删除失败') }
   }
 }

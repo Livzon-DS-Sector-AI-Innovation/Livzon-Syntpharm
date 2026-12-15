@@ -424,3 +424,45 @@ async def list_sds_by_cas_batch(db: AsyncSession, cas_list: Sequence[str]) -> Se
         return []
     stmt = select(SaSdsFile).where(SaSdsFile.cas_number.in_(normalized), _alive(SaSdsFile))
     return (await db.execute(stmt)).scalars().all()
+
+
+async def create_report_export(db: AsyncSession, row: Any) -> Any:
+    """写入一条报告导出记录。"""
+    db.add(row)
+    await db.flush()
+    return row
+
+
+async def list_report_exports(
+    db: AsyncSession,
+    *,
+    project_id: uuid.UUID | None = None,
+    reaction_id: uuid.UUID | None = None,
+    page: int = 1,
+    page_size: int = 20,
+) -> tuple[Sequence[Any], int]:
+    """导出记录分页：按反应或按项目过滤，新的在前。"""
+    from app.modules.research.safety_assessment.models import SaReportExport
+
+    stmt = select(SaReportExport).where(_alive(SaReportExport))
+    if reaction_id is not None:
+        stmt = stmt.where(SaReportExport.reaction_id == reaction_id)
+    elif project_id is not None:
+        stmt = stmt.where(SaReportExport.project_id == project_id)
+    total = (await db.execute(select(func.count()).select_from(stmt.subquery()))).scalar_one()
+    rows = (
+        await db.execute(
+            stmt.order_by(SaReportExport.created_at.desc())
+            .offset((page - 1) * page_size)
+            .limit(page_size)
+        )
+    ).scalars().all()
+    return rows, int(total)
+
+
+async def get_report_export(db: AsyncSession, export_id: uuid.UUID) -> Any:
+    from app.modules.research.safety_assessment.models import SaReportExport
+
+    return (
+        await db.execute(select(SaReportExport).where(SaReportExport.id == export_id, _alive(SaReportExport)))
+    ).scalar_one_or_none()

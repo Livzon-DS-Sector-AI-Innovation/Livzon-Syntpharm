@@ -4,7 +4,14 @@ import { useState } from 'react'
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
 import { App, Button, Card, Descriptions, Dropdown, Modal, Space, Tabs, Tag, Tooltip, Typography } from 'antd'
-import { ArrowLeftOutlined, DownOutlined, FileWordOutlined, PlayCircleOutlined, SyncOutlined } from '@ant-design/icons'
+import {
+  ArrowLeftOutlined,
+  DownOutlined,
+  FileWordOutlined,
+  HistoryOutlined,
+  PlayCircleOutlined,
+  SyncOutlined,
+} from '@ant-design/icons'
 
 import {
   draftReportProseAction,
@@ -34,6 +41,7 @@ import { HazopPanel } from './HazopPanel'
 import { formatDateTime } from './format'
 import { MaterialsPanel } from './MaterialsPanel'
 import { OverallCard } from './OverallCard'
+import { ReportHistoryDrawer } from './ReportHistoryDrawer'
 import { ProcessPanel } from './ProcessPanel'
 import { ThermalPanel } from './ThermalPanel'
 import { WastePanel } from './WastePanel'
@@ -81,6 +89,7 @@ export function ReactionWorkspace({
   const grade = normalizeGrade(reaction.latest_grade)
 
   const [exporting, setExporting] = useState(false)
+  const [historyOpen, setHistoryOpen] = useState(false)
   const [drafting, setDrafting] = useState(false)
   const [assessing, setAssessing] = useState(false)
   const [assessStage, setAssessStage] = useState<string | null>(null)
@@ -317,8 +326,16 @@ export function ReactionWorkspace({
                     label: drafting ? '正在重新起草…' : '重新起草正文',
                     disabled: drafting,
                   },
+                  {
+                    key: 'history',
+                    icon: <HistoryOutlined />,
+                    label: '历史导出报告',
+                  },
                 ],
-                onClick: () => void handleDraftProse(),
+                onClick: ({ key }) => {
+                  if (key === 'draft') void handleDraftProse()
+                  if (key === 'history') setHistoryOpen(true)
+                },
               }}
             >
               <Button icon={<DownOutlined />} loading={drafting} aria-label="报告相关操作" />
@@ -412,6 +429,13 @@ export function ReactionWorkspace({
             ),
           },
         ]}
+      />
+      <ReportHistoryDrawer
+        open={historyOpen}
+        onClose={() => setHistoryOpen(false)}
+        scope="reaction"
+        targetId={reaction.id}
+        canDelete={canUpdate}
       />
     </div>
   )
