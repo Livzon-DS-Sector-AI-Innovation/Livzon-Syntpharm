@@ -300,6 +300,13 @@ class KnowledgeGraphNodeSearchApiResponse(BaseModel):
     data: list[KnowledgeGraphNodeResponse]
 
 
+class KnowledgeGraphGenerateRequest(BaseModel):
+    """AI 生成知识图谱请求"""
+
+    document_ids: list[uuid.UUID] | None = Field(None, description="指定文章 ID 列表，为空则全部")
+    force_rebuild: bool = Field(False, description="是否强制重建")
+
+
 class KnowledgeGraphGenerateResult(BaseModel):
     """图谱生成结果"""
 

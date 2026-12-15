@@ -4,11 +4,12 @@ import { formatError } from '@/lib/errors'
 import { useAppError } from '@/components/common/AppErrorProvider'
 import { PersonSelect } from '@/components/common/PersonSelect'
 import { UserLabel } from '@/components/common/UserAvatar'
+import { useListRefresh } from '@/hooks/useListRefresh'
+import { queryKeys } from '@/lib/query/keys'
 
 import {
   useState } from 'react'
-import { useQuery,
-  useQueryClient } from '@tanstack/react-query'
+import { useQuery } from '@tanstack/react-query'
 import { useRouter } from 'next/navigation'
 import {
   Table,
@@ -141,7 +142,7 @@ export default function RegulationPage() {
     setQueryParams: setRevisionQueryParams,
   } = useRevisionStore()
 
-  const queryClient = useQueryClient()
+  const refreshList = useListRefresh()
 
   // Regulations query
   const { data: regulationsData, isLoading: regLoading, refetch: refetchRegulations } = useQuery({
@@ -185,7 +186,7 @@ export default function RegulationPage() {
 
   // Regulations for select query
   const { data: regulationsForSelectData } = useQuery({
-    queryKey: ['safety-regulations-for-select'],
+    queryKey: queryKeys.safetyRegulationsForSelect,
     queryFn: async () => {
       // 后端 /safety/regulations 的 page_size 上限是 200，传 500 会被 422 拒掉，
       // 下拉会静默变空。
@@ -230,7 +231,7 @@ export default function RegulationPage() {
           const response = await deleteRegulation(id)
           if (response.code === 200) {
             message.success('删除成功')
-            queryClient.invalidateQueries({ queryKey: ['safety-regulations'] })
+            void refreshList([queryKeys.safetyRegulations])
           } else {
             message.error(formatError({ message: response.message }, '删除失败'))
           }
@@ -273,7 +274,7 @@ export default function RegulationPage() {
         const response = await updateRegulation(editingRegulation.id, values)
         if (response.code === 200) {
           message.success('更新成功')
-          queryClient.invalidateQueries({ queryKey: ['safety-regulations'] })
+          void refreshList([queryKeys.safetyRegulations])
           setRegDrawerOpen(false)
         } else {
           message.error(formatError({ message: response.message }, '更新失败'))
@@ -282,7 +283,7 @@ export default function RegulationPage() {
         const response = await createRegulation(values as OperationRegulationFormData)
         if (response.code === 200) {
           message.success('创建成功')
-          queryClient.invalidateQueries({ queryKey: ['safety-regulations'] })
+          void refreshList([queryKeys.safetyRegulations])
           setRegDrawerOpen(false)
           regForm.resetFields()
         } else {
@@ -339,7 +340,7 @@ export default function RegulationPage() {
       const response = await createRevision(values as RegulationRevisionFormData)
       if (response.code === 200) {
         message.success('创建修订记录成功')
-        queryClient.invalidateQueries({ queryKey: ['safety-revisions'] })
+        void refreshList([queryKeys.safetyRevisions])
         setRevDrawerOpen(false)
         revForm.resetFields()
       } else {
@@ -364,7 +365,7 @@ export default function RegulationPage() {
           const response = await deleteRevision(id)
           if (response.code === 200) {
             message.success('删除成功')
-            queryClient.invalidateQueries({ queryKey: ['safety-revisions'] })
+            void refreshList([queryKeys.safetyRevisions])
           } else {
             message.error(formatError({ message: response.message }, '删除失败'))
           }

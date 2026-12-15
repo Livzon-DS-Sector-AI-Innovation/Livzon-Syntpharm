@@ -6371,15 +6371,30 @@ export interface paths {
         get?: never;
         put?: never;
         /**
-         * 生成 PPT
-         * @description 使用 AI 从文章内容生成 PPT（.pptx 文件）
-         *
-         *     TODO(H7): This operation can take >5s. Consider converting to async task + polling:
-         *     1. Accept request → create task record → return task_id immediately
-         *     2. Background worker generates PPT
-         *     3. Client polls /tasks/{task_id}/status for completion
+         * 提交生成 PPT 任务
+         * @description 提交异步 PPT 生成任务（大文档生成可能超过 5 秒，改后台执行 + 轮询）
          */
         post: operations["generate_ppt_api_v1_safety_knowledge_articles__article_id__generate_ppt_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/safety/knowledge-articles/ppt-jobs/{job_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * 查询 PPT 生成任务状态
+         * @description 轮询 PPT 生成任务状态；完成后 data.result 包含 download_url
+         */
+        get: operations["get_ppt_job_api_v1_safety_knowledge_articles_ppt_jobs__job_id__get"];
+        put?: never;
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -44823,6 +44838,23 @@ export interface components {
             data?: components["schemas"]["KnowledgeGraphGenerateResult"] | null;
         };
         /**
+         * KnowledgeGraphGenerateRequest
+         * @description AI 生成知识图谱请求
+         */
+        KnowledgeGraphGenerateRequest: {
+            /**
+             * Document Ids
+             * @description 指定文章 ID 列表，为空则全部
+             */
+            document_ids?: string[] | null;
+            /**
+             * Force Rebuild
+             * @description 是否强制重建
+             * @default false
+             */
+            force_rebuild: boolean;
+        };
+        /**
          * KnowledgeGraphGenerateResult
          * @description 图谱生成结果
          */
@@ -58538,23 +58570,6 @@ export interface components {
             data?: components["schemas"]["SafetyKnowledgeGeneratedCardContent"] | null;
         };
         /**
-         * SafetyKnowledgeGeneratePptApiResponse
-         * @description 生成 PPT 响应包装
-         */
-        SafetyKnowledgeGeneratePptApiResponse: {
-            /**
-             * Code
-             * @default 200
-             */
-            code: number;
-            /**
-             * Message
-             * @default success
-             */
-            message: string;
-            data?: components["schemas"]["SafetyKnowledgePptData"] | null;
-        };
-        /**
          * SafetyKnowledgeGenerateSummaryApiResponse
          * @description 生成摘要响应包装
          */
@@ -58594,20 +58609,6 @@ export interface components {
             message?: unknown;
         } & {
             [key: string]: unknown;
-        };
-        /**
-         * SafetyKnowledgePptData
-         * @description AI 生成 PPT 的数据体
-         */
-        SafetyKnowledgePptData: {
-            /** Download Url */
-            download_url: string;
-            /** File Name */
-            file_name: string;
-            /** Page Count */
-            page_count: number;
-            /** Message */
-            message: string;
         };
         /**
          * SafetyKnowledgePptHistoryApiResponse
@@ -83703,18 +83704,16 @@ export interface operations {
     };
     generate_graph_api_v1_safety_knowledge_graph_generate_post: {
         parameters: {
-            query?: {
-                force_rebuild?: boolean;
-            };
+            query?: never;
             header?: never;
             path?: never;
             cookie?: {
                 auth_token?: string | null;
             };
         };
-        requestBody?: {
+        requestBody: {
             content: {
-                "application/json": string[] | null;
+                "application/json": components["schemas"]["KnowledgeGraphGenerateRequest"];
             };
         };
         responses: {
@@ -83826,12 +83825,45 @@ export interface operations {
         };
         responses: {
             /** @description Successful Response */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json; charset=utf-8": components["schemas"]["AsyncJobAcceptedResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_ppt_job_api_v1_safety_knowledge_articles_ppt_jobs__job_id__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                job_id: string;
+            };
+            cookie?: {
+                auth_token?: string | null;
+            };
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
             200: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json; charset=utf-8": components["schemas"]["SafetyKnowledgeGeneratePptApiResponse"];
+                    "application/json; charset=utf-8": components["schemas"]["AsyncJobStateResponse"];
                 };
             };
             /** @description Validation Error */

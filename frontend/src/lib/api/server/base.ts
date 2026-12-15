@@ -247,9 +247,9 @@ export async function apiFetchPaginated<T>(
  */
 export { unwrapResponse, unwrapPaginated } from '../envelope'
 
-export function buildQueryString(params: Record<string, unknown>): string {
+export function buildQueryString(params: object): string {
   const searchParams = new URLSearchParams()
-  Object.entries(params).forEach(([key, value]) => {
+  Object.entries(params as Record<string, unknown>).forEach(([key, value]) => {
     if (value !== undefined && value !== null && value !== '') {
       searchParams.set(key, String(value))
     }

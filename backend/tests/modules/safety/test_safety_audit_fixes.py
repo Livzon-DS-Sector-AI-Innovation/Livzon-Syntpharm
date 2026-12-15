@@ -187,3 +187,69 @@ class TestOhPersonContract:
         records = added.json()["data"]["abnormality_records"]
         assert records[-1]["responsible_person_id"] == person_id
         assert records[-1]["responsible_person"] == "李四"
+
+
+class TestKnowledgeJobAndErrorContract:
+    async def test_publish_conflict_returns_http_400(self, auth_client: AsyncClient) -> None:
+        created = await auth_client.post(
+            "/api/v1/safety/knowledge-articles",
+            json={"title": f"知识-{uuid.uuid4().hex[:8]}"},
+        )
+        assert created.status_code == 200, created.text
+        article_id = created.json()["data"]["id"]
+        first = await auth_client.post(f"/api/v1/safety/knowledge-articles/{article_id}/publish")
+        assert first.status_code == 200, first.text
+        second = await auth_client.post(f"/api/v1/safety/knowledge-articles/{article_id}/publish")
+        assert second.status_code == 400, second.text
+
+    async def test_missing_article_publish_returns_http_400(self, auth_client: AsyncClient) -> None:
+        response = await auth_client.post(f"/api/v1/safety/knowledge-articles/{uuid.uuid4()}/publish")
+        assert response.status_code == 400, response.text
+
+    async def test_graph_generate_accepts_body_model(
+        self, auth_client: AsyncClient, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        from app.modules.safety.service import KnowledgeGraphService
+
+        async def _fake_generate(self: KnowledgeGraphService, *_: Any, **__: Any) -> dict[str, Any]:
+            return {"status": "ok", "nodes_created": 0, "edges_created": 0, "errors": []}
+
+        monkeypatch.setattr(KnowledgeGraphService, "generate_graph", _fake_generate)
+        response = await auth_client.post(
+            "/api/v1/safety/knowledge-graph/generate",
+            json={"document_ids": None, "force_rebuild": False},
+        )
+        assert response.status_code == 200, response.text
+        assert response.json()["data"]["status"] == "ok"
+
+    async def test_ppt_generate_is_async_job(self, auth_client: AsyncClient, monkeypatch: pytest.MonkeyPatch) -> None:
+        from app.modules.safety.service.ppt_generator import PptGeneratorService
+
+        created = await auth_client.post(
+            "/api/v1/safety/knowledge-articles",
+            json={"title": f"PPT-{uuid.uuid4().hex[:8]}", "content": "安全培训内容"},
+        )
+        assert created.status_code == 200, created.text
+        article_id = created.json()["data"]["id"]
+
+        async def _fake_generate(self: PptGeneratorService, *_: Any, **__: Any) -> dict[str, Any]:
+            return {"download_url": "demo.pptx", "file_name": "demo.pptx", "page_count": 1, "message": "PPT 生成成功"}
+
+        monkeypatch.setattr(PptGeneratorService, "generate", _fake_generate)
+        accepted = await auth_client.post(
+            f"/api/v1/safety/knowledge-articles/{article_id}/generate-ppt",
+            json={"template": "training", "style": "professional"},
+        )
+        assert accepted.status_code == 202, accepted.text
+        job_id = accepted.json()["data"]["job_id"]
+
+        state: dict[str, Any] = {}
+        for _ in range(100):
+            poll = await auth_client.get(f"/api/v1/safety/knowledge-articles/ppt-jobs/{job_id}")
+            assert poll.status_code == 200, poll.text
+            state = poll.json()["data"]
+            if state["status"] != "running":
+                break
+            await asyncio.sleep(0.05)
+        assert state["status"] == "done", state
+        assert state["result"]["download_url"] == "demo.pptx"

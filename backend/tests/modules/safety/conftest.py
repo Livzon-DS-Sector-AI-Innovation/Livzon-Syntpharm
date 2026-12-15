@@ -9,7 +9,7 @@ from collections.abc import AsyncIterator
 import pytest
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.modules.hr.models import HrDepartment
+from app.modules.hr.public_api import HrDepartment
 from app.modules.safety.risk_grading import RISK_GRADING_DEPARTMENTS
 
 # 组织目录里已被飞书移除的部门：组织树不展示，后端也不接受作为新值

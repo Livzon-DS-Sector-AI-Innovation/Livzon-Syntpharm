@@ -5,7 +5,10 @@ import { useAppError } from '@/components/common/AppErrorProvider'
 
 import {
   useState,
-  useCallback } from 'react'
+  useCallback,
+  useEffect,
+  useRef,
+} from 'react'
 import { useQuery,
   useQueryClient } from '@tanstack/react-query'
 import {
@@ -19,9 +22,12 @@ import {
 } from '@ant-design/icons'
 import {
   getKnowledgeArticles,
-  generatePpt,
+  submitPptGeneration,
+  fetchPptGenerationJob,
   generateSummary,
 } from '@/actions/safety'
+import { usePollingJob } from '@/hooks/usePollingJob'
+import { queryKeys } from '@/lib/query/keys'
 import DocumentCardGrid from '@/components/safety/DocumentCardGrid'
 import KnowledgeSidebar from '@/components/safety/KnowledgeSidebar'
 import KnowledgeFormModal from '@/components/safety/KnowledgeFormModal'
@@ -54,6 +60,51 @@ export default function KnowledgeBasePage() {
   // Modal/Drawer visibility
   const [formOpen, setFormOpen] = useState(false)
   const [editingRecord, setEditingRecord] = useState<SafetyKnowledgeArticle | null>(null)
+  const [pptJobId, setPptJobId] = useState<string | null>(null)
+  const [pptStartedAt, setPptStartedAt] = useState<number | null>(null)
+  const pptDownloadAttemptedRef = useRef(false)
+
+  const pptJob = usePollingJob<Record<string, unknown>>({
+    jobId: pptJobId,
+    startedAt: pptStartedAt,
+    queryKey: queryKeys.safetyPptGenerationJob(pptJobId),
+    fetchJob: async (id) => {
+      const state = await fetchPptGenerationJob(id)
+      return {
+        job_id: id,
+        status: state.status,
+        result: state.result ?? null,
+        error: state.error ?? null,
+      }
+    },
+  })
+
+  useEffect(() => {
+    if (!pptJobId) return
+    const finish = () => {
+      setPptJobId(null)
+      setPptStartedAt(null)
+    }
+    if (pptJob.phase === 'done') {
+      if (pptDownloadAttemptedRef.current) return
+      pptDownloadAttemptedRef.current = true
+      const downloadUrl = typeof pptJob.result?.download_url === 'string' ? pptJob.result.download_url : ''
+      message.success(typeof pptJob.result?.message === 'string' ? pptJob.result.message : 'PPT 生成成功')
+      if (downloadUrl) {
+        window.open(`/api/v1/safety/files/${encodeURIComponent(downloadUrl)}`, '_blank')
+      }
+      finish()
+    } else if (pptJob.phase === 'failed') {
+      message.error(formatError({ message: pptJob.errorMessage }, 'PPT 生成失败'))
+      finish()
+    } else if (pptJob.phase === 'timeout') {
+      message.error('PPT 生成超时，请重试')
+      finish()
+    } else if (pptJob.phase === 'unavailable') {
+      message.warning('PPT 生成任务状态不可用（服务可能已重启），请重试')
+      finish()
+    }
+  }, [pptJob.phase, pptJob.errorMessage, pptJob.result, pptJobId, message])
 
 
 
@@ -122,14 +173,14 @@ export default function KnowledgeBasePage() {
   }
 
   const handleGeneratePpt = async (articleId: string) => {
-    const res = await generatePpt(articleId, { template: 'training', style: 'professional' })
-    if (res.code === 200 && res.data) {
-      message.success(res.message || 'PPT 生成成功')
-      if (res.data.download_url) {
-        window.open(`/api/v1/safety/files/${encodeURIComponent(res.data.download_url)}`, '_blank')
-      }
-    } else {
-      message.error(formatError({ message: res.message }, 'PPT 生成失败'))
+    try {
+      const jobId = await submitPptGeneration(articleId, { template: 'training', style: 'professional' })
+      pptDownloadAttemptedRef.current = false
+      setPptStartedAt(Date.now())
+      setPptJobId(jobId)
+      message.success('PPT 生成任务已提交，生成完成后会自动打开')
+    } catch (error: unknown) {
+      message.error(formatError(error, 'PPT 生成失败'))
     }
   }
 

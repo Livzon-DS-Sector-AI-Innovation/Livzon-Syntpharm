@@ -20,11 +20,12 @@ import {
 } from 'antd'
 import { SaveOutlined, ArrowLeftOutlined } from '@ant-design/icons'
 import { useRouter } from 'next/navigation'
+import { useQuery } from '@tanstack/react-query'
+import { queryKeys } from '@/lib/query/keys'
 import type {
   ScheduledTask,
   ScheduledTaskFormData,
   DataSourceItem,
-  DataSourceOption,
   FeishuChat,
   HeaderColor
 } from '@/types/safety'
@@ -49,57 +50,40 @@ export default function ScheduledTaskForm({ editData }: ScheduledTaskFormProps) 
   const router = useRouter()
   const [form] = Form.useForm<ScheduledTaskFormData>()
   const [loading, setLoading] = useState(false)
-  const [dataSourceOptions, setDataSourceOptions] = useState<DataSourceOption[]>([])
-  const [feishuChats, setFeishuChats] = useState<FeishuChat[]>([])
-  const [selectedSources, setSelectedSources] = useState<DataSourceItem[]>([])
-  const [cardTemplate, setCardTemplate] = useState('')
-  const [headerColor, setHeaderColor] = useState<HeaderColor>('blue' as HeaderColor)
+  const { data: dataSourceOptions = [] } = useQuery({
+    queryKey: queryKeys.safetyScheduledTaskDataSourceOptions,
+    queryFn: async () => {
+      const res = await getDataSourceOptions()
+      return res.code === 200 && res.data ? res.data : []
+    },
+  })
+  const { data: feishuChats = [] } = useQuery({
+    queryKey: queryKeys.safetyScheduledTaskFeishuChats,
+    queryFn: async () => {
+      const res = await getFeishuChats()
+      return res.code === 200 && res.data ? res.data : []
+    },
+  })
 
   const isEdit = !!editData
-
-  // Load reference data
-  useEffect(() => {
-    getDataSourceOptions().then((res: { code: number; data: DataSourceOption[] }) => {
-      if (res.code === 200 && res.data) {
-        setDataSourceOptions(res.data)
-      }
-    })
-    getFeishuChats().then((res: { code: number; data: FeishuChat[] }) => {
-      if (res.code === 200 && res.data) {
-        setFeishuChats(res.data)
-      }
-    })
-  }, [])
-
-  // Compute initial values based on editData
-  const initialValues = useMemo(() => {
-    if (editData) {
-      return {
-        sources: editData.data_sources || [],
-        template: editData.card_template || '',
-        color: (editData.header_color as HeaderColor) || 'blue'
-      }
-    } else {
-      // Default: enable first 3 sources
-      const defaults: DataSourceItem[] = dataSourceOptions
-        .filter((o: DataSourceOption) => o.default_enabled)
-        .map((o: DataSourceOption) => ({ key: o.key, label: o.label, enabled: true }))
-      return {
-        sources: defaults,
-        template: '',
-        color: 'blue' as HeaderColor
-      }
-    }
-  }, [editData, dataSourceOptions])
-
-  // Initialize state with computed values (only once)
-  const [initialized, setInitialized] = useState(false)
-  if (!initialized) {
-    setSelectedSources(initialValues.sources)
-    setCardTemplate(initialValues.template)
-    setHeaderColor(initialValues.color)
-    setInitialized(true)
-  }
+  const defaultSources = useMemo<DataSourceItem[]>(
+    () =>
+      dataSourceOptions
+        .filter((o) => o.default_enabled)
+        .map((o) => ({ key: o.key, label: o.label, enabled: true })),
+    [dataSourceOptions]
+  )
+  const [selectedSourcesState, setSelectedSourcesState] = useState<DataSourceItem[] | null>(() =>
+    editData ? editData.data_sources || [] : null
+  )
+  const selectedSources = useMemo(
+    () => selectedSourcesState ?? (editData ? editData.data_sources || [] : defaultSources),
+    [selectedSourcesState, editData, defaultSources]
+  )
+  const [cardTemplate, setCardTemplate] = useState(() => editData?.card_template || '')
+  const [headerColor, setHeaderColor] = useState<HeaderColor>(
+    () => (editData?.header_color as HeaderColor) || ('blue' as HeaderColor)
+  )
 
   // Initialize form with edit data
   useEffect(() => {
@@ -130,8 +114,8 @@ export default function ScheduledTaskForm({ editData }: ScheduledTaskFormProps) 
   }, [selectedSources, cardTemplate, headerColor])
 
   const handleSourceToggle = (key: string, checked: boolean) => {
-    setSelectedSources((prev: { key: string; label: string; enabled: boolean }[]) =>
-      prev.map((s: { key: string; label: string; enabled: boolean }) => (s.key === key ? { ...s, enabled: checked } : s))
+    setSelectedSourcesState(
+      selectedSources.map((s) => (s.key === key ? { ...s, enabled: checked } : s))
     )
   }
 

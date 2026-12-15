@@ -2,12 +2,13 @@
 import { formatError } from '@/lib/errors'
 
 import { useAppError } from '@/components/common/AppErrorProvider'
+import DepartmentTreeSelect from '@/components/common/DepartmentTreeSelect'
+import { UserLabel } from '@/components/common/UserAvatar'
 import {
   useState,
   useEffect,
   useRef } from 'react'
-import { useQuery,
-  useQueryClient } from '@tanstack/react-query'
+import { useQuery } from '@tanstack/react-query'
 import {
   Table,
   Button,
@@ -55,6 +56,8 @@ import {
 } from '@/actions/safety'
 import type { SpecialOperationReport, SpecialOperationReportFormData, SpecialOperationLedgerStats } from '@/types/safety'
 import { usePollingJob } from '@/hooks/usePollingJob'
+import { useListRefresh } from '@/hooks/useListRefresh'
+import { queryKeys } from '@/lib/query/keys'
 
 import {
   T, OP_TYPE_CONFIG, OP_LEVEL_LABELS, OP_LEVEL_OPTIONS,
@@ -138,7 +141,7 @@ export default function SpecialOpsManagement({ initialStats }: SpecialOpsManagem
 
   // ── Fetch stats ──
   const { data: fetchedStats } = useQuery({
-    queryKey: ['special-ops-mgmt-stats'],
+    queryKey: queryKeys.specialOpsManagementStats,
     queryFn: async () => {
       const res = await getSpecialOperationLedgerStats()
       if (res.code === 200 && res.data) return res.data
@@ -155,11 +158,11 @@ export default function SpecialOpsManagement({ initialStats }: SpecialOpsManagem
   // This component already used `useQuery` for the stats above; the list was still
   // hand-rolled, so the two idioms sat side by side. The filter state is the cache
   // key, and the eight mutation sites invalidate instead of calling a refetch by hand.
-  const queryClient = useQueryClient()
+  const refreshList = useListRefresh()
 
   const { data: queryResult, isLoading: loading } = useQuery({
     queryKey: [
-      'special-ops-management',
+      ...queryKeys.specialOpsManagement,
       page,
       pageSize,
       statusFilter,
@@ -190,14 +193,14 @@ export default function SpecialOpsManagement({ initialStats }: SpecialOpsManagem
   const data = queryResult?.data || []
   const total = queryResult?.meta?.total || 0
 
-  const refresh = () => queryClient.invalidateQueries({ queryKey: ['special-ops-management'] })
+  const refresh = () => refreshList([queryKeys.specialOpsManagement])
 
   // ── AI Export ──
 
   const exportJob = usePollingJob({
     jobId: exportJobId,
     startedAt: exportStartedAt,
-    queryKey: ['safety-special-ops-export-job', exportJobId],
+    queryKey: queryKeys.safetySpecialOpsExportJob(exportJobId),
     fetchJob: async (id) => {
       const state = await fetchSpecialOpsExportJob(id)
       return {
@@ -459,8 +462,8 @@ export default function SpecialOpsManagement({ initialStats }: SpecialOpsManagem
       },
     },
     {
-      title: '报备人', dataIndex: 'applicant_name', key: 'applicant', width: 80,
-      render: (v) => <Text style={{ color: T.steel, fontSize: 13 }}>{v || '-'}</Text>,
+      title: '报备人', dataIndex: 'applicant_name', key: 'applicant', width: 100,
+      render: (v: string | null | undefined) => (v ? <UserLabel name={v} /> : <Text style={{ color: T.steel, fontSize: 13 }}>-</Text>),
     },
     {
       title: '审批状态', dataIndex: 'status', key: 'status', width: 85,
@@ -575,7 +578,7 @@ export default function SpecialOpsManagement({ initialStats }: SpecialOpsManagem
         </Col>
         <Col span={8}>
           <Form.Item name="department" label="报备部门">
-            <Input placeholder="部门" style={{ borderRadius: 8 }} />
+            <DepartmentTreeSelect valueField="name" placeholder="选择部门" />
           </Form.Item>
         </Col>
         <Col span={8}>
@@ -824,7 +827,7 @@ export default function SpecialOpsManagement({ initialStats }: SpecialOpsManagem
             <Descriptions.Item label="设备位号">{detailItem.equipment_tag || '-'}</Descriptions.Item>
             <Descriptions.Item label="作业部门">{detailItem.department || '-'}</Descriptions.Item>
             <Descriptions.Item label="风险等级">{detailItem.risk_level || '-'}</Descriptions.Item>
-            <Descriptions.Item label="报备人">{detailItem.applicant_name || '-'}</Descriptions.Item>
+            <Descriptions.Item label="报备人">{detailItem.applicant_name ? <UserLabel name={detailItem.applicant_name} /> : '-'}</Descriptions.Item>
             <Descriptions.Item label="作业负责人">{detailItem.work_leader_name || '-'}</Descriptions.Item>
             <Descriptions.Item label="监护人">{detailItem.guardian_name || '-'}</Descriptions.Item>
             <Descriptions.Item label="操作人">{detailItem.operator_names || '-'}</Descriptions.Item>

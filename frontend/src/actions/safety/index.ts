@@ -57,7 +57,6 @@ import type {
   HazardStats,
   HazardVerifyNotifyData,
   LedgerExportRequest,
-  LedgerQueryParseData,
   OhHazardMonitor,
   OhHazardMonitorFormData,
   OhHazardMonitorQueryParams,
@@ -111,7 +110,7 @@ import type {
 
 export async function getChecks(params: SafetyCheckQueryParams = {}): Promise<ApiResponse<SafetyCheck[]>> {
   const authHeaders = await getAuthHeaders()
-  const result = await safetyApi.getChecks(params as Record<string, unknown>, authHeaders)
+  const result = await safetyApi.getChecks(params, authHeaders)
   return result as ApiResponse<SafetyCheck[]>
 }
 
@@ -164,7 +163,7 @@ export async function fetchHazardStats(): Promise<HazardStats> {
 
 export async function getHazards(params: HazardReportQueryParams = {}): Promise<ApiResponse<HazardReport[]>> {
   const authHeaders = await getAuthHeaders()
-  return safetyApi.getHazards(params as Record<string, unknown>, authHeaders) as Promise<ApiResponse<HazardReport[]>>
+  return safetyApi.getHazards(params, authHeaders) as Promise<ApiResponse<HazardReport[]>>
 }
 
 export async function getHazard(id: string): Promise<HazardReport> {
@@ -321,7 +320,7 @@ export async function runHazardAI(hazardId: string, scriptNumber: number): Promi
 
 export async function getAccidents(params: AccidentQueryParams = {}): Promise<ApiResponse<Accident[]>> {
   const authHeaders = await getAuthHeaders()
-  return safetyApi.getAccidents(params as Record<string, unknown>, authHeaders) as Promise<ApiResponse<Accident[]>>
+  return safetyApi.getAccidents(params, authHeaders) as Promise<ApiResponse<Accident[]>>
 }
 
 export async function getAccident(id: string): Promise<ApiResponse<Accident>> {
@@ -407,7 +406,7 @@ export async function deleteAccident(id: string): Promise<ApiResponse<null>> {
 
 export async function getContractors(params: ContractorQueryParams = {}): Promise<ApiResponse<Contractor[]>> {
   const authHeaders = await getAuthHeaders()
-  return safetyApi.getContractors(params as Record<string, unknown>, authHeaders) as Promise<ApiResponse<Contractor[]>>
+  return safetyApi.getContractors(params, authHeaders) as Promise<ApiResponse<Contractor[]>>
 }
 
 export async function getContractor(id: string): Promise<ApiResponse<Contractor>> {
@@ -504,7 +503,7 @@ export async function evaluateWorkRecord(
 
 export async function getTrainings(params: SafetyTrainingQueryParams = {}): Promise<ApiResponse<SafetyTraining[]>> {
   const authHeaders = await getAuthHeaders()
-  return safetyApi.getTrainings(params as Record<string, unknown>, authHeaders) as Promise<ApiResponse<SafetyTraining[]>>
+  return safetyApi.getTrainings(params, authHeaders) as Promise<ApiResponse<SafetyTraining[]>>
 }
 
 export async function getTraining(id: string): Promise<ApiResponse<SafetyTraining>> {
@@ -595,7 +594,7 @@ export async function getHazardIdentifications(
   params: import('@/types/safety').HazardIdentificationQueryParams = {}
 ) {
   const authHeaders = await getAuthHeaders()
-  return safetyApi.getHazardIdentifications(params as Record<string, unknown>, authHeaders) as Promise<ApiResponse<HazardIdentification[]>>
+  return safetyApi.getHazardIdentifications(params, authHeaders) as Promise<ApiResponse<HazardIdentification[]>>
 }
 
 export async function getHIStats(): Promise<HazardIdentificationStats | null> {
@@ -723,7 +722,7 @@ export async function getSafetyEnums() {
 
 export async function getRegulations(params: OperationRegulationQueryParams = {}): Promise<ApiResponse<OperationRegulation[]>> {
   const authHeaders = await getAuthHeaders()
-  return safetyApi.getRegulations(params as Record<string, unknown>, authHeaders) as Promise<ApiResponse<OperationRegulation[]>>
+  return safetyApi.getRegulations(params, authHeaders) as Promise<ApiResponse<OperationRegulation[]>>
 }
 
 export async function getRegulation(id: string): Promise<ApiResponse<OperationRegulation>> {
@@ -809,7 +808,7 @@ export async function reviseRegulation(
 
 export async function getRevisions(params: RegulationRevisionQueryParams = {}): Promise<ApiResponse<RegulationRevision[]>> {
   const authHeaders = await getAuthHeaders()
-  return safetyApi.getRevisions(params as Record<string, unknown>, authHeaders) as Promise<ApiResponse<RegulationRevision[]>>
+  return safetyApi.getRevisions(params, authHeaders) as Promise<ApiResponse<RegulationRevision[]>>
 }
 
 export async function getRevision(id: string): Promise<RegulationRevisionApiResponse> {
@@ -877,7 +876,7 @@ export async function identifyRevisionScope(revisionId: string): Promise<Regulat
 
 export async function getPersonnelList(params: SpecialOperationPersonnelQueryParams = {}): Promise<ApiResponse<SpecialOperationPersonnel[]>> {
   const authHeaders = await getAuthHeaders()
-  return safetyApi.getPersonnelList(params as Record<string, unknown>, authHeaders) as Promise<ApiResponse<SpecialOperationPersonnel[]>>
+  return safetyApi.getPersonnelList(params, authHeaders) as Promise<ApiResponse<SpecialOperationPersonnel[]>>
 }
 
 export async function getPersonnel(id: string): Promise<ApiResponse<SpecialOperationPersonnel>> {
@@ -910,7 +909,7 @@ export async function deletePersonnel(id: string): Promise<ApiResponse<null>> {
 
 export async function getPermitList(params: SpecialOperationPermitQueryParams = {}): Promise<ApiResponse<SpecialOperationPermit[]>> {
   const authHeaders = await getAuthHeaders()
-  return safetyApi.getPermitList(params as Record<string, unknown>, authHeaders) as Promise<ApiResponse<SpecialOperationPermit[]>>
+  return safetyApi.getPermitList(params, authHeaders) as Promise<ApiResponse<SpecialOperationPermit[]>>
 }
 
 export async function getPermit(id: string): Promise<ApiResponse<SpecialOperationPermit>> {
@@ -985,7 +984,7 @@ export async function archivePermit(id: string): Promise<ApiResponse<SpecialOper
 
 export async function getKnowledgeArticles(params: SafetyKnowledgeArticleQueryParams = {}): Promise<ApiResponse<SafetyKnowledgeArticle[]>> {
   const authHeaders = await getAuthHeaders()
-  return safetyApi.getKnowledgeArticles(params as Record<string, unknown>, authHeaders) as Promise<ApiResponse<SafetyKnowledgeArticle[]>>
+  return safetyApi.getKnowledgeArticles(params, authHeaders) as Promise<ApiResponse<SafetyKnowledgeArticle[]>>
 }
 
 export async function getKnowledgeArticle(id: string): Promise<ApiResponse<SafetyKnowledgeArticle>> {
@@ -1041,11 +1040,14 @@ export async function uploadKnowledgeAttachment(articleId: string, file: File): 
 
 // ── AI PPT 生成 ──
 
-export async function generatePpt(articleId: string, data: PptGenerateRequest) {
+export async function submitPptGeneration(articleId: string, data: PptGenerateRequest) {
   const authHeaders = await getAuthHeaders()
-  const response = await safetyApi.generatePpt(articleId, data, authHeaders)
-  revalidatePath('/safety/knowledge-base')
-  return response
+  return safetyApi.submitPptGeneration(articleId, data, authHeaders)
+}
+
+export async function fetchPptGenerationJob(jobId: string) {
+  const authHeaders = await getAuthHeaders()
+  return safetyApi.getPptGenerationJob(jobId, authHeaders)
 }
 
 export async function getPptHistory(articleId: string) {
@@ -1227,7 +1229,7 @@ export async function getHazardRiskOptions(params: HazardRiskOptionQueryParams =
 // CRUD
 export async function getEhsChanges(params: EhsChangeQueryParams = {}): Promise<ApiResponse<EhsChange[]>> {
   const authHeaders = await getAuthHeaders()
-  return safetyApi.getEhsChanges(params as Record<string, unknown>, authHeaders) as Promise<ApiResponse<EhsChange[]>>
+  return safetyApi.getEhsChanges(params, authHeaders) as Promise<ApiResponse<EhsChange[]>>
 }
 
 export async function getEhsChange(id: string): Promise<ApiResponse<EhsChange>> {
@@ -1345,7 +1347,7 @@ export async function submitVerification(id: string, data: SubmitVerificationReq
 
 export async function getOhHazardMonitors(params: OhHazardMonitorQueryParams = {}): Promise<ApiResponse<OhHazardMonitor[]>> {
   const authHeaders = await getAuthHeaders()
-  return safetyApi.getOhHazardMonitors(params as Record<string, unknown>, authHeaders) as Promise<ApiResponse<OhHazardMonitor[]>>
+  return safetyApi.getOhHazardMonitors(params, authHeaders) as Promise<ApiResponse<OhHazardMonitor[]>>
 }
 
 export async function getOhHazardMonitor(id: string): Promise<ApiResponse<OhHazardMonitor>> {
@@ -1438,7 +1440,7 @@ export async function updateMonitorAbnormalityStatus(id: string, index: number, 
 
 export async function getOhHealthExams(params: OhHealthExamQueryParams = {}): Promise<ApiResponse<OhHealthExam[]>> {
   const authHeaders = await getAuthHeaders()
-  return safetyApi.getOhHealthExams(params as Record<string, unknown>, authHeaders) as Promise<ApiResponse<OhHealthExam[]>>
+  return safetyApi.getOhHealthExams(params, authHeaders) as Promise<ApiResponse<OhHealthExam[]>>
 }
 
 export async function getOhHealthExam(id: string): Promise<ApiResponse<OhHealthExam>> {
@@ -1536,7 +1538,7 @@ export async function updateExamAbnormalityStatus(id: string, index: number, sta
 
 export async function parseSpecialOpsExportQuery(query: string) {
   const authHeaders = await getAuthHeaders()
-  return safetyApi.parseSpecialOpsExportQuery(query, authHeaders) as Promise<ApiResponse<LedgerQueryParseData>>
+  return safetyApi.parseSpecialOpsExportQuery(query, authHeaders)
 }
 
 export async function submitSpecialOpsExportJob(filters: LedgerExportRequest) {

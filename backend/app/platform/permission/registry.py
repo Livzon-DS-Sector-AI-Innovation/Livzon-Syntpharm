@@ -1782,6 +1782,11 @@ API_BINDINGS: tuple[ApiBindingDef, ...] = (
         "/api/v1/safety/knowledge-articles/{article_id}/generate-card",
     ),
     ApiBindingDef(
+        "safety:knowledge-article:read",
+        "GET",
+        "/api/v1/safety/knowledge-articles/ppt-jobs/{job_id}",
+    ),
+    ApiBindingDef(
         "safety:knowledge-article:manage",
         "POST",
         "/api/v1/safety/knowledge-articles/{article_id}/generate-ppt",

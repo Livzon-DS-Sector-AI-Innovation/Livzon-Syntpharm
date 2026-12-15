@@ -29736,16 +29736,6 @@
         "operationId": "generate_graph_api_v1_safety_knowledge_graph_generate_post",
         "parameters": [
           {
-            "name": "force_rebuild",
-            "in": "query",
-            "required": false,
-            "schema": {
-              "type": "boolean",
-              "default": false,
-              "title": "Force Rebuild"
-            }
-          },
-          {
             "name": "auth_token",
             "in": "cookie",
             "required": false,
@@ -29763,22 +29753,11 @@
           }
         ],
         "requestBody": {
+          "required": true,
           "content": {
             "application/json": {
               "schema": {
-                "anyOf": [
-                  {
-                    "type": "array",
-                    "items": {
-                      "type": "string",
-                      "format": "uuid"
-                    }
-                  },
-                  {
-                    "type": "null"
-                  }
-                ],
-                "title": "Document Ids"
+                "$ref": "#/components/schemas/KnowledgeGraphGenerateRequest"
               }
             }
           }
@@ -29948,8 +29927,8 @@
         "tags": [
           "\u5b89\u5168\u7ba1\u7406"
         ],
-        "summary": "\u751f\u6210 PPT",
-        "description": "\u4f7f\u7528 AI \u4ece\u6587\u7ae0\u5185\u5bb9\u751f\u6210 PPT\uff08.pptx \u6587\u4ef6\uff09\n\nTODO(H7): This operation can take >5s. Consider converting to async task + polling:\n1. Accept request \u2192 create task record \u2192 return task_id immediately\n2. Background worker generates PPT\n3. Client polls /tasks/{task_id}/status for completion",
+        "summary": "\u63d0\u4ea4\u751f\u6210 PPT \u4efb\u52a1",
+        "description": "\u63d0\u4ea4\u5f02\u6b65 PPT \u751f\u6210\u4efb\u52a1\uff08\u5927\u6587\u6863\u751f\u6210\u53ef\u80fd\u8d85\u8fc7 5 \u79d2\uff0c\u6539\u540e\u53f0\u6267\u884c + \u8f6e\u8be2\uff09",
         "operationId": "generate_ppt_api_v1_safety_knowledge_articles__article_id__generate_ppt_post",
         "parameters": [
           {
@@ -29989,12 +29968,71 @@
           }
         },
         "responses": {
+          "202": {
+            "description": "Successful Response",
+            "content": {
+              "application/json; charset=utf-8": {
+                "schema": {
+                  "$ref": "#/components/schemas/AsyncJobAcceptedResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/safety/knowledge-articles/ppt-jobs/{job_id}": {
+      "get": {
+        "tags": [
+          "\u5b89\u5168\u7ba1\u7406"
+        ],
+        "summary": "\u67e5\u8be2 PPT \u751f\u6210\u4efb\u52a1\u72b6\u6001",
+        "description": "\u8f6e\u8be2 PPT \u751f\u6210\u4efb\u52a1\u72b6\u6001\uff1b\u5b8c\u6210\u540e data.result \u5305\u542b download_url",
+        "operationId": "get_ppt_job_api_v1_safety_knowledge_articles_ppt_jobs__job_id__get",
+        "parameters": [
+          {
+            "name": "job_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Job Id"
+            }
+          },
+          {
+            "name": "auth_token",
+            "in": "cookie",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Auth Token"
+            }
+          }
+        ],
+        "responses": {
           "200": {
             "description": "Successful Response",
             "content": {
               "application/json; charset=utf-8": {
                 "schema": {
-                  "$ref": "#/components/schemas/SafetyKnowledgeGeneratePptApiResponse"
+                  "$ref": "#/components/schemas/AsyncJobStateResponse"
                 }
               }
             }
@@ -154072,6 +154110,35 @@
         "title": "KnowledgeGraphGenerateApiResponse",
         "description": "\u56fe\u8c31\u751f\u6210\u54cd\u5e94\u5305\u88c5"
       },
+      "KnowledgeGraphGenerateRequest": {
+        "properties": {
+          "document_ids": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Document Ids",
+            "description": "\u6307\u5b9a\u6587\u7ae0 ID \u5217\u8868\uff0c\u4e3a\u7a7a\u5219\u5168\u90e8"
+          },
+          "force_rebuild": {
+            "type": "boolean",
+            "title": "Force Rebuild",
+            "description": "\u662f\u5426\u5f3a\u5236\u91cd\u5efa",
+            "default": false
+          }
+        },
+        "type": "object",
+        "title": "KnowledgeGraphGenerateRequest",
+        "description": "AI \u751f\u6210\u77e5\u8bc6\u56fe\u8c31\u8bf7\u6c42"
+      },
       "KnowledgeGraphGenerateResult": {
         "properties": {
           "status": {
@@ -185645,33 +185712,6 @@
         "title": "SafetyKnowledgeGenerateCardApiResponse",
         "description": "\u751f\u6210\u77e5\u8bc6\u5361\u7247\u54cd\u5e94\u5305\u88c5"
       },
-      "SafetyKnowledgeGeneratePptApiResponse": {
-        "properties": {
-          "code": {
-            "type": "integer",
-            "title": "Code",
-            "default": 200
-          },
-          "message": {
-            "type": "string",
-            "title": "Message",
-            "default": "success"
-          },
-          "data": {
-            "anyOf": [
-              {
-                "$ref": "#/components/schemas/SafetyKnowledgePptData"
-              },
-              {
-                "type": "null"
-              }
-            ]
-          }
-        },
-        "type": "object",
-        "title": "SafetyKnowledgeGeneratePptApiResponse",
-        "description": "\u751f\u6210 PPT \u54cd\u5e94\u5305\u88c5"
-      },
       "SafetyKnowledgeGenerateSummaryApiResponse": {
         "properties": {
           "code": {
@@ -185730,35 +185770,6 @@
         "type": "object",
         "title": "SafetyKnowledgeGeneratedCardContent",
         "description": "AI \u751f\u6210\u7684\u77e5\u8bc6\u5361\u7247\u5185\u5bb9\uff08LLM \u81ea\u7531\u5b57\u6bb5\uff0c\u5141\u8bb8\u989d\u5916\u952e\uff09"
-      },
-      "SafetyKnowledgePptData": {
-        "properties": {
-          "download_url": {
-            "type": "string",
-            "title": "Download Url"
-          },
-          "file_name": {
-            "type": "string",
-            "title": "File Name"
-          },
-          "page_count": {
-            "type": "integer",
-            "title": "Page Count"
-          },
-          "message": {
-            "type": "string",
-            "title": "Message"
-          }
-        },
-        "type": "object",
-        "required": [
-          "download_url",
-          "file_name",
-          "page_count",
-          "message"
-        ],
-        "title": "SafetyKnowledgePptData",
-        "description": "AI \u751f\u6210 PPT \u7684\u6570\u636e\u4f53"
       },
       "SafetyKnowledgePptHistoryApiResponse": {
         "properties": {
