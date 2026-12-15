@@ -1,5 +1,8 @@
-import {apiFetch, safeApiFetch, buildQueryString, getApiBaseUrl} from '@/lib/api/server/base'
-import type { components } from '@/types/generated/schema'
+import {apiFetch, apiFetchData, apiFetchRaw, safeApiFetch, buildQueryString, getApiBaseUrl} from '@/lib/api/server/base'
+import type { components, paths } from '@/types/generated/schema'
+
+type QueryOf<P extends keyof paths, M extends keyof paths[P]> =
+  NonNullable<paths[P][M]> extends { parameters: { query?: infer Q } } ? NonNullable<Q> : never
 
 type HazardApiResponse = components['schemas']['HazardApiResponse']
 type HazardListApiResponse = components['schemas']['HazardListApiResponse']
@@ -37,20 +40,44 @@ type SpecialOperationReportListApiResponse = components['schemas']['SpecialOpera
 type EhsChangeApiResponse = components['schemas']['EhsChangeApiResponse']
 type DailyRiskReportApiResponse = components['schemas']['DailyRiskReportApiResponse']
 type SafetyKnowledgeArticleApiResponse = components['schemas']['SafetyKnowledgeArticleApiResponse']
+type LedgerQueryParseApiResponse = components['schemas']['LedgerQueryParseApiResponse']
+type AsyncJobAccepted = components['schemas']['AsyncJobAccepted']
+type AsyncJobState = components['schemas']['AsyncJobState']
+type RejectEhsChangeRequest = components['schemas']['RejectEhsChangeRequest']
+type UpdateActionItemStatusRequest = components['schemas']['UpdateActionItemStatusRequest']
+type RejectSpecialOperationReportRequest = components['schemas']['RejectSpecialOperationReportRequest']
+type UpdateAbnormalityStatusRequest = components['schemas']['UpdateAbnormalityStatusRequest']
+type ToggleScheduledTaskRequest = components['schemas']['ToggleScheduledTaskRequest']
+type SafetyKnowledgePptHistoryApiResponse = components['schemas']['SafetyKnowledgePptHistoryApiResponse']
+type SafetyKnowledgeGenerateSummaryApiResponse = components['schemas']['SafetyKnowledgeGenerateSummaryApiResponse']
+type PptGenerateRequest = components['schemas']['PptGenerateRequest']
 type OhHealthExamApiResponse = components['schemas']['OhHealthExamApiResponse']
 
 type OperationRegulationApiResponse = components['schemas']['OperationRegulationApiResponse']
 type RegulationRevisionApiResponse = components['schemas']['RegulationRevisionApiResponse']
 
 type ScheduledTaskApiResponse = components['schemas']['ScheduledTaskApiResponse']
+type ScheduledTaskLogApiResponse = components['schemas']['ScheduledTaskLogApiResponse']
+type CardPreviewApiResponse = components['schemas']['CardPreviewApiResponse']
 type ScheduledTaskLogListApiResponse = components['schemas']['ScheduledTaskLogListApiResponse']
+type DataSourceOptionListApiResponse = components['schemas']['DataSourceOptionListApiResponse']
+type FeishuChatListApiResponse = components['schemas']['FeishuChatListApiResponse']
 
 type OhHazardMonitorApiResponse = components['schemas']['OhHazardMonitorApiResponse']
-type OhHazardMonitorListApiResponse = components['schemas']['OhHazardMonitorListApiResponse']
 type AIWorkflowConfigApiResponse = components['schemas']['AIWorkflowConfigApiResponse']
-type AIWorkflowConfigListApiResponse = components['schemas']['AIWorkflowConfigListApiResponse']
 
 type HazardIdentificationApiResponse = components['schemas']['HazardIdentificationApiResponse']
+type HazardIdentificationResponse = components['schemas']['HazardIdentificationResponse']
+type OperationRegulationResponse = components['schemas']['OperationRegulationResponse']
+type RegulationRevisionResponse = components['schemas']['RegulationRevisionResponse']
+type SafetyKnowledgeArticleResponse = components['schemas']['SafetyKnowledgeArticleResponse']
+type DailyRiskReportResponse = components['schemas']['DailyRiskReportResponse']
+type HazardRiskOption = components['schemas']['HazardRiskOption']
+type EhsChangeResponse = components['schemas']['EhsChangeResponse']
+type OhHazardMonitorResponse = components['schemas']['OhHazardMonitorResponse']
+type OhHealthExamResponse = components['schemas']['OhHealthExamResponse']
+type AIWorkflowConfigResponse = components['schemas']['AIWorkflowConfigResponse']
+type ScheduledTaskResponse = components['schemas']['ScheduledTaskResponse']
 type HazardIdentificationStatsApiResponse = components['schemas']['HazardIdentificationStatsApiResponse']
 type HazardIdentificationLedgerStatsApiResponse = components['schemas']['HazardIdentificationLedgerStatsApiResponse']
 type HazardIdentificationBatchApiResponse = components['schemas']['HazardIdentificationBatchApiResponse']
@@ -85,7 +112,7 @@ async function uploadFetch(
 // ============ SafetyCheck ============
 
 export async function getChecks(
-  params: Record<string, unknown> = {},
+  params: QueryOf<'/api/v1/safety/checks', 'get'> = {},
   authHeaders?: Record<string, string>
 ) {
   return apiFetch<SafetyCheckListApiResponse>(`/api/v1/safety/checks${buildQueryString(params)}`, { headers: authHeaders })
@@ -146,7 +173,7 @@ export async function fetchHazardStats(authHeaders?: Record<string, string>) {
   return apiFetch<HazardStatsApiResponse>('/api/v1/safety/hazards/stats', { headers: authHeaders })
 }
 
-export async function getHazards(params: Record<string, unknown> = {}, authHeaders?: Record<string, string>) {
+export async function getHazards(params: QueryOf<'/api/v1/safety/hazards', 'get'> = {}, authHeaders?: Record<string, string>) {
   return apiFetch<HazardListApiResponse>(`/api/v1/safety/hazards${buildQueryString(params)}`, { headers: authHeaders })
 }
 
@@ -278,7 +305,7 @@ export async function runHazardAI(hazardId: string, scriptNumber: number, authHe
 
 // ============ Accident ============
 
-export async function getAccidents(params: Record<string, unknown> = {}, authHeaders?: Record<string, string>) {
+export async function getAccidents(params: QueryOf<'/api/v1/safety/accidents', 'get'> = {}, authHeaders?: Record<string, string>) {
   return apiFetch<AccidentListApiResponse>(`/api/v1/safety/accidents${buildQueryString(params)}`, { headers: authHeaders })
 }
 
@@ -346,7 +373,7 @@ export async function deleteAccident(id: string, authHeaders?: Record<string, st
 
 // ============ Contractor ============
 
-export async function getContractors(params: Record<string, unknown> = {}, authHeaders?: Record<string, string>) {
+export async function getContractors(params: QueryOf<'/api/v1/safety/contractors', 'get'> = {}, authHeaders?: Record<string, string>) {
   return apiFetch<ContractorListApiResponse>(`/api/v1/safety/contractors${buildQueryString(params)}`, { headers: authHeaders })
 }
 
@@ -435,7 +462,7 @@ export async function evaluateWorkRecord(contractorId: string, recordId: string,
 
 // ============ SafetyTraining ============
 
-export async function getTrainings(params: Record<string, unknown> = {}, authHeaders?: Record<string, string>) {
+export async function getTrainings(params: QueryOf<'/api/v1/safety/trainings', 'get'> = {}, authHeaders?: Record<string, string>) {
   return apiFetch<SafetyTrainingListApiResponse>(`/api/v1/safety/trainings${buildQueryString(params)}`, { headers: authHeaders })
 }
 
@@ -511,7 +538,7 @@ export async function deleteTrainingRecord(recordId: string, authHeaders?: Recor
 
 // ============ TrainingCertificate ============
 
-export async function getTrainingCertificates(params: Record<string, unknown> = {}, authHeaders?: Record<string, string>) {
+export async function getTrainingCertificates(params: QueryOf<'/api/v1/safety/training-certificates', 'get'> = {}, authHeaders?: Record<string, string>) {
   return apiFetch<TrainingRecordListApiResponse>(`/api/v1/safety/training-certificates${buildQueryString(params)}`, { headers: authHeaders })
 }
 
@@ -521,15 +548,15 @@ export async function getExpiringCertificates(authHeaders?: Record<string, strin
 
 // ============ HazardIdentification ============
 
-export async function getHazardIdentifications(params: Record<string, unknown> = {}, authHeaders?: Record<string, string>) {
-  return safeApiFetch<unknown[]>(`/api/v1/safety/hazard-identifications${buildQueryString(params)}`, { headers: authHeaders })
+export async function getHazardIdentifications(params: QueryOf<'/api/v1/safety/hazard-identifications', 'get'> = {}, authHeaders?: Record<string, string>) {
+  return safeApiFetch<HazardIdentificationResponse[]>(`/api/v1/safety/hazard-identifications${buildQueryString(params)}`, { headers: authHeaders })
 }
 
 export async function getHIStats(authHeaders?: Record<string, string>) {
   return apiFetch<HazardIdentificationStatsApiResponse>('/api/v1/safety/hazard-identifications/stats', { headers: authHeaders })
 }
 
-export async function getHILedgerStats(params: Record<string, unknown> = {}, authHeaders?: Record<string, string>) {
+export async function getHILedgerStats(params: QueryOf<'/api/v1/safety/hazard-identifications/ledger-stats', 'get'> = {}, authHeaders?: Record<string, string>) {
   return apiFetch<HazardIdentificationLedgerStatsApiResponse>(`/api/v1/safety/hazard-identifications/ledger-stats${buildQueryString(params)}`, { headers: authHeaders })
 }
 
@@ -607,20 +634,20 @@ export async function parseHazardExportQuery(naturalQuery: string, authHeaders?:
   })
 }
 
-export async function exportHazardLedgerPdf(data: unknown, authHeaders?: Record<string, string>) {
-  const response = await fetch(`${getApiBaseUrl()}/safety/hazard-identifications/export-pdf`, {
+export async function submitHazardLedgerExportJob(data: unknown): Promise<string> {
+  const accepted = await apiFetchData<AsyncJobAccepted>('/api/v1/safety/hazard-identifications/export-jobs', {
     method: 'POST',
-    headers: authHeaders || {},
     body: JSON.stringify(data),
-    cache: 'no-store',
   })
-  if (!response.ok) {
-    const errorText = await response.text()
-    return { code: response.status, message: `导出失败: ${errorText}`, data: '' }
-  }
-  const arrayBuffer = await response.arrayBuffer()
-  const base64 = Buffer.from(arrayBuffer).toString('base64')
-  return { code: 0, message: 'ok', data: base64 }
+  return accepted.job_id
+}
+
+export async function getHazardLedgerExportJob(jobId: string): Promise<AsyncJobState> {
+  return apiFetchData<AsyncJobState>(`/api/v1/safety/hazard-identifications/export-jobs/${jobId}`)
+}
+
+export async function downloadHazardLedgerExportJob(jobId: string): Promise<{ blob: Blob; filename: string }> {
+  return downloadExportArtifact(`/api/v1/safety/hazard-identifications/export-jobs/${jobId}/download`, '危险源辨识台账.pdf')
 }
 
 export async function getSafetyEnums(authHeaders?: Record<string, string>) {
@@ -629,8 +656,8 @@ export async function getSafetyEnums(authHeaders?: Record<string, string>) {
 
 // ============ OperationRegulation ============
 
-export async function getRegulations(params: Record<string, unknown> = {}, authHeaders?: Record<string, string>) {
-  return safeApiFetch<unknown[]>(`/api/v1/safety/regulations${buildQueryString(params)}`, { headers: authHeaders })
+export async function getRegulations(params: QueryOf<'/api/v1/safety/regulations', 'get'> = {}, authHeaders?: Record<string, string>) {
+  return safeApiFetch<OperationRegulationResponse[]>(`/api/v1/safety/regulations${buildQueryString(params)}`, { headers: authHeaders })
 }
 
 export async function getRegulation(id: string, authHeaders?: Record<string, string>) {
@@ -676,35 +703,14 @@ export async function updateSopContent(regulationId: string, data: unknown, auth
   })
 }
 
-export async function exportSopPdf(regulationId: string, authHeaders?: Record<string, string>) {
-  const { 'Content-Type': _, ...headers } = authHeaders || {}
-  const response = await fetch(`${getApiBaseUrl()}/safety/regulations/${regulationId}/export`, {
-    method: 'POST',
-    headers,
-    cache: 'no-store',
-  })
-  if (!response.ok) {
-    const text = await response.text()
-    return { code: response.status, message: `导出 PDF 失败: ${text}` }
-  }
-  const blob = await response.blob()
-  return { code: 0, message: 'ok', data: blob }
-}
-
 export async function exportRegulationPdfBase64(regulationId: string, authHeaders?: Record<string, string>) {
-  const { 'Content-Type': _, ...headers } = authHeaders || {}
-  const response = await fetch(`${getApiBaseUrl()}/safety/regulations/${regulationId}/export`, {
+  const response = await apiFetchRaw(`/api/v1/safety/regulations/${regulationId}/export`, {
     method: 'POST',
-    headers,
-    cache: 'no-store',
+    headers: authHeaders,
   })
-  if (!response.ok) {
-    const text = await response.text()
-    return { code: response.status, message: `导出 PDF 失败: ${text}`, data: '' }
-  }
   const arrayBuffer = await response.arrayBuffer()
   const base64 = Buffer.from(arrayBuffer).toString('base64')
-  return { code: 0, message: 'ok', data: base64 }
+  return { code: 200, message: 'ok', data: base64 }
 }
 
 export async function reviseRegulation(regulationId: string, data: unknown, authHeaders?: Record<string, string>) {
@@ -717,8 +723,8 @@ export async function reviseRegulation(regulationId: string, data: unknown, auth
 
 // ============ RegulationRevision ============
 
-export async function getRevisions(params: Record<string, unknown> = {}, authHeaders?: Record<string, string>) {
-  return safeApiFetch<unknown[]>(`/api/v1/safety/revisions${buildQueryString(params)}`, { headers: authHeaders })
+export async function getRevisions(params: QueryOf<'/api/v1/safety/revisions', 'get'> = {}, authHeaders?: Record<string, string>) {
+  return safeApiFetch<RegulationRevisionResponse[]>(`/api/v1/safety/revisions${buildQueryString(params)}`, { headers: authHeaders })
 }
 
 export async function getRevision(id: string, authHeaders?: Record<string, string>) {
@@ -775,7 +781,7 @@ export async function identifyRevisionScope(revisionId: string, authHeaders?: Re
 
 // ============ SpecialOperationPersonnel ============
 
-export async function getPersonnelList(params: Record<string, unknown> = {}, authHeaders?: Record<string, string>) {
+export async function getPersonnelList(params: QueryOf<'/api/v1/safety/special-operation-personnel', 'get'> = {}, authHeaders?: Record<string, string>) {
   return apiFetch<SpecialOperationPersonnelListApiResponse>(`/api/v1/safety/special-operation-personnel${buildQueryString(params)}`, { headers: authHeaders })
 }
 
@@ -808,7 +814,7 @@ export async function deletePersonnel(id: string, authHeaders?: Record<string, s
 
 // ============ SpecialOperationPermit ============
 
-export async function getPermitList(params: Record<string, unknown> = {}, authHeaders?: Record<string, string>) {
+export async function getPermitList(params: QueryOf<'/api/v1/safety/special-operation-permits', 'get'> = {}, authHeaders?: Record<string, string>) {
   return apiFetch<SpecialOperationPermitListApiResponse>(`/api/v1/safety/special-operation-permits${buildQueryString(params)}`, { headers: authHeaders })
 }
 
@@ -883,8 +889,8 @@ export async function archivePermit(id: string, authHeaders?: Record<string, str
 
 // ============ SafetyKnowledgeArticle ============
 
-export async function getKnowledgeArticles(params: Record<string, unknown> = {}, authHeaders?: Record<string, string>) {
-  return safeApiFetch<unknown[]>(`/api/v1/safety/knowledge-articles${buildQueryString(params)}`, { headers: authHeaders })
+export async function getKnowledgeArticles(params: QueryOf<'/api/v1/safety/knowledge-articles', 'get'> = {}, authHeaders?: Record<string, string>) {
+  return safeApiFetch<SafetyKnowledgeArticleResponse[]>(`/api/v1/safety/knowledge-articles${buildQueryString(params)}`, { headers: authHeaders })
 }
 
 export async function getKnowledgeArticle(id: string, authHeaders?: Record<string, string>) {
@@ -928,13 +934,7 @@ export async function archiveKnowledgeArticle(id: string, authHeaders?: Record<s
   })
 }
 
-export async function parseKnowledgeDocument(formData: FormData, authHeaders?: Record<string, string>) {
-  return uploadFetch('/api/v1/safety/knowledge-articles/parse', formData, authHeaders)
-}
 
-export async function batchParseKnowledgeDocuments(formData: FormData, authHeaders?: Record<string, string>) {
-  return uploadFetch('/api/v1/safety/knowledge-articles/batch-parse', formData, authHeaders)
-}
 
 export async function uploadKnowledgeAttachment(articleId: string, file: File, authHeaders?: Record<string, string>) {
   const formData = new FormData()
@@ -942,73 +942,37 @@ export async function uploadKnowledgeAttachment(articleId: string, file: File, a
   return uploadFetch(`/api/v1/safety/knowledge-articles/${articleId}/upload`, formData, authHeaders)
 }
 
-export async function checkDuplicateArticle(data: unknown, authHeaders?: Record<string, string>) {
-  return apiFetch<SafetyKnowledgeArticleApiResponse>('/api/v1/safety/knowledge-articles/check-duplicate', {
+
+
+
+
+export async function submitPptGeneration(articleId: string, data: PptGenerateRequest, authHeaders?: Record<string, string>) {
+  const accepted = await apiFetchData<AsyncJobAccepted>(`/api/v1/safety/knowledge-articles/${articleId}/generate-ppt`, {
     method: 'POST',
     headers: authHeaders,
     body: JSON.stringify(data),
   })
+  return accepted.job_id
 }
 
-export async function getArticleVersions(id: string, authHeaders?: Record<string, string>) {
-  return safeApiFetch<unknown[]>(`/api/v1/safety/knowledge-articles/${id}/versions`, { headers: authHeaders })
-}
-
-export async function createNewArticleVersion(id: string, authHeaders?: Record<string, string>) {
-  return apiFetch<SafetyKnowledgeArticleApiResponse>(`/api/v1/safety/knowledge-articles/${id}/new-version`, {
-    method: 'POST',
+export async function getPptGenerationJob(jobId: string, authHeaders?: Record<string, string>) {
+  return apiFetchData<AsyncJobState>(`/api/v1/safety/knowledge-articles/ppt-jobs/${jobId}`, {
+    method: 'GET',
     headers: authHeaders,
-  })
-}
-
-export async function semanticSearchArticles(params: Record<string, unknown> = {}, authHeaders?: Record<string, string>) {
-  return safeApiFetch<unknown[]>(`/api/v1/safety/knowledge-articles/semantic-search${buildQueryString(params)}`, { headers: authHeaders })
-}
-
-export async function generateKnowledgeCard(articleId: string, authHeaders?: Record<string, string>) {
-  return apiFetch<SafetyKnowledgeArticleApiResponse>(`/api/v1/safety/knowledge-articles/${articleId}/generate-card`, {
-    method: 'POST',
-    headers: authHeaders,
-  })
-}
-
-export async function getAgentUsageStats(articleId: string, authHeaders?: Record<string, string>) {
-  return apiFetch<SafetyKnowledgeArticleApiResponse>(`/api/v1/safety/knowledge-articles/${articleId}/agent-stats`, { headers: authHeaders })
-}
-
-export async function batchGenerateKnowledgeCards(articleIds: string[], authHeaders?: Record<string, string>) {
-  return apiFetch<SafetyKnowledgeArticleApiResponse>('/api/v1/safety/knowledge-articles/batch/generate-cards', {
-    method: 'POST',
-    headers: authHeaders,
-    body: JSON.stringify({ article_ids: articleIds }),
-  })
-}
-
-export async function generatePpt(articleId: string, data: unknown, authHeaders?: Record<string, string>) {
-  return apiFetch<SafetyKnowledgeArticleApiResponse>(`/api/v1/safety/knowledge-articles/${articleId}/generate-ppt`, {
-    method: 'POST',
-    headers: authHeaders,
-    body: JSON.stringify(data),
   })
 }
 
 export async function getPptHistory(articleId: string, authHeaders?: Record<string, string>) {
-  return apiFetch<SafetyKnowledgeArticleApiResponse>(`/api/v1/safety/knowledge-articles/${articleId}/ppt-history`, { headers: authHeaders })
+  return apiFetch<SafetyKnowledgePptHistoryApiResponse>(`/api/v1/safety/knowledge-articles/${articleId}/ppt-history`, { headers: authHeaders })
 }
 
 export async function generateSummary(articleId: string, authHeaders?: Record<string, string>) {
-  return apiFetch<SafetyKnowledgeArticleApiResponse>(`/api/v1/safety/knowledge-articles/${articleId}/generate-summary`, {
+  return apiFetch<SafetyKnowledgeGenerateSummaryApiResponse>(`/api/v1/safety/knowledge-articles/${articleId}/generate-summary`, {
     method: 'POST',
     headers: authHeaders,
   })
 }
 
-export async function syncKnowledgeArticles(authHeaders?: Record<string, string>) {
-  return apiFetch<SafetyKnowledgeArticleApiResponse>('/api/v1/safety/knowledge-articles/sync', {
-    method: 'POST',
-    headers: authHeaders,
-  })
-}
 
 export async function batchImportKnowledgeArticles(formData: FormData, authHeaders?: Record<string, string>) {
   return uploadFetch("/api/v1/safety/knowledge-articles/batch-import", formData, authHeaders)
@@ -1016,7 +980,7 @@ export async function batchImportKnowledgeArticles(formData: FormData, authHeade
 
 // ============ SpecialOperationReport ============
 
-export async function getSpecialOperationReports(params: Record<string, unknown> = {}, authHeaders?: Record<string, string>) {
+export async function getSpecialOperationReports(params: QueryOf<'/api/v1/safety/special-operation-reports', 'get'> = {}, authHeaders?: Record<string, string>) {
   return apiFetch<SpecialOperationReportListApiResponse>(`/api/v1/safety/special-operation-reports${buildQueryString(params)}`, { headers: authHeaders })
 }
 
@@ -1062,9 +1026,11 @@ export async function approveSpecialOperationReport(id: string, authHeaders?: Re
 }
 
 export async function rejectSpecialOperationReport(id: string, reason: string, authHeaders?: Record<string, string>) {
-  return apiFetch<SpecialOperationReportApiResponse>(`/api/v1/safety/special-operation-reports/${id}/reject?reason=${encodeURIComponent(reason)}`, {
+  const body: RejectSpecialOperationReportRequest = { reason }
+  return apiFetch<SpecialOperationReportApiResponse>(`/api/v1/safety/special-operation-reports/${id}/reject`, {
     method: 'POST',
     headers: authHeaders,
+    body: JSON.stringify(body),
   })
 }
 
@@ -1078,7 +1044,7 @@ export async function setSpecialOperationReportCritical(id: string, data: unknow
 
 // ============ SpecialOperationLedger ============
 
-export async function getSpecialOperationLedger(params: Record<string, unknown> = {}, authHeaders?: Record<string, string>) {
+export async function getSpecialOperationLedger(params: QueryOf<'/api/v1/safety/special-operation-ledger', 'get'> = {}, authHeaders?: Record<string, string>) {
   return apiFetch<SpecialOperationReportListApiResponse>(`/api/v1/safety/special-operation-ledger${buildQueryString(params)}`, { headers: authHeaders })
 }
 
@@ -1088,8 +1054,8 @@ export async function getSpecialOperationLedgerStats(authHeaders?: Record<string
 
 // ============ DailyRiskReport ============
 
-export async function getDailyRiskReports(params: Record<string, unknown> = {}, authHeaders?: Record<string, string>) {
-  return safeApiFetch<unknown[]>(`/api/v1/safety/daily-risk-reports${buildQueryString(params)}`, { headers: authHeaders })
+export async function getDailyRiskReports(params: QueryOf<'/api/v1/safety/daily-risk-reports', 'get'> = {}, authHeaders?: Record<string, string>) {
+  return safeApiFetch<DailyRiskReportResponse[]>(`/api/v1/safety/daily-risk-reports${buildQueryString(params)}`, { headers: authHeaders })
 }
 
 export async function getDailyRiskReport(id: string, authHeaders?: Record<string, string>) {
@@ -1140,14 +1106,14 @@ export async function rejectDailyRiskReport(id: string, reason: string, authHead
   })
 }
 
-export async function getHazardRiskOptions(params: Record<string, unknown> = {}, authHeaders?: Record<string, string>) {
-  return safeApiFetch<unknown[]>(`/api/v1/safety/hazard-identifications/risk-options${buildQueryString(params)}`, { headers: authHeaders })
+export async function getHazardRiskOptions(params: QueryOf<'/api/v1/safety/hazard-identifications/risk-options', 'get'> = {}, authHeaders?: Record<string, string>) {
+  return safeApiFetch<HazardRiskOption[]>(`/api/v1/safety/hazard-identifications/risk-options${buildQueryString(params)}`, { headers: authHeaders })
 }
 
 // ============ EhsChange ============
 
-export async function getEhsChanges(params: Record<string, unknown> = {}, authHeaders?: Record<string, string>) {
-  return safeApiFetch<unknown[]>(`/api/v1/safety/ehs-changes${buildQueryString(params)}`, { headers: authHeaders })
+export async function getEhsChanges(params: QueryOf<'/api/v1/safety/ehs-changes', 'get'> = {}, authHeaders?: Record<string, string>) {
+  return safeApiFetch<EhsChangeResponse[]>(`/api/v1/safety/ehs-changes${buildQueryString(params)}`, { headers: authHeaders })
 }
 
 export async function getEhsChange(id: string, authHeaders?: Record<string, string>) {
@@ -1193,10 +1159,11 @@ export async function approveEhsChange(id: string, data: unknown, authHeaders?: 
 }
 
 export async function rejectEhsChange(id: string, comments?: string, authHeaders?: Record<string, string>) {
-  const params = comments ? `?comments=${encodeURIComponent(comments)}` : ''
-  return apiFetch<EhsChangeApiResponse>(`/api/v1/safety/ehs-changes/${id}/reject${params}`, {
+  const body: RejectEhsChangeRequest = { comments: comments ?? null }
+  return apiFetch<EhsChangeApiResponse>(`/api/v1/safety/ehs-changes/${id}/reject`, {
     method: 'POST',
     headers: authHeaders,
+    body: JSON.stringify(body),
   })
 }
 
@@ -1237,10 +1204,12 @@ export async function addRiskAssessment(id: string, data: unknown, authHeaders?:
   })
 }
 
-export async function updateActionItem(id: string, index: number, status: string, authHeaders?: Record<string, string>) {
-  return apiFetch<EhsChangeApiResponse>(`/api/v1/safety/ehs-changes/${id}/action-items/${index}?status=${encodeURIComponent(status)}`, {
+export async function updateActionItem(id: string, index: number, status: UpdateActionItemStatusRequest['status'], authHeaders?: Record<string, string>) {
+  const body: UpdateActionItemStatusRequest = { status }
+  return apiFetch<EhsChangeApiResponse>(`/api/v1/safety/ehs-changes/${id}/action-items/${index}`, {
     method: 'PUT',
     headers: authHeaders,
+    body: JSON.stringify(body),
   })
 }
 
@@ -1262,8 +1231,8 @@ export async function submitVerification(id: string, data: unknown, authHeaders?
 
 // ============ OhHazardMonitor ============
 
-export async function getOhHazardMonitors(params: Record<string, unknown> = {}, authHeaders?: Record<string, string>) {
-  return safeApiFetch<unknown[]>(`/api/v1/safety/oh-hazard-monitors${buildQueryString(params)}`, { headers: authHeaders })
+export async function getOhHazardMonitors(params: QueryOf<'/api/v1/safety/oh-hazard-monitors', 'get'> = {}, authHeaders?: Record<string, string>) {
+  return safeApiFetch<OhHazardMonitorResponse[]>(`/api/v1/safety/oh-hazard-monitors${buildQueryString(params)}`, { headers: authHeaders })
 }
 
 export async function getOhHazardMonitor(id: string, authHeaders?: Record<string, string>) {
@@ -1271,7 +1240,7 @@ export async function getOhHazardMonitor(id: string, authHeaders?: Record<string
 }
 
 export async function createOhHazardMonitor(data: unknown, authHeaders?: Record<string, string>) {
-  return apiFetch<OhHazardMonitorListApiResponse>('/api/v1/safety/oh-hazard-monitors', {
+  return apiFetch<OhHazardMonitorApiResponse>('/api/v1/safety/oh-hazard-monitors', {
     method: 'POST',
     headers: authHeaders,
     body: JSON.stringify(data),
@@ -1346,17 +1315,19 @@ export async function addMonitorAbnormality(id: string, data: unknown, authHeade
   })
 }
 
-export async function updateMonitorAbnormalityStatus(id: string, index: number, status: string, authHeaders?: Record<string, string>) {
-  return apiFetch<OhHazardMonitorApiResponse>(`/api/v1/safety/oh-hazard-monitors/${id}/abnormality-records/${index}?status=${encodeURIComponent(status)}`, {
+export async function updateMonitorAbnormalityStatus(id: string, index: number, status: UpdateAbnormalityStatusRequest['status'], authHeaders?: Record<string, string>) {
+  const body: UpdateAbnormalityStatusRequest = { status }
+  return apiFetch<OhHazardMonitorApiResponse>(`/api/v1/safety/oh-hazard-monitors/${id}/abnormality-records/${index}`, {
     method: 'PUT',
     headers: authHeaders,
+    body: JSON.stringify(body),
   })
 }
 
 // ============ OhHealthExam ============
 
-export async function getOhHealthExams(params: Record<string, unknown> = {}, authHeaders?: Record<string, string>) {
-  return safeApiFetch<unknown[]>(`/api/v1/safety/oh-health-exams${buildQueryString(params)}`, { headers: authHeaders })
+export async function getOhHealthExams(params: QueryOf<'/api/v1/safety/oh-health-exams', 'get'> = {}, authHeaders?: Record<string, string>) {
+  return safeApiFetch<OhHealthExamResponse[]>(`/api/v1/safety/oh-health-exams${buildQueryString(params)}`, { headers: authHeaders })
 }
 
 export async function getOhHealthExam(id: string, authHeaders?: Record<string, string>) {
@@ -1446,95 +1417,60 @@ export async function addExamAbnormality(id: string, data: unknown, authHeaders?
   })
 }
 
-export async function updateExamAbnormalityStatus(id: string, index: number, status: string, authHeaders?: Record<string, string>) {
-  return apiFetch<OhHealthExamApiResponse>(`/api/v1/safety/oh-health-exams/${id}/abnormality-records/${index}?status=${encodeURIComponent(status)}`, {
+export async function updateExamAbnormalityStatus(id: string, index: number, status: UpdateAbnormalityStatusRequest['status'], authHeaders?: Record<string, string>) {
+  const body: UpdateAbnormalityStatusRequest = { status }
+  return apiFetch<OhHealthExamApiResponse>(`/api/v1/safety/oh-health-exams/${id}/abnormality-records/${index}`, {
     method: 'PUT',
     headers: authHeaders,
+    body: JSON.stringify(body),
   })
 }
 
 // ============ SpecialOps ============
 
 export async function parseSpecialOpsExportQuery(query: string, authHeaders?: Record<string, string>) {
-  return apiFetch<SpecialOperationReportApiResponse>('/api/v1/safety/special-ops/parse-export-query', {
+  return apiFetch<LedgerQueryParseApiResponse>('/api/v1/safety/special-operation-ledger/parse-query', {
     method: 'POST',
     headers: authHeaders,
     body: JSON.stringify({ natural_query: query }),
   })
 }
 
-export async function exportSpecialOpsLedger(data: unknown) {
-  const response = await fetch(`${getApiBaseUrl()}/safety/special-ops/export`, {
+export async function submitSpecialOpsExportJob(data: unknown): Promise<string> {
+  const accepted = await apiFetchData<AsyncJobAccepted>('/api/v1/safety/special-operation-ledger/export-jobs', {
     method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify(data),
-    cache: 'no-store',
   })
-  if (!response.ok) {
-    throw new Error('导出失败')
-  }
-  return response.blob()
+  return accepted.job_id
 }
 
-// ============ Knowledge Graph ============
-
-export async function getFullGraph(params: Record<string, unknown> = {}, authHeaders?: Record<string, string>) {
-  return apiFetch<SafetyKnowledgeArticleApiResponse>(`/api/v1/safety/knowledge-graph/full-graph${buildQueryString(params)}`, {
-    method: 'GET',
-    headers: authHeaders,
-  })
+export async function getSpecialOpsExportJob(jobId: string): Promise<AsyncJobState> {
+  return apiFetchData<AsyncJobState>(`/api/v1/safety/special-operation-ledger/export-jobs/${jobId}`)
 }
 
-export async function getGraphNodes(params: Record<string, unknown> = {}, authHeaders?: Record<string, string>) {
-  return safeApiFetch<unknown[]>(`/api/v1/safety/knowledge-graph/nodes${buildQueryString(params)}`, {
-    method: 'GET',
-    headers: authHeaders,
-  })
+export async function downloadSpecialOpsExportJob(jobId: string): Promise<{ blob: Blob; filename: string }> {
+  return downloadExportArtifact(`/api/v1/safety/special-operation-ledger/export-jobs/${jobId}/download`, '特殊作业台账.xlsx')
 }
 
-export async function getGraphEdges(params: Record<string, unknown> = {}, authHeaders?: Record<string, string>) {
-  return safeApiFetch<unknown[]>(`/api/v1/safety/knowledge-graph/edges${buildQueryString(params)}`, {
-    method: 'GET',
-    headers: authHeaders,
-  })
-}
-
-export async function searchGraphNodes(query: string, nodeTypes?: string, authHeaders?: Record<string, string>) {
-  return safeApiFetch<unknown[]>(`/api/v1/safety/knowledge-graph/search${buildQueryString({ query, node_types: nodeTypes })}`, {
-    method: 'GET',
-    headers: authHeaders,
-  })
-}
-
-export async function expandGraphNode(params: Record<string, unknown>, authHeaders?: Record<string, string>) {
-  return apiFetch<SafetyKnowledgeArticleApiResponse>(`/api/v1/safety/knowledge-graph/expand${buildQueryString(params)}`, {
-    method: 'GET',
-    headers: authHeaders,
-  })
-}
-
-export async function triggerGraphGeneration(data: unknown, authHeaders?: Record<string, string>) {
-  return apiFetch<SafetyKnowledgeArticleApiResponse>('/api/v1/safety/knowledge-graph/generate', {
-    method: 'POST',
-    headers: {
-      ...authHeaders,
-      'Content-Type': 'application/json',
-    },
-    body: JSON.stringify(data || {}),
-  })
+async function downloadExportArtifact(path: string, fallbackFilename: string): Promise<{ blob: Blob; filename: string }> {
+  const response = await apiFetchRaw(path, { method: 'GET' })
+  const disposition = response.headers.get('Content-Disposition') ?? ''
+  const encodedMatch = disposition.match(/filename\*=UTF-8''([^;]+)/i)
+  const filename = encodedMatch?.[1] ? decodeURIComponent(encodedMatch[1]) : fallbackFilename
+  return { blob: await response.blob(), filename }
 }
 
 // ============ AI Workflow Config APIs ============
 
-export async function getAIWorkflowConfigs(params: Record<string, unknown>, authHeaders?: Record<string, string>) {
-  return safeApiFetch<unknown[]>(`/api/v1/safety/ai-workflow-configs${buildQueryString(params)}`, {
+export async function getAIWorkflowConfigs(params: QueryOf<'/api/v1/safety/ai-workflow-configs', 'get'>, authHeaders?: Record<string, string>) {
+  return safeApiFetch<AIWorkflowConfigResponse[]>(`/api/v1/safety/ai-workflow-configs${buildQueryString(params)}`, {
     method: 'GET',
     headers: authHeaders,
   })
 }
 
 export async function createAIWorkflowConfig(data: Record<string, unknown>, authHeaders?: Record<string, string>) {
-  return apiFetch<AIWorkflowConfigListApiResponse>('/api/v1/safety/ai-workflow-configs', {
+  return apiFetch<AIWorkflowConfigApiResponse>('/api/v1/safety/ai-workflow-configs', {
     method: 'POST',
     headers: { ...authHeaders, 'Content-Type': 'application/json' },
     body: JSON.stringify(data),
@@ -1558,8 +1494,8 @@ export async function deleteAIWorkflowConfig(id: string, authHeaders?: Record<st
 
 // ============ Scheduled Task APIs ============
 
-export async function getScheduledTasks(params: Record<string, unknown>, authHeaders?: Record<string, string>) {
-  return safeApiFetch<unknown[]>(`/api/v1/safety/scheduled-tasks${buildQueryString(params)}`, {
+export async function getScheduledTasks(params: QueryOf<'/api/v1/safety/scheduled-tasks', 'get'>, authHeaders?: Record<string, string>) {
+  return safeApiFetch<ScheduledTaskResponse[]>(`/api/v1/safety/scheduled-tasks${buildQueryString(params)}`, {
     method: 'GET',
     headers: authHeaders,
   })
@@ -1596,15 +1532,16 @@ export async function deleteScheduledTask(id: string, authHeaders?: Record<strin
 }
 
 export async function toggleScheduledTask(id: string, enabled: boolean, authHeaders?: Record<string, string>) {
+  const body: ToggleScheduledTaskRequest = { enabled }
   return apiFetch<ScheduledTaskApiResponse>(`/api/v1/safety/scheduled-tasks/${id}/toggle`, {
-    method: 'PUT',
-    headers: { ...authHeaders, 'Content-Type': 'application/json' },
-    body: JSON.stringify({ is_enabled: enabled }),
+    method: 'POST',
+    headers: authHeaders,
+    body: JSON.stringify(body),
   })
 }
 
 export async function runScheduledTaskNow(id: string, authHeaders?: Record<string, string>) {
-  return apiFetch<ScheduledTaskApiResponse>(`/api/v1/safety/scheduled-tasks/${id}/run`, {
+  return apiFetch<ScheduledTaskLogApiResponse>(`/api/v1/safety/scheduled-tasks/${id}/run`, {
     method: 'POST',
     headers: authHeaders,
   })
@@ -1618,40 +1555,22 @@ export async function getScheduledTaskLogs(taskId: string, authHeaders?: Record<
 }
 
 export async function getDataSourceOptions(authHeaders?: Record<string, string>) {
-  return safeApiFetch<unknown[]>('/api/v1/safety/scheduled-tasks/data-sources', {
+  return apiFetch<DataSourceOptionListApiResponse>('/api/v1/safety/scheduled-tasks/data-source-options', {
     method: 'GET',
     headers: authHeaders,
   })
 }
 
 export async function getFeishuChats(authHeaders?: Record<string, string>) {
-  return safeApiFetch<unknown[]>('/api/v1/safety/scheduled-tasks/feishu-chats', {
+  return apiFetch<FeishuChatListApiResponse>('/api/v1/safety/scheduled-tasks/feishu-chats', {
     method: 'GET',
     headers: authHeaders,
   })
 }
 
 export async function previewCard(data: Record<string, unknown>, authHeaders?: Record<string, string>) {
-  return apiFetch<ScheduledTaskApiResponse>('/api/v1/safety/scheduled-tasks/preview-card', {
+  return apiFetch<CardPreviewApiResponse>('/api/v1/safety/scheduled-tasks/preview-card', {
     method: 'POST',
-    headers: { ...authHeaders, 'Content-Type': 'application/json' },
-    body: JSON.stringify(data),
-  })
-}
-
-// ============ Hazard Legacy APIs ============
-
-export async function completeRectification(id: string, data: Record<string, unknown>, authHeaders?: Record<string, string>) {
-  return apiFetch<HazardApiResponse>(`/api/v1/safety/hazards/${id}/complete`, {
-    method: 'PUT',
-    headers: { ...authHeaders, 'Content-Type': 'application/json' },
-    body: JSON.stringify(data),
-  })
-}
-
-export async function verifyRectification(id: string, data: Record<string, unknown>, authHeaders?: Record<string, string>) {
-  return apiFetch<HazardApiResponse>(`/api/v1/safety/hazards/${id}/verify`, {
-    method: 'PUT',
     headers: { ...authHeaders, 'Content-Type': 'application/json' },
     body: JSON.stringify(data),
   })
@@ -1659,85 +1578,3 @@ export async function verifyRectification(id: string, data: Record<string, unkno
 
 // ============ Hazard Revision APIs ============
 
-export async function getHazardRevisionRecords(params: Record<string, unknown>, authHeaders?: Record<string, string>) {
-  return safeApiFetch<unknown[]>(`/api/v1/safety/hazard-revision-records${buildQueryString(params)}`, {
-    method: 'GET',
-    headers: authHeaders,
-  })
-}
-
-export async function createHazardRevisionRecord(data: Record<string, unknown>, authHeaders?: Record<string, string>) {
-  return apiFetch<HazardApiResponse>('/api/v1/safety/hazard-revision-records', {
-    method: 'POST',
-    headers: { ...authHeaders, 'Content-Type': 'application/json' },
-    body: JSON.stringify(data),
-  })
-}
-
-export async function updateHazardRevisionRecord(id: string, data: Record<string, unknown>, authHeaders?: Record<string, string>) {
-  return apiFetch<HazardApiResponse>(`/api/v1/safety/hazard-revision-records/${id}`, {
-    method: 'PUT',
-    headers: { ...authHeaders, 'Content-Type': 'application/json' },
-    body: JSON.stringify(data),
-  })
-}
-
-export async function deleteHazardRevisionRecord(id: string, authHeaders?: Record<string, string>) {
-  return apiFetch<HazardApiResponse>(`/api/v1/safety/hazard-revision-records/${id}`, {
-    method: 'DELETE',
-    headers: authHeaders,
-  })
-}
-
-export async function approveHazardRevision(id: string, authHeaders?: Record<string, string>) {
-  return apiFetch<HazardApiResponse>(`/api/v1/safety/hazard-revision-records/${id}/approve`, {
-    method: 'PUT',
-    headers: authHeaders,
-  })
-}
-
-export async function uploadHazardRevisionDocument(id: string, formData: FormData, authHeaders?: Record<string, string>) {
-  return apiFetch<HazardApiResponse>(`/api/v1/safety/hazard-revision-records/${id}/upload-document`, {
-    method: 'POST',
-    headers: authHeaders,
-    body: formData,
-  })
-}
-
-export async function linkRevisionToArchive(revisionId: string, archiveId: string, authHeaders?: Record<string, string>) {
-  return apiFetch<HazardApiResponse>(`/api/v1/safety/hazard-revision-records/${revisionId}/link-archive`, {
-    method: 'PUT',
-    headers: { ...authHeaders, 'Content-Type': 'application/json' },
-    body: JSON.stringify({ archive_id: archiveId }),
-  })
-}
-
-export async function getHazardRevisionArchives(params: Record<string, unknown>, authHeaders?: Record<string, string>) {
-  return safeApiFetch<unknown[]>(`/api/v1/safety/hazard-revision-archives${buildQueryString(params)}`, {
-    method: 'GET',
-    headers: authHeaders,
-  })
-}
-
-export async function createHazardRevisionArchive(data: Record<string, unknown>, authHeaders?: Record<string, string>) {
-  return apiFetch<HazardApiResponse>('/api/v1/safety/hazard-revision-archives', {
-    method: 'POST',
-    headers: { ...authHeaders, 'Content-Type': 'application/json' },
-    body: JSON.stringify(data),
-  })
-}
-
-export async function updateHazardRevisionArchive(id: string, data: Record<string, unknown>, authHeaders?: Record<string, string>) {
-  return apiFetch<HazardApiResponse>(`/api/v1/safety/hazard-revision-archives/${id}`, {
-    method: 'PUT',
-    headers: { ...authHeaders, 'Content-Type': 'application/json' },
-    body: JSON.stringify(data),
-  })
-}
-
-export async function deleteHazardRevisionArchive(id: string, authHeaders?: Record<string, string>) {
-  return apiFetch<HazardApiResponse>(`/api/v1/safety/hazard-revision-archives/${id}`, {
-    method: 'DELETE',
-    headers: authHeaders,
-  })
-}

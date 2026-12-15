@@ -106,6 +106,34 @@ WORK_RECORD_STATUS_OPTIONS = [
 # ── 承包商主表 ──
 
 
+class SpecialOpPersonnelItem(BaseModel):
+    """特种作业人员条目"""
+
+    name: str = Field(..., max_length=100, description="姓名")
+    cert_type: str | None = Field(None, max_length=100, description="证书类型")
+    cert_no: str | None = Field(None, max_length=100, description="证书编号")
+    expiry: str | None = Field(None, description="证书有效期")
+
+
+class ViolationItem(BaseModel):
+    """施工违章记录条目"""
+
+    date: str | None = Field(None, description="违章日期")
+    description: str | None = Field(None, description="违章描述")
+    severity: str | None = Field(None, description="严重程度")
+    handler: str | None = Field(None, max_length=100, description="处理人")
+    result: str | None = Field(None, description="处理结果")
+
+
+class EvaluationData(BaseModel):
+    """施工记录评价"""
+
+    score: int | None = Field(None, ge=0, le=100, description="评分")
+    comments: str | None = Field(None, description="评价意见")
+    evaluator: str | None = Field(None, max_length=100, description="评价人")
+    date: str | None = Field(None, description="评价日期")
+
+
 class ContractorBase(BaseModel):
     """承包商基础模式"""
 
@@ -125,7 +153,7 @@ class ContractorBase(BaseModel):
     insurance_expiry: datetime | None = Field(None, description="保险有效期至")
     safety_officer_name: str | None = Field(None, max_length=100, description="安全负责人")
     safety_officer_phone: str | None = Field(None, max_length=20, description="安全负责人电话")
-    special_op_personnel: list[Any] | None = Field(None, description="特种作业人员列表")
+    special_op_personnel: list[SpecialOpPersonnelItem] | None = Field(None, description="特种作业人员列表")
     notes: str | None = Field(None, description="备注")
 
 
@@ -154,7 +182,7 @@ class ContractorUpdate(BaseModel):
     insurance_expiry: datetime | None = Field(None, description="保险有效期至")
     safety_officer_name: str | None = Field(None, max_length=100, description="安全负责人")
     safety_officer_phone: str | None = Field(None, max_length=20, description="安全负责人电话")
-    special_op_personnel: list[Any] | None = Field(None, description="特种作业人员列表")
+    special_op_personnel: list[SpecialOpPersonnelItem] | None = Field(None, description="特种作业人员列表")
     training_status: ContractorTrainingStatusEnum | None = Field(None, description="培训状态")
     training_date: datetime | None = Field(None, description="最近培训日期")
     safety_performance_score: int | None = Field(None, ge=0, le=100, description="安全绩效评分")
@@ -194,8 +222,8 @@ class ContractorWorkRecordBase(BaseModel):
     leading_person: str | None = Field(None, max_length=100, description="带班负责人")
     worker_count: int | None = Field(None, ge=0, description="施工人数")
     safety_briefing_done: bool = Field(False, description="安全交底确认")
-    violations: list[Any] | None = Field(None, description="违章记录")
-    evaluation: dict[str, Any] | None = Field(None, description="评价")
+    violations: list[ViolationItem] | None = Field(None, description="违章记录")
+    evaluation: EvaluationData | None = Field(None, description="评价")
     notes: str | None = Field(None, description="备注")
 
 
@@ -215,7 +243,7 @@ class ContractorWorkRecordUpdate(BaseModel):
     leading_person: str | None = Field(None, max_length=100, description="带班负责人")
     worker_count: int | None = Field(None, ge=0, description="施工人数")
     safety_briefing_done: bool | None = Field(None, description="安全交底确认")
-    violations: list[Any] | None = Field(None, description="违章记录")
+    violations: list[ViolationItem] | None = Field(None, description="违章记录")
     status: WorkRecordStatusEnum | None = Field(None, description="状态")
     notes: str | None = Field(None, description="备注")
 

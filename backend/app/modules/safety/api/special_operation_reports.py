@@ -1,18 +1,19 @@
 """Safety API — special_operation_reports endpoints."""
 
 import uuid
-from datetime import datetime
 from typing import Any
 
 from fastapi import APIRouter, Depends, Query
-from fastapi.responses import Response
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.database import get_db
 from app.core.deps import RequiredUser
-from app.core.exceptions import NotFoundException
+from app.core.exceptions import BadRequestException, NotFoundException
 from app.modules.safety.schemas import (
     LedgerExportRequest,
+    LedgerQueryParseApiResponse,
+    LedgerQueryParseData,
+    RejectSpecialOperationReportRequest,
     SetCriticalRequest,
     SpecialOperationLedgerStats,
     SpecialOperationLedgerStatsApiResponse,
@@ -149,7 +150,7 @@ async def handler(  # noqa: F811
     service = SpecialOperationReportService(db)
     item = await service.submit_report(report_id)
     if not item:
-        raise ValueError("无法提交，当前状态不允许")
+        raise BadRequestException("无法提交，当前状态不允许")
     await db.commit()
     return SpecialOperationReportApiResponse(data=SpecialOperationReportResponse.model_validate(item))
 
@@ -166,7 +167,7 @@ async def handler(  # noqa: F811
     service = SpecialOperationReportService(db)
     item = await service.approve_report(report_id)
     if not item:
-        raise ValueError("无法审批，当前状态不允许")
+        raise BadRequestException("无法审批，当前状态不允许")
     await db.commit()
     return SpecialOperationReportApiResponse(data=SpecialOperationReportResponse.model_validate(item))
 
@@ -179,14 +180,14 @@ async def handler(  # noqa: F811
 async def handler(  # noqa: F811
     current_user: RequiredUser,
     report_id: uuid.UUID,
-    reason: str = Query(..., description="驳回原因"),
+    data: RejectSpecialOperationReportRequest,
     db: AsyncSession = Depends(get_db),
 ) -> Any:
     """驳回报备（已提交→已驳回）"""
     service = SpecialOperationReportService(db)
-    item = await service.reject_report(report_id, reason)
+    item = await service.reject_report(report_id, data.reason)
     if not item:
-        raise ValueError("无法驳回，当前状态不允许")
+        raise BadRequestException("无法驳回，当前状态不允许")
     await db.commit()
     return SpecialOperationReportApiResponse(data=SpecialOperationReportResponse.model_validate(item))
 
@@ -268,7 +269,7 @@ async def handler(  # noqa: F811
 
 @special_operation_reports_router.post(  # type: ignore[no-redef]
     "/special-operation-ledger/parse-query",
-    response_model=SpecialOperationReportApiResponse,
+    response_model=LedgerQueryParseApiResponse,
     summary="AI 解析自然语言筛选条件",
 )
 async def handler(  # noqa: F811
@@ -277,59 +278,6 @@ async def handler(  # noqa: F811
     """使用 AI 将自然语言查询解析为结构化的台账筛选条件"""
     service = SpecialOperationReportService(db)
     if not data.natural_query:
-        raise ValueError("请提供自然语言查询")
+        raise BadRequestException("请提供自然语言查询")
     result = await service.parse_natural_query(data.natural_query)
-    return SpecialOperationReportApiResponse(data=result)
-
-
-@special_operation_reports_router.post(  # type: ignore[no-redef]
-    "/special-operation-ledger/export",
-    response_model=SpecialOperationReportApiResponse,
-    summary="导出特殊作业台账 Excel",
-    response_class=Response,
-)
-async def handler(  # noqa: F811
-    current_user: RequiredUser, data: LedgerExportRequest, db: AsyncSession = Depends(get_db)
-) -> Any:
-    """导出特殊作业台账为 Excel 文件，支持 AI 自然语言筛选
-
-    TODO(H7): Excel export can take >5s for large datasets. Consider async task + polling pattern.
-    """
-    from urllib.parse import quote
-
-    from fastapi.responses import Response
-
-    service = SpecialOperationReportService(db)
-
-    # 如果有自然语言查询，先用 AI 解析
-    filters: dict[str, Any] = {}
-    if data.natural_query:
-        parsed = await service.parse_natural_query(data.natural_query)
-        filters = {k: v for k, v in parsed.items() if k != "explanation"}
-    else:
-        filters = {
-            k: v
-            for k, v in {
-                "operation_type": data.operation_type,
-                "operation_level": data.operation_level,
-                "risk_level": data.risk_level,
-                "department": data.department,
-                "date_from": data.date_from,
-                "date_to": data.date_to,
-                "keyword": data.keyword,
-                "is_critical": data.is_critical,
-            }.items()
-            if v is not None
-        }
-
-    excel_bytes = await service.export_ledger_excel(**filters)
-
-    filename = f"特殊作业台账_{datetime.now().strftime('%Y%m%d_%H%M%S')}.xlsx"
-    ascii_filename = f"special_operation_ledger_{datetime.now().strftime('%Y%m%d_%H%M%S')}.xlsx"
-    return Response(
-        content=excel_bytes,
-        media_type="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
-        headers={
-            "Content-Disposition": f"attachment; filename=\"{ascii_filename}\"; filename*=UTF-8''{quote(filename)}",
-        },
-    )
+    return LedgerQueryParseApiResponse(data=LedgerQueryParseData.model_validate(result))
