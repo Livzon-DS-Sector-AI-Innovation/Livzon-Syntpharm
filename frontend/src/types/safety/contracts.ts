@@ -82,6 +82,7 @@ export type OhHealthExam = Schemas['OhHealthExamResponse']
 export type OhHealthExamFormData = Schemas['OhHealthExamCreate']
 export type OhHealthExamQueryParams = QueryOf<'/api/v1/safety/oh-health-exams', 'get'>
 
+export type SafetyKnowledgeArticle = Schemas['SafetyKnowledgeArticleResponse']
 export type SafetyKnowledgeArticleFormData = Schemas['SafetyKnowledgeArticleCreate']
 export type SafetyKnowledgeArticleQueryParams = QueryOf<'/api/v1/safety/knowledge-articles', 'get'>
 

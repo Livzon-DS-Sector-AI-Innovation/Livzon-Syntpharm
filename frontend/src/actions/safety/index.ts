@@ -1039,13 +1039,6 @@ export async function uploadKnowledgeAttachment(articleId: string, file: File): 
 
 // ── 知识卡片管理 ──
 
-export async function generateKnowledgeCard(articleId: string) {
-  const authHeaders = await getAuthHeaders()
-  const response = await safetyApi.generateKnowledgeCard(articleId, authHeaders)
-  revalidatePath('/safety/knowledge-base')
-  return response
-}
-
 // ── AI PPT 生成 ──
 
 export async function generatePpt(articleId: string, data: PptGenerateRequest) {

@@ -37,7 +37,6 @@ type SpecialOperationReportListApiResponse = components['schemas']['SpecialOpera
 type EhsChangeApiResponse = components['schemas']['EhsChangeApiResponse']
 type DailyRiskReportApiResponse = components['schemas']['DailyRiskReportApiResponse']
 type SafetyKnowledgeArticleApiResponse = components['schemas']['SafetyKnowledgeArticleApiResponse']
-type SafetyKnowledgeGenerateCardApiResponse = components['schemas']['SafetyKnowledgeGenerateCardApiResponse']
 type SafetyKnowledgeGeneratePptApiResponse = components['schemas']['SafetyKnowledgeGeneratePptApiResponse']
 type SafetyKnowledgePptHistoryApiResponse = components['schemas']['SafetyKnowledgePptHistoryApiResponse']
 type SafetyKnowledgeGenerateSummaryApiResponse = components['schemas']['SafetyKnowledgeGenerateSummaryApiResponse']
@@ -942,15 +941,6 @@ export async function uploadKnowledgeAttachment(articleId: string, file: File, a
 }
 
 
-
-
-
-export async function generateKnowledgeCard(articleId: string, authHeaders?: Record<string, string>) {
-  return apiFetch<SafetyKnowledgeGenerateCardApiResponse>(`/api/v1/safety/knowledge-articles/${articleId}/generate-card`, {
-    method: 'POST',
-    headers: authHeaders,
-  })
-}
 
 
 

@@ -19,7 +19,6 @@ import {
 } from '@ant-design/icons'
 import {
   getKnowledgeArticles,
-  generateKnowledgeCard,
   generatePpt,
   generateSummary,
 } from '@/actions/safety'
@@ -47,7 +46,6 @@ export default function KnowledgeBasePage() {
   const [searchText, setSearchText] = useState('')
   const [statusFilter, setStatusFilter] = useState<string | undefined>()
   const [categoryFilter] = useState<string | undefined>()
-  const [cardStatusFilter, setCardStatusFilter] = useState<string | undefined>()
   const [loadError, setLoadError] = useState<string | null>(null)
   const [selectedMenuKey, setSelectedMenuKey] = useState<string | null>(null)
   const [menuCounts, _setMenuCounts] = useState<Map<string, number>>(new Map())
@@ -91,17 +89,7 @@ export default function KnowledgeBasePage() {
     if (selectedMenuKey) {
       filtered = filterByMenuKey(filtered, selectedMenuKey)
     }
-    if (cardStatusFilter === 'has_card') {
-      filtered = filtered.filter((a) => a.knowledge_card != null)
-    } else if (cardStatusFilter === 'no_card') {
-      filtered = filtered.filter((a) => !a.knowledge_card)
-    }
     return filtered
-  })()
-
-  const _total = (() => {
-    const totalCount = knowledgeData?.total || 0
-    return cardStatusFilter || selectedMenuKey ? items.length : totalCount
   })()
 
   const loading = isLoading
@@ -131,16 +119,6 @@ export default function KnowledgeBasePage() {
     setFormOpen(false)
     setEditingRecord(null)
     refetch()
-  }
-
-  const handleGenerateCard = async (articleId: string) => {
-    const res = await generateKnowledgeCard(articleId)
-    if (res.code === 200 && res.data) {
-      message.success(res.message || '知识卡片生成成功')
-      refetch()
-    } else {
-      message.error(formatError({ message: res.message }, '生成失败'))
-    }
   }
 
   const handleGeneratePpt = async (articleId: string) => {
@@ -277,20 +255,6 @@ export default function KnowledgeBasePage() {
               { value: 'archived', label: '已归档' },
             ]}
           />
-          <Select
-            placeholder="卡片状态"
-            allowClear
-            value={cardStatusFilter}
-            onChange={(v) => {
-              setCardStatusFilter(v)
-              setQueryParams({ page: 1 })
-            }}
-            style={{ width: 120 }}
-            options={[
-              { value: 'has_card', label: '有知识卡片' },
-              { value: 'no_card', label: '无知识卡片' },
-            ]}
-          />
           <Input
             placeholder="搜索标题/内容/标签"
             prefix={<SearchOutlined style={{ color: '#a4a097' }} />}
@@ -323,7 +287,6 @@ export default function KnowledgeBasePage() {
           onSelectCard={handleSelectCard}
           onArticleClick={handleEdit}
           onEdit={handleEdit}
-          onGenerateCard={handleGenerateCard}
           onGeneratePpt={handleGeneratePpt}
           onGenerateSummary={handleGenerateSummary}
         />
