@@ -16,6 +16,7 @@ from app.modules.production.plan.api import router as plan_router
 from app.modules.production.product import output_router as product_output_router
 from app.modules.production.product import product_router as workshop_product_router
 from app.modules.production.product.sync_config_api import router as product_sync_config_router
+from app.modules.production.sales_plan.api import router as sales_plan_router
 from app.modules.quality import (
     capa_router,
     cpv_router,
@@ -134,6 +135,11 @@ api_router.include_router(
     plan_router,
     prefix="/production",
     tags=["生产管理 - 生产计划"],
+)
+api_router.include_router(
+    sales_plan_router,
+    prefix="/production",
+    tags=["生产管理 - 销售计划"],
 )
 api_router.include_router(
     workshop_product_router,

@@ -18390,6 +18390,251 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/production/sales-plans": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** 销售计划列表 */
+        get: operations["list_sales_plans_api_v1_production_sales_plans_get"];
+        put?: never;
+        /** 新增销售计划 */
+        post: operations["create_sales_plan_api_v1_production_sales_plans_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/production/sales-plans/{plan_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** 销售计划详情 */
+        get: operations["get_sales_plan_api_v1_production_sales_plans__plan_id__get"];
+        /** 修改销售计划 */
+        put: operations["update_sales_plan_api_v1_production_sales_plans__plan_id__put"];
+        post?: never;
+        /** 删除销售计划（软删除） */
+        delete: operations["delete_sales_plan_api_v1_production_sales_plans__plan_id__delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/production/sales-plans/{plan_id}/submit": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** 提交销售计划 */
+        post: operations["submit_sales_plan_api_v1_production_sales_plans__plan_id__submit_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/production/sales-plans/{plan_id}/approve": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** 批准销售计划 */
+        post: operations["approve_sales_plan_api_v1_production_sales_plans__plan_id__approve_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/production/sales-plans/{plan_id}/validation": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** 销售计划校验面板（只提示不拦截） */
+        get: operations["get_sales_plan_validation_api_v1_production_sales_plans__plan_id__validation_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/production/sales-plans/{plan_id}/export": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** 导出销售计划（明细 + 汇总，全 KG） */
+        get: operations["export_sales_plan_api_v1_production_sales_plans__plan_id__export_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/production/sales-plans/{plan_id}/lines": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** 销售明细列表 */
+        get: operations["list_sales_lines_api_v1_production_sales_plans__plan_id__lines_get"];
+        put?: never;
+        /** 新增销售明细 */
+        post: operations["create_sales_line_api_v1_production_sales_plans__plan_id__lines_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/production/sales-lines/{line_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** 修改销售明细 */
+        put: operations["update_sales_line_api_v1_production_sales_lines__line_id__put"];
+        post?: never;
+        /** 删除销售明细（软删除） */
+        delete: operations["delete_sales_line_api_v1_production_sales_lines__line_id__delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/production/sales-plans/{plan_id}/summaries": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** 销售汇总（第三级产品汇总 + 第二级品名标准小计） */
+        get: operations["get_sales_summaries_api_v1_production_sales_plans__plan_id__summaries_get"];
+        put?: never;
+        /** 新增空白汇总行 */
+        post: operations["create_sales_summary_api_v1_production_sales_plans__plan_id__summaries_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/production/sales-summaries/{summary_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** 维护销售汇总行手工列 */
+        put: operations["update_sales_summary_api_v1_production_sales_summaries__summary_id__put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/production/sales-lines/{line_id}/delivery": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** 变更交期（保留原值） */
+        put: operations["change_sales_line_delivery_api_v1_production_sales_lines__line_id__delivery_put"];
+        /** 首排交期（写入留痕） */
+        post: operations["schedule_sales_line_delivery_api_v1_production_sales_lines__line_id__delivery_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/production/sales-lines/{line_id}/delivery-changes": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** 交期变更留痕 */
+        get: operations["list_sales_delivery_changes_api_v1_production_sales_lines__line_id__delivery_changes_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/production/sales-deliveries/pending": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** 待排产 / 26 日催办清单（不判逾期） */
+        get: operations["list_pending_sales_deliveries_api_v1_production_sales_deliveries_pending_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/production/sales-deliveries/overdue": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** 逾期未发完清单（交期为空不判逾期） */
+        get: operations["list_overdue_sales_deliveries_api_v1_production_sales_deliveries_overdue_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/production/products": {
         parameters: {
             query?: never;
@@ -24370,6 +24615,12 @@ export interface components {
              */
             month?: string | null;
         };
+        /**
+         * BlankStatus
+         * @description 空白行状态：无销售明细的汇总行必填。
+         * @enum {string}
+         */
+        BlankStatus: "no_demand" | "pending" | "stopped" | "not_applicable";
         /** Body_analyze_ich_combined_api_v1_research_ich_analyze_post */
         Body_analyze_ich_combined_api_v1_research_ich_analyze_post: {
             /** File */
@@ -30947,6 +31198,81 @@ export interface components {
             data?: components["schemas"]["RouteUpdateResult"] | null;
             meta?: components["schemas"]["PaginationMeta"] | null;
         };
+        /** DataResponse[SalesLineResponse] */
+        DataResponse_SalesLineResponse_: {
+            /**
+             * Code
+             * @default 200
+             */
+            code: number;
+            /**
+             * Message
+             * @default success
+             */
+            message: string;
+            data?: components["schemas"]["SalesLineResponse"] | null;
+            meta?: components["schemas"]["PaginationMeta"] | null;
+        };
+        /** DataResponse[SalesPlanHeadResponse] */
+        DataResponse_SalesPlanHeadResponse_: {
+            /**
+             * Code
+             * @default 200
+             */
+            code: number;
+            /**
+             * Message
+             * @default success
+             */
+            message: string;
+            data?: components["schemas"]["SalesPlanHeadResponse"] | null;
+            meta?: components["schemas"]["PaginationMeta"] | null;
+        };
+        /** DataResponse[SalesSummaryResponse] */
+        DataResponse_SalesSummaryResponse_: {
+            /**
+             * Code
+             * @default 200
+             */
+            code: number;
+            /**
+             * Message
+             * @default success
+             */
+            message: string;
+            data?: components["schemas"]["SalesSummaryResponse"] | null;
+            meta?: components["schemas"]["PaginationMeta"] | null;
+        };
+        /** DataResponse[SalesSummaryRow] */
+        DataResponse_SalesSummaryRow_: {
+            /**
+             * Code
+             * @default 200
+             */
+            code: number;
+            /**
+             * Message
+             * @default success
+             */
+            message: string;
+            data?: components["schemas"]["SalesSummaryRow"] | null;
+            meta?: components["schemas"]["PaginationMeta"] | null;
+        };
+        /** DataResponse[SalesValidationResponse] */
+        DataResponse_SalesValidationResponse_: {
+            /**
+             * Code
+             * @default 200
+             */
+            code: number;
+            /**
+             * Message
+             * @default success
+             */
+            message: string;
+            data?: components["schemas"]["SalesValidationResponse"] | null;
+            meta?: components["schemas"]["PaginationMeta"] | null;
+        };
         /** DataResponse[SalespersonResponse] */
         DataResponse_SalespersonResponse_: {
             /**
@@ -31798,6 +32124,22 @@ export interface components {
             data?: components["schemas"]["OptimizationResponse"][] | null;
             meta?: components["schemas"]["PaginationMeta"] | null;
         };
+        /** DataResponse[list[OverdueDeliveryItem]] */
+        DataResponse_list_OverdueDeliveryItem__: {
+            /**
+             * Code
+             * @default 200
+             */
+            code: number;
+            /**
+             * Message
+             * @default success
+             */
+            message: string;
+            /** Data */
+            data?: components["schemas"]["OverdueDeliveryItem"][] | null;
+            meta?: components["schemas"]["PaginationMeta"] | null;
+        };
         /** DataResponse[list[OverseasApprovalResponse]] */
         DataResponse_list_OverseasApprovalResponse__: {
             /**
@@ -31812,6 +32154,22 @@ export interface components {
             message: string;
             /** Data */
             data?: components["schemas"]["OverseasApprovalResponse"][] | null;
+            meta?: components["schemas"]["PaginationMeta"] | null;
+        };
+        /** DataResponse[list[PendingDeliveryItem]] */
+        DataResponse_list_PendingDeliveryItem__: {
+            /**
+             * Code
+             * @default 200
+             */
+            code: number;
+            /**
+             * Message
+             * @default success
+             */
+            message: string;
+            /** Data */
+            data?: components["schemas"]["PendingDeliveryItem"][] | null;
             meta?: components["schemas"]["PaginationMeta"] | null;
         };
         /** DataResponse[list[PersonnelResponse]] */
@@ -32340,6 +32698,54 @@ export interface components {
             message: string;
             /** Data */
             data?: components["schemas"]["RoleResponse"][] | null;
+            meta?: components["schemas"]["PaginationMeta"] | null;
+        };
+        /** DataResponse[list[SalesDeliveryChangeResponse]] */
+        DataResponse_list_SalesDeliveryChangeResponse__: {
+            /**
+             * Code
+             * @default 200
+             */
+            code: number;
+            /**
+             * Message
+             * @default success
+             */
+            message: string;
+            /** Data */
+            data?: components["schemas"]["SalesDeliveryChangeResponse"][] | null;
+            meta?: components["schemas"]["PaginationMeta"] | null;
+        };
+        /** DataResponse[list[SalesLineResponse]] */
+        DataResponse_list_SalesLineResponse__: {
+            /**
+             * Code
+             * @default 200
+             */
+            code: number;
+            /**
+             * Message
+             * @default success
+             */
+            message: string;
+            /** Data */
+            data?: components["schemas"]["SalesLineResponse"][] | null;
+            meta?: components["schemas"]["PaginationMeta"] | null;
+        };
+        /** DataResponse[list[SalesPlanHeadResponse]] */
+        DataResponse_list_SalesPlanHeadResponse__: {
+            /**
+             * Code
+             * @default 200
+             */
+            code: number;
+            /**
+             * Message
+             * @default success
+             */
+            message: string;
+            /** Data */
+            data?: components["schemas"]["SalesPlanHeadResponse"][] | null;
             meta?: components["schemas"]["PaginationMeta"] | null;
         };
         /** DataResponse[list[SalespersonResponse]] */
@@ -49579,6 +49985,61 @@ export interface components {
          * @enum {string}
          */
         OutsourceStatus: "sent" | "partial" | "closed";
+        /** OverdueDeliveryItem */
+        OverdueDeliveryItem: {
+            /**
+             * Line Id
+             * Format: uuid
+             */
+            line_id: string;
+            /**
+             * Plan Id
+             * Format: uuid
+             */
+            plan_id: string;
+            /** Plan No */
+            plan_no: string;
+            /** Plan Month */
+            plan_month: string;
+            /**
+             * Product Id
+             * Format: uuid
+             */
+            product_id: string;
+            /** Product Code */
+            product_code: string;
+            /** Product Name */
+            product_name: string;
+            /** Standard */
+            standard: string;
+            /**
+             * Customer Id
+             * Format: uuid
+             */
+            customer_id: string;
+            /** Customer Name */
+            customer_name: string;
+            /**
+             * Salesperson Id
+             * Format: uuid
+             */
+            salesperson_id: string;
+            /** Salesperson Name */
+            salesperson_name: string;
+            /** Planned Qty Kg */
+            planned_qty_kg: string;
+            /** Delivered Qty Kg */
+            delivered_qty_kg: string;
+            /** Remaining Qty Kg */
+            remaining_qty_kg: string;
+            /**
+             * Delivery Date
+             * Format: date
+             */
+            delivery_date: string;
+            /** Overdue Days */
+            overdue_days: number;
+        };
         /** OverseasApprovalCreate */
         OverseasApprovalCreate: {
             /** Product Name */
@@ -49930,6 +50391,62 @@ export interface components {
         PasswordResetRequest: {
             /** Password */
             password?: string | null;
+        };
+        /** PendingDeliveryItem */
+        PendingDeliveryItem: {
+            /**
+             * Line Id
+             * Format: uuid
+             */
+            line_id: string;
+            /**
+             * Plan Id
+             * Format: uuid
+             */
+            plan_id: string;
+            /** Plan No */
+            plan_no: string;
+            /** Plan Month */
+            plan_month: string;
+            /**
+             * Product Id
+             * Format: uuid
+             */
+            product_id: string;
+            /** Product Code */
+            product_code: string;
+            /** Product Name */
+            product_name: string;
+            /** Standard */
+            standard: string;
+            /**
+             * Customer Id
+             * Format: uuid
+             */
+            customer_id: string;
+            /** Customer Name */
+            customer_name: string;
+            /**
+             * Salesperson Id
+             * Format: uuid
+             */
+            salesperson_id: string;
+            /** Salesperson Name */
+            salesperson_name: string;
+            /** Planned Qty Kg */
+            planned_qty_kg: string;
+            /**
+             * Deadline
+             * Format: date
+             * @description 排定截止日（plan_month 的 26 日）
+             */
+            deadline: string;
+            /**
+             * Past Deadline
+             * @description 是否已过 26 日截止日（仍不判逾期）
+             * @default false
+             */
+            past_deadline: boolean;
         };
         /**
          * PermissionApiBindingItem
@@ -59937,6 +60454,551 @@ export interface components {
              * @description 备注
              */
             notes?: string | null;
+        };
+        /** SalesDeliveryChangeResponse */
+        SalesDeliveryChangeResponse: {
+            /** Created At */
+            created_at?: string | null;
+            /** Updated At */
+            updated_at?: string | null;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /**
+             * Line Id
+             * Format: uuid
+             */
+            line_id: string;
+            /** Old Date */
+            old_date?: string | null;
+            /**
+             * New Date
+             * Format: date
+             */
+            new_date: string;
+            /** Reason */
+            reason?: string | null;
+            /** Batch Ref */
+            batch_ref?: string | null;
+            /** Changed By */
+            changed_by?: string | null;
+            /** Changed By Name */
+            changed_by_name?: string | null;
+            /**
+             * Changed At
+             * Format: date-time
+             */
+            changed_at: string;
+        };
+        /**
+         * SalesDeliveryCreate
+         * @description 首排交期（old_date 为空）。
+         */
+        SalesDeliveryCreate: {
+            /**
+             * Delivery Date
+             * Format: date
+             * @description 工厂排产交货期
+             */
+            delivery_date: string;
+            /**
+             * Reason
+             * @description 说明（首排可空）
+             */
+            reason?: string | null;
+            /**
+             * Batch Ref
+             * @description 批次号
+             */
+            batch_ref?: string | null;
+        };
+        /**
+         * SalesDeliveryUpdate
+         * @description 交期变更（必须有变化并填原因）。
+         */
+        SalesDeliveryUpdate: {
+            /**
+             * Delivery Date
+             * Format: date
+             * @description 新交期
+             */
+            delivery_date: string;
+            /**
+             * Reason
+             * @description 变更原因（变更必填）
+             */
+            reason: string;
+            /**
+             * Batch Ref
+             * @description 批次号
+             */
+            batch_ref?: string | null;
+        };
+        /** SalesLineCreate */
+        SalesLineCreate: {
+            /**
+             * Product Id
+             * Format: uuid
+             * @description 产品档案（standard 由服务端取快照）
+             */
+            product_id: string;
+            /**
+             * Customer Id
+             * Format: uuid
+             * @description 客户（只能来自客户档案）
+             */
+            customer_id: string;
+            /**
+             * Salesperson Id
+             * Format: uuid
+             * @description 业务员（来自业务员档案）
+             */
+            salesperson_id: string;
+            /**
+             * Planned Qty Kg
+             * @description 计划数量 KG
+             */
+            planned_qty_kg: number | string;
+            /**
+             * Delivery Date
+             * @description 交期（空=待排产）
+             */
+            delivery_date?: string | null;
+            /**
+             * Batch Ref
+             * @description 批次号（行上文本）
+             */
+            batch_ref?: string | null;
+            /**
+             * Delivered Qty Kg
+             * @description 已发数量 KG
+             * @default 0.00
+             */
+            delivered_qty_kg: number | string;
+            /**
+             * Remark
+             * @description 备注
+             */
+            remark?: string | null;
+        };
+        /** SalesLineResponse */
+        SalesLineResponse: {
+            /** Created At */
+            created_at?: string | null;
+            /** Updated At */
+            updated_at?: string | null;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /**
+             * Plan Id
+             * Format: uuid
+             */
+            plan_id: string;
+            /**
+             * Product Id
+             * Format: uuid
+             */
+            product_id: string;
+            /** Product Code */
+            product_code: string;
+            /** Product Name */
+            product_name: string;
+            /** Standard */
+            standard: string;
+            /**
+             * Customer Id
+             * Format: uuid
+             */
+            customer_id: string;
+            /** Customer Code */
+            customer_code: string;
+            /** Customer Name */
+            customer_name: string;
+            /** Customer Type */
+            customer_type: string;
+            /** Planned Qty Kg */
+            planned_qty_kg: string;
+            /**
+             * Salesperson Id
+             * Format: uuid
+             */
+            salesperson_id: string;
+            /** Salesperson Name */
+            salesperson_name: string;
+            /** Delivery Date */
+            delivery_date?: string | null;
+            /** Delivery Status */
+            delivery_status: string;
+            /** Batch Ref */
+            batch_ref?: string | null;
+            /** Delivered Qty Kg */
+            delivered_qty_kg: string;
+            /** Remark */
+            remark?: string | null;
+        };
+        /** SalesLineUpdate */
+        SalesLineUpdate: {
+            /**
+             * Product Id
+             * @description 产品档案
+             */
+            product_id?: string | null;
+            /**
+             * Customer Id
+             * @description 客户
+             */
+            customer_id?: string | null;
+            /**
+             * Salesperson Id
+             * @description 业务员
+             */
+            salesperson_id?: string | null;
+            /**
+             * Planned Qty Kg
+             * @description 计划数量 KG
+             */
+            planned_qty_kg?: number | string | null;
+            /**
+             * Batch Ref
+             * @description 批次号（行上文本）
+             */
+            batch_ref?: string | null;
+            /**
+             * Delivered Qty Kg
+             * @description 已发数量 KG
+             */
+            delivered_qty_kg?: number | string | null;
+            /**
+             * Remark
+             * @description 备注
+             */
+            remark?: string | null;
+        };
+        /** SalesPlanHeadCreate */
+        SalesPlanHeadCreate: {
+            /**
+             * Plan No
+             * @description 计划编号
+             */
+            plan_no: string;
+            /**
+             * Plan Month
+             * @description 计划月份 YYYY-MM
+             */
+            plan_month: string;
+            /**
+             * Remark
+             * @description 备注
+             */
+            remark?: string | null;
+        };
+        /** SalesPlanHeadResponse */
+        SalesPlanHeadResponse: {
+            /** Created At */
+            created_at?: string | null;
+            /** Updated At */
+            updated_at?: string | null;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Plan No */
+            plan_no: string;
+            /** Plan Month */
+            plan_month: string;
+            status: components["schemas"]["SalesPlanStatus"];
+            /** Version */
+            version: number;
+            /** Parent Version Id */
+            parent_version_id?: string | null;
+            /** Prepared By */
+            prepared_by?: string | null;
+            /** Prepared By Name */
+            prepared_by_name?: string | null;
+            /** Prepared At */
+            prepared_at?: string | null;
+            /** Approved By */
+            approved_by?: string | null;
+            /** Approved By Name */
+            approved_by_name?: string | null;
+            /** Approved At */
+            approved_at?: string | null;
+            /** Remark */
+            remark?: string | null;
+        };
+        /** SalesPlanHeadUpdate */
+        SalesPlanHeadUpdate: {
+            /**
+             * Plan Month
+             * @description 计划月份 YYYY-MM
+             */
+            plan_month?: string | null;
+            /**
+             * Remark
+             * @description 备注
+             */
+            remark?: string | null;
+        };
+        /**
+         * SalesPlanStatus
+         * @description 销售计划状态（4 值，与生产计划 8 状态不同，不复用 PLAN_STATUS）。
+         * @enum {string}
+         */
+        SalesPlanStatus: "draft" | "submitted" | "approved" | "superseded";
+        /**
+         * SalesProductSummary
+         * @description 第三级：产品汇总（按品名聚合，其下挂品名+标准小计）。
+         */
+        SalesProductSummary: {
+            /** Product Name */
+            product_name: string;
+            /** Sales Qty Kg */
+            sales_qty_kg: string;
+            /** Internal Related Qty Kg */
+            internal_related_qty_kg: string;
+            /** External Qty Kg */
+            external_qty_kg: string;
+            /** Confirmed Qty Kg */
+            confirmed_qty_kg: string;
+            /** Pending Qty Kg */
+            pending_qty_kg: string;
+            /** Closing Stock Kg */
+            closing_stock_kg?: string | null;
+            /** Capacity Qty Kg */
+            capacity_qty_kg?: string | null;
+            /** Available Qty Kg */
+            available_qty_kg: string;
+            /** Gap Qty Kg */
+            gap_qty_kg: string;
+            /** Last Month Inbound Kg */
+            last_month_inbound_kg?: string | null;
+            /** Rows */
+            rows: components["schemas"]["SalesSummaryRow"][];
+        };
+        /**
+         * SalesSummaryCreate
+         * @description 手工新增空白汇总行（无销售明细的产品/标准）。
+         */
+        SalesSummaryCreate: {
+            /**
+             * Product Id
+             * Format: uuid
+             * @description 产品档案（standard 取产品档案标准）
+             */
+            product_id: string;
+            /** @description 空白行状态（必填） */
+            blank_status: components["schemas"]["BlankStatus"];
+            /**
+             * Closing Stock Kg
+             * @description 上月末结账库存 KG
+             */
+            closing_stock_kg?: number | string | null;
+            /**
+             * Capacity Qty Kg
+             * @description 本月产能 KG
+             */
+            capacity_qty_kg?: number | string | null;
+            /**
+             * Last Month Inbound Kg
+             * @description 上月实际入库产能 KG
+             */
+            last_month_inbound_kg?: number | string | null;
+            /**
+             * Row Remark
+             * @description 行备注
+             */
+            row_remark?: string | null;
+        };
+        /** SalesSummaryResponse */
+        SalesSummaryResponse: {
+            /**
+             * Plan Id
+             * Format: uuid
+             */
+            plan_id: string;
+            /** Groups */
+            groups: components["schemas"]["SalesProductSummary"][];
+            /** Rows */
+            rows: components["schemas"]["SalesSummaryRow"][];
+        };
+        /** SalesSummaryRow */
+        SalesSummaryRow: {
+            /** Created At */
+            created_at?: string | null;
+            /** Updated At */
+            updated_at?: string | null;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /**
+             * Plan Id
+             * Format: uuid
+             */
+            plan_id: string;
+            /**
+             * Product Id
+             * Format: uuid
+             */
+            product_id: string;
+            /** Product Code */
+            product_code: string;
+            /** Product Name */
+            product_name: string;
+            /** Standard */
+            standard: string;
+            /** Sales Qty Kg */
+            sales_qty_kg: string;
+            /** Internal Related Qty Kg */
+            internal_related_qty_kg: string;
+            /** External Qty Kg */
+            external_qty_kg: string;
+            /** Confirmed Qty Kg */
+            confirmed_qty_kg: string;
+            /** Pending Qty Kg */
+            pending_qty_kg: string;
+            /** Closing Stock Kg */
+            closing_stock_kg?: string | null;
+            /** Capacity Qty Kg */
+            capacity_qty_kg?: string | null;
+            /** Available Qty Kg */
+            available_qty_kg: string;
+            /** Gap Qty Kg */
+            gap_qty_kg: string;
+            /** Last Month Inbound Kg */
+            last_month_inbound_kg?: string | null;
+            /** Diff Note */
+            diff_note?: string | null;
+            /** Blank Status */
+            blank_status?: string | null;
+            /** Row Remark */
+            row_remark?: string | null;
+            /**
+             * Detail Qty Kg
+             * @description 明细合计 KG
+             * @default 0.00
+             */
+            detail_qty_kg: string;
+            /**
+             * Confirmed Pending Diff Kg
+             * @description 已定+待定-销量 KG
+             * @default 0.00
+             */
+            confirmed_pending_diff_kg: string;
+            /**
+             * Requires Diff Note
+             * @description 存在差异但未填差异说明
+             * @default false
+             */
+            requires_diff_note: boolean;
+            /**
+             * Diff Red
+             * @description 差异率>5% 或绝对量>1000KG
+             * @default false
+             */
+            diff_red: boolean;
+            /**
+             * Backfill Suspected
+             * @description 销量疑似按可供量倒填
+             * @default false
+             */
+            backfill_suspected: boolean;
+        };
+        /**
+         * SalesSummaryUpdate
+         * @description 手工列可改；自动列（内供关联方 / 对外 / 可供 / 缺口）禁止入参。
+         */
+        SalesSummaryUpdate: {
+            /**
+             * Sales Qty Kg
+             * @description 销量 KG（覆盖明细合计）
+             */
+            sales_qty_kg?: number | string | null;
+            /**
+             * Confirmed Qty Kg
+             * @description 已定 KG
+             */
+            confirmed_qty_kg?: number | string | null;
+            /**
+             * Pending Qty Kg
+             * @description 待定 KG
+             */
+            pending_qty_kg?: number | string | null;
+            /**
+             * Closing Stock Kg
+             * @description 上月末结账库存 KG
+             */
+            closing_stock_kg?: number | string | null;
+            /**
+             * Capacity Qty Kg
+             * @description 本月产能 KG
+             */
+            capacity_qty_kg?: number | string | null;
+            /**
+             * Last Month Inbound Kg
+             * @description 上月实际入库产能 KG
+             */
+            last_month_inbound_kg?: number | string | null;
+            /**
+             * Diff Note
+             * @description 差异说明
+             */
+            diff_note?: string | null;
+            /** @description 空白行状态 */
+            blank_status?: components["schemas"]["BlankStatus"] | null;
+            /**
+             * Row Remark
+             * @description 行备注
+             */
+            row_remark?: string | null;
+        };
+        /** SalesValidationIssue */
+        SalesValidationIssue: {
+            /**
+             * Code
+             * @description 规则码
+             */
+            code: string;
+            /**
+             * Level
+             * @description warn / red / block
+             */
+            level: string;
+            /** Message */
+            message: string;
+            /** Summary Id */
+            summary_id?: string | null;
+            /** Product Id */
+            product_id?: string | null;
+            /** Standard */
+            standard?: string | null;
+            /** Line Id */
+            line_id?: string | null;
+            /**
+             * Requires Note
+             * @description 是否缺差异说明
+             * @default false
+             */
+            requires_note: boolean;
+        };
+        /** SalesValidationResponse */
+        SalesValidationResponse: {
+            /**
+             * Plan Id
+             * Format: uuid
+             */
+            plan_id: string;
+            /** Blocked */
+            blocked: boolean;
+            /** Issues */
+            issues: components["schemas"]["SalesValidationIssue"][];
         };
         /** SalespersonResponse */
         SalespersonResponse: {
@@ -115339,6 +116401,733 @@ export interface operations {
                 };
                 content: {
                     "application/json; charset=utf-8": unknown;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_sales_plans_api_v1_production_sales_plans_get: {
+        parameters: {
+            query?: {
+                keyword?: string | null;
+                status?: string | null;
+                plan_month?: string | null;
+                page?: number;
+                page_size?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: {
+                auth_token?: string | null;
+            };
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json; charset=utf-8": components["schemas"]["DataResponse_list_SalesPlanHeadResponse__"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    create_sales_plan_api_v1_production_sales_plans_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: {
+                auth_token?: string | null;
+            };
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SalesPlanHeadCreate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json; charset=utf-8": components["schemas"]["DataResponse_SalesPlanHeadResponse_"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_sales_plan_api_v1_production_sales_plans__plan_id__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                plan_id: string;
+            };
+            cookie?: {
+                auth_token?: string | null;
+            };
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json; charset=utf-8": components["schemas"]["DataResponse_SalesPlanHeadResponse_"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    update_sales_plan_api_v1_production_sales_plans__plan_id__put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                plan_id: string;
+            };
+            cookie?: {
+                auth_token?: string | null;
+            };
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SalesPlanHeadUpdate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json; charset=utf-8": components["schemas"]["DataResponse_SalesPlanHeadResponse_"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    delete_sales_plan_api_v1_production_sales_plans__plan_id__delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                plan_id: string;
+            };
+            cookie?: {
+                auth_token?: string | null;
+            };
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json; charset=utf-8": components["schemas"]["DataResponse_SalesPlanHeadResponse_"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    submit_sales_plan_api_v1_production_sales_plans__plan_id__submit_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                plan_id: string;
+            };
+            cookie?: {
+                auth_token?: string | null;
+            };
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json; charset=utf-8": components["schemas"]["DataResponse_SalesPlanHeadResponse_"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    approve_sales_plan_api_v1_production_sales_plans__plan_id__approve_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                plan_id: string;
+            };
+            cookie?: {
+                auth_token?: string | null;
+            };
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json; charset=utf-8": components["schemas"]["DataResponse_SalesPlanHeadResponse_"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_sales_plan_validation_api_v1_production_sales_plans__plan_id__validation_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                plan_id: string;
+            };
+            cookie?: {
+                auth_token?: string | null;
+            };
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json; charset=utf-8": components["schemas"]["DataResponse_SalesValidationResponse_"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    export_sales_plan_api_v1_production_sales_plans__plan_id__export_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                plan_id: string;
+            };
+            cookie?: {
+                auth_token?: string | null;
+            };
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json; charset=utf-8": unknown;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_sales_lines_api_v1_production_sales_plans__plan_id__lines_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                plan_id: string;
+            };
+            cookie?: {
+                auth_token?: string | null;
+            };
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json; charset=utf-8": components["schemas"]["DataResponse_list_SalesLineResponse__"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    create_sales_line_api_v1_production_sales_plans__plan_id__lines_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                plan_id: string;
+            };
+            cookie?: {
+                auth_token?: string | null;
+            };
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SalesLineCreate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json; charset=utf-8": components["schemas"]["DataResponse_SalesLineResponse_"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    update_sales_line_api_v1_production_sales_lines__line_id__put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                line_id: string;
+            };
+            cookie?: {
+                auth_token?: string | null;
+            };
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SalesLineUpdate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json; charset=utf-8": components["schemas"]["DataResponse_SalesLineResponse_"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    delete_sales_line_api_v1_production_sales_lines__line_id__delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                line_id: string;
+            };
+            cookie?: {
+                auth_token?: string | null;
+            };
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json; charset=utf-8": components["schemas"]["DataResponse_SalesLineResponse_"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_sales_summaries_api_v1_production_sales_plans__plan_id__summaries_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                plan_id: string;
+            };
+            cookie?: {
+                auth_token?: string | null;
+            };
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json; charset=utf-8": components["schemas"]["DataResponse_SalesSummaryResponse_"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    create_sales_summary_api_v1_production_sales_plans__plan_id__summaries_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                plan_id: string;
+            };
+            cookie?: {
+                auth_token?: string | null;
+            };
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SalesSummaryCreate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json; charset=utf-8": components["schemas"]["DataResponse_SalesSummaryRow_"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    update_sales_summary_api_v1_production_sales_summaries__summary_id__put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                summary_id: string;
+            };
+            cookie?: {
+                auth_token?: string | null;
+            };
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SalesSummaryUpdate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json; charset=utf-8": components["schemas"]["DataResponse_SalesSummaryRow_"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    change_sales_line_delivery_api_v1_production_sales_lines__line_id__delivery_put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                line_id: string;
+            };
+            cookie?: {
+                auth_token?: string | null;
+            };
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SalesDeliveryUpdate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json; charset=utf-8": components["schemas"]["DataResponse_SalesLineResponse_"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    schedule_sales_line_delivery_api_v1_production_sales_lines__line_id__delivery_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                line_id: string;
+            };
+            cookie?: {
+                auth_token?: string | null;
+            };
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SalesDeliveryCreate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json; charset=utf-8": components["schemas"]["DataResponse_SalesLineResponse_"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_sales_delivery_changes_api_v1_production_sales_lines__line_id__delivery_changes_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                line_id: string;
+            };
+            cookie?: {
+                auth_token?: string | null;
+            };
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json; charset=utf-8": components["schemas"]["DataResponse_list_SalesDeliveryChangeResponse__"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_pending_sales_deliveries_api_v1_production_sales_deliveries_pending_get: {
+        parameters: {
+            query?: {
+                plan_id?: string | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: {
+                auth_token?: string | null;
+            };
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json; charset=utf-8": components["schemas"]["DataResponse_list_PendingDeliveryItem__"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_overdue_sales_deliveries_api_v1_production_sales_deliveries_overdue_get: {
+        parameters: {
+            query?: {
+                plan_id?: string | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: {
+                auth_token?: string | null;
+            };
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json; charset=utf-8": components["schemas"]["DataResponse_list_OverdueDeliveryItem__"];
                 };
             };
             /** @description Validation Error */

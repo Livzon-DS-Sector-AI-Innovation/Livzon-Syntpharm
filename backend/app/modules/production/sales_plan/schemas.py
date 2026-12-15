@@ -1,0 +1,370 @@
+"""销售计划（M2）入参 / 出参模型。
+
+全表统一 KG、两位小数；数量列一律 ``Decimal``。
+明细不接收 ``standard``（由服务端从 ``product_catalog`` 取快照），
+汇总的 ``internal_related_qty_kg`` / ``external_qty_kg`` / ``available_qty_kg`` / ``gap_qty_kg``
+不接受入参（服务端公式生成）。
+"""
+
+from __future__ import annotations
+
+import re
+import uuid
+from datetime import date, datetime
+from decimal import Decimal
+from typing import Any
+
+from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
+
+from app.modules.production.sales_plan.models import BlankStatus, SalesPlanStatus
+
+_MONTH_RE = re.compile(r"^\d{4}-(0[1-9]|1[0-2])$")
+
+
+def _strip_optional(value: Any) -> str | None:
+    if value is None:
+        return None
+    cleaned = str(value).strip()
+    return cleaned or None
+
+
+def _strip_required(value: Any, label: str) -> str:
+    cleaned = str(value).strip() if value is not None else ""
+    if not cleaned:
+        raise ValueError(f"{label}不能为空")
+    return cleaned
+
+
+class _Timestamps(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    created_at: datetime | None = None
+    updated_at: datetime | None = None
+
+
+# ── 计划头 ──────────────────────────────────────────────────────────────
+
+
+class SalesPlanHeadCreate(BaseModel):
+    plan_no: str = Field(..., max_length=64, description="计划编号")
+    plan_month: str = Field(..., max_length=7, description="计划月份 YYYY-MM")
+    remark: str | None = Field(default=None, description="备注")
+
+    @field_validator("plan_no", mode="before")
+    @classmethod
+    def _plan_no(cls, value: Any) -> str:
+        return _strip_required(value, "计划编号")
+
+    @field_validator("plan_month", mode="before")
+    @classmethod
+    def _plan_month(cls, value: Any) -> str:
+        cleaned = _strip_required(value, "计划月份")
+        if not _MONTH_RE.match(cleaned):
+            raise ValueError("计划月份格式须为 YYYY-MM")
+        return cleaned
+
+    @field_validator("remark", mode="before")
+    @classmethod
+    def _optional(cls, value: Any) -> str | None:
+        return _strip_optional(value)
+
+
+class SalesPlanHeadUpdate(BaseModel):
+    plan_month: str | None = Field(default=None, max_length=7, description="计划月份 YYYY-MM")
+    remark: str | None = Field(default=None, description="备注")
+
+    @field_validator("plan_month", mode="before")
+    @classmethod
+    def _plan_month(cls, value: Any) -> str | None:
+        if value is None:
+            return None
+        cleaned = str(value).strip()
+        if not _MONTH_RE.match(cleaned):
+            raise ValueError("计划月份格式须为 YYYY-MM")
+        return cleaned
+
+    @field_validator("remark", mode="before")
+    @classmethod
+    def _optional(cls, value: Any) -> str | None:
+        return _strip_optional(value)
+
+
+class SalesPlanHeadResponse(_Timestamps):
+    id: uuid.UUID
+    plan_no: str
+    plan_month: str
+    status: SalesPlanStatus
+    version: int
+    parent_version_id: uuid.UUID | None = None
+    prepared_by: uuid.UUID | None = None
+    prepared_by_name: str | None = None
+    prepared_at: datetime | None = None
+    approved_by: uuid.UUID | None = None
+    approved_by_name: str | None = None
+    approved_at: datetime | None = None
+    remark: str | None = None
+
+
+# ── 客户明细 ────────────────────────────────────────────────────────────
+
+
+class SalesLineCreate(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    product_id: uuid.UUID = Field(..., description="产品档案（standard 由服务端取快照）")
+    customer_id: uuid.UUID = Field(..., description="客户（只能来自客户档案）")
+    salesperson_id: uuid.UUID = Field(..., description="业务员（来自业务员档案）")
+    planned_qty_kg: Decimal = Field(..., gt=0, description="计划数量 KG")
+    delivery_date: date | None = Field(default=None, description="交期（空=待排产）")
+    batch_ref: str | None = Field(default=None, max_length=64, description="批次号（行上文本）")
+    delivered_qty_kg: Decimal = Field(default=Decimal("0.00"), ge=0, description="已发数量 KG")
+    remark: str | None = Field(default=None, description="备注")
+
+    @field_validator("batch_ref", "remark", mode="before")
+    @classmethod
+    def _optional(cls, value: Any) -> str | None:
+        return _strip_optional(value)
+
+    @model_validator(mode="after")
+    def _check_delivered(self) -> SalesLineCreate:
+        if self.delivered_qty_kg > self.planned_qty_kg:
+            raise ValueError("已发数量不能超过计划数量，须先变更计划")
+        return self
+
+
+class SalesLineUpdate(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    product_id: uuid.UUID | None = Field(default=None, description="产品档案")
+    customer_id: uuid.UUID | None = Field(default=None, description="客户")
+    salesperson_id: uuid.UUID | None = Field(default=None, description="业务员")
+    planned_qty_kg: Decimal | None = Field(default=None, gt=0, description="计划数量 KG")
+    batch_ref: str | None = Field(default=None, max_length=64, description="批次号（行上文本）")
+    delivered_qty_kg: Decimal | None = Field(default=None, ge=0, description="已发数量 KG")
+    remark: str | None = Field(default=None, description="备注")
+
+    @field_validator("batch_ref", "remark", mode="before")
+    @classmethod
+    def _optional(cls, value: Any) -> str | None:
+        return _strip_optional(value)
+
+
+class SalesLineResponse(_Timestamps):
+    id: uuid.UUID
+    plan_id: uuid.UUID
+    product_id: uuid.UUID
+    product_code: str
+    product_name: str
+    standard: str
+    customer_id: uuid.UUID
+    customer_code: str
+    customer_name: str
+    customer_type: str
+    planned_qty_kg: Decimal
+    salesperson_id: uuid.UUID
+    salesperson_name: str
+    delivery_date: date | None = None
+    delivery_status: str
+    batch_ref: str | None = None
+    delivered_qty_kg: Decimal
+    remark: str | None = None
+
+
+# ── 汇总行 ──────────────────────────────────────────────────────────────
+
+
+class SalesSummaryCreate(BaseModel):
+    """手工新增空白汇总行（无销售明细的产品/标准）。"""
+
+    model_config = ConfigDict(extra="forbid")
+
+    product_id: uuid.UUID = Field(..., description="产品档案（standard 取产品档案标准）")
+    blank_status: BlankStatus = Field(..., description="空白行状态（必填）")
+    closing_stock_kg: Decimal | None = Field(default=None, ge=0, description="上月末结账库存 KG")
+    capacity_qty_kg: Decimal | None = Field(default=None, ge=0, description="本月产能 KG")
+    last_month_inbound_kg: Decimal | None = Field(default=None, ge=0, description="上月实际入库产能 KG")
+    row_remark: str | None = Field(default=None, description="行备注")
+
+    @field_validator("row_remark", mode="before")
+    @classmethod
+    def _optional(cls, value: Any) -> str | None:
+        return _strip_optional(value)
+
+
+class SalesSummaryUpdate(BaseModel):
+    """手工列可改；自动列（内供关联方 / 对外 / 可供 / 缺口）禁止入参。"""
+
+    model_config = ConfigDict(extra="forbid")
+
+    sales_qty_kg: Decimal | None = Field(default=None, ge=0, description="销量 KG（覆盖明细合计）")
+    confirmed_qty_kg: Decimal | None = Field(default=None, ge=0, description="已定 KG")
+    pending_qty_kg: Decimal | None = Field(default=None, ge=0, description="待定 KG")
+    closing_stock_kg: Decimal | None = Field(default=None, ge=0, description="上月末结账库存 KG")
+    capacity_qty_kg: Decimal | None = Field(default=None, ge=0, description="本月产能 KG")
+    last_month_inbound_kg: Decimal | None = Field(default=None, ge=0, description="上月实际入库产能 KG")
+    diff_note: str | None = Field(default=None, description="差异说明")
+    blank_status: BlankStatus | None = Field(default=None, description="空白行状态")
+    row_remark: str | None = Field(default=None, description="行备注")
+
+    @field_validator("diff_note", "row_remark", mode="before")
+    @classmethod
+    def _optional(cls, value: Any) -> str | None:
+        return _strip_optional(value)
+
+
+class SalesSummaryRow(_Timestamps):
+    id: uuid.UUID
+    plan_id: uuid.UUID
+    product_id: uuid.UUID
+    product_code: str
+    product_name: str
+    standard: str
+    sales_qty_kg: Decimal
+    internal_related_qty_kg: Decimal
+    external_qty_kg: Decimal
+    confirmed_qty_kg: Decimal
+    pending_qty_kg: Decimal
+    closing_stock_kg: Decimal | None = None
+    capacity_qty_kg: Decimal | None = None
+    available_qty_kg: Decimal
+    gap_qty_kg: Decimal
+    last_month_inbound_kg: Decimal | None = None
+    diff_note: str | None = None
+    blank_status: str | None = None
+    row_remark: str | None = None
+    detail_qty_kg: Decimal = Field(default=Decimal("0.00"), description="明细合计 KG")
+    confirmed_pending_diff_kg: Decimal = Field(default=Decimal("0.00"), description="已定+待定-销量 KG")
+    requires_diff_note: bool = Field(default=False, description="存在差异但未填差异说明")
+    diff_red: bool = Field(default=False, description="差异率>5% 或绝对量>1000KG")
+    backfill_suspected: bool = Field(default=False, description="销量疑似按可供量倒填")
+
+
+class SalesProductSummary(BaseModel):
+    """第三级：产品汇总（按品名聚合，其下挂品名+标准小计）。"""
+
+    product_name: str
+    sales_qty_kg: Decimal
+    internal_related_qty_kg: Decimal
+    external_qty_kg: Decimal
+    confirmed_qty_kg: Decimal
+    pending_qty_kg: Decimal
+    closing_stock_kg: Decimal | None = None
+    capacity_qty_kg: Decimal | None = None
+    available_qty_kg: Decimal
+    gap_qty_kg: Decimal
+    last_month_inbound_kg: Decimal | None = None
+    rows: list[SalesSummaryRow]
+
+
+class SalesSummaryResponse(BaseModel):
+    plan_id: uuid.UUID
+    groups: list[SalesProductSummary]
+    rows: list[SalesSummaryRow]
+
+
+# ── 交期 ────────────────────────────────────────────────────────────────
+
+
+class SalesDeliveryCreate(BaseModel):
+    """首排交期（old_date 为空）。"""
+
+    model_config = ConfigDict(extra="forbid")
+
+    delivery_date: date = Field(..., description="工厂排产交货期")
+    reason: str | None = Field(default=None, description="说明（首排可空）")
+    batch_ref: str | None = Field(default=None, max_length=64, description="批次号")
+
+    @field_validator("reason", "batch_ref", mode="before")
+    @classmethod
+    def _optional(cls, value: Any) -> str | None:
+        return _strip_optional(value)
+
+
+class SalesDeliveryUpdate(BaseModel):
+    """交期变更（必须有变化并填原因）。"""
+
+    model_config = ConfigDict(extra="forbid")
+
+    delivery_date: date = Field(..., description="新交期")
+    reason: str = Field(..., description="变更原因（变更必填）")
+    batch_ref: str | None = Field(default=None, max_length=64, description="批次号")
+
+    @field_validator("reason", mode="before")
+    @classmethod
+    def _reason(cls, value: Any) -> str:
+        return _strip_required(value, "变更原因")
+
+    @field_validator("batch_ref", mode="before")
+    @classmethod
+    def _optional(cls, value: Any) -> str | None:
+        return _strip_optional(value)
+
+
+class SalesDeliveryChangeResponse(_Timestamps):
+    id: uuid.UUID
+    line_id: uuid.UUID
+    old_date: date | None = None
+    new_date: date
+    reason: str | None = None
+    batch_ref: str | None = None
+    changed_by: uuid.UUID | None = None
+    changed_by_name: str | None = None
+    changed_at: datetime
+
+
+class PendingDeliveryItem(BaseModel):
+    line_id: uuid.UUID
+    plan_id: uuid.UUID
+    plan_no: str
+    plan_month: str
+    product_id: uuid.UUID
+    product_code: str
+    product_name: str
+    standard: str
+    customer_id: uuid.UUID
+    customer_name: str
+    salesperson_id: uuid.UUID
+    salesperson_name: str
+    planned_qty_kg: Decimal
+    deadline: date = Field(..., description="排定截止日（plan_month 的 26 日）")
+    past_deadline: bool = Field(default=False, description="是否已过 26 日截止日（仍不判逾期）")
+
+
+class OverdueDeliveryItem(BaseModel):
+    line_id: uuid.UUID
+    plan_id: uuid.UUID
+    plan_no: str
+    plan_month: str
+    product_id: uuid.UUID
+    product_code: str
+    product_name: str
+    standard: str
+    customer_id: uuid.UUID
+    customer_name: str
+    salesperson_id: uuid.UUID
+    salesperson_name: str
+    planned_qty_kg: Decimal
+    delivered_qty_kg: Decimal
+    remaining_qty_kg: Decimal
+    delivery_date: date
+    overdue_days: int
+
+
+# ── 校验面板 ────────────────────────────────────────────────────────────
+
+
+class SalesValidationIssue(BaseModel):
+    code: str = Field(..., description="规则码")
+    level: str = Field(..., description="warn / red / block")
+    message: str
+    summary_id: uuid.UUID | None = None
+    product_id: uuid.UUID | None = None
+    standard: str | None = None
+    line_id: uuid.UUID | None = None
+    requires_note: bool = Field(default=False, description="是否缺差异说明")
+
+
+class SalesValidationResponse(BaseModel):
+    plan_id: uuid.UUID
+    blocked: bool
+    issues: list[SalesValidationIssue]
