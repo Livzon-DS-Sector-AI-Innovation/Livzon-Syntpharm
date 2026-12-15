@@ -24,6 +24,7 @@ export const moduleMenus: ModuleMenu[] = [
     children: [
       { key: "batches", label: "批次管理", path: "/production/batches" },
       { key: "plan", label: "生产计划", path: "/production/plan" },
+      { key: "sales-plan", label: "销售计划", path: "/production/sales-plan" },
       { key: "process", label: "工艺规程（开发中）", path: "/production/process" },
       { key: "records", label: "生产记录（开发中）", path: "/production/records" },
       { key: "balance", label: "物料平衡（开发中）", path: "/production/balance" },

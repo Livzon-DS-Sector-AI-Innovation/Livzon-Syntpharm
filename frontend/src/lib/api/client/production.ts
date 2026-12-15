@@ -107,3 +107,41 @@ export function fetchPlanOutsource(lineId: string) {
 export function fetchPlanChanges(planId: string) {
   return apiGet<Schemas['PlanChangeResponse'][]>(`${PLAN_BASE}/plan-changes${buildQuery({ plan_id: planId })}`)
 }
+
+// ── 销售计划（M2，浏览器只读）──────────────────────────────────────────
+
+const SALES_BASE = '/api/v1/production'
+
+export function fetchSalesPlanHead(planId: string) {
+  return apiGet<Schemas['SalesPlanHeadResponse']>(`${SALES_BASE}/sales-plans/${planId}`)
+}
+
+export function fetchSalesLines(planId: string) {
+  return apiGet<Schemas['SalesLineResponse'][]>(`${SALES_BASE}/sales-plans/${planId}/lines`)
+}
+
+export function fetchSalesSummaries(planId: string) {
+  return apiGet<Schemas['SalesSummaryResponse']>(`${SALES_BASE}/sales-plans/${planId}/summaries`)
+}
+
+export function fetchSalesValidation(planId: string) {
+  return apiGet<Schemas['SalesValidationResponse']>(`${SALES_BASE}/sales-plans/${planId}/validation`)
+}
+
+export function fetchSalesDeliveryChanges(lineId: string) {
+  return apiGet<Schemas['SalesDeliveryChangeResponse'][]>(
+    `${SALES_BASE}/sales-lines/${lineId}/delivery-changes`,
+  )
+}
+
+export function fetchPendingSalesDeliveries(planId?: string) {
+  return apiGet<Schemas['PendingDeliveryItem'][]>(
+    `${SALES_BASE}/sales-deliveries/pending${buildQuery({ plan_id: planId })}`,
+  )
+}
+
+export function fetchOverdueSalesDeliveries(planId?: string) {
+  return apiGet<Schemas['OverdueDeliveryItem'][]>(
+    `${SALES_BASE}/sales-deliveries/overdue${buildQuery({ plan_id: planId })}`,
+  )
+}

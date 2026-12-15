@@ -89,6 +89,16 @@ export const queryKeys = {
   planEvents: (lineId: string): QueryKey => ['plan-events', lineId],
   planOutsource: (lineId: string): QueryKey => ['plan-outsource', lineId],
   planChanges: (planId: string): QueryKey => ['plan-changes', planId],
+  // 生产 · 销售计划（M2）
+  salesPlans: (...filters: unknown[]): QueryKey =>
+    filters.length > 0 ? ['sales-plans', ...filters] : ['sales-plans'],
+  salesPlanHead: (planId: string): QueryKey => ['sales-plan-head', planId],
+  salesLines: (planId: string): QueryKey => ['sales-lines', planId],
+  salesSummaries: (planId: string): QueryKey => ['sales-summaries', planId],
+  salesValidation: (planId: string): QueryKey => ['sales-validation', planId],
+  salesPendingDeliveries: (planId?: string): QueryKey => ['sales-pending-deliveries', planId ?? null],
+  salesOverdueDeliveries: (planId?: string): QueryKey => ['sales-overdue-deliveries', planId ?? null],
+  salesDeliveryChanges: (lineId: string): QueryKey => ['sales-delivery-changes', lineId],
   productionProcessSpecs: (...params: unknown[]): QueryKey =>
     params.length > 0 ? ['production-process-specs', ...params] : ['production-process-specs'],
   materialBalance: (...params: unknown[]): QueryKey =>

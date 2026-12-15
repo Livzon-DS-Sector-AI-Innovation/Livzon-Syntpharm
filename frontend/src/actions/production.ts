@@ -14,6 +14,7 @@ import type {
   BatchQueryParams,
   PlanQueryParams,
   ProcessSpecQueryParams,
+  SalesPlanQueryParams,
 } from '@/types/production'
 import {
   getBatches as getBatchesApi,
@@ -81,6 +82,19 @@ import {
   updatePlanOutsource as updatePlanOutsourceServer,
   createPlanChange as createPlanChangeServer,
   approvePlanChange as approvePlanChangeServer,
+  getSalesPlans as getSalesPlansServer,
+  createSalesPlan as createSalesPlanServer,
+  updateSalesPlan as updateSalesPlanServer,
+  deleteSalesPlan as deleteSalesPlanServer,
+  submitSalesPlan as submitSalesPlanServer,
+  approveSalesPlan as approveSalesPlanServer,
+  createSalesLine as createSalesLineServer,
+  updateSalesLine as updateSalesLineServer,
+  deleteSalesLine as deleteSalesLineServer,
+  createSalesSummary as createSalesSummaryServer,
+  updateSalesSummary as updateSalesSummaryServer,
+  firstScheduleSalesDelivery as firstScheduleSalesDeliveryServer,
+  changeSalesDelivery as changeSalesDeliveryServer,
 } from '@/lib/api/server/production'
 
 type Schemas = components['schemas']
@@ -514,5 +528,101 @@ export async function approvePlanChange(changeId: string) {
   const authHeaders = await getAuthHeaders()
   const response = await approvePlanChangeServer(changeId, authHeaders)
   revalidatePlan()
+  return response
+}
+
+// ============ Sales Plan Actions (M2) ============
+
+function revalidateSalesPlan(planId?: string) {
+  revalidatePath('/production/sales-plan')
+  if (planId) revalidatePath(`/production/sales-plan/${planId}`)
+}
+
+export async function getSalesPlans(params: SalesPlanQueryParams = {}) {
+  const authHeaders = await getAuthHeaders()
+  return getSalesPlansServer(params, authHeaders)
+}
+
+export async function createSalesPlan(data: Schemas['SalesPlanHeadCreate']) {
+  const authHeaders = await getAuthHeaders()
+  const response = await createSalesPlanServer(data, authHeaders)
+  revalidateSalesPlan()
+  return response
+}
+
+export async function updateSalesPlan(id: string, data: Schemas['SalesPlanHeadUpdate']) {
+  const authHeaders = await getAuthHeaders()
+  const response = await updateSalesPlanServer(id, data, authHeaders)
+  revalidateSalesPlan(id)
+  return response
+}
+
+export async function deleteSalesPlan(id: string) {
+  const authHeaders = await getAuthHeaders()
+  const response = await deleteSalesPlanServer(id, authHeaders)
+  revalidateSalesPlan()
+  return response
+}
+
+export async function submitSalesPlan(planId: string) {
+  const authHeaders = await getAuthHeaders()
+  const response = await submitSalesPlanServer(planId, authHeaders)
+  revalidateSalesPlan(planId)
+  return response
+}
+
+export async function approveSalesPlan(planId: string) {
+  const authHeaders = await getAuthHeaders()
+  const response = await approveSalesPlanServer(planId, authHeaders)
+  revalidateSalesPlan(planId)
+  return response
+}
+
+export async function createSalesLine(planId: string, data: Schemas['SalesLineCreate']) {
+  const authHeaders = await getAuthHeaders()
+  const response = await createSalesLineServer(planId, data, authHeaders)
+  revalidateSalesPlan(planId)
+  return response
+}
+
+export async function updateSalesLine(lineId: string, data: Schemas['SalesLineUpdate']) {
+  const authHeaders = await getAuthHeaders()
+  const response = await updateSalesLineServer(lineId, data, authHeaders)
+  revalidateSalesPlan()
+  return response
+}
+
+export async function deleteSalesLine(lineId: string) {
+  const authHeaders = await getAuthHeaders()
+  const response = await deleteSalesLineServer(lineId, authHeaders)
+  revalidateSalesPlan()
+  return response
+}
+
+export async function createSalesSummary(planId: string, data: Schemas['SalesSummaryCreate']) {
+  const authHeaders = await getAuthHeaders()
+  const response = await createSalesSummaryServer(planId, data, authHeaders)
+  revalidateSalesPlan(planId)
+  return response
+}
+
+export async function updateSalesSummary(summaryId: string, data: Schemas['SalesSummaryUpdate']) {
+  const authHeaders = await getAuthHeaders()
+  const response = await updateSalesSummaryServer(summaryId, data, authHeaders)
+  revalidateSalesPlan()
+  return response
+}
+
+export async function firstScheduleSalesDelivery(lineId: string, data: Schemas['SalesDeliveryCreate']) {
+  const authHeaders = await getAuthHeaders()
+  const response = await firstScheduleSalesDeliveryServer(lineId, data, authHeaders)
+  revalidateSalesPlan()
+  return response
+}
+
+export async function changeSalesDelivery(lineId: string, data: Schemas['SalesDeliveryUpdate']) {
+  const authHeaders = await getAuthHeaders()
+  const response = await changeSalesDeliveryServer(lineId, data, authHeaders)
+  revalidateSalesPlan()
   return response
 }

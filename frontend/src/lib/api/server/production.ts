@@ -11,6 +11,7 @@ import type {
   BatchQueryParams,
   PlanQueryParams,
   ProcessSpecQueryParams,
+  SalesPlanQueryParams,
 } from '@/types/production'
 
 // ============ Batch Actions ============
@@ -542,6 +543,136 @@ export async function createPlanChange(data: PlanSchemas['PlanChangeCreate'], he
 export async function approvePlanChange(changeId: string, headers: Record<string, string>) {
   return apiFetch(`${getApiBaseUrl()}${PLAN_BASE}/plan-changes/${changeId}/approve`, {
     method: 'POST',
+    headers,
+  })
+}
+
+// ============ Sales Plan Actions (M2) ============
+
+type SalesSchemas = components['schemas']
+
+export async function getSalesPlans(params: SalesPlanQueryParams, headers: Record<string, string>) {
+  const searchParams = new URLSearchParams()
+  if (params.page) searchParams.set('page', String(params.page))
+  if (params.page_size) searchParams.set('page_size', String(params.page_size))
+  if (params.status) searchParams.set('status', params.status)
+  if (params.plan_month) searchParams.set('plan_month', params.plan_month)
+  if (params.keyword) searchParams.set('keyword', params.keyword)
+  const queryString = searchParams.toString()
+  const endpoint = `/api/v1/production/sales-plans${queryString ? `?${queryString}` : ''}`
+  return apiFetch(`${getApiBaseUrl()}${endpoint}`, { headers })
+}
+
+export async function createSalesPlan(data: SalesSchemas['SalesPlanHeadCreate'], headers: Record<string, string>) {
+  return apiFetch(`${getApiBaseUrl()}/api/v1/production/sales-plans`, {
+    method: 'POST',
+    body: JSON.stringify(data),
+    headers,
+  })
+}
+
+export async function updateSalesPlan(
+  id: string,
+  data: SalesSchemas['SalesPlanHeadUpdate'],
+  headers: Record<string, string>,
+) {
+  return apiFetch(`${getApiBaseUrl()}/api/v1/production/sales-plans/${id}`, {
+    method: 'PUT',
+    body: JSON.stringify(data),
+    headers,
+  })
+}
+
+export async function deleteSalesPlan(id: string, headers: Record<string, string>) {
+  return apiFetch(`${getApiBaseUrl()}/api/v1/production/sales-plans/${id}`, { method: 'DELETE', headers })
+}
+
+export async function submitSalesPlan(id: string, headers: Record<string, string>) {
+  return apiFetch(`${getApiBaseUrl()}/api/v1/production/sales-plans/${id}/submit`, {
+    method: 'POST',
+    headers,
+  })
+}
+
+export async function approveSalesPlan(id: string, headers: Record<string, string>) {
+  return apiFetch(`${getApiBaseUrl()}/api/v1/production/sales-plans/${id}/approve`, {
+    method: 'POST',
+    headers,
+  })
+}
+
+export async function createSalesLine(
+  planId: string,
+  data: SalesSchemas['SalesLineCreate'],
+  headers: Record<string, string>,
+) {
+  return apiFetch(`${getApiBaseUrl()}/api/v1/production/sales-plans/${planId}/lines`, {
+    method: 'POST',
+    body: JSON.stringify(data),
+    headers,
+  })
+}
+
+export async function updateSalesLine(
+  lineId: string,
+  data: SalesSchemas['SalesLineUpdate'],
+  headers: Record<string, string>,
+) {
+  return apiFetch(`${getApiBaseUrl()}/api/v1/production/sales-lines/${lineId}`, {
+    method: 'PUT',
+    body: JSON.stringify(data),
+    headers,
+  })
+}
+
+export async function deleteSalesLine(lineId: string, headers: Record<string, string>) {
+  return apiFetch(`${getApiBaseUrl()}/api/v1/production/sales-lines/${lineId}`, { method: 'DELETE', headers })
+}
+
+export async function createSalesSummary(
+  planId: string,
+  data: SalesSchemas['SalesSummaryCreate'],
+  headers: Record<string, string>,
+) {
+  return apiFetch(`${getApiBaseUrl()}/api/v1/production/sales-plans/${planId}/summaries`, {
+    method: 'POST',
+    body: JSON.stringify(data),
+    headers,
+  })
+}
+
+export async function updateSalesSummary(
+  summaryId: string,
+  data: SalesSchemas['SalesSummaryUpdate'],
+  headers: Record<string, string>,
+) {
+  return apiFetch(`${getApiBaseUrl()}/api/v1/production/sales-summaries/${summaryId}`, {
+    method: 'PUT',
+    body: JSON.stringify(data),
+    headers,
+  })
+}
+
+export async function firstScheduleSalesDelivery(
+  lineId: string,
+  data: SalesSchemas['SalesDeliveryCreate'],
+  headers: Record<string, string>,
+) {
+  return apiFetch(`${getApiBaseUrl()}/api/v1/production/sales-lines/${lineId}/delivery`, {
+    method: 'POST',
+    body: JSON.stringify(data),
+    headers,
+  })
+}
+
+export async function changeSalesDelivery(
+  lineId: string,
+  data: SalesSchemas['SalesDeliveryUpdate'],
+  headers: Record<string, string>,
+) {
+  return apiFetch(`${getApiBaseUrl()}/api/v1/production/sales-lines/${lineId}/delivery`, {
+    method: 'PUT',
+    body: JSON.stringify(data),
     headers,
   })
 }

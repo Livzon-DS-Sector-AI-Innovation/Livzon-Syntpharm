@@ -173,6 +173,30 @@ export const STEP_BATCH_SIZE_STATUS = defineStatusMap({
   archived: { label: '已归档', tone: 'neutral' },
 })
 
+// ── 销售计划（M2）：计划状态 / 交期状态 / 空白行状态 ──
+
+/** 销售计划状态（4 值，与生产计划 8 状态不同） */
+export const SALES_PLAN_STATUS = defineStatusMap({
+  draft: { label: '草稿', tone: 'neutral' },
+  submitted: { label: '已提交', tone: 'info' },
+  approved: { label: '已批准', tone: 'success' },
+  superseded: { label: '已替代', tone: 'neutral' },
+})
+
+/** 交期状态（服务端按 delivery_date 是否为空派生） */
+export const SALES_DELIVERY_STATUS = defineStatusMap({
+  pending_schedule: { label: '待排产', tone: 'warning' },
+  scheduled: { label: '已排产', tone: 'success' },
+})
+
+/** 空白行状态（无销售明细的汇总行必填） */
+export const SALES_BLANK_STATUS = defineStatusMap({
+  no_demand: { label: '无需求', tone: 'neutral' },
+  pending: { label: '待定', tone: 'warning' },
+  stopped: { label: '停产', tone: 'neutral' },
+  not_applicable: { label: '不适用', tone: 'neutral' },
+})
+
 /**
  * 按业务状态值取元信息（含未知值兜底）。
  *

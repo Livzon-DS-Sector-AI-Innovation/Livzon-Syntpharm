@@ -23,6 +23,13 @@ export enum PlanStatus {
   SUPERSEDED = 'superseded',
 }
 
+export enum SalesPlanStatus {
+  DRAFT = 'draft',
+  SUBMITTED = 'submitted',
+  APPROVED = 'approved',
+  SUPERSEDED = 'superseded',
+}
+
 export enum ProcessSpecStatus {
   DRAFT = 'draft',
   APPROVED = 'approved',
@@ -128,4 +135,17 @@ export interface ProcessSpecQueryParams {
   page_size?: number
   status?: ProcessSpecStatus
   product_code?: string
+}
+// ============ Sales Plan Types（M2） ============
+
+export type SalesPlan = components['schemas']['SalesPlanHeadResponse']
+
+export type SalesPlanFormData = components['schemas']['SalesPlanHeadCreate']
+
+export interface SalesPlanQueryParams {
+  page?: number
+  page_size?: number
+  status?: SalesPlanStatus
+  plan_month?: string
+  keyword?: string
 }
