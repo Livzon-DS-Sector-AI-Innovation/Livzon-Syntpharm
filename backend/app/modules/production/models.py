@@ -16,6 +16,7 @@ from sqlalchemy import (
     Text,
     UniqueConstraint,
     func,
+    text,
 )
 from sqlalchemy.dialects.postgresql import UUID
 from sqlalchemy.orm import Mapped, mapped_column, relationship
@@ -29,6 +30,13 @@ from app.modules.production.master_data.models import (  # noqa: F401
     ProductCatalog,
     Salesperson,
     StepBatchSize,
+)
+from app.modules.production.plan.models import (  # noqa: F401
+    PlanCell,
+    PlanChangeLog,
+    PlanEvent,
+    PlanLine,
+    PlanOutsourceRecord,
 )
 from app.modules.production.product.models import Product  # noqa: F401
 from app.modules.production.product.output_models import ProductOutput  # noqa: F401
@@ -50,9 +58,13 @@ class PlanStatus(StrEnum):
     """计划状态枚举"""
 
     DRAFT = "draft"  # 草稿
+    SUBMITTED = "submitted"  # 已提交
+    REVIEWED = "reviewed"  # 已审核
     APPROVED = "approved"  # 已批准
     EXECUTING = "executing"  # 执行中
     COMPLETED = "completed"  # 已完成
+    CANCELLED = "cancelled"  # 已取消
+    SUPERSEDED = "superseded"  # 已被新版本替代
 
 
 class ProcessSpecStatus(StrEnum):
@@ -178,6 +190,42 @@ class ProductionPlan(BaseModel):
     total_batches: Mapped[int | None] = mapped_column(Integer, nullable=True, comment="总批次")
     completed_batches: Mapped[int | None] = mapped_column(Integer, nullable=True, default=0, comment="已完成批次")
     notes: Mapped[str | None] = mapped_column(Text, nullable=True, comment="备注")
+
+    # M1：计划头扩展（周期 / 版本 / 签批 / 锁定）
+    period_start: Mapped[date] = mapped_column(Date, nullable=False, comment="周期开始")
+    period_end: Mapped[date] = mapped_column(Date, nullable=False, comment="周期结束")
+    period_type: Mapped[str] = mapped_column(
+        String(16),
+        nullable=False,
+        default="natural_month",
+        server_default="natural_month",
+        comment="natural_month/rolling_window",
+    )
+    version: Mapped[int] = mapped_column(Integer, nullable=False, default=1, server_default="1", comment="版本号")
+    parent_version_id: Mapped[uuid.UUID | None] = mapped_column(
+        UUID(as_uuid=True),
+        ForeignKey("production.production_plans.id"),
+        nullable=True,
+        comment="上一版本计划",
+    )
+    prepared_by: Mapped[uuid.UUID | None] = mapped_column(
+        UUID(as_uuid=True), ForeignKey("identity.users.id"), nullable=True, comment="制表人"
+    )
+    prepared_by_name: Mapped[str | None] = mapped_column(String(64), nullable=True, comment="制表人姓名")
+    prepared_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True, comment="制表时间")
+    reviewed_by: Mapped[uuid.UUID | None] = mapped_column(
+        UUID(as_uuid=True), ForeignKey("identity.users.id"), nullable=True, comment="审核人"
+    )
+    reviewed_by_name: Mapped[str | None] = mapped_column(String(64), nullable=True, comment="审核人姓名")
+    reviewed_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True, comment="审核时间")
+    approved_by: Mapped[uuid.UUID | None] = mapped_column(
+        UUID(as_uuid=True), ForeignKey("identity.users.id"), nullable=True, comment="批准人"
+    )
+    approved_by_name: Mapped[str | None] = mapped_column(String(64), nullable=True, comment="批准人姓名")
+    approved_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True, comment="批准时间")
+    is_locked: Mapped[bool] = mapped_column(
+        Boolean, nullable=False, default=False, server_default=text("false"), comment="签批后锁定"
+    )
 
     # 关系
     tasks: Mapped[list["PlanTask"]] = relationship("PlanTask", back_populates="plan", lazy="selectin")

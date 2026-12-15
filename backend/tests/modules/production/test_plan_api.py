@@ -1,0 +1,533 @@
+# mypy: ignore-errors
+"""生产计划矩阵（M1）接口测试：TC-PP-01..16 逐条映射（开发计划 §10）。"""
+
+from __future__ import annotations
+
+import uuid
+from datetime import date
+
+import pytest
+from httpx import AsyncClient
+
+PREFIX = "/api/v1/production"
+MONTH_START = date(2026, 12, 1)
+MONTH_END = date(2026, 12, 31)
+
+
+def _uid() -> str:
+    return uuid.uuid4().hex[:8]
+
+
+async def _create_product(client: AsyncClient) -> dict:
+    resp = await client.post(
+        f"{PREFIX}/product-catalog",
+        json={
+            "code": f"P-{_uid()}",
+            "name": f"头孢曲松钠-{_uid()}",
+            "standard": "internal_normal",
+            "product_type": "finished",
+            "block": "cephalosporin",
+        },
+    )
+    assert resp.status_code == 200, resp.text
+    return resp.json()["data"]
+
+
+async def _create_workshop(client: AsyncClient) -> dict:
+    resp = await client.post(
+        f"{PREFIX}/plan-workshops",
+        json={
+            "code": f"WS{_uid()[:5]}",
+            "name": f"合成车间-{_uid()}",
+            "block": "non_cephalosporin",
+            "sort_order": 1,
+        },
+    )
+    assert resp.status_code == 200, resp.text
+    return resp.json()["data"]
+
+
+async def _create_step(client: AsyncClient, product_id: str, *, yield_rate: str | None = "0.8500") -> dict:
+    resp = await client.post(
+        f"{PREFIX}/plan-steps",
+        json={
+            "code": f"S-{_uid()}",
+            "name": f"工序-{_uid()}",
+            "product_id": product_id,
+            "step_type": "intermediate",
+            "yield_rate": yield_rate,
+        },
+    )
+    assert resp.status_code == 200, resp.text
+    return resp.json()["data"]
+
+
+async def _create_batch_size(
+    client: AsyncClient,
+    workshop_id: str,
+    step_id: str,
+    *,
+    batch_size_kg: str = "365.00",
+    daily_batch_limit: int = 3,
+    effective_from: str = "2026-01-01",
+) -> dict:
+    resp = await client.post(
+        f"{PREFIX}/batch-sizes",
+        json={
+            "workshop_id": workshop_id,
+            "step_id": step_id,
+            "batch_size_kg": batch_size_kg,
+            "daily_batch_limit": daily_batch_limit,
+            "status": "approved",
+            "effective_from": effective_from,
+        },
+    )
+    assert resp.status_code == 200, resp.text
+    return resp.json()["data"]
+
+
+async def _create_plan(
+    client: AsyncClient,
+    *,
+    start: date = MONTH_START,
+    end: date = MONTH_END,
+) -> dict:
+    resp = await client.post(
+        f"{PREFIX}/plans",
+        json={
+            "plan_no": f"PLAN-{_uid()}",
+            "plan_name": "12月生产计划",
+            "period_start": start.isoformat(),
+            "period_end": end.isoformat(),
+            "period_type": "natural_month",
+        },
+    )
+    assert resp.status_code == 200, resp.text
+    return resp.json()["data"]
+
+
+async def _add_line(
+    client: AsyncClient,
+    plan_id: str,
+    workshop_id: str,
+    step_id: str,
+    batch_size_id: str,
+    **overrides,
+) -> dict:
+    payload = {
+        "workshop_id": workshop_id,
+        "step_id": step_id,
+        "batch_size_id": batch_size_id,
+        "plan_nature": "mass_production",
+    }
+    payload.update(overrides)
+    resp = await client.post(f"{PREFIX}/plans/{plan_id}/lines", json=payload)
+    assert resp.status_code == 200, resp.text
+    return resp.json()["data"]
+
+
+async def _set_cells(client: AsyncClient, line_id: str, counts: dict[str, int], *, expect: int = 200) -> dict:
+    payload = {"cells": [{"plan_date": day, "batch_count": count} for day, count in counts.items()]}
+    resp = await client.put(f"{PREFIX}/lines/{line_id}/cells", json=payload)
+    assert resp.status_code == expect, resp.text
+    return resp.json()
+
+
+async def _matrix(client: AsyncClient, plan_id: str, view: str = "natural_month") -> dict:
+    resp = await client.get(f"{PREFIX}/plans/{plan_id}/matrix", params={"view": view})
+    assert resp.status_code == 200, resp.text
+    return resp.json()["data"]
+
+
+async def _validation(client: AsyncClient, plan_id: str) -> dict:
+    resp = await client.get(f"{PREFIX}/plans/{plan_id}/validation")
+    assert resp.status_code == 200, resp.text
+    return resp.json()["data"]
+
+
+async def _basic_plan(client: AsyncClient, **kwargs) -> tuple[dict, dict, dict, dict]:
+    product = await _create_product(client)
+    workshop = await _create_workshop(client)
+    step = await _create_step(client, product["id"])
+    batch_size = await _create_batch_size(client, workshop["id"], step["id"], **kwargs)
+    plan = await _create_plan(client)
+    return plan, workshop, step, batch_size
+
+
+# ── TC-PP-01 批数换算产量 ────────────────────────────────────────────────
+
+
+async def test_batch_count_to_output(auth_client: AsyncClient) -> None:
+    plan, workshop, step, batch_size = await _basic_plan(auth_client)
+    line = await _add_line(auth_client, plan["id"], workshop["id"], step["id"], batch_size["id"])
+    await _set_cells(auth_client, line["id"], {"2026-12-01": 2, "2026-12-02": 1})
+
+    matrix = await _matrix(auth_client, plan["id"])
+    row = matrix["lines"][0]
+    assert row["total_batches"] == 3
+    assert row["total_output_kg"] == "1095.00"
+    assert matrix["total_output_kg"] == "1095.00"
+
+
+# ── TC-PP-02 跨区段合计 ──────────────────────────────────────────────────
+
+
+async def test_total_across_blocks(auth_client: AsyncClient) -> None:
+    plan, workshop_a, step_a, size_a = await _basic_plan(auth_client)
+    product_b = await _create_product(auth_client)
+    workshop_b = await _create_workshop(auth_client)
+    step_b = await _create_step(auth_client, product_b["id"])
+    size_b = await _create_batch_size(auth_client, workshop_b["id"], step_b["id"], batch_size_kg="100.00")
+
+    line_a = await _add_line(auth_client, plan["id"], workshop_a["id"], step_a["id"], size_a["id"])
+    line_b = await _add_line(auth_client, plan["id"], workshop_b["id"], step_b["id"], size_b["id"])
+    await _set_cells(auth_client, line_a["id"], {"2026-12-01": 2})
+    await _set_cells(auth_client, line_b["id"], {"2026-12-01": 1})
+
+    matrix = await _matrix(auth_client, plan["id"])
+    assert matrix["total_batches"] == 3
+    assert matrix["total_output_kg"] == "830.00"
+
+
+# ── TC-PP-03 长周期验证占产 ──────────────────────────────────────────────
+
+
+async def test_long_period_validation_occupies_line(auth_client: AsyncClient) -> None:
+    plan, workshop, step, batch_size = await _basic_plan(auth_client)
+    line = await _add_line(auth_client, plan["id"], workshop["id"], step["id"], batch_size["id"])
+
+    resp = await auth_client.post(
+        f"{PREFIX}/lines/{line['id']}/events",
+        json={
+            "event_type": "validation",
+            "start_date": "2026-12-01",
+            "end_date": "2026-12-21",
+            "note": "验证 21 天",
+        },
+    )
+    assert resp.status_code == 200, resp.text
+
+    await _set_cells(auth_client, line["id"], {"2026-12-10": 1}, expect=400)
+    await _set_cells(auth_client, line["id"], {"2026-12-22": 1})
+
+    matrix = await _matrix(auth_client, plan["id"])
+    row = matrix["lines"][0]
+    assert len(row["events"]) == 1
+    assert next(cell for cell in row["cells"] if cell["plan_date"] == "2026-12-10")["in_event"] is True
+    assert row["total_batches"] == 1
+
+
+# ── TC-PP-04 日批上限后台校验 ────────────────────────────────────────────
+
+
+async def test_daily_batch_limit_blocks(auth_client: AsyncClient) -> None:
+    plan, workshop, step, batch_size = await _basic_plan(auth_client, daily_batch_limit=2)
+    line = await _add_line(auth_client, plan["id"], workshop["id"], step["id"], batch_size["id"])
+
+    await _set_cells(auth_client, line["id"], {"2026-12-01": 3}, expect=400)
+    await _set_cells(auth_client, line["id"], {"2026-12-01": 2})
+
+    # 上限不得在矩阵响应里出现
+    matrix = await _matrix(auth_client, plan["id"])
+    assert "daily_batch_limit" not in str(matrix)
+
+
+# ── TC-PP-05 链条按收率折算 ─────────────────────────────────────────────
+
+
+async def test_chain_yield_shortage(auth_client: AsyncClient) -> None:
+    plan, workshop, up_step, up_size = await _basic_plan(auth_client, batch_size_kg="1000.00")
+    product_down = await _create_product(auth_client)
+    down_step = await _create_step(auth_client, product_down["id"], yield_rate=None)
+    down_size = await _create_batch_size(auth_client, workshop["id"], down_step["id"], batch_size_kg="900.00")
+
+    link = await auth_client.post(
+        f"{PREFIX}/plan-step-links",
+        json={
+            "upstream_step_id": up_step["id"],
+            "downstream_step_id": down_step["id"],
+            "consumption_kg_per_batch": "900.00",
+        },
+    )
+    assert link.status_code == 200, link.text
+
+    up_line = await _add_line(auth_client, plan["id"], workshop["id"], up_step["id"], up_size["id"])
+    down_line = await _add_line(auth_client, plan["id"], workshop["id"], down_step["id"], down_size["id"])
+    await _set_cells(auth_client, up_line["id"], {"2026-12-01": 1})
+    await _set_cells(auth_client, down_line["id"], {"2026-12-02": 1})
+
+    validation = await _validation(auth_client, plan["id"])
+    codes = {issue["code"] for issue in validation["issues"]}
+    assert "chain_shortage" in codes
+    assert validation["blocked"] is True
+
+    submit = await auth_client.post(f"{PREFIX}/plans/{plan['id']}/submit")
+    assert submit.status_code == 400, submit.text
+
+
+# ── TC-PP-06 跨车间合并 ─────────────────────────────────────────────────
+
+
+async def test_cross_workshop_step_summary(auth_client: AsyncClient) -> None:
+    plan, workshop_a, step, size_a = await _basic_plan(auth_client)
+    workshop_b = await _create_workshop(auth_client)
+    size_b = await _create_batch_size(auth_client, workshop_b["id"], step["id"], batch_size_kg="365.00")
+
+    line_a = await _add_line(auth_client, plan["id"], workshop_a["id"], step["id"], size_a["id"])
+    line_b = await _add_line(auth_client, plan["id"], workshop_b["id"], step["id"], size_b["id"])
+    await _set_cells(auth_client, line_a["id"], {"2026-12-01": 2})
+    await _set_cells(auth_client, line_b["id"], {"2026-12-01": 1})
+
+    resp = await auth_client.get(f"{PREFIX}/plans/{plan['id']}/step-summary")
+    assert resp.status_code == 200, resp.text
+    items = resp.json()["data"]["items"]
+    assert len(items) == 1
+    assert items[0]["total_batches"] == 3
+    assert items[0]["total_output_kg"] == "1095.00"
+    assert len(items[0]["workshops"]) == 2
+    assert items[0]["load_rate"] is not None
+
+
+# ── TC-PP-07 同一品种多批量 ─────────────────────────────────────────────
+
+
+async def test_batch_size_bound_to_workshop_step(auth_client: AsyncClient) -> None:
+    plan, workshop, step, _ = await _basic_plan(auth_client)
+    other_workshop = await _create_workshop(auth_client)
+    other_size = await _create_batch_size(auth_client, other_workshop["id"], step["id"])
+
+    resp = await auth_client.post(
+        f"{PREFIX}/plans/{plan['id']}/lines",
+        json={
+            "workshop_id": workshop["id"],
+            "step_id": step["id"],
+            "batch_size_id": other_size["id"],
+            "plan_nature": "mass_production",
+        },
+    )
+    assert resp.status_code == 400, resp.text
+
+    same = await _create_batch_size(
+        auth_client,
+        workshop["id"],
+        step["id"],
+        batch_size_kg="500.00",
+        effective_from="2026-02-01",
+    )
+    line = await _add_line(auth_client, plan["id"], workshop["id"], step["id"], same["id"])
+    assert line["batch_size_kg"] == "500.00"
+
+
+# ── TC-PP-08 小批量精度 ─────────────────────────────────────────────────
+
+
+async def test_small_batch_precision(auth_client: AsyncClient) -> None:
+    plan, workshop, step, batch_size = await _basic_plan(auth_client, batch_size_kg="0.50")
+    line = await _add_line(auth_client, plan["id"], workshop["id"], step["id"], batch_size["id"])
+    await _set_cells(auth_client, line["id"], {"2026-12-01": 3})
+
+    matrix = await _matrix(auth_client, plan["id"])
+    assert matrix["lines"][0]["total_output_kg"] == "1.50"
+
+
+# ── TC-PP-09 计划性质区分 ───────────────────────────────────────────────
+
+
+async def test_non_mass_production_excluded(auth_client: AsyncClient) -> None:
+    plan, workshop, step, batch_size = await _basic_plan(auth_client)
+    mass_line = await _add_line(auth_client, plan["id"], workshop["id"], step["id"], batch_size["id"])
+    await _set_cells(auth_client, mass_line["id"], {"2026-12-01": 2})
+
+    trial_step = await _create_step(auth_client, (await _create_product(auth_client))["id"])
+    trial_size = await _create_batch_size(auth_client, workshop["id"], trial_step["id"], batch_size_kg="100.00")
+    trial_line = await _add_line(
+        auth_client,
+        plan["id"],
+        workshop["id"],
+        trial_step["id"],
+        trial_size["id"],
+        plan_nature="trial",
+    )
+    await _set_cells(auth_client, trial_line["id"], {"2026-12-01": 3})
+
+    resp = await auth_client.get(f"{PREFIX}/plans/{plan['id']}/achievement")
+    assert resp.status_code == 200, resp.text
+    data = resp.json()["data"]
+    assert data["plan_batches"] == 5
+    assert data["mass_batches"] == 2
+    assert data["mass_output_kg"] == "730.00"
+
+
+# ── TC-PP-10 零计划状态必填 ─────────────────────────────────────────────
+
+
+async def test_zero_plan_requires_status(auth_client: AsyncClient) -> None:
+    plan, workshop, step, batch_size = await _basic_plan(auth_client)
+    line = await _add_line(auth_client, plan["id"], workshop["id"], step["id"], batch_size["id"])
+
+    validation = await _validation(auth_client, plan["id"])
+    assert "zero_plan_status" in {issue["code"] for issue in validation["issues"]}
+    submit = await auth_client.post(f"{PREFIX}/plans/{plan['id']}/submit")
+    assert submit.status_code == 400
+
+    updated = await auth_client.put(f"{PREFIX}/lines/{line['id']}", json={"zero_status": "no_demand"})
+    assert updated.status_code == 200, updated.text
+    validation = await _validation(auth_client, plan["id"])
+    assert "zero_plan_status" not in {issue["code"] for issue in validation["issues"]}
+
+
+# ── TC-PP-11 委外回货核销 ───────────────────────────────────────────────
+
+
+async def test_outsource_return_diff(auth_client: AsyncClient) -> None:
+    plan, workshop, step, batch_size = await _basic_plan(auth_client)
+    line = await _add_line(
+        auth_client,
+        plan["id"],
+        workshop["id"],
+        step["id"],
+        batch_size["id"],
+        plan_nature="outsourced",
+    )
+    await _set_cells(auth_client, line["id"], {"2026-12-01": 2})
+
+    created = await auth_client.post(
+        f"{PREFIX}/lines/{line['id']}/outsource",
+        json={"sent_batches": 2, "sent_qty_kg": "730.00"},
+    )
+    assert created.status_code == 200, created.text
+    record = created.json()["data"]
+
+    returned = await auth_client.put(
+        f"{PREFIX}/plan-outsource/{record['id']}",
+        json={"returned_batches": 1, "returned_qty_kg": "365.00", "returned_date": "2026-12-20"},
+    )
+    assert returned.status_code == 200, returned.text
+
+    validation = await _validation(auth_client, plan["id"])
+    assert "outsource_diff" in {issue["code"] for issue in validation["issues"]}
+
+    noted = await auth_client.put(
+        f"{PREFIX}/plan-outsource/{record['id']}",
+        json={"diff_note": "1 批报废，已与委外方确认"},
+    )
+    assert noted.status_code == 200, noted.text
+    validation = await _validation(auth_client, plan["id"])
+    assert "outsource_diff" not in {issue["code"] for issue in validation["issues"]}
+
+
+# ── TC-PP-12 周期双口径 ─────────────────────────────────────────────────
+
+
+async def test_period_dual_view(auth_client: AsyncClient) -> None:
+    plan = await _create_plan(auth_client, start=date(2026, 11, 20), end=date(2026, 12, 20))
+    product = await _create_product(auth_client)
+    workshop = await _create_workshop(auth_client)
+    step = await _create_step(auth_client, product["id"])
+    batch_size = await _create_batch_size(auth_client, workshop["id"], step["id"])
+    line = await _add_line(auth_client, plan["id"], workshop["id"], step["id"], batch_size["id"])
+    await _set_cells(auth_client, line["id"], {"2026-12-05": 1})
+
+    natural = await _matrix(auth_client, plan["id"], "natural_month")
+    rolling = await _matrix(auth_client, plan["id"], "rolling_window")
+    assert natural["period"]["start"] == "2026-11-01"
+    assert natural["period"]["end"] == "2026-11-30"
+    assert rolling["period"]["start"] == "2026-11-20"
+    assert rolling["period"]["end"] == "2026-12-20"
+    assert natural["total_batches"] == 0
+    assert rolling["total_batches"] == 1
+
+    again = await _matrix(auth_client, plan["id"], "natural_month")
+    assert again["total_batches"] == 0
+
+
+# ── TC-PP-13 签批与变更 ─────────────────────────────────────────────────
+
+
+async def test_locked_plan_requires_change(auth_client: AsyncClient) -> None:
+    plan, workshop, step, batch_size = await _basic_plan(auth_client)
+    line = await _add_line(auth_client, plan["id"], workshop["id"], step["id"], batch_size["id"])
+    await _set_cells(auth_client, line["id"], {"2026-12-01": 1})
+
+    assert (await auth_client.post(f"{PREFIX}/plans/{plan['id']}/submit")).status_code == 200
+    assert (await auth_client.post(f"{PREFIX}/plans/{plan['id']}/review")).status_code == 200
+    approved = await auth_client.post(f"{PREFIX}/plans/{plan['id']}/approve")
+    assert approved.status_code == 200, approved.text
+    assert approved.json()["data"]["is_locked"] is True
+
+    await _set_cells(auth_client, line["id"], {"2026-12-01": 2}, expect=400)
+
+    change = await auth_client.post(
+        f"{PREFIX}/plan-changes",
+        json={
+            "plan_id": plan["id"],
+            "line_id": line["id"],
+            "field": "cell.2026-12-01.batch_count",
+            "old_value": "1",
+            "new_value": "2",
+            "reason": "客户提前要货",
+            "affected_batches": "1 批",
+        },
+    )
+    assert change.status_code == 200, change.text
+    approved_change = await auth_client.post(f"{PREFIX}/plan-changes/{change.json()['data']['id']}/approve")
+    assert approved_change.status_code == 200, approved_change.text
+
+    matrix = await _matrix(auth_client, plan["id"])
+    assert matrix["lines"][0]["total_batches"] == 2
+
+
+# ── TC-PP-14 达成率双口径 ───────────────────────────────────────────────
+
+
+async def test_achievement_dual_metric(auth_client: AsyncClient) -> None:
+    plan, workshop, step, batch_size = await _basic_plan(auth_client)
+    line = await _add_line(auth_client, plan["id"], workshop["id"], step["id"], batch_size["id"])
+    await _set_cells(auth_client, line["id"], {"2026-12-01": 2, "2026-12-02": 2})
+
+    actual = await auth_client.post(
+        f"{PREFIX}/lines/{line['id']}/actuals",
+        json={
+            "actuals": [
+                {"plan_date": "2026-12-01", "actual_batch_count": 2},
+                {"plan_date": "2026-12-02", "actual_batch_count": 1, "shortage_reason": "equipment_failure"},
+            ]
+        },
+    )
+    assert actual.status_code == 200, actual.text
+
+    resp = await auth_client.get(f"{PREFIX}/plans/{plan['id']}/achievement")
+    data = resp.json()["data"]
+    assert data["plan_batches"] == 4
+    assert data["actual_batches"] == 3
+    assert data["batch_rate"] == "0.7500"
+    assert data["output_rate"] == "0.7500"
+    assert data["rows"][0]["batch_rate"] == "0.7500"
+
+
+# ── TC-PP-15 计划量不低于销售需求（M1 待 M3 接入销售计划） ──────────────
+
+
+async def test_plan_below_sales_demand_blocked(auth_client: AsyncClient) -> None:
+    pytest.skip("M1 尚无销售计划数据，销售下限校验随 M3（T52）落地")
+
+
+# ── TC-PP-16 阶段标记落备注 ─────────────────────────────────────────────
+
+
+async def test_stage_note_not_counted(auth_client: AsyncClient) -> None:
+    plan, workshop, step, batch_size = await _basic_plan(auth_client)
+    line = await _add_line(auth_client, plan["id"], workshop["id"], step["id"], batch_size["id"])
+
+    resp = await auth_client.put(
+        f"{PREFIX}/lines/{line['id']}/cells",
+        json={"cells": [{"plan_date": "2026-12-03", "batch_count": 1, "note": "第三批"}]},
+    )
+    assert resp.status_code == 200, resp.text
+
+    matrix = await _matrix(auth_client, plan["id"])
+    row = matrix["lines"][0]
+    assert row["total_batches"] == 1
+    assert row["total_output_kg"] == "365.00"
+    note_cells = [cell for cell in row["cells"] if cell["note"] == "第三批"]
+    assert len(note_cells) == 1

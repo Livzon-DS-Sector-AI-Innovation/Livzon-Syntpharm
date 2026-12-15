@@ -7,9 +7,7 @@ import pytest
 
 from app.modules.production.schemas import (
     BatchUpdate,
-    PlanTaskCreate,
     ProcessStepCreate,
-    ProductionPlanUpdate,
     ProductionRecordCreate,
 )
 from app.modules.production.service import ProductionService
@@ -88,56 +86,8 @@ async def test_get_batch_materials(svc, sample_batch_create):
     assert len(materials) >= 1
 
 
-# ============ ProductionPlan Operations ============
-
-
-async def test_create_plan(svc, sample_plan_create):
-    plan = await svc.create_plan(sample_plan_create)
-    assert plan.plan_name == "7月生产计划"
-
-
-async def test_get_plan_not_found(svc):
-    plan = await svc.get_plan(uuid.uuid4())
-    assert plan is None
-
-
-async def test_update_plan(svc, sample_plan_create):
-    created = await svc.create_plan(sample_plan_create)
-    update = ProductionPlanUpdate(plan_name="更新后计划")
-    updated = await svc.update_plan(created.id, update)
-    assert updated.plan_name == "更新后计划"
-
-
-async def test_delete_plan(svc, sample_plan_create):
-    created = await svc.create_plan(sample_plan_create)
-    result = await svc.delete_plan(created.id)
-    assert result is True
-
-
-# ============ PlanTask Operations ============
-
-
-async def test_create_task(svc, sample_plan_create, sample_plan_task_data):
-    plan = await svc.create_plan(sample_plan_create)
-    task = await svc.create_task(
-        PlanTaskCreate(
-            plan_id=plan.id,
-            **sample_plan_task_data,
-        )
-    )
-    assert task.product_code == "PROD-001"
-
-
-async def test_get_tasks(svc, sample_plan_create, sample_plan_task_data):
-    plan = await svc.create_plan(sample_plan_create)
-    await svc.create_task(
-        PlanTaskCreate(
-            plan_id=plan.id,
-            **sample_plan_task_data,
-        )
-    )
-    tasks = await svc.get_tasks(plan.id)
-    assert len(tasks) >= 1
+# 旧 /plans 与 /tasks 路由已下线（M1 起由 production.plan 子包替换，见 test_plan_api.py），
+# 旧 ProductionService / ProductionRepository 的 plan 方法不再有可用调用方，用例随之移除。
 
 
 # ============ ProcessSpec Operations ============

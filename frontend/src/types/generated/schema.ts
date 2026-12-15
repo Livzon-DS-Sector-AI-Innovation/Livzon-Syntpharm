@@ -1757,122 +1757,6 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/v1/production/plans": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /**
-         * 获取生产计划列表
-         * @description 获取生产计划列表
-         */
-        get: operations["get_api_v1_production_plans_get"];
-        put?: never;
-        /**
-         * 创建生产计划
-         * @description 创建生产计划
-         */
-        post: operations["post_api_v1_production_plans_post"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/production/plans/{plan_id}": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /**
-         * 获取生产计划详情
-         * @description 获取生产计划详情
-         */
-        get: operations["get_api_v1_production_plans__plan_id__get"];
-        /**
-         * 更新生产计划
-         * @description 更新生产计划
-         */
-        put: operations["put_api_v1_production_plans__plan_id__put"];
-        post?: never;
-        /**
-         * 删除生产计划
-         * @description 删除生产计划
-         */
-        delete: operations["delete_api_v1_production_plans__plan_id__delete"];
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/production/plans/{plan_id}/tasks": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /**
-         * 获取计划任务列表
-         * @description 获取计划任务列表
-         */
-        get: operations["handler_api_v1_production_plans__plan_id__tasks_get"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/production/tasks": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /**
-         * 创建计划任务
-         * @description 创建计划任务
-         */
-        post: operations["post_api_v1_production_tasks_post"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/production/tasks/{task_id}": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        /**
-         * 更新计划任务
-         * @description 更新计划任务
-         */
-        put: operations["put_api_v1_production_tasks__task_id__put"];
-        post?: never;
-        /**
-         * 删除计划任务
-         * @description 删除计划任务
-         */
-        delete: operations["delete_api_v1_production_tasks__task_id__delete"];
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
     "/api/v1/production/process-specs": {
         parameters: {
             query?: never;
@@ -18157,6 +18041,355 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/production/plans": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** 生产计划列表 */
+        get: operations["list_plans_api_v1_production_plans_get"];
+        put?: never;
+        /** 新增生产计划 */
+        post: operations["create_plan_api_v1_production_plans_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/production/plans/{plan_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** 生产计划详情 */
+        get: operations["get_plan_api_v1_production_plans__plan_id__get"];
+        /** 修改生产计划 */
+        put: operations["update_plan_api_v1_production_plans__plan_id__put"];
+        post?: never;
+        /** 删除生产计划（软删除） */
+        delete: operations["delete_plan_api_v1_production_plans__plan_id__delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/production/plans/{plan_id}/submit": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** 提交生产计划 */
+        post: operations["submit_plan_api_v1_production_plans__plan_id__submit_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/production/plans/{plan_id}/review": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** 审核生产计划 */
+        post: operations["review_plan_api_v1_production_plans__plan_id__review_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/production/plans/{plan_id}/approve": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** 批准生产计划（签批后锁定） */
+        post: operations["approve_plan_api_v1_production_plans__plan_id__approve_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/production/plans/{plan_id}/matrix": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** 计划矩阵 */
+        get: operations["get_plan_matrix_api_v1_production_plans__plan_id__matrix_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/production/plans/{plan_id}/validation": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** 计划校验面板 */
+        get: operations["get_plan_validation_api_v1_production_plans__plan_id__validation_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/production/plans/{plan_id}/step-summary": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** 跨车间按工序合并 */
+        get: operations["get_plan_step_summary_api_v1_production_plans__plan_id__step_summary_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/production/plans/{plan_id}/achievement": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** 计划达成率（批数与数量双口径） */
+        get: operations["get_plan_achievement_api_v1_production_plans__plan_id__achievement_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/production/plans/{plan_id}/lines": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** 计划行列表 */
+        get: operations["list_plan_lines_api_v1_production_plans__plan_id__lines_get"];
+        put?: never;
+        /** 新增计划行 */
+        post: operations["create_plan_line_api_v1_production_plans__plan_id__lines_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/production/lines/{line_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** 修改计划行 */
+        put: operations["update_plan_line_api_v1_production_lines__line_id__put"];
+        post?: never;
+        /** 删除计划行（软删除） */
+        delete: operations["delete_plan_line_api_v1_production_lines__line_id__delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/production/lines/{line_id}/cells": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** 批量维护日批数 */
+        put: operations["upsert_plan_cells_api_v1_production_lines__line_id__cells_put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/production/lines/{line_id}/actuals": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** 回写实际批数 */
+        post: operations["upsert_plan_actuals_api_v1_production_lines__line_id__actuals_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/production/lines/{line_id}/events": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** 占产事件列表 */
+        get: operations["list_plan_events_api_v1_production_lines__line_id__events_get"];
+        put?: never;
+        /** 新增占产事件 */
+        post: operations["create_plan_event_api_v1_production_lines__line_id__events_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/production/plan-events/{event_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** 修改占产事件 */
+        put: operations["update_plan_event_api_v1_production_plan_events__event_id__put"];
+        post?: never;
+        /** 删除占产事件（软删除） */
+        delete: operations["delete_plan_event_api_v1_production_plan_events__event_id__delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/production/lines/{line_id}/outsource": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** 委外登记列表 */
+        get: operations["list_plan_outsource_api_v1_production_lines__line_id__outsource_get"];
+        put?: never;
+        /** 登记委外发出 */
+        post: operations["create_plan_outsource_api_v1_production_lines__line_id__outsource_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/production/plan-outsource/{record_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** 登记委外回货 */
+        put: operations["update_plan_outsource_api_v1_production_plan_outsource__record_id__put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/production/plan-changes": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** 变更留痕列表 */
+        get: operations["list_plan_changes_api_v1_production_plan_changes_get"];
+        put?: never;
+        /** 提交变更单 */
+        post: operations["create_plan_change_api_v1_production_plan_changes_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/production/plan-changes/{change_id}/approve": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** 批准变更单并写回 */
+        post: operations["approve_plan_change_api_v1_production_plan_changes__change_id__approve_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/production/plans/{plan_id}/export": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** 导出生产计划签批单 */
+        get: operations["export_plan_api_v1_production_plans__plan_id__export_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/production/products": {
         parameters: {
             query?: never;
@@ -30159,6 +30392,111 @@ export interface components {
             data?: components["schemas"]["PilotWorkflowStepResponse"] | null;
             meta?: components["schemas"]["PaginationMeta"] | null;
         };
+        /** DataResponse[PlanAchievementResponse] */
+        DataResponse_PlanAchievementResponse_: {
+            /**
+             * Code
+             * @default 200
+             */
+            code: number;
+            /**
+             * Message
+             * @default success
+             */
+            message: string;
+            data?: components["schemas"]["PlanAchievementResponse"] | null;
+            meta?: components["schemas"]["PaginationMeta"] | null;
+        };
+        /** DataResponse[PlanChangeResponse] */
+        DataResponse_PlanChangeResponse_: {
+            /**
+             * Code
+             * @default 200
+             */
+            code: number;
+            /**
+             * Message
+             * @default success
+             */
+            message: string;
+            data?: components["schemas"]["PlanChangeResponse"] | null;
+            meta?: components["schemas"]["PaginationMeta"] | null;
+        };
+        /** DataResponse[PlanEventResponse] */
+        DataResponse_PlanEventResponse_: {
+            /**
+             * Code
+             * @default 200
+             */
+            code: number;
+            /**
+             * Message
+             * @default success
+             */
+            message: string;
+            data?: components["schemas"]["PlanEventResponse"] | null;
+            meta?: components["schemas"]["PaginationMeta"] | null;
+        };
+        /** DataResponse[PlanHeadResponse] */
+        DataResponse_PlanHeadResponse_: {
+            /**
+             * Code
+             * @default 200
+             */
+            code: number;
+            /**
+             * Message
+             * @default success
+             */
+            message: string;
+            data?: components["schemas"]["PlanHeadResponse"] | null;
+            meta?: components["schemas"]["PaginationMeta"] | null;
+        };
+        /** DataResponse[PlanLineResponse] */
+        DataResponse_PlanLineResponse_: {
+            /**
+             * Code
+             * @default 200
+             */
+            code: number;
+            /**
+             * Message
+             * @default success
+             */
+            message: string;
+            data?: components["schemas"]["PlanLineResponse"] | null;
+            meta?: components["schemas"]["PaginationMeta"] | null;
+        };
+        /** DataResponse[PlanMatrixResponse] */
+        DataResponse_PlanMatrixResponse_: {
+            /**
+             * Code
+             * @default 200
+             */
+            code: number;
+            /**
+             * Message
+             * @default success
+             */
+            message: string;
+            data?: components["schemas"]["PlanMatrixResponse"] | null;
+            meta?: components["schemas"]["PaginationMeta"] | null;
+        };
+        /** DataResponse[PlanOutsourceResponse] */
+        DataResponse_PlanOutsourceResponse_: {
+            /**
+             * Code
+             * @default 200
+             */
+            code: number;
+            /**
+             * Message
+             * @default success
+             */
+            message: string;
+            data?: components["schemas"]["PlanOutsourceResponse"] | null;
+            meta?: components["schemas"]["PaginationMeta"] | null;
+        };
         /** DataResponse[PlanStepLinkResponse] */
         DataResponse_PlanStepLinkResponse_: {
             /**
@@ -30187,6 +30525,21 @@ export interface components {
              */
             message: string;
             data?: components["schemas"]["PlanStepResponse"] | null;
+            meta?: components["schemas"]["PaginationMeta"] | null;
+        };
+        /** DataResponse[PlanValidationResponse] */
+        DataResponse_PlanValidationResponse_: {
+            /**
+             * Code
+             * @default 200
+             */
+            code: number;
+            /**
+             * Message
+             * @default success
+             */
+            message: string;
+            data?: components["schemas"]["PlanValidationResponse"] | null;
             meta?: components["schemas"]["PaginationMeta"] | null;
         };
         /** DataResponse[PlanWorkshopResponse] */
@@ -30817,6 +31170,21 @@ export interface components {
              */
             message: string;
             data?: components["schemas"]["StepBatchSizeResponse"] | null;
+            meta?: components["schemas"]["PaginationMeta"] | null;
+        };
+        /** DataResponse[StepSummaryResponse] */
+        DataResponse_StepSummaryResponse_: {
+            /**
+             * Code
+             * @default 200
+             */
+            code: number;
+            /**
+             * Message
+             * @default success
+             */
+            message: string;
+            data?: components["schemas"]["StepSummaryResponse"] | null;
             meta?: components["schemas"]["PaginationMeta"] | null;
         };
         /** DataResponse[SyncStatusResponse] */
@@ -31476,6 +31844,102 @@ export interface components {
             message: string;
             /** Data */
             data?: components["schemas"]["PilotWorkflowResponse"][] | null;
+            meta?: components["schemas"]["PaginationMeta"] | null;
+        };
+        /** DataResponse[list[PlanCellResponse]] */
+        DataResponse_list_PlanCellResponse__: {
+            /**
+             * Code
+             * @default 200
+             */
+            code: number;
+            /**
+             * Message
+             * @default success
+             */
+            message: string;
+            /** Data */
+            data?: components["schemas"]["PlanCellResponse"][] | null;
+            meta?: components["schemas"]["PaginationMeta"] | null;
+        };
+        /** DataResponse[list[PlanChangeResponse]] */
+        DataResponse_list_PlanChangeResponse__: {
+            /**
+             * Code
+             * @default 200
+             */
+            code: number;
+            /**
+             * Message
+             * @default success
+             */
+            message: string;
+            /** Data */
+            data?: components["schemas"]["PlanChangeResponse"][] | null;
+            meta?: components["schemas"]["PaginationMeta"] | null;
+        };
+        /** DataResponse[list[PlanEventResponse]] */
+        DataResponse_list_PlanEventResponse__: {
+            /**
+             * Code
+             * @default 200
+             */
+            code: number;
+            /**
+             * Message
+             * @default success
+             */
+            message: string;
+            /** Data */
+            data?: components["schemas"]["PlanEventResponse"][] | null;
+            meta?: components["schemas"]["PaginationMeta"] | null;
+        };
+        /** DataResponse[list[PlanHeadResponse]] */
+        DataResponse_list_PlanHeadResponse__: {
+            /**
+             * Code
+             * @default 200
+             */
+            code: number;
+            /**
+             * Message
+             * @default success
+             */
+            message: string;
+            /** Data */
+            data?: components["schemas"]["PlanHeadResponse"][] | null;
+            meta?: components["schemas"]["PaginationMeta"] | null;
+        };
+        /** DataResponse[list[PlanLineResponse]] */
+        DataResponse_list_PlanLineResponse__: {
+            /**
+             * Code
+             * @default 200
+             */
+            code: number;
+            /**
+             * Message
+             * @default success
+             */
+            message: string;
+            /** Data */
+            data?: components["schemas"]["PlanLineResponse"][] | null;
+            meta?: components["schemas"]["PaginationMeta"] | null;
+        };
+        /** DataResponse[list[PlanOutsourceResponse]] */
+        DataResponse_list_PlanOutsourceResponse__: {
+            /**
+             * Code
+             * @default 200
+             */
+            code: number;
+            /**
+             * Message
+             * @default success
+             */
+            message: string;
+            /** Data */
+            data?: components["schemas"]["PlanOutsourceResponse"][] | null;
             meta?: components["schemas"]["PaginationMeta"] | null;
         };
         /** DataResponse[list[PlanStepLinkResponse]] */
@@ -49109,6 +49573,12 @@ export interface components {
                 [key: string]: unknown;
             } | null;
         };
+        /**
+         * OutsourceStatus
+         * @description 委外状态：发出 / 部分回货 / 已核销。
+         * @enum {string}
+         */
+        OutsourceStatus: "sent" | "partial" | "closed";
         /** OverseasApprovalCreate */
         OverseasApprovalCreate: {
             /** Product Name */
@@ -50132,18 +50602,770 @@ export interface components {
              */
             updated_at: string;
         };
+        /** PlanAchievementResponse */
+        PlanAchievementResponse: {
+            /**
+             * Plan Id
+             * Format: uuid
+             */
+            plan_id: string;
+            period: components["schemas"]["PlanMatrixPeriod"];
+            /** Plan Batches */
+            plan_batches: number;
+            /** Actual Batches */
+            actual_batches: number;
+            /** Plan Output Kg */
+            plan_output_kg: string;
+            /** Actual Output Kg */
+            actual_output_kg: string;
+            /** Batch Rate */
+            batch_rate?: string | null;
+            /** Output Rate */
+            output_rate?: string | null;
+            /**
+             * Mass Batches
+             * @description 仅量产（mass_production）批数，试制/送样不计入
+             * @default 0
+             */
+            mass_batches: number;
+            /**
+             * Mass Output Kg
+             * @description 仅量产计划产量
+             * @default 0.00
+             */
+            mass_output_kg: string;
+            /** Rows */
+            rows: components["schemas"]["PlanAchievementRow"][];
+        };
+        /** PlanAchievementRow */
+        PlanAchievementRow: {
+            /**
+             * Workshop Id
+             * Format: uuid
+             */
+            workshop_id: string;
+            /** Workshop Code */
+            workshop_code: string;
+            /** Workshop Name */
+            workshop_name: string;
+            /**
+             * Step Id
+             * Format: uuid
+             */
+            step_id: string;
+            /** Step Code */
+            step_code: string;
+            /** Step Name */
+            step_name: string;
+            /** Plan Batches */
+            plan_batches: number;
+            /** Actual Batches */
+            actual_batches: number;
+            /** Plan Output Kg */
+            plan_output_kg: string;
+            /** Actual Output Kg */
+            actual_output_kg: string;
+            /**
+             * Batch Rate
+             * @description 实际批数 / 计划批数
+             */
+            batch_rate?: string | null;
+            /**
+             * Output Rate
+             * @description 实际产量 / 计划产量
+             */
+            output_rate?: string | null;
+        };
+        /** PlanActualItem */
+        PlanActualItem: {
+            /**
+             * Plan Date
+             * Format: date
+             * @description 日期
+             */
+            plan_date: string;
+            /**
+             * Actual Batch Count
+             * @description 实际批数
+             */
+            actual_batch_count?: number | null;
+            /** @description 欠产原因 */
+            shortage_reason?: components["schemas"]["ShortageReason"] | null;
+        };
+        /** PlanActualsUpsert */
+        PlanActualsUpsert: {
+            /**
+             * Actuals
+             * @description 实际批数回写
+             */
+            actuals?: components["schemas"]["PlanActualItem"][];
+        };
         /**
          * PlanBlock
          * @description 头孢 / 非头孢。
          * @enum {string}
          */
         PlanBlock: "cephalosporin" | "non_cephalosporin";
+        /** PlanCellResponse */
+        PlanCellResponse: {
+            /** Created At */
+            created_at?: string | null;
+            /** Updated At */
+            updated_at?: string | null;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /**
+             * Line Id
+             * Format: uuid
+             */
+            line_id: string;
+            /**
+             * Plan Date
+             * Format: date
+             */
+            plan_date: string;
+            /** Batch Count */
+            batch_count?: number | null;
+            /** Actual Batch Count */
+            actual_batch_count?: number | null;
+            /** Shortage Reason */
+            shortage_reason?: string | null;
+            /** Note */
+            note?: string | null;
+        };
+        /** PlanCellUpsertItem */
+        PlanCellUpsertItem: {
+            /**
+             * Plan Date
+             * Format: date
+             * @description 日期
+             */
+            plan_date: string;
+            /**
+             * Batch Count
+             * @description 计划批数（整数）
+             */
+            batch_count?: number | null;
+            /**
+             * Note
+             * @description 备注
+             */
+            note?: string | null;
+            /** @description 欠产原因 */
+            shortage_reason?: components["schemas"]["ShortageReason"] | null;
+        };
+        /** PlanCellsUpsert */
+        PlanCellsUpsert: {
+            /**
+             * Cells
+             * @description 按日期批量覆盖
+             */
+            cells?: components["schemas"]["PlanCellUpsertItem"][];
+        };
+        /** PlanChangeCreate */
+        PlanChangeCreate: {
+            /**
+             * Plan Id
+             * Format: uuid
+             * @description 计划头
+             */
+            plan_id: string;
+            /**
+             * Line Id
+             * @description 计划行（可空）
+             */
+            line_id?: string | null;
+            /**
+             * Field
+             * @description 变更字段
+             */
+            field: string;
+            /**
+             * Old Value
+             * @description 变更前
+             */
+            old_value?: string | null;
+            /**
+             * New Value
+             * @description 变更后
+             */
+            new_value?: string | null;
+            /**
+             * Reason
+             * @description 变更原因
+             */
+            reason: string;
+            /**
+             * Affected Batches
+             * @description 影响批次
+             */
+            affected_batches: string;
+        };
+        /** PlanChangeResponse */
+        PlanChangeResponse: {
+            /** Created At */
+            created_at?: string | null;
+            /** Updated At */
+            updated_at?: string | null;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /**
+             * Plan Id
+             * Format: uuid
+             */
+            plan_id: string;
+            /** Line Id */
+            line_id?: string | null;
+            /** Field */
+            field: string;
+            /** Old Value */
+            old_value?: string | null;
+            /** New Value */
+            new_value?: string | null;
+            /** Reason */
+            reason: string;
+            /** Affected Batches */
+            affected_batches: string;
+            /** Created By */
+            created_by?: string | null;
+            /** Created By Name */
+            created_by_name?: string | null;
+        };
+        /** PlanEventCreate */
+        PlanEventCreate: {
+            /** @description 事件类型 */
+            event_type: components["schemas"]["PlanEventType"];
+            /**
+             * Start Date
+             * Format: date
+             * @description 开始日期
+             */
+            start_date: string;
+            /**
+             * End Date
+             * Format: date
+             * @description 结束日期（可跨月）
+             */
+            end_date: string;
+            /**
+             * Note
+             * @description 备注
+             */
+            note?: string | null;
+        };
+        /** PlanEventResponse */
+        PlanEventResponse: {
+            /** Created At */
+            created_at?: string | null;
+            /** Updated At */
+            updated_at?: string | null;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /**
+             * Line Id
+             * Format: uuid
+             */
+            line_id: string;
+            /** Event Type */
+            event_type: string;
+            /**
+             * Start Date
+             * Format: date
+             */
+            start_date: string;
+            /**
+             * End Date
+             * Format: date
+             */
+            end_date: string;
+            /** Note */
+            note?: string | null;
+        };
+        /**
+         * PlanEventType
+         * @description 占产事件类型（4 类，不多不少）。
+         * @enum {string}
+         */
+        PlanEventType: "cleaning" | "validation" | "maintenance" | "external";
+        /** PlanEventUpdate */
+        PlanEventUpdate: {
+            /** @description 事件类型 */
+            event_type?: components["schemas"]["PlanEventType"] | null;
+            /**
+             * Start Date
+             * @description 开始日期
+             */
+            start_date?: string | null;
+            /**
+             * End Date
+             * @description 结束日期
+             */
+            end_date?: string | null;
+            /**
+             * Note
+             * @description 备注
+             */
+            note?: string | null;
+        };
+        /** PlanHeadCreate */
+        PlanHeadCreate: {
+            /**
+             * Plan No
+             * @description 计划编号
+             */
+            plan_no: string;
+            /**
+             * Plan Name
+             * @description 计划名称
+             */
+            plan_name?: string | null;
+            /**
+             * Plan Type
+             * @description 计划类型
+             */
+            plan_type?: string | null;
+            /**
+             * Period Start
+             * Format: date
+             * @description 周期开始
+             */
+            period_start: string;
+            /**
+             * Period End
+             * Format: date
+             * @description 周期结束
+             */
+            period_end: string;
+            /**
+             * @description 周期口径
+             * @default natural_month
+             */
+            period_type: components["schemas"]["PlanPeriodType"];
+            /**
+             * Notes
+             * @description 备注
+             */
+            notes?: string | null;
+        };
+        /** PlanHeadResponse */
+        PlanHeadResponse: {
+            /** Created At */
+            created_at?: string | null;
+            /** Updated At */
+            updated_at?: string | null;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Plan No */
+            plan_no: string;
+            /** Plan Name */
+            plan_name?: string | null;
+            /** Plan Type */
+            plan_type?: string | null;
+            /** Plan Month */
+            plan_month?: string | null;
+            status: components["schemas"]["PlanStatus"];
+            /**
+             * Period Start
+             * Format: date
+             */
+            period_start: string;
+            /**
+             * Period End
+             * Format: date
+             */
+            period_end: string;
+            /** Period Type */
+            period_type: string;
+            /** Version */
+            version: number;
+            /** Parent Version Id */
+            parent_version_id?: string | null;
+            /** Prepared By */
+            prepared_by?: string | null;
+            /** Prepared By Name */
+            prepared_by_name?: string | null;
+            /** Prepared At */
+            prepared_at?: string | null;
+            /** Reviewed By */
+            reviewed_by?: string | null;
+            /** Reviewed By Name */
+            reviewed_by_name?: string | null;
+            /** Reviewed At */
+            reviewed_at?: string | null;
+            /** Approved By */
+            approved_by?: string | null;
+            /** Approved By Name */
+            approved_by_name?: string | null;
+            /** Approved At */
+            approved_at?: string | null;
+            /** Is Locked */
+            is_locked: boolean;
+            /** Notes */
+            notes?: string | null;
+        };
+        /** PlanHeadUpdate */
+        PlanHeadUpdate: {
+            /**
+             * Plan Name
+             * @description 计划名称
+             */
+            plan_name?: string | null;
+            /**
+             * Plan Type
+             * @description 计划类型
+             */
+            plan_type?: string | null;
+            /**
+             * Period Start
+             * @description 周期开始
+             */
+            period_start?: string | null;
+            /**
+             * Period End
+             * @description 周期结束
+             */
+            period_end?: string | null;
+            /** @description 周期口径 */
+            period_type?: components["schemas"]["PlanPeriodType"] | null;
+            /**
+             * Notes
+             * @description 备注
+             */
+            notes?: string | null;
+        };
+        /** PlanLineCreate */
+        PlanLineCreate: {
+            /**
+             * Workshop Id
+             * Format: uuid
+             * @description 车间
+             */
+            workshop_id: string;
+            /**
+             * Step Id
+             * Format: uuid
+             * @description 工序
+             */
+            step_id: string;
+            /**
+             * Batch Size Id
+             * Format: uuid
+             * @description 批量配置（批量取快照）
+             */
+            batch_size_id: string;
+            /** @description 计划性质 */
+            plan_nature: components["schemas"]["PlanNature"];
+            /** @description 零计划状态（全月 0 批必填） */
+            zero_status?: components["schemas"]["ZeroStatus"] | null;
+            /**
+             * Row Note
+             * @description 行备注
+             */
+            row_note?: string | null;
+            /**
+             * Sort Order
+             * @description 排序
+             * @default 0
+             */
+            sort_order: number;
+        };
+        /** PlanLineResponse */
+        PlanLineResponse: {
+            /** Created At */
+            created_at?: string | null;
+            /** Updated At */
+            updated_at?: string | null;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /**
+             * Plan Id
+             * Format: uuid
+             */
+            plan_id: string;
+            /**
+             * Workshop Id
+             * Format: uuid
+             */
+            workshop_id: string;
+            /**
+             * Step Id
+             * Format: uuid
+             */
+            step_id: string;
+            /**
+             * Product Id
+             * Format: uuid
+             */
+            product_id: string;
+            /**
+             * Batch Size Id
+             * Format: uuid
+             */
+            batch_size_id: string;
+            /** Batch Size Kg */
+            batch_size_kg: string;
+            /** Unit */
+            unit: string;
+            /** Plan Nature */
+            plan_nature: string;
+            /** Zero Status */
+            zero_status?: string | null;
+            /** Row Note */
+            row_note?: string | null;
+            /** Sort Order */
+            sort_order: number;
+        };
+        /** PlanLineUpdate */
+        PlanLineUpdate: {
+            /** @description 计划性质 */
+            plan_nature?: components["schemas"]["PlanNature"] | null;
+            /** @description 零计划状态 */
+            zero_status?: components["schemas"]["ZeroStatus"] | null;
+            /**
+             * Row Note
+             * @description 行备注
+             */
+            row_note?: string | null;
+            /**
+             * Sort Order
+             * @description 排序
+             */
+            sort_order?: number | null;
+        };
+        /** PlanMatrixCell */
+        PlanMatrixCell: {
+            /**
+             * Plan Date
+             * Format: date
+             */
+            plan_date: string;
+            /** Batch Count */
+            batch_count?: number | null;
+            /** Output Kg */
+            output_kg: string;
+            /** Actual Batch Count */
+            actual_batch_count?: number | null;
+            /** Actual Output Kg */
+            actual_output_kg: string;
+            /** Shortage Reason */
+            shortage_reason?: string | null;
+            /** Note */
+            note?: string | null;
+            /**
+             * In Event
+             * @description 该日期是否落在占产事件区间内
+             * @default false
+             */
+            in_event: boolean;
+        };
+        /** PlanMatrixLine */
+        PlanMatrixLine: {
+            /**
+             * Line Id
+             * Format: uuid
+             */
+            line_id: string;
+            /**
+             * Workshop Id
+             * Format: uuid
+             */
+            workshop_id: string;
+            /** Workshop Code */
+            workshop_code: string;
+            /** Workshop Name */
+            workshop_name: string;
+            /**
+             * Step Id
+             * Format: uuid
+             */
+            step_id: string;
+            /** Step Code */
+            step_code: string;
+            /** Step Name */
+            step_name: string;
+            /**
+             * Product Id
+             * Format: uuid
+             */
+            product_id: string;
+            /** Product Code */
+            product_code: string;
+            /** Product Name */
+            product_name: string;
+            /** Batch Size Kg */
+            batch_size_kg: string;
+            /** Unit */
+            unit: string;
+            /** Plan Nature */
+            plan_nature: string;
+            /** Zero Status */
+            zero_status?: string | null;
+            /** Row Note */
+            row_note?: string | null;
+            /** Sort Order */
+            sort_order: number;
+            /** Cells */
+            cells: components["schemas"]["PlanMatrixCell"][];
+            /** Events */
+            events: components["schemas"]["PlanEventResponse"][];
+            /** Total Batches */
+            total_batches: number;
+            /** Total Output Kg */
+            total_output_kg: string;
+            /** Actual Batches */
+            actual_batches: number;
+            /** Actual Output Kg */
+            actual_output_kg: string;
+        };
+        /** PlanMatrixPeriod */
+        PlanMatrixPeriod: {
+            /**
+             * View
+             * @description natural_month / rolling_window
+             */
+            view: string;
+            /**
+             * Start
+             * Format: date
+             */
+            start: string;
+            /**
+             * End
+             * Format: date
+             */
+            end: string;
+            /** Days */
+            days: number;
+        };
+        /** PlanMatrixResponse */
+        PlanMatrixResponse: {
+            /**
+             * Plan Id
+             * Format: uuid
+             */
+            plan_id: string;
+            /** Plan No */
+            plan_no: string;
+            /** Plan Name */
+            plan_name?: string | null;
+            /** Status */
+            status: string;
+            /** Is Locked */
+            is_locked: boolean;
+            period: components["schemas"]["PlanMatrixPeriod"];
+            /** Lines */
+            lines: components["schemas"]["PlanMatrixLine"][];
+            /** Total Batches */
+            total_batches: number;
+            /** Total Output Kg */
+            total_output_kg: string;
+            /** Actual Batches */
+            actual_batches: number;
+            /** Actual Output Kg */
+            actual_output_kg: string;
+        };
+        /**
+         * PlanNature
+         * @description 计划性质：仅量产（mass_production）计入销售达成与下限校验。
+         * @enum {string}
+         */
+        PlanNature: "formal" | "mass_production" | "trial" | "rd_sample" | "contract_processing" | "outsourced";
+        /** PlanOutsourceCreate */
+        PlanOutsourceCreate: {
+            /**
+             * Sent Batches
+             * @description 发出批数
+             */
+            sent_batches: number;
+            /**
+             * Sent Qty Kg
+             * @description 发出数量 KG
+             */
+            sent_qty_kg: number | string;
+        };
+        /** PlanOutsourceResponse */
+        PlanOutsourceResponse: {
+            /** Created At */
+            created_at?: string | null;
+            /** Updated At */
+            updated_at?: string | null;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /**
+             * Line Id
+             * Format: uuid
+             */
+            line_id: string;
+            /** Sent Batches */
+            sent_batches: number;
+            /** Sent Qty Kg */
+            sent_qty_kg: string;
+            /** Returned Batches */
+            returned_batches?: number | null;
+            /** Returned Qty Kg */
+            returned_qty_kg?: string | null;
+            /** Returned Date */
+            returned_date?: string | null;
+            /** Diff Note */
+            diff_note?: string | null;
+            /** Status */
+            status: string;
+        };
+        /** PlanOutsourceUpdate */
+        PlanOutsourceUpdate: {
+            /**
+             * Returned Batches
+             * @description 回货批数
+             */
+            returned_batches?: number | null;
+            /**
+             * Returned Qty Kg
+             * @description 回货数量 KG
+             */
+            returned_qty_kg?: number | string | null;
+            /**
+             * Returned Date
+             * @description 回货日期
+             */
+            returned_date?: string | null;
+            /**
+             * Diff Note
+             * @description 差异说明（回货与发出不一致必填）
+             */
+            diff_note?: string | null;
+            /** @description 委外状态 */
+            status?: components["schemas"]["OutsourceStatus"] | null;
+        };
+        /**
+         * PlanPeriodType
+         * @description 周期口径：自然月 / 滚动窗口。
+         * @enum {string}
+         */
+        PlanPeriodType: "natural_month" | "rolling_window";
         /**
          * PlanStatus
          * @description 计划状态枚举
          * @enum {string}
          */
-        PlanStatus: "draft" | "approved" | "executing" | "completed";
+        PlanStatus: "draft" | "submitted" | "reviewed" | "approved" | "executing" | "completed" | "cancelled" | "superseded";
         /** PlanStepLinkResponse */
         PlanStepLinkResponse: {
             /** Created At */
@@ -50259,183 +51481,42 @@ export interface components {
             /** Remark */
             remark?: string | null;
         };
-        /**
-         * PlanTaskApiResponse
-         * @description 计划任务响应包装
-         */
-        PlanTaskApiResponse: {
+        /** PlanValidationIssue */
+        PlanValidationIssue: {
             /**
              * Code
-             * @default 200
+             * @description 规则码
              */
-            code: number;
+            code: string;
             /**
-             * Message
-             * @default success
+             * Level
+             * @description block / warn
              */
+            level: string;
+            /** Message */
             message: string;
-            data?: components["schemas"]["PlanTaskResponse"] | null;
+            /** Line Id */
+            line_id?: string | null;
+            /** Plan Date */
+            plan_date?: string | null;
+            /**
+             * Requires Note
+             * @description 是否必须先填差异说明
+             * @default false
+             */
+            requires_note: boolean;
         };
-        /**
-         * PlanTaskCreate
-         * @description 创建计划任务
-         */
-        PlanTaskCreate: {
-            /**
-             * Product Code
-             * @description 产品编码
-             */
-            product_code: string;
-            /**
-             * Product Name
-             * @description 产品名称
-             */
-            product_name?: string | null;
-            /**
-             * Batch Qty
-             * @description 批次数量
-             */
-            batch_qty?: number | null;
-            /**
-             * Assigned To
-             * @description 负责人
-             */
-            assigned_to?: string | null;
-            /**
-             * Due Date
-             * @description 计划完成日期
-             */
-            due_date?: string | null;
-            /**
-             * Notes
-             * @description 备注
-             */
-            notes?: string | null;
+        /** PlanValidationResponse */
+        PlanValidationResponse: {
             /**
              * Plan Id
              * Format: uuid
              */
             plan_id: string;
-        };
-        /**
-         * PlanTaskListApiResponse
-         * @description 计划任务列表响应包装
-         */
-        PlanTaskListApiResponse: {
-            /**
-             * Code
-             * @default 200
-             */
-            code: number;
-            /**
-             * Message
-             * @default success
-             */
-            message: string;
-            /** Data */
-            data: components["schemas"]["PlanTaskResponse"][];
-        };
-        /**
-         * PlanTaskResponse
-         * @description 计划任务响应
-         */
-        PlanTaskResponse: {
-            /**
-             * Product Code
-             * @description 产品编码
-             */
-            product_code: string;
-            /**
-             * Product Name
-             * @description 产品名称
-             */
-            product_name?: string | null;
-            /**
-             * Batch Qty
-             * @description 批次数量
-             */
-            batch_qty?: number | null;
-            /**
-             * Assigned To
-             * @description 负责人
-             */
-            assigned_to?: string | null;
-            /**
-             * Due Date
-             * @description 计划完成日期
-             */
-            due_date?: string | null;
-            /**
-             * Notes
-             * @description 备注
-             */
-            notes?: string | null;
-            /**
-             * Id
-             * Format: uuid
-             */
-            id: string;
-            /**
-             * Plan Id
-             * Format: uuid
-             */
-            plan_id: string;
-            /** Assigned To Name */
-            assigned_to_name?: string | null;
-            status: components["schemas"]["TaskStatus"];
-            /**
-             * Created At
-             * Format: date-time
-             */
-            created_at: string;
-            /**
-             * Updated At
-             * Format: date-time
-             */
-            updated_at: string;
-        };
-        /**
-         * PlanTaskUpdate
-         * @description 更新计划任务
-         */
-        PlanTaskUpdate: {
-            /**
-             * Product Code
-             * @description 产品编码
-             */
-            product_code?: string | null;
-            /**
-             * Product Name
-             * @description 产品名称
-             */
-            product_name?: string | null;
-            /**
-             * Batch Qty
-             * @description 批次数量
-             */
-            batch_qty?: number | null;
-            /**
-             * Assigned To
-             * @description 负责人
-             */
-            assigned_to?: string | null;
-            /**
-             * Assigned To Name
-             * @description 负责人姓名
-             */
-            assigned_to_name?: string | null;
-            /**
-             * Due Date
-             * @description 计划完成日期
-             */
-            due_date?: string | null;
-            /** @description 状态 */
-            status?: components["schemas"]["TaskStatus"] | null;
-            /**
-             * Notes
-             * @description 备注
-             */
-            notes?: string | null;
+            /** Blocked */
+            blocked: boolean;
+            /** Issues */
+            issues: components["schemas"]["PlanValidationIssue"][];
         };
         /** PlanWorkshopResponse */
         PlanWorkshopResponse: {
@@ -51979,160 +53060,6 @@ export interface components {
             name?: string | null;
             /** Description */
             description?: string | null;
-        };
-        /**
-         * ProductionPlanApiResponse
-         * @description 生产计划响应包装
-         */
-        ProductionPlanApiResponse: {
-            /**
-             * Code
-             * @default 200
-             */
-            code: number;
-            /**
-             * Message
-             * @default success
-             */
-            message: string;
-            data?: components["schemas"]["ProductionPlanResponse"] | null;
-        };
-        /**
-         * ProductionPlanCreate
-         * @description 创建生产计划
-         */
-        ProductionPlanCreate: {
-            /**
-             * Plan No
-             * @description 计划编号
-             */
-            plan_no: string;
-            /**
-             * Plan Name
-             * @description 计划名称
-             */
-            plan_name?: string | null;
-            /**
-             * Plan Type
-             * @description 计划类型
-             */
-            plan_type?: string | null;
-            /**
-             * Plan Month
-             * @description 计划月份
-             */
-            plan_month?: string | null;
-            /**
-             * Notes
-             * @description 备注
-             */
-            notes?: string | null;
-        };
-        /**
-         * ProductionPlanListApiResponse
-         * @description 生产计划列表响应包装
-         */
-        ProductionPlanListApiResponse: {
-            /**
-             * Code
-             * @default 200
-             */
-            code: number;
-            /**
-             * Message
-             * @default success
-             */
-            message: string;
-            /** Data */
-            data: components["schemas"]["ProductionPlanResponse"][];
-            /** Meta */
-            meta?: {
-                [key: string]: unknown;
-            } | null;
-        };
-        /**
-         * ProductionPlanResponse
-         * @description 生产计划响应
-         */
-        ProductionPlanResponse: {
-            /**
-             * Plan No
-             * @description 计划编号
-             */
-            plan_no: string;
-            /**
-             * Plan Name
-             * @description 计划名称
-             */
-            plan_name?: string | null;
-            /**
-             * Plan Type
-             * @description 计划类型
-             */
-            plan_type?: string | null;
-            /**
-             * Plan Month
-             * @description 计划月份
-             */
-            plan_month?: string | null;
-            /**
-             * Notes
-             * @description 备注
-             */
-            notes?: string | null;
-            /**
-             * Id
-             * Format: uuid
-             */
-            id: string;
-            status: components["schemas"]["PlanStatus"];
-            /** Total Batches */
-            total_batches?: number | null;
-            /** Completed Batches */
-            completed_batches?: number | null;
-            /**
-             * Created At
-             * Format: date-time
-             */
-            created_at: string;
-            /**
-             * Updated At
-             * Format: date-time
-             */
-            updated_at: string;
-        };
-        /**
-         * ProductionPlanUpdate
-         * @description 更新生产计划
-         */
-        ProductionPlanUpdate: {
-            /**
-             * Plan No
-             * @description 计划编号
-             */
-            plan_no?: string | null;
-            /**
-             * Plan Name
-             * @description 计划名称
-             */
-            plan_name?: string | null;
-            /**
-             * Plan Type
-             * @description 计划类型
-             */
-            plan_type?: string | null;
-            /**
-             * Plan Month
-             * @description 计划月份
-             */
-            plan_month?: string | null;
-            /** @description 状态 */
-            status?: components["schemas"]["PlanStatus"] | null;
-            /**
-             * Notes
-             * @description 备注
-             */
-            notes?: string | null;
         };
         /**
          * ProductionRecordApiResponse
@@ -60325,6 +61252,12 @@ export interface components {
             remarks?: string | null;
         };
         /**
+         * ShortageReason
+         * @description 欠产原因：与下调计划量原因同一字典，无「其他」。
+         * @enum {string}
+         */
+        ShortageReason: "equipment_failure" | "material_shortage" | "staff_shortage" | "validation_occupied";
+        /**
          * SingleCheckRequest
          * @description 单文件预审请求
          */
@@ -63446,6 +64379,60 @@ export interface components {
              */
             avatar_url?: string | null;
         };
+        /** StepSummaryItem */
+        StepSummaryItem: {
+            /**
+             * Step Id
+             * Format: uuid
+             */
+            step_id: string;
+            /** Step Code */
+            step_code: string;
+            /** Step Name */
+            step_name: string;
+            /** Product Code */
+            product_code: string;
+            /** Product Name */
+            product_name: string;
+            /** Total Batches */
+            total_batches: number;
+            /** Total Output Kg */
+            total_output_kg: string;
+            /**
+             * Load Rate
+             * @description 计划批数 / （日批上限 × 天数），日批上限本身不对外
+             */
+            load_rate?: string | null;
+            /** Workshops */
+            workshops: components["schemas"]["StepSummaryWorkshop"][];
+        };
+        /** StepSummaryResponse */
+        StepSummaryResponse: {
+            /**
+             * Plan Id
+             * Format: uuid
+             */
+            plan_id: string;
+            period: components["schemas"]["PlanMatrixPeriod"];
+            /** Items */
+            items: components["schemas"]["StepSummaryItem"][];
+        };
+        /** StepSummaryWorkshop */
+        StepSummaryWorkshop: {
+            /**
+             * Workshop Id
+             * Format: uuid
+             */
+            workshop_id: string;
+            /** Workshop Code */
+            workshop_code: string;
+            /** Workshop Name */
+            workshop_name: string;
+            /** Batches */
+            batches: number;
+            /** Output Kg */
+            output_kg: string;
+        };
         /**
          * StockAdjustRequest
          * @description 盘点调整请求
@@ -64187,12 +65174,6 @@ export interface components {
             /** Enabled */
             enabled: boolean;
         };
-        /**
-         * TaskStatus
-         * @description 任务状态枚举
-         * @enum {string}
-         */
-        TaskStatus: "pending" | "assigned" | "in_progress" | "completed";
         /** TaskToggleRequest */
         TaskToggleRequest: {
             /**
@@ -68181,6 +69162,12 @@ export interface components {
             batch_count: number;
         };
         /**
+         * ZeroStatus
+         * @description 零计划状态：全月 0 批的行必填。
+         * @enum {string}
+         */
+        ZeroStatus: "no_demand" | "stopped" | "to_schedule" | "maintenance";
+        /**
          * CalibrationRecordCreate
          * @description 创建校准记录请求
          */
@@ -72118,318 +73105,6 @@ export interface operations {
             header?: never;
             path: {
                 material_id: string;
-            };
-            cookie?: {
-                auth_token?: string | null;
-            };
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json; charset=utf-8": components["schemas"]["app__modules__production__schemas__MessageApiResponse"];
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    get_api_v1_production_plans_get: {
-        parameters: {
-            query?: {
-                page?: number;
-                page_size?: number;
-                status?: string | null;
-                plan_month?: string | null;
-            };
-            header?: never;
-            path?: never;
-            cookie?: {
-                auth_token?: string | null;
-            };
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json; charset=utf-8": components["schemas"]["ProductionPlanListApiResponse"];
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    post_api_v1_production_plans_post: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: {
-                auth_token?: string | null;
-            };
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["ProductionPlanCreate"];
-            };
-        };
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json; charset=utf-8": components["schemas"]["ProductionPlanApiResponse"];
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    get_api_v1_production_plans__plan_id__get: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                plan_id: string;
-            };
-            cookie?: {
-                auth_token?: string | null;
-            };
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json; charset=utf-8": components["schemas"]["ProductionPlanApiResponse"];
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    put_api_v1_production_plans__plan_id__put: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                plan_id: string;
-            };
-            cookie?: {
-                auth_token?: string | null;
-            };
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["ProductionPlanUpdate"];
-            };
-        };
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json; charset=utf-8": components["schemas"]["ProductionPlanApiResponse"];
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    delete_api_v1_production_plans__plan_id__delete: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                plan_id: string;
-            };
-            cookie?: {
-                auth_token?: string | null;
-            };
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json; charset=utf-8": components["schemas"]["app__modules__production__schemas__MessageApiResponse"];
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    handler_api_v1_production_plans__plan_id__tasks_get: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                plan_id: string;
-            };
-            cookie?: {
-                auth_token?: string | null;
-            };
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json; charset=utf-8": components["schemas"]["PlanTaskListApiResponse"];
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    post_api_v1_production_tasks_post: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: {
-                auth_token?: string | null;
-            };
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["PlanTaskCreate"];
-            };
-        };
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json; charset=utf-8": components["schemas"]["PlanTaskApiResponse"];
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    put_api_v1_production_tasks__task_id__put: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                task_id: string;
-            };
-            cookie?: {
-                auth_token?: string | null;
-            };
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["PlanTaskUpdate"];
-            };
-        };
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json; charset=utf-8": components["schemas"]["PlanTaskApiResponse"];
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    delete_api_v1_production_tasks__task_id__delete: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                task_id: string;
             };
             cookie?: {
                 auth_token?: string | null;
@@ -113650,6 +114325,1020 @@ export interface operations {
                 };
                 content: {
                     "application/json; charset=utf-8": components["schemas"]["DataResponse_StepBatchSizeResponse_"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_plans_api_v1_production_plans_get: {
+        parameters: {
+            query?: {
+                keyword?: string | null;
+                status?: string | null;
+                plan_month?: string | null;
+                page?: number;
+                page_size?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: {
+                auth_token?: string | null;
+            };
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json; charset=utf-8": components["schemas"]["DataResponse_list_PlanHeadResponse__"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    create_plan_api_v1_production_plans_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: {
+                auth_token?: string | null;
+            };
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PlanHeadCreate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json; charset=utf-8": components["schemas"]["DataResponse_PlanHeadResponse_"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_plan_api_v1_production_plans__plan_id__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                plan_id: string;
+            };
+            cookie?: {
+                auth_token?: string | null;
+            };
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json; charset=utf-8": components["schemas"]["DataResponse_PlanHeadResponse_"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    update_plan_api_v1_production_plans__plan_id__put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                plan_id: string;
+            };
+            cookie?: {
+                auth_token?: string | null;
+            };
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PlanHeadUpdate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json; charset=utf-8": components["schemas"]["DataResponse_PlanHeadResponse_"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    delete_plan_api_v1_production_plans__plan_id__delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                plan_id: string;
+            };
+            cookie?: {
+                auth_token?: string | null;
+            };
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json; charset=utf-8": components["schemas"]["DataResponse_PlanHeadResponse_"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    submit_plan_api_v1_production_plans__plan_id__submit_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                plan_id: string;
+            };
+            cookie?: {
+                auth_token?: string | null;
+            };
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json; charset=utf-8": components["schemas"]["DataResponse_PlanHeadResponse_"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    review_plan_api_v1_production_plans__plan_id__review_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                plan_id: string;
+            };
+            cookie?: {
+                auth_token?: string | null;
+            };
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json; charset=utf-8": components["schemas"]["DataResponse_PlanHeadResponse_"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    approve_plan_api_v1_production_plans__plan_id__approve_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                plan_id: string;
+            };
+            cookie?: {
+                auth_token?: string | null;
+            };
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json; charset=utf-8": components["schemas"]["DataResponse_PlanHeadResponse_"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_plan_matrix_api_v1_production_plans__plan_id__matrix_get: {
+        parameters: {
+            query?: {
+                /** @description natural_month / rolling_window */
+                view?: string;
+            };
+            header?: never;
+            path: {
+                plan_id: string;
+            };
+            cookie?: {
+                auth_token?: string | null;
+            };
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json; charset=utf-8": components["schemas"]["DataResponse_PlanMatrixResponse_"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_plan_validation_api_v1_production_plans__plan_id__validation_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                plan_id: string;
+            };
+            cookie?: {
+                auth_token?: string | null;
+            };
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json; charset=utf-8": components["schemas"]["DataResponse_PlanValidationResponse_"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_plan_step_summary_api_v1_production_plans__plan_id__step_summary_get: {
+        parameters: {
+            query?: {
+                /** @description natural_month / rolling_window */
+                view?: string;
+            };
+            header?: never;
+            path: {
+                plan_id: string;
+            };
+            cookie?: {
+                auth_token?: string | null;
+            };
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json; charset=utf-8": components["schemas"]["DataResponse_StepSummaryResponse_"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_plan_achievement_api_v1_production_plans__plan_id__achievement_get: {
+        parameters: {
+            query?: {
+                /** @description natural_month / rolling_window */
+                view?: string;
+            };
+            header?: never;
+            path: {
+                plan_id: string;
+            };
+            cookie?: {
+                auth_token?: string | null;
+            };
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json; charset=utf-8": components["schemas"]["DataResponse_PlanAchievementResponse_"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_plan_lines_api_v1_production_plans__plan_id__lines_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                plan_id: string;
+            };
+            cookie?: {
+                auth_token?: string | null;
+            };
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json; charset=utf-8": components["schemas"]["DataResponse_list_PlanLineResponse__"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    create_plan_line_api_v1_production_plans__plan_id__lines_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                plan_id: string;
+            };
+            cookie?: {
+                auth_token?: string | null;
+            };
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PlanLineCreate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json; charset=utf-8": components["schemas"]["DataResponse_PlanLineResponse_"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    update_plan_line_api_v1_production_lines__line_id__put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                line_id: string;
+            };
+            cookie?: {
+                auth_token?: string | null;
+            };
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PlanLineUpdate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json; charset=utf-8": components["schemas"]["DataResponse_PlanLineResponse_"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    delete_plan_line_api_v1_production_lines__line_id__delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                line_id: string;
+            };
+            cookie?: {
+                auth_token?: string | null;
+            };
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json; charset=utf-8": components["schemas"]["DataResponse_PlanLineResponse_"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    upsert_plan_cells_api_v1_production_lines__line_id__cells_put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                line_id: string;
+            };
+            cookie?: {
+                auth_token?: string | null;
+            };
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PlanCellsUpsert"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json; charset=utf-8": components["schemas"]["DataResponse_list_PlanCellResponse__"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    upsert_plan_actuals_api_v1_production_lines__line_id__actuals_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                line_id: string;
+            };
+            cookie?: {
+                auth_token?: string | null;
+            };
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PlanActualsUpsert"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json; charset=utf-8": components["schemas"]["DataResponse_list_PlanCellResponse__"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_plan_events_api_v1_production_lines__line_id__events_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                line_id: string;
+            };
+            cookie?: {
+                auth_token?: string | null;
+            };
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json; charset=utf-8": components["schemas"]["DataResponse_list_PlanEventResponse__"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    create_plan_event_api_v1_production_lines__line_id__events_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                line_id: string;
+            };
+            cookie?: {
+                auth_token?: string | null;
+            };
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PlanEventCreate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json; charset=utf-8": components["schemas"]["DataResponse_PlanEventResponse_"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    update_plan_event_api_v1_production_plan_events__event_id__put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                event_id: string;
+            };
+            cookie?: {
+                auth_token?: string | null;
+            };
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PlanEventUpdate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json; charset=utf-8": components["schemas"]["DataResponse_PlanEventResponse_"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    delete_plan_event_api_v1_production_plan_events__event_id__delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                event_id: string;
+            };
+            cookie?: {
+                auth_token?: string | null;
+            };
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json; charset=utf-8": components["schemas"]["DataResponse_PlanEventResponse_"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_plan_outsource_api_v1_production_lines__line_id__outsource_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                line_id: string;
+            };
+            cookie?: {
+                auth_token?: string | null;
+            };
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json; charset=utf-8": components["schemas"]["DataResponse_list_PlanOutsourceResponse__"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    create_plan_outsource_api_v1_production_lines__line_id__outsource_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                line_id: string;
+            };
+            cookie?: {
+                auth_token?: string | null;
+            };
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PlanOutsourceCreate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json; charset=utf-8": components["schemas"]["DataResponse_PlanOutsourceResponse_"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    update_plan_outsource_api_v1_production_plan_outsource__record_id__put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                record_id: string;
+            };
+            cookie?: {
+                auth_token?: string | null;
+            };
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PlanOutsourceUpdate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json; charset=utf-8": components["schemas"]["DataResponse_PlanOutsourceResponse_"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_plan_changes_api_v1_production_plan_changes_get: {
+        parameters: {
+            query: {
+                /** @description 计划头 */
+                plan_id: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: {
+                auth_token?: string | null;
+            };
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json; charset=utf-8": components["schemas"]["DataResponse_list_PlanChangeResponse__"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    create_plan_change_api_v1_production_plan_changes_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: {
+                auth_token?: string | null;
+            };
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PlanChangeCreate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json; charset=utf-8": components["schemas"]["DataResponse_PlanChangeResponse_"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    approve_plan_change_api_v1_production_plan_changes__change_id__approve_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                change_id: string;
+            };
+            cookie?: {
+                auth_token?: string | null;
+            };
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json; charset=utf-8": components["schemas"]["DataResponse_PlanChangeResponse_"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    export_plan_api_v1_production_plans__plan_id__export_get: {
+        parameters: {
+            query?: {
+                /** @description natural_month / rolling_window */
+                view?: string;
+            };
+            header?: never;
+            path: {
+                plan_id: string;
+            };
+            cookie?: {
+                auth_token?: string | null;
+            };
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json; charset=utf-8": unknown;
                 };
             };
             /** @description Validation Error */

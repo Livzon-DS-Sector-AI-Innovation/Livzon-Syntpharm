@@ -3,7 +3,6 @@ import type {
   Batch,
   BatchMaterial,
   ProductionPlan,
-  PlanTask,
   ProcessSpec,
   ProcessStep,
   ProcessParameter,
@@ -28,7 +27,6 @@ interface ProductionState {
   // Plan state
   plans: ProductionPlan[]
   currentPlan: ProductionPlan | null
-  planTasks: PlanTask[]
   planQueryParams: PlanQueryParams
   planTotal: number
   planLoading: boolean
@@ -65,7 +63,6 @@ interface ProductionState {
   // Plan actions
   setPlans: (plans: ProductionPlan[]) => void
   setCurrentPlan: (plan: ProductionPlan | null) => void
-  setPlanTasks: (tasks: PlanTask[]) => void
   setPlanQueryParams: (params: Partial<PlanQueryParams>) => void
   setPlanTotal: (total: number) => void
   setPlanLoading: (loading: boolean) => void
@@ -115,7 +112,6 @@ const initialBatchState = {
 const initialPlanState = {
   plans: [] as ProductionPlan[],
   currentPlan: null,
-  planTasks: [] as PlanTask[],
   planQueryParams: { page: 1, page_size: 20 } as PlanQueryParams,
   planTotal: 0,
   planLoading: false,
@@ -184,7 +180,6 @@ export const useProductionStore = create<ProductionState>((set) => ({
   // ============ Plan Actions ============
   setPlans: (plans) => set({ plans }),
   setCurrentPlan: (plan) => set({ currentPlan: plan }),
-  setPlanTasks: (tasks) => set({ planTasks: tasks }),
   setPlanQueryParams: (params) =>
     set((state) => ({ planQueryParams: { ...state.planQueryParams, ...params } })),
   setPlanTotal: (total) => set({ planTotal: total }),

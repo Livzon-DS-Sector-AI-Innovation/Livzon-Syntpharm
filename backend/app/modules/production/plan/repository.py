@@ -1,0 +1,300 @@
+"""生产计划矩阵仓储层（M1）。
+
+只做查询，写入由 service 完成（与 master_data 先例一致）。软删除行一律排除。
+主数据（车间 / 工序 / 批量）只读查询本文件内完成，避免 plan 子包 import
+master_data 的 service / repository。
+"""
+
+from __future__ import annotations
+
+import uuid
+from collections.abc import Sequence
+from datetime import date
+from typing import Any
+
+from sqlalchemy import Select, func, select
+from sqlalchemy.ext.asyncio import AsyncSession
+
+from app.modules.production.master_data.models import (
+    PlanStep,
+    PlanStepLink,
+    PlanWorkshop,
+    ProductCatalog,
+    StepBatchSize,
+)
+from app.modules.production.models import ProductionPlan
+from app.modules.production.plan.models import (
+    PlanCell,
+    PlanChangeLog,
+    PlanEvent,
+    PlanLine,
+    PlanOutsourceRecord,
+)
+
+
+class PlanRepository:
+    def __init__(self, session: AsyncSession) -> None:
+        self.session = session
+
+    async def _paginate(
+        self,
+        stmt: Select[Any],
+        order_by: list[Any],
+        page: int,
+        page_size: int,
+    ) -> tuple[list[Any], int]:
+        total = int(await self.session.scalar(select(func.count()).select_from(stmt.subquery())) or 0)
+        rows = await self.session.scalars(stmt.order_by(*order_by).offset((page - 1) * page_size).limit(page_size))
+        return list(rows.all()), total
+
+    # ── 计划头 ──────────────────────────────────────────────────────────
+
+    async def list_plans(
+        self,
+        *,
+        keyword: str | None,
+        status: str | None,
+        plan_month: str | None,
+        page: int,
+        page_size: int,
+    ) -> tuple[list[ProductionPlan], int]:
+        stmt = select(ProductionPlan).where(ProductionPlan.is_deleted.is_(False))
+        if keyword:
+            like = f"%{keyword}%"
+            stmt = stmt.where(ProductionPlan.plan_no.ilike(like) | ProductionPlan.plan_name.ilike(like))
+        if status:
+            stmt = stmt.where(ProductionPlan.status == status)
+        if plan_month:
+            stmt = stmt.where(ProductionPlan.plan_month == plan_month)
+        return await self._paginate(
+            stmt,
+            [ProductionPlan.period_start.desc(), ProductionPlan.plan_no.desc()],
+            page,
+            page_size,
+        )
+
+    async def get_plan(self, plan_id: uuid.UUID) -> ProductionPlan | None:
+        result = await self.session.execute(
+            select(ProductionPlan).where(ProductionPlan.id == plan_id, ProductionPlan.is_deleted.is_(False))
+        )
+        return result.scalar_one_or_none()
+
+    async def get_plan_by_no(self, plan_no: str) -> ProductionPlan | None:
+        result = await self.session.execute(
+            select(ProductionPlan).where(
+                ProductionPlan.plan_no == plan_no,
+                ProductionPlan.is_deleted.is_(False),
+            )
+        )
+        return result.scalar_one_or_none()
+
+    # ── 计划行 ──────────────────────────────────────────────────────────
+
+    async def list_lines(self, plan_id: uuid.UUID) -> list[PlanLine]:
+        rows = await self.session.scalars(
+            select(PlanLine)
+            .where(PlanLine.plan_id == plan_id, PlanLine.is_deleted.is_(False))
+            .order_by(PlanLine.sort_order, PlanLine.created_at)
+        )
+        return list(rows.all())
+
+    async def get_line(self, line_id: uuid.UUID) -> PlanLine | None:
+        result = await self.session.execute(
+            select(PlanLine).where(PlanLine.id == line_id, PlanLine.is_deleted.is_(False))
+        )
+        return result.scalar_one_or_none()
+
+    async def find_line(
+        self,
+        plan_id: uuid.UUID,
+        workshop_id: uuid.UUID,
+        step_id: uuid.UUID,
+    ) -> PlanLine | None:
+        result = await self.session.execute(
+            select(PlanLine).where(
+                PlanLine.plan_id == plan_id,
+                PlanLine.workshop_id == workshop_id,
+                PlanLine.step_id == step_id,
+                PlanLine.is_deleted.is_(False),
+            )
+        )
+        return result.scalar_one_or_none()
+
+    # ── 日单元格 ────────────────────────────────────────────────────────
+
+    async def list_cells(self, line_id: uuid.UUID) -> list[PlanCell]:
+        rows = await self.session.scalars(
+            select(PlanCell)
+            .where(PlanCell.line_id == line_id, PlanCell.is_deleted.is_(False))
+            .order_by(PlanCell.plan_date)
+        )
+        return list(rows.all())
+
+    async def list_cells_for_lines(self, line_ids: Sequence[uuid.UUID]) -> list[PlanCell]:
+        if not line_ids:
+            return []
+        rows = await self.session.scalars(
+            select(PlanCell)
+            .where(PlanCell.line_id.in_(line_ids), PlanCell.is_deleted.is_(False))
+            .order_by(PlanCell.plan_date)
+        )
+        return list(rows.all())
+
+    async def get_cell(self, line_id: uuid.UUID, plan_date: date) -> PlanCell | None:
+        result = await self.session.execute(
+            select(PlanCell).where(
+                PlanCell.line_id == line_id,
+                PlanCell.plan_date == plan_date,
+                PlanCell.is_deleted.is_(False),
+            )
+        )
+        return result.scalar_one_or_none()
+
+    # ── 占产事件 ────────────────────────────────────────────────────────
+
+    async def list_events(self, line_id: uuid.UUID) -> list[PlanEvent]:
+        rows = await self.session.scalars(
+            select(PlanEvent)
+            .where(PlanEvent.line_id == line_id, PlanEvent.is_deleted.is_(False))
+            .order_by(PlanEvent.start_date)
+        )
+        return list(rows.all())
+
+    async def list_events_for_lines(self, line_ids: Sequence[uuid.UUID]) -> list[PlanEvent]:
+        if not line_ids:
+            return []
+        rows = await self.session.scalars(
+            select(PlanEvent)
+            .where(PlanEvent.line_id.in_(line_ids), PlanEvent.is_deleted.is_(False))
+            .order_by(PlanEvent.start_date)
+        )
+        return list(rows.all())
+
+    async def get_event(self, event_id: uuid.UUID) -> PlanEvent | None:
+        result = await self.session.execute(
+            select(PlanEvent).where(PlanEvent.id == event_id, PlanEvent.is_deleted.is_(False))
+        )
+        return result.scalar_one_or_none()
+
+    # ── 委外 ────────────────────────────────────────────────────────────
+
+    async def list_outsource(self, line_id: uuid.UUID) -> list[PlanOutsourceRecord]:
+        rows = await self.session.scalars(
+            select(PlanOutsourceRecord)
+            .where(PlanOutsourceRecord.line_id == line_id, PlanOutsourceRecord.is_deleted.is_(False))
+            .order_by(PlanOutsourceRecord.created_at)
+        )
+        return list(rows.all())
+
+    async def get_outsource(self, record_id: uuid.UUID) -> PlanOutsourceRecord | None:
+        result = await self.session.execute(
+            select(PlanOutsourceRecord).where(
+                PlanOutsourceRecord.id == record_id,
+                PlanOutsourceRecord.is_deleted.is_(False),
+            )
+        )
+        return result.scalar_one_or_none()
+
+    # ── 变更留痕 ────────────────────────────────────────────────────────
+
+    async def list_changes(self, plan_id: uuid.UUID) -> list[PlanChangeLog]:
+        rows = await self.session.scalars(
+            select(PlanChangeLog)
+            .where(PlanChangeLog.plan_id == plan_id, PlanChangeLog.is_deleted.is_(False))
+            .order_by(PlanChangeLog.created_at.desc())
+        )
+        return list(rows.all())
+
+    async def get_change(self, change_id: uuid.UUID) -> PlanChangeLog | None:
+        result = await self.session.execute(
+            select(PlanChangeLog).where(
+                PlanChangeLog.id == change_id,
+                PlanChangeLog.is_deleted.is_(False),
+            )
+        )
+        return result.scalar_one_or_none()
+
+    # ── 主数据（只读，供校验与快照） ────────────────────────────────────
+
+    async def get_workshop(self, workshop_id: uuid.UUID) -> PlanWorkshop | None:
+        result = await self.session.execute(
+            select(PlanWorkshop).where(PlanWorkshop.id == workshop_id, PlanWorkshop.is_deleted.is_(False))
+        )
+        return result.scalar_one_or_none()
+
+    async def get_step(self, step_id: uuid.UUID) -> PlanStep | None:
+        result = await self.session.execute(
+            select(PlanStep).where(PlanStep.id == step_id, PlanStep.is_deleted.is_(False))
+        )
+        return result.scalar_one_or_none()
+
+    async def get_step_batch_size(self, batch_size_id: uuid.UUID) -> StepBatchSize | None:
+        result = await self.session.execute(
+            select(StepBatchSize).where(
+                StepBatchSize.id == batch_size_id,
+                StepBatchSize.is_deleted.is_(False),
+            )
+        )
+        return result.scalar_one_or_none()
+
+    async def list_workshops_by_ids(self, workshop_ids: Sequence[uuid.UUID]) -> list[PlanWorkshop]:
+        if not workshop_ids:
+            return []
+        rows = await self.session.scalars(
+            select(PlanWorkshop).where(
+                PlanWorkshop.id.in_(workshop_ids),
+                PlanWorkshop.is_deleted.is_(False),
+            )
+        )
+        return list(rows.all())
+
+    async def list_steps_by_ids(self, step_ids: Sequence[uuid.UUID]) -> list[PlanStep]:
+        if not step_ids:
+            return []
+        rows = await self.session.scalars(
+            select(PlanStep).where(PlanStep.id.in_(step_ids), PlanStep.is_deleted.is_(False))
+        )
+        return list(rows.all())
+
+    async def list_products_by_ids(self, product_ids: Sequence[uuid.UUID]) -> list[ProductCatalog]:
+        if not product_ids:
+            return []
+        rows = await self.session.scalars(
+            select(ProductCatalog).where(
+                ProductCatalog.id.in_(product_ids),
+                ProductCatalog.is_deleted.is_(False),
+            )
+        )
+        return list(rows.all())
+
+    async def list_step_links(self, step_ids: Sequence[uuid.UUID]) -> list[PlanStepLink]:
+        if not step_ids:
+            return []
+        rows = await self.session.scalars(
+            select(PlanStepLink).where(
+                (PlanStepLink.upstream_step_id.in_(step_ids)) | (PlanStepLink.downstream_step_id.in_(step_ids)),
+                PlanStepLink.is_deleted.is_(False),
+            )
+        )
+        return list(rows.all())
+
+    async def get_step_link(self, upstream_step_id: uuid.UUID, downstream_step_id: uuid.UUID) -> PlanStepLink | None:
+        result = await self.session.execute(
+            select(PlanStepLink).where(
+                PlanStepLink.upstream_step_id == upstream_step_id,
+                PlanStepLink.downstream_step_id == downstream_step_id,
+                PlanStepLink.is_deleted.is_(False),
+            )
+        )
+        return result.scalar_one_or_none()
+
+    async def list_step_batch_sizes(self, batch_size_ids: Sequence[uuid.UUID]) -> list[StepBatchSize]:
+        if not batch_size_ids:
+            return []
+        rows = await self.session.scalars(
+            select(StepBatchSize).where(
+                StepBatchSize.id.in_(batch_size_ids),
+                StepBatchSize.is_deleted.is_(False),
+            )
+        )
+        return list(rows.all())

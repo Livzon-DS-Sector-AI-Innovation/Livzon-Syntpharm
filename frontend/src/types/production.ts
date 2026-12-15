@@ -14,9 +14,13 @@ export enum BatchStatus {
 
 export enum PlanStatus {
   DRAFT = 'draft',
+  SUBMITTED = 'submitted',
+  REVIEWED = 'reviewed',
   APPROVED = 'approved',
   EXECUTING = 'executing',
   COMPLETED = 'completed',
+  CANCELLED = 'cancelled',
+  SUPERSEDED = 'superseded',
 }
 
 export enum ProcessSpecStatus {
@@ -67,15 +71,9 @@ export type BatchMaterialFormData = components['schemas']['BatchMaterialCreate']
 
 // ============ ProductionPlan Types ============
 
-export type ProductionPlan = Omit<components['schemas']['ProductionPlanResponse'], 'status'> & {
-  status: PlanStatus
-}
+export type ProductionPlan = components['schemas']['PlanHeadResponse']
 
-export type PlanTask = Omit<components['schemas']['PlanTaskResponse'], 'status'> & { status: TaskStatus }
-
-export type ProductionPlanFormData = components['schemas']['ProductionPlanCreate']
-
-export type PlanTaskFormData = components['schemas']['PlanTaskCreate']
+export type ProductionPlanFormData = components['schemas']['PlanHeadCreate']
 
 // ============ ProcessSpec Types ============
 

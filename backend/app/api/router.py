@@ -12,6 +12,7 @@ from app.modules.hr.ai_exam import router as ai_exam_router
 from app.modules.procurement import router as procurement_router
 from app.modules.production import router as production_router
 from app.modules.production.master_data import master_data_router
+from app.modules.production.plan.api import router as plan_router
 from app.modules.production.product import output_router as product_output_router
 from app.modules.production.product import product_router as workshop_product_router
 from app.modules.production.product.sync_config_api import router as product_sync_config_router
@@ -127,6 +128,12 @@ api_router.include_router(
     master_data_router,
     prefix="/production",
     tags=["生产管理 - 计划主数据"],
+)
+
+api_router.include_router(
+    plan_router,
+    prefix="/production",
+    tags=["生产管理 - 生产计划"],
 )
 api_router.include_router(
     workshop_product_router,

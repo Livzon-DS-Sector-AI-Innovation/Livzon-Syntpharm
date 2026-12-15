@@ -4,7 +4,6 @@ import type {
   BatchFormData,
   BatchMaterialFormData,
   ProductionPlanFormData,
-  PlanTaskFormData,
   ProcessSpecFormData,
   ProcessStepFormData,
   ProcessParameterFormData,
@@ -133,35 +132,6 @@ export async function updatePlan(id: string, data: Partial<ProductionPlanFormDat
 
 export async function deletePlan(id: string, headers: Record<string, string>) {
   return apiFetch(`${getApiBaseUrl()}/api/v1/production/plans/${id}`, {
-    method: 'DELETE',
-    headers,
-  })
-}
-
-// ============ Plan Task Actions ============
-
-export async function getPlanTasks(planId: string, headers: Record<string, string>) {
-  return apiFetch(`${getApiBaseUrl()}/api/v1/production/plans/${planId}/tasks`, { headers })
-}
-
-export async function createPlanTask(data: PlanTaskFormData & { plan_id: string }, headers: Record<string, string>) {
-  return apiFetch(`${getApiBaseUrl()}/api/v1/production/tasks`, {
-    method: 'POST',
-    body: JSON.stringify(data),
-    headers,
-  })
-}
-
-export async function updatePlanTask(id: string, data: Partial<PlanTaskFormData>, headers: Record<string, string>) {
-  return apiFetch(`${getApiBaseUrl()}/api/v1/production/tasks/${id}`, {
-    method: 'PUT',
-    body: JSON.stringify(data),
-    headers,
-  })
-}
-
-export async function deletePlanTask(id: string, headers: Record<string, string>) {
-  return apiFetch(`${getApiBaseUrl()}/api/v1/production/tasks/${id}`, {
     method: 'DELETE',
     headers,
   })

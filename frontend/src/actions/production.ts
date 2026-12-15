@@ -7,7 +7,6 @@ import type {
   BatchFormData,
   BatchMaterialFormData,
   ProductionPlanFormData,
-  PlanTaskFormData,
   ProcessSpecFormData,
   ProcessStepFormData,
   ProcessParameterFormData,
@@ -32,10 +31,6 @@ import {
   createPlan as createPlanApi,
   updatePlan as updatePlanApi,
   deletePlan as deletePlanApi,
-  getPlanTasks as getPlanTasksApi,
-  createPlanTask as createPlanTaskApi,
-  updatePlanTask as updatePlanTaskApi,
-  deletePlanTask as deletePlanTaskApi,
   getProcessSpecs as getProcessSpecsApi,
   getProcessSpec as getProcessSpecApi,
   createProcessSpec as createProcessSpecApi,
@@ -170,30 +165,6 @@ export async function deletePlan(id: string) {
   const response = await deletePlanApi(id, authHeaders)
   revalidatePath('/production/plan')
   return response
-}
-
-// ============ Plan Task Actions ============
-
-export async function getPlanTasks(planId: string) {
-  const authHeaders = await getAuthHeaders()
-  return getPlanTasksApi(planId, authHeaders)
-}
-
-export async function createPlanTask(data: PlanTaskFormData & { plan_id: string }) {
-  const authHeaders = await getAuthHeaders()
-  const response = await createPlanTaskApi(data, authHeaders)
-  revalidatePath(`/production/plan/${data.plan_id}`)
-  return response
-}
-
-export async function updatePlanTask(id: string, data: Partial<PlanTaskFormData>) {
-  const authHeaders = await getAuthHeaders()
-  return updatePlanTaskApi(id, data, authHeaders)
-}
-
-export async function deletePlanTask(id: string) {
-  const authHeaders = await getAuthHeaders()
-  return deletePlanTaskApi(id, authHeaders)
 }
 
 // ============ Process Spec Actions ============

@@ -89,41 +89,8 @@ async def test_get_batch_materials(repo, sample_batch_data):
     assert len(materials) >= 1
 
 
-# ============ ProductionPlan Operations ============
-
-
-async def test_create_and_get_plan(repo, sample_production_plan_data):
-    created = await repo.create_plan(sample_production_plan_data)
-    assert created.id is not None
-
-    fetched = await repo.get_plan_by_id(created.id)
-    assert fetched is not None
-    assert fetched.plan_name == "7月生产计划"
-
-
-async def test_get_plan_not_found(repo):
-    import uuid
-
-    result = await repo.get_plan_by_id(uuid.uuid4())
-    assert result is None
-
-
-async def test_list_plans(repo, sample_production_plan_data):
-    await repo.create_plan(sample_production_plan_data)
-    items, total = await repo.get_plans(skip=0, limit=20)
-    assert total >= 1
-
-
-async def test_update_plan(repo, sample_production_plan_data):
-    created = await repo.create_plan(sample_production_plan_data)
-    updated = await repo.update_plan(created.id, {"plan_name": "更新后的计划"})
-    assert updated.plan_name == "更新后的计划"
-
-
-async def test_delete_plan(repo, sample_production_plan_data):
-    created = await repo.create_plan(sample_production_plan_data)
-    result = await repo.delete_plan(created.id)
-    assert result is True
+# 旧 /plans 与 /tasks 路由已下线（M1 起由 production.plan 子包替换，见 test_plan_api.py），
+# 旧 ProductionService / ProductionRepository 的 plan 方法不再有可用调用方，用例随之移除。
 
 
 # ============ ProcessSpec Operations ============
