@@ -32,6 +32,8 @@ __all__ = [
     "ApprovalChainItem",
     "ApprovalDecisionEnum",
     "ApproveEhsChangeRequest",
+    "RejectEhsChangeRequest",
+    "UpdateActionItemStatusRequest",
     "CERTIFICATE_STATUS_OPTIONS",
     "CHANGE_DURATION_OPTIONS",
     "CHANGE_GRADE_OPTIONS",
@@ -180,6 +182,7 @@ __all__ = [
     "OhHazardMonitorListApiResponse",
     "OhHazardMonitorResponse",
     "OhHazardMonitorUpdate",
+    "UpdateAbnormalityStatusRequest",
     "OhHealthExamBase",
     "OhHealthExamApiResponse",
     "OhHealthExamListApiResponse",
@@ -255,6 +258,7 @@ __all__ = [
     "ScheduledTaskLogResponse",
     "ScheduledTaskResponse",
     "ScheduledTaskUpdate",
+    "ToggleScheduledTaskRequest",
     "SafetyKnowledgeArticleBase",
     "SafetyKnowledgeArticleApiResponse",
     "SafetyKnowledgeArticleListApiResponse",
@@ -302,6 +306,7 @@ __all__ = [
     "SpecialOperationReportApiResponse",
     "SpecialOperationReportListApiResponse",
     "SpecialOperationReportUpdate",
+    "RejectSpecialOperationReportRequest",
     "SubmitVerificationRequest",
     "TRAINING_LEVEL_OPTIONS",
     "TRAINING_MODE_OPTIONS",
@@ -410,9 +415,11 @@ from app.modules.safety.schemas.ehs_changes import (
     EhsChangeUpdate,
     ExamResultItem,
     PSSRChecklistItem,
+    RejectEhsChangeRequest,
     RiskAssessmentItem,
     SubmitVerificationRequest,
     UpdateActionItemRequest,
+    UpdateActionItemStatusRequest,
     VerificationDataSchema,
 )
 from app.modules.safety.schemas.enums import (
@@ -593,6 +600,7 @@ from app.modules.safety.schemas.oh_hazard_monitors import (
     OhHazardMonitorListApiResponse,
     OhHazardMonitorResponse,
     OhHazardMonitorUpdate,
+    UpdateAbnormalityStatusRequest,
     VerifyMonitorRequest,
 )
 from app.modules.safety.schemas.oh_health_exams import (
@@ -662,6 +670,7 @@ from app.modules.safety.schemas.risk_reports import (
     LedgerExportRequest,
     LedgerQueryParseApiResponse,
     LedgerQueryParseData,
+    RejectSpecialOperationReportRequest,
     ReportStatus,
     SetCriticalRequest,
     SpecialOperationLedgerStats,
@@ -693,6 +702,7 @@ from app.modules.safety.schemas.scheduled_tasks import (
     ScheduledTaskResponse,
     ScheduledTaskUpdate,
     TaskStatusEnum,
+    ToggleScheduledTaskRequest,
 )
 from app.modules.safety.schemas.special_ops_permits import (
     SpecialOperationPermitApiResponse,

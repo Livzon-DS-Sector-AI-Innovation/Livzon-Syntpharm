@@ -2,7 +2,7 @@
 
 import uuid
 from datetime import datetime
-from typing import Any
+from typing import Any, Literal
 
 from pydantic import BaseModel, Field
 
@@ -74,6 +74,12 @@ class VerifyMonitorRequest(BaseModel):
 
 
 # ============ API Response Wrappers ============
+
+
+class UpdateAbnormalityStatusRequest(BaseModel):
+    """更新异常处置记录状态请求"""
+
+    status: Literal["open", "investigating", "corrected", "closed"] = Field(..., description="状态")
 
 
 class OhHazardMonitorApiResponse(BaseModel):

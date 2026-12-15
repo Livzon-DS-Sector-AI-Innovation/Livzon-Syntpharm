@@ -8,6 +8,8 @@ import * as safetyApi from '@/lib/api/server/safety'
 import { unwrapResponse } from '@/lib/api/server/base'
 import type { ApiResponse } from '@/types/common'
 import type {
+  UpdateAbnormalityStatusRequest,
+  UpdateActionItemStatusRequest,
   ScheduledTaskUpdate,
   ScheduledTaskCreate,
   AIWorkflowConfigUpdate,
@@ -1320,7 +1322,7 @@ export async function addRiskAssessment(id: string, data: RiskAssessmentItem): P
   return response as ApiResponse<EhsChange>
 }
 
-export async function updateActionItem(id: string, index: number, status: string): Promise<ApiResponse<EhsChange>> {
+export async function updateActionItem(id: string, index: number, status: UpdateActionItemStatusRequest['status']): Promise<ApiResponse<EhsChange>> {
   const authHeaders = await getAuthHeaders()
   const response = await safetyApi.updateActionItem(id, index, status, authHeaders)
   revalidatePath('/safety/ehs-change')
@@ -1427,7 +1429,7 @@ export async function addMonitorAbnormality(id: string, data: AbnormalityRecordI
   return res as unknown as ApiResponse<OhHazardMonitor>
 }
 
-export async function updateMonitorAbnormalityStatus(id: string, index: number, status: string): Promise<ApiResponse<OhHazardMonitor>> {
+export async function updateMonitorAbnormalityStatus(id: string, index: number, status: UpdateAbnormalityStatusRequest['status']): Promise<ApiResponse<OhHazardMonitor>> {
   const authHeaders = await getAuthHeaders()
   const res = await safetyApi.updateMonitorAbnormalityStatus(id, index, status, authHeaders)
   revalidatePath('/safety/occupational-health')
@@ -1527,7 +1529,7 @@ export async function addExamAbnormality(id: string, data: AbnormalityRecordItem
   return res as ApiResponse<OhHealthExam>
 }
 
-export async function updateExamAbnormalityStatus(id: string, index: number, status: string) {
+export async function updateExamAbnormalityStatus(id: string, index: number, status: UpdateAbnormalityStatusRequest['status']) {
   const authHeaders = await getAuthHeaders()
   const res = await safetyApi.updateExamAbnormalityStatus(id, index, status, authHeaders)
   revalidatePath('/safety/occupational-health')

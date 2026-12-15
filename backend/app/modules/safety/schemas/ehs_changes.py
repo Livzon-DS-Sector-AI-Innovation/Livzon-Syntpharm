@@ -2,7 +2,7 @@
 
 import uuid
 from datetime import datetime
-from typing import Any
+from typing import Any, Literal
 
 from pydantic import BaseModel, Field
 
@@ -180,6 +180,18 @@ class ApproveEhsChangeRequest(BaseModel):
 
     decision: str = Field(..., description="审批决定: approved/rejected")
     comments: str | None = Field(None, description="审批意见")
+
+
+class RejectEhsChangeRequest(BaseModel):
+    """驳回 EHS 变更请求"""
+
+    comments: str | None = Field(None, description="驳回原因")
+
+
+class UpdateActionItemStatusRequest(BaseModel):
+    """更新行动项状态请求"""
+
+    status: Literal["pending", "in_progress", "completed"] = Field(..., description="状态")
 
 
 class CloseEhsChangeRequest(BaseModel):

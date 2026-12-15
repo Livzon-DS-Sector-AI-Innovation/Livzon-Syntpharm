@@ -13,6 +13,7 @@ from app.modules.safety.schemas import (
     LedgerExportRequest,
     LedgerQueryParseApiResponse,
     LedgerQueryParseData,
+    RejectSpecialOperationReportRequest,
     SetCriticalRequest,
     SpecialOperationLedgerStats,
     SpecialOperationLedgerStatsApiResponse,
@@ -179,12 +180,12 @@ async def handler(  # noqa: F811
 async def handler(  # noqa: F811
     current_user: RequiredUser,
     report_id: uuid.UUID,
-    reason: str = Query(..., description="驳回原因"),
+    data: RejectSpecialOperationReportRequest,
     db: AsyncSession = Depends(get_db),
 ) -> Any:
     """驳回报备（已提交→已驳回）"""
     service = SpecialOperationReportService(db)
-    item = await service.reject_report(report_id, reason)
+    item = await service.reject_report(report_id, data.reason)
     if not item:
         raise BadRequestException("无法驳回，当前状态不允许")
     await db.commit()

@@ -96,6 +96,12 @@ class SpecialOperationReportUpdate(BaseModel):
     is_critical_reason: str | None = Field(None, description="关键作业判定理由")
 
 
+class RejectSpecialOperationReportRequest(BaseModel):
+    """驳回特殊作业报备请求"""
+
+    reason: str = Field(..., min_length=1, description="驳回原因")
+
+
 class SpecialOperationReportResponse(SpecialOperationReportBase):
     """特殊作业报备响应"""
 

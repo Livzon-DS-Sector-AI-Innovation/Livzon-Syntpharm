@@ -43,6 +43,11 @@ type SafetyKnowledgeArticleApiResponse = components['schemas']['SafetyKnowledgeA
 type LedgerQueryParseApiResponse = components['schemas']['LedgerQueryParseApiResponse']
 type AsyncJobAccepted = components['schemas']['AsyncJobAccepted']
 type AsyncJobState = components['schemas']['AsyncJobState']
+type RejectEhsChangeRequest = components['schemas']['RejectEhsChangeRequest']
+type UpdateActionItemStatusRequest = components['schemas']['UpdateActionItemStatusRequest']
+type RejectSpecialOperationReportRequest = components['schemas']['RejectSpecialOperationReportRequest']
+type UpdateAbnormalityStatusRequest = components['schemas']['UpdateAbnormalityStatusRequest']
+type ToggleScheduledTaskRequest = components['schemas']['ToggleScheduledTaskRequest']
 type SafetyKnowledgePptHistoryApiResponse = components['schemas']['SafetyKnowledgePptHistoryApiResponse']
 type SafetyKnowledgeGenerateSummaryApiResponse = components['schemas']['SafetyKnowledgeGenerateSummaryApiResponse']
 type PptGenerateRequest = components['schemas']['PptGenerateRequest']
@@ -1021,9 +1026,11 @@ export async function approveSpecialOperationReport(id: string, authHeaders?: Re
 }
 
 export async function rejectSpecialOperationReport(id: string, reason: string, authHeaders?: Record<string, string>) {
-  return apiFetch<SpecialOperationReportApiResponse>(`/api/v1/safety/special-operation-reports/${id}/reject?reason=${encodeURIComponent(reason)}`, {
+  const body: RejectSpecialOperationReportRequest = { reason }
+  return apiFetch<SpecialOperationReportApiResponse>(`/api/v1/safety/special-operation-reports/${id}/reject`, {
     method: 'POST',
     headers: authHeaders,
+    body: JSON.stringify(body),
   })
 }
 
@@ -1152,10 +1159,11 @@ export async function approveEhsChange(id: string, data: unknown, authHeaders?: 
 }
 
 export async function rejectEhsChange(id: string, comments?: string, authHeaders?: Record<string, string>) {
-  const params = comments ? `?comments=${encodeURIComponent(comments)}` : ''
-  return apiFetch<EhsChangeApiResponse>(`/api/v1/safety/ehs-changes/${id}/reject${params}`, {
+  const body: RejectEhsChangeRequest = { comments: comments ?? null }
+  return apiFetch<EhsChangeApiResponse>(`/api/v1/safety/ehs-changes/${id}/reject`, {
     method: 'POST',
     headers: authHeaders,
+    body: JSON.stringify(body),
   })
 }
 
@@ -1196,10 +1204,12 @@ export async function addRiskAssessment(id: string, data: unknown, authHeaders?:
   })
 }
 
-export async function updateActionItem(id: string, index: number, status: string, authHeaders?: Record<string, string>) {
-  return apiFetch<EhsChangeApiResponse>(`/api/v1/safety/ehs-changes/${id}/action-items/${index}?status=${encodeURIComponent(status)}`, {
+export async function updateActionItem(id: string, index: number, status: UpdateActionItemStatusRequest['status'], authHeaders?: Record<string, string>) {
+  const body: UpdateActionItemStatusRequest = { status }
+  return apiFetch<EhsChangeApiResponse>(`/api/v1/safety/ehs-changes/${id}/action-items/${index}`, {
     method: 'PUT',
     headers: authHeaders,
+    body: JSON.stringify(body),
   })
 }
 
@@ -1305,10 +1315,12 @@ export async function addMonitorAbnormality(id: string, data: unknown, authHeade
   })
 }
 
-export async function updateMonitorAbnormalityStatus(id: string, index: number, status: string, authHeaders?: Record<string, string>) {
-  return apiFetch<OhHazardMonitorApiResponse>(`/api/v1/safety/oh-hazard-monitors/${id}/abnormality-records/${index}?status=${encodeURIComponent(status)}`, {
+export async function updateMonitorAbnormalityStatus(id: string, index: number, status: UpdateAbnormalityStatusRequest['status'], authHeaders?: Record<string, string>) {
+  const body: UpdateAbnormalityStatusRequest = { status }
+  return apiFetch<OhHazardMonitorApiResponse>(`/api/v1/safety/oh-hazard-monitors/${id}/abnormality-records/${index}`, {
     method: 'PUT',
     headers: authHeaders,
+    body: JSON.stringify(body),
   })
 }
 
@@ -1405,10 +1417,12 @@ export async function addExamAbnormality(id: string, data: unknown, authHeaders?
   })
 }
 
-export async function updateExamAbnormalityStatus(id: string, index: number, status: string, authHeaders?: Record<string, string>) {
-  return apiFetch<OhHealthExamApiResponse>(`/api/v1/safety/oh-health-exams/${id}/abnormality-records/${index}?status=${encodeURIComponent(status)}`, {
+export async function updateExamAbnormalityStatus(id: string, index: number, status: UpdateAbnormalityStatusRequest['status'], authHeaders?: Record<string, string>) {
+  const body: UpdateAbnormalityStatusRequest = { status }
+  return apiFetch<OhHealthExamApiResponse>(`/api/v1/safety/oh-health-exams/${id}/abnormality-records/${index}`, {
     method: 'PUT',
     headers: authHeaders,
+    body: JSON.stringify(body),
   })
 }
 
@@ -1518,10 +1532,11 @@ export async function deleteScheduledTask(id: string, authHeaders?: Record<strin
 }
 
 export async function toggleScheduledTask(id: string, enabled: boolean, authHeaders?: Record<string, string>) {
+  const body: ToggleScheduledTaskRequest = { enabled }
   return apiFetch<ScheduledTaskApiResponse>(`/api/v1/safety/scheduled-tasks/${id}/toggle`, {
-    method: 'PUT',
-    headers: { ...authHeaders, 'Content-Type': 'application/json' },
-    body: JSON.stringify({ is_enabled: enabled }),
+    method: 'POST',
+    headers: authHeaders,
+    body: JSON.stringify(body),
   })
 }
 

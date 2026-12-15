@@ -56696,6 +56696,28 @@ export interface components {
             stages?: components["schemas"]["RegulationStageInfo"][];
         };
         /**
+         * RejectEhsChangeRequest
+         * @description 驳回 EHS 变更请求
+         */
+        RejectEhsChangeRequest: {
+            /**
+             * Comments
+             * @description 驳回原因
+             */
+            comments?: string | null;
+        };
+        /**
+         * RejectSpecialOperationReportRequest
+         * @description 驳回特殊作业报备请求
+         */
+        RejectSpecialOperationReportRequest: {
+            /**
+             * Reason
+             * @description 驳回原因
+             */
+            reason: string;
+        };
+        /**
          * ReminderCheckData
          * @description `/check` payload — varies by branch, so every field is optional.
          *
@@ -64277,6 +64299,17 @@ export interface components {
             /** Groups */
             groups?: components["schemas"]["WorkbenchGroupModel"][];
         };
+        /**
+         * ToggleScheduledTaskRequest
+         * @description 启用/禁用定时任务请求
+         */
+        ToggleScheduledTaskRequest: {
+            /**
+             * Enabled
+             * @description 是否启用
+             */
+            enabled: boolean;
+        };
         /** TokenResponse */
         TokenResponse: {
             /** Access Token */
@@ -65885,6 +65918,30 @@ export interface components {
              * @description 目标单耗（kWh/kg）
              */
             target_unit_consumption: number;
+        };
+        /**
+         * UpdateAbnormalityStatusRequest
+         * @description 更新异常处置记录状态请求
+         */
+        UpdateAbnormalityStatusRequest: {
+            /**
+             * Status
+             * @description 状态
+             * @enum {string}
+             */
+            status: "open" | "investigating" | "corrected" | "closed";
+        };
+        /**
+         * UpdateActionItemStatusRequest
+         * @description 更新行动项状态请求
+         */
+        UpdateActionItemStatusRequest: {
+            /**
+             * Status
+             * @description 状态
+             * @enum {string}
+             */
+            status: "pending" | "in_progress" | "completed";
         };
         /** UpdateMergedRowRequest */
         UpdateMergedRowRequest: {
@@ -81239,10 +81296,7 @@ export interface operations {
     };
     handler_api_v1_safety_ehs_changes__change_id__reject_post: {
         parameters: {
-            query?: {
-                /** @description 驳回原因 */
-                comments?: string | null;
-            };
+            query?: never;
             header?: never;
             path: {
                 change_id: string;
@@ -81251,7 +81305,11 @@ export interface operations {
                 auth_token?: string | null;
             };
         };
-        requestBody?: never;
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RejectEhsChangeRequest"];
+            };
+        };
         responses: {
             /** @description Successful Response */
             200: {
@@ -81448,10 +81506,7 @@ export interface operations {
     };
     handler_api_v1_safety_ehs_changes__change_id__action_items__index__put: {
         parameters: {
-            query: {
-                /** @description 状态: pending/in_progress/completed */
-                status: string;
-            };
+            query?: never;
             header?: never;
             path: {
                 change_id: string;
@@ -81461,7 +81516,11 @@ export interface operations {
                 auth_token?: string | null;
             };
         };
-        requestBody?: never;
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["UpdateActionItemStatusRequest"];
+            };
+        };
         responses: {
             /** @description Successful Response */
             200: {
@@ -84373,10 +84432,7 @@ export interface operations {
     };
     handler_api_v1_safety_oh_hazard_monitors__monitor_id__abnormality_records__index__put: {
         parameters: {
-            query: {
-                /** @description 状态: open/investigating/corrected/closed */
-                status: string;
-            };
+            query?: never;
             header?: never;
             path: {
                 monitor_id: string;
@@ -84386,7 +84442,11 @@ export interface operations {
                 auth_token?: string | null;
             };
         };
-        requestBody?: never;
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["UpdateAbnormalityStatusRequest"];
+            };
+        };
         responses: {
             /** @description Successful Response */
             200: {
@@ -84868,10 +84928,7 @@ export interface operations {
     };
     handler_api_v1_safety_oh_health_exams__exam_id__abnormality_records__index__put: {
         parameters: {
-            query: {
-                /** @description 状态: open/investigating/corrected/closed */
-                status: string;
-            };
+            query?: never;
             header?: never;
             path: {
                 exam_id: string;
@@ -84881,7 +84938,11 @@ export interface operations {
                 auth_token?: string | null;
             };
         };
-        requestBody?: never;
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["UpdateAbnormalityStatusRequest"];
+            };
+        };
         responses: {
             /** @description Successful Response */
             200: {
@@ -86375,10 +86436,7 @@ export interface operations {
     };
     toggle_scheduled_task_api_v1_safety_scheduled_tasks__task_id__toggle_post: {
         parameters: {
-            query: {
-                /** @description 是否启用 */
-                enabled: boolean;
-            };
+            query?: never;
             header?: never;
             path: {
                 task_id: string;
@@ -86387,7 +86445,11 @@ export interface operations {
                 auth_token?: string | null;
             };
         };
-        requestBody?: never;
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ToggleScheduledTaskRequest"];
+            };
+        };
         responses: {
             /** @description Successful Response */
             200: {
@@ -86730,10 +86792,7 @@ export interface operations {
     };
     handler_api_v1_safety_special_operation_reports__report_id__reject_post: {
         parameters: {
-            query: {
-                /** @description 驳回原因 */
-                reason: string;
-            };
+            query?: never;
             header?: never;
             path: {
                 report_id: string;
@@ -86742,7 +86801,11 @@ export interface operations {
                 auth_token?: string | null;
             };
         };
-        requestBody?: never;
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RejectSpecialOperationReportRequest"];
+            };
+        };
         responses: {
             /** @description Successful Response */
             200: {

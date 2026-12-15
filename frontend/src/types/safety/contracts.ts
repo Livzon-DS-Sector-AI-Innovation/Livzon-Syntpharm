@@ -145,3 +145,6 @@ export type AIWorkflowConfigCreate = Schemas['AIWorkflowConfigCreate']
 export type AIWorkflowConfigUpdate = Schemas['AIWorkflowConfigUpdate']
 export type ScheduledTaskCreate = Schemas['ScheduledTaskCreate']
 export type ScheduledTaskUpdate = Schemas['ScheduledTaskUpdate']
+
+export type UpdateActionItemStatusRequest = Schemas['UpdateActionItemStatusRequest']
+export type UpdateAbnormalityStatusRequest = Schemas['UpdateAbnormalityStatusRequest']

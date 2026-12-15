@@ -73,6 +73,12 @@ class ScheduledTaskUpdate(BaseModel):
     is_enabled: bool | None = Field(None, description="是否启用")
 
 
+class ToggleScheduledTaskRequest(BaseModel):
+    """启用/禁用定时任务请求"""
+
+    enabled: bool = Field(..., description="是否启用")
+
+
 class ScheduledTaskResponse(BaseModel):
     """定时任务响应"""
 

@@ -26,6 +26,7 @@ from app.modules.safety.schemas import (
     ScheduledTaskLogResponse,
     ScheduledTaskResponse,
     ScheduledTaskUpdate,
+    ToggleScheduledTaskRequest,
 )
 from app.modules.safety.service import (
     ScheduledTaskService,
@@ -180,12 +181,12 @@ async def delete_scheduled_task(
 async def toggle_scheduled_task(
     current_user: RequiredUser,
     task_id: uuid.UUID,
-    enabled: bool = Query(..., description="是否启用"),
+    data: ToggleScheduledTaskRequest,
     db: AsyncSession = Depends(get_db),
 ) -> Any:
     """切换定时任务的启用/禁用状态"""
     service = ScheduledTaskService(db)
-    task = await service.toggle_task(task_id, enabled)
+    task = await service.toggle_task(task_id, data.enabled)
     if not task:
         raise NotFoundException(resource="定时任务")
     await db.commit()

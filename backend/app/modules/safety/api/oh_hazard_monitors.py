@@ -17,6 +17,7 @@ from app.modules.safety.schemas import (
     OhHazardMonitorListApiResponse,
     OhHazardMonitorResponse,
     OhHazardMonitorUpdate,
+    UpdateAbnormalityStatusRequest,
     VerifyMonitorRequest,
 )
 from app.modules.safety.service import (
@@ -252,12 +253,12 @@ async def handler(  # noqa: F811
     current_user: RequiredUser,
     monitor_id: uuid.UUID,
     index: int,
-    status: str = Query(..., description="状态: open/investigating/corrected/closed"),
+    data: UpdateAbnormalityStatusRequest,
     db: AsyncSession = Depends(get_db),
 ) -> Any:
     """更新异常处置记录状态"""
     service = OhHazardMonitorService(db)
-    item = await service.update_abnormality_record_status(monitor_id, index, status)
+    item = await service.update_abnormality_record_status(monitor_id, index, data.status)
     if not item:
         raise NotFoundException(resource="监测记录或索引")
     await db.commit()

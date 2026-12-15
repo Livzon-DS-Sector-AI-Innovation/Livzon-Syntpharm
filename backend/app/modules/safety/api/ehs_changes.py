@@ -18,8 +18,10 @@ from app.modules.safety.schemas import (
     EhsChangeResponse,
     EhsChangeUpdate,
     PSSRChecklistItem,
+    RejectEhsChangeRequest,
     RiskAssessmentItem,
     SubmitVerificationRequest,
+    UpdateActionItemStatusRequest,
 )
 from app.modules.safety.service import (
     EhsChangeService,
@@ -158,12 +160,12 @@ async def handler(  # noqa: F811
 async def handler(  # noqa: F811
     current_user: RequiredUser,
     change_id: uuid.UUID,
-    comments: str | None = Query(None, description="驳回原因"),
+    data: RejectEhsChangeRequest,
     db: AsyncSession = Depends(get_db),
 ) -> Any:
     """驳回变更（审核中→已驳回）"""
     service = EhsChangeService(db)
-    item = await service.reject_change(change_id, comments)
+    item = await service.reject_change(change_id, data.comments)
     if not item:
         raise BadRequestException("无法驳回，当前状态不允许")
     await db.commit()
@@ -263,12 +265,12 @@ async def handler(  # noqa: F811
     current_user: RequiredUser,
     change_id: uuid.UUID,
     index: int,
-    status: str = Query(..., description="状态: pending/in_progress/completed"),
+    data: UpdateActionItemStatusRequest,
     db: AsyncSession = Depends(get_db),
 ) -> Any:
     """更新行动项状态"""
     service = EhsChangeService(db)
-    item = await service.update_action_item(change_id, index, status)
+    item = await service.update_action_item(change_id, index, data.status)
     if not item:
         raise BadRequestException("无法更新，变更不存在或索引无效")
     await db.commit()

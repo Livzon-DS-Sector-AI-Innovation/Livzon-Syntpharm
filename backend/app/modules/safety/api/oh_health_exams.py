@@ -18,6 +18,7 @@ from app.modules.safety.schemas import (
     OhHealthExamResponse,
     OhHealthExamUpdate,
     SetExamConclusionRequest,
+    UpdateAbnormalityStatusRequest,
 )
 from app.modules.safety.service import (
     OhHealthExamService,
@@ -255,12 +256,12 @@ async def handler(  # noqa: F811
     current_user: RequiredUser,
     exam_id: uuid.UUID,
     index: int,
-    status: str = Query(..., description="状态: open/investigating/corrected/closed"),
+    data: UpdateAbnormalityStatusRequest,
     db: AsyncSession = Depends(get_db),
 ) -> Any:
     """更新体检异常处置记录状态"""
     service = OhHealthExamService(db)
-    item = await service.update_abnormality_record_status(exam_id, index, status)
+    item = await service.update_abnormality_record_status(exam_id, index, data.status)
     if not item:
         raise NotFoundException(resource="体检记录或索引")
     await db.commit()

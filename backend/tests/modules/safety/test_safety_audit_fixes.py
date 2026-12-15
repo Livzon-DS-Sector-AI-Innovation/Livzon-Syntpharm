@@ -253,3 +253,60 @@ class TestKnowledgeJobAndErrorContract:
             await asyncio.sleep(0.05)
         assert state["status"] == "done", state
         assert state["result"]["download_url"] == "demo.pptx"
+
+
+class TestWriteEndpointsUseBodyModels:
+    async def test_ehs_reject_requires_body_and_accepts_json(self, auth_client: AsyncClient) -> None:
+        rid = uuid.uuid4()
+        old_form = await auth_client.post(f"/api/v1/safety/ehs-changes/{rid}/reject?comments=no")
+        assert old_form.status_code == 422, old_form.text
+        body_form = await auth_client.post(f"/api/v1/safety/ehs-changes/{rid}/reject", json={"comments": "资料不全"})
+        assert body_form.status_code != 422, body_form.text
+
+    async def test_ehs_action_item_status_literal_validation(self, auth_client: AsyncClient) -> None:
+        rid = uuid.uuid4()
+        invalid = await auth_client.put(f"/api/v1/safety/ehs-changes/{rid}/action-items/0", json={"status": "bogus"})
+        assert invalid.status_code == 422, invalid.text
+        valid = await auth_client.put(f"/api/v1/safety/ehs-changes/{rid}/action-items/0", json={"status": "completed"})
+        assert valid.status_code != 422, valid.text
+
+    async def test_special_operation_reject_body_and_validation(self, auth_client: AsyncClient) -> None:
+        rid = uuid.uuid4()
+        old_form = await auth_client.post(f"/api/v1/safety/special-operation-reports/{rid}/reject?reason=no")
+        assert old_form.status_code == 422, old_form.text
+        invalid = await auth_client.post(f"/api/v1/safety/special-operation-reports/{rid}/reject", json={"reason": ""})
+        assert invalid.status_code == 422, invalid.text
+        valid = await auth_client.post(
+            f"/api/v1/safety/special-operation-reports/{rid}/reject", json={"reason": "风险措施不足"}
+        )
+        assert valid.status_code != 422, valid.text
+
+    async def test_oh_abnormality_status_body_and_literal(self, auth_client: AsyncClient) -> None:
+        rid = uuid.uuid4()
+        for path in (
+            f"/api/v1/safety/oh-hazard-monitors/{rid}/abnormality-records/0",
+            f"/api/v1/safety/oh-health-exams/{rid}/abnormality-records/0",
+        ):
+            old_form = await auth_client.put(f"{path}?status=closed")
+            assert old_form.status_code == 422, old_form.text
+            invalid = await auth_client.put(path, json={"status": "bogus"})
+            assert invalid.status_code == 422, invalid.text
+            valid = await auth_client.put(path, json={"status": "closed"})
+            assert valid.status_code != 422, valid.text
+
+    async def test_scheduled_toggle_uses_body(self, auth_client: AsyncClient) -> None:
+        created = await auth_client.post(
+            "/api/v1/safety/scheduled-tasks",
+            json={
+                "name": f"任务-{uuid.uuid4().hex[:6]}",
+                "cron_expression": "0 9 * * *",
+                "feishu_chat_id": "oc_test",
+            },
+        )
+        assert created.status_code == 200, created.text
+        task_id = created.json()["data"]["id"]
+        old_form = await auth_client.post(f"/api/v1/safety/scheduled-tasks/{task_id}/toggle?enabled=false")
+        assert old_form.status_code == 422, old_form.text
+        toggled = await auth_client.post(f"/api/v1/safety/scheduled-tasks/{task_id}/toggle", json={"enabled": False})
+        assert toggled.status_code == 200, toggled.text
+        assert toggled.json()["data"]["is_enabled"] is False

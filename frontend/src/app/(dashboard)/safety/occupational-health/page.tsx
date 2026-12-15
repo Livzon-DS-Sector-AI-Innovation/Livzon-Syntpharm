@@ -85,6 +85,7 @@ import {
   type DetectionResultItem,
   type AbnormalityRecord,
   type AbnormalityRecordItem,
+  type UpdateAbnormalityStatusRequest,
 } from '@/types/safety'
 
 const { Title, Text } = Typography
@@ -1301,7 +1302,7 @@ function AbnormalityTab({
 }: {
   records: AbnormalityRecord[]
   onAdd: (data: AbnormalityRecordItem) => Promise<void>
-  onUpdateStatus: (index: number, status: string) => Promise<void>
+  onUpdateStatus: (index: number, status: UpdateAbnormalityStatusRequest['status']) => Promise<void>
 }) {
   const [adding, setAdding] = useState(false)
   const [form] = Form.useForm()
