@@ -155,7 +155,7 @@ export default function DepartureRecordFormDrawer({
     <Drawer
       open={open}
       onClose={closeDrawer}
-      width={620}
+      size={620}
       title={editing ? '编辑离职记录' : '新建离职记录'}
       destroyOnHidden
       footer={

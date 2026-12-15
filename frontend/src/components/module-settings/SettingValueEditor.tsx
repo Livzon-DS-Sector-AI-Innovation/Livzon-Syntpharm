@@ -283,7 +283,7 @@ export default function SettingValueEditor({ setting, canManage, onSaved }: Sett
         title={`编辑「${setting.label || setting.key}」`}
         open={drawerOpen}
         onClose={() => setDrawerOpen(false)}
-        width="min(640px, 92vw)"
+        size="min(640px, 92vw)"
         extra={
           <Space>
             {setting.value_type === 'json' && (

@@ -104,7 +104,7 @@ export default function OnboardingRecordFormDrawer({
     <Drawer
       open={open}
       onClose={onClose}
-      width={620}
+      size={620}
       title={editing ? '编辑入职记录' : '新建入职记录'}
       destroyOnHidden
       footer={

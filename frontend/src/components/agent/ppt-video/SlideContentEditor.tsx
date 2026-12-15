@@ -224,7 +224,7 @@ export default function SlideContentEditor({
   return (
     <Drawer
       title={`编辑本页内容 · 第 ${slideNo} 页`}
-      width="min(560px, 100vw)"
+      size="min(560px, 100vw)"
       open={open}
       onClose={handleClose}
       destroyOnHidden

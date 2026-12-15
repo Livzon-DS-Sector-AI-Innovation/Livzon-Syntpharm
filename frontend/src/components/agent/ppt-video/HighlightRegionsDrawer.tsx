@@ -503,7 +503,7 @@ export default function HighlightRegionsDrawer({ open, projectId, slide, value, 
           <HighlightOutlined className="text-[#5645D4]" /> 高亮区域 · 第 {slide.slide_no} 页
         </span>
       }
-      width="min(960px, 100vw)"
+      size="min(960px, 100vw)"
       open={open}
       onClose={onClose}
       destroyOnHidden

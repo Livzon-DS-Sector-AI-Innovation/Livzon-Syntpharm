@@ -96,7 +96,7 @@ export default function ManifestDrawer({ open, versionId, versionNo, onClose }: 
   return (
     <Drawer
       title={versionNo ? `第 ${versionNo} 版沿用记录` : '版本沿用记录'}
-      width={860}
+      size={860}
       open={open}
       onClose={onClose}
       destroyOnHidden
