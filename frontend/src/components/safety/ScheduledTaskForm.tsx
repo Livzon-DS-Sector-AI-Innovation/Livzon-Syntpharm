@@ -111,7 +111,7 @@ export default function ScheduledTaskForm({ editData }: ScheduledTaskFormProps) 
         cron_desc: editData.cron_desc || '',
         feishu_chat_id: editData.feishu_chat_id,
         feishu_chat_name: editData.feishu_chat_name || '',
-        header_color: editData.header_color as HeaderColor,
+        header_color: editData.header_color as ScheduledTaskFormData['header_color'],
         is_enabled: editData.is_enabled
       })
     }

@@ -17,6 +17,14 @@ from app.core.response import build_response  # type: ignore[attr-defined]
 from app.core.storage import is_enabled as minio_enabled
 from app.core.storage import upload_object
 from app.modules.safety.schemas import (
+    KnowledgeGraphApiResponse,
+    KnowledgeGraphData,
+    KnowledgeGraphEdgeListApiResponse,
+    KnowledgeGraphGenerateApiResponse,
+    KnowledgeGraphGenerateResult,
+    KnowledgeGraphNodeListApiResponse,
+    KnowledgeGraphNodeSearchApiResponse,
+    PptGenerateRequest,
     SafetyKnowledgeArticleApiResponse,
     SafetyKnowledgeArticleCreate,
     SafetyKnowledgeArticleListApiResponse,
@@ -246,6 +254,7 @@ def _edge_to_dict(e) -> dict:
 
 @knowledge_router.get(
     "/knowledge-graph/full-graph",
+    response_model=KnowledgeGraphApiResponse,
     summary="获取完整知识图谱",
 )
 async def get_full_graph(
@@ -260,17 +269,20 @@ async def get_full_graph(
 
     service = KnowledgeGraphService(db)
     data = await service.get_full_graph(node_types, relation_types, max_nodes)
-    return build_response(
-        data={
-            "nodes": [_node_to_dict(n) for n in data["nodes"]],
-            "edges": [_edge_to_dict(e) for e in data["edges"]],
-            "stats": data["stats"],
-        }
+    return KnowledgeGraphApiResponse(
+        data=KnowledgeGraphData.model_validate(
+            {
+                "nodes": [_node_to_dict(n) for n in data["nodes"]],
+                "edges": [_edge_to_dict(e) for e in data["edges"]],
+                "stats": data["stats"],
+            }
+        )
     )
 
 
 @knowledge_router.get(
     "/knowledge-graph/nodes",
+    response_model=KnowledgeGraphNodeListApiResponse,
     summary="获取图谱节点列表",
 )
 async def get_graph_nodes(
@@ -289,7 +301,7 @@ async def get_graph_nodes(
     service = KnowledgeGraphService(db)
     offset = (page - 1) * page_size
     items, total = await service.get_nodes(node_type, entity_type, status, keyword, offset, page_size)
-    return build_response(
+    return KnowledgeGraphNodeListApiResponse(
         data=[_node_to_dict(n) for n in items],
         meta={"page": page, "page_size": page_size, "total": total},
     )
@@ -297,6 +309,7 @@ async def get_graph_nodes(
 
 @knowledge_router.get(
     "/knowledge-graph/edges",
+    response_model=KnowledgeGraphEdgeListApiResponse,
     summary="获取图谱边列表",
 )
 async def get_graph_edges(
@@ -313,7 +326,7 @@ async def get_graph_edges(
     service = KnowledgeGraphService(db)
     offset = (page - 1) * page_size
     items, total = await service.get_edges(relation_type, status, offset, page_size)
-    return build_response(
+    return KnowledgeGraphEdgeListApiResponse(
         data=[_edge_to_dict(e) for e in items],
         meta={"page": page, "page_size": page_size, "total": total},
     )
@@ -321,6 +334,7 @@ async def get_graph_edges(
 
 @knowledge_router.get(
     "/knowledge-graph/search",
+    response_model=KnowledgeGraphNodeSearchApiResponse,
     summary="搜索图谱节点",
 )
 async def search_graph_nodes(
@@ -334,11 +348,12 @@ async def search_graph_nodes(
 
     service = KnowledgeGraphService(db)
     items = await service.search_nodes(query, node_types)
-    return build_response(data=[_node_to_dict(n) for n in items])
+    return KnowledgeGraphNodeSearchApiResponse(data=[_node_to_dict(n) for n in items])
 
 
 @knowledge_router.get(
     "/knowledge-graph/expand",
+    response_model=KnowledgeGraphApiResponse,
     summary="展开节点邻居",
 )
 async def expand_graph_node(
@@ -354,17 +369,20 @@ async def expand_graph_node(
 
     service = KnowledgeGraphService(db)
     data = await service.expand_node(node_id, hops, relation_types, max_nodes)
-    return build_response(
-        data={
-            "nodes": [_node_to_dict(n) for n in data["nodes"]],
-            "edges": [_edge_to_dict(e) for e in data["edges"]],
-            "stats": data["stats"],
-        }
+    return KnowledgeGraphApiResponse(
+        data=KnowledgeGraphData.model_validate(
+            {
+                "nodes": [_node_to_dict(n) for n in data["nodes"]],
+                "edges": [_edge_to_dict(e) for e in data["edges"]],
+                "stats": data["stats"],
+            }
+        )
     )
 
 
 @knowledge_router.post(
     "/knowledge-graph/generate",
+    response_model=KnowledgeGraphGenerateApiResponse,
     summary="AI 生成知识图谱",
 )
 async def generate_graph(
@@ -379,7 +397,7 @@ async def generate_graph(
     service = KnowledgeGraphService(db)
     result = await service.generate_graph(document_ids, force_rebuild)
     await db.commit()
-    return build_response(data=result)
+    return KnowledgeGraphGenerateApiResponse(data=KnowledgeGraphGenerateResult.model_validate(result))
 
 
 @knowledge_router.post(  # type: ignore[no-redef]
@@ -561,7 +579,7 @@ async def generate_card(current_user: RequiredUser, article_id: uuid.UUID, db: A
 async def generate_ppt(
     current_user: RequiredUser,
     article_id: uuid.UUID,
-    data: dict[str, Any] = Body(default_factory=dict),
+    data: PptGenerateRequest = Body(default_factory=PptGenerateRequest),
     db: AsyncSession = Depends(get_db),
 ) -> Any:
     """使用 AI 从文章内容生成 PPT（.pptx 文件）
@@ -573,8 +591,8 @@ async def generate_ppt(
     """
     from app.modules.safety.service.ppt_generator import PptGeneratorService
 
-    template = data.get("template", "training") if data else "training"
-    style = data.get("style", "professional") if data else "professional"
+    template = data.template
+    style = data.style
 
     try:
         ppt_service = PptGeneratorService(db)

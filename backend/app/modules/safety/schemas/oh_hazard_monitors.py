@@ -6,6 +6,8 @@ from typing import Any
 
 from pydantic import BaseModel, Field
 
+from app.modules.safety.schemas.ehs_changes import AbnormalityRecordItem, DetectionResultItem
+
 
 class OhHazardMonitorBase(BaseModel):
     """职业危害因素监测基础字段"""
@@ -19,8 +21,8 @@ class OhHazardMonitorBase(BaseModel):
     detection_agency: str | None = Field(None, max_length=255, description="检测机构")
     inspector_name: str | None = Field(None, max_length=100, description="检测人员")
     verifier_name: str | None = Field(None, max_length=100, description="验证人员")
-    detection_results: list[Any] | None = Field(None, description="检测结果数组")
-    abnormality_records: list[Any] | None = Field(None, description="异常处置记录")
+    detection_results: list[DetectionResultItem] | None = Field(None, description="检测结果数组")
+    abnormality_records: list[AbnormalityRecordItem] | None = Field(None, description="异常处置记录")
     attachments: list[Any] | None = Field(None, description="附件列表")
     notes: str | None = Field(None, description="备注")
 
@@ -43,8 +45,8 @@ class OhHazardMonitorUpdate(BaseModel):
     detection_agency: str | None = Field(None, max_length=255, description="检测机构")
     inspector_name: str | None = Field(None, max_length=100, description="检测人员")
     verifier_name: str | None = Field(None, max_length=100, description="验证人员")
-    detection_results: list[Any] | None = Field(None, description="检测结果数组")
-    abnormality_records: list[Any] | None = Field(None, description="异常处置记录")
+    detection_results: list[DetectionResultItem] | None = Field(None, description="检测结果数组")
+    abnormality_records: list[AbnormalityRecordItem] | None = Field(None, description="异常处置记录")
     attachments: list[Any] | None = Field(None, description="附件列表")
     notes: str | None = Field(None, description="备注")
 

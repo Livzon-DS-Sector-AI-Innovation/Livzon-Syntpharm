@@ -3,27 +3,11 @@
  * script_configs 为 JSON 列，前端保留精确的子结构类型。
  */
 
-import type { Schemas } from './schema'
-
-export interface ReferenceDocsValue {
-  text: string
-  attachments: string[]
-}
-
-export interface WorkflowStepItem {
-  name: string
-  is_enabled: boolean
-  input_info: string
-  work_rules: string
-  reference_docs: ReferenceDocsValue | string
-  output_format: string
-  expected_keys?: string[]
-  prompt_template?: string
-}
-
-export type AIWorkflowConfig = Omit<Schemas['AIWorkflowConfigResponse'], 'script_configs'> & {
-  script_configs?: WorkflowStepItem[]
-}
+export type {
+  AIWorkflowConfig,
+  ReferenceDocsValue,
+  WorkflowStepItem,
+} from './contracts'
 
 export const TRIGGER_EVENT_OPTIONS = [
   { value: 'submit', label: '提交时触发' },

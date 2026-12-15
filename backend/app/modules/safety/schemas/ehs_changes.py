@@ -74,6 +74,20 @@ class ClosureDataSchema(BaseModel):
     restored_date: str | None = Field(None, description="恢复原状日期")
 
 
+class DocumentToUpdateItem(BaseModel):
+    """需更新的文件条目"""
+
+    name: str = Field(..., max_length=255, description="文件名称")
+    number: str | None = Field(None, max_length=100, description="文件编号")
+
+
+class EhsAttachmentItem(BaseModel):
+    """变更附件条目"""
+
+    name: str = Field(..., max_length=255, description="附件名称")
+    path: str = Field(..., max_length=500, description="附件路径")
+
+
 # ── 主 Schema ──
 
 
@@ -96,14 +110,14 @@ class EhsChangeBase(BaseModel):
     expected_effect: str | None = Field(None, description="预期效果")
     applicant_name: str | None = Field(None, max_length=100, description="申请人姓名")
     equipment_tags: list[str] | None = Field(None, description="关联设备位号")
-    documents_to_update: list[Any] | None = Field(None, description="需更新的文件清单")
-    attachments: list[Any] | None = Field(None, description="附件列表")
-    risk_assessments: list[Any] | None = Field(None, description="风险评估记录")
-    approval_chain: list[Any] | None = Field(None, description="审批链")
-    action_items: list[Any] | None = Field(None, description="行动项")
-    pssr_checklist: list[Any] | None = Field(None, description="PSSR检查清单")
-    verification: dict[str, Any] | None = Field(None, description="变更验证数据")
-    closure: dict[str, Any] | None = Field(None, description="变更关闭数据")
+    documents_to_update: list[DocumentToUpdateItem] | None = Field(None, description="需更新的文件清单")
+    attachments: list[EhsAttachmentItem] | None = Field(None, description="附件列表")
+    risk_assessments: list[RiskAssessmentItem] | None = Field(None, description="风险评估记录")
+    approval_chain: list[ApprovalChainItem] | None = Field(None, description="审批链")
+    action_items: list[ActionItem] | None = Field(None, description="行动项")
+    pssr_checklist: list[PSSRChecklistItem] | None = Field(None, description="PSSR检查清单")
+    verification: VerificationDataSchema | None = Field(None, description="变更验证数据")
+    closure: ClosureDataSchema | None = Field(None, description="变更关闭数据")
     linked_safety_check_id: uuid.UUID | None = Field(None, description="关联安全检查ID")
     notes: str | None = Field(None, description="备注")
 
@@ -133,14 +147,14 @@ class EhsChangeUpdate(BaseModel):
     expected_effect: str | None = Field(None, description="预期效果")
     applicant_name: str | None = Field(None, max_length=100, description="申请人姓名")
     equipment_tags: list[str] | None = Field(None, description="关联设备位号")
-    documents_to_update: list[Any] | None = Field(None, description="需更新的文件清单")
-    attachments: list[Any] | None = Field(None, description="附件列表")
-    risk_assessments: list[Any] | None = Field(None, description="风险评估记录")
-    approval_chain: list[Any] | None = Field(None, description="审批链")
-    action_items: list[Any] | None = Field(None, description="行动项")
-    pssr_checklist: list[Any] | None = Field(None, description="PSSR检查清单")
-    verification: dict[str, Any] | None = Field(None, description="变更验证数据")
-    closure: dict[str, Any] | None = Field(None, description="变更关闭数据")
+    documents_to_update: list[DocumentToUpdateItem] | None = Field(None, description="需更新的文件清单")
+    attachments: list[EhsAttachmentItem] | None = Field(None, description="附件列表")
+    risk_assessments: list[RiskAssessmentItem] | None = Field(None, description="风险评估记录")
+    approval_chain: list[ApprovalChainItem] | None = Field(None, description="审批链")
+    action_items: list[ActionItem] | None = Field(None, description="行动项")
+    pssr_checklist: list[PSSRChecklistItem] | None = Field(None, description="PSSR检查清单")
+    verification: VerificationDataSchema | None = Field(None, description="变更验证数据")
+    closure: ClosureDataSchema | None = Field(None, description="变更关闭数据")
     linked_safety_check_id: uuid.UUID | None = Field(None, description="关联安全检查ID")
     notes: str | None = Field(None, description="备注")
 

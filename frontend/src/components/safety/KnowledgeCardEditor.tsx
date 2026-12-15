@@ -114,7 +114,7 @@ export default function KnowledgeCardEditor({
     try {
       const res = await generateKnowledgeCard(article.id)
       if (res.code === 200 && res.data) {
-        message.success(res.data.message || '知识卡片生成成功')
+        message.success(res.message || '知识卡片生成成功')
         onRefresh()
       } else {
         message.error(formatError({ message: res.message }, '生成失败'))

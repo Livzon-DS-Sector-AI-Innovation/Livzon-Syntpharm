@@ -49,9 +49,12 @@ import {
   rejectSpecialOperationReport,
   setSpecialOperationReportCritical,
   parseSpecialOpsExportQuery,
-  exportSpecialOpsLedger,
+  submitSpecialOpsExportJob,
+  fetchSpecialOpsExportJob,
+  downloadSpecialOpsExportJobAction,
 } from '@/actions/safety'
 import type { SpecialOperationReport, SpecialOperationReportFormData, SpecialOperationLedgerStats } from '@/types/safety'
+import { usePollingJob } from '@/hooks/usePollingJob'
 
 import {
   T, OP_TYPE_CONFIG, OP_LEVEL_LABELS, OP_LEVEL_OPTIONS,
@@ -108,6 +111,9 @@ export default function SpecialOpsManagement({ initialStats }: SpecialOpsManagem
   const [exportQuery, setExportQuery] = useState('')
   const [exportLoading, setExportLoading] = useState(false)
   const [exportExplanation, setExportExplanation] = useState('')
+  const [exportJobId, setExportJobId] = useState<string | null>(null)
+  const [exportStartedAt, setExportStartedAt] = useState<number | null>(null)
+  const downloadAttemptedRef = useRef(false)
 
   // ── Report drawer (create/edit) ──
   const [reportDrawerOpen, setReportDrawerOpen] = useState(false)
@@ -188,6 +194,21 @@ export default function SpecialOpsManagement({ initialStats }: SpecialOpsManagem
 
   // ── AI Export ──
 
+  const exportJob = usePollingJob({
+    jobId: exportJobId,
+    startedAt: exportStartedAt,
+    queryKey: ['safety-special-ops-export-job', exportJobId],
+    fetchJob: async (id) => {
+      const state = await fetchSpecialOpsExportJob(id)
+      return {
+        job_id: id,
+        status: state.status,
+        result: state.result ?? null,
+        error: state.error ?? null,
+      }
+    },
+  })
+
   const handleAIExport = async () => {
     if (!exportQuery.trim()) {
       await downloadExcel({})
@@ -201,8 +222,6 @@ export default function SpecialOpsManagement({ initialStats }: SpecialOpsManagem
     } catch {
       message.error('AI 解析失败，使用当前筛选条件导出')
       await downloadExcel({})
-    } finally {
-      setExportLoading(false)
     }
   }
 
@@ -221,23 +240,58 @@ export default function SpecialOpsManagement({ initialStats }: SpecialOpsManagem
       }
       Object.keys(body).forEach(k => { if (body[k] === undefined || body[k] === null || body[k] === '') delete body[k] })
 
-      const blob = await exportSpecialOpsLedger(body)
-      const url = window.URL.createObjectURL(blob)
-      const a = document.createElement('a')
-      a.href = url
-      a.download = `特殊作业管理_${dayjs().format('YYYYMMDD_HHmmss')}.xlsx`
-      document.body.appendChild(a)
-      a.click()
-      window.URL.revokeObjectURL(url)
-      document.body.removeChild(a)
-      message.success('导出成功')
+      const jobId = await submitSpecialOpsExportJob(body as Parameters<typeof submitSpecialOpsExportJob>[0])
+      downloadAttemptedRef.current = false
+      setExportStartedAt(Date.now())
+      setExportJobId(jobId)
       setExportModalOpen(false)
       setExportQuery('')
       setExportExplanation('')
     } catch {
       message.error('导出失败')
+      setExportLoading(false)
     }
   }
+
+  useEffect(() => {
+    if (!exportJobId) return
+    const finish = () => {
+      setExportLoading(false)
+      setExportJobId(null)
+      setExportStartedAt(null)
+    }
+    if (exportJob.phase === 'done') {
+      if (downloadAttemptedRef.current) return
+      downloadAttemptedRef.current = true
+      void (async () => {
+        try {
+          const { blob, filename } = await downloadSpecialOpsExportJobAction(exportJobId)
+          const url = window.URL.createObjectURL(blob)
+          const a = document.createElement('a')
+          a.href = url
+          a.download = filename
+          document.body.appendChild(a)
+          a.click()
+          window.URL.revokeObjectURL(url)
+          document.body.removeChild(a)
+          message.success('导出成功')
+        } catch (error: unknown) {
+          message.error(formatError(error, '导出失败'))
+        } finally {
+          finish()
+        }
+      })()
+    } else if (exportJob.phase === 'failed') {
+      message.error(formatError({ message: exportJob.errorMessage }, '导出失败'))
+      finish()
+    } else if (exportJob.phase === 'timeout') {
+      message.error('导出超时，请重试')
+      finish()
+    } else if (exportJob.phase === 'unavailable') {
+      message.warning('导出任务状态不可用（服务可能已重启），请重新导出')
+      finish()
+    }
+  }, [exportJob.phase, exportJob.errorMessage, exportJobId, message])
 
   // ── Report CRUD ──
   const handleCreateReport = () => {

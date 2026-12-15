@@ -84,7 +84,7 @@ class ScheduledTaskResponse(BaseModel):
     feishu_chat_id: str
     feishu_chat_name: str | None
     header_color: str
-    data_sources: list[Any] | None
+    data_sources: list[DataSourceItem] | None
     card_template: str | None
     is_enabled: bool
     last_run_at: datetime | None

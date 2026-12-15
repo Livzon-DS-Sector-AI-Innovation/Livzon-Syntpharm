@@ -8,8 +8,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.database import get_db
 from app.core.deps import RequiredUser
-from app.core.exceptions import NotFoundException
-from app.core.response import build_response
+from app.core.exceptions import BadRequestException, NotFoundException
 from app.modules.safety.schemas import (
     AbnormalityRecordItem,
     ExamResultItem,
@@ -122,7 +121,7 @@ async def handler(  # noqa: F811
     service = OhHealthExamService(db)
     item = await service.start_exam(exam_id)
     if not item:
-        return build_response(code=400, message="无法开始体检，当前状态不允许")
+        raise BadRequestException("无法开始体检，当前状态不允许")
     await db.commit()
     return OhHealthExamApiResponse(data=OhHealthExamResponse.model_validate(item))
 
@@ -139,7 +138,7 @@ async def handler(  # noqa: F811
     service = OhHealthExamService(db)
     item = await service.complete_exam(exam_id)
     if not item:
-        return build_response(code=400, message="无法完成体检，当前状态不允许")
+        raise BadRequestException("无法完成体检，当前状态不允许")
     await db.commit()
     return OhHealthExamApiResponse(data=OhHealthExamResponse.model_validate(item))
 
@@ -154,7 +153,7 @@ async def handler(  # noqa: F811
     service = OhHealthExamService(db)
     item = await service.archive_exam(exam_id)
     if not item:
-        return build_response(code=400, message="无法归档，当前状态不允许")
+        raise BadRequestException("无法归档，当前状态不允许")
     await db.commit()
     return OhHealthExamApiResponse(data=OhHealthExamResponse.model_validate(item))
 
@@ -191,7 +190,7 @@ async def handler(  # noqa: F811
     service = OhHealthExamService(db)
     item = await service.update_exam_item(exam_id, index, data)
     if not item:
-        return build_response(code=400, message="无法更新，体检记录不存在或索引无效")
+        raise NotFoundException(resource="体检记录或索引")
     await db.commit()
     return OhHealthExamApiResponse(data=OhHealthExamResponse.model_validate(item))
 
@@ -208,7 +207,7 @@ async def handler(  # noqa: F811
     service = OhHealthExamService(db)
     item = await service.remove_exam_item(exam_id, index)
     if not item:
-        return build_response(code=400, message="无法删除，体检记录不存在或索引无效")
+        raise NotFoundException(resource="体检记录或索引")
     await db.commit()
     return OhHealthExamApiResponse(data=OhHealthExamResponse.model_validate(item))
 
@@ -263,6 +262,6 @@ async def handler(  # noqa: F811
     service = OhHealthExamService(db)
     item = await service.update_abnormality_record_status(exam_id, index, status)
     if not item:
-        return build_response(code=400, message="无法更新，体检记录不存在或索引无效")
+        raise NotFoundException(resource="体检记录或索引")
     await db.commit()
     return OhHealthExamApiResponse(data=OhHealthExamResponse.model_validate(item))

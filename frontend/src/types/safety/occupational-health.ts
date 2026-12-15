@@ -4,8 +4,6 @@
  * API input types (Create/Update) use @/types/generated/schema.
  */
 
-import type { Schemas, QueryOf } from './schema'
-
 // ==================== 职业危害因素监测 ====================
 
 
@@ -122,68 +120,15 @@ export const ABNORMALITY_STATUS_OPTIONS = [
 ]
 
 // JSON 子记录接口
-export interface DetectionResultItem {
-  factor_name: string
-  factor_category: string
-  detection_value: number
-  unit?: string
-  oel_limit?: number
-  compliance_status?: string
-  sampling_method?: string
-  standard_ref?: string
-}
-
-export interface ExamResultItem {
-  item_name: string
-  category?: string
-  result?: string
-  reference_range?: string
-  is_abnormal?: boolean
-  remarks?: string
-}
-
-export type AbnormalityRecord = Schemas['AbnormalityRecordItem']
-
-export type AbnormalityRecordItem = Schemas['AbnormalityRecordItem']
-
-// 主实体接口（契约来自 OpenAPI；JSON 子结构保留精确类型）
-export type OhHazardMonitor = Omit<
-  Schemas['OhHazardMonitorResponse'],
-  'detection_results' | 'abnormality_records' | 'attachments'
-> & {
-  detection_results?: DetectionResultItem[]
-  abnormality_records?: AbnormalityRecord[]
-  attachments?: { name: string; path: string }[]
-}
-
-export type OhHealthExam = Omit<
-  Schemas['OhHealthExamResponse'],
-  'exam_items' | 'abnormality_records' | 'attachments'
-> & {
-  exam_items?: ExamResultItem[]
-  abnormality_records?: AbnormalityRecord[]
-  attachments?: { name: string; path: string }[]
-}
-
-export type OhHazardMonitorFormData = Omit<
-  Schemas['OhHazardMonitorCreate'],
-  'detection_results' | 'abnormality_records' | 'attachments'
-> & {
-  detection_results?: DetectionResultItem[]
-  abnormality_records?: AbnormalityRecord[]
-  attachments?: { name: string; path: string }[]
-}
-
-export type OhHealthExamFormData = Omit<
-  Schemas['OhHealthExamCreate'],
-  'exam_items' | 'abnormality_records' | 'attachments'
-> & {
-  exam_items?: ExamResultItem[]
-  abnormality_records?: AbnormalityRecord[]
-  attachments?: { name: string; path: string }[]
-}
-
-export type OhHazardMonitorQueryParams = QueryOf<'/api/v1/safety/oh-hazard-monitors', 'get'>
-
-export type OhHealthExamQueryParams = QueryOf<'/api/v1/safety/oh-health-exams', 'get'>
-
+export type {
+  OhHazardMonitor,
+  OhHealthExam,
+  OhHazardMonitorFormData,
+  OhHealthExamFormData,
+  OhHazardMonitorQueryParams,
+  OhHealthExamQueryParams,
+  DetectionResultItem,
+  ExamResultItem,
+  AbnormalityRecord,
+  AbnormalityRecordItem,
+} from './contracts'

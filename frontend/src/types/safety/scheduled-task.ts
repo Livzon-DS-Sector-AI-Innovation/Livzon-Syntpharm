@@ -2,33 +2,22 @@
  * 定时任务：响应/请求契约全部来自 @/types/generated/schema。
  */
 
-import type { Schemas } from './schema'
-
 export type HeaderColor = 'blue' | 'green' | 'red' | 'orange' | 'purple' | 'cyan' | 'yellow' | 'turquoise' | 'carmine' | 'indigo' | 'grey'
 
-export interface DataSourceItem {
+export type DataSourceItem = {
   key: string
   label: string
   enabled: boolean
 }
 
-export type ScheduledTask = Omit<Schemas['ScheduledTaskResponse'], 'data_sources'> & {
-  data_sources?: DataSourceItem[]
-}
-
-export type ScheduledTaskFormData = Omit<Schemas['ScheduledTaskCreate'], 'header_color' | 'data_sources'> & {
-  header_color?: HeaderColor
-  data_sources?: DataSourceItem[]
-}
-
-export type DataSourceOption = Schemas['DataSourceOption']
-
-export type FeishuChat = Schemas['FeishuChatItem']
-
-export type CardPreviewRequest = Omit<Schemas['CardPreviewRequest'], 'header_color' | 'data_sources'> & {
-  header_color: HeaderColor
-  data_sources: DataSourceItem[]
-}
+export type {
+  ScheduledTask,
+  ScheduledTaskFormData,
+  ScheduledTaskLog,
+  CardPreviewRequest,
+  DataSourceOption,
+  FeishuChat,
+} from './contracts'
 
 export const HEADER_COLOR_OPTIONS = [
   { value: 'blue', label: '蓝色', color: '#3370ff' },
@@ -52,5 +41,3 @@ export const CRON_PRESETS = [
   { value: '0 14 * * *', label: '每天下午2点', desc: '每天下午2点执行' },
   { value: '0 */6 * * *', label: '每6小时', desc: '每6小时执行一次' },
 ]
-
-export type ScheduledTaskLog = Schemas['ScheduledTaskLogResponse']

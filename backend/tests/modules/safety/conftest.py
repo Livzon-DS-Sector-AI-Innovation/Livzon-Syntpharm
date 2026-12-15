@@ -42,6 +42,7 @@ def fake_export_storage(monkeypatch: pytest.MonkeyPatch) -> dict[str, tuple[byte
     导出产物走 `app/core/storage.py` 的 upload_object/get_object；这里替换
     `api.risk_grading` 命名空间里的同名引用（runner 与下载端点都从这里取）。
     """
+    from app.modules.safety.api import export_jobs as export_jobs_module
     from app.modules.safety.api import risk_grading as api_module
 
     store: dict[str, tuple[bytes, str]] = {}
@@ -57,6 +58,8 @@ def fake_export_storage(monkeypatch: pytest.MonkeyPatch) -> dict[str, tuple[byte
 
     monkeypatch.setattr(api_module, "upload_object", _upload)
     monkeypatch.setattr(api_module, "get_object", _get)
+    monkeypatch.setattr(export_jobs_module, "upload_object", _upload)
+    monkeypatch.setattr(export_jobs_module, "get_object", _get)
     return store
 
 
@@ -69,6 +72,7 @@ def export_job_session(db_session: AsyncSession, monkeypatch: pytest.MonkeyPatch
     runner 开新连接会读到空表。因此这里把 factory 替换为返回 `db_session`
     的替身（退出时不关闭，交给 db_session fixture 统一回滚回收）。
     """
+    from app.modules.safety.api import export_jobs as export_jobs_module
     from app.modules.safety.api import risk_grading as api_module
 
     class _SessionProxy:
@@ -79,6 +83,7 @@ def export_job_session(db_session: AsyncSession, monkeypatch: pytest.MonkeyPatch
             return None
 
     monkeypatch.setattr(api_module, "async_session_factory", lambda: _SessionProxy())
+    monkeypatch.setattr(export_jobs_module, "async_session_factory", lambda: _SessionProxy())
     yield db_session
 
 

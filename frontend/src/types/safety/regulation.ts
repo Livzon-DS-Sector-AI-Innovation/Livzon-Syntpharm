@@ -2,8 +2,6 @@
  * 作业规程：响应/请求契约全部来自 @/types/generated/schema。
  */
 
-import type { Schemas, QueryOf } from './schema'
-
 export enum RevisionType {
   MANUAL = 'manual',
   AI = 'ai',
@@ -34,8 +32,8 @@ export const REVIEW_OPINION_OPTIONS = [
   { value: ReviewOpinion.APPROVED, label: '已审核', color: 'success' },
 ]
 
-export type OperationRegulation = Schemas['OperationRegulationResponse']
-
-export type OperationRegulationFormData = Schemas['OperationRegulationCreate']
-
-export type OperationRegulationQueryParams = QueryOf<'/api/v1/safety/regulations', 'get'>
+export type {
+  OperationRegulation,
+  OperationRegulationFormData,
+  OperationRegulationQueryParams,
+} from './contracts'

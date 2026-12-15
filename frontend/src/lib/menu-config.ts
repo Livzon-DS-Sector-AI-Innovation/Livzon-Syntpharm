@@ -181,7 +181,6 @@ export const moduleMenus: ModuleMenu[] = [
         path: "",
         children: [
           { key: "knowledge-base", label: "安全知识库", path: "/safety/knowledge-base" },
-          { key: "knowledge-graph", label: "知识图谱", path: "/safety/knowledge-base/graph" },
         ],
       },
       { key: "safety-settings", label: "模块配置", path: "/safety/settings" },

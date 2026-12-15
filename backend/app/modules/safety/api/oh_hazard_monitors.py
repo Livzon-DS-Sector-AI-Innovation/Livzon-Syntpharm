@@ -8,6 +8,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.database import get_db
 from app.core.deps import RequiredUser
+from app.core.exceptions import BadRequestException, NotFoundException
 from app.modules.safety.schemas import (
     AbnormalityRecordItem,
     DetectionResultItem,
@@ -75,7 +76,7 @@ async def handler(  # noqa: F811
     service = OhHazardMonitorService(db)
     item = await service.get_monitor(monitor_id)
     if not item:
-        return OhHazardMonitorApiResponse(code=404, message="监测记录不存在", data=None)
+        raise NotFoundException(resource="监测记录")
     return OhHazardMonitorApiResponse(data=OhHazardMonitorResponse.model_validate(item))
 
 
@@ -91,7 +92,7 @@ async def handler(  # noqa: F811
     service = OhHazardMonitorService(db)
     item = await service.update_monitor(monitor_id, data)
     if not item:
-        return OhHazardMonitorApiResponse(code=404, message="监测记录不存在", data=None)
+        raise NotFoundException(resource="监测记录")
     await db.commit()
     return OhHazardMonitorApiResponse(data=OhHazardMonitorResponse.model_validate(item))
 
@@ -108,7 +109,7 @@ async def handler(  # noqa: F811
     service = OhHazardMonitorService(db)
     ok = await service.delete_monitor(monitor_id)
     if not ok:
-        return OhHazardMonitorApiResponse(code=404, message="监测记录不存在", data=None)
+        raise NotFoundException(resource="监测记录")
     await db.commit()
     return OhHazardMonitorApiResponse(message="删除成功", data=None)
 
@@ -128,7 +129,7 @@ async def handler(  # noqa: F811
     service = OhHazardMonitorService(db)
     item = await service.start_monitoring(monitor_id)
     if not item:
-        return OhHazardMonitorApiResponse(code=400, message="无法开始监测，当前状态不允许", data=None)
+        raise BadRequestException("无法开始监测，当前状态不允许")
     await db.commit()
     return OhHazardMonitorApiResponse(data=OhHazardMonitorResponse.model_validate(item))
 
@@ -145,7 +146,7 @@ async def handler(  # noqa: F811
     service = OhHazardMonitorService(db)
     item = await service.complete_monitoring(monitor_id)
     if not item:
-        return OhHazardMonitorApiResponse(code=400, message="无法完成监测，当前状态不允许", data=None)
+        raise BadRequestException("无法完成监测，当前状态不允许")
     await db.commit()
     return OhHazardMonitorApiResponse(data=OhHazardMonitorResponse.model_validate(item))
 
@@ -162,7 +163,7 @@ async def handler(  # noqa: F811
     service = OhHazardMonitorService(db)
     item = await service.verify_monitoring(monitor_id, data.verified_by, data.comments)
     if not item:
-        return OhHazardMonitorApiResponse(code=400, message="无法验证，当前状态不允许", data=None)
+        raise BadRequestException("无法验证，当前状态不允许")
     await db.commit()
     return OhHazardMonitorApiResponse(data=OhHazardMonitorResponse.model_validate(item))
 
@@ -182,7 +183,7 @@ async def handler(  # noqa: F811
     service = OhHazardMonitorService(db)
     item = await service.add_detection_result(monitor_id, data)
     if not item:
-        return OhHazardMonitorApiResponse(code=404, message="监测记录不存在", data=None)
+        raise NotFoundException(resource="监测记录")
     await db.commit()
     return OhHazardMonitorApiResponse(data=OhHazardMonitorResponse.model_validate(item))
 
@@ -203,7 +204,7 @@ async def handler(  # noqa: F811
     service = OhHazardMonitorService(db)
     item = await service.update_detection_result(monitor_id, index, data)
     if not item:
-        return OhHazardMonitorApiResponse(code=400, message="无法更新，监测记录不存在或索引无效", data=None)
+        raise NotFoundException(resource="监测记录或索引")
     await db.commit()
     return OhHazardMonitorApiResponse(data=OhHazardMonitorResponse.model_validate(item))
 
@@ -220,7 +221,7 @@ async def handler(  # noqa: F811
     service = OhHazardMonitorService(db)
     item = await service.remove_detection_result(monitor_id, index)
     if not item:
-        return OhHazardMonitorApiResponse(code=400, message="无法删除，监测记录不存在或索引无效", data=None)
+        raise NotFoundException(resource="监测记录或索引")
     await db.commit()
     return OhHazardMonitorApiResponse(data=OhHazardMonitorResponse.model_validate(item))
 
@@ -237,7 +238,7 @@ async def handler(  # noqa: F811
     service = OhHazardMonitorService(db)
     item = await service.add_abnormality_record(monitor_id, data)
     if not item:
-        return OhHazardMonitorApiResponse(code=404, message="监测记录不存在", data=None)
+        raise NotFoundException(resource="监测记录")
     await db.commit()
     return OhHazardMonitorApiResponse(data=OhHazardMonitorResponse.model_validate(item))
 
@@ -258,6 +259,6 @@ async def handler(  # noqa: F811
     service = OhHazardMonitorService(db)
     item = await service.update_abnormality_record_status(monitor_id, index, status)
     if not item:
-        return OhHazardMonitorApiResponse(code=400, message="无法更新，监测记录不存在或索引无效", data=None)
+        raise NotFoundException(resource="监测记录或索引")
     await db.commit()
     return OhHazardMonitorApiResponse(data=OhHazardMonitorResponse.model_validate(item))

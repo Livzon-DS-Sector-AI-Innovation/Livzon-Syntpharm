@@ -1097,10 +1097,11 @@ export default function SopContentEditor({
   const handleExport = useCallback(async () => {
     setExporting(true)
     try {
-      const { exportSopPdf } = await import('@/actions/safety')
-      const result = await exportSopPdf(regulationId)
-      const blob = result.data
-      if (!blob) { message.error('导出失败：未返回文件数据'); setExporting(false); return }
+      const { exportRegulationPdfBase64 } = await import('@/actions/safety')
+      const result = await exportRegulationPdfBase64(regulationId)
+      if (!result.data) { message.error('导出失败：未返回文件数据'); setExporting(false); return }
+      const bytes = Uint8Array.from(atob(result.data), (c) => c.charCodeAt(0))
+      const blob = new Blob([bytes], { type: 'application/pdf' })
       const url = URL.createObjectURL(blob)
       const a = document.createElement('a')
       a.href = url; a.download = `${regulationName || '标准化操规'}.pdf`

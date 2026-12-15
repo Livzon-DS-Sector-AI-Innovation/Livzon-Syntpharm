@@ -6,176 +6,107 @@ import { revalidatePath } from 'next/cache'
 import { getAuthHeaders } from '@/lib/auth'
 import * as safetyApi from '@/lib/api/server/safety'
 import { unwrapResponse } from '@/lib/api/server/base'
-import type { components, paths } from '@/types/generated/schema'
 import type { ApiResponse } from '@/types/common'
 import type {
-  HazardReport,
-  SafetyTraining,
+  ScheduledTaskUpdate,
+  ScheduledTaskCreate,
+  AIWorkflowConfigUpdate,
+  AIWorkflowConfigCreate,
   AIWorkflowConfig,
-  ScheduledTask,
+  AIWorkflowConfigQueryParams,
+  AbnormalityRecordItem,
+  Accident,
+  AccidentFormData,
+  AccidentQueryParams,
+  CardPreviewRequest,
+  CardPreviewResponse,
+  ConfirmCheckRequest,
+  Contractor,
+  ContractorFormData,
+  ContractorQueryParams,
+  ContractorWorkRecord,
+  ContractorWorkRecordFormData,
+  DailyRiskReport,
+  DailyRiskReportFormData,
+  DailyRiskReportQueryParams,
+  DataSourceOption,
+  DepartmentLeaderResponse,
+  DepartmentSafetyOfficerResponse,
+  DetectionResultItem,
   EhsChange,
+  EhsChangeFormData,
+  EhsChangeQueryParams,
+  ExamResultItem,
+  FeishuChat,
+  HazardAiRunData,
+  HazardCategoryApiResponse,
+  HazardIdentification,
+  HazardIdentificationApiResponse,
+  HazardIdentificationBatchResponse,
+  HazardIdentificationRunScript,
+  HazardIdentificationStats,
+  HazardLedgerExportRequest,
+  HazardLedgerStats,
+  HazardLedgerStatsQueryParams,
+  HazardRectificationNotifyData,
+  HazardReport,
+  HazardReportFormData,
+  HazardReportQueryParams,
+  HazardRiskOption,
+  HazardRiskOptionQueryParams,
+  HazardStats,
+  HazardVerifyNotifyData,
+  LedgerExportRequest,
+  LedgerQueryParseData,
   OhHazardMonitor,
+  OhHazardMonitorFormData,
+  OhHazardMonitorQueryParams,
   OhHealthExam,
-  GeneratePptRequest,
-  GenerateCardResponse,
-  AgentUsageStats,
-  BatchGenerateCardsResponse,
-  GeneratePptResponse,
-  PptHistoryResponse,
-  GenerateSummaryResponse,
-  DuplicateCheckResponse,
-  VersionChainItem,
-  NewVersionResponse,
-  SemanticSearchResult,
-  SyncKnowledgeResponse,
-  ParseDocumentResponse,
-  DuplicateCheckRequest,
+  OhHealthExamFormData,
+  OhHealthExamQueryParams,
+  OperationRegulation,
+  OperationRegulationFormData,
+  OperationRegulationQueryParams,
+  PSSRChecklistItem,
+  PptGenerateRequest,
+  RectificationReplyRequest,
+  RegulationContentUpdateData,
+  RegulationRevision,
+  RegulationRevisionApiResponse,
+  RegulationRevisionFormData,
+  RegulationRevisionQueryParams,
+  RegulationStagesResponse,
+  RiskAssessmentItem,
+  SafetyCheck,
+  SafetyCheckFormData,
+  SafetyCheckQueryParams,
+  SafetyEnumsData,
+  SafetyKnowledgeArticle,
+  SafetyKnowledgeArticleFormData,
+  SafetyKnowledgeArticleQueryParams,
+  SafetyTraining,
+  SafetyTrainingFormData,
+  SafetyTrainingQueryParams,
+  ScheduledTask,
+  ScheduledTaskLog,
+  ScheduledTaskQueryParams,
+  SpecialOperationLedgerQueryParams,
+  SpecialOperationPermit,
+  SpecialOperationPermitFormData,
+  SpecialOperationPermitQueryParams,
+  SpecialOperationPersonnel,
+  SpecialOperationPersonnelFormData,
+  SpecialOperationPersonnelQueryParams,
+  SpecialOperationReport,
+  SpecialOperationReportFormData,
+  SpecialOperationReportQueryParams,
+  SubmitVerificationRequest,
+  TrainingCertificateQueryParams,
+  TrainingRecord,
+  TrainingRecordFormData,
+  VerifyLevelRequest,
+  VerifyMonitorRequest,
 } from '@/types/safety'
-
-// Response type aliases for safety module
-type HazardIdentificationApiResponse = components['schemas']['HazardIdentificationApiResponse']
-type RegulationRevisionApiResponse = components['schemas']['RegulationRevisionApiResponse']
-type HazardVerifyNotifyData = components['schemas']['HazardVerifyNotifyData']
-type HazardRectificationNotifyData = components['schemas']['HazardRectificationNotifyData']
-type RegulationContentUpdateData = components['schemas']['RegulationContentUpdateData']
-type HazardAiRunData = components['schemas']['HazardAiRunData']
-type HazardCategoryApiResponse = components['schemas']['HazardCategoryApiResponse']
-type DepartmentLeaderResponse = components['schemas']['DepartmentLeaderResponse']
-type DepartmentSafetyOfficerResponse = components['schemas']['DepartmentSafetyOfficerResponse']
-type VerifyMonitorRequest = components['schemas']['VerifyMonitorRequest']
-
-// ============ Schema-derived request/response types ============
-
-type Schemas = components['schemas']
-
-/** 列表/查询接口的 query 参数，直接取自生成的 paths 定义。 */
-type QueryOf<P extends keyof paths, M extends keyof paths[P]> =
-  NonNullable<paths[P][M]> extends { parameters: { query?: infer Q } } ? NonNullable<Q> : never
-
-type SafetyCheck = Schemas['SafetyCheckResponse']
-type SafetyCheckFormData = Omit<Schemas['SafetyCheckCreate'], 'check_type'> & { check_type: string }
-type SafetyCheckQueryParams = QueryOf<'/api/v1/safety/checks', 'get'>
-
-type Accident = Schemas['AccidentResponse']
-type AccidentFormData = Omit<Schemas['AccidentCreate'], 'accident_type' | 'accident_level'> & {
-  accident_type: string
-  accident_level: string
-}
-type AccidentQueryParams = QueryOf<'/api/v1/safety/accidents', 'get'>
-
-type Contractor = Schemas['ContractorResponse']
-type ContractorFormData = Omit<Schemas['ContractorCreate'], 'qualification_type' | 'qualification_level'> & {
-  qualification_type: string
-  qualification_level?: string
-}
-type ContractorQueryParams = QueryOf<'/api/v1/safety/contractors', 'get'>
-type ContractorWorkRecord = Schemas['ContractorWorkRecordResponse']
-type ContractorWorkRecordFormData = Schemas['ContractorWorkRecordCreate']
-
-type SafetyTrainingFormData = Omit<Schemas['SafetyTrainingCreate'], 'training_type' | 'training_mode'> & {
-  training_type: string
-  training_mode: string
-}
-type SafetyTrainingQueryParams = QueryOf<'/api/v1/safety/trainings', 'get'>
-type TrainingRecord = Schemas['TrainingRecordResponse']
-type TrainingRecordFormData = Omit<Schemas['TrainingRecordCreate'], 'training_id'> & {
-  training_id?: string
-}
-
-type OperationRegulation = Schemas['OperationRegulationResponse']
-type OperationRegulationFormData = Schemas['OperationRegulationCreate']
-type OperationRegulationQueryParams = QueryOf<'/api/v1/safety/regulations', 'get'>
-
-type RegulationRevision = Schemas['RegulationRevisionResponse']
-type RegulationRevisionFormData = Omit<Schemas['RegulationRevisionCreate'], 'revision_type'> & {
-  revision_type: string
-}
-type RegulationRevisionQueryParams = QueryOf<'/api/v1/safety/revisions', 'get'>
-
-type SpecialOperationPersonnel = Schemas['SpecialOperationPersonnelResponse']
-type SpecialOperationPersonnelFormData = Omit<
-  Schemas['SpecialOperationPersonnelCreate'],
-  'certificate_type'
-> & {
-  certificate_type: string
-}
-type SpecialOperationPersonnelQueryParams = QueryOf<'/api/v1/safety/special-operation-personnel', 'get'>
-
-type SpecialOperationPermit = Schemas['SpecialOperationPermitResponse']
-type SpecialOperationPermitFormData = Omit<
-  Schemas['SpecialOperationPermitCreate'],
-  'operation_type' | 'operation_level'
-> & {
-  operation_type: string
-  operation_level?: string
-}
-type SpecialOperationPermitQueryParams = QueryOf<'/api/v1/safety/special-operation-permits', 'get'>
-
-type SpecialOperationReport = Schemas['SpecialOperationReportResponse']
-type SpecialOperationReportFormData = Omit<
-  Schemas['SpecialOperationReportCreate'],
-  'operation_type' | 'operation_level'
-> & {
-  operation_type: string
-  operation_level: string
-}
-type SpecialOperationReportQueryParams = QueryOf<'/api/v1/safety/special-operation-reports', 'get'>
-type SpecialOperationLedgerQueryParams = QueryOf<'/api/v1/safety/special-operation-reports', 'get'>
-
-type DailyRiskReport = Schemas['DailyRiskReportResponse']
-type DailyRiskReportFormData = Schemas['DailyRiskReportCreate']
-type DailyRiskReportQueryParams = QueryOf<'/api/v1/safety/daily-risk-reports', 'get'>
-
-type EhsChangeFormData = Schemas['EhsChangeCreate']
-type EhsChangeQueryParams = QueryOf<'/api/v1/safety/ehs-changes', 'get'>
-
-type OhHazardMonitorFormData = Schemas['OhHazardMonitorCreate']
-type OhHazardMonitorQueryParams = QueryOf<'/api/v1/safety/oh-hazard-monitors', 'get'>
-
-type OhHealthExamFormData = Schemas['OhHealthExamCreate']
-type OhHealthExamQueryParams = QueryOf<'/api/v1/safety/oh-health-exams', 'get'>
-
-type SafetyKnowledgeArticle = Schemas['SafetyKnowledgeArticleResponse']
-type SafetyKnowledgeArticleFormData = Omit<Schemas['SafetyKnowledgeArticleCreate'], 'category'> & {
-  category: string
-}
-type SafetyKnowledgeArticleQueryParams = QueryOf<'/api/v1/safety/knowledge-articles', 'get'>
-
-type ScheduledTaskLog = Schemas['ScheduledTaskLogResponse']
-
-type HazardReportFormData = Partial<Schemas['HazardReportCreate']> & {
-  overall_status?: string
-  rectification_status?: string
-}
-type HazardReportQueryParams = QueryOf<'/api/v1/safety/hazards', 'get'>
-type HazardStats = Schemas['HazardStatsResponse']
-type RectificationReplyRequest = Schemas['RectificationReplyRequest']
-type ConfirmCheckRequest = Schemas['ConfirmCheckRequest']
-type VerifyLevelRequest = components['schemas']['VerifyLevelRequest']
-
-type HazardIdentification = Schemas['HazardIdentificationResponse']
-type HazardIdentificationBatchResponse = Schemas['HazardIdentificationBatchResponse']
-type HazardIdentificationStats = Schemas['HazardIdentificationStatsData']
-type HazardLedgerStats = Schemas['HazardIdentificationLedgerStatsData']
-type RegulationStagesResponse = Schemas['RegulationStagesResponse']
-
-type RiskAssessmentItem = Schemas['RiskAssessmentItem']
-type SubmitVerificationRequest = Schemas['SubmitVerificationRequest']
-type DetectionResultItem = Schemas['DetectionResultItem']
-type AbnormalityRecordItem = Schemas['AbnormalityRecordItem']
-type ExamResultItem = Schemas['ExamResultItem']
-type CardPreviewResponse = Schemas['CardPreviewResponse']
-type LedgerQueryParseData = Schemas['LedgerQueryParseData']
-type DataSourceOption = Schemas['DataSourceOption']
-type FeishuChat = Schemas['FeishuChatItem']
-type HazardRiskOption = Schemas['HazardRiskOption']
-
-type TrainingCertificateQueryParams = QueryOf<'/api/v1/safety/training-certificates', 'get'>
-type HazardLedgerStatsQueryParams = QueryOf<'/api/v1/safety/hazard-identifications/ledger-stats', 'get'>
-type HazardRiskOptionQueryParams = QueryOf<'/api/v1/safety/hazard-identifications/risk-options', 'get'>
-type AIWorkflowConfigQueryParams = QueryOf<'/api/v1/safety/ai-workflow-configs', 'get'>
-type ScheduledTaskQueryParams = QueryOf<'/api/v1/safety/scheduled-tasks', 'get'>
-
 // ============ SafetyCheck Actions ============
 
 export async function getChecks(params: SafetyCheckQueryParams = {}): Promise<ApiResponse<SafetyCheck[]>> {
@@ -725,9 +656,9 @@ export async function submitHazardIdentification(id: string) {
 export async function runHazardScript(
   id: string,
   scriptNumber: number,
-  aiOutput?: Schemas['HazardIdentificationRunScript']['ai_output']
+  aiOutput?: HazardIdentificationRunScript['ai_output']
 ) {
-  const body: Schemas['HazardIdentificationRunScript'] = { script_number: scriptNumber }
+  const body: HazardIdentificationRunScript = { script_number: scriptNumber }
   if (aiOutput) {
     body.ai_output = aiOutput
   }
@@ -771,16 +702,21 @@ export async function parseHazardExportQuery(naturalQuery: string) {
   return safetyApi.parseHazardExportQuery(naturalQuery, authHeaders) as Promise<HazardIdentificationApiResponse>
 }
 
-export async function exportHazardLedgerPdf(
-  params: import('@/types/safety').HazardLedgerExportRequest
-): Promise<ApiResponse<string>> {
-  const authHeaders = await getAuthHeaders()
-  return safetyApi.exportHazardLedgerPdf(params, authHeaders) as Promise<ApiResponse<string>>
+export async function submitHazardLedgerExportJobAction(params: HazardLedgerExportRequest) {
+  return safetyApi.submitHazardLedgerExportJob(params)
+}
+
+export async function fetchHazardExportJob(jobId: string) {
+  return safetyApi.getHazardLedgerExportJob(jobId)
+}
+
+export async function downloadHazardExportJobAction(jobId: string) {
+  return safetyApi.downloadHazardLedgerExportJob(jobId)
 }
 
 export async function getSafetyEnums() {
   const authHeaders = await getAuthHeaders()
-  return safetyApi.getSafetyEnums(authHeaders) as Promise<ApiResponse<Schemas['SafetyEnumsApiResponse']['data']>>
+  return safetyApi.getSafetyEnums(authHeaders) as Promise<ApiResponse<SafetyEnumsData>>
 }
 
 // ============ OperationRegulation Actions ============
@@ -846,11 +782,6 @@ export async function updateSopContent(regulationId: string, content: string, st
   const response = await safetyApi.updateSopContent(regulationId, { content, status }, authHeaders)
   revalidatePath('/safety/regulation')
   return response as ApiResponse<RegulationContentUpdateData>
-}
-
-export async function exportSopPdf(regulationId: string): Promise<ApiResponse<Blob>> {
-  const authHeaders = await getAuthHeaders()
-  return safetyApi.exportSopPdf(regulationId, authHeaders) as Promise<ApiResponse<Blob>>
 }
 
 export async function exportRegulationPdfBase64(regulationId: string): Promise<ApiResponse<string>> {
@@ -1099,20 +1030,6 @@ export async function archiveKnowledgeArticle(id: string): Promise<ApiResponse<S
 
 // ── AI 智能解析 ──
 
-export async function parseKnowledgeDocument(file: File) {
-  const formData = new FormData()
-  formData.append('file', file)
-  const authHeaders = await getAuthHeaders()
-  return safetyApi.parseKnowledgeDocument(formData, authHeaders) as Promise<ApiResponse<ParseDocumentResponse>>
-}
-
-export async function batchParseKnowledgeDocuments(files: File[]) {
-  const formData = new FormData()
-  files.forEach((file) => formData.append('files', file))
-  const authHeaders = await getAuthHeaders()
-  return safetyApi.batchParseKnowledgeDocuments(formData, authHeaders) as Promise<ApiResponse<ParseDocumentResponse[]>>
-}
-
 // ── 附件上传 ──
 
 export async function uploadKnowledgeAttachment(articleId: string, file: File): Promise<ApiResponse<SafetyKnowledgeArticle>> {
@@ -1120,85 +1037,36 @@ export async function uploadKnowledgeAttachment(articleId: string, file: File): 
   return safetyApi.uploadKnowledgeAttachment(articleId, file, authHeaders) as Promise<ApiResponse<SafetyKnowledgeArticle>>
 }
 
-// ── 重复检测 ──
-
-export async function checkDuplicateArticle(data: DuplicateCheckRequest): Promise<ApiResponse<DuplicateCheckResponse>> {
-  const authHeaders = await getAuthHeaders()
-  return safetyApi.checkDuplicateArticle(data, authHeaders) as Promise<unknown> as Promise<ApiResponse<DuplicateCheckResponse>>
-}
-
-// ── 版本管理 ──
-
-export async function getArticleVersions(id: string): Promise<ApiResponse<VersionChainItem[]>> {
-  const authHeaders = await getAuthHeaders()
-  return safetyApi.getArticleVersions(id, authHeaders) as Promise<ApiResponse<VersionChainItem[]>>
-}
-
-export async function createNewArticleVersion(id: string): Promise<ApiResponse<NewVersionResponse>> {
-  const authHeaders = await getAuthHeaders()
-  const response = await safetyApi.createNewArticleVersion(id, authHeaders)
-  revalidatePath('/safety/knowledge-base')
-  return response as unknown as ApiResponse<NewVersionResponse>
-}
-
-// ── 语义搜索 ──
-
-export async function semanticSearchArticles(q: string, page = 1, page_size = 20): Promise<ApiResponse<SemanticSearchResult[]>> {
-  const authHeaders = await getAuthHeaders()
-  return safetyApi.semanticSearchArticles({ q, page: String(page), page_size: String(page_size) }, authHeaders) as Promise<ApiResponse<SemanticSearchResult[]>>
-}
-
 // ── 知识卡片管理 ──
 
-export async function generateKnowledgeCard(articleId: string): Promise<ApiResponse<GenerateCardResponse>> {
+export async function generateKnowledgeCard(articleId: string) {
   const authHeaders = await getAuthHeaders()
   const response = await safetyApi.generateKnowledgeCard(articleId, authHeaders)
   revalidatePath('/safety/knowledge-base')
-  return response as unknown as ApiResponse<GenerateCardResponse>
-}
-
-export async function getAgentUsageStats(articleId: string): Promise<ApiResponse<AgentUsageStats>> {
-  const authHeaders = await getAuthHeaders()
-  return safetyApi.getAgentUsageStats(articleId, authHeaders) as Promise<unknown> as Promise<ApiResponse<AgentUsageStats>>
-}
-
-export async function batchGenerateKnowledgeCards(articleIds: string[]): Promise<ApiResponse<BatchGenerateCardsResponse>> {
-  const authHeaders = await getAuthHeaders()
-  const response = await safetyApi.batchGenerateKnowledgeCards(articleIds, authHeaders)
-  revalidatePath('/safety/knowledge-base')
-  return response as unknown as ApiResponse<BatchGenerateCardsResponse>
+  return response
 }
 
 // ── AI PPT 生成 ──
 
-export async function generatePpt(articleId: string, data: GeneratePptRequest): Promise<ApiResponse<GeneratePptResponse>> {
+export async function generatePpt(articleId: string, data: PptGenerateRequest) {
   const authHeaders = await getAuthHeaders()
   const response = await safetyApi.generatePpt(articleId, data, authHeaders)
   revalidatePath('/safety/knowledge-base')
-  return response as unknown as ApiResponse<GeneratePptResponse>
+  return response
 }
 
-export async function getPptHistory(articleId: string): Promise<ApiResponse<PptHistoryResponse>> {
+export async function getPptHistory(articleId: string) {
   const authHeaders = await getAuthHeaders()
-  return safetyApi.getPptHistory(articleId, authHeaders) as Promise<unknown> as Promise<ApiResponse<PptHistoryResponse>>
+  return safetyApi.getPptHistory(articleId, authHeaders)
 }
 
 // ── AI 摘要生成 ──
 
-export async function generateSummary(articleId: string): Promise<ApiResponse<GenerateSummaryResponse>> {
+export async function generateSummary(articleId: string) {
   const authHeaders = await getAuthHeaders()
   const response = await safetyApi.generateSummary(articleId, authHeaders)
   revalidatePath('/safety/knowledge-base')
-  return response as unknown as ApiResponse<GenerateSummaryResponse>
-}
-
-// ── Bitable 同步 ──
-
-export async function syncKnowledgeArticles(): Promise<ApiResponse<SyncKnowledgeResponse>> {
-  const authHeaders = await getAuthHeaders()
-  const response = await safetyApi.syncKnowledgeArticles(authHeaders)
-  revalidatePath('/safety/knowledge-base')
-  return response as unknown as ApiResponse<SyncKnowledgeResponse>
+  return response
 }
 
 // ── 批量导入 ──
@@ -1464,7 +1332,7 @@ export async function updateActionItem(id: string, index: number, status: string
   return response as ApiResponse<EhsChange>
 }
 
-export async function updatePSSRChecklist(id: string, data: Schemas['PSSRChecklistItem'][]): Promise<ApiResponse<EhsChange>> {
+export async function updatePSSRChecklist(id: string, data: PSSRChecklistItem[]): Promise<ApiResponse<EhsChange>> {
   const authHeaders = await getAuthHeaders()
   const response = await safetyApi.updatePSSRChecklist(id, data, authHeaders)
   revalidatePath('/safety/ehs-change')
@@ -1678,25 +1546,31 @@ export async function parseSpecialOpsExportQuery(query: string) {
   return safetyApi.parseSpecialOpsExportQuery(query, authHeaders) as Promise<ApiResponse<LedgerQueryParseData>>
 }
 
-export async function exportSpecialOpsLedger(filters: Schemas['LedgerExportRequest']): Promise<Blob> {
-  return safetyApi.exportSpecialOpsLedger(filters) as Promise<Blob>
+export async function submitSpecialOpsExportJob(filters: LedgerExportRequest) {
+  return safetyApi.submitSpecialOpsExportJob(filters)
 }
 
-// ============ AI Workflow Config Actions ============
+export async function fetchSpecialOpsExportJob(jobId: string) {
+  return safetyApi.getSpecialOpsExportJob(jobId)
+}
+
+export async function downloadSpecialOpsExportJobAction(jobId: string) {
+  return safetyApi.downloadSpecialOpsExportJob(jobId)
+}
 
 export async function getAIWorkflowConfigs(params: AIWorkflowConfigQueryParams = {}) {
   const authHeaders = await getAuthHeaders()
   return safetyApi.getAIWorkflowConfigs(params || {}, authHeaders) as Promise<ApiResponse<AIWorkflowConfig[]>>
 }
 
-export async function createAIWorkflowConfig(data: components['schemas']['AIWorkflowConfigCreate']) {
+export async function createAIWorkflowConfig(data: AIWorkflowConfigCreate) {
   const authHeaders = await getAuthHeaders()
   const response = await safetyApi.createAIWorkflowConfig(data, authHeaders)
   revalidatePath('/safety/ai-workflow-config')
   return response as unknown as ApiResponse<AIWorkflowConfig>
 }
 
-export async function updateAIWorkflowConfig(id: string, data: components['schemas']['AIWorkflowConfigUpdate']) {
+export async function updateAIWorkflowConfig(id: string, data: AIWorkflowConfigUpdate) {
   const authHeaders = await getAuthHeaders()
   const response = await safetyApi.updateAIWorkflowConfig(id, data, authHeaders)
   revalidatePath('/safety/ai-workflow-config')
@@ -1722,14 +1596,14 @@ export async function getScheduledTask(id: string) {
   return safetyApi.getScheduledTask(id, authHeaders) as Promise<ApiResponse<ScheduledTask>>
 }
 
-export async function createScheduledTask(data: components['schemas']['ScheduledTaskCreate']) {
+export async function createScheduledTask(data: ScheduledTaskCreate) {
   const authHeaders = await getAuthHeaders()
   const response = await safetyApi.createScheduledTask(data, authHeaders)
   revalidatePath('/safety/scheduled-tasks')
   return response as ApiResponse<ScheduledTask>
 }
 
-export async function updateScheduledTask(id: string, data: components['schemas']['ScheduledTaskUpdate']) {
+export async function updateScheduledTask(id: string, data: ScheduledTaskUpdate) {
   const authHeaders = await getAuthHeaders()
   const response = await safetyApi.updateScheduledTask(id, data, authHeaders)
   revalidatePath('/safety/scheduled-tasks')
@@ -1768,7 +1642,7 @@ export async function getFeishuChats() {
   return safetyApi.getFeishuChats(authHeaders) as Promise<ApiResponse<FeishuChat[]>>
 }
 
-export async function previewCard(data: components['schemas']['CardPreviewRequest']) {
+export async function previewCard(data: CardPreviewRequest) {
   const authHeaders = await getAuthHeaders()
   return safetyApi.previewCard(data, authHeaders) as Promise<ApiResponse<CardPreviewResponse>>
 }

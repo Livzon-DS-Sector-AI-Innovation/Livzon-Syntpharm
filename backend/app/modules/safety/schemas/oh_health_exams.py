@@ -6,6 +6,8 @@ from typing import Any
 
 from pydantic import BaseModel, Field
 
+from app.modules.safety.schemas.ehs_changes import AbnormalityRecordItem, ExamResultItem
+
 
 class OhHealthExamBase(BaseModel):
     """职业健康体检基础字段"""
@@ -22,8 +24,8 @@ class OhHealthExamBase(BaseModel):
     report_date: datetime | None = Field(None, description="报告日期")
     hazard_factors: list[Any] | None = Field(None, description="关联的危害因素列表")
     overall_conclusion: str | None = Field(None, description="综合体检结论")
-    exam_items: list[Any] | None = Field(None, description="体检项目结果")
-    abnormality_records: list[Any] | None = Field(None, description="异常处置记录")
+    exam_items: list[ExamResultItem] | None = Field(None, description="体检项目结果")
+    abnormality_records: list[AbnormalityRecordItem] | None = Field(None, description="异常处置记录")
     attachments: list[Any] | None = Field(None, description="附件列表")
     notes: str | None = Field(None, description="备注")
 
@@ -49,8 +51,8 @@ class OhHealthExamUpdate(BaseModel):
     report_date: datetime | None = Field(None, description="报告日期")
     hazard_factors: list[Any] | None = Field(None, description="关联的危害因素列表")
     overall_conclusion: str | None = Field(None, description="综合体检结论")
-    exam_items: list[Any] | None = Field(None, description="体检项目结果")
-    abnormality_records: list[Any] | None = Field(None, description="异常处置记录")
+    exam_items: list[ExamResultItem] | None = Field(None, description="体检项目结果")
+    abnormality_records: list[AbnormalityRecordItem] | None = Field(None, description="异常处置记录")
     attachments: list[Any] | None = Field(None, description="附件列表")
     notes: str | None = Field(None, description="备注")
 

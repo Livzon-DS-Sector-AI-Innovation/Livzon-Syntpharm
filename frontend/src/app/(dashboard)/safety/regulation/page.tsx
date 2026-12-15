@@ -2,6 +2,8 @@
 'use client'
 import { formatError } from '@/lib/errors'
 import { useAppError } from '@/components/common/AppErrorProvider'
+import { PersonSelect } from '@/components/common/PersonSelect'
+import { UserLabel } from '@/components/common/UserAvatar'
 
 import {
   useState } from 'react'
@@ -636,8 +638,8 @@ export default function RegulationPage() {
       title: '修订人',
       dataIndex: 'reviser_name',
       key: 'reviser_name',
-      width: 80,
-      render: (name: string) => name || '-',
+      width: 120,
+      render: (name: string | null | undefined) => (name ? <UserLabel name={name} /> : '-'),
     },
     {
       title: '时间',
@@ -1091,11 +1093,16 @@ export default function RegulationPage() {
               }))}
             />
           </Form.Item>
-          <Form.Item name="reviser" label="修订人ID">
-            <Input placeholder="请输入修订人ID" />
+          <Form.Item name="reviser" label="修订人" rules={[{ required: true, message: '请选择修订人' }]}>
+            <PersonSelect
+              placeholder="搜索姓名选择修订人"
+              onChange={(person) => {
+                revForm.setFieldsValue({ reviser_name: person?.name ?? '' })
+              }}
+            />
           </Form.Item>
-          <Form.Item name="reviser_name" label="修订人姓名">
-            <Input placeholder="请输入修订人姓名" />
+          <Form.Item name="reviser_name" hidden>
+            <Input />
           </Form.Item>
           <Form.Item name="revision_opinion" label="修订意见">
             <Input.TextArea rows={4} placeholder="描述修订意见，AI修订模式将基于此意见生成修订稿" />

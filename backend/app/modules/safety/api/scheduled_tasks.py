@@ -229,35 +229,3 @@ async def get_scheduled_task_logs(
         page_size=page_size,
         total=total,
     )
-
-
-# ── 安全模块飞书 WebSocket 管理 ──
-
-
-@scheduled_tasks_router.post(
-    "/feishu/ws/restart", response_model=ScheduledTaskApiResponse, summary="手动恢复飞书 WebSocket 连接"
-)
-async def restart_feishu_ws(current_user: RequiredUser) -> Any:
-    """WS 因重试次数耗尽（3 次）自动停止后，手动重新建立连接。
-
-    无需传参，调用即重置重试计数并创建新的 WS 任务。
-    返回当前已注册的事件类型列表。
-    """
-    from app.modules.safety.feishu.event_client import restart_ws
-
-    result = await restart_ws()
-    return build_response(data=result)
-
-
-@scheduled_tasks_router.get(
-    "/feishu/ws/status", response_model=ScheduledTaskApiResponse, summary="查询飞书 WebSocket 连接状态"
-)
-async def get_feishu_ws_status(current_user: RequiredUser) -> Any:
-    """查询安全模块飞书 WebSocket 当前状态。
-
-    返回是否已连接、已注册事件类型、最大重试次数。
-    """
-    from app.modules.safety.feishu.event_client import get_ws_status
-
-    result = await get_ws_status()
-    return build_response(data=result)

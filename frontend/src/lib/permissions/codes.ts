@@ -236,8 +236,6 @@ export const SAFETY_PERM = {
   workActivityHazardRead: 'safety:work-activity-hazard:read',
   knowledgeArticleManage: 'safety:knowledge-article:manage',
   knowledgeArticleRead: 'safety:knowledge-article:read',
-  knowledgeGraphManage: 'safety:knowledge-graph:manage',
-  knowledgeGraphRead: 'safety:knowledge-graph:read',
   ohHazardMonitorManage: 'safety:oh-hazard-monitor:manage',
   ohHazardMonitorRead: 'safety:oh-hazard-monitor:read',
   ohHealthExamManage: 'safety:oh-health-exam:manage',
