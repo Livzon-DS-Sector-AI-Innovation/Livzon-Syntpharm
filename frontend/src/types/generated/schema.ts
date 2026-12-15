@@ -18635,6 +18635,262 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/production/stock-snapshots": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** 结账库存快照列表 */
+        get: operations["list_stock_snapshots_api_v1_production_stock_snapshots_get"];
+        put?: never;
+        /** 新增结账库存快照（手工） */
+        post: operations["create_stock_snapshot_api_v1_production_stock_snapshots_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/production/stock-snapshots/{snapshot_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** 修改结账库存快照 */
+        put: operations["update_stock_snapshot_api_v1_production_stock_snapshots__snapshot_id__put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/production/sales-gaps": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** 销售缺口清单 */
+        get: operations["list_sales_gaps_api_v1_production_sales_gaps_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/production/sales-gaps/{gap_id}/push": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** 推送销售缺口到生产侧 */
+        post: operations["push_sales_gap_api_v1_production_sales_gaps__gap_id__push_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/production/sales-imports/templates/{template_kind}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** 下载销售导入模板 */
+        get: operations["download_sales_import_template_api_v1_production_sales_imports_templates__template_kind__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/production/sales-imports/shipments/preview": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** 预览发货单导入 */
+        post: operations["preview_shipments_import_api_v1_production_sales_imports_shipments_preview_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/production/sales-imports/shipments/import": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** 导入发货单 */
+        post: operations["import_shipments_api_v1_production_sales_imports_shipments_import_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/production/sales-imports/invoices/preview": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** 预览开票记录导入 */
+        post: operations["preview_invoices_import_api_v1_production_sales_imports_invoices_preview_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/production/sales-imports/invoices/import": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** 导入开票记录 */
+        post: operations["import_invoices_api_v1_production_sales_imports_invoices_import_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/production/sales-imports/stock-snapshots/preview": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** 预览结账库存快照导入 */
+        post: operations["preview_stock_snapshots_import_api_v1_production_sales_imports_stock_snapshots_preview_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/production/sales-imports/stock-snapshots/import": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** 导入结账库存快照 */
+        post: operations["import_stock_snapshots_api_v1_production_sales_imports_stock_snapshots_import_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/production/sales-imports/{batch_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** 撤销导入批次（按 import_batch_id 软删除） */
+        delete: operations["undo_sales_import_api_v1_production_sales_imports__batch_id__delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/production/analytics/plan-accuracy": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** 计划准确率分析 */
+        get: operations["get_plan_accuracy_api_v1_production_analytics_plan_accuracy_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/production/analytics/customer-structure": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** 客户与业务员结构分析 */
+        get: operations["get_customer_structure_api_v1_production_analytics_customer_structure_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/production/analytics/capacity-utilization": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** 产能利用率分析 */
+        get: operations["get_capacity_utilization_api_v1_production_analytics_capacity_utilization_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/production/products": {
         parameters: {
             query?: never;
@@ -24972,8 +25228,23 @@ export interface components {
             /** File */
             file: string;
         };
+        /** Body_import_invoices_api_v1_production_sales_imports_invoices_import_post */
+        Body_import_invoices_api_v1_production_sales_imports_invoices_import_post: {
+            /** File */
+            file: string;
+        };
         /** Body_import_product_outputs_api_v1_production_product_output_import_post */
         Body_import_product_outputs_api_v1_production_product_output_import_post: {
+            /** File */
+            file: string;
+        };
+        /** Body_import_shipments_api_v1_production_sales_imports_shipments_import_post */
+        Body_import_shipments_api_v1_production_sales_imports_shipments_import_post: {
+            /** File */
+            file: string;
+        };
+        /** Body_import_stock_snapshots_api_v1_production_sales_imports_stock_snapshots_import_post */
+        Body_import_stock_snapshots_api_v1_production_sales_imports_stock_snapshots_import_post: {
             /** File */
             file: string;
         };
@@ -25319,6 +25590,11 @@ export interface components {
              */
             force_override: boolean;
         };
+        /** Body_preview_invoices_import_api_v1_production_sales_imports_invoices_preview_post */
+        Body_preview_invoices_import_api_v1_production_sales_imports_invoices_preview_post: {
+            /** File */
+            file: string;
+        };
         /** Body_preview_resume_parse_api_v1_hr_candidates_parse_preview_post */
         Body_preview_resume_parse_api_v1_hr_candidates_parse_preview_post: {
             /**
@@ -25332,12 +25608,22 @@ export interface components {
              */
             position: string;
         };
+        /** Body_preview_shipments_import_api_v1_production_sales_imports_shipments_preview_post */
+        Body_preview_shipments_import_api_v1_production_sales_imports_shipments_preview_post: {
+            /** File */
+            file: string;
+        };
         /** Body_preview_source_replace_api_v1_agent_ppt_videos__project_id__source_post */
         Body_preview_source_replace_api_v1_agent_ppt_videos__project_id__source_post: {
             /**
              * File
              * @description 新的 PPT 文件（.ppt / .pptx）
              */
+            file: string;
+        };
+        /** Body_preview_stock_snapshots_import_api_v1_production_sales_imports_stock_snapshots_preview_post */
+        Body_preview_stock_snapshots_import_api_v1_production_sales_imports_stock_snapshots_preview_post: {
+            /** File */
             file: string;
         };
         /** Body_recognize_invoice_api_v1_procurement_invoices_recognize_post */
@@ -26164,6 +26450,35 @@ export interface components {
          * @enum {string}
          */
         CapaWorkflowStatus: "draft" | "part_a" | "part_b" | "part_c" | "pending_dept_head_confirm" | "pending_qa_review" | "pending_q_head_approval" | "executing" | "pending_evaluation" | "submitted" | "under_execution" | "evaluation" | "closed" | "returned" | "cancelled";
+        /** CapacityUtilizationResponse */
+        CapacityUtilizationResponse: {
+            /** Plan Month */
+            plan_month?: string | null;
+            /** Rows */
+            rows: components["schemas"]["CapacityUtilizationRow"][];
+        };
+        /** CapacityUtilizationRow */
+        CapacityUtilizationRow: {
+            /**
+             * Product Id
+             * Format: uuid
+             */
+            product_id: string;
+            /** Product Code */
+            product_code: string;
+            /** Product Name */
+            product_name: string;
+            /** Closing Stock Kg */
+            closing_stock_kg: string;
+            /** Capacity Qty Kg */
+            capacity_qty_kg: string;
+            /** Sales Qty Kg */
+            sales_qty_kg: string;
+            /** Gap Qty Kg */
+            gap_qty_kg: string;
+            /** Utilization Rate */
+            utilization_rate?: string | null;
+        };
         /**
          * CardPreviewRequest
          * @description 卡片预览请求
@@ -29145,12 +29460,48 @@ export interface components {
             /** Remark */
             remark?: string | null;
         };
+        /** CustomerStructureResponse */
+        CustomerStructureResponse: {
+            /** Plan Month */
+            plan_month?: string | null;
+            /** Total Qty Kg */
+            total_qty_kg: string;
+            /** By Customer Type */
+            by_customer_type: components["schemas"]["CustomerTypeStructureRow"][];
+            /** By Customer */
+            by_customer: components["schemas"]["CustomerStructureRow"][];
+            /** By Salesperson */
+            by_salesperson: components["schemas"]["SalespersonStructureRow"][];
+        };
+        /** CustomerStructureRow */
+        CustomerStructureRow: {
+            /**
+             * Customer Id
+             * Format: uuid
+             */
+            customer_id: string;
+            /** Customer Name */
+            customer_name: string;
+            /** Qty Kg */
+            qty_kg: string;
+            /** Ratio */
+            ratio?: string | null;
+        };
         /**
          * CustomerType
          * @description 客户类型：外部 / 内供 / 关联方 / 自用。
          * @enum {string}
          */
         CustomerType: "external" | "internal_supply" | "related_party" | "self_use";
+        /** CustomerTypeStructureRow */
+        CustomerTypeStructureRow: {
+            /** Customer Type */
+            customer_type: string;
+            /** Qty Kg */
+            qty_kg: string;
+            /** Ratio */
+            ratio?: string | null;
+        };
         /**
          * DailyRiskReportApiResponse
          * @description Single daily risk report response wrapper
@@ -29787,6 +30138,21 @@ export interface components {
             data?: components["schemas"]["app__modules__hr__schemas__CandidateResponse"] | null;
             meta?: components["schemas"]["PaginationMeta"] | null;
         };
+        /** DataResponse[CapacityUtilizationResponse] */
+        DataResponse_CapacityUtilizationResponse_: {
+            /**
+             * Code
+             * @default 200
+             */
+            code: number;
+            /**
+             * Message
+             * @default success
+             */
+            message: string;
+            data?: components["schemas"]["CapacityUtilizationResponse"] | null;
+            meta?: components["schemas"]["PaginationMeta"] | null;
+        };
         /** DataResponse[CertificateResponse] */
         DataResponse_CertificateResponse_: {
             /**
@@ -29905,6 +30271,21 @@ export interface components {
              */
             message: string;
             data?: components["schemas"]["CustomerCatalogResponse"] | null;
+            meta?: components["schemas"]["PaginationMeta"] | null;
+        };
+        /** DataResponse[CustomerStructureResponse] */
+        DataResponse_CustomerStructureResponse_: {
+            /**
+             * Code
+             * @default 200
+             */
+            code: number;
+            /**
+             * Message
+             * @default success
+             */
+            message: string;
+            data?: components["schemas"]["CustomerStructureResponse"] | null;
             meta?: components["schemas"]["PaginationMeta"] | null;
         };
         /** DataResponse[DashboardSummaryResponse] */
@@ -30265,6 +30646,21 @@ export interface components {
              */
             message: string;
             data?: components["schemas"]["IdOnlyResult"] | null;
+            meta?: components["schemas"]["PaginationMeta"] | null;
+        };
+        /** DataResponse[InvoiceImportPreviewResponse] */
+        DataResponse_InvoiceImportPreviewResponse_: {
+            /**
+             * Code
+             * @default 200
+             */
+            code: number;
+            /**
+             * Message
+             * @default success
+             */
+            message: string;
+            data?: components["schemas"]["InvoiceImportPreviewResponse"] | null;
             meta?: components["schemas"]["PaginationMeta"] | null;
         };
         /** DataResponse[JobAccepted] */
@@ -30641,6 +31037,21 @@ export interface components {
              */
             message: string;
             data?: components["schemas"]["PilotWorkflowStepResponse"] | null;
+            meta?: components["schemas"]["PaginationMeta"] | null;
+        };
+        /** DataResponse[PlanAccuracyResponse] */
+        DataResponse_PlanAccuracyResponse_: {
+            /**
+             * Code
+             * @default 200
+             */
+            code: number;
+            /**
+             * Message
+             * @default success
+             */
+            message: string;
+            data?: components["schemas"]["PlanAccuracyResponse"] | null;
             meta?: components["schemas"]["PaginationMeta"] | null;
         };
         /** DataResponse[PlanAchievementResponse] */
@@ -31198,6 +31609,51 @@ export interface components {
             data?: components["schemas"]["RouteUpdateResult"] | null;
             meta?: components["schemas"]["PaginationMeta"] | null;
         };
+        /** DataResponse[SalesGapItemResponse] */
+        DataResponse_SalesGapItemResponse_: {
+            /**
+             * Code
+             * @default 200
+             */
+            code: number;
+            /**
+             * Message
+             * @default success
+             */
+            message: string;
+            data?: components["schemas"]["SalesGapItemResponse"] | null;
+            meta?: components["schemas"]["PaginationMeta"] | null;
+        };
+        /** DataResponse[SalesImportResultResponse] */
+        DataResponse_SalesImportResultResponse_: {
+            /**
+             * Code
+             * @default 200
+             */
+            code: number;
+            /**
+             * Message
+             * @default success
+             */
+            message: string;
+            data?: components["schemas"]["SalesImportResultResponse"] | null;
+            meta?: components["schemas"]["PaginationMeta"] | null;
+        };
+        /** DataResponse[SalesImportUndoResponse] */
+        DataResponse_SalesImportUndoResponse_: {
+            /**
+             * Code
+             * @default 200
+             */
+            code: number;
+            /**
+             * Message
+             * @default success
+             */
+            message: string;
+            data?: components["schemas"]["SalesImportUndoResponse"] | null;
+            meta?: components["schemas"]["PaginationMeta"] | null;
+        };
         /** DataResponse[SalesLineResponse] */
         DataResponse_SalesLineResponse_: {
             /**
@@ -31331,6 +31787,21 @@ export interface components {
              */
             message: string;
             data?: components["schemas"]["ScriptRewriteResult"] | null;
+            meta?: components["schemas"]["PaginationMeta"] | null;
+        };
+        /** DataResponse[ShipmentImportPreviewResponse] */
+        DataResponse_ShipmentImportPreviewResponse_: {
+            /**
+             * Code
+             * @default 200
+             */
+            code: number;
+            /**
+             * Message
+             * @default success
+             */
+            message: string;
+            data?: components["schemas"]["ShipmentImportPreviewResponse"] | null;
             meta?: components["schemas"]["PaginationMeta"] | null;
         };
         /** DataResponse[SingleCheckResponse] */
@@ -31511,6 +31982,36 @@ export interface components {
              */
             message: string;
             data?: components["schemas"]["StepSummaryResponse"] | null;
+            meta?: components["schemas"]["PaginationMeta"] | null;
+        };
+        /** DataResponse[StockSnapshotImportPreviewResponse] */
+        DataResponse_StockSnapshotImportPreviewResponse_: {
+            /**
+             * Code
+             * @default 200
+             */
+            code: number;
+            /**
+             * Message
+             * @default success
+             */
+            message: string;
+            data?: components["schemas"]["StockSnapshotImportPreviewResponse"] | null;
+            meta?: components["schemas"]["PaginationMeta"] | null;
+        };
+        /** DataResponse[StockSnapshotResponse] */
+        DataResponse_StockSnapshotResponse_: {
+            /**
+             * Code
+             * @default 200
+             */
+            code: number;
+            /**
+             * Message
+             * @default success
+             */
+            message: string;
+            data?: components["schemas"]["StockSnapshotResponse"] | null;
             meta?: components["schemas"]["PaginationMeta"] | null;
         };
         /** DataResponse[SyncStatusResponse] */
@@ -32716,6 +33217,22 @@ export interface components {
             data?: components["schemas"]["SalesDeliveryChangeResponse"][] | null;
             meta?: components["schemas"]["PaginationMeta"] | null;
         };
+        /** DataResponse[list[SalesGapItemResponse]] */
+        DataResponse_list_SalesGapItemResponse__: {
+            /**
+             * Code
+             * @default 200
+             */
+            code: number;
+            /**
+             * Message
+             * @default success
+             */
+            message: string;
+            /** Data */
+            data?: components["schemas"]["SalesGapItemResponse"][] | null;
+            meta?: components["schemas"]["PaginationMeta"] | null;
+        };
         /** DataResponse[list[SalesLineResponse]] */
         DataResponse_list_SalesLineResponse__: {
             /**
@@ -32810,6 +33327,22 @@ export interface components {
             message: string;
             /** Data */
             data?: components["schemas"]["StepBatchSizeResponse"][] | null;
+            meta?: components["schemas"]["PaginationMeta"] | null;
+        };
+        /** DataResponse[list[StockSnapshotResponse]] */
+        DataResponse_list_StockSnapshotResponse__: {
+            /**
+             * Code
+             * @default 200
+             */
+            code: number;
+            /**
+             * Message
+             * @default success
+             */
+            message: string;
+            /** Data */
+            data?: components["schemas"]["StockSnapshotResponse"][] | null;
             meta?: components["schemas"]["PaginationMeta"] | null;
         };
         /** DataResponse[list[TrainingLedgerPageResponse]] */
@@ -40028,6 +40561,26 @@ export interface components {
              */
             override_reason?: string | null;
         };
+        /** GapAffectedCustomer */
+        GapAffectedCustomer: {
+            /**
+             * Customer Id
+             * Format: uuid
+             */
+            customer_id: string;
+            /** Customer Name */
+            customer_name: string;
+            /** Planned Qty Kg */
+            planned_qty_kg: string;
+            /** External Qty Kg */
+            external_qty_kg: string;
+        };
+        /**
+         * GapStatus
+         * @description 缺口清单状态：open / pushed / resolved（resolved 仅自动写入）。
+         * @enum {string}
+         */
+        GapStatus: "open" | "pushed" | "resolved";
         /**
          * GlobalAiSettingsRequest
          * @description 全局默认模型与全局提示词指南（需模块配置管理权限）。
@@ -43677,6 +44230,17 @@ export interface components {
             /** Error */
             error: string;
         };
+        /** ImportErrorRow */
+        ImportErrorRow: {
+            /** Row Num */
+            row_num: number;
+            /** Message */
+            message: string;
+            /** Raw Fields */
+            raw_fields?: {
+                [key: string]: unknown;
+            } | null;
+        };
         /** ImportV4BatchApiResponse */
         ImportV4BatchApiResponse: {
             /**
@@ -45399,6 +45963,48 @@ export interface components {
              * @description 管理员代审原因：超级管理员替代调查人提交时必填（不少于 4 个字），将记入审计日志
              */
             override_reason?: string | null;
+        };
+        /** InvoiceImportPreviewResponse */
+        InvoiceImportPreviewResponse: {
+            /**
+             * Import Type
+             * @default invoices
+             */
+            import_type: string;
+            /** Total Count */
+            total_count: number;
+            /** Valid Count */
+            valid_count: number;
+            /** Error Count */
+            error_count: number;
+            /** Records */
+            records: components["schemas"]["InvoiceImportRow"][];
+            /** Errors */
+            errors: components["schemas"]["ImportErrorRow"][];
+        };
+        /** InvoiceImportRow */
+        InvoiceImportRow: {
+            /** Row Num */
+            row_num: number;
+            /** Invoice No */
+            invoice_no: string;
+            /** Customer Name */
+            customer_name: string;
+            /** Product Name */
+            product_name: string;
+            /** Standard */
+            standard: string;
+            /** Quantity */
+            quantity: string;
+            /** Unit */
+            unit: string;
+            /** Invoiced Qty Kg */
+            invoiced_qty_kg: string;
+            /**
+             * Invoice Date
+             * Format: date
+             */
+            invoice_date: string;
         };
         /** InvoiceLineItem */
         InvoiceLineItem: {
@@ -51119,6 +51725,33 @@ export interface components {
              */
             updated_at: string;
         };
+        /** PlanAccuracyResponse */
+        PlanAccuracyResponse: {
+            /** Plan Month */
+            plan_month?: string | null;
+            /** Rows */
+            rows: components["schemas"]["PlanAccuracyRow"][];
+        };
+        /** PlanAccuracyRow */
+        PlanAccuracyRow: {
+            /**
+             * Product Id
+             * Format: uuid
+             */
+            product_id: string;
+            /** Product Code */
+            product_code: string;
+            /** Product Name */
+            product_name: string;
+            /** Standard */
+            standard: string;
+            /** Planned Qty Kg */
+            planned_qty_kg: string;
+            /** Actual Qty Kg */
+            actual_qty_kg: string;
+            /** Achievement Rate */
+            achievement_rate?: string | null;
+        };
         /** PlanAchievementResponse */
         PlanAchievementResponse: {
             /**
@@ -52022,6 +52655,36 @@ export interface components {
              * @default false
              */
             requires_note: boolean;
+            /**
+             * Product Id
+             * @description 相关产品（销售下限校验）
+             */
+            product_id?: string | null;
+            /**
+             * Sales Demand Kg
+             * @description 销售需求 KG
+             */
+            sales_demand_kg?: string | null;
+            /**
+             * Planned Qty Kg
+             * @description 成品计划量 KG
+             */
+            planned_qty_kg?: string | null;
+            /**
+             * Gap Qty Kg
+             * @description 缺口 KG
+             */
+            gap_qty_kg?: string | null;
+            /**
+             * Approval Level
+             * @description 审批档位 workshop_director / dept_head / joint_sign
+             */
+            approval_level?: string | null;
+            /**
+             * Required Approver
+             * @description 所需审批角色
+             */
+            required_approver?: string | null;
         };
         /** PlanValidationResponse */
         PlanValidationResponse: {
@@ -60536,6 +61199,71 @@ export interface components {
              */
             batch_ref?: string | null;
         };
+        /** SalesGapItemResponse */
+        SalesGapItemResponse: {
+            /** Created At */
+            created_at?: string | null;
+            /** Updated At */
+            updated_at?: string | null;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /**
+             * Sales Plan Id
+             * Format: uuid
+             */
+            sales_plan_id: string;
+            /** Plan No */
+            plan_no: string;
+            /** Plan Month */
+            plan_month: string;
+            /**
+             * Product Id
+             * Format: uuid
+             */
+            product_id: string;
+            /** Product Code */
+            product_code: string;
+            /** Product Name */
+            product_name: string;
+            /** Standard */
+            standard: string;
+            /** Gap Qty Kg */
+            gap_qty_kg: string;
+            /** Affected Customers */
+            affected_customers?: components["schemas"]["GapAffectedCustomer"][];
+            status: components["schemas"]["GapStatus"];
+            /** Pushed At */
+            pushed_at?: string | null;
+            /** Resolved At */
+            resolved_at?: string | null;
+        };
+        /** SalesImportResultResponse */
+        SalesImportResultResponse: {
+            /** Import Type */
+            import_type: string;
+            /** Import Batch Id */
+            import_batch_id: string;
+            /** Imported */
+            imported: number;
+            /** Total Count */
+            total_count: number;
+        };
+        /** SalesImportUndoResponse */
+        SalesImportUndoResponse: {
+            /** Batch Id */
+            batch_id: string;
+            /** Deleted */
+            deleted: number;
+            /** Shipment Deleted */
+            shipment_deleted: number;
+            /** Invoice Deleted */
+            invoice_deleted: number;
+            /** Snapshot Deleted */
+            snapshot_deleted: number;
+        };
         /** SalesLineCreate */
         SalesLineCreate: {
             /**
@@ -60795,16 +61523,6 @@ export interface components {
             /** @description 空白行状态（必填） */
             blank_status: components["schemas"]["BlankStatus"];
             /**
-             * Closing Stock Kg
-             * @description 上月末结账库存 KG
-             */
-            closing_stock_kg?: number | string | null;
-            /**
-             * Capacity Qty Kg
-             * @description 本月产能 KG
-             */
-            capacity_qty_kg?: number | string | null;
-            /**
              * Last Month Inbound Kg
              * @description 上月实际入库产能 KG
              */
@@ -60910,10 +61628,28 @@ export interface components {
              * @default false
              */
             backfill_suspected: boolean;
+            /**
+             * Delivered Qty Kg
+             * @description 本月已发数量 KG（发货导入汇总）
+             * @default 0.00
+             */
+            delivered_qty_kg: string;
+            /**
+             * Invoiced Qty Kg
+             * @description 本月已开票数量 KG（开票导入汇总）
+             * @default 0.00
+             */
+            invoiced_qty_kg: string;
+            /**
+             * Shipped Not Invoiced Kg
+             * @description 已发货未开票 KG（已发-已开票）
+             * @default 0.00
+             */
+            shipped_not_invoiced_kg: string;
         };
         /**
          * SalesSummaryUpdate
-         * @description 手工列可改；自动列（内供关联方 / 对外 / 可供 / 缺口）禁止入参。
+         * @description 手工列可改；自动列（内供关联方 / 对外 / 可供 / 缺口 / 结账库存 / 产能）禁止入参。
          */
         SalesSummaryUpdate: {
             /**
@@ -60931,16 +61667,6 @@ export interface components {
              * @description 待定 KG
              */
             pending_qty_kg?: number | string | null;
-            /**
-             * Closing Stock Kg
-             * @description 上月末结账库存 KG
-             */
-            closing_stock_kg?: number | string | null;
-            /**
-             * Capacity Qty Kg
-             * @description 本月产能 KG
-             */
-            capacity_qty_kg?: number | string | null;
             /**
              * Last Month Inbound Kg
              * @description 上月实际入库产能 KG
@@ -61021,6 +61747,20 @@ export interface components {
             is_active: boolean;
             /** Remark */
             remark?: string | null;
+        };
+        /** SalespersonStructureRow */
+        SalespersonStructureRow: {
+            /**
+             * Salesperson Id
+             * Format: uuid
+             */
+            salesperson_id: string;
+            /** Salesperson Name */
+            salesperson_name: string;
+            /** Qty Kg */
+            qty_kg: string;
+            /** Ratio */
+            ratio?: string | null;
         };
         /** SalespersonUpsert */
         SalespersonUpsert: {
@@ -62312,6 +63052,50 @@ export interface components {
              * @description 备注
              */
             remarks?: string | null;
+        };
+        /** ShipmentImportPreviewResponse */
+        ShipmentImportPreviewResponse: {
+            /**
+             * Import Type
+             * @default shipments
+             */
+            import_type: string;
+            /** Total Count */
+            total_count: number;
+            /** Valid Count */
+            valid_count: number;
+            /** Error Count */
+            error_count: number;
+            /** Records */
+            records: components["schemas"]["ShipmentImportRow"][];
+            /** Errors */
+            errors: components["schemas"]["ImportErrorRow"][];
+        };
+        /** ShipmentImportRow */
+        ShipmentImportRow: {
+            /** Row Num */
+            row_num: number;
+            /** Shipment No */
+            shipment_no: string;
+            /** Customer Name */
+            customer_name: string;
+            /** Product Name */
+            product_name: string;
+            /** Standard */
+            standard: string;
+            /** Quantity */
+            quantity: string;
+            /** Unit */
+            unit: string;
+            /** Shipped Qty Kg */
+            shipped_qty_kg: string;
+            /**
+             * Shipped Date
+             * Format: date
+             */
+            shipped_date: string;
+            /** Batch No */
+            batch_no?: string | null;
         };
         /**
          * ShortageReason
@@ -65526,6 +66310,118 @@ export interface components {
              * @description 库位
              */
             warehouse_location?: string | null;
+            /**
+             * Remark
+             * @description 备注
+             */
+            remark?: string | null;
+        };
+        /** StockSnapshotCreate */
+        StockSnapshotCreate: {
+            /**
+             * Plan Month
+             * @description 计划月份 YYYY-MM
+             */
+            plan_month: string;
+            /**
+             * Product Id
+             * Format: uuid
+             * @description 产品档案
+             */
+            product_id: string;
+            /**
+             * Standard
+             * @description 标准（缺省取产品档案标准）
+             */
+            standard?: string | null;
+            /**
+             * Closing Stock Kg
+             * @description 上月末结账库存 KG
+             */
+            closing_stock_kg: number | string;
+            /**
+             * Remark
+             * @description 备注
+             */
+            remark?: string | null;
+        };
+        /** StockSnapshotImportPreviewResponse */
+        StockSnapshotImportPreviewResponse: {
+            /**
+             * Import Type
+             * @default stock-snapshots
+             */
+            import_type: string;
+            /** Total Count */
+            total_count: number;
+            /** Valid Count */
+            valid_count: number;
+            /** Error Count */
+            error_count: number;
+            /** Records */
+            records: components["schemas"]["StockSnapshotImportRow"][];
+            /** Errors */
+            errors: components["schemas"]["ImportErrorRow"][];
+        };
+        /** StockSnapshotImportRow */
+        StockSnapshotImportRow: {
+            /** Row Num */
+            row_num: number;
+            /** Plan Month */
+            plan_month: string;
+            /** Product Name */
+            product_name: string;
+            /** Standard */
+            standard: string;
+            /** Quantity */
+            quantity: string;
+            /** Unit */
+            unit: string;
+            /** Closing Stock Kg */
+            closing_stock_kg: string;
+            /** Remark */
+            remark?: string | null;
+        };
+        /** StockSnapshotResponse */
+        StockSnapshotResponse: {
+            /** Created At */
+            created_at?: string | null;
+            /** Updated At */
+            updated_at?: string | null;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Plan Month */
+            plan_month: string;
+            /**
+             * Product Id
+             * Format: uuid
+             */
+            product_id: string;
+            /** Product Code */
+            product_code: string;
+            /** Product Name */
+            product_name: string;
+            /** Standard */
+            standard: string;
+            /** Closing Stock Kg */
+            closing_stock_kg: string;
+            /** Source */
+            source: string;
+            /** Import Batch Id */
+            import_batch_id?: string | null;
+            /** Remark */
+            remark?: string | null;
+        };
+        /** StockSnapshotUpdate */
+        StockSnapshotUpdate: {
+            /**
+             * Closing Stock Kg
+             * @description 上月末结账库存 KG
+             */
+            closing_stock_kg?: number | string | null;
             /**
              * Remark
              * @description 备注
@@ -117128,6 +118024,557 @@ export interface operations {
                 };
                 content: {
                     "application/json; charset=utf-8": components["schemas"]["DataResponse_list_OverdueDeliveryItem__"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_stock_snapshots_api_v1_production_stock_snapshots_get: {
+        parameters: {
+            query?: {
+                plan_month?: string | null;
+                product_id?: string | null;
+                page?: number;
+                page_size?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: {
+                auth_token?: string | null;
+            };
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json; charset=utf-8": components["schemas"]["DataResponse_list_StockSnapshotResponse__"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    create_stock_snapshot_api_v1_production_stock_snapshots_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: {
+                auth_token?: string | null;
+            };
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["StockSnapshotCreate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json; charset=utf-8": components["schemas"]["DataResponse_StockSnapshotResponse_"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    update_stock_snapshot_api_v1_production_stock_snapshots__snapshot_id__put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                snapshot_id: string;
+            };
+            cookie?: {
+                auth_token?: string | null;
+            };
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["StockSnapshotUpdate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json; charset=utf-8": components["schemas"]["DataResponse_StockSnapshotResponse_"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_sales_gaps_api_v1_production_sales_gaps_get: {
+        parameters: {
+            query?: {
+                plan_id?: string | null;
+                plan_month?: string | null;
+                status?: string | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: {
+                auth_token?: string | null;
+            };
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json; charset=utf-8": components["schemas"]["DataResponse_list_SalesGapItemResponse__"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    push_sales_gap_api_v1_production_sales_gaps__gap_id__push_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                gap_id: string;
+            };
+            cookie?: {
+                auth_token?: string | null;
+            };
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json; charset=utf-8": components["schemas"]["DataResponse_SalesGapItemResponse_"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    download_sales_import_template_api_v1_production_sales_imports_templates__template_kind__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                template_kind: string;
+            };
+            cookie?: {
+                auth_token?: string | null;
+            };
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json; charset=utf-8": unknown;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    preview_shipments_import_api_v1_production_sales_imports_shipments_preview_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: {
+                auth_token?: string | null;
+            };
+        };
+        requestBody: {
+            content: {
+                "multipart/form-data": components["schemas"]["Body_preview_shipments_import_api_v1_production_sales_imports_shipments_preview_post"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json; charset=utf-8": components["schemas"]["DataResponse_ShipmentImportPreviewResponse_"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    import_shipments_api_v1_production_sales_imports_shipments_import_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: {
+                auth_token?: string | null;
+            };
+        };
+        requestBody: {
+            content: {
+                "multipart/form-data": components["schemas"]["Body_import_shipments_api_v1_production_sales_imports_shipments_import_post"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json; charset=utf-8": components["schemas"]["DataResponse_SalesImportResultResponse_"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    preview_invoices_import_api_v1_production_sales_imports_invoices_preview_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: {
+                auth_token?: string | null;
+            };
+        };
+        requestBody: {
+            content: {
+                "multipart/form-data": components["schemas"]["Body_preview_invoices_import_api_v1_production_sales_imports_invoices_preview_post"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json; charset=utf-8": components["schemas"]["DataResponse_InvoiceImportPreviewResponse_"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    import_invoices_api_v1_production_sales_imports_invoices_import_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: {
+                auth_token?: string | null;
+            };
+        };
+        requestBody: {
+            content: {
+                "multipart/form-data": components["schemas"]["Body_import_invoices_api_v1_production_sales_imports_invoices_import_post"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json; charset=utf-8": components["schemas"]["DataResponse_SalesImportResultResponse_"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    preview_stock_snapshots_import_api_v1_production_sales_imports_stock_snapshots_preview_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: {
+                auth_token?: string | null;
+            };
+        };
+        requestBody: {
+            content: {
+                "multipart/form-data": components["schemas"]["Body_preview_stock_snapshots_import_api_v1_production_sales_imports_stock_snapshots_preview_post"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json; charset=utf-8": components["schemas"]["DataResponse_StockSnapshotImportPreviewResponse_"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    import_stock_snapshots_api_v1_production_sales_imports_stock_snapshots_import_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: {
+                auth_token?: string | null;
+            };
+        };
+        requestBody: {
+            content: {
+                "multipart/form-data": components["schemas"]["Body_import_stock_snapshots_api_v1_production_sales_imports_stock_snapshots_import_post"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json; charset=utf-8": components["schemas"]["DataResponse_SalesImportResultResponse_"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    undo_sales_import_api_v1_production_sales_imports__batch_id__delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                batch_id: string;
+            };
+            cookie?: {
+                auth_token?: string | null;
+            };
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json; charset=utf-8": components["schemas"]["DataResponse_SalesImportUndoResponse_"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_plan_accuracy_api_v1_production_analytics_plan_accuracy_get: {
+        parameters: {
+            query?: {
+                plan_month?: string | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: {
+                auth_token?: string | null;
+            };
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json; charset=utf-8": components["schemas"]["DataResponse_PlanAccuracyResponse_"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_customer_structure_api_v1_production_analytics_customer_structure_get: {
+        parameters: {
+            query?: {
+                plan_month?: string | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: {
+                auth_token?: string | null;
+            };
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json; charset=utf-8": components["schemas"]["DataResponse_CustomerStructureResponse_"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_capacity_utilization_api_v1_production_analytics_capacity_utilization_get: {
+        parameters: {
+            query?: {
+                plan_month?: string | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: {
+                auth_token?: string | null;
+            };
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json; charset=utf-8": components["schemas"]["DataResponse_CapacityUtilizationResponse_"];
                 };
             };
             /** @description Validation Error */

@@ -1,7 +1,8 @@
-"""销售计划（M2）。
+"""销售计划（M2）+ 产销衔接与导入（M3）。
 
 计划头 / 客户明细 / 品名+标准汇总行 / 交期变更留痕。
 明细不设合同状态、不设备货缺口字段；已定 / 待定在汇总层拆两个数值列。
+M3 追加：结账库存快照 / 发货单 / 开票记录 / 缺口清单。
 全表统一 KG、两位小数，不出现「吨」。
 """
 
@@ -11,6 +12,7 @@ import uuid
 from datetime import date, datetime
 from decimal import Decimal
 from enum import StrEnum
+from typing import Any
 
 from sqlalchemy import (
     CheckConstraint,
@@ -24,7 +26,7 @@ from sqlalchemy import (
     Text,
     text,
 )
-from sqlalchemy.dialects.postgresql import UUID
+from sqlalchemy.dialects.postgresql import JSONB, UUID
 from sqlalchemy.orm import Mapped, mapped_column
 
 from app.shared.base_model import BaseModel
@@ -58,6 +60,21 @@ class BlankStatus(StrEnum):
     PENDING = "pending"
     STOPPED = "stopped"
     NOT_APPLICABLE = "not_applicable"
+
+
+class StockSnapshotSource(StrEnum):
+    """结账库存快照来源：手工录入 / 导入。"""
+
+    MANUAL = "manual"
+    IMPORT = "import"
+
+
+class GapStatus(StrEnum):
+    """缺口清单状态：open / pushed / resolved（resolved 仅自动写入）。"""
+
+    OPEN = "open"
+    PUSHED = "pushed"
+    RESOLVED = "resolved"
 
 
 class SalesPlan(BaseModel):
@@ -260,3 +277,143 @@ class SalesDeliveryChange(BaseModel):
     changed_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), nullable=False, server_default=text("now()"), comment="变更时间"
     )
+
+
+# ── M3：产销衔接与导入 ──────────────────────────────────────────────────
+
+
+class SalesStockSnapshot(BaseModel):
+    """结账库存快照：按 (计划月份, 产品, 标准) 唯一。"""
+
+    __tablename__ = "sales_stock_snapshots"
+    __table_args__ = (
+        Index(
+            "uq_production_sales_stock_snapshots_scope",
+            "plan_month",
+            "product_id",
+            "standard",
+            unique=True,
+            postgresql_where=_NOT_DELETED,
+        ),
+        CheckConstraint("closing_stock_kg >= 0", name="ck_production_sales_stock_snapshots_non_negative"),
+        {"schema": SCHEMA, "comment": "销售结账库存快照"},
+    )
+
+    plan_month: Mapped[str] = mapped_column(String(7), nullable=False, comment="计划月份 YYYY-MM")
+    product_id: Mapped[uuid.UUID] = mapped_column(
+        UUID(as_uuid=True),
+        ForeignKey("production.product_catalog.id"),
+        nullable=False,
+        comment="产品档案",
+    )
+    standard: Mapped[str] = mapped_column(String(32), nullable=False, comment="标准（冗余快照自产品档案）")
+    closing_stock_kg: Mapped[Decimal] = mapped_column(Numeric(14, 2), nullable=False, comment="上月末结账库存 KG")
+    source: Mapped[str] = mapped_column(
+        String(16),
+        nullable=False,
+        default="manual",
+        server_default="manual",
+        comment="manual/import",
+    )
+    import_batch_id: Mapped[str | None] = mapped_column(String(64), nullable=True, comment="导入批次号（导入时必填）")
+    remark: Mapped[str | None] = mapped_column(Text, nullable=True, comment="备注")
+
+
+class ShipmentRecord(BaseModel):
+    """发货单导入记录（数量统一 KG）。"""
+
+    __tablename__ = "shipment_records"
+    __table_args__ = (
+        CheckConstraint("shipped_qty_kg > 0", name="ck_production_shipment_records_qty_positive"),
+        {"schema": SCHEMA, "comment": "销售发货单导入记录"},
+    )
+
+    shipment_no: Mapped[str] = mapped_column(String(64), nullable=False, comment="发货单号")
+    customer_id: Mapped[uuid.UUID] = mapped_column(
+        UUID(as_uuid=True),
+        ForeignKey("production.customer_catalog.id"),
+        nullable=False,
+        comment="客户",
+    )
+    product_id: Mapped[uuid.UUID] = mapped_column(
+        UUID(as_uuid=True),
+        ForeignKey("production.product_catalog.id"),
+        nullable=False,
+        comment="产品档案",
+    )
+    standard: Mapped[str] = mapped_column(String(32), nullable=False, comment="标准")
+    shipped_qty_kg: Mapped[Decimal] = mapped_column(Numeric(14, 2), nullable=False, comment="发货数量 KG")
+    shipped_date: Mapped[date] = mapped_column(Date, nullable=False, comment="发货日期")
+    batch_no: Mapped[str | None] = mapped_column(String(64), nullable=True, comment="批号")
+    import_batch_id: Mapped[str] = mapped_column(String(64), nullable=False, comment="导入批次号")
+    raw_fields: Mapped[dict[str, Any]] = mapped_column(JSONB, nullable=False, comment="原始导入字段")
+
+
+class InvoiceRecord(BaseModel):
+    """开票记录导入记录（数量统一 KG）。"""
+
+    __tablename__ = "invoice_records"
+    __table_args__ = (
+        CheckConstraint("invoiced_qty_kg > 0", name="ck_production_invoice_records_qty_positive"),
+        {"schema": SCHEMA, "comment": "销售开票记录导入记录"},
+    )
+
+    invoice_no: Mapped[str] = mapped_column(String(64), nullable=False, comment="发票号")
+    customer_id: Mapped[uuid.UUID] = mapped_column(
+        UUID(as_uuid=True),
+        ForeignKey("production.customer_catalog.id"),
+        nullable=False,
+        comment="客户",
+    )
+    product_id: Mapped[uuid.UUID] = mapped_column(
+        UUID(as_uuid=True),
+        ForeignKey("production.product_catalog.id"),
+        nullable=False,
+        comment="产品档案",
+    )
+    standard: Mapped[str] = mapped_column(String(32), nullable=False, comment="标准")
+    invoiced_qty_kg: Mapped[Decimal] = mapped_column(Numeric(14, 2), nullable=False, comment="开票数量 KG")
+    invoice_date: Mapped[date] = mapped_column(Date, nullable=False, comment="开票日期")
+    import_batch_id: Mapped[str] = mapped_column(String(64), nullable=False, comment="导入批次号")
+    raw_fields: Mapped[dict[str, Any]] = mapped_column(JSONB, nullable=False, comment="原始导入字段")
+
+
+class PlanGapItem(BaseModel):
+    """产销缺口清单：缺口消除自动 resolved，不可人工改写。"""
+
+    __tablename__ = "plan_gap_items"
+    __table_args__ = (
+        Index(
+            "uq_production_plan_gap_items_scope",
+            "sales_plan_id",
+            "product_id",
+            "standard",
+            unique=True,
+            postgresql_where=_NOT_DELETED,
+        ),
+        CheckConstraint("gap_qty_kg >= 0", name="ck_production_plan_gap_items_gap_non_negative"),
+        {"schema": SCHEMA, "comment": "销售缺口清单"},
+    )
+
+    sales_plan_id: Mapped[uuid.UUID] = mapped_column(
+        UUID(as_uuid=True),
+        ForeignKey("production.sales_plans.id"),
+        nullable=False,
+        comment="销售计划头",
+    )
+    product_id: Mapped[uuid.UUID] = mapped_column(
+        UUID(as_uuid=True),
+        ForeignKey("production.product_catalog.id"),
+        nullable=False,
+        comment="产品档案",
+    )
+    standard: Mapped[str] = mapped_column(String(32), nullable=False, comment="标准")
+    gap_qty_kg: Mapped[Decimal] = mapped_column(Numeric(14, 2), nullable=False, comment="缺口 KG")
+    affected_customers: Mapped[list[dict[str, Any]] | None] = mapped_column(
+        JSONB, nullable=True, comment="受损客户信息（仅外部客户）"
+    )
+    status: Mapped[str] = mapped_column(
+        String(16), nullable=False, default="open", server_default="open", comment="open/pushed/resolved"
+    )
+    pushed_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True, comment="推送时间")
+    resolved_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True, comment="缺口消除时间")

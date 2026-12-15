@@ -14,7 +14,7 @@ from __future__ import annotations
 
 import uuid
 from collections import defaultdict
-from datetime import UTC, date, datetime
+from datetime import UTC, date, datetime, timedelta
 from decimal import ROUND_HALF_UP, Decimal
 
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -23,19 +23,25 @@ from app.core.exceptions import BadRequestException, DuplicateException, NotFoun
 from app.modules.production.master_data.models import CustomerCatalog, ProductCatalog, Salesperson
 from app.modules.production.sales_plan.models import (
     DeliveryStatus,
+    GapStatus,
+    PlanGapItem,
     SalesDeliveryChange,
     SalesPlan,
     SalesPlanLine,
     SalesPlanStatus,
     SalesPlanSummary,
+    SalesStockSnapshot,
+    StockSnapshotSource,
 )
 from app.modules.production.sales_plan.repository import SalesPlanRepository
 from app.modules.production.sales_plan.schemas import (
+    GapAffectedCustomer,
     OverdueDeliveryItem,
     PendingDeliveryItem,
     SalesDeliveryChangeResponse,
     SalesDeliveryCreate,
     SalesDeliveryUpdate,
+    SalesGapItemResponse,
     SalesLineCreate,
     SalesLineResponse,
     SalesLineUpdate,
@@ -47,6 +53,9 @@ from app.modules.production.sales_plan.schemas import (
     SalesSummaryRow,
     SalesSummaryUpdate,
     SalesValidationIssue,
+    StockSnapshotCreate,
+    StockSnapshotResponse,
+    StockSnapshotUpdate,
 )
 from app.modules.production.sales_plan.validators import (
     INTERNAL_CUSTOMER_TYPES,
@@ -70,6 +79,14 @@ def _qty(value: Decimal | int | None) -> Decimal:
 def _month_deadline(plan_month: str) -> date:
     """排定截止日：plan_month（YYYY-MM）的 26 日。"""
     return date(int(plan_month[:4]), int(plan_month[5:7]), 26)
+
+
+def _month_range(plan_month: str) -> tuple[date, date]:
+    """plan_month（YYYY-MM）自然月起止日。"""
+    year, mon = int(plan_month[:4]), int(plan_month[5:7])
+    start = date(year, mon, 1)
+    end = date(year + (1 if mon == 12 else 0), 1 if mon == 12 else mon + 1, 1) - timedelta(days=1)
+    return start, end
 
 
 class SalesPlanService:
@@ -429,13 +446,25 @@ class SalesPlanService:
         return (
             summary.confirmed_qty_kg == 0
             and summary.pending_qty_kg == 0
-            and summary.closing_stock_kg is None
-            and summary.capacity_qty_kg is None
             and summary.last_month_inbound_kg is None
             and summary.diff_note is None
             and summary.blank_status is None
             and summary.row_remark is None
         )
+
+    async def _month_linkage_maps(
+        self, plan_month: str | None
+    ) -> tuple[dict[tuple[uuid.UUID, str], Decimal], dict[uuid.UUID, Decimal]]:
+        """读取当月结账库存快照与生产下达量（KG）。"""
+        if not plan_month:
+            return {}, {}
+        snapshots = await self.repository.list_snapshots_by_month(plan_month)
+        stock_map = {(row.product_id, row.standard): _qty(row.closing_stock_kg) for row in snapshots}
+        capacity_map = {
+            product_id: _qty(value)
+            for product_id, value in (await self.repository.production_capacity_by_product(plan_month)).items()
+        }
+        return stock_map, capacity_map
 
     async def _refresh_summary(
         self,
@@ -446,7 +475,11 @@ class SalesPlanService:
         reset_sales_qty: bool,
         remove_if_empty: bool = False,
     ) -> SalesPlanSummary | None:
-        """按 (product_id, standard) 重算自动列；手工列保留不清空。"""
+        """按 (product_id, standard) 重算自动列；手工列保留不清空。
+
+        M3：结账库存取当月快照，产能取同月已批准 / 执行中生产计划量产下达量（只读）。
+        """
+        plan = await self.repository.get_plan(plan_id)
         lines = await self.repository.list_lines_for_scope(plan_id, product_id, standard)
         customers = {
             row.id: row
@@ -474,18 +507,25 @@ class SalesPlanService:
         elif not lines and remove_if_empty and self._summary_is_pristine(summary):
             summary.is_deleted = True
             await self.session.flush()
+            if plan is not None:
+                await self.sync_plan_gaps(plan)
             return None
 
+        stock_map, capacity_map = await self._month_linkage_maps(plan.plan_month if plan is not None else None)
         if reset_sales_qty:
             summary.sales_qty_kg = detail_sum
         summary.internal_related_qty_kg = internal_sum
         summary.external_qty_kg = _qty(summary.sales_qty_kg - internal_sum)
-        stock = summary.closing_stock_kg or _ZERO
-        capacity = summary.capacity_qty_kg or _ZERO
+        stock = stock_map.get((product_id, standard), _ZERO)
+        capacity = capacity_map.get(product_id, _ZERO)
+        summary.closing_stock_kg = stock
+        summary.capacity_qty_kg = capacity
         summary.available_qty_kg = _qty(stock + capacity)
         summary.gap_qty_kg = _qty(summary.sales_qty_kg - summary.available_qty_kg)
         await self.session.flush()
         await self.session.refresh(summary)
+        if plan is not None:
+            await self.sync_plan_gaps(plan)
         return summary
 
     async def create_summary(self, plan_id: uuid.UUID, payload: SalesSummaryCreate) -> SalesSummaryRow:
@@ -505,19 +545,18 @@ class SalesPlanService:
             external_qty_kg=_ZERO,
             confirmed_qty_kg=_ZERO,
             pending_qty_kg=_ZERO,
-            closing_stock_kg=payload.closing_stock_kg,
-            capacity_qty_kg=payload.capacity_qty_kg,
             last_month_inbound_kg=payload.last_month_inbound_kg,
             blank_status=str(payload.blank_status),
             row_remark=payload.row_remark,
         )
         self.validator.ensure_blank_status(summary.sales_qty_kg, summary.blank_status)
-        summary.available_qty_kg = _qty((summary.closing_stock_kg or _ZERO) + (summary.capacity_qty_kg or _ZERO))
-        summary.gap_qty_kg = _qty(summary.sales_qty_kg - summary.available_qty_kg)
         self.session.add(summary)
         await self.session.flush()
-        await self.session.refresh(summary)
-        rows = await self._build_summary_rows(plan_id, [summary])
+        target = await self._refresh_summary(plan_id, product.id, product.standard, reset_sales_qty=False)
+        if target is None:
+            target = summary
+        await self.session.refresh(target)
+        rows = await self._build_summary_rows(plan_id, [target])
         return rows[0]
 
     async def update_summary(
@@ -552,10 +591,6 @@ class SalesPlanService:
             summary.confirmed_qty_kg = _qty(payload.confirmed_qty_kg)
         if "pending_qty_kg" in provided and payload.pending_qty_kg is not None:
             summary.pending_qty_kg = _qty(payload.pending_qty_kg)
-        if "closing_stock_kg" in provided:
-            summary.closing_stock_kg = _qty(payload.closing_stock_kg) if payload.closing_stock_kg is not None else None
-        if "capacity_qty_kg" in provided:
-            summary.capacity_qty_kg = _qty(payload.capacity_qty_kg) if payload.capacity_qty_kg is not None else None
         if "last_month_inbound_kg" in provided:
             summary.last_month_inbound_kg = (
                 _qty(payload.last_month_inbound_kg) if payload.last_month_inbound_kg is not None else None
@@ -581,6 +616,16 @@ class SalesPlanService:
     ) -> list[SalesSummaryRow]:
         if not summaries:
             return []
+        plan = await self.repository.get_plan(plan_id)
+        plan_month = plan.plan_month if plan is not None else None
+        stock_map, capacity_map = await self._month_linkage_maps(plan_month)
+        shipped_map: dict[tuple[uuid.UUID, str], Decimal] = {}
+        invoiced_map: dict[tuple[uuid.UUID, str], Decimal] = {}
+        if plan_month:
+            start, end = _month_range(plan_month)
+            shipped_map = await self.repository.sum_shipments_by_scope(start, end)
+            invoiced_map = await self.repository.sum_invoices_by_scope(start, end)
+
         lines = await self.repository.list_lines(plan_id)
         detail_by_scope: dict[tuple[uuid.UUID, str], Decimal] = defaultdict(lambda: _ZERO)
         for line in lines:
@@ -593,7 +638,14 @@ class SalesPlanService:
         rows: list[SalesSummaryRow] = []
         for summary in summaries:
             product = products.get(summary.product_id)
-            detail_sum = _qty(detail_by_scope.get((summary.product_id, summary.standard), _ZERO))
+            scope = (summary.product_id, summary.standard)
+            closing_stock = stock_map.get(scope, _ZERO)
+            capacity = capacity_map.get(summary.product_id, _ZERO)
+            available = _qty(closing_stock + capacity)
+            gap = _qty(summary.sales_qty_kg - available)
+            shipped = shipped_map.get(scope, _ZERO)
+            invoiced = invoiced_map.get(scope, _ZERO)
+            detail_sum = _qty(detail_by_scope.get(scope, _ZERO))
             qty_diff = _qty(summary.sales_qty_kg - detail_sum)
             confirmed_diff = _qty(summary.confirmed_qty_kg + summary.pending_qty_kg - summary.sales_qty_kg)
             has_note = bool(summary.diff_note and summary.diff_note.strip())
@@ -609,7 +661,7 @@ class SalesPlanService:
                 )
             )
             backfill_suspected = (
-                abs(summary.sales_qty_kg - summary.available_qty_kg) <= QTY_TOLERANCE and abs(qty_diff) > QTY_TOLERANCE
+                abs(summary.sales_qty_kg - available) <= QTY_TOLERANCE and abs(qty_diff) > QTY_TOLERANCE
             )
             rows.append(
                 SalesSummaryRow(
@@ -624,10 +676,10 @@ class SalesPlanService:
                     external_qty_kg=summary.external_qty_kg,
                     confirmed_qty_kg=summary.confirmed_qty_kg,
                     pending_qty_kg=summary.pending_qty_kg,
-                    closing_stock_kg=summary.closing_stock_kg,
-                    capacity_qty_kg=summary.capacity_qty_kg,
-                    available_qty_kg=summary.available_qty_kg,
-                    gap_qty_kg=summary.gap_qty_kg,
+                    closing_stock_kg=closing_stock,
+                    capacity_qty_kg=capacity,
+                    available_qty_kg=available,
+                    gap_qty_kg=gap,
                     last_month_inbound_kg=summary.last_month_inbound_kg,
                     diff_note=summary.diff_note,
                     blank_status=summary.blank_status,
@@ -637,6 +689,9 @@ class SalesPlanService:
                     requires_diff_note=has_diff and not has_note,
                     diff_red=diff_red,
                     backfill_suspected=backfill_suspected,
+                    delivered_qty_kg=_qty(shipped),
+                    invoiced_qty_kg=_qty(invoiced),
+                    shipped_not_invoiced_kg=_qty(shipped - invoiced),
                     created_at=summary.created_at,
                     updated_at=summary.updated_at,
                 )
@@ -855,3 +910,274 @@ class SalesPlanService:
         plan = await self.get_plan_or_404(plan_id)
         issues = await self.validator.validate_plan(plan)
         return any(issue.level == "block" for issue in issues), issues
+
+    # ── 结账库存快照（M3） ──────────────────────────────────────────────
+
+    async def _snapshot_response(self, snapshot: SalesStockSnapshot) -> StockSnapshotResponse:
+        product = await self.repository.get_product(snapshot.product_id)
+        return StockSnapshotResponse(
+            id=snapshot.id,
+            plan_month=snapshot.plan_month,
+            product_id=snapshot.product_id,
+            product_code=product.code if product is not None else "",
+            product_name=product.name if product is not None else "",
+            standard=snapshot.standard,
+            closing_stock_kg=snapshot.closing_stock_kg,
+            source=snapshot.source,
+            import_batch_id=snapshot.import_batch_id,
+            remark=snapshot.remark,
+            created_at=snapshot.created_at,
+            updated_at=snapshot.updated_at,
+        )
+
+    async def list_stock_snapshots(
+        self,
+        *,
+        plan_month: str | None,
+        product_id: uuid.UUID | None,
+        page: int,
+        page_size: int,
+    ) -> tuple[list[StockSnapshotResponse], int]:
+        rows, total = await self.repository.list_snapshots(
+            plan_month=plan_month, product_id=product_id, page=page, page_size=page_size
+        )
+        products = {
+            row.id: row for row in await self.repository.list_products_by_ids(list({row.product_id for row in rows}))
+        }
+        responses = [
+            StockSnapshotResponse(
+                id=row.id,
+                plan_month=row.plan_month,
+                product_id=row.product_id,
+                product_code=products[row.product_id].code if row.product_id in products else "",
+                product_name=products[row.product_id].name if row.product_id in products else "",
+                standard=row.standard,
+                closing_stock_kg=row.closing_stock_kg,
+                source=row.source,
+                import_batch_id=row.import_batch_id,
+                remark=row.remark,
+                created_at=row.created_at,
+                updated_at=row.updated_at,
+            )
+            for row in rows
+        ]
+        return responses, total
+
+    async def create_stock_snapshot(self, payload: StockSnapshotCreate) -> StockSnapshotResponse:
+        product = await self._resolve_product(payload.product_id)
+        standard = payload.standard or product.standard
+        if standard != product.standard:
+            raise BadRequestException("标准与产品档案不一致")
+        if await self.repository.find_snapshot(payload.plan_month, product.id, standard) is not None:
+            raise DuplicateException("结账库存快照", f"{payload.plan_month} / {product.name} / {standard}")
+        snapshot = SalesStockSnapshot(
+            plan_month=payload.plan_month,
+            product_id=product.id,
+            standard=standard,
+            closing_stock_kg=_qty(payload.closing_stock_kg),
+            source=str(StockSnapshotSource.MANUAL),
+            remark=payload.remark,
+        )
+        self.session.add(snapshot)
+        await self.session.flush()
+        await self.session.refresh(snapshot)
+        await self.sync_gaps_for_month(payload.plan_month)
+        return await self._snapshot_response(snapshot)
+
+    async def update_stock_snapshot(
+        self, snapshot_id: uuid.UUID, payload: StockSnapshotUpdate
+    ) -> StockSnapshotResponse:
+        snapshot = await self.repository.get_snapshot(snapshot_id)
+        if snapshot is None:
+            raise NotFoundException("结账库存快照", str(snapshot_id))
+        provided = payload.model_fields_set
+        if "closing_stock_kg" in provided:
+            if payload.closing_stock_kg is None:
+                raise BadRequestException("结账库存不能为空")
+            snapshot.closing_stock_kg = _qty(payload.closing_stock_kg)
+        if "remark" in provided:
+            snapshot.remark = payload.remark
+        await self.session.flush()
+        await self.session.refresh(snapshot)
+        await self.sync_gaps_for_month(snapshot.plan_month)
+        return await self._snapshot_response(snapshot)
+
+    # ── 产销衔接：已发数量回填（M3） ────────────────────────────────────
+
+    async def sync_delivered_for_month(
+        self,
+        plan_month: str,
+        scopes: set[tuple[uuid.UUID, uuid.UUID, str]] | None = None,
+    ) -> None:
+        """按 customer + product + standard 且发货日期落在自然月内，回填明细已发数量。"""
+        start, end = _month_range(plan_month)
+        sums = await self.repository.sum_shipments_by_customer_scope(start, end)
+        lines = await self.repository.list_lines_by_month(plan_month)
+        conflicts: list[str] = []
+        updates: list[tuple[SalesPlanLine, Decimal]] = []
+        for line in lines:
+            key = (line.customer_id, line.product_id, line.standard)
+            if scopes is not None and key not in scopes:
+                continue
+            shipped = _qty(sums.get(key, _ZERO))
+            if shipped > line.planned_qty_kg:
+                conflicts.append(f"计划数量 {line.planned_qty_kg} KG，发货累计 {shipped} KG")
+            updates.append((line, shipped))
+        if conflicts:
+            raise BadRequestException(f"已发数量超过计划数量，须先变更计划：{conflicts[0]}")
+        for line, shipped in updates:
+            line.delivered_qty_kg = shipped
+        await self.session.flush()
+
+    # ── 产销衔接：缺口清单（M3） ────────────────────────────────────────
+
+    async def sync_plan_gaps(self, plan: SalesPlan) -> None:
+        """按汇总自动生成 / 更新缺口项；缺口消除自动 resolved（不可人工改写）。"""
+        summaries = await self.repository.list_summaries(plan.id)
+        rows = await self._build_summary_rows(plan.id, summaries)
+        lines = await self.repository.list_lines(plan.id)
+        customers = {
+            row.id: row
+            for row in await self.repository.list_customers_by_ids(list({line.customer_id for line in lines}))
+        }
+        gaps_by_scope = {(row.product_id, row.standard): row.gap_qty_kg for row in rows}
+        existing_items = await self.repository.list_gap_items(plan_id=plan.id, plan_month=None, status=None)
+
+        for row in rows:
+            gap = row.gap_qty_kg
+            affected = self._affected_customers(lines, customers, row.product_id, row.standard)
+            item = await self.repository.find_gap_item(plan.id, row.product_id, row.standard)
+            if gap > 0:
+                if item is None:
+                    self.session.add(
+                        PlanGapItem(
+                            sales_plan_id=plan.id,
+                            product_id=row.product_id,
+                            standard=row.standard,
+                            gap_qty_kg=gap,
+                            affected_customers=affected,
+                            status=str(GapStatus.OPEN),
+                        )
+                    )
+                else:
+                    item.gap_qty_kg = gap
+                    item.affected_customers = affected
+                    if item.status == GapStatus.RESOLVED:
+                        item.status = str(GapStatus.OPEN)
+                        item.resolved_at = None
+            elif item is not None and item.status != GapStatus.RESOLVED:
+                item.gap_qty_kg = _ZERO
+                item.affected_customers = affected
+                item.status = str(GapStatus.RESOLVED)
+                item.resolved_at = datetime.now(UTC)
+
+        for item, _plan in existing_items:
+            if (item.product_id, item.standard) in gaps_by_scope:
+                continue
+            if item.status != GapStatus.RESOLVED:
+                item.gap_qty_kg = _ZERO
+                item.status = str(GapStatus.RESOLVED)
+                item.resolved_at = datetime.now(UTC)
+        await self.session.flush()
+
+    @staticmethod
+    def _affected_customers(
+        lines: list[SalesPlanLine],
+        customers: dict[uuid.UUID, CustomerCatalog],
+        product_id: uuid.UUID,
+        standard: str,
+    ) -> list[dict[str, str]]:
+        buckets: dict[uuid.UUID, Decimal] = defaultdict(lambda: _ZERO)
+        for line in lines:
+            if line.product_id != product_id or line.standard != standard:
+                continue
+            customer = customers.get(line.customer_id)
+            if customer is None or customer.customer_type in INTERNAL_CUSTOMER_TYPES:
+                continue
+            buckets[line.customer_id] += line.planned_qty_kg
+        result = [
+            {
+                "customer_id": str(customer_id),
+                "customer_name": customers[customer_id].name,
+                "planned_qty_kg": str(_qty(qty)),
+                "external_qty_kg": str(_qty(qty)),
+            }
+            for customer_id, qty in buckets.items()
+        ]
+        result.sort(key=lambda entry: entry["customer_name"])
+        return result
+
+    async def sync_gaps_for_month(self, plan_month: str) -> None:
+        for plan in await self.repository.list_sales_plans_by_month(plan_month):
+            await self.sync_plan_gaps(plan)
+
+    async def list_gap_items(
+        self,
+        *,
+        plan_id: uuid.UUID | None,
+        plan_month: str | None,
+        status: str | None,
+    ) -> list[SalesGapItemResponse]:
+        if plan_id is not None:
+            plan = await self.get_plan_or_404(plan_id)
+            await self.sync_plan_gaps(plan)
+        else:
+            for plan in await self.repository.list_sales_plans_by_month(plan_month):
+                await self.sync_plan_gaps(plan)
+        rows = await self.repository.list_gap_items(plan_id=plan_id, plan_month=plan_month, status=status)
+        products = {
+            row.id: row
+            for row in await self.repository.list_products_by_ids(list({item.product_id for item, _ in rows}))
+        }
+        return [self._gap_response(item, plan, products) for item, plan in rows]
+
+    async def push_gap(self, gap_id: uuid.UUID) -> SalesGapItemResponse:
+        item = await self.repository.get_gap_item(gap_id)
+        if item is None:
+            raise NotFoundException("缺口项", str(gap_id))
+        if item.status == GapStatus.RESOLVED:
+            raise BadRequestException("缺口已消除，无需推送")
+        if item.status == GapStatus.OPEN:
+            item.status = str(GapStatus.PUSHED)
+            item.pushed_at = datetime.now(UTC)
+        await self.session.flush()
+        await self.session.refresh(item)
+        plan = await self.get_plan_or_404(item.sales_plan_id)
+        products = {row.id: row for row in await self.repository.list_products_by_ids([item.product_id])}
+        return self._gap_response(item, plan, products)
+
+    @staticmethod
+    def _gap_response(
+        item: PlanGapItem,
+        plan: SalesPlan,
+        products: dict[uuid.UUID, ProductCatalog],
+    ) -> SalesGapItemResponse:
+        product = products.get(item.product_id)
+        affected = [
+            GapAffectedCustomer(
+                customer_id=uuid.UUID(entry["customer_id"])
+                if isinstance(entry["customer_id"], str)
+                else entry["customer_id"],
+                customer_name=entry["customer_name"],
+                planned_qty_kg=Decimal(entry["planned_qty_kg"]),
+                external_qty_kg=Decimal(entry["external_qty_kg"]),
+            )
+            for entry in (item.affected_customers or [])
+        ]
+        return SalesGapItemResponse(
+            id=item.id,
+            sales_plan_id=item.sales_plan_id,
+            plan_no=plan.plan_no,
+            plan_month=plan.plan_month,
+            product_id=item.product_id,
+            product_code=product.code if product is not None else "",
+            product_name=product.name if product is not None else "",
+            standard=item.standard,
+            gap_qty_kg=item.gap_qty_kg,
+            affected_customers=affected,
+            status=GapStatus(item.status),
+            pushed_at=item.pushed_at,
+            resolved_at=item.resolved_at,
+            created_at=item.created_at,
+            updated_at=item.updated_at,
+        )

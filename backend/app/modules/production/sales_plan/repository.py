@@ -9,6 +9,8 @@ from __future__ import annotations
 
 import uuid
 from collections.abc import Sequence
+from datetime import date
+from decimal import Decimal
 from typing import Any
 
 from sqlalchemy import Select, func, select
@@ -19,11 +21,17 @@ from app.modules.production.master_data.models import (
     ProductCatalog,
     Salesperson,
 )
+from app.modules.production.models import PlanStatus, ProductionPlan
+from app.modules.production.plan.models import PlanCell, PlanLine, PlanNature
 from app.modules.production.sales_plan.models import (
+    InvoiceRecord,
+    PlanGapItem,
     SalesDeliveryChange,
     SalesPlan,
     SalesPlanLine,
     SalesPlanSummary,
+    SalesStockSnapshot,
+    ShipmentRecord,
 )
 
 
@@ -244,4 +252,241 @@ class SalesPlanRepository:
                 Salesperson.is_deleted.is_(False),
             )
         )
+        return list(rows.all())
+
+    async def list_products(self) -> list[ProductCatalog]:
+        rows = await self.session.scalars(select(ProductCatalog).where(ProductCatalog.is_deleted.is_(False)))
+        return list(rows.all())
+
+    async def list_customers(self) -> list[CustomerCatalog]:
+        rows = await self.session.scalars(select(CustomerCatalog).where(CustomerCatalog.is_deleted.is_(False)))
+        return list(rows.all())
+
+    # ── 结账库存快照（M3） ──────────────────────────────────────────────
+
+    async def list_snapshots(
+        self,
+        *,
+        plan_month: str | None,
+        product_id: uuid.UUID | None,
+        page: int,
+        page_size: int,
+    ) -> tuple[list[SalesStockSnapshot], int]:
+        stmt = select(SalesStockSnapshot).where(SalesStockSnapshot.is_deleted.is_(False))
+        if plan_month:
+            stmt = stmt.where(SalesStockSnapshot.plan_month == plan_month)
+        if product_id:
+            stmt = stmt.where(SalesStockSnapshot.product_id == product_id)
+        return await self._paginate(
+            stmt, [SalesStockSnapshot.plan_month.desc(), SalesStockSnapshot.created_at], page, page_size
+        )
+
+    async def get_snapshot(self, snapshot_id: uuid.UUID) -> SalesStockSnapshot | None:
+        result = await self.session.execute(
+            select(SalesStockSnapshot).where(
+                SalesStockSnapshot.id == snapshot_id, SalesStockSnapshot.is_deleted.is_(False)
+            )
+        )
+        return result.scalar_one_or_none()
+
+    async def find_snapshot(self, plan_month: str, product_id: uuid.UUID, standard: str) -> SalesStockSnapshot | None:
+        result = await self.session.execute(
+            select(SalesStockSnapshot).where(
+                SalesStockSnapshot.plan_month == plan_month,
+                SalesStockSnapshot.product_id == product_id,
+                SalesStockSnapshot.standard == standard,
+                SalesStockSnapshot.is_deleted.is_(False),
+            )
+        )
+        return result.scalar_one_or_none()
+
+    async def list_snapshots_by_month(self, plan_month: str | None) -> list[SalesStockSnapshot]:
+        stmt = select(SalesStockSnapshot).where(SalesStockSnapshot.is_deleted.is_(False))
+        if plan_month:
+            stmt = stmt.where(SalesStockSnapshot.plan_month == plan_month)
+        rows = await self.session.scalars(stmt)
+        return list(rows.all())
+
+    async def list_snapshots_by_batch(self, batch_id: str) -> list[SalesStockSnapshot]:
+        rows = await self.session.scalars(
+            select(SalesStockSnapshot).where(
+                SalesStockSnapshot.import_batch_id == batch_id, SalesStockSnapshot.is_deleted.is_(False)
+            )
+        )
+        return list(rows.all())
+
+    # ── 发货 / 开票记录（M3） ───────────────────────────────────────────
+
+    async def list_shipments_by_batch(self, batch_id: str) -> list[ShipmentRecord]:
+        rows = await self.session.scalars(
+            select(ShipmentRecord).where(
+                ShipmentRecord.import_batch_id == batch_id, ShipmentRecord.is_deleted.is_(False)
+            )
+        )
+        return list(rows.all())
+
+    async def list_invoices_by_batch(self, batch_id: str) -> list[InvoiceRecord]:
+        rows = await self.session.scalars(
+            select(InvoiceRecord).where(InvoiceRecord.import_batch_id == batch_id, InvoiceRecord.is_deleted.is_(False))
+        )
+        return list(rows.all())
+
+    async def sum_shipments_by_scope(self, start: date, end: date) -> dict[tuple[uuid.UUID, str], Decimal]:
+        rows = await self.session.execute(
+            select(ShipmentRecord.product_id, ShipmentRecord.standard, func.sum(ShipmentRecord.shipped_qty_kg))
+            .where(
+                ShipmentRecord.is_deleted.is_(False),
+                ShipmentRecord.shipped_date >= start,
+                ShipmentRecord.shipped_date <= end,
+            )
+            .group_by(ShipmentRecord.product_id, ShipmentRecord.standard)
+        )
+        return {(row[0], row[1]): Decimal(row[2]) for row in rows.all() if row[2] is not None}
+
+    async def sum_shipments_by_customer_scope(
+        self, start: date, end: date
+    ) -> dict[tuple[uuid.UUID, uuid.UUID, str], Decimal]:
+        rows = await self.session.execute(
+            select(
+                ShipmentRecord.customer_id,
+                ShipmentRecord.product_id,
+                ShipmentRecord.standard,
+                func.sum(ShipmentRecord.shipped_qty_kg),
+            )
+            .where(
+                ShipmentRecord.is_deleted.is_(False),
+                ShipmentRecord.shipped_date >= start,
+                ShipmentRecord.shipped_date <= end,
+            )
+            .group_by(ShipmentRecord.customer_id, ShipmentRecord.product_id, ShipmentRecord.standard)
+        )
+        return {(row[0], row[1], row[2]): Decimal(row[3]) for row in rows.all() if row[3] is not None}
+
+    async def sum_invoices_by_scope(self, start: date, end: date) -> dict[tuple[uuid.UUID, str], Decimal]:
+        rows = await self.session.execute(
+            select(InvoiceRecord.product_id, InvoiceRecord.standard, func.sum(InvoiceRecord.invoiced_qty_kg))
+            .where(
+                InvoiceRecord.is_deleted.is_(False),
+                InvoiceRecord.invoice_date >= start,
+                InvoiceRecord.invoice_date <= end,
+            )
+            .group_by(InvoiceRecord.product_id, InvoiceRecord.standard)
+        )
+        return {(row[0], row[1]): Decimal(row[2]) for row in rows.all() if row[2] is not None}
+
+    # ── 生产下达量（只读聚合，M3） ──────────────────────────────────────
+
+    async def production_capacity_by_product(self, plan_month: str | None = None) -> dict[uuid.UUID, Decimal]:
+        """同月已批准 / 执行中生产计划的量产行按产品汇总下达量（KG）。"""
+        stmt = (
+            select(
+                PlanLine.product_id,
+                func.sum(func.coalesce(PlanCell.batch_count, 0) * PlanLine.batch_size_kg),
+            )
+            .join(ProductionPlan, PlanLine.plan_id == ProductionPlan.id)
+            .outerjoin(
+                PlanCell,
+                (PlanCell.line_id == PlanLine.id) & (PlanCell.is_deleted.is_(False)),
+            )
+            .where(
+                ProductionPlan.status.in_([str(PlanStatus.APPROVED), str(PlanStatus.EXECUTING)]),
+                ProductionPlan.is_deleted.is_(False),
+                PlanLine.is_deleted.is_(False),
+                PlanLine.plan_nature == str(PlanNature.MASS_PRODUCTION),
+            )
+            .group_by(PlanLine.product_id)
+        )
+        if plan_month:
+            stmt = stmt.where(ProductionPlan.plan_month == plan_month)
+        rows = await self.session.execute(stmt)
+        return {row[0]: Decimal(row[1]) for row in rows.all() if row[1] is not None}
+
+    # ── 缺口清单（M3） ──────────────────────────────────────────────────
+
+    async def list_gap_items(
+        self,
+        *,
+        plan_id: uuid.UUID | None,
+        plan_month: str | None,
+        status: str | None,
+    ) -> list[tuple[PlanGapItem, SalesPlan]]:
+        stmt = (
+            select(PlanGapItem, SalesPlan)
+            .join(SalesPlan, PlanGapItem.sales_plan_id == SalesPlan.id)
+            .where(PlanGapItem.is_deleted.is_(False), SalesPlan.is_deleted.is_(False))
+            .order_by(SalesPlan.plan_month.desc(), SalesPlan.plan_no, PlanGapItem.created_at)
+        )
+        if plan_id is not None:
+            stmt = stmt.where(PlanGapItem.sales_plan_id == plan_id)
+        if plan_month:
+            stmt = stmt.where(SalesPlan.plan_month == plan_month)
+        if status:
+            stmt = stmt.where(PlanGapItem.status == status)
+        result = await self.session.execute(stmt)
+        return [(row[0], row[1]) for row in result.all()]
+
+    async def get_gap_item(self, gap_id: uuid.UUID) -> PlanGapItem | None:
+        result = await self.session.execute(
+            select(PlanGapItem).where(PlanGapItem.id == gap_id, PlanGapItem.is_deleted.is_(False))
+        )
+        return result.scalar_one_or_none()
+
+    async def find_gap_item(self, sales_plan_id: uuid.UUID, product_id: uuid.UUID, standard: str) -> PlanGapItem | None:
+        result = await self.session.execute(
+            select(PlanGapItem).where(
+                PlanGapItem.sales_plan_id == sales_plan_id,
+                PlanGapItem.product_id == product_id,
+                PlanGapItem.standard == standard,
+                PlanGapItem.is_deleted.is_(False),
+            )
+        )
+        return result.scalar_one_or_none()
+
+    # ── 跨计划查询（M3：回填 / 分析 / 缺口同步） ─────────────────────────
+
+    async def list_sales_plans_by_month(self, plan_month: str | None = None) -> list[SalesPlan]:
+        stmt = select(SalesPlan).where(SalesPlan.is_deleted.is_(False))
+        if plan_month:
+            stmt = stmt.where(SalesPlan.plan_month == plan_month)
+        stmt = stmt.order_by(SalesPlan.plan_month.desc(), SalesPlan.plan_no)
+        rows = await self.session.scalars(stmt)
+        return list(rows.all())
+
+    async def list_lines_by_month(self, plan_month: str) -> list[SalesPlanLine]:
+        rows = await self.session.scalars(
+            select(SalesPlanLine)
+            .join(SalesPlan, SalesPlanLine.plan_id == SalesPlan.id)
+            .where(
+                SalesPlan.plan_month == plan_month,
+                SalesPlan.is_deleted.is_(False),
+                SalesPlanLine.is_deleted.is_(False),
+            )
+        )
+        return list(rows.all())
+
+    async def list_summaries_by_month(self, plan_month: str | None = None) -> list[tuple[SalesPlanSummary, SalesPlan]]:
+        stmt = (
+            select(SalesPlanSummary, SalesPlan)
+            .join(SalesPlan, SalesPlanSummary.plan_id == SalesPlan.id)
+            .where(SalesPlanSummary.is_deleted.is_(False), SalesPlan.is_deleted.is_(False))
+        )
+        if plan_month:
+            stmt = stmt.where(SalesPlan.plan_month == plan_month)
+        stmt = stmt.where(SalesPlan.status != "superseded")
+        result = await self.session.execute(stmt)
+        return [(row[0], row[1]) for row in result.all()]
+
+    async def list_lines_detail_by_month(self, plan_month: str | None = None) -> list[SalesPlanLine]:
+        stmt = (
+            select(SalesPlanLine)
+            .join(SalesPlan, SalesPlanLine.plan_id == SalesPlan.id)
+            .where(
+                SalesPlanLine.is_deleted.is_(False),
+                SalesPlan.is_deleted.is_(False),
+                SalesPlan.status != "superseded",
+            )
+        )
+        if plan_month:
+            stmt = stmt.where(SalesPlan.plan_month == plan_month)
+        rows = await self.session.scalars(stmt)
         return list(rows.all())

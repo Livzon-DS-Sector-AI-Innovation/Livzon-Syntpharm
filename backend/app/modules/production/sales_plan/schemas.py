@@ -16,7 +16,7 @@ from typing import Any
 
 from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
 
-from app.modules.production.sales_plan.models import BlankStatus, SalesPlanStatus
+from app.modules.production.sales_plan.models import BlankStatus, GapStatus, SalesPlanStatus
 
 _MONTH_RE = re.compile(r"^\d{4}-(0[1-9]|1[0-2])$")
 
@@ -180,8 +180,6 @@ class SalesSummaryCreate(BaseModel):
 
     product_id: uuid.UUID = Field(..., description="产品档案（standard 取产品档案标准）")
     blank_status: BlankStatus = Field(..., description="空白行状态（必填）")
-    closing_stock_kg: Decimal | None = Field(default=None, ge=0, description="上月末结账库存 KG")
-    capacity_qty_kg: Decimal | None = Field(default=None, ge=0, description="本月产能 KG")
     last_month_inbound_kg: Decimal | None = Field(default=None, ge=0, description="上月实际入库产能 KG")
     row_remark: str | None = Field(default=None, description="行备注")
 
@@ -192,15 +190,13 @@ class SalesSummaryCreate(BaseModel):
 
 
 class SalesSummaryUpdate(BaseModel):
-    """手工列可改；自动列（内供关联方 / 对外 / 可供 / 缺口）禁止入参。"""
+    """手工列可改；自动列（内供关联方 / 对外 / 可供 / 缺口 / 结账库存 / 产能）禁止入参。"""
 
     model_config = ConfigDict(extra="forbid")
 
     sales_qty_kg: Decimal | None = Field(default=None, ge=0, description="销量 KG（覆盖明细合计）")
     confirmed_qty_kg: Decimal | None = Field(default=None, ge=0, description="已定 KG")
     pending_qty_kg: Decimal | None = Field(default=None, ge=0, description="待定 KG")
-    closing_stock_kg: Decimal | None = Field(default=None, ge=0, description="上月末结账库存 KG")
-    capacity_qty_kg: Decimal | None = Field(default=None, ge=0, description="本月产能 KG")
     last_month_inbound_kg: Decimal | None = Field(default=None, ge=0, description="上月实际入库产能 KG")
     diff_note: str | None = Field(default=None, description="差异说明")
     blank_status: BlankStatus | None = Field(default=None, description="空白行状态")
@@ -237,6 +233,9 @@ class SalesSummaryRow(_Timestamps):
     requires_diff_note: bool = Field(default=False, description="存在差异但未填差异说明")
     diff_red: bool = Field(default=False, description="差异率>5% 或绝对量>1000KG")
     backfill_suspected: bool = Field(default=False, description="销量疑似按可供量倒填")
+    delivered_qty_kg: Decimal = Field(default=Decimal("0.00"), description="本月已发数量 KG（发货导入汇总）")
+    invoiced_qty_kg: Decimal = Field(default=Decimal("0.00"), description="本月已开票数量 KG（开票导入汇总）")
+    shipped_not_invoiced_kg: Decimal = Field(default=Decimal("0.00"), description="已发货未开票 KG（已发-已开票）")
 
 
 class SalesProductSummary(BaseModel):
@@ -368,3 +367,233 @@ class SalesValidationResponse(BaseModel):
     plan_id: uuid.UUID
     blocked: bool
     issues: list[SalesValidationIssue]
+
+
+# ── 结账库存快照（M3） ──────────────────────────────────────────────────
+
+
+def _validate_month(value: Any) -> str:
+    cleaned = _strip_required(value, "计划月份")
+    if not _MONTH_RE.match(cleaned):
+        raise ValueError("计划月份格式须为 YYYY-MM")
+    return cleaned
+
+
+class StockSnapshotCreate(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    plan_month: str = Field(..., max_length=7, description="计划月份 YYYY-MM")
+    product_id: uuid.UUID = Field(..., description="产品档案")
+    standard: str | None = Field(default=None, max_length=32, description="标准（缺省取产品档案标准）")
+    closing_stock_kg: Decimal = Field(..., ge=0, description="上月末结账库存 KG")
+    remark: str | None = Field(default=None, description="备注")
+
+    @field_validator("plan_month", mode="before")
+    @classmethod
+    def _month(cls, value: Any) -> str:
+        return _validate_month(value)
+
+    @field_validator("standard", "remark", mode="before")
+    @classmethod
+    def _optional(cls, value: Any) -> str | None:
+        return _strip_optional(value)
+
+
+class StockSnapshotUpdate(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    closing_stock_kg: Decimal | None = Field(default=None, ge=0, description="上月末结账库存 KG")
+    remark: str | None = Field(default=None, description="备注")
+
+    @field_validator("remark", mode="before")
+    @classmethod
+    def _optional(cls, value: Any) -> str | None:
+        return _strip_optional(value)
+
+
+class StockSnapshotResponse(_Timestamps):
+    id: uuid.UUID
+    plan_month: str
+    product_id: uuid.UUID
+    product_code: str
+    product_name: str
+    standard: str
+    closing_stock_kg: Decimal
+    source: str
+    import_batch_id: str | None = None
+    remark: str | None = None
+
+
+# ── 导入（M3） ──────────────────────────────────────────────────────────
+
+
+class ImportErrorRow(BaseModel):
+    row_num: int
+    message: str
+    raw_fields: dict[str, Any] | None = None
+
+
+class ShipmentImportRow(BaseModel):
+    row_num: int
+    shipment_no: str
+    customer_name: str
+    product_name: str
+    standard: str
+    quantity: Decimal
+    unit: str
+    shipped_qty_kg: Decimal
+    shipped_date: date
+    batch_no: str | None = None
+
+
+class InvoiceImportRow(BaseModel):
+    row_num: int
+    invoice_no: str
+    customer_name: str
+    product_name: str
+    standard: str
+    quantity: Decimal
+    unit: str
+    invoiced_qty_kg: Decimal
+    invoice_date: date
+
+
+class StockSnapshotImportRow(BaseModel):
+    row_num: int
+    plan_month: str
+    product_name: str
+    standard: str
+    quantity: Decimal
+    unit: str
+    closing_stock_kg: Decimal
+    remark: str | None = None
+
+
+class ShipmentImportPreviewResponse(BaseModel):
+    import_type: str = Field(default="shipments")
+    total_count: int
+    valid_count: int
+    error_count: int
+    records: list[ShipmentImportRow]
+    errors: list[ImportErrorRow]
+
+
+class InvoiceImportPreviewResponse(BaseModel):
+    import_type: str = Field(default="invoices")
+    total_count: int
+    valid_count: int
+    error_count: int
+    records: list[InvoiceImportRow]
+    errors: list[ImportErrorRow]
+
+
+class StockSnapshotImportPreviewResponse(BaseModel):
+    import_type: str = Field(default="stock-snapshots")
+    total_count: int
+    valid_count: int
+    error_count: int
+    records: list[StockSnapshotImportRow]
+    errors: list[ImportErrorRow]
+
+
+class SalesImportResultResponse(BaseModel):
+    import_type: str
+    import_batch_id: str
+    imported: int
+    total_count: int
+
+
+class SalesImportUndoResponse(BaseModel):
+    batch_id: str
+    deleted: int
+    shipment_deleted: int
+    invoice_deleted: int
+    snapshot_deleted: int
+
+
+# ── 缺口清单（M3） ──────────────────────────────────────────────────────
+
+
+class GapAffectedCustomer(BaseModel):
+    customer_id: uuid.UUID
+    customer_name: str
+    planned_qty_kg: Decimal
+    external_qty_kg: Decimal
+
+
+class SalesGapItemResponse(_Timestamps):
+    id: uuid.UUID
+    sales_plan_id: uuid.UUID
+    plan_no: str
+    plan_month: str
+    product_id: uuid.UUID
+    product_code: str
+    product_name: str
+    standard: str
+    gap_qty_kg: Decimal
+    affected_customers: list[GapAffectedCustomer] = Field(default_factory=list)
+    status: GapStatus
+    pushed_at: datetime | None = None
+    resolved_at: datetime | None = None
+
+
+# ── 分析（M3） ──────────────────────────────────────────────────────────
+
+
+class PlanAccuracyRow(BaseModel):
+    product_id: uuid.UUID
+    product_code: str
+    product_name: str
+    standard: str
+    planned_qty_kg: Decimal
+    actual_qty_kg: Decimal
+    achievement_rate: Decimal | None = None
+
+
+class PlanAccuracyResponse(BaseModel):
+    plan_month: str | None = None
+    rows: list[PlanAccuracyRow]
+
+
+class CustomerTypeStructureRow(BaseModel):
+    customer_type: str
+    qty_kg: Decimal
+    ratio: Decimal | None = None
+
+
+class CustomerStructureRow(BaseModel):
+    customer_id: uuid.UUID
+    customer_name: str
+    qty_kg: Decimal
+    ratio: Decimal | None = None
+
+
+class SalespersonStructureRow(BaseModel):
+    salesperson_id: uuid.UUID
+    salesperson_name: str
+    qty_kg: Decimal
+    ratio: Decimal | None = None
+
+
+class CustomerStructureResponse(BaseModel):
+    plan_month: str | None = None
+    total_qty_kg: Decimal
+    by_customer_type: list[CustomerTypeStructureRow]
+    by_customer: list[CustomerStructureRow]
+    by_salesperson: list[SalespersonStructureRow]
+
+
+class CapacityUtilizationRow(BaseModel):
+    product_id: uuid.UUID
+    product_code: str
+    product_name: str
+    closing_stock_kg: Decimal
+    capacity_qty_kg: Decimal
+    sales_qty_kg: Decimal
+    gap_qty_kg: Decimal
+    utilization_rate: Decimal | None = None
+
+
+class CapacityUtilizationResponse(BaseModel):
+    plan_month: str | None = None
+    rows: list[CapacityUtilizationRow]

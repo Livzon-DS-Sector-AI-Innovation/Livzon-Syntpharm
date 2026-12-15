@@ -2,11 +2,15 @@
 
 强度口径（不得与销售侧「只提示不拦截」互抄）：
 - 拦截：批数整数、日批上限、事件区间内不得有批数、全月 0 批必须有零计划状态、
-  工序链缺口、销售下限缺口（M1 待销售计划接入）、签批锁定（在 service）。
+  工序链缺口、销售下限缺口（拦截 + 分级审批 + 必选原因）、签批锁定（在 service）。
 - 提示：跨车间同工序合计、委外回货差异。
 
 链条缺口与跨车间缺口的「必填差异说明」复用 ``plan_lines.row_note``
 （文档未给独立字段），未填时校验判为阻塞。
+
+销售下限校验（M3/TC-PP-15）：仅量产（mass_production）计入；
+成品计划量 < 销售需求 → 拦截 + 分级审批（≤5% 车间主任；>5% 或影响已定交期 生产部负责人；>10% 会签）
++ 必选原因（设备故障/物料未到/人员不足/验证占产，禁「其他」，复用 ``plan_lines.row_note``）。
 """
 
 from __future__ import annotations
@@ -14,16 +18,38 @@ from __future__ import annotations
 import uuid
 from collections import defaultdict
 from datetime import date
-from decimal import Decimal
+from decimal import ROUND_HALF_UP, Decimal
 
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.exceptions import BadRequestException
 from app.modules.production.master_data.models import PlanStep, PlanStepLink, StepBatchSize
 from app.modules.production.models import ProductionPlan
-from app.modules.production.plan.models import PlanCell, PlanEvent, PlanLine
+from app.modules.production.plan.models import PlanCell, PlanEvent, PlanLine, PlanNature, ShortageReason
 from app.modules.production.plan.repository import PlanRepository
 from app.modules.production.plan.schemas import PlanValidationIssue
+
+SHORTAGE_REASON_CHOICES: dict[str, str] = {
+    str(ShortageReason.EQUIPMENT_FAILURE): "设备故障",
+    str(ShortageReason.MATERIAL_SHORTAGE): "物料未到",
+    str(ShortageReason.STAFF_SHORTAGE): "人员不足",
+    str(ShortageReason.VALIDATION_OCCUPIED): "验证占产",
+}
+SHORTAGE_REASON_LABELS: set[str] = set(SHORTAGE_REASON_CHOICES.values())
+
+APPROVER_WORKSHOP_DIRECTOR = "车间主任"
+APPROVER_DEPT_HEAD = "生产部负责人"
+APPROVER_JOINT_SIGN = "会签"
+
+_QUANT = Decimal("0.01")
+
+
+def is_valid_shortage_reason(value: str | None) -> bool:
+    """缺口原因必须是 4 值之一（编码或中文），禁「其他」。"""
+    if not value:
+        return False
+    cleaned = value.strip()
+    return cleaned in SHORTAGE_REASON_CHOICES or cleaned in SHORTAGE_REASON_LABELS
 
 
 def _issue(
@@ -34,6 +60,12 @@ def _issue(
     line_id: uuid.UUID | None = None,
     plan_date: date | None = None,
     requires_note: bool = False,
+    product_id: uuid.UUID | None = None,
+    sales_demand_kg: Decimal | None = None,
+    planned_qty_kg: Decimal | None = None,
+    gap_qty_kg: Decimal | None = None,
+    approval_level: str | None = None,
+    required_approver: str | None = None,
 ) -> PlanValidationIssue:
     return PlanValidationIssue(
         code=code,
@@ -42,6 +74,12 @@ def _issue(
         line_id=line_id,
         plan_date=plan_date,
         requires_note=requires_note,
+        product_id=product_id,
+        sales_demand_kg=sales_demand_kg,
+        planned_qty_kg=planned_qty_kg,
+        gap_qty_kg=gap_qty_kg,
+        approval_level=approval_level,
+        required_approver=required_approver,
     )
 
 
@@ -112,6 +150,76 @@ class PlanValidator:
         issues.extend(self._check_zero_status(lines, cells_by_line))
         issues.extend(self._check_chain(lines, cells_by_line, steps, links))
         issues.extend(await self._check_outsource(lines))
+        issues.extend(await self._check_sales_shortage(plan, lines, cells_by_line))
+        return issues
+
+    async def _check_sales_shortage(
+        self,
+        plan: ProductionPlan,
+        lines: list[PlanLine],
+        cells_by_line: dict[uuid.UUID, list[PlanCell]],
+    ) -> list[PlanValidationIssue]:
+        """成品计划量 < 销售需求：拦截 + 分级审批 + 必选原因（仅量产计入）。"""
+        if not plan.plan_month:
+            return []
+        demand_map = await self.repository.sales_demand_by_product(plan.plan_month)
+        if not demand_map:
+            return []
+        committed_products = await self.repository.sales_committed_products(plan.plan_month)
+
+        output_by_product: dict[uuid.UUID, Decimal] = defaultdict(lambda: Decimal("0.00"))
+        lines_by_product: dict[uuid.UUID, list[PlanLine]] = defaultdict(list)
+        for line in lines:
+            lines_by_product[line.product_id].append(line)
+            if line.plan_nature != str(PlanNature.MASS_PRODUCTION):
+                continue
+            batches = sum(cell.batch_count or 0 for cell in cells_by_line.get(line.id, []))
+            output_by_product[line.product_id] += Decimal(batches) * line.batch_size_kg
+
+        issues: list[PlanValidationIssue] = []
+        tolerance = Decimal("0.01")
+        for product_id, raw_demand in demand_map.items():
+            if product_id not in lines_by_product:
+                continue
+            demand_qty = raw_demand.quantize(_QUANT, rounding=ROUND_HALF_UP)
+            planned_qty = output_by_product.get(product_id, Decimal("0.00")).quantize(_QUANT, rounding=ROUND_HALF_UP)
+            gap = demand_qty - planned_qty
+            if demand_qty <= 0 or gap <= tolerance:
+                continue
+            ratio = gap / demand_qty
+            affects_committed = product_id in committed_products
+            if ratio > Decimal("0.10"):
+                approval_level = "joint_sign"
+                approver = APPROVER_JOINT_SIGN
+            elif ratio > Decimal("0.05") or affects_committed:
+                approval_level = "dept_head"
+                approver = APPROVER_DEPT_HEAD
+            else:
+                approval_level = "workshop_director"
+                approver = APPROVER_WORKSHOP_DIRECTOR
+            product_lines = lines_by_product.get(product_id, [])
+            has_reason = any(is_valid_shortage_reason(line.row_note) for line in product_lines)
+            line_id = next(
+                (line.id for line in product_lines if line.plan_nature == str(PlanNature.MASS_PRODUCTION)),
+                product_lines[0].id if product_lines else None,
+            )
+            pct = (ratio * Decimal("100")).quantize(Decimal("0.01"), rounding=ROUND_HALF_UP)
+            issues.append(
+                _issue(
+                    "sales_demand_shortage",
+                    "warn" if has_reason else "block",
+                    f"成品计划量 {planned_qty} KG 低于销售需求 {demand_qty} KG，缺口 {gap} KG（{pct}%），"
+                    f"需{approver}审批；行备注须选择缺口原因：设备故障/物料未到/人员不足/验证占产",
+                    line_id=line_id,
+                    requires_note=not has_reason,
+                    product_id=product_id,
+                    sales_demand_kg=demand_qty,
+                    planned_qty_kg=planned_qty,
+                    gap_qty_kg=gap,
+                    approval_level=approval_level,
+                    required_approver=approver,
+                )
+            )
         return issues
 
     @staticmethod

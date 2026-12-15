@@ -127,6 +127,15 @@ async def _update_summary(client: AsyncClient, summary_id: str, *, expect: int =
     return resp.json()
 
 
+async def _create_snapshot(client: AsyncClient, plan_month: str, product_id: str, closing_stock_kg: str) -> dict:
+    resp = await client.post(
+        f"{PREFIX}/stock-snapshots",
+        json={"plan_month": plan_month, "product_id": product_id, "closing_stock_kg": closing_stock_kg},
+    )
+    assert resp.status_code == 200, resp.text
+    return resp.json()["data"]
+
+
 # ── TC-XS-01 客户级明细录入 ──────────────────────────────────────────────
 
 
@@ -248,9 +257,10 @@ async def test_backfill_from_available_detected(auth_client: AsyncClient) -> Non
     summary = await _summaries(auth_client, plan["id"])
     summary_id = summary["rows"][0]["id"]
 
-    # 结账库存 18760，产能 0 → 可供 18760
-    row = await _update_summary(auth_client, summary_id, closing_stock_kg="18760.00", capacity_qty_kg="0.00")
-    assert row["data"]["available_qty_kg"] == "18760.00"
+    # 结账库存 18760（M3 起由库存快照自动带出），产能 0 → 可供 18760
+    await _create_snapshot(auth_client, plan["plan_month"], product["id"], "18760.00")
+    summary_after = await _summaries(auth_client, plan["id"])
+    assert summary_after["rows"][0]["available_qty_kg"] == "18760.00"
 
     # 销量恰好等于可供量（18760）且与明细差 > 容差 → 疑似倒填、标红
     row = await _update_summary(auth_client, summary_id, sales_qty_kg="18760.00")
@@ -347,9 +357,10 @@ async def test_blank_row_requires_status(auth_client: AsyncClient) -> None:
     )
     assert missing_status.status_code == 422, missing_status.text
 
+    await _create_snapshot(auth_client, plan["plan_month"], blank_product["id"], "100.00")
     created = await auth_client.post(
         f"{PREFIX}/sales-plans/{plan['id']}/summaries",
-        json={"product_id": blank_product["id"], "blank_status": "not_applicable", "closing_stock_kg": "100.00"},
+        json={"product_id": blank_product["id"], "blank_status": "not_applicable"},
     )
     assert created.status_code == 200, created.text
     assert created.json()["data"]["blank_status"] == "not_applicable"
@@ -491,13 +502,17 @@ async def test_gap_auto_flagged(auth_client: AsyncClient) -> None:
     summary = await _summaries(auth_client, plan["id"])
     summary_id = summary["rows"][0]["id"]
 
-    row = await _update_summary(auth_client, summary_id, closing_stock_kg="3000.00", capacity_qty_kg="5000.00")
-    assert row["data"]["available_qty_kg"] == "8000.00"
-    assert row["data"]["gap_qty_kg"] == "2000.00"
+    # M3：结账库存由库存快照自动带出（3000），产能取生产下达量（无 → 0）
+    await _create_snapshot(auth_client, plan["plan_month"], product["id"], "3000.00")
+    summary_after = await _summaries(auth_client, plan["id"])
+    assert summary_after["rows"][0]["available_qty_kg"] == "3000.00"
+    assert summary_after["rows"][0]["gap_qty_kg"] == "7000.00"
 
-    # 公式列不允许手工覆盖
+    # 公式列不允许手工覆盖（含 M3 起只读的结账库存 / 产能）
     await _update_summary(auth_client, summary_id, expect=422, available_qty_kg="99999.00")
     await _update_summary(auth_client, summary_id, expect=422, gap_qty_kg="0.00")
+    await _update_summary(auth_client, summary_id, expect=422, closing_stock_kg="1.00")
+    await _update_summary(auth_client, summary_id, expect=422, capacity_qty_kg="1.00")
 
 
 # ── TC-XS-13 内供 / 关联方 / 自用不计对外销量 ────────────────────────────

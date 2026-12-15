@@ -11,19 +11,31 @@ from __future__ import annotations
 from .models import (
     BlankStatus,
     DeliveryStatus,
+    GapStatus,
+    InvoiceRecord,
+    PlanGapItem,
     SalesDeliveryChange,
     SalesPlan,
     SalesPlanLine,
     SalesPlanStatus,
     SalesPlanSummary,
+    SalesStockSnapshot,
+    ShipmentRecord,
+    StockSnapshotSource,
 )
 
 __all__ = [
     "BlankStatus",
     "DeliveryStatus",
+    "GapStatus",
+    "InvoiceRecord",
+    "PlanGapItem",
     "SalesDeliveryChange",
     "SalesPlan",
     "SalesPlanLine",
     "SalesPlanStatus",
     "SalesPlanSummary",
+    "SalesStockSnapshot",
+    "ShipmentRecord",
+    "StockSnapshotSource",
 ]

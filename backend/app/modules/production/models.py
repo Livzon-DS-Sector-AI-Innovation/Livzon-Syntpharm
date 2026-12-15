@@ -42,10 +42,14 @@ from app.modules.production.product.models import Product  # noqa: F401
 from app.modules.production.product.output_models import ProductOutput  # noqa: F401
 from app.modules.production.product.sync_config_models import ProductSyncConfig  # noqa: F401
 from app.modules.production.sales_plan.models import (  # noqa: F401
+    InvoiceRecord,
+    PlanGapItem,
     SalesDeliveryChange,
     SalesPlan,
     SalesPlanLine,
     SalesPlanSummary,
+    SalesStockSnapshot,
+    ShipmentRecord,
 )
 from app.shared.base_model import BaseModel
 

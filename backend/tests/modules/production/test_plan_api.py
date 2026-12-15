@@ -6,7 +6,6 @@ from __future__ import annotations
 import uuid
 from datetime import date
 
-import pytest
 from httpx import AsyncClient
 
 PREFIX = "/api/v1/production"
@@ -505,11 +504,87 @@ async def test_achievement_dual_metric(auth_client: AsyncClient) -> None:
     assert data["rows"][0]["batch_rate"] == "0.7500"
 
 
-# ── TC-PP-15 计划量不低于销售需求（M1 待 M3 接入销售计划） ──────────────
+# ── TC-PP-15 计划量不低于销售需求（M3 接入销售计划） ────────────────────
 
 
 async def test_plan_below_sales_demand_blocked(auth_client: AsyncClient) -> None:
-    pytest.skip("M1 尚无销售计划数据，销售下限校验随 M3（T52）落地")
+    product = await _create_product(auth_client)
+    workshop = await _create_workshop(auth_client)
+    step = await _create_step(auth_client, product["id"])
+    batch_size = await _create_batch_size(
+        auth_client, workshop["id"], step["id"], batch_size_kg="1000.00", daily_batch_limit=3
+    )
+    plan = await _create_plan(auth_client)
+    line = await _add_line(auth_client, plan["id"], workshop["id"], step["id"], batch_size["id"])
+
+    # 同月已提交销售计划：需求 30620 KG
+    customer_resp = await auth_client.post(
+        f"{PREFIX}/customers",
+        json={"code": f"C-{_uid()}", "name": f"客户-{_uid()}", "customer_type": "external"},
+    )
+    assert customer_resp.status_code == 200, customer_resp.text
+    customer = customer_resp.json()["data"]
+    salesperson_resp = await auth_client.post(
+        f"{PREFIX}/salespeople", json={"name": f"业务员-{_uid()}", "is_external": True}
+    )
+    assert salesperson_resp.status_code == 200, salesperson_resp.text
+    salesperson = salesperson_resp.json()["data"]
+    sales_plan_resp = await auth_client.post(
+        f"{PREFIX}/sales-plans", json={"plan_no": f"XS-{_uid()}", "plan_month": "2026-12"}
+    )
+    assert sales_plan_resp.status_code == 200, sales_plan_resp.text
+    sales_plan = sales_plan_resp.json()["data"]
+    sales_line_resp = await auth_client.post(
+        f"{PREFIX}/sales-plans/{sales_plan['id']}/lines",
+        json={
+            "product_id": product["id"],
+            "customer_id": customer["id"],
+            "salesperson_id": salesperson["id"],
+            "planned_qty_kg": "30620.00",
+        },
+    )
+    assert sales_line_resp.status_code == 200, sales_line_resp.text
+    submit_sales = await auth_client.post(f"{PREFIX}/sales-plans/{sales_plan['id']}/submit")
+    assert submit_sales.status_code == 200, submit_sales.text
+
+    # 量产计划 28 批 × 1000 = 28000 KG → 缺口 2620 KG（8.56% > 5%）→ 生产部负责人
+    counts = {f"2026-12-{day:02d}": 3 for day in range(1, 10)}
+    counts["2026-12-10"] = 1
+    await _set_cells(auth_client, line["id"], counts)
+
+    resp = await auth_client.get(f"{PREFIX}/plans/{plan['id']}/validation")
+    assert resp.status_code == 200, resp.text
+    issues = [issue for issue in resp.json()["data"]["issues"] if issue["code"] == "sales_demand_shortage"]
+    assert len(issues) == 1
+    issue = issues[0]
+    assert issue["level"] == "block"
+    assert issue["sales_demand_kg"] == "30620.00"
+    assert issue["planned_qty_kg"] == "28000.00"
+    assert issue["gap_qty_kg"] == "2620.00"
+    assert issue["approval_level"] == "dept_head"
+    assert issue["required_approver"] == "生产部负责人"
+    assert issue["requires_note"] is True
+
+    blocked = await auth_client.post(f"{PREFIX}/plans/{plan['id']}/submit")
+    assert blocked.status_code == 400, blocked.text
+
+    # 原因写「其他」仍被拦截
+    other = await auth_client.put(f"{PREFIX}/lines/{line['id']}", json={"row_note": "其他"})
+    assert other.status_code == 200, other.text
+    resp = await auth_client.get(f"{PREFIX}/plans/{plan['id']}/validation")
+    issue = next(i for i in resp.json()["data"]["issues"] if i["code"] == "sales_demand_shortage")
+    assert issue["level"] == "block"
+
+    # 选择四值原因后可提交（档位信息保留）
+    reason = await auth_client.put(f"{PREFIX}/lines/{line['id']}", json={"row_note": "设备故障"})
+    assert reason.status_code == 200, reason.text
+    resp = await auth_client.get(f"{PREFIX}/plans/{plan['id']}/validation")
+    issue = next(i for i in resp.json()["data"]["issues"] if i["code"] == "sales_demand_shortage")
+    assert issue["level"] == "warn"
+    assert issue["requires_note"] is False
+    assert issue["approval_level"] == "dept_head"
+    submitted = await auth_client.post(f"{PREFIX}/plans/{plan['id']}/submit")
+    assert submitted.status_code == 200, submitted.text
 
 
 # ── TC-PP-16 阶段标记落备注 ─────────────────────────────────────────────

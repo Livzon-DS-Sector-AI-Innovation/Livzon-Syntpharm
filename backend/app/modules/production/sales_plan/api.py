@@ -8,19 +8,28 @@ from __future__ import annotations
 
 import uuid
 
-from fastapi import APIRouter, Depends, Query
+from fastapi import APIRouter, Depends, File, Query, UploadFile
 from fastapi.responses import StreamingResponse
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.database import get_db
 from app.core.deps import PermissionContext, RequiredUser, require_permission
+from app.modules.production.sales_plan.analytics import SalesAnalyticsService
 from app.modules.production.sales_plan.export import build_sales_workbook
+from app.modules.production.sales_plan.imports import SalesImportService, build_template
 from app.modules.production.sales_plan.schemas import (
+    CapacityUtilizationResponse,
+    CustomerStructureResponse,
+    InvoiceImportPreviewResponse,
     OverdueDeliveryItem,
     PendingDeliveryItem,
+    PlanAccuracyResponse,
     SalesDeliveryChangeResponse,
     SalesDeliveryCreate,
     SalesDeliveryUpdate,
+    SalesGapItemResponse,
+    SalesImportResultResponse,
+    SalesImportUndoResponse,
     SalesLineCreate,
     SalesLineResponse,
     SalesLineUpdate,
@@ -32,6 +41,11 @@ from app.modules.production.sales_plan.schemas import (
     SalesSummaryRow,
     SalesSummaryUpdate,
     SalesValidationResponse,
+    ShipmentImportPreviewResponse,
+    StockSnapshotCreate,
+    StockSnapshotImportPreviewResponse,
+    StockSnapshotResponse,
+    StockSnapshotUpdate,
 )
 from app.modules.production.sales_plan.service import SalesPlanService
 from app.shared.schemas import DataResponse
@@ -340,3 +354,220 @@ async def list_overdue_sales_deliveries(
     service = SalesPlanService(db)
     rows = await service.overdue_deliveries(plan_id=plan_id)
     return DataResponse[list[OverdueDeliveryItem]](data=rows)
+
+
+# ── 结账库存快照（M3） ──────────────────────────────────────────────────
+
+
+@router.get("/stock-snapshots", summary="结账库存快照列表")
+async def list_stock_snapshots(
+    current_user: RequiredUser,
+    ctx: PermissionContext = Depends(require_permission("production:stock-snapshots:read")),
+    plan_month: str | None = None,
+    product_id: uuid.UUID | None = None,
+    page: int = Query(default=1, ge=1),
+    page_size: int = Query(default=20, ge=1, le=200),
+    db: AsyncSession = Depends(get_db),
+) -> DataResponse[list[StockSnapshotResponse]]:
+    service = SalesPlanService(db)
+    rows, total = await service.list_stock_snapshots(
+        plan_month=plan_month, product_id=product_id, page=page, page_size=page_size
+    )
+    return DataResponse[list[StockSnapshotResponse]](data=rows, meta=_meta(page, page_size, total))
+
+
+@router.post("/stock-snapshots", summary="新增结账库存快照（手工）")
+async def create_stock_snapshot(
+    payload: StockSnapshotCreate,
+    current_user: RequiredUser,
+    ctx: PermissionContext = Depends(require_permission("production:stock-snapshots:create")),
+    db: AsyncSession = Depends(get_db),
+) -> DataResponse[StockSnapshotResponse]:
+    service = SalesPlanService(db)
+    row = await service.create_stock_snapshot(payload)
+    return DataResponse[StockSnapshotResponse](data=row)
+
+
+@router.put("/stock-snapshots/{snapshot_id}", summary="修改结账库存快照")
+async def update_stock_snapshot(
+    snapshot_id: uuid.UUID,
+    payload: StockSnapshotUpdate,
+    current_user: RequiredUser,
+    ctx: PermissionContext = Depends(require_permission("production:stock-snapshots:update")),
+    db: AsyncSession = Depends(get_db),
+) -> DataResponse[StockSnapshotResponse]:
+    service = SalesPlanService(db)
+    row = await service.update_stock_snapshot(snapshot_id, payload)
+    return DataResponse[StockSnapshotResponse](data=row)
+
+
+# ── 缺口清单（M3） ──────────────────────────────────────────────────────
+
+
+@router.get("/sales-gaps", summary="销售缺口清单")
+async def list_sales_gaps(
+    current_user: RequiredUser,
+    ctx: PermissionContext = Depends(require_permission("production:sales-gaps:read")),
+    plan_id: uuid.UUID | None = None,
+    plan_month: str | None = None,
+    status: str | None = None,
+    db: AsyncSession = Depends(get_db),
+) -> DataResponse[list[SalesGapItemResponse]]:
+    service = SalesPlanService(db)
+    rows = await service.list_gap_items(plan_id=plan_id, plan_month=plan_month, status=status)
+    return DataResponse[list[SalesGapItemResponse]](data=rows)
+
+
+@router.post("/sales-gaps/{gap_id}/push", summary="推送销售缺口到生产侧")
+async def push_sales_gap(
+    gap_id: uuid.UUID,
+    current_user: RequiredUser,
+    ctx: PermissionContext = Depends(require_permission("production:sales-gaps:update")),
+    db: AsyncSession = Depends(get_db),
+) -> DataResponse[SalesGapItemResponse]:
+    service = SalesPlanService(db)
+    item = await service.push_gap(gap_id)
+    return DataResponse[SalesGapItemResponse](data=item)
+
+
+# ── 导入（M3） ──────────────────────────────────────────────────────────
+
+
+@router.get("/sales-imports/templates/{template_kind}", summary="下载销售导入模板")
+async def download_sales_import_template(
+    template_kind: str,
+    current_user: RequiredUser,
+    ctx: PermissionContext = Depends(require_permission("production:sales-imports:read")),
+) -> StreamingResponse:
+    buffer, filename = build_template(template_kind)
+    return StreamingResponse(
+        buffer,
+        media_type="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+        headers={"Content-Disposition": f"attachment; filename*=UTF-8''{filename}"},
+    )
+
+
+@router.post("/sales-imports/shipments/preview", summary="预览发货单导入")
+async def preview_shipments_import(
+    current_user: RequiredUser,
+    ctx: PermissionContext = Depends(require_permission("production:sales-imports:create")),
+    file: UploadFile = File(...),
+    db: AsyncSession = Depends(get_db),
+) -> DataResponse[ShipmentImportPreviewResponse]:
+    service = SalesImportService(db)
+    content = await file.read()
+    result = await service.preview_shipments(content, file.filename or "")
+    return DataResponse[ShipmentImportPreviewResponse](data=result)
+
+
+@router.post("/sales-imports/shipments/import", summary="导入发货单")
+async def import_shipments(
+    current_user: RequiredUser,
+    ctx: PermissionContext = Depends(require_permission("production:sales-imports:create")),
+    file: UploadFile = File(...),
+    db: AsyncSession = Depends(get_db),
+) -> DataResponse[SalesImportResultResponse]:
+    service = SalesImportService(db)
+    content = await file.read()
+    result = await service.import_shipments(content, file.filename or "")
+    return DataResponse[SalesImportResultResponse](data=result)
+
+
+@router.post("/sales-imports/invoices/preview", summary="预览开票记录导入")
+async def preview_invoices_import(
+    current_user: RequiredUser,
+    ctx: PermissionContext = Depends(require_permission("production:sales-imports:create")),
+    file: UploadFile = File(...),
+    db: AsyncSession = Depends(get_db),
+) -> DataResponse[InvoiceImportPreviewResponse]:
+    service = SalesImportService(db)
+    content = await file.read()
+    result = await service.preview_invoices(content, file.filename or "")
+    return DataResponse[InvoiceImportPreviewResponse](data=result)
+
+
+@router.post("/sales-imports/invoices/import", summary="导入开票记录")
+async def import_invoices(
+    current_user: RequiredUser,
+    ctx: PermissionContext = Depends(require_permission("production:sales-imports:create")),
+    file: UploadFile = File(...),
+    db: AsyncSession = Depends(get_db),
+) -> DataResponse[SalesImportResultResponse]:
+    service = SalesImportService(db)
+    content = await file.read()
+    result = await service.import_invoices(content, file.filename or "")
+    return DataResponse[SalesImportResultResponse](data=result)
+
+
+@router.post("/sales-imports/stock-snapshots/preview", summary="预览结账库存快照导入")
+async def preview_stock_snapshots_import(
+    current_user: RequiredUser,
+    ctx: PermissionContext = Depends(require_permission("production:sales-imports:create")),
+    file: UploadFile = File(...),
+    db: AsyncSession = Depends(get_db),
+) -> DataResponse[StockSnapshotImportPreviewResponse]:
+    service = SalesImportService(db)
+    content = await file.read()
+    result = await service.preview_stock_snapshots(content, file.filename or "")
+    return DataResponse[StockSnapshotImportPreviewResponse](data=result)
+
+
+@router.post("/sales-imports/stock-snapshots/import", summary="导入结账库存快照")
+async def import_stock_snapshots(
+    current_user: RequiredUser,
+    ctx: PermissionContext = Depends(require_permission("production:sales-imports:create")),
+    file: UploadFile = File(...),
+    db: AsyncSession = Depends(get_db),
+) -> DataResponse[SalesImportResultResponse]:
+    service = SalesImportService(db)
+    content = await file.read()
+    result = await service.import_stock_snapshots(content, file.filename or "")
+    return DataResponse[SalesImportResultResponse](data=result)
+
+
+@router.delete("/sales-imports/{batch_id}", summary="撤销导入批次（按 import_batch_id 软删除）")
+async def undo_sales_import(
+    batch_id: str,
+    current_user: RequiredUser,
+    ctx: PermissionContext = Depends(require_permission("production:sales-imports:delete")),
+    db: AsyncSession = Depends(get_db),
+) -> DataResponse[SalesImportUndoResponse]:
+    service = SalesImportService(db)
+    result = await service.undo(batch_id)
+    return DataResponse[SalesImportUndoResponse](data=result)
+
+
+# ── 分析（M3） ──────────────────────────────────────────────────────────
+
+
+@router.get("/analytics/plan-accuracy", summary="计划准确率分析")
+async def get_plan_accuracy(
+    current_user: RequiredUser,
+    ctx: PermissionContext = Depends(require_permission("production:plan-analytics:read")),
+    plan_month: str | None = None,
+    db: AsyncSession = Depends(get_db),
+) -> DataResponse[PlanAccuracyResponse]:
+    service = SalesAnalyticsService(db)
+    return DataResponse[PlanAccuracyResponse](data=await service.plan_accuracy(plan_month))
+
+
+@router.get("/analytics/customer-structure", summary="客户与业务员结构分析")
+async def get_customer_structure(
+    current_user: RequiredUser,
+    ctx: PermissionContext = Depends(require_permission("production:plan-analytics:read")),
+    plan_month: str | None = None,
+    db: AsyncSession = Depends(get_db),
+) -> DataResponse[CustomerStructureResponse]:
+    service = SalesAnalyticsService(db)
+    return DataResponse[CustomerStructureResponse](data=await service.customer_structure(plan_month))
+
+
+@router.get("/analytics/capacity-utilization", summary="产能利用率分析")
+async def get_capacity_utilization(
+    current_user: RequiredUser,
+    ctx: PermissionContext = Depends(require_permission("production:plan-analytics:read")),
+    plan_month: str | None = None,
+    db: AsyncSession = Depends(get_db),
+) -> DataResponse[CapacityUtilizationResponse]:
+    service = SalesAnalyticsService(db)
+    return DataResponse[CapacityUtilizationResponse](data=await service.capacity_utilization(plan_month))

@@ -419,6 +419,12 @@ class PlanValidationIssue(BaseModel):
     line_id: uuid.UUID | None = None
     plan_date: date | None = None
     requires_note: bool = Field(default=False, description="是否必须先填差异说明")
+    product_id: uuid.UUID | None = Field(default=None, description="相关产品（销售下限校验）")
+    sales_demand_kg: Decimal | None = Field(default=None, description="销售需求 KG")
+    planned_qty_kg: Decimal | None = Field(default=None, description="成品计划量 KG")
+    gap_qty_kg: Decimal | None = Field(default=None, description="缺口 KG")
+    approval_level: str | None = Field(default=None, description="审批档位 workshop_director / dept_head / joint_sign")
+    required_approver: str | None = Field(default=None, description="所需审批角色")
 
 
 class PlanValidationResponse(BaseModel):

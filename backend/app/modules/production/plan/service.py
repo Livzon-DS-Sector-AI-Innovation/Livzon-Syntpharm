@@ -52,7 +52,7 @@ from app.modules.production.plan.schemas import (
     StepSummaryResponse,
     StepSummaryWorkshop,
 )
-from app.modules.production.plan.validators import PlanValidator
+from app.modules.production.plan.validators import PlanValidator, is_valid_shortage_reason
 
 _QUANT = Decimal("0.01")
 _LOAD_QUANT = Decimal("0.0001")
@@ -728,6 +728,7 @@ class PlanService:
     ) -> ProductionPlan:
         plan = await self.get_plan_or_404(plan_id)
         self._ensure_status(plan, PlanStatus.REVIEWED)
+        await self.validator.ensure_no_blocking_issue(plan)
         plan.status = PlanStatus.APPROVED
         plan.approved_by = user_id
         plan.approved_by_name = user_name
@@ -757,6 +758,17 @@ class PlanService:
             line = await self._get_line_or_404(payload.line_id)
             if line.plan_id != plan.id:
                 raise BadRequestException("计划行不属于该计划")
+
+        reason = payload.reason.strip()
+        if reason == "其他":
+            raise BadRequestException("变更原因不能为「其他」，须选择设备故障/物料未到/人员不足/验证占产")
+        lowered = payload.field.startswith("cell.") and payload.field.endswith(".batch_count")
+        if lowered and payload.old_value and payload.new_value:
+            try:
+                if int(payload.new_value) < int(payload.old_value) and not is_valid_shortage_reason(reason):
+                    raise BadRequestException("下调计划批数必须选择原因：设备故障/物料未到/人员不足/验证占产")
+            except ValueError:
+                pass
 
         change = PlanChangeLog(
             plan_id=payload.plan_id,

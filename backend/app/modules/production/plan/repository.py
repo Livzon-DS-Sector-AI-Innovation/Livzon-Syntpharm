@@ -10,6 +10,7 @@ from __future__ import annotations
 import uuid
 from collections.abc import Sequence
 from datetime import date
+from decimal import Decimal
 from typing import Any
 
 from sqlalchemy import Select, func, select
@@ -30,6 +31,7 @@ from app.modules.production.plan.models import (
     PlanLine,
     PlanOutsourceRecord,
 )
+from app.modules.production.sales_plan.models import SalesPlan, SalesPlanLine
 
 
 class PlanRepository:
@@ -298,3 +300,36 @@ class PlanRepository:
             )
         )
         return list(rows.all())
+
+    # ── 销售需求（只读，M3 产销衔接） ────────────────────────────────────
+
+    async def sales_demand_by_product(self, plan_month: str) -> dict[uuid.UUID, Decimal]:
+        """同月已提交 / 已批准销售计划的明细需求按产品汇总（KG）。"""
+        rows = await self.session.execute(
+            select(SalesPlanLine.product_id, func.sum(SalesPlanLine.planned_qty_kg))
+            .join(SalesPlan, SalesPlanLine.plan_id == SalesPlan.id)
+            .where(
+                SalesPlan.plan_month == plan_month,
+                SalesPlan.status.in_(["submitted", "approved"]),
+                SalesPlan.is_deleted.is_(False),
+                SalesPlanLine.is_deleted.is_(False),
+            )
+            .group_by(SalesPlanLine.product_id)
+        )
+        return {row[0]: Decimal(row[1]) for row in rows.all() if row[1] is not None}
+
+    async def sales_committed_products(self, plan_month: str) -> set[uuid.UUID]:
+        """同月已排定交期（已定交期）的销售需求产品集合。"""
+        rows = await self.session.scalars(
+            select(SalesPlanLine.product_id)
+            .join(SalesPlan, SalesPlanLine.plan_id == SalesPlan.id)
+            .where(
+                SalesPlan.plan_month == plan_month,
+                SalesPlan.status.in_(["submitted", "approved"]),
+                SalesPlan.is_deleted.is_(False),
+                SalesPlanLine.is_deleted.is_(False),
+                SalesPlanLine.delivery_date.is_not(None),
+            )
+            .distinct()
+        )
+        return set(rows.all())
