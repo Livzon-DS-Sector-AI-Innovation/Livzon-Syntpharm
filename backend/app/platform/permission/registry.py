@@ -1691,7 +1691,15 @@ API_BINDINGS: tuple[ApiBindingDef, ...] = (
     ApiBindingDef("safety:hazard-identification:read", "GET", "/api/v1/safety/hazard-identifications"),
     ApiBindingDef("safety:hazard-identification:manage", "POST", "/api/v1/safety/hazard-identifications"),
     ApiBindingDef("safety:hazard-identification:manage", "POST", "/api/v1/safety/hazard-identifications/batch"),
-    ApiBindingDef("safety:hazard-identification:read", "POST", "/api/v1/safety/hazard-identifications/export-pdf"),
+    ApiBindingDef("safety:hazard-identification:read", "POST", "/api/v1/safety/hazard-identifications/export-jobs"),
+    ApiBindingDef(
+        "safety:hazard-identification:read", "GET", "/api/v1/safety/hazard-identifications/export-jobs/{job_id}"
+    ),
+    ApiBindingDef(
+        "safety:hazard-identification:read",
+        "GET",
+        "/api/v1/safety/hazard-identifications/export-jobs/{job_id}/download",
+    ),
     ApiBindingDef("safety:hazard-identification:read", "GET", "/api/v1/safety/hazard-identifications/ledger-stats"),
     ApiBindingDef("safety:hazard-identification:read", "POST", "/api/v1/safety/hazard-identifications/parse-query"),
     ApiBindingDef("safety:hazard-identification:read", "GET", "/api/v1/safety/hazard-identifications/risk-options"),
@@ -1888,7 +1896,19 @@ API_BINDINGS: tuple[ApiBindingDef, ...] = (
     ApiBindingDef("safety:scheduled-task:manage", "POST", "/api/v1/safety/scheduled-tasks/{task_id}/run"),
     ApiBindingDef("safety:scheduled-task:manage", "POST", "/api/v1/safety/scheduled-tasks/{task_id}/toggle"),
     ApiBindingDef("safety:special-operation-ledger:read", "GET", "/api/v1/safety/special-operation-ledger"),
-    ApiBindingDef("safety:special-operation-ledger:read", "POST", "/api/v1/safety/special-operation-ledger/export"),
+    ApiBindingDef(
+        "safety:special-operation-ledger:read", "POST", "/api/v1/safety/special-operation-ledger/export-jobs"
+    ),
+    ApiBindingDef(
+        "safety:special-operation-ledger:read",
+        "GET",
+        "/api/v1/safety/special-operation-ledger/export-jobs/{job_id}",
+    ),
+    ApiBindingDef(
+        "safety:special-operation-ledger:read",
+        "GET",
+        "/api/v1/safety/special-operation-ledger/export-jobs/{job_id}/download",
+    ),
     ApiBindingDef(
         "safety:special-operation-ledger:read",
         "POST",
