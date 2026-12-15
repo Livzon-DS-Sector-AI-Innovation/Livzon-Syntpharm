@@ -14,7 +14,7 @@ class OhHealthExamBase(BaseModel):
 
     exam_no: str = Field(..., max_length=64, description="体检编号")
     employee_name: str = Field(..., max_length=100, description="员工姓名")
-    employee_id: str | None = Field(None, max_length=64, description="工号")
+    employee_id: uuid.UUID | None = Field(None, description="关联用户ID")
     department: str | None = Field(None, max_length=100, description="部门")
     job_position: str | None = Field(None, max_length=100, description="岗位")
     exam_type: str = Field(..., description="体检类型")
@@ -41,7 +41,7 @@ class OhHealthExamUpdate(BaseModel):
 
     exam_no: str | None = Field(None, max_length=64, description="体检编号")
     employee_name: str | None = Field(None, max_length=100, description="员工姓名")
-    employee_id: str | None = Field(None, max_length=64, description="工号")
+    employee_id: uuid.UUID | None = Field(None, description="关联用户ID")
     department: str | None = Field(None, max_length=100, description="部门")
     job_position: str | None = Field(None, max_length=100, description="岗位")
     exam_type: str | None = Field(None, description="体检类型")

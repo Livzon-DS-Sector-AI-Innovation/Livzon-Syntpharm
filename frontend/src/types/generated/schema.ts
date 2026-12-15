@@ -20542,6 +20542,11 @@ export interface components {
              */
             responsible_person?: string | null;
             /**
+             * Responsible Person Id
+             * @description 责任人用户ID
+             */
+            responsible_person_id?: string | null;
+            /**
              * Deadline
              * @description 截止日期
              */
@@ -48101,7 +48106,7 @@ export interface components {
             employee_name: string;
             /**
              * Employee Id
-             * @description 工号
+             * @description 关联用户ID
              */
             employee_id?: string | null;
             /**
@@ -48209,7 +48214,7 @@ export interface components {
             employee_name: string;
             /**
              * Employee Id
-             * @description 工号
+             * @description 关联用户ID
              */
             employee_id?: string | null;
             /**
@@ -48312,7 +48317,7 @@ export interface components {
             employee_name?: string | null;
             /**
              * Employee Id
-             * @description 工号
+             * @description 关联用户ID
              */
             employee_id?: string | null;
             /**

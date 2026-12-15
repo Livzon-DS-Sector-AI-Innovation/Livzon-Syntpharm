@@ -98364,6 +98364,19 @@
             "title": "Responsible Person",
             "description": "\u8d23\u4efb\u4eba"
           },
+          "responsible_person_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Responsible Person Id",
+            "description": "\u8d23\u4efb\u4eba\u7528\u6237ID"
+          },
           "deadline": {
             "anyOf": [
               {
@@ -161209,14 +161222,14 @@
             "anyOf": [
               {
                 "type": "string",
-                "maxLength": 64
+                "format": "uuid"
               },
               {
                 "type": "null"
               }
             ],
             "title": "Employee Id",
-            "description": "\u5de5\u53f7"
+            "description": "\u5173\u8054\u7528\u6237ID"
           },
           "department": {
             "anyOf": [
@@ -161448,14 +161461,14 @@
             "anyOf": [
               {
                 "type": "string",
-                "maxLength": 64
+                "format": "uuid"
               },
               {
                 "type": "null"
               }
             ],
             "title": "Employee Id",
-            "description": "\u5de5\u53f7"
+            "description": "\u5173\u8054\u7528\u6237ID"
           },
           "department": {
             "anyOf": [
@@ -161685,14 +161698,14 @@
             "anyOf": [
               {
                 "type": "string",
-                "maxLength": 64
+                "format": "uuid"
               },
               {
                 "type": "null"
               }
             ],
             "title": "Employee Id",
-            "description": "\u5de5\u53f7"
+            "description": "\u5173\u8054\u7528\u6237ID"
           },
           "department": {
             "anyOf": [

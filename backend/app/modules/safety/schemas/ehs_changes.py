@@ -254,6 +254,7 @@ class AbnormalityRecordItem(BaseModel):
     abnormality_desc: str = Field(..., description="异常描述")
     corrective_action: str | None = Field(None, description="纠正措施")
     responsible_person: str | None = Field(None, max_length=100, description="责任人")
+    responsible_person_id: uuid.UUID | None = Field(None, description="责任人用户ID")
     deadline: str | None = Field(None, description="截止日期")
     status: str = Field("open", description="状态: open/investigating/corrected/closed")
     completed_at: str | None = Field(None, description="完成时间")

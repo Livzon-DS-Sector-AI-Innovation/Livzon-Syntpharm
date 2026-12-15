@@ -181,7 +181,7 @@ async def handler(  # noqa: F811
 ) -> Any:
     """追加检测结果到监测记录"""
     service = OhHazardMonitorService(db)
-    item = await service.add_detection_result(monitor_id, data)
+    item = await service.add_detection_result(monitor_id, data.model_dump(mode="json"))
     if not item:
         raise NotFoundException(resource="监测记录")
     await db.commit()
@@ -202,7 +202,7 @@ async def handler(  # noqa: F811
 ) -> Any:
     """更新指定索引的检测结果"""
     service = OhHazardMonitorService(db)
-    item = await service.update_detection_result(monitor_id, index, data)
+    item = await service.update_detection_result(monitor_id, index, data.model_dump(mode="json"))
     if not item:
         raise NotFoundException(resource="监测记录或索引")
     await db.commit()
@@ -236,7 +236,7 @@ async def handler(  # noqa: F811
 ) -> Any:
     """追加异常处置记录到监测"""
     service = OhHazardMonitorService(db)
-    item = await service.add_abnormality_record(monitor_id, data)
+    item = await service.add_abnormality_record(monitor_id, data.model_dump(mode="json"))
     if not item:
         raise NotFoundException(resource="监测记录")
     await db.commit()

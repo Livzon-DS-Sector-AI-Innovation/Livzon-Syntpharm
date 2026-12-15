@@ -3,6 +3,9 @@
 "use client"
 import { formatError } from '@/lib/errors'
 import { useAppError } from '@/components/common/AppErrorProvider'
+import { PersonSelect } from '@/components/common/PersonSelect'
+import DepartmentTreeSelect from '@/components/common/DepartmentTreeSelect'
+import { UserLabel } from '@/components/common/UserAvatar'
 
 
 import {
@@ -146,6 +149,7 @@ export default function OccupationalHealthPage() {
   const [editingExam, setEditingExam] = useState<OhHealthExam | null>(null)
   const [examSaving, setExamSaving] = useState(false)
   const [examForm] = Form.useForm()
+  const watchedEmployeeName = Form.useWatch('employee_name', examForm)
   const [examDrawerOpen, setExamDrawerOpen] = useState(false)
   const [selectedExam, setSelectedExam] = useState<OhHealthExam | null>(null)
   const [examFilters, setExamFilters] = useState({
@@ -494,7 +498,7 @@ export default function OccupationalHealthPage() {
         <a onClick={() => openExamDetail(record)}>{v}</a>
       ),
     },
-    { title: '员工姓名', dataIndex: 'employee_name', width: 100 },
+    { title: '员工姓名', dataIndex: 'employee_name', width: 120, render: (name: string | null | undefined) => (name ? <UserLabel name={name} /> : '-') },
     { title: '部门', dataIndex: 'department', width: 120, ellipsis: true },
     {
       title: '体检类型',
@@ -851,24 +855,26 @@ export default function OccupationalHealthPage() {
               </Form.Item>
             </Col>
             <Col span={12}>
-              <Form.Item name="employee_name" label="员工姓名" rules={[{ required: true }]}>
+              <Form.Item name="employee_id" label="员工" rules={[{ required: true, message: '请选择员工' }]}>
+                <PersonSelect
+                  placeholder="搜索姓名选择员工"
+                  label={watchedEmployeeName}
+                  onChange={(person) => {
+                    examForm.setFieldsValue({ employee_name: person?.name ?? '' })
+                  }}
+                />
+              </Form.Item>
+              <Form.Item name="employee_name" hidden>
                 <Input />
               </Form.Item>
             </Col>
           </Row>
           <Row gutter={16}>
-            <Col span={12}>
-              <Form.Item name="employee_id" label="工号">
-                <Input />
-              </Form.Item>
-            </Col>
             <Col span={12}>
               <Form.Item name="department" label="部门">
-                <Input />
+                <DepartmentTreeSelect valueField="name" placeholder="选择部门" />
               </Form.Item>
             </Col>
-          </Row>
-          <Row gutter={16}>
             <Col span={12}>
               <Form.Item name="job_position" label="岗位">
                 <Input />
@@ -924,8 +930,9 @@ export default function OccupationalHealthPage() {
                 children: (
                   <Descriptions column={2} bordered size="small">
                     <Descriptions.Item label="体检编号">{selectedExam.exam_no}</Descriptions.Item>
-                    <Descriptions.Item label="员工姓名">{selectedExam.employee_name}</Descriptions.Item>
-                    <Descriptions.Item label="工号">{selectedExam.employee_id || '-'}</Descriptions.Item>
+                    <Descriptions.Item label="员工">
+                      {selectedExam.employee_name ? <UserLabel name={selectedExam.employee_name} /> : '-'}
+                    </Descriptions.Item>
                     <Descriptions.Item label="部门">{selectedExam.department || '-'}</Descriptions.Item>
                     <Descriptions.Item label="岗位">{selectedExam.job_position || '-'}</Descriptions.Item>
                     <Descriptions.Item label="体检类型">
@@ -1298,6 +1305,7 @@ function AbnormalityTab({
 }) {
   const [adding, setAdding] = useState(false)
   const [form] = Form.useForm()
+  const watchedResponsibleName = Form.useWatch('responsible_person', form)
 
   const handleAdd = async () => {
     try {
@@ -1321,7 +1329,7 @@ function AbnormalityTab({
             <Col span={16}>
               <Text>{r.abnormality_desc}</Text>
               {r.corrective_action && <><br /><Text type="secondary">{r.corrective_action}</Text></>}
-              {r.responsible_person && <><br /><Text type="secondary">责任人: {r.responsible_person}</Text></>}
+              {r.responsible_person && <><br /><Text type="secondary">责任人: </Text><UserLabel name={r.responsible_person} /></>}
               {r.deadline && <><br /><Text type="secondary">截止: {r.deadline}</Text></>}
             </Col>
             <Col span={8}>
@@ -1373,7 +1381,16 @@ function AbnormalityTab({
                 </Form.Item>
               </Col>
               <Col span={6}>
-                <Form.Item name="responsible_person" label="责任人">
+                <Form.Item name="responsible_person_id" label="责任人">
+                  <PersonSelect
+                    placeholder="选择责任人"
+                    label={watchedResponsibleName}
+                    onChange={(person) => {
+                      form.setFieldsValue({ responsible_person: person?.name ?? '' })
+                    }}
+                  />
+                </Form.Item>
+                <Form.Item name="responsible_person" hidden>
                   <Input />
                 </Form.Item>
               </Col>

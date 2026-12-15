@@ -171,7 +171,7 @@ async def handler(  # noqa: F811
 ) -> Any:
     """追加体检项目到体检记录"""
     service = OhHealthExamService(db)
-    item = await service.add_exam_item(exam_id, data)
+    item = await service.add_exam_item(exam_id, data.model_dump(mode="json"))
     if not item:
         raise NotFoundException(resource="体检记录")
     await db.commit()
@@ -188,7 +188,7 @@ async def handler(  # noqa: F811
 ) -> Any:
     """更新指定索引的体检项目"""
     service = OhHealthExamService(db)
-    item = await service.update_exam_item(exam_id, index, data)
+    item = await service.update_exam_item(exam_id, index, data.model_dump(mode="json"))
     if not item:
         raise NotFoundException(resource="体检记录或索引")
     await db.commit()
@@ -239,7 +239,7 @@ async def handler(  # noqa: F811
 ) -> Any:
     """追加异常处置记录到体检"""
     service = OhHealthExamService(db)
-    item = await service.add_abnormality_record(exam_id, data)
+    item = await service.add_abnormality_record(exam_id, data.model_dump(mode="json"))
     if not item:
         raise NotFoundException(resource="体检记录")
     await db.commit()

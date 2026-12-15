@@ -121,3 +121,69 @@ class TestAsyncExportJobs:
     async def test_hazard_export_submit_requires_auth(self, anonymous_client: AsyncClient) -> None:
         response = await anonymous_client.post("/api/v1/safety/hazard-identifications/export-jobs", json={})
         assert response.status_code == 401
+
+
+class TestOhPersonContract:
+    async def test_oh_exam_rejects_non_uuid_employee_id(self, auth_client: AsyncClient) -> None:
+        response = await auth_client.post(
+            "/api/v1/safety/oh-health-exams",
+            json={
+                "exam_no": f"EX-{uuid.uuid4().hex[:8]}",
+                "employee_name": "张三",
+                "employee_id": "张三",
+                "exam_type": "periodic",
+            },
+        )
+        assert response.status_code == 422, response.text
+
+    async def test_oh_exam_accepts_uuid_employee_id(self, auth_client: AsyncClient, db_session: AsyncSession) -> None:
+        from sqlalchemy import text
+
+        row = (await db_session.execute(text("SELECT id FROM identity.users LIMIT 1"))).first()
+        assert row is not None
+        user_id = str(row[0])
+        response = await auth_client.post(
+            "/api/v1/safety/oh-health-exams",
+            json={
+                "exam_no": f"EX-{uuid.uuid4().hex[:8]}",
+                "employee_name": "张三",
+                "employee_id": user_id,
+                "department": "生产部",
+                "exam_type": "periodic",
+            },
+        )
+        assert response.status_code == 200, response.text
+        body = response.json()["data"]
+        assert body["employee_id"] == user_id
+        assert body["employee_name"] == "张三"
+
+    async def test_abnormality_responsible_person_id_roundtrip(
+        self, auth_client: AsyncClient, db_session: AsyncSession
+    ) -> None:
+        from sqlalchemy import text
+
+        row = (await db_session.execute(text("SELECT id FROM identity.users LIMIT 1"))).first()
+        assert row is not None
+        person_id = str(row[0])
+        created = await auth_client.post(
+            "/api/v1/safety/oh-hazard-monitors",
+            json={
+                "monitor_no": f"MO-{uuid.uuid4().hex[:8]}",
+                "workplace": "合成车间",
+                "detection_type": "regular",
+            },
+        )
+        assert created.status_code == 200, created.text
+        monitor_id = created.json()["data"]["id"]
+        added = await auth_client.post(
+            f"/api/v1/safety/oh-hazard-monitors/{monitor_id}/abnormality-records",
+            json={
+                "abnormality_desc": "噪音超标",
+                "responsible_person": "李四",
+                "responsible_person_id": person_id,
+            },
+        )
+        assert added.status_code == 200, added.text
+        records = added.json()["data"]["abnormality_records"]
+        assert records[-1]["responsible_person_id"] == person_id
+        assert records[-1]["responsible_person"] == "李四"
