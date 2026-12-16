@@ -115,7 +115,6 @@ class SalesLineCreate(BaseModel):
     customer_id: uuid.UUID = Field(..., description="客户（只能来自客户档案）")
     salesperson_id: uuid.UUID = Field(..., description="业务员（来自业务员档案）")
     planned_qty_kg: Decimal = Field(..., gt=0, description="计划数量 KG")
-    delivery_date: date | None = Field(default=None, description="交期（空=待排产）")
     batch_ref: str | None = Field(default=None, max_length=64, description="批次号（行上文本）")
     delivered_qty_kg: Decimal = Field(default=Decimal("0.00"), ge=0, description="已发数量 KG")
     remark: str | None = Field(default=None, description="备注")

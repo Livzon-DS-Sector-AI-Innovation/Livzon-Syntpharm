@@ -403,6 +403,8 @@ class MasterDataService:
             raise NotFoundException("产品档案", str(product_id))
         if await self.repository.count_product_refs(product.id) > 0:
             raise BadRequestException("产品档案已被工序引用，请先解除引用再删除")
+        if await self.repository.count_product_sales_refs(product.id) > 0:
+            raise BadRequestException("产品档案已被销售计划引用，不能删除，请改为停用（is_active=false）")
 
         product.is_deleted = True
         product.is_active = False
@@ -484,6 +486,8 @@ class MasterDataService:
         customer = await self.repository.get_customer(customer_id)
         if customer is None:
             raise NotFoundException("客户", str(customer_id))
+        if await self.repository.count_customer_sales_refs(customer.id) > 0:
+            raise BadRequestException("客户已被销售计划明细引用，不能删除，请改为停用（is_active=false）")
         customer.is_deleted = True
         customer.is_active = False
         await self.session.flush()
@@ -556,6 +560,8 @@ class MasterDataService:
         salesperson = await self.repository.get_salesperson(salesperson_id)
         if salesperson is None:
             raise NotFoundException("业务员", str(salesperson_id))
+        if await self.repository.count_salesperson_sales_refs(salesperson.id) > 0:
+            raise BadRequestException("业务员已被销售计划明细引用，不能删除，请改为停用（is_active=false）")
         salesperson.is_deleted = True
         salesperson.is_active = False
         await self.session.flush()

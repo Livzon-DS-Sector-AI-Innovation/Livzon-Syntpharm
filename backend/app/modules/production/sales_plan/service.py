@@ -61,6 +61,7 @@ from app.modules.production.sales_plan.validators import (
     INTERNAL_CUSTOMER_TYPES,
     QTY_TOLERANCE,
     SalesPlanValidator,
+    is_backfill_suspected,
     is_diff_red,
 )
 
@@ -325,12 +326,17 @@ class SalesPlanService:
         self._ensure_editable(plan)
 
         product = await self._resolve_product(payload.product_id)
-        await self._resolve_customer(payload.customer_id)
-        await self._resolve_salesperson(payload.salesperson_id)
+        if not product.is_active:
+            raise BadRequestException("产品档案已停用，不能新增销售明细")
+        customer = await self._resolve_customer(payload.customer_id)
+        if not customer.is_active:
+            raise BadRequestException("客户已停用，不能新增销售明细")
+        salesperson = await self._resolve_salesperson(payload.salesperson_id)
+        if not salesperson.is_active:
+            raise BadRequestException("业务员已停用，不能新增销售明细")
         self.validator.ensure_planned_positive(payload.planned_qty_kg)
         self.validator.ensure_delivered_within_planned(payload.planned_qty_kg, payload.delivered_qty_kg)
 
-        scheduled = payload.delivery_date is not None
         line = SalesPlanLine(
             plan_id=plan_id,
             product_id=payload.product_id,
@@ -338,28 +344,14 @@ class SalesPlanService:
             customer_id=payload.customer_id,
             planned_qty_kg=_qty(payload.planned_qty_kg),
             salesperson_id=payload.salesperson_id,
-            delivery_date=payload.delivery_date,
-            delivery_status=str(DeliveryStatus.SCHEDULED if scheduled else DeliveryStatus.PENDING_SCHEDULE),
+            delivery_date=None,
+            delivery_status=str(DeliveryStatus.PENDING_SCHEDULE),
             batch_ref=payload.batch_ref,
             delivered_qty_kg=_qty(payload.delivered_qty_kg),
             remark=payload.remark,
         )
         self.session.add(line)
         await self.session.flush()
-
-        if payload.delivery_date is not None:
-            self.session.add(
-                SalesDeliveryChange(
-                    line_id=line.id,
-                    old_date=None,
-                    new_date=payload.delivery_date,
-                    reason=None,
-                    batch_ref=payload.batch_ref,
-                    changed_by=user_id,
-                    changed_by_name=user_name,
-                    changed_at=datetime.now(UTC),
-                )
-            )
 
         await self._refresh_summary(plan_id, line.product_id, line.standard, reset_sales_qty=True)
         await self.session.flush()
@@ -660,9 +652,7 @@ class SalesPlanService:
                     summary.sales_qty_kg if summary.sales_qty_kg > 0 else summary.confirmed_qty_kg,
                 )
             )
-            backfill_suspected = (
-                abs(summary.sales_qty_kg - available) <= QTY_TOLERANCE and abs(qty_diff) > QTY_TOLERANCE
-            )
+            backfill_suspected = is_backfill_suspected(summary.sales_qty_kg, available, qty_diff)
             rows.append(
                 SalesSummaryRow(
                     id=summary.id,
@@ -768,6 +758,8 @@ class SalesPlanService:
         )
         line.delivery_date = payload.delivery_date
         line.delivery_status = str(DeliveryStatus.SCHEDULED)
+        if payload.batch_ref:
+            line.batch_ref = payload.batch_ref
         await self.session.flush()
         await self.session.refresh(line)
         return await self._line_response_one(line)
@@ -804,6 +796,8 @@ class SalesPlanService:
         )
         line.delivery_date = payload.delivery_date
         line.delivery_status = str(DeliveryStatus.SCHEDULED)
+        if payload.batch_ref:
+            line.batch_ref = payload.batch_ref
         await self.session.flush()
         await self.session.refresh(line)
         return await self._line_response_one(line)
@@ -849,7 +843,7 @@ class SalesPlanService:
                     salesperson_name=salesperson.name if salesperson is not None else "",
                     planned_qty_kg=line.planned_qty_kg,
                     deadline=deadline,
-                    past_deadline=current > deadline,
+                    past_deadline=current >= deadline,
                 )
             )
         return items
@@ -1009,24 +1003,32 @@ class SalesPlanService:
         plan_month: str,
         scopes: set[tuple[uuid.UUID, uuid.UUID, str]] | None = None,
     ) -> None:
-        """按 customer + product + standard 且发货日期落在自然月内，回填明细已发数量。"""
+        """按 (计划, 客户, 产品, 标准) 分组回填明细已发数量，同客户同品名多行按行顺序分配。"""
         start, end = _month_range(plan_month)
         sums = await self.repository.sum_shipments_by_customer_scope(start, end)
         lines = await self.repository.list_lines_by_month(plan_month)
-        conflicts: list[str] = []
-        updates: list[tuple[SalesPlanLine, Decimal]] = []
+        groups: dict[tuple[uuid.UUID, uuid.UUID, uuid.UUID, str], list[SalesPlanLine]] = defaultdict(list)
         for line in lines:
             key = (line.customer_id, line.product_id, line.standard)
             if scopes is not None and key not in scopes:
                 continue
-            shipped = _qty(sums.get(key, _ZERO))
-            if shipped > line.planned_qty_kg:
-                conflicts.append(f"计划数量 {line.planned_qty_kg} KG，发货累计 {shipped} KG")
-            updates.append((line, shipped))
-        if conflicts:
-            raise BadRequestException(f"已发数量超过计划数量，须先变更计划：{conflicts[0]}")
-        for line, shipped in updates:
-            line.delivered_qty_kg = shipped
+            groups[(line.plan_id, line.customer_id, line.product_id, line.standard)].append(line)
+
+        updates: list[tuple[SalesPlanLine, Decimal]] = []
+        for (_plan_id, customer_id, product_id, standard), group_lines in groups.items():
+            shipped = _qty(sums.get((customer_id, product_id, standard), _ZERO))
+            planned_total = _qty(sum((line.planned_qty_kg for line in group_lines), _ZERO))
+            if shipped > planned_total:
+                raise BadRequestException(
+                    f"已发数量超过计划数量，须先变更计划：计划数量 {planned_total} KG，发货累计 {shipped} KG"
+                )
+            remaining = shipped
+            for line in group_lines:
+                allocated = min(remaining, line.planned_qty_kg)
+                updates.append((line, _qty(allocated)))
+                remaining -= allocated
+        for line, delivered in updates:
+            line.delivered_qty_kg = delivered
         await self.session.flush()
 
     # ── 产销衔接：缺口清单（M3） ────────────────────────────────────────

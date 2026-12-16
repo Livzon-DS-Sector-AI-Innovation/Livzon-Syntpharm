@@ -22,6 +22,12 @@ from app.modules.production.master_data.models import (
     Salesperson,
     StepBatchSize,
 )
+from app.modules.production.sales_plan.models import (
+    PlanGapItem,
+    SalesPlanLine,
+    SalesPlanSummary,
+    SalesStockSnapshot,
+)
 
 
 class MasterDataRepository:
@@ -410,3 +416,49 @@ class MasterDataRepository:
             )
         )
         return workshop_refs + link_refs + batch_refs
+
+    async def count_product_sales_refs(self, product_id: uuid.UUID) -> int:
+        """产品在销售计划明细 / 汇总 / 库存快照 / 缺口清单中的引用条数。"""
+        line_refs = await self._count(
+            select(SalesPlanLine.id).where(
+                SalesPlanLine.product_id == product_id,
+                SalesPlanLine.is_deleted.is_(False),
+            )
+        )
+        summary_refs = await self._count(
+            select(SalesPlanSummary.id).where(
+                SalesPlanSummary.product_id == product_id,
+                SalesPlanSummary.is_deleted.is_(False),
+            )
+        )
+        snapshot_refs = await self._count(
+            select(SalesStockSnapshot.id).where(
+                SalesStockSnapshot.product_id == product_id,
+                SalesStockSnapshot.is_deleted.is_(False),
+            )
+        )
+        gap_refs = await self._count(
+            select(PlanGapItem.id).where(
+                PlanGapItem.product_id == product_id,
+                PlanGapItem.is_deleted.is_(False),
+            )
+        )
+        return line_refs + summary_refs + snapshot_refs + gap_refs
+
+    async def count_customer_sales_refs(self, customer_id: uuid.UUID) -> int:
+        """客户在销售计划明细中的引用条数。"""
+        return await self._count(
+            select(SalesPlanLine.id).where(
+                SalesPlanLine.customer_id == customer_id,
+                SalesPlanLine.is_deleted.is_(False),
+            )
+        )
+
+    async def count_salesperson_sales_refs(self, salesperson_id: uuid.UUID) -> int:
+        """业务员在销售计划明细中的引用条数。"""
+        return await self._count(
+            select(SalesPlanLine.id).where(
+                SalesPlanLine.salesperson_id == salesperson_id,
+                SalesPlanLine.is_deleted.is_(False),
+            )
+        )

@@ -45,6 +45,9 @@ class PlanHeadCreate(BaseModel):
     plan_no: str = Field(..., max_length=64, description="计划编号")
     plan_name: str | None = Field(default=None, max_length=255, description="计划名称")
     plan_type: str | None = Field(default=None, max_length=50, description="计划类型")
+    plan_month: str | None = Field(
+        default=None, pattern=r"^\d{4}-\d{2}$", description="计划月份 YYYY-MM（缺省按周期解析）"
+    )
     period_start: date = Field(..., description="周期开始")
     period_end: date = Field(..., description="周期结束")
     period_type: PlanPeriodType = Field(default=PlanPeriodType.NATURAL_MONTH, description="周期口径")
@@ -63,6 +66,11 @@ class PlanHeadCreate(BaseModel):
     def _optional(cls, value: Any) -> str | None:
         return _strip_optional(value)
 
+    @field_validator("plan_month", mode="before")
+    @classmethod
+    def _empty_month(cls, value: Any) -> str | None:
+        return _strip_optional(value)
+
     @model_validator(mode="after")
     def _check_period(self) -> PlanHeadCreate:
         if self.period_end < self.period_start:
@@ -73,6 +81,9 @@ class PlanHeadCreate(BaseModel):
 class PlanHeadUpdate(BaseModel):
     plan_name: str | None = Field(default=None, max_length=255, description="计划名称")
     plan_type: str | None = Field(default=None, max_length=50, description="计划类型")
+    plan_month: str | None = Field(
+        default=None, pattern=r"^\d{4}-\d{2}$", description="计划月份 YYYY-MM（显式传入优先）"
+    )
     period_start: date | None = Field(default=None, description="周期开始")
     period_end: date | None = Field(default=None, description="周期结束")
     period_type: PlanPeriodType | None = Field(default=None, description="周期口径")
@@ -81,6 +92,11 @@ class PlanHeadUpdate(BaseModel):
     @field_validator("plan_name", "plan_type", "notes", mode="before")
     @classmethod
     def _optional(cls, value: Any) -> str | None:
+        return _strip_optional(value)
+
+    @field_validator("plan_month", mode="before")
+    @classmethod
+    def _empty_month(cls, value: Any) -> str | None:
         return _strip_optional(value)
 
 
@@ -349,6 +365,7 @@ class PlanMatrixLine(BaseModel):
     workshop_id: uuid.UUID
     workshop_code: str
     workshop_name: str
+    workshop_block: str = Field(default="", description="车间区块：cephalosporin / non_cephalosporin")
     step_id: uuid.UUID
     step_code: str
     step_name: str

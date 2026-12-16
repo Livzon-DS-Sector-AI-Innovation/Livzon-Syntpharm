@@ -21,11 +21,12 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.core.exceptions import BadRequestException, DuplicateException, NotFoundException
 from app.modules.production.models import PlanStatus, ProductionPlan
 from app.modules.production.plan.models import (
+    DELIVERY_NATURES,
+    OutsourceStatus,
     PlanCell,
     PlanChangeLog,
     PlanEvent,
     PlanLine,
-    PlanNature,
     PlanOutsourceRecord,
 )
 from app.modules.production.plan.repository import PlanRepository
@@ -101,9 +102,22 @@ class PlanService:
             raise BadRequestException("计划已签批锁定，改动必须走变更单")
 
     @staticmethod
+    def _resolve_plan_month(plan_month: str | None, period_start: date, period_end: date) -> str:
+        """显式传入优先；未传时跨月归属周期结束月（如 10-28~11-27 归 2026-11），同月取开始月。"""
+        if plan_month:
+            return plan_month
+        if period_start.strftime("%Y-%m") != period_end.strftime("%Y-%m"):
+            return period_end.strftime("%Y-%m")
+        return period_start.strftime("%Y-%m")
+
+    @staticmethod
     def _ensure_in_period(plan: ProductionPlan, plan_dates: list[date]) -> None:
+        """日期须落在 [period_start, period_end] 或 plan_month 对应自然月内（双视图同源可写）。"""
+        bounds = _month_bounds(plan.plan_month) if plan.plan_month else None
         for plan_date in plan_dates:
-            if plan_date < plan.period_start or plan_date > plan.period_end:
+            in_period = plan.period_start <= plan_date <= plan.period_end
+            in_month = bounds is not None and bounds[0] <= plan_date <= bounds[1]
+            if not (in_period or in_month):
                 raise BadRequestException(f"日期 {plan_date.isoformat()} 不在计划周期内")
 
     async def get_plan_or_404(self, plan_id: uuid.UUID) -> ProductionPlan:
@@ -157,7 +171,7 @@ class PlanService:
             plan_no=payload.plan_no,
             plan_name=payload.plan_name,
             plan_type=payload.plan_type,
-            plan_month=payload.period_start.strftime("%Y-%m"),
+            plan_month=self._resolve_plan_month(payload.plan_month, payload.period_start, payload.period_end),
             status=PlanStatus.DRAFT,
             period_start=payload.period_start,
             period_end=payload.period_end,
@@ -192,9 +206,13 @@ class PlanService:
             plan.period_type = str(payload.period_type)
         if "notes" in provided:
             plan.notes = payload.notes
+        periods_changed = "period_start" in provided or "period_end" in provided
         plan.period_start = start
         plan.period_end = end
-        plan.plan_month = start.strftime("%Y-%m")
+        if payload.plan_month is not None:
+            plan.plan_month = payload.plan_month
+        elif periods_changed:
+            plan.plan_month = self._resolve_plan_month(None, start, end)
         await self.session.flush()
         await self.session.refresh(plan)
         return plan
@@ -220,12 +238,18 @@ class PlanService:
         workshop = await self.repository.get_workshop(payload.workshop_id)
         if workshop is None:
             raise NotFoundException("车间", str(payload.workshop_id))
+        if not workshop.is_active:
+            raise BadRequestException("车间已停用，不能新增计划行")
         step = await self.repository.get_step(payload.step_id)
         if step is None:
             raise NotFoundException("工序", str(payload.step_id))
+        if not step.is_active:
+            raise BadRequestException("工序已停用，不能新增计划行")
         batch_size = await self.repository.get_step_batch_size(payload.batch_size_id)
         if batch_size is None:
             raise NotFoundException("批量配置", str(payload.batch_size_id))
+        if batch_size.status != "approved":
+            raise BadRequestException("批量配置未审批通过，不能用于计划行")
         if batch_size.workshop_id != payload.workshop_id or batch_size.step_id != payload.step_id:
             raise BadRequestException("批量配置与车间/工序不匹配")
         if await self.repository.find_line(plan_id, payload.workshop_id, payload.step_id) is not None:
@@ -396,10 +420,17 @@ class PlanService:
         await self._get_line_or_404(line_id)
         return await self.repository.list_outsource(line_id)
 
+    @staticmethod
+    def _ensure_outsource_operable(plan: ProductionPlan) -> None:
+        """委外登记属于执行期动作：仅禁已取消 / 已被替代 / 已完成。"""
+        blocked = {str(PlanStatus.CANCELLED), str(PlanStatus.SUPERSEDED), str(PlanStatus.COMPLETED)}
+        if plan.status in blocked:
+            raise BadRequestException(f"计划当前状态为 {plan.status}，不允许登记委外")
+
     async def create_outsource(self, line_id: uuid.UUID, payload: PlanOutsourceCreate) -> PlanOutsourceRecord:
         line = await self._get_line_or_404(line_id)
         plan = await self.get_plan_or_404(line.plan_id)
-        self._ensure_editable(plan)
+        self._ensure_outsource_operable(plan)
 
         record = PlanOutsourceRecord(
             line_id=line_id,
@@ -422,7 +453,7 @@ class PlanService:
             raise NotFoundException("委外登记", str(record_id))
         line = await self._get_line_or_404(record.line_id)
         plan = await self.get_plan_or_404(line.plan_id)
-        self._ensure_editable(plan)
+        self._ensure_outsource_operable(plan)
 
         provided = payload.model_fields_set
         if "returned_batches" in provided:
@@ -433,8 +464,23 @@ class PlanService:
             record.returned_date = payload.returned_date
         if "diff_note" in provided:
             record.diff_note = payload.diff_note
+
+        returned_present = record.returned_batches is not None or record.returned_qty_kg is not None
+        batches_match = record.returned_batches is None or record.returned_batches == record.sent_batches
+        qty_match = record.returned_qty_kg is None or record.returned_qty_kg == record.sent_qty_kg
+        consistent = batches_match and qty_match
         if "status" in provided and payload.status is not None:
+            closing_with_diff = (
+                payload.status == OutsourceStatus.CLOSED
+                and returned_present
+                and not consistent
+                and not record.diff_note
+            )
+            if closing_with_diff:
+                raise BadRequestException("委外回货与发出不一致，关闭前必须填写差异说明（不自动平账）")
             record.status = str(payload.status)
+        elif returned_present:
+            record.status = str(OutsourceStatus.CLOSED if consistent else OutsourceStatus.PARTIAL)
         await self.session.flush()
         await self.session.refresh(record)
         return record
@@ -466,6 +512,16 @@ class PlanService:
         steps = {row.id: row for row in await self.repository.list_steps_by_ids([x.step_id for x in lines])}
         products = {row.id: row for row in await self.repository.list_products_by_ids([x.product_id for x in lines])}
 
+        # 跨月长周期事件：同 (车间, 工序) 在其他有效计划中的占产事件也要在本矩阵可见并锁产
+        cross_by_scope: dict[tuple[uuid.UUID, uuid.UUID], list[PlanEvent]] = defaultdict(list)
+        if lines and plan_dates:
+            for event, workshop_id, step_id in await self.repository.list_cross_plan_events(
+                [(line.workshop_id, line.step_id) for line in lines],
+                plan_dates[0],
+                plan_dates[-1],
+            ):
+                cross_by_scope[(workshop_id, step_id)].append(event)
+
         cell_map: dict[tuple[uuid.UUID, date], PlanCell] = {(cell.line_id, cell.plan_date): cell for cell in cells}
         event_map: dict[uuid.UUID, list[PlanEvent]] = defaultdict(list)
         for event in events:
@@ -481,7 +537,14 @@ class PlanService:
             workshop = workshops.get(line.workshop_id)
             step = steps.get(line.step_id)
             product = products.get(line.product_id)
-            line_events = event_map.get(line.id, [])
+            seen_event_ids: set[uuid.UUID] = set()
+            line_events: list[PlanEvent] = []
+            for event in [*event_map.get(line.id, []), *cross_by_scope.get((line.workshop_id, line.step_id), [])]:
+                if event.id in seen_event_ids:
+                    continue
+                seen_event_ids.add(event.id)
+                line_events.append(event)
+            line_events.sort(key=lambda event: (event.start_date, event.end_date))
 
             matrix_cells: list[PlanMatrixCell] = []
             line_batches = 0
@@ -518,6 +581,7 @@ class PlanService:
                     workshop_id=line.workshop_id,
                     workshop_code=workshop.code if workshop is not None else "",
                     workshop_name=workshop.name if workshop is not None else "",
+                    workshop_block=workshop.block if workshop is not None else "",
                     step_id=line.step_id,
                     step_code=step.code if step is not None else "",
                     step_name=step.name if step is not None else "",
@@ -661,7 +725,7 @@ class PlanService:
             for line in matrix.lines
         ]
         rows.sort(key=lambda row: (row.workshop_code, row.step_code))
-        mass_lines = [line for line in matrix.lines if line.plan_nature == PlanNature.MASS_PRODUCTION]
+        mass_lines = [line for line in matrix.lines if line.plan_nature in DELIVERY_NATURES]
         return PlanAchievementResponse(
             plan_id=matrix.plan_id,
             period=matrix.period,
@@ -825,7 +889,7 @@ class PlanService:
                 setattr(plan, attr, date.fromisoformat(change.new_value))
                 if plan.period_end < plan.period_start:
                     raise BadRequestException("周期结束不能早于周期开始")
-                plan.plan_month = plan.period_start.strftime("%Y-%m")
+                plan.plan_month = self._resolve_plan_month(None, plan.period_start, plan.period_end)
             else:
                 setattr(plan, attr, change.new_value)
             return
@@ -863,10 +927,16 @@ class PlanService:
                     cell.batch_count = None
                 else:
                     try:
-                        cell.batch_count = int(change.new_value)
+                        new_count = int(change.new_value)
                     except ValueError as exc:
                         raise BadRequestException("批数必须为整数") from exc
-                    self.validator.ensure_batch_count_integer(cell.batch_count)
+                    self.validator.ensure_batch_count_integer(new_count)
+                    if new_count > 0:
+                        self._ensure_in_period(plan, [plan_date])
+                        line = await self._get_line_or_404(change.line_id)
+                        await self.validator.ensure_batches_within_limit(line, plan_date, new_count)
+                        await self.validator.ensure_date_not_in_event(line.id, plan_date)
+                    cell.batch_count = new_count
             else:
                 cell.note = change.new_value
             return

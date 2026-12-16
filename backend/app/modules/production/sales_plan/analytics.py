@@ -1,7 +1,7 @@
 """销售分析查询（M3）：计划准确率 / 客户与业务员结构 / 产能利用率。
 
 口径（2026-12-15 用户确认）：
-- plan-accuracy：按 product + standard，计划销量（有效销售计划汇总行）vs 实际销量（发货导入量）达成率；
+- plan-accuracy：按 product + standard，计划销量（有效销售计划汇总行的对外销量）vs 实际销量（发货导入量）达成率；
 - customer-structure：按客户类型 / 客户 / 业务员的销量与占比；
 - capacity-utilization：按产品，结账库存 + 生产下达产能 vs 销量与缺口，利用率 = 销量 / 产能。
 """
@@ -51,10 +51,11 @@ class SalesAnalyticsService:
         self.repository = SalesPlanRepository(session)
 
     async def plan_accuracy(self, plan_month: str | None) -> PlanAccuracyResponse:
+        """计划准确率：计划销量按对外销量口径（排除内供 / 关联方 / 自用），实际销量为发货导入量。"""
         summaries = await self.repository.list_summaries_by_month(plan_month)
         planned_by_scope: dict[tuple[uuid.UUID, str], Decimal] = defaultdict(lambda: _ZERO)
         for summary, _plan in summaries:
-            planned_by_scope[(summary.product_id, summary.standard)] += summary.sales_qty_kg
+            planned_by_scope[(summary.product_id, summary.standard)] += summary.external_qty_kg
         if plan_month:
             start, end = _month_range(plan_month)
         else:

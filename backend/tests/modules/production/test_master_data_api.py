@@ -355,3 +355,44 @@ async def test_batch_size_requires_workshop_and_step(auth_client: AsyncClient) -
         },
     )
     assert resp.status_code == 404
+
+
+async def test_delete_master_blocked_by_sales_reference(auth_client: AsyncClient) -> None:
+    product = await _create_product(auth_client)
+
+    customer_resp = await auth_client.post(
+        f"{PREFIX}/customers",
+        json={"code": f"C-{_uid()}", "name": f"客户-{_uid()}", "customer_type": "external"},
+    )
+    assert customer_resp.status_code == 200, customer_resp.text
+    customer = customer_resp.json()["data"]
+
+    salesperson_resp = await auth_client.post(
+        f"{PREFIX}/salespeople", json={"name": f"业务员-{_uid()}", "is_external": True}
+    )
+    assert salesperson_resp.status_code == 200, salesperson_resp.text
+    salesperson = salesperson_resp.json()["data"]
+
+    plan_resp = await auth_client.post(
+        f"{PREFIX}/sales-plans", json={"plan_no": f"XS-{_uid()}", "plan_month": "2026-11"}
+    )
+    assert plan_resp.status_code == 200, plan_resp.text
+    line_resp = await auth_client.post(
+        f"{PREFIX}/sales-plans/{plan_resp.json()['data']['id']}/lines",
+        json={
+            "product_id": product["id"],
+            "customer_id": customer["id"],
+            "salesperson_id": salesperson["id"],
+            "planned_qty_kg": "100.00",
+        },
+    )
+    assert line_resp.status_code == 200, line_resp.text
+
+    for path in (
+        f"{PREFIX}/product-catalog/{product['id']}",
+        f"{PREFIX}/customers/{customer['id']}",
+        f"{PREFIX}/salespeople/{salesperson['id']}",
+    ):
+        blocked = await auth_client.delete(path)
+        assert blocked.status_code == 400, blocked.text
+        assert "停用" in blocked.json()["message"]

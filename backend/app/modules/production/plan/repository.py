@@ -13,7 +13,7 @@ from datetime import date
 from decimal import Decimal
 from typing import Any
 
-from sqlalchemy import Select, func, select
+from sqlalchemy import Select, and_, func, or_, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.modules.production.master_data.models import (
@@ -23,7 +23,7 @@ from app.modules.production.master_data.models import (
     ProductCatalog,
     StepBatchSize,
 )
-from app.modules.production.models import ProductionPlan
+from app.modules.production.models import PlanStatus, ProductionPlan
 from app.modules.production.plan.models import (
     PlanCell,
     PlanChangeLog,
@@ -32,6 +32,9 @@ from app.modules.production.plan.models import (
     PlanOutsourceRecord,
 )
 from app.modules.production.sales_plan.models import SalesPlan, SalesPlanLine
+
+# 跨计划事件只认有效计划：已取消 / 已被替代的计划不再占产
+_INACTIVE_PLAN_STATUSES = (str(PlanStatus.CANCELLED), str(PlanStatus.SUPERSEDED))
 
 
 class PlanRepository:
@@ -177,6 +180,54 @@ class PlanRepository:
             select(PlanEvent).where(PlanEvent.id == event_id, PlanEvent.is_deleted.is_(False))
         )
         return result.scalar_one_or_none()
+
+    async def list_events_for_scope(self, workshop_id: uuid.UUID, step_id: uuid.UUID) -> list[PlanEvent]:
+        """同 (车间, 工序) 在有效计划（排除 cancelled / superseded）中的全部占产事件（含跨计划）。"""
+        rows = await self.session.scalars(
+            select(PlanEvent)
+            .join(PlanLine, PlanEvent.line_id == PlanLine.id)
+            .join(ProductionPlan, PlanLine.plan_id == ProductionPlan.id)
+            .where(
+                PlanLine.workshop_id == workshop_id,
+                PlanLine.step_id == step_id,
+                PlanEvent.is_deleted.is_(False),
+                PlanLine.is_deleted.is_(False),
+                ProductionPlan.is_deleted.is_(False),
+                ProductionPlan.status.notin_(_INACTIVE_PLAN_STATUSES),
+            )
+            .order_by(PlanEvent.start_date)
+        )
+        return list(rows.all())
+
+    async def list_cross_plan_events(
+        self,
+        scopes: Sequence[tuple[uuid.UUID, uuid.UUID]],
+        start_date: date,
+        end_date: date,
+    ) -> list[tuple[PlanEvent, uuid.UUID, uuid.UUID]]:
+        """跨计划查询：给定 (车间, 工序) 集合与日期窗口内、有效计划中的重叠占产事件。"""
+        pairs = sorted(set(scopes))
+        if not pairs:
+            return []
+        conditions = [
+            and_(PlanLine.workshop_id == workshop_id, PlanLine.step_id == step_id) for workshop_id, step_id in pairs
+        ]
+        result = await self.session.execute(
+            select(PlanEvent, PlanLine.workshop_id, PlanLine.step_id)
+            .join(PlanLine, PlanEvent.line_id == PlanLine.id)
+            .join(ProductionPlan, PlanLine.plan_id == ProductionPlan.id)
+            .where(
+                or_(*conditions),
+                PlanEvent.is_deleted.is_(False),
+                PlanLine.is_deleted.is_(False),
+                ProductionPlan.is_deleted.is_(False),
+                ProductionPlan.status.notin_(_INACTIVE_PLAN_STATUSES),
+                PlanEvent.start_date <= end_date,
+                PlanEvent.end_date >= start_date,
+            )
+            .order_by(PlanEvent.start_date)
+        )
+        return [(row[0], row[1], row[2]) for row in result.all()]
 
     # ── 委外 ────────────────────────────────────────────────────────────
 

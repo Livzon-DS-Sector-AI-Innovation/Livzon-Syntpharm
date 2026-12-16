@@ -51675,6 +51675,11 @@ export interface components {
              */
             plan_type?: string | null;
             /**
+             * Plan Month
+             * @description 计划月份 YYYY-MM（缺省按周期解析）
+             */
+            plan_month?: string | null;
+            /**
              * Period Start
              * Format: date
              * @description 周期开始
@@ -51768,6 +51773,11 @@ export interface components {
              * @description 计划类型
              */
             plan_type?: string | null;
+            /**
+             * Plan Month
+             * @description 计划月份 YYYY-MM（显式传入优先）
+             */
+            plan_month?: string | null;
             /**
              * Period Start
              * @description 周期开始
@@ -51930,6 +51940,12 @@ export interface components {
             workshop_code: string;
             /** Workshop Name */
             workshop_name: string;
+            /**
+             * Workshop Block
+             * @description 车间区块：cephalosporin / non_cephalosporin
+             * @default
+             */
+            workshop_block: string;
             /**
              * Step Id
              * Format: uuid
@@ -60121,11 +60137,6 @@ export interface components {
              * @description 计划数量 KG
              */
             planned_qty_kg: number | string;
-            /**
-             * Delivery Date
-             * @description 交期（空=待排产）
-             */
-            delivery_date?: string | null;
             /**
              * Batch Ref
              * @description 批次号（行上文本）

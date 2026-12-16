@@ -8,7 +8,7 @@
 链条缺口与跨车间缺口的「必填差异说明」复用 ``plan_lines.row_note``
 （文档未给独立字段），未填时校验判为阻塞。
 
-销售下限校验（M3/TC-PP-15）：仅量产（mass_production）计入；
+销售下限校验（M3/TC-PP-15）：量产（mass_production）与正式（formal）计入；
 成品计划量 < 销售需求 → 拦截 + 分级审批（≤5% 车间主任；>5% 或影响已定交期 生产部负责人；>10% 会签）
 + 必选原因（设备故障/物料未到/人员不足/验证占产，禁「其他」，复用 ``plan_lines.row_note``）。
 """
@@ -25,7 +25,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.core.exceptions import BadRequestException
 from app.modules.production.master_data.models import PlanStep, PlanStepLink, StepBatchSize
 from app.modules.production.models import ProductionPlan
-from app.modules.production.plan.models import PlanCell, PlanEvent, PlanLine, PlanNature, ShortageReason
+from app.modules.production.plan.models import DELIVERY_NATURES, PlanCell, PlanEvent, PlanLine, ShortageReason
 from app.modules.production.plan.repository import PlanRepository
 from app.modules.production.plan.schemas import PlanValidationIssue
 
@@ -102,11 +102,17 @@ class PlanValidator:
         if batch_size is None:
             return
         if batch_count > batch_size.daily_batch_limit:
-            # 日批上限只在主数据页维护，错误信息不回显上限数值
-            raise BadRequestException(f"{plan_date.isoformat()} 批数 {batch_count} 超过该车间该工序日批上限")
+            raise BadRequestException(
+                f"{plan_date.isoformat()} 批数 {batch_count} 超过该车间该工序日批上限"
+                f"（上限 {batch_size.daily_batch_limit} 批）"
+            )
 
     async def ensure_date_not_in_event(self, line_id: uuid.UUID, plan_date: date) -> None:
-        for event in await self.repository.list_events(line_id):
+        events = await self.repository.list_events(line_id)
+        line = await self.repository.get_line(line_id)
+        if line is not None:
+            events = events + await self.repository.list_events_for_scope(line.workshop_id, line.step_id)
+        for event in events:
             if event.start_date <= plan_date <= event.end_date:
                 raise BadRequestException(f"{plan_date.isoformat()} 已被占产事件占用，不得填写批数")
 
@@ -120,9 +126,17 @@ class PlanValidator:
             raise BadRequestException(f"事件区间内已有批数：{', '.join(occupied[:5])}")
 
     async def ensure_zero_status(self, line: PlanLine) -> None:
+        if await self._has_events(line):
+            return
         total = sum(cell.batch_count or 0 for cell in await self.repository.list_cells(line.id))
         if total == 0 and not line.zero_status:
             raise BadRequestException("全月 0 批的计划行必须选择零计划状态")
+
+    async def _has_events(self, line: PlanLine) -> bool:
+        """行或其 (车间, 工序) 上存在有效占产事件（含跨计划）时，整月 0 批不再要求零计划状态。"""
+        if await self.repository.list_events(line.id):
+            return True
+        return bool(await self.repository.list_events_for_scope(line.workshop_id, line.step_id))
 
     # ── 全量校验（校验面板 / 提交 / 审批） ────────────────────────────
 
@@ -144,10 +158,21 @@ class PlanValidator:
         for event in events:
             events_by_line[event.line_id].append(event)
 
+        cross_by_scope: dict[tuple[uuid.UUID, uuid.UUID], list[PlanEvent]] = defaultdict(list)
+        if lines:
+            cell_dates = [cell.plan_date for cell in cells]
+            range_start = min([plan.period_start, *cell_dates])
+            range_end = max([plan.period_end, *cell_dates])
+            cross_events = await self.repository.list_cross_plan_events(
+                [(line.workshop_id, line.step_id) for line in lines], range_start, range_end
+            )
+            for event, workshop_id, step_id in cross_events:
+                cross_by_scope[(workshop_id, step_id)].append(event)
+
         issues: list[PlanValidationIssue] = []
         issues.extend(self._check_daily_limit(lines, cells_by_line, batch_sizes))
-        issues.extend(self._check_event_conflict(lines, cells_by_line, events_by_line))
-        issues.extend(self._check_zero_status(lines, cells_by_line))
+        issues.extend(self._check_event_conflict(lines, cells_by_line, events_by_line, cross_by_scope))
+        issues.extend(self._check_zero_status(lines, cells_by_line, events_by_line, cross_by_scope))
         issues.extend(self._check_chain(lines, cells_by_line, steps, links))
         issues.extend(await self._check_outsource(lines))
         issues.extend(await self._check_sales_shortage(plan, lines, cells_by_line))
@@ -159,7 +184,7 @@ class PlanValidator:
         lines: list[PlanLine],
         cells_by_line: dict[uuid.UUID, list[PlanCell]],
     ) -> list[PlanValidationIssue]:
-        """成品计划量 < 销售需求：拦截 + 分级审批 + 必选原因（仅量产计入）。"""
+        """成品计划量 < 销售需求：拦截 + 分级审批 + 必选原因（量产 / 正式计入）。"""
         if not plan.plan_month:
             return []
         demand_map = await self.repository.sales_demand_by_product(plan.plan_month)
@@ -171,7 +196,7 @@ class PlanValidator:
         lines_by_product: dict[uuid.UUID, list[PlanLine]] = defaultdict(list)
         for line in lines:
             lines_by_product[line.product_id].append(line)
-            if line.plan_nature != str(PlanNature.MASS_PRODUCTION):
+            if line.plan_nature not in DELIVERY_NATURES:
                 continue
             batches = sum(cell.batch_count or 0 for cell in cells_by_line.get(line.id, []))
             output_by_product[line.product_id] += Decimal(batches) * line.batch_size_kg
@@ -200,7 +225,7 @@ class PlanValidator:
             product_lines = lines_by_product.get(product_id, [])
             has_reason = any(is_valid_shortage_reason(line.row_note) for line in product_lines)
             line_id = next(
-                (line.id for line in product_lines if line.plan_nature == str(PlanNature.MASS_PRODUCTION)),
+                (line.id for line in product_lines if line.plan_nature in DELIVERY_NATURES),
                 product_lines[0].id if product_lines else None,
             )
             pct = (ratio * Decimal("100")).quantize(Decimal("0.01"), rounding=ROUND_HALF_UP)
@@ -239,7 +264,8 @@ class PlanValidator:
                         _issue(
                             "daily_batch_limit",
                             "block",
-                            f"{cell.plan_date.isoformat()} 批数 {cell.batch_count} 超过该车间该工序日批上限",
+                            f"{cell.plan_date.isoformat()} 批数 {cell.batch_count} 超过该车间该工序日批上限"
+                            f"（上限 {batch_size.daily_batch_limit} 批）",
                             line_id=line.id,
                             plan_date=cell.plan_date,
                         )
@@ -247,14 +273,31 @@ class PlanValidator:
         return issues
 
     @staticmethod
+    def _merged_events(
+        line: PlanLine,
+        events_by_line: dict[uuid.UUID, list[PlanEvent]],
+        cross_by_scope: dict[tuple[uuid.UUID, uuid.UUID], list[PlanEvent]],
+    ) -> list[PlanEvent]:
+        """本行事件 + 同 (车间, 工序) 跨计划事件，按事件 id 去重。"""
+        seen: set[uuid.UUID] = set()
+        merged: list[PlanEvent] = []
+        for event in [*events_by_line.get(line.id, []), *cross_by_scope.get((line.workshop_id, line.step_id), [])]:
+            if event.id in seen:
+                continue
+            seen.add(event.id)
+            merged.append(event)
+        return merged
+
+    @staticmethod
     def _check_event_conflict(
         lines: list[PlanLine],
         cells_by_line: dict[uuid.UUID, list[PlanCell]],
         events_by_line: dict[uuid.UUID, list[PlanEvent]],
+        cross_by_scope: dict[tuple[uuid.UUID, uuid.UUID], list[PlanEvent]],
     ) -> list[PlanValidationIssue]:
         issues: list[PlanValidationIssue] = []
         for line in lines:
-            line_events = events_by_line.get(line.id, [])
+            line_events = PlanValidator._merged_events(line, events_by_line, cross_by_scope)
             if not line_events:
                 continue
             for cell in cells_by_line.get(line.id, []):
@@ -278,9 +321,13 @@ class PlanValidator:
     def _check_zero_status(
         lines: list[PlanLine],
         cells_by_line: dict[uuid.UUID, list[PlanCell]],
+        events_by_line: dict[uuid.UUID, list[PlanEvent]],
+        cross_by_scope: dict[tuple[uuid.UUID, uuid.UUID], list[PlanEvent]],
     ) -> list[PlanValidationIssue]:
         issues: list[PlanValidationIssue] = []
         for line in lines:
+            if PlanValidator._merged_events(line, events_by_line, cross_by_scope):
+                continue
             total = sum(cell.batch_count or 0 for cell in cells_by_line.get(line.id, []))
             if total == 0 and not line.zero_status:
                 issues.append(
@@ -303,7 +350,9 @@ class PlanValidator:
         issues: list[PlanValidationIssue] = []
         batches_by_step: dict[uuid.UUID, int] = defaultdict(int)
         output_by_step: dict[uuid.UUID, Decimal] = defaultdict(lambda: Decimal("0.00"))
+        lines_by_step: dict[uuid.UUID, list[PlanLine]] = defaultdict(list)
         for line in lines:
+            lines_by_step[line.step_id].append(line)
             line_batches = sum(cell.batch_count or 0 for cell in cells_by_line.get(line.id, []))
             batches_by_step[line.step_id] += line_batches
             output_by_step[line.step_id] += Decimal(line_batches) * line.batch_size_kg
@@ -319,32 +368,47 @@ class PlanValidator:
             upstream_batches = batches_by_step.get(link.upstream_step_id, 0)
             if downstream_batches == 0:
                 continue
+            upstream_step = steps.get(link.upstream_step_id)
+            downstream_step = steps.get(link.downstream_step_id)
+            upstream_name = upstream_step.name if upstream_step is not None else str(link.upstream_step_id)
+            downstream_name = downstream_step.name if downstream_step is not None else str(link.downstream_step_id)
+            downstream_lines = lines_by_step.get(link.downstream_step_id, [])
+            downstream_line_id = downstream_lines[0].id if downstream_lines else None
             if upstream_batches == 0:
                 issues.append(
                     _issue(
                         "chain_shortage",
                         "block",
-                        f"上游工序未排产，下游需要 {downstream_batches} 批，缺口 {downstream_batches} 批",
+                        f"上游工序「{upstream_name}」未排产，下游工序「{downstream_name}」需要"
+                        f" {downstream_batches} 批，缺口 {downstream_batches} 批",
+                        line_id=downstream_line_id,
                         requires_note=True,
                     )
                 )
                 continue
 
-            upstream_step = steps.get(link.upstream_step_id)
             yield_rate = upstream_step.yield_rate if upstream_step is not None else None
             if yield_rate is None:
                 issues.append(
                     _issue(
                         "chain_missing_yield",
                         "warn",
-                        "上游工序未配置收率，链条折算已跳过",
+                        f"上游工序「{upstream_name}」未配置收率，链条折算已跳过",
+                        line_id=downstream_line_id,
                     )
                 )
                 continue
 
             consumption = link.consumption_kg_per_batch
             if consumption <= 0:
-                issues.append(_issue("chain_invalid_consumption", "warn", "工序链单批耗量未配置，链条折算已跳过"))
+                issues.append(
+                    _issue(
+                        "chain_invalid_consumption",
+                        "warn",
+                        f"工序链「{upstream_name} → {downstream_name}」单批耗量未配置，链条折算已跳过",
+                        line_id=downstream_line_id,
+                    )
+                )
                 continue
             supported = int(output_by_step.get(link.upstream_step_id, Decimal("0.00")) * yield_rate / consumption)
             if supported < downstream_batches:
@@ -352,8 +416,9 @@ class PlanValidator:
                     _issue(
                         "chain_shortage",
                         "block",
-                        f"工序链缺口 {downstream_batches - supported} 批"
-                        f"（下游 {downstream_batches} 批可支撑 {supported} 批）",
+                        f"上游工序「{upstream_name}」可支撑下游工序「{downstream_name}」{supported} 批，"
+                        f"下游需求 {downstream_batches} 批，工序链缺口 {downstream_batches - supported} 批",
+                        line_id=downstream_line_id,
                         requires_note=True,
                     )
                 )
@@ -362,7 +427,9 @@ class PlanValidator:
                     _issue(
                         "cross_workshop_total",
                         "warn",
-                        f"同工序各车间合计 {upstream_batches} 批低于下游需求 {downstream_batches} 批",
+                        f"上游工序「{upstream_name}」各车间合计 {upstream_batches} 批低于下游工序"
+                        f"「{downstream_name}」需求 {downstream_batches} 批",
+                        line_id=downstream_line_id,
                         requires_note=True,
                     )
                 )

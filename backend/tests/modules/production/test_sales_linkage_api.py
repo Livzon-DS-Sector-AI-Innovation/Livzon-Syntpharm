@@ -472,6 +472,62 @@ async def test_capacity_from_production_plan_and_gap_lifecycle(auth_client: Asyn
 # ── 分析三接口 ────────────────────────────────────────────────────────────
 
 
+async def test_shipment_import_chinese_standard_and_multi_line_allocation(auth_client: AsyncClient) -> None:
+    product = await _create_product(auth_client, standard="internal_normal")
+    customer = await _create_customer(auth_client)
+    salesperson = await _create_salesperson(auth_client)
+    plan = await _create_plan(auth_client, plan_month="2026-11")
+    first = await _add_line(auth_client, plan["id"], product["id"], customer["id"], salesperson["id"], "1000.00")
+    second = await _add_line(auth_client, plan["id"], product["id"], customer["id"], salesperson["id"], "1000.00")
+
+    # 中文标准写法（内销·普通）+ 同客户同品名两行：按行顺序分配，前一行满额后余量落下一行
+    shipment_file = _xlsx(
+        SHIPMENT_HEADERS,
+        [["SH-101", customer["name"], product["name"], "内销·普通", 1.5, "T", "2026-11-10", ""]],
+    )
+    preview = await _post_file(auth_client, f"{PREFIX}/sales-imports/shipments/preview", shipment_file)
+    assert preview.status_code == 200, preview.text
+    assert preview.json()["data"]["valid_count"] == 1
+    imported = await _post_file(auth_client, f"{PREFIX}/sales-imports/shipments/import", shipment_file)
+    assert imported.status_code == 200, imported.text
+
+    lines = {line["id"]: line for line in await _lines(auth_client, plan["id"])}
+    assert {lines[first["id"]]["delivered_qty_kg"], lines[second["id"]]["delivered_qty_kg"]} == {"1000.00", "500.00"}
+
+    # 累计发货超过两行计划合计（2000）→ 拦截
+    over_file = _xlsx(
+        SHIPMENT_HEADERS,
+        [["SH-102", customer["name"], product["name"], "内销(普通)", 600, "KG", "2026-11-12", ""]],
+    )
+    over = await _post_file(auth_client, f"{PREFIX}/sales-imports/shipments/import", over_file)
+    assert over.status_code == 400, over.text
+
+
+async def test_plan_accuracy_uses_external_qty(auth_client: AsyncClient) -> None:
+    product = await _create_product(auth_client, standard="internal_normal")
+    customer = await _create_customer(auth_client)
+    internal = await _create_customer(auth_client, "internal_supply")
+    salesperson = await _create_salesperson(auth_client)
+    plan = await _create_plan(auth_client, plan_month="2026-08")
+    await _add_line(auth_client, plan["id"], product["id"], customer["id"], salesperson["id"], "1000.00")
+    await _add_line(auth_client, plan["id"], product["id"], internal["id"], salesperson["id"], "500.00")
+
+    shipment_file = _xlsx(
+        SHIPMENT_HEADERS,
+        [["SH-801", customer["name"], product["name"], "internal_normal", 800, "KG", "2026-08-20", ""]],
+    )
+    imported = await _post_file(auth_client, f"{PREFIX}/sales-imports/shipments/import", shipment_file)
+    assert imported.status_code == 200, imported.text
+
+    accuracy = await auth_client.get(f"{PREFIX}/analytics/plan-accuracy", params={"plan_month": "2026-08"})
+    assert accuracy.status_code == 200, accuracy.text
+    rows = {row["product_id"]: row for row in accuracy.json()["data"]["rows"]}
+    # 计划销量取对外口径 1000（不含内供 500）
+    assert rows[product["id"]]["planned_qty_kg"] == "1000.00"
+    assert rows[product["id"]]["actual_qty_kg"] == "800.00"
+    assert rows[product["id"]]["achievement_rate"] == "0.8000"
+
+
 async def test_analytics_endpoints(auth_client: AsyncClient) -> None:
     product = await _create_product(auth_client)
     customer = await _create_customer(auth_client)

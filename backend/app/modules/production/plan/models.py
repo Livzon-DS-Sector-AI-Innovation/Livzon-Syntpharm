@@ -54,6 +54,10 @@ class PlanNature(StrEnum):
     OUTSOURCED = "outsourced"
 
 
+# 计入产销比对（销售下限校验 / 达成率 / 销售侧产能聚合）的计划性质：量产 + 正式（头孢 formal）
+DELIVERY_NATURES: set[str] = {str(PlanNature.MASS_PRODUCTION), str(PlanNature.FORMAL)}
+
+
 class ZeroStatus(StrEnum):
     """零计划状态：全月 0 批的行必填。"""
 

@@ -12,7 +12,7 @@ from __future__ import annotations
 
 import uuid
 from collections import defaultdict
-from decimal import Decimal
+from decimal import ROUND_HALF_UP, Decimal
 
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -28,6 +28,9 @@ QTY_TOLERANCE = Decimal("0.01")
 # 标红阈值：差异率 > 5% 或 绝对量 > 1000KG
 RED_RATE = Decimal("0.05")
 RED_ABS = Decimal("1000.00")
+# 倒填检测容差：供销量与可供量相差 ≤ max(10KG, 可供量×0.1%) 视为「刚好填成可供量」
+BACKFILL_ABS_TOLERANCE = Decimal("10.00")
+BACKFILL_RATE_TOLERANCE = Decimal("0.001")
 
 # 不计对外销量的客户类型：内供 / 关联方 / 自用
 INTERNAL_CUSTOMER_TYPES = {
@@ -35,6 +38,16 @@ INTERNAL_CUSTOMER_TYPES = {
     CustomerType.RELATED_PARTY,
     CustomerType.SELF_USE,
 }
+
+
+def is_backfill_suspected(sales_qty: Decimal, available_qty: Decimal, qty_diff: Decimal) -> bool:
+    """销量疑似按可供量倒填：销量 ≈ 可供量（容差内）、可供量 > 0 且销量与明细合计存在实质差异。"""
+    if available_qty <= 0:
+        return False
+    if abs(qty_diff) <= QTY_TOLERANCE:
+        return False
+    tolerance = max(BACKFILL_ABS_TOLERANCE, available_qty * BACKFILL_RATE_TOLERANCE)
+    return abs(sales_qty - available_qty) <= tolerance
 
 
 def is_diff_red(diff: Decimal, base: Decimal) -> bool:
@@ -103,9 +116,16 @@ class SalesPlanValidator:
         for line in lines:
             lines_by_scope[(line.product_id, line.standard)].append(line)
 
+        stock_map: dict[tuple[uuid.UUID, str], Decimal] = {}
+        capacity_map: dict[uuid.UUID, Decimal] = {}
+        if plan.plan_month:
+            for snapshot in await self.repository.list_snapshots_by_month(plan.plan_month):
+                stock_map[(snapshot.product_id, snapshot.standard)] = snapshot.closing_stock_kg
+            capacity_map = await self.repository.production_capacity_by_product(plan.plan_month)
+
         issues: list[SalesValidationIssue] = []
         issues.extend(self._check_delivered(lines))
-        issues.extend(self._check_summaries(summaries, lines_by_scope))
+        issues.extend(self._check_summaries(summaries, lines_by_scope, stock_map, capacity_map))
         return issues
 
     @staticmethod
@@ -136,6 +156,8 @@ class SalesPlanValidator:
     def _check_summaries(
         summaries: list[SalesPlanSummary],
         lines_by_scope: dict[tuple[uuid.UUID, str], list[SalesPlanLine]],
+        stock_map: dict[tuple[uuid.UUID, str], Decimal],
+        capacity_map: dict[uuid.UUID, Decimal],
     ) -> list[SalesValidationIssue]:
         issues: list[SalesValidationIssue] = []
         for summary in summaries:
@@ -144,6 +166,11 @@ class SalesPlanValidator:
             sales_qty = summary.sales_qty_kg
             qty_diff = sales_qty - detail_sum
             has_note = bool(summary.diff_note and summary.diff_note.strip())
+            # 可供销售实时计算（结账库存 + 本月产能），不读汇总表上可能陈旧的持久化列
+            available_qty = (
+                stock_map.get((summary.product_id, summary.standard), Decimal("0.00"))
+                + capacity_map.get(summary.product_id, Decimal("0.00"))
+            ).quantize(Decimal("0.01"), rounding=ROUND_HALF_UP)
 
             if abs(qty_diff) > QTY_TOLERANCE:
                 red = is_diff_red(qty_diff, detail_sum if detail_sum > 0 else sales_qty)
@@ -171,12 +198,12 @@ class SalesPlanValidator:
                     )
                 )
 
-            if abs(sales_qty - summary.available_qty_kg) <= QTY_TOLERANCE and abs(qty_diff) > QTY_TOLERANCE:
+            if is_backfill_suspected(sales_qty, available_qty, qty_diff):
                 issues.append(
                     _issue(
                         "backfill_suspected",
                         "red",
-                        f"销量 {sales_qty} KG 等于可供销售 {summary.available_qty_kg} KG 但与明细合计 "
+                        f"销量 {sales_qty} KG 接近可供销售 {available_qty} KG 但与明细合计 "
                         f"{detail_sum} KG 不一致，疑似按可供量倒填",
                         summary=summary,
                     )

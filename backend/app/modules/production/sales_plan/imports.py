@@ -58,6 +58,31 @@ _QUANT = Decimal("0.01")
 _ZERO = Decimal("0.00")
 _TON_TO_KG = Decimal("1000")
 
+# 标准列兼容：英文编码与常见中文写法（去除空白 / 间隔符后比对）
+_STANDARD_ALIASES: dict[str, str] = {
+    "internalnormal": "internal_normal",
+    "internalconsistency": "internal_consistency",
+    "export": "export",
+    "selfuse": "self_use",
+    "internalsupply": "internal_supply",
+    "内销普通": "internal_normal",
+    "内销一致性": "internal_consistency",
+    "出口": "export",
+    "自用": "self_use",
+    "药厂内供": "internal_supply",
+    "内供": "internal_supply",
+}
+_STANDARD_SEPARATORS = re.compile(r"[\s·•\-_/()（）]+")
+
+
+def _normalize_standard(value: Any) -> str:
+    """把中文标准名 / 英文编码统一为标准编码。"""
+    raw = _text(value).lower()
+    if not raw:
+        return ""
+    compact = _STANDARD_SEPARATORS.sub("", raw)
+    return _STANDARD_ALIASES.get(compact, raw)
+
 
 def _qty(value: Decimal) -> Decimal:
     return value.quantize(_QUANT, rounding=ROUND_HALF_UP)
@@ -192,7 +217,7 @@ class SalesImportService:
             shipment_no = _text(raw.get("发货单号"))
             customer_name = _text(raw.get("客户"))
             product_name = _text(raw.get("品名"))
-            standard = _text(raw.get("标准"))
+            standard = _normalize_standard(raw.get("标准"))
             unit_raw = _text(raw.get("单位"))
             batch_no = _text(raw.get("批号")) or None
             quantity = _parse_decimal(raw.get("数量"))
@@ -320,7 +345,7 @@ class SalesImportService:
             invoice_no = _text(raw.get("发票号"))
             customer_name = _text(raw.get("客户"))
             product_name = _text(raw.get("品名"))
-            standard = _text(raw.get("标准"))
+            standard = _normalize_standard(raw.get("标准"))
             unit_raw = _text(raw.get("单位"))
             quantity = _parse_decimal(raw.get("数量"))
             invoice_date = _parse_date(raw.get("开票日期"))
@@ -438,7 +463,7 @@ class SalesImportService:
             raw_fields = {key: _json_safe(value) for key, value in raw.items()}
             plan_month = _text(raw.get("计划月份"))
             product_name = _text(raw.get("品名"))
-            standard = _text(raw.get("标准"))
+            standard = _normalize_standard(raw.get("标准"))
             unit_raw = _text(raw.get("单位"))
             remark = _text(raw.get("备注")) or None
             quantity = _parse_decimal(raw.get("结账库存"))

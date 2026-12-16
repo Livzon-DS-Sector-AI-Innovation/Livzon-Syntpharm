@@ -383,7 +383,7 @@ async def test_pending_schedule_not_overdue(auth_client: AsyncClient) -> None:
     pending_line = pending_line_resp["data"]
     assert pending_line["delivery_status"] == "pending_schedule"
 
-    # 已排产且交期已过、未发完 → 进入逾期清单
+    # 已排产且交期已过、未发完 → 进入逾期清单（排产走独立接口，不能在建行时直传交期）
     scheduled_line_resp = await _add_line(
         auth_client,
         past_plan["id"],
@@ -391,10 +391,26 @@ async def test_pending_schedule_not_overdue(auth_client: AsyncClient) -> None:
         customer["id"],
         salesperson["id"],
         "800.00",
-        delivery_date="2020-01-01",
     )
     scheduled_line = scheduled_line_resp["data"]
-    assert scheduled_line["delivery_status"] == "scheduled"
+    assert scheduled_line["delivery_status"] == "pending_schedule"
+    scheduled_resp = await auth_client.post(
+        f"{PREFIX}/sales-lines/{scheduled_line['id']}/delivery",
+        json={"delivery_date": "2020-01-01"},
+    )
+    assert scheduled_resp.status_code == 200, scheduled_resp.text
+    assert scheduled_resp.json()["data"]["delivery_status"] == "scheduled"
+
+    # 草稿计划不进催办/逾期清单
+    draft_pending = await auth_client.get(f"{PREFIX}/sales-deliveries/pending", params={"plan_id": past_plan["id"]})
+    assert draft_pending.status_code == 200
+    assert draft_pending.json()["data"] == []
+    draft_overdue = await auth_client.get(f"{PREFIX}/sales-deliveries/overdue", params={"plan_id": past_plan["id"]})
+    assert draft_overdue.status_code == 200
+    assert draft_overdue.json()["data"] == []
+
+    submitted = await auth_client.post(f"{PREFIX}/sales-plans/{past_plan['id']}/submit")
+    assert submitted.status_code == 200, submitted.text
 
     overdue_resp = await auth_client.get(f"{PREFIX}/sales-deliveries/overdue", params={"plan_id": past_plan["id"]})
     assert overdue_resp.status_code == 200, overdue_resp.text
@@ -456,9 +472,13 @@ async def test_delivery_change_keeps_old(auth_client: AsyncClient) -> None:
         customer["id"],
         salesperson["id"],
         "1000.00",
-        delivery_date="2026-12-10",
     )
     line_id = created["data"]["id"]
+    scheduled = await auth_client.post(
+        f"{PREFIX}/sales-lines/{line_id}/delivery",
+        json={"delivery_date": "2026-12-10"},
+    )
+    assert scheduled.status_code == 200, scheduled.text
 
     # 变更必须填原因
     missing_reason = await auth_client.put(
@@ -617,9 +637,22 @@ async def test_26th_pending_list(auth_client: AsyncClient) -> None:
             customer["id"],
             salesperson["id"],
             "400.00",
-            delivery_date=today.isoformat(),
         )
     )["data"]
+    scheduled_resp = await auth_client.post(
+        f"{PREFIX}/sales-lines/{scheduled_line['id']}/delivery",
+        json={"delivery_date": today.isoformat()},
+    )
+    assert scheduled_resp.status_code == 200, scheduled_resp.text
+
+    for plan in (current_plan, previous_plan, future_plan):
+        submitted = await auth_client.post(f"{PREFIX}/sales-plans/{plan['id']}/submit")
+        assert submitted.status_code == 200, submitted.text
+
+    # 指定 plan_id 时不限制 plan_month（未来月份单列核对）
+    future_resp = await auth_client.get(f"{PREFIX}/sales-deliveries/pending", params={"plan_id": future_plan["id"]})
+    assert future_resp.status_code == 200, future_resp.text
+    assert future_line["id"] in {item["line_id"] for item in future_resp.json()["data"]}
 
     resp = await auth_client.get(f"{PREFIX}/sales-deliveries/pending")
     assert resp.status_code == 200, resp.text
@@ -637,3 +670,115 @@ async def test_26th_pending_list(auth_client: AsyncClient) -> None:
     prev_deadline = date(prev_year, prev_month, 26)
     assert items[previous_line["id"]]["deadline"] == prev_deadline.isoformat()
     assert items[previous_line["id"]]["past_deadline"] is True
+
+
+# ── Phase 1 增量：建行不可直传交期、停用主数据拦截 ────────────────────────
+
+
+async def test_create_line_rejects_delivery_date_and_inactive_master(auth_client: AsyncClient) -> None:
+    plan, product, customer, salesperson = await _basic(auth_client)
+    rejected = await auth_client.post(
+        f"{PREFIX}/sales-plans/{plan['id']}/lines",
+        json={
+            "product_id": product["id"],
+            "customer_id": customer["id"],
+            "salesperson_id": salesperson["id"],
+            "planned_qty_kg": "1000.00",
+            "delivery_date": "2026-12-10",
+        },
+    )
+    assert rejected.status_code == 422, rejected.text
+
+    inactive_customer = await auth_client.post(
+        f"{PREFIX}/customers",
+        json={"code": f"C-{_uid()}", "name": f"停用客户-{_uid()}", "customer_type": "external", "is_active": False},
+    )
+    assert inactive_customer.status_code == 200, inactive_customer.text
+    blocked = await auth_client.post(
+        f"{PREFIX}/sales-plans/{plan['id']}/lines",
+        json={
+            "product_id": product["id"],
+            "customer_id": inactive_customer.json()["data"]["id"],
+            "salesperson_id": salesperson["id"],
+            "planned_qty_kg": "1000.00",
+        },
+    )
+    assert blocked.status_code == 400, blocked.text
+    assert "停用" in blocked.json()["message"]
+
+    inactive_product = await auth_client.post(
+        f"{PREFIX}/product-catalog",
+        json={
+            "code": f"P-{_uid()}",
+            "name": f"停用产品-{_uid()}",
+            "standard": "internal_normal",
+            "product_type": "finished",
+            "block": "cephalosporin",
+            "is_active": False,
+        },
+    )
+    assert inactive_product.status_code == 200, inactive_product.text
+    blocked = await auth_client.post(
+        f"{PREFIX}/sales-plans/{plan['id']}/lines",
+        json={
+            "product_id": inactive_product.json()["data"]["id"],
+            "customer_id": customer["id"],
+            "salesperson_id": salesperson["id"],
+            "planned_qty_kg": "1000.00",
+        },
+    )
+    assert blocked.status_code == 400, blocked.text
+    assert "停用" in blocked.json()["message"]
+
+
+# ── Phase 1 增量：倒填检测实时可供量 + 容差（TC-XS-05） ────────────────────
+
+
+async def test_backfill_detection_tolerance(auth_client: AsyncClient) -> None:
+    plan, product, customer, salesperson = await _basic(auth_client)
+    await _add_line(auth_client, plan["id"], product["id"], customer["id"], salesperson["id"], "60766.00")
+    summary = await _summaries(auth_client, plan["id"])
+    summary_id = summary["rows"][0]["id"]
+    await _create_snapshot(auth_client, plan["plan_month"], product["id"], "60760.00")
+
+    # 销量 60764 与可供 60760 相差 4KG（容差 max(10, 0.1%) 内）、与明细 60766 差 2KG → 疑似倒填
+    row = await _update_summary(auth_client, summary_id, sales_qty_kg="60764.00")
+    assert row["data"]["backfill_suspected"] is True
+    validation = await _validation(auth_client, plan["id"])
+    assert any(issue["code"] == "backfill_suspected" for issue in validation["issues"])
+    assert validation["blocked"] is False
+
+    # 与明细一致 → 不判定倒填
+    row = await _update_summary(auth_client, summary_id, sales_qty_kg="60766.00")
+    assert row["data"]["backfill_suspected"] is False
+
+
+# ── Phase 1 增量：首排/变更交期同步批次号（TC-XS-10） ─────────────────────
+
+
+async def test_schedule_and_change_sync_batch_ref(auth_client: AsyncClient) -> None:
+    plan, product, customer, salesperson = await _basic(auth_client)
+    created = await _add_line(
+        auth_client,
+        plan["id"],
+        product["id"],
+        customer["id"],
+        salesperson["id"],
+        "1000.00",
+        batch_ref="B-OLD",
+    )
+    line_id = created["data"]["id"]
+
+    scheduled = await auth_client.post(
+        f"{PREFIX}/sales-lines/{line_id}/delivery",
+        json={"delivery_date": "2026-12-20", "batch_ref": "B-100"},
+    )
+    assert scheduled.status_code == 200, scheduled.text
+    assert scheduled.json()["data"]["batch_ref"] == "B-100"
+
+    changed = await auth_client.put(
+        f"{PREFIX}/sales-lines/{line_id}/delivery",
+        json={"delivery_date": "2026-12-22", "reason": "客户要求延期", "batch_ref": "B-101"},
+    )
+    assert changed.status_code == 200, changed.text
+    assert changed.json()["data"]["batch_ref"] == "B-101"

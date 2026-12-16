@@ -22,7 +22,7 @@ from app.modules.production.master_data.models import (
     Salesperson,
 )
 from app.modules.production.models import PlanStatus, ProductionPlan
-from app.modules.production.plan.models import PlanCell, PlanLine, PlanNature
+from app.modules.production.plan.models import DELIVERY_NATURES, PlanCell, PlanLine
 from app.modules.production.sales_plan.models import (
     InvoiceRecord,
     PlanGapItem,
@@ -172,12 +172,15 @@ class SalesPlanRepository:
                 SalesPlanLine.is_deleted.is_(False),
                 SalesPlan.is_deleted.is_(False),
                 SalesPlanLine.delivery_date.is_(None),
-                SalesPlan.plan_month <= max_plan_month,
+                SalesPlan.status.notin_(["draft", "superseded"]),
             )
             .order_by(SalesPlan.plan_month, SalesPlan.plan_no, SalesPlanLine.created_at)
         )
         if plan_id is not None:
+            # 指定计划时不限制计划月份（历史/未来月份单列核对）
             stmt = stmt.where(SalesPlanLine.plan_id == plan_id)
+        else:
+            stmt = stmt.where(SalesPlan.plan_month <= max_plan_month)
         result = await self.session.execute(stmt)
         return [(row[0], row[1]) for row in result.all()]
 
@@ -193,6 +196,7 @@ class SalesPlanRepository:
                 SalesPlanLine.is_deleted.is_(False),
                 SalesPlan.is_deleted.is_(False),
                 SalesPlanLine.delivery_date.is_not(None),
+                SalesPlan.status.notin_(["draft", "superseded"]),
             )
             .order_by(SalesPlanLine.delivery_date, SalesPlan.plan_no, SalesPlanLine.created_at)
         )
@@ -377,7 +381,7 @@ class SalesPlanRepository:
     # ── 生产下达量（只读聚合，M3） ──────────────────────────────────────
 
     async def production_capacity_by_product(self, plan_month: str | None = None) -> dict[uuid.UUID, Decimal]:
-        """同月已批准 / 执行中生产计划的量产行按产品汇总下达量（KG）。"""
+        """同月已批准 / 执行中生产计划的量产/正式行按产品汇总下达量（KG）。"""
         stmt = (
             select(
                 PlanLine.product_id,
@@ -392,7 +396,7 @@ class SalesPlanRepository:
                 ProductionPlan.status.in_([str(PlanStatus.APPROVED), str(PlanStatus.EXECUTING)]),
                 ProductionPlan.is_deleted.is_(False),
                 PlanLine.is_deleted.is_(False),
-                PlanLine.plan_nature == str(PlanNature.MASS_PRODUCTION),
+                PlanLine.plan_nature.in_(sorted(DELIVERY_NATURES)),
             )
             .group_by(PlanLine.product_id)
         )
@@ -459,8 +463,10 @@ class SalesPlanRepository:
             .where(
                 SalesPlan.plan_month == plan_month,
                 SalesPlan.is_deleted.is_(False),
+                SalesPlan.status != "superseded",
                 SalesPlanLine.is_deleted.is_(False),
             )
+            .order_by(SalesPlanLine.created_at, SalesPlanLine.id)
         )
         return list(rows.all())
 

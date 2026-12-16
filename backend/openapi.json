@@ -172972,6 +172972,19 @@
             "title": "Plan Type",
             "description": "\u8ba1\u5212\u7c7b\u578b"
           },
+          "plan_month": {
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^\\d{4}-\\d{2}$"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Plan Month",
+            "description": "\u8ba1\u5212\u6708\u4efd YYYY-MM\uff08\u7f3a\u7701\u6309\u5468\u671f\u89e3\u6790\uff09"
+          },
           "period_start": {
             "type": "string",
             "format": "date",
@@ -173272,6 +173285,19 @@
             ],
             "title": "Plan Type",
             "description": "\u8ba1\u5212\u7c7b\u578b"
+          },
+          "plan_month": {
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^\\d{4}-\\d{2}$"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Plan Month",
+            "description": "\u8ba1\u5212\u6708\u4efd YYYY-MM\uff08\u663e\u5f0f\u4f20\u5165\u4f18\u5148\uff09"
           },
           "period_start": {
             "anyOf": [
@@ -173647,6 +173673,12 @@
           "workshop_name": {
             "type": "string",
             "title": "Workshop Name"
+          },
+          "workshop_block": {
+            "type": "string",
+            "title": "Workshop Block",
+            "description": "\u8f66\u95f4\u533a\u5757\uff1acephalosporin / non_cephalosporin",
+            "default": ""
           },
           "step_id": {
             "type": "string",
@@ -193312,19 +193344,6 @@
             ],
             "title": "Planned Qty Kg",
             "description": "\u8ba1\u5212\u6570\u91cf KG"
-          },
-          "delivery_date": {
-            "anyOf": [
-              {
-                "type": "string",
-                "format": "date"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Delivery Date",
-            "description": "\u4ea4\u671f\uff08\u7a7a=\u5f85\u6392\u4ea7\uff09"
           },
           "batch_ref": {
             "anyOf": [
