@@ -14,6 +14,7 @@ import type {
   SaProjectInfo,
   SaReactionDetail,
   SaReactionInput,
+  SaQuantityProposal,
   SaReactionRead,
   SaRegulatoryHit,
   SaRegulatoryBatchResult,
@@ -392,5 +393,22 @@ export async function updateSaProjectInfo(
     method: 'PUT',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify(payload),
+  })
+}
+
+/** 预览：从工艺描述抽取的投料质量 / 当量（不写库） */
+export async function fetchSaMaterialQuantities(reactionId: string): Promise<SaQuantityProposal[]> {
+  return apiFetchData<SaQuantityProposal[]>(saUrl(`/reactions/${reactionId}/materials/quantities`))
+}
+
+/** 写回用户确认过的质量 / 当量（只填空白字段） */
+export async function applySaMaterialQuantities(
+  reactionId: string,
+  items: { material_id: string; mass: number | null; equivalents: number | null }[],
+): Promise<{ updated: number }> {
+  return apiFetchData<{ updated: number }>(saUrl(`/reactions/${reactionId}/materials/quantities`), {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(items),
   })
 }

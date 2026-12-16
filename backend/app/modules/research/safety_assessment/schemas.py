@@ -951,3 +951,38 @@ class SaReportExportPageApiResponse(BaseModel):
     code: int = 200
     message: str = "success"
     data: ReportExportPage
+
+# ---------------------------------------------------- 从工艺描述提取投料量/当量
+class QuantityProposalRead(BaseModel):
+    material_id: uuid.UUID
+    name: str
+    role: str
+    current_mass: float | None = None
+    current_equivalents: float | None = None
+    mass: float | None = None
+    equivalents: float | None = None
+    volume: str | None = None
+    snippet: str = ""
+    fillable: bool = True
+
+
+class SaQuantityPreviewApiResponse(BaseModel):
+    code: int = 200
+    message: str = "success"
+    data: list[QuantityProposalRead]
+
+
+class QuantityApplyItem(BaseModel):
+    material_id: uuid.UUID
+    mass: float | None = None
+    equivalents: float | None = None
+
+
+class QuantityApplyResult(BaseModel):
+    updated: int = 0
+
+
+class SaQuantityApplyApiResponse(BaseModel):
+    code: int = 200
+    message: str = "success"
+    data: QuantityApplyResult

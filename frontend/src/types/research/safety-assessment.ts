@@ -688,3 +688,17 @@ export interface SaReportExportPage {
   page: number
   page_size: number
 }
+
+/** 一条「从工艺描述提取的投料量」建议 */
+export interface SaQuantityProposal {
+  material_id: string
+  name: string
+  role: string
+  current_mass: number | null
+  current_equivalents: number | null
+  mass: number | null
+  equivalents: number | null
+  volume: string | null
+  snippet: string
+  fillable: boolean
+}

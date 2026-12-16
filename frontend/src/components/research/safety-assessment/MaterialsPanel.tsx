@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState, useTransition } from 'react'
 import {
+  Alert,
   App,
   Button,
   Empty,
@@ -18,10 +19,16 @@ import {
   Typography,
   Upload,
 } from 'antd'
+import { useRouter } from 'next/navigation'
 import type { ColumnsType } from 'antd/es/table'
-import { DeleteOutlined, DownloadOutlined, EditOutlined, PlusOutlined, SearchOutlined } from '@ant-design/icons'
+import { DeleteOutlined, DownloadOutlined, EditOutlined, ExperimentOutlined, PlusOutlined, SearchOutlined } from '@ant-design/icons'
 
-import { lookupCasAction, uploadSaFileAction } from '@/actions/research/safety-assessment'
+import {
+  applyQuantitiesAction,
+  lookupCasAction,
+  previewQuantitiesAction,
+  uploadSaFileAction,
+} from '@/actions/research/safety-assessment'
 import { createMaterialAction, deleteMaterialAction, updateMaterialAction } from '@/actions/research/safety-assessment'
 import { fetchReactionSnapshot } from '@/lib/api/client/research/safety-assessment'
 import {
@@ -29,6 +36,7 @@ import {
   SA_MATERIAL_ROLE_OPTIONS,
   type SaMaterialInput,
   type SaMaterialRead,
+  type SaQuantityProposal,
   type SaMaterialRole,
   type SaSdsFile,
 } from '@/types/research/safety-assessment'
@@ -87,6 +95,7 @@ export function MaterialsPanel({
   equationText = null,
 }: MaterialsPanelProps) {
   const { message } = App.useApp()
+  const router = useRouter()
   const [rows, setRows] = useState<SaMaterialRead[]>(materials)
   const [lookingUp, setLookingUp] = useState(false)
   const alive = useRef(true)
@@ -102,6 +111,51 @@ export function MaterialsPanel({
   const missingCasCount = rows.filter((row) => !(row.cas_number ?? '').trim()).length
 
   /** 提交后台补 CAS，然后轮询物料表看有多少条补上了（每条物料要 2~4 次外网请求） */
+  /** 打开投料量预览：抽取结果先给人看，确认后才写库 */
+  async function openQuantities() {
+    setExtracting(true)
+    try {
+      const result = await previewQuantitiesAction(reactionId)
+      if (!result.ok) {
+        message.error(result.message)
+        return
+      }
+      if (result.items.length === 0) {
+        message.warning('工艺描述里没有识别到「名称 + 数量」的写法，可手工填写当量与质量')
+        return
+      }
+      setProposals(result.items)
+      // 默认只勾选「能填实值」的行
+      setSelectedKeys(result.items.filter((item) => item.mass != null || item.equivalents != null).map((item) => item.material_id))
+      setQuantitiesOpen(true)
+    } finally {
+      setExtracting(false)
+    }
+  }
+
+  async function applyQuantities() {
+    const items = proposals
+      .filter((item) => selectedKeys.includes(item.material_id))
+      .map((item) => ({ material_id: item.material_id, mass: item.mass, equivalents: item.equivalents }))
+    if (items.length === 0) {
+      message.warning('请先勾选要写入的物料')
+      return
+    }
+    setApplying(true)
+    try {
+      const result = await applyQuantitiesAction(reactionId, items)
+      if (!result.ok) {
+        message.error(result.message)
+        return
+      }
+      message.success(result.message ?? '已写入')
+      setQuantitiesOpen(false)
+      router.refresh()
+    } finally {
+      setApplying(false)
+    }
+  }
+
   async function handleLookupCas() {
     setLookingUp(true)
     const before = rows.filter((row) => (row.cas_number ?? '').trim()).length
@@ -138,6 +192,12 @@ export function MaterialsPanel({
   const [form] = Form.useForm<MaterialFormValues>()
   // 弹窗用 destroyOnHidden，Form 打开后才挂载；先暂存待填值，挂载完成后统一 setFieldsValue
   const [pendingValues, setPendingValues] = useState<Partial<MaterialFormValues> | null>(null)
+  // 从工艺描述提取投料量：先预览，勾选确认后才写库
+  const [quantitiesOpen, setQuantitiesOpen] = useState(false)
+  const [proposals, setProposals] = useState<SaQuantityProposal[]>([])
+  const [selectedKeys, setSelectedKeys] = useState<string[]>([])
+  const [extracting, setExtracting] = useState(false)
+  const [applying, setApplying] = useState(false)
 
   function openCreate() {
     setEditing(null)
@@ -434,6 +494,11 @@ export function MaterialsPanel({
               补全 CAS
             </Button>
           )}
+          {canUpdate && (
+            <Button icon={<ExperimentOutlined />} onClick={() => void openQuantities()} loading={extracting}>
+              提取投料量
+            </Button>
+          )}
           {canCreate && (
             <Button type="primary" icon={<PlusOutlined />} onClick={openCreate}>
               添加物料
@@ -455,6 +520,72 @@ export function MaterialsPanel({
           scroll={{ x: 1000 }}
         />
       )}
+
+      <Modal
+        title="从工艺描述提取投料量"
+        open={quantitiesOpen}
+        onCancel={() => setQuantitiesOpen(false)}
+        onOk={() => void applyQuantities()}
+        okText="写入勾选项"
+        cancelText="取消"
+        confirmLoading={applying}
+        destroyOnHidden
+        width={820}
+      >
+        <Alert
+          type="info"
+          showIcon
+          style={{ marginBottom: 12 }}
+          message="只识别「名称紧邻数量」的写法"
+          description="例如「加入甲醇158.40 g」「配制22.08 g碳酸钾（0.89当量）」。已填过值的字段不会被覆盖；识别不到的行请手工填写。"
+        />
+        <Table<SaQuantityProposal>
+          size="small"
+          rowKey="material_id"
+          dataSource={proposals}
+          pagination={false}
+          rowSelection={{
+            selectedRowKeys: selectedKeys,
+            onChange: (keys) => setSelectedKeys(keys as string[]),
+          }}
+          columns={[
+            { title: '物料', dataIndex: 'name', width: 150 },
+            {
+              title: '识别到的原文',
+              dataIndex: 'snippet',
+              render: (value: string) => (
+                <Typography.Text type="secondary" style={{ fontSize: 12 }}>
+                  {value}
+                </Typography.Text>
+              ),
+            },
+            {
+              title: '质量(g)',
+              dataIndex: 'mass',
+              width: 100,
+              render: (value: number | null, row: SaQuantityProposal) =>
+                value == null ? '—' : row.current_mass != null ? `${value}（已有 ${row.current_mass}，不覆盖）` : value,
+            },
+            {
+              title: '当量',
+              dataIndex: 'equivalents',
+              width: 100,
+              render: (value: number | null, row: SaQuantityProposal) =>
+                value == null
+                  ? '—'
+                  : row.current_equivalents != null
+                    ? `${value}（已有，不覆盖）`
+                    : value,
+            },
+            {
+              title: '体积',
+              dataIndex: 'volume',
+              width: 90,
+              render: (value: string | null) => value ?? '—',
+            },
+          ]}
+        />
+      </Modal>
 
       <Modal
         title={editing ? '编辑物料' : '添加物料'}

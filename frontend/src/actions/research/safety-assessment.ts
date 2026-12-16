@@ -35,6 +35,8 @@ import {
   updateSaReaction,
   uploadSaFile,
   upsertSaThermal,
+  fetchSaMaterialQuantities,
+  applySaMaterialQuantities,
 } from '@/lib/api/server/research/safety-assessment'
 import type {
   SaFileKind,
@@ -47,6 +49,7 @@ import type {
   SaMaterialRead,
   SaProjectCreateInput,
   SaProjectInfo,
+  SaQuantityProposal,
   SaReactionInput,
   SaReactionRead,
   SaThermalParams,
@@ -509,5 +512,31 @@ export async function updateProjectInfoAction(
     return { ok: true, message: '项目信息已更新' }
   } catch (error) {
     return { ok: false, message: toMessage(error, '更新项目信息失败') }
+  }
+}
+
+/** 预览投料量抽取结果 */
+export async function previewQuantitiesAction(
+  reactionId: string,
+): Promise<{ ok: true; items: SaQuantityProposal[] } | { ok: false; message: string }> {
+  try {
+    const items = await fetchSaMaterialQuantities(reactionId)
+    return { ok: true, items }
+  } catch (error) {
+    return { ok: false, message: toMessage(error, '提取投料量失败') }
+  }
+}
+
+/** 应用用户勾选的投料量 */
+export async function applyQuantitiesAction(
+  reactionId: string,
+  items: { material_id: string; mass: number | null; equivalents: number | null }[],
+): Promise<SaVoidResult> {
+  try {
+    const result = await applySaMaterialQuantities(reactionId, items)
+    revalidatePath(LIST_PATH)
+    return { ok: true, message: `已写入 ${result.updated} 条物料的投料量` }
+  } catch (error) {
+    return { ok: false, message: toMessage(error, '写入投料量失败') }
   }
 }

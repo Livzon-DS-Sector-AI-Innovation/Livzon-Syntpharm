@@ -15,7 +15,12 @@ from app.core.exceptions import AppException
 from app.core.jobs import submit_job
 from app.modules.research.safety_assessment import repository as repo
 from app.modules.research.safety_assessment import schemas
-from app.modules.research.safety_assessment.service import cas_lookup, heat_parser, process_parser
+from app.modules.research.safety_assessment.service import (
+    cas_lookup,
+    heat_parser,
+    process_parser,
+    process_quantities,
+)
 from app.modules.research.safety_assessment.service import files as file_service
 from app.modules.research.safety_assessment.service import overall as overall_service
 from app.modules.research.safety_assessment.service import prose as prose_service
@@ -426,3 +431,42 @@ async def get_overall_rating_api(
 ) -> schemas.OverallRatingApiResponse:
     data = await overall_service.compute(db, reaction_id)
     return schemas.OverallRatingApiResponse(data=schemas.OverallRatingRead(**data))
+
+@router.get(
+    "/reactions/{reaction_id}/materials/quantities",
+    response_model=schemas.SaQuantityPreviewApiResponse,
+    summary="从工艺描述预览可抽取的投料质量 / 当量（不写库）",
+)
+async def preview_material_quantities_api(
+    reaction_id: uuid.UUID,
+    current_user: RequiredUser,
+    ctx: PermissionContext = Depends(require_permission(_PERM_READ)),
+    db: AsyncSession = Depends(get_db),
+) -> schemas.SaQuantityPreviewApiResponse:
+    reaction = await repo.get_reaction(db, reaction_id)
+    if reaction is None:
+        raise AppException(status_code=404, message="反应评估不存在或已删除")
+    materials = list(await repo.list_materials(db, reaction_id))
+    proposals = process_quantities.extract_quantities(reaction.process_description, materials)
+    return schemas.SaQuantityPreviewApiResponse(
+        data=[schemas.QuantityProposalRead(**item.as_dict()) for item in proposals]
+    )
+
+
+@router.post(
+    "/reactions/{reaction_id}/materials/quantities",
+    response_model=schemas.SaQuantityApplyApiResponse,
+    summary="把用户确认的投料质量 / 当量写回物料（只填空白字段）",
+)
+async def apply_material_quantities_api(
+    reaction_id: uuid.UUID,
+    payload: list[schemas.QuantityApplyItem],
+    current_user: RequiredUser,
+    ctx: PermissionContext = Depends(require_permission(_PERM_UPDATE)),
+    db: AsyncSession = Depends(get_db),
+) -> schemas.SaQuantityApplyApiResponse:
+    result = await process_quantities.apply_quantities(
+        db, reaction_id, [item.model_dump() for item in payload], current_user.id
+    )
+    await db.commit()
+    return schemas.SaQuantityApplyApiResponse(data=schemas.QuantityApplyResult(**result))
