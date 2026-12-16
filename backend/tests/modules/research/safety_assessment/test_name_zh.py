@@ -45,3 +45,17 @@ def test_common_names_have_no_duplicate_values() -> None:
     duplicates = {v for v in values if values.count(v) > 1}
     assert not duplicates, f"重复中文名: {duplicates}"
 
+
+
+def test_smiles_lookup_pipeline_is_wired() -> None:
+    """补全流程要优先用 SMILES 查（内部代号按名称查不到，结构能查到）。
+
+    这里只断言调用链存在，不联网：PubChem 查询在单元测试里不执行。
+    """
+    import inspect
+
+    from app.modules.research.safety_assessment.service import cas_lookup
+
+    source = inspect.getsource(cas_lookup.fill_missing_cas)
+    assert "lookup_by_smiles" in source
+

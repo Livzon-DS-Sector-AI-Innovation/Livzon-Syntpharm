@@ -386,9 +386,12 @@ async def fill_missing_cas(db: AsyncSession, reaction: SaReaction, user_id: str 
     found = 0
     not_found = 0
     for row in targets:
-        # 已有 CAS 的按 CAS 查（更准）；没有 CAS 的才按名称查
+        # 有 CAS 的按 CAS 查（最准）；没有 CAS 但有 SMILES 的按结构查（次准，
+        # 内部代号 C5H11N 这类名称查不到，结构一定查得到）；都没有才退回按名称。
         if (row.cas_number or "").strip() and (not (row.smiles or "").strip() or not (row.iupac_name or "")):
             info = await lookup_by_cas(row.cas_number or "")
+        elif (row.smiles or "").strip():
+            info = await lookup_by_smiles(row.smiles or "")
         else:
             info = await lookup_by_name(row.name)
         if info and (info.get("cas_number") or info.get("smiles")):
