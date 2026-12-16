@@ -91,27 +91,3 @@ async def test_get_batch_materials(repo, sample_batch_data):
 
 # 旧 /plans 与 /tasks 路由已下线（M1 起由 production.plan 子包替换，见 test_plan_api.py），
 # 旧 ProductionService / ProductionRepository 的 plan 方法不再有可用调用方，用例随之移除。
-
-
-# ============ ProcessSpec Operations ============
-
-
-async def test_create_and_get_process_spec(repo, sample_process_spec_data):
-    created = await repo.create_process_spec(sample_process_spec_data)
-    assert created.id is not None
-
-    fetched = await repo.get_process_spec_by_id(created.id)
-    assert fetched is not None
-    assert fetched.product_code == "PROD-001"
-
-
-async def test_list_process_specs(repo, sample_process_spec_data):
-    await repo.create_process_spec(sample_process_spec_data)
-    items, total = await repo.get_process_specs(skip=0, limit=20)
-    assert total >= 1
-
-
-async def test_delete_process_spec(repo, sample_process_spec_data):
-    created = await repo.create_process_spec(sample_process_spec_data)
-    result = await repo.delete_process_spec(created.id)
-    assert result is True

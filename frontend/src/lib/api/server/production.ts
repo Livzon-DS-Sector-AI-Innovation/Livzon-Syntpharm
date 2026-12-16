@@ -4,13 +4,8 @@ import type {
   BatchFormData,
   BatchMaterialFormData,
   ProductionPlanFormData,
-  ProcessSpecFormData,
-  ProcessStepFormData,
-  ProcessParameterFormData,
-  ProductionRecordFormData,
   BatchQueryParams,
   PlanQueryParams,
-  ProcessSpecQueryParams,
   SalesPlanQueryParams,
 } from '@/types/production'
 
@@ -134,141 +129,6 @@ export async function updatePlan(id: string, data: Partial<ProductionPlanFormDat
 export async function deletePlan(id: string, headers: Record<string, string>) {
   return apiFetch(`${getApiBaseUrl()}/api/v1/production/plans/${id}`, {
     method: 'DELETE',
-    headers,
-  })
-}
-
-// ============ Process Spec Actions ============
-
-export async function getProcessSpecs(
-  params: ProcessSpecQueryParams,
-  headers: Record<string, string>,
-) {
-  const searchParams = new URLSearchParams()
-  if (params.page) searchParams.set('page', String(params.page))
-  if (params.page_size) searchParams.set('page_size', String(params.page_size))
-  if (params.status) searchParams.set('status', params.status)
-  if (params.product_code) searchParams.set('product_code', params.product_code)
-  const queryString = searchParams.toString()
-  const endpoint = `/api/v1/production/process-specs${queryString ? `?${queryString}` : ''}`
-  return apiFetch(`${getApiBaseUrl()}${endpoint}`, { headers })
-}
-
-export async function getProcessSpec(id: string, headers: Record<string, string>) {
-  return apiFetch(`${getApiBaseUrl()}/api/v1/production/process-specs/${id}`, { headers })
-}
-
-export async function createProcessSpec(data: ProcessSpecFormData, headers: Record<string, string>) {
-  return apiFetch(`${getApiBaseUrl()}/api/v1/production/process-specs`, {
-    method: 'POST',
-    body: JSON.stringify(data),
-    headers,
-  })
-}
-
-export async function updateProcessSpec(id: string, data: Partial<ProcessSpecFormData>, headers: Record<string, string>) {
-  return apiFetch(`${getApiBaseUrl()}/api/v1/production/process-specs/${id}`, {
-    method: 'PUT',
-    body: JSON.stringify(data),
-    headers,
-  })
-}
-
-export async function deleteProcessSpec(id: string, headers: Record<string, string>) {
-  return apiFetch(`${getApiBaseUrl()}/api/v1/production/process-specs/${id}`, {
-    method: 'DELETE',
-    headers,
-  })
-}
-
-// ============ Process Step Actions ============
-
-export async function getProcessSteps(specId: string, headers: Record<string, string>) {
-  return apiFetch(`${getApiBaseUrl()}/api/v1/production/process-specs/${specId}/steps`, { headers })
-}
-
-export async function createProcessStep(data: ProcessStepFormData & { spec_id: string }, headers: Record<string, string>) {
-  return apiFetch(`${getApiBaseUrl()}/api/v1/production/steps`, {
-    method: 'POST',
-    body: JSON.stringify(data),
-    headers,
-  })
-}
-
-export async function updateProcessStep(id: string, data: Partial<ProcessStepFormData>, headers: Record<string, string>) {
-  return apiFetch(`${getApiBaseUrl()}/api/v1/production/steps/${id}`, {
-    method: 'PUT',
-    body: JSON.stringify(data),
-    headers,
-  })
-}
-
-export async function deleteProcessStep(id: string, headers: Record<string, string>) {
-  return apiFetch(`${getApiBaseUrl()}/api/v1/production/steps/${id}`, {
-    method: 'DELETE',
-    headers,
-  })
-}
-
-// ============ Process Parameter Actions ============
-
-export async function getProcessParameters(stepId: string, headers: Record<string, string>) {
-  return apiFetch(`${getApiBaseUrl()}/api/v1/production/steps/${stepId}/parameters`, { headers })
-}
-
-export async function createProcessParameter(data: ProcessParameterFormData & { step_id: string }, headers: Record<string, string>) {
-  return apiFetch(`${getApiBaseUrl()}/api/v1/production/parameters`, {
-    method: 'POST',
-    body: JSON.stringify(data),
-    headers,
-  })
-}
-
-export async function deleteProcessParameter(id: string, headers: Record<string, string>) {
-  return apiFetch(`${getApiBaseUrl()}/api/v1/production/parameters/${id}`, {
-    method: 'DELETE',
-    headers,
-  })
-}
-
-// ============ Production Record Actions ============
-
-export async function getProductionRecords(batchId: string, page: number, pageSize: number, headers: Record<string, string>) {
-  return apiFetch(`${getApiBaseUrl()}/api/v1/production/batches/${batchId}/records?page=${page}&page_size=${pageSize}`, { headers })
-}
-
-export async function createProductionRecord(data: ProductionRecordFormData & { batch_id: string }, headers: Record<string, string>) {
-  return apiFetch(`${getApiBaseUrl()}/api/v1/production/records`, {
-    method: 'POST',
-    body: JSON.stringify(data),
-    headers,
-  })
-}
-
-export async function updateProductionRecord(id: string, data: Partial<ProductionRecordFormData>, headers: Record<string, string>) {
-  return apiFetch(`${getApiBaseUrl()}/api/v1/production/records/${id}`, {
-    method: 'PUT',
-    body: JSON.stringify(data),
-    headers,
-  })
-}
-
-export async function deleteProductionRecord(id: string, headers: Record<string, string>) {
-  return apiFetch(`${getApiBaseUrl()}/api/v1/production/records/${id}`, {
-    method: 'DELETE',
-    headers,
-  })
-}
-
-// ============ Material Balance Actions ============
-
-export async function getMaterialBalance(batchId: string, headers: Record<string, string>) {
-  return apiFetch(`${getApiBaseUrl()}/api/v1/production/batches/${batchId}/balance`, { headers })
-}
-
-export async function calculateMaterialBalance(batchId: string, minBalanceRate: number, headers: Record<string, string>) {
-  return apiFetch(`${getApiBaseUrl()}/api/v1/production/batches/${batchId}/balance/calculate?min_balance_rate=${minBalanceRate}`, {
-    method: 'POST',
     headers,
   })
 }

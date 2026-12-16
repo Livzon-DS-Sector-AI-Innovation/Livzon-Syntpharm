@@ -308,34 +308,6 @@ const productionRoutes: RouteCase[] = [
     expectFetch: 'server-action',
   },
   {
-    path: '/production/process',
-    module: 'production',
-    kind: 'normal',
-    expected: heading('工艺规程'),
-    topLevelHeading: '工艺规程',
-    expectData: antdTableData,
-    expectFetch: 'server-action',
-  },
-  {
-    path: '/production/records',
-    module: 'production',
-    kind: 'normal',
-    expected: heading('生产记录'),
-    topLevelHeading: '生产记录',
-    // 记录表要选批次后才有数据：允许走到空态（「请先选择批次」），但必须在打开时就发出取数请求（批次下拉）
-    expectData: antdTableData,
-    expectFetch: 'server-action',
-  },
-  {
-    path: '/production/balance',
-    module: 'production',
-    kind: 'normal',
-    expected: heading('物料平衡'),
-    topLevelHeading: '物料平衡',
-    // 无表格：只断言打开即取批次列表
-    expectFetch: 'server-action',
-  },
-  {
     path: '/production/product-output',
     module: 'production',
     kind: 'normal',

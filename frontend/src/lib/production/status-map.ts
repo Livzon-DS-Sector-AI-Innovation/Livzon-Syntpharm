@@ -89,14 +89,6 @@ export const PLAN_OUTSOURCE_STATUS = defineStatusMap({
   closed: { label: '已核销', tone: 'success' },
 })
 
-/** 工艺规程状态（原 `PROCESS_SPEC_STATUS_OPTIONS`） */
-export const PROCESS_SPEC_STATUS = defineStatusMap({
-  draft: { label: '草稿', tone: 'neutral' },
-  approved: { label: '已批准', tone: 'success' },
-  effective: { label: '已生效', tone: 'success' },
-  archived: { label: '已归档', tone: 'neutral' },
-})
-
 /** 计划任务状态（原 `TASK_STATUS_OPTIONS`） */
 export const TASK_STATUS = defineStatusMap({
   pending: { label: '待执行', tone: 'warning' },

@@ -102,10 +102,6 @@ export const queryKeys = {
   // 生产 · 销售衔接（M3）
   salesGaps: (planId: string): QueryKey => ['sales-gaps', planId],
   salesAnalytics: (planMonth: string): QueryKey => ['sales-analytics', planMonth],
-  productionProcessSpecs: (...params: unknown[]): QueryKey =>
-    params.length > 0 ? ['production-process-specs', ...params] : ['production-process-specs'],
-  materialBalance: (...params: unknown[]): QueryKey =>
-    params.length > 0 ? ['material-balance', ...params] : ['material-balance'],
 
   // 生产 · 产品产量 / 标签复核
   annualReview: (year: number): QueryKey => ['annual-review', year],
