@@ -382,3 +382,15 @@ export async function checkSaRegulatoryBatch(projectId?: string | null): Promise
 export async function deleteSaReportExport(exportId: string): Promise<{ deleted: boolean }> {
   return apiFetchData<{ deleted: boolean }>(saUrl(`/reports/exports/${exportId}`), { method: 'DELETE' })
 }
+
+/** 更新研发项目主数据（品种名/CAS/分子式/分子量/阶段/优先级/开始日期/备注） */
+export async function updateSaProjectInfo(
+  projectId: string,
+  payload: Record<string, unknown>,
+): Promise<SaProjectInfo> {
+  return apiFetchData<SaProjectInfo>(`${getApiBaseUrl()}/api/v1/research/rd-projects/${projectId}`, {
+    method: 'PUT',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(payload),
+  })
+}

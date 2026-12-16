@@ -14,6 +14,7 @@ import {
   deleteSaRegulatoryList,
   deleteSaReportExport,
   toggleSaRegulatoryList,
+  updateSaProjectInfo,
   checkSaRegulatoryBatch,
   exportProjectReport,
   exportSaReport,
@@ -493,5 +494,20 @@ export async function deleteReportExportAction(exportId: string): Promise<SaVoid
     return { ok: true, message: '已删除记录（文件保留，可联系管理员恢复）' }
   } catch (error) {
     return { ok: false, message: toMessage(error, '删除失败') }
+  }
+}
+
+/** 更新项目主数据（安全评估页直接改品种/CAS/阶段等，不必跳去做研发主数据维护） */
+export async function updateProjectInfoAction(
+  projectId: string,
+  payload: Record<string, unknown>,
+): Promise<SaVoidResult> {
+  try {
+    await updateSaProjectInfo(projectId, payload)
+    revalidatePath(LIST_PATH)
+    revalidatePath(`/research/safety-assessment/projects/${projectId}`)
+    return { ok: true, message: '项目信息已更新' }
+  } catch (error) {
+    return { ok: false, message: toMessage(error, '更新项目信息失败') }
   }
 }

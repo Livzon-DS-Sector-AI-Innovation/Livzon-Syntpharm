@@ -299,14 +299,38 @@ export interface SaProjectInfo {
 }
 
 /** 研发项目阶段编码的中文名；未登记的阶段直接显示原编码 */
+// 与研发主数据模块（types/research/rd-project.ts 的 STAGE_LABELS）保持同一套编码与措辞，
+// 否则安全评估页改完阶段，研发项目页会显示成未知。
 export const SA_STAGE_LABELS: Record<string, string> = {
   initiation: '立项',
-  route_dev: '路线开发',
-  process_dev: '工艺开发',
-  pilot: '中试',
-  validation: '验证',
-  filing: '申报',
+  route_dev: '打通路线',
+  optimization: '工艺优化',
+  pilot: '中试研究',
+  validation: '工艺验证',
+  filing: '申报资料',
+}
+
+/** 历史遗留的阶段编码（早期写过 process_dev / closed），仅用于显示兜底 */
+export const SA_STAGE_LEGACY_LABELS: Record<string, string> = {
+  process_dev: '工艺优化',
   closed: '已结项',
+}
+
+/** 项目状态（rd_projects.status） */
+export const SA_PROJECT_STATUS_LABELS: Record<string, string> = {
+  initiation: '立项中',
+  active: '进行中',
+  completed: '已完成',
+  on_hold: '暂停',
+  terminated: '已终止',
+}
+
+/** 优先级（rd_projects.priority） */
+export const SA_PRIORITY_LABELS: Record<string, string> = {
+  low: '低',
+  normal: '普通',
+  high: '高',
+  urgent: '紧急',
 }
 
 /** 在安全评估页新建研发项目时提交的字段（写入研发主数据 research.rd_projects） */
