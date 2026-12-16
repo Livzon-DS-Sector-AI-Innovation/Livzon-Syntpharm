@@ -310,16 +310,36 @@ def _render(data: dict[str, Any]) -> bytes:
 
 
 async def export_project_report(
-    db: AsyncSession, project_id: uuid.UUID, user_id: uuid.UUID | None = None
+    db: AsyncSession,
+    project_id: uuid.UUID,
+    user_id: uuid.UUID | None = None,
+    layout: str = "template",
 ) -> dict[str, Any]:
-    """生成并落盘一份项目报告，返回对象键与文件名。"""
+    """生成并落盘一份项目报告，返回对象键与文件名。
+
+    layout:
+    - ``template``（默认）按公司母本合并各步骤报告，版式与单步报告一致；
+      母本不可用或只有一步时自动退回 ``summary``。
+    - ``summary`` 平台自建的 4 节汇总表（旧版式，保留作为对照）。
+    """
     data = await _collect(db, project_id)
-    content = _render(data)
+    summary = _render(data)
+    content = summary
+    used_layout = "summary"
+
+    if layout == "template":
+        merged = await _merge_with_template(db, project_id, summary)
+        if merged is not None:
+            content, used_layout = merged, "template"
 
     object_key = f"{REPORT_KEY_PREFIX}/{project_id}/{uuid.uuid4().hex}.docx"
     await files.store_object(object_key, content, DOCX_CT)
 
-    file_name = f"{_safe_stem(data['project'].name)}-反应安全评估项目报告-{datetime.now().strftime('%Y%m%d')}.docx"
+    suffix = "" if used_layout == "template" else "-汇总版"
+    file_name = (
+        f"{_safe_stem(data['project'].name)}-反应安全评估项目报告{suffix}"
+        f"-{datetime.now().strftime('%Y%m%d')}.docx"
+    )
     # 项目级报告同样留痕，页面按项目维度列出
     await repo.create_report_export(
         db,
@@ -331,7 +351,7 @@ async def export_project_report(
             file_name=file_name,
             object_key=object_key,
             file_size=len(content),
-            template_name=None,
+            template_name="公司母本（合并版）" if used_layout == "template" else "汇总表（旧版式）",
             created_by=user_id,
             updated_by=user_id,
         ),
@@ -346,3 +366,46 @@ async def export_project_report(
         },
     )
     return {"object_key": object_key, "file_name": file_name, "file_size": len(content)}
+
+async def _merge_with_template(
+    db: AsyncSession, project_id: uuid.UUID, summary: bytes
+) -> bytes | None:
+    """按母本合并各步骤报告；返回 None 表示退回汇总版。"""
+    from app.modules.research.safety_assessment.service import prose as prose_service
+    from app.modules.research.safety_assessment.service import report as report_service
+    from app.modules.research.safety_assessment.service import report_project_docx
+
+    reactions = sorted(list(await repo.list_reactions(db, project_id)), key=lambda row: row.step_no)
+    if not reactions:
+        return None
+
+    template = await repo.get_template_by_type(db, report_service.DELIVERABLE_TYPE)
+    if template is None or not template.file_object_key:
+        logger.warning(
+            "project report falls back to summary: no template",
+            extra={"biz_module": "research", "project_id": str(project_id)},
+        )
+        return None
+    template_bytes, _ = await files.load_object(template.file_object_key)
+
+    step_documents: list[tuple[str, bytes]] = []
+    for reaction in reactions:
+        # 与单步导出一致：正文草稿、上下文、渲染、附录 C 结构图
+        await prose_service.ensure_prose(db, reaction.id)
+        context = await report_service.build_context(db, reaction.id)
+        rendered = report_service.render_report(template_bytes, context)
+        rendered = report_service.append_structure_appendix(rendered, context)
+        step_documents.append((reaction.step_name, rendered))
+
+    try:
+        return report_project_docx.build_merged_project_report(
+            template_bytes=template_bytes,
+            step_documents=step_documents,
+            summary_bytes=summary,
+        )
+    except Exception as error:  # noqa: BLE001 - 合并失败不能让导出整体失败
+        logger.exception(
+            "project report merge failed, falling back to summary",
+            extra={"biz_module": "research", "project_id": str(project_id), "reason": str(error)[:200]},
+        )
+        return None

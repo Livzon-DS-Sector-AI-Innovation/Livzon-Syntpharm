@@ -365,9 +365,10 @@ export async function reparseEquationAction(reactionId: string): Promise<SaVoidR
 /** 导出项目级报告（全部反应步骤汇总） */
 export async function exportProjectReportAction(
   projectId: string,
+  layout: 'template' | 'summary' = 'template',
 ): Promise<{ ok: true; objectKey: string; fileName: string } | { ok: false; message: string }> {
   try {
-    const result = await exportProjectReport(projectId)
+    const result = await exportProjectReport(projectId, layout)
     return { ok: true, objectKey: result.object_key, fileName: result.file_name }
   } catch (error) {
     return { ok: false, message: toMessage(error, '导出项目报告失败') }

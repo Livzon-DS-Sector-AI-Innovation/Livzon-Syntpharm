@@ -382,15 +382,21 @@ async def reparse_equation_api(
 @router.post(
     "/projects/{project_id}/report/export",
     response_model=schemas.SaProjectReportApiResponse,
-    summary="导出项目级报告（全部反应步骤汇总）",
+    summary="导出项目级报告（默认按公司母本合并各步骤）",
 )
 async def export_project_report_api(
     project_id: uuid.UUID,
     current_user: RequiredUser,
     ctx: PermissionContext = Depends(require_permission(_PERM_READ)),
+    layout: str = Query(
+        default="template",
+        description="template=按母本合并（默认）/ summary=汇总表（旧版式）",
+    ),
     db: AsyncSession = Depends(get_db),
 ) -> schemas.SaProjectReportApiResponse:
-    data = await report_project_service.export_project_report(db, project_id, current_user.id)
+    data = await report_project_service.export_project_report(
+        db, project_id, current_user.id, layout=layout
+    )
     await db.commit()
     return schemas.SaProjectReportApiResponse(data=schemas.ProjectReportResult(**data))
 

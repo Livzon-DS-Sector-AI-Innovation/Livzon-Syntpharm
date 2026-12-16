@@ -9,6 +9,7 @@ import {
   Card,
   Col,
   Descriptions,
+  Dropdown,
   Empty,
   Form,
   Input,
@@ -25,6 +26,7 @@ import {
 import type { ColumnsType } from 'antd/es/table'
 import {
   DeleteOutlined,
+  DownOutlined,
   EditOutlined,
   FileWordOutlined,
   HistoryOutlined,
@@ -81,10 +83,10 @@ export function ProjectReactionsPanel({ project, reactions, canCreate, canDelete
   const [historyOpen, setHistoryOpen] = useState(false)
 
   /** 导出项目报告：后端生成 docx，浏览器经附件代理下载 */
-  async function handleExportProject() {
+  async function handleExportProject(layout: 'template' | 'summary' = 'template') {
     setExporting(true)
     try {
-      const result = await exportProjectReportAction(project.id)
+      const result = await exportProjectReportAction(project.id, layout)
       if (!result.ok) {
         message.error(result.message)
         return
@@ -284,9 +286,27 @@ export function ProjectReactionsPanel({ project, reactions, canCreate, canDelete
           <Link href="/research/safety-assessment">
             <Button icon={<ReloadOutlined />}>返回总览</Button>
           </Link>
-          <Button icon={<FileWordOutlined />} loading={exporting} onClick={handleExportProject}>
-            导出项目报告
-          </Button>
+          <Space.Compact>
+            <Button
+              icon={<FileWordOutlined />}
+              loading={exporting}
+              onClick={() => void handleExportProject('template')}
+            >
+              导出项目报告
+            </Button>
+            <Dropdown
+              trigger={['click']}
+              menu={{
+                items: [
+                  { key: 'template', label: '按公司母本合并（推荐）' },
+                  { key: 'summary', label: '汇总表（旧版式）' },
+                ],
+                onClick: ({ key }) => void handleExportProject(key as 'template' | 'summary'),
+              }}
+            >
+              <Button icon={<DownOutlined />} loading={exporting} aria-label="选择报告版式" />
+            </Dropdown>
+          </Space.Compact>
           <Button icon={<HistoryOutlined />} onClick={() => setHistoryOpen(true)}>
             历史报告
           </Button>
