@@ -178,3 +178,34 @@ def test_waste_amount_uses_description_mass() -> None:
     quench = next(item for item in drafts if "淬灭废液" in item.component)
 
     assert quench.amount == "≈158 g"
+
+
+def test_limit_counts_after_merge_not_raw_clauses() -> None:
+    """上限按合并后的工序段计：描述后半段（打浆/过滤/干燥）不能被截掉。"""
+    lines = [
+        "加入甲醇265 g",
+        "加入水224 g",
+        "搅拌升温至40-50℃",
+        "加入活性炭1.44 g",
+        "保温1 h",
+        "降温至20-30℃",
+        "搅拌析晶1-2 h",
+        "过滤",
+        "滤饼于45℃真空干燥至≤0.5%",
+    ]
+    text = "\n".join(lines)
+
+    steps = process_steps.split_process_steps(text)
+
+    operations = [step.operation for step in steps]
+    assert "干燥" in operations, f"末段干燥被截断，实际工序: {operations}"
+    assert "结晶" in operations
+
+
+def test_feeding_adds_crystallization_risk() -> None:
+    steps = process_steps.split_process_steps("搅拌析晶1-2 h\n过滤")
+
+    drafts = feeding.infer_feeding_risks([], "析晶过滤", "low", steps)
+    descs = [item.step_desc for item in drafts]
+
+    assert "结晶 / 打浆" in descs

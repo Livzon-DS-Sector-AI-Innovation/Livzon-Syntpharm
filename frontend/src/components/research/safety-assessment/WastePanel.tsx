@@ -74,7 +74,8 @@ export function WastePanel({ streams, assessed }: WastePanelProps) {
         />
       </Card>
       <Typography.Text type="secondary" style={{ fontSize: 12 }}>
-        共 {streams.length} 条：废气 {counts.gas} · 废液 {counts.liquid} · 废固 {counts.solid}
+        共 {streams.length} 项：废气 {counts.gas} · 废液 {counts.liquid} · 废固 {counts.solid}
+        （按工艺描述识别出的工序推断；产生量为量级估算）
       </Typography.Text>
     </Space>
   )

@@ -72,6 +72,17 @@ def infer_feeding_risks(
                 suggestion="真空/惰性气体干燥，控制氧含量，尾气冷凝回收并接地跨接",
             )
         )
+    if "结晶" in operations:
+        drafts.append(
+            FeedingDraft(
+                step_desc="结晶 / 打浆",
+                risk_level="medium",
+                reason="析晶与打浆阶段固液共存，搅拌阻力与局部过热会让溶剂蒸气逸出，"
+                "残留溶剂也带易燃性",
+                suggestion="控制打浆温度上限并保证搅拌有效，设备接地；打浆用溶剂计量加入，"
+                "避免一次性倒入造成局部过浓",
+            )
+        )
     if "取样" in operations:
         drafts.append(
             FeedingDraft(

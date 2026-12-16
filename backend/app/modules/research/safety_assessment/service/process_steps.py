@@ -56,7 +56,7 @@ def _operation_of(text: str) -> str:
     return "后处理"
 
 
-def split_process_steps(process_description: str | None, limit: int = 30) -> list[ProcessStep]:
+def split_process_steps(process_description: str | None, limit: int = 40) -> list[ProcessStep]:
     """把工艺描述拆成工序段；没有描述时返回空列表（调用方退回单工序推断）。"""
     text = (process_description or "").strip()
     if not text:
@@ -80,9 +80,12 @@ def split_process_steps(process_description: str | None, limit: int = 30) -> lis
     if not clauses:
         clauses = [_STEP_NO.sub("", text).strip()]
 
+    # 先把全部子句建成工序段，合并完再按 limit 截断。
+    # 早期版本是先截断再合并：limit 按「原始子句」计数，实际段数被合并压到 20 出头，
+    # 描述后半段（打浆 / 过滤 / 真空干燥）就被整段丢掉了——这才是"工序缺失"的真正原因。
     steps = [
         ProcessStep(index=index + 1, operation=_operation_of(passage), passage=passage[:120])
-        for index, passage in enumerate(clauses[:limit])
+        for index, passage in enumerate(clauses)
     ]
 
     if not steps:
@@ -99,7 +102,7 @@ def split_process_steps(process_description: str | None, limit: int = 30) -> lis
             )
             continue
         merged.append(ProcessStep(index=len(merged) + 1, operation=step.operation, passage=step.passage))
-    return merged
+    return merged[:limit]
 
 
 def operations_of(steps: list[ProcessStep]) -> set[str]:

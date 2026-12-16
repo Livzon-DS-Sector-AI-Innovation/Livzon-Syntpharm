@@ -71,7 +71,8 @@ export function FeedingPanel({ risks, assessed }: FeedingPanelProps) {
         />
       </Card>
       <Typography.Text type="secondary" style={{ fontSize: 12 }}>
-        共 {risks.length} 条；如与实际工艺不符，请先完善「工艺描述」再重新评估。
+        共 {risks.length} 条（按工艺描述识别出的工序推断：投料 / 反应 / 浓缩 / 结晶 / 过滤 / 干燥 / 取样）；
+        如有与实际不符的条目可直接编辑，或完善「工艺描述」后重新运行评估。
       </Typography.Text>
     </Space>
   )
