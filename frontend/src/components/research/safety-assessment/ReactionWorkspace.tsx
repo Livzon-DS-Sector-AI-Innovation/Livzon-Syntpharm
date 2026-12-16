@@ -3,7 +3,20 @@
 import { useState } from 'react'
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
-import { App, Button, Card, Descriptions, Dropdown, Modal, Space, Tabs, Tag, Tooltip, Typography } from 'antd'
+import {
+  Alert,
+  App,
+  Button,
+  Card,
+  Descriptions,
+  Dropdown,
+  Modal,
+  Space,
+  Tabs,
+  Tag,
+  Tooltip,
+  Typography,
+} from 'antd'
 import {
   ArrowLeftOutlined,
   DownOutlined,
@@ -359,6 +372,19 @@ export function ReactionWorkspace({
           <img src={reaction.equation_structure} alt="反应方程式" style={{ width: '100%', height: 'auto' }} />
         )}
       </Modal>
+
+      {reaction.latest_run_status === 'failed' ? (
+        <Alert
+          type="warning"
+          showIcon
+          style={{ marginBottom: 12 }}
+          message="最近一次评估未完成"
+          description={
+            (reaction.latest_run_error ? `原因：${reaction.latest_run_error}。` : '') +
+            '下面展示的是上一次成功评估的结果；点右上角「运行评估」重新执行。'
+          }
+        />
+      ) : null}
 
       <Tabs
         style={{ marginTop: 12 }}

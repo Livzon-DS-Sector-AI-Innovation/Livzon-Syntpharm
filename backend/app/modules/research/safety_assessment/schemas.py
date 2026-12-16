@@ -295,9 +295,13 @@ class OverallRatingApiResponse(BaseModel):
 class ReactionDetail(ReactionRead):
     materials: list[MaterialRead] = Field(default_factory=list)
     thermal: "ThermalStudyRead | None" = None
-    #: 最近一次评估生成的投料风险与三废（未评估时为空）
+    #: 最近一次**成功**运行生成的投料风险与三废（未评估时为空）
     feeding_risks: list[FeedingRiskRead] = Field(default_factory=list)
     waste_streams: list[WasteStreamRead] = Field(default_factory=list)
+    #: 最近一次运行的状态（succeeded/failed/running），失败时前端提示重新评估
+    latest_run_status: str | None = None
+    #: 最近一次失败的原因，供提示文案使用
+    latest_run_error: str | None = None
 
 
 # ------------------------------------------------------------------ 放热

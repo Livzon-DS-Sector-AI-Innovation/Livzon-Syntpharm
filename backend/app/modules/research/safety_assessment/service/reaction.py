@@ -154,14 +154,18 @@ async def get_detail(db: AsyncSession, reaction_id: uuid.UUID) -> ReactionDetail
     )
     detail.thermal = ThermalStudyRead.model_validate(thermal) if thermal else None
 
-    # 投料风险与三废挂在「最近一次评估运行」下；没跑过评估就保持空列表
-    runs = await repo.list_runs(db, reaction_id, limit=1)
+    # 投料风险与三废挂在评估运行下。最近一次若失败（进程重启、任务中断等），
+    # 不能因此把上一次成功的结果也藏起来——回退到最近一次成功运行，并把失败状态带回前端提示。
+    runs = await repo.list_runs(db, reaction_id, limit=10)
     if runs:
-        latest = runs[0]
-        feeding = await repo.list_feeding_risks(db, latest.id)
-        wastes = await repo.list_waste_streams(db, latest.id)
-        detail.feeding_risks = [FeedingRiskRead.model_validate(row) for row in feeding]
-        detail.waste_streams = [WasteStreamRead.model_validate(row) for row in wastes]
+        detail.latest_run_status = runs[0].status
+        detail.latest_run_error = runs[0].error
+        usable = next((run for run in runs if run.status == "succeeded"), None)
+        if usable is not None:
+            feeding = await repo.list_feeding_risks(db, usable.id)
+            wastes = await repo.list_waste_streams(db, usable.id)
+            detail.feeding_risks = [FeedingRiskRead.model_validate(row) for row in feeding]
+            detail.waste_streams = [WasteStreamRead.model_validate(row) for row in wastes]
     return detail
 
 

@@ -272,6 +272,9 @@ export interface SaReactionDetail extends SaReactionRead {
   thermal: SaThermalStudyRead | null
   feeding_risks: SaFeedingRisk[]
   waste_streams: SaWasteStream[]
+  /** 最近一次运行状态（succeeded/failed/running）；failed 时页面提示重新评估 */
+  latest_run_status?: string | null
+  latest_run_error?: string | null
 }
 
 /* ------------------------------------------------------------------ 研发项目 */
