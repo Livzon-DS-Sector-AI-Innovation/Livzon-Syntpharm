@@ -86,7 +86,7 @@ export function ReportHistoryDrawer({
       title: '文件名',
       dataIndex: 'file_name',
       render: (value: string, row: SaReportExportItem) => (
-        <Space direction="vertical" size={0}>
+        <Space orientation="vertical" size={0}>
           <span>{value}</span>
           <Typography.Text type="secondary" style={{ fontSize: 12 }}>
             {row.scope === 'project' ? '项目汇总报告' : `步骤：${row.step_name ?? '—'}`}

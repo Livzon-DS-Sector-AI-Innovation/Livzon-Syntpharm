@@ -81,6 +81,7 @@ export function HazopPanel({ reactionId, initialGrid, canUpdate }: HazopPanelPro
   const [submittingContent, setSubmittingContent] = useState(false)
   const [showInapplicable, setShowInapplicable] = useState(false)
   const [editing, setEditing] = useState<SaHazopDeviation | null>(null)
+  const [pendingValues, setPendingValues] = useState<Record<string, unknown> | null>(null)
   const [form] = Form.useForm()
   const alive = useRef(true)
 
@@ -153,9 +154,18 @@ export function HazopPanel({ reactionId, initialGrid, canUpdate }: HazopPanelPro
     })
   }
 
+  // 弹窗 destroyOnHidden：Form 打开后才挂载，设值必须等挂载完成
+  useEffect(() => {
+    if (editing && pendingValues) {
+      form.setFieldsValue(pendingValues)
+      setPendingValues(null)
+    }
+  }, [editing, pendingValues, form])
+
   function openEdit(deviation: SaHazopDeviation) {
     setEditing(deviation)
-    form.setFieldsValue({
+    // 挂载后再设值：见 MaterialsPanel 同处注释
+    setPendingValues({
       causes: deviation.causes ?? '',
       consequences: deviation.consequences ?? '',
       existing_safeguards: deviation.existing_safeguards ?? '',
@@ -334,7 +344,7 @@ export function HazopPanel({ reactionId, initialGrid, canUpdate }: HazopPanelPro
         cancelText="取消"
         confirmLoading={pending}
         width={720}
-        forceRender
+        destroyOnHidden
       >
         {editing && (
           <Space orientation="vertical" size={12} style={{ width: '100%' }}>

@@ -1,6 +1,6 @@
 'use client'
 
-import { useState, useTransition } from 'react'
+import { useEffect, useState, useTransition } from 'react'
 import Link from 'next/link'
 import {
   App,
@@ -82,11 +82,20 @@ export function ProjectReactionsPanel({ project, reactions, canCreate, canDelete
   const [open, setOpen] = useState(false)
   const [pending, startTransition] = useTransition()
   const [form] = Form.useForm<ReactionFormValues>()
+  const [pendingValues, setPendingValues] = useState<Partial<ReactionFormValues> | null>(null)
 
   const nextStepNo = rows.length === 0 ? 1 : Math.max(...rows.map((row) => row.step_no)) + 1
 
+  useEffect(() => {
+    if (open && pendingValues) {
+      form.setFieldsValue(pendingValues)
+      setPendingValues(null)
+    }
+  }, [open, pendingValues, form])
+
   function openCreateDialog() {
-    form.setFieldsValue({ step_no: nextStepNo, step_name: '', process_description: '' })
+    // 先暂存，等弹窗挂载后再填值（否则 antd 报 useForm 未连接；用 forceRender 又会造成 SSR portal 不匹配）
+    setPendingValues({ step_no: nextStepNo, step_name: '', process_description: '' })
     setOpen(true)
   }
 
@@ -266,7 +275,7 @@ export function ProjectReactionsPanel({ project, reactions, canCreate, canDelete
         okText="创建"
         cancelText="取消"
         confirmLoading={pending}
-        forceRender
+        destroyOnHidden
       >
         <Form form={form} layout="vertical" onFinish={handleCreate} initialValues={{ step_no: nextStepNo }}>
           <Form.Item

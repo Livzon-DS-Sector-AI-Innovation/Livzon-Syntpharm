@@ -136,10 +136,12 @@ export function MaterialsPanel({
   const [editing, setEditing] = useState<SaMaterialRead | null>(null)
   const [pending, startTransition] = useTransition()
   const [form] = Form.useForm<MaterialFormValues>()
+  // 弹窗用 destroyOnHidden，Form 打开后才挂载；先暂存待填值，挂载完成后统一 setFieldsValue
+  const [pendingValues, setPendingValues] = useState<Partial<MaterialFormValues> | null>(null)
 
   function openCreate() {
     setEditing(null)
-    form.setFieldsValue({
+    setPendingValues({
       role: 'reactant',
       name: '',
       cas_number: '',
@@ -155,7 +157,7 @@ export function MaterialsPanel({
 
   function openEdit(row: SaMaterialRead) {
     setEditing(row)
-    form.setFieldsValue({
+    setPendingValues({
       role: row.role,
       name: row.name,
       cas_number: row.cas_number ?? '',
@@ -243,6 +245,15 @@ export function MaterialsPanel({
     return `/files/safety-assessment?${query.toString()}`
   }
 
+  // Form 在弹窗打开后才挂载，设值必须等挂载完成，否则 antd 会报
+  // 「useForm 实例未连接到 Form」；同时 Modal 保持 destroyOnHidden，避免 SSR 渲染 portal。
+  useEffect(() => {
+    if (open && pendingValues) {
+      form.setFieldsValue(pendingValues)
+      setPendingValues(null)
+    }
+  }, [open, pendingValues, form])
+
   const columns: ColumnsType<SaMaterialRead> = [
     {
       title: '结构',
@@ -270,7 +281,7 @@ export function MaterialsPanel({
       width: 170,
       ellipsis: true,
       render: (value: string, row: SaMaterialRead) => (
-        <Space direction="vertical" size={0}>
+        <Space orientation="vertical" size={0}>
           <span>{value}</span>
           {/* 分子式单独一行：方程式解析出来的物料原本就叫 K2CO3，中文化后分子式仍要能看到 */}
           {row.molecular_formula && row.molecular_formula !== value ? (
@@ -453,7 +464,7 @@ export function MaterialsPanel({
         okText="保存"
         cancelText="取消"
         confirmLoading={pending}
-        forceRender
+        destroyOnHidden
         width={640}
       >
         <Form form={form} layout="vertical" onFinish={handleSubmit}>
