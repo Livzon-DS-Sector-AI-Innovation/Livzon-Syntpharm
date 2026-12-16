@@ -35,6 +35,7 @@ import {
   updateSaReaction,
   uploadSaFile,
   upsertSaThermal,
+  fetchSaMaterialDuplicates,
   fetchSaMaterialQuantities,
   applySaMaterialQuantities,
 } from '@/lib/api/server/research/safety-assessment'
@@ -46,6 +47,7 @@ import type {
   SaMaterialInput,
   SaRegulatoryBatchResult,
   SaRegulatoryImportReport,
+  SaDuplicateGroup,
   SaMaterialRead,
   SaProjectCreateInput,
   SaProjectInfo,
@@ -539,5 +541,17 @@ export async function applyQuantitiesAction(
     return { ok: true, message: `已写入 ${result.updated} 条物料的投料量` }
   } catch (error) {
     return { ok: false, message: toMessage(error, '写入投料量失败') }
+  }
+}
+
+/** 拉取疑似重复物料（只提示） */
+export async function fetchDuplicatesAction(
+  reactionId: string,
+): Promise<{ ok: true; groups: SaDuplicateGroup[] } | { ok: false; message: string }> {
+  try {
+    const groups = await fetchSaMaterialDuplicates(reactionId)
+    return { ok: true, groups }
+  } catch (error) {
+    return { ok: false, message: toMessage(error, '检测重复物料失败') }
   }
 }

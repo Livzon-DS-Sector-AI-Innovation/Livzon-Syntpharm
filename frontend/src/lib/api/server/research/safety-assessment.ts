@@ -6,6 +6,7 @@ import type {
   SaHazopDeviation,
   SaHazopDeviationInput,
   SaMaterialInput,
+  SaDuplicateGroup,
   SaMaterialRead,
   SaOverallRating,
   SaReportTemplate,
@@ -413,4 +414,9 @@ export async function applySaMaterialQuantities(
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify(items),
   })
+}
+
+/** 疑似重复物料（只提示，不自动合并） */
+export async function fetchSaMaterialDuplicates(reactionId: string): Promise<SaDuplicateGroup[]> {
+  return apiFetchData<SaDuplicateGroup[]>(saUrl(`/reactions/${reactionId}/materials/duplicates`))
 }

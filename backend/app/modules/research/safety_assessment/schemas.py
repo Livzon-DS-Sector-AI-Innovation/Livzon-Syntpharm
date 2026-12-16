@@ -986,3 +986,27 @@ class SaQuantityApplyApiResponse(BaseModel):
     code: int = 200
     message: str = "success"
     data: QuantityApplyResult
+
+# ------------------------------------------------------------ 物料重复提示
+class DuplicateMemberRead(BaseModel):
+    id: uuid.UUID
+    name: str
+    cas_number: str | None = None
+    role: str
+    role_label: str = ""
+    mass: float | None = None
+    equivalents: float | None = None
+
+
+class DuplicateGroupRead(BaseModel):
+    key: str
+    cas_number: str | None = None
+    name: str
+    same_role: bool = True
+    members: list[DuplicateMemberRead] = Field(default_factory=list)
+
+
+class SaDuplicateListApiResponse(BaseModel):
+    code: int = 200
+    message: str = "success"
+    data: list[DuplicateGroupRead]

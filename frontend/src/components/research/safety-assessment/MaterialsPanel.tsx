@@ -25,16 +25,20 @@ import { DeleteOutlined, DownloadOutlined, EditOutlined, ExperimentOutlined, Plu
 
 import {
   applyQuantitiesAction,
+  createMaterialAction,
+  deleteMaterialAction,
+  fetchDuplicatesAction,
   lookupCasAction,
   previewQuantitiesAction,
+  updateMaterialAction,
   uploadSaFileAction,
 } from '@/actions/research/safety-assessment'
-import { createMaterialAction, deleteMaterialAction, updateMaterialAction } from '@/actions/research/safety-assessment'
 import { fetchReactionSnapshot } from '@/lib/api/client/research/safety-assessment'
 import {
   SA_MATERIAL_ROLE_LABELS,
   SA_MATERIAL_ROLE_OPTIONS,
   type SaMaterialInput,
+  type SaDuplicateGroup,
   type SaMaterialRead,
   type SaQuantityProposal,
   type SaMaterialRole,
@@ -111,6 +115,18 @@ export function MaterialsPanel({
   const missingCasCount = rows.filter((row) => !(row.cas_number ?? '').trim()).length
 
   /** 提交后台补 CAS，然后轮询物料表看有多少条补上了（每条物料要 2~4 次外网请求） */
+  /** 删除单条物料（从重复提示里操作时用） */
+  async function removeMaterial(materialId: string) {
+    const result = await deleteMaterialAction(reactionId, materialId)
+    if (!result.ok) {
+      message.error(result.message)
+      return
+    }
+    message.success('已删除该条物料')
+    setDupOpen(false)
+    router.refresh()
+  }
+
   /** 打开投料量预览：抽取结果先给人看，确认后才写库 */
   async function openQuantities() {
     setExtracting(true)
@@ -198,6 +214,9 @@ export function MaterialsPanel({
   const [selectedKeys, setSelectedKeys] = useState<string[]>([])
   const [extracting, setExtracting] = useState(false)
   const [applying, setApplying] = useState(false)
+  // 疑似重复物料：只提示，不自动合并（同 CAS 的产物/溶剂是两条有意义的数据）
+  const [duplicates, setDuplicates] = useState<SaDuplicateGroup[]>([])
+  const [dupOpen, setDupOpen] = useState(false)
 
   function openCreate() {
     setEditing(null)
@@ -307,6 +326,16 @@ export function MaterialsPanel({
 
   // Form 在弹窗打开后才挂载，设值必须等挂载完成，否则 antd 会报
   // 「useForm 实例未连接到 Form」；同时 Modal 保持 destroyOnHidden，避免 SSR 渲染 portal。
+  useEffect(() => {
+    let alive = true
+    void fetchDuplicatesAction(reactionId).then((result) => {
+      if (alive && result.ok) setDuplicates(result.groups)
+    })
+    return () => {
+      alive = false
+    }
+  }, [reactionId, rows.length])
+
   useEffect(() => {
     if (open && pendingValues) {
       form.setFieldsValue(pendingValues)
@@ -507,6 +536,21 @@ export function MaterialsPanel({
         </Space>
       </div>
 
+      {duplicates.length > 0 ? (
+        <Alert
+          type="warning"
+          showIcon
+          style={{ marginBottom: 12 }}
+          message={`检测到 ${duplicates.length} 组疑似重复物料`}
+          description="同一物质被录了多条（同 CAS 或同名）。同一物质的产物与溶剂属于不同用途，是否需要删除请人工判断。"
+          action={
+            <Button size="small" onClick={() => setDupOpen(true)}>
+              查看
+            </Button>
+          }
+        />
+      ) : null}
+
       {rows.length === 0 ? (
         <Empty image={Empty.PRESENTED_IMAGE_SIMPLE} description="还没有物料，先添加反应物与试剂" />
       ) : (
@@ -520,6 +564,64 @@ export function MaterialsPanel({
           scroll={{ x: 1000 }}
         />
       )}
+
+      <Modal
+        title="疑似重复物料"
+        open={dupOpen}
+        onCancel={() => setDupOpen(false)}
+        footer={null}
+        destroyOnHidden
+        width={760}
+      >
+        <Space orientation="vertical" size={16} style={{ width: '100%' }}>
+          {duplicates.map((group) => (
+            <div key={group.key}>
+              <Space size={8}>
+                <strong>{group.name}</strong>
+                <Typography.Text type="secondary">
+                  {group.cas_number ? `CAS ${group.cas_number}` : '无 CAS（按名称判断）'}
+                </Typography.Text>
+                <Tag color={group.same_role ? 'red' : 'orange'}>
+                  {group.same_role ? '角色相同，很可能重复' : '角色不同，请确认后再删'}
+                </Tag>
+              </Space>
+              <Table
+                size="small"
+                rowKey="id"
+                style={{ marginTop: 8 }}
+                dataSource={group.members}
+                pagination={false}
+                columns={[
+                  { title: '物料', dataIndex: 'name', width: 150 },
+                  { title: '角色', dataIndex: 'role_label', width: 100 },
+                  {
+                    title: '当量 / 质量',
+                    render: (_: unknown, row: SaDuplicateGroup['members'][number]) =>
+                      `${row.equivalents ?? '—'} / ${row.mass ?? '—'}`,
+                    width: 140,
+                  },
+                  {
+                    title: '操作',
+                    width: 100,
+                    render: (_: unknown, row: SaDuplicateGroup['members'][number]) => (
+                      <Popconfirm
+                        title="删除这条物料？"
+                        description="只删这一条，另一条保留。"
+                        okText="删除"
+                        cancelText="取消"
+                        okButtonProps={{ danger: true }}
+                        onConfirm={() => void removeMaterial(row.id)}
+                      >
+                        <Button size="small" danger icon={<DeleteOutlined />} />
+                      </Popconfirm>
+                    ),
+                  },
+                ]}
+              />
+            </div>
+          ))}
+        </Space>
+      </Modal>
 
       <Modal
         title="从工艺描述提取投料量"

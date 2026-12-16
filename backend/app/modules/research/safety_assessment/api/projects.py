@@ -18,6 +18,7 @@ from app.modules.research.safety_assessment import schemas
 from app.modules.research.safety_assessment.service import (
     cas_lookup,
     heat_parser,
+    material_duplicates,
     process_parser,
     process_quantities,
 )
@@ -476,3 +477,19 @@ async def apply_material_quantities_api(
     )
     await db.commit()
     return schemas.SaQuantityApplyApiResponse(data=schemas.QuantityApplyResult(**result))
+
+@router.get(
+    "/reactions/{reaction_id}/materials/duplicates",
+    response_model=schemas.SaDuplicateListApiResponse,
+    summary="疑似重复物料（只提示，不自动合并）",
+)
+async def list_material_duplicates_api(
+    reaction_id: uuid.UUID,
+    current_user: RequiredUser,
+    ctx: PermissionContext = Depends(require_permission(_PERM_READ)),
+    db: AsyncSession = Depends(get_db),
+) -> schemas.SaDuplicateListApiResponse:
+    groups = await material_duplicates.list_duplicates(db, reaction_id)
+    return schemas.SaDuplicateListApiResponse(
+        data=[schemas.DuplicateGroupRead(**group.as_dict()) for group in groups]
+    )

@@ -702,3 +702,21 @@ export interface SaQuantityProposal {
   snippet: string
   fillable: boolean
 }
+
+/** 一组疑似重复的物料 */
+export interface SaDuplicateGroup {
+  key: string
+  cas_number: string | null
+  name: string
+  /** 角色一致说明大概率是真重复；不一致时要人工判断 */
+  same_role: boolean
+  members: {
+    id: string
+    name: string
+    cas_number: string | null
+    role: string
+    role_label: string
+    mass: number | null
+    equivalents: number | null
+  }[]
+}
