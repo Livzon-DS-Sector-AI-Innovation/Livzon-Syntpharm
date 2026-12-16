@@ -7,25 +7,39 @@
  */
 
 import { useState } from 'react'
-import { Button, Drawer, Form, Input, Modal, Select } from 'antd'
+import { Alert, Button, Drawer, Empty, Form, Input, Modal, Select, Typography } from 'antd'
 import { useQuery } from '@tanstack/react-query'
 import type { components } from '@/types/generated/schema'
+import { useAppError } from '@/components/common/AppErrorProvider'
 import { fetchPlanChanges } from '@/lib/api/client/production'
+import { formatError } from '@/lib/errors'
 import { SHORTAGE_REASON, statusFilterOptions } from '@/lib/production/status-map'
-import { formatDateTime } from '@/lib/production/plan-format'
+import { formatDateTime, formatLineLabel, formatPlanChangeField } from '@/lib/production/plan-format'
+import type { PlanMatrixChangeDetail } from '@/lib/production/plan-matrix'
 import { approvePlanChange } from '@/actions/production'
 import { usePermission } from '@/hooks/usePermission'
 import { PERM } from '@/lib/permissions/codes'
 
+type MatrixLine = components['schemas']['PlanMatrixLine']
+
 export interface PlanChangeReasonModalProps {
   open: boolean
   count: number
+  /** 本次将提交的变更明细（行名 + 日期 + 旧值 → 新值） */
+  changes?: PlanMatrixChangeDetail[]
   loading: boolean
   onCancel: () => void
   onSubmit: (reason: string, affectedBatches: string) => void
 }
 
-export function PlanChangeReasonModal({ open, count, loading, onCancel, onSubmit }: PlanChangeReasonModalProps) {
+export function PlanChangeReasonModal({
+  open,
+  count,
+  changes = [],
+  loading,
+  onCancel,
+  onSubmit,
+}: PlanChangeReasonModalProps) {
   const [form] = Form.useForm()
 
   const handleOk = async () => {
@@ -40,14 +54,34 @@ export function PlanChangeReasonModal({ open, count, loading, onCancel, onSubmit
       onOk={handleOk}
       onCancel={onCancel}
       confirmLoading={loading}
-      width={520}
-      okText="提交变更"
+      width={560}
+      okText={`提交变更（${count}）`}
       cancelText="取消"
       destroyOnHidden
     >
-      <div className="mb-3 text-[13px] text-[var(--text-secondary)]">
-        计划已批准锁定，本次共 {count} 处改动将生成变更单，审批通过后写回。
-      </div>
+      <Alert
+        type="info"
+        showIcon
+        className="mb-3"
+        message={`计划已批准锁定，本次共 ${count} 处改动将生成变更单，审批通过后写回。`}
+      />
+      {changes.length > 0 && (
+        <ul className="m-0 mb-4 max-h-56 list-none space-y-1 overflow-auto rounded-[var(--radius-panel)] bg-[var(--color-surface-soft)] p-2">
+          {changes.map((change) => (
+            <li key={change.key} className="flex items-center gap-2 text-[length:var(--fs-body)]">
+              <span className="min-w-0 flex-1 truncate text-[var(--text-secondary)]">{change.lineLabel}</span>
+              <span className="shrink-0 font-mono text-[length:var(--fs-caption)] text-[var(--text-tertiary)]">
+                {change.date}
+              </span>
+              <span className="shrink-0 tabular-nums">
+                <span className="text-[var(--text-tertiary)]">{change.oldValue ?? '空'}</span>
+                <span className="mx-1">→</span>
+                <span className="font-medium">{change.newValue ?? '空'}</span>
+              </span>
+            </li>
+          ))}
+        </ul>
+      )}
       <Form form={form} layout="vertical">
         <Form.Item name="reason" label="变更原因" rules={[{ required: true, message: '请选择变更原因' }]}>
           <Select options={statusFilterOptions(SHORTAGE_REASON)} placeholder="选择原因" />
@@ -67,12 +101,15 @@ export function PlanChangeReasonModal({ open, count, loading, onCancel, onSubmit
 export interface PlanChangesDrawerProps {
   open: boolean
   planId: string
+  /** 矩阵行，用于把变更的 line_id 转成「车间 · 工序」 */
+  lines?: MatrixLine[]
   onClose: () => void
   onChanged: () => void
 }
 
-export function PlanChangesDrawer({ open, planId, onClose, onChanged }: PlanChangesDrawerProps) {
+export function PlanChangesDrawer({ open, planId, lines = [], onClose, onChanged }: PlanChangesDrawerProps) {
   const { can } = usePermission()
+  const { message, modal } = useAppError()
   const [approvingId, setApprovingId] = useState<string | null>(null)
   const { data: changes = [], refetch } = useQuery({
     queryKey: ['plan-changes', planId],
@@ -80,59 +117,91 @@ export function PlanChangesDrawer({ open, planId, onClose, onChanged }: PlanChan
     enabled: open,
   })
 
-  const handleApprove = async (changeId: string) => {
-    setApprovingId(changeId)
-    try {
-      const response = await approvePlanChange(changeId)
-      if (response.code === 200) {
-        await refetch()
-        onChanged()
-      }
-    } finally {
-      setApprovingId(null)
-    }
+  const lineLabelOf = (lineId?: string | null): string | null => {
+    if (!lineId) return null
+    const line = lines.find((item) => item.line_id === lineId)
+    return line ? formatLineLabel(line) : null
+  }
+
+  const handleApprove = (change: components['schemas']['PlanChangeResponse']) => {
+    const lineLabel = lineLabelOf(change.line_id)
+    const fieldLabel = formatPlanChangeField(change.field)
+    modal.confirm({
+      title: '确认写回变更？',
+      content: `将把${lineLabel ? `「${lineLabel}」` : ''}「${fieldLabel}」由 ${change.old_value ?? '空'} 改为 ${change.new_value ?? '空'}。`,
+      okText: '批准并写回',
+      cancelText: '取消',
+      onOk: async () => {
+        setApprovingId(change.id)
+        try {
+          const response = await approvePlanChange(change.id)
+          if (response.code === 200) {
+            message.success('变更已写回')
+            await refetch()
+            onChanged()
+          } else {
+            message.error(formatError({ message: response.message }, '批准失败'))
+          }
+        } catch (error) {
+          message.error(formatError(error, '批准失败'))
+        } finally {
+          setApprovingId(null)
+        }
+      },
+    })
   }
 
   return (
     <Drawer title="变更记录" width={620} open={open} onClose={onClose} destroyOnHidden>
       {changes.length === 0 ? (
-        <div className="py-12 text-center text-[13px] text-[var(--text-secondary)]">暂无变更记录</div>
+        <Empty description="暂无变更记录" image={Empty.PRESENTED_IMAGE_SIMPLE} />
       ) : (
-        <ul className="space-y-3">
-          {changes.map((change: components['schemas']['PlanChangeResponse']) => (
-            <li key={change.id} className="rounded-[8px] border border-[var(--border-default)] p-3 text-[13px]">
-              <div className="flex items-center gap-2">
-                <span className="font-mono text-[12px] text-[var(--text-secondary)]">{change.field}</span>
-                <span className="ml-auto text-[12px] text-[var(--text-tertiary)]">
-                  {formatDateTime(change.created_at)}
-                </span>
-              </div>
-              <div className="mt-1">
-                <span className="text-[var(--text-tertiary)]">{change.old_value ?? '空'}</span>
-                <span className="mx-1">→</span>
-                <span className="font-medium">{change.new_value ?? '空'}</span>
-              </div>
-              <div className="mt-1 text-[var(--text-secondary)]">
-                原因：
-                {(SHORTAGE_REASON as Record<string, { label: string }>)[change.reason ?? '']?.label ?? change.reason ?? '—'}
-                ；影响批次：{change.affected_batches || '—'}
-              </div>
-              <div className="mt-1 flex items-center gap-2 text-[12px] text-[var(--text-tertiary)]">
-                <span>提交人：{change.created_by_name || '—'}</span>
-                {can(PERM.planChangesApprove) && (
-                  <Button
-                    size="small"
-                    type="primary"
-                    className="ml-auto"
-                    loading={approvingId === change.id}
-                    onClick={() => handleApprove(change.id)}
-                  >
-                    批准并写回
-                  </Button>
-                )}
-              </div>
-            </li>
-          ))}
+        <ul className="m-0 list-none space-y-3 p-0">
+          {changes.map((change: components['schemas']['PlanChangeResponse']) => {
+            const lineLabel = lineLabelOf(change.line_id)
+            const fieldLabel = formatPlanChangeField(change.field)
+            return (
+              <li key={change.id} className="rounded-[var(--radius-panel)] border border-[var(--color-hairline)] p-3">
+                <div className="flex flex-wrap items-center gap-2">
+                  <span className="font-medium">{fieldLabel}</span>
+                  {lineLabel && (
+                    <span className="text-[length:var(--fs-caption)] text-[var(--text-secondary)]">{lineLabel}</span>
+                  )}
+                  <Typography.Text type="secondary" className="ml-auto text-[length:var(--fs-caption)]">
+                    {formatDateTime(change.created_at)}
+                  </Typography.Text>
+                </div>
+                <div className="mt-1">
+                  <Typography.Text type="secondary">{change.old_value ?? '空'}</Typography.Text>
+                  <span className="mx-1">→</span>
+                  <span className="font-medium">{change.new_value ?? '空'}</span>
+                </div>
+                <Typography.Paragraph type="secondary" className="mb-0 mt-1">
+                  原因：
+                  {(SHORTAGE_REASON as Record<string, { label: string }>)[change.reason ?? '']?.label ??
+                    change.reason ??
+                    '—'}
+                  ；影响批次：{change.affected_batches || '—'}
+                </Typography.Paragraph>
+                <div className="mt-1 flex items-center gap-2">
+                  <Typography.Text type="secondary" className="text-[length:var(--fs-caption)]">
+                    提交人：{change.created_by_name || '—'}
+                  </Typography.Text>
+                  {can(PERM.planChangesApprove) && (
+                    <Button
+                      size="small"
+                      type="primary"
+                      className="ml-auto"
+                      loading={approvingId === change.id}
+                      onClick={() => handleApprove(change)}
+                    >
+                      批准并写回
+                    </Button>
+                  )}
+                </div>
+              </li>
+            )
+          })}
         </ul>
       )}
     </Drawer>

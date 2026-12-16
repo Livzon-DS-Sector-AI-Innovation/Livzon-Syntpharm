@@ -1,14 +1,12 @@
 'use client'
 
-import { Table, Tag, type TableColumnsType } from 'antd'
+import { Typography } from 'antd'
 import { useQuery } from '@tanstack/react-query'
-import type { components } from '@/types/generated/schema'
+import { DataTable, SectionCard, StatusBadge, type DataTableColumn } from '@/components/ui'
 import { UserLabel } from '@/components/common/UserAvatar'
+import type { components } from '@/types/generated/schema'
 import { queryKeys } from '@/lib/query/keys'
-import {
-  fetchOverdueSalesDeliveries,
-  fetchPendingSalesDeliveries,
-} from '@/lib/api/client/production'
+import { fetchOverdueSalesDeliveries, fetchPendingSalesDeliveries } from '@/lib/api/client/production'
 
 type SalesSchemas = components['schemas']
 type PendingItem = SalesSchemas['PendingDeliveryItem']
@@ -33,7 +31,7 @@ export function SalesPendingPanel({ planId }: SalesPendingPanelProps) {
     queryFn: () => fetchOverdueSalesDeliveries(planId),
   })
 
-  const pendingColumns: TableColumnsType<PendingItem> = [
+  const pendingColumns: DataTableColumn<PendingItem>[] = [
     { title: '计划月份', dataIndex: 'plan_month', width: 100 },
     { title: '品名', dataIndex: 'product_name', width: 140 },
     { title: '标准', dataIndex: 'standard', width: 140 },
@@ -54,15 +52,11 @@ export function SalesPendingPanel({ planId }: SalesPendingPanelProps) {
     {
       title: '排定截止日（26 日）',
       dataIndex: 'deadline',
-      width: 150,
+      width: 170,
       render: (_, record) => (
-        <span>
+        <span className="inline-flex items-center gap-1">
           {record.deadline}
-          {record.past_deadline ? (
-            <Tag className="ml-1" color="warning">
-              已过 26 日
-            </Tag>
-          ) : null}
+          {record.past_deadline ? <StatusBadge tone="warning">已过 26 日</StatusBadge> : null}
         </span>
       ),
     },
@@ -71,14 +65,14 @@ export function SalesPendingPanel({ planId }: SalesPendingPanelProps) {
       key: 'note',
       width: 180,
       render: (_, record) => (
-        <span className="text-[12px] text-[var(--text-secondary)]">
+        <Typography.Text type="secondary">
           {record.past_deadline ? '催办（不判逾期）' : '待排产'}
-        </span>
+        </Typography.Text>
       ),
     },
   ]
 
-  const overdueColumns: TableColumnsType<OverdueItem> = [
+  const overdueColumns: DataTableColumn<OverdueItem>[] = [
     { title: '计划月份', dataIndex: 'plan_month', width: 100 },
     { title: '品名', dataIndex: 'product_name', width: 140 },
     { title: '标准', dataIndex: 'standard', width: 140 },
@@ -124,40 +118,38 @@ export function SalesPendingPanel({ planId }: SalesPendingPanelProps) {
 
   return (
     <div className="flex flex-col gap-4">
-      <div>
-        <div className="mb-2 text-[14px] font-medium">
-          待排产 / 26 日催办清单
-          <span className="ml-2 text-[12px] font-normal text-[var(--text-tertiary)]">
-            交期为空且计划月份 ≤ 当前月份；只催办，不判逾期
-          </span>
-        </div>
-        <Table<PendingItem>
+      <SectionCard
+        title="待排产 / 26 日催办清单"
+        subtitle="交期为空且计划月份 ≤ 当前月份；只催办，不判逾期"
+        noPadding
+      >
+        <DataTable<PendingItem>
+          tableId="production-sales-pending"
           rowKey="line_id"
-          size="small"
           loading={pendingLoading}
           columns={pendingColumns}
           dataSource={pending}
           pagination={false}
+          showTools={false}
+          sortMode="server"
+          columnFilterMode="manual"
           scroll={{ x: 1200 }}
         />
-      </div>
-      <div>
-        <div className="mb-2 text-[14px] font-medium">
-          逾期未发完清单
-          <span className="ml-2 text-[12px] font-normal text-[var(--text-tertiary)]">
-            仅已排产（交期早于今天）且未发完；交期为空不判逾期
-          </span>
-        </div>
-        <Table<OverdueItem>
+      </SectionCard>
+      <SectionCard title="逾期未发完清单" subtitle="仅已排产（交期早于今天）且未发完；交期为空不判逾期" noPadding>
+        <DataTable<OverdueItem>
+          tableId="production-sales-overdue"
           rowKey="line_id"
-          size="small"
           loading={overdueLoading}
           columns={overdueColumns}
           dataSource={overdue}
           pagination={false}
+          showTools={false}
+          sortMode="server"
+          columnFilterMode="manual"
           scroll={{ x: 1200 }}
         />
-      </div>
+      </SectionCard>
     </div>
   )
 }

@@ -3,9 +3,11 @@
 /** 占产事件弹窗（4 类事件，支持长周期跨月；区间内不得有批数由后端拦截）。 */
 
 import { useEffect, useState } from 'react'
-import { DatePicker, Form, Input, Modal, Select } from 'antd'
+import { Button, DatePicker, Form, Input, Modal, Select } from 'antd'
 import dayjs from 'dayjs'
 import type { components } from '@/types/generated/schema'
+import { useAppError } from '@/components/common/AppErrorProvider'
+import { formatError } from '@/lib/errors'
 import { PLAN_EVENT_TYPE, statusFilterOptions } from '@/lib/production/status-map'
 import { createPlanEvent, deletePlanEvent, updatePlanEvent } from '@/actions/production'
 
@@ -24,6 +26,7 @@ export interface PlanEventModalProps {
 
 export function PlanEventModal({ open, lineId, lineLabel, event, editable, onCancel, onSaved }: PlanEventModalProps) {
   const [form] = Form.useForm()
+  const { message, modal } = useAppError()
   const [saving, setSaving] = useState(false)
 
   useEffect(() => {
@@ -42,7 +45,7 @@ export function PlanEventModal({ open, lineId, lineLabel, event, editable, onCan
   }, [open, event, form])
 
   const handleOk = async () => {
-    if (!lineId) return
+    if (!lineId || saving) return
     const values = await form.validateFields()
     setSaving(true)
     try {
@@ -55,21 +58,43 @@ export function PlanEventModal({ open, lineId, lineLabel, event, editable, onCan
       const response = event
         ? await updatePlanEvent(event.id, payload)
         : await createPlanEvent(lineId, payload)
-      if (response.code === 200) onSaved()
+      if (response.code === 200) {
+        onSaved()
+      } else {
+        message.error(response.message || '保存失败')
+      }
+    } catch (error) {
+      message.error(formatError(error, '保存失败'))
     } finally {
       setSaving(false)
     }
   }
 
-  const handleDelete = async () => {
-    if (!event) return
-    setSaving(true)
-    try {
-      const response = await deletePlanEvent(event.id)
-      if (response.code === 200) onSaved()
-    } finally {
-      setSaving(false)
-    }
+  const handleDelete = () => {
+    if (!event || saving) return
+    const target = event
+    modal.confirm({
+      title: '确认删除占产事件？',
+      content: '删除后该区间将恢复为可排产状态。',
+      okText: '删除',
+      okButtonProps: { danger: true },
+      cancelText: '取消',
+      onOk: async () => {
+        setSaving(true)
+        try {
+          const response = await deletePlanEvent(target.id)
+          if (response.code === 200) {
+            onSaved()
+          } else {
+            message.error(response.message || '删除失败')
+          }
+        } catch (error) {
+          message.error(formatError(error, '删除失败'))
+        } finally {
+          setSaving(false)
+        }
+      },
+    })
   }
 
   return (
@@ -87,9 +112,9 @@ export function PlanEventModal({ open, lineId, lineLabel, event, editable, onCan
         <div className="flex justify-between">
           <div>
             {event && editable && (
-              <button type="button" className="text-[13px] text-[var(--sem-danger)]" onClick={handleDelete}>
+              <Button type="link" danger onClick={handleDelete}>
                 删除事件
-              </button>
+              </Button>
             )}
           </div>
           <div className="flex gap-2">
@@ -100,7 +125,7 @@ export function PlanEventModal({ open, lineId, lineLabel, event, editable, onCan
       )}
     >
       <Form form={form} layout="vertical" disabled={!editable}>
-        <Form.Item name="event_type" label="事件类型" rules={[{ required: true }]}>
+        <Form.Item name="event_type" label="事件类型" rules={[{ required: true, message: '请选择事件类型' }]}>
           <Select options={statusFilterOptions(PLAN_EVENT_TYPE)} />
         </Form.Item>
         <div className="grid grid-cols-2 gap-4">

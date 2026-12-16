@@ -1,8 +1,8 @@
 'use client'
 
-import { Table, type TableColumnsType } from 'antd'
+import { Typography } from 'antd'
 import { useQuery } from '@tanstack/react-query'
-import { SectionCard } from '@/components/ui'
+import { DataTable, SectionCard, type DataTableColumn } from '@/components/ui'
 import type { components } from '@/types/generated/schema'
 import { queryKeys } from '@/lib/query/keys'
 import { fetchSalesAnalytics } from '@/lib/api/client/production'
@@ -42,16 +42,16 @@ export function SalesAnalyticsPanel({ planMonth }: SalesAnalyticsPanelProps) {
   const totalActual = accuracyRows.reduce((sum, row) => sum + Number(row.actual_qty_kg), 0)
   const overallRate = totalPlanned > 0 ? totalActual / totalPlanned : null
 
-  const accuracyColumns: TableColumnsType<AccuracyRow> = [
+  const accuracyColumns: DataTableColumn<AccuracyRow>[] = [
     {
       title: '品名 / 标准',
       key: 'product',
       render: (_, record) => (
         <span>
           {record.product_name}
-          <span className="ml-1 text-[12px] text-[var(--text-tertiary)]">
+          <Typography.Text type="secondary" className="ml-1 text-[length:var(--fs-caption)]">
             {productionStatusMeta(PRODUCT_STANDARD, record.standard).label}
-          </span>
+          </Typography.Text>
         </span>
       ),
     },
@@ -66,7 +66,7 @@ export function SalesAnalyticsPanel({ planMonth }: SalesAnalyticsPanelProps) {
     },
   ]
 
-  const utilizationColumns: TableColumnsType<UtilizationRow> = [
+  const utilizationColumns: DataTableColumn<UtilizationRow>[] = [
     { title: '品名', dataIndex: 'product_name' },
     { title: '库存(KG)', dataIndex: 'closing_stock_kg', align: 'right', width: 90, render: (_, r) => formatKg(r.closing_stock_kg) },
     { title: '产能(KG)', dataIndex: 'capacity_qty_kg', align: 'right', width: 90, render: (_, r) => formatKg(r.capacity_qty_kg) },
@@ -82,23 +82,26 @@ export function SalesAnalyticsPanel({ planMonth }: SalesAnalyticsPanelProps) {
         meta={isLoading ? '加载中…' : `整体达成 ${formatRate(overallRate)}`}
         noPadding
       >
-        <Table<AccuracyRow>
+        <DataTable<AccuracyRow>
+          tableId="production-sales-analytics-accuracy"
           rowKey={(record) => `${record.product_id}-${record.standard}`}
-          size="small"
           loading={isLoading}
           columns={accuracyColumns}
           dataSource={accuracyRows}
           pagination={false}
+          showTools={false}
+          sortMode="server"
+          columnFilterMode="manual"
           scroll={{ y: 200 }}
         />
       </SectionCard>
       <SectionCard title="客户 / 业务员结构" meta={`合计 ${formatKg(structure?.total_qty_kg)} KG`} noPadding>
-        <div className="flex flex-col gap-2 p-3 text-[12px]">
+        <div className="flex flex-col gap-2 p-3 text-[length:var(--fs-caption)]">
           <div>
             <div className="mb-1 font-medium text-[var(--text-secondary)]">按客户类型</div>
             <div className="flex flex-wrap gap-2">
               {(structure?.by_customer_type ?? []).map((row) => (
-                <span key={row.customer_type} className="rounded bg-[var(--surface-sunken)] px-2 py-1">
+                <span key={row.customer_type} className="rounded bg-[var(--bg-canvas)] px-2 py-1">
                   {productionStatusMeta(CUSTOMER_TYPE, row.customer_type).label}：{formatKg(row.qty_kg)} KG（{formatRate(row.ratio)}）
                 </span>
               ))}
@@ -129,14 +132,17 @@ export function SalesAnalyticsPanel({ planMonth }: SalesAnalyticsPanelProps) {
           </div>
         </div>
       </SectionCard>
-      <SectionCard title="产能利用率" meta="产能取同月已批准/执行中生产计划量产下达量" noPadding>
-        <Table<UtilizationRow>
+      <SectionCard title="产能利用率" subtitle="产能取同月已批准/执行中生产计划量产下达量" noPadding>
+        <DataTable<UtilizationRow>
+          tableId="production-sales-analytics-utilization"
           rowKey="product_id"
-          size="small"
           loading={isLoading}
           columns={utilizationColumns}
           dataSource={utilizationRows}
           pagination={false}
+          showTools={false}
+          sortMode="server"
+          columnFilterMode="manual"
           scroll={{ y: 200 }}
         />
       </SectionCard>

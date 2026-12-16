@@ -1,10 +1,10 @@
 'use client'
 
 import { useState } from 'react'
-import { Button, Form, Input, InputNumber, Modal, Radio, Select, Space, Table, Upload, type TableColumnsType } from 'antd'
+import { Alert, Button, Form, Input, InputNumber, Modal, Radio, Select, Space, Typography, Upload } from 'antd'
 import { DownloadOutlined, FileExcelOutlined } from '@ant-design/icons'
 import { useQuery } from '@tanstack/react-query'
-import { StatusBadge } from '@/components/ui'
+import { DataTable, StatusBadge, type DataTableColumn } from '@/components/ui'
 import { useAppError } from '@/components/common/AppErrorProvider'
 import type { components } from '@/types/generated/schema'
 import { queryKeys } from '@/lib/query/keys'
@@ -40,8 +40,8 @@ function formatKg(value: unknown): string {
   return Number(value).toLocaleString('zh-CN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })
 }
 
-function previewColumns(kind: SalesImportKind): TableColumnsType<PreviewRow> {
-  const base: TableColumnsType<PreviewRow> = [
+function previewColumns(kind: SalesImportKind): DataTableColumn<PreviewRow>[] {
+  const base: DataTableColumn<PreviewRow>[] = [
     { title: '行号', dataIndex: 'row_num', width: 60, align: 'center' },
   ]
   if (kind === 'shipments') {
@@ -110,11 +110,12 @@ export function SalesImportModal({
   const [undoBatchId, setUndoBatchId] = useState<string | null>(null)
   const [manualForm] = Form.useForm()
 
-  const { data: products = [] } = useQuery({
+  const { data: productsData } = useQuery({
     queryKey: queryKeys.planMasterProducts,
-    queryFn: () => fetchProductCatalog().then((res) => res.items),
+    queryFn: () => fetchProductCatalog(),
     enabled: open && kind === 'stock-snapshots',
   })
+  const products = productsData?.items ?? []
 
   const handleKindChange = (value: SalesImportKind) => {
     setKind(value)
@@ -260,10 +261,12 @@ export function SalesImportModal({
             </Button>
           )}
         </div>
-        <div className="rounded-[6px] bg-[var(--surface-sunken)] p-3 text-[12px] text-[var(--text-secondary)]">
-          <div>模板列：{KIND_HINT[kind]}</div>
-          <div>单位 T 自动乘以 1000 换算为 KG 存储（1 吨 = 1000KG），全表统一 KG 两位小数；导入条数须与模板一致。</div>
-        </div>
+        <Alert
+          type="info"
+          showIcon
+          message={`模板列：${KIND_HINT[kind]}`}
+          description="单位 T 自动乘以 1000 换算为 KG 存储（1 吨 = 1000KG），全表统一 KG 两位小数；导入条数须与模板一致。"
+        />
         <Upload
           accept=".csv,.xlsx"
           showUploadList={false}
@@ -277,35 +280,48 @@ export function SalesImportModal({
         {preview && (
           <div className="rounded border p-3">
             <div className="mb-2 flex items-center gap-2">
-              <span className="font-medium">预览结果</span>
+              <Typography.Text strong>预览结果</Typography.Text>
               <StatusBadge tone="success">可导入 {preview.valid} 条</StatusBadge>
-              <span className="text-[12px] text-[var(--text-tertiary)]">共 {preview.total} 行</span>
+              <Typography.Text type="secondary" className="text-[length:var(--fs-caption)]">
+                共 {preview.total} 行
+              </Typography.Text>
               {preview.errors.length > 0 && (
                 <StatusBadge tone="error">错误 {preview.errors.length} 行（须修正后再导入）</StatusBadge>
               )}
             </div>
-            <Table<PreviewRow>
+            <DataTable<PreviewRow>
+              tableId="production-sales-import-preview"
               rowKey="row_num"
-              size="small"
               columns={previewColumns(kind)}
               dataSource={preview.records}
               pagination={false}
+              showTools={false}
+              sortMode="server"
+              columnFilterMode="manual"
               scroll={{ x: 900, y: 260 }}
             />
             {preview.errors.length > 0 && (
-              <div className="mt-2 max-h-32 overflow-y-auto rounded border border-[var(--ant-color-error-border)] bg-[var(--ant-color-error-bg)] p-2 text-[12px] text-[var(--ant-color-error)]">
-                {preview.errors.map((item) => (
-                  <div key={item.row_num}>
-                    第 {item.row_num} 行：{item.message}
+              <Alert
+                className="mt-2"
+                type="error"
+                showIcon
+                message={`错误明细（${preview.errors.length} 行）`}
+                description={
+                  <div className="max-h-32 overflow-y-auto">
+                    {preview.errors.map((item) => (
+                      <div key={item.row_num}>
+                        第 {item.row_num} 行：{item.message}
+                      </div>
+                    ))}
                   </div>
-                ))}
-              </div>
+                }
+              />
             )}
           </div>
         )}
         {kind === 'stock-snapshots' && planMonth && (
           <div className="rounded border p-3">
-            <div className="mb-2 text-[13px] font-medium">手工录入结账库存（{planMonth}）</div>
+            <Typography.Text strong>手工录入结账库存（{planMonth}）</Typography.Text>
             <Form form={manualForm} layout="inline" className="flex flex-wrap gap-2">
               <Form.Item name="product_id" rules={[{ required: true, message: '请选择产品' }]}>
                 <Select
@@ -323,7 +339,7 @@ export function SalesImportModal({
                 <InputNumber min={0} precision={2} addonAfter="KG" placeholder="结账库存" style={{ width: 170 }} />
               </Form.Item>
               <Form.Item name="remark">
-                <Input placeholder="备注（选填）" style={{ width: 170 }} />
+                <Input placeholder="备注" style={{ width: 170 }} />
               </Form.Item>
               <Form.Item>
                 <Button onClick={() => void handleManualAdd()}>保存</Button>

@@ -262,10 +262,7 @@ export function SalesPlanListClient() {
 
   return (
     <PageContainer variant="list">
-      <PageHeader
-        title="销售计划"
-        subtitle="客户级明细录入；三级自动汇总（明细 → 品名+标准小计 → 产品汇总）；全表 KG 两位小数"
-      />
+      <PageHeader title="销售计划" />
 
       <DataTable<SalesHead>
         tableId="production-sales-plans"

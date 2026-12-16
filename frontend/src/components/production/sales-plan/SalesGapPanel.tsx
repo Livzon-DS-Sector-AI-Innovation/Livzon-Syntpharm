@@ -1,9 +1,9 @@
 'use client'
 
 import { useState } from 'react'
-import { Button, Table, type TableColumnsType } from 'antd'
+import { Button, Typography } from 'antd'
 import { useQuery } from '@tanstack/react-query'
-import { StatusBadge } from '@/components/ui'
+import { DataTable, SectionCard, StatusBadge, type DataTableColumn } from '@/components/ui'
 import type { components } from '@/types/generated/schema'
 import { queryKeys } from '@/lib/query/keys'
 import { fetchSalesGaps } from '@/lib/api/client/production'
@@ -50,7 +50,7 @@ export function SalesGapPanel({ planId, canPush, onChanged, onError }: SalesGapP
     }
   }
 
-  const columns: TableColumnsType<GapItem> = [
+  const columns: DataTableColumn<GapItem>[] = [
     {
       title: '品名 / 标准',
       key: 'product',
@@ -59,7 +59,9 @@ export function SalesGapPanel({ planId, canPush, onChanged, onError }: SalesGapP
       render: (_, record) => (
         <div>
           <div className="font-medium">{record.product_name}</div>
-          <div className="text-[12px] text-[var(--text-tertiary)]">{record.standard}</div>
+          <Typography.Text type="secondary" className="text-[length:var(--fs-caption)]">
+            {record.standard}
+          </Typography.Text>
         </div>
       ),
     },
@@ -81,9 +83,9 @@ export function SalesGapPanel({ planId, canPush, onChanged, onError }: SalesGapP
       render: (_, record) => {
         const affected = record.affected_customers ?? []
         return affected.length === 0 ? (
-          <span className="text-[var(--text-tertiary)]">—</span>
+          <Typography.Text type="secondary">—</Typography.Text>
         ) : (
-          <div className="flex flex-col gap-0.5 text-[12px]">
+          <div className="flex flex-col gap-0.5">
             {affected.map((customer) => (
               <span key={customer.customer_id}>
                 {customer.customer_name}：{formatKg(customer.external_qty_kg)} KG
@@ -134,19 +136,23 @@ export function SalesGapPanel({ planId, canPush, onChanged, onError }: SalesGapP
   ]
 
   return (
-    <div className="flex flex-col gap-2">
-      <span className="text-[12px] text-[var(--text-tertiary)]">
-        缺口按汇总自动生成；推送后进入生产侧校验提示，缺口消除后自动变为「已消除」，不可人工改写状态。
-      </span>
-      <Table<GapItem>
+    <SectionCard
+      title="缺口清单"
+      subtitle="缺口按汇总自动生成；推送后进入生产侧校验提示，缺口消除后自动变为「已消除」，不可人工改写状态。"
+      noPadding
+    >
+      <DataTable<GapItem>
+        tableId="production-sales-gaps"
         rowKey="id"
-        size="small"
         loading={isLoading}
         columns={columns}
         dataSource={gaps}
         pagination={false}
+        showTools={false}
+        sortMode="server"
+        columnFilterMode="manual"
         scroll={{ x: 1150 }}
       />
-    </div>
+    </SectionCard>
   )
 }

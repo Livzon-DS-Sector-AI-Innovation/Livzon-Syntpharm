@@ -35,11 +35,12 @@ export function SalesSummaryModal({ open, planId, row, onCancel, onSaved, onErro
   const [form] = Form.useForm()
   const [saving, setSaving] = useState(false)
 
-  const { data: products = [] } = useQuery({
+  const { data: productsData } = useQuery({
     queryKey: queryKeys.planMasterProducts,
-    queryFn: () => fetchProductCatalog().then((res) => res.items),
+    queryFn: () => fetchProductCatalog(),
     enabled: open && !row,
   })
+  const products = productsData?.items ?? []
 
   useEffect(() => {
     if (!open) return
@@ -107,7 +108,7 @@ export function SalesSummaryModal({ open, planId, row, onCancel, onSaved, onErro
       destroyOnHidden
     >
       {row ? (
-        <div className="mb-3 grid grid-cols-2 gap-x-4 gap-y-1 rounded-[6px] bg-[var(--surface-sunken)] p-3 text-[12px] text-[var(--text-secondary)]">
+        <div className="mb-3 grid grid-cols-2 gap-x-4 gap-y-1 rounded-[var(--radius-panel)] bg-[var(--bg-canvas)] p-3 text-[length:var(--fs-caption)] text-[var(--text-secondary)]">
           <div>明细合计：{Number(row.detail_qty_kg).toLocaleString()} KG</div>
           <div>内供+关联方+自用：{Number(row.internal_related_qty_kg).toLocaleString()} KG</div>
           <div>对外销量：{Number(row.external_qty_kg).toLocaleString()} KG</div>
@@ -122,7 +123,8 @@ export function SalesSummaryModal({ open, planId, row, onCancel, onSaved, onErro
         {!row && (
           <Form.Item
             name="product_id"
-            label="产品（品名 + 标准，standard 取产品档案标准）"
+            label="产品"
+            extra="标准取产品档案标准"
             rules={[{ required: true, message: '请选择产品' }]}
           >
             <Select
@@ -138,7 +140,7 @@ export function SalesSummaryModal({ open, planId, row, onCancel, onSaved, onErro
         )}
         {row && (
           <div className="grid grid-cols-3 gap-4">
-            <Form.Item name="sales_qty_kg" label="销量（默认=明细合计，可覆盖）">
+            <Form.Item name="sales_qty_kg" label="销量" extra="默认等于明细合计，可覆盖">
               <InputNumber min={0} precision={2} addonAfter="KG" style={{ width: '100%' }} />
             </Form.Item>
             <Form.Item name="confirmed_qty_kg" label="已定">
@@ -156,18 +158,19 @@ export function SalesSummaryModal({ open, planId, row, onCancel, onSaved, onErro
         </div>
         <Form.Item
           name="blank_status"
-          label="空白行状态（销量为 0 的空白行必填）"
+          label="空白行状态"
+          extra="销量为 0 的空白行必填"
           rules={[{ required: !row, message: '空白行必须选择状态' }]}
         >
           <Select allowClear options={statusFilterOptions(SALES_BLANK_STATUS)} placeholder="选择状态" />
         </Form.Item>
         {row && (
-          <Form.Item name="diff_note" label="差异说明（销量/已定待定与明细不一致时必填）">
+          <Form.Item name="diff_note" label="差异说明" extra="销量/已定待定与明细不一致时必填">
             <Input.TextArea rows={2} placeholder="例：意向客户 1000KG 未计入明细" />
           </Form.Item>
         )}
         <Form.Item name="row_remark" label="行备注">
-          <Input.TextArea rows={2} placeholder="选填" />
+          <Input.TextArea rows={2} placeholder="填写备注" />
         </Form.Item>
       </Form>
     </Modal>

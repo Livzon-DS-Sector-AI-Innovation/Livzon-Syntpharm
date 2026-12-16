@@ -39,22 +39,26 @@ export function SalesLineModal({
   const [form] = Form.useForm()
   const [saving, setSaving] = useState(false)
 
-  const { data: products = [] } = useQuery({
+  // 与主数据页共用 queryKey，缓存形状统一为 { items, total }，使用处取 items
+  const { data: productsData } = useQuery({
     queryKey: queryKeys.planMasterProducts,
-    queryFn: () => fetchProductCatalog().then((res) => res.items),
+    queryFn: () => fetchProductCatalog(),
     enabled: open,
   })
-  const { data: customers = [] } = useQuery({
+  const { data: customersData } = useQuery({
     queryKey: queryKeys.planMasterCustomers,
-    queryFn: () => fetchCustomers().then((res) => res.items),
+    queryFn: () => fetchCustomers(),
     enabled: open,
   })
   // 业务员选择器读 production.salespeople 档案（外部业务员无系统账号，见开发计划 §4.3 例外）
-  const { data: salespeople = [] } = useQuery({
+  const { data: salespeopleData } = useQuery({
     queryKey: queryKeys.planMasterSalespeople,
-    queryFn: () => fetchSalespeople().then((res) => res.items),
+    queryFn: () => fetchSalespeople(),
     enabled: open,
   })
+  const products = productsData?.items ?? []
+  const customers = customersData?.items ?? []
+  const salespeople = salespeopleData?.items ?? []
 
   useEffect(() => {
     if (!open) return
@@ -130,7 +134,8 @@ export function SalesLineModal({
       <Form form={form} layout="vertical">
         <Form.Item
           name="product_id"
-          label="产品（品名 + 标准来自产品档案，服务端取快照）"
+          label="产品"
+          extra="品名与标准取产品档案快照"
           rules={[{ required: true, message: '请选择产品' }]}
         >
           <Select
@@ -146,7 +151,7 @@ export function SalesLineModal({
         </Form.Item>
         <Form.Item
           name="customer_id"
-          label="客户（只能选客户档案，禁止内联新建）"
+          label="客户"
           rules={[{ required: true, message: '请选择客户' }]}
         >
           <Select
@@ -191,11 +196,11 @@ export function SalesLineModal({
             <InputNumber min={0} precision={2} addonAfter="KG" style={{ width: '100%' }} />
           </Form.Item>
         </div>
-        <Form.Item name="batch_ref" label="批次号（行上文本）">
-          <Input maxLength={64} placeholder="选填" />
+        <Form.Item name="batch_ref" label="批次号">
+          <Input maxLength={64} placeholder="例：B20261201" />
         </Form.Item>
         <Form.Item name="remark" label="备注">
-          <Input.TextArea rows={2} placeholder="选填" />
+          <Input.TextArea rows={2} placeholder="填写备注" />
         </Form.Item>
       </Form>
     </Modal>

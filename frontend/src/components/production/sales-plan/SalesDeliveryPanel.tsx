@@ -1,10 +1,10 @@
 'use client'
 
 import { useState } from 'react'
-import { Button, DatePicker, Form, Input, Modal, Space, Table, type TableColumnsType } from 'antd'
+import { Alert, Button, DatePicker, Form, Input, Modal, Space } from 'antd'
 import dayjs from 'dayjs'
 import { useQuery } from '@tanstack/react-query'
-import { StatusBadge } from '@/components/ui'
+import { DataTable, StatusBadge, type DataTableColumn } from '@/components/ui'
 import { UserLabel } from '@/components/common/UserAvatar'
 import type { components } from '@/types/generated/schema'
 import { queryKeys } from '@/lib/query/keys'
@@ -86,7 +86,7 @@ export function SalesDeliveryPanel({
     }
   }
 
-  const columns: TableColumnsType<SalesLine> = [
+  const columns: DataTableColumn<SalesLine>[] = [
     { title: '品名', dataIndex: 'product_name', width: 140, fixed: 'left' },
     { title: '客户', dataIndex: 'customer_name', width: 160 },
     {
@@ -142,7 +142,7 @@ export function SalesDeliveryPanel({
     },
   ]
 
-  const changeColumns: TableColumnsType<SalesSchemas['SalesDeliveryChangeResponse']> = [
+  const changeColumns: DataTableColumn<SalesSchemas['SalesDeliveryChangeResponse']>[] = [
     {
       title: '时间',
       dataIndex: 'changed_at',
@@ -163,13 +163,16 @@ export function SalesDeliveryPanel({
 
   return (
     <>
-      <Table<SalesLine>
+      <DataTable<SalesLine>
+        tableId="production-sales-delivery"
         rowKey="id"
-        size="small"
         loading={loading}
         columns={columns}
         dataSource={lines}
         pagination={false}
+        showTools={false}
+        sortMode="server"
+        columnFilterMode="manual"
         scroll={{ x: 1000 }}
       />
 
@@ -183,11 +186,16 @@ export function SalesDeliveryPanel({
         cancelText="取消"
         destroyOnHidden
       >
-        <div className="mb-3 text-[13px] text-[var(--text-secondary)]">
-          {modal.mode === 'first'
-            ? '首排写入会留痕（原交期为空）；交期为空表示待排产，不判逾期。'
-            : '变更保留原交期并留痕，必须填写变更原因。'}
-        </div>
+        <Alert
+          type="info"
+          showIcon
+          className="mb-3"
+          message={
+            modal.mode === 'first'
+              ? '首排写入会留痕（原交期为空）；交期为空表示待排产，不判逾期。'
+              : '变更保留原交期并留痕，必须填写变更原因。'
+          }
+        />
         <Form form={form} layout="vertical">
           <Form.Item name="delivery_date" label="交期" rules={[{ required: true, message: '请选择交期' }]}>
             <DatePicker style={{ width: '100%' }} format="YYYY-MM-DD" />
@@ -195,12 +203,13 @@ export function SalesDeliveryPanel({
           <Form.Item
             name="reason"
             label="变更原因"
+            extra={modal.mode === 'change' ? '变更必须填写原因' : undefined}
             rules={modal.mode === 'change' ? [{ required: true, message: '请填写变更原因' }] : []}
           >
-            <Input.TextArea rows={2} placeholder={modal.mode === 'change' ? '必填' : '选填'} />
+            <Input.TextArea rows={2} placeholder="填写原因" />
           </Form.Item>
           <Form.Item name="batch_ref" label="批次号">
-            <Input maxLength={64} placeholder="选填" />
+            <Input maxLength={64} placeholder="例：B20261201" />
           </Form.Item>
         </Form>
       </Modal>
@@ -213,13 +222,16 @@ export function SalesDeliveryPanel({
         width={900}
         destroyOnHidden
       >
-        <Table
+        <DataTable<SalesSchemas['SalesDeliveryChangeResponse']>
+          tableId="production-sales-delivery-changes"
           rowKey="id"
-          size="small"
           loading={changesLoading}
           columns={changeColumns}
           dataSource={changes}
           pagination={false}
+          showTools={false}
+          sortMode="server"
+          columnFilterMode="manual"
         />
       </Modal>
     </>

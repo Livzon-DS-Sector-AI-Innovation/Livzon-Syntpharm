@@ -156,8 +156,13 @@ export function PlanListClient() {
       width: 220,
       render: (_, record) => (
         <div>
-          <div className="font-mono font-medium">{record.plan_no}</div>
-          <div className="text-[12px] text-[var(--text-tertiary)]">{record.plan_name || '—'}</div>
+          <Link
+            href={`/production/plan/${record.id}`}
+            className="font-mono font-medium text-[var(--brand-primary)] hover:underline"
+          >
+            {record.plan_no}
+          </Link>
+          <div className="text-[length:var(--fs-caption)] text-[var(--text-tertiary)]">{record.plan_name || '—'}</div>
         </div>
       ),
     },
@@ -186,7 +191,7 @@ export function PlanListClient() {
           <Space size={4}>
             <StatusBadge tone={meta.tone}>{meta.label}</StatusBadge>
             {record.is_locked && (
-              <span className="rounded-[4px] border border-[var(--border-default)] px-1 text-[11px] text-[var(--text-tertiary)]">
+              <span className="rounded-[4px] border border-[var(--color-hairline)] px-1 text-[length:var(--fs-caption)] text-[var(--text-tertiary)]">
                 已锁定
               </span>
             )}
@@ -220,12 +225,8 @@ export function PlanListClient() {
       title: '操作',
       key: 'action',
       width: 320,
-      fixed: 'right',
       render: (_, record) => (
         <Space size="small" wrap>
-          <Link href={`/production/plan/${record.id}`} className="text-[13px] text-[var(--brand-primary)] hover:underline">
-            矩阵
-          </Link>
           {record.status === 'draft' && can(PERM.plansSubmit) && (
             <Button type="link" size="small" icon={<SendOutlined />} onClick={() => handleTransition(record, 'submit')}>
               提交
@@ -252,17 +253,13 @@ export function PlanListClient() {
             </Button>
           )}
           {!record.is_locked && !LOCKED_STATUSES.has(record.status) && can(PERM.plansUpdate) && (
-            <Button
-              type="link"
-              size="small"
-              icon={<EditOutlined />}
-              onClick={() => {
-                setEditingPlan(record)
-                setModalOpen(true)
-              }}
+            <Link
+              href={`/production/plan/${record.id}`}
+              className="inline-flex items-center gap-1 text-[var(--brand-primary)] hover:underline"
             >
+              <EditOutlined />
               编辑
-            </Button>
+            </Link>
           )}
           {record.status === 'draft' && can(PERM.plansDelete) && (
             <Button type="link" size="small" danger icon={<DeleteOutlined />} onClick={() => handleDelete(record)}>
@@ -276,10 +273,7 @@ export function PlanListClient() {
 
   return (
     <PageContainer variant="list">
-      <PageHeader
-        title="生产计划"
-        subtitle="行 = 车间 + 生产步骤，列 = 逐日；格内只填整数批数，产量与合计由服务端计算"
-      />
+      <PageHeader title="生产计划" />
 
       <DataTable<PlanHead>
         tableId="production-plans"

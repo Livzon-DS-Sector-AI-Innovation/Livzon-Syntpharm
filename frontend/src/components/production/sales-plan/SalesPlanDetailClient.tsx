@@ -2,17 +2,16 @@
 
 import { useMemo, useState } from 'react'
 import Link from 'next/link'
-import { Alert, Button, Space, Table, Tabs, type TableColumnsType } from 'antd'
+import { Alert, Button, Space, Tabs } from 'antd'
 import { CheckOutlined, ImportOutlined, PlusOutlined, SendOutlined } from '@ant-design/icons'
 import { useQuery } from '@tanstack/react-query'
-import { PageContainer, PageHeader, StatusBadge } from '@/components/ui'
+import { DataTable, FieldHint, PageContainer, PageHeader, StatusBadge, type DataTableColumn } from '@/components/ui'
 import { UserLabel } from '@/components/common/UserAvatar'
 import { useAppError } from '@/components/common/AppErrorProvider'
 import { usePermission } from '@/hooks/usePermission'
 import { useListRefresh } from '@/hooks/useListRefresh'
 import { queryKeys } from '@/lib/query/keys'
 import { PERM } from '@/lib/permissions/codes'
-import { formatYearMonth } from '@/lib/production/plan-format'
 import {
   PRODUCT_STANDARD,
   SALES_DELIVERY_STATUS,
@@ -140,7 +139,7 @@ export function SalesPlanDetailClient({ planId }: { planId: string }) {
     })
   }
 
-  const lineColumns: TableColumnsType<SalesLine> = [
+  const lineColumns: DataTableColumn<SalesLine>[] = [
     {
       title: '品名 / 标准',
       key: 'product',
@@ -252,13 +251,16 @@ export function SalesPlanDetailClient({ planId }: { planId: string }) {
                 </Button>
               </div>
             )}
-            <Table<SalesLine>
+            <DataTable<SalesLine>
+              tableId="production-sales-plan-lines"
               rowKey="id"
-              size="small"
               loading={linesLoading}
               columns={lineColumns}
               dataSource={lines}
               pagination={false}
+              showTools={false}
+              sortMode="server"
+              columnFilterMode="manual"
               scroll={{ x: 1300 }}
             />
           </div>
@@ -278,9 +280,7 @@ export function SalesPlanDetailClient({ planId }: { planId: string }) {
                   新增空白行
                 </Button>
               )}
-              <span className="text-[12px] text-[var(--text-tertiary)]">
-                可供销售 = 结账库存 + 本月产能（公式生成不可覆盖；结账库存取库存快照、产能取同月已批准/执行中生产计划量产下达量，均为只读）；销量默认等于明细合计，可手工覆盖并需填写差异说明
-              </span>
+              <FieldHint>可供销售 = 结账库存 + 本月产能；销量默认等于明细合计，可覆盖并需填差异说明</FieldHint>
             </div>
             <SalesSummaryTable
               summary={summary}
@@ -330,7 +330,6 @@ export function SalesPlanDetailClient({ planId }: { planId: string }) {
     <PageContainer variant="full">
       <PageHeader
         title={`销售计划 ${head?.plan_no ?? ''}`}
-        subtitle={`${formatYearMonth(head?.plan_month)} · 全表单位 KG、两位小数`}
         breadcrumbs={[
           { label: '生产管理' },
           { label: '销售计划', href: '/production/sales-plan' },

@@ -1,12 +1,9 @@
 'use client'
 
-import { Button, Table, Tag, type TableColumnsType } from 'antd'
+import { Button, Empty, Typography } from 'antd'
+import { DataTable, StatusBadge, type DataTableColumn } from '@/components/ui'
 import type { components } from '@/types/generated/schema'
-import {
-  SALES_BLANK_STATUS,
-  PRODUCT_STANDARD,
-  productionStatusMeta,
-} from '@/lib/production/status-map'
+import { SALES_BLANK_STATUS, PRODUCT_STANDARD, productionStatusMeta } from '@/lib/production/status-map'
 
 type SalesSchemas = components['schemas']
 type SummaryRow = SalesSchemas['SalesSummaryRow']
@@ -24,19 +21,19 @@ export interface SalesSummaryTableProps {
 }
 
 export function SalesSummaryTable({ summary, loading, canEdit, onEdit }: SalesSummaryTableProps) {
-  const columns: TableColumnsType<SummaryRow> = [
+  const columns: DataTableColumn<SummaryRow>[] = [
     {
       title: '标准',
       dataIndex: 'standard',
-      width: 120,
+      width: 140,
       fixed: 'left',
       render: (_, record) => (
-        <span>
+        <span className="inline-flex items-center gap-1">
           {productionStatusMeta(PRODUCT_STANDARD, record.standard).label}
           {record.blank_status && (
-            <Tag className="ml-1" color="default">
+            <StatusBadge tone="neutral">
               {productionStatusMeta(SALES_BLANK_STATUS, record.blank_status).label}
-            </Tag>
+            </StatusBadge>
           )}
         </span>
       ),
@@ -152,13 +149,15 @@ export function SalesSummaryTable({ summary, loading, canEdit, onEdit }: SalesSu
       key: 'diff',
       width: 220,
       render: (_, record) => (
-        <div className="flex flex-col gap-1 text-[12px]">
+        <div className="flex flex-col gap-1">
           <div className="flex flex-wrap gap-1">
-            {record.backfill_suspected && <Tag color="red">疑似倒填</Tag>}
-            {record.diff_red && <Tag color="red">差异标红</Tag>}
-            {record.requires_diff_note && <Tag color="warning">需填说明</Tag>}
+            {record.backfill_suspected && <StatusBadge tone="error">疑似倒填</StatusBadge>}
+            {record.diff_red && <StatusBadge tone="error">差异标红</StatusBadge>}
+            {record.requires_diff_note && <StatusBadge tone="warning">需填说明</StatusBadge>}
           </div>
-          <span className="text-[var(--text-secondary)]">{record.diff_note || '—'}</span>
+          <Typography.Text type="secondary" className="text-[length:var(--fs-caption)]">
+            {record.diff_note || '—'}
+          </Typography.Text>
         </div>
       ),
     },
@@ -183,30 +182,33 @@ export function SalesSummaryTable({ summary, loading, canEdit, onEdit }: SalesSu
   ]
 
   if (!summary || summary.groups.length === 0) {
-    return <div className="py-8 text-center text-[13px] text-[var(--text-tertiary)]">暂无汇总数据</div>
+    return <Empty description="暂无汇总数据" image={Empty.PRESENTED_IMAGE_SIMPLE} />
   }
 
   return (
     <div className="flex flex-col gap-3">
       {summary.groups.map((group) => (
-        <div key={group.product_name} className="rounded-[8px] border border-[var(--border-default)]">
-          <div className="flex flex-wrap items-center gap-x-4 gap-y-1 border-b border-[var(--border-subtle)] bg-[var(--surface-raised)] px-4 py-2 text-[13px]">
+        <div key={group.product_name} className="rounded-[var(--radius-panel)] border border-[var(--color-hairline)]">
+          <div className="flex flex-wrap items-center gap-x-4 gap-y-1 border-b border-[var(--color-hairline)] bg-[var(--bg-surface)] px-4 py-2">
             <span className="font-medium">{group.product_name}</span>
-            <span className="text-[var(--text-tertiary)]">产品汇总</span>
+            <Typography.Text type="secondary">产品汇总</Typography.Text>
             <span>销量 {formatKg(group.sales_qty_kg)} KG</span>
             <span>内供关联方 {formatKg(group.internal_related_qty_kg)} KG</span>
             <span>对外 {formatKg(group.external_qty_kg)} KG</span>
             <span>可供 {formatKg(group.available_qty_kg)} KG</span>
             <span>缺口 {formatKg(group.gap_qty_kg)} KG</span>
           </div>
-          <Table<SummaryRow>
+          <DataTable<SummaryRow>
+            tableId="production-sales-summary"
             rowKey="id"
-            size="small"
             loading={loading}
             columns={columns}
             dataSource={group.rows}
             pagination={false}
-            scroll={{ x: 2200 }}
+            showTools={false}
+            sortMode="server"
+            columnFilterMode="manual"
+            scroll={{ x: 2300 }}
             rowClassName={(record) =>
               record.backfill_suspected || record.diff_red
                 ? 'bg-[var(--sem-danger-bg)]'
