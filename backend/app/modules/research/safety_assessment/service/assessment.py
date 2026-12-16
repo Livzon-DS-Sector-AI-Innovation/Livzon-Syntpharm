@@ -131,9 +131,12 @@ async def execute_run(db: AsyncSession, run_id: uuid.UUID, job_id: uuid.UUID) ->
 
     try:
         await _execute_stages(db, run)
-        # 评估产出（投料/三废/等级）变了，报告正文草稿随之过期
+        # 评估产出（投料/三废/等级）变了：草稿过期，反应的综合等级也要写回，
+        # 否则项目页「当前风险」永远显示「未评估」（它读的是 reaction.latest_grade）
+        from app.modules.research.safety_assessment.service import overall as overall_service
         from app.modules.research.safety_assessment.service import prose as prose_service
 
+        await overall_service.sync_grade(db, run.reaction_id)
         await prose_service.invalidate(db, run.reaction_id)
         await db.commit()
     except Exception as exc:  # noqa: BLE001 — 失败要落库并让任务标 failed
