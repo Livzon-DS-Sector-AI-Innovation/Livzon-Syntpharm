@@ -43,7 +43,7 @@ export function WastePanel({ streams, assessed }: WastePanelProps) {
           description={
             assessed
               ? '本次评估没有识别出三废（物料里可能缺少溶剂/试剂信息）'
-              : '还没有评估结果。请在概览页签点「开始评估」后查看'
+              : '还没有评估结果。点右上角「运行评估」后查看'
           }
         />
       </Card>

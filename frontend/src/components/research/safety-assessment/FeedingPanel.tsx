@@ -46,7 +46,7 @@ export function FeedingPanel({ risks, assessed }: FeedingPanelProps) {
           description={
             assessed
               ? '本次评估没有产生投料风险条目（工艺描述里可能缺少投料方式/控温等信息）'
-              : '还没有评估结果。请在概览页签点「开始评估」后查看'
+              : '还没有评估结果。点右上角「运行评估」后查看'
           }
         />
       </Card>

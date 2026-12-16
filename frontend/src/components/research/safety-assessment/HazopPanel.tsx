@@ -334,7 +334,7 @@ export function HazopPanel({ reactionId, initialGrid, canUpdate }: HazopPanelPro
         cancelText="取消"
         confirmLoading={pending}
         width={720}
-        destroyOnHidden
+        forceRender
       >
         {editing && (
           <Space orientation="vertical" size={12} style={{ width: '100%' }}>

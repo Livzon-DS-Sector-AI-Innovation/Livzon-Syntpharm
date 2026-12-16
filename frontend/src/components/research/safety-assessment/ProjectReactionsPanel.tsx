@@ -266,7 +266,7 @@ export function ProjectReactionsPanel({ project, reactions, canCreate, canDelete
         okText="创建"
         cancelText="取消"
         confirmLoading={pending}
-        destroyOnHidden
+        forceRender
       >
         <Form form={form} layout="vertical" onFinish={handleCreate} initialValues={{ step_no: nextStepNo }}>
           <Form.Item
