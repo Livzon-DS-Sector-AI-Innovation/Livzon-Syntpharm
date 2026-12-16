@@ -419,10 +419,16 @@ async def fill_missing_cas(db: AsyncSession, reaction: SaReaction, user_id: str 
             "egress_mode": egress_mode(),
         },
     )
+    # 顺手把「K2CO3」这类分子式名换成中文（PubChem 只给英文 IUPAC，中文名靠法规清单+内置字典）
+    from app.modules.research.safety_assessment.service import name_zh
+
+    translated = await name_zh.backfill_names(db, reaction.id, user_id)
+
     return {
         "reaction_id": str(reaction.id),
         "candidates": len(targets),
         "found": found,
         "not_found": not_found,
+        "renamed": translated["renamed"],
         "egress_mode": egress_mode(),
     }

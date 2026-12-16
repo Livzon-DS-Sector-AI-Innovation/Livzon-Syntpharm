@@ -1,7 +1,23 @@
 'use client'
 
 import { useEffect, useRef, useState, useTransition } from 'react'
-import { App, Button, Empty, Form, Input, InputNumber, Modal, Popconfirm, Select, Space, Switch, Table, Tag, Upload } from 'antd'
+import {
+  App,
+  Button,
+  Empty,
+  Form,
+  Input,
+  InputNumber,
+  Modal,
+  Popconfirm,
+  Select,
+  Space,
+  Switch,
+  Table,
+  Tag,
+  Typography,
+  Upload,
+} from 'antd'
 import type { ColumnsType } from 'antd/es/table'
 import { DeleteOutlined, DownloadOutlined, EditOutlined, PlusOutlined, SearchOutlined } from '@ant-design/icons'
 
@@ -248,7 +264,23 @@ export function MaterialsPanel({
           <span style={{ fontSize: 12, color: '#86909C' }}>{row.molecular_formula || '—'}</span>
         ),
     },
-    { title: '中文名称', dataIndex: 'name', width: 160, ellipsis: true },
+    {
+      title: '中文名称',
+      dataIndex: 'name',
+      width: 170,
+      ellipsis: true,
+      render: (value: string, row: SaMaterialRead) => (
+        <Space direction="vertical" size={0}>
+          <span>{value}</span>
+          {/* 分子式单独一行：方程式解析出来的物料原本就叫 K2CO3，中文化后分子式仍要能看到 */}
+          {row.molecular_formula && row.molecular_formula !== value ? (
+            <Typography.Text type="secondary" style={{ fontSize: 12 }}>
+              {row.molecular_formula}
+            </Typography.Text>
+          ) : null}
+        </Space>
+      ),
+    },
     {
       title: 'IUPAC 名称',
       dataIndex: 'iupac_name',
@@ -421,7 +453,7 @@ export function MaterialsPanel({
         okText="保存"
         cancelText="取消"
         confirmLoading={pending}
-        destroyOnHidden
+        forceRender
         width={640}
       >
         <Form form={form} layout="vertical" onFinish={handleSubmit}>

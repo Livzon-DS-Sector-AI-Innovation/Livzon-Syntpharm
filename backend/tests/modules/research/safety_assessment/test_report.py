@@ -244,3 +244,17 @@ def test_merge_material_rows_dedupes_same_name() -> None:
     merged = report.merge_material_rows(rows)
 
     assert len(merged) == 1
+
+
+def test_merge_material_rows_by_name_after_translation() -> None:
+    """中文化后同一物质可能一条有 CAS、一条没有，名字相同也要合并。"""
+    rows = [
+        {"no": 1, "name": "碳酸钾", "cas_number": "584-08-7", "mass": "", "equivalents": ""},
+        {"no": 2, "name": "碳酸钾", "cas_number": "", "mass": "22.08", "equivalents": "0.89"},
+    ]
+
+    merged = report.merge_material_rows(rows)
+
+    assert len(merged) == 1
+    assert merged[0]["mass"] == "22.08"
+    assert merged[0]["equivalents"] == "0.89"

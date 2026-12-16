@@ -643,14 +643,31 @@ def merge_material_rows(rows: list[dict[str, Any]]) -> list[dict[str, Any]]:
                 bucket["row"][field] = row[field]
 
     merged: list[dict[str, Any]] = []
-    for index, key in enumerate(order, start=1):
+    for key in order:
         bucket = buckets[key]
         row = bucket["row"]
         if bucket["aliases"]:
             row["name"] = f"{row['name']}（{'、'.join(bucket['aliases'])}）"
-        row["no"] = index
         merged.append(row)
-    return merged
+
+    # 第二层：中文化之后，同一物质可能一条有 CAS、一条没有（方程式来的补了 CAS，
+    # 工艺描述来的没补），按 CAS 归并会漏。名字相同就再合一次。
+    by_name: dict[str, dict[str, Any]] = {}
+    final: list[dict[str, Any]] = []
+    for row in merged:
+        name = str(row.get("name") or "")
+        existing = by_name.get(name)
+        if existing is None:
+            by_name[name] = row
+            final.append(row)
+            continue
+        for field in ("cas_number", "equivalents", "mass"):
+            if not existing.get(field) and row.get(field):
+                existing[field] = row[field]
+
+    for index, row in enumerate(final, start=1):
+        row["no"] = index
+    return final
 
 
 def fire_class_of(flash_point: Any, has_sds: bool = True) -> str:
