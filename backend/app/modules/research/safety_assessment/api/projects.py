@@ -493,3 +493,22 @@ async def list_material_duplicates_api(
     return schemas.SaDuplicateListApiResponse(
         data=[schemas.DuplicateGroupRead(**group.as_dict()) for group in groups]
     )
+
+
+@router.put(
+    "/reactions/{reaction_id}/thermal-waiver",
+    response_model=schemas.SaReactionApiResponse,
+    summary="标记/取消「免于量热测试」（需填理由，报告会引用）",
+)
+async def set_thermal_waiver_api(
+    reaction_id: uuid.UUID,
+    payload: schemas.ThermalWaiverUpdate,
+    current_user: RequiredUser,
+    ctx: PermissionContext = Depends(require_permission(_PERM_UPDATE)),
+    db: AsyncSession = Depends(get_db),
+) -> schemas.SaReactionApiResponse:
+    data = await reaction_service.set_thermal_waiver(
+        db, reaction_id, waived=payload.waived, reason=payload.reason, user_id=current_user.id
+    )
+    await db.commit()
+    return schemas.SaReactionApiResponse(data=data)

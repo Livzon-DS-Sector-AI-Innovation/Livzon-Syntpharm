@@ -18,6 +18,7 @@ _ORM = ConfigDict(from_attributes=True)
 class MaterialCreate(BaseModel):
     role: MaterialRole
     name: str = Field(max_length=200)
+    alias: str | None = Field(default=None, max_length=300, description="别名（代号等，多个用 / 分隔）")
     cas_number: str | None = Field(default=None, max_length=50)
     molecular_formula: str | None = Field(default=None, max_length=200)
     molecular_weight: float | None = None
@@ -32,6 +33,7 @@ class MaterialCreate(BaseModel):
 class MaterialUpdate(BaseModel):
     role: MaterialRole | None = None
     name: str | None = Field(default=None, max_length=200)
+    alias: str | None = Field(default=None, max_length=300, description="别名（代号等，多个用 / 分隔）")
     cas_number: str | None = Field(default=None, max_length=50)
     molecular_formula: str | None = Field(default=None, max_length=200)
     molecular_weight: float | None = None
@@ -50,6 +52,7 @@ class MaterialRead(BaseModel):
     reaction_id: uuid.UUID
     role: MaterialRole
     name: str
+    alias: str | None = Field(default=None, description="别名（代号等，多个用 / 分隔）")
     cas_number: str | None
     molecular_formula: str | None
     molecular_weight: float | None
@@ -84,6 +87,9 @@ class ReactionUpdate(BaseModel):
 
 class ReactionRead(BaseModel):
     model_config = _ORM
+    #: 免于量热测试（低热风险步骤可不做量热，但要在报告里说明）
+    thermal_waived: bool = False
+    thermal_waive_reason: str | None = None
 
     id: uuid.UUID
     project_id: uuid.UUID
@@ -283,7 +289,19 @@ class OverallRatingRead(BaseModel):
     has_thermal: bool = False
     has_hazop: bool = False
     hazop_deviations: int = 0
-    note: str = "综合等级 = 热释放(风险矩阵) 与 HAZOP 评级中更差的一个；工艺危险度单独展示，不并入综合等级"
+    #: 免于量热测试（低热风险步骤不做量热，概览显示「免评估」）
+    thermal_waived: bool = False
+    # ---- 确认制：HAZOP 评级只统计人工确认过的偏差 ----
+    hazop_confirmed: int = Field(default=0, description="已人工确认的偏差条数")
+    hazop_unconfirmed: int = Field(default=0, description="待确认偏差条数（不计入评级）")
+    hazop_applicable: int = Field(default=0, description="适用偏差总数")
+    hazop_suggested_grade: str | None = Field(default=None, description="若把模型建议一并计入的参考等级")
+    hazop_suggested_top_band: str | None = Field(default=None, description="若把模型建议一并计入的参考最高档位")
+    note: str = (
+        "综合等级 = 热释放(风险矩阵) 与 HAZOP 评级中更差的一个；"
+        "HAZOP 评级只统计经人工确认的偏差，未确认的不计入；"
+        "工艺危险度单独展示，不并入综合等级"
+    )
 
 
 class OverallRatingApiResponse(BaseModel):
@@ -587,6 +605,8 @@ class SaUploadResult(BaseModel):
     file_name: str
     file_size: int
     content_type: str | None = None
+    #: SDS 上传会自动排队解析，这里回传任务 ID（其他类型上传为 None）
+    job_id: uuid.UUID | None = None
 
 
 class SaProcessDescriptionResult(SaUploadResult):
@@ -1050,3 +1070,9 @@ class SaReportExportCleanupApiResponse(BaseModel):
     code: int = 200
     message: str = "success"
     data: ReportExportCleanupResult
+
+class ThermalWaiverUpdate(BaseModel):
+    """免于量热测试的标记。"""
+
+    waived: bool = True
+    reason: str | None = Field(default=None, max_length=300, description="免量热理由，waived=True 时必填")

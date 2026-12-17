@@ -101,6 +101,9 @@ async def build_facts(db: AsyncSession, reaction_id: uuid.UUID) -> dict[str, Any
     seen_material: set[str] = set()
     unique_materials = 0
     for material in materials:
+        # 与报告表1 同口径：产物不算「原料及助剂」
+        if (material.role or "") == "product":
+            continue
         key = (material.cas_number or "").strip() or f"name:{material.name}"
         if key not in seen_material:
             seen_material.add(key)

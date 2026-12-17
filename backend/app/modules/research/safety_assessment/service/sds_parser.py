@@ -13,6 +13,7 @@
 
 from __future__ import annotations
 
+import asyncio
 import logging
 import re
 from datetime import UTC, datetime
@@ -73,6 +74,39 @@ SDS 文本：
 {text}"""
 
 
+def extract_docx_text(content: bytes) -> str:
+    """抽取 .docx 正文与表格。
+
+    SDS 的第 9 节理化特性经常是表格（外观/闪点/沸点分两列），只读段落会漏掉，
+    所以段落与表格都读，表格按「单元格 | 单元格」拼成一行。
+    """
+    from docx import Document
+
+    try:
+        document = Document(BytesIO(content))
+    except Exception as error:  # noqa: BLE001 - 损坏或非 docx
+        raise AppException(status_code=400, message=f"SDS 文件读取失败：{error}") from error
+
+    lines = [paragraph.text.strip() for paragraph in document.paragraphs if paragraph.text.strip()]
+    for table in document.tables:
+        for row in table.rows:
+            cells = [cell.text.strip() for cell in row.cells]
+            if any(cells):
+                lines.append(" | ".join(cells))
+    text = "\n".join(lines)
+    if not text.strip():
+        raise AppException(status_code=400, message="SDS 文档里没有可提取的文字")
+    return text[:MAX_TEXT_CHARS]
+
+
+def extract_sds_text(content: bytes, file_name: str | None, content_type: str | None = None) -> str:
+    """按后缀（缺失时按 content_type）选 PDF / DOCX 抽取。"""
+    suffix = (file_name or "").lower().rsplit(".", 1)[-1] if "." in (file_name or "") else ""
+    if suffix == "docx" or (content_type or "").endswith("wordprocessingml.document"):
+        return extract_docx_text(content)
+    return extract_pdf_text(content)
+
+
 def extract_pdf_text(content: bytes) -> str:
     """抽取 PDF 正文（pdfplumber）；解析不出文本时给出可读提示。"""
     import pdfplumber
@@ -87,6 +121,25 @@ def extract_pdf_text(content: bytes) -> str:
     if not text:
         raise AppException(status_code=400, message="SDS 文件里没有可提取的文字（可能是扫描件，需要 OCR）")
     return text[:MAX_TEXT_CHARS]
+
+
+_FLASH_IN_NOTE = re.compile(r"闪点[：:]?\s*(-?\d+(?:\.\d+)?)\s*(?:°\s*C|℃|摄氏度)?", re.I)
+
+
+def flash_point_from_notes(physical: dict[str, Any]) -> str | None:
+    """闪点字段为空时，从 notes 里再捞一次。
+
+    模型有时把「闪点: 9.7 °C (10 百帕)」写进 notes、把 flash_point 留空，
+    结果火险分类判成「不适用」——甲醇明明是甲类。
+    """
+    existing = str(physical.get("flash_point") or "").strip()
+    if existing and re.search(r"-?\d", existing):
+        return existing
+    notes = str(physical.get("notes") or "")
+    match = _FLASH_IN_NOTE.search(notes)
+    if match:
+        return f"{match.group(1)} °C"
+    return None
 
 
 def _h_codes_of(code: str) -> list[str]:
@@ -189,8 +242,14 @@ async def parse_and_store(db: AsyncSession, sds_file: SaSdsFile, user_id: str | 
     await db.commit()
 
     try:
-        content, _ = await file_service.load_object(sds_file.object_key)
-        text = extract_pdf_text(content)
+        # 读对象存储偶发瞬时失败（后端刚启动、并发读同一批文件），重试一次再判失败；
+        # 否则一份 SDS 会因一次抖动被标成 failed，用户只能手动重解析。
+        try:
+            content, _ = await file_service.load_object(sds_file.object_key)
+        except AppException:
+            await asyncio.sleep(3)
+            content, _ = await file_service.load_object(sds_file.object_key)
+        text = extract_sds_text(content, sds_file.file_name, sds_file.content_type)
         normalized = await parse_sds_text(text)
     except AppException as error:
         sds_file.parsed = {"status": "failed", "error": error.message}

@@ -27,6 +27,7 @@ import {
   patchHazopDeviation,
   reparseSaEquation,
   startCasLookup,
+  setSaThermalWaiver,
   submitSaAssessment,
   submitSaProjectBatchAssess,
   startProcessExtract,
@@ -585,5 +586,19 @@ export async function cleanupReportExportsAction(payload: {
     return { ok: true, message: `已清理 ${result.deleted} 条记录，保留 ${result.kept} 条${suffix}` }
   } catch (error) {
     return { ok: false, message: toMessage(error, '清理失败') }
+  }
+}
+
+/** 标记/取消免于量热测试 */
+export async function setThermalWaiverAction(
+  reactionId: string,
+  payload: { waived: boolean; reason?: string | null },
+): Promise<SaVoidResult> {
+  try {
+    await setSaThermalWaiver(reactionId, payload)
+    revalidatePath(LIST_PATH)
+    return { ok: true, message: payload.waived ? '已标记为免于量热测试' : '已取消免量热标记' }
+  } catch (error) {
+    return { ok: false, message: toMessage(error, '保存失败') }
   }
 }

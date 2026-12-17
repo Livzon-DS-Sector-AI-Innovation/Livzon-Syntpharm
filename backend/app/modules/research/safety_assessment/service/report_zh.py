@@ -436,6 +436,23 @@ def build_zh_values(context: Mapping[str, Any]) -> dict[str, str]:
         "根据反应量热与绝热加速量热数据计算工艺危险度。"
     )
     thermal_conclusion = indicator_text or "尚无可用的放热参数，无法给出热风险评估结论。"
+
+    # 免于量热测试：低热风险步骤可以不做 RC1/DSC，但报告必须说明「为什么没做」，
+    # 否则这一章空着，评审一定会追问。
+    waived = bool(context.get("thermal_waived"))
+    waive_reason = str(context.get("thermal_waive_reason") or "").strip()
+    if waived:
+        # 免量热时不用「各项指标 → 未评估」这种话：没有量热数据本就评不了，
+        # 应直接说明为什么没做，以及什么情况下要补做。
+        thermal_intro = (
+            "依据 GB/T 42300-2022《精细化工反应安全风险评估规范》，"
+            "本步骤经工艺风险评估判定为低热风险，未开展量热测试。"
+        )
+        thermal_conclusion = (
+            "本步骤未开展量热测试（RC1/DSC），依据如下："
+            + (f"{waive_reason}。" if waive_reason else "工艺风险评估判定为低热风险。")
+            + "如后续工艺条件（投料量、浓度、温度）发生变更，需重新评估是否需要量热。"
+        )
     # 判据句与建议措施由参数规则生成（带具体数值），比通用套话更有说服力
     raw_params = context.get("thermal_raw_params") or {}
     live_levels = context.get("gbt_levels") or {}
@@ -458,6 +475,17 @@ def build_zh_values(context: Mapping[str, Any]) -> dict[str, str]:
         thermal_measures = (
             f"综合评级为{grade_label}。" if grade_label else "综合评级待评估。"
         ) + "应按评估结论控制工艺温度与加料速率，必要时设置紧急冷却与泄放设施。"
+        if waived:
+            thermal_measures = (
+                "虽未开展量热测试，仍应控制工艺温度与加料速率，"
+                "保持冷却与搅拌有效，并落实偏差管理；工艺条件变更后重新评估。"
+            )
+
+    if waived:
+        thermal_measures = (
+            "虽未开展量热测试，仍应控制工艺温度与加料速率，保持冷却与搅拌有效，"
+            "落实偏差管理；工艺条件变更后重新评估。"
+        )
 
     explosive_items = _hit_items(context, "易制爆")
     explosive_note = (

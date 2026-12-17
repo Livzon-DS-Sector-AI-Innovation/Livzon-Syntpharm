@@ -74,6 +74,16 @@ class QuantityProposal:
         }
 
 
+def _name_candidates(material: Any) -> list[str]:
+    """物料的匹配名：规范名 + 别名（别名多个用 / 分隔）。"""
+    candidates = [(material.name or "").strip()]
+    for part in str(getattr(material, "alias", "") or "").replace("；", "/").replace(";", "/").split("/"):
+        part = part.strip()
+        if part:
+            candidates.append(part)
+    return [item for item in candidates if item]
+
+
 def _mentions(text: str, names: list[str]) -> dict[str, list[int]]:
     """按名称找提及位置；长名先去占位，避免短名命中长名内部。"""
     taken: list[tuple[int, int]] = []
@@ -101,14 +111,26 @@ def extract_quantities(
     if not text:
         return []
 
-    names = [m.name.strip() for m in materials if (m.name or "").strip()]
+    # 规范名 + 别名一起匹配：物料名是「6-氯嘧啶-2,4-二胺」，
+    # 描述里可能写代号（MN-SMA DM002 B）或另一种命名（2,4-二氨基-6-氯嘧啶）。
+    names: list[str] = []
+    for material in materials:
+        for candidate in _name_candidates(material):
+            if candidate not in names:
+                names.append(candidate)
     positions = _mentions(text, names)
     all_starts = sorted({pos for starts in positions.values() for pos in starts})
 
     proposals: list[QuantityProposal] = []
     for material in materials:
         name = (material.name or "").strip()
-        starts = positions.get(name) or []
+        # 位置要连同「命中的是哪个名字」一起记：别名与规范名长度不同，
+        # 用规范名长度算窗口会错位（「2,4-二氨基-6-氯嘧啶40 g」会从「啶40 g」开始读）。
+        starts: list[tuple[int, int]] = []
+        for candidate in _name_candidates(material):
+            for start in positions.get(candidate) or []:
+                starts.append((start, len(candidate)))
+        starts.sort()
         if not starts:
             continue
 
@@ -116,8 +138,8 @@ def extract_quantities(
         equivalents: float | None = None
         volume: str | None = None
         snippet = ""
-        for start in starts:
-            tail_start = start + len(name)
+        for start, name_len in starts:
+            tail_start = start + name_len
             # 窗口终点：下一个物料提及 / 句读 / 40 字上限，三者取最小
             limit = min(tail_start + _WINDOW, len(text))
             for other in all_starts:

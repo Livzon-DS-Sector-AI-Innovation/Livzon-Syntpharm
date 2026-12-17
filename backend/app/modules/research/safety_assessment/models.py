@@ -69,6 +69,11 @@ class SaReaction(BaseModel):
     is_balanced: Mapped[bool | None] = mapped_column(Boolean, nullable=True, comment="配平校验结果，None 表示未校验")
     balance_message: Mapped[str | None] = mapped_column(Text, nullable=True, comment="配平校验说明")
     process_description: Mapped[str | None] = mapped_column(Text, nullable=True, comment="工艺描述原文")
+    #: 免于量热测试：低热风险步骤可不做 RC1/DSC，但必须在报告里说明，不能留空
+    thermal_waived: Mapped[bool] = mapped_column(Boolean, default=False, comment="是否免于量热测试")
+    thermal_waive_reason: Mapped[str | None] = mapped_column(
+        String(300), nullable=True, comment="免量热测试的理由"
+    )
     intro_draft: Mapped[str | None] = mapped_column(Text, nullable=True, comment="AI 起草的项目介绍")
     conclusion_draft: Mapped[str | None] = mapped_column(Text, nullable=True, comment="AI 起草的结论")
     draft_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True, comment="草稿生成时间")
@@ -108,6 +113,9 @@ class SaMaterial(BaseModel):
     )
     role: Mapped[str] = mapped_column(String(20), comment="reactant/product/reagent/solvent/catalyst/impurity")
     name: Mapped[str] = mapped_column(String(200), comment="物质名称")
+    #: 别名：内部代号、工艺描述里的另一种写法，多个用「/」分隔。
+    #: 用途：①「提取投料量」按名称匹配时把别名一起匹配；② 报告表1 只显示规范名。
+    alias: Mapped[str | None] = mapped_column(String(300), nullable=True, comment="别名（代号等，多个用 / 分隔）")
     cas_number: Mapped[str | None] = mapped_column(String(50), nullable=True, comment="CAS 号")
     molecular_formula: Mapped[str | None] = mapped_column(String(200), nullable=True, comment="分子式")
     molecular_weight: Mapped[float | None] = mapped_column(Float, nullable=True, comment="分子量")

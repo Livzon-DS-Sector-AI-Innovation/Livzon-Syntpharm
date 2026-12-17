@@ -314,3 +314,27 @@ async def upsert_thermal(
     # 参数变了，报告正文（项目介绍/结论）里的叙述会过期
     await prose_service.invalidate(db, reaction_id)
     return ThermalStudyRead.model_validate(study)
+
+
+async def set_thermal_waiver(
+    db: AsyncSession,
+    reaction_id: uuid.UUID,
+    *,
+    waived: bool,
+    reason: str | None,
+    user_id: uuid.UUID | None = None,
+) -> ReactionRead:
+    """标记/取消「免于量热测试」。
+
+    勾选时必须给理由：报告里要写清「为什么不做量热」，否则等于留空白被评审追问。
+    """
+    reaction = await _require_reaction(db, reaction_id)
+    if waived and not (reason or "").strip():
+        raise AppException(status_code=400, message="请填写免于量热测试的理由（报告里要引用）")
+    reaction.thermal_waived = waived
+    reaction.thermal_waive_reason = (reason or "").strip()[:300] if waived else None
+    reaction.updated_by = user_id
+    await db.flush()
+    # updated_at 由数据库 onupdate 生成，flush 后必须 refresh 才能读，否则异步会话里取属性会抛 MissingGreenlet
+    await db.refresh(reaction)
+    return ReactionRead.model_validate(reaction)

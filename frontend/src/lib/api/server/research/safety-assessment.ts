@@ -444,3 +444,15 @@ export async function cleanupSaReportExports(payload: {
     },
   )
 }
+
+/** 标记/取消免于量热测试（需给理由，报告会引用） */
+export async function setSaThermalWaiver(
+  reactionId: string,
+  payload: { waived: boolean; reason?: string | null },
+): Promise<SaReactionRead> {
+  return apiFetchData<SaReactionRead>(saUrl(`/reactions/${reactionId}/thermal-waiver`), {
+    method: 'PUT',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(payload),
+  })
+}

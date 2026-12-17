@@ -688,6 +688,8 @@ def fire_class_of(flash_point: Any, has_sds: bool = True) -> str:
     if not text:
         return "不适用"
     lowered = text.lower()
+    if "不适用" in text or "无闪点" in text:
+        return "不适用"
     if any(hint in lowered for hint in _NO_DATA_HINTS):
         return "无数据资料"
     numbers = re.findall(r"-?\d+(?:\.\d+)?", text)
@@ -766,6 +768,11 @@ async def build_context(db: AsyncSession, reaction_id: uuid.UUID) -> dict[str, A
         (h.cas_number or "").strip(): (h.physical_properties or {}) for h in hazards if h.cas_number
     }
 
+    # 表1 是「主要原辅材料情况表」——产物是生成出来的，不是投进去的料，
+    # 不该出现在这张表里；数据仍保留在物料清单（结构式、方程式还要用）。
+    # 只列原辅料（反应物/试剂/溶剂/催化剂/杂质）；若某步只有产物，则原样输出避免空表。
+    table_materials = [m for m in materials if (m.role or "") != "product"] or list(materials)
+
     material_rows = [
         {
             "no": index + 1,
@@ -782,7 +789,7 @@ async def build_context(db: AsyncSession, reaction_id: uuid.UUID) -> dict[str, A
                 (hazard_props.get((m.cas_number or "").strip()) or {}).get("physical_state") or "无资料"
             ),
         }
-        for index, m in enumerate(materials)
+        for index, m in enumerate(table_materials)
     ]
     # 同一 CAS 的重复物料在报告里合并成一行（H2O2 / 双氧水 → H2O2（双氧水））
     material_rows = merge_material_rows(material_rows)
@@ -910,12 +917,24 @@ async def build_context(db: AsyncSession, reaction_id: uuid.UUID) -> dict[str, A
     hazop_rows = hazop_rows[:HAZOP_REPORT_LIMIT]
 
     counts = overall.get("hazop_counts") or {}
+    unconfirmed = int(overall.get("hazop_unconfirmed") or 0)
+    # 没人工确认时，档位分布全是 0，读者会以为「没有风险」；这里直接写明待确认条数与模型建议
+    if unconfirmed and not (overall.get("hazop_grade")):
+        suggested = GRADE_LABELS.get(overall.get("hazop_suggested_grade") or "", "—")
+        distribution = f"尚未人工确认（待确认 {unconfirmed} 条，模型建议 {suggested}）"
+        top_band_text = f"{overall.get('hazop_suggested_top_band') or '—'}（未确认）"
+    else:
+        distribution = " · ".join(f"{band} {counts.get(band, 0)}" for band in ("很高", "高", "中", "低"))
+        if unconfirmed:
+            distribution += f"（另有待确认 {unconfirmed} 条）"
+        top_band_text = overall.get("hazop_top_band") or "—"
+
     hazop_summary = {
         "nodes": len(nodes),
         "deviations": len(hazop_deviations),
         "applicable": overall.get("hazop_deviations") or 0,
-        "top_band": overall.get("hazop_top_band") or "—",
-        "distribution": " · ".join(f"{band} {counts.get(band, 0)}" for band in ("很高", "高", "中", "低")),
+        "top_band": top_band_text,
+        "distribution": distribution,
         "high_total": hazop_high_total,
         "listed": len(hazop_rows),
     }
@@ -925,12 +944,33 @@ async def build_context(db: AsyncSession, reaction_id: uuid.UUID) -> dict[str, A
             return fallback
         return GRADE_LABELS.get(value, value)
 
+    # HAZOP 评级只算人工确认过的偏差；未确认的要写清「待确认 N 条、模型建议 X」
+    hazop_confirmed = overall.get("hazop_grade")
+    hazop_unconfirmed = int(overall.get("hazop_unconfirmed") or 0)
+    hazop_suggested = overall.get("hazop_suggested_grade")
+    if hazop_confirmed:
+        hazop_label = _grade_label(hazop_confirmed, "未生成 HAZOP")
+        if hazop_unconfirmed:
+            hazop_label += f"（另有 {hazop_unconfirmed} 条待确认）"
+    elif hazop_unconfirmed:
+        hazop_label = (
+            f"待确认 {hazop_unconfirmed} 条"
+            f"（模型建议 {_grade_label(hazop_suggested, '—')}，确认后计入评级）"
+        )
+    else:
+        hazop_label = "未生成 HAZOP"
+
+    heat_label = _grade_label(overall.get("heat_grade"), "未录入放热参数")
+    if overall.get("thermal_waived") and not overall.get("heat_grade"):
+        heat_label = "免于量热测试（已说明理由）"
+
     overall_block = {
         "grade_label": _grade_label(overall.get("overall_grade"), GRADE_LABELS[GRADE_UNKNOWN]),
-        "heat_label": _grade_label(overall.get("heat_grade"), "未录入放热参数"),
-        "hazop_label": _grade_label(overall.get("hazop_grade"), "未生成 HAZOP"),
+        "heat_label": heat_label,
+        "hazop_label": hazop_label,
         "hazard_level": overall.get("hazard_level") or "—",
-        "note": "综合等级取热释放（风险矩阵）与 HAZOP 评级中更差的一个；工艺危险度单独列出，不参与综合等级。",
+        "note": "综合等级取热释放（风险矩阵）与 HAZOP 评级中更差的一个；"
+        "HAZOP 评级只统计经人工确认的偏差，未确认的不计入；工艺危险度单独列出，不参与综合等级。",
     }
 
     context: dict[str, Any] = {
@@ -969,6 +1009,9 @@ async def build_context(db: AsyncSession, reaction_id: uuid.UUID) -> dict[str, A
     # 中文母本需要的槽位文案（项目介绍、易制毒辨识、热评估导语…）由已有数据即时拼
     # 判据句要按温度关系表述，直接给原始参数；页码用于表4「评估报告页码」列
     context["thermal_raw_params"] = params or {}
+    # 免于量热测试：报告热评估章节要据此输出说明句，而不是留空
+    context["thermal_waived"] = bool(getattr(reaction, "thermal_waived", False))
+    context["thermal_waive_reason"] = (getattr(reaction, "thermal_waive_reason", "") or "")
     # 五项等级现算一份：评估运行的快照可能没有 indicators（旧数据），
     # 判据句不能因此写成「工艺危险度 —」
     live_grading = thermal_service.derive_gbt_ratings(params) if params else None

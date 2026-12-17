@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import logging
 import uuid
+from typing import Any
 from urllib.parse import quote
 
 from fastapi import APIRouter, Depends, File, Query, UploadFile
@@ -18,7 +19,6 @@ from app.modules.research.safety_assessment import repository as repo
 from app.modules.research.safety_assessment import schemas
 from app.modules.research.safety_assessment.models import SaSdsFile
 from app.modules.research.safety_assessment.service import files as file_service
-from app.modules.research.safety_assessment.service import sds_parser
 
 logger = logging.getLogger(__name__)
 
@@ -97,7 +97,17 @@ async def upload_sds_api(
 ) -> schemas.SaUploadApiResponse:
     result = await file_service.attach_sds_file(db, reaction_id, file, current_user.id, cas_number)
     await db.commit()
-    return schemas.SaUploadApiResponse(data=result)
+
+    # 自动解析：SDS 传上来就是为了抽危害信息，不该再让人手动点一次解析。
+    # 注意顺序——先把文件记录提交，后台任务用独立会话才能查到它。
+    rows = await repo.list_sds_of_reaction(db, reaction_id)
+    latest = next((row for row in rows if row.object_key == result.object_key), None)
+    job_id = None
+    if latest is not None:
+        job_id = await _submit_sds_parse(db, latest, str(current_user.id))
+
+    # result 本身就是 SaUploadResult（已含 job_id 字段），不能再传一遍同名关键字
+    return schemas.SaUploadApiResponse(data=result.model_copy(update={"job_id": job_id}))
 
 
 @router.get("/files/download", summary="代理下载评估附件")
@@ -115,6 +125,32 @@ async def download_file_api(
         media_type=content_type,
         headers={"Content-Disposition": f"attachment; filename*=UTF-8''{quote(download_name)}"},
     )
+
+
+async def _submit_sds_parse(db: AsyncSession, row: Any, user_id: str) -> uuid.UUID:
+    """把一条 SDS 的解析排进后台任务（上传后自动解析、批量解析都走这里）。"""
+    from app.modules.research.safety_assessment import repository as _repo
+    from app.modules.research.safety_assessment.service import sds_parser as _parser
+
+    file_id = row.id
+    row.parsed = {"status": "parsing"}
+    row.parse_error = None
+    await db.commit()
+
+    async def _runner(job_id: uuid.UUID) -> dict[str, object]:
+        async with async_session_factory() as session:
+            target = await _repo.get_sds_file(session, file_id)
+            if target is None:
+                return {"file_id": str(file_id), "skipped": True}
+            await _parser.parse_and_store(session, target, user_id)
+        return {"file_id": str(file_id)}
+
+    job_id = await submit_job(SDS_PARSE_JOB, _runner)
+    logger.info(
+        "sds parse submitted",
+        extra={"biz_module": "research", "sds_file_id": str(file_id), "job_id": str(job_id)},
+    )
+    return job_id
 
 
 def _to_read(row: SaSdsFile) -> schemas.SdsFileRead:
@@ -177,28 +213,35 @@ async def parse_sds_api(
     if row is None:
         raise AppException(status_code=404, message="SDS 文件不存在或已删除")
 
-    row.parsed = {"status": "parsing"}
-    row.parse_error = None
-    await db.commit()
-
-    user_id = str(current_user.id)
-
-    async def _runner(job_id: uuid.UUID) -> dict[str, object]:
-        async with async_session_factory() as session:
-            target = await repo.get_sds_file(session, file_id)
-            if target is None:
-                return {"file_id": str(file_id), "skipped": True}
-            await sds_parser.parse_and_store(session, target, user_id)
-        return {"file_id": str(file_id)}
-
-    job_id = await submit_job(SDS_PARSE_JOB, _runner)
-    logger.info(
-        "sds parse submitted",
-        extra={"biz_module": "research", "sds_file_id": str(file_id), "job_id": str(job_id)},
-    )
+    job_id = await _submit_sds_parse(db, row, str(current_user.id))
     return schemas.SaSdsParseApiResponse(
         data=schemas.SdsParseResult(file_id=file_id, status="parsing", job_id=job_id)
     )
+
+
+
+
+@router.post(
+    "/reactions/{reaction_id}/sds/parse-pending",
+    summary="批量解析该反应下尚未解析/解析失败的 SDS",
+)
+async def parse_pending_sds_api(
+    reaction_id: uuid.UUID,
+    current_user: RequiredUser,
+    ctx: PermissionContext = Depends(require_permission(_PERM_UPDATE)),
+    db: AsyncSession = Depends(get_db),
+) -> dict[str, object]:
+    rows = await repo.list_sds_of_reaction(db, reaction_id)
+    pending = [
+        row
+        for row in rows
+        if (row.parsed or {}).get("status") not in ("done", "succeeded", "parsing")
+    ]
+    submitted: list[dict[str, str]] = []
+    for row in pending:
+        job_id = await _submit_sds_parse(db, row, str(current_user.id))
+        submitted.append({"file_id": str(row.id), "job_id": str(job_id), "file_name": row.file_name})
+    return {"submitted": submitted, "skipped": len(rows) - len(pending)}
 
 
 __all__ = ["router"]

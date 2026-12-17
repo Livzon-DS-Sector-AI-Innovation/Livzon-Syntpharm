@@ -10,6 +10,9 @@ def _dev(**kwargs):
     """构造一个只带判断字段的偏差替身。"""
     base = {
         "applicable": True,
+        # 默认视为「已人工确认」：HAZOP 评级只统计确认过的偏差，
+        # 未确认的场景由单独用例覆盖
+        "edited": True,
         "original_likelihood": None,
         "original_severity": None,
         "reduced_likelihood": None,
@@ -102,3 +105,26 @@ def test_hazop_rollup_uses_reduced_when_available() -> None:
 
     assert rollup["rating"] == GRADE_LOW
     assert rollup["top_band"] == "低"
+
+
+def test_hazop_rollup_ignores_unconfirmed() -> None:
+    """模型给的建议判据在人工确认前不计入评级，只作为 unconfirmed 计数。"""
+    confirmed = _dev(original_likelihood=2, original_severity="D")
+    unconfirmed = _dev(original_likelihood=2, original_severity="D", edited=False)
+
+    rollup = overall.hazop_rollup([confirmed, unconfirmed])
+
+    assert rollup["confirmed_total"] == 1
+    assert rollup["unconfirmed"] == 1
+    # 两条都按同一判据算出来的参考评级
+    assert rollup["rating"] == rollup["suggested_rating"]
+
+
+def test_hazop_rollup_all_unconfirmed_has_no_rating() -> None:
+    rows = [_dev(original_likelihood=2, original_severity="D", edited=False) for _ in range(3)]
+
+    rollup = overall.hazop_rollup(rows)
+
+    assert rollup["rating"] is None
+    assert rollup["unconfirmed"] == 3
+    assert rollup["suggested_rating"] is not None

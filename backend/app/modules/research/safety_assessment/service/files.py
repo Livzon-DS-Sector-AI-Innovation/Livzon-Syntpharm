@@ -40,6 +40,8 @@ MAX_BYTES = 50 * 1024 * 1024
 STRUCTURE_EXTS = frozenset({".cdxml", ".cdx", ".int"})
 PDF_EXTS = frozenset({".pdf"})
 DOCX_EXTS = frozenset({".docx"})
+#: SDS 支持 PDF 与 Word（企业给的 SDS 常是 docx）
+SDS_EXTS = PDF_EXTS | DOCX_EXTS
 
 _SAFE_NAME = re.compile(r"[^A-Za-z0-9._-]+")
 
@@ -400,7 +402,9 @@ async def attach_sds_file(
     if reaction is None:
         raise AppException(status_code=404, message="反应评估不存在或已删除")
 
-    result, _content = await save_upload(file, reaction.project_id, reaction_id, PDF_EXTS, "SDS 请上传 PDF")
+    result, _content = await save_upload(
+        file, reaction.project_id, reaction_id, SDS_EXTS, "SDS 请上传 PDF 或 DOCX（.doc 请先另存为 docx）"
+    )
     hazard = await repo.get_hazard_by_cas(db, cas_number) if cas_number else None
     db.add(
         SaSdsFile(

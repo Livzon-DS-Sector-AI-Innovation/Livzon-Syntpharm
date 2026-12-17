@@ -423,6 +423,8 @@ export function ReactionWorkspace({
                 thermal={reaction.thermal}
                 grading={thermalGrading}
                 canUpdate={canUpdate}
+                waived={reaction.thermal_waived}
+                waiveReason={reaction.thermal_waive_reason}
               />
             ),
           },

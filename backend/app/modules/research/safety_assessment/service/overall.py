@@ -70,14 +70,16 @@ def current_judgment(deviation: SaHazopDeviation) -> tuple[int, str] | None:
     return None
 
 
-def hazop_rollup(deviations: Sequence[SaHazopDeviation]) -> dict[str, Any]:
-    """HAZOP 维度汇总：评级、最高档位、当前档位分布。"""
+def _rollup_of(deviations: Sequence[SaHazopDeviation], *, confirmed_only: bool) -> dict[str, Any]:
     counts = {band: 0 for band in hazop_risk.BANDS}
     top_band: str | None = None
     rating: str | None = None
+    total = 0
 
     for deviation in deviations:
         if not deviation.applicable:
+            continue
+        if confirmed_only and not deviation.edited:
             continue
         judgment = current_judgment(deviation)
         if judgment is None:
@@ -85,6 +87,7 @@ def hazop_rollup(deviations: Sequence[SaHazopDeviation]) -> dict[str, Any]:
         band = hazop_risk.band_for(hazop_risk.score_for(*judgment))
         if band is None:
             continue
+        total += 1
         counts[band] = counts.get(band, 0) + 1
         grade = HAZOP_BAND_TO_GRADE.get(band)
         if grade is None:
@@ -96,7 +99,32 @@ def hazop_rollup(deviations: Sequence[SaHazopDeviation]) -> dict[str, Any]:
         if top_band is None or hazop_risk.BANDS.index(band) < hazop_risk.BANDS.index(top_band):
             top_band = band
 
-    return {"rating": rating, "top_band": top_band, "counts": counts}
+    return {"rating": rating, "top_band": top_band, "counts": counts, "total": total}
+
+
+def hazop_rollup(deviations: Sequence[SaHazopDeviation]) -> dict[str, Any]:
+    """HAZOP 维度汇总。
+
+    **只统计人工确认过的偏差**：网格生成时模型会给每条偏差一个建议判据
+    （大量默认 (2, D)），未确认就把它们算成「高风险」，等于让模型结论冒充评审结论。
+    未确认的另给一份参考（suggested_*），页面上提示「待确认 N 条」。
+    """
+    confirmed = _rollup_of(deviations, confirmed_only=True)
+    suggested = _rollup_of(deviations, confirmed_only=False)
+    applicable = sum(1 for item in deviations if item.applicable)
+    confirmed_count = sum(1 for item in deviations if item.applicable and item.edited)
+
+    return {
+        "rating": confirmed["rating"],
+        "top_band": confirmed["top_band"],
+        "counts": confirmed["counts"],
+        "confirmed_total": confirmed["total"],
+        "unconfirmed": max(applicable - confirmed_count, 0),
+        "applicable_total": applicable,
+        "suggested_rating": suggested["rating"],
+        "suggested_top_band": suggested["top_band"],
+        "suggested_counts": suggested["counts"],
+    }
 
 
 async def sync_grade(db: AsyncSession, reaction_id: uuid.UUID) -> str | None:
@@ -157,7 +185,15 @@ async def compute(db: AsyncSession, reaction_id: uuid.UUID) -> dict[str, Any]:
         "hazop_top_band": rollup["top_band"],
         "hazop_counts": rollup["counts"],
         "has_thermal": bool(gbt.has_params),
+        #: 免于量热测试（低热风险步骤不做量热）——概览据此显示「免评估」而不是「未评估」
+        "thermal_waived": bool(getattr(reaction, "thermal_waived", False)),
         "has_hazop": bool(nodes),
         # 档位分布只统计适用项，这里的条数也跟它保持同一口径
         "hazop_deviations": len(applicable),
+        # ---- 确认制：结论只用人工确认过的偏差，未确认的作为参考单独给 ----
+        "hazop_confirmed": rollup["confirmed_total"],
+        "hazop_unconfirmed": rollup["unconfirmed"],
+        "hazop_applicable": rollup["applicable_total"],
+        "hazop_suggested_grade": rollup["suggested_rating"],
+        "hazop_suggested_top_band": rollup["suggested_top_band"],
     }

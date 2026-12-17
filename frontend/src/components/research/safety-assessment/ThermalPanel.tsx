@@ -1,14 +1,33 @@
 'use client'
 
 import { useState, useTransition } from 'react'
-import { Alert, App, Button, Card, Col, Descriptions, Form, Input, InputNumber, Row, Space, Tag, Upload } from 'antd'
+import {
+  Alert,
+  App,
+  Button,
+  Card,
+  Col,
+  Descriptions,
+  Form,
+  Input,
+  InputNumber,
+  Modal,
+  Row,
+  Space,
+  Switch,
+  Tag,
+  Typography,
+  Upload,
+} from 'antd'
 import { ReloadOutlined, SaveOutlined, UploadOutlined } from '@ant-design/icons'
 
 import {
   fetchThermalGradingAction,
   parseHeatReportAction,
   saveThermalAction,
+  setThermalWaiverAction,
 } from '@/actions/research/safety-assessment'
+import { useRouter } from 'next/navigation'
 import { fetchReactionSnapshot } from '@/lib/api/client/research/safety-assessment'
 import {
   SA_GRADE_LABELS,
@@ -28,6 +47,9 @@ interface ThermalPanelProps {
   thermal: SaThermalStudyRead | null
   grading: SaGbtThermalResult | null
   canUpdate: boolean
+  /** 免于量热测试（低热风险步骤不做 RC1/DSC，报告里说明理由） */
+  waived?: boolean
+  waiveReason?: string | null
 }
 
 interface ThermalFormValues extends SaThermalParams {
@@ -101,13 +123,43 @@ function RatingCard({ item }: { item: SaGbtRatingItem }) {
  * 本期：手工录入 + 保存参数 + 五项评级即时展示（纯计算，不改写反应的评估等级）。
  * 后续：放热报告 PDF 自动解析、综合评估（含投料与 HAZOP 的合成结论）。
  */
-export function ThermalPanel({ reactionId, thermal, grading, canUpdate }: ThermalPanelProps) {
+export function ThermalPanel({ reactionId, thermal, grading, canUpdate, waived, waiveReason }: ThermalPanelProps) {
   const { message } = App.useApp()
+  const router = useRouter()
   const [saved, setSaved] = useState<SaThermalStudyRead | null>(thermal)
   const [result, setResult] = useState<SaGbtThermalResult | null>(grading)
   const [pending, startTransition] = useTransition()
   const [parsing, setParsing] = useState(false)
   const [form] = Form.useForm<ThermalFormValues>()
+  // 免量热：没有量热数据时也要能在报告里说清「为什么不做」
+  const [waiverOpen, setWaiverOpen] = useState(false)
+  const [waiverForm] = Form.useForm<{ waived: boolean; reason?: string }>()
+  const [savingWaiver, setSavingWaiver] = useState(false)
+
+  function openWaiver() {
+    waiverForm.setFieldsValue({ waived: waived ?? false, reason: waiveReason ?? '' })
+    setWaiverOpen(true)
+  }
+
+  async function submitWaiver() {
+    const values = await waiverForm.validateFields()
+    setSavingWaiver(true)
+    try {
+      const result = await setThermalWaiverAction(reactionId, {
+        waived: values.waived,
+        reason: values.reason ?? null,
+      })
+      if (!result.ok) {
+        message.error(result.message)
+        return
+      }
+      message.success(result.message ?? '已保存')
+      setWaiverOpen(false)
+      router.refresh()
+    } finally {
+      setSavingWaiver(false)
+    }
+  }
 
   const params = saved?.params ?? {}
   const matrixGrade = normalizeGrade(result?.risk_grade ?? null)
@@ -233,6 +285,25 @@ export function ThermalPanel({ reactionId, thermal, grading, canUpdate }: Therma
         />
       )}
 
+      <Card
+        size="small"
+        style={{ marginBottom: 12 }}
+        title="免于量热测试"
+        extra={
+          canUpdate ? (
+            <Button type="link" size="small" onClick={openWaiver} disabled={savingWaiver}>
+              设置
+            </Button>
+          ) : null
+        }
+      >
+        <Typography.Text type={waived ? undefined : 'secondary'}>
+          {waived
+            ? `已标记免于量热测试：${waiveReason || '（未填理由）'}`
+            : '低热风险步骤可不做量热测试；勾选后报告会写明理由，而不是留空。'}
+        </Typography.Text>
+      </Card>
+
       {result && result.has_params ? (
         <>
           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 8 }}>
@@ -345,6 +416,30 @@ export function ThermalPanel({ reactionId, thermal, grading, canUpdate }: Therma
           </Space>
         )}
       </Form>
+      <Modal
+        title="免于量热测试"
+        open={waiverOpen}
+        onCancel={() => setWaiverOpen(false)}
+        onOk={() => void submitWaiver()}
+        okText="保存"
+        cancelText="取消"
+        confirmLoading={savingWaiver}
+        destroyOnHidden
+      >
+        <Form form={waiverForm} layout="vertical">
+          <Form.Item name="waived" label="是否免于量热测试" valuePropName="checked">
+            <Switch />
+          </Form.Item>
+          <Form.Item
+            name="reason"
+            label="理由（报告里会引用）"
+            extra="例如：常压回流、无强放热基团参与、无累积效应，经工艺风险评估为低热风险"
+          >
+            <Input.TextArea rows={3} maxLength={300} />
+          </Form.Item>
+        </Form>
+      </Modal>
+
     </div>
   )
 }

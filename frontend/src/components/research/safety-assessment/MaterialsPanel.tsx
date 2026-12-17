@@ -373,9 +373,9 @@ export function MaterialsPanel({
         <Space orientation="vertical" size={0}>
           <span>{value}</span>
           {/* 分子式单独一行：方程式解析出来的物料原本就叫 K2CO3，中文化后分子式仍要能看到 */}
-          {row.molecular_formula && row.molecular_formula !== value ? (
+          {row.molecular_formula || row.alias ? (
             <Typography.Text type="secondary" style={{ fontSize: 12 }}>
-              {row.molecular_formula}
+              {[row.molecular_formula, row.alias ? `别名 ${row.alias}` : null].filter(Boolean).join(' · ')}
             </Typography.Text>
           ) : null}
         </Space>
@@ -470,7 +470,7 @@ export function MaterialsPanel({
           </Button>
           {canUpdate && (
             <Upload
-              accept=".pdf"
+              accept=".pdf,.docx"
               showUploadList={false}
               maxCount={1}
               disabled={!row.cas_number || pending}
@@ -510,7 +510,9 @@ export function MaterialsPanel({
     <div>
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 12, gap: 12, flexWrap: 'wrap' }}>
         <div style={{ color: '#86909C', fontSize: 12 }}>
-          共 {rows.length} 条物料（其中 {missingCasCount} 条缺 CAS 号）。SDS 可在「文件」页签上传并解析。
+          共 {rows.length} 条物料
+          {missingCasCount > 0 ? `（其中 ${missingCasCount} 条缺 CAS 号）` : '（CAS 号已全部填写）'}
+          。SDS 可在「文件」页签上传并解析。
         </div>
         <Space size={8}>
           {canUpdate && (
@@ -714,6 +716,13 @@ export function MaterialsPanel({
               <Input placeholder="例如：乙醇" />
             </Form.Item>
           </Space>
+          <Form.Item
+            name="alias"
+            label="别名（可选）"
+            extra="内部代号或工艺描述里的另一种写法，多个用 / 分隔；「提取投料量」会一起匹配"
+          >
+            <Input placeholder="例如：MN-SMA DM002 B/2,4-二氨基-6-氯嘧啶" maxLength={300} />
+          </Form.Item>
           <Space size={12} style={{ display: 'flex' }}>
             <Form.Item name="cas_number" label="CAS 号" style={{ width: 200 }}>
               <Input placeholder="64-17-5" />

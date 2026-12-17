@@ -80,12 +80,18 @@ export function OverallCard({ overall }: OverallCardProps) {
               key: 'hazop',
               label: 'HAZOP 评级',
               children: overall.has_hazop ? (
-                <Space size={6}>
-                  <Tag color={SA_GRADE_TAG_COLORS[normalizeGrade(overall.hazop_grade)]}>
-                    {SA_GRADE_LABELS[normalizeGrade(overall.hazop_grade)]}
-                  </Tag>
+                <Space size={6} wrap>
+                  {(overall.hazop_unconfirmed ?? 0) > 0 && !overall.hazop_grade ? (
+                    <Tag color="warning">待确认 {overall.hazop_unconfirmed} 条</Tag>
+                  ) : (
+                    <Tag color={SA_GRADE_TAG_COLORS[normalizeGrade(overall.hazop_grade)]}>
+                      {SA_GRADE_LABELS[normalizeGrade(overall.hazop_grade)]}
+                    </Tag>
+                  )}
                   <span style={{ fontSize: 12, color: '#86909C' }}>
-                    最高档位 {overall.hazop_top_band ?? '—'}
+                    {overall.hazop_grade
+                      ? `最高档位 ${overall.hazop_top_band ?? '—'}`
+                      : `模型建议 ${SA_GRADE_LABELS[normalizeGrade(overall.hazop_suggested_grade ?? null)]}`}
                   </span>
                 </Space>
               ) : (
@@ -110,14 +116,22 @@ export function OverallCard({ overall }: OverallCardProps) {
 
       {overall.has_hazop && (
         <Typography.Paragraph type="secondary" style={{ fontSize: 12, margin: '10px 0 0' }}>
-          HAZOP 当前档位分布：{countText}（共 {overall.hazop_deviations} 条偏差，仅统计适用项）
+          HAZOP 当前档位分布：{countText}（共 {overall.hazop_deviations} 条适用偏差；
+          已人工确认 {overall.hazop_confirmed ?? 0} 条
+          {(overall.hazop_unconfirmed ?? 0) > 0
+            ? `，待确认 ${overall.hazop_unconfirmed} 条——未确认的偏差不计入评级，请在 HAZOP 页签逐条确认`
+            : ''}
+          ）
         </Typography.Paragraph>
       )}
 
       {(!overall.has_thermal || !overall.has_hazop) && (
         <Typography.Paragraph type="secondary" style={{ fontSize: 12, margin: '6px 0 0' }}>
           提示：综合等级只反映已有数据的维度。
-          {!overall.has_thermal && '补录放热参数后，热释放维度才会参与比较；'}
+          {!overall.has_thermal &&
+            (overall.thermal_waived
+              ? '本步骤已标记「免于量热测试」（低热风险），热释放维度不参与比较；'
+              : '补录放热参数后，热释放维度才会参与比较；')}
           {!overall.has_hazop && '生成 HAZOP 网格并完成评定后，HAZOP 维度才会参与比较。'}
         </Typography.Paragraph>
       )}

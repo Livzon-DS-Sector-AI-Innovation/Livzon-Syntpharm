@@ -324,8 +324,8 @@ export function FilesPanel({ reaction, initialSds, canUpdate }: FilesPanelProps)
             />
             <UploadRow
               kind="sds"
-              accept=".pdf"
-              hint="支持 .pdf，需先选择 CAS 号"
+              accept=".pdf,.docx"
+              hint="支持 .pdf / .docx，需先选择 CAS 号"
               disabled={!canUpdate || pending || !sdsCas}
               onPick={(kind, file) => handlePick(kind, file, sdsCas)}
             />

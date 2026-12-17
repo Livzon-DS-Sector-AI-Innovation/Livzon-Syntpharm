@@ -142,6 +142,7 @@ export const SA_MATERIAL_ROLE_OPTIONS = (Object.keys(SA_MATERIAL_ROLE_LABELS) as
 
 /** 物料条目，对应后端 `schemas.MaterialRead` */
 export interface SaMaterialRead {
+  alias: string | null
   id: string
   reaction_id: string
   role: SaMaterialRole
@@ -168,6 +169,8 @@ export interface SaMaterialRead {
 
 /** 新增/编辑物料时提交的字段（编辑时全部可选） */
 export interface SaMaterialInput {
+  /** 别名：内部代号等，多个用 / 分隔（投料量提取会一起匹配） */
+  alias?: string | null
   role: SaMaterialRole
   name: string
   cas_number?: string | null
@@ -268,6 +271,9 @@ export function feedingLevelColor(level: string | null | undefined): string {
 
 /** 反应完整详情：基础字段 + 物料清单 + 放热记录 + 投料/三废 */
 export interface SaReactionDetail extends SaReactionRead {
+  /** 免于量热测试（低热风险步骤可不做量热，但要在报告里说明理由） */
+  thermal_waived?: boolean
+  thermal_waive_reason?: string | null
   materials: SaMaterialRead[]
   thermal: SaThermalStudyRead | null
   feeding_risks: SaFeedingRisk[]
@@ -609,6 +615,17 @@ export interface SaOverallRating {
   hazop_counts: Record<string, number>
   has_thermal: boolean
   has_hazop: boolean
+  /** 人工确认过的偏差条数（只有确认过的才计入 HAZOP 评级） */
+  hazop_confirmed?: number
+  /** 待确认偏差条数 */
+  hazop_unconfirmed?: number
+  /** 适用偏差总数 */
+  hazop_applicable?: number
+  /** 若把未确认的模型建议一并计入，评级会是这个（仅作参考） */
+  hazop_suggested_grade?: string | null
+  hazop_suggested_top_band?: string | null
+  /** 免于量热测试 */
+  thermal_waived?: boolean
   hazop_deviations: number
   note: string
 }
