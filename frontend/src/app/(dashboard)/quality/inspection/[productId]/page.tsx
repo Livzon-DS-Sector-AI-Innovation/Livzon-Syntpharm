@@ -4,6 +4,7 @@ import {
   fetchQcBatches,
   fetchQcItems,
   fetchQcProductOrNull,
+  fetchQcStandards,
   fetchQcStats,
 } from '@/lib/api/server/qc-report'
 import type { QcBatchPageData, QcItem, QcStats } from '@/types/qc-report'
@@ -20,13 +21,21 @@ export default async function QcReportPage({ params }: { params: Promise<{ produ
   let items: QcItem[]
   let batches: QcBatchPageData
   let stats: QcStats
+  let standards: { id: string; code: string; name: string }[] = []
 
   try {
-    ;[items, batches, stats] = await Promise.all([
-      fetchQcItems(productId),
-      fetchQcBatches({ productId, page: 1, page_size: 50 }),
-      fetchQcStats(productId),
+    const standardsResult = await fetchQcStandards(productId)
+    standards = standardsResult.map((entry) => ({ id: entry.id, code: entry.code, name: entry.name }))
+    // 批次按标准隔离：首屏就按默认标准取数，避免先拿全量再切
+    const defaultStandardId = standardsResult.find((entry) => entry.is_default)?.id ?? standardsResult[0]?.id
+    const [itemsResult, batchesResult, statsResult] = await Promise.all([
+      fetchQcItems(productId, defaultStandardId),
+      fetchQcBatches({ productId, page: 1, page_size: 20, standard_id: defaultStandardId }),
+      fetchQcStats(productId, defaultStandardId),
     ])
+    items = itemsResult
+    batches = batchesResult
+    stats = statsResult
   } catch (error) {
     console.error('检验数据报表加载失败', error)
     return (
@@ -48,6 +57,7 @@ export default async function QcReportPage({ params }: { params: Promise<{ produ
       initialItems={items}
       initialBatches={batches}
       initialStats={stats}
+      standards={standards}
     />
   )
 }

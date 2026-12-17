@@ -53,6 +53,24 @@ async def get_values_by_batch_ids(
     return list(result.scalars().all())
 
 
+async def delete_values_by_batch_ids(db: AsyncSession, batch_ids: list[uuid.UUID]) -> int:
+    """批量删除多个批次的参数值（软删除）。"""
+    if not batch_ids:
+        return 0
+
+    from sqlalchemy import update
+
+    result = await db.execute(
+        update(CpvValue)
+        .where(
+            CpvValue.batch_id.in_(batch_ids),
+            CpvValue.is_deleted == False,  # noqa: E712
+        )
+        .values(is_deleted=True)
+    )
+    return result.rowcount  # type: ignore[attr-defined,no-any-return]
+
+
 async def get_value(
     db: AsyncSession,
     batch_id: uuid.UUID,

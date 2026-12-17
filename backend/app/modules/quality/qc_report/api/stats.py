@@ -5,6 +5,7 @@ from __future__ import annotations
 import asyncio
 import logging
 import uuid
+from datetime import date
 from urllib.parse import quote
 
 from fastapi import APIRouter, Depends, Query
@@ -32,9 +33,10 @@ XLSX_MEDIA_TYPE = "application/vnd.openxmlformats-officedocument.spreadsheetml.s
 async def get_stats_api(
     product_id: uuid.UUID,
     current_user: RequiredUser,
+    standard_id: uuid.UUID | None = Query(default=None, description="按标准统计；不传取品种默认标准"),
     db: AsyncSession = Depends(get_db),
 ) -> QcStatsApiResponse:
-    data = await batch_service.get_stats(db, product_id)
+    data = await batch_service.get_stats(db, product_id, standard_id)
     return QcStatsApiResponse(data=data)
 
 
@@ -54,11 +56,26 @@ async def export_api(
     current_user: RequiredUser,
     batch_no: str | None = Query(default=None),
     level: str | None = Query(default=None),
+    batch_from: str | None = Query(default=None, description="起始批号（含）"),
+    batch_to: str | None = Query(default=None, description="结束批号（含）"),
+    date_from: date | None = Query(default=None, description="生产日期起"),
+    date_to: date | None = Query(default=None, description="生产日期止"),
+    standard_id: uuid.UUID | None = Query(default=None, description="按标准导出；不传取默认标准"),
     db: AsyncSession = Depends(get_db),
 ) -> Response:
     # 样式化写表在 service 内部走线程池；这里再加硬超时，避免超大导出拖住连接
     content, file_name = await asyncio.wait_for(
-        export_product_xlsx(db, product_id, batch_no=batch_no, level=level),
+        export_product_xlsx(
+            db,
+            product_id,
+            batch_no=batch_no,
+            level=level,
+            batch_from=batch_from,
+            batch_to=batch_to,
+            date_from=date_from,
+            date_to=date_to,
+            standard_id=standard_id,
+        ),
         timeout=EXPORT_TIMEOUT_SECONDS,
     )
     # 文件下载需要直接控制响应头，属规范允许绕过 response_model 的场景

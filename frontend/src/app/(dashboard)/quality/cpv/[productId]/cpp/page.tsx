@@ -1,27 +1,48 @@
-import { fetchCpvProductServer, fetchCpvParametersServer } from '@/actions/quality-cpv'
-import { CppBatchDataClient } from '@/components/quality/CppBatchDataClient'
-import { notFound } from 'next/navigation'
+import { fetchCpvParametersServer, fetchCpvProductServer, fetchCpvWideServer } from '@/actions/quality-cpv'
+import { CppProcessClient } from '@/components/quality/CppProcessClient'
+import { DataUnavailable } from '@/components/common/DataUnavailable'
 
 export const dynamic = 'force-dynamic'
 
-export default async function CppBatchDataPage({ params }: { params: Promise<{ productId: string }> }) {
+export default async function CppProcessPage({
+  params,
+  searchParams,
+}: {
+  params: Promise<{ productId: string }>
+  searchParams: Promise<{ param?: string; upload?: string }>
+}) {
   const { productId } = await params
+  const { param, upload } = await searchParams
 
-  let product, parameters
+  let product, parameters, wide
   try {
-    ;[product, parameters] = await Promise.all([
+    ;[product, parameters, wide] = await Promise.all([
       fetchCpvProductServer(productId),
       fetchCpvParametersServer(productId, 'CPP'),
+      fetchCpvWideServer(productId, 'CPP'),
     ])
-  } catch {
-    notFound()
+  } catch (err) {
+    console.error(err)
+    return (
+      <>
+        <h1 className="sr-only">CPP 工艺参数</h1>
+        <DataUnavailable title="CPP 数据暂不可用" description="品种不存在或接口异常，请稍后重试。" />
+      </>
+    )
   }
 
   return (
-    <CppBatchDataClient
-      productId={productId}
-      initialProduct={product!}
-      initialParameters={parameters!}
-    />
+    <>
+      <h1 className="sr-only">CPP 工艺参数</h1>
+      <CppProcessClient
+        productId={productId}
+        productName={product!.name}
+        parameters={parameters!}
+        batches={wide!.items}
+        totalBatches={wide!.total}
+        initialParamId={param}
+        autoOpenUpload={upload === '1'}
+      />
+    </>
   )
 }

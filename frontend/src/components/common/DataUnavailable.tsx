@@ -32,8 +32,13 @@ export interface DataUnavailableProps {
   description?: string
   /** 原始异常：仅用于展示错误编号，不会展示其英文原文 */
   error?: unknown
-  /** 重试回调，通常传 React Query 的 `refetch` */
-  onRetry: () => void
+  /**
+   * 重试回调，通常传 React Query 的 `refetch`。
+   *
+   * 服务端组件无法向客户端组件传函数（不可序列化），这类调用点省略即可，
+   * 组件内退化为整页刷新。
+   */
+  onRetry?: () => void
   /** 紧凑模式：用于表格内嵌 / `Table.locale.emptyText`，而非整块区域 */
   compact?: boolean
   /** 额外类名，用于局部间距微调 */
@@ -54,6 +59,8 @@ export function DataUnavailable({
   compact = false,
   className,
 }: DataUnavailableProps) {
+  // 服务端组件里没法传回调，退化为整页刷新；客户端调用方仍走各自的 refetch
+  const handleRetry = onRetry ?? (() => window.location.reload())
   // 只取编号：异常原文（可能是英文/SQL）一律不上屏
   const traceId = error === undefined ? undefined : normalizeError(error).traceId
 
@@ -72,7 +79,7 @@ export function DataUnavailable({
             {`${TRACE_LABEL}：${traceId}`}
           </span>
         )}
-        <Button size="small" onClick={onRetry}>
+        <Button size="small" onClick={handleRetry}>
           {RETRY_LABEL}
         </Button>
       </div>
@@ -95,7 +102,7 @@ export function DataUnavailable({
       }
       className={className}
       extra={
-        <Button type="primary" onClick={onRetry}>
+        <Button type="primary" onClick={handleRetry}>
           {RETRY_LABEL}
         </Button>
       }

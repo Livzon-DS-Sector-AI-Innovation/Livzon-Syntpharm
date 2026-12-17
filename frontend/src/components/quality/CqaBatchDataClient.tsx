@@ -1,5 +1,4 @@
 'use client'
-"use client"
 
 import { useState } from "react"
 import { useQuery, useQueryClient } from '@tanstack/react-query'
@@ -17,7 +16,7 @@ interface Props {
 
 export function CqaBatchDataClient({ productId, initialProduct, initialParameters }: Props) {
   const queryClient = useQueryClient()
-  const [parameters] = useState<CpvParameter[]>(initialParameters)
+  const [parameters] = useState<CpvParameter[]>(initialParameters ?? [])
   const [page, setPage] = useState(1)
   const [exporting, setExporting] = useState(false)
   const [batchNo, setBatchNo] = useState("")

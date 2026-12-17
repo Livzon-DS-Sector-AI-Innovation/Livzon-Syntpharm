@@ -89,6 +89,43 @@ async def get_batches(
     return batches, total
 
 
+async def get_batches_by_nos(
+    db: AsyncSession,
+    product_id: uuid.UUID,
+    data_type: str,
+    batch_nos: list[str],
+) -> list[CpvBatch]:
+    """按批号批量查询未删除批次（导入幂等判定用）。"""
+    if not batch_nos:
+        return []
+
+    result = await db.execute(
+        select(CpvBatch).where(
+            CpvBatch.product_id == product_id,
+            CpvBatch.data_type == data_type,
+            CpvBatch.batch_no.in_(batch_nos),
+            CpvBatch.is_deleted == False,  # noqa: E712
+        )
+    )
+    return list(result.scalars().all())
+
+
+async def get_batch_ids_by_product(
+    db: AsyncSession,
+    product_id: uuid.UUID,
+    data_type: str,
+) -> list[uuid.UUID]:
+    """获取产品下某类型未删除批次的 ID 列表（覆盖导入清理用）。"""
+    result = await db.execute(
+        select(CpvBatch.id).where(
+            CpvBatch.product_id == product_id,
+            CpvBatch.data_type == data_type,
+            CpvBatch.is_deleted == False,  # noqa: E712
+        )
+    )
+    return list(result.scalars().all())
+
+
 async def count_batches(
     db: AsyncSession,
     product_id: uuid.UUID,

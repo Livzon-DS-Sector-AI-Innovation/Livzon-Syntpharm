@@ -6,7 +6,7 @@
  *   pnpm generate:api
  * 
  * Configuration (environment variables):
- *   - BACKEND_SPEC_PATH: Path to local openapi.json (default: ../dazah-backend/openapi.json)
+ *   - BACKEND_SPEC_PATH: Path to local openapi.json (default: ../backend/openapi.json)
  *   - API_BASE_URL: Backend URL to fetch from if local file not found (default: http://localhost:8000)
  * 
  * The script will:
@@ -21,7 +21,7 @@ import { fileURLToPath } from 'url';
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
 const FRONTEND_ROOT = join(__dirname, '..');
-const DEFAULT_BACKEND_SPEC = join(FRONTEND_ROOT, '..', 'dazah-backend', 'openapi.json');
+const DEFAULT_BACKEND_SPEC = join(FRONTEND_ROOT, '..', 'backend', 'openapi.json');
 const BACKEND_SPEC = process.env.BACKEND_SPEC_PATH || DEFAULT_BACKEND_SPEC;
 const BACKEND_URL = process.env.API_BASE_URL || 'http://localhost:8000';
 const OUTPUT_DIR = join(FRONTEND_ROOT, 'src/types/generated');
