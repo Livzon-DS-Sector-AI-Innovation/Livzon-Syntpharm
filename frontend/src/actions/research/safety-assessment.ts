@@ -27,6 +27,7 @@ import {
   reparseSaEquation,
   startCasLookup,
   submitSaAssessment,
+  submitSaProjectBatchAssess,
   startProcessExtract,
   startSdsParse,
   submitHazopContent,
@@ -57,6 +58,7 @@ import type {
   SaThermalParams,
   SaThermalStudyRead,
   SaUploadResult,
+  SaBatchAssessItem,
 } from '@/types/research/safety-assessment'
 
 /**
@@ -553,5 +555,17 @@ export async function fetchDuplicatesAction(
     return { ok: true, groups }
   } catch (error) {
     return { ok: false, message: toMessage(error, '检测重复物料失败') }
+  }
+}
+
+/** 项目级批量评估 */
+export async function runProjectBatchAssessAction(
+  projectId: string,
+): Promise<{ ok: true; items: SaBatchAssessItem[] } | { ok: false; message: string }> {
+  try {
+    const items = await submitSaProjectBatchAssess(projectId)
+    return { ok: true, items }
+  } catch (error) {
+    return { ok: false, message: toMessage(error, '批量评估提交失败') }
   }
 }

@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import asyncio
 import logging
 import uuid
 from datetime import UTC, datetime
@@ -57,6 +58,11 @@ STAGE_SAVE = "汇总评估结论"
 
 STAGE_TOTAL = 5
 
+#: 同一次运行最多尝试次数（进程重启、临时故障导致的失败会自动再来一遍）
+MAX_ATTEMPTS = 2
+#: 两次尝试之间等多久（给数据库连接/对象存储一点恢复时间）
+RETRY_DELAY_SECONDS = 3
+
 
 def _now() -> datetime:
     return datetime.now(UTC)
@@ -97,13 +103,37 @@ async def submit_assessment(
     )
     db.add(run)
     await db.flush()
+    # 必须先提交：后台任务用独立会话按 id 查这条 run，未提交时它查不到会直接返回，
+    # 运行就会一直停在 running，最后被轮询收敛成「任务状态异常」。
+    # 单步评估靠时序侥幸躲过，批量提交两个任务时必然踩到。
+    await db.commit()
 
     run_id = run.id
 
     async def _runner(job_id: uuid.UUID) -> dict[str, Any]:
-        async with async_session_factory() as session:
-            await execute_run(session, run_id, job_id)
-        return {"run_id": str(run_id), "reaction_id": str(reaction_id)}
+        """跑评估；失败自动重试一次（每次用新会话，避免脏事务影响下一轮）。"""
+        last_error: Exception | None = None
+        for attempt in range(1, MAX_ATTEMPTS + 1):
+            async with async_session_factory() as session:
+                try:
+                    await execute_run(session, run_id, job_id, attempt=attempt)
+                    return {"run_id": str(run_id), "reaction_id": str(reaction_id), "attempt": attempt}
+                except Exception as exc:  # noqa: BLE001
+                    last_error = exc
+                    logger.warning(
+                        "assessment attempt failed",
+                        extra={
+                            "biz_module": "research",
+                            "run_id": str(run_id),
+                            "attempt": attempt,
+                            "max_attempts": MAX_ATTEMPTS,
+                            "reason": str(exc)[:200],
+                        },
+                    )
+            if attempt < MAX_ATTEMPTS:
+                await asyncio.sleep(RETRY_DELAY_SECONDS)
+        assert last_error is not None
+        raise last_error
 
     job_id = await submit_job(JOB_NAME, _runner)
     run.job_id = job_id
@@ -115,19 +145,50 @@ async def submit_assessment(
     return AssessmentSubmitResponse(run_id=run_id, job_id=job_id, reused=False)
 
 
+async def _clear_partial_output(db: AsyncSession, run_id: uuid.UUID) -> None:
+    """重试前清掉本运行已写入的投料/三废/结论，避免重复。"""
+    from sqlalchemy import delete
+
+    from app.modules.research.safety_assessment.models import (
+        SaAssessmentFinding,
+        SaFeedingRisk,
+        SaWasteStream,
+    )
+
+    for model in (SaFeedingRisk, SaWasteStream, SaAssessmentFinding):
+        await db.execute(delete(model).where(model.run_id == run_id))
+    await db.commit()
+    logger.info(
+        "assessment partial output cleared before retry",
+        extra={"biz_module": "research", "run_id": str(run_id)},
+    )
+
+
 async def _advance(db: AsyncSession, run: SaAssessmentRun, stage: str) -> None:
     run.stage = stage
     await db.commit()
 
 
-async def execute_run(db: AsyncSession, run_id: uuid.UUID, job_id: uuid.UUID) -> None:
-    """在独立会话里跑完整流程；每阶段提交一次，供前端轮询看到阶段文案。"""
+async def execute_run(
+    db: AsyncSession, run_id: uuid.UUID, job_id: uuid.UUID, attempt: int = 1
+) -> None:
+    """在独立会话里跑完整流程；每阶段提交一次，供前端轮询看到阶段文案。
+
+    attempt 由外层重试循环传入：重试前把上一轮可能写了一半的子表清掉，
+    否则投料/三废/结论会重复入库。
+    """
     run = await repo.get_run(db, run_id)
     if run is None:
         logger.warning("assessment run vanished", extra={"run_id": str(run_id)})
         return
     run.job_id = job_id
+    run.attempt = attempt
+    run.status = RUN_STATUS_RUNNING
+    run.error = None
     await db.commit()
+
+    if attempt > 1:
+        await _clear_partial_output(db, run.id)
 
     try:
         await _execute_stages(db, run)
@@ -370,3 +431,52 @@ async def get_job_status(db: AsyncSession, run_id: uuid.UUID) -> AssessmentJobSt
         error=error,
         finished=run.status != RUN_STATUS_RUNNING,
     )
+
+
+async def submit_project_assessments(
+    db: AsyncSession, project_id: uuid.UUID, user_id: uuid.UUID | None
+) -> list[dict[str, Any]]:
+    """对一个项目下的所有反应批量发起评估。
+
+    逐步骤提交（每一步仍是独立的 run 与 job），返回每步的 run_id/job_id，
+    前端据此轮询总进度；已是 running 的步骤会复用，不重复排队。
+    """
+    reactions = sorted(list(await repo.list_reactions(db, project_id)), key=lambda row: row.step_no)
+    results: list[dict[str, Any]] = []
+    for reaction in reactions:
+        try:
+            submitted = await submit_assessment(db, reaction.id, user_id)
+        except Exception as exc:  # noqa: BLE001 - 单步失败不影响其他步骤排队
+            logger.warning(
+                "batch assess skip reaction",
+                extra={
+                    "biz_module": "research",
+                    "project_id": str(project_id),
+                    "reaction_id": str(reaction.id),
+                    "reason": str(exc)[:200],
+                },
+            )
+            results.append(
+                {
+                    "reaction_id": str(reaction.id),
+                    "step_no": reaction.step_no,
+                    "step_name": reaction.step_name,
+                    "run_id": None,
+                    "job_id": None,
+                    "reused": False,
+                    "error": str(exc)[:200],
+                }
+            )
+            continue
+        results.append(
+            {
+                "reaction_id": str(reaction.id),
+                "step_no": reaction.step_no,
+                "step_name": reaction.step_name,
+                "run_id": str(submitted.run_id),
+                "job_id": str(submitted.job_id) if submitted.job_id else None,
+                "reused": submitted.reused,
+                "error": None,
+            }
+        )
+    return results

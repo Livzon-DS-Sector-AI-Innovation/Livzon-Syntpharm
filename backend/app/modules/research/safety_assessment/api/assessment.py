@@ -82,4 +82,22 @@ async def get_run_api(
     return schemas.SaAssessmentRunApiResponse(data=await assessment_service.get_run_detail(db, run_id))
 
 
+
+
+@router.post(
+    "/projects/{project_id}/assess-batch",
+    response_model=schemas.SaBatchAssessApiResponse,
+    summary="项目级批量评估（逐步骤提交，运行中的复用）",
+)
+async def submit_project_assessments_api(
+    project_id: uuid.UUID,
+    current_user: RequiredUser,
+    ctx: PermissionContext = Depends(require_permission(_PERM_ASSESS)),
+    db: AsyncSession = Depends(get_db),
+) -> schemas.SaBatchAssessApiResponse:
+    rows = await assessment_service.submit_project_assessments(db, project_id, current_user.id)
+    await db.commit()
+    return schemas.SaBatchAssessApiResponse(data=[schemas.BatchAssessItem(**row) for row in rows])
+
+
 __all__ = ["router"]

@@ -215,6 +215,7 @@ class SaAssessmentRun(BaseModel):
     )
     status: Mapped[str] = mapped_column(String(20), default="running", comment="running/succeeded/failed")
     stage: Mapped[str | None] = mapped_column(String(50), nullable=True, comment="当前阶段文案")
+    attempt: Mapped[int] = mapped_column(Integer, default=0, comment="已尝试次数（自动重试用）")
     grade: Mapped[str | None] = mapped_column(String(10), nullable=True, comment="本次评级")
     snapshot: Mapped[dict[str, Any] | None] = mapped_column(JSON, nullable=True, comment="评估结果快照")
     error: Mapped[str | None] = mapped_column(Text, nullable=True, comment="失败原因")

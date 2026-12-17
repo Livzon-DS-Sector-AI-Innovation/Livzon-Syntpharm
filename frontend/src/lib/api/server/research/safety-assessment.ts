@@ -25,6 +25,7 @@ import type {
   SaThermalParams,
   SaThermalStudyRead,
   SaUploadResult,
+  SaBatchAssessItem,
 } from '@/types/research/safety-assessment'
 
 /**
@@ -419,4 +420,9 @@ export async function applySaMaterialQuantities(
 /** 疑似重复物料（只提示，不自动合并） */
 export async function fetchSaMaterialDuplicates(reactionId: string): Promise<SaDuplicateGroup[]> {
   return apiFetchData<SaDuplicateGroup[]>(saUrl(`/reactions/${reactionId}/materials/duplicates`))
+}
+
+/** 项目级批量评估：逐步骤提交，运行中的复用 */
+export async function submitSaProjectBatchAssess(projectId: string): Promise<SaBatchAssessItem[]> {
+  return apiFetchData<SaBatchAssessItem[]>(saUrl(`/projects/${projectId}/assess-batch`), { method: 'POST' })
 }

@@ -30,10 +30,12 @@ import {
   EditOutlined,
   FileWordOutlined,
   HistoryOutlined,
+  PlayCircleOutlined,
   PlusOutlined,
   ReloadOutlined,
 } from '@ant-design/icons'
 
+import { BatchAssessModal } from './BatchAssessModal'
 import { ReportHistoryDrawer } from './ReportHistoryDrawer'
 import {
   createReactionAction,
@@ -81,6 +83,7 @@ interface ReactionFormValues {
 export function ProjectReactionsPanel({ project, reactions, canCreate, canDelete }: ProjectReactionsPanelProps) {
   const [exporting, setExporting] = useState(false)
   const [historyOpen, setHistoryOpen] = useState(false)
+  const [batchOpen, setBatchOpen] = useState(false)
 
   /** 导出项目报告：后端生成 docx，浏览器经附件代理下载 */
   async function handleExportProject(layout: 'template' | 'summary' = 'template') {
@@ -286,6 +289,11 @@ export function ProjectReactionsPanel({ project, reactions, canCreate, canDelete
           <Link href="/research/safety-assessment">
             <Button icon={<ReloadOutlined />}>返回总览</Button>
           </Link>
+          {canCreate ? (
+            <Button icon={<PlayCircleOutlined />} onClick={() => setBatchOpen(true)}>
+              批量评估
+            </Button>
+          ) : null}
           <Space.Compact>
             <Button
               icon={<FileWordOutlined />}
@@ -481,6 +489,13 @@ export function ProjectReactionsPanel({ project, reactions, canCreate, canDelete
           </Form.Item>
         </Form>
       </Modal>
+      <BatchAssessModal
+        open={batchOpen}
+        onClose={() => setBatchOpen(false)}
+        projectId={project.id}
+        onFinished={() => router.refresh()}
+      />
+
       <ReportHistoryDrawer
         open={historyOpen}
         onClose={() => setHistoryOpen(false)}

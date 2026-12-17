@@ -1010,3 +1010,19 @@ class SaDuplicateListApiResponse(BaseModel):
     code: int = 200
     message: str = "success"
     data: list[DuplicateGroupRead]
+
+# ------------------------------------------------------------ 批量评估
+class BatchAssessItem(BaseModel):
+    reaction_id: str
+    step_no: int
+    step_name: str
+    run_id: str | None = None
+    job_id: str | None = None
+    reused: bool = False
+    error: str | None = None
+
+
+class SaBatchAssessApiResponse(BaseModel):
+    code: int = 200
+    message: str = "success"
+    data: list[BatchAssessItem]

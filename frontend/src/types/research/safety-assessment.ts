@@ -720,3 +720,14 @@ export interface SaDuplicateGroup {
     equivalents: number | null
   }[]
 }
+
+/** 批量评估里的一步 */
+export interface SaBatchAssessItem {
+  reaction_id: string
+  step_no: number
+  step_name: string
+  run_id: string | null
+  job_id: string | null
+  reused: boolean
+  error: string | null
+}
