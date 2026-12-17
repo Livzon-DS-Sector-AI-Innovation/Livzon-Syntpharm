@@ -426,3 +426,21 @@ export async function fetchSaMaterialDuplicates(reactionId: string): Promise<SaD
 export async function submitSaProjectBatchAssess(projectId: string): Promise<SaBatchAssessItem[]> {
   return apiFetchData<SaBatchAssessItem[]>(saUrl(`/projects/${projectId}/assess-batch`), { method: 'POST' })
 }
+
+/** 批量清理历史导出记录（默认只软删记录） */
+export async function cleanupSaReportExports(payload: {
+  project_id?: string
+  reaction_id?: string
+  keep_latest?: number
+  before_days?: number
+  remove_files?: boolean
+}): Promise<{ deleted: number; kept: number; files_removed: number }> {
+  return apiFetchData<{ deleted: number; kept: number; files_removed: number }>(
+    saUrl('/reports/exports/cleanup'),
+    {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(payload),
+    },
+  )
+}

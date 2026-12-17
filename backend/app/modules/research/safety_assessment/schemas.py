@@ -1026,3 +1026,27 @@ class SaBatchAssessApiResponse(BaseModel):
     code: int = 200
     message: str = "success"
     data: list[BatchAssessItem]
+
+class ReportExportCleanupRequest(BaseModel):
+    """批量清理导出记录的请求。"""
+
+    project_id: uuid.UUID | None = None
+    reaction_id: uuid.UUID | None = None
+    #: 只保留最近 N 条（与 before_days 二选一，前者优先）
+    keep_latest: int = Field(default=20, ge=0, le=500)
+    #: 删除 N 天前的记录；给定时忽略 keep_latest
+    before_days: int | None = Field(default=None, ge=1, le=3650)
+    #: 同时删除对象存储里的文件（默认只软删记录）
+    remove_files: bool = False
+
+
+class ReportExportCleanupResult(BaseModel):
+    deleted: int = 0
+    kept: int = 0
+    files_removed: int = 0
+
+
+class SaReportExportCleanupApiResponse(BaseModel):
+    code: int = 200
+    message: str = "success"
+    data: ReportExportCleanupResult

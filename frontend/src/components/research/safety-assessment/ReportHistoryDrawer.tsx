@@ -9,9 +9,24 @@
  */
 
 import { useEffect, useState } from 'react'
-import { App, Button, Drawer, Empty, Popconfirm, Space, Spin, Table, Tag, Typography } from 'antd'
-import { DeleteOutlined, DownloadOutlined, ReloadOutlined } from '@ant-design/icons'
-import { deleteReportExportAction } from '@/actions/research/safety-assessment'
+import {
+  App,
+  Button,
+  Checkbox,
+  Drawer,
+  Empty,
+  InputNumber,
+  Modal,
+  Popconfirm,
+  Radio,
+  Space,
+  Spin,
+  Table,
+  Tag,
+  Typography,
+} from 'antd'
+import { ClearOutlined, DeleteOutlined, DownloadOutlined, ReloadOutlined } from '@ant-design/icons'
+import { cleanupReportExportsAction, deleteReportExportAction } from '@/actions/research/safety-assessment'
 import { fetchReportExports } from '@/lib/api/client/research/safety-assessment'
 import type { SaReportExportItem } from '@/types/research/safety-assessment'
 
@@ -40,6 +55,13 @@ export function ReportHistoryDrawer({
   const [total, setTotal] = useState(0)
   const [page, setPage] = useState(1)
   const [loading, setLoading] = useState(false)
+  // 批量清理：按「保留最近 N 条」或「删除 N 天前」两种口径
+  const [cleanOpen, setCleanOpen] = useState(false)
+  const [cleanMode, setCleanMode] = useState<'keep' | 'days'>('keep')
+  const [keepLatest, setKeepLatest] = useState(20)
+  const [beforeDays, setBeforeDays] = useState(30)
+  const [removeFiles, setRemoveFiles] = useState(false)
+  const [cleaning, setCleaning] = useState(false)
 
   async function load(nextPage = page) {
     setLoading(true)
@@ -74,6 +96,28 @@ export function ReportHistoryDrawer({
     }
     message.success(result.message ?? '已删除')
     void load(page)
+  }
+
+  async function cleanup() {
+    setCleaning(true)
+    try {
+      const result = await cleanupReportExportsAction({
+        project_id: scope === 'project' ? targetId : undefined,
+        reaction_id: scope === 'reaction' ? targetId : undefined,
+        keep_latest: cleanMode === 'keep' ? keepLatest : undefined,
+        before_days: cleanMode === 'days' ? beforeDays : undefined,
+        remove_files: removeFiles,
+      })
+      if (!result.ok) {
+        message.error(result.message)
+        return
+      }
+      message.success(result.message)
+      setCleanOpen(false)
+      void load(1)
+    } finally {
+      setCleaning(false)
+    }
   }
 
   function download(row: SaReportExportItem) {
@@ -139,9 +183,16 @@ export function ReportHistoryDrawer({
       onClose={onClose}
       title={title ?? (scope === 'project' ? '历史项目报告' : '历史导出报告')}
       extra={
-        <Button size="small" icon={<ReloadOutlined />} loading={loading} onClick={() => void load(page)}>
-          刷新
-        </Button>
+        <Space size={8}>
+          <Button size="small" icon={<ReloadOutlined />} loading={loading} onClick={() => void load(page)}>
+            刷新
+          </Button>
+          {canDelete ? (
+            <Button size="small" icon={<ClearOutlined />} onClick={() => setCleanOpen(true)}>
+              清理
+            </Button>
+          ) : null}
+        </Space>
       }
     >
       <Spin spinning={loading}>
@@ -167,6 +218,48 @@ export function ReportHistoryDrawer({
           }}
         />
       </Spin>
+
+      <Modal
+        title="清理历史导出记录"
+        open={cleanOpen}
+        onCancel={() => setCleanOpen(false)}
+        onOk={() => void cleanup()}
+        okText="开始清理"
+        cancelText="取消"
+        okButtonProps={{ danger: true }}
+        confirmLoading={cleaning}
+        destroyOnHidden
+      >
+        <Space orientation="vertical" size={12} style={{ width: '100%' }}>
+          <Radio.Group
+            value={cleanMode}
+            onChange={(event) => setCleanMode(event.target.value as 'keep' | 'days')}
+            options={[
+              { value: 'keep', label: '只保留最近若干条' },
+              { value: 'days', label: '删除若干天前的记录' },
+            ]}
+          />
+          {cleanMode === 'keep' ? (
+            <Space>
+              <span>保留最近</span>
+              <InputNumber min={0} max={500} value={keepLatest} onChange={(value) => setKeepLatest(value ?? 0)} />
+              <span>条（含本次范围：{scope === 'project' ? '本项目' : '本反应'}）</span>
+            </Space>
+          ) : (
+            <Space>
+              <span>删除</span>
+              <InputNumber min={1} max={3650} value={beforeDays} onChange={(value) => setBeforeDays(value ?? 30)} />
+              <span>天前的记录</span>
+            </Space>
+          )}
+          <Checkbox checked={removeFiles} onChange={(event) => setRemoveFiles(event.target.checked)}>
+            同时删除服务器上的文件（勾选后不可从界面恢复，仅建议清理无用测试文件）
+          </Checkbox>
+          <Typography.Text type="secondary">
+            默认只删除记录，文件保留；记录删除后可在数据库里恢复（is_deleted 置回 false）。
+          </Typography.Text>
+        </Space>
+      </Modal>
     </Drawer>
   )
 }

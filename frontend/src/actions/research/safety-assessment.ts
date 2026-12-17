@@ -12,6 +12,7 @@ import {
   draftSaReportProse,
   importSaRegulatoryList,
   deleteSaRegulatoryList,
+  cleanupSaReportExports,
   deleteSaReportExport,
   toggleSaRegulatoryList,
   updateSaProjectInfo,
@@ -567,5 +568,22 @@ export async function runProjectBatchAssessAction(
     return { ok: true, items }
   } catch (error) {
     return { ok: false, message: toMessage(error, '批量评估提交失败') }
+  }
+}
+
+/** 批量清理历史导出记录 */
+export async function cleanupReportExportsAction(payload: {
+  project_id?: string
+  reaction_id?: string
+  keep_latest?: number
+  before_days?: number
+  remove_files?: boolean
+}): Promise<{ ok: true; message: string } | { ok: false; message: string }> {
+  try {
+    const result = await cleanupSaReportExports(payload)
+    const suffix = result.files_removed ? `，同时删除 ${result.files_removed} 个文件` : ''
+    return { ok: true, message: `已清理 ${result.deleted} 条记录，保留 ${result.kept} 条${suffix}` }
+  } catch (error) {
+    return { ok: false, message: toMessage(error, '清理失败') }
   }
 }

@@ -20,7 +20,7 @@ import re
 import uuid
 from collections.abc import Iterable, Mapping
 from dataclasses import dataclass
-from datetime import date, datetime
+from datetime import UTC, date, datetime, timedelta
 from typing import Any
 
 from docx import Document
@@ -1239,3 +1239,64 @@ async def export_report(db: AsyncSession, reaction_id: uuid.UUID, user_id: uuid.
         },
     )
     return ReportExportResponse(object_key=object_key, file_name=file_name, file_size=len(content))
+
+
+async def cleanup_report_exports(
+    db: AsyncSession,
+    *,
+    project_id: uuid.UUID | None = None,
+    reaction_id: uuid.UUID | None = None,
+    keep_latest: int = 20,
+    before_days: int | None = None,
+    remove_files: bool = False,
+    user_id: uuid.UUID | None = None,
+) -> dict[str, Any]:
+    """批量清理导出记录。
+
+    两种口径二选一：
+    - ``keep_latest``：只保留最近 N 条（按项目/反应过滤后），其余软删；
+    - ``before_days``：删除 N 天前的全部记录（给定时忽略 keep_latest）。
+    默认只软删记录、不动对象存储里的文件（误删可恢复）；``remove_files=True`` 才真删文件。
+    """
+    rows = list(
+        await repo.list_report_exports_for_cleanup(
+            db, project_id=project_id, reaction_id=reaction_id
+        )
+    )
+    if before_days is not None:
+        cutoff = datetime.now(UTC) - timedelta(days=before_days)
+        targets = [row for row in rows if row.created_at and row.created_at < cutoff]
+    else:
+        targets = rows[max(keep_latest, 0) :]
+
+    files_removed = 0
+    for row in targets:
+        row.is_deleted = True
+        row.updated_by = user_id
+        if remove_files and row.object_key:
+            try:
+                from app.core import storage
+
+                storage.delete_object("research", row.object_key)
+                files_removed += 1
+            except Exception as error:  # noqa: BLE001 - 文件删不掉不该阻断清理
+                logger.warning(
+                    "report export file removal failed",
+                    extra={"biz_module": "research", "object_key": row.object_key, "reason": str(error)[:150]},
+                )
+    if targets:
+        await db.flush()
+    logger.info(
+        "report exports cleaned",
+        extra={
+            "biz_module": "research",
+            "deleted": len(targets),
+            "kept": len(rows) - len(targets),
+            "files_removed": files_removed,
+        },
+    )
+    return {
+        "deleted": len(targets),
+        "kept": len(rows) - len(targets),
+        "files_removed": files_removed,
+    }

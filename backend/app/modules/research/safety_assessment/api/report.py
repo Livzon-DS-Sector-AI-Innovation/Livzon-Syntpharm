@@ -142,6 +142,33 @@ async def list_report_exports_api(
     )
 
 
+@router.post(
+    "/reports/exports/cleanup",
+    response_model=schemas.SaReportExportCleanupApiResponse,
+    summary="批量清理历史导出记录（默认只软删记录，文件保留）",
+)
+async def cleanup_report_exports_api(
+    payload: schemas.ReportExportCleanupRequest,
+    current_user: RequiredUser,
+    ctx: PermissionContext = Depends(require_permission(_PERM_UPDATE)),
+    db: AsyncSession = Depends(get_db),
+) -> schemas.SaReportExportCleanupApiResponse:
+    result = await report_service.cleanup_report_exports(
+        db,
+        project_id=payload.project_id,
+        reaction_id=payload.reaction_id,
+        keep_latest=payload.keep_latest,
+        before_days=payload.before_days,
+        remove_files=payload.remove_files,
+        user_id=current_user.id,
+    )
+    await db.commit()
+    return schemas.SaReportExportCleanupApiResponse(
+        data=schemas.ReportExportCleanupResult(**result),
+        message=f"已清理 {result['deleted']} 条记录，保留 {result['kept']} 条",
+    )
+
+
 @router.delete(
     "/reports/exports/{export_id}",
     summary="删除一条导出记录（软删，文件保留）",

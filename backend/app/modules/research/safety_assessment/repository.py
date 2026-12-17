@@ -466,3 +466,22 @@ async def get_report_export(db: AsyncSession, export_id: uuid.UUID) -> Any:
     return (
         await db.execute(select(SaReportExport).where(SaReportExport.id == export_id, _alive(SaReportExport)))
     ).scalar_one_or_none()
+
+
+async def list_report_exports_for_cleanup(
+    db: AsyncSession,
+    *,
+    project_id: uuid.UUID | None = None,
+    reaction_id: uuid.UUID | None = None,
+) -> Sequence[Any]:
+    """列出全部未删除的导出记录（新的在前），供批量清理判断保留哪些。"""
+    from app.modules.research.safety_assessment.models import SaReportExport
+
+    stmt = select(SaReportExport).where(_alive(SaReportExport))
+    if reaction_id is not None:
+        stmt = stmt.where(SaReportExport.reaction_id == reaction_id)
+    elif project_id is not None:
+        stmt = stmt.where(SaReportExport.project_id == project_id)
+    return (
+        await db.execute(stmt.order_by(SaReportExport.created_at.desc()))
+    ).scalars().all()
