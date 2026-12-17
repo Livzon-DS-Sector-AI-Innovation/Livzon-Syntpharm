@@ -1,14 +1,13 @@
 'use client'
 
-/** 占产事件弹窗（4 类事件，支持长周期跨月；区间内不得有批数由后端拦截）。 */
+/** 占产事件弹窗（事件名为自由文本，支持长周期跨月；区间内不得有批数由后端拦截）。 */
 
 import { useEffect, useState } from 'react'
-import { Button, DatePicker, Form, Input, Modal, Select } from 'antd'
+import { Button, DatePicker, Form, Input, Modal } from 'antd'
 import dayjs from 'dayjs'
 import type { components } from '@/types/generated/schema'
 import { useAppError } from '@/components/common/AppErrorProvider'
 import { formatError } from '@/lib/errors'
-import { PLAN_EVENT_TYPE, statusFilterOptions } from '@/lib/production/status-map'
 import { createPlanEvent, deletePlanEvent, updatePlanEvent } from '@/actions/production'
 
 type PlanSchemas = components['schemas']
@@ -40,7 +39,7 @@ export function PlanEventModal({ open, lineId, lineLabel, event, editable, onCan
         note: event.note ?? '',
       })
     } else {
-      form.setFieldsValue({ event_type: 'cleaning' })
+      form.setFieldsValue({ event_type: '' })
     }
   }, [open, event, form])
 
@@ -125,8 +124,15 @@ export function PlanEventModal({ open, lineId, lineLabel, event, editable, onCan
       )}
     >
       <Form form={form} layout="vertical" disabled={!editable}>
-        <Form.Item name="event_type" label="事件类型" rules={[{ required: true, message: '请选择事件类型' }]}>
-          <Select options={statusFilterOptions(PLAN_EVENT_TYPE)} />
+        <Form.Item
+          name="event_type"
+          label="占产事件"
+          rules={[
+            { required: true, whitespace: true, message: '请输入占产事件' },
+            { max: 32, message: '最多 32 个字符' },
+          ]}
+        >
+          <Input maxLength={32} placeholder="请输入占产事件，如：清场换批、设备检修" />
         </Form.Item>
         <div className="grid grid-cols-2 gap-4">
           <Form.Item name="start_date" label="开始日期" rules={[{ required: true, message: '请选择开始日期' }]}>

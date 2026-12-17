@@ -222,6 +222,29 @@ async def test_long_period_validation_occupies_line(auth_client: AsyncClient) ->
     assert row["total_batches"] == 1
 
 
+async def test_event_type_free_text(auth_client: AsyncClient) -> None:
+    plan, workshop, step, batch_size = await _basic_plan(auth_client)
+    line = await _add_line(auth_client, plan["id"], workshop["id"], step["id"], batch_size["id"])
+
+    blank = await auth_client.post(
+        f"{PREFIX}/lines/{line['id']}/events",
+        json={"event_type": "   ", "start_date": "2026-12-01", "end_date": "2026-12-02"},
+    )
+    assert blank.status_code == 422
+
+    created = await auth_client.post(
+        f"{PREFIX}/lines/{line['id']}/events",
+        json={"event_type": " 设备检修 ", "start_date": "2026-12-01", "end_date": "2026-12-02"},
+    )
+    assert created.status_code == 200, created.text
+    event = created.json()["data"]
+    assert event["event_type"] == "设备检修"
+
+    updated = await auth_client.put(f"{PREFIX}/plan-events/{event['id']}", json={"event_type": "验证与确认"})
+    assert updated.status_code == 200, updated.text
+    assert updated.json()["data"]["event_type"] == "验证与确认"
+
+
 # ── TC-PP-04 日批上限后台校验 ────────────────────────────────────────────
 
 

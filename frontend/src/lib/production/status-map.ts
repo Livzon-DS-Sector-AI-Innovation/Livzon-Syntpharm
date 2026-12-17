@@ -211,8 +211,9 @@ export const STOCK_SNAPSHOT_SOURCE = defineStatusMap({
 export function productionStatusMeta<T extends string>(
   map: StatusMap<T>,
   value: string | null | undefined,
+  fallback?: StatusMeta,
 ): StatusMeta {
-  return resolveStatusMeta(map, (value ?? undefined) as T | undefined)
+  return resolveStatusMeta(map, (value ?? undefined) as T | undefined, fallback)
 }
 
 /** 状态字典 → 筛选下拉选项（保持字典定义顺序）。 */

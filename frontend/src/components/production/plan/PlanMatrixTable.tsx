@@ -4,8 +4,8 @@
  * 生产计划日期排表自定义宽表（DESIGN.md §13 登记例外）。
  *
  * - 行 = 车间分组下的「工序」，列 = 逐日；格内只显示/录入整数批数，产量与合计由服务端算。
- * - 「选择日历编辑批次」进入选择模式：每格显示圆形勾选，点击单格切换、拖动框选追加选中，工具条批量设置 / +1 / -1 / 清空。
- * - 双击或按 Enter 进入行内编辑；直接键入数字可覆盖录入；方向键移动、Tab 跳转。
+ * - 「选择日期编辑」进入选择模式：每格显示圆形勾选，点击单格切换、拖动框选追加选中，工具条批量设置批数 / +1 / -1 / 清空 / 批量填占产事件。
+ * - 双击日期格弹出编辑窗（可选填批数或填占产事件）；按 Enter 或直接键入数字进入行内改批数；方向键移动、Tab 跳转。
  * - Ctrl/Cmd+C / V 以 TSV 复制粘贴选择区；Ctrl/Cmd+Z / Shift+Z 撤销重做（由调用方注入）。
  * - 事件格只显示占产条纹，不允许填批数。
  * - 草稿批数即时参与行合计与产量计算，保存后以服务端结果为准。
@@ -21,7 +21,7 @@ import {
   type MouseEvent as ReactMouseEvent,
   type ReactNode,
 } from 'react'
-import { Button, InputNumber, Space } from 'antd'
+import { Button, Input, InputNumber, Space } from 'antd'
 import { CheckOutlined, DeleteOutlined, EditOutlined, PlusOutlined } from '@ant-design/icons'
 import { StatusBadge, FieldHint } from '@/components/ui'
 import { useAppError } from '@/components/common/AppErrorProvider'
@@ -49,6 +49,13 @@ const TOTAL_COL_WIDTH = 72
 const OUTPUT_COL_WIDTH = 104
 const LOCATE_FLASH_MS = 1800
 
+export interface PlanBulkEventPayload {
+  line: MatrixLine
+  startDate: string
+  endDate: string
+  eventType: string
+}
+
 export interface PlanMatrixTableProps {
   lines: MatrixLine[]
   days: string[]
@@ -64,6 +71,10 @@ export interface PlanMatrixTableProps {
   onLineDelete?: (line: MatrixLine) => void
   onEventCreate: (line: MatrixLine) => void
   onEventEdit: (line: MatrixLine, event: MatrixEvent) => void
+  /** 双击普通日期格弹出编辑窗（返回是否应退出选择模式前继续） */
+  onCellEdit: (line: MatrixLine, date: string, value: number | null) => void
+  /** 选择模式下批量创建占产事件，返回是否全部成功 */
+  onEventsCreate?: (events: PlanBulkEventPayload[]) => Promise<boolean>
 }
 
 export interface MatrixDraftTotals {
@@ -134,6 +145,8 @@ export function PlanMatrixTable({
   onLineDelete,
   onEventCreate,
   onEventEdit,
+  onCellEdit,
+  onEventsCreate,
 }: PlanMatrixTableProps) {
   const { message } = useAppError()
   const [selected, setSelected] = useState<Set<string>>(new Set())
@@ -141,6 +154,8 @@ export function PlanMatrixTable({
   const [editing, setEditing] = useState<FocusCell | null>(null)
   const [editValue, setEditValue] = useState<number | null>(null)
   const [bulkValue, setBulkValue] = useState<number | null>(null)
+  const [bulkEventText, setBulkEventText] = useState('')
+  const [bulkEventSaving, setBulkEventSaving] = useState(false)
   const [focus, setFocus] = useState<FocusCell | null>(null)
   const [locateFlash, setLocateFlash] = useState<FocusCell | null>(null)
   const dragCleanupRef = useRef<(() => void) | null>(null)
@@ -384,6 +399,62 @@ export function PlanMatrixTable({
     onDraftChange(next)
     message.success(describe(changed))
     onApplied?.(next)
+  }
+
+  /** 选择模式下批量创建占产事件：按行取所选日期最早~最晚成一个区间，跳过区间内已有批数或占产事件的行 */
+  const applyBulkEvents = async () => {
+    if (!editable || selectedCount === 0 || bulkEventSaving) return
+    if (!onEventsCreate) return
+    const eventType = bulkEventText.trim()
+    if (!eventType) {
+      message.warning('请输入占产事件')
+      return
+    }
+    const datesByLine = new Map<string, string[]>()
+    selectedKeys.forEach(({ lineId, date }) => {
+      const list = datesByLine.get(lineId) ?? []
+      list.push(date)
+      datesByLine.set(lineId, list)
+    })
+    const payloads: PlanBulkEventPayload[] = []
+    let skipped = 0
+    datesByLine.forEach((dates, lineId) => {
+      const line = lines.find((item) => item.line_id === lineId)
+      if (!line) return
+      const sorted = [...dates].sort()
+      const start = sorted[0]
+      const end = sorted[sorted.length - 1]
+      const startCol = dayIndex.get(start)
+      const endCol = dayIndex.get(end)
+      if (startCol === undefined || endCol === undefined) return
+      let conflict = false
+      for (let c = startCol; c <= endCol; c += 1) {
+        const targetDate = days[c]
+        if (eventOf(lineId, targetDate) || valueOf(lineId, targetDate) !== null) {
+          conflict = true
+          break
+        }
+      }
+      if (conflict) {
+        skipped += 1
+        return
+      }
+      payloads.push({ line, startDate: start, endDate: end, eventType })
+    })
+    if (payloads.length === 0) {
+      message.warning('所选日期区间内已有批数或占产事件，未创建事件')
+      return
+    }
+    setBulkEventSaving(true)
+    try {
+      const ok = await onEventsCreate(payloads)
+      if (!ok) return
+      if (skipped > 0) message.warning(`已跳过 ${skipped} 行（区间内已有批数或占产事件）`)
+      setBulkEventText('')
+      exitSelectionMode()
+    } finally {
+      setBulkEventSaving(false)
+    }
   }
 
   const startEditing = (cell: FocusCell, initial: number | null) => {
@@ -675,9 +746,23 @@ export function PlanMatrixTable({
                     应用
                   </Button>
                 </Space>
+                <Space size="small">
+                  <span className="text-[var(--text-secondary)]">批量填事件</span>
+                  <Input
+                    size="small"
+                    maxLength={32}
+                    placeholder="占产事件"
+                    style={{ width: 140 }}
+                    value={bulkEventText}
+                    onChange={(changeEvent) => setBulkEventText(changeEvent.target.value)}
+                  />
+                  <Button size="small" loading={bulkEventSaving} onClick={() => void applyBulkEvents()}>
+                    填充事件
+                  </Button>
+                </Space>
               </>
             ) : (
-              <span className="text-[var(--text-secondary)]">点击或拖动框选日期格以编辑批次</span>
+              <span className="text-[var(--text-secondary)]">点击或拖动框选日期格，可批量改批数或填占产事件</span>
             )}
             <Button type="link" size="small" className="ml-auto" onClick={exitSelectionMode}>
               退出选择
@@ -685,10 +770,10 @@ export function PlanMatrixTable({
           </>
         ) : (
           <>
-            <FieldHint>双击或按 Enter 编辑；支持复制粘贴与撤销，批量改批数请先选择日历</FieldHint>
+            <FieldHint>双击日期格编辑（可选填批数或填占产事件）；Enter 快捷改批数；批量编辑请先选择日期</FieldHint>
             {editable && (
               <Button size="small" className="ml-auto" onClick={enterSelectionMode}>
-                选择日历编辑批次
+                选择日期编辑
               </Button>
             )}
           </>
@@ -822,7 +907,10 @@ export function PlanMatrixTable({
                       const dirty = isCellDirty(line.line_id, day)
                       const selectedCell = selected.has(cellKey(line.line_id, day))
                       if (event) {
-                        const eventMeta = productionStatusMeta(PLAN_EVENT_TYPE, event.event_type)
+                        const eventMeta = productionStatusMeta(PLAN_EVENT_TYPE, event.event_type, {
+                          label: event.event_type,
+                          tone: 'warning',
+                        })
                         return (
                           <td
                             key={day}
@@ -861,7 +949,7 @@ export function PlanMatrixTable({
                           onMouseDown={(mouseEvent) => handleCellMouseDown(line.line_id, day, rowIndex, colIndex, mouseEvent)}
                           onDoubleClick={() => {
                             if (!editable || selectionMode) return
-                            startEditing({ lineId: line.line_id, date: day }, value)
+                            onCellEdit(line, day, value)
                           }}
                         >
                           {isEditing ? (

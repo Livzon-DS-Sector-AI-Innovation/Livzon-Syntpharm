@@ -372,7 +372,7 @@ class PlanService:
 
         event = PlanEvent(
             line_id=line_id,
-            event_type=str(payload.event_type),
+            event_type=payload.event_type,
             start_date=payload.start_date,
             end_date=payload.end_date,
             note=payload.note,
@@ -390,7 +390,7 @@ class PlanService:
 
         provided = payload.model_fields_set
         if "event_type" in provided and payload.event_type is not None:
-            event.event_type = str(payload.event_type)
+            event.event_type = payload.event_type
         if payload.start_date is not None:
             event.start_date = payload.start_date
         if payload.end_date is not None:

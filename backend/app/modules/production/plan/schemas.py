@@ -16,7 +16,6 @@ from pydantic import BaseModel, ConfigDict, Field, field_validator, model_valida
 from app.modules.production.models import PlanStatus
 from app.modules.production.plan.models import (
     OutsourceStatus,
-    PlanEventType,
     PlanNature,
     PlanPeriodType,
     ShortageReason,
@@ -213,10 +212,15 @@ class PlanActualsUpsert(BaseModel):
 
 
 class PlanEventCreate(BaseModel):
-    event_type: PlanEventType = Field(..., description="事件类型")
+    event_type: str = Field(..., min_length=1, max_length=32, description="占产事件（文本）")
     start_date: date = Field(..., description="开始日期")
     end_date: date = Field(..., description="结束日期（可跨月）")
     note: str | None = Field(default=None, description="备注")
+
+    @field_validator("event_type", mode="before")
+    @classmethod
+    def _strip_event_type(cls, value: Any) -> Any:
+        return value.strip() if isinstance(value, str) else value
 
     @field_validator("note", mode="before")
     @classmethod
@@ -231,10 +235,15 @@ class PlanEventCreate(BaseModel):
 
 
 class PlanEventUpdate(BaseModel):
-    event_type: PlanEventType | None = Field(default=None, description="事件类型")
+    event_type: str | None = Field(default=None, min_length=1, max_length=32, description="占产事件（文本）")
     start_date: date | None = Field(default=None, description="开始日期")
     end_date: date | None = Field(default=None, description="结束日期")
     note: str | None = Field(default=None, description="备注")
+
+    @field_validator("event_type", mode="before")
+    @classmethod
+    def _strip_event_type(cls, value: Any) -> Any:
+        return value.strip() if isinstance(value, str) else value
 
     @field_validator("note", mode="before")
     @classmethod

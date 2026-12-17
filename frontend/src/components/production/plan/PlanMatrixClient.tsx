@@ -4,7 +4,7 @@
  * 生产计划矩阵（A 方案：Excel 宽表）。
  *
  * - 行 = 车间 + 工序，列 = 逐日；格内只填整数批数，产量/合计/校验全部来自服务端。
- * - 拖动框选多格后批量改批数；双击/Enter 单格编辑；方向键移动、复制粘贴、撤销重做。
+ * - 拖动框选多格后批量改批数或批量填占产事件；双击日期格弹窗编辑（填批数/填事件）；方向键移动、复制粘贴、撤销重做。
  * - 未保存改动集中由草稿历史持有，离开页面、切换视图与流程推进前给出保护提醒。
  * - 已批准（is_locked）后任何改动都会生成变更单并留痕，审批通过后才写回。
  */
@@ -31,6 +31,7 @@ import { PERM } from '@/lib/permissions/codes'
 import { PLAN_STATUS, productionStatusMeta } from '@/lib/production/status-map'
 import { formatLineLabel, formatPeriodZh, formatYearMonth } from '@/lib/production/plan-format'
 import {
+  cellKey,
   createDraftHistory,
   locateTargetForIssue,
   parseCellKey,
@@ -52,6 +53,7 @@ import {
 import {
   approveProductionPlan,
   createPlanChange,
+  createPlanEvent,
   deletePlanLine,
   reviewProductionPlan,
   submitProductionPlan,
@@ -59,9 +61,10 @@ import {
   upsertPlanCells,
 } from '@/actions/production'
 import type { components } from '@/types/generated/schema'
-import { PlanMatrixTable, computeMatrixTotals } from './PlanMatrixTable'
+import { PlanMatrixTable, computeMatrixTotals, type PlanBulkEventPayload } from './PlanMatrixTable'
 import { PlanLineModal } from './PlanLineModal'
 import { PlanEventModal } from './PlanEventModal'
+import { PlanCellEditModal } from './PlanCellEditModal'
 import { PlanInfoPanel } from './PlanInfoPanel'
 import { PlanStatusFlow } from './PlanStatusFlow'
 import { PlanValidationPanel } from './PlanValidationPanel'
@@ -107,6 +110,13 @@ export function PlanMatrixClient({ planId }: { planId: string }) {
     lineLabel: string
     event: PlanSchemas['PlanEventResponse'] | null
   }>({ open: false, lineId: null, lineLabel: '', event: null })
+  const [cellModal, setCellModal] = useState<{
+    open: boolean
+    lineId: string | null
+    lineLabel: string
+    date: string | null
+    batchCount: number | null
+  }>({ open: false, lineId: null, lineLabel: '', date: null, batchCount: null })
   const [changeReasonOpen, setChangeReasonOpen] = useState(false)
   const [changesOpen, setChangesOpen] = useState(false)
 
@@ -340,6 +350,88 @@ export function PlanMatrixClient({ planId }: { planId: string }) {
     } finally {
       setSaving(false)
     }
+  }
+
+  const closeCellModal = () =>
+    setCellModal({ open: false, lineId: null, lineLabel: '', date: null, batchCount: null })
+
+  const handleCellBatchSave = async (lineId: string, date: string, value: number | null) => {
+    const key = cellKey(lineId, date)
+    if (changeMode) {
+      // 已锁定计划：改动只能走变更单，先写入草稿待提交
+      const next = { ...draft }
+      const line = (matrix?.lines ?? []).find((item) => item.line_id === lineId)
+      const baseline = line?.cells.find((cell) => cell.plan_date === date)?.batch_count ?? null
+      if (value === baseline) delete next[key]
+      else next[key] = value
+      handleDraftChange(next)
+      closeCellModal()
+      message.info('计划已锁定，改动已写入草稿，请点击「提交变更」')
+      return
+    }
+    setSaving(true)
+    try {
+      const response = await upsertPlanCells(lineId, { cells: [{ plan_date: date, batch_count: value }] })
+      if (response.code !== 200) {
+        message.error(response.message || '保存失败')
+        return
+      }
+      if (key in draft) {
+        const next = { ...draft }
+        delete next[key]
+        setHistory((prev) => pushDraftHistory(prev, next))
+      }
+      closeCellModal()
+      await refreshAll()
+      message.success('已保存')
+    } catch (error) {
+      message.error(formatError(error, '保存失败'))
+    } finally {
+      setSaving(false)
+    }
+  }
+
+  const handleCellEventSaved = async (lineId: string, startDate: string, endDate: string) => {
+    const nextDraft: DraftMap = {}
+    Object.entries(draft).forEach(([key, value]) => {
+      if (key.startsWith(`${lineId}|`)) {
+        const cellDate = key.slice(lineId.length + 1)
+        if (startDate <= cellDate && cellDate <= endDate) return
+      }
+      nextDraft[key] = value
+    })
+    if (Object.keys(nextDraft).length !== Object.keys(draft).length) {
+      setHistory((prev) => pushDraftHistory(prev, nextDraft))
+    }
+    closeCellModal()
+    await refreshAll()
+    message.success('已保存')
+  }
+
+  const handleBulkEventsCreate = async (items: PlanBulkEventPayload[]): Promise<boolean> => {
+    let created = 0
+    try {
+      for (const item of items) {
+        const response = await createPlanEvent(item.line.line_id, {
+          event_type: item.eventType,
+          start_date: item.startDate,
+          end_date: item.endDate,
+          note: null,
+        })
+        if (response.code !== 200) {
+          message.error(response.message || '创建占产事件失败')
+          break
+        }
+        created += 1
+      }
+    } catch (error) {
+      message.error(formatError(error, '创建占产事件失败'))
+    }
+    if (created > 0) {
+      await refreshAll()
+      message.success(`已创建 ${created} 个占产事件`)
+    }
+    return created === items.length
   }
 
   const handleDeleteLine = (line: MatrixLine) => {
@@ -706,6 +798,16 @@ export function PlanMatrixClient({ planId }: { planId: string }) {
               event,
             })
           }
+          onCellEdit={(line, date, value) =>
+            setCellModal({
+              open: true,
+              lineId: line.line_id,
+              lineLabel: `${line.workshop_name} · ${line.step_name}`,
+              date,
+              batchCount: value,
+            })
+          }
+          onEventsCreate={handleBulkEventsCreate}
         />
       )}
 
@@ -736,6 +838,21 @@ export function PlanMatrixClient({ planId }: { planId: string }) {
           message.success('已保存')
         }}
       />
+
+      {cellModal.open && cellModal.lineId && cellModal.date && (
+        <PlanCellEditModal
+          key={`${cellModal.lineId}|${cellModal.date}`}
+          open
+          lineId={cellModal.lineId}
+          lineLabel={cellModal.lineLabel}
+          date={cellModal.date}
+          batchCount={cellModal.batchCount}
+          editable={tableEditable}
+          onCancel={closeCellModal}
+          onSaveBatch={handleCellBatchSave}
+          onEventSaved={handleCellEventSaved}
+        />
+      )}
 
       <PlanChangeReasonModal
         open={changeReasonOpen}

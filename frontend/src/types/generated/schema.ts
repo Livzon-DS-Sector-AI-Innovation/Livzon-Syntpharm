@@ -51580,8 +51580,11 @@ export interface components {
         };
         /** PlanEventCreate */
         PlanEventCreate: {
-            /** @description 事件类型 */
-            event_type: components["schemas"]["PlanEventType"];
+            /**
+             * Event Type
+             * @description 占产事件（文本）
+             */
+            event_type: string;
             /**
              * Start Date
              * Format: date
@@ -51631,16 +51634,13 @@ export interface components {
             /** Note */
             note?: string | null;
         };
-        /**
-         * PlanEventType
-         * @description 占产事件类型（4 类，不多不少）。
-         * @enum {string}
-         */
-        PlanEventType: "cleaning" | "validation" | "maintenance" | "external";
         /** PlanEventUpdate */
         PlanEventUpdate: {
-            /** @description 事件类型 */
-            event_type?: components["schemas"]["PlanEventType"] | null;
+            /**
+             * Event Type
+             * @description 占产事件（文本）
+             */
+            event_type?: string | null;
             /**
              * Start Date
              * @description 开始日期

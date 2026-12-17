@@ -172764,8 +172764,11 @@
       "PlanEventCreate": {
         "properties": {
           "event_type": {
-            "$ref": "#/components/schemas/PlanEventType",
-            "description": "\u4e8b\u4ef6\u7c7b\u578b"
+            "type": "string",
+            "maxLength": 32,
+            "minLength": 1,
+            "title": "Event Type",
+            "description": "\u5360\u4ea7\u4e8b\u4ef6\uff08\u6587\u672c\uff09"
           },
           "start_date": {
             "type": "string",
@@ -172872,29 +172875,21 @@
         ],
         "title": "PlanEventResponse"
       },
-      "PlanEventType": {
-        "type": "string",
-        "enum": [
-          "cleaning",
-          "validation",
-          "maintenance",
-          "external"
-        ],
-        "title": "PlanEventType",
-        "description": "\u5360\u4ea7\u4e8b\u4ef6\u7c7b\u578b\uff084 \u7c7b\uff0c\u4e0d\u591a\u4e0d\u5c11\uff09\u3002"
-      },
       "PlanEventUpdate": {
         "properties": {
           "event_type": {
             "anyOf": [
               {
-                "$ref": "#/components/schemas/PlanEventType"
+                "type": "string",
+                "maxLength": 32,
+                "minLength": 1
               },
               {
                 "type": "null"
               }
             ],
-            "description": "\u4e8b\u4ef6\u7c7b\u578b"
+            "title": "Event Type",
+            "description": "\u5360\u4ea7\u4e8b\u4ef6\uff08\u6587\u672c\uff09"
           },
           "start_date": {
             "anyOf": [
