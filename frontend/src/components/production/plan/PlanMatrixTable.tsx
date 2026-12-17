@@ -4,8 +4,8 @@
  * 生产计划日期排表自定义宽表（DESIGN.md §13 登记例外）。
  *
  * - 行 = 车间分组下的「工序」，列 = 逐日；格内只显示/录入整数批数，产量与合计由服务端算。
- * - 拖动框选多个格子，或按住 Control/Command 点击逐格增减选择，在工具条上批量设置 / +1 / -1 / 清空。
- * - 双击或按 Enter 进入行内编辑；直接键入数字可覆盖录入；方向键移动、Shift+方向键扩展选择、Tab 跳转。
+ * - 「选择日历编辑批次」进入选择模式：每格显示圆形勾选，点击单格切换、拖动框选追加选中，工具条批量设置 / +1 / -1 / 清空。
+ * - 双击或按 Enter 进入行内编辑；直接键入数字可覆盖录入；方向键移动、Tab 跳转。
  * - Ctrl/Cmd+C / V 以 TSV 复制粘贴选择区；Ctrl/Cmd+Z / Shift+Z 撤销重做（由调用方注入）。
  * - 事件格只显示占产条纹，不允许填批数。
  * - 草稿批数即时参与行合计与产量计算，保存后以服务端结果为准。
@@ -22,7 +22,7 @@ import {
   type ReactNode,
 } from 'react'
 import { Button, InputNumber, Space } from 'antd'
-import { DeleteOutlined, EditOutlined, PlusOutlined } from '@ant-design/icons'
+import { CheckOutlined, DeleteOutlined, EditOutlined, PlusOutlined } from '@ant-design/icons'
 import { StatusBadge, FieldHint } from '@/components/ui'
 import { useAppError } from '@/components/common/AppErrorProvider'
 import type { components } from '@/types/generated/schema'
@@ -56,6 +56,7 @@ export interface PlanMatrixTableProps {
   /** 未保存的批数改动：key = `${lineId}|${date}`，value 为整数或 null（清空） */
   draft: DraftMap
   onDraftChange: (next: DraftMap) => void
+  onAutoSave?: (next: DraftMap) => void | Promise<void>
   onUndo?: () => void
   onRedo?: () => void
   locateTarget?: PlanLocateTarget | null
@@ -125,6 +126,7 @@ export function PlanMatrixTable({
   editable,
   draft,
   onDraftChange,
+  onAutoSave,
   onUndo,
   onRedo,
   locateTarget,
@@ -135,6 +137,7 @@ export function PlanMatrixTable({
 }: PlanMatrixTableProps) {
   const { message } = useAppError()
   const [selected, setSelected] = useState<Set<string>>(new Set())
+  const [selectionMode, setSelectionMode] = useState(false)
   const [editing, setEditing] = useState<FocusCell | null>(null)
   const [editValue, setEditValue] = useState<number | null>(null)
   const [bulkValue, setBulkValue] = useState<number | null>(null)
@@ -251,44 +254,56 @@ export function PlanMatrixTable({
     element?.scrollIntoView({ block: 'nearest', inline: 'nearest' })
   }, [focus])
 
-  const applyRange = (anchor: { r: number; c: number }, target: { r: number; c: number }) => {
-    const r1 = Math.min(anchor.r, target.r)
-    const r2 = Math.max(anchor.r, target.r)
-    const c1 = Math.min(anchor.c, target.c)
-    const c2 = Math.max(anchor.c, target.c)
-    const next = new Set<string>()
-    for (let r = r1; r <= r2; r += 1) {
-      for (let c = c1; c <= c2; c += 1) {
-        next.add(cellKey(lines[r].line_id, days[c]))
-      }
-    }
-    setSelected(next)
+  const enterSelectionMode = () => {
+    if (!editable) return
+    dragCleanupRef.current?.()
+    dragCleanupRef.current = null
+    setEditing(null)
+    setSelected(new Set())
+    setFocus(null)
+    setSelectionMode(true)
   }
 
-  const startSelect = (lineId: string, date: string, rowIndex: number, colIndex: number, event: ReactMouseEvent) => {
-    if (editing?.lineId === lineId && editing.date === date) return
+  const exitSelectionMode = () => {
+    dragCleanupRef.current?.()
+    dragCleanupRef.current = null
+    setSelectionMode(false)
+    setSelected(new Set())
+    setFocus(null)
+  }
+
+  /** 选择模式下：点击单格切换选中，拖动框选把范围内格子并入选中（保序累积） */
+  const startSelectionDrag = (
+    lineId: string,
+    date: string,
+    rowIndex: number,
+    colIndex: number,
+    event: ReactMouseEvent,
+  ) => {
+    if (event.button !== 0) return
+    event.preventDefault()
     containerRef.current?.focus({ preventScroll: true })
     dragCleanupRef.current?.()
     dragCleanupRef.current = null
 
-    // Ctrl / Command 点击：逐格切换选中状态，不触发拖选
-    if (event.ctrlKey || event.metaKey) {
-      const key = cellKey(lineId, date)
-      setSelected((prev) => {
-        const next = new Set(prev)
-        if (next.has(key)) next.delete(key)
-        else next.add(key)
-        return next
-      })
-      setFocus({ lineId, date })
-      anchorRef.current = { r: rowIndex, c: colIndex }
-      return
-    }
-
+    const key = cellKey(lineId, date)
+    const base = new Set(selected)
     const anchor = { r: rowIndex, c: colIndex }
-    anchorRef.current = anchor
-    setFocus({ lineId, date })
-    applyRange(anchor, anchor)
+    let moved = false
+
+    const applyRange = (target: { r: number; c: number }) => {
+      const r1 = Math.min(anchor.r, target.r)
+      const r2 = Math.max(anchor.r, target.r)
+      const c1 = Math.min(anchor.c, target.c)
+      const c2 = Math.max(anchor.c, target.c)
+      const next = new Set(base)
+      for (let r = r1; r <= r2; r += 1) {
+        for (let c = c1; c <= c2; c += 1) {
+          next.add(cellKey(lines[r].line_id, days[c]))
+        }
+      }
+      setSelected(next)
+    }
 
     const handleMove = (moveEvent: MouseEvent) => {
       const target = document.elementFromPoint(moveEvent.clientX, moveEvent.clientY)
@@ -297,16 +312,43 @@ export function PlanMatrixTable({
       const row = Number(cellElement.getAttribute('data-row'))
       const col = Number(cellElement.getAttribute('data-col'))
       if (Number.isNaN(row) || Number.isNaN(col)) return
-      applyRange(anchor, { r: row, c: col })
+      if (row !== anchor.r || col !== anchor.c) moved = true
+      if (moved) applyRange({ r: row, c: col })
     }
     const handleUp = () => {
       window.removeEventListener('mousemove', handleMove)
       window.removeEventListener('mouseup', handleUp)
       dragCleanupRef.current = null
+      if (!moved) {
+        const next = new Set(base)
+        if (next.has(key)) next.delete(key)
+        else next.add(key)
+        setSelected(next)
+      }
     }
     window.addEventListener('mousemove', handleMove)
     window.addEventListener('mouseup', handleUp)
     dragCleanupRef.current = handleUp
+  }
+
+  const handleCellMouseDown = (
+    lineId: string,
+    date: string,
+    rowIndex: number,
+    colIndex: number,
+    event: ReactMouseEvent,
+  ) => {
+    if (selectionMode) {
+      startSelectionDrag(lineId, date, rowIndex, colIndex, event)
+      return
+    }
+    if (editing?.lineId === lineId && editing.date === date) return
+    containerRef.current?.focus({ preventScroll: true })
+    dragCleanupRef.current?.()
+    dragCleanupRef.current = null
+    anchorRef.current = { r: rowIndex, c: colIndex }
+    setFocus({ lineId, date })
+    setSelected(new Set([cellKey(lineId, date)]))
   }
 
   const isCellDirty = (lineId: string, date: string) => cellKey(lineId, date) in draft
@@ -319,7 +361,11 @@ export function PlanMatrixTable({
     else next[key] = value
   }
 
-  const applyBatch = (mutate: (current: number | null) => number | null, describe: (count: number) => string) => {
+  const applyBatch = (
+    mutate: (current: number | null) => number | null,
+    describe: (count: number) => string,
+    onApplied?: (next: DraftMap) => void,
+  ) => {
     if (!editable || selectedCount === 0) return
     const next = { ...draft }
     let changed = 0
@@ -337,6 +383,7 @@ export function PlanMatrixTable({
     }
     onDraftChange(next)
     message.success(describe(changed))
+    onApplied?.(next)
   }
 
   const startEditing = (cell: FocusCell, initial: number | null) => {
@@ -372,7 +419,7 @@ export function PlanMatrixTable({
     message.success(`已清空 ${changed} 格`)
   }
 
-  const moveFocus = (deltaRow: number, deltaCol: number, extend: boolean) => {
+  const moveFocus = (deltaRow: number, deltaCol: number) => {
     if (lines.length === 0 || days.length === 0) return
     let currentRow = focus ? (lineIndex.get(focus.lineId) ?? 0) : 0
     let currentCol = focus ? (dayIndex.get(focus.date) ?? 0) : 0
@@ -384,13 +431,8 @@ export function PlanMatrixTable({
       currentCol = Math.max(0, Math.min(days.length - 1, currentCol + deltaCol))
     }
     const nextFocus = { lineId: lines[currentRow].line_id, date: days[currentCol] }
-    if (extend) {
-      const anchor = anchorRef.current ?? { r: currentRow, c: currentCol }
-      applyRange(anchor, { r: currentRow, c: currentCol })
-    } else {
-      anchorRef.current = { r: currentRow, c: currentCol }
-      setSelected(new Set([cellKey(nextFocus.lineId, nextFocus.date)]))
-    }
+    anchorRef.current = { r: currentRow, c: currentCol }
+    setSelected(new Set([cellKey(nextFocus.lineId, nextFocus.date)]))
     setFocus(nextFocus)
   }
 
@@ -402,6 +444,14 @@ export function PlanMatrixTable({
 
     const mod = event.ctrlKey || event.metaKey
     const key = event.key
+
+    if (selectionMode) {
+      if (key === 'Escape') {
+        event.preventDefault()
+        exitSelectionMode()
+      }
+      return
+    }
 
     if (mod && key.toLowerCase() === 'z') {
       event.preventDefault()
@@ -420,22 +470,22 @@ export function PlanMatrixTable({
 
     if (key === 'ArrowUp') {
       event.preventDefault()
-      moveFocus(-1, 0, event.shiftKey)
+      moveFocus(-1, 0)
       return
     }
     if (key === 'ArrowDown') {
       event.preventDefault()
-      moveFocus(1, 0, event.shiftKey)
+      moveFocus(1, 0)
       return
     }
     if (key === 'ArrowLeft') {
       event.preventDefault()
-      moveFocus(0, -1, event.shiftKey)
+      moveFocus(0, -1)
       return
     }
     if (key === 'ArrowRight') {
       event.preventDefault()
-      moveFocus(0, 1, event.shiftKey)
+      moveFocus(0, 1)
       return
     }
     if (key === 'Tab') {
@@ -443,7 +493,7 @@ export function PlanMatrixTable({
       const row = focus ? (lineIndex.get(focus.lineId) ?? 0) : 0
       const col = focus ? (dayIndex.get(focus.date) ?? 0) : 0
       if (!focus) {
-        moveFocus(0, 0, false)
+        moveFocus(0, 0)
         return
       }
       let nextCol = col + (event.shiftKey ? -1 : 1)
@@ -487,6 +537,7 @@ export function PlanMatrixTable({
   }
 
   const handleCopy = (event: ReactClipboardEvent<HTMLDivElement>) => {
+    if (selectionMode) return
     if (selected.size === 0) return
     if (window.getSelection()?.toString()) return
     const tsv = serializeSelectionTsv(lines, days, selected, (lineId, date) => valueOf(lineId, date))
@@ -496,7 +547,7 @@ export function PlanMatrixTable({
   }
 
   const handlePaste = (event: ReactClipboardEvent<HTMLDivElement>) => {
-    if (!editable) return
+    if (selectionMode || !editable) return
     const parsed = parseClipboardMatrix(event.clipboardData.getData('text/plain'))
     if (!parsed) return
     event.preventDefault()
@@ -547,8 +598,21 @@ export function PlanMatrixTable({
     if (isFocusCell(lineId, date)) {
       classes.push('ring-2', 'ring-inset', 'ring-[var(--brand-primary)]')
     }
+    if (selectionMode) classes.push('cursor-pointer')
     return classes.join(' ')
   }
+
+  const renderSelectionCheck = (selectedCell: boolean) => (
+    <span
+      className={`flex h-4 w-4 shrink-0 items-center justify-center rounded-full border text-[10px] leading-none ${
+        selectedCell
+          ? 'border-transparent bg-[var(--brand-primary)] text-[var(--brand-on-primary)]'
+          : 'border-[var(--border-default)] bg-[var(--bg-subtle)] text-[var(--text-tertiary)]'
+      }`}
+    >
+      <CheckOutlined />
+    </span>
+  )
 
   return (
     <div
@@ -560,57 +624,74 @@ export function PlanMatrixTable({
       onPaste={handlePaste}
     >
       <div className="flex min-h-10 shrink-0 flex-wrap items-center gap-2 rounded-[var(--radius-panel)] border border-[var(--color-hairline)] bg-[var(--bg-surface)] px-3 py-1.5">
-        {editable && selectedCount > 0 ? (
+        {selectionMode ? (
           <>
             <span className="font-medium">已选 {selectedCount} 格</span>
-            <Space size="small">
-              <Button size="small" onClick={() => applyBatch((v) => (v ?? 0) + 1, (n) => `已对 ${n} 格 +1`)}>
-                +1
-              </Button>
-              <Button
-                size="small"
-                onClick={() =>
-                  applyBatch((v) => ((v ?? 0) - 1 > 0 ? (v ?? 0) - 1 : null), (n) => `已对 ${n} 格 -1`)
-                }
-              >
-                -1
-              </Button>
-              <Button size="small" onClick={() => applyBatch(() => null, (n) => `已清空 ${n} 格`)}>
-                清空
-              </Button>
-            </Space>
-            <Space size="small">
-              <span className="text-[var(--text-secondary)]">设为</span>
-              <InputNumber
-                size="small"
-                min={0}
-                precision={0}
-                step={1}
-                placeholder="批数"
-                value={bulkValue}
-                onChange={(next) => setBulkValue(next === null ? null : Number(next))}
-              />
-              <Button
-                size="small"
-                type="primary"
-                onClick={() => {
-                  if (bulkValue === null || !Number.isInteger(bulkValue) || bulkValue < 0) return
-                  const target = bulkValue
-                  applyBatch(
-                    () => (target === 0 ? null : target),
-                    (n) => `已对 ${n} 格设为 ${target} 批`,
-                  )
-                }}
-              >
-                应用
-              </Button>
-            </Space>
-            <Button type="link" size="small" className="ml-auto" onClick={() => setSelected(new Set())}>
-              取消选择
+            {selectedCount > 0 ? (
+              <>
+                <Space size="small">
+                  <Button size="small" onClick={() => applyBatch((v) => (v ?? 0) + 1, (n) => `已对 ${n} 格 +1`)}>
+                    +1
+                  </Button>
+                  <Button
+                    size="small"
+                    onClick={() =>
+                      applyBatch((v) => ((v ?? 0) - 1 > 0 ? (v ?? 0) - 1 : null), (n) => `已对 ${n} 格 -1`)
+                    }
+                  >
+                    -1
+                  </Button>
+                  <Button size="small" onClick={() => applyBatch(() => null, (n) => `已清空 ${n} 格`)}>
+                    清空
+                  </Button>
+                </Space>
+                <Space size="small">
+                  <span className="text-[var(--text-secondary)]">设为</span>
+                  <InputNumber
+                    size="small"
+                    min={0}
+                    precision={0}
+                    step={1}
+                    placeholder="批数"
+                    value={bulkValue}
+                    onChange={(next) => setBulkValue(next === null ? null : Number(next))}
+                  />
+                  <Button
+                    size="small"
+                    type="primary"
+                    onClick={() => {
+                      if (bulkValue === null || !Number.isInteger(bulkValue) || bulkValue < 0) return
+                      const target = bulkValue
+                      applyBatch(
+                        () => (target === 0 ? null : target),
+                        (n) => `已对 ${n} 格设为 ${target} 批`,
+                        (next) => {
+                          exitSelectionMode()
+                          void onAutoSave?.(next)
+                        },
+                      )
+                    }}
+                  >
+                    应用
+                  </Button>
+                </Space>
+              </>
+            ) : (
+              <span className="text-[var(--text-secondary)]">点击或拖动框选日期格以编辑批次</span>
+            )}
+            <Button type="link" size="small" className="ml-auto" onClick={exitSelectionMode}>
+              退出选择
             </Button>
           </>
         ) : (
-          <FieldHint>拖动框选或 Ctrl 点选多格批量修改；双击或按 Enter 编辑，支持复制粘贴与撤销</FieldHint>
+          <>
+            <FieldHint>双击或按 Enter 编辑；支持复制粘贴与撤销，批量改批数请先选择日历</FieldHint>
+            {editable && (
+              <Button size="small" className="ml-auto" onClick={enterSelectionMode}>
+                选择日历编辑批次
+              </Button>
+            )}
+          </>
         )}
       </div>
 
@@ -750,17 +831,20 @@ export function PlanMatrixTable({
                             data-cell-key={cellKey(line.line_id, day)}
                             title={`${eventMeta.label}${event.note ? `：${event.note}` : ''}`}
                             className={cellClassName(line.line_id, day, selectedCell)}
-                            onMouseDown={(mouseEvent) => startSelect(line.line_id, day, rowIndex, colIndex, mouseEvent)}
-                            onDoubleClick={() => onEventEdit(line, event)}
+                            onMouseDown={(mouseEvent) => handleCellMouseDown(line.line_id, day, rowIndex, colIndex, mouseEvent)}
+                            onDoubleClick={() => {
+                              if (selectionMode) return
+                              onEventEdit(line, event)
+                            }}
                           >
                             <div
-                              className="flex h-9 items-center justify-center text-[length:var(--fs-caption)] text-[var(--sem-warning)]"
+                              className="flex h-9 items-center justify-center gap-1 text-[length:var(--fs-caption)] text-[var(--sem-warning)]"
                               style={{
                                 background:
                                   'repeating-linear-gradient(45deg, var(--sem-warning-bg), var(--sem-warning-bg) 4px, transparent 4px, transparent 8px)',
                               }}
                             >
-                              {eventMeta.label.slice(0, 2)}
+                              {selectionMode ? renderSelectionCheck(selectedCell) : eventMeta.label.slice(0, 2)}
                             </div>
                           </td>
                         )
@@ -774,9 +858,9 @@ export function PlanMatrixTable({
                           data-cell-key={cellKey(line.line_id, day)}
                           title={cell?.note ? `备注：${cell.note}` : undefined}
                           className={cellClassName(line.line_id, day, selectedCell)}
-                          onMouseDown={(mouseEvent) => startSelect(line.line_id, day, rowIndex, colIndex, mouseEvent)}
+                          onMouseDown={(mouseEvent) => handleCellMouseDown(line.line_id, day, rowIndex, colIndex, mouseEvent)}
                           onDoubleClick={() => {
-                            if (!editable) return
+                            if (!editable || selectionMode) return
                             startEditing({ lineId: line.line_id, date: day }, value)
                           }}
                         >
@@ -806,10 +890,19 @@ export function PlanMatrixTable({
                           ) : (
                             <div
                               className={`flex h-9 items-center justify-center ${
-                                dirty ? 'font-medium text-[var(--brand-primary)]' : ''
-                              }`}
+                                selectionMode ? 'flex-col gap-0.5 leading-none' : ''
+                              } ${dirty ? 'font-medium text-[var(--brand-primary)]' : ''}`}
                             >
-                              {value ?? ''}
+                              {selectionMode ? (
+                                <>
+                                  {renderSelectionCheck(selectedCell)}
+                                  {value !== null && (
+                                    <span className="text-[length:var(--fs-caption)] leading-none">{value}</span>
+                                  )}
+                                </>
+                              ) : (
+                                (value ?? '')
+                              )}
                             </div>
                           )}
                           {cell?.note && (

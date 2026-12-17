@@ -204,16 +204,16 @@ export function PlanMatrixClient({ planId }: { planId: string }) {
   }
 
   /** 按行提交草稿；失败时保留未提交部分的草稿，返回是否全部成功 */
-  const submitDraftCells = async (): Promise<boolean> => {
-    if (dirtyCount === 0) return true
+  const submitDraftCells = async (sourceDraft: DraftMap = draft): Promise<boolean> => {
+    if (Object.keys(sourceDraft).length === 0) return true
     const grouped: Record<string, { plan_date: string; batch_count: number | null }[]> = {}
-    Object.entries(draft).forEach(([key, value]) => {
+    Object.entries(sourceDraft).forEach(([key, value]) => {
       const parsed = parseCellKey(key)
       if (!parsed) return
       grouped[parsed.lineId] = grouped[parsed.lineId] ?? []
       grouped[parsed.lineId].push({ plan_date: parsed.date, batch_count: value })
     })
-    const remaining: DraftMap = { ...draft }
+    const remaining: DraftMap = { ...sourceDraft }
     for (const [lineId, cells] of Object.entries(grouped)) {
       const response = await upsertPlanCells(lineId, { cells })
       if (response.code !== 200) {
@@ -229,6 +229,20 @@ export function PlanMatrixClient({ planId }: { planId: string }) {
     setHistory(createDraftHistory())
     await refreshAll()
     return true
+  }
+
+  const handleAutoSave = async (next: DraftMap) => {
+    if (changeMode || saving) return
+    if (Object.keys(next).length === 0) return
+    setSaving(true)
+    try {
+      const ok = await submitDraftCells(next)
+      if (ok) message.success('已保存')
+    } catch (error) {
+      message.error(formatError(error, '保存失败'))
+    } finally {
+      setSaving(false)
+    }
   }
 
   const handleSave = async () => {
@@ -670,6 +684,7 @@ export function PlanMatrixClient({ planId }: { planId: string }) {
           editable={tableEditable}
           draft={draft}
           onDraftChange={handleDraftChange}
+          onAutoSave={handleAutoSave}
           onUndo={handleUndo}
           onRedo={handleRedo}
           locateTarget={locateTarget}
