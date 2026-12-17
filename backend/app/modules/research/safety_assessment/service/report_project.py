@@ -152,6 +152,15 @@ async def _collect(db: AsyncSession, project_id: uuid.UUID) -> dict[str, Any]:
             }
         )
 
+    # 法规命中汇总：把各步物料 CAS 一次性拿回来，按清单聚合（评审常问「这项目涉及哪些管制化学品」）
+    cas_list = []
+    for reaction in sorted(reactions, key=lambda r: r.step_no):
+        for material in await repo.list_materials(db, reaction.id):
+            cas = (material.cas_number or "").strip()
+            if cas:
+                cas_list.append((cas, material.name))
+    regulation = await _collect_regulations(db, cas_list)
+
     grades = [r["overall"] for r in rows if r["overall"] not in ("—", _label(GRADE_UNKNOWN))]
     order = {_label(key): value for key, value in GRADE_ORDER.items()}
     worst = max(grades, key=lambda g: order.get(g, 0)) if grades else _label(GRADE_UNKNOWN)
@@ -162,8 +171,52 @@ async def _collect(db: AsyncSession, project_id: uuid.UUID) -> dict[str, Any]:
         "appendix": appendix,
         "waste_appendix": waste_appendix[:APPENDIX_LIMIT],
         "feeding_appendix": feeding_appendix[:APPENDIX_LIMIT],
+        "regulation": regulation,
         "worst": worst,
     }
+
+
+async def _collect_regulations(
+    db: AsyncSession, cas_rows: list[tuple[str, str]]
+) -> dict[str, Any]:
+    """项目级法规命中：按清单聚合物质，并按物质列出去重后的清单名。"""
+    if not cas_rows:
+        return {"lists": [], "substances": [], "total_substances": 0}
+
+    name_by_cas: dict[str, str] = {}
+    for cas, name in cas_rows:
+        name_by_cas.setdefault(cas, name)
+
+    hits = list(await repo.list_hits_by_cas(db, sorted(name_by_cas)))
+    list_names = {item.id: item.name for item in await repo.list_regulatory_lists(db, only_active=True)}
+
+    by_list: dict[str, set[str]] = {}
+    by_cas: dict[str, set[str]] = {}
+    for hit in hits:
+        list_name = list_names.get(hit.list_id)
+        if not list_name:
+            continue
+        cas = (hit.cas_number or "").strip()
+        by_list.setdefault(list_name, set()).add(cas)
+        by_cas.setdefault(cas, set()).add(list_name)
+
+    lists = [
+        {
+            "name": name,
+            "count": len(cas_set),
+            "substances": "、".join(sorted(name_by_cas.get(cas, cas) for cas in cas_set)[:12]),
+        }
+        for name, cas_set in sorted(by_list.items(), key=lambda item: -len(item[1]))
+    ]
+    substances = [
+        {
+            "name": name_by_cas.get(cas, cas),
+            "cas_number": cas,
+            "lists": "、".join(sorted(names)),
+        }
+        for cas, names in sorted(by_cas.items(), key=lambda item: name_by_cas.get(item[0], item[0]))
+    ]
+    return {"lists": lists, "substances": substances, "total_substances": len(by_cas)}
 
 
 def _render(data: dict[str, Any]) -> bytes:
@@ -232,7 +285,41 @@ def _render(data: dict[str, Any]) -> bytes:
         cells[3].text = f"{row['waste']} 项"
         cells[4].text = "、".join(dict.fromkeys(types)) or "—"
 
-    doc.add_heading("四、结论", level=1)
+    doc.add_heading("四、法规识别汇总", level=1)
+    regulation = data.get("regulation") or {}
+    if regulation.get("total_substances"):
+        doc.add_paragraph(
+            f"全项目共涉及 {regulation['total_substances']} 种受管制化学品，"
+            f"命中 {len(regulation.get('lists') or [])} 份清单，明细如下。"
+        )
+        table_reg = doc.add_table(rows=1, cols=3)
+        table_reg.style = "Table Grid"
+        for index, header in enumerate(["清单名称", "涉及物质数", "涉及物质"]):
+            table_reg.cell(0, index).text = header
+        _apply_table_layout(table_reg, (5.0, 2.6, 8.4))
+        for item in regulation.get("lists") or []:
+            cells = table_reg.add_row().cells
+            cells[0].text = item["name"]
+            cells[1].text = f"{item['count']} 种"
+            cells[2].text = item["substances"]
+
+        # 特别提示：易制爆/剧毒这类有专门管理义务的清单单独点出来
+        flagged = [
+            item["name"]
+            for item in (regulation.get("lists") or [])
+            if any(word in item["name"] for word in ("易制爆", "剧毒"))
+        ]
+        if flagged:
+            doc.add_paragraph(
+                "其中 " + "、".join(f"《{name}》" for name in flagged) + " 所列物质须按相关要求"
+                "办理备案、专库储存与出入库登记。"
+            )
+    else:
+        doc.add_paragraph(
+            "本项目物料未命中任何法规清单；如物料尚未登记 CAS 号，请先在物料页签补全后重新导出。"
+        )
+
+    doc.add_heading("五、结论", level=1)
     high_steps = [r for r in rows if r["overall"] == _label(GRADE_HIGH)]
     medium_steps = [r for r in rows if r["overall"] == _label(GRADE_MEDIUM)]
     total_pending = sum(int(r["pending"]) for r in rows)
