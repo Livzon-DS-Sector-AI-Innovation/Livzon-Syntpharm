@@ -20,6 +20,7 @@ from app.modules.production.master_data.models import (
     PlanStep,
     PlanStepLink,
     PlanWorkshop,
+    PlanWorkshopStep,
     ProductCatalog,
     StepBatchSize,
 )
@@ -84,6 +85,33 @@ class PlanRepository:
         )
         return result.scalar_one_or_none()
 
+    async def get_previous_locked_plan(self, plan_month: str) -> ProductionPlan | None:
+        stmt = (
+            select(ProductionPlan)
+            .where(
+                ProductionPlan.is_deleted.is_(False),
+                ProductionPlan.plan_month == plan_month,
+                ProductionPlan.is_locked.is_(True),
+                ProductionPlan.status.notin_((str(PlanStatus.CANCELLED), str(PlanStatus.SUPERSEDED))),
+            )
+            .order_by(ProductionPlan.period_end.desc(), ProductionPlan.created_at.desc())
+        )
+        result = await self.session.execute(stmt)
+        return result.scalars().first()
+
+    async def find_approved_batch_size(self, workshop_id: uuid.UUID, step_id: uuid.UUID) -> StepBatchSize | None:
+        rows = await self.session.scalars(
+            select(StepBatchSize)
+            .where(
+                StepBatchSize.is_deleted.is_(False),
+                StepBatchSize.workshop_id == workshop_id,
+                StepBatchSize.step_id == step_id,
+                StepBatchSize.status == "approved",
+            )
+            .order_by(StepBatchSize.effective_from.desc())
+        )
+        return rows.first()
+
     async def get_plan_by_no(self, plan_no: str) -> ProductionPlan | None:
         result = await self.session.execute(
             select(ProductionPlan).where(
@@ -92,6 +120,13 @@ class PlanRepository:
             )
         )
         return result.scalar_one_or_none()
+
+    async def list_plan_nos_by_prefix(self, prefix: str) -> list[str]:
+        """按前缀列已用计划编号；含软删除行（库上 plan_no 唯一约束不区分删除状态，避免生成已占号）。"""
+        rows = await self.session.scalars(
+            select(ProductionPlan.plan_no).where(ProductionPlan.plan_no.like(f"{prefix}%"))
+        )
+        return list(rows.all())
 
     # ── 计划行 ──────────────────────────────────────────────────────────
 
@@ -268,6 +303,38 @@ class PlanRepository:
         return result.scalar_one_or_none()
 
     # ── 主数据（只读，供校验与快照） ────────────────────────────────────
+
+    async def list_workshops(self) -> list[PlanWorkshop]:
+        rows = await self.session.scalars(
+            select(PlanWorkshop)
+            .where(PlanWorkshop.is_deleted.is_(False))
+            .order_by(PlanWorkshop.sort_order, PlanWorkshop.code)
+        )
+        return list(rows.all())
+
+    async def list_products(self) -> list[ProductCatalog]:
+        rows = await self.session.scalars(
+            select(ProductCatalog).where(ProductCatalog.is_deleted.is_(False)).order_by(ProductCatalog.code)
+        )
+        return list(rows.all())
+
+    async def list_workshop_steps(self) -> list[PlanWorkshopStep]:
+        rows = await self.session.scalars(select(PlanWorkshopStep).where(PlanWorkshopStep.is_deleted.is_(False)))
+        return list(rows.all())
+
+    async def list_steps(self) -> list[PlanStep]:
+        rows = await self.session.scalars(
+            select(PlanStep).where(PlanStep.is_deleted.is_(False)).order_by(PlanStep.code)
+        )
+        return list(rows.all())
+
+    async def list_batch_sizes(self) -> list[StepBatchSize]:
+        rows = await self.session.scalars(
+            select(StepBatchSize)
+            .where(StepBatchSize.is_deleted.is_(False))
+            .order_by(StepBatchSize.effective_from.desc())
+        )
+        return list(rows.all())
 
     async def get_workshop(self, workshop_id: uuid.UUID) -> PlanWorkshop | None:
         result = await self.session.execute(

@@ -17775,6 +17775,40 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/production/plans/next-no": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** 生成下一个计划编号 */
+        get: operations["get_next_plan_no_api_v1_production_plans_next_no_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/production/plans/previous-locked": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** 查询上月锁定计划参考 */
+        get: operations["get_previous_locked_plan_api_v1_production_plans_previous_locked_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/production/plans/{plan_id}": {
         parameters: {
             query?: never;
@@ -18100,6 +18134,57 @@ export interface paths {
         get: operations["export_plan_api_v1_production_plans__plan_id__export_get"];
         put?: never;
         post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/production/plans/import/inspect": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** 导入前识别生产计划表内容 */
+        post: operations["inspect_plan_import_api_v1_production_plans_import_inspect_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/production/plans/{plan_id}/import/preview": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** 预览生产计划 Excel 导入 */
+        post: operations["preview_plan_import_api_v1_production_plans__plan_id__import_preview_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/production/plans/{plan_id}/import/commit": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** 确认保存生产计划导入 */
+        post: operations["commit_plan_import_api_v1_production_plans__plan_id__import_commit_post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -24636,6 +24721,17 @@ export interface components {
              */
             resolutions?: string | null;
         };
+        /** Body_commit_plan_import_api_v1_production_plans__plan_id__import_commit_post */
+        Body_commit_plan_import_api_v1_production_plans__plan_id__import_commit_post: {
+            /** File */
+            file: string;
+            /**
+             * Replace
+             * @description 是否先清除已填批数、备注与占产事件后导入
+             * @default false
+             */
+            replace: boolean;
+        };
         /** Body_confirm_import_api_v1_quality_cpv_import_confirm_post */
         Body_confirm_import_api_v1_quality_cpv_import_confirm_post: {
             /** File */
@@ -24963,6 +25059,11 @@ export interface components {
              * File
              * @description xlsx，列名须为「英文」「中文」
              */
+            file: string;
+        };
+        /** Body_inspect_plan_import_api_v1_production_plans_import_inspect_post */
+        Body_inspect_plan_import_api_v1_production_plans_import_inspect_post: {
+            /** File */
             file: string;
         };
         /** Body_post_api_v1_hr_ai_exam_generate_post */
@@ -25293,6 +25394,11 @@ export interface components {
         };
         /** Body_preview_invoices_import_api_v1_production_sales_imports_invoices_preview_post */
         Body_preview_invoices_import_api_v1_production_sales_imports_invoices_preview_post: {
+            /** File */
+            file: string;
+        };
+        /** Body_preview_plan_import_api_v1_production_plans__plan_id__import_preview_post */
+        Body_preview_plan_import_api_v1_production_plans__plan_id__import_preview_post: {
             /** File */
             file: string;
         };
@@ -30514,6 +30620,21 @@ export interface components {
             data?: components["schemas"]["MessageResult"] | null;
             meta?: components["schemas"]["PaginationMeta"] | null;
         };
+        /** DataResponse[NextPlanNoResponse] */
+        DataResponse_NextPlanNoResponse_: {
+            /**
+             * Code
+             * @default 200
+             */
+            code: number;
+            /**
+             * Message
+             * @default success
+             */
+            message: string;
+            data?: components["schemas"]["NextPlanNoResponse"] | null;
+            meta?: components["schemas"]["PaginationMeta"] | null;
+        };
         /** DataResponse[NoneType] */
         DataResponse_NoneType_: {
             /**
@@ -30813,6 +30934,51 @@ export interface components {
              */
             message: string;
             data?: components["schemas"]["PlanHeadResponse"] | null;
+            meta?: components["schemas"]["PaginationMeta"] | null;
+        };
+        /** DataResponse[PlanImportInspectResponse] */
+        DataResponse_PlanImportInspectResponse_: {
+            /**
+             * Code
+             * @default 200
+             */
+            code: number;
+            /**
+             * Message
+             * @default success
+             */
+            message: string;
+            data?: components["schemas"]["PlanImportInspectResponse"] | null;
+            meta?: components["schemas"]["PaginationMeta"] | null;
+        };
+        /** DataResponse[PlanImportPreviewResponse] */
+        DataResponse_PlanImportPreviewResponse_: {
+            /**
+             * Code
+             * @default 200
+             */
+            code: number;
+            /**
+             * Message
+             * @default success
+             */
+            message: string;
+            data?: components["schemas"]["PlanImportPreviewResponse"] | null;
+            meta?: components["schemas"]["PaginationMeta"] | null;
+        };
+        /** DataResponse[PlanImportResultResponse] */
+        DataResponse_PlanImportResultResponse_: {
+            /**
+             * Code
+             * @default 200
+             */
+            code: number;
+            /**
+             * Message
+             * @default success
+             */
+            message: string;
+            data?: components["schemas"]["PlanImportResultResponse"] | null;
             meta?: components["schemas"]["PaginationMeta"] | null;
         };
         /** DataResponse[PlanLineResponse] */
@@ -31878,6 +32044,21 @@ export interface components {
              */
             message: string;
             data?: components["schemas"]["JobState"] | null;
+            meta?: components["schemas"]["PaginationMeta"] | null;
+        };
+        /** DataResponse[Union[PlanReferenceResponse, NoneType]] */
+        DataResponse_Union_PlanReferenceResponse__NoneType__: {
+            /**
+             * Code
+             * @default 200
+             */
+            code: number;
+            /**
+             * Message
+             * @default success
+             */
+            message: string;
+            data?: components["schemas"]["PlanReferenceResponse"] | null;
             meta?: components["schemas"]["PaginationMeta"] | null;
         };
         /** DataResponse[VoiceCatalogResponse] */
@@ -48516,6 +48697,13 @@ export interface components {
             message: string;
             data: components["schemas"]["MyPermissionsData"];
         };
+        /** NextPlanNoResponse */
+        NextPlanNoResponse: {
+            /** Plan No */
+            plan_no: string;
+            /** Plan Name */
+            plan_name: string;
+        };
         /**
          * NodePrediction
          * @description 单个节点的预测信息
@@ -51701,6 +51889,12 @@ export interface components {
              * @description 备注
              */
             notes?: string | null;
+            /**
+             * Copy From Previous
+             * @description 参考上月锁定计划复制行结构（批数/备注/事件不带入）
+             * @default false
+             */
+            copy_from_previous: boolean;
         };
         /** PlanHeadResponse */
         PlanHeadResponse: {
@@ -51795,6 +51989,296 @@ export interface components {
              * @description 备注
              */
             notes?: string | null;
+        };
+        /** PlanImportCell */
+        PlanImportCell: {
+            /**
+             * Plan Date
+             * Format: date
+             */
+            plan_date: string;
+            /** Batch Count */
+            batch_count?: number | null;
+            /** Note */
+            note?: string | null;
+        };
+        /** PlanImportEvent */
+        PlanImportEvent: {
+            /** Event Type */
+            event_type: string;
+            /**
+             * Start Date
+             * Format: date
+             */
+            start_date: string;
+            /**
+             * End Date
+             * Format: date
+             */
+            end_date: string;
+            /** Note */
+            note?: string | null;
+        };
+        /** PlanImportInspectResponse */
+        PlanImportInspectResponse: {
+            /** File Name */
+            file_name?: string | null;
+            /** Plan No */
+            plan_no: string;
+            /** Plan Name */
+            plan_name: string;
+            /** Plan Month */
+            plan_month: string;
+            /**
+             * Period Start
+             * Format: date
+             */
+            period_start: string;
+            /**
+             * Period End
+             * Format: date
+             */
+            period_end: string;
+            /** Period Type */
+            period_type: string;
+            /**
+             * Total Rows
+             * @default 0
+             */
+            total_rows: number;
+            /**
+             * Matched Rows
+             * @default 0
+             */
+            matched_rows: number;
+            /**
+             * New Rows
+             * @default 0
+             */
+            new_rows: number;
+            /**
+             * Skipped Rows
+             * @default 0
+             */
+            skipped_rows: number;
+            /**
+             * Cell Count
+             * @default 0
+             */
+            cell_count: number;
+            /**
+             * Event Count
+             * @default 0
+             */
+            event_count: number;
+            /**
+             * Note Count
+             * @default 0
+             */
+            note_count: number;
+            /** New Workshops */
+            new_workshops?: string[];
+            /** New Steps */
+            new_steps?: string[];
+            /** New Batch Sizes */
+            new_batch_sizes?: string[];
+            /** Issues */
+            issues?: components["schemas"]["PlanImportIssue"][];
+        };
+        /** PlanImportIssue */
+        PlanImportIssue: {
+            /** Row Num */
+            row_num?: number | null;
+            /**
+             * Level
+             * @description warn / block
+             * @default warn
+             */
+            level: string;
+            /** Message */
+            message: string;
+        };
+        /** PlanImportLine */
+        PlanImportLine: {
+            /** Row Num */
+            row_num: number;
+            /** Workshop Id */
+            workshop_id?: string | null;
+            /** Workshop Code */
+            workshop_code?: string | null;
+            /** Workshop Name */
+            workshop_name?: string | null;
+            /** Workshop Block */
+            workshop_block?: string | null;
+            /** Step Id */
+            step_id?: string | null;
+            /** Step Code */
+            step_code?: string | null;
+            /** Step Name */
+            step_name: string;
+            /** Batch Size Id */
+            batch_size_id?: string | null;
+            /** Batch Size Kg */
+            batch_size_kg?: string | null;
+            /** Batch Size Text */
+            batch_size_text?: string | null;
+            /** Daily Batch Limit */
+            daily_batch_limit?: number | null;
+            /**
+             * Auto Create Workshop
+             * @default false
+             */
+            auto_create_workshop: boolean;
+            /**
+             * Auto Create Step
+             * @default false
+             */
+            auto_create_step: boolean;
+            /**
+             * Auto Create Batch Size
+             * @default false
+             */
+            auto_create_batch_size: boolean;
+            /** Line Id */
+            line_id?: string | null;
+            /**
+             * Action
+             * @description existing / create
+             */
+            action: string;
+            /** Plan Nature */
+            plan_nature?: string | null;
+            /** Cells */
+            cells?: components["schemas"]["PlanImportCell"][];
+            /** Events */
+            events?: components["schemas"]["PlanImportEvent"][];
+        };
+        /** PlanImportPreviewResponse */
+        PlanImportPreviewResponse: {
+            /** File Name */
+            file_name?: string | null;
+            /**
+             * Period Start
+             * Format: date
+             */
+            period_start: string;
+            /**
+             * Period End
+             * Format: date
+             */
+            period_end: string;
+            /**
+             * Has Existing Data
+             * @default false
+             */
+            has_existing_data: boolean;
+            /**
+             * Total Rows
+             * @default 0
+             */
+            total_rows: number;
+            /**
+             * Matched Rows
+             * @default 0
+             */
+            matched_rows: number;
+            /**
+             * New Rows
+             * @default 0
+             */
+            new_rows: number;
+            /**
+             * Skipped Rows
+             * @default 0
+             */
+            skipped_rows: number;
+            /**
+             * Cell Count
+             * @default 0
+             */
+            cell_count: number;
+            /**
+             * Event Count
+             * @default 0
+             */
+            event_count: number;
+            /**
+             * Note Count
+             * @default 0
+             */
+            note_count: number;
+            /** New Workshops */
+            new_workshops?: string[];
+            /** New Steps */
+            new_steps?: string[];
+            /** New Batch Sizes */
+            new_batch_sizes?: string[];
+            /** Lines */
+            lines?: components["schemas"]["PlanImportLine"][];
+            /** Issues */
+            issues?: components["schemas"]["PlanImportIssue"][];
+        };
+        /** PlanImportResultResponse */
+        PlanImportResultResponse: {
+            /** File Name */
+            file_name?: string | null;
+            /**
+             * Replace
+             * @default false
+             */
+            replace: boolean;
+            /**
+             * Created Products
+             * @default 0
+             */
+            created_products: number;
+            /**
+             * Created Workshops
+             * @default 0
+             */
+            created_workshops: number;
+            /**
+             * Created Steps
+             * @default 0
+             */
+            created_steps: number;
+            /**
+             * Created Batch Sizes
+             * @default 0
+             */
+            created_batch_sizes: number;
+            /**
+             * Created Lines
+             * @default 0
+             */
+            created_lines: number;
+            /**
+             * Written Cells
+             * @default 0
+             */
+            written_cells: number;
+            /**
+             * Written Notes
+             * @default 0
+             */
+            written_notes: number;
+            /**
+             * Written Events
+             * @default 0
+             */
+            written_events: number;
+            /**
+             * Skipped Cells
+             * @default 0
+             */
+            skipped_cells: number;
+            /**
+             * Skipped Events
+             * @default 0
+             */
+            skipped_events: number;
+            /** Issues */
+            issues?: components["schemas"]["PlanImportIssue"][];
         };
         /** PlanLineCreate */
         PlanLineCreate: {
@@ -52020,11 +52504,19 @@ export interface components {
             plan_no: string;
             /** Plan Name */
             plan_name?: string | null;
+            /** Plan Month */
+            plan_month?: string | null;
             /** Status */
             status: string;
             /** Is Locked */
             is_locked: boolean;
             period: components["schemas"]["PlanMatrixPeriod"];
+            /** Prepared By Name */
+            prepared_by_name?: string | null;
+            /** Prepared At */
+            prepared_at?: string | null;
+            /** Approved By Name */
+            approved_by_name?: string | null;
             /** Lines */
             lines: components["schemas"]["PlanMatrixLine"][];
             /** Total Batches */
@@ -52117,6 +52609,37 @@ export interface components {
          * @enum {string}
          */
         PlanPeriodType: "natural_month" | "rolling_window";
+        /** PlanReferenceResponse */
+        PlanReferenceResponse: {
+            /**
+             * Plan Id
+             * Format: uuid
+             */
+            plan_id: string;
+            /** Plan No */
+            plan_no: string;
+            /** Plan Name */
+            plan_name?: string | null;
+            /** Plan Month */
+            plan_month?: string | null;
+            /** Status */
+            status: string;
+            /**
+             * Period Start
+             * Format: date
+             */
+            period_start: string;
+            /**
+             * Period End
+             * Format: date
+             */
+            period_end: string;
+            /**
+             * Line Count
+             * @default 0
+             */
+            line_count: number;
+        };
         /**
          * PlanStatus
          * @description 计划状态枚举
@@ -114540,6 +115063,74 @@ export interface operations {
             };
         };
     };
+    get_next_plan_no_api_v1_production_plans_next_no_get: {
+        parameters: {
+            query: {
+                /** @description 计划月份 YYYY-MM */
+                plan_month: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: {
+                auth_token?: string | null;
+            };
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json; charset=utf-8": components["schemas"]["DataResponse_NextPlanNoResponse_"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_previous_locked_plan_api_v1_production_plans_previous_locked_get: {
+        parameters: {
+            query: {
+                /** @description 新计划月份 YYYY-MM */
+                plan_month: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: {
+                auth_token?: string | null;
+            };
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json; charset=utf-8": components["schemas"]["DataResponse_Union_PlanReferenceResponse__NoneType__"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     get_plan_api_v1_production_plans__plan_id__get: {
         parameters: {
             query?: never;
@@ -115469,6 +116060,115 @@ export interface operations {
                 };
                 content: {
                     "application/json; charset=utf-8": unknown;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    inspect_plan_import_api_v1_production_plans_import_inspect_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: {
+                auth_token?: string | null;
+            };
+        };
+        requestBody: {
+            content: {
+                "multipart/form-data": components["schemas"]["Body_inspect_plan_import_api_v1_production_plans_import_inspect_post"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json; charset=utf-8": components["schemas"]["DataResponse_PlanImportInspectResponse_"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    preview_plan_import_api_v1_production_plans__plan_id__import_preview_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                plan_id: string;
+            };
+            cookie?: {
+                auth_token?: string | null;
+            };
+        };
+        requestBody: {
+            content: {
+                "multipart/form-data": components["schemas"]["Body_preview_plan_import_api_v1_production_plans__plan_id__import_preview_post"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json; charset=utf-8": components["schemas"]["DataResponse_PlanImportPreviewResponse_"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    commit_plan_import_api_v1_production_plans__plan_id__import_commit_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                plan_id: string;
+            };
+            cookie?: {
+                auth_token?: string | null;
+            };
+        };
+        requestBody: {
+            content: {
+                "multipart/form-data": components["schemas"]["Body_commit_plan_import_api_v1_production_plans__plan_id__import_commit_post"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json; charset=utf-8": components["schemas"]["DataResponse_PlanImportResultResponse_"];
                 };
             };
             /** @description Validation Error */

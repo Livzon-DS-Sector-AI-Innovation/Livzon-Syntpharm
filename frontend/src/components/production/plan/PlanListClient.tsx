@@ -1,12 +1,14 @@
 'use client'
 
-import { useMemo, useState } from 'react'
+import { useMemo, useRef, useState, type ChangeEvent as ReactChangeEvent } from 'react'
 import Link from 'next/link'
+import { useRouter } from 'next/navigation'
 import { Button, Space } from 'antd'
 import {
   CheckOutlined,
   DeleteOutlined,
   EditOutlined,
+  ImportOutlined,
   PlusOutlined,
   SendOutlined,
   SolutionOutlined,
@@ -26,21 +28,33 @@ import { PLAN_STATUS, productionStatusMeta, statusFilterOptions } from '@/lib/pr
 import type { PlanStatus as PlanQueryStatus } from '@/types/production'
 import { formatPeriod, formatYearMonth } from '@/lib/production/plan-format'
 import { getPlans, createPlan, updatePlan, deletePlan } from '@/actions/production'
-import { approveProductionPlan, reviewProductionPlan, submitProductionPlan } from '@/actions/production'
+import {
+  approveProductionPlan,
+  commitPlanImport,
+  inspectPlanImport,
+  reviewProductionPlan,
+  submitProductionPlan,
+} from '@/actions/production'
 import type { components } from '@/types/generated/schema'
 import { PlanListModal } from './PlanListModal'
 
 type PlanHead = components['schemas']['PlanHeadResponse']
+type PlanImportInspect = components['schemas']['PlanImportInspectResponse']
 
 const LOCKED_STATUSES = new Set(['approved', 'executing', 'completed', 'superseded', 'cancelled'])
 
 export function PlanListClient() {
+  const router = useRouter()
   const { message, modal } = useAppError()
   const invalidateKeys = useListRefresh()
   const { can } = usePermission()
+  const fileInputRef = useRef<HTMLInputElement | null>(null)
 
   const [modalOpen, setModalOpen] = useState(false)
   const [editingPlan, setEditingPlan] = useState<PlanHead | null>(null)
+  const [importFile, setImportFile] = useState<File | null>(null)
+  const [importInspect, setImportInspect] = useState<PlanImportInspect | null>(null)
+  const [importBusy, setImportBusy] = useState(false)
   const [submitting, setSubmitting] = useState(false)
   const [page, setPage] = useState(1)
   const [pageSize, setPageSize] = useState(20)
@@ -91,18 +105,94 @@ export function PlanListClient() {
     setSubmitting(true)
     try {
       const response = editingPlan ? await updatePlan(editingPlan.id, payload) : await createPlan(payload)
-      if (response.code === 200) {
-        message.success(editingPlan ? '更新成功' : '创建成功')
-        setModalOpen(false)
-        await invalidateKeys([queryKeys.productionPlans()])
-      } else {
+      if (response.code !== 200) {
         message.error(formatError({ message: response.message }, '保存失败'))
+        return
       }
+      if (!editingPlan && importFile) {
+        const created = response.data as unknown as PlanHead
+        const formData = new FormData()
+        formData.append('file', importFile)
+        formData.append('replace', 'false')
+        const importResponse = await commitPlanImport(created.id, formData)
+        await invalidateKeys([queryKeys.productionPlans()])
+        if (importResponse.code !== 200) {
+          message.error(`计划已创建，但导入失败：${importResponse.message || '导入失败'}`)
+          setModalOpen(false)
+          setImportFile(null)
+          setImportInspect(null)
+          return
+        }
+        const result = importResponse.data as unknown as {
+          written_cells?: number
+          written_notes?: number
+          written_events?: number
+          created_lines?: number
+          created_workshops?: number
+          created_steps?: number
+          created_batch_sizes?: number
+          created_products?: number
+        }
+        const createdMaster = [
+          result.created_workshops ? `车间 ${result.created_workshops}` : '',
+          result.created_steps ? `工序 ${result.created_steps}` : '',
+          result.created_batch_sizes ? `批量配置 ${result.created_batch_sizes}` : '',
+        ]
+          .filter(Boolean)
+          .join(' / ')
+        message.success(
+          `导入计划成功：批数 ${result.written_cells ?? 0} 格 / 备注 ${result.written_notes ?? 0} 条 / 事件 ${
+            result.written_events ?? 0
+          } 个 / 新增行 ${result.created_lines ?? 0} 行${createdMaster ? ` / 自动新增 ${createdMaster}` : ''}`,
+        )
+        setModalOpen(false)
+        setImportFile(null)
+        setImportInspect(null)
+        router.push(`/production/plan/${created.id}`)
+        return
+      }
+      message.success(
+        editingPlan ? '更新成功' : payload.copy_from_previous ? '创建成功，已参考上月锁定计划复制行结构' : '创建成功',
+      )
+      setModalOpen(false)
+      await invalidateKeys([queryKeys.productionPlans()])
     } catch (error) {
       message.error(formatError(error, '保存失败'))
     } finally {
       setSubmitting(false)
     }
+  }
+
+  const handleImportFileChange = async (event: ReactChangeEvent<HTMLInputElement>) => {
+    const file = event.target.files?.[0]
+    event.target.value = ''
+    if (!file || importBusy) return
+    setImportBusy(true)
+    try {
+      const formData = new FormData()
+      formData.append('file', file)
+      const response = await inspectPlanImport(formData)
+      if (response.code !== 200) {
+        message.error(formatError({ message: response.message }, '解析失败'))
+        return
+      }
+      const inspect = response.data as unknown as PlanImportInspect
+      setEditingPlan(null)
+      setImportFile(file)
+      setImportInspect(inspect)
+      setModalOpen(true)
+    } catch (error) {
+      message.error(formatError(error, '解析失败'))
+    } finally {
+      setImportBusy(false)
+    }
+  }
+
+  const closeModal = () => {
+    setModalOpen(false)
+    setEditingPlan(null)
+    setImportFile(null)
+    setImportInspect(null)
   }
 
   const handleTransition = (plan: PlanHead, action: 'submit' | 'review' | 'approve') => {
@@ -150,19 +240,19 @@ export function PlanListClient() {
 
   const columns: DataTableColumn<PlanHead>[] = [
     {
-      title: '计划编号 / 名称',
+      title: '计划名称 / 计划编号',
       dataIndex: 'plan_no',
       key: 'plan_no',
-      width: 220,
+      width: 240,
       render: (_, record) => (
         <div>
           <Link
             href={`/production/plan/${record.id}`}
-            className="font-mono font-medium text-[var(--brand-primary)] hover:underline"
+            className="font-medium text-[var(--brand-primary)] hover:underline"
           >
-            {record.plan_no}
+            {record.plan_name || record.plan_no}
           </Link>
-          <div className="text-[length:var(--fs-caption)] text-[var(--text-tertiary)]">{record.plan_name || '—'}</div>
+          <div className="font-mono text-[length:var(--fs-caption)] text-[var(--text-tertiary)]">{record.plan_no}</div>
         </div>
       ),
     },
@@ -226,7 +316,7 @@ export function PlanListClient() {
       key: 'action',
       width: 320,
       render: (_, record) => (
-        <Space size="small" wrap>
+        <Space size="small" wrap align="center">
           {record.status === 'draft' && can(PERM.plansSubmit) && (
             <Button type="link" size="small" icon={<SendOutlined />} onClick={() => handleTransition(record, 'submit')}>
               提交
@@ -253,13 +343,14 @@ export function PlanListClient() {
             </Button>
           )}
           {!record.is_locked && !LOCKED_STATUSES.has(record.status) && can(PERM.plansUpdate) && (
-            <Link
+            <Button
+              type="link"
+              size="small"
+              icon={<EditOutlined />}
               href={`/production/plan/${record.id}`}
-              className="inline-flex items-center gap-1 text-[var(--brand-primary)] hover:underline"
             >
-              <EditOutlined />
               编辑
-            </Link>
+            </Button>
           )}
           {record.status === 'draft' && can(PERM.plansDelete) && (
             <Button type="link" size="small" danger icon={<DeleteOutlined />} onClick={() => handleDelete(record)}>
@@ -284,16 +375,36 @@ export function PlanListClient() {
         serverSide
         toolbarExtra={
           can(PERM.plansCreate) ? (
-            <Button
-              type="primary"
-              icon={<PlusOutlined />}
-              onClick={() => {
-                setEditingPlan(null)
-                setModalOpen(true)
-              }}
-            >
-              新建计划
-            </Button>
+            <Space>
+              <Button
+                type="primary"
+                icon={<PlusOutlined />}
+                onClick={() => {
+                  setEditingPlan(null)
+                  setImportFile(null)
+                  setImportInspect(null)
+                  setModalOpen(true)
+                }}
+              >
+                新建计划
+              </Button>
+              {can(PERM.plansImport) && (
+                <Button
+                  icon={<ImportOutlined />}
+                  loading={importBusy}
+                  onClick={() => fileInputRef.current?.click()}
+                >
+                  导入计划
+                </Button>
+              )}
+              <input
+                ref={fileInputRef}
+                type="file"
+                accept=".xlsx,.xlsm"
+                className="hidden"
+                onChange={(event) => void handleImportFileChange(event)}
+              />
+            </Space>
           ) : null
         }
         filters={[
@@ -321,8 +432,10 @@ export function PlanListClient() {
       <PlanListModal
         open={modalOpen}
         plan={editingPlan}
+        inspect={importInspect}
+        importFileName={importFile?.name ?? null}
         submitting={submitting}
-        onCancel={() => setModalOpen(false)}
+        onCancel={closeModal}
         onSubmit={handleSubmit}
       />
     </PageContainer>

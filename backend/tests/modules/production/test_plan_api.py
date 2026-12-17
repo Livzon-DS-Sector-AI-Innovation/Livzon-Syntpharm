@@ -396,17 +396,14 @@ async def test_non_mass_production_excluded(auth_client: AsyncClient) -> None:
 
 async def test_zero_plan_requires_status(auth_client: AsyncClient) -> None:
     plan, workshop, step, batch_size = await _basic_plan(auth_client)
-    line = await _add_line(auth_client, plan["id"], workshop["id"], step["id"], batch_size["id"])
+    await _add_line(auth_client, plan["id"], workshop["id"], step["id"], batch_size["id"])
 
     validation = await _validation(auth_client, plan["id"])
-    assert "zero_plan_status" in {issue["code"] for issue in validation["issues"]}
+    zero_issues = [issue for issue in validation["issues"] if issue["code"] == "zero_plan_status"]
+    assert zero_issues and all(issue["level"] == "warn" for issue in zero_issues)
+    assert validation["blocked"] is False
     submit = await auth_client.post(f"{PREFIX}/plans/{plan['id']}/submit")
-    assert submit.status_code == 400
-
-    updated = await auth_client.put(f"{PREFIX}/lines/{line['id']}", json={"zero_status": "no_demand"})
-    assert updated.status_code == 200, updated.text
-    validation = await _validation(auth_client, plan["id"])
-    assert "zero_plan_status" not in {issue["code"] for issue in validation["issues"]}
+    assert submit.status_code == 200, submit.text
 
 
 # ── TC-PP-11 委外回货核销 ───────────────────────────────────────────────
@@ -868,3 +865,107 @@ async def test_create_line_rejects_inactive_or_unapproved_master(auth_client: As
     )
     assert resp.status_code == 400, resp.text
     assert "停用" in resp.json()["message"]
+
+
+# ── 参考上月锁定计划新建 ────────────────────────────────────────────────
+
+
+async def test_create_plan_copies_previous_locked_line_structure(auth_client: AsyncClient) -> None:
+    product = await _create_product(auth_client)
+    workshop = await _create_workshop(auth_client)
+    step = await _create_step(auth_client, product["id"])
+    batch_size = await _create_batch_size(auth_client, workshop["id"], step["id"])
+
+    prev_resp = await auth_client.post(
+        f"{PREFIX}/plans",
+        json={
+            "plan_no": f"PLAN-{_uid()}",
+            "plan_name": "2026年11月生产计划",
+            "plan_month": "2026-11",
+            "period_start": "2026-11-01",
+            "period_end": "2026-11-30",
+            "period_type": "natural_month",
+        },
+    )
+    assert prev_resp.status_code == 200, prev_resp.text
+    prev_plan = prev_resp.json()["data"]
+    prev_line = await _add_line(auth_client, prev_plan["id"], workshop["id"], step["id"], batch_size["id"])
+    await _set_cells(auth_client, prev_line["id"], {"2026-11-01": 2})
+    assert (await auth_client.post(f"{PREFIX}/plans/{prev_plan['id']}/submit")).status_code == 200
+    assert (await auth_client.post(f"{PREFIX}/plans/{prev_plan['id']}/review")).status_code == 200
+    assert (await auth_client.post(f"{PREFIX}/plans/{prev_plan['id']}/approve")).status_code == 200
+
+    reference = await auth_client.get(f"{PREFIX}/plans/previous-locked", params={"plan_month": "2026-12"})
+    assert reference.status_code == 200, reference.text
+    ref_data = reference.json()["data"]
+    assert ref_data["plan_id"] == prev_plan["id"]
+    assert ref_data["line_count"] == 1
+
+    created_resp = await auth_client.post(
+        f"{PREFIX}/plans",
+        json={
+            "plan_no": f"PLAN-{_uid()}",
+            "plan_name": "2026年12月生产计划",
+            "plan_month": "2026-12",
+            "period_start": "2026-12-01",
+            "period_end": "2026-12-31",
+            "period_type": "natural_month",
+            "copy_from_previous": True,
+        },
+    )
+    assert created_resp.status_code == 200, created_resp.text
+    created = created_resp.json()["data"]
+    matrix = await _matrix(auth_client, created["id"])
+    assert len(matrix["lines"]) == 1
+    row = matrix["lines"][0]
+    assert row["workshop_id"] == workshop["id"]
+    assert row["step_id"] == step["id"]
+    assert row["batch_size_kg"] == "365.00"
+    assert row["total_batches"] == 0
+    assert all(cell["batch_count"] is None for cell in row["cells"])
+
+
+# ── 导出模板格式与样式 ──────────────────────────────────────────────────
+
+
+async def test_export_plan_matches_template_layout(auth_client: AsyncClient) -> None:
+    from io import BytesIO
+
+    import openpyxl
+
+    plan, workshop, step, batch_size = await _basic_plan(auth_client)
+    line = await _add_line(auth_client, plan["id"], workshop["id"], step["id"], batch_size["id"])
+    await _set_cells(auth_client, line["id"], {"2026-12-01": 2})
+    event_resp = await auth_client.post(
+        f"{PREFIX}/lines/{line['id']}/events",
+        json={
+            "event_type": "清场",
+            "start_date": "2026-12-02",
+            "end_date": "2026-12-03",
+            "note": None,
+        },
+    )
+    assert event_resp.status_code == 200, event_resp.text
+
+    resp = await auth_client.get(f"{PREFIX}/plans/{plan['id']}/export")
+    assert resp.status_code == 200, resp.text
+    wb = openpyxl.load_workbook(BytesIO(resp.content))
+    ws = wb.active
+    assert ws.title == "各车间每日计划签批表 "
+    assert ws["A1"].value == "12月非头孢车间生产计划"
+    assert ws["A1"].font.name == "隶书"
+    assert ws["A1"].font.sz == 20
+    assert "A1:S1" in {str(rng) for rng in ws.merged_cells.ranges}
+    assert (ws["A2"].value, ws["B2"].value, ws["C2"].value) == ("车间", "生产步骤", "批量")
+    assert ws["D2"].value.strftime("%Y-%m-%d") == "2026-12-01"
+    assert ws["D2"].number_format == 'm"月"d"日"'
+    assert (ws["A3"].value, ws["B3"].value, ws["C3"].value) == (workshop["code"], step["name"], "365Kg/批")
+    assert ws["D3"].value == 730
+    assert ws["D3"].fill.fgColor.rgb.endswith("92D050")
+    assert ws["E3"].value == "清场"
+    assert "E3:F3" in {str(rng) for rng in ws.merged_cells.ranges}
+    assert ws["E3"].fill.fgColor.rgb.endswith("FFC000")
+    assert ws["H3"].fill.fgColor.rgb.endswith("C0C0C0")
+    assert ws["S5"].value == "合计产量（Kg)"
+    assert ws["S6"].value == 730
+    assert ws.page_setup.orientation == "landscape"

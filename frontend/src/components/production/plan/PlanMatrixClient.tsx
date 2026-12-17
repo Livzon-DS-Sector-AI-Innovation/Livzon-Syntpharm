@@ -826,6 +826,7 @@ export function PlanMatrixClient({ planId }: { planId: string }) {
       />
 
       <PlanEventModal
+        key={eventModal.open ? (eventModal.event?.id ?? `new-${eventModal.lineId}`) : 'closed'}
         open={eventModal.open}
         lineId={eventModal.lineId}
         lineLabel={eventModal.lineLabel}

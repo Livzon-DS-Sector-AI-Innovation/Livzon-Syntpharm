@@ -586,6 +586,25 @@ export async function createStockSnapshot(
   })
 }
 
+export async function getNextPlanNo(planMonth: string, headers: Record<string, string>) {
+  const searchParams = new URLSearchParams({ plan_month: planMonth })
+  return apiFetch(`${getApiBaseUrl()}${PLAN_BASE}/plans/next-no?${searchParams.toString()}`, { headers })
+}
+
+export async function getPreviousLockedPlan(planMonth: string, headers: Record<string, string>) {
+  const searchParams = new URLSearchParams({ plan_month: planMonth })
+  return apiFetch(`${getApiBaseUrl()}${PLAN_BASE}/plans/previous-locked?${searchParams.toString()}`, { headers })
+}
+
+export async function inspectPlanImport(formData: FormData, headers: Record<string, string>) {
+  const { 'Content-Type': _, ...restHeaders } = headers
+  return apiFetch(`${getApiBaseUrl()}${PLAN_BASE}/plans/import/inspect`, {
+    method: 'POST',
+    body: formData,
+    headers: restHeaders,
+  })
+}
+
 export async function previewSalesImport(
   kind: SalesImportKind,
   formData: FormData,
@@ -616,6 +635,32 @@ export async function undoSalesImport(batchId: string, headers: Record<string, s
   return apiFetch(`${getApiBaseUrl()}/api/v1/production/sales-imports/${batchId}`, {
     method: 'DELETE',
     headers,
+  })
+}
+
+export async function previewPlanImport(
+  planId: string,
+  formData: FormData,
+  headers: Record<string, string>,
+) {
+  const { 'Content-Type': _, ...restHeaders } = headers
+  return apiFetch(`${getApiBaseUrl()}${PLAN_BASE}/plans/${planId}/import/preview`, {
+    method: 'POST',
+    body: formData,
+    headers: restHeaders,
+  })
+}
+
+export async function commitPlanImport(
+  planId: string,
+  formData: FormData,
+  headers: Record<string, string>,
+) {
+  const { 'Content-Type': _, ...restHeaders } = headers
+  return apiFetch(`${getApiBaseUrl()}${PLAN_BASE}/plans/${planId}/import/commit`, {
+    method: 'POST',
+    body: formData,
+    headers: restHeaders,
   })
 }
 

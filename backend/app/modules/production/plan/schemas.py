@@ -51,6 +51,7 @@ class PlanHeadCreate(BaseModel):
     period_end: date = Field(..., description="周期结束")
     period_type: PlanPeriodType = Field(default=PlanPeriodType.NATURAL_MONTH, description="周期口径")
     notes: str | None = Field(default=None, description="备注")
+    copy_from_previous: bool = Field(default=False, description="参考上月锁定计划复制行结构（批数/备注/事件不带入）")
 
     @field_validator("plan_no", mode="before")
     @classmethod
@@ -399,9 +400,13 @@ class PlanMatrixResponse(BaseModel):
     plan_id: uuid.UUID
     plan_no: str
     plan_name: str | None = None
+    plan_month: str | None = None
     status: str
     is_locked: bool
     period: PlanMatrixPeriod
+    prepared_by_name: str | None = None
+    prepared_at: datetime | None = None
+    approved_by_name: str | None = None
     lines: list[PlanMatrixLine]
     total_batches: int
     total_output_kg: Decimal
@@ -489,3 +494,120 @@ class PlanAchievementResponse(BaseModel):
     mass_batches: int = Field(default=0, description="仅量产（mass_production）批数，试制/送样不计入")
     mass_output_kg: Decimal = Field(default=Decimal("0.00"), description="仅量产计划产量")
     rows: list[PlanAchievementRow]
+
+
+# ── Excel 导入（预览 / 确认保存）────────────────────────────────────────
+
+
+class PlanImportCell(BaseModel):
+    plan_date: date
+    batch_count: int | None = None
+    note: str | None = None
+
+
+class PlanImportEvent(BaseModel):
+    event_type: str
+    start_date: date
+    end_date: date
+    note: str | None = None
+
+
+class PlanImportLine(BaseModel):
+    row_num: int
+    workshop_id: uuid.UUID | None = None
+    workshop_code: str | None = None
+    workshop_name: str | None = None
+    workshop_block: str | None = None
+    step_id: uuid.UUID | None = None
+    step_code: str | None = None
+    step_name: str
+    batch_size_id: uuid.UUID | None = None
+    batch_size_kg: Decimal | None = None
+    batch_size_text: str | None = None
+    daily_batch_limit: int | None = None
+    auto_create_workshop: bool = False
+    auto_create_step: bool = False
+    auto_create_batch_size: bool = False
+    line_id: uuid.UUID | None = None
+    action: str = Field(..., description="existing / create")
+    plan_nature: str | None = None
+    cells: list[PlanImportCell] = Field(default_factory=list)
+    events: list[PlanImportEvent] = Field(default_factory=list)
+
+
+class PlanImportIssue(BaseModel):
+    row_num: int | None = None
+    level: str = Field(default="warn", description="warn / block")
+    message: str
+
+
+class PlanImportPreviewResponse(BaseModel):
+    file_name: str | None = None
+    period_start: date
+    period_end: date
+    has_existing_data: bool = False
+    total_rows: int = 0
+    matched_rows: int = 0
+    new_rows: int = 0
+    skipped_rows: int = 0
+    cell_count: int = 0
+    event_count: int = 0
+    note_count: int = 0
+    new_workshops: list[str] = Field(default_factory=list)
+    new_steps: list[str] = Field(default_factory=list)
+    new_batch_sizes: list[str] = Field(default_factory=list)
+    lines: list[PlanImportLine] = Field(default_factory=list)
+    issues: list[PlanImportIssue] = Field(default_factory=list)
+
+
+class PlanImportResultResponse(BaseModel):
+    file_name: str | None = None
+    replace: bool = False
+    created_products: int = 0
+    created_workshops: int = 0
+    created_steps: int = 0
+    created_batch_sizes: int = 0
+    created_lines: int = 0
+    written_cells: int = 0
+    written_notes: int = 0
+    written_events: int = 0
+    skipped_cells: int = 0
+    skipped_events: int = 0
+    issues: list[PlanImportIssue] = Field(default_factory=list)
+
+
+class PlanImportInspectResponse(BaseModel):
+    file_name: str | None = None
+    plan_no: str
+    plan_name: str
+    plan_month: str
+    period_start: date
+    period_end: date
+    period_type: str
+    total_rows: int = 0
+    matched_rows: int = 0
+    new_rows: int = 0
+    skipped_rows: int = 0
+    cell_count: int = 0
+    event_count: int = 0
+    note_count: int = 0
+    new_workshops: list[str] = Field(default_factory=list)
+    new_steps: list[str] = Field(default_factory=list)
+    new_batch_sizes: list[str] = Field(default_factory=list)
+    issues: list[PlanImportIssue] = Field(default_factory=list)
+
+
+class NextPlanNoResponse(BaseModel):
+    plan_no: str
+    plan_name: str
+
+
+class PlanReferenceResponse(BaseModel):
+    plan_id: uuid.UUID
+    plan_no: str
+    plan_name: str | None = None
+    plan_month: str | None = None
+    status: str
+    period_start: date
+    period_end: date
+    line_count: int = 0

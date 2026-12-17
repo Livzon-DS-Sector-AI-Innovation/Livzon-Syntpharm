@@ -10,6 +10,7 @@
 
 from __future__ import annotations
 
+import re
 import uuid
 from collections import defaultdict
 from datetime import UTC, date, datetime, timedelta
@@ -27,6 +28,7 @@ from app.modules.production.plan.models import (
     PlanChangeLog,
     PlanEvent,
     PlanLine,
+    PlanNature,
     PlanOutsourceRecord,
 )
 from app.modules.production.plan.repository import PlanRepository
@@ -126,6 +128,82 @@ class PlanService:
             raise NotFoundException("生产计划", str(plan_id))
         return plan
 
+    @staticmethod
+    def default_plan_name(plan_month: str) -> str:
+        matched = re.fullmatch(r"(\d{4})-(\d{2})", plan_month)
+        if not matched:
+            raise BadRequestException("计划月份格式须为 YYYY-MM")
+        return f"{matched.group(1)}年{int(matched.group(2))}月生产计划"
+
+    @staticmethod
+    def previous_month(plan_month: str) -> str:
+        matched = re.fullmatch(r"(\d{4})-(\d{2})", plan_month)
+        if not matched or not 1 <= int(matched.group(2)) <= 12:
+            raise BadRequestException("计划月份格式须为 YYYY-MM")
+        year, month = int(matched.group(1)), int(matched.group(2))
+        if month == 1:
+            return f"{year - 1:04d}-12"
+        return f"{year:04d}-{month - 1:02d}"
+
+    async def get_previous_locked_reference(
+        self, plan_month: str | None, period_start: date | None = None
+    ) -> tuple[ProductionPlan, int] | None:
+        month = plan_month or (period_start.strftime("%Y-%m") if period_start else None)
+        if not month:
+            return None
+        previous = await self.repository.get_previous_locked_plan(self.previous_month(month))
+        if previous is None:
+            return None
+        lines = await self.repository.list_lines(previous.id)
+        return previous, len(lines)
+
+    async def _copy_lines_from_previous_month(self, plan: ProductionPlan, plan_month: str) -> None:
+        reference = await self.get_previous_locked_reference(plan_month)
+        if reference is None:
+            return
+        source_plan, _ = reference
+        source_lines = await self.repository.list_lines(source_plan.id)
+        for source_line in source_lines:
+            batch_size = await self.repository.get_step_batch_size(source_line.batch_size_id)
+            if (
+                batch_size is None
+                or batch_size.status != "approved"
+                or batch_size.workshop_id != source_line.workshop_id
+                or batch_size.step_id != source_line.step_id
+            ):
+                batch_size = await self.repository.find_approved_batch_size(
+                    source_line.workshop_id, source_line.step_id
+                )
+            if batch_size is None:
+                continue
+            try:
+                await self.create_line(
+                    plan.id,
+                    PlanLineCreate(
+                        workshop_id=source_line.workshop_id,
+                        step_id=source_line.step_id,
+                        batch_size_id=batch_size.id,
+                        plan_nature=PlanNature(source_line.plan_nature),
+                        sort_order=source_line.sort_order,
+                    ),
+                )
+            except (BadRequestException, DuplicateException, NotFoundException):
+                continue
+
+    async def next_plan_no(self, plan_month: str) -> str:
+        """按月份生成下一个计划编号：PRD-PLAN-YYYYMM-000 / -001 ..."""
+        matched = re.fullmatch(r"(\d{4})-(\d{2})", plan_month)
+        if not matched or not 1 <= int(matched.group(2)) <= 12:
+            raise BadRequestException("计划月份格式须为 YYYY-MM")
+        prefix = f"PRD-PLAN-{matched.group(1)}{matched.group(2)}-"
+        existing = await self.repository.list_plan_nos_by_prefix(prefix)
+        max_seq = -1
+        for plan_no in existing:
+            suffix = plan_no.removeprefix(prefix)
+            if suffix.isdigit():
+                max_seq = max(max_seq, int(suffix))
+        return f"{prefix}{max_seq + 1:03d}"
+
     async def _get_line_or_404(self, line_id: uuid.UUID) -> PlanLine:
         line = await self.repository.get_line(line_id)
         if line is None:
@@ -186,6 +264,8 @@ class PlanService:
         self.session.add(plan)
         await self.session.flush()
         await self.session.refresh(plan)
+        if payload.copy_from_previous and plan.plan_month:
+            await self._copy_lines_from_previous_month(plan, plan.plan_month)
         return plan
 
     async def update_plan(self, plan_id: uuid.UUID, payload: PlanHeadUpdate) -> ProductionPlan:
@@ -287,8 +367,6 @@ class PlanService:
             line.row_note = payload.row_note
         if "sort_order" in provided and payload.sort_order is not None:
             line.sort_order = payload.sort_order
-        if "zero_status" in provided and not line.zero_status:
-            await self.validator.ensure_zero_status(line)
         await self.session.flush()
         await self.session.refresh(line)
         return line
@@ -611,9 +689,13 @@ class PlanService:
             plan_id=plan.id,
             plan_no=plan.plan_no,
             plan_name=plan.plan_name,
+            plan_month=plan.plan_month,
             status=str(plan.status),
             is_locked=plan.is_locked,
             period=period,
+            prepared_by_name=plan.prepared_by_name,
+            prepared_at=plan.prepared_at,
+            approved_by_name=plan.approved_by_name,
             lines=matrix_lines,
             total_batches=plan_batches,
             total_output_kg=_qty(plan_output),

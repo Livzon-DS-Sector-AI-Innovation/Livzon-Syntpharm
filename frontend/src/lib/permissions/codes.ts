@@ -566,6 +566,7 @@ export const PRODUCTION_PERM = {
   plansCreate: 'production:plans:create',
   plansDelete: 'production:plans:delete',
   plansExport: 'production:plans:export',
+  plansImport: 'production:plans:import',
   plansRead: 'production:plans:read',
   plansReview: 'production:plans:review',
   plansSubmit: 'production:plans:submit',

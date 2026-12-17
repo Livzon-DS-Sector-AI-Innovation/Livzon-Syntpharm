@@ -88647,6 +88647,126 @@
         }
       }
     },
+    "/api/v1/production/plans/next-no": {
+      "get": {
+        "tags": [
+          "\u751f\u4ea7\u7ba1\u7406 - \u751f\u4ea7\u8ba1\u5212"
+        ],
+        "summary": "\u751f\u6210\u4e0b\u4e00\u4e2a\u8ba1\u5212\u7f16\u53f7",
+        "operationId": "get_next_plan_no_api_v1_production_plans_next_no_get",
+        "parameters": [
+          {
+            "name": "plan_month",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "description": "\u8ba1\u5212\u6708\u4efd YYYY-MM",
+              "title": "Plan Month"
+            },
+            "description": "\u8ba1\u5212\u6708\u4efd YYYY-MM"
+          },
+          {
+            "name": "auth_token",
+            "in": "cookie",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Auth Token"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json; charset=utf-8": {
+                "schema": {
+                  "$ref": "#/components/schemas/DataResponse_NextPlanNoResponse_"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/production/plans/previous-locked": {
+      "get": {
+        "tags": [
+          "\u751f\u4ea7\u7ba1\u7406 - \u751f\u4ea7\u8ba1\u5212"
+        ],
+        "summary": "\u67e5\u8be2\u4e0a\u6708\u9501\u5b9a\u8ba1\u5212\u53c2\u8003",
+        "operationId": "get_previous_locked_plan_api_v1_production_plans_previous_locked_get",
+        "parameters": [
+          {
+            "name": "plan_month",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "description": "\u65b0\u8ba1\u5212\u6708\u4efd YYYY-MM",
+              "title": "Plan Month"
+            },
+            "description": "\u65b0\u8ba1\u5212\u6708\u4efd YYYY-MM"
+          },
+          {
+            "name": "auth_token",
+            "in": "cookie",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Auth Token"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json; charset=utf-8": {
+                "schema": {
+                  "$ref": "#/components/schemas/DataResponse_Union_PlanReferenceResponse__NoneType__"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/production/plans/{plan_id}": {
       "get": {
         "tags": [
@@ -90346,6 +90466,203 @@
             "content": {
               "application/json; charset=utf-8": {
                 "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/production/plans/import/inspect": {
+      "post": {
+        "tags": [
+          "\u751f\u4ea7\u7ba1\u7406 - \u751f\u4ea7\u8ba1\u5212"
+        ],
+        "summary": "\u5bfc\u5165\u524d\u8bc6\u522b\u751f\u4ea7\u8ba1\u5212\u8868\u5185\u5bb9",
+        "operationId": "inspect_plan_import_api_v1_production_plans_import_inspect_post",
+        "parameters": [
+          {
+            "name": "auth_token",
+            "in": "cookie",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Auth Token"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "multipart/form-data": {
+              "schema": {
+                "$ref": "#/components/schemas/Body_inspect_plan_import_api_v1_production_plans_import_inspect_post"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json; charset=utf-8": {
+                "schema": {
+                  "$ref": "#/components/schemas/DataResponse_PlanImportInspectResponse_"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/production/plans/{plan_id}/import/preview": {
+      "post": {
+        "tags": [
+          "\u751f\u4ea7\u7ba1\u7406 - \u751f\u4ea7\u8ba1\u5212"
+        ],
+        "summary": "\u9884\u89c8\u751f\u4ea7\u8ba1\u5212 Excel \u5bfc\u5165",
+        "operationId": "preview_plan_import_api_v1_production_plans__plan_id__import_preview_post",
+        "parameters": [
+          {
+            "name": "plan_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Plan Id"
+            }
+          },
+          {
+            "name": "auth_token",
+            "in": "cookie",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Auth Token"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "multipart/form-data": {
+              "schema": {
+                "$ref": "#/components/schemas/Body_preview_plan_import_api_v1_production_plans__plan_id__import_preview_post"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json; charset=utf-8": {
+                "schema": {
+                  "$ref": "#/components/schemas/DataResponse_PlanImportPreviewResponse_"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/production/plans/{plan_id}/import/commit": {
+      "post": {
+        "tags": [
+          "\u751f\u4ea7\u7ba1\u7406 - \u751f\u4ea7\u8ba1\u5212"
+        ],
+        "summary": "\u786e\u8ba4\u4fdd\u5b58\u751f\u4ea7\u8ba1\u5212\u5bfc\u5165",
+        "operationId": "commit_plan_import_api_v1_production_plans__plan_id__import_commit_post",
+        "parameters": [
+          {
+            "name": "plan_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Plan Id"
+            }
+          },
+          {
+            "name": "auth_token",
+            "in": "cookie",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Auth Token"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "multipart/form-data": {
+              "schema": {
+                "$ref": "#/components/schemas/Body_commit_plan_import_api_v1_production_plans__plan_id__import_commit_post"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json; charset=utf-8": {
+                "schema": {
+                  "$ref": "#/components/schemas/DataResponse_PlanImportResultResponse_"
+                }
               }
             }
           },
@@ -110754,6 +111071,26 @@
         ],
         "title": "Body_commit_import_api_api_v1_quality_qc_report_import_commit_post"
       },
+      "Body_commit_plan_import_api_v1_production_plans__plan_id__import_commit_post": {
+        "properties": {
+          "file": {
+            "type": "string",
+            "contentMediaType": "application/octet-stream",
+            "title": "File"
+          },
+          "replace": {
+            "type": "boolean",
+            "title": "Replace",
+            "description": "\u662f\u5426\u5148\u6e05\u9664\u5df2\u586b\u6279\u6570\u3001\u5907\u6ce8\u4e0e\u5360\u4ea7\u4e8b\u4ef6\u540e\u5bfc\u5165",
+            "default": false
+          }
+        },
+        "type": "object",
+        "required": [
+          "file"
+        ],
+        "title": "Body_commit_plan_import_api_v1_production_plans__plan_id__import_commit_post"
+      },
       "Body_confirm_import_api_v1_quality_cpv_import_confirm_post": {
         "properties": {
           "file": {
@@ -111432,6 +111769,20 @@
           "file"
         ],
         "title": "Body_import_terms_api_v1_registration_docx_translator_glossary_import_post"
+      },
+      "Body_inspect_plan_import_api_v1_production_plans_import_inspect_post": {
+        "properties": {
+          "file": {
+            "type": "string",
+            "contentMediaType": "application/octet-stream",
+            "title": "File"
+          }
+        },
+        "type": "object",
+        "required": [
+          "file"
+        ],
+        "title": "Body_inspect_plan_import_api_v1_production_plans_import_inspect_post"
       },
       "Body_post_api_v1_hr_ai_exam_generate_post": {
         "properties": {
@@ -112114,6 +112465,20 @@
           "file"
         ],
         "title": "Body_preview_invoices_import_api_v1_production_sales_imports_invoices_preview_post"
+      },
+      "Body_preview_plan_import_api_v1_production_plans__plan_id__import_preview_post": {
+        "properties": {
+          "file": {
+            "type": "string",
+            "contentMediaType": "application/octet-stream",
+            "title": "File"
+          }
+        },
+        "type": "object",
+        "required": [
+          "file"
+        ],
+        "title": "Body_preview_plan_import_api_v1_production_plans__plan_id__import_preview_post"
       },
       "Body_preview_resume_parse_api_v1_hr_candidates_parse_preview_post": {
         "properties": {
@@ -124079,6 +124444,42 @@
         "type": "object",
         "title": "DataResponse[MessageResult]"
       },
+      "DataResponse_NextPlanNoResponse_": {
+        "properties": {
+          "code": {
+            "type": "integer",
+            "title": "Code",
+            "default": 200
+          },
+          "message": {
+            "type": "string",
+            "title": "Message",
+            "default": "success"
+          },
+          "data": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/NextPlanNoResponse"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "meta": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/PaginationMeta"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "type": "object",
+        "title": "DataResponse[NextPlanNoResponse]"
+      },
       "DataResponse_NoneType_": {
         "properties": {
           "code": {
@@ -124792,6 +125193,114 @@
         },
         "type": "object",
         "title": "DataResponse[PlanHeadResponse]"
+      },
+      "DataResponse_PlanImportInspectResponse_": {
+        "properties": {
+          "code": {
+            "type": "integer",
+            "title": "Code",
+            "default": 200
+          },
+          "message": {
+            "type": "string",
+            "title": "Message",
+            "default": "success"
+          },
+          "data": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/PlanImportInspectResponse"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "meta": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/PaginationMeta"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "type": "object",
+        "title": "DataResponse[PlanImportInspectResponse]"
+      },
+      "DataResponse_PlanImportPreviewResponse_": {
+        "properties": {
+          "code": {
+            "type": "integer",
+            "title": "Code",
+            "default": 200
+          },
+          "message": {
+            "type": "string",
+            "title": "Message",
+            "default": "success"
+          },
+          "data": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/PlanImportPreviewResponse"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "meta": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/PaginationMeta"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "type": "object",
+        "title": "DataResponse[PlanImportPreviewResponse]"
+      },
+      "DataResponse_PlanImportResultResponse_": {
+        "properties": {
+          "code": {
+            "type": "integer",
+            "title": "Code",
+            "default": 200
+          },
+          "message": {
+            "type": "string",
+            "title": "Message",
+            "default": "success"
+          },
+          "data": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/PlanImportResultResponse"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "meta": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/PaginationMeta"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "type": "object",
+        "title": "DataResponse[PlanImportResultResponse]"
       },
       "DataResponse_PlanLineResponse_": {
         "properties": {
@@ -127348,6 +127857,42 @@
         },
         "type": "object",
         "title": "DataResponse[Union[JobState, NoneType]]"
+      },
+      "DataResponse_Union_PlanReferenceResponse__NoneType__": {
+        "properties": {
+          "code": {
+            "type": "integer",
+            "title": "Code",
+            "default": 200
+          },
+          "message": {
+            "type": "string",
+            "title": "Message",
+            "default": "success"
+          },
+          "data": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/PlanReferenceResponse"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "meta": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/PaginationMeta"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "type": "object",
+        "title": "DataResponse[Union[PlanReferenceResponse, NoneType]]"
       },
       "DataResponse_VoiceCatalogResponse_": {
         "properties": {
@@ -166025,6 +166570,24 @@
         ],
         "title": "MyPermissionsResponse"
       },
+      "NextPlanNoResponse": {
+        "properties": {
+          "plan_no": {
+            "type": "string",
+            "title": "Plan No"
+          },
+          "plan_name": {
+            "type": "string",
+            "title": "Plan Name"
+          }
+        },
+        "type": "object",
+        "required": [
+          "plan_no",
+          "plan_name"
+        ],
+        "title": "NextPlanNoResponse"
+      },
       "NodePrediction": {
         "properties": {
           "node_index": {
@@ -173008,6 +173571,12 @@
             ],
             "title": "Notes",
             "description": "\u5907\u6ce8"
+          },
+          "copy_from_previous": {
+            "type": "boolean",
+            "title": "Copy From Previous",
+            "description": "\u53c2\u8003\u4e0a\u6708\u9501\u5b9a\u8ba1\u5212\u590d\u5236\u884c\u7ed3\u6784\uff08\u6279\u6570/\u5907\u6ce8/\u4e8b\u4ef6\u4e0d\u5e26\u5165\uff09",
+            "default": false
           }
         },
         "type": "object",
@@ -173346,6 +173915,597 @@
         },
         "type": "object",
         "title": "PlanHeadUpdate"
+      },
+      "PlanImportCell": {
+        "properties": {
+          "plan_date": {
+            "type": "string",
+            "format": "date",
+            "title": "Plan Date"
+          },
+          "batch_count": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Batch Count"
+          },
+          "note": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Note"
+          }
+        },
+        "type": "object",
+        "required": [
+          "plan_date"
+        ],
+        "title": "PlanImportCell"
+      },
+      "PlanImportEvent": {
+        "properties": {
+          "event_type": {
+            "type": "string",
+            "title": "Event Type"
+          },
+          "start_date": {
+            "type": "string",
+            "format": "date",
+            "title": "Start Date"
+          },
+          "end_date": {
+            "type": "string",
+            "format": "date",
+            "title": "End Date"
+          },
+          "note": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Note"
+          }
+        },
+        "type": "object",
+        "required": [
+          "event_type",
+          "start_date",
+          "end_date"
+        ],
+        "title": "PlanImportEvent"
+      },
+      "PlanImportInspectResponse": {
+        "properties": {
+          "file_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "File Name"
+          },
+          "plan_no": {
+            "type": "string",
+            "title": "Plan No"
+          },
+          "plan_name": {
+            "type": "string",
+            "title": "Plan Name"
+          },
+          "plan_month": {
+            "type": "string",
+            "title": "Plan Month"
+          },
+          "period_start": {
+            "type": "string",
+            "format": "date",
+            "title": "Period Start"
+          },
+          "period_end": {
+            "type": "string",
+            "format": "date",
+            "title": "Period End"
+          },
+          "period_type": {
+            "type": "string",
+            "title": "Period Type"
+          },
+          "total_rows": {
+            "type": "integer",
+            "title": "Total Rows",
+            "default": 0
+          },
+          "matched_rows": {
+            "type": "integer",
+            "title": "Matched Rows",
+            "default": 0
+          },
+          "new_rows": {
+            "type": "integer",
+            "title": "New Rows",
+            "default": 0
+          },
+          "skipped_rows": {
+            "type": "integer",
+            "title": "Skipped Rows",
+            "default": 0
+          },
+          "cell_count": {
+            "type": "integer",
+            "title": "Cell Count",
+            "default": 0
+          },
+          "event_count": {
+            "type": "integer",
+            "title": "Event Count",
+            "default": 0
+          },
+          "note_count": {
+            "type": "integer",
+            "title": "Note Count",
+            "default": 0
+          },
+          "new_workshops": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "New Workshops"
+          },
+          "new_steps": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "New Steps"
+          },
+          "new_batch_sizes": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "New Batch Sizes"
+          },
+          "issues": {
+            "items": {
+              "$ref": "#/components/schemas/PlanImportIssue"
+            },
+            "type": "array",
+            "title": "Issues"
+          }
+        },
+        "type": "object",
+        "required": [
+          "plan_no",
+          "plan_name",
+          "plan_month",
+          "period_start",
+          "period_end",
+          "period_type"
+        ],
+        "title": "PlanImportInspectResponse"
+      },
+      "PlanImportIssue": {
+        "properties": {
+          "row_num": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Row Num"
+          },
+          "level": {
+            "type": "string",
+            "title": "Level",
+            "description": "warn / block",
+            "default": "warn"
+          },
+          "message": {
+            "type": "string",
+            "title": "Message"
+          }
+        },
+        "type": "object",
+        "required": [
+          "message"
+        ],
+        "title": "PlanImportIssue"
+      },
+      "PlanImportLine": {
+        "properties": {
+          "row_num": {
+            "type": "integer",
+            "title": "Row Num"
+          },
+          "workshop_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Workshop Id"
+          },
+          "workshop_code": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Workshop Code"
+          },
+          "workshop_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Workshop Name"
+          },
+          "workshop_block": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Workshop Block"
+          },
+          "step_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Step Id"
+          },
+          "step_code": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Step Code"
+          },
+          "step_name": {
+            "type": "string",
+            "title": "Step Name"
+          },
+          "batch_size_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Batch Size Id"
+          },
+          "batch_size_kg": {
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Batch Size Kg"
+          },
+          "batch_size_text": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Batch Size Text"
+          },
+          "daily_batch_limit": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Daily Batch Limit"
+          },
+          "auto_create_workshop": {
+            "type": "boolean",
+            "title": "Auto Create Workshop",
+            "default": false
+          },
+          "auto_create_step": {
+            "type": "boolean",
+            "title": "Auto Create Step",
+            "default": false
+          },
+          "auto_create_batch_size": {
+            "type": "boolean",
+            "title": "Auto Create Batch Size",
+            "default": false
+          },
+          "line_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Line Id"
+          },
+          "action": {
+            "type": "string",
+            "title": "Action",
+            "description": "existing / create"
+          },
+          "plan_nature": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Plan Nature"
+          },
+          "cells": {
+            "items": {
+              "$ref": "#/components/schemas/PlanImportCell"
+            },
+            "type": "array",
+            "title": "Cells"
+          },
+          "events": {
+            "items": {
+              "$ref": "#/components/schemas/PlanImportEvent"
+            },
+            "type": "array",
+            "title": "Events"
+          }
+        },
+        "type": "object",
+        "required": [
+          "row_num",
+          "step_name",
+          "action"
+        ],
+        "title": "PlanImportLine"
+      },
+      "PlanImportPreviewResponse": {
+        "properties": {
+          "file_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "File Name"
+          },
+          "period_start": {
+            "type": "string",
+            "format": "date",
+            "title": "Period Start"
+          },
+          "period_end": {
+            "type": "string",
+            "format": "date",
+            "title": "Period End"
+          },
+          "has_existing_data": {
+            "type": "boolean",
+            "title": "Has Existing Data",
+            "default": false
+          },
+          "total_rows": {
+            "type": "integer",
+            "title": "Total Rows",
+            "default": 0
+          },
+          "matched_rows": {
+            "type": "integer",
+            "title": "Matched Rows",
+            "default": 0
+          },
+          "new_rows": {
+            "type": "integer",
+            "title": "New Rows",
+            "default": 0
+          },
+          "skipped_rows": {
+            "type": "integer",
+            "title": "Skipped Rows",
+            "default": 0
+          },
+          "cell_count": {
+            "type": "integer",
+            "title": "Cell Count",
+            "default": 0
+          },
+          "event_count": {
+            "type": "integer",
+            "title": "Event Count",
+            "default": 0
+          },
+          "note_count": {
+            "type": "integer",
+            "title": "Note Count",
+            "default": 0
+          },
+          "new_workshops": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "New Workshops"
+          },
+          "new_steps": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "New Steps"
+          },
+          "new_batch_sizes": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "New Batch Sizes"
+          },
+          "lines": {
+            "items": {
+              "$ref": "#/components/schemas/PlanImportLine"
+            },
+            "type": "array",
+            "title": "Lines"
+          },
+          "issues": {
+            "items": {
+              "$ref": "#/components/schemas/PlanImportIssue"
+            },
+            "type": "array",
+            "title": "Issues"
+          }
+        },
+        "type": "object",
+        "required": [
+          "period_start",
+          "period_end"
+        ],
+        "title": "PlanImportPreviewResponse"
+      },
+      "PlanImportResultResponse": {
+        "properties": {
+          "file_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "File Name"
+          },
+          "replace": {
+            "type": "boolean",
+            "title": "Replace",
+            "default": false
+          },
+          "created_products": {
+            "type": "integer",
+            "title": "Created Products",
+            "default": 0
+          },
+          "created_workshops": {
+            "type": "integer",
+            "title": "Created Workshops",
+            "default": 0
+          },
+          "created_steps": {
+            "type": "integer",
+            "title": "Created Steps",
+            "default": 0
+          },
+          "created_batch_sizes": {
+            "type": "integer",
+            "title": "Created Batch Sizes",
+            "default": 0
+          },
+          "created_lines": {
+            "type": "integer",
+            "title": "Created Lines",
+            "default": 0
+          },
+          "written_cells": {
+            "type": "integer",
+            "title": "Written Cells",
+            "default": 0
+          },
+          "written_notes": {
+            "type": "integer",
+            "title": "Written Notes",
+            "default": 0
+          },
+          "written_events": {
+            "type": "integer",
+            "title": "Written Events",
+            "default": 0
+          },
+          "skipped_cells": {
+            "type": "integer",
+            "title": "Skipped Cells",
+            "default": 0
+          },
+          "skipped_events": {
+            "type": "integer",
+            "title": "Skipped Events",
+            "default": 0
+          },
+          "issues": {
+            "items": {
+              "$ref": "#/components/schemas/PlanImportIssue"
+            },
+            "type": "array",
+            "title": "Issues"
+          }
+        },
+        "type": "object",
+        "title": "PlanImportResultResponse"
       },
       "PlanLineCreate": {
         "properties": {
@@ -173851,6 +175011,17 @@
             ],
             "title": "Plan Name"
           },
+          "plan_month": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Plan Month"
+          },
           "status": {
             "type": "string",
             "title": "Status"
@@ -173861,6 +175032,40 @@
           },
           "period": {
             "$ref": "#/components/schemas/PlanMatrixPeriod"
+          },
+          "prepared_by_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Prepared By Name"
+          },
+          "prepared_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Prepared At"
+          },
+          "approved_by_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Approved By Name"
           },
           "lines": {
             "items": {
@@ -174132,6 +175337,69 @@
         ],
         "title": "PlanPeriodType",
         "description": "\u5468\u671f\u53e3\u5f84\uff1a\u81ea\u7136\u6708 / \u6eda\u52a8\u7a97\u53e3\u3002"
+      },
+      "PlanReferenceResponse": {
+        "properties": {
+          "plan_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Plan Id"
+          },
+          "plan_no": {
+            "type": "string",
+            "title": "Plan No"
+          },
+          "plan_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Plan Name"
+          },
+          "plan_month": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Plan Month"
+          },
+          "status": {
+            "type": "string",
+            "title": "Status"
+          },
+          "period_start": {
+            "type": "string",
+            "format": "date",
+            "title": "Period Start"
+          },
+          "period_end": {
+            "type": "string",
+            "format": "date",
+            "title": "Period End"
+          },
+          "line_count": {
+            "type": "integer",
+            "title": "Line Count",
+            "default": 0
+          }
+        },
+        "type": "object",
+        "required": [
+          "plan_id",
+          "plan_no",
+          "status",
+          "period_start",
+          "period_end"
+        ],
+        "title": "PlanReferenceResponse"
       },
       "PlanStatus": {
         "type": "string",

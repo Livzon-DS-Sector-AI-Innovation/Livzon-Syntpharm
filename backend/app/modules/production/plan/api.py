@@ -8,14 +8,16 @@ from __future__ import annotations
 
 import uuid
 
-from fastapi import APIRouter, Depends, Query
+from fastapi import APIRouter, Depends, File, Form, Query, UploadFile
 from fastapi.responses import StreamingResponse
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.database import get_db
 from app.core.deps import PermissionContext, RequiredUser, require_permission
 from app.modules.production.plan.export import build_plan_workbook
+from app.modules.production.plan.imports import PlanImportService
 from app.modules.production.plan.schemas import (
+    NextPlanNoResponse,
     PlanAchievementResponse,
     PlanActualsUpsert,
     PlanCellResponse,
@@ -28,6 +30,9 @@ from app.modules.production.plan.schemas import (
     PlanHeadCreate,
     PlanHeadResponse,
     PlanHeadUpdate,
+    PlanImportInspectResponse,
+    PlanImportPreviewResponse,
+    PlanImportResultResponse,
     PlanLineCreate,
     PlanLineResponse,
     PlanLineUpdate,
@@ -35,6 +40,7 @@ from app.modules.production.plan.schemas import (
     PlanOutsourceCreate,
     PlanOutsourceResponse,
     PlanOutsourceUpdate,
+    PlanReferenceResponse,
     PlanValidationResponse,
     StepSummaryResponse,
 )
@@ -86,6 +92,46 @@ async def create_plan(
     service = PlanService(db)
     plan = await service.create_plan(payload, user_id=current_user.id, user_name=current_user.name)
     return DataResponse[PlanHeadResponse](data=PlanHeadResponse.model_validate(plan))
+
+
+@router.get("/plans/next-no", summary="生成下一个计划编号")
+async def get_next_plan_no(
+    current_user: RequiredUser,
+    ctx: PermissionContext = Depends(require_permission("production:plans:create")),
+    plan_month: str = Query(..., description="计划月份 YYYY-MM"),
+    db: AsyncSession = Depends(get_db),
+) -> DataResponse[NextPlanNoResponse]:
+    service = PlanService(db)
+    plan_no = await service.next_plan_no(plan_month)
+    return DataResponse[NextPlanNoResponse](
+        data=NextPlanNoResponse(plan_no=plan_no, plan_name=PlanService.default_plan_name(plan_month))
+    )
+
+
+@router.get("/plans/previous-locked", summary="查询上月锁定计划参考")
+async def get_previous_locked_plan(
+    current_user: RequiredUser,
+    ctx: PermissionContext = Depends(require_permission("production:plans:create")),
+    plan_month: str = Query(..., description="新计划月份 YYYY-MM"),
+    db: AsyncSession = Depends(get_db),
+) -> DataResponse[PlanReferenceResponse | None]:
+    service = PlanService(db)
+    reference = await service.get_previous_locked_reference(plan_month)
+    if reference is None:
+        return DataResponse[PlanReferenceResponse | None](data=None)
+    plan, line_count = reference
+    return DataResponse[PlanReferenceResponse | None](
+        data=PlanReferenceResponse(
+            plan_id=plan.id,
+            plan_no=plan.plan_no,
+            plan_name=plan.plan_name,
+            plan_month=plan.plan_month,
+            status=str(plan.status),
+            period_start=plan.period_start,
+            period_end=plan.period_end,
+            line_count=line_count,
+        )
+    )
 
 
 @router.get("/plans/{plan_id}", summary="生产计划详情")
@@ -454,3 +500,48 @@ async def export_plan(
         media_type="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
         headers={"Content-Disposition": f"attachment; filename*=UTF-8''{filename}"},
     )
+
+
+# ── 导入 ────────────────────────────────────────────────────────────────
+
+
+@router.post("/plans/import/inspect", summary="导入前识别生产计划表内容")
+async def inspect_plan_import(
+    current_user: RequiredUser,
+    ctx: PermissionContext = Depends(require_permission("production:plans:import")),
+    file: UploadFile = File(...),
+    db: AsyncSession = Depends(get_db),
+) -> DataResponse[PlanImportInspectResponse]:
+    service = PlanImportService(db)
+    content = await file.read()
+    result = await service.inspect(content, file.filename or "")
+    return DataResponse[PlanImportInspectResponse](data=result)
+
+
+@router.post("/plans/{plan_id}/import/preview", summary="预览生产计划 Excel 导入")
+async def preview_plan_import(
+    plan_id: uuid.UUID,
+    current_user: RequiredUser,
+    ctx: PermissionContext = Depends(require_permission("production:plans:import")),
+    file: UploadFile = File(...),
+    db: AsyncSession = Depends(get_db),
+) -> DataResponse[PlanImportPreviewResponse]:
+    service = PlanImportService(db)
+    content = await file.read()
+    result = await service.preview(plan_id, content, file.filename or "")
+    return DataResponse[PlanImportPreviewResponse](data=result)
+
+
+@router.post("/plans/{plan_id}/import/commit", summary="确认保存生产计划导入")
+async def commit_plan_import(
+    plan_id: uuid.UUID,
+    current_user: RequiredUser,
+    ctx: PermissionContext = Depends(require_permission("production:plans:import")),
+    file: UploadFile = File(...),
+    replace: bool = Form(default=False, description="是否先清除已填批数、备注与占产事件后导入"),
+    db: AsyncSession = Depends(get_db),
+) -> DataResponse[PlanImportResultResponse]:
+    service = PlanImportService(db)
+    content = await file.read()
+    result = await service.commit(plan_id, content, file.filename or "", replace=replace)
+    return DataResponse[PlanImportResultResponse](data=result)

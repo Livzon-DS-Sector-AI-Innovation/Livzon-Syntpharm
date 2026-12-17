@@ -77,6 +77,11 @@ import {
   previewSalesImport as previewSalesImportServer,
   importSalesImport as importSalesImportServer,
   undoSalesImport as undoSalesImportServer,
+  previewPlanImport as previewPlanImportServer,
+  commitPlanImport as commitPlanImportServer,
+  getNextPlanNo as getNextPlanNoServer,
+  getPreviousLockedPlan as getPreviousLockedPlanServer,
+  inspectPlanImport as inspectPlanImportServer,
   type SalesImportKind,
 } from '@/lib/api/server/production'
 
@@ -528,5 +533,34 @@ export async function undoSalesImport(planId: string, batchId: string) {
   const authHeaders = await getAuthHeaders()
   const response = await undoSalesImportServer(batchId, authHeaders)
   revalidateSalesPlan(planId)
+  return response
+}
+
+export async function getNextPlanNo(planMonth: string) {
+  const authHeaders = await getAuthHeaders()
+  return getNextPlanNoServer(planMonth, authHeaders)
+}
+
+export async function getPreviousLockedPlan(planMonth: string) {
+  const authHeaders = await getAuthHeaders()
+  return getPreviousLockedPlanServer(planMonth, authHeaders)
+}
+
+export async function inspectPlanImport(formData: FormData) {
+  const authHeaders = await getAuthHeaders()
+  return inspectPlanImportServer(formData, authHeaders)
+}
+
+export async function previewPlanImport(planId: string, formData: FormData) {
+  const authHeaders = await getAuthHeaders()
+  return previewPlanImportServer(planId, formData, authHeaders)
+}
+
+export async function commitPlanImport(planId: string, formData: FormData) {
+  const authHeaders = await getAuthHeaders()
+  const response = await commitPlanImportServer(planId, formData, authHeaders)
+  if (response.code === 200) {
+    revalidatePath(`/production/plan/${planId}`)
+  }
   return response
 }

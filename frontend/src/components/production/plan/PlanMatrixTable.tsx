@@ -19,9 +19,11 @@ import {
   type ClipboardEvent as ReactClipboardEvent,
   type KeyboardEvent as ReactKeyboardEvent,
   type MouseEvent as ReactMouseEvent,
+  type PointerEvent as ReactPointerEvent,
   type ReactNode,
+  type UIEvent as ReactUIEvent,
 } from 'react'
-import { Button, Input, InputNumber, Space } from 'antd'
+import { Button, Input, InputNumber, Popover, Space } from 'antd'
 import { CheckOutlined, DeleteOutlined, EditOutlined, PlusOutlined } from '@ant-design/icons'
 import { StatusBadge, FieldHint } from '@/components/ui'
 import { useAppError } from '@/components/common/AppErrorProvider'
@@ -163,6 +165,14 @@ export function PlanMatrixTable({
   const lastLocateNonceRef = useRef<number | null>(null)
   const containerRef = useRef<HTMLDivElement | null>(null)
   const scrollRef = useRef<HTMLDivElement | null>(null)
+  const headerScrollRef = useRef<HTMLDivElement | null>(null)
+  const panRef = useRef<{
+    startX: number
+    startLeft: number
+    pointerId: number
+    captureEl: HTMLElement
+  } | null>(null)
+  const [panning, setPanning] = useState(false)
 
   const lineIndex = useMemo(() => new Map(lines.map((line, index) => [line.line_id, index])), [lines])
   const dayIndex = useMemo(() => new Map(days.map((day, index) => [day, index])), [days])
@@ -364,6 +374,7 @@ export function PlanMatrixTable({
     anchorRef.current = { r: rowIndex, c: colIndex }
     setFocus({ lineId, date })
     setSelected(new Set([cellKey(lineId, date)]))
+    startCellDragPan(event)
   }
 
   const isCellDirty = (lineId: string, date: string) => cellKey(lineId, date) in draft
@@ -659,12 +670,25 @@ export function PlanMatrixTable({
   const isFocusCell = (lineId: string, date: string) =>
     focus?.lineId === lineId && focus.date === date && !editing
 
-  const cellClassName = (lineId: string, date: string, selectedCell: boolean) => {
+  const cellClassName = (
+    lineId: string,
+    date: string,
+    selectedCell: boolean,
+    hasBatch = false,
+    hasNote = false,
+    hasEvent = false,
+  ) => {
     const classes = ['relative', 'border-b', 'border-r', 'border-[var(--border-default)]', 'p-0']
     if (isFlashCell(lineId, date)) {
       classes.push('bg-[var(--sem-warning-bg)]', 'ring-2', 'ring-inset', 'ring-[var(--sem-warning)]')
     } else if (selectedCell) {
       classes.push('bg-[var(--brand-header-tint)]')
+    } else if (hasEvent) {
+      classes.push('bg-[var(--sem-warning-bg)]')
+    } else if (hasBatch) {
+      classes.push('bg-[var(--sem-success-bg)]')
+    } else if (hasNote) {
+      classes.push('bg-[var(--sem-info-bg)]')
     }
     if (isFocusCell(lineId, date)) {
       classes.push('ring-2', 'ring-inset', 'ring-[var(--brand-primary)]')
@@ -684,6 +708,71 @@ export function PlanMatrixTable({
       <CheckOutlined />
     </span>
   )
+
+  const handleScrollPointerDown = (event: ReactPointerEvent<HTMLDivElement>) => {
+    const container = scrollRef.current
+    if (!container || event.pointerType === 'touch') return
+    if (event.button !== 0 && event.button !== 1) return
+    const target = event.target as HTMLElement
+    if (target.closest('button, a, input, textarea, select')) return
+    if (event.button === 0 && target.closest('[data-cell-key]')) return
+    const captureEl = event.currentTarget
+    panRef.current = {
+      startX: event.clientX,
+      startLeft: container.scrollLeft,
+      pointerId: event.pointerId,
+      captureEl,
+    }
+    setPanning(true)
+    captureEl.setPointerCapture?.(event.pointerId)
+    event.preventDefault()
+  }
+
+  const startCellDragPan = (event: ReactMouseEvent) => {
+    const container = scrollRef.current
+    if (!container || event.button !== 0) return
+    const target = event.target as HTMLElement
+    if (target.closest('input, textarea, select, button, a')) return
+    const startX = event.clientX
+    const startLeft = container.scrollLeft
+    let moved = false
+    const handleMove = (moveEvent: MouseEvent) => {
+      const dx = moveEvent.clientX - startX
+      if (!moved && Math.abs(dx) <= 4) return
+      moved = true
+      setPanning(true)
+      container.scrollLeft = startLeft - dx
+    }
+    const handleUp = () => {
+      window.removeEventListener('mousemove', handleMove)
+      window.removeEventListener('mouseup', handleUp)
+      if (moved) setPanning(false)
+    }
+    window.addEventListener('mousemove', handleMove)
+    window.addEventListener('mouseup', handleUp)
+  }
+
+  const handleScrollPointerMove = (event: ReactPointerEvent<HTMLDivElement>) => {
+    const pan = panRef.current
+    const container = scrollRef.current
+    if (!pan || !container) return
+    const dx = event.clientX - pan.startX
+    if (dx !== 0) container.scrollLeft = pan.startLeft - dx
+  }
+
+  const handleScrollPointerEnd = (event: ReactPointerEvent<HTMLDivElement>) => {
+    const pan = panRef.current
+    if (!pan) return
+    if (pan.captureEl.hasPointerCapture?.(pan.pointerId)) pan.captureEl.releasePointerCapture(pan.pointerId)
+    panRef.current = null
+    setPanning(false)
+    if (event.type === 'pointercancel') return
+  }
+
+  const handleBodyScroll = (event: ReactUIEvent<HTMLDivElement>) => {
+    const header = headerScrollRef.current
+    if (header) header.scrollLeft = event.currentTarget.scrollLeft
+  }
 
   return (
     <div
@@ -781,8 +870,75 @@ export function PlanMatrixTable({
       </div>
 
       <div
+        ref={headerScrollRef}
+        className={`sticky top-0 z-40 cursor-grab overflow-hidden rounded-t-[var(--radius-panel)] border border-b-0 border-[var(--color-hairline)] bg-[var(--bg-surface)] ${
+          panning ? 'cursor-grabbing' : ''
+        }`}
+        title="拖拽表头或表内区域左右移动"
+        onPointerDown={handleScrollPointerDown}
+        onPointerMove={handleScrollPointerMove}
+        onPointerUp={handleScrollPointerEnd}
+        onPointerCancel={handleScrollPointerEnd}
+      >
+        <table
+          className="table-fixed border-separate border-spacing-0 select-none text-[length:var(--fs-body)]"
+          style={{ width: tableWidth }}
+        >
+          <colgroup>
+            <col style={{ width: STEP_COL_WIDTH }} />
+            <col style={{ width: BATCH_COL_WIDTH }} />
+            {days.map((day) => (
+              <col key={`head-col-${day}`} style={{ width: DAY_COL_WIDTH }} />
+            ))}
+            <col style={{ width: TOTAL_COL_WIDTH }} />
+            <col style={{ width: OUTPUT_COL_WIDTH }} />
+          </colgroup>
+          <thead>
+            <tr>
+              <th className="sticky left-0 z-30 border-b border-r border-[var(--border-default)] bg-[var(--brand-header-tint)] px-3 py-2 text-center font-medium">
+                车间 / 生产步骤
+              </th>
+              <th className="sticky left-[240px] z-30 whitespace-nowrap border-b border-r border-[var(--border-default)] bg-[var(--brand-header-tint)] px-2 py-2 text-center font-medium">
+                批量
+              </th>
+              {days.map((day) => {
+                const weekday = weekdayOf(day)
+                const rest = weekday === 0 || weekday === 6
+                return (
+                  <th
+                    key={day}
+                    title={day}
+                    className={`z-20 border-b border-r border-[var(--border-default)] bg-[var(--brand-header-tint)] px-1 py-1 text-center font-medium ${
+                      rest ? 'text-[var(--text-tertiary)]' : ''
+                    }`}
+                  >
+                    <div className="leading-4">{Number(day.slice(8, 10))}</div>
+                    <div className="text-[length:var(--fs-caption)] font-normal text-[var(--text-tertiary)]">
+                      {WEEKDAYS[weekday]}
+                    </div>
+                  </th>
+                )
+              })}
+              <th className="z-20 whitespace-nowrap border-b border-r border-[var(--border-default)] bg-[var(--brand-header-tint)] px-2 py-2 text-center font-medium">
+                合计批数
+              </th>
+              <th className="z-20 whitespace-nowrap border-b border-[var(--border-default)] bg-[var(--brand-header-tint)] px-2 py-2 text-center font-medium">
+                <div className="flex w-full items-center justify-center text-center">产量 KG</div>
+              </th>
+            </tr>
+          </thead>
+        </table>
+      </div>
+      <div
         ref={scrollRef}
-        className="min-h-0 flex-1 overflow-auto rounded-[var(--radius-panel)] border border-[var(--color-hairline)] bg-[var(--bg-surface)]"
+        className={`overflow-x-auto rounded-b-[var(--radius-panel)] border border-t-0 border-[var(--color-hairline)] bg-[var(--bg-surface)] ${
+          panning ? 'cursor-grabbing' : ''
+        }`}
+        onScroll={handleBodyScroll}
+        onPointerDown={handleScrollPointerDown}
+        onPointerMove={handleScrollPointerMove}
+        onPointerUp={handleScrollPointerEnd}
+        onPointerCancel={handleScrollPointerEnd}
       >
         <table
           className="table-fixed border-separate border-spacing-0 select-none text-[length:var(--fs-body)]"
@@ -797,40 +953,6 @@ export function PlanMatrixTable({
             <col style={{ width: TOTAL_COL_WIDTH }} />
             <col style={{ width: OUTPUT_COL_WIDTH }} />
           </colgroup>
-          <thead>
-            <tr>
-              <th className="sticky left-0 top-0 z-30 border-b border-r border-[var(--border-default)] bg-[var(--bg-canvas)] px-3 py-2 text-left font-medium">
-                车间 / 生产步骤
-              </th>
-              <th className="sticky left-[240px] top-0 z-30 whitespace-nowrap border-b border-r border-[var(--border-default)] bg-[var(--bg-canvas)] px-2 py-2 text-left font-medium">
-                批量
-              </th>
-              {days.map((day) => {
-                const weekday = weekdayOf(day)
-                const rest = weekday === 0 || weekday === 6
-                return (
-                  <th
-                    key={day}
-                    title={day}
-                    className={`sticky top-0 z-20 border-b border-r border-[var(--border-default)] bg-[var(--bg-canvas)] px-1 py-1 text-left font-medium ${
-                      rest ? 'text-[var(--text-tertiary)]' : ''
-                    }`}
-                  >
-                    <div className="leading-4">{Number(day.slice(8, 10))}</div>
-                    <div className="text-[length:var(--fs-caption)] font-normal text-[var(--text-tertiary)]">
-                      {WEEKDAYS[weekday]}
-                    </div>
-                  </th>
-                )
-              })}
-              <th className="sticky top-0 z-20 whitespace-nowrap border-b border-r border-[var(--border-default)] bg-[var(--bg-canvas)] px-2 py-2 text-left font-medium">
-                合计批数
-              </th>
-              <th className="sticky top-0 z-20 whitespace-nowrap border-b border-[var(--border-default)] bg-[var(--bg-canvas)] px-2 py-2 text-left font-medium">
-                产量 KG
-              </th>
-            </tr>
-          </thead>
           <tbody>
             {lines.map((line, rowIndex) => {
               const previous = lines[rowIndex - 1]
@@ -846,20 +968,33 @@ export function PlanMatrixTable({
                 <FragmentRow key={line.line_id} newWorkshop={newWorkshop} line={line} daysCount={days.length}>
                   <tr data-line-id={line.line_id} className="group">
                     <td
-                      className={`sticky left-0 z-10 overflow-hidden border-b border-r border-[var(--border-default)] bg-[var(--bg-surface)] px-2 py-1 ${
+                      className={`sticky left-0 z-10 cursor-grab overflow-hidden border-b border-r border-[var(--border-default)] bg-[var(--bg-surface)] px-2 py-1 ${
                         rowFlash ? 'ring-2 ring-inset ring-[var(--sem-warning)]' : ''
                       }`}
                     >
-                      <div className="flex items-center gap-1.5 whitespace-nowrap">
-                        <span>{line.step_name}</span>
-                        <span className="truncate text-[length:var(--fs-caption)] text-[var(--text-tertiary)]">
-                          {line.product_name}
-                        </span>
-                      </div>
-                      <div className="flex items-center gap-1 whitespace-nowrap">
-                        <StatusBadge tone={natureMeta.tone}>{natureMeta.label}</StatusBadge>
-                        {zeroMeta && <StatusBadge tone={zeroMeta.tone}>{zeroMeta.label}</StatusBadge>}
-                        <span className="ml-auto flex items-center">
+                      <div className="flex items-center justify-between gap-1.5">
+                        <div className="min-w-0 flex-1 text-left">
+                          <div
+                            className="flex items-center justify-start gap-1.5 whitespace-nowrap"
+                            title={`${line.workshop_name}（${line.workshop_code}） / ${line.step_name}${
+                              line.product_name && line.product_name !== line.step_name ? ` / ${line.product_name}` : ''
+                            }`}
+                          >
+                            <span className="text-[length:var(--fs-body)] font-semibold text-[var(--text-primary)]">
+                              {line.step_name}
+                            </span>
+                            {line.product_name && line.product_name !== line.step_name && (
+                              <span className="truncate text-[length:var(--fs-caption)] text-[var(--text-tertiary)]">
+                                {line.product_name}
+                              </span>
+                            )}
+                          </div>
+                          <div className="mt-0.5 flex items-center justify-start gap-1 whitespace-nowrap">
+                            <StatusBadge tone={natureMeta.tone}>{natureMeta.label}</StatusBadge>
+                            {zeroMeta && <StatusBadge tone={zeroMeta.tone}>{zeroMeta.label}</StatusBadge>}
+                          </div>
+                        </div>
+                        <span className="flex shrink-0 items-center gap-0.5 self-center">
                           <Button
                             type="text"
                             size="small"
@@ -897,7 +1032,7 @@ export function PlanMatrixTable({
                         </span>
                       </div>
                     </td>
-                    <td className="sticky left-[240px] z-10 border-b border-r border-[var(--border-default)] bg-[var(--bg-surface)] px-2 py-1 text-right text-[var(--text-secondary)]">
+                    <td className="sticky left-[240px] z-10 border-b border-r border-[var(--border-default)] bg-[var(--bg-surface)] px-2 py-1 text-center text-[var(--text-secondary)]">
                       {line.batch_size_kg}
                     </td>
                     {days.map((day, colIndex) => {
@@ -911,41 +1046,61 @@ export function PlanMatrixTable({
                           label: event.event_type,
                           tone: 'warning',
                         })
+                        const eventFullText = event.note ? `${eventMeta.label}：${event.note}` : eventMeta.label
                         return (
                           <td
                             key={day}
                             data-row={rowIndex}
                             data-col={colIndex}
                             data-cell-key={cellKey(line.line_id, day)}
-                            title={`${eventMeta.label}${event.note ? `：${event.note}` : ''}`}
-                            className={cellClassName(line.line_id, day, selectedCell)}
+                            className={cellClassName(line.line_id, day, selectedCell, false, false, true)}
                             onMouseDown={(mouseEvent) => handleCellMouseDown(line.line_id, day, rowIndex, colIndex, mouseEvent)}
                             onDoubleClick={() => {
                               if (selectionMode) return
                               onEventEdit(line, event)
                             }}
                           >
-                            <div
-                              className="flex h-9 items-center justify-center gap-1 text-[length:var(--fs-caption)] text-[var(--sem-warning)]"
-                              style={{
-                                background:
-                                  'repeating-linear-gradient(45deg, var(--sem-warning-bg), var(--sem-warning-bg) 4px, transparent 4px, transparent 8px)',
-                              }}
-                            >
-                              {selectionMode ? renderSelectionCheck(selectedCell) : eventMeta.label.slice(0, 2)}
-                            </div>
+                            {selectionMode ? (
+                              <div className="flex h-9 items-center justify-center">
+                                {renderSelectionCheck(selectedCell)}
+                              </div>
+                            ) : (
+                              <div className="flex h-9 w-full flex-col items-center justify-center overflow-hidden">
+                                <Popover
+                                  trigger={['hover', 'click']}
+                                  placement="top"
+                                  mouseEnterDelay={0.15}
+                                  content={
+                                    <div className="max-w-[240px] whitespace-pre-wrap break-words text-[length:var(--fs-caption)]">
+                                      {eventFullText}
+                                    </div>
+                                  }
+                                >
+                                  <span
+                                    className="line-clamp-2 w-full break-all px-0.5 text-center text-[10px] leading-[11px] text-[var(--sem-warning)]"
+                                    onDoubleClick={(mouseEvent) => {
+                                      if (selectionMode) return
+                                      mouseEvent.stopPropagation()
+                                      onEventEdit(line, event)
+                                    }}
+                                  >
+                                    {eventMeta.label}
+                                  </span>
+                                </Popover>
+                              </div>
+                            )}
                           </td>
                         )
                       }
                       const isEditing = editing?.lineId === line.line_id && editing.date === day
+                      const note = cell?.note ?? null
                       return (
                         <td
                           key={day}
                           data-row={rowIndex}
                           data-col={colIndex}
                           data-cell-key={cellKey(line.line_id, day)}
-                          title={cell?.note ? `备注：${cell.note}` : undefined}
-                          className={cellClassName(line.line_id, day, selectedCell)}
+                          className={cellClassName(line.line_id, day, selectedCell, value !== null, !!note, false)}
                           onMouseDown={(mouseEvent) => handleCellMouseDown(line.line_id, day, rowIndex, colIndex, mouseEvent)}
                           onDoubleClick={() => {
                             if (!editable || selectionMode) return
@@ -975,35 +1130,63 @@ export function PlanMatrixTable({
                               }}
                               className="h-9 w-full"
                             />
-                          ) : (
-                            <div
-                              className={`flex h-9 items-center justify-center ${
-                                selectionMode ? 'flex-col gap-0.5 leading-none' : ''
-                              } ${dirty ? 'font-medium text-[var(--brand-primary)]' : ''}`}
-                            >
-                              {selectionMode ? (
-                                <>
-                                  {renderSelectionCheck(selectedCell)}
-                                  {value !== null && (
-                                    <span className="text-[length:var(--fs-caption)] leading-none">{value}</span>
-                                  )}
-                                </>
-                              ) : (
-                                (value ?? '')
+                          ) : selectionMode ? (
+                            <div className="flex h-9 flex-col items-center justify-center gap-0.5 leading-none">
+                              {renderSelectionCheck(selectedCell)}
+                              {value !== null && (
+                                <span className="text-[length:var(--fs-caption)] leading-none">{value}</span>
                               )}
                             </div>
-                          )}
-                          {cell?.note && (
-                            <span className="pointer-events-none absolute right-0.5 top-0.5 h-1.5 w-1.5 rounded-full bg-[var(--sem-info)]" />
+                          ) : (
+                            <div className="flex h-9 w-full flex-col items-center justify-center overflow-hidden">
+                              {value !== null && (
+                                <span
+                                  className={`leading-none ${dirty ? 'font-medium text-[var(--brand-primary)]' : ''} ${
+                                    note ? 'text-[length:var(--fs-caption)]' : ''
+                                  }`}
+                                >
+                                  {value}
+                                </span>
+                              )}
+                              {note && (
+                                <Popover
+                                  trigger={['hover', 'click']}
+                                  placement="top"
+                                  mouseEnterDelay={0.15}
+                                  content={
+                                    <div className="max-w-[240px] whitespace-pre-wrap break-words text-[length:var(--fs-caption)]">
+                                      {note}
+                                    </div>
+                                  }
+                                >
+                                  <span
+                                    className={`w-full overflow-hidden break-all px-0.5 text-center text-[var(--sem-info)] ${
+                                      value !== null
+                                        ? 'line-clamp-1 text-[9px] leading-[10px]'
+                                        : 'line-clamp-2 text-[10px] leading-[11px]'
+                                    }`}
+                                    onDoubleClick={(mouseEvent) => {
+                                      if (!editable || selectionMode) return
+                                      mouseEvent.stopPropagation()
+                                      onCellEdit(line, day, value)
+                                    }}
+                                  >
+                                    {note}
+                                  </span>
+                                </Popover>
+                              )}
+                            </div>
                           )}
                         </td>
                       )
                     })}
-                    <td className="border-b border-r border-[var(--border-default)] bg-[var(--bg-surface)] px-2 py-1 text-right font-medium">
+                    <td className="border-b border-r border-[var(--border-default)] bg-[var(--bg-surface)] px-2 py-1 text-center font-medium">
                       {lineTotal.batches}
                     </td>
-                    <td className="border-b border-[var(--border-default)] bg-[var(--bg-surface)] px-2 py-1 text-right">
-                      {Number(lineTotal.outputKg).toLocaleString()}
+                    <td className="border-b border-[var(--border-default)] bg-[var(--bg-surface)] px-2 py-1">
+                      <div className="flex w-full items-center justify-center text-center tabular-nums">
+                        {Number(lineTotal.outputKg).toLocaleString()}
+                      </div>
                     </td>
                   </tr>
                 </FragmentRow>
@@ -1032,8 +1215,16 @@ function FragmentRow({
       {newWorkshop && (
         <tr>
           <td colSpan={daysCount + 4} className="border-b border-[var(--border-default)] bg-[var(--bg-canvas)] p-0">
-            <div className="sticky left-0 inline-block px-3 py-1 text-[length:var(--fs-caption)] font-medium text-[var(--text-secondary)]">
-              {line.workshop_name}（{line.workshop_code}）
+            <div className="sticky left-0 inline-flex w-[240px] items-center justify-start gap-2 px-3 py-1.5">
+              <span className="text-[length:var(--fs-body)] font-semibold text-[var(--text-primary)]">
+                {line.workshop_name}
+              </span>
+              <span className="rounded bg-[var(--bg-surface)] px-1.5 py-0.5 font-mono text-[length:var(--fs-caption)] text-[var(--text-secondary)]">
+                {line.workshop_code}
+              </span>
+              <span className="text-[length:var(--fs-caption)] text-[var(--text-tertiary)]">
+                {line.workshop_block === 'cephalosporin' ? '头孢' : '非头孢'}
+              </span>
             </div>
           </td>
         </tr>
