@@ -508,13 +508,14 @@ const hrRoutes: RouteCase[] = [
     expected: heading('模块配置 · 人事管理'),
     topLevelHeading: '模块配置 · 人事管理',
   },
-  { path: '/hr/training', module: 'hr', kind: 'normal', expected: heading('培训管理') },
-  { path: '/hr/training/ai-exam', module: 'hr', kind: 'normal', expected: heading('AI 出题') },
-  { path: '/hr/training/annual-plan', module: 'hr', kind: 'normal', expected: heading('年度培训计划') },
+  // 2026-12 培训管理板块下线（PRD TC-07）：直达渲染停用指引，断言指引文案而非旧标题
+  { path: '/hr/training', module: 'hr', kind: 'normal', expected: text('该功能已停用') },
+  { path: '/hr/training/ai-exam', module: 'hr', kind: 'normal', expected: text('该功能已停用') },
+  { path: '/hr/training/annual-plan', module: 'hr', kind: 'normal', expected: text('该功能已停用') },
   // Disabled: calls /api/v1/hr/training-evaluations/pending (returns 404)
   // { path: '/hr/training/evaluation-form', module: 'hr', kind: 'normal', expected: heading('培训效果评估表') },
-  { path: '/hr/training/ledger', module: 'hr', kind: 'normal', expected: heading('培训台账') },
-  { path: '/hr/training/notification', module: 'hr', kind: 'normal', expected: heading('培训通知') },
+  { path: '/hr/training/ledger', module: 'hr', kind: 'normal', expected: text('该功能已停用') },
+  { path: '/hr/training/notification', module: 'hr', kind: 'normal', expected: text('该功能已停用') },
   // Disabled: calls /api/v1/hr/sop-catalog (returns 404)
   // { path: '/hr/training/onboarding', module: 'hr', kind: 'normal', expected: heading('入职培训') },
   // Disabled: calls /api/v1/hr/sop-catalog and /api/v1/hr/trainers (returns 404)
