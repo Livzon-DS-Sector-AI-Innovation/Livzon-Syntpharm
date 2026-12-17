@@ -549,7 +549,8 @@ const qualityRoutes: RouteCase[] = [
   { path: '/quality/deviation/ledger', module: 'quality', kind: 'normal', expected: heading('偏差台账') },
   { path: '/quality/deviation/new', module: 'quality', kind: 'normal', expected: heading('新建偏差') },
   { path: '/quality/calculator', module: 'quality', kind: 'normal', expected: heading('计算器') },
-  { path: '/quality/cpv', module: 'quality', kind: 'normal', expected: heading('CPV') },
+  // CPV 列表页改为「持续工艺确认」语义标题（sr-only h1），页面标题不再含 CPV 字样
+  { path: '/quality/cpv', module: 'quality', kind: 'normal', expected: heading('持续工艺确认') },
   // 部门联系人已并入「质量管理 · 模块配置」页签，旧地址只做重定向（页签内容由 /quality/settings 断言覆盖）
   {
     path: '/quality/department-contacts',
