@@ -1,33 +1,13 @@
+/**
+ * AI 工作流配置：响应契约来自 @/types/generated/schema；
+ * script_configs 为 JSON 列，前端保留精确的子结构类型。
+ */
 
-export interface AIWorkflowConfig {
-  id: string
-  module_code: string
-  workflow_name: string
-  workflow_description: string
-  trigger_event: string
-  is_enabled: boolean
-  script_configs: WorkflowStepItem[]
-  sort_order: number
-  notes?: string | null
-  created_at: string
-  updated_at: string
-}
-
-export interface WorkflowStepItem {
-  name: string
-  is_enabled: boolean
-  input_info: string
-  work_rules: string
-  reference_docs: ReferenceDocsValue | string
-  output_format: string
-  expected_keys?: string[]
-  prompt_template?: string
-}
-
-export interface ReferenceDocsValue {
-  text: string
-  attachments: string[]
-}
+export type {
+  AIWorkflowConfig,
+  ReferenceDocsValue,
+  WorkflowStepItem,
+} from './contracts'
 
 export const TRIGGER_EVENT_OPTIONS = [
   { value: 'submit', label: '提交时触发' },

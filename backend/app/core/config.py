@@ -239,6 +239,8 @@ class Settings(BaseSettings):
     feishu: FeishuSettings = Field(default_factory=FeishuSettings)
 
     FRONTEND_URL: str = ""
+    # 开发环境额外的 CORS 来源（生产忽略；留空表示不额外放开）
+    DEV_FRONTEND_URL: str = ""
     SSO_ADMIN_IDENTIFIERS: str = ""
 
     # Upload

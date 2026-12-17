@@ -19,13 +19,14 @@ from app.core.deps import (
     require_any_permission,
     require_assignment_admin,
     require_current_user,
+    require_grant_form_access,
     require_module_management,
     require_permission,
     require_role_catalog_read,
 )
 from app.core.exceptions import BadRequestException, DuplicateException, ForbiddenException, NotFoundException
 from app.core.response import ApiResponse, build_response
-from app.platform.audit.service import record_audit_log
+from app.platform.audit.public_api import record_audit_log
 from app.platform.identity.models import User
 from app.platform.permission.cache import evict_user_permission_cache
 from app.platform.permission.constants import (
@@ -110,6 +111,7 @@ from app.platform.permission.service.delegation import (
     assert_no_duplicate_grant,
     assert_role_permissions_subset,
     assert_target_role_operable,
+    get_active_grant,
     is_platform_admin,
     resolve_module_scope,
 )
@@ -145,6 +147,23 @@ async def _evict_cache_for_role(db: AsyncSession, role_id: uuid.UUID) -> None:
     user_ids = await GrantRepository().list_active_user_ids_by_role(db, role_id)
     for user_id in user_ids:
         await evict_user_permission_cache(user_id)
+
+
+def _grant_detail(grant: UserRoleGrant, role: Role) -> GrantResponse:
+    """单条授权的响应体：新建与幂等复用（#279）共用。"""
+    return GrantResponse(
+        id=grant.id,
+        user_id=grant.user_id,
+        role_id=grant.role_id,
+        scope_type=grant.scope_type,
+        scope_dept_codes=grant.scope_dept_codes,
+        status=grant.status,
+        granted_by=grant.granted_by,
+        version=grant.version,
+        created_at=grant.created_at.isoformat() if grant.created_at else None,
+        role_code=role.code,
+        role_name=role.name,
+    )
 
 
 # ── 角色 ──────────────────────────────────────────────────────────
@@ -639,8 +658,8 @@ async def list_api_bindings(
 
 @router.get("/departments", response_model=DepartmentOptionListResponse)
 async def list_department_options(
-    # 只有 grant:manage 的管理员也要能用授权表单选部门
-    ctx: PermissionContext = Depends(require_any_permission("platform:grant:read", "platform:grant:manage")),
+    # 平台授权管理员（grant:read / grant:manage）与模块负责人/代表都要能用授权表单选部门（#279）
+    ctx: PermissionContext = Depends(require_grant_form_access()),
     db: AsyncSession = Depends(get_db),
 ) -> ApiResponse:
     """授权管理「数据范围」选部门用的选项（hr.departments.code + name）。
@@ -771,27 +790,35 @@ async def create_grant(
     if target_user_id == ctx.user.id:
         raise ForbiddenException("不能给自己授权")
 
-    await assert_no_duplicate_grant(db, target_user_id, role.id)
     # 数据范围当前休眠：模块负责人/管理人授权一律 all，不接受自定义范围
     if not scope.is_system_admin and payload.scope_type != "all":
         raise ForbiddenException("模块内授权不支持自定义数据范围")
 
     # 平台级管理员（系统管理员 / 既有 grant:manage 账号）走原有分级校验；
-    # 模块负责人/管理人只在本模块作业，范围已由 R2/R5/R6 限定，不再做子集比较
-    # （否则"给员工开偏差查看权限"会因为他自己没有该权限码而被拒）。
-    if await is_platform_admin(db, ctx.user):
+    # 模块负责人/代表只在本模块作业，范围已由 R2/R5 限定，不做子集比较，也不要求
+    # 其本人持有 platform:grant:manage（#279：否则模块内授权一律撞 403）。
+    is_platform_actor = await is_platform_admin(db, ctx.user)
+    if is_platform_actor:
         target_user = (await db.execute(select(User).where(User.id == target_user_id))).scalar_one()
         await guard_manage_target(db, actor=ctx.user, target=target_user)
         await assert_actor_can_grant_role(db, actor=ctx.user, role=role)
 
     _validate_scope(payload.scope_type, payload.scope_dept_codes)
     await _validate_department_codes(db, payload.scope_dept_codes)
-    await assert_actor_can_grant_scope(
-        db,
-        actor=ctx.user,
-        scope_type=payload.scope_type,
-        scope_dept_codes=payload.scope_dept_codes,
-    )
+    if is_platform_actor:
+        await assert_actor_can_grant_scope(
+            db,
+            actor=ctx.user,
+            scope_type=payload.scope_type,
+            scope_dept_codes=payload.scope_dept_codes,
+        )
+
+    # 幂等（#279）：同一人 + 同一角色的活跃授权直接复用，不重复插入、不写审计，
+    # 与批量授权 batch-create 同口径。旧行为抛 403「该用户已持有此角色」，
+    # 与批量接口不一致，用户会误判成「没有权限」。
+    existing = await get_active_grant(db, target_user_id, role.id)
+    if existing is not None:
+        return build_response(data=_grant_detail(existing, role))
 
     grant_repo = GrantRepository()
     grant = await grant_repo.create_grant(
@@ -818,21 +845,7 @@ async def create_grant(
     await db.commit()
     await _evict_user_cache(grant.user_id)
 
-    return build_response(
-        data=GrantResponse(
-            id=grant.id,
-            user_id=grant.user_id,
-            role_id=grant.role_id,
-            scope_type=grant.scope_type,
-            scope_dept_codes=grant.scope_dept_codes,
-            status=grant.status,
-            granted_by=grant.granted_by,
-            version=grant.version,
-            created_at=grant.created_at.isoformat() if grant.created_at else None,
-            role_code=role.code,
-            role_name=role.name,
-        )
-    )
+    return build_response(data=_grant_detail(grant, role))
 
 
 @router.post(
@@ -842,7 +855,8 @@ async def create_grant(
 )
 async def batch_create_grants(
     payload: GrantBatchCreate,
-    ctx: PermissionContext = Depends(require_permission("platform:grant:manage")),
+    # 与单条 create_grant 同一准入：系统管理员 / 平台角色管理员 / 任一模块负责人/代表（#279）
+    ctx: PermissionContext = Depends(require_module_management()),
     db: AsyncSession = Depends(get_db),
 ) -> ApiResponse:
     """一次给多个用户授予多个角色，统一套用同一个数据范围。
@@ -857,12 +871,16 @@ async def batch_create_grants(
 
     _validate_scope(payload.scope_type, payload.scope_dept_codes)
     await _validate_department_codes(db, payload.scope_dept_codes)
-    await assert_actor_can_grant_scope(
-        db,
-        actor=ctx.user,
-        scope_type=payload.scope_type,
-        scope_dept_codes=payload.scope_dept_codes,
-    )
+    # 平台级管理员才做「数据范围不超自己」的比较；模块负责人/代表范围已由
+    # R2/R5 限定（且数据范围强制 all），不持有 platform:grant:manage 也不应被拒（#279）。
+    is_platform_actor = await is_platform_admin(db, ctx.user)
+    if is_platform_actor:
+        await assert_actor_can_grant_scope(
+            db,
+            actor=ctx.user,
+            scope_type=payload.scope_type,
+            scope_dept_codes=payload.scope_dept_codes,
+        )
 
     succeeded: list[str] = []
     failed: list[BatchFailure] = []
@@ -877,7 +895,8 @@ async def batch_create_grants(
             role_errors[role_id] = ("角色不存在或已删除", None)
             continue
         try:
-            await assert_actor_can_grant_role(db, actor=ctx.user, role=role)
+            if is_platform_actor:
+                await assert_actor_can_grant_role(db, actor=ctx.user, role=role)
             # 与单条 create_grant 同构：模块代表由系统管理员或本模块负责人指派，
             # 并禁止跨模块授予。
             assert_target_role_operable(scope, role)
@@ -908,7 +927,10 @@ async def batch_create_grants(
             user_errors[raw_id] = "用户不存在"
             continue
         try:
-            await guard_manage_target(db, actor=ctx.user, target=target, resource_label="授权")
+            # 账号层级校验只对平台级管理员执行（与单条 create_grant 一致）：
+            # 模块负责人给「已有其他模块权限」的员工授权不该被当成越级。
+            if is_platform_actor:
+                await guard_manage_target(db, actor=ctx.user, target=target, resource_label="授权")
         except ForbiddenException as exc:
             user_errors[raw_id] = exc.message or "无权操作该账号"
             continue
@@ -1152,7 +1174,8 @@ async def update_grant(
         if not scope.is_system_admin and payload.scope_type not in (None, "all"):
             raise ForbiddenException("模块内授权不支持自定义数据范围")
 
-    if await is_platform_admin(db, ctx.user):
+    is_platform_actor = await is_platform_admin(db, ctx.user)
+    if is_platform_actor:
         target_user = (await db.execute(select(User).where(User.id == grant.user_id))).scalar_one_or_none()
         if target_user is not None:
             await guard_manage_target(db, actor=ctx.user, target=target_user, resource_label="授权")
@@ -1164,12 +1187,15 @@ async def update_grant(
     if payload.scope_type is not None:
         _validate_scope(payload.scope_type, payload.scope_dept_codes)
         await _validate_department_codes(db, payload.scope_dept_codes)
-        await assert_actor_can_grant_scope(
-            db,
-            actor=ctx.user,
-            scope_type=payload.scope_type,
-            scope_dept_codes=payload.scope_dept_codes,
-        )
+        # 数据范围比较只对平台级管理员执行（#279）：模块负责人/代表强制 all，
+        # 不持有 platform:grant:manage 也不应在这里被拒。
+        if is_platform_actor:
+            await assert_actor_can_grant_scope(
+                db,
+                actor=ctx.user,
+                scope_type=payload.scope_type,
+                scope_dept_codes=payload.scope_dept_codes,
+            )
         grant.scope_type = payload.scope_type
         grant.scope_dept_codes = payload.scope_dept_codes
     if payload.status is not None:
@@ -1262,7 +1288,8 @@ async def delete_grant(
 )
 async def batch_grant_status(
     payload: StatusBatchRequest,
-    ctx: PermissionContext = Depends(require_permission("platform:grant:manage")),
+    # 与单条 update_grant 同一准入（#279）：模块负责人/代表可批量停用本模块授权
+    ctx: PermissionContext = Depends(require_module_management()),
     db: AsyncSession = Depends(get_db),
 ) -> ApiResponse:
     """逐条复用单条护栏：不能改自己的授权、不能越级、不能停用最后一个超管授权。
@@ -1274,6 +1301,8 @@ async def batch_grant_status(
     failed: list[BatchFailure] = []
     affected_users: set[uuid.UUID] = set()
     scope = await resolve_module_scope(db, ctx.user)
+    # 账号层级校验只对平台级管理员执行；模块负责人/代表凭作用域限定作业（#279）
+    is_platform_actor = await is_platform_admin(db, ctx.user)
 
     for grant_id in dict.fromkeys(payload.ids):
         grant = await grant_repo.get_grant(db, grant_id)
@@ -1283,9 +1312,10 @@ async def batch_grant_status(
 
         try:
             guard_self_escalation(ctx.user.id, grant)
-            target_user = (await db.execute(select(User).where(User.id == grant.user_id))).scalar_one_or_none()
-            if target_user is not None:
-                await guard_manage_target(db, actor=ctx.user, target=target_user, resource_label="授权")
+            if is_platform_actor:
+                target_user = (await db.execute(select(User).where(User.id == grant.user_id))).scalar_one_or_none()
+                if target_user is not None:
+                    await guard_manage_target(db, actor=ctx.user, target=target_user, resource_label="授权")
             role = await get_role(db, grant.role_id)
             if role is not None:
                 assert_target_role_operable(scope, role)
@@ -1329,7 +1359,8 @@ async def batch_grant_status(
 )
 async def batch_delete_grants(
     payload: IdsBatchRequest,
-    ctx: PermissionContext = Depends(require_permission("platform:grant:manage")),
+    # 与单条 delete_grant 同一准入（#279）：模块负责人/代表可批量删除本模块授权
+    ctx: PermissionContext = Depends(require_module_management()),
     db: AsyncSession = Depends(get_db),
 ) -> ApiResponse:
     """逐条软删除；自己 / 越级 / 最后一个超管的授权跳过并返回原因。"""
@@ -1338,6 +1369,8 @@ async def batch_delete_grants(
     failed: list[BatchFailure] = []
     affected_users: set[uuid.UUID] = set()
     scope = await resolve_module_scope(db, ctx.user)
+    # 账号层级校验只对平台级管理员执行；模块负责人/代表凭作用域限定作业（#279）
+    is_platform_actor = await is_platform_admin(db, ctx.user)
 
     for grant_id in dict.fromkeys(payload.ids):
         grant = await grant_repo.get_grant(db, grant_id)
@@ -1347,9 +1380,10 @@ async def batch_delete_grants(
 
         try:
             guard_self_escalation(ctx.user.id, grant)
-            target_user = (await db.execute(select(User).where(User.id == grant.user_id))).scalar_one_or_none()
-            if target_user is not None:
-                await guard_manage_target(db, actor=ctx.user, target=target_user, resource_label="授权")
+            if is_platform_actor:
+                target_user = (await db.execute(select(User).where(User.id == grant.user_id))).scalar_one_or_none()
+                if target_user is not None:
+                    await guard_manage_target(db, actor=ctx.user, target=target_user, resource_label="授权")
             role = await get_role(db, grant.role_id)
             if role is not None:
                 assert_target_role_operable(scope, role)

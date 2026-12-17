@@ -120,131 +120,15 @@ export const ABNORMALITY_STATUS_OPTIONS = [
 ]
 
 // JSON 子记录接口
-export interface DetectionResultItem {
-  factor_name: string
-  factor_category: string
-  detection_value: number
-  unit?: string
-  oel_limit?: number
-  compliance_status?: string
-  sampling_method?: string
-  standard_ref?: string
-}
-
-export interface ExamResultItem {
-  item_name: string
-  category?: string
-  result?: string
-  reference_range?: string
-  is_abnormal?: boolean
-  remarks?: string
-}
-
-export interface AbnormalityRecord {
-  abnormality_desc: string
-  corrective_action?: string
-  responsible_person?: string
-  deadline?: string
-  status?: string
-  completed_at?: string
-  remarks?: string
-}
-
-// 主实体接口
-export interface OhHazardMonitor {
-  id: string
-  monitor_no: string
-  workplace: string
-  location?: string
-  equipment_info?: string
-  detection_type: string
-  detection_date?: string
-  detection_agency?: string
-  status: string
-  inspector_name?: string
-  verifier_name?: string
-  detection_results?: DetectionResultItem[]
-  abnormality_records?: AbnormalityRecord[]
-  attachments?: { name: string; path: string }[]
-  notes?: string
-  created_at: string
-  updated_at: string
-}
-
-export interface OhHealthExam {
-  id: string
-  exam_no: string
-  employee_name: string
-  employee_id?: string
-  department?: string
-  job_position?: string
-  exam_type: string
-  status: string
-  exam_agency?: string
-  scheduled_date?: string
-  exam_date?: string
-  report_date?: string
-  hazard_factors?: string[]
-  overall_conclusion?: string
-  exam_items?: ExamResultItem[]
-  abnormality_records?: AbnormalityRecord[]
-  attachments?: { name: string; path: string }[]
-  notes?: string
-  created_at: string
-  updated_at: string
-}
-
-// FormData 接口
-export interface OhHazardMonitorFormData {
-  monitor_no: string
-  workplace: string
-  location?: string
-  equipment_info?: string
-  detection_type: string
-  detection_date?: string
-  detection_agency?: string
-  inspector_name?: string
-  detection_results?: DetectionResultItem[]
-  abnormality_records?: AbnormalityRecord[]
-  attachments?: { name: string; path: string }[]
-  notes?: string
-}
-
-export interface OhHealthExamFormData {
-  exam_no: string
-  employee_name: string
-  employee_id?: string
-  department?: string
-  job_position?: string
-  exam_type: string
-  exam_agency?: string
-  scheduled_date?: string
-  exam_date?: string
-  report_date?: string
-  hazard_factors?: string[]
-  overall_conclusion?: string
-  exam_items?: ExamResultItem[]
-  abnormality_records?: AbnormalityRecord[]
-  attachments?: { name: string; path: string }[]
-  notes?: string
-}
-
-// QueryParams 接口
-export interface OhHazardMonitorQueryParams {
-  page?: number
-  page_size?: number
-  status?: string
-  detection_type?: string
-  workplace?: string
-  keyword?: string
-}
-
-export interface OhHealthExamQueryParams {
-  page?: number
-  page_size?: number
-  status?: string
-  exam_type?: string
-  department?: string
-  keyword?: string
-}
-
+export type {
+  OhHazardMonitor,
+  OhHealthExam,
+  OhHazardMonitorFormData,
+  OhHealthExamFormData,
+  OhHazardMonitorQueryParams,
+  OhHealthExamQueryParams,
+  DetectionResultItem,
+  ExamResultItem,
+  AbnormalityRecord,
+  AbnormalityRecordItem,
+} from './contracts'

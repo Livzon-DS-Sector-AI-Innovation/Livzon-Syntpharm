@@ -280,22 +280,142 @@ const antdTableData = { rows: antdRows, empty: antdEmpty } as const
 // ═══════════════════════════════════════════════════════════════
 
 const productionRoutes: RouteCase[] = [
-  { path: '/production', module: 'production', kind: 'normal', expected: heading('生产管理概览') },
-  { path: '/production/batches', module: 'production', kind: 'normal', expected: text('批次管理') },
-  { path: '/production/product-output', module: 'production', kind: 'normal', expected: heading('产品管理') },
-  { path: '/production/product-output/all-products', module: 'production', kind: 'normal', expected: heading('全部产品') },
-  { path: '/production/label-verification', module: 'production', kind: 'normal', expected: heading('标签复核') },
-  { path: '/production/pressure', module: 'production', kind: 'normal', expected: heading('压差统计') },
-  { path: '/production/pressure/audit', module: 'production', kind: 'normal', expected: heading('审核管理') },
-  { path: '/production/pressure/manual-input', module: 'production', kind: 'normal', expected: heading('手动录入') },
-  { path: '/production/pressure/ocr-input', module: 'production', kind: 'normal', expected: heading('OCR 识别录入') },
-  { path: '/production/pressure/point-management', module: 'production', kind: 'normal', expected: heading('位点管理') },
-  { path: '/production/pressure/records', module: 'production', kind: 'normal', expected: heading('数据记录') },
-  // Disabled/unfinished routes — excluded from E2E
-  // /production/plan — 生产计划（开发中）
-  // /production/process — 工艺规程（开发中）
-  // /production/records — 生产记录（开发中）
-  // /production/balance — 物料平衡（开发中）
+  {
+    path: '/production',
+    module: 'production',
+    kind: 'normal',
+    expected: heading('生产管理概览'),
+    topLevelHeading: '生产管理概览',
+    expectData: antdTableData,
+    expectFetch: 'server-action',
+  },
+  {
+    path: '/production/batches',
+    module: 'production',
+    kind: 'normal',
+    expected: heading('批次管理'),
+    topLevelHeading: '批次管理',
+    expectData: antdTableData,
+    expectFetch: 'server-action',
+  },
+  {
+    path: '/production/plan',
+    module: 'production',
+    kind: 'normal',
+    expected: heading('生产计划'),
+    topLevelHeading: '生产计划',
+    expectData: antdTableData,
+    expectFetch: 'server-action',
+  },
+  {
+    path: '/production/process',
+    module: 'production',
+    kind: 'normal',
+    expected: heading('工艺规程'),
+    topLevelHeading: '工艺规程',
+    expectData: antdTableData,
+    expectFetch: 'server-action',
+  },
+  {
+    path: '/production/records',
+    module: 'production',
+    kind: 'normal',
+    expected: heading('生产记录'),
+    topLevelHeading: '生产记录',
+    // 记录表要选批次后才有数据：允许走到空态（「请先选择批次」），但必须在打开时就发出取数请求（批次下拉）
+    expectData: antdTableData,
+    expectFetch: 'server-action',
+  },
+  {
+    path: '/production/balance',
+    module: 'production',
+    kind: 'normal',
+    expected: heading('物料平衡'),
+    topLevelHeading: '物料平衡',
+    // 无表格：只断言打开即取批次列表
+    expectFetch: 'server-action',
+  },
+  {
+    path: '/production/product-output',
+    module: 'production',
+    kind: 'normal',
+    expected: heading('产品管理'),
+    topLevelHeading: '产品管理',
+    // 页面主体是图表 + 车间卡片，无表格：不加 expectData
+  },
+  {
+    path: '/production/product-output/all-products',
+    module: 'production',
+    kind: 'normal',
+    expected: heading('全部产品'),
+    topLevelHeading: '全部产品',
+    expectData: {
+      rows: (page) => page.locator('.ant-card'),
+      empty: /暂无产品数据|没有找到匹配的产品/,
+    },
+    expectFetch: 'server-action',
+  },
+  {
+    path: '/production/label-verification',
+    module: 'production',
+    kind: 'normal',
+    expected: heading('标签复核'),
+    topLevelHeading: '标签复核',
+    // SSR 预取不算客户端请求，只断言表格已渲染（数据或空态）
+    expectData: antdTableData,
+  },
+  {
+    path: '/production/pressure',
+    module: 'production',
+    kind: 'normal',
+    expected: heading('压差统计'),
+    topLevelHeading: '压差统计',
+    expectData: antdTableData,
+    expectFetch: 'server-action',
+  },
+  {
+    path: '/production/pressure/audit',
+    module: 'production',
+    kind: 'normal',
+    expected: heading('审核管理'),
+    topLevelHeading: '审核管理',
+    expectData: antdTableData,
+    expectFetch: 'server-action',
+  },
+  {
+    path: '/production/pressure/manual-input',
+    module: 'production',
+    kind: 'normal',
+    expected: heading('手动录入'),
+    topLevelHeading: '手动录入',
+    expectFetch: 'server-action',
+  },
+  {
+    path: '/production/pressure/ocr-input',
+    module: 'production',
+    kind: 'normal',
+    expected: heading('OCR 识别录入'),
+    topLevelHeading: 'OCR 识别录入',
+    // 打开页面不取数（上传后才请求），不加 expectFetch
+  },
+  {
+    path: '/production/pressure/point-management',
+    module: 'production',
+    kind: 'normal',
+    expected: heading('位点管理'),
+    topLevelHeading: '位点管理',
+    expectData: antdTableData,
+    expectFetch: 'server-action',
+  },
+  {
+    path: '/production/pressure/records',
+    module: 'production',
+    kind: 'normal',
+    expected: heading('数据记录'),
+    topLevelHeading: '数据记录',
+    expectData: antdTableData,
+    expectFetch: 'server-action',
+  },
 ]
 
 const equipmentRoutes: RouteCase[] = [
@@ -337,7 +457,8 @@ const administrationRoutes: RouteCase[] = [
   // { path: '/administration/meeting/requisitions', module: 'administration', kind: 'normal', expected: heading('领用记录') },
   { path: '/administration/approval', module: 'administration', kind: 'normal', expected: heading('文件审批') },
   { path: '/administration/it-tickets', module: 'administration', kind: 'external-iframe', expected: text('报修温馨提示'), heading: 'IT工单' },
-  { path: '/administration/login-logs', module: 'administration', kind: 'normal', expected: heading('登录记录') },
+  // 实现是服务端 redirect 到 settings 的登录记录页，按 redirect 口径断言目标路由
+  { path: '/administration/login-logs', module: 'administration', kind: 'redirect', expectedPath: '/settings/login-logs', expected: heading('登录记录'), skipContentCheck: true },
   // Disabled: calls /api/v1/administration/regulations (returns 404)
   // { path: '/administration/notice', module: 'administration', kind: 'normal', expected: heading('公告通知') },
   // Disabled: calls /api/v1/administration/regulations (returns 404)
@@ -351,11 +472,21 @@ const environmentRoutes: RouteCase[] = [
 ]
 
 const warehouseRoutes: RouteCase[] = [
-  { path: '/warehouse', module: 'warehouse', kind: 'redirect', expectedPath: '/warehouse/raw-material', expected: heading('成品') },
+  { path: '/warehouse', module: 'warehouse', kind: 'normal', expected: heading('仓储概览'), topLevelHeading: '仓储概览' },
   { path: '/warehouse/raw-material', module: 'warehouse', kind: 'normal', expected: heading('成品') },
   { path: '/warehouse/product', module: 'warehouse', kind: 'normal', expected: heading('五金') },
   { path: '/warehouse/packaging', module: 'warehouse', kind: 'normal', expected: heading('原辅料及包材') },
-  { path: '/warehouse/feishu-config', module: 'warehouse', kind: 'normal', expected: heading('飞书配置') },
+  { path: '/warehouse/settings', module: 'warehouse', kind: 'normal', expected: heading('模块配置 · 仓储管理') },
+  // 飞书配置已并入「模块配置 · 仓储管理」的「飞书配置」页签，旧地址只做重定向；
+  // 目标页内容由上一行单独断言，这里只校验跳转目标，避免同一页重复断言造成 flaky
+  {
+    path: '/warehouse/feishu-config',
+    module: 'warehouse',
+    kind: 'redirect',
+    expectedPath: '/warehouse/settings',
+    expected: heading('模块配置 · 仓储管理'),
+    skipContentCheck: true,
+  },
 ]
 
 const settingsRoutes: RouteCase[] = [
@@ -546,7 +677,8 @@ const registrationRoutes: RouteCase[] = [
 ]
 
 const researchRoutes: RouteCase[] = [
-  { path: '/research', module: 'research', kind: 'normal', expected: heading('研发管理') },
+  // 研发概览页自身 h1 是「研发统计」；「研发管理」只是导航里的模块名（menuitem，非 heading）
+  { path: '/research', module: 'research', kind: 'normal', expected: heading('研发统计') },
   { path: '/research/projects', module: 'research', kind: 'normal', expected: heading('研发项目') },
   { path: '/research/initiations', module: 'research', kind: 'normal', expected: heading('立项管理') },
   { path: '/research/research-tracks', module: 'research', kind: 'normal', expected: heading('研究项管理') },
@@ -562,10 +694,7 @@ const researchRoutes: RouteCase[] = [
 ]
 
 const safetyRoutes: RouteCase[] = [
-  { path: '/safety', module: 'safety', kind: 'normal', expected: heading('安全管理总览') },
-  { path: '/safety/hazard', module: 'safety', kind: 'normal', expected: heading('隐患登记') },
-  { path: '/safety/hazard-identification', module: 'safety', kind: 'normal', expected: heading('危险源辨识工作流') },
-  { path: '/safety/hazard-identification/ledger', module: 'safety', kind: 'normal', expected: heading('危险源辨识台账') },
+  { path: '/safety', module: 'safety', kind: 'normal', expected: heading('安全管理总览'), topLevelHeading: '安全管理总览' },
   {
     path: '/safety/risk-grading/work-activity-ledger',
     module: 'safety',
@@ -590,7 +719,6 @@ const safetyRoutes: RouteCase[] = [
   { path: '/safety/contractor', module: 'safety', kind: 'normal', expected: text('承包商管理') },
   { path: '/safety/ehs-change', module: 'safety', kind: 'normal', expected: heading('变更管理'), topLevelHeading: 'EHS变更管理' },
   { path: '/safety/knowledge-base', module: 'safety', kind: 'normal', expected: heading('文档处理中枢') },
-  { path: '/safety/knowledge-base/graph', module: 'safety', kind: 'normal', expected: heading('知识图谱') },
   { path: '/safety/occupational-health', module: 'safety', kind: 'normal', expected: heading('职业健康') },
   { path: '/safety/regulation', module: 'safety', kind: 'normal', expected: heading('安全操规管理'), topLevelHeading: '安全操规管理' },
   { path: '/safety/regulation/generator', module: 'safety', kind: 'normal', expected: heading('操规标准化生成') },
@@ -605,7 +733,6 @@ const safetyRoutes: RouteCase[] = [
   { path: '/safety/special-ops', module: 'safety', kind: 'normal', expected: heading('特殊作业') },
   { path: '/safety/special-ops/personnel', module: 'safety', kind: 'normal', expected: heading('作业人员') },
   { path: '/safety/training', module: 'safety', kind: 'normal', expected: heading('安全培训') },
-  // Excluded: /safety/hazard-identification/new — form page
 ]
 
 const allModuleRouteSets: { name: string; routes: RouteCase[] }[] = [
@@ -660,6 +787,55 @@ test('regulation detail renders after opening from the list (#169)', async ({ pa
   await expect(page.locator('.ant-spin-spinning')).toHaveCount(0, { timeout: 15_000 })
   await expect(page.getByText('数据暂时不可用')).toHaveCount(0)
   await expect(page.getByRole('heading', { level: 1 })).toBeVisible({ timeout: 15_000 })
+})
+
+test('production 动态下钻：车间 → 产品 → 产量台账（不硬编码业务 id）', async ({ page }) => {
+  await page.goto('/production/product-output', { waitUntil: 'domcontentloaded' })
+
+  // 车间卡片来自静态 WORKSHOPS，不依赖接口；等水合后点击
+  const workshopCards = page.locator('.ant-card-hoverable')
+  await expect(workshopCards.first()).toBeVisible({ timeout: 15_000 })
+
+  await expect(async () => {
+    await workshopCards.first().click()
+    await expect(page).toHaveURL(/\/production\/product-output\/[^/]+$/, { timeout: 5_000 })
+  }).toPass({ timeout: 30_000 })
+
+  await expect(page.getByRole('heading', { level: 1 })).toBeVisible({ timeout: 15_000 })
+
+  // 车间页的产品卡片带「删除」action，用它把它与纯导航卡片区分开
+  const productCard = page
+    .locator('.ant-card-hoverable')
+    .filter({ has: page.getByRole('button', { name: '删除' }) })
+    .first()
+
+  // 车间页的产品列表是客户端取数：先等「卡片出现」或「明确空态」，再判定是否可下钻
+  await expect
+    .poll(
+      async () =>
+        (await productCard.count()) > 0 || (await page.getByText(/暂无产品/).isVisible()),
+      { timeout: 30_000, message: '车间页既没有产品卡片也没有空态' },
+    )
+    .toBe(true)
+
+  test.skip((await productCard.count()) === 0, '该车间暂无产品，无法继续下钻到产量台账')
+
+  await expect(async () => {
+    await productCard.locator('.ant-card-meta-title').click()
+    await expect(page).toHaveURL(/\/production\/product-output\/[^/]+\/[^/]+$/, { timeout: 5_000 })
+  }).toPass({ timeout: 30_000 })
+
+  await expect(page.getByRole('heading', { level: 1 })).toBeVisible({ timeout: 15_000 })
+
+  // 台账要么有行，要么空态：不能是既无行也无空态的假空表
+  await expect
+    .poll(
+      async () =>
+        (await page.locator('.ant-table-row').count()) > 0 ||
+        (await page.locator('.ant-empty').isVisible()),
+      { timeout: DATA_TIMEOUT_MS, message: '产量台账既没有数据行也没有空态：列表可能没有发起取数' },
+    )
+    .toBe(true)
 })
 
 for (const { name, routes } of allModuleRouteSets) {

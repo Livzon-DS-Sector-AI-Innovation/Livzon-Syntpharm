@@ -105,9 +105,6 @@ export const moduleMenus: ModuleMenu[] = [
             label: "风险分级管控",
             path: "",
             children: [
-              { key: "hazard-identification", label: "危险源辨识工作流", path: "/safety/hazard-identification" },
-              { key: "hazard-identification-new", label: "新建危险源辨识", path: "/safety/hazard-identification/new" },
-              { key: "hazard-ledger", label: "危险源辨识台账", path: "/safety/hazard-identification/ledger" },
               {
                 key: "work-activity-ledger",
                 label: "作业活动危险源台账",
@@ -126,7 +123,6 @@ export const moduleMenus: ModuleMenu[] = [
             path: "",
             children: [
               { key: "hazard-inspection-ledger", label: "隐患台账", path: "/safety/hazard-ledger" },
-              { key: "hazard", label: "隐患管理", path: "/safety/hazard" },
             ],
           },
           {
@@ -185,7 +181,6 @@ export const moduleMenus: ModuleMenu[] = [
         path: "",
         children: [
           { key: "knowledge-base", label: "安全知识库", path: "/safety/knowledge-base" },
-          { key: "knowledge-graph", label: "知识图谱", path: "/safety/knowledge-base/graph" },
         ],
       },
       { key: "safety-settings", label: "模块配置", path: "/safety/settings" },
@@ -450,13 +445,10 @@ export const moduleMenus: ModuleMenu[] = [
     path: "/procurement",
     children: [
       { key: "procurement-overview", label: "采购概览", path: "/procurement" },
-      { key: "request", label: "采购申请", path: "/procurement/request" },
       { key: "supplier", label: "供应商管理", path: "/procurement/supplier" },
       { key: "order", label: "采购订单", path: "/procurement/order" },
       { key: "invoice-recognition", label: "发票识别", path: "/procurement/invoice-recognition" },
       { key: "contract-summary", label: "合同汇总", path: "/procurement/contract-summary" },
-      { key: "contract-generation", label: "合同生成", path: "/procurement/contract-generation" },
-      { key: "procurement-approval", label: "审批流程", path: "/procurement/approval" },
       { key: "procurement-settings", label: "模块配置", path: "/procurement/settings" },
     ],
   },
@@ -471,10 +463,11 @@ export const moduleMenus: ModuleMenu[] = [
     path: "/warehouse",
     children: [
       { key: "warehouse-overview", label: "仓储概览", path: "/warehouse" },
-      { key: "inventory", label: "库存管理", path: "/warehouse/inventory" },
-      { key: "inout", label: "出入库记录", path: "/warehouse/inout" },
-      { key: "stocktake", label: "库存盘点", path: "/warehouse/stocktake" },
-      { key: "feishu-config", label: "飞书配置", path: "/warehouse/feishu-config" },
+      { key: "inventory", label: "库存管理（开发中）", path: "/warehouse/inventory", disabled: true },
+      // 直接落到原料台账：/warehouse/inbound 只是 redirect 页，菜单再点它会多一次服务端跳转
+      { key: "inbound", label: "入库管理", path: "/warehouse/inbound/raw-materials" },
+      { key: "outbound", label: "出库管理", path: "/warehouse/outbound" },
+      { key: "stocktake", label: "库存盘点（开发中）", path: "/warehouse/stocktake", disabled: true },
       { key: "packaging", label: "包装管理", path: "/warehouse/packaging" },
       { key: "product", label: "成品管理", path: "/warehouse/product" },
       { key: "raw-material", label: "原料管理", path: "/warehouse/raw-material" },

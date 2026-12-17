@@ -126,6 +126,26 @@ export async function fetchDeviationAttachmentCommentSummary(
   return apiGet<DeviationAttachmentCommentSummary>(`${base}/attachment-comments/summary`)
 }
 
+// ============ 偏差附件预览 / 下载 ============
+
+/** 偏差台账附件预览地址（文档查看器 iframe / 图片渲染共用）。 */
+export function deviationAttachmentPreviewUrl(ledgerId: string, fileId: string): string {
+  return `/api/v1/quality/deviation/ledger/${encodeURIComponent(ledgerId)}/attachments/${encodeURIComponent(fileId)}/preview`
+}
+
+/** 偏差台账附件下载地址。 */
+export function deviationAttachmentDownloadUrl(ledgerId: string, fileId: string): string {
+  return `/api/v1/quality/deviation/ledger/${encodeURIComponent(ledgerId)}/attachments/${encodeURIComponent(fileId)}/download`
+}
+
+/**
+ * 取附件二进制流（预览 / 下载）。
+ * 组件内不再自行 fetch：同一来源凭证与缓存语义集中在这里。
+ */
+export async function fetchAttachmentResource(url: string, signal?: AbortSignal): Promise<Response> {
+  return fetch(url, { signal, credentials: 'same-origin', cache: 'no-store' })
+}
+
 // ============ 试剂库存提醒（quality.reagent-reminder） ============
 
 type ReagentReminderConfigData = components['schemas']['ReagentReminderConfigData']

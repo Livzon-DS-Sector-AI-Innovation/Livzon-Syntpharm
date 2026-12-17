@@ -908,29 +908,7 @@ export default function SopContentEditor({
   revisionMode = false,
   onReviseSave,
 }: SopContentEditorProps) {
-  /* ── state ── */
-  const [headerMeta, setHeaderMeta] = useState<HeaderMeta>({ ...DEFAULT_META })
-  const [sigTable, setSigTable] = useState<SigTableData>({ ...EMPTY_SIG, versions: [] })
-  const [chapters, setChapters] = useState<Record<number, string>>({})
-  const [preambleText, setPreambleText] = useState('')
-  const [sopName, setSopName] = useState(regulationName)
-  const [saving, setSaving] = useState(false)
-  const [exporting, setExporting] = useState(false)
-  const [justSaved, setJustSaved] = useState(false)
-  const [isDirty, setIsDirty] = useState(false)
-  const [collapsedKeys, setCollapsedKeys] = useState<Record<string, boolean>>({})
-  const [revisionOpinion, setRevisionOpinion] = useState('')
-
-  const { message } = useAppError()
-
-  const saveTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null)
-
-  const toggleCollapse = useCallback((key: string) => {
-    setCollapsedKeys((prev) => ({ ...prev, [key]: !prev[key] }))
-  }, [])
-
-  /* ── initialise ── */
-
+  /* ── initial parse (once per content/name) ── */
   // Parse initial content once
   const initialParsed = useMemo(() => {
     const { meta, rest } = parseHeaderMeta(initialContent)
@@ -952,15 +930,29 @@ export default function SopContentEditor({
     }
   }, [initialContent, regulationName])
 
-  // Initialize state with parsed values (only once)
-  const [initialized, setInitialized] = useState(false)
-  if (!initialized) {
-    setHeaderMeta(initialParsed.meta)
-    setSigTable(initialParsed.sig)
-    setPreambleText(initialParsed.preamble)
-    setChapters(initialParsed.chapters)
-    setInitialized(true)
-  }
+
+  /* ── state ── */
+  const [headerMeta, setHeaderMeta] = useState<HeaderMeta>(() => initialParsed.meta)
+  const [sigTable, setSigTable] = useState<SigTableData>(() => initialParsed.sig)
+  const [chapters, setChapters] = useState<Record<number, string>>(() => initialParsed.chapters)
+  const [preambleText, setPreambleText] = useState(() => initialParsed.preamble)
+  const [sopName, setSopName] = useState(regulationName)
+  const [saving, setSaving] = useState(false)
+  const [exporting, setExporting] = useState(false)
+  const [justSaved, setJustSaved] = useState(false)
+  const [isDirty, setIsDirty] = useState(false)
+  const [collapsedKeys, setCollapsedKeys] = useState<Record<string, boolean>>({})
+  const [revisionOpinion, setRevisionOpinion] = useState('')
+
+  const { message } = useAppError()
+
+  const saveTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null)
+
+  const toggleCollapse = useCallback((key: string) => {
+    setCollapsedKeys((prev) => ({ ...prev, [key]: !prev[key] }))
+  }, [])
+
+  /* ── initialise ── */
 
   /* ── clear saved indicator ── */
 
@@ -1097,10 +1089,11 @@ export default function SopContentEditor({
   const handleExport = useCallback(async () => {
     setExporting(true)
     try {
-      const { exportSopPdf } = await import('@/actions/safety')
-      const result = await exportSopPdf(regulationId)
-      const blob = result.data
-      if (!blob) { message.error('导出失败：未返回文件数据'); setExporting(false); return }
+      const { exportRegulationPdfBase64 } = await import('@/actions/safety')
+      const result = await exportRegulationPdfBase64(regulationId)
+      if (!result.data) { message.error('导出失败：未返回文件数据'); setExporting(false); return }
+      const bytes = Uint8Array.from(atob(result.data), (c) => c.charCodeAt(0))
+      const blob = new Blob([bytes], { type: 'application/pdf' })
       const url = URL.createObjectURL(blob)
       const a = document.createElement('a')
       a.href = url; a.download = `${regulationName || '标准化操规'}.pdf`

@@ -14,7 +14,8 @@ import {Card,
   Col,
 } from 'antd'
 import {CheckCircleOutlined, ReloadOutlined, DownloadOutlined} from '@ant-design/icons'
-import ReactECharts from 'echarts-for-react'
+import type { EChartsOption } from 'echarts'
+import { EChart } from '@/components/ui/charts'
 import type { DimensionAssessment, DimensionWeights, ExperimentRecord } from '@/types/research'
 
 interface ModuleAssessmentProps {
@@ -76,7 +77,7 @@ export function ModuleAssessment({ routeId: _routeId, selectedRouteName, experim
       scores.feasibility * weights.feasibility) / 100
   )
 
-  const radarOption = {
+  const radarOption: EChartsOption = {
     tooltip: {},
     radar: {
       indicator: [
@@ -262,7 +263,7 @@ export function ModuleAssessment({ routeId: _routeId, selectedRouteName, experim
           </Col>
           <Col span={10}>
             <div style={{ fontWeight: 500, marginBottom: 16 }}>评估雷达图</div>
-            <ReactECharts option={radarOption} style={{ height: 280 }} />
+            <EChart ariaLabel="工艺路线维度评估雷达图" option={radarOption} height={280} />
           </Col>
         </Row>
 

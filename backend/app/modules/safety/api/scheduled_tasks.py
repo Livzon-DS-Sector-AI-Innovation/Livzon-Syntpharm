@@ -11,14 +11,22 @@ from app.core.deps import RequiredUser
 from app.core.exceptions import NotFoundException
 from app.core.response import build_response, paginated_response
 from app.modules.safety.schemas import (
+    CardPreviewApiResponse,
     CardPreviewRequest,
+    CardPreviewResponse,
+    DataSourceOption,
+    DataSourceOptionListApiResponse,
+    FeishuChatItem,
+    FeishuChatListApiResponse,
     ScheduledTaskApiResponse,
     ScheduledTaskCreate,
     ScheduledTaskListApiResponse,
+    ScheduledTaskLogApiResponse,
     ScheduledTaskLogListApiResponse,
     ScheduledTaskLogResponse,
     ScheduledTaskResponse,
     ScheduledTaskUpdate,
+    ToggleScheduledTaskRequest,
 )
 from app.modules.safety.service import (
     ScheduledTaskService,
@@ -28,16 +36,18 @@ scheduled_tasks_router = APIRouter()
 
 
 @scheduled_tasks_router.get(
-    "/scheduled-tasks/data-source-options", response_model=ScheduledTaskApiResponse, summary="获取可用数据来源选项"
+    "/scheduled-tasks/data-source-options",
+    response_model=DataSourceOptionListApiResponse,
+    summary="获取可用数据来源选项",
 )
 async def get_data_source_options(current_user: RequiredUser) -> Any:
     """获取可用的数据来源列表（供前端下拉选择）"""
     options = ScheduledTaskService.get_data_source_options()
-    return build_response(data=options)
+    return DataSourceOptionListApiResponse(data=[DataSourceOption.model_validate(o) for o in options])
 
 
 @scheduled_tasks_router.post(
-    "/scheduled-tasks/preview-card", response_model=ScheduledTaskApiResponse, summary="预览消息卡片"
+    "/scheduled-tasks/preview-card", response_model=CardPreviewApiResponse, summary="预览消息卡片"
 )
 async def preview_card(
     current_user: RequiredUser,
@@ -47,11 +57,11 @@ async def preview_card(
     """预览消息卡片渲染效果"""
     service = ScheduledTaskService(db)
     result = await service.preview_card(data)
-    return build_response(data=result)
+    return CardPreviewApiResponse(data=CardPreviewResponse.model_validate(result))
 
 
 @scheduled_tasks_router.get(
-    "/scheduled-tasks/feishu-chats", response_model=ScheduledTaskApiResponse, summary="获取飞书群聊列表"
+    "/scheduled-tasks/feishu-chats", response_model=FeishuChatListApiResponse, summary="获取飞书群聊列表"
 )
 async def get_feishu_chats(
     current_user: RequiredUser,
@@ -77,7 +87,7 @@ async def get_feishu_chats(
                 "name": "安全模块功能测试群",
             }
         )
-    return build_response(data=chats)
+    return FeishuChatListApiResponse(data=[FeishuChatItem.model_validate(c) for c in chats])
 
 
 @scheduled_tasks_router.get("/scheduled-tasks", response_model=ScheduledTaskListApiResponse, summary="获取定时任务列表")
@@ -171,12 +181,12 @@ async def delete_scheduled_task(
 async def toggle_scheduled_task(
     current_user: RequiredUser,
     task_id: uuid.UUID,
-    enabled: bool = Query(..., description="是否启用"),
+    data: ToggleScheduledTaskRequest,
     db: AsyncSession = Depends(get_db),
 ) -> Any:
     """切换定时任务的启用/禁用状态"""
     service = ScheduledTaskService(db)
-    task = await service.toggle_task(task_id, enabled)
+    task = await service.toggle_task(task_id, data.enabled)
     if not task:
         raise NotFoundException(resource="定时任务")
     await db.commit()
@@ -184,7 +194,7 @@ async def toggle_scheduled_task(
 
 
 @scheduled_tasks_router.post(
-    "/scheduled-tasks/{task_id}/run", response_model=ScheduledTaskApiResponse, summary="手动执行定时任务"
+    "/scheduled-tasks/{task_id}/run", response_model=ScheduledTaskLogApiResponse, summary="手动执行定时任务"
 )
 async def run_scheduled_task_now(
     current_user: RequiredUser,
@@ -197,7 +207,7 @@ async def run_scheduled_task_now(
     if not log:
         raise NotFoundException(resource="定时任务")
     await db.commit()
-    return build_response(data=ScheduledTaskLogResponse.model_validate(log))
+    return ScheduledTaskLogApiResponse(data=ScheduledTaskLogResponse.model_validate(log))
 
 
 @scheduled_tasks_router.get(
@@ -220,35 +230,3 @@ async def get_scheduled_task_logs(
         page_size=page_size,
         total=total,
     )
-
-
-# ── 安全模块飞书 WebSocket 管理 ──
-
-
-@scheduled_tasks_router.post(
-    "/feishu/ws/restart", response_model=ScheduledTaskApiResponse, summary="手动恢复飞书 WebSocket 连接"
-)
-async def restart_feishu_ws(current_user: RequiredUser) -> Any:
-    """WS 因重试次数耗尽（3 次）自动停止后，手动重新建立连接。
-
-    无需传参，调用即重置重试计数并创建新的 WS 任务。
-    返回当前已注册的事件类型列表。
-    """
-    from app.modules.safety.feishu.event_client import restart_ws
-
-    result = await restart_ws()
-    return build_response(data=result)
-
-
-@scheduled_tasks_router.get(
-    "/feishu/ws/status", response_model=ScheduledTaskApiResponse, summary="查询飞书 WebSocket 连接状态"
-)
-async def get_feishu_ws_status(current_user: RequiredUser) -> Any:
-    """查询安全模块飞书 WebSocket 当前状态。
-
-    返回是否已连接、已注册事件类型、最大重试次数。
-    """
-    from app.modules.safety.feishu.event_client import get_ws_status
-
-    result = await get_ws_status()
-    return build_response(data=result)

@@ -17,27 +17,15 @@ const GROUP_ORDER = [
   '调度任务',
   '飞书集成',
   '外部数据源',
+  '同步设置',
+  '文件路径',
+  '上传限制',
   '通知与提醒',
   '文档生成',
   '报告生成',
   '账号与身份',
   '视频讲稿',
 ]
-
-export const VALUE_TYPE_META: Record<string, { label: string; color: string }> = {
-  bool: { label: '开关', color: 'blue' },
-  int: { label: '数字', color: 'orange' },
-  json: { label: 'JSON', color: 'purple' },
-  string: { label: '文本', color: 'default' },
-}
-
-export function valueTypeLabel(valueType: string): string {
-  return VALUE_TYPE_META[valueType]?.label ?? valueType
-}
-
-export function valueTypeColor(valueType: string): string {
-  return VALUE_TYPE_META[valueType]?.color ?? 'default'
-}
 
 export function settingTitle(setting: ModuleSetting): string {
   const label = setting.label?.trim()
@@ -87,22 +75,14 @@ export function describeChange(setting: ModuleSetting): string {
   return when ? `${who} · ${when} 修改` : `${who} 修改`
 }
 
-export type SettingSort = 'name' | 'updated'
-
 export interface SettingQuery {
   keyword: string
-  valueType: string
-  group: string
   onlyAdjusted: boolean
-  sortBy: SettingSort
 }
 
 export const DEFAULT_QUERY: SettingQuery = {
   keyword: '',
-  valueType: 'all',
-  group: 'all',
   onlyAdjusted: false,
-  sortBy: 'name',
 }
 
 function matchesKeyword(setting: ModuleSetting, keyword: string): boolean {
@@ -116,24 +96,14 @@ function matchesKeyword(setting: ModuleSetting, keyword: string): boolean {
 export function filterSettings(settings: ModuleSetting[], query: SettingQuery): ModuleSetting[] {
   return settings.filter((setting) => {
     if (!matchesKeyword(setting, query.keyword)) return false
-    if (query.valueType !== 'all' && setting.value_type !== query.valueType) return false
-    if (query.group !== 'all' && settingGroup(setting) !== query.group) return false
     if (query.onlyAdjusted && !isManuallyAdjusted(setting)) return false
     return true
   })
 }
 
-export function sortSettings(settings: ModuleSetting[], sortBy: SettingSort): ModuleSetting[] {
-  const sorted = [...settings]
-  sorted.sort((a, b) => {
-    if (sortBy === 'updated') {
-      const left = a.updated_at ? Date.parse(a.updated_at) : 0
-      const right = b.updated_at ? Date.parse(b.updated_at) : 0
-      if (left !== right) return right - left
-    }
-    return settingTitle(a).localeCompare(settingTitle(b), 'zh-CN')
-  })
-  return sorted
+/** 列表内按中文名稳定排序；导出与分组共用同一口径 */
+function sortByName(settings: ModuleSetting[]): ModuleSetting[] {
+  return [...settings].sort((a, b) => settingTitle(a).localeCompare(settingTitle(b), 'zh-CN'))
 }
 
 export interface SettingGroupView {
@@ -147,12 +117,9 @@ function groupRank(name: string): [number, string] {
   return index === -1 ? [GROUP_ORDER.length, name] : [index, name]
 }
 
-/** 过滤 + 排序 + 分组；空分组不产出 */
-export function buildGroupedSettings(
-  settings: ModuleSetting[],
-  query: SettingQuery
-): SettingGroupView[] {
-  const filtered = sortSettings(filterSettings(settings, query), query.sortBy)
+/** 过滤 + 分组（组内按名称排序）；空分组不产出 */
+export function buildGroupedSettings(settings: ModuleSetting[], query: SettingQuery): SettingGroupView[] {
+  const filtered = sortByName(filterSettings(settings, query))
   const buckets = new Map<string, ModuleSetting[]>()
   for (const setting of filtered) {
     const name = settingGroup(setting)
@@ -168,16 +135,6 @@ export function buildGroupedSettings(
       if (rankA !== rankB) return rankA - rankB
       return nameA.localeCompare(nameB, 'zh-CN')
     })
-}
-
-/** 当前筛选结果里出现过的分组名（供筛选下拉使用，按固定顺序） */
-export function collectGroups(settings: ModuleSetting[]): string[] {
-  const names = new Set(settings.map(settingGroup))
-  return [...names].sort((a, b) => {
-    const [rankA, nameA] = groupRank(a)
-    const [rankB, nameB] = groupRank(b)
-    return rankA !== rankB ? rankA - rankB : nameA.localeCompare(nameB, 'zh-CN')
-  })
 }
 
 /** 本模块可批量启停的项（只有布尔项） */
@@ -210,11 +167,18 @@ export interface ExportItem {
   note: string
 }
 
+export interface ExportMeta {
+  moduleCode: string
+  moduleName?: string
+  appLabel?: string
+}
+
 /**
  * 导出载荷：密钥类不写明文（服务端本来也没下发），只标 is_secret 方便对照。
+ * 顶层带模块名与条数，业务方交接文件时不必再翻代码猜是哪一页导出的。
  */
-export function buildExportPayload(settings: ModuleSetting[]): string {
-  const items: ExportItem[] = sortSettings(settings, 'name').map((setting) => ({
+export function buildExportPayload(settings: ModuleSetting[], meta?: ExportMeta): string {
+  const items: ExportItem[] = sortByName(settings).map((setting) => ({
     module: setting.module,
     key: setting.key,
     label: setting.label ?? null,
@@ -224,5 +188,218 @@ export function buildExportPayload(settings: ModuleSetting[]): string {
     is_secret: setting.is_secret === true,
     note: setting.is_secret ? '密钥类配置已隐藏明文，请到系统配置中查看' : '',
   }))
-  return JSON.stringify({ exported_at: new Date().toISOString(), settings: items }, null, 2)
+  return JSON.stringify(
+    {
+      exported_at: new Date().toISOString(),
+      module: meta?.moduleCode ?? null,
+      module_name: meta?.moduleName ?? null,
+      app: meta?.appLabel ?? null,
+      count: items.length,
+      settings: items,
+    },
+    null,
+    2
+  )
+}
+
+/** 导出文件名：带模块中文名与日期，避免多个模块的备份文件混成一堆 `settings.json` */
+export function exportFileName(moduleCode: string, moduleName: string | undefined, now = new Date()): string {
+  const stamp = `${now.getFullYear()}${pad(now.getMonth() + 1)}${pad(now.getDate())}`
+  const name = (moduleName ?? moduleCode).replace(/[\\/:*?"<>|\s]+/g, '')
+  return `${name}-配置-${stamp}.json`
+}
+
+// ── 导入 ────────────────────────────────────────────────────────
+
+export type ImportAction = 'update' | 'same' | 'skip' | 'invalid'
+
+export interface ImportRow {
+  key: string
+  label: string
+  current: string
+  incoming: string
+  action: ImportAction
+  reason: string
+}
+
+export interface ImportPlan {
+  rows: ImportRow[]
+  updateCount: number
+  sameCount: number
+  skipCount: number
+  invalidCount: number
+}
+
+const BOOL_TRUE = new Set(['true', '1', 'yes', 'on', '启用', '是', '开'])
+const BOOL_FALSE = new Set(['false', '0', 'no', 'off', '禁用', '停用', '否', '关'])
+
+interface RawEntry {
+  module?: string
+  key: string
+  label?: string
+  value: string
+}
+
+function entryRawValue(value: unknown): string {
+  if (typeof value === 'string') return value
+  if (value === null || value === undefined) return ''
+  if (typeof value === 'object') return JSON.stringify(value)
+  return String(value)
+}
+
+/**
+ * 兼容三种导入文件：导出原样（`{settings:[...]}`）、裸数组、以及 `{KEY: "value"}` 简表。
+ * 找不到任何可导入条目时抛中文错误，交给界面直接提示。
+ */
+function parseImportEntries(text: string): RawEntry[] {
+  let parsed: unknown
+  try {
+    parsed = JSON.parse(text)
+  } catch {
+    throw new Error('文件内容不是合法的 JSON，请确认选的是本系统导出的配置文件')
+  }
+
+  const rows: unknown[] = Array.isArray(parsed)
+    ? parsed
+    : parsed && typeof parsed === 'object' && Array.isArray((parsed as { settings?: unknown }).settings)
+      ? ((parsed as { settings: unknown[] }).settings as unknown[])
+      : parsed && typeof parsed === 'object'
+        ? Object.entries(parsed as Record<string, unknown>).map(([key, value]) => ({ key, value }))
+        : []
+
+  const entries: RawEntry[] = []
+  for (const row of rows) {
+    if (!row || typeof row !== 'object') continue
+    const item = row as Record<string, unknown>
+    const key = typeof item.key === 'string' ? item.key.trim() : ''
+    if (!key) continue
+    entries.push({
+      module: typeof item.module === 'string' ? item.module.trim() : undefined,
+      key,
+      label: typeof item.label === 'string' ? item.label : undefined,
+      value: entryRawValue(item.value),
+    })
+  }
+
+  if (entries.length === 0) throw new Error('文件里没有可导入的配置项')
+  return entries
+}
+
+/** 按后端同一套规则做客户端预校验，尽量让非法值在预览阶段就被拦下 */
+export function normalizeImportValue(
+  valueType: string,
+  raw: string,
+  label: string
+): { value: string } | { error: string } {
+  if (valueType === 'bool') {
+    const text = raw.trim().toLowerCase()
+    if (BOOL_TRUE.has(text)) return { value: 'true' }
+    if (BOOL_FALSE.has(text)) return { value: 'false' }
+    return { error: `「${label}」只能填启用或停用` }
+  }
+  if (valueType === 'int') {
+    const text = raw.trim()
+    if (!/^[+-]?\d+$/.test(text)) return { error: `「${label}」要求整数，当前是「${raw}」` }
+    return { value: String(Number(text)) }
+  }
+  if (valueType === 'json') {
+    try {
+      JSON.parse(raw)
+    } catch {
+      return { error: `「${label}」格式不正确（高级配置），建议先在界面里改好再导出` }
+    }
+    return { value: raw }
+  }
+  return { value: raw }
+}
+
+/**
+ * 把导入文件换算成逐条处置结果：只有 `action==='update'` 的会被提交。
+ *
+ * 规则：跨模块项、本模块不存在的键、密钥类、格式非法的值一律不写入，
+ * 并在预览里给出中文原因，普通用户据此就能判断哪几条没导进去。
+ */
+export function planImport(text: string, settings: ModuleSetting[], moduleCode: string): ImportPlan {
+  const entries = parseImportEntries(text)
+  const byKey = new Map(settings.map((setting) => [setting.key, setting]))
+  const rows: ImportRow[] = []
+  const seen = new Map<string, number>()
+
+  for (const entry of entries) {
+    const setting = byKey.get(entry.key)
+    const label = setting?.label?.trim() || entry.label || entry.key
+    const row: ImportRow = {
+      key: entry.key,
+      label,
+      current: setting && !setting.is_secret ? setting.value : '',
+      incoming: entry.value,
+      action: 'skip',
+      reason: '',
+    }
+
+    if (setting && entry.module && entry.module !== moduleCode) {
+      row.action = 'skip'
+      row.reason = `属于「${entry.module}」模块，本页不导入`
+    } else if (!setting) {
+      row.action = 'skip'
+      row.reason = '本模块没有这个配置项'
+    } else if (setting.is_secret === true) {
+      row.action = 'skip'
+      row.current = setting.has_value ? '已配置' : '未配置'
+      row.incoming = '—'
+      row.reason = '密钥类配置不随文件导入，请单独重新设置'
+    } else {
+      const result = normalizeImportValue(setting.value_type, entry.value, label)
+      if ('error' in result) {
+        row.action = 'invalid'
+        row.reason = result.error
+      } else {
+        row.incoming = result.value
+        row.current = setting.value ?? ''
+        row.action = row.current === result.value ? 'same' : 'update'
+        row.reason = row.action === 'same' ? '与原值一致' : '将覆盖为导入值'
+      }
+    }
+
+    rows.push(row)
+    // 只有真正会参与比对的条目才计入去重：跨模块/不存在/密钥类的同键项不得挤掉有效项
+    if (row.action !== 'skip') {
+      const previous = seen.get(entry.key)
+      if (previous !== undefined) {
+        rows[previous].action = 'skip'
+        rows[previous].reason = '文件里重复出现，以最后一条为准'
+      }
+      seen.set(entry.key, rows.length - 1)
+    }
+  }
+
+  return {
+    rows,
+    updateCount: rows.filter((row) => row.action === 'update').length,
+    sameCount: rows.filter((row) => row.action === 'same').length,
+    skipCount: rows.filter((row) => row.action === 'skip').length,
+    invalidCount: rows.filter((row) => row.action === 'invalid').length,
+  }
+}
+
+/** 导入要提交的批量载荷（分片由调用方按后端上限处理） */
+export function buildImportItems(plan: ImportPlan, moduleCode: string): ModuleSettingBatchUpdate {
+  return {
+    items: plan.rows
+      .filter((row) => row.action === 'update')
+      .map((row) => ({ module: moduleCode, key: row.key, value: row.incoming })),
+  }
+}
+
+/** 面包屑式摘要，例如「6 项」「3 行」——高级配置在列表里只给这个，不铺原始 JSON */
+export function summarizeJsonValue(value: string): string | null {
+  if (!value.trim()) return null
+  try {
+    const parsed: unknown = JSON.parse(value)
+    if (Array.isArray(parsed)) return `${parsed.length} 行`
+    if (parsed && typeof parsed === 'object') return `${Object.keys(parsed as object).length} 项`
+  } catch {
+    return null
+  }
+  return null
 }

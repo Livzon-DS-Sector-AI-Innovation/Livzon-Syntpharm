@@ -2,10 +2,8 @@
 
 import { useAppError } from '@/components/common/AppErrorProvider'
 import { formatError } from '@/lib/errors'
-import { useMemo,
-  useState } from 'react'
-import { useQuery,
-  useQueryClient } from '@tanstack/react-query'
+import { useEffect, useMemo, useRef, useState } from 'react'
+import { useQuery } from '@tanstack/react-query'
 import {
   Button,
   Empty,
@@ -30,12 +28,20 @@ import {
 import {
   createEquipmentFacilityHazardAction,
   deleteEquipmentFacilityHazardAction,
-  exportEquipmentFacilityHazardsAction,
+  downloadSafetyExportJobAction,
+  submitEquipmentFacilityHazardsExportAction,
   updateEquipmentFacilityHazardAction,
 } from '@/actions/risk-grading'
 import DepartmentTreeSelect from '@/components/common/DepartmentTreeSelect'
 import { useDepartmentOptions } from '@/components/safety/useDepartmentOptions'
-import { fetchEquipmentFacilityHazards, fetchRiskGradingOptions } from '@/lib/api/client/risk-grading'
+import { usePollingJob } from '@/hooks/usePollingJob'
+import { useListRefresh } from '@/hooks/useListRefresh'
+import { queryKeys } from '@/lib/query/keys'
+import {
+  fetchEquipmentFacilityHazards,
+  fetchRiskGradingOptions,
+  fetchSafetyExportJob,
+} from '@/lib/api/client/risk-grading'
 import {
   deriveEquipmentEvaluationGrade,
   EQUIPMENT_GRADE_TAG_STYLES,
@@ -44,10 +50,9 @@ import {
   toValueLabelOptions,
   type EquipmentFacilityHazard,
   type EquipmentFacilityHazardCreate,
-  type EquipmentFacilityHazardExportParams,
+  type RiskGradingExportJobCreate,
 } from '@/types/safety/risk-grading'
 
-const QUERY_KEY = 'equipment-facility-hazards'
 const OPTIONS_QUERY_KEY = 'risk-grading-options'
 
 function downloadBlob(blob: Blob, filename: string): void {
@@ -63,7 +68,7 @@ function downloadBlob(blob: Blob, filename: string): void {
 
 export default function EquipmentLedgerClient() {
   const { message } = useAppError()
-  const queryClient = useQueryClient()
+  const refreshQueries = useListRefresh()
   const [form] = Form.useForm<EquipmentFacilityHazardCreate>()
   const [page, setPage] = useState(1)
   const [pageSize, setPageSize] = useState(20)
@@ -71,6 +76,8 @@ export default function EquipmentLedgerClient() {
   const [submitting, setSubmitting] = useState(false)
   const [editing, setEditing] = useState<EquipmentFacilityHazard | null>(null)
   const [exporting, setExporting] = useState(false)
+  const [exportJobId, setExportJobId] = useState<string | null>(null)
+  const [exportStartedAt, setExportStartedAt] = useState<number | null>(null)
 
   const [controlLevel, setControlLevel] = useState<string>()
   const [evaluationGrade, setEvaluationGrade] = useState<number>()
@@ -78,7 +85,7 @@ export default function EquipmentLedgerClient() {
   const [keyword, setKeyword] = useState<string>()
   const [keywordInput, setKeywordInput] = useState('')
 
-  const exportParams = useMemo<EquipmentFacilityHazardExportParams>(
+  const exportParams = useMemo<RiskGradingExportJobCreate>(
     () => ({
       control_level: controlLevel,
       evaluation_grade: evaluationGrade,
@@ -88,6 +95,21 @@ export default function EquipmentLedgerClient() {
     [controlLevel, evaluationGrade, residualRisk, keyword],
   )
 
+  const exportJob = usePollingJob({
+    jobId: exportJobId,
+    startedAt: exportStartedAt,
+    queryKey: ['safety-export-job', exportJobId],
+    fetchJob: async (id) => {
+      const state = await fetchSafetyExportJob(id)
+      return {
+        job_id: id,
+        status: state.status,
+        result: state.result ?? null,
+        error: state.error ?? null,
+      }
+    },
+  })
+
   const { data: options } = useQuery({
     queryKey: [OPTIONS_QUERY_KEY],
     queryFn: fetchRiskGradingOptions,
@@ -96,7 +118,7 @@ export default function EquipmentLedgerClient() {
 
   const equipmentMeasureOptions = useMemo(() => options?.equipment_measures ?? [], [options])
   const residualRiskOptions = useMemo(() => options?.residual_risks ?? [], [options])
-  const executionLevelOptions = useMemo(() => options?.execution_levels ?? [], [options])
+  const executionLevelOptions = useMemo(() => options?.equipment_execution_levels ?? [], [options])
   const likelihoodOptions = useMemo(() => toNumberOptions(options?.likelihood_levels ?? []), [options])
   const severityOptions = useMemo(() => toValueLabelOptions(options?.severity_levels ?? []), [options])
   const gradeOptions = useMemo(
@@ -118,7 +140,7 @@ export default function EquipmentLedgerClient() {
   const safetyRiskMatrix = options?.safety_risk_matrix
 
   const { data, isLoading } = useQuery({
-    queryKey: [QUERY_KEY, page, pageSize, controlLevel, evaluationGrade, residualRisk, keyword],
+    queryKey: [...queryKeys.equipmentFacilityHazards, page, pageSize, controlLevel, evaluationGrade, residualRisk, keyword],
     queryFn: () =>
       fetchEquipmentFacilityHazards({
         page,
@@ -203,7 +225,7 @@ export default function EquipmentLedgerClient() {
         message.success('创建成功')
       }
       closeEditor()
-      await queryClient.invalidateQueries({ queryKey: [QUERY_KEY] })
+      await refreshQueries([queryKeys.equipmentFacilityHazards])
     } catch {
       message.error(editing ? '更新失败' : '创建失败')
     } finally {
@@ -218,24 +240,60 @@ export default function EquipmentLedgerClient() {
       if (rows.length === 1 && page > 1) {
         setPage(page - 1)
       }
-      await queryClient.invalidateQueries({ queryKey: [QUERY_KEY] })
+      await refreshQueries([queryKeys.equipmentFacilityHazards])
     } catch (error) {
       message.error(formatError(error, '删除失败'))
     }
   }
 
+  const downloadAttemptedRef = useRef(false)
+
   const handleExport = async () => {
     setExporting(true)
+    downloadAttemptedRef.current = false
     try {
-      const { blob, filename } = await exportEquipmentFacilityHazardsAction(exportParams)
-      downloadBlob(blob, filename)
-      message.success('导出成功')
-    } catch (error) {
-      message.error(formatError(error, '导出失败'))
-    } finally {
+      const jobId = await submitEquipmentFacilityHazardsExportAction(exportParams)
+      setExportStartedAt(Date.now())
+      setExportJobId(jobId)
+    } catch (error: unknown) {
       setExporting(false)
+      message.error(formatError(error, '导出失败'))
     }
   }
+
+  // 任务完成后自动下载一次；其余终态提示后复位按钮（导出改为异步任务 + 轮询）。
+  useEffect(() => {
+    if (!exportJobId) return
+    const finish = () => {
+      setExporting(false)
+      setExportJobId(null)
+      setExportStartedAt(null)
+    }
+    if (exportJob.phase === 'done') {
+      if (downloadAttemptedRef.current) return
+      downloadAttemptedRef.current = true
+      void (async () => {
+        try {
+          const { blob, filename } = await downloadSafetyExportJobAction(exportJobId)
+          downloadBlob(blob, filename)
+          message.success('导出成功')
+        } catch (error: unknown) {
+          message.error(formatError(error, '导出失败'))
+        } finally {
+          finish()
+        }
+      })()
+    } else if (exportJob.phase === 'failed') {
+      message.error(formatError({ message: exportJob.errorMessage }, '导出失败'))
+      finish()
+    } else if (exportJob.phase === 'timeout') {
+      message.error('导出超时，请重试')
+      finish()
+    } else if (exportJob.phase === 'unavailable') {
+      message.warning('导出任务状态不可用（服务可能已重启），请重新导出')
+      finish()
+    }
+  }, [exportJob.phase, exportJob.errorMessage, exportJobId, message])
 
   const columns: ColumnsType<EquipmentFacilityHazard> = [
     { title: '设备设施/位号', dataIndex: 'equipment_facility_tag', width: 180, fixed: 'left' },
@@ -478,12 +536,8 @@ export default function EquipmentLedgerClient() {
           >
             <Select mode="multiple" options={equipmentMeasureOptions} placeholder="可多选" />
           </Form.Item>
-          <Form.Item
-            name="improvement_measures"
-            label="建议改进（新增）措施"
-            rules={[{ required: true, type: 'array', min: 1, message: '请至少选择一项建议改进措施' }]}
-          >
-            <Select mode="multiple" options={equipmentMeasureOptions} placeholder="可多选" />
+          <Form.Item name="improvement_measures" label="建议改进（新增）措施">
+            <Select mode="multiple" options={equipmentMeasureOptions} placeholder="可留空" />
           </Form.Item>
           <Form.Item name="residual_risk" label="残余风险" rules={[{ required: true, message: '请选择残余风险' }]}>
             <Select options={residualRiskOptions} placeholder="仅 1–3 级" />
@@ -497,7 +551,7 @@ export default function EquipmentLedgerClient() {
             <DepartmentTreeSelect valueField="name" placeholder="请选择部门（可搜索）" />
           </Form.Item>
           <Form.Item name="execution_level" label="执行层级" rules={[{ required: true, message: '请选择执行层级' }]}>
-            <Select options={executionLevelOptions} placeholder="车间 / 班组长" />
+            <Select options={executionLevelOptions} placeholder="车间、部门 / 班组长" />
           </Form.Item>
           <Form.Item
             name="remarks"

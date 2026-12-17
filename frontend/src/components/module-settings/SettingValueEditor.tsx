@@ -10,6 +10,7 @@ import {
   Input,
   InputNumber,
   Modal,
+  Radio,
   Space,
   Switch,
   Tooltip,
@@ -18,7 +19,8 @@ import {
 import { CheckOutlined, CloseOutlined, EditOutlined, FormatPainterOutlined, KeyOutlined } from '@ant-design/icons'
 import { updateModuleSetting } from '@/actions/module-settings'
 import type { ModuleSetting } from '@/types/module-settings'
-import { describeChange, formatFullTime, isBoolEnabled } from './runtimeSettingsMeta'
+import JsonObjectEditor, { isFlatStringObject } from './JsonObjectEditor'
+import { describeChange, formatFullTime, isBoolEnabled, summarizeJsonValue } from './runtimeSettingsMeta'
 
 const { Text } = Typography
 const { TextArea } = Input
@@ -59,6 +61,9 @@ export default function SettingValueEditor({ setting, canManage, onSaved }: Sett
   const [drawerOpen, setDrawerOpen] = useState(false)
   const [secretOpen, setSecretOpen] = useState(false)
   const [secretDraft, setSecretDraft] = useState('')
+  // 高级配置（JSON）默认给「表格填写」，嵌套或非键值结构才回落原文
+  const [jsonMode, setJsonMode] = useState<'table' | 'raw'>('raw')
+  const [jsonTableInvalid, setJsonTableInvalid] = useState(false)
 
   const isSecret = setting.is_secret === true
   const isBool = setting.value_type === 'bool'
@@ -104,7 +109,7 @@ export default function SettingValueEditor({ setting, canManage, onSaved }: Sett
 
   const metaLine = (
     <Tooltip title={formatFullTime(setting.updated_at)}>
-      <span className="text-[11px] text-[var(--color-stone)]">{describeChange(setting)}</span>
+      <span className="text-[length:var(--fs-caption)] text-[var(--color-stone)]">{describeChange(setting)}</span>
     </Tooltip>
   )
 
@@ -114,7 +119,7 @@ export default function SettingValueEditor({ setting, canManage, onSaved }: Sett
       <div className="flex flex-col items-start gap-1 md:items-end">
         <Space size={6}>
           <KeyOutlined className="text-[var(--color-stone)]" />
-          <Text code className="text-[12px]">
+          <Text code className="text-[length:var(--fs-caption)]">
             {setting.has_value ? (setting.value_masked ?? '已配置') : '未配置'}
           </Text>
           {canManage && (
@@ -140,7 +145,7 @@ export default function SettingValueEditor({ setting, canManage, onSaved }: Sett
           cancelText="取消"
           width="min(520px, calc(100vw - 24px))"
         >
-          <Text type="secondary" className="text-[12px]">
+          <Text type="secondary" className="text-[length:var(--fs-caption)]">
             出于安全考虑，已保存的密钥不会回显。填写新值后保存会整体替换；留空离开不会改动原值。
           </Text>
           <Input.Password
@@ -151,7 +156,7 @@ export default function SettingValueEditor({ setting, canManage, onSaved }: Sett
             autoComplete="new-password"
           />
           {setting.value_hint && (
-            <div className="mt-2 text-[12px] text-[var(--color-steel)]">{setting.value_hint}</div>
+            <div className="mt-2 text-[length:var(--fs-caption)] text-[var(--color-steel)]">{setting.value_hint}</div>
           )}
         </Modal>
       </div>
@@ -183,9 +188,9 @@ export default function SettingValueEditor({ setting, canManage, onSaved }: Sett
         <Space size={6}>
           <span
             className="inline-block h-4 w-4 rounded align-middle"
-            style={{ background: color, border: '1px solid #d9d9d9' }}
+            style={{ background: color, border: '1px solid var(--border-default)' }}
           />
-          <Text code className="text-[12px]">
+          <Text code className="text-[length:var(--fs-caption)]">
             {setting.value || '未设置'}
           </Text>
           {canManage && (
@@ -199,7 +204,7 @@ export default function SettingValueEditor({ setting, canManage, onSaved }: Sett
           )}
         </Space>
         {setting.value_hint && (
-          <span className="text-[11px] text-[var(--color-steel)]">{setting.value_hint}</span>
+          <span className="text-[length:var(--fs-caption)] text-[var(--color-steel)]">{setting.value_hint}</span>
         )}
         {metaLine}
       </div>
@@ -243,18 +248,25 @@ export default function SettingValueEditor({ setting, canManage, onSaved }: Sett
           <Button size="small" icon={<CloseOutlined />} onClick={() => setInlineEditing(false)} />
         </Space.Compact>
         {setting.value_hint && (
-          <span className="text-[11px] text-[var(--color-steel)]">{setting.value_hint}</span>
+          <span className="text-[length:var(--fs-caption)] text-[var(--color-steel)]">{setting.value_hint}</span>
         )}
       </div>
     )
   }
 
-  // ── 其余（数字 / 文本 / JSON / 长文本）：展示值 + 编辑入口 ──
-  const display = (
-    <Text code className="text-[12px] break-all">
-      {setting.value?.trim() ? setting.value : <span className="text-[var(--color-steel)]">未设置</span>}
-    </Text>
-  )
+  // ── 其余（数字 / 文本 / 高级配置 / 长文本）：展示值 + 编辑入口 ──
+  // 高级配置不铺原始 JSON，只给「N 项已填写」，避免满屏括号引号
+  const jsonSummary = setting.value_type === 'json' ? summarizeJsonValue(setting.value) : null
+  const display =
+    setting.value_type === 'json' ? (
+      <Text className="text-[length:var(--fs-caption)]">
+        {jsonSummary ? `${jsonSummary}已填写` : <span className="text-[var(--color-steel)]">未填写</span>}
+      </Text>
+    ) : (
+      <Text code className="text-[length:var(--fs-caption)] break-all">
+        {setting.value?.trim() ? setting.value : <span className="text-[var(--color-steel)]">未设置</span>}
+      </Text>
+    )
 
   return (
     <div className="flex max-w-full flex-col items-start gap-1 md:items-end">
@@ -267,7 +279,12 @@ export default function SettingValueEditor({ setting, canManage, onSaved }: Sett
             icon={<EditOutlined />}
             onClick={() => {
               if (prefersDrawer(setting)) {
-                setDraft(setting.value ?? '')
+                const next = setting.value ?? ''
+                setDraft(next)
+                if (setting.value_type === 'json') {
+                  setJsonMode(isFlatStringObject(next) ? 'table' : 'raw')
+                  setJsonTableInvalid(false)
+                }
                 setDrawerOpen(true)
               } else {
                 startInlineEdit()
@@ -287,7 +304,7 @@ export default function SettingValueEditor({ setting, canManage, onSaved }: Sett
         width="min(640px, 92vw)"
         extra={
           <Space>
-            {setting.value_type === 'json' && (
+            {setting.value_type === 'json' && jsonMode === 'raw' && (
               <Button
                 icon={<FormatPainterOutlined />}
                 onClick={() => {
@@ -295,32 +312,58 @@ export default function SettingValueEditor({ setting, canManage, onSaved }: Sett
                     setDraft(JSON.stringify(JSON.parse(draft), null, 2))
                     message.success('已格式化')
                   } catch {
-                    message.error('当前内容不是合法 JSON，无法格式化')
+                    message.error('当前内容格式不正确，无法格式化')
                   }
                 }}
               >
-                格式化
+                整理格式
               </Button>
             )}
-            <Button type="primary" loading={saving} onClick={() => void save(draft)}>
+            <Button
+              type="primary"
+              loading={saving}
+              disabled={setting.value_type === 'json' && jsonMode === 'table' && jsonTableInvalid}
+              onClick={() => void save(draft)}
+            >
               保存
             </Button>
           </Space>
         }
       >
-        <div className="mb-2 text-[12px] text-[var(--color-steel)]">
-          <Text code className="text-[11px]">{setting.key}</Text>
-          {setting.value_hint ? ` · ${setting.value_hint}` : ''}
+        <div className="mb-2 text-[length:var(--fs-caption)] text-[var(--color-steel)]">
+          {setting.value_hint || setting.description || '按要求填写即可，保存后立即生效'}
         </div>
-        <TextArea
-          rows={setting.value_type === 'json' ? 16 : 8}
-          value={draft}
-          onChange={(event) => setDraft(event.target.value)}
-          className="font-mono text-[12px]"
-        />
-        {setting.value_type === 'json' && <JsonHint value={draft} />}
+        {setting.value_type === 'json' && (
+          <Radio.Group
+            size="small"
+            className="mb-3"
+            value={jsonMode}
+            onChange={(event) => setJsonMode(event.target.value as 'table' | 'raw')}
+            optionType="button"
+            options={[
+              { label: '表格填写', value: 'table' },
+              { label: '高级原文', value: 'raw' },
+            ]}
+          />
+        )}
+        {setting.value_type === 'json' && jsonMode === 'table' ? (
+          <JsonObjectEditor
+            key="table"
+            value={draft}
+            onChange={setDraft}
+            onValidityChange={setJsonTableInvalid}
+          />
+        ) : (
+          <TextArea
+            rows={setting.value_type === 'json' ? 16 : 8}
+            value={draft}
+            onChange={(event) => setDraft(event.target.value)}
+            className="font-mono text-[length:var(--fs-caption)]"
+          />
+        )}
+        {setting.value_type === 'json' && jsonMode === 'raw' && <JsonHint value={draft} />}
         {setting.description && (
-          <div className="mt-3 text-[12px] text-[var(--color-steel)]">{setting.description}</div>
+          <div className="mt-3 text-[length:var(--fs-caption)] text-[var(--color-steel)]">{setting.description}</div>
         )}
       </Drawer>
     </div>
@@ -330,7 +373,7 @@ export default function SettingValueEditor({ setting, canManage, onSaved }: Sett
 /** JSON 实时校验提示：合法时给字段数，非法时给行列号 */
 function JsonHint({ value }: { value: string }) {
   if (!value.trim()) {
-    return <div className="mt-2 text-[12px] text-[var(--color-warning)]">内容为空，保存会失败</div>
+    return <div className="mt-2 text-[length:var(--fs-caption)] text-[var(--color-warning)]">内容为空，保存会失败</div>
   }
   let sizeText: string | null = null
   let errorText: string | null = null
@@ -344,9 +387,9 @@ function JsonHint({ value }: { value: string }) {
   }
 
   if (errorText) {
-    return <div className="mt-2 text-[12px] text-[var(--color-error)]">JSON 不合法：{errorText}</div>
+    return <div className="mt-2 text-[length:var(--fs-caption)] text-[var(--color-error)]">JSON 不合法：{errorText}</div>
   }
-  return <div className="mt-2 text-[12px] text-[var(--color-success)]">JSON 合法，共 {sizeText}</div>
+  return <div className="mt-2 text-[length:var(--fs-caption)] text-[var(--color-success)]">JSON 合法，共 {sizeText}</div>
 }
 
 /** 把原生 JSON 报错换算成「第 X 行第 Y 列」，便于直接定位 */

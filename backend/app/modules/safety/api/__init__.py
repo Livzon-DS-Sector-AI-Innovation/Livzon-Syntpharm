@@ -13,6 +13,7 @@ from app.modules.safety.api.contractors import contractors_router
 from app.modules.safety.api.daily_risk_reports import daily_risk_reports_router
 from app.modules.safety.api.ehs_changes import ehs_changes_router
 from app.modules.safety.api.enums import enums_router
+from app.modules.safety.api.export_jobs import safety_export_jobs_router
 from app.modules.safety.api.feishu import feishu_router
 from app.modules.safety.api.files import files_router
 from app.modules.safety.api.hazard_identifications import hazard_identifications_router
@@ -24,6 +25,7 @@ from app.modules.safety.api.permission_map import resolve_code
 from app.modules.safety.api.regulations import regulations_router
 from app.modules.safety.api.risk_grading import (
     equipment_facility_hazards_router,
+    export_jobs_router,
     work_activity_hazards_router,
 )
 from app.modules.safety.api.scheduled_tasks import scheduled_tasks_router
@@ -46,6 +48,7 @@ router.include_router(contractors_router)
 router.include_router(daily_risk_reports_router)
 router.include_router(ehs_changes_router)
 router.include_router(enums_router)
+router.include_router(safety_export_jobs_router)
 router.include_router(feishu_router)
 router.include_router(files_router)
 router.include_router(hazard_identifications_router)
@@ -56,6 +59,7 @@ router.include_router(oh_health_exams_router)
 router.include_router(regulations_router)
 router.include_router(work_activity_hazards_router)
 router.include_router(equipment_facility_hazards_router)
+router.include_router(export_jobs_router)
 router.include_router(scheduled_tasks_router)
 router.include_router(special_operation_reports_router)
 router.include_router(special_ops_permits_router)

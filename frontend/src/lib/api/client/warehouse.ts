@@ -1,5 +1,6 @@
 import type { ModuleInfo } from '@/types'
 import type {
+  MaterialOcrJobState,
   PackagingMaterial,
   ProductInventory,
   RawMaterial,
@@ -61,14 +62,9 @@ export async function fetchWarehouseFeishuTablesByParams(params?: {
     search.set('enabled', String(params.enabled))
   }
   const suffix = search.toString() ? `?${search.toString()}` : ''
-  try {
-    const result = await apiGet<WarehouseFeishuTable[]>(
-      buildWarehouseUrl(`/feishu/tables${suffix}`),
-    )
-    return result || []
-  } catch {
-    return []
-  }
+  // 不吞异常：调用方需要区分「没有数据表」与「接口失败」，否则会把故障显示成空表
+  const result = await apiGet<WarehouseFeishuTable[]>(buildWarehouseUrl(`/feishu/tables${suffix}`))
+  return result || []
 }
 
 export async function fetchWarehouseFeishuDomainRecords(
@@ -123,4 +119,13 @@ export async function fetchWarehouseFeishuTableRecords(
 
 export async function fetchWarehouseFeishuWsStatus(): Promise<WarehouseFeishuWsStatus> {
   return apiGet<WarehouseFeishuWsStatus>(buildWarehouseUrl('/feishu/ws/status'))
+}
+
+// ── 原料入库自动化（一期）─────────────────────────────────────────────
+
+
+export async function fetchMaterialOcrJob(jobId: string): Promise<MaterialOcrJobState> {
+  return apiGet<MaterialOcrJobState>(
+    buildWarehouseUrl(`/inbound/materials/ocr/${jobId}`),
+  )
 }

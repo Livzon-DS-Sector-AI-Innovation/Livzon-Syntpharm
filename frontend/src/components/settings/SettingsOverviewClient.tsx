@@ -53,32 +53,32 @@ export function SettingsOverviewClient({ groups }: { groups: SettingsOverviewGro
       {groups.map((group) => (
         <section key={group.key}>
           <div className="mb-3 flex items-center gap-2">
-            <span className="text-[15px] font-semibold text-[var(--color-ink)]">{group.title}</span>
-            <Tag className="!m-0 !text-[11px]">{group.items.length}</Tag>
+            <span className="text-[length:var(--fs-title)] font-semibold text-[var(--color-ink)]">{group.title}</span>
+            <Tag className="!m-0 !text-[length:var(--fs-caption)]">{group.items.length}</Tag>
           </div>
           <div className="grid grid-cols-1 gap-3 md:grid-cols-2 xl:grid-cols-3">
             {group.items.map((item) => (
               <Link
                 key={item.key}
                 href={item.path}
-                className="group flex items-start gap-3 rounded-[var(--rounded-lg)] border border-[var(--color-hairline)] bg-[var(--color-canvas)] p-4 transition-colors hover:border-[var(--color-primary)]"
+                className="group flex items-start gap-3 rounded-[var(--radius-panel)] border border-[var(--color-hairline)] bg-[var(--color-canvas)] p-4 transition-colors hover:border-[var(--color-primary)]"
               >
                 <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-[var(--rounded-md)] bg-[var(--color-surface)] text-[var(--color-primary)]">
                   {ICONS[item.icon] ?? <ControlOutlined />}
                 </span>
                 <div className="min-w-0 flex-1">
                   <div className="flex flex-wrap items-center gap-2">
-                    <span className="text-[14px] font-medium text-[var(--color-ink)]">
+                    <span className="text-[length:var(--fs-body)] font-medium text-[var(--color-ink)]">
                       {item.title}
                     </span>
                     <Tag
                       color={item.manageable ? 'blue' : 'default'}
-                      className="!m-0 !text-[11px]"
+                      className="!m-0 !text-[length:var(--fs-caption)]"
                     >
                       {item.manageable ? '可管理' : '仅查看'}
                     </Tag>
                   </div>
-                  <p className="m-0 mt-1 text-[12px] leading-5 text-[var(--color-steel)]">
+                  <p className="m-0 mt-1 text-[length:var(--fs-caption)] leading-5 text-[var(--color-steel)]">
                     {item.description}
                   </p>
                 </div>

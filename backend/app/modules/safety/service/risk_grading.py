@@ -111,8 +111,8 @@ class WorkActivityHazardService:
         exposure_e = quantize_decimal(values.exposure_e)
         consequence_c = quantize_decimal(values.consequence_c)
         risk_value = compute_risk_value(likelihood_l, exposure_e, consequence_c)
-        if risk_value <= MIN_RISK_VALUE:
-            raise BadRequestException(f"风险值 D={risk_value} 必须大于 20，不允许提交")
+        if risk_value < MIN_RISK_VALUE:
+            raise BadRequestException(f"风险值 D={risk_value} 不得小于 20（D≥20），不允许提交")
         grade, grade_label = derive_evaluation_grade(risk_value)
 
         payload: dict[str, Any] = values.model_dump()

@@ -1,10 +1,12 @@
 import { AppShell } from "@/components/layout/AppShell"
-import { AntdProvider } from "@/components/AntdProvider"
 import { getCurrentUser } from "@/actions/auth"
 import { getPermissionView } from "@/lib/permissions/server"
 import { getExternalMenuLinks } from "@/lib/registration/external"
 import { redirect } from "next/navigation"
 import '@/lib/dayjs-config'
+
+// 布局里要取当前用户与权限视图（运行时数据），必须在请求期渲染
+export const dynamic = 'force-dynamic'
 
 export default async function DashboardLayout({
   children,
@@ -30,16 +32,14 @@ export default async function DashboardLayout({
   const externalLinks = getExternalMenuLinks()
 
   return (
-    <AntdProvider>
-      <AppShell
-        permissionView={permissionView}
-        externalLinks={externalLinks}
-        userId={user.id}
-        userName={user.name}
-        avatarUrl={user.avatar_url}
-      >
-        {children}
-      </AppShell>
-    </AntdProvider>
+    <AppShell
+      permissionView={permissionView}
+      externalLinks={externalLinks}
+      userId={user.id}
+      userName={user.name}
+      avatarUrl={user.avatar_url}
+    >
+      {children}
+    </AppShell>
   )
 }

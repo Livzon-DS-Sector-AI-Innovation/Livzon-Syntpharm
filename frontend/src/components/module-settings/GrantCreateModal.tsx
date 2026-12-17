@@ -76,7 +76,7 @@ export default function GrantCreateModal({
       title: `确认给「全员」授予「${roleName}」？`,
       width: 520,
       content: (
-        <div className="space-y-2 text-[13px]">
+        <div className="space-y-2 text-[length:var(--fs-body)]">
           <p className="m-0">
             将给本模块全部启用账号授予该角色，覆盖面为整个公司，且不会自动跟随后续新入职或新开号的员工。
           </p>
@@ -85,7 +85,7 @@ export default function GrantCreateModal({
             {summary.existing} 条；跳过操作者本人 {summary.skipped_self} 人、超管{' '}
             {summary.skipped_superadmin} 人。
           </p>
-          <Text type="secondary" className="text-[12px]">
+          <Text type="secondary" className="text-[length:var(--fs-caption)]">
             如需撤销，可在「授权」列表按角色筛选后批量停用或删除。
           </Text>
         </div>
@@ -172,7 +172,7 @@ export default function GrantCreateModal({
             <PersonSelect placeholder="搜索姓名选择员工" />
           </Form.Item>
         ) : (
-          <Text type="secondary" className="block -mt-2 mb-4 text-[12px]">
+          <Text type="secondary" className="block -mt-2 mb-4 text-[length:var(--fs-caption)]">
             全员 = 当前全部启用账号（HR 在册且已有系统账号）。未建号员工、离职档案、停用账号不在其中；
             本模块负责人 / 模块代表角色不支持全员授权。
           </Text>

@@ -145,10 +145,18 @@ export function BoundaryResult({
       subTitle={
         <>
           <span>{subTitle ?? preset.subTitle}</span>
-          {kind === 'notFound' && <div className="mt-1 text-[12px]">未找到：{pathname}</div>}
-          {detail && <div className="mt-1 text-[12px] break-all">{detail}</div>}
+          {kind === 'notFound' && (
+            <div className="font-mono mt-1.5 text-xs text-[var(--color-text-secondary)]">
+              未找到：{pathname}
+            </div>
+          )}
+          {detail && (
+            <div className="mt-1 text-xs text-[var(--color-text-secondary)] break-all">
+              {detail}
+            </div>
+          )}
           {traceId && (
-            <div className="mt-1 text-[12px] break-all">
+            <div className="font-mono mt-1 text-xs text-[var(--color-text-tertiary)] break-all">
               {TRACE_LABEL}：{traceId}
             </div>
           )}

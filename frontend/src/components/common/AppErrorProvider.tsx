@@ -52,7 +52,7 @@ function toNode(text: string, traceId?: string): ReactNode {
     <span>
       {text}
       <br />
-      <span style={{ fontSize: 12, opacity: 0.75 }}>{trace}</span>
+      <span style={{ fontSize: 'var(--fs-caption)', opacity: 0.75 }}>{trace}</span>
     </span>
   )
 }

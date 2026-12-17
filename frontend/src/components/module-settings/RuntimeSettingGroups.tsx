@@ -2,14 +2,13 @@
 
 import { useAppError } from '@/components/common/AppErrorProvider'
 import { Collapse, Space, Tag, Tooltip } from 'antd'
+import { CopyOutlined } from '@ant-design/icons'
 import type { ModuleSetting } from '@/types/module-settings'
 import SettingValueEditor from './SettingValueEditor'
 import {
   boolSettings,
   isManuallyAdjusted,
   settingTitle,
-  valueTypeColor,
-  valueTypeLabel,
   type SettingGroupView,
 } from './runtimeSettingsMeta'
 
@@ -43,11 +42,11 @@ export default function RuntimeSettingGroups({
       key: group.name,
       label: (
         <Space size={8} wrap>
-          <span className="text-[14px] font-semibold text-[var(--color-primary-deep)]">{group.name}</span>
-          <Tag className="!mr-0">{group.items.length} 项</Tag>
+          <span className="text-[length:var(--fs-body)] font-semibold text-[var(--color-primary-deep)]">{group.name}</span>
+          <Tag className="mr-0">{group.items.length} 项</Tag>
           {adjusted > 0 && (
             <Tooltip title="本组有配置项被人工修改过">
-              <Tag color="gold" className="!mr-0">
+              <Tag color="gold" className="mr-0">
                 {adjusted} 项已调整
               </Tag>
             </Tooltip>
@@ -61,7 +60,7 @@ export default function RuntimeSettingGroups({
             <div className="mb-2 flex items-center justify-end gap-2">
               <button
                 type="button"
-                className="cursor-pointer border-0 bg-transparent px-1 text-[12px] text-[var(--color-primary)] hover:underline disabled:cursor-not-allowed disabled:text-[var(--color-muted)]"
+                className="cursor-pointer border-0 bg-transparent px-1 text-[length:var(--fs-caption)] text-[var(--color-primary)] hover:underline disabled:cursor-not-allowed disabled:text-[var(--color-muted)]"
                 disabled={batchLoading}
                 onClick={() => onGroupBatch(switches, 'true')}
               >
@@ -70,7 +69,7 @@ export default function RuntimeSettingGroups({
               <span className="text-[var(--color-hairline-strong)]">|</span>
               <button
                 type="button"
-                className="cursor-pointer border-0 bg-transparent px-1 text-[12px] text-[var(--color-primary)] hover:underline disabled:cursor-not-allowed disabled:text-[var(--color-muted)]"
+                className="cursor-pointer border-0 bg-transparent px-1 text-[length:var(--fs-caption)] text-[var(--color-primary)] hover:underline disabled:cursor-not-allowed disabled:text-[var(--color-muted)]"
                 disabled={batchLoading}
                 onClick={() => onGroupBatch(switches, 'false')}
               >
@@ -86,20 +85,23 @@ export default function RuntimeSettingGroups({
               <div className="min-w-0 flex-1">
                 <div className="flex flex-wrap items-center gap-2">
                   <span className="font-medium text-[var(--color-charcoal)]">{settingTitle(setting)}</span>
-                  <Tag color={valueTypeColor(setting.value_type)} className="!mr-0">
-                    {valueTypeLabel(setting.value_type)}
-                  </Tag>
+                  {/* 类型标签只保留业务上需要提醒的两类，普通文本/开关不再挂标签 */}
+                  {setting.value_type === 'json' && (
+                    <Tag color="purple" className="mr-0">
+                      高级配置
+                    </Tag>
+                  )}
                   {isManuallyAdjusted(setting) && (
-                    <Tag color="gold" className="!mr-0">
+                    <Tag color="gold" className="mr-0">
                       已调整
                     </Tag>
                   )}
-                  {setting.is_secret && <Tag className="!mr-0">密钥</Tag>}
+                  {setting.is_secret && <Tag className="mr-0">密钥</Tag>}
                 </div>
-                <Tooltip title="点击可复制键名">
+                <Tooltip title={`键名：${setting.key}（点击复制，排障时给技术同学）`}>
                   <button
                     type="button"
-                    className="mt-0.5 block max-w-full cursor-copy truncate border-0 bg-transparent p-0 text-left font-mono text-[12px] text-[var(--color-steel)] hover:text-[var(--color-primary)]"
+                    className="mt-0.5 flex cursor-copy items-center gap-1 border-0 bg-transparent p-0 text-[length:var(--fs-caption)] text-[var(--color-steel)] hover:text-[var(--color-primary)]"
                     onClick={() => {
                       void navigator.clipboard
                         ?.writeText(setting.key)
@@ -107,11 +109,12 @@ export default function RuntimeSettingGroups({
                         .catch(() => message.warning('复制失败，请手动选择'))
                     }}
                   >
-                    {setting.key}
+                    <CopyOutlined />
+                    复制键名
                   </button>
                 </Tooltip>
                 {setting.description && (
-                  <div className="mt-0.5 line-clamp-2 text-[12px] text-[var(--color-steel)]">
+                  <div className="mt-0.5 line-clamp-2 text-[length:var(--fs-caption)] text-[var(--color-steel)]">
                     {setting.description}
                   </div>
                 )}

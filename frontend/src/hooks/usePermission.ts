@@ -21,13 +21,15 @@ import type { PermissionCode } from '@/lib/permissions/codes'
  * 否则会出现「先显示、拿到权限后再消失」的闪烁。
  */
 export function usePermission() {
-  // 权限不做客户端长久缓存：切换账号 / 管理员刚改了授权后，必须按当前 cookie
-  // 重新取，否则会出现「菜单和按钮还是上一个账号的权限，刷新后才正常」。
+  // 权限缓存 30 秒：原来 staleTime 0 + refetchOnMount 'always' 会让每次页面挂载
+  // 都串行重取 current-user → my-permissions（两个 server action 两次往返），
+  // 侧栏每点一次都要多等这一轮。30 秒内复用内存缓存；窗口期按当前 cookie 计算，
+  // 换账号时 AppShell 会 queryClient.clear()（见 AppShell 的 userId 比对），
+  // 管理员改授权最多 30 秒后生效，需要立刻生效刷新页面即可。
   const { data: user = null, isLoading: userLoading } = useQuery<User | null>({
     queryKey: ['current-user'],
     queryFn: () => getCurrentUser(),
-    staleTime: 0,
-    refetchOnMount: 'always',
+    staleTime: 30_000,
   })
 
   const { data, isLoading: permissionLoading } = useQuery({
@@ -35,8 +37,7 @@ export function usePermission() {
     queryKey: ['my-permissions', user?.id ?? 'anonymous'],
     queryFn: fetchMyPermissions,
     enabled: !!user,
-    staleTime: 0,
-    refetchOnMount: 'always',
+    staleTime: 30_000,
   })
 
   const permissions = useMemo(() => new Set<string>(data?.permissions ?? []), [data?.permissions])

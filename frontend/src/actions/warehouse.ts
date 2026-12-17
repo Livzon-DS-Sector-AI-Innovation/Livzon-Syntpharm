@@ -4,9 +4,13 @@ import { revalidatePath } from 'next/cache'
 import { cookies } from 'next/headers'
 
 import type {
+  MaterialMasterUpsert,
+  TankerMaterialRuleUpsert,
   WarehouseFeishuConfigUpsert,
 } from '@/types/warehouse'
 import {
+  fetchWarehouseFeishuConfig as fetchWarehouseFeishuConfigServer,
+  fetchWarehouseFeishuTables as fetchWarehouseFeishuTablesServer,
   saveWarehouseFeishuConfig as saveWarehouseFeishuConfigServer,
   testWarehouseFeishuConfig as testWarehouseFeishuConfigServer,
   refreshWarehouseFeishuTables as refreshWarehouseFeishuTablesServer,
@@ -14,6 +18,15 @@ import {
   setWarehouseFeishuTablesEnabled as setWarehouseFeishuTablesEnabledServer,
   syncWarehouseFeishuTable as syncWarehouseFeishuTableServer,
   restartWarehouseFeishuWs as restartWarehouseFeishuWsServer,
+  triggerExcelToFeishu,
+  triggerFeishuToInbound,
+  createTankerRule as createTankerRuleServer,
+  updateTankerRule as updateTankerRuleServer,
+  deleteTankerRule as deleteTankerRuleServer,
+  createMaterialMaster as createMaterialMasterServer,
+  updateMaterialMaster as updateMaterialMasterServer,
+  deleteMaterialMaster as deleteMaterialMasterServer,
+  recognizeMaterialDocument as recognizeMaterialDocumentServer,
 } from '@/lib/api/server/warehouse'
 
 async function getAuthToken(): Promise<string | undefined> {
@@ -21,12 +34,21 @@ async function getAuthToken(): Promise<string | undefined> {
   return cookieStore.get('auth_token')?.value
 }
 
+// 飞书配置已并入「模块配置 → 飞书配置」页签，页签为客户端组件，数据经此 action 取。
+export async function getWarehouseFeishuConfig() {
+  return fetchWarehouseFeishuConfigServer()
+}
+
+export async function getWarehouseFeishuTables() {
+  return fetchWarehouseFeishuTablesServer()
+}
+
 export async function saveWarehouseFeishuConfig(
   data: WarehouseFeishuConfigUpsert,
 ) {
   const token = await getAuthToken()
   const response = await saveWarehouseFeishuConfigServer(token, data)
-  revalidatePath('/warehouse/feishu-config')
+  revalidatePath('/warehouse/settings')
   return response
 }
 
@@ -40,7 +62,7 @@ export async function testWarehouseFeishuConfig(
 export async function refreshWarehouseFeishuTables() {
   const token = await getAuthToken()
   const response = await refreshWarehouseFeishuTablesServer(token)
-  revalidatePath('/warehouse/feishu-config')
+  revalidatePath('/warehouse/settings')
   revalidatePath('/warehouse/raw-material')
   revalidatePath('/warehouse/packaging')
   revalidatePath('/warehouse/product')
@@ -53,7 +75,7 @@ export async function setWarehouseFeishuTableEnabled(
 ) {
   const token = await getAuthToken()
   const response = await setWarehouseFeishuTableEnabledServer(token, tableId, isEnabled)
-  revalidatePath('/warehouse/feishu-config')
+  revalidatePath('/warehouse/settings')
   revalidatePath('/warehouse/raw-material')
   revalidatePath('/warehouse/packaging')
   revalidatePath('/warehouse/product')
@@ -66,7 +88,7 @@ export async function setWarehouseFeishuTablesEnabled(
 ) {
   const token = await getAuthToken()
   const response = await setWarehouseFeishuTablesEnabledServer(token, tableIds, isEnabled)
-  revalidatePath('/warehouse/feishu-config')
+  revalidatePath('/warehouse/settings')
   revalidatePath('/warehouse/raw-material')
   revalidatePath('/warehouse/packaging')
   revalidatePath('/warehouse/product')
@@ -76,7 +98,7 @@ export async function setWarehouseFeishuTablesEnabled(
 export async function syncWarehouseFeishuTable(tableId: string) {
   const token = await getAuthToken()
   const response = await syncWarehouseFeishuTableServer(token, tableId)
-  revalidatePath('/warehouse/feishu-config')
+  revalidatePath('/warehouse/settings')
   revalidatePath('/warehouse/raw-material')
   revalidatePath('/warehouse/packaging')
   revalidatePath('/warehouse/product')
@@ -86,4 +108,77 @@ export async function syncWarehouseFeishuTable(tableId: string) {
 export async function restartWarehouseFeishuWs() {
   const token = await getAuthToken()
   return restartWarehouseFeishuWsServer(token)
+}
+// ── 原料入库自动化（一期）─────────────────────────────────────────────
+
+export async function triggerExcelToFeishuSync() {
+  const token = await getAuthToken()
+  const response = await triggerExcelToFeishu(token)
+  revalidatePath('/warehouse/inbound/raw-materials')
+  return response
+}
+
+export async function triggerFeishuToInboundSync() {
+  const token = await getAuthToken()
+  const response = await triggerFeishuToInbound(token)
+  revalidatePath('/warehouse/inbound/raw-materials')
+  revalidatePath('/warehouse/inbound/tankers')
+  return response
+}
+
+export async function createTankerRule(
+  payload: TankerMaterialRuleUpsert,
+) {
+  const token = await getAuthToken()
+  const response = await createTankerRuleServer(token, payload)
+  revalidatePath('/warehouse/inbound/tanker-rules')
+  return response
+}
+
+export async function updateTankerRule(
+  ruleId: string,
+  payload: TankerMaterialRuleUpsert,
+) {
+  const token = await getAuthToken()
+  const response = await updateTankerRuleServer(token, ruleId, payload)
+  revalidatePath('/warehouse/inbound/tanker-rules')
+  return response
+}
+
+export async function deleteTankerRule(ruleId: string) {
+  const token = await getAuthToken()
+  const response = await deleteTankerRuleServer(token, ruleId)
+  revalidatePath('/warehouse/inbound/tanker-rules')
+  return response
+}
+
+// ── 物料档案（物料主数据）────────────────────────────────────────────
+
+export async function createMaterialMaster(payload: MaterialMasterUpsert) {
+  const token = await getAuthToken()
+  const response = await createMaterialMasterServer(token, payload)
+  revalidatePath('/warehouse/inbound/materials')
+  return response
+}
+
+export async function updateMaterialMaster(
+  materialId: string,
+  payload: MaterialMasterUpsert,
+) {
+  const token = await getAuthToken()
+  const response = await updateMaterialMasterServer(token, materialId, payload)
+  revalidatePath('/warehouse/inbound/materials')
+  return response
+}
+
+export async function deleteMaterialMaster(materialId: string) {
+  const token = await getAuthToken()
+  const response = await deleteMaterialMasterServer(token, materialId)
+  revalidatePath('/warehouse/inbound/materials')
+  return response
+}
+
+export async function recognizeMaterialDocument(formData: FormData) {
+  const token = await getAuthToken()
+  return recognizeMaterialDocumentServer(token, formData)
 }
