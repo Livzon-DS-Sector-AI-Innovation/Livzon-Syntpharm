@@ -1,5 +1,6 @@
 'use client'
 
+import { Drawer } from 'antd'
 import { queryKeys } from '@/lib/query/keys'
 import { ErrorAlert } from '@/components/common/ErrorAlert'
 import { useAppError } from '@/components/common/AppErrorProvider'
@@ -242,10 +243,16 @@ export function QcStandardDrawer({
   }
 
   return (
-    <div className="fixed inset-0 z-[70]">
-      <button type="button" aria-label="关闭" onClick={close} className="qc-std-mask" />
-
-      <aside className="qc-std-panel" role="dialog" aria-label="检验标准">
+    <>
+      <Drawer
+        open
+        onClose={close}
+        placement="right"
+        width={880}
+        closable={false}
+        styles={{ body: { padding: 0, display: 'flex', flexDirection: 'column' } }}
+      >
+        <div className="flex h-full flex-col" aria-label="检验标准">
         <header className="qc-std-head">
           <div>
             <h2 className="qc-std-title">检验标准 · {productName}</h2>
@@ -415,7 +422,8 @@ export function QcStandardDrawer({
             </button>
           </div>
         </footer>
-      </aside>
+        </div>
+      </Drawer>
 
       {aliasOpen && (
         <QcItemAliasDialog
@@ -456,6 +464,6 @@ export function QcStandardDrawer({
           }}
         />
       )}
-    </div>
+    </>
   )
 }

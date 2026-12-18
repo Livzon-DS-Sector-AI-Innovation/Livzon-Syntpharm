@@ -1,5 +1,6 @@
 'use client'
 
+import { Modal } from 'antd'
 import { ErrorAlert } from '@/components/common/ErrorAlert'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import Link from 'next/link'
@@ -722,8 +723,18 @@ function AdjustModal({
   }
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/45 backdrop-blur-sm">
-      <div className="flex max-h-[88vh] w-[840px] max-w-[96vw] flex-col overflow-hidden rounded-2xl bg-white shadow-2xl">
+    <Modal
+      open
+      onCancel={onClose}
+      footer={null}
+      closable={false}
+      centered
+      width={840}
+      keyboard={!saving}
+      maskClosable={!saving}
+      styles={{ body: { padding: 0 } }}
+    >
+      <div className="flex max-h-[88vh] flex-col overflow-hidden rounded-2xl bg-[var(--bg-elevated)]">
         <header className="border-b border-[var(--border-default)] bg-gradient-to-br from-[var(--brand-tint-hover)] to-[var(--brand-tint)] px-6 py-4">
           <h3 className="text-base font-extrabold text-[var(--text-primary)]">参数调整</h3>
           <p className="mt-1 text-[11.5px] text-[var(--text-secondary)]">参数名取自车间记录，只可调整单位、限值与是否考核</p>
@@ -791,7 +802,7 @@ function AdjustModal({
           </button>
         </footer>
       </div>
-    </div>
+    </Modal>
   )
 
   function patch(index: number, values: Partial<(typeof draft)[number]>) {

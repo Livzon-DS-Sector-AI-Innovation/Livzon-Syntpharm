@@ -1,5 +1,6 @@
 'use client'
 
+import { Drawer } from 'antd'
 import { ErrorAlert } from '@/components/common/ErrorAlert'
 import { useState, useRef } from "react"
 import { previewCpvImport, confirmCpvImport } from "@/actions/quality-cpv"
@@ -105,13 +106,15 @@ export function CpvImportDrawer({ isOpen, onClose, productId, productName, dataT
   }
 
   return (
-    <>
-      {isOpen && (
-        <div className="fixed inset-0 bg-black/30 z-40 transition-opacity" onClick={handleClose} />
-      )}
-
-      <div className={`fixed top-0 right-0 h-full w-[min(880px,96vw)] bg-white shadow-2xl z-50 transform transition-transform duration-300 ${isOpen ? "translate-x-0" : "translate-x-full"}`}>
-        <div className="flex flex-col h-full">
+    <Drawer
+      open={isOpen}
+      onClose={handleClose}
+      placement="right"
+      width={880}
+      closable={false}
+      styles={{ body: { padding: 0 } }}
+    >
+      <div className="flex flex-col h-full">
           {/* Header */}
           <div className="flex items-center justify-between px-6 py-4 border-b border-gray-200">
             <h2 className="text-lg font-semibold text-gray-900">上传 Excel</h2>
@@ -379,7 +382,6 @@ export function CpvImportDrawer({ isOpen, onClose, productId, productName, dataT
             )}
           </div>
         </div>
-      </div>
-    </>
+    </Drawer>
   )
 }

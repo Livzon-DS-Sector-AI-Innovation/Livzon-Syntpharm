@@ -1,5 +1,6 @@
 'use client'
 
+import { Drawer } from 'antd'
 import { ErrorAlert } from '@/components/common/ErrorAlert'
 import { useState } from 'react'
 import { createCpvParameter, updateCpvParameter } from '@/actions/quality-cpv'
@@ -135,15 +136,15 @@ export function CpvParameterDrawer({
   }
 
   return (
-    <>
-      {open && <div className="fixed inset-0 bg-black/30 z-40 transition-opacity" onClick={onClose} />}
-
-      <div
-        className={`fixed top-0 right-0 h-full w-[480px] bg-white shadow-2xl z-50 transform transition-transform duration-300 ${
-          open ? 'translate-x-0' : 'translate-x-full'
-        }`}
-      >
-        <div className="flex flex-col h-full">
+    <Drawer
+      open={open}
+      onClose={onClose}
+      placement="right"
+      width={480}
+      closable={false}
+      styles={{ body: { padding: 0 } }}
+    >
+      <div className="flex flex-col h-full">
           <div className="flex items-center justify-between px-6 py-4 border-b border-gray-200">
             <h2 className="text-lg font-semibold text-gray-900">
               {parameter ? '编辑' : '新增'} {dataType} 参数
@@ -298,7 +299,6 @@ export function CpvParameterDrawer({
             </button>
           </div>
         </div>
-      </div>
-    </>
+    </Drawer>
   )
 }

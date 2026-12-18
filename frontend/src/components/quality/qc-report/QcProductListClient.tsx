@@ -1,5 +1,6 @@
 'use client'
 
+import { Modal } from 'antd'
 import { queryKeys } from '@/lib/query/keys'
 import { formatError } from '@/lib/errors'
 import { useAppError } from '@/components/common/AppErrorProvider'
@@ -383,21 +384,23 @@ export function QcProductListClient({ initialProducts, initialAttention, loadFai
         />
       )}
 
-      {deletingId && (
-        <div className="fixed inset-0 z-[1100] flex items-center justify-center p-4">
-          <div className="absolute inset-0 bg-[var(--text-primary)]/30" aria-hidden />
-          <section
-            role="status"
-            aria-live="polite"
-            className="relative w-full max-w-[420px] rounded-xl bg-white px-5 py-5 shadow-[var(--shadow-float)]"
-          >
-            <div className="flex items-center gap-3">
-              <span className="qc-spinner" aria-hidden />
-              <span className="text-[16px] font-semibold text-[var(--text-primary)]">正在删除品种…</span>
-            </div>
-          </section>
-        </div>
-      )}
+      <Modal
+        open={Boolean(deletingId)}
+        footer={null}
+        closable={false}
+        centered
+        width={420}
+        maskClosable={false}
+        keyboard={false}
+        styles={{ body: { padding: 0 } }}
+      >
+        <section role="status" aria-live="polite" className="w-full px-5 py-5">
+          <div className="flex items-center gap-3">
+            <span className="qc-spinner" aria-hidden />
+            <span className="text-[16px] font-semibold text-[var(--text-primary)]">正在删除品种…</span>
+          </div>
+        </section>
+      </Modal>
     </div>
   )
 }
