@@ -261,19 +261,22 @@ export async function uploadHeatReport(
   )
 }
 
-/** 报告母本列表（无母本时后端会自动播种内置母本） */
-export async function fetchSaReportTemplates(): Promise<SaReportTemplate[]> {
-  return apiFetchData<SaReportTemplate[]>(saUrl('/report-templates'))
+/**
+ * 报告母本信息（无母本时后端自动播种内置母本）。
+ *
+ * 母本已并入交付物模板（需求 #255 决策 13）：接口挂在 `/research/deliverable-templates` 下，
+ * 权限沿用 `research:deliverable-template:*`，不再使用 `safety-assessment:template`。
+ */
+export async function fetchSaDeliverableTemplate(): Promise<SaReportTemplate> {
+  return apiFetchData<SaReportTemplate>('/api/v1/research/deliverable-templates/safety-assessment/template')
 }
 
-/** 上传/替换报告母本 */
-export async function uploadSaReportTemplate(form: FormData): Promise<SaReportTemplate> {
-  return apiFetchData<SaReportTemplate>(saUrl('/report-templates'), { method: 'POST', body: form })
-}
-
-/** 作废当前母本，返回重新播种后的列表 */
-export async function deleteSaReportTemplate(templateId: string): Promise<SaReportTemplate[]> {
-  return apiFetchData<SaReportTemplate[]>(saUrl(`/report-templates/${templateId}`), { method: 'DELETE' })
+/** 上传/替换母本文件（键控 .docx，缺占位符会被拒收） */
+export async function uploadSaDeliverableTemplateFile(templateId: string, form: FormData): Promise<SaReportTemplate> {
+  return apiFetchData<SaReportTemplate>(`/api/v1/research/deliverable-templates/${templateId}/file`, {
+    method: 'POST',
+    body: form,
+  })
 }
 
 /** 重新解析已上传的结构文件（补齐方程式与物料结构式） */
@@ -388,17 +391,6 @@ export async function deleteSaReportExport(exportId: string): Promise<{ deleted:
   return apiFetchData<{ deleted: boolean }>(saUrl(`/reports/exports/${exportId}`), { method: 'DELETE' })
 }
 
-/** 更新研发项目主数据（品种名/CAS/分子式/分子量/阶段/优先级/开始日期/备注） */
-export async function updateSaProjectInfo(
-  projectId: string,
-  payload: Record<string, unknown>,
-): Promise<SaProjectInfo> {
-  return apiFetchData<SaProjectInfo>(`${getApiBaseUrl()}/api/v1/research/rd-projects/${projectId}`, {
-    method: 'PUT',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify(payload),
-  })
-}
 
 /** 预览：从工艺描述抽取的投料质量 / 当量（不写库） */
 export async function fetchSaMaterialQuantities(reactionId: string): Promise<SaQuantityProposal[]> {

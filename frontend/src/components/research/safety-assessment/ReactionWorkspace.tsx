@@ -41,7 +41,6 @@ import {
   normalizeReactionStatus,
   type SaGbtThermalResult,
   type SaReactionDetail,
-  type SaHazopGrid,
   type SaOverallRating,
   type SaRegulatoryHit,
   type SaRegulatoryList,
@@ -50,7 +49,6 @@ import {
 
 import { FeedingPanel } from './FeedingPanel'
 import { FilesPanel } from './FilesPanel'
-import { HazopPanel } from './HazopPanel'
 import { formatDateTime } from './format'
 import { MaterialsPanel } from './MaterialsPanel'
 import { OverallCard } from './OverallCard'
@@ -69,9 +67,7 @@ interface ReactionWorkspaceProps {
   regulatoryHits: SaRegulatoryHit[]
   /** 法规清单定义，用于把 list_id 映射成清单名称 */
   regulatoryLists: SaRegulatoryList[]
-  /** 首屏 HAZOP 网格（可能为 null，表示还没生成） */
-  hazopGrid: SaHazopGrid | null
-  /** 综合评价（热释放 + HAZOP 取更差） */
+  /** 综合评价（= 热释放评级；HAZOP 已按需求剔除） */
   overall: SaOverallRating | null
   canCreate: boolean
   canUpdate: boolean
@@ -90,7 +86,6 @@ export function ReactionWorkspace({
   sdsFiles,
   regulatoryHits,
   regulatoryLists,
-  hazopGrid,
   overall,
   canCreate,
   canUpdate,
@@ -122,7 +117,14 @@ export function ReactionWorkspace({
     }
   }
 
-  /** 发起一键评估并轮询阶段进度；结束后刷新整页拿最新数据 */
+  /**
+   * 发起一键评估并轮询阶段进度；结束后刷新整页拿最新数据。
+   *
+   * 这里刻意**不复用** `hooks/usePollingJob`：SA 的任务状态接口返回
+   * `{stage, finished, error}`，而该 hook 要求 `{status, result, error}`；
+   * 硬套需要写适配层，且要重新验证 404/超时/失败三种语义，收益不抵风险。
+   * 同一原因：`BatchAssessModal` 要同时跟踪多个 run_id，hook 只支持单任务。
+   */
   async function handleAssess() {
     setAssessing(true)
     setAssessStage('排队中')
@@ -175,7 +177,7 @@ export function ReactionWorkspace({
     }
   }
 
-  /** 综合等级（热释放 + HAZOP 取更差）；unknown 视为没有结论，回落到评估等级 */
+  /** 综合等级（= 热释放评级；HAZOP 已剔除）；unknown 视为没有结论，回落到评估等级 */
   const overallGrade =
     overall && overall.overall_grade && overall.overall_grade !== 'unknown'
       ? normalizeGrade(overall.overall_grade)
@@ -203,9 +205,9 @@ export function ReactionWorkspace({
               key: 'grade',
               label: '当前风险',
               children: (
-                // 综合评价值（热释放 + HAZOP 取更差）优先；它算不出来时才回落到评估运行写入的等级。
+                // 综合评价值（= 热释放评级）优先；它算不出来时才回落到评估运行写入的等级。
                 // 否则会出现「综合评价=高风险、当前风险=未评估」这种自相矛盾的展示。
-                <Tooltip title={overallGrade ? '综合等级：热释放与 HAZOP 取更差' : '来自最近一次评估运行'}>
+                <Tooltip title={overallGrade ? '综合等级：取热释放（风险矩阵）评级' : '来自最近一次评估运行'}>
                   <Tag color={SA_GRADE_TAG_COLORS[overallGrade ?? grade]}>
                     {SA_GRADE_LABELS[overallGrade ?? grade]}
                   </Tag>
@@ -307,8 +309,12 @@ export function ReactionWorkspace({
   )
 
   return (
-    <div>
-      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: 16, flexWrap: 'wrap' }}>
+    // 全屏布局：整页高度固定为一屏，标题与操作按钮固定，只有分区内容滚动
+    <div className="flex h-full min-h-0 flex-col px-3 pb-3 md:px-6 md:pb-6">
+      <div
+        className="shrink-0 pt-3 md:pt-6"
+        style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: 16, flexWrap: 'wrap' }}
+      >
         <div>
           <Typography.Title level={4} style={{ margin: 0 }}>
             第 {reaction.step_no} 步 · {reaction.step_name}
@@ -386,8 +392,10 @@ export function ReactionWorkspace({
         />
       ) : null}
 
+      {/* 分区内容区：自己滚动，页签条吸顶，标题与操作按钮始终可见 */}
+      <div className="mt-3 min-h-0 flex-1 overflow-y-auto">
       <Tabs
-        style={{ marginTop: 12 }}
+        tabBarStyle={{ position: 'sticky', top: 0, zIndex: 5, background: 'var(--color-surface)' }}
         defaultActiveKey="overview"
         items={[
           { key: 'overview', label: '概览', children: overview, forceRender: true },
@@ -437,12 +445,6 @@ export function ReactionWorkspace({
             ),
           },
           {
-            key: 'hazop',
-            forceRender: true,
-            label: 'HAZOP',
-            children: <HazopPanel reactionId={reaction.id} initialGrid={hazopGrid} canUpdate={canUpdate} />,
-          },
-          {
             key: 'files',
             forceRender: true,
             label: '文件',
@@ -458,6 +460,7 @@ export function ReactionWorkspace({
           },
         ]}
       />
+      </div>
       <ReportHistoryDrawer
         open={historyOpen}
         onClose={() => setHistoryOpen(false)}

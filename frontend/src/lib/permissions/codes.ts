@@ -87,6 +87,10 @@ export const RESEARCH_PERM = {
   researchSafetyAssessmentExport: 'research:safety-assessment:export',
   researchSafetyAssessmentTemplate: 'research:safety-assessment:template',
   researchSafetyAssessmentRegulatory: 'research:safety-assessment:regulatory',
+  // 法规清单独立权限码（需求 #255 决策 10）
+  researchSaRegulatoryListRead: 'research:sa-regulatory-list:read',
+  researchSaRegulatoryListCreate: 'research:sa-regulatory-list:create',
+  researchSaRegulatoryListDelete: 'research:sa-regulatory-list:delete',
   researchExperimentLogRead: 'research:experiment-log:read',
   researchExperimentLogCreate: 'research:experiment-log:create',
   researchExperimentLogUpdate: 'research:experiment-log:update',

@@ -15,7 +15,6 @@ import {
 import { createSaProjectAction } from '@/actions/research/safety-assessment'
 import { fetchSafetyOverview } from '@/lib/api/client/research/safety-assessment'
 import { queryKeys } from '@/lib/query/keys'
-import { ReportTemplateCard } from './safety-assessment/ReportTemplateCard'
 import {
   SA_GRADE_COLORS,
   SA_GRADE_LABELS,
@@ -24,7 +23,6 @@ import {
   type SaOverviewResponse,
   type SaProjectCreateInput,
   type SaProjectOverviewItem,
-  type SaReportTemplate,
 } from '@/types/research/safety-assessment'
 
 import { formatDateTime } from './safety-assessment/format'
@@ -122,9 +120,8 @@ interface SafetyAssessmentOverviewProps {
   initialData: SaOverviewResponse
   /** 是否显示「新建项目」入口（需要 research:project:create 权限） */
   canCreateProject?: boolean
-  /** 报告母本列表（需要 research:safety-assessment:template 权限才会上传/删除） */
-  templates?: SaReportTemplate[]
-  canManageTemplate?: boolean
+  /** 是否显示「报告母本在交付物模板管理」的指引（需要 research:deliverable-template:read 权限） */
+  canViewDeliveryTemplates?: boolean
 }
 
 interface CreateProjectFormValues {
@@ -136,8 +133,7 @@ interface CreateProjectFormValues {
 export function SafetyAssessmentOverview({
   initialData,
   canCreateProject = false,
-  templates = [],
-  canManageTemplate = false,
+  canViewDeliveryTemplates = false,
 }: SafetyAssessmentOverviewProps) {
   const { message } = App.useApp()
   const [searchText, setSearchText] = useState('')
@@ -280,9 +276,24 @@ export function SafetyAssessmentOverview({
         </Row>
       )}
 
-      <div style={{ marginTop: 16 }}>
-        <ReportTemplateCard templates={templates} canManage={canManageTemplate} />
-      </div>
+      {canViewDeliveryTemplates && (
+        <div style={{ marginTop: 16 }}>
+          <Alert
+            type="info"
+            showIcon
+            title="报告母本（Word 模板）在「交付物模板」统一管理"
+            description={
+              <span>
+                反应安全评估导出的 Word 报告以「工艺安全评估报告」母本为准；上传、替换、下载母本请到
+                <Link href="/research/deliverable-templates" style={{ margin: '0 4px' }}>
+                  交付物模板
+                </Link>
+                页面操作。
+              </span>
+            }
+          />
+        </div>
+      )}
 
       <Modal
         title="新建项目"

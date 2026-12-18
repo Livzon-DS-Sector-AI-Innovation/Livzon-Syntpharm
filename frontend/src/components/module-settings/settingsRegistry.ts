@@ -22,6 +22,7 @@ export type ModuleSettingsCustomComponent =
   | 'quality-department-contacts'
   | 'equipment-personnel'
   | 'hr-system'
+  | 'research-sa-regulatory'
 
 export interface ModuleSettingsTab {
   key: string
@@ -154,8 +155,17 @@ export const MODULE_SETTINGS: Record<string, ModuleSettingsDefinition> = {
   research: {
     moduleCode: 'research',
     moduleLabel: '研发管理',
-    description: '本模块的岗位角色与授权。',
-    tabs: [PERMISSION_TAB],
+    description: '本模块的岗位角色与授权、反应安全评估的法规清单，以及文档/报告生成的运行时参数。',
+    tabs: [
+      PERMISSION_TAB,
+      {
+        key: 'sa-regulatory',
+        label: '法规清单',
+        kind: 'custom',
+        component: 'research-sa-regulatory',
+      },
+      RUNTIME(),
+    ],
   },
   administration: {
     moduleCode: 'administration',

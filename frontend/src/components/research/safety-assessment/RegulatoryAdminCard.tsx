@@ -20,7 +20,6 @@ import {
   Modal,
   Popconfirm,
   Radio,
-  Select,
   Space,
   Table,
   Tag,
@@ -40,6 +39,14 @@ import type { SaRegulatoryImportReport, SaRegulatoryList } from '@/types/researc
 interface RegulatoryAdminCardProps {
   lists: SaRegulatoryList[]
   canManage: boolean
+  /**
+   * 数据变更后的额外回调。
+   *
+   * 卡片本身靠 `router.refresh()` 让服务端页面重新取数；嵌进模块配置页签后
+   * 数据来自客户端查询（React Query），服务端 refresh 不会刷新它，需要这个回调
+   * 让调用方重新拉取。
+   */
+  onChanged?: () => void
 }
 
 interface UploadFormValues {
@@ -50,7 +57,7 @@ interface UploadFormValues {
   mode: 'overwrite' | 'new_version'
 }
 
-export function RegulatoryAdminCard({ lists, canManage }: RegulatoryAdminCardProps) {
+export function RegulatoryAdminCard({ lists, canManage, onChanged }: RegulatoryAdminCardProps) {
   const { message } = App.useApp()
   const router = useRouter()
   const [form] = Form.useForm<UploadFormValues>()
@@ -92,6 +99,7 @@ export function RegulatoryAdminCard({ lists, canManage }: RegulatoryAdminCardPro
       setReport(result.report)
       message.success(`导入完成：成功 ${result.report.inserted} 条`)
       router.refresh()
+      onChanged?.()
     } finally {
       setUploading(false)
     }
@@ -105,6 +113,7 @@ export function RegulatoryAdminCard({ lists, canManage }: RegulatoryAdminCardPro
     }
     message.success(result.message ?? '已删除')
     router.refresh()
+    onChanged?.()
   }
 
   async function toggle(id: string, active: boolean) {
@@ -115,6 +124,7 @@ export function RegulatoryAdminCard({ lists, canManage }: RegulatoryAdminCardPro
     }
     message.success(result.message ?? '已更新')
     router.refresh()
+    onChanged?.()
   }
 
   const columns = [
@@ -208,8 +218,19 @@ export function RegulatoryAdminCard({ lists, canManage }: RegulatoryAdminCardPro
           type="info"
           showIcon
           style={{ marginBottom: 12 }}
-          message="支持 CSV / JSON / XLSX"
-          description="表头需含「CAS号」和「物质名称」列（类别、限值可选）。上传前会逐行校验 CAS 校验位，不合法的行会跳过并列出行号。"
+          title="支持 CSV / JSON / XLSX（不支持旧版 .xls）"
+          description={
+            <div style={{ fontSize: 12, lineHeight: 1.9 }}>
+              <div>· 表头需含「CAS号」和「物质名称」两列（类别、限值可选），表头必须在<b>第一行</b>。</div>
+              <div>
+                · Excel 只读<b>第一个工作表</b>；CSV 必须是 <b>UTF-8</b>（Excel 另存为「CSV UTF-8（逗号分隔）」，
+                直接存普通 CSV 会是 GBK，物质名称会变乱码）。
+              </div>
+              <div>· 上传前逐行校验 CAS 校验位；不合法的行会跳过，并列出行号与原因。</div>
+              <div>· 下载的模板自带 1 行示例（甲醇），<b>上传前请删除或替换</b>。</div>
+              <div>· PDF / Word 名录不支持直接上传，请先复制表格到 Excel 另存为 CSV UTF-8。</div>
+            </div>
+          }
         />
         <Form form={form} layout="vertical" initialValues={{ mode: 'overwrite' }}>
           <Form.Item name="name" label="清单名称" rules={[{ required: true, message: '请填写清单名称' }]}>
@@ -249,7 +270,7 @@ export function RegulatoryAdminCard({ lists, canManage }: RegulatoryAdminCardPro
           <Alert
             type={report.skipped_total > 0 ? 'warning' : 'success'}
             showIcon
-            message={`导入结果：成功 ${report.inserted} 条，跳过 ${report.skipped_total} 条${
+            title={`导入结果：成功 ${report.inserted} 条，跳过 ${report.skipped_total} 条${
               report.replaced ? `（覆盖旧条目 ${report.replaced} 条）` : ''
             }`}
             description={

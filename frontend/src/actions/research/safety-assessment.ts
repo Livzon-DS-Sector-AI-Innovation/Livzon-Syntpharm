@@ -8,19 +8,16 @@ import {
   createSaReaction,
   deleteSaMaterial,
   deleteSaReaction,
-  deleteSaReportTemplate,
   draftSaReportProse,
   importSaRegulatoryList,
   deleteSaRegulatoryList,
   cleanupSaReportExports,
   deleteSaReportExport,
   toggleSaRegulatoryList,
-  updateSaProjectInfo,
   checkSaRegulatoryBatch,
   exportProjectReport,
   exportSaReport,
-  fetchSaReportTemplates,
-  uploadSaReportTemplate,
+  uploadSaDeliverableTemplateFile,
   fetchSaAssessmentJob,
   fetchSaThermalGrading,
   generateHazopGrid,
@@ -328,29 +325,25 @@ export async function parseHeatReportAction(reactionId: string, formData: FormDa
 }
 
 export type SaTemplateActionResult =
-  | { ok: true; templates: SaReportTemplate[] }
+  | { ok: true; template: SaReportTemplate }
   | { ok: false; message: string }
 
-/** 替换报告母本；成功后直接返回最新列表，前端不必再拉一次 */
-export async function uploadReportTemplateAction(formData: FormData): Promise<SaTemplateActionResult> {
+/**
+ * 替换报告母本。
+ *
+ * 母本已并入交付物模板（需求 #255 决策 13）：写操作走交付物模板接口，
+ * 成功后返回最新母本信息，前端不必再拉一次。
+ */
+export async function uploadSaReportTemplateAction(
+  templateId: string,
+  formData: FormData,
+): Promise<SaTemplateActionResult> {
   try {
-    await uploadSaReportTemplate(formData)
-    const templates = await fetchSaReportTemplates()
-    revalidatePath(LIST_PATH)
-    return { ok: true, templates }
+    const template = await uploadSaDeliverableTemplateFile(templateId, formData)
+    revalidatePath('/research/deliverable-templates')
+    return { ok: true, template }
   } catch (error) {
     return { ok: false, message: toMessage(error, '上传母本失败') }
-  }
-}
-
-/** 作废当前母本（后端会恢复内置母本） */
-export async function deleteReportTemplateAction(templateId: string): Promise<SaTemplateActionResult> {
-  try {
-    const templates = await deleteSaReportTemplate(templateId)
-    revalidatePath(LIST_PATH)
-    return { ok: true, templates }
-  } catch (error) {
-    return { ok: false, message: toMessage(error, '作废母本失败') }
   }
 }
 
@@ -504,21 +497,6 @@ export async function deleteReportExportAction(exportId: string): Promise<SaVoid
     return { ok: true, message: '已删除记录（文件保留，可联系管理员恢复）' }
   } catch (error) {
     return { ok: false, message: toMessage(error, '删除失败') }
-  }
-}
-
-/** 更新项目主数据（安全评估页直接改品种/CAS/阶段等，不必跳去做研发主数据维护） */
-export async function updateProjectInfoAction(
-  projectId: string,
-  payload: Record<string, unknown>,
-): Promise<SaVoidResult> {
-  try {
-    await updateSaProjectInfo(projectId, payload)
-    revalidatePath(LIST_PATH)
-    revalidatePath(`/research/safety-assessment/projects/${projectId}`)
-    return { ok: true, message: '项目信息已更新' }
-  } catch (error) {
-    return { ok: false, message: toMessage(error, '更新项目信息失败') }
   }
 }
 

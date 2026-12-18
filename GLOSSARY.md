@@ -88,6 +88,36 @@ _Avoid_: 设备编号（与 `asset_no` 混淆）
 **导入审计日志** (Import Audit Log):
 `import_audit_logs` 表按行记录批量导入的批次 ID、操作类型、匹配策略、字段变更前后值与警告信息，用于财务合规与数据追溯。
 
+### 反应安全评估 (Reaction Safety Assessment)
+
+**反应安全评估** (Reaction Safety Assessment):
+研发模块内评估合成路线物质、热释放与投料风险的功能（`/research/safety-assessment`）。它**不是**独立的项目系统，也不是 safety（EHS）模块的一部分；本功能不含 HAZOP。
+_Avoid_: 安全评估（泛指）, 工艺安全评估（易与 EHS 混淆）, HAZOP
+
+**评估反应** (Assessed Reaction):
+研发项目路线里的一个合成步骤，是评估的基本单位，外键归属现有研发项目（`research.rd_projects`）。一个研发项目下可以有多个评估反应。
+_Avoid_: 项目（指代步骤时）, 反应项目, 子项目
+
+**物料风险评估** (Material Risk Assessment):
+物质级评估：危害属性、SDS 解析出的 GHS 警示词与 H 码、按 CAS 匹配的法规清单命中。
+_Avoid_: 化学品风险评估, chemical risk assessment
+
+**热释放** (Heat Release):
+从上传的放热报告（PDF）按 GB/T 42300-2022 摄入，评定 Tp / MTT / MTSR / TD24 / TMRad / ΔTad / ΔH 并给出五项国标评估结果。综合评级**只取**这一维度的风险矩阵等级。
+_Avoid_: 热分析, thermal analysis, 量热（指代整个维度时）
+
+**投料风险** (Feeding Risk):
+由 LLM 从工艺描述中提出的定性投料关注项，经人工审核后可编辑或删除；**不是**标准化的定量评估，也不参与综合评级。
+_Avoid_: 投料评估, feeding assessment
+
+**法规清单** (Regulatory List):
+按 CAS 号匹配的中文法规名录（易制毒、易制爆、监控化学品、危险化学品等），用于反应安全评估的物料辨识。清单的维护在「研发管理 → 模块配置 → 法规清单」，权限码 `research:sa-regulatory-list:*`。
+_Avoid_: 名录库, government list, 法规库
+
+**三废** (Waste Stream):
+从工艺上下文推断出的废物流（废液 / 固废 / 废气），其组分危害继承自对应物料。
+_Avoid_: 副产物, byproduct, 废弃物台账
+
 ## Relationships
 
 - **Backend → Frontend**: 后端导出 OpenAPI 规范；前端据此生成 `Generated Types`。契约变更先于前端消费。
