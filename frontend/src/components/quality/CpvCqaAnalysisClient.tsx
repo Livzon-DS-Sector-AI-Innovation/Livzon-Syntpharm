@@ -4,6 +4,7 @@ import { ErrorAlert } from '@/components/common/ErrorAlert'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import Link from 'next/link'
 import {
+  fetchCqaAiAnalysisJobServer,
   fetchCqaAnalysisServer,
   fetchCqaChipsServer,
   generateCqaAiAnalysisServer,
@@ -199,7 +200,8 @@ export function CpvCqaAnalysisClient({
     setAiBusy(true)
     setAiError(null)
     try {
-      const data = await generateCqaAiAnalysisServer(productId, {
+      // 大模型调用最长 60 秒，后端已改成后台任务：这里提交 job_id 后每 1.5 秒轮询一次结果
+      const { job_id } = await generateCqaAiAnalysisServer(productId, {
         cqa_name: chipName,
         standard_id: chipsData.standard_id,
         item_id: itemId || null,
@@ -208,7 +210,19 @@ export function CpvCqaAnalysisClient({
         date_from: applied.df || undefined,
         date_to: applied.dt || undefined,
       })
-      setAiResult(data)
+      const deadline = Date.now() + 90_000
+      while (Date.now() < deadline) {
+        await new Promise((resolve) => setTimeout(resolve, 1500))
+        const state = await fetchCqaAiAnalysisJobServer(productId, job_id)
+        if (state.status === 'done' && state.result) {
+          setAiResult(state.result)
+          return
+        }
+        if (state.status === 'failed') {
+          throw new Error(state.error ?? 'AI 分析失败')
+        }
+      }
+      throw new Error('AI 分析超时')
     } catch (err) {
       console.error(err)
       setAiError('AI 分析生成失败，已显示规则分析结果')

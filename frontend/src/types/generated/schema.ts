@@ -17193,8 +17193,31 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** CQA 趋势分析（大模型生成，失败回退规则文本） */
+        /**
+         * CQA 趋势分析（提交后台任务，大模型生成，失败回退规则文本）
+         * @description 提交后台任务并立刻返回 job_id。
+         *
+         *     大模型调用最长 60 秒，不能占住 HTTP 请求；前端通过
+         *     GET /products/{cpv_product_id}/cqa/ai-analysis/jobs/{job_id} 轮询结果。
+         */
         post: operations["generate_cqa_ai_analysis_api_v1_quality_cpv_products__cpv_product_id__cqa_ai_analysis_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/quality/cpv/products/{cpv_product_id}/cqa/ai-analysis/jobs/{job_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** CQA AI 分析任务状态 */
+        get: operations["get_cqa_ai_analysis_job_api_v1_quality_cpv_products__cpv_product_id__cqa_ai_analysis_jobs__job_id__get"];
+        put?: never;
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -28511,8 +28534,19 @@ export interface components {
             /** Paragraphs */
             paragraphs?: string[];
         };
-        /** CpvCqaAiAnalysisApiResponse */
-        CpvCqaAiAnalysisApiResponse: {
+        /**
+         * CpvCqaAiJobAccepted
+         * @description AI 分析任务提交回执。
+         */
+        CpvCqaAiJobAccepted: {
+            /**
+             * Job Id
+             * Format: uuid
+             */
+            job_id: string;
+        };
+        /** CpvCqaAiJobAcceptedApiResponse */
+        CpvCqaAiJobAcceptedApiResponse: {
             /**
              * Code
              * @default 200
@@ -28523,7 +28557,33 @@ export interface components {
              * @default success
              */
             message: string;
-            data?: components["schemas"]["CpvCqaAiAnalysis"] | null;
+            data?: components["schemas"]["CpvCqaAiJobAccepted"] | null;
+            meta?: components["schemas"]["PaginationMeta"] | null;
+        };
+        /**
+         * CpvCqaAiJobState
+         * @description AI 分析任务状态（供前端轮询）。
+         */
+        CpvCqaAiJobState: {
+            /** Status */
+            status: string;
+            result?: components["schemas"]["CpvCqaAiAnalysis"] | null;
+            /** Error */
+            error?: string | null;
+        };
+        /** CpvCqaAiJobStateApiResponse */
+        CpvCqaAiJobStateApiResponse: {
+            /**
+             * Code
+             * @default 200
+             */
+            code: number;
+            /**
+             * Message
+             * @default success
+             */
+            message: string;
+            data?: components["schemas"]["CpvCqaAiJobState"] | null;
             meta?: components["schemas"]["PaginationMeta"] | null;
         };
         /**
@@ -113096,7 +113156,41 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json; charset=utf-8": components["schemas"]["CpvCqaAiAnalysisApiResponse"];
+                    "application/json; charset=utf-8": components["schemas"]["CpvCqaAiJobAcceptedApiResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_cqa_ai_analysis_job_api_v1_quality_cpv_products__cpv_product_id__cqa_ai_analysis_jobs__job_id__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                cpv_product_id: string;
+                job_id: string;
+            };
+            cookie?: {
+                auth_token?: string | null;
+            };
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json; charset=utf-8": components["schemas"]["CpvCqaAiJobStateApiResponse"];
                 };
             };
             /** @description Validation Error */

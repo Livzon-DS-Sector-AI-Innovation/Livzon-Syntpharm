@@ -34,6 +34,7 @@ import {
   fetchQcStandards as fetchQcStandardsApi,
   fetchCqaChips as fetchCqaChipsApi,
   fetchCqaAnalysis as fetchCqaAnalysisApi,
+  fetchCqaAiAnalysisJob as fetchCqaAiAnalysisJobApi,
   generateCqaAiAnalysis as generateCqaAiAnalysisApi,
   fetchCpvWide as fetchCpvWideApi,
 } from '@/lib/api/server/quality-cpv'
@@ -158,6 +159,10 @@ export async function generateCqaAiAnalysisServer(
   params: Parameters<typeof generateCqaAiAnalysisApi>[1]
 ) {
   return generateCqaAiAnalysisApi(productId, params)
+}
+
+export async function fetchCqaAiAnalysisJobServer(productId: string, jobId: string) {
+  return fetchCqaAiAnalysisJobApi(productId, jobId)
 }
 
 export async function fetchCpvProductsServer(params?: { page?: number; page_size?: number }) {
