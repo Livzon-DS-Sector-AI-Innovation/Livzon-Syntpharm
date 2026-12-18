@@ -294,7 +294,6 @@ export function PlanListClient() {
       dataIndex: 'version',
       key: 'version',
       width: 70,
-      align: 'right',
       render: (_, record) => `v${record.version ?? 1}`,
     },
     {
