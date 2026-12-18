@@ -9,8 +9,6 @@ from __future__ import annotations
 
 import uuid
 
-import pytest
-
 from app.modules.quality.qc_report import public_api as qc_api
 from app.modules.quality.qc_report.models import QcBatch, QcProduct, QcStandard
 
@@ -43,7 +41,6 @@ async def _seed(db_session, batch_nos: list[str]):
     return product, standard
 
 
-@pytest.mark.asyncio
 async def test_latest_batch_by_numeric_suffix(db_session) -> None:
     """QS32610070 的数字比 QS32610069 大，取 70。"""
     product, _ = await _seed(db_session, ["QS32610068", "QS32610069", "QS32610070"])
@@ -54,7 +51,6 @@ async def test_latest_batch_by_numeric_suffix(db_session) -> None:
     assert brief.last_batch_no == "QS32610070"
 
 
-@pytest.mark.asyncio
 async def test_latest_batch_handles_length_change(db_session) -> None:
     """批号位数变化时不能按字符串比：A10 比 A9 新。"""
     product, _ = await _seed(db_session, ["A9", "A10"])
@@ -65,7 +61,6 @@ async def test_latest_batch_handles_length_change(db_session) -> None:
     assert brief.last_batch_no == "A10"
 
 
-@pytest.mark.asyncio
 async def test_latest_batch_tolerates_non_numeric(db_session) -> None:
     """无数字批号不报错，且不会盖过有数字的批号。"""
     product, _ = await _seed(db_session, ["TEMP", "QS32610070"])

@@ -4,7 +4,8 @@ import { queryKeys } from '@/lib/query/keys'
 import { useState } from "react"
 import { useAppError } from '@/components/common/AppErrorProvider'
 import { formatError } from '@/lib/errors'
-import { useQuery, useQueryClient } from '@tanstack/react-query'
+import { useQuery } from '@tanstack/react-query'
+import { useListRefresh } from '@/hooks/useListRefresh'
 import Link from "next/link"
 import * as XLSX from "xlsx"
 import { fetchCqaBatchesWide, fetchCppBatchesWide } from "@/lib/api/client/quality-cpv"
@@ -63,7 +64,7 @@ const BATCH_CONFIG = {
 export function BatchDataClient({ productId, initialProduct, initialParameters, dataType }: Props) {
   const config = BATCH_CONFIG[dataType]
   const { message } = useAppError()
-  const queryClient = useQueryClient()
+  const refreshList = useListRefresh()
   const [parameters] = useState<CpvParameter[]>(initialParameters ?? [])
   const [page, setPage] = useState(1)
   const [exporting, setExporting] = useState(false)
@@ -186,9 +187,9 @@ export function BatchDataClient({ productId, initialProduct, initialParameters, 
       <div className="bg-[var(--bg-elevated)] rounded-xl border border-[var(--border-default)] overflow-hidden">
         <div className="overflow-x-auto">
           <table className="w-full text-sm">
-            <thead className="bg-gray-50 border-b border-[var(--border-default)]">
+            <thead className="bg-[var(--bg-surface)] border-b border-[var(--border-default)]">
               <tr>
-                <th className="px-4 py-3 text-left font-medium text-[var(--text-secondary)] sticky left-0 bg-gray-50">批号</th>
+                <th className="px-4 py-3 text-left font-medium text-[var(--text-secondary)] sticky left-0 bg-[var(--bg-surface)]">批号</th>
                 <th className="px-4 py-3 text-left font-medium text-[var(--text-secondary)]">生产日期</th>
                 {parameters.map((p) => (
                   <th key={p.id} className="px-4 py-3 text-left font-medium text-[var(--text-secondary)] whitespace-nowrap">
@@ -200,22 +201,22 @@ export function BatchDataClient({ productId, initialProduct, initialParameters, 
             </thead>
             <tbody className="divide-y divide-gray-200">
               {batches.map((batch) => (
-                <tr key={batch.id} className="hover:bg-gray-50">
+                <tr key={batch.id} className="hover:bg-[var(--bg-hover)]">
                   <td className="px-4 py-3 font-medium sticky left-0 bg-[var(--bg-elevated)]">{batch.batch_no}</td>
                   <td className="px-4 py-3 text-[var(--text-secondary)] whitespace-nowrap">{batch.production_date}</td>
                   {parameters.map((p) => {
                     const d = batch.parameters[p.name]
                     return (
-                      <td key={p.id} className={`px-4 py-3 whitespace-nowrap ${d?.is_abnormal ? "text-red-600 font-semibold bg-red-50" : ""}`}>
+                      <td key={p.id} className={`px-4 py-3 whitespace-nowrap ${d?.is_abnormal ? "text-[var(--red)] font-semibold bg-[var(--red-bg)]" : ""}`}>
                         {config.fmt(d?.value)}
                       </td>
                     )
                   })}
                   <td className="px-4 py-3 text-center">
                     {batch.has_abnormal ? (
-                      <span className="px-2 py-1 text-xs bg-red-100 text-red-700 rounded-full font-medium">异常</span>
+                      <span className="px-2 py-1 text-xs bg-[var(--red-bg)] text-[var(--red)] rounded-full font-medium">异常</span>
                     ) : (
-                      <span className="px-2 py-1 text-xs bg-green-100 text-green-700 rounded-full font-medium">正常</span>
+                      <span className="px-2 py-1 text-xs bg-[var(--ok-50)] text-[var(--ok-600)] rounded-full font-medium">正常</span>
                     )}
                   </td>
                 </tr>
@@ -244,7 +245,7 @@ export function BatchDataClient({ productId, initialProduct, initialParameters, 
         productId={productId}
         productName={initialProduct?.name || ""}
         dataType={dataType}
-        onSuccess={() => queryClient.invalidateQueries({ queryKey: [config.invalidateKey] })}
+        onSuccess={() => refreshList([[config.invalidateKey]])}
       />
     </div>
   )

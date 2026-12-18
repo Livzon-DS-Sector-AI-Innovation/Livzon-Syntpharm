@@ -232,7 +232,7 @@ export function QcProductListClient({ initialProducts, initialAttention, loadFai
         <div className="grid min-h-0 flex-1 grid-cols-1 gap-4 overflow-y-auto p-4 min-[1100px]:grid-cols-[minmax(0,1fr)_336px] min-[1100px]:overflow-hidden">
           <div className="qc-list-scroll min-w-0">
             {loadFailed && (
-              <p className="mb-3 rounded-lg border border-[#FBF6DE] bg-[#FBF6DE] px-4 py-2 text-[12px] text-[#9A7B0A]">
+              <p className="mb-3 rounded-lg border border-[var(--sem-warning-bd)] bg-[var(--sem-warning-bg)] px-4 py-2 text-[12px] text-[var(--warn-600)]">
                 数据加载不完整，请刷新页面重试
               </p>
             )}

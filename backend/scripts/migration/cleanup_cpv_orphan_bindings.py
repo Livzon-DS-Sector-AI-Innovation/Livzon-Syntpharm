@@ -13,9 +13,9 @@
 
 用法（容器内）：
 
-    python -m app.modules.quality.qc_report.scripts.cleanup_cpv_orphan_bindings
-    python -m app.modules.quality.qc_report.scripts.cleanup_cpv_orphan_bindings --apply
-    python -m app.modules.quality.qc_report.scripts.cleanup_cpv_orphan_bindings --apply --repoint
+    python scripts/migration/cleanup_cpv_orphan_bindings.py
+    python scripts/migration/cleanup_cpv_orphan_bindings.py --apply
+    python scripts/migration/cleanup_cpv_orphan_bindings.py --apply --repoint
 """
 
 from __future__ import annotations
@@ -27,13 +27,12 @@ import sys
 import logging
 from datetime import UTC, datetime
 
-from sqlalchemy import func, select, update
+from sqlalchemy import select, update
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)))))
 
 from app.core.database import async_session_factory
-from app.modules.quality.cpv.models.cpv_product import CpvProduct
-from app.modules.quality.cpv.models.cpv_product_standard import CpvProductStandard
+from app.modules.quality.cpv import public_api as cpv_api
 from app.modules.quality.qc_report.models import QcProduct, QcStandard, QcStandardItem
 
 logger = logging.getLogger(__name__)
@@ -63,28 +62,11 @@ async def cleanup(dry_run: bool = True, repoint: bool = False) -> tuple[int, int
             logger.info("孤儿标准: %s (品种 %s 已删)", row[1], row[2])
 
         if orphan_ids:
-            bindings = (
-                await session.execute(
-                    select(func.count())
-                    .select_from(CpvProductStandard)
-                    .where(
-                        CpvProductStandard.qc_standard_id.in_(orphan_ids),
-                        CpvProductStandard.is_deleted.is_(False),
-                    )
-                )
-            ).scalar_one()
-            detached = int(bindings)
+            detached = await cpv_api.count_bindings_by_standards(session, orphan_ids)
             logger.info("待解除的 CPV 绑定: %d 条", detached)
 
             if not dry_run:
-                await session.execute(
-                    update(CpvProductStandard)
-                    .where(
-                        CpvProductStandard.qc_standard_id.in_(orphan_ids),
-                        CpvProductStandard.is_deleted.is_(False),
-                    )
-                    .values(is_deleted=True, updated_at=now)
-                )
+                await cpv_api.detach_standards(session, orphan_ids)
                 await session.execute(
                     update(QcStandardItem)
                     .where(
@@ -102,16 +84,23 @@ async def cleanup(dry_run: bool = True, repoint: bool = False) -> tuple[int, int
 
         # 2) CPV 品种指向已删的质检品种 → 按同名唯一匹配重新指向
         if repoint:
-            pairs = (
-                await session.execute(
-                    select(CpvProduct.id, CpvProduct.name, CpvProduct.qc_product_id)
-                    .join(QcProduct, QcProduct.id == CpvProduct.qc_product_id)
-                    .where(
-                        CpvProduct.is_deleted.is_(False),
-                        QcProduct.is_deleted.is_(True),
+            products = await cpv_api.list_products_basic(session)
+            qc_ids = [row[2] for row in products if row[2] is not None]
+            deleted_qc_ids: set[object] = set()
+            if qc_ids:
+                deleted_qc_ids = set(
+                    (
+                        await session.execute(
+                            select(QcProduct.id).where(
+                                QcProduct.id.in_(qc_ids),
+                                QcProduct.is_deleted.is_(True),
+                            )
+                        )
                     )
+                    .scalars()
+                    .all()
                 )
-            ).all()
+            pairs = [row for row in products if row[2] in deleted_qc_ids]
             for cpv_id, name, old_qc in pairs:
                 candidates = (
                     (
@@ -134,11 +123,7 @@ async def cleanup(dry_run: bool = True, repoint: bool = False) -> tuple[int, int
                     continue
                 logger.info("重指向: %s（%s → %s）", name, old_qc, candidates[0])
                 if not dry_run:
-                    await session.execute(
-                        update(CpvProduct)
-                        .where(CpvProduct.id == cpv_id)
-                        .values(qc_product_id=candidates[0], updated_at=now)
-                    )
+                    await cpv_api.repoint_qc_product(session, cpv_id, candidates[0])
                 repointed += 1
 
         if dry_run:

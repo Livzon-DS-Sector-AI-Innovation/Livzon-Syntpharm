@@ -8,8 +8,6 @@ from __future__ import annotations
 
 import uuid
 
-import pytest
-
 from app.modules.quality.qc_report import public_api as qc_api
 from app.modules.quality.qc_report.models import QcItem, QcProduct, QcStandard
 
@@ -65,7 +63,6 @@ async def _seed(db_session):
     return product, std_a, std_b
 
 
-@pytest.mark.asyncio
 async def test_scope_items_isolates_standards(db_session) -> None:
     """两个标准各看各的，通用项目不会额外混进去。"""
     product, std_a, std_b = await _seed(db_session)
@@ -78,7 +75,6 @@ async def test_scope_items_isolates_standards(db_session) -> None:
     assert names_a.isdisjoint(names_b)
 
 
-@pytest.mark.asyncio
 async def test_scope_items_without_standard_returns_generic(db_session) -> None:
     """不传标准时返回品种级通用视图，供历史调用使用。"""
     product, _, _ = await _seed(db_session)
@@ -88,7 +84,6 @@ async def test_scope_items_without_standard_returns_generic(db_session) -> None:
     assert names == {"通用项"}
 
 
-@pytest.mark.asyncio
 async def test_get_items_respects_standard(db_session) -> None:
     """台账列清单必须与 list_items 同源，不能返回别的标准的项目。"""
     product, std_a, std_b = await _seed(db_session)

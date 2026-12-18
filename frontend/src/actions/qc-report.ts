@@ -35,6 +35,7 @@ import type {
   QcProductCreateInput,
   QcRejudgeResult,
   QcItemAlias,
+  QcItemAliasCreateInput,
   QcStandard,
   QcStandardCreateInput,
   QcStandardUpdateInput,
@@ -127,7 +128,7 @@ export async function listQcItemAliasesAction(productId: string): Promise<QcItem
 
 export async function createQcItemAliasAction(
   productId: string,
-  input: { alias_name: string; target_name: string },
+  input: QcItemAliasCreateInput,
 ): Promise<QcItemAlias> {
   const result = await createQcItemAlias(productId, input)
   revalidatePath(REVALIDATE_PATH)

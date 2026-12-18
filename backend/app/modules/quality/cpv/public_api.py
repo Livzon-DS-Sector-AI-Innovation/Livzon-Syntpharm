@@ -202,3 +202,46 @@ async def count_bound_bindings(db: AsyncSession, standard_id: uuid.UUID) -> int:
             )
         ).scalar_one()
     )
+
+
+async def count_bindings_by_standards(db: AsyncSession, standard_ids: Sequence[uuid.UUID]) -> int:
+    """这些标准下仍生效的绑定行数（含已删 CPV 品种，供数据修复脚本统计）。"""
+    if not standard_ids:
+        return 0
+    return int(
+        (
+            await db.execute(
+                select(func.count())
+                .select_from(CpvProductStandard)
+                .where(
+                    CpvProductStandard.qc_standard_id.in_(list(standard_ids)),
+                    CpvProductStandard.is_deleted == False,  # noqa: E712
+                )
+            )
+        ).scalar_one()
+    )
+
+
+async def list_products_basic(db: AsyncSession) -> list[tuple[uuid.UUID, str, uuid.UUID | None]]:
+    """列出未删 CPV 品种的 (id, name, qc_product_id)，供数据修复脚本比对。"""
+    rows = (
+        await db.execute(
+            select(CpvProduct.id, CpvProduct.name, CpvProduct.qc_product_id).where(
+                CpvProduct.is_deleted == False  # noqa: E712
+            )
+        )
+    ).all()
+    return [(row[0], row[1], row[2]) for row in rows]
+
+
+async def repoint_qc_product(
+    db: AsyncSession,
+    cpv_product_id: uuid.UUID,
+    qc_product_id: uuid.UUID,
+) -> None:
+    """把 CPV 品种的绑定改指向另一个 QC 品种（数据修复用）。"""
+    await db.execute(
+        update(CpvProduct)
+        .where(CpvProduct.id == cpv_product_id)
+        .values(qc_product_id=qc_product_id, updated_at=datetime.now(UTC))
+    )

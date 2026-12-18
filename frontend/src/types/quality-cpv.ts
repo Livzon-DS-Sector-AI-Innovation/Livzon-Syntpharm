@@ -54,17 +54,11 @@ export type UpdateCpvProductInput = Req<Schemas['CpvProductUpdate']>
 export type CreateCpvParameterInput = Req<Schemas['CpvParameterCreate']>
 
 // 新建品种：绑定检验品种并勾选启用标准
-export interface CreateCpvProductPayload {
-  qc_product_id: string
-  standard_ids: string[]
-  name?: string
-  /** 纳入 CQA 的检验项目；不传表示不改动既有标记（单标准兼容字段） */
-  cqa_item_ids?: string[]
-  /** 标准 + 该标准下的 CQA 项目；多标准时优先使用 */
-  standard_cqa?: CpvStandardCqaInput[]
+export type CreateCpvProductPayload = Omit<Schemas['CpvProductCreate'], 'status'> & {
+  status?: Schemas['CpvProductCreate']['status']
 }
 
-/** CQA 大项映射规则（后端未导出为 OpenAPI schema） */
+/** CQA 大项映射规则（列表/删除响应的字段；后端未单独导出 schema） */
 export interface CqaGroupRule {
   id: string
   product_id: string | null
@@ -75,14 +69,7 @@ export interface CqaGroupRule {
   is_enabled: boolean
 }
 
-export interface CqaGroupRulePayload {
-  product_id?: string | null
-  pattern: string
-  group_name: string
-  priority: number
-  sort_order: number
-  is_enabled: boolean
-}
+export type CqaGroupRulePayload = Omit<Schemas['CqaGroupRuleCreate'], 'product_id'> & { product_id?: string | null }
 
 /** 新建品种时可选的质量检验项目（后端未导出为 OpenAPI schema） */
 export interface QcProductItemOption {

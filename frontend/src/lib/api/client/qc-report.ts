@@ -5,6 +5,7 @@
  * 结果表动辄几百 KB 到数 MB，必须由浏览器直接提交并显示进度。
  */
 
+import type { components } from '@/types/generated/schema'
 import type {
   QcAttentionBatch,
   QcBatchPageData,
@@ -289,15 +290,7 @@ export async function fetchQcItems(productId: string, standardId?: string): Prom
 export async function previewQcStandard(
   productId: string,
   input: { file: File; code: string },
-): Promise<{
-  total_items: number
-  matched_count: number
-  unmatched_items: string[]
-  existing_standard_id: string | null
-  existing_standard_code: string | null
-  pairs: { standard_item: string; ledger_item: string | null; ledger_item_id: string | null }[]
-  ledger_items: string[]
-}> {
+): Promise<components['schemas']['QcStandardPreviewResponse']> {
   const form = new FormData()
   form.append('file', input.file)
   form.append('code', input.code)

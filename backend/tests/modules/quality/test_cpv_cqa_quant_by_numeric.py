@@ -9,8 +9,6 @@ from __future__ import annotations
 
 import uuid
 
-import pytest
-
 from app.modules.quality.qc_report import public_api as qc_api
 from app.modules.quality.qc_report.models import QcBatch, QcItem, QcProduct, QcStandard, QcValue
 
@@ -67,7 +65,6 @@ async def _seed(db_session):
     return product, standard, batch, items
 
 
-@pytest.mark.asyncio
 async def test_numeric_item_ids_requires_parseable_value(db_session) -> None:
     """有数字的进集合；编码与文字不进。"""
     product, _, _, items = await _seed(db_session)
@@ -80,7 +77,6 @@ async def test_numeric_item_ids_requires_parseable_value(db_session) -> None:
     assert items["text"].id not in ids
 
 
-@pytest.mark.asyncio
 async def test_numeric_item_ids_accepts_plain_number_without_field(db_session) -> None:
     """历史数据里 numeric_value 没填、但文本是纯数字的，也要认作有数值。"""
     product, standard, batch, _ = await _seed(db_session)
@@ -104,7 +100,6 @@ async def test_numeric_item_ids_accepts_plain_number_without_field(db_session) -
     assert ids == {legacy.id}
 
 
-@pytest.mark.asyncio
 async def test_numeric_item_ids_handles_empty_input(db_session) -> None:
     """空入参不发查询，直接返回空集。"""
     assert await qc_api.list_numeric_item_ids(db_session, uuid.uuid4(), []) == set()

@@ -5,8 +5,6 @@ from __future__ import annotations
 import uuid
 from types import SimpleNamespace
 
-import pytest
-
 from app.modules.quality.qc_report import public_api as qc_api
 
 
@@ -36,7 +34,6 @@ class _Session:
         return None
 
 
-@pytest.mark.asyncio
 async def test_real_standard_ids_returns_db_ids() -> None:
     first, second = uuid.uuid4(), uuid.uuid4()
     session = _Session([first, second])
@@ -46,7 +43,6 @@ async def test_real_standard_ids_returns_db_ids() -> None:
     assert ids == {first, second}
 
 
-@pytest.mark.asyncio
 async def test_ensure_default_standard_reuses_existing() -> None:
     existing = SimpleNamespace(
         id=uuid.uuid4(),
@@ -66,7 +62,6 @@ async def test_ensure_default_standard_reuses_existing() -> None:
     assert session.added == []
 
 
-@pytest.mark.asyncio
 async def test_ensure_default_standard_prefers_default_flag() -> None:
     plain = SimpleNamespace(id=uuid.uuid4(), code="USP", name="USP", version=None, is_default=False)
     default = SimpleNamespace(id=uuid.uuid4(), code="ChP", name="ChP", version=None, is_default=True)
@@ -104,7 +99,6 @@ class _SeqSession:
         return self._results.pop(0)
 
 
-@pytest.mark.asyncio
 async def test_virtual_standard_id_is_deterministic() -> None:
     """兜底标准 id 必须可复现，否则 chips → analysis 会拿不到同一条标准。
 
