@@ -95,7 +95,7 @@ export function PlanMatrixClient({ planId }: { planId: string }) {
   const invalidateKeys = useListRefresh()
   const { can } = usePermission()
 
-  const [view, setView] = useState<'natural_month' | 'rolling_window'>('natural_month')
+  const [view, setView] = useState<'natural_month' | 'rolling_window'>('rolling_window')
   const [history, setHistory] = useState<DraftHistoryState>(() => createDraftHistory())
   const [saving, setSaving] = useState(false)
   const [transitioning, setTransitioning] = useState(false)

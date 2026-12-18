@@ -358,7 +358,7 @@ export function SalesPlanListClient() {
               <input
                 ref={fileInputRef}
                 type="file"
-                accept=".xlsx,.xlsm"
+                accept=".xlsx,.xlsm,.xls"
                 className="hidden"
                 onChange={(event) => void handleImportFileChange(event)}
               />

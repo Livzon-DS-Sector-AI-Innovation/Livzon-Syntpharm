@@ -6,6 +6,7 @@ from __future__ import annotations
 import uuid
 from datetime import date, timedelta
 from io import BytesIO
+from pathlib import Path
 
 from httpx import AsyncClient
 from openpyxl import Workbook
@@ -13,6 +14,8 @@ from openpyxl.utils.datetime import to_excel
 
 PREFIX = "/api/v1/production"
 XLSX_MIME = "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
+XLS_MIME = "application/vnd.ms-excel"
+FIXTURES = Path(__file__).resolve().parents[2] / "fixtures" / "production"
 
 
 def _uid() -> str:
@@ -141,19 +144,28 @@ def _serial(day: date) -> int:
     return int(to_excel(day))
 
 
-async def _preview(client: AsyncClient, plan_id: str, content: bytes) -> dict:
+async def _preview(client: AsyncClient, plan_id: str, content: bytes, *, filename: str = "plan.xlsx") -> dict:
+    mime = XLS_MIME if filename.endswith(".xls") else XLSX_MIME
     resp = await client.post(
         f"{PREFIX}/plans/{plan_id}/import/preview",
-        files={"file": ("plan.xlsx", content, XLSX_MIME)},
+        files={"file": (filename, content, mime)},
     )
     assert resp.status_code == 200, resp.text
     return resp.json()["data"]
 
 
-async def _commit(client: AsyncClient, plan_id: str, content: bytes, *, replace: bool = False) -> dict:
+async def _commit(
+    client: AsyncClient,
+    plan_id: str,
+    content: bytes,
+    *,
+    replace: bool = False,
+    filename: str = "plan.xlsx",
+) -> dict:
+    mime = XLS_MIME if filename.endswith(".xls") else XLSX_MIME
     resp = await client.post(
         f"{PREFIX}/plans/{plan_id}/import/commit",
-        files={"file": ("plan.xlsx", content, XLSX_MIME)},
+        files={"file": (filename, content, mime)},
         data={"replace": "true" if replace else "false"},
     )
     assert resp.status_code == 200, resp.text
@@ -488,3 +500,25 @@ async def test_import_skips_non_integer_cell(auth_client: AsyncClient) -> None:
     preview = await _preview(auth_client, plan["id"], content)
     assert preview["cell_count"] == 0
     assert any("整除" in issue["message"] for issue in preview["issues"])
+
+
+async def test_xls_import_inspect_and_preview(auth_client: AsyncClient) -> None:
+    content = (FIXTURES / "production_plan_sample.xls").read_bytes()
+    resp = await auth_client.post(
+        f"{PREFIX}/plans/import/inspect",
+        files={"file": ("2026年11月生产计划.xls", content, XLS_MIME)},
+    )
+    assert resp.status_code == 200, resp.text
+    inspect = resp.json()["data"]
+    assert inspect["plan_month"] == "2026-11"
+    assert inspect["period_start"] == "2026-10-28"
+    assert inspect["period_end"] == "2026-11-27"
+    assert inspect["period_type"] == "rolling_window"
+    assert inspect["cell_count"] == 2
+    assert inspect["issues"] == []
+
+    plan = await _create_plan(auth_client, start=date(2026, 10, 28), end=date(2026, 11, 27))
+    preview = await _preview(auth_client, plan["id"], content, filename="production_plan_sample.xls")
+    assert preview["issues"] == []
+    assert preview["cell_count"] == 2
+    assert preview["new_rows"] == 1
