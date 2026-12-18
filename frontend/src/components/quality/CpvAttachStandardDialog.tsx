@@ -1,7 +1,8 @@
 'use client'
 
 import { ErrorAlert } from '@/components/common/ErrorAlert'
-import { useEffect, useState } from 'react'
+import { useState } from 'react'
+import { useQuery } from '@tanstack/react-query'
 import {
   attachCpvStandardServer,
   fetchQcProductItemsServer,
@@ -48,8 +49,18 @@ export function CpvAttachStandardDialog({
   const [loaded, setLoaded] = useState(false)
   // 指针为空时先选品种；选中后与 qcProductId 等价
   const [activeQcProductId, setActiveQcProductId] = useState(qcProductId ?? '')
-  const [qcOptions, setQcOptions] = useState<{ id: string; name: string }[]>([])
-  const [loadingOptions, setLoadingOptions] = useState(false)
+  // 可选质量检验品种交给 React Query：打开弹窗且原指针为空时自动拉取，不再用 effect + setState
+  const qcOptionsQuery = useQuery({
+    queryKey: ['cpv-attach-product-options'],
+    queryFn: async () => {
+      const rows = await searchQcProductsServer()
+      return rows.map((row) => ({ id: row.id, name: row.name }))
+    },
+    enabled: isOpen && !qcProductId,
+    staleTime: 0,
+  })
+  const qcOptions = qcOptionsQuery.data ?? []
+  const loadingOptions = qcOptionsQuery.isPending && isOpen && !qcProductId
 
   async function loadStandards() {
     if (!activeQcProductId) {
@@ -114,28 +125,7 @@ export function CpvAttachStandardDialog({
     }
   }
 
-  // 打开时若指针为空，先备好品种候选，省得用户还要点一下下拉
-  useEffect(() => {
-    if (!isOpen || qcProductId) return
-    if (qcOptions.length > 0 || loadingOptions) return
-    void loadQcOptions()
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [isOpen, qcProductId])
-
   if (!isOpen) return null
-
-  async function loadQcOptions() {
-    setLoadingOptions(true)
-    try {
-      const rows = await searchQcProductsServer()
-      setQcOptions(rows.map((row) => ({ id: row.id, name: row.name })))
-    } catch (err) {
-      console.error(err)
-      setError('质量检验品种加载失败')
-    } finally {
-      setLoadingOptions(false)
-    }
-  }
 
   return (
     <div className="fixed inset-0 z-[60] flex items-center justify-center bg-black/30 p-4">
@@ -174,7 +164,7 @@ export function CpvAttachStandardDialog({
                   setLoaded(false)
                 }}
                 onFocus={() => {
-                  if (qcOptions.length === 0 && !loadingOptions) void loadQcOptions()
+                  if (qcOptions.length === 0 && !loadingOptions) void qcOptionsQuery.refetch()
                 }}
                 className="h-8 min-w-0 flex-1 rounded-lg border border-[var(--border-default)] bg-white px-2 text-[12.5px] text-[var(--text-primary)] outline-none focus:border-[var(--brand-primary)]"
               >
@@ -311,7 +301,7 @@ export function CpvAttachStandardDialog({
           </>
         )}
 
-        {error ? <ErrorAlert error={error} className="mt-2" /> : null}
+        {error ?? qcOptionsQuery.error ? <ErrorAlert error={error ?? qcOptionsQuery.error} className="mt-2" /> : null}
 
         <div className="mt-4 flex justify-end gap-2">
           <button

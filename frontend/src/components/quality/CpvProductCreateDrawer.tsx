@@ -2,6 +2,7 @@
 
 import { ErrorAlert } from '@/components/common/ErrorAlert'
 import { useEffect, useMemo, useState } from 'react'
+import { useQuery } from '@tanstack/react-query'
 import { createCpvProduct, fetchQcProductItemsServer, searchQcProductsServer } from '@/actions/quality-cpv'
 import type { CpvQcProductCandidate, QcProductItemOption } from '@/types/quality-cpv'
 
@@ -39,10 +40,7 @@ function blockGroupCount(block: StandardBlock): number {
 
 export function CpvProductCreateDrawer({ isOpen, onClose, onSuccess }: CpvProductCreateDrawerProps) {
   const [keyword, setKeyword] = useState('')
-  const [candidates, setCandidates] = useState<CpvQcProductCandidate[]>([])
   const [picked, setPicked] = useState<CpvQcProductCandidate | null>(null)
-  // 初始视为「检索中」：打开的瞬间不会先闪一下「未找到匹配品种」
-  const [loading, setLoading] = useState(true)
   const [saving, setSaving] = useState(false)
   const [errorMsg, setErrorMsg] = useState<unknown>(null)
   // 多组「标准 + 考察项」；新建时至少一组，可追加其他标准
@@ -118,31 +116,26 @@ export function CpvProductCreateDrawer({ isOpen, onClose, onSuccess }: CpvProduc
     setBlocks((prev) => prev.map((b) => (b.key === key ? { ...b, itemIds: ids } : b)))
   }
 
+  // 输入防抖：只维护「防抖后的关键字」，真正的取数交给 React Query
+  const [debouncedKeyword, setDebouncedKeyword] = useState('')
   useEffect(() => {
-    if (!isOpen) return
-    let cancelled = false
-    const timer = setTimeout(() => {
-      if (cancelled) return
-      // 放在异步回调里置位，避免 effect 提交阶段同步 setState
-      setLoading(true)
-      searchQcProductsServer(keyword || undefined)
-        .then((rows) => {
-          if (!cancelled) setCandidates(rows)
-        })
-        .catch((err) => console.error(err))
-        .finally(() => {
-          if (!cancelled) setLoading(false)
-        })
-    }, 300)
-    return () => {
-      cancelled = true
-      clearTimeout(timer)
-    }
-  }, [isOpen, keyword])
+    const timer = setTimeout(() => setDebouncedKeyword(keyword), 300)
+    return () => clearTimeout(timer)
+  }, [keyword])
+
+  const candidatesQuery = useQuery({
+    queryKey: ['cpv-qc-product-search', debouncedKeyword],
+    queryFn: () => searchQcProductsServer(debouncedKeyword || undefined),
+    enabled: isOpen,
+    staleTime: 0,
+  })
+  const candidates = candidatesQuery.data ?? []
+  const loading = candidatesQuery.isPending && isOpen
+  const loadError = candidatesQuery.error
 
   function reset() {
     setKeyword('')
-    setCandidates([])
+    setDebouncedKeyword('')
     setPicked(null)
     setBlocks([])
     setErrorMsg(null)
@@ -266,7 +259,10 @@ export function CpvProductCreateDrawer({ isOpen, onClose, onSuccess }: CpvProduc
           ) : (
             <div className="mt-2 max-h-56 overflow-y-auto rounded-xl border border-[var(--border-default)]">
               {loading && <div className="px-3 py-6 text-center text-xs text-[var(--text-tertiary)]">检索中…</div>}
-              {!loading && candidates.length === 0 && (
+              {!loading && loadError ? (
+                <ErrorAlert error={loadError} className="m-2" />
+              ) : null}
+              {!loading && !loadError && candidates.length === 0 && (
                 <div className="px-3 py-6 text-center text-xs text-[var(--text-tertiary)]">
                   检验台账中未找到匹配品种
                   <br />

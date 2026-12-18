@@ -1,6 +1,7 @@
 'use client'
 
 import { ErrorAlert } from '@/components/common/ErrorAlert'
+import { useAppError } from '@/components/common/AppErrorProvider'
 import { useState } from 'react'
 import { deleteCpvParameter, fetchCpvParametersServer } from '@/actions/quality-cpv'
 import type { CpvParameter } from '@/types/quality-cpv'
@@ -19,6 +20,7 @@ function formatRange(lower: number | null, upper: number | null): string {
 }
 
 export function CpvParameterSection({ productId, type, parameters, onChanged }: CpvParameterSectionProps) {
+  const { modal } = useAppError()
   const [drawerOpen, setDrawerOpen] = useState(false)
   const [editing, setEditing] = useState<CpvParameter | null>(null)
   const [busyId, setBusyId] = useState<string | null>(null)
@@ -39,21 +41,26 @@ export function CpvParameterSection({ productId, type, parameters, onChanged }: 
     setDrawerOpen(true)
   }
 
-  async function handleDelete(parameter: CpvParameter) {
-    if (!window.confirm(`确认删除参数「${parameter.name}」？删除后历史实测值仍保留。`)) {
-      return
-    }
-
-    setBusyId(parameter.id)
-    setErrorMsg(null)
-    try {
-      await deleteCpvParameter(parameter.id)
-      await refresh()
-    } catch (err: unknown) {
-      setErrorMsg(err)
-    } finally {
-      setBusyId(null)
-    }
+  function handleDelete(parameter: CpvParameter) {
+    modal.confirm({
+      title: `确认删除参数「${parameter.name}」？`,
+      content: '删除后历史实测值仍保留。',
+      okText: '删除',
+      okType: 'danger',
+      cancelText: '取消',
+      onOk: async () => {
+        setBusyId(parameter.id)
+        setErrorMsg(null)
+        try {
+          await deleteCpvParameter(parameter.id)
+          await refresh()
+        } catch (err: unknown) {
+          setErrorMsg(err)
+        } finally {
+          setBusyId(null)
+        }
+      },
+    })
   }
 
   return (

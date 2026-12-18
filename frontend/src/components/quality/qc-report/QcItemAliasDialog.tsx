@@ -2,6 +2,7 @@
 
 import { ErrorAlert } from '@/components/common/ErrorAlert'
 import { useState } from 'react'
+import { useAppError } from '@/components/common/AppErrorProvider'
 import { useQuery } from '@tanstack/react-query'
 import {
   createQcItemAliasAction,
@@ -24,6 +25,7 @@ interface QcItemAliasDialogProps {
  * 只对本品种生效，下次上传同类标准表自动命中。
  */
 export function QcItemAliasDialog({ productId, ledgerItems, onClose }: QcItemAliasDialogProps) {
+  const { modal } = useAppError()
   const [aliasName, setAliasName] = useState('')
   const [targetName, setTargetName] = useState('')
   const [busy, setBusy] = useState(false)
@@ -56,19 +58,26 @@ export function QcItemAliasDialog({ productId, ledgerItems, onClose }: QcItemAli
     }
   }
 
-  async function remove(row: QcItemAlias) {
-    if (!window.confirm(`删除对应「${row.alias_name} → ${row.target_name}」？`)) return
-    setBusy(true)
-    setError(null)
-    try {
-      await deleteQcItemAliasAction(row.id)
-      await aliasesQuery.refetch()
-    } catch (err) {
-      console.error(err)
-      setError(err)
-    } finally {
-      setBusy(false)
-    }
+  function remove(row: QcItemAlias) {
+    modal.confirm({
+      title: `删除对应「${row.alias_name} → ${row.target_name}」？`,
+      okText: '删除',
+      okType: 'danger',
+      cancelText: '取消',
+      onOk: async () => {
+        setBusy(true)
+        setError(null)
+        try {
+          await deleteQcItemAliasAction(row.id)
+          await aliasesQuery.refetch()
+        } catch (err) {
+          console.error(err)
+          setError(err)
+        } finally {
+          setBusy(false)
+        }
+      },
+    })
   }
 
   return (

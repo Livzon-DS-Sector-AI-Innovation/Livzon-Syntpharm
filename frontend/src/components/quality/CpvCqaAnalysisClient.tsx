@@ -1,7 +1,7 @@
 'use client'
 
 import { ErrorAlert } from '@/components/common/ErrorAlert'
-import { useEffect, useMemo, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import Link from 'next/link'
 import {
   fetchCqaAnalysisServer,
@@ -93,8 +93,13 @@ export function CpvCqaAnalysisClient({
   const noCqa = chipsData.chips.length === 0
 
   /** 定量组：任一子项有数值；定性组：全部子项都是文字结论 */
-  const quantChips = chipsData.chips.filter((chip) => chip.items.some((item) => item.is_quant))
-  const qualChips = chipsData.chips.filter((chip) => chip.items.every((item) => !item.is_quant))
+  const { quantChips, qualChips } = useMemo(
+    () => ({
+      quantChips: chipsData.chips.filter((chip) => chip.items.some((item) => item.is_quant)),
+      qualChips: chipsData.chips.filter((chip) => chip.items.every((item) => !item.is_quant)),
+    }),
+    [chipsData],
+  )
 
   /** 用户选的分组，默认「定量」 */
   const [preferredGroup, setPreferredGroup] = useState<'quant' | 'qual'>('quant')
@@ -112,7 +117,10 @@ export function CpvCqaAnalysisClient({
     ['quant', '定量', quantChips],
     ['qual', '定性', qualChips],
   ] as const
-  const visibleChips = chipGroup === 'quant' ? quantChips : qualChips
+  const visibleChips = useMemo(
+    () => (chipGroup === 'quant' ? quantChips : qualChips),
+    [chipGroup, quantChips, qualChips],
+  )
 
   /** 当前选中的父项是否在正在展示的分组里（切换分组的过渡帧不显示别组子项） */
   const activeChipInGroup = Boolean(
@@ -120,6 +128,16 @@ export function CpvCqaAnalysisClient({
   )
   const showChildTabs = activeChipInGroup && groupChipItems(activeChip?.items ?? []).length > 1
 
+
+  // load 每次渲染都是新函数；用 ref 取最新一份，让 changeChip 成为稳定引用，
+  // 这样下方 effect 可以如实声明依赖而不必用 eslint-disable 压告警。
+  const loadRef = useRef(load)
+  useEffect(() => {
+    loadRef.current = load
+  })
+  const changeChip = useCallback((name: string) => {
+    void loadRef.current({ chipName: name, itemId: '' })
+  }, [])
 
   function switchChipGroup(next: 'quant' | 'qual') {
     const list = next === 'quant' ? quantChips : qualChips
@@ -132,9 +150,8 @@ export function CpvCqaAnalysisClient({
   // 数据变化（换品种/标准）后选中项可能已失效，补一次选中；改 state 由 changeChip 内部完成
   useEffect(() => {
     if (chipsData.chips.length === 0 || visibleChips.length === 0) return
-    if (!visibleChips.some((chip) => chip.name === chipName)) void changeChip(visibleChips[0].name)
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [chipGroup, chipsData])
+    if (!visibleChips.some((chip) => chip.name === chipName)) changeChip(visibleChips[0].name)
+  }, [chipsData.chips.length, visibleChips, chipName, changeChip])
 
   /** 考察项胶囊：定量实线、定性虚线，选中态两者一致（紫边紫字） */
   function renderChip(chip: CpvCqaChip) {
@@ -258,9 +275,6 @@ export function CpvCqaAnalysisClient({
     void load({ standard: nextStandard, itemId: '' })
   }
 
-  function changeChip(name: string) {
-    void load({ chipName: name, itemId: '' })
-  }
 
   function changeItem(id: string) {
     void load({ itemId: id })

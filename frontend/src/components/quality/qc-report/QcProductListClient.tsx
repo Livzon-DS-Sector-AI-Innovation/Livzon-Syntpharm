@@ -1,6 +1,7 @@
 'use client'
 
 import { formatError } from '@/lib/errors'
+import { useAppError } from '@/components/common/AppErrorProvider'
 import { useEffect, useMemo, useState } from 'react'
 import { useQuery } from '@tanstack/react-query'
 import Link from 'next/link'
@@ -50,6 +51,7 @@ function DistributionBar({ product }: { product: QcProductListItem }) {
 }
 
 export function QcProductListClient({ initialProducts, initialAttention, loadFailed }: Props) {
+  const { message } = useAppError()
   const router = useRouter()
   // 首页两栏数据交给 React Query：SSR 数据作为 initialData，
   // 挂载后自动在后台对齐一次，不再用 useEffect 取数 + setState。
@@ -144,7 +146,7 @@ export function QcProductListClient({ initialProducts, initialAttention, loadFai
 
     } catch (err: unknown) {
       console.error('删除品种失败', err)
-      window.alert(formatError(err, '删除失败'))
+      message.error(formatError(err, '删除失败'))
     } finally {
       setDeletingId(null)
     }

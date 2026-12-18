@@ -1,6 +1,7 @@
 'use client'
 
 import { ErrorAlert } from '@/components/common/ErrorAlert'
+import { useAppError } from '@/components/common/AppErrorProvider'
 import { useEffect, useMemo, useState } from 'react'
 import { useQuery } from '@tanstack/react-query'
 import {
@@ -64,6 +65,7 @@ export function QcStandardDrawer({
   onClose,
   onRejudged,
 }: Props) {
+  const { modal } = useAppError()
   const [draft, setDraft] = useState<Record<string, string>>({})
   const [editing, setEditing] = useState<string | null>(null)
   const [saving, setSaving] = useState(false)
@@ -144,14 +146,25 @@ export function QcStandardDrawer({
   }
 
   function close() {
-    if (changedCount > 0 && !window.confirm(`还有 ${changedCount} 项标准没保存，确定关闭？`)) return
-
-    // 保存成功后由 itemsQuery 重新取数，这里只清草稿
-    setDraft({})
-    setEditing(null)
-    setError(null)
-    setRejudged(null)
-    onClose()
+    const doClose = () => {
+      // 保存成功后由 itemsQuery 重新取数，这里只清草稿
+      setDraft({})
+      setEditing(null)
+      setError(null)
+      setRejudged(null)
+      onClose()
+    }
+    if (changedCount === 0) {
+      doClose()
+      return
+    }
+    modal.confirm({
+      title: `还有 ${changedCount} 项标准没保存，确定关闭？`,
+      okText: '放弃修改并关闭',
+      okType: 'danger',
+      cancelText: '继续编辑',
+      onOk: doClose,
+    })
   }
 
   async function save() {

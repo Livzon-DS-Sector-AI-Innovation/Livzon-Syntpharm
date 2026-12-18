@@ -1,6 +1,8 @@
 'use client'
 
 import { useState } from 'react'
+import { useAppError } from '@/components/common/AppErrorProvider'
+import { formatError } from '@/lib/errors'
 import { useRouter } from 'next/navigation'
 import { deleteCpvProduct } from '@/actions/quality-cpv'
 import { CpvProductCreateDrawer } from '@/components/quality/CpvProductCreateDrawer'
@@ -11,6 +13,7 @@ interface CpvProductListClientProps {
 }
 
 export function CpvProductListClient({ initialProducts }: CpvProductListClientProps) {
+  const { modal, message } = useAppError()
   const router = useRouter()
   const [drawerOpen, setDrawerOpen] = useState(false)
   const products = initialProducts ?? []
@@ -156,18 +159,24 @@ export function CpvProductListClient({ initialProducts }: CpvProductListClientPr
 
                 <button
                   type="button"
-                  onClick={async (event) => {
+                  onClick={(event) => {
                     event.stopPropagation()
-                    if (!window.confirm(`确认删除品种「${product.name}」？删除后该品种的 CPP 数据与分析入口不再显示，QC 台账不受影响。`)) {
-                      return
-                    }
-                    try {
-                      await deleteCpvProduct(product.id)
-                      router.refresh()
-                    } catch (err) {
-                      console.error(err)
-                      window.alert('删除失败，请稍后重试')
-                    }
+                    modal.confirm({
+                      title: `确认删除品种「${product.name}」？`,
+                      content: '删除后该品种的 CPP 数据与分析入口不再显示，QC 台账不受影响。',
+                      okText: '删除',
+                      okType: 'danger',
+                      cancelText: '取消',
+                      onOk: async () => {
+                        try {
+                          await deleteCpvProduct(product.id)
+                          router.refresh()
+                        } catch (err) {
+                          console.error(err)
+                          message.error(formatError(err, '删除失败，请稍后重试'))
+                        }
+                      },
+                    })
                   }}
                   className="flex-none cursor-pointer rounded-md px-2 py-1 text-[11.5px] font-semibold text-[var(--text-disabled)] opacity-0 transition hover:bg-[var(--red-bg)] hover:text-[var(--red)] group-hover:opacity-100"
                 >
