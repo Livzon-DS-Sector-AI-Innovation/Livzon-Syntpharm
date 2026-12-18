@@ -3,6 +3,7 @@
 import { revalidatePath } from 'next/cache'
 import type { WorkshopProductCreate } from '@/types/workshop-product'
 import { ProductCreateInput, ProductUpdateInput } from '@/types/product'
+import type { Product } from '@/types/product'
 import {
   createProduct as createProductApi,
   updateProduct as updateProductApi,
@@ -41,8 +42,11 @@ export async function getProductsByWorkshop(workshop: string): Promise<Record<st
   return getProductsByWorkshopApi(workshop) as Promise<Record<string, unknown>>
 }
 
-export async function getProduct(productId: string): Promise<Record<string, unknown>> {
-  return getProductApi(productId) as Promise<Record<string, unknown>>
+export async function getProduct(
+  productId: string,
+): Promise<{ code: number; data?: Product | null; message?: string }> {
+  // 信封字段由后端契约固定；这里只声明类型，调用点用 unwrapResponse 取 data
+  return getProductApi(productId) as Promise<{ code: number; data?: Product | null; message?: string }>
 }
 
 export async function createWorkshopProduct(data: WorkshopProductCreate): Promise<Record<string, unknown>> {

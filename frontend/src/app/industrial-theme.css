@@ -1,0 +1,105 @@
+/**
+ * 装备台账页布局补充（DESIGN.md §12 第 9 条的例外，仅保留 token 无法表达的形态）。
+ *
+ * 约束：
+ * - 不新增任何色值：所有颜色取 `globals.css` 的 token；
+ * - 只处理「一屏三段式」的 flex 高度链与表格对齐，不重定义组件视觉；
+ * - 由 `app/layout.tsx` 全局引入，组件不再反向 import。
+ */
+
+/* 台账排版：编号 / 位号 / 日期 / 金额列数位对齐（D8）。 */
+.equipment-cell-mono {
+  font-family: ui-monospace, 'SF Mono', 'Cascadia Mono', Menlo, Consolas, monospace;
+  font-variant-numeric: tabular-nums;
+}
+
+/**
+ * 一屏三段式布局：页面 100vh 无滚动，表格内部滚动。
+ * antd Table 的 DOM 层级较深（wrapper > spin > .ant-table > header / body），
+ * 默认按内容撑高，不会在 flex 容器中自动填满，以下规则逐层打通高度链。
+ */
+.equipment-table-fill {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+
+.equipment-table-fill .equipment-ledger {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+
+.equipment-table-fill .ant-spin-nested-loading {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+
+.equipment-table-fill .ant-spin-container {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+
+.equipment-table-fill .ant-table {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+
+.equipment-table-fill .ant-table-container {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+
+.equipment-table-fill .ant-table-header {
+  flex: 0 0 auto;
+}
+
+/* antd 给 .ant-table-body 内联了 height:100%，只能靠 !important 让 flex 接管（见上）；
+   这是本文件唯一允许的 !important，原因写明于此。 */
+.equipment-table-fill .ant-table-body {
+  flex: 1;
+  min-height: 0;
+  height: auto !important;
+}
+
+.equipment-table-fill .ant-table-thead > tr > th {
+  font-size: var(--fs-body);
+  font-weight: 700;
+  background: var(--bg-subtle);
+  color: var(--text-primary);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .equipment-ledger .ant-table-tbody {
+    animation: equipment-tbody-fade 150ms ease-out;
+  }
+
+  .equipment-ledger .ant-table-column-sorter {
+    transition: transform 120ms ease-out;
+  }
+}
+
+@keyframes equipment-tbody-fade {
+  from {
+    opacity: 0.4;
+  }
+  to {
+    opacity: 1;
+  }
+}

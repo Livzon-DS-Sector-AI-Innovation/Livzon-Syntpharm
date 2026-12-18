@@ -43,6 +43,8 @@ export enum DataSource {
 // 本文件不再承载颜色（DESIGN §9.2：字典只有一处定义）。
 
 // ============ Interfaces ============
+// 以下压差读模型（DashboardStats / PressureRecord / MergedPressureRow / OcrTask 等）
+// 后端未在 OpenAPI 暴露同名 schema，暂时保留手写；后端补模型后改为生成别名。
 
 export interface DashboardStats {
   today_count: number
@@ -132,17 +134,9 @@ export interface AuditStats {
 
 // ============ Request Types ============
 
-export interface BatchManualEntryRow {
-  date: string
-  values: Record<string, number | null>
-}
+export type BatchManualEntryRow = components['schemas']['BatchManualEntryRow']
 
-export interface BatchManualEntryRequest {
-  area: string
-  rows: BatchManualEntryRow[]
-  time_slots?: string[]
-  remark?: string
-}
+export type BatchManualEntryRequest = components['schemas']['BatchManualEntryRequest']
 
 export interface BatchManualEntryResponse {
   success_count: number
@@ -161,7 +155,4 @@ export interface OcrSubmitResponse {
 
 export type UpdateMergedRowRequest = components['schemas']['UpdateMergedRowRequest']
 
-export interface DeleteMergedRowRequest {
-  point_id: string
-  date: string
-}
+export type DeleteMergedRowRequest = components['schemas']['DeleteMergedRowRequest']

@@ -10,22 +10,27 @@ import {
   AlertOutlined,
   ClockCircleOutlined,
   EnvironmentOutlined,
-  UserOutlined,
   TeamOutlined,
 } from '@ant-design/icons'
 import type { ColumnsType } from 'antd/es/table'
 import type { SpecialOperationReport, DailyRiskReport, TrainingRecord } from '@/types/safety'
+import { DataUnavailable } from '@/components/common/DataUnavailable'
+import { UserLabel } from '@/components/common/UserAvatar'
 import { T } from './sharedStyles'
 
-const { Title, Text } = Typography
+const { Text } = Typography
 
 // ── Types ──
 
 export interface DashboardData {
   openHazardCount: number
   expiringCerts: TrainingRecord[]
+  certificatesUnavailable: boolean
   todaySpecialOps: SpecialOperationReport[]
+  specialOpsUnavailable: boolean
   todayDailyRisks: DailyRiskReport[]
+  dailyRisksUnavailable: boolean
+  nowMs: number
 }
 
 interface TodayRiskRow {
@@ -61,7 +66,7 @@ function opTypeLabel(type: string): string {
 
 // ── Risk level config ──
 
-function riskLevelConfig(level?: string): { color: string; bg: string; label: string } {
+function riskLevelConfig(level?: string | null): { color: string; bg: string; label: string } {
   const l = level ?? ''
   if (l.includes('一') || l.includes('重大') || l.includes('1')) {
     return { color: '#DC2626', bg: '#fef2f2', label: l || '一级' }
@@ -80,9 +85,9 @@ function riskLevelConfig(level?: string): { color: string; bg: string; label: st
 
 // ── Certificate expiry status ──
 
-function certExpiryTag(expiry?: string): { color: string; bg: string; text: string } {
+function certExpiryTag(expiry: string | null | undefined, nowMs: number): { color: string; bg: string; text: string } {
   if (!expiry) return { color: T.steel, bg: T.surface, text: '未知' }
-  const days = Math.ceil((new Date(expiry).getTime() - Date.now()) / 86400000)
+  const days = Math.ceil((new Date(expiry).getTime() - nowMs) / 86400000)
   if (days < 0) return { color: '#DC2626', bg: '#fef2f2', text: '已过期' }
   if (days <= 7) return { color: '#F97316', bg: '#fff7ed', text: `${days}天后到期` }
   return { color: '#CA8A04', bg: '#fefce8', text: `${days}天后到期` }
@@ -102,7 +107,7 @@ function KpiCard({
   onClick,
 }: {
   label: string
-  value: number
+  value: number | string
   suffix?: string
   color: string
   bg: string
@@ -167,7 +172,8 @@ export default function SafetyDashboard({ data }: { data: DashboardData }) {
   const router = useRouter()
   const [certDrawerOpen, setCertDrawerOpen] = useState(false)
 
-  const hasAlerts = data.expiringCerts.length > 0
+  const hasAlerts = !data.certificatesUnavailable && data.expiringCerts.length > 0
+  const risksUnavailable = data.specialOpsUnavailable || data.dailyRisksUnavailable
 
   // ── Certificate table columns ──
 
@@ -177,7 +183,7 @@ export default function SafetyDashboard({ data }: { data: DashboardData }) {
       dataIndex: 'employee_name',
       key: 'name',
       width: 100,
-      render: (v) => <Text style={{ color: T.charcoal }}>{v || '-'}</Text>,
+      render: (v: string | undefined) => (v ? <UserLabel name={v} /> : <Text style={{ color: T.charcoal }}>-</Text>),
     },
     {
       title: '部门',
@@ -217,7 +223,7 @@ export default function SafetyDashboard({ data }: { data: DashboardData }) {
       key: 'status',
       width: 110,
       render: (v: string) => {
-        const tag = certExpiryTag(v)
+        const tag = certExpiryTag(v, data.nowMs)
         return (
           <Tag
             style={{
@@ -252,8 +258,8 @@ export default function SafetyDashboard({ data }: { data: DashboardData }) {
         department: r.department || '-',
         responsiblePerson: r.work_leader_name || r.guardian_name || '-',
         timeRange: [r.planned_start_time, r.planned_end_time]
-          .filter(Boolean)
-          .map((t) => (t ? new Date(t).toLocaleTimeString('zh-CN', { hour: '2-digit', minute: '2-digit' }) : ''))
+          .filter((t): t is string => Boolean(t))
+          .map((t) => new Date(t).toLocaleTimeString('zh-CN', { hour: '2-digit', minute: '2-digit' }))
           .join(' – ') || '-',
         status: r.status,
       }
@@ -271,8 +277,8 @@ export default function SafetyDashboard({ data }: { data: DashboardData }) {
         department: r.department || '-',
         responsiblePerson: r.responsible_person || r.applicant_name || '-',
         timeRange: [r.planned_start_time, r.planned_end_time]
-          .filter(Boolean)
-          .map((t) => (t ? new Date(t).toLocaleTimeString('zh-CN', { hour: '2-digit', minute: '2-digit' }) : ''))
+          .filter((t): t is string => Boolean(t))
+          .map((t) => new Date(t).toLocaleTimeString('zh-CN', { hour: '2-digit', minute: '2-digit' }))
           .join(' – ') || '-',
         status: r.status,
       }
@@ -285,16 +291,6 @@ export default function SafetyDashboard({ data }: { data: DashboardData }) {
 
   return (
     <div className="space-y-6 pb-8">
-      {/* ── Header ── */}
-      <div>
-        <Title level={4} className="!mb-1" style={{ fontFamily: "'Notion Sans', Inter, system-ui, sans-serif" }}>
-          安全管理总览
-        </Title>
-        <Text style={{ color: T.slate, fontSize: 14 }}>
-          实时监控安全管理状态 · 保障安全生产
-        </Text>
-      </div>
-
       {/* ── Alert Banner ── */}
       {hasAlerts && (
         <div
@@ -326,8 +322,8 @@ export default function SafetyDashboard({ data }: { data: DashboardData }) {
         <Col xs={24} sm={8}>
           <KpiCard
             label="即将到期证书"
-            value={data.expiringCerts.length}
-            suffix="张"
+            value={data.certificatesUnavailable ? '—' : data.expiringCerts.length}
+            suffix={data.certificatesUnavailable ? undefined : '张'}
             color={data.expiringCerts.length > 0 ? T.error : T.success}
             bg={data.expiringCerts.length > 0 ? T.rose : T.mint}
             icon={<ClockCircleOutlined />}
@@ -358,7 +354,9 @@ export default function SafetyDashboard({ data }: { data: DashboardData }) {
           </Space>
         }
       >
-        {totalTodayRisks === 0 ? (
+        {risksUnavailable ? (
+          <DataUnavailable onRetry={() => router.refresh()} />
+        ) : totalTodayRisks === 0 ? (
           <div className="text-center py-8">
             <CheckCircleOutlined style={{ fontSize: 32, color: T.muted }} />
             <Text className="block mt-2" style={{ color: T.muted }}>
@@ -431,8 +429,11 @@ export default function SafetyDashboard({ data }: { data: DashboardData }) {
 
                     {/* 负责人 */}
                     <div className="flex items-center gap-1 min-w-0">
-                      <UserOutlined style={{ color: T.muted, fontSize: 11, flexShrink: 0 }} />
-                      <Text className="text-xs truncate" style={{ color: T.steel }} title={row.responsiblePerson}>{row.responsiblePerson}</Text>
+                      {row.responsiblePerson && row.responsiblePerson !== '-' ? (
+                        <UserLabel name={row.responsiblePerson} avatarSize={18} />
+                      ) : (
+                        <Text className="text-xs" style={{ color: T.steel }}>-</Text>
+                      )}
                     </div>
 
                     {/* 时段 */}
@@ -472,7 +473,7 @@ export default function SafetyDashboard({ data }: { data: DashboardData }) {
                 borderRadius: 6, fontSize: 12, fontWeight: 600,
               }}
             >
-              {data.expiringCerts.length} 张
+              {data.certificatesUnavailable ? '—' : `${data.expiringCerts.length} 张`}
             </Tag>
           </Space>
         }
@@ -482,7 +483,9 @@ export default function SafetyDashboard({ data }: { data: DashboardData }) {
         onClose={() => setCertDrawerOpen(false)}
         styles={{ body: { padding: '12px 24px' } }}
       >
-        {data.expiringCerts.length === 0 ? (
+        {data.certificatesUnavailable ? (
+          <DataUnavailable onRetry={() => router.refresh()} />
+        ) : data.expiringCerts.length === 0 ? (
           <div className="text-center py-12">
             <CheckCircleOutlined style={{ fontSize: 40, color: T.muted }} />
             <Text className="block mt-3" style={{ color: T.muted }}>

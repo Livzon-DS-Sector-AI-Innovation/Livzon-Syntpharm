@@ -2,12 +2,13 @@
 import { formatError } from '@/lib/errors'
 
 import { useAppError } from '@/components/common/AppErrorProvider'
+import DepartmentTreeSelect from '@/components/common/DepartmentTreeSelect'
+import { UserLabel } from '@/components/common/UserAvatar'
 import {
   useState,
   useEffect,
   useRef } from 'react'
-import { useQuery,
-  useQueryClient } from '@tanstack/react-query'
+import { useQuery } from '@tanstack/react-query'
 import {
   Table,
   Button,
@@ -49,9 +50,14 @@ import {
   rejectSpecialOperationReport,
   setSpecialOperationReportCritical,
   parseSpecialOpsExportQuery,
-  exportSpecialOpsLedger,
+  submitSpecialOpsExportJob,
+  fetchSpecialOpsExportJob,
+  downloadSpecialOpsExportJobAction,
 } from '@/actions/safety'
 import type { SpecialOperationReport, SpecialOperationReportFormData, SpecialOperationLedgerStats } from '@/types/safety'
+import { usePollingJob } from '@/hooks/usePollingJob'
+import { useListRefresh } from '@/hooks/useListRefresh'
+import { queryKeys } from '@/lib/query/keys'
 
 import {
   T, OP_TYPE_CONFIG, OP_LEVEL_LABELS, OP_LEVEL_OPTIONS,
@@ -108,6 +114,9 @@ export default function SpecialOpsManagement({ initialStats }: SpecialOpsManagem
   const [exportQuery, setExportQuery] = useState('')
   const [exportLoading, setExportLoading] = useState(false)
   const [exportExplanation, setExportExplanation] = useState('')
+  const [exportJobId, setExportJobId] = useState<string | null>(null)
+  const [exportStartedAt, setExportStartedAt] = useState<number | null>(null)
+  const downloadAttemptedRef = useRef(false)
 
   // ── Report drawer (create/edit) ──
   const [reportDrawerOpen, setReportDrawerOpen] = useState(false)
@@ -132,7 +141,7 @@ export default function SpecialOpsManagement({ initialStats }: SpecialOpsManagem
 
   // ── Fetch stats ──
   const { data: fetchedStats } = useQuery({
-    queryKey: ['special-ops-mgmt-stats'],
+    queryKey: queryKeys.specialOpsManagementStats,
     queryFn: async () => {
       const res = await getSpecialOperationLedgerStats()
       if (res.code === 200 && res.data) return res.data
@@ -149,11 +158,11 @@ export default function SpecialOpsManagement({ initialStats }: SpecialOpsManagem
   // This component already used `useQuery` for the stats above; the list was still
   // hand-rolled, so the two idioms sat side by side. The filter state is the cache
   // key, and the eight mutation sites invalidate instead of calling a refetch by hand.
-  const queryClient = useQueryClient()
+  const refreshList = useListRefresh()
 
   const { data: queryResult, isLoading: loading } = useQuery({
     queryKey: [
-      'special-ops-management',
+      ...queryKeys.specialOpsManagement,
       page,
       pageSize,
       statusFilter,
@@ -184,9 +193,24 @@ export default function SpecialOpsManagement({ initialStats }: SpecialOpsManagem
   const data = queryResult?.data || []
   const total = queryResult?.meta?.total || 0
 
-  const refresh = () => queryClient.invalidateQueries({ queryKey: ['special-ops-management'] })
+  const refresh = () => refreshList([queryKeys.specialOpsManagement])
 
   // ── AI Export ──
+
+  const exportJob = usePollingJob({
+    jobId: exportJobId,
+    startedAt: exportStartedAt,
+    queryKey: queryKeys.safetySpecialOpsExportJob(exportJobId),
+    fetchJob: async (id) => {
+      const state = await fetchSpecialOpsExportJob(id)
+      return {
+        job_id: id,
+        status: state.status,
+        result: state.result ?? null,
+        error: state.error ?? null,
+      }
+    },
+  })
 
   const handleAIExport = async () => {
     if (!exportQuery.trim()) {
@@ -201,8 +225,6 @@ export default function SpecialOpsManagement({ initialStats }: SpecialOpsManagem
     } catch {
       message.error('AI 解析失败，使用当前筛选条件导出')
       await downloadExcel({})
-    } finally {
-      setExportLoading(false)
     }
   }
 
@@ -221,23 +243,58 @@ export default function SpecialOpsManagement({ initialStats }: SpecialOpsManagem
       }
       Object.keys(body).forEach(k => { if (body[k] === undefined || body[k] === null || body[k] === '') delete body[k] })
 
-      const blob = await exportSpecialOpsLedger(body)
-      const url = window.URL.createObjectURL(blob)
-      const a = document.createElement('a')
-      a.href = url
-      a.download = `特殊作业管理_${dayjs().format('YYYYMMDD_HHmmss')}.xlsx`
-      document.body.appendChild(a)
-      a.click()
-      window.URL.revokeObjectURL(url)
-      document.body.removeChild(a)
-      message.success('导出成功')
+      const jobId = await submitSpecialOpsExportJob(body as Parameters<typeof submitSpecialOpsExportJob>[0])
+      downloadAttemptedRef.current = false
+      setExportStartedAt(Date.now())
+      setExportJobId(jobId)
       setExportModalOpen(false)
       setExportQuery('')
       setExportExplanation('')
     } catch {
       message.error('导出失败')
+      setExportLoading(false)
     }
   }
+
+  useEffect(() => {
+    if (!exportJobId) return
+    const finish = () => {
+      setExportLoading(false)
+      setExportJobId(null)
+      setExportStartedAt(null)
+    }
+    if (exportJob.phase === 'done') {
+      if (downloadAttemptedRef.current) return
+      downloadAttemptedRef.current = true
+      void (async () => {
+        try {
+          const { blob, filename } = await downloadSpecialOpsExportJobAction(exportJobId)
+          const url = window.URL.createObjectURL(blob)
+          const a = document.createElement('a')
+          a.href = url
+          a.download = filename
+          document.body.appendChild(a)
+          a.click()
+          window.URL.revokeObjectURL(url)
+          document.body.removeChild(a)
+          message.success('导出成功')
+        } catch (error: unknown) {
+          message.error(formatError(error, '导出失败'))
+        } finally {
+          finish()
+        }
+      })()
+    } else if (exportJob.phase === 'failed') {
+      message.error(formatError({ message: exportJob.errorMessage }, '导出失败'))
+      finish()
+    } else if (exportJob.phase === 'timeout') {
+      message.error('导出超时，请重试')
+      finish()
+    } else if (exportJob.phase === 'unavailable') {
+      message.warning('导出任务状态不可用（服务可能已重启），请重新导出')
+      finish()
+    }
+  }, [exportJob.phase, exportJob.errorMessage, exportJobId, message])
 
   // ── Report CRUD ──
   const handleCreateReport = () => {
@@ -405,8 +462,8 @@ export default function SpecialOpsManagement({ initialStats }: SpecialOpsManagem
       },
     },
     {
-      title: '报备人', dataIndex: 'applicant_name', key: 'applicant', width: 80,
-      render: (v) => <Text style={{ color: T.steel, fontSize: 13 }}>{v || '-'}</Text>,
+      title: '报备人', dataIndex: 'applicant_name', key: 'applicant', width: 100,
+      render: (v: string | null | undefined) => (v ? <UserLabel name={v} /> : <Text style={{ color: T.steel, fontSize: 13 }}>-</Text>),
     },
     {
       title: '审批状态', dataIndex: 'status', key: 'status', width: 85,
@@ -521,7 +578,7 @@ export default function SpecialOpsManagement({ initialStats }: SpecialOpsManagem
         </Col>
         <Col span={8}>
           <Form.Item name="department" label="报备部门">
-            <Input placeholder="部门" style={{ borderRadius: 8 }} />
+            <DepartmentTreeSelect valueField="name" placeholder="选择部门" />
           </Form.Item>
         </Col>
         <Col span={8}>
@@ -770,7 +827,7 @@ export default function SpecialOpsManagement({ initialStats }: SpecialOpsManagem
             <Descriptions.Item label="设备位号">{detailItem.equipment_tag || '-'}</Descriptions.Item>
             <Descriptions.Item label="作业部门">{detailItem.department || '-'}</Descriptions.Item>
             <Descriptions.Item label="风险等级">{detailItem.risk_level || '-'}</Descriptions.Item>
-            <Descriptions.Item label="报备人">{detailItem.applicant_name || '-'}</Descriptions.Item>
+            <Descriptions.Item label="报备人">{detailItem.applicant_name ? <UserLabel name={detailItem.applicant_name} /> : '-'}</Descriptions.Item>
             <Descriptions.Item label="作业负责人">{detailItem.work_leader_name || '-'}</Descriptions.Item>
             <Descriptions.Item label="监护人">{detailItem.guardian_name || '-'}</Descriptions.Item>
             <Descriptions.Item label="操作人">{detailItem.operator_names || '-'}</Descriptions.Item>

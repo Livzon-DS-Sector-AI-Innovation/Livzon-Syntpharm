@@ -1,6 +1,6 @@
 'use client'
 
-import { useCallback, useEffect, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { usePathname, useSearchParams } from 'next/navigation'
 
 /**
@@ -90,8 +90,6 @@ export function decodeFilterValue(raw: string | null, fallback: UrlFilterValue):
   return raw
 }
 
-type ReadableSearchParams = { get: (name: string) => string | null }
-
 export function useUrlFilterState<T extends Record<string, UrlFilterValue>>({
   defaults,
   codecs,
@@ -101,34 +99,35 @@ export function useUrlFilterState<T extends Record<string, UrlFilterValue>>({
   const pathname = usePathname()
   const searchParams = useSearchParams()
 
-  const managedKeys = Object.keys(defaults) as (keyof T & string)[]
+  // defaults / codecs / transientKeys 常以字面量传入；放进 ref，避免每次渲染重建 parse、
+  // 进而导致 popstate 监听与依赖链反复重建。
+  const defaultsRef = useRef(defaults)
+  const codecsRef = useRef(codecs)
+  const transientKeysRef = useRef(transientKeys)
+  useEffect(() => {
+    defaultsRef.current = defaults
+    codecsRef.current = codecs
+    transientKeysRef.current = transientKeys
+  })
+
+  const managedKeys = useMemo(() => Object.keys(defaults) as (keyof T & string)[], [defaults])
   const paramName = useCallback((key: string) => (prefix ? `${prefix}${key}` : key), [prefix])
 
-  const parse = useCallback(
-    (params: ReadableSearchParams): T => {
-      const next = {} as T
-      managedKeys.forEach((key) => {
-        const raw = params.get(paramName(key))
-        const codec = codecs?.[key]
-        next[key] = (codec ? codec.decode(raw) : decodeFilterValue(raw, defaults[key])) as T[keyof T & string]
-      })
-      return next
-    },
-    // managedKeys 由 defaults 的键推导，defaults 变化即重建；codecs/prefix 同理
-    [managedKeys, codecs, defaults, paramName],
-  )
+  // 声明为 transient 的键（如 page）不落 URL，仍需本地保存
+  const [transientState, setTransientState] = useState<Partial<T>>({})
 
-  const [state, setState] = useState<T>(() => parse(searchParams))
-
-  // 浏览器前进/后退：从地址栏回读，保持筛选条与 URL 一致。
-  // 注意：setState 发生在事件回调里（不在 effect 体内），符合 set-state-in-effect 约束。
-  useEffect(() => {
-    const handlePopState = () => {
-      setState(parse(new URLSearchParams(window.location.search)))
-    }
-    window.addEventListener('popstate', handlePopState)
-    return () => window.removeEventListener('popstate', handlePopState)
-  }, [parse])
+  // URL 是唯一来源：router.push / Link / 前进后退 / replaceState 都经 useSearchParams 同步，
+  // 不再另存一份受管键的 useState，否则地址栏与界面会漂移。
+  // 这里是纯解析（渲染期不能读 ref），refs 只服务于事件回调里的 commit。
+  const state = useMemo(() => {
+    const next = {} as T
+    managedKeys.forEach((key) => {
+      const raw = searchParams.get(paramName(key))
+      const codec = codecs?.[key]
+      next[key] = (codec ? codec.decode(raw) : decodeFilterValue(raw, defaults[key])) as T[keyof T & string]
+    })
+    return { ...next, ...transientState } as T
+  }, [managedKeys, searchParams, paramName, codecs, defaults, transientState])
 
   const commit = useCallback(
     (next: T) => {
@@ -136,14 +135,14 @@ export function useUrlFilterState<T extends Record<string, UrlFilterValue>>({
       const params = new URLSearchParams(window.location.search)
       managedKeys.forEach((key) => {
         const name = paramName(key)
-        if (transientKeys?.includes(key)) {
+        if (transientKeysRef.current?.includes(key)) {
           params.delete(name)
           return
         }
-        const codec = codecs?.[key]
+        const codec = codecsRef.current?.[key]
         const encode = (value: unknown) => (codec ? codec.encode(value) : encodeFilterValue(value))
         const encoded = encode(next[key])
-        const encodedDefault = encode(defaults[key])
+        const encodedDefault = encode(defaultsRef.current[key])
         if (encoded === undefined || encoded === encodedDefault) params.delete(name)
         else params.set(name, encoded)
       })
@@ -156,23 +155,37 @@ export function useUrlFilterState<T extends Record<string, UrlFilterValue>>({
         window.history.replaceState(null, '', href)
       }
     },
-    [managedKeys, transientKeys, codecs, defaults, pathname, paramName],
+    [managedKeys, paramName, pathname],
   )
 
   const setFilterState = useCallback(
     (patch: Partial<T>) => {
       const next = { ...state, ...patch } as T
-      setState(next)
+      const transient = transientKeysRef.current ?? []
+      if (transient.length > 0) {
+        const nextTransient: Partial<T> = {}
+        transient.forEach((key) => {
+          nextTransient[key as keyof T] = next[key as keyof T]
+        })
+        setTransientState((prev) => ({ ...prev, ...nextTransient }))
+      }
       commit(next)
     },
     [state, commit],
   )
 
   const reset = useCallback(() => {
-    const next = { ...defaults } as T
-    setState(next)
+    const next = { ...defaultsRef.current } as T
+    const transient = transientKeysRef.current ?? []
+    if (transient.length > 0) {
+      const nextTransient: Partial<T> = {}
+      transient.forEach((key) => {
+        nextTransient[key as keyof T] = next[key as keyof T]
+      })
+      setTransientState((prev) => ({ ...prev, ...nextTransient }))
+    }
     commit(next)
-  }, [defaults, commit])
+  }, [commit])
 
   return [state, setFilterState, reset] as const
 }

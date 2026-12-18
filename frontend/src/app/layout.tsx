@@ -1,10 +1,12 @@
 import type { Metadata, Viewport } from "next"
 import { AntdRegistry } from "@ant-design/nextjs-registry"
 import "./globals.css"
+import "@/lib/design/brand-vars.css"
 import "@/lib/design/avatar.css"
-import "@/styles/antd-overrides.css"
+import "./antd-overrides.css"
+import "./industrial-theme.css"
 import { Providers } from "@/components/Providers"
-import { BRAND } from "@/lib/design/colors"
+import { BRAND } from "@/lib/design"
 import { buildThemeBootstrapScript } from "@/lib/theme-tokens"
 
 export const metadata: Metadata = {

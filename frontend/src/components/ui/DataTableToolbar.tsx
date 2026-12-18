@@ -56,7 +56,7 @@ export function DataTableToolbar({
                 <Typography.Text strong>列显示</Typography.Text>
                 <Typography.Link onClick={onResetColumns}>重置</Typography.Link>
               </div>
-              <Divider style={{ margin: '4px 0' }} />
+              <Divider className="my-1" />
               <div className="flex max-h-[240px] flex-col gap-1.5 overflow-y-auto py-0.5">
                 {configurableColumns.map((col) => (
                   <Checkbox

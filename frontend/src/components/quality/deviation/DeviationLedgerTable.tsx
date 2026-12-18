@@ -38,7 +38,8 @@ import {
   deviationDetailPath,
 } from './constants'
 import { deviationLevelMeta, deviationStatusMeta } from './status'
-import { PersonInline } from './PersonInline'
+import { PeopleNamesInline, PersonInline } from './PersonInline'
+import { UserLabel } from '@/components/common/UserAvatar'
 
 /** 批量更新只开放「作废 / 退回待AI分析」两个管理动作，避免绕过审核流 */
 const BATCH_TARGET_STATUSES = ['cancelled', 'pending_ai_analysis']
@@ -282,9 +283,7 @@ export function DeviationLedgerTable({
                   <span className="text-[length:var(--fs-caption)] text-[var(--color-stone)]">+{restHandlerNames.length}</span>
                 </Tooltip>
               )}
-              {handlerFallback && (
-                <span className="truncate text-[length:var(--fs-caption)] text-[var(--color-stone)]">{handlerFallback}</span>
-              )}
+              {handlerFallback && <UserLabel name={handlerFallback} avatarSize={18} fallback="-" />}
             </div>
           </div>
         )
@@ -346,7 +345,7 @@ export function DeviationLedgerTable({
         row.reporter?.name ? (
           <PersonInline person={row.reporter} avatarSize={22} />
         ) : (
-          <span className="whitespace-nowrap">{row.reporter_name || '-'}</span>
+          <UserLabel name={row.reporter_name} avatarSize={22} fallback="-" />
         ),
     },
     {
@@ -370,11 +369,7 @@ export function DeviationLedgerTable({
             </span>
           )
         }
-        return value.length > 0 ? (
-          <span className="whitespace-nowrap">{value.join('、')}</span>
-        ) : (
-          '-'
-        )
+        return <PeopleNamesInline names={value} avatarSize={22} />
       },
     },
     {

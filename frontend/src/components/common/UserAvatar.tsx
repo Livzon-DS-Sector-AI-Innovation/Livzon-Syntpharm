@@ -15,7 +15,7 @@ import { UserOutlined } from '@ant-design/icons'
  * - 底色由姓名 hash 决定（纯函数），同一姓名永远同色，SSR/CSR 渲染一致。
  */
 
-/** 姓名色板槽位数（与 globals.css 的 `--avatar-bg-1..6` 一一对应）。 */
+/** 姓名色板槽位数（与 lib/design/avatar.css 的 `--avatar-bg-1..6` 一一对应）。 */
 const AVATAR_SLOTS = 6
 
 /** 按姓名算色板槽位（纯函数，禁止随机，避免 hydration 不一致）。 */

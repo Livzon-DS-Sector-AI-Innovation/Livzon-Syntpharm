@@ -19,7 +19,9 @@ export default async function SparePartsPageWrapper() {
     sparePartTotal = result[0].total
     stockWarnings = result[1]
   } catch (error) {
-    console.warn('备件管理数据加载失败，使用空数据:', error)
+    // 不把故障伪装成空数据：交给 equipment/error.tsx 统一降级并提供重试
+    console.error('备件管理数据加载失败:', error)
+    throw error
   }
 
   return (

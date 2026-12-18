@@ -18,13 +18,16 @@ import {
   fetchUndoImport,
 } from '@/actions/product-output'
 import { getProduct } from '@/actions/product'
+import { unwrapPaginated, unwrapResponse } from '@/lib/api/envelope'
 import type { ProductOutput, ProductOutputQueryParams } from '@/types/product-output'
 import type { Product } from '@/types/product'
-import { ProductOutputKpiCards } from '@/components/production/product-output/ProductOutputKpiCards'
-import { ProductOutputToolbar } from '@/components/production/product-output/ProductOutputToolbar'
-import { ProductOutputTable } from '@/components/production/product-output/ProductOutputTable'
-import { ProductOutputRecordModal } from '@/components/production/product-output/ProductOutputRecordModal'
-import { ProductOutputImportModal } from '@/components/production/product-output/ProductOutputImportModal'
+import {
+  ProductOutputImportModal,
+  ProductOutputKpiCards,
+  ProductOutputRecordModal,
+  ProductOutputTable,
+  ProductOutputToolbar,
+} from '@/components/production'
 import dayjs from 'dayjs'
 
 const { RangePicker } = DatePicker
@@ -60,14 +63,11 @@ export default function ProductOutputRecordsPage() {
     queryKey: ['product', productId],
     queryFn: async () => {
       try {
-        const response = await getProduct(productId) as { code: number; data: unknown }
-        if (response.code === 200) {
-          return response.data as Product
-        }
+        return unwrapResponse<Product>(await getProduct(productId))
       } catch {
         message.error('加载产品信息失败')
+        return null
       }
-      return null
     },
   })
 
@@ -87,15 +87,11 @@ export default function ProductOutputRecordsPage() {
       if (dateRange?.[0]) params.start_date = dateRange[0].format('YYYY-MM-DD')
       if (dateRange?.[1]) params.end_date = dateRange[1].format('YYYY-MM-DD')
 
-      const response = await getProductOutputs(params)
-      if (response.code === 200) {
-        return { records: response.data || [], total: response.meta?.total || 0 }
-      }
-      return { records: [], total: 0 }
+      return unwrapPaginated<ProductOutput>(await getProductOutputs(params))
     },
   })
 
-  const records = recordsData?.records || []
+  const records = recordsData?.items ?? []
   const total = recordsData?.total || 0
 
   const { data: summary = { daily: 0, monthly: 0, yearly: 0 } } = useQuery({

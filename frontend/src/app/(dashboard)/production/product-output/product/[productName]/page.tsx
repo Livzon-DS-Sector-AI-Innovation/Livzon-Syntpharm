@@ -14,8 +14,8 @@ import {
   StatusBadge,
   type DataTableColumn,
 } from '@/components/ui'
-import { getProductOutputs } from '@/actions/product-output'
-import type { ProductOutput, ProductOutputQueryParams } from '@/types/product-output'
+import { fetchAllProductOutputs } from '@/lib/production/product-output-stats'
+import type { ProductOutputQueryParams } from '@/types/product-output'
 import dayjs from 'dayjs'
 
 const { RangePicker } = DatePicker
@@ -44,7 +44,6 @@ export default function ProductDetailPage() {
     queryFn: async () => {
       const queryParams: ProductOutputQueryParams = {
         product_name: productName,
-        page_size: 200,
       }
 
       if (filterType === 'date' && dateRange && dateRange[0] && dateRange[1]) {
@@ -58,10 +57,14 @@ export default function ProductDetailPage() {
         queryParams.end_date = `${selectedYear}-12-31`
       }
 
-      const response = await getProductOutputs(queryParams)
+      // 分页拉全量：单页 200 条会把「总产量 / 总批次 / 涉及车间」算小
+      const records = await fetchAllProductOutputs(queryParams)
 
-      if (response.code === 200 && response.data) {
-        const records = response.data as ProductOutput[]
+      if (records.length === 0) {
+        return { workshopStats: [], totalWeight: 0, totalBatches: 0 }
+      }
+
+      {
         const workshopMap = new Map<string, WorkshopStats>()
         let totalW = 0
         let totalB = 0
@@ -110,8 +113,6 @@ export default function ProductDetailPage() {
           totalBatches: totalB,
         }
       }
-
-      return { workshopStats: [], totalWeight: 0, totalBatches: 0 }
     },
   })
 

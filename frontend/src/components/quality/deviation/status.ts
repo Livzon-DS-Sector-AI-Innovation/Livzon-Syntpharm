@@ -21,6 +21,20 @@ export const DEVIATION_STATUS = defineStatusMap({
   cancelled: { label: '已取消', tone: 'neutral' },
 })
 
+/** 审核意见结果（时间轴圆点与状态徽标同源，禁止在组件内再写映射）。 */
+export const DEVIATION_REVIEW_RESULT = defineStatusMap({
+  approved: { label: '通过', tone: 'success' },
+  rejected: { label: '退回', tone: 'error' },
+  resubmitted: { label: '重新提交', tone: 'info' },
+})
+
+export function deviationReviewResultMeta(result: string | null | undefined) {
+  return resolveStatusMeta(
+    DEVIATION_REVIEW_RESULT,
+    result as keyof typeof DEVIATION_REVIEW_RESULT | null | undefined,
+  )
+}
+
 /** 偏差分级字典（微小 / 中等 / 严重）。 */
 export const DEVIATION_LEVEL = defineStatusMap({
   minor: { label: '微小', tone: 'info' },

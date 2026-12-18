@@ -7,7 +7,7 @@ import { PAGE_COPY, TRACE_LABEL } from '@/lib/errors'
 /**
  * 根布局崩溃兜底（`global-error`）。
  *
- * 这里**不能**用 antd 或任何自定义组件：根 layout（含 AntdProvider）已经崩了，
+ * 这里**不能**用 antd 或任何自定义组件：根 layout（含 Providers / ConfigProvider）已经崩了，
  * 依赖它的组件可能再次抛错 —— 所以用最朴素的内联样式 + 原生按钮，
  * 但文案与按钮语义与其他边界页保持一致（人话 + 编号 + 重试 / 返回首页）。
  */

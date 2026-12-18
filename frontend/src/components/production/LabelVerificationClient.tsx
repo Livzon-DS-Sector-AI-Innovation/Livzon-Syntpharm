@@ -31,6 +31,8 @@ import {
 } from '@/components/ui'
 import { LabelVerification, LabelVerificationCreateInput } from '@/types/label-verification'
 import { fetchLabelVerifications, fetchLabelVerificationStatistics } from '@/lib/api/client/label-verification'
+import { unwrapPaginated, unwrapResponse } from '@/lib/api/envelope'
+import { queryKeys } from '@/lib/query/keys'
 import type { AutoCompareResult } from '@/types/label-verification'
 import { createLabelVerification, autoCompareVideo } from '@/actions/label-verification'
 import dayjs from 'dayjs'
@@ -47,11 +49,11 @@ interface LabelVerificationClientProps {
 
 // CheckItem component
 const CheckItem = ({ label, passed }: { label: string; passed: boolean }) => (
-  <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 8 }}>
+  <div className="mb-2 flex items-center gap-2">
     {passed ? (
-      <CheckCircleOutlined style={{ color: 'var(--ant-color-success)', fontSize: 16 }} />
+      <CheckCircleOutlined className="text-[length:var(--fs-title)] text-[var(--sem-success)]" />
     ) : (
-      <CloseCircleOutlined style={{ color: 'var(--ant-color-error)', fontSize: 16 }} />
+      <CloseCircleOutlined className="text-[length:var(--fs-title)] text-[var(--sem-error)]" />
     )}
     <span>{label}</span>
     <StatusBadge tone={passed ? 'success' : 'error'}>{passed ? '一致' : '不一致'}</StatusBadge>
@@ -73,7 +75,7 @@ const AutoCompareResultPanel = ({ result }: { result: AutoCompareResult }) => {
 
   return (
     <div className="mb-4 mt-2 rounded-lg bg-[var(--bg-subtle)] p-4">
-      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 12 }}>
+      <div className="mb-3 flex items-center justify-between">
         <strong><RobotOutlined /> AI 自动对比结果</strong>
         <Space>
           <StatusBadge tone={result.confidence >= 70 ? 'success' : result.confidence >= 50 ? 'warning' : 'error'}>
@@ -85,15 +87,15 @@ const AutoCompareResultPanel = ({ result }: { result: AutoCompareResult }) => {
       </div>
 
       {/* 8项结论 */}
-      <div style={{ marginBottom: 12 }}>
+      <div className="mb-3">
         {Object.entries(result.checks).map(([key, passed]) => (
-          <div key={key} style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 4 }}>
+          <div key={key} className="mb-1 flex items-center gap-2">
             {passed ? (
               <CheckCircleOutlined style={{ color: 'var(--ant-color-success)' }} />
             ) : (
               <CloseCircleOutlined style={{ color: 'var(--ant-color-error)' }} />
             )}
-            <span style={{ fontSize: 13 }}>{checkLabels[key] || key}</span>
+            <span className="text-[length:var(--fs-body)]">{checkLabels[key] || key}</span>
             {result.reasons?.[key] && (
               <span className="ml-1 text-xs text-[var(--text-tertiary)]">
                 — {result.reasons[key]}
@@ -104,7 +106,7 @@ const AutoCompareResultPanel = ({ result }: { result: AutoCompareResult }) => {
       </div>
 
       {/* AI 识别到的数据 */}
-      <Descriptions size="small" column={3} bordered style={{ fontSize: 12 }}>
+      <Descriptions size="small" column={3} bordered className="text-[length:var(--fs-caption)]">
         <Descriptions.Item label="AI识别批号">{result.ai_data.batch_number || '未识别'}</Descriptions.Item>
         <Descriptions.Item label="AI识别生产日期">{result.ai_data.production_date || '未识别'}</Descriptions.Item>
         <Descriptions.Item label="AI识别有效期至">{result.ai_data.expiry_date || '未识别'}</Descriptions.Item>
@@ -113,17 +115,22 @@ const AutoCompareResultPanel = ({ result }: { result: AutoCompareResult }) => {
         <Descriptions.Item label="AI识别总重量">{result.ai_data.total_weight != null ? `${result.ai_data.total_weight}kg` : '未识别'}</Descriptions.Item>
       </Descriptions>
 
-      {result.notes && (
-        <Alert type="info" message={result.notes} style={{ marginTop: 8 }} showIcon />
-      )}
-
-      {result.confidence < 70 && (
+      {(result.notes || result.confidence < 70) && (
         <Alert
-          type="warning"
-          message="置信度较低，建议人工复核"
-          description="AI 识别不够清晰，已自动降低帧率多次尝试，但仍建议人工确认结果。"
-          style={{ marginTop: 8 }}
+          type={result.confidence < 70 ? 'warning' : 'info'}
+          className="mt-2"
           showIcon
+          title={result.confidence < 70 ? '置信度较低，建议人工复核' : result.notes}
+          description={
+            [
+              result.confidence < 70
+                ? 'AI 识别不够清晰，已自动降低帧率多次尝试，但仍建议人工确认结果。'
+                : null,
+              result.confidence < 70 ? result.notes : null,
+            ]
+              .filter(Boolean)
+              .join(' ') || undefined
+          }
         />
       )}
     </div>
@@ -155,30 +162,34 @@ export default function LabelVerificationClient({
   const [autoCompareProgress, setAutoCompareProgress] = useState('')
 
   const { data: verificationsData, isLoading: loading } = useQuery({
-    queryKey: ['label-verifications', { batchNumber, productName, filterStatus, dateRange: dateRange ? [dateRange[0]?.toISOString(), dateRange[1]?.toISOString()] : null, page, pageSize }],
-    queryFn: async () => {
-      const res = await fetchLabelVerifications({
-        batch_number: batchNumber || undefined,
-        product_name: productName || undefined,
-        result_status: filterStatus || undefined,
-        start_date: dateRange?.[0]?.format('YYYY-MM-DD'),
-        end_date: dateRange?.[1]?.format('YYYY-MM-DD'),
-        page,
-        page_size: pageSize,
-      })
-      return { data: res.data, total: res.meta?.total || 0 }
-    },
+    queryKey: queryKeys.labelVerifications({
+      batchNumber,
+      productName,
+      filterStatus,
+      dateRange: dateRange ? [dateRange[0]?.toISOString(), dateRange[1]?.toISOString()] : null,
+      page,
+      pageSize,
+    }),
+    queryFn: async () =>
+      unwrapPaginated<LabelVerification>(
+        await fetchLabelVerifications({
+          batch_number: batchNumber || undefined,
+          product_name: productName || undefined,
+          result_status: filterStatus || undefined,
+          start_date: dateRange?.[0]?.format('YYYY-MM-DD'),
+          end_date: dateRange?.[1]?.format('YYYY-MM-DD'),
+          page,
+          page_size: pageSize,
+        }),
+      ),
   })
 
-  const verifications = verificationsData?.data || initialVerifications
-  const total = verificationsData?.total || initialTotal
+  const verifications = verificationsData?.items ?? initialVerifications
+  const total = verificationsData?.total ?? initialTotal
 
   const { data: statistics = null } = useQuery({
-    queryKey: ['label-verification-statistics'],
-    queryFn: async () => {
-      const res = await fetchLabelVerificationStatistics()
-      return res.data
-    },
+    queryKey: queryKeys.labelVerificationStatistics,
+    queryFn: async () => unwrapResponse(await fetchLabelVerificationStatistics()),
   })
 
   const handlePageChange = (newPage: number, newPageSize: number) => {
@@ -510,7 +521,7 @@ export default function LabelVerificationClient({
           form={createForm}
           layout="vertical"
           onFinish={handleCreate}
-          style={{ maxHeight: '70vh', overflow: 'auto', paddingRight: 8 }}
+          className="max-h-[70vh] overflow-auto pr-2"
         >
           <Row gutter={16}>
             <Col span={12}>
@@ -582,11 +593,13 @@ export default function LabelVerificationClient({
                   beforeUpload={handleVideoUpload}
                   disabled={videoUploading || autoComparing}
                 >
-                  <p className="ant-upload-drag-icon">
+                  <p className="m-0 text-[length:var(--fs-dialog)] text-[var(--brand-primary)]">
                     {videoUploading ? <LoadingOutlined /> : <UploadOutlined />}
                   </p>
-                  <p className="ant-upload-text">点击或拖拽视频文件到此区域上传</p>
-                  <p className="ant-upload-hint">支持 MP4、AVI、MOV 等视频格式</p>
+                  <p className="mt-2 text-[length:var(--fs-body)]">点击或拖拽视频文件到此区域上传</p>
+                  <p className="mt-1 text-[length:var(--fs-caption)] text-[var(--text-secondary)]">
+                    支持 MP4、AVI、MOV 等视频格式
+                  </p>
                 </Upload.Dragger>
               </Form.Item>
             </Col>
@@ -607,7 +620,7 @@ export default function LabelVerificationClient({
             {({ getFieldValue }) => {
               const hasVideo = !!getFieldValue('video_file_key')
               return (
-                <div style={{ marginBottom: 16 }}>
+                <div className="mb-4">
                   <Button
                     type="primary"
                     icon={autoComparing ? <LoadingOutlined /> : <RobotOutlined />}
@@ -616,13 +629,13 @@ export default function LabelVerificationClient({
                     loading={autoComparing}
                     block
                     size="large"
-                    style={{ marginBottom: 8 }}
+                    className="mb-2"
                   >
                     {autoComparing ? '正在分析视频...' : '自动对比（AI 分析视频与表单数据）'}
                   </Button>
                   {autoComparing && (
                     <div className="text-center text-[13px] text-[var(--text-secondary)]">
-                      <LoadingOutlined style={{ marginRight: 8 }} />
+                      <LoadingOutlined className="mr-2" />
                       {autoCompareProgress || 'AI 正在识别标签信息，请稍候...'}
                     </div>
                   )}
@@ -635,7 +648,7 @@ export default function LabelVerificationClient({
           {autoCompareResult && <AutoCompareResultPanel result={autoCompareResult} />}
 
           {/* 8项核对结论（可手动修改） */}
-          <div style={{ marginBottom: 16, fontWeight: 600 }}>
+          <div className="mb-4 font-semibold">
             8项核对结论
             <span className="ml-2 text-xs font-normal text-[var(--text-tertiary)]">
               （可通过自动对比填充，也可手动修改）
@@ -725,10 +738,10 @@ export default function LabelVerificationClient({
               </Col>
             </Row>
 
-            <div style={{ marginTop: 24, marginBottom: 16 }}>
+            <div className="mt-6 mb-4">
               <strong>8项核对结论：</strong>
             </div>
-            <div style={{ paddingLeft: 8 }}>
+            <div className="pl-2">
               <CheckItem label="1. 标签批号对比" passed={selectedRecord.check_batch_number} />
               <CheckItem label="2. 每桶生产日期对比" passed={selectedRecord.check_production_date} />
               <CheckItem label="3. 每桶有效期至对比" passed={selectedRecord.check_expiry_date} />
@@ -739,9 +752,9 @@ export default function LabelVerificationClient({
               <CheckItem label="8. 异常处理" passed={selectedRecord.check_exception_handled} />
             </div>
 
-            <div style={{ marginTop: 24 }}>
+            <div className="mt-6">
               <strong>总体结论：</strong>
-              <span style={{ marginLeft: 8 }}>
+              <span className="ml-2">
                 <StatusBadge tone={selectedRecord.result_status === '全部一致' ? 'success' : 'error'}>
                   {selectedRecord.result_summary}
                 </StatusBadge>
@@ -749,13 +762,13 @@ export default function LabelVerificationClient({
             </div>
 
             {selectedRecord.video_file_name && (
-              <div style={{ marginTop: 16 }}>
+              <div className="mt-4">
                 <strong>视频来源：</strong>{selectedRecord.video_file_name}
                 {selectedRecord.video_frame_count && ` (${selectedRecord.video_frame_count}帧 @ ${selectedRecord.video_fps}fps)`}
               </div>
             )}
 
-            <div style={{ marginTop: 8 }}>
+            <div className="mt-2">
               <strong>复核时间：</strong>{dayjs(selectedRecord.verification_time).format('YYYY-MM-DD HH:mm:ss')}
             </div>
           </div>

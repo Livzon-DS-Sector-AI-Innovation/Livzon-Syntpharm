@@ -15,7 +15,7 @@ export default async function EnvironmentPage() {
       <PageHeader title="环保管理" className="mb-2" />
       <PageBoundary result={result} level="block">
         {(moduleInfo) => (
-          <div className="bg-white p-4 rounded shadow">
+          <div className="rounded-[var(--radius-panel)] border border-[var(--border-default)] bg-[var(--bg-surface)] p-4">
             <p>模块代码: {moduleInfo?.code}</p>
             <p>模块名称: {moduleInfo?.name}</p>
             <p>描述: {moduleInfo?.description}</p>

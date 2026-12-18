@@ -9,8 +9,9 @@ import {
   MinusCircleOutlined,
 } from '@ant-design/icons'
 import { StatusBadge } from '@/components/ui'
+import { UserLabel } from '@/components/common/UserAvatar'
 import type { DeviationLedgerDetail } from '@/types/quality'
-import { PeopleInline } from '../PersonInline'
+import { PeopleInline, PeopleNamesInline } from '../PersonInline'
 import { SectionCard } from './SectionCard'
 
 interface FlowPanelProps {
@@ -120,7 +121,7 @@ export function FlowPanel({ ledger }: FlowPanelProps) {
                     <span className="z-10 flex h-4 w-4 items-center justify-center bg-[var(--color-canvas)] text-[length:var(--fs-body)] leading-none">
                       {STEP_ICON[state]}
                     </span>
-                    {!isLast && <span className="absolute bottom-0 top-4 w-px bg-[var(--color-hairline-strong)]" />}
+                    {isLast && <span className="absolute bottom-0 top-4 w-px bg-[var(--color-hairline-strong)]" />}
                   </div>
 
                   <div
@@ -131,14 +132,14 @@ export function FlowPanel({ ledger }: FlowPanelProps) {
                     <div className="flex flex-wrap items-center gap-x-1.5 gap-y-1">
                       <span className={`text-[length:var(--fs-body)] leading-4 ${STEP_TITLE[state]}`}>{step.label}</span>
                       {!applicable && (
-                        <StatusBadge tone="neutral" className="!mr-0 !px-1 !text-[length:var(--fs-caption)] !leading-4">
+                        <StatusBadge tone="neutral" className="mr-0 px-1 text-[length:var(--fs-caption)] leading-4">
                           不适用
                         </StatusBadge>
                       )}
                       {applicable && step.step === ledger.current_step && ledger.status !== 'closed' && (
                         <StatusBadge
                           tone={ledger.status === 'returned' ? 'error' : 'info'}
-                          className="!mr-0 !px-1 !text-[length:var(--fs-caption)] !leading-4"
+                          className="mr-0 px-1 text-[length:var(--fs-caption)] leading-4"
                         >
                           {ledger.status === 'returned' ? '待重提' : '进行中'}
                         </StatusBadge>
@@ -163,14 +164,17 @@ export function FlowPanel({ ledger }: FlowPanelProps) {
                         <span key={row.department} className="flex flex-wrap items-center gap-1">
                           <StatusBadge
                             tone={row.state === 'approved' ? 'success' : 'warning'}
-                            className="!mr-0 !px-1 !text-[length:var(--fs-caption)] !leading-4"
+                            className="mr-0 px-1 text-[length:var(--fs-caption)] leading-4"
                           >
                             {row.department}
                           </StatusBadge>
-                          <span className="truncate">{(row.reviewer_names ?? []).join('、') || '部门负责人'}</span>
+                          <span className="truncate">
+                            <PeopleNamesInline names={row.reviewer_names} emptyText="部门负责人" />
+                          </span>
                           {row.state === 'approved' ? (
-                            <span className="text-[var(--color-success)]">
-                              已通过{row.approved_by_name ? ` · ${row.approved_by_name}` : ''}
+                            <span className="flex flex-wrap items-center gap-1 text-[var(--color-success)]">
+                              已通过
+                              {row.approved_by_name && <UserLabel name={row.approved_by_name} avatarSize={18} fallback="-" />}
                             </span>
                           ) : (
                             <span>待审核</span>

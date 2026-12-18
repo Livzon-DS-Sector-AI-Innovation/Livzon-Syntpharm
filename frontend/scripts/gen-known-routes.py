@@ -2,7 +2,10 @@
 """生成「已知页面路径清单」→ src/lib/navigation/known-routes.ts
 
 用途：菜单管理里保存自定义菜单时，判断路径是否有对应页面（没有就提示"点开会是 404"）。
-原因：Next 运行时枚举不出全部路由，只能靠构建期扫描 app 目录得到静态清单。
+原因：Next 运行时枚举不出全部路由，只能靠这份构建期扫描 app 目录得到静态清单。
+
+只扫描 git 跟踪的 page.tsx（本地被 .git/info/exclude / .gitignore 忽略的页面不进入清单），
+并跳过 catch-all 段（[...x]），否则 `/[...notFound]` 会退化成 `/[^/]+`，让任意单段路径都被判为已知。
 
 用法（在 frontend 目录下）：
 
@@ -15,14 +18,43 @@ from __future__ import annotations
 
 import os
 import re
+import subprocess
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 PROJECT_ROOT = os.path.dirname(HERE)
 APP_DIR = os.path.join(PROJECT_ROOT, "src", "app")
 OUT_FILE = os.path.join(PROJECT_ROOT, "src", "lib", "navigation", "known-routes.ts")
 
+CATCH_ALL_RE = re.compile(r"^\[\[?\.\.\..*\]\]?$")
 
-def collect_routes() -> list[str]:
+
+def is_catch_all(route: str) -> bool:
+    return any(CATCH_ALL_RE.match(part) for part in route.strip("/").split("/") if part)
+
+
+def routes_from_git() -> list[str] | None:
+    """从 git 索引取已跟踪的页面；git 不可用时返回 None 交给 os.walk 兜底。"""
+    try:
+        result = subprocess.run(
+            ["git", "ls-files", "-z", "--", "src/app"],
+            cwd=PROJECT_ROOT,
+            capture_output=True,
+            check=True,
+        )
+    except (OSError, subprocess.CalledProcessError):
+        return None
+
+    routes: list[str] = []
+    for rel in result.stdout.decode("utf-8").split("\0"):
+        if not rel.endswith("/page.tsx"):
+            continue
+        parts = rel.split("/")[2:-1]
+        parts = [part for part in parts if not (part.startswith("(") and part.endswith(")"))]
+        routes.append("/" + "/".join(parts) if parts else "/")
+    return routes
+
+
+def routes_from_walk() -> list[str]:
     routes: list[str] = []
     for dirpath, _dirnames, filenames in os.walk(APP_DIR):
         if "page.tsx" not in filenames:
@@ -33,7 +65,14 @@ def collect_routes() -> list[str]:
         parts = [p for p in parts if not (p.startswith("(") and p.endswith(")"))]
         route = "/" + "/".join(parts)
         routes.append(route.rstrip("/") or "/")
-    return sorted(set(routes))
+    return routes
+
+
+def collect_routes() -> list[str]:
+    routes = routes_from_git()
+    if routes is None:
+        routes = routes_from_walk()
+    return sorted({route for route in routes if not is_catch_all(route)})
 
 
 def to_pattern(route: str) -> str:

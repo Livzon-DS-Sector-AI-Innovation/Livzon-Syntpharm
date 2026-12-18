@@ -2,7 +2,7 @@
 
 import { useAppError } from '@/components/common/AppErrorProvider'
 import { formatError } from '@/lib/errors'
-import { useEffect,
+import { useCallback, useEffect,
   useMemo,
   useRef,
   useState } from 'react'
@@ -26,6 +26,9 @@ import type {
   DeviationJobState,
   DeviationLedgerDetail,
 } from '@/types/quality'
+import { usePollingJob } from '@/hooks/usePollingJob'
+import { unwrapResponse } from '@/lib/api/envelope'
+import { queryKeys } from '@/lib/query/keys'
 import { AiAnalysisHistoryDrawer } from './AiAnalysisHistoryDrawer'
 import { AiAnalysisProgress } from './AiAnalysisProgress'
 import { ANALYSIS_FINISH_HOLD_MS, ANALYSIS_TICK_INTERVAL_MS, progressFromElapsed } from './aiAnalysisProgress'
@@ -77,6 +80,8 @@ export function AiAnalysisCard({ ledger, onUpdated, onFillInvestigation }: AiAna
   const [edit, setEdit] = useState<{ key: string; draft: Draft }>(() => ({ key: savedKey, draft: savedDraft }))
   const [busy, setBusy] = useState<'save' | null>(null)
   const [run, setRun] = useState<AnalysisRun | null>(null)
+  // 已提交的后台任务：交给 usePollingJob 统一轮询（不在组件内手写定时器）
+  const [activeJob, setActiveJob] = useState<{ id: string; startedAt: number } | null>(null)
   const [historyOpen, setHistoryOpen] = useState(false)
   const [analysisType, setAnalysisType] = useState<string>(
     ledger.ai_analysis?.analysis_type || ledger.default_analysis_type || 'logic',
@@ -85,7 +90,7 @@ export function AiAnalysisCard({ ledger, onUpdated, onFillInvestigation }: AiAna
   const finishTimer = useRef<ReturnType<typeof setTimeout> | null>(null)
 
   const draft = edit.key === savedKey ? edit.draft : savedDraft
-  const updateDraft = (next: Draft) => setEdit({ key: savedKey, draft: next })
+  const updateDraft = useCallback((next: Draft) => setEdit({ key: savedKey, draft: next }), [savedKey])
 
   // 只有分析进行中才需要心跳；其余状态停表，进度与秒数随之冻结
   const now = useTick(run?.phase === 'running' ? ANALYSIS_TICK_INTERVAL_MS : null)
@@ -101,6 +106,62 @@ export function AiAnalysisCard({ ledger, onUpdated, onFillInvestigation }: AiAna
       }
     }
   }, [])
+
+  const job = usePollingJob<DeviationJobState['result']>({
+    jobId: activeJob?.id ?? null,
+    startedAt: activeJob?.startedAt ?? null,
+    queryKey: queryKeys.deviationAiAnalysisJob(activeJob?.id ?? ''),
+    pollIntervalMs: JOB_POLL_INTERVAL_MS,
+    timeoutMs: JOB_POLL_TIMEOUT_MS,
+    fetchJob: async (jobId) => {
+      const state = unwrapResponse<DeviationJobState>(await getDeviationJobStatus(jobId))
+      return {
+        job_id: state.job_id,
+        status: state.status,
+        result: state.result ?? null,
+        error: state.error ?? null,
+      }
+    },
+  })
+
+  // 轮询终态只处理一次：phase 停留在终态时不能反复覆盖用户已编辑的草稿。
+  // 终态由异步任务返回驱动，按 React Compiler 规则不在 effect 体内直接 setState，
+  // 统一投递到下一个宏任务处理。
+  const handledJobId = useRef<string | null>(null)
+  useEffect(() => {
+    if (!activeJob || handledJobId.current === activeJob.id) return
+    if (job.phase === 'running') return
+
+    const jobId = activeJob.id
+    const timer = setTimeout(() => {
+      if (job.phase === 'done') {
+        handledJobId.current = jobId
+        const aiAnalysis = pickAiAnalysis(job.result)
+        // 先定格 100% 再切结果：避免进度条刚满、区域就整块消失
+        setRun((prev) => (prev ? { ...prev, phase: 'finishing' } : prev))
+        finishTimer.current = setTimeout(() => {
+          finishTimer.current = null
+          // 只更新本地草稿：AI 结果需人工校对后保存，刷新页面仍显示上一次保存的结果
+          updateDraft(toDraft(aiAnalysis))
+          message.success('AI 分析已生成，请校对后保存')
+          setRun(null)
+          setActiveJob(null)
+        }, ANALYSIS_FINISH_HOLD_MS)
+        return
+      }
+
+      handledJobId.current = jobId
+      setActiveJob(null)
+      const errorText =
+        job.phase === 'failed'
+          ? job.errorMessage ?? job.error?.message ?? 'AI 分析失败'
+          : // timeout / unavailable：任务可能仍在后台，保留原文案语义
+            '等待分析结果超时，任务可能仍在后台运行，可重试或稍后重新进入详情页查看'
+      setRun((prev) => (prev ? { ...prev, phase: 'failed', error: errorText } : prev))
+    }, 0)
+
+    return () => clearTimeout(timer)
+  }, [activeJob, job.phase, job.result, job.errorMessage, job.error, message, updateDraft])
 
   // 后端 allowed_actions 已放开到除「已关闭 / 已取消」外全部节点；人员限上报人 / 调查人 / 超管
   const canAnalyze = (ledger.allowed_actions ?? []).includes('analyze')
@@ -118,7 +179,8 @@ export function AiAnalysisCard({ ledger, onUpdated, onFillInvestigation }: AiAna
     // 进行中（含定格）不重复提交；失败态允许「重试」
     if (run?.phase === 'running' || run?.phase === 'finishing') return
 
-    setRun({ startedAt: Date.now(), phase: 'running' })
+    const startedAt = Date.now()
+    setRun({ startedAt, phase: 'running' })
     const fail = (error: string) => setRun((prev) => (prev ? { ...prev, phase: 'failed', error } : prev))
 
     try {
@@ -127,25 +189,9 @@ export function AiAnalysisCard({ ledger, onUpdated, onFillInvestigation }: AiAna
         fail(submitted.message || '提交 AI 分析任务失败')
         return
       }
-      const job = await waitForJob(submitted.data.job_id)
-      if (!job) {
-        fail('等待分析结果超时，任务可能仍在后台运行，可重试或稍后重新进入详情页查看')
-        return
-      }
-      if (job.status === 'failed') {
-        fail(job.error ?? 'AI 分析失败')
-        return
-      }
-      const aiAnalysis = pickAiAnalysis(job.result)
-      // 先定格 100% 再切结果：避免进度条刚满、区域就整块消失
-      setRun((prev) => (prev ? { ...prev, phase: 'finishing' } : prev))
-      finishTimer.current = setTimeout(() => {
-        finishTimer.current = null
-        // 只更新本地草稿：AI 结果需人工校对后保存，刷新页面仍显示上一次保存的结果
-        updateDraft(toDraft(aiAnalysis))
-        message.success('AI 分析已生成，请校对后保存')
-        setRun(null)
-      }, ANALYSIS_FINISH_HOLD_MS)
+      // 提交成功后交给 usePollingJob 轮询，终态在 effect 里统一处理
+      handledJobId.current = null
+      setActiveJob({ id: submitted.data.job_id, startedAt })
     } catch (error) {
       // 网络/Server Action 异常只给中文兜底文案，原始错误留在控制台便于排查
       console.error('deviation ai analysis failed', error)
@@ -281,20 +327,9 @@ export function AiAnalysisCard({ ledger, onUpdated, onFillInvestigation }: AiAna
   )
 }
 
+// 1.5s 轮询、约 180s 超时：模型偏慢时不误报失败，过程区可承载更长的等待
 const JOB_POLL_INTERVAL_MS = 1500
-// 1.5s × 120 ≈ 180s：模型偏慢时不误报失败，过程区可承载更长的等待
-const JOB_POLL_MAX_ATTEMPTS = 120
-
-/** 轮询后台任务：done/failed 返回终态，超过约 180s 返回 null（提示任务可能仍在后台） */
-async function waitForJob(jobId: string): Promise<DeviationJobState | null> {
-  for (let attempt = 0; attempt < JOB_POLL_MAX_ATTEMPTS; attempt += 1) {
-    await new Promise((resolve) => setTimeout(resolve, JOB_POLL_INTERVAL_MS))
-    const state = await getDeviationJobStatus(jobId)
-    if (state.code !== 200 || !state.data) continue
-    if (state.data.status !== 'running') return state.data
-  }
-  return null
-}
+const JOB_POLL_TIMEOUT_MS = 180_000
 
 /**
  * 心跳：仅在 `intervalMs` 非空时每 `intervalMs` 刷新当前时间戳，用于驱动秒数与进度重渲染。

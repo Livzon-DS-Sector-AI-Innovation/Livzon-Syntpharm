@@ -5,7 +5,7 @@ import { Alert, Button, Form, Input, Modal, Popconfirm, Select, Switch, Table, T
 
 import { createTankerRule, deleteTankerRule, updateTankerRule } from '@/actions/warehouse'
 import { ErrorAlert } from '@/components/common/ErrorAlert'
-import { EmptyState } from '@/components/ui'
+import { EmptyState, StatusBadge } from '@/components/ui'
 import { usePermission } from '@/hooks/usePermission'
 import { PERM } from '@/lib/permissions/codes'
 import type { TankerMaterialRule, TankerMaterialRuleUpsert } from '@/types/warehouse'
@@ -157,7 +157,9 @@ export function TankerRulesClient({ rules }: TankerRulesClientProps) {
               dataIndex: 'is_active',
               key: 'is_active',
               width: 90,
-              render: (value: boolean) => (value ? <Tag color="green">启用</Tag> : <Tag>停用</Tag>),
+              render: (value: boolean) => (
+                <StatusBadge tone={value ? 'success' : 'neutral'}>{value ? '启用' : '停用'}</StatusBadge>
+              ),
             },
             { title: '备注', dataIndex: 'remark', key: 'remark', render: (value: string | null) => value || '—' },
             {
@@ -176,7 +178,7 @@ export function TankerRulesClient({ rules }: TankerRulesClientProps) {
                   {!loading && canUpdate ? (
                     <button
                       type="button"
-                      className="cursor-pointer text-[13px] text-[var(--color-primary)] hover:underline"
+                      className="cursor-pointer text-[length:var(--fs-body)] text-[var(--color-primary)] hover:underline"
                       onClick={() => openEdit(record)}
                     >
                       编辑
@@ -190,7 +192,7 @@ export function TankerRulesClient({ rules }: TankerRulesClientProps) {
                       cancelText="取消"
                       onConfirm={() => remove(record)}
                     >
-                      <button type="button" className="cursor-pointer text-[13px] text-[var(--color-error)] hover:underline">
+                      <button type="button" className="cursor-pointer text-[length:var(--fs-body)] text-[var(--color-error)] hover:underline">
                         删除
                       </button>
                     </Popconfirm>
@@ -236,7 +238,7 @@ export function TankerRulesClient({ rules }: TankerRulesClientProps) {
         </Form>
       </Modal>
 
-      <Text className="text-[12px] text-[var(--color-steel)]">
+      <Text className="text-[length:var(--fs-caption)] text-[var(--color-steel)]">
         预置物料：二氯甲烷、30% 液甲；其余物料可在此增补。
       </Text>
     </div>

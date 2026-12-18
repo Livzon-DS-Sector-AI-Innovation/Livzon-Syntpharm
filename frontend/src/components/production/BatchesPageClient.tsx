@@ -21,12 +21,15 @@ import {
   PlusOutlined,
   SearchOutlined,
 } from '@ant-design/icons'
-import { useQuery, useQueryClient } from '@tanstack/react-query'
+import { useQuery } from '@tanstack/react-query'
 import { DataTable, PageContainer, PageHeader, StatusBadge, type DataTableColumn } from '@/components/ui'
 import { useAppError } from '@/components/common/AppErrorProvider'
 import { useUrlFilterState } from '@/hooks/useUrlFilterState'
+import { useListRefresh } from '@/hooks/useListRefresh'
+import { queryKeys } from '@/lib/query/keys'
 import { formatError } from '@/lib/errors'
 import { BATCH_STATUS, productionStatusMeta, statusFilterOptions } from '@/lib/production/status-map'
+import { unwrapPaginated } from '@/lib/api/envelope'
 import { getBatches, createBatch, updateBatch, updateBatchStatus, deleteBatch } from '@/actions/production'
 import type { Batch, BatchFormData, BatchStatus } from '@/types/production'
 import { BatchStatus as BatchStatusEnum } from '@/types/production'
@@ -64,7 +67,7 @@ const exportBatchesToCsv = (batches: Batch[], labelOf: (status: BatchStatus) => 
 export function BatchesPageClient() {
   const { message, modal } = useAppError()
   const { token } = theme.useToken()
-  const queryClient = useQueryClient()
+  const invalidateKeys = useListRefresh()
   const [form] = Form.useForm()
   const [editForm] = Form.useForm()
   const [modalVisible, setModalVisible] = useState(false)
@@ -84,23 +87,18 @@ export function BatchesPageClient() {
   const statusFilter = (filters.status || undefined) as BatchStatus | undefined
 
   const { data: batchesData, isLoading: loading } = useQuery({
-    queryKey: ['production-batches', { page, page_size: pageSize, status: statusFilter, batch_no: searchText || undefined }],
-    queryFn: async () => {
-      const response = await getBatches({
+    queryKey: queryKeys.productionBatches({ page, page_size: pageSize, status: statusFilter, batch_no: searchText || undefined }),
+    queryFn: () =>
+      getBatches({
         page,
         page_size: pageSize,
         status: statusFilter,
         batch_no: searchText || undefined,
-      })
-      if (response.code === 200) {
-        return { data: response.data, total: response.meta?.total || 0 }
-      }
-      return { data: [], total: 0 }
-    },
+      }).then((response) => unwrapPaginated<Batch>(response)),
   })
 
-  const batches = batchesData?.data || []
-  const batchTotal = batchesData?.total || 0
+  const batches = batchesData?.items ?? []
+  const batchTotal = batchesData?.total ?? 0
 
   const handleSearch = () => {
     setPage(1)
@@ -139,7 +137,7 @@ export function BatchesPageClient() {
           const response = await deleteBatch(id)
           if (response.code === 200) {
             message.success('删除成功')
-            queryClient.invalidateQueries({ queryKey: ['production-batches'] })
+            invalidateKeys([queryKeys.productionBatches()])
           } else {
             message.error(formatError({ message: response.message }, '删除失败'))
           }
@@ -155,7 +153,7 @@ export function BatchesPageClient() {
       const response = await updateBatchStatus(id, newStatus)
       if (response.code === 200) {
         message.success('状态更新成功')
-        queryClient.invalidateQueries({ queryKey: ['production-batches'] })
+        invalidateKeys([queryKeys.productionBatches()])
       } else {
         message.error(formatError({ message: response.message }, '状态更新失败'))
       }
@@ -173,7 +171,7 @@ export function BatchesPageClient() {
         if (response.code === 200) {
           message.success('更新成功')
           setModalVisible(false)
-          queryClient.invalidateQueries({ queryKey: ['production-batches'] })
+          invalidateKeys([queryKeys.productionBatches()])
         } else {
           message.error(formatError({ message: response.message }, '更新失败'))
         }
@@ -183,7 +181,7 @@ export function BatchesPageClient() {
           message.success('创建成功')
           setModalVisible(false)
           form.resetFields()
-          queryClient.invalidateQueries({ queryKey: ['production-batches'] })
+          invalidateKeys([queryKeys.productionBatches()])
         } else {
           message.error(formatError({ message: response.message }, '创建失败'))
         }
@@ -203,14 +201,20 @@ export function BatchesPageClient() {
       let exportPage = 1
       let total = Number.POSITIVE_INFINITY
       while (all.length < total) {
-        const response = await getBatches({ page: exportPage, page_size: exportPageSize })
+        // 导出必须与当前筛选一致，否则用户拿到的文件与界面不是同一份数据
+        const response = await getBatches({
+          page: exportPage,
+          page_size: exportPageSize,
+          status: statusFilter,
+          batch_no: searchText || undefined,
+        })
         if (response.code !== 200) {
           message.error(formatError({ message: response.message }, '导出失败'))
           return
         }
-        const items = response.data || []
+        const { items, total: pageTotal } = unwrapPaginated<Batch>(response)
         all.push(...items)
-        total = response.meta?.total ?? all.length
+        total = pageTotal || all.length
         if (items.length < exportPageSize) break
         exportPage += 1
       }

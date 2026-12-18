@@ -32,13 +32,12 @@ export function SectionTitle({
     <div className={className}>
       <Flex wrap align="center" justify="space-between" gap={8}>
         <Flex align="center" gap={8} style={{ minWidth: 0 }}>
-          <Typography.Title
-            level={5}
-            style={{ margin: 0 }}
-            {...(as === 'h3' ? { 'aria-level': 3 } : {})}
-          >
-            {title}
-          </Typography.Title>
+          {/* 语义层级由真实标签决定（DESIGN.md §12 第 11 条）：视觉统一取 section 档字号 */}
+          {as === 'h3' ? (
+            <h3 className="m-0 text-[length:var(--fs-title)] font-semibold leading-[1.375]">{title}</h3>
+          ) : (
+            <h2 className="m-0 text-[length:var(--fs-title)] font-semibold leading-[1.375]">{title}</h2>
+          )}
           {meta && <Typography.Text type="secondary">{meta}</Typography.Text>}
         </Flex>
         {extra && (
@@ -47,7 +46,7 @@ export function SectionTitle({
           </Flex>
         )}
       </Flex>
-      {divider && <Divider style={{ margin: '8px 0 0' }} />}
+      {divider && <Divider className="mt-2" />}
     </div>
   )
 }

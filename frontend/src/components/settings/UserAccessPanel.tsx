@@ -3,8 +3,7 @@
 import { useAppError } from '@/components/common/AppErrorProvider'
 import { formatError } from '@/lib/errors'
 import { useState } from 'react'
-import { useQuery,
-  useQueryClient } from '@tanstack/react-query'
+import { useQuery } from '@tanstack/react-query'
 import { Alert,
   Button,
   Card,
@@ -17,6 +16,9 @@ import { Alert,
   Typography,
 } from 'antd'
 import PersonSelect from '@/components/common/PersonSelect'
+import { DataUnavailable } from '@/components/common/DataUnavailable'
+import { useListRefresh } from '@/hooks/useListRefresh'
+import { queryKeys } from '@/lib/query/keys'
 import { UserAvatar } from '@/components/common/UserAvatar'
 import { disableAllUserAccess, fetchUserAccess } from '@/actions/permission'
 import { DataTable, StatusBadge, type DataTableColumn } from '@/components/ui'
@@ -37,18 +39,19 @@ const { Text } = Typography
  */
 export default function UserAccessPanel() {
   const { message } = useAppError()
-  const queryClient = useQueryClient()
+  const invalidateKeys = useListRefresh()
   const [userId, setUserId] = useState<string | undefined>()
   const [disabling, setDisabling] = useState(false)
 
-  const { data: raw, isFetching } = useQuery({
-    queryKey: ['user-access', userId],
+  const { data: raw, isFetching, isError, error, refetch } = useQuery({
+    queryKey: queryKeys.userAccess(userId),
     queryFn: () => fetchUserAccess(userId as string),
     enabled: Boolean(userId),
   })
   const data = raw ?? null
   const items = data?.items ?? []
-  const notFound = Boolean(userId) && !isFetching && data === null
+  // 取数失败不能显示成「未找到该员工的账号」，否则故障被伪装成业务结论
+  const notFound = Boolean(userId) && !isFetching && !isError && data === null
 
   const disableAll = async () => {
     if (!data) return
@@ -60,7 +63,7 @@ export default function UserAccessPanel() {
         return
       }
       message.success(`已停用 ${result.data} 条授权`)
-      await queryClient.invalidateQueries({ queryKey: ['user-access', data.user_id] })
+      await invalidateKeys([queryKeys.userAccess(data.user_id)])
     } finally {
       setDisabling(false)
     }
@@ -112,7 +115,7 @@ export default function UserAccessPanel() {
           </Text>
           <Space.Compact className="w-full max-w-[520px]">
             <PersonSelect placeholder="搜索姓名查询权限" value={userId} onChange={(person) => setUserId(person?.id)} />
-            <Button loading={isFetching} disabled={!userId} onClick={() => void queryClient.invalidateQueries({ queryKey: ['user-access', userId] })}>
+            <Button loading={isFetching} disabled={!userId} onClick={() => void invalidateKeys([queryKeys.userAccess(userId)])}>
               刷新
             </Button>
           </Space.Compact>
@@ -120,7 +123,11 @@ export default function UserAccessPanel() {
         </Space>
       </Card>
 
-      {isFetching && !data ? (
+      {isError ? (
+        <Card size="small">
+          <DataUnavailable error={error} onRetry={() => void refetch()} />
+        </Card>
+      ) : isFetching && !data ? (
         <Card size="small">
           <Skeleton active paragraph={{ rows: 5 }} />
         </Card>

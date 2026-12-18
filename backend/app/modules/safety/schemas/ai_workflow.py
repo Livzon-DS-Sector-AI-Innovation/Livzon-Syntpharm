@@ -7,6 +7,26 @@ from typing import Any
 from pydantic import BaseModel, Field
 
 
+class ReferenceDocsValue(BaseModel):
+    """工作流步骤调用文档"""
+
+    text: str = Field("", description="文档文本")
+    attachments: list[str] = Field(default_factory=list, description="附件列表")
+
+
+class WorkflowStepItem(BaseModel):
+    """AI 工作流步骤配置"""
+
+    name: str = Field("", description="步骤名称")
+    is_enabled: bool = Field(True, description="是否启用")
+    input_info: str = Field("", description="输入信息")
+    work_rules: str = Field("", description="工作规则")
+    reference_docs: ReferenceDocsValue | str = Field("", description="调用文档")
+    output_format: str = Field("", description="输出格式")
+    expected_keys: list[str] | None = Field(None, description="预期字段")
+    prompt_template: str | None = Field(None, description="提示词模板")
+
+
 class AIWorkflowConfigBase(BaseModel):
     """AI 工作流配置基础模式"""
 
@@ -15,7 +35,7 @@ class AIWorkflowConfigBase(BaseModel):
     workflow_description: str | None = Field(None, description="工作流描述")
     trigger_event: str | None = Field(None, max_length=64, description="触发事件")
     is_enabled: bool = Field(True, description="是否启用")
-    script_configs: list[dict[str, Any]] | dict[str, Any] | None = Field(None, description="脚本配置 JSON")
+    script_configs: list[WorkflowStepItem] | None = Field(None, description="脚本配置 JSON")
     sort_order: int = Field(0, description="排序顺序")
     notes: str | None = Field(None, description="备注")
 
@@ -28,7 +48,7 @@ class AIWorkflowConfigCreate(BaseModel):
     workflow_description: str | None = Field(None, description="工作流描述")
     trigger_event: str | None = Field(None, max_length=64, description="触发事件")
     is_enabled: bool = Field(True, description="是否启用")
-    script_configs: list[dict[str, Any]] | dict[str, Any] | None = Field(None, description="脚本配置 JSON")
+    script_configs: list[WorkflowStepItem] | None = Field(None, description="脚本配置 JSON")
     sort_order: int = Field(0, description="排序顺序")
     notes: str | None = Field(None, description="备注")
 
@@ -41,7 +61,7 @@ class AIWorkflowConfigUpdate(BaseModel):
     workflow_description: str | None = Field(None, description="工作流描述")
     trigger_event: str | None = Field(None, max_length=64, description="触发事件")
     is_enabled: bool | None = Field(None, description="是否启用")
-    script_configs: list[dict[str, Any]] | dict[str, Any] | None = Field(None, description="脚本配置 JSON")
+    script_configs: list[WorkflowStepItem] | None = Field(None, description="脚本配置 JSON")
     sort_order: int | None = Field(None, description="排序顺序")
     notes: str | None = Field(None, description="备注")
 

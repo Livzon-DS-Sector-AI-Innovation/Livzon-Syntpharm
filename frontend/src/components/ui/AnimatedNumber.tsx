@@ -71,7 +71,8 @@ export function AnimatedNumber({
       typeof window !== 'undefined' &&
       window.matchMedia?.('(prefers-reduced-motion: reduce)').matches
 
-    const from = prev === null ? (value === 0 ? 0 : value * 0.25) : prev
+    // 首帧不做补间：SSR 已输出终值，回退到 25% 再涨上去反而制造闪烁
+    const from = prev === null ? value : prev
     if (reducedMotion || duration <= 0 || from === value) {
       el.textContent = finalFormatted
       return

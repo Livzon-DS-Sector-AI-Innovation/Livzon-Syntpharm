@@ -8,7 +8,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.database import get_db
 from app.core.deps import RequiredUser
-from app.core.exceptions import NotFoundException
+from app.core.exceptions import BadRequestException, NotFoundException
 from app.modules.safety.schemas import (
     ApproveEhsChangeRequest,
     CloseEhsChangeRequest,
@@ -17,6 +17,11 @@ from app.modules.safety.schemas import (
     EhsChangeListApiResponse,
     EhsChangeResponse,
     EhsChangeUpdate,
+    PSSRChecklistItem,
+    RejectEhsChangeRequest,
+    RiskAssessmentItem,
+    SubmitVerificationRequest,
+    UpdateActionItemStatusRequest,
 )
 from app.modules.safety.service import (
     EhsChangeService,
@@ -127,7 +132,7 @@ async def handler(  # noqa: F811
     service = EhsChangeService(db)
     item = await service.submit_change(change_id)
     if not item:
-        raise ValueError("无法提交，当前状态不允许")
+        raise BadRequestException("无法提交，当前状态不允许")
     await db.commit()
     return EhsChangeApiResponse(data=EhsChangeResponse.model_validate(item))
 
@@ -144,7 +149,7 @@ async def handler(  # noqa: F811
     service = EhsChangeService(db)
     item = await service.approve_change(change_id, data.decision, data.comments)
     if not item:
-        raise ValueError("无法审批，当前状态不允许")
+        raise BadRequestException("无法审批，当前状态不允许")
     await db.commit()
     return EhsChangeApiResponse(data=EhsChangeResponse.model_validate(item))
 
@@ -155,14 +160,14 @@ async def handler(  # noqa: F811
 async def handler(  # noqa: F811
     current_user: RequiredUser,
     change_id: uuid.UUID,
-    comments: str | None = Query(None, description="驳回原因"),
+    data: RejectEhsChangeRequest,
     db: AsyncSession = Depends(get_db),
 ) -> Any:
     """驳回变更（审核中→已驳回）"""
     service = EhsChangeService(db)
-    item = await service.reject_change(change_id, comments)
+    item = await service.reject_change(change_id, data.comments)
     if not item:
-        raise ValueError("无法驳回，当前状态不允许")
+        raise BadRequestException("无法驳回，当前状态不允许")
     await db.commit()
     return EhsChangeApiResponse(data=EhsChangeResponse.model_validate(item))
 
@@ -179,7 +184,7 @@ async def handler(  # noqa: F811
     service = EhsChangeService(db)
     item = await service.start_implementation(change_id)
     if not item:
-        raise ValueError("无法开始实施，当前状态不允许")
+        raise BadRequestException("无法开始实施，当前状态不允许")
     await db.commit()
     return EhsChangeApiResponse(data=EhsChangeResponse.model_validate(item))
 
@@ -196,7 +201,7 @@ async def handler(  # noqa: F811
     service = EhsChangeService(db)
     item = await service.commission_change(change_id)
     if not item:
-        raise ValueError("无法投用，当前状态不允许")
+        raise BadRequestException("无法投用，当前状态不允许")
     await db.commit()
     return EhsChangeApiResponse(data=EhsChangeResponse.model_validate(item))
 
@@ -211,7 +216,7 @@ async def handler(  # noqa: F811
     service = EhsChangeService(db)
     item = await service.close_change(change_id, data.closed_by, data.temp_expiry_date, data.restored_date)
     if not item:
-        raise ValueError("无法关闭，当前状态不允许")
+        raise BadRequestException("无法关闭，当前状态不允许")
     await db.commit()
     return EhsChangeApiResponse(data=EhsChangeResponse.model_validate(item))
 
@@ -226,7 +231,7 @@ async def handler(  # noqa: F811
     service = EhsChangeService(db)
     item = await service.cancel_change(change_id)
     if not item:
-        raise ValueError("无法取消，当前状态不允许")
+        raise BadRequestException("无法取消，当前状态不允许")
     await db.commit()
     return EhsChangeApiResponse(data=EhsChangeResponse.model_validate(item))
 
@@ -240,7 +245,7 @@ async def handler(  # noqa: F811
     summary="添加风险评估记录",
 )
 async def handler(  # noqa: F811
-    current_user: RequiredUser, change_id: uuid.UUID, data: dict[str, Any], db: AsyncSession = Depends(get_db)
+    current_user: RequiredUser, change_id: uuid.UUID, data: RiskAssessmentItem, db: AsyncSession = Depends(get_db)
 ) -> Any:
     """追加风险评估记录到变更"""
     service = EhsChangeService(db)
@@ -260,14 +265,14 @@ async def handler(  # noqa: F811
     current_user: RequiredUser,
     change_id: uuid.UUID,
     index: int,
-    status: str = Query(..., description="状态: pending/in_progress/completed"),
+    data: UpdateActionItemStatusRequest,
     db: AsyncSession = Depends(get_db),
 ) -> Any:
     """更新行动项状态"""
     service = EhsChangeService(db)
-    item = await service.update_action_item(change_id, index, status)
+    item = await service.update_action_item(change_id, index, data.status)
     if not item:
-        raise ValueError("无法更新，变更不存在或索引无效")
+        raise BadRequestException("无法更新，变更不存在或索引无效")
     await db.commit()
     return EhsChangeApiResponse(data=EhsChangeResponse.model_validate(item))
 
@@ -278,7 +283,7 @@ async def handler(  # noqa: F811
     summary="更新PSSR检查清单",
 )
 async def handler(  # noqa: F811
-    current_user: RequiredUser, change_id: uuid.UUID, data: list[dict[str, Any]], db: AsyncSession = Depends(get_db)
+    current_user: RequiredUser, change_id: uuid.UUID, data: list[PSSRChecklistItem], db: AsyncSession = Depends(get_db)
 ) -> Any:
     """更新PSSR检查清单"""
     service = EhsChangeService(db)
@@ -295,7 +300,10 @@ async def handler(  # noqa: F811
     summary="提交变更验证数据",
 )
 async def handler(  # noqa: F811
-    current_user: RequiredUser, change_id: uuid.UUID, data: dict[str, Any], db: AsyncSession = Depends(get_db)
+    current_user: RequiredUser,
+    change_id: uuid.UUID,
+    data: SubmitVerificationRequest,
+    db: AsyncSession = Depends(get_db),
 ) -> Any:
     """提交变更验证数据"""
     service = EhsChangeService(db)

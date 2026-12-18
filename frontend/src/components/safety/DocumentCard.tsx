@@ -4,7 +4,6 @@ import { useState } from 'react'
 import { Button, Tooltip, Dropdown, Checkbox } from 'antd'
 import type { MenuProps } from 'antd'
 import {
-  RobotOutlined,
   FilePptOutlined,
   FileTextOutlined,
   EyeOutlined,
@@ -22,7 +21,6 @@ interface Props {
   onSelect: (id: string) => void
   onClick: (article: SafetyKnowledgeArticle) => void
   onEdit: (article: SafetyKnowledgeArticle) => void
-  onGenerateCard: (id: string) => void
   onGeneratePpt: (id: string) => void
   onGenerateSummary: (id: string) => void
   animationDelay?: number
@@ -35,7 +33,6 @@ export default function DocumentCard({
   onSelect,
   onClick,
   onEdit,
-  onGenerateCard,
   onGeneratePpt,
   onGenerateSummary,
   animationDelay = 0,
@@ -48,8 +45,6 @@ export default function DocumentCard({
   const btCategory = (article.tags as string) || ''
   const categoryLabel = btCategory || article.category
 
-  const hasCard = article.knowledge_card != null
-  const cardVersion = article.card_version || 0
   const hasContent = !!article.content
   const hasAttachment = !!article.attachment_original_name
   const attachmentName = article.attachment_original_name || ''
@@ -65,11 +60,6 @@ export default function DocumentCard({
     { key: 'view', label: '查看详情', icon: <EyeOutlined />, onClick: () => onClick(article) },
     { key: 'edit', label: '编辑元数据', icon: <EditOutlined />, onClick: () => onEdit(article) },
     { type: 'divider' },
-    {
-      key: 'card', label: hasCard ? '重新生成卡片' : '生成知识卡片',
-      icon: <RobotOutlined />, disabled: !hasContent,
-      onClick: () => onGenerateCard(article.id),
-    },
     {
       key: 'ppt', label: '生成 PPT',
       icon: <FilePptOutlined />, disabled: !hasContent,
@@ -236,41 +226,6 @@ export default function DocumentCard({
         }}
       >
         <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-          {/* 知识卡片状态 */}
-          {hasCard ? (
-            <Tooltip title={`知识卡片 v${cardVersion}`}>
-              <span
-                style={{
-                  display: 'inline-flex',
-                  alignItems: 'center',
-                  gap: 3,
-                  padding: '1px 8px',
-                  borderRadius: 4,
-                  fontSize: 12,
-                  fontWeight: 600,
-                  color: '#1aae39',
-                  background: '#d9f3e1',
-                }}
-              >
-                <span style={{ fontSize: 10 }}>✓</span> v{cardVersion}
-              </span>
-            </Tooltip>
-          ) : (
-            <span
-              style={{
-                display: 'inline-block',
-                padding: '1px 8px',
-                borderRadius: 4,
-                fontSize: 12,
-                fontWeight: 600,
-                color: '#a4a097',
-                background: '#f0eeec',
-              }}
-            >
-              —
-            </span>
-          )}
-
           {/* 附件指示 */}
           {hasAttachment && (
             <Tooltip title={attachmentName}>
@@ -306,11 +261,6 @@ export default function DocumentCard({
           <Tooltip title="查看详情">
             <Button type="text" size="small" icon={<EyeOutlined />} onClick={() => onClick(article)} />
           </Tooltip>
-          {hasContent && !hasCard && (
-            <Tooltip title="生成知识卡片">
-              <Button type="text" size="small" icon={<RobotOutlined />} onClick={() => onGenerateCard(article.id)} />
-            </Tooltip>
-          )}
           <Dropdown menu={{ items: menuItems }} trigger={['click']} placement="bottomRight">
             <Button type="text" size="small" icon={<EllipsisOutlined />} />
           </Dropdown>

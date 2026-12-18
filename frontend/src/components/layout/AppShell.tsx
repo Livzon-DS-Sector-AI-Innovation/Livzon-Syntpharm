@@ -9,7 +9,7 @@ import { PageViewTracker } from "./PageViewTracker"
 import { AppErrorBoundary } from "@/components/common/AppErrorBoundary"
 import { Sidebar } from "./Sidebar"
 import { AppBreadcrumb } from "./AppBreadcrumb"
-import { BreadcrumbProvider } from "./BreadcrumbContext"
+import { BreadcrumbProvider } from '@/lib/menu/breadcrumb-context'
 import { resolveMenus } from "@/lib/menu/resolve"
 import type { PermissionView } from "@/lib/permissions/modules"
 import type { User } from "@/types/user"

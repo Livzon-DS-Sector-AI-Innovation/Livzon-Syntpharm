@@ -55,6 +55,7 @@ import type {
   LocalUserCreate,
   UserBatchStatusResult,
   UserManagementItem,
+  UserManagementListResponse,
   UserManagementUpdate,
   UserSession,
 } from '@/types/users'
@@ -79,12 +80,6 @@ const AUTH_SOURCE_LABEL: Record<string, string> = {
 }
 
 type AuthSourceValue = 'local' | 'feishu'
-
-/** 用户列表一页的数据：items 是当前页的行，total 是满足筛选条件的总行数（后端 count 结果）。 */
-type UserListPage = {
-  items: UserManagementItem[]
-  total: number
-}
 
 /** 统一时间展示：YYYY-MM-DD HH:mm（避免 toLocaleString 在不同环境格式不一致）。 */
 function formatDateTime(value: string | null | undefined): string {
@@ -155,7 +150,7 @@ export default function UserManagementClient() {
 
   const { data, isLoading: loading, error, refetch: refetchUsers } = useQuery({
     queryKey: ['users', keyword, authSource, pendingFilter, page, pageSize],
-    queryFn: async (): Promise<UserListPage> => {
+    queryFn: async (): Promise<UserManagementListResponse> => {
       const result = await getUsers({
         keyword: keyword || undefined,
         auth_source: authSource,
@@ -338,8 +333,18 @@ export default function UserManagementClient() {
       } else {
         // 一站式授权：表单里「同时授予角色」不作为用户字段提交，单独走 create_grant
         const roleIds: string[] = values.role_ids ?? []
-        const createData = { ...values } as LocalUserCreate & { role_ids?: string[] }
-        delete createData.role_ids
+        // 显式构造载荷：表单值里混着 UI 字段（role_ids），不能整体 spread 成 API 请求体
+        const createData: LocalUserCreate = {
+          username: values.username,
+          password: values.password || null,
+          name: values.name,
+          email: values.email || null,
+          mobile: values.mobile || null,
+          employee_no: values.employee_no || null,
+          department: values.department || null,
+          position: values.position || null,
+          status: values.status,
+        }
         const result = await createUser(createData)
         if (!result.ok) {
           message.error(formatError(result))
@@ -507,7 +512,7 @@ export default function UserManagementClient() {
       // 飞书创建的账号已被软删 → 移除该行；本地账号 → 更新为「未绑定」。
       // 缓存形状是 { items, total }（服务端分页），key 必须与 useQuery 完全一致才命得中。
       const listKey = ['users', keyword, authSource, pendingFilter, page, pageSize] as const
-      queryClient.setQueryData<UserListPage>(listKey, (prev) => {
+      queryClient.setQueryData<UserManagementListResponse>(listKey, (prev) => {
         if (!prev) return prev
         const items = result.data.account_deleted
           ? prev.items.filter((row) => row.id !== userId)
@@ -549,10 +554,12 @@ export default function UserManagementClient() {
     setSessions([])
     setSessionsLoading(true)
     try {
-      const all = await listSessions()
-      setSessions(all.filter((s) => s.user_id === record.id))
-    } catch {
-      message.error('获取在线会话失败，请稍后重试')
+      const result = await listSessions()
+      if (!result.ok) {
+        message.error(formatError(result))
+        return
+      }
+      setSessions(result.data.filter((session) => session.user_id === record.id))
     } finally {
       setSessionsLoading(false)
     }

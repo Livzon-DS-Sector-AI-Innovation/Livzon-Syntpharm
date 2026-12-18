@@ -156,10 +156,16 @@ export async function fetchExportAnnualReview(year: number, headers: Record<stri
   return apiFetchRaw(`${getApiBaseUrl()}/api/v1/production/product-output/annual-review/export?year=${year}`, { headers })
 }
 
+/**
+ * 后端尚未在 OpenAPI 暴露产品同步/导入预览的响应模型，这里集中收窄一次，
+ * 避免每个调用点各自 `as`。后端补 schema 后改为 `components['schemas'][...]`。
+ */
+type SyncEnvelope<T> = { code: number; message: string; data: T }
+
 export async function fetchPreviewImport(formData: FormData, headers: Record<string, string>) {
   // 删除 Content-Type，让浏览器自动设置 multipart/form-data
   const { 'Content-Type': _, ...restHeaders } = headers
-  return apiFetch(`${getApiBaseUrl()}/api/v1/production/product-output/import/preview`, {
+  return apiFetch<SyncEnvelope<Record<string, unknown>>>(`${getApiBaseUrl()}/api/v1/production/product-output/import/preview`, {
     method: 'POST',
     body: formData,
     headers: restHeaders,
@@ -174,21 +180,21 @@ export async function fetchUndoImport(batchId: string, headers: Record<string, s
 }
 
 export async function fetchPreviewPush(productId: string, headers: Record<string, string>) {
-  return apiFetch(`${getApiBaseUrl()}/api/v1/production/product-sync-config/${productId}/preview-push`, {
+  return apiFetch<SyncEnvelope<{ to_create: number; to_update: number; to_skip: number }>>(`${getApiBaseUrl()}/api/v1/production/product-sync-config/${productId}/preview-push`, {
     method: 'POST',
     headers,
   })
 }
 
 export async function fetchPreviewPull(productId: string, headers: Record<string, string>) {
-  return apiFetch(`${getApiBaseUrl()}/api/v1/production/product-sync-config/${productId}/preview-pull`, {
+  return apiFetch<SyncEnvelope<{ to_create: number; to_update: number }>>(`${getApiBaseUrl()}/api/v1/production/product-sync-config/${productId}/preview-pull`, {
     method: 'POST',
     headers,
   })
 }
 
 export async function fetchUndoLastSync(productId: string, headers: Record<string, string>) {
-  return apiFetch(`${getApiBaseUrl()}/api/v1/production/product-sync-config/${productId}/undo-last-sync`, {
+  return apiFetch<SyncEnvelope<unknown>>(`${getApiBaseUrl()}/api/v1/production/product-sync-config/${productId}/undo-last-sync`, {
     method: 'POST',
     headers,
   })

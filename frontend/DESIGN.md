@@ -117,9 +117,9 @@
 **TypeScript 常量**（`src/lib/design/`）：按层分组、SCREAMING_SNAKE、与 CSS 变量同名同义。
 
 ```ts
-COLORS.brand.primary      // ↔ --brand-primary
-COLORS.semantic.success   // ↔ --sem-success
-COLORS.chart[0]           // ↔ --chart-1
+BRAND.primary             // ↔ --brand-primary
+SEMANTIC.success.base     // ↔ --sem-success
+CHART_SERIES[0]           // ↔ --chart-1
 SPACE[4]                  // ↔ --space-4（16px）
 RADIUS.panel              // ↔ --radius-panel
 FONT_SIZE.page            // ↔ --fs-page
@@ -160,7 +160,7 @@ FONT_SIZE.page            // ↔ --fs-page
 
 > 页头两档不再写死十六进制：由主色按固定比例混白派生，换主色自动跟随，同时避免在 `globals.css` 新增硬编码色值（design-gate `color` 规则）。
 
-**派生方式（S2 已落地）**：固定主色色相 H=223.4°，在 OKLCH 空间按角色调 L/C；hover 的 ΔL 取"白字仍 ≥4.5:1"的最大值（+0.04）。值在 `src/lib/design/colors.ts` 的 `BRAND`，生成与校验脚本见 `logs/design-system-s2-20261211/`。除本表列出的值外，不得在代码里手写近似色。
+**派生方式（S2 已落地）**：固定主色色相 H=223.4°，在 OKLCH 空间按角色调 L/C；hover 的 ΔL 取"白字仍 ≥4.5:1"的最大值（+0.04）。`src/lib/design/colors.ts` 的 `BRAND` 保存 primary / hover / active / deep / tint / tintHover / border / borderHover / ring / glow / onPrimary 这些**固定值**；页头两档（`--brand-header-tint` / `--brand-grad-end`）只在 `globals.css` 由 `color-mix` 派生，不设 TS 常量，避免两处取值分叉。生成与校验脚本见 `logs/design-system-s2-20261211/`。除本表列出的值外，不得在代码里手写近似色。
 
 ### 3.4 语义层（Semantic）
 
@@ -293,6 +293,7 @@ antd 预设色板（gold=`#faad14`）不读 `colorWarning`，即使 `antd-theme.
 | `--radius-sm` | 4px | Tag、小徽标、复选框 |
 | `--radius-ctrl` | 6px | 输入框、按钮、下拉（antd 默认） |
 | `--radius-panel` | 8px | 卡片、面板、表格外框、弹窗 |
+| `--radius-header` | 14px | 仅色带页头（§8.7），不得他用 |
 | `--radius-full` | 9999px | 头像、状态点、圆形按钮 |
 
 **阴影**（三档，不多不少）
@@ -674,7 +675,7 @@ antd `Card` 的源码规则（`antd/es/card/style`）：带边框（默认）时
 
 ### 9.3 组件实现约束
 
-- `components/ui/**` 与 `components/common/**` 属受保护目录，新增或修改需批准（见根 `AGENTS.md`）。
+- `components/common/**` 属根 `AGENTS.md` §6 的架构保护目录，新增或修改需批准；`components/ui/**` 不属该清单，但由本规范约束（§9.1 唯一实现对照表），新增或改签名同样需要设计负责人评审。
 - barrel 文件（`index.ts`）统一加 `'use client'`。
 - 组件 props 用业务语义命名（`tone`、`variant`），不透传 antd 的 `style` 逃生口给业务方随意改色。
 - 同名组件禁止跨模块出现（`SectionCard` ×2、`StatCard` ×3 属待清理存量）。
@@ -790,6 +791,7 @@ antd `Card` 的源码规则（`antd/es/card/style`）：带边框（默认）时
 | 17 | 卡片头形态 | 项目 `SectionCard` 用「左侧 3px 色条 + 图标块 + 副标题 + 待办徽标」，antd `Card` head 只有标题与 extra，无图标位 | 属项目扩展，非 antd 原生形态；不影响其他规范 | **已登记为项目扩展**（2026-12-12） |
 | 18 | 区块内边距 | 曾按实现写成 16 / 12，与 antd `bodyPadding` = `paddingLG` = 24 不符 | 页面观感偏挤，且与 antd 基准不一致 | **已解决**（2026-12-12 回归 24，见 §6.1、§9.1.1） |
 | 19 | 登录页插画无法响应「减少动态效果」 | SVG 以 `<img>`（`next/image`）加载时，Chromium 不向 SVG 文档传递 `prefers-reduced-motion`，内部媒体查询形同失效 | 该问题已随配图替换消失 | **已解决**：左栏改用静态园区配图 `login-facade-official-logo.png`，登录页不再有动效（2026-12-12） |
+| 20 | 生产计划日期排表矩阵不使用 DataTable | 生产计划详情逐日排表包含固定列、逐日网格、整行车间分组、拖动/Ctrl 框选、单元格行内编辑、事件占产条纹、行合计/产量实时草稿计算等特性，antd Table/DataTable 无法无损表达 | `PlanMatrixTable` 保留自定义 `<table>` 宽表；工具条、行操作、输入与弹窗仍使用 antd 组件 | **已登记为可编辑排表矩阵例外**（2026-12-16） |
 
 > 差异项 4/5/6 属"设计稿与存量实现不一致"，本规范取**存量实现值**（D-04/D-05/D-06 已批准沿用）；如设计方坚持需求文档值，按 ADR 追加决策后统一改，不在迁移中逐页自行取舍。
 > Logo 相关（1/2）保持**待确认**，不得猜测官方色值；代码里 `--logo-*` 为既有资产，未做改动。

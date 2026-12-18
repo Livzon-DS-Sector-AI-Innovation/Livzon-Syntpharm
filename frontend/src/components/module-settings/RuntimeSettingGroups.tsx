@@ -43,10 +43,10 @@ export default function RuntimeSettingGroups({
       label: (
         <Space size={8} wrap>
           <span className="text-[length:var(--fs-body)] font-semibold text-[var(--color-primary-deep)]">{group.name}</span>
-          <Tag className="!mr-0">{group.items.length} 项</Tag>
+          <Tag className="mr-0">{group.items.length} 项</Tag>
           {adjusted > 0 && (
             <Tooltip title="本组有配置项被人工修改过">
-              <Tag color="gold" className="!mr-0">
+              <Tag color="gold" className="mr-0">
                 {adjusted} 项已调整
               </Tag>
             </Tooltip>
@@ -87,16 +87,16 @@ export default function RuntimeSettingGroups({
                   <span className="font-medium text-[var(--color-charcoal)]">{settingTitle(setting)}</span>
                   {/* 类型标签只保留业务上需要提醒的两类，普通文本/开关不再挂标签 */}
                   {setting.value_type === 'json' && (
-                    <Tag color="purple" className="!mr-0">
+                    <Tag color="purple" className="mr-0">
                       高级配置
                     </Tag>
                   )}
                   {isManuallyAdjusted(setting) && (
-                    <Tag color="gold" className="!mr-0">
+                    <Tag color="gold" className="mr-0">
                       已调整
                     </Tag>
                   )}
-                  {setting.is_secret && <Tag className="!mr-0">密钥</Tag>}
+                  {setting.is_secret && <Tag className="mr-0">密钥</Tag>}
                 </div>
                 <Tooltip title={`键名：${setting.key}（点击复制，排障时给技术同学）`}>
                   <button

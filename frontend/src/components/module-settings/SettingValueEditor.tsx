@@ -188,7 +188,7 @@ export default function SettingValueEditor({ setting, canManage, onSaved }: Sett
         <Space size={6}>
           <span
             className="inline-block h-4 w-4 rounded align-middle"
-            style={{ background: color, border: '1px solid #d9d9d9' }}
+            style={{ background: color, border: '1px solid var(--border-default)' }}
           />
           <Text code className="text-[length:var(--fs-caption)]">
             {setting.value || '未设置'}

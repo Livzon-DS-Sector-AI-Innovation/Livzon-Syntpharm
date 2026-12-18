@@ -19,7 +19,6 @@ import {
   createKnowledgeArticle,
   updateKnowledgeArticle,
   uploadKnowledgeAttachment,
-  checkDuplicateArticle,
 } from '@/actions/safety'
 import type {
   SafetyKnowledgeArticle,
@@ -65,29 +64,6 @@ export default function KnowledgeFormModal({
     try {
       const values = await form.validateFields()
       setSaving(true)
-
-      // Duplicate check for new articles
-      if (!isEdit) {
-        try {
-          const dupRes = await checkDuplicateArticle({
-            title: values.title,
-            content: values.content,
-          })
-          if (dupRes.code === 200 && dupRes.data?.has_duplicates) {
-            const confirmed = window.confirm(
-              `发现 ${dupRes.data.duplicates.length} 篇相似文档：\n` +
-                dupRes.data.duplicates.map((d: { title: string }) => `• ${d.title}`).join('\n') +
-                '\n\n确定继续保存吗？'
-            )
-            if (!confirmed) {
-              setSaving(false)
-              return
-            }
-          }
-        } catch {
-          // Duplicate check failed silently
-        }
-      }
 
       const formData: SafetyKnowledgeArticleFormData = {
         article_no: values.article_no || undefined,

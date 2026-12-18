@@ -4,10 +4,11 @@ import { useAppError } from '@/components/common/AppErrorProvider'
 import { DataUnavailable } from '@/components/common/DataUnavailable'
 import { DataTable, FieldHint, type DataTableColumn } from '@/components/ui'
 import { formatError } from '@/lib/errors'
+import { useListRefresh } from '@/hooks/useListRefresh'
+import { queryKeys } from '@/lib/query/keys'
 import { useState,
   type Key } from 'react'
-import { useQuery,
-  useQueryClient } from '@tanstack/react-query'
+import { useQuery } from '@tanstack/react-query'
 import {
   Alert,
   Button,
@@ -50,7 +51,7 @@ export default function RoleManagementClient() {
   // 注意：必须放在任何 early return 之前
   const { can, isSuperuser, loading: permissionLoading } = usePermission()
   const canManage = !permissionLoading && can(PERM.roleManage)
-  const queryClient = useQueryClient()
+  const invalidateKeys = useListRefresh()
   const [modalOpen, setModalOpen] = useState(false)
   const [editing, setEditing] = useState<RoleDetail | null>(null)
   const [saving, setSaving] = useState(false)
@@ -65,12 +66,12 @@ export default function RoleManagementClient() {
   const category = Form.useWatch('category', form)
 
   const { data: roles = [], isLoading, error: rolesError } = useQuery({
-    queryKey: ['permission-roles'],
+    queryKey: queryKeys.permissionRoles,
     queryFn: () => fetchRoles(),
   })
 
   const { data: treeData, isLoading: treeLoading, error: treeError } = useQuery({
-    queryKey: ['permission-tree'],
+    queryKey: queryKeys.permissionTree,
     queryFn: fetchPermissionTree,
   })
   const tree = treeData?.tree ?? []
@@ -82,8 +83,8 @@ export default function RoleManagementClient() {
         title="角色数据加载失败"
         error={permissionError}
         onRetry={() => {
-          void queryClient.invalidateQueries({ queryKey: ['permission-roles'] })
-          void queryClient.invalidateQueries({ queryKey: ['permission-tree'] })
+          void invalidateKeys([queryKeys.permissionRoles])
+          void invalidateKeys([queryKeys.permissionTree])
         }}
       />
     )
@@ -163,7 +164,7 @@ export default function RoleManagementClient() {
         message.success('角色已创建')
       }
       setModalOpen(false)
-      queryClient.invalidateQueries({ queryKey: ['permission-roles'] })
+      invalidateKeys([queryKeys.permissionRoles])
     } finally {
       setSaving(false)
     }
@@ -176,7 +177,7 @@ export default function RoleManagementClient() {
       return
     }
     message.success('已恢复为默认权限，并重新纳入自动同步')
-    queryClient.invalidateQueries({ queryKey: ['permission-roles'] })
+    invalidateKeys([queryKeys.permissionRoles])
   }
 
   const handleDelete = async (record: RoleDetail) => {
@@ -186,7 +187,7 @@ export default function RoleManagementClient() {
       return
     }
     message.success('角色已删除')
-    queryClient.invalidateQueries({ queryKey: ['permission-roles'] })
+    invalidateKeys([queryKeys.permissionRoles])
   }
 
   const clearSelection = () => setSelectedRowKeys([])
@@ -203,8 +204,8 @@ export default function RoleManagementClient() {
       }
       setBatchResult(result.data)
       clearSelection()
-      queryClient.invalidateQueries({ queryKey: ['permission-roles'] })
-      queryClient.invalidateQueries({ queryKey: ['permission-tree'] })
+      invalidateKeys([queryKeys.permissionRoles])
+      invalidateKeys([queryKeys.permissionTree])
       if (!result.data.failed.length) {
         message.success(`已${status === 'active' ? '启用' : '停用'} ${result.data.succeeded.length} 个角色`)
       }
@@ -226,8 +227,8 @@ export default function RoleManagementClient() {
       setDeleteConfirmOpen(false)
       setBatchResult(result.data)
       clearSelection()
-      queryClient.invalidateQueries({ queryKey: ['permission-roles'] })
-      queryClient.invalidateQueries({ queryKey: ['permission-tree'] })
+      invalidateKeys([queryKeys.permissionRoles])
+      invalidateKeys([queryKeys.permissionTree])
     } finally {
       setBatching(false)
     }
@@ -335,7 +336,7 @@ export default function RoleManagementClient() {
         scroll={{ x: 1000 }}
         search={{ value: keyword, onChange: setKeyword, placeholder: '搜索角色编码、名称、模块' }}
         onResetFilters={() => setKeyword('')}
-        onRefresh={() => void queryClient.invalidateQueries({ queryKey: ['permission-roles'] })}
+        onRefresh={() => void invalidateKeys([queryKeys.permissionRoles])}
         toolbarExtra={
           <>
             <BatchActionBar count={selectedRowKeys.length} loading={batching} onClear={clearSelection}>

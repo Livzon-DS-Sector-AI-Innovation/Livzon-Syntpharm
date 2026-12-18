@@ -64,7 +64,7 @@ function CapaExecutorPicker({ index }: { index: number }) {
   const form = Form.useFormInstance<FormValues>()
   const executorName = Form.useWatch(['capa_proposals', index, 'executor'], form)
   return (
-    <Form.Item name={['capa_proposals', index, 'executor_id']} className="!mb-0 w-full sm:w-[150px]">
+    <Form.Item name={['capa_proposals', index, 'executor_id']} className="mb-0 w-full sm:w-[150px]">
       <PersonSelect
         placeholder="执行人"
         label={executorName}
@@ -146,14 +146,16 @@ function attachmentUrl(ledgerId: string, fileId: string): string {
   return `/api/v1/quality/deviation/ledger/${ledgerId}/attachments/${fileId}/download`
 }
 
-/** 台账内所有附件的未处理批注总数；取不到时返回 0，不阻断提交 */
-async function countPendingAttachmentComments(ledgerId: string): Promise<number> {
+/**
+ * 台账内所有附件的未处理批注总数。
+ * 取数失败返回 null（而不是 0）：批注汇总属提醒性质，不能把故障伪装成「没有未处理批注」。
+ */
+async function countPendingAttachmentComments(ledgerId: string): Promise<number | null> {
   try {
     const summary = await fetchDeviationAttachmentCommentSummary(ledgerId)
     return (summary.items ?? []).reduce((total, item) => total + (item.open_count ?? 0), 0)
   } catch {
-    // 批注汇总属提醒性质，失败时按「无未处理批注」处理
-    return 0
+    return null
   }
 }
 
@@ -390,7 +392,10 @@ export function InvestigationRecordForm({
     }
     if (mode !== 'append') {
       const pending = await countPendingAttachmentComments(ledger.id)
-      if (pending > 0) {
+      if (pending === null) {
+        // 汇总取数失败：提示但不阻断，避免把故障当成「没有未处理批注」
+        message.warning('批注汇总暂时取不到，本次提交不校验未处理批注')
+      } else if (pending > 0) {
         modal.confirm({
           title: `还有 ${pending} 条未处理批注`,
           content: '未处理的文档批注不会阻断流程。建议先处理或标记解决后再提交调查。',
@@ -555,7 +560,7 @@ export function InvestigationRecordForm({
                   <Form.Item
                     name={[field.name, 'summary']}
                     rules={viaAttachment ? [] : [{ required: true, whitespace: true, message: '请填写 CAPA 内容简述' }]}
-                    className="!mb-0 min-w-0 flex-1"
+                    className="mb-0 min-w-0 flex-1"
                   >
                     <TextArea autoSize={{ minRows: 1 }} placeholder="CAPA 内容简述" maxLength={500} />
                   </Form.Item>
@@ -570,7 +575,7 @@ export function InvestigationRecordForm({
                 </div>
                 <div className="mt-2 flex flex-col gap-2 pl-7 sm:flex-row sm:items-center">
                   <CapaExecutorPicker index={field.name} />
-                  <Form.Item name={[field.name, 'due']} className="!mb-0 w-full sm:w-[150px]">
+                  <Form.Item name={[field.name, 'due']} className="mb-0 w-full sm:w-[150px]">
                     <DatePicker className="w-full" placeholder="预计完成日期" />
                   </Form.Item>
                 </div>
@@ -583,7 +588,7 @@ export function InvestigationRecordForm({
         )}
       </Form.List>
 
-      <Form.Item name="has_urgent" valuePropName="checked" className="!mb-2">
+      <Form.Item name="has_urgent" valuePropName="checked" className="mb-2">
         <Checkbox>
           <span className="inline-flex items-center gap-1 text-[length:var(--fs-body)]">
             <WarningOutlined className="text-amber-600" />
@@ -597,7 +602,7 @@ export function InvestigationRecordForm({
             name="urgent_measures"
             label={<span className="text-amber-800">紧急处理措施</span>}
             rules={[{ required: true, whitespace: true, message: '勾选后请填写紧急处理措施' }]}
-            className="!mb-0"
+            className="mb-0"
           >
             <TextArea autoSize={{ minRows: 2 }} maxLength={2000} showCount placeholder="例：已隔离该批次并暂停该工序" />
           </Form.Item>

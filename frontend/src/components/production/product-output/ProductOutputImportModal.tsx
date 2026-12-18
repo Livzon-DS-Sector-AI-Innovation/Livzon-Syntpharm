@@ -5,6 +5,7 @@ import { Button, Modal, Space, Upload } from 'antd'
 import { FileExcelOutlined } from '@ant-design/icons'
 import {
   DataTable,
+  FieldHint,
   StatusBadge,
   type DataTableColumn,
 } from '@/components/ui'
@@ -68,11 +69,7 @@ export function ProductOutputImportModal({
     const formData = new FormData()
     formData.append('file', file)
     try {
-      const response = await fetchPreviewImport(formData) as {
-        code: number
-        message: string
-        data: Record<string, unknown>
-      }
+      const response = await fetchPreviewImport(formData)
       if (response.code === 200) {
         const respData = response.data as unknown as PreviewImportData
         setPreviewData(respData)
@@ -167,14 +164,12 @@ export function ProductOutputImportModal({
       }
     >
       <div className="space-y-4">
-        <div className="rounded bg-[var(--bg-subtle)] p-4">
-          <span className="font-semibold">支持格式：CSV 或 XLSX</span>
-          <div className="mt-2 text-xs">
-            <span className="font-semibold">列顺序：</span>车间, 产品名称, 批号, 生产日期, 结束日期, 重量, 单位, 备注
-          </div>
-          <div className="mt-1 block text-xs text-[var(--text-secondary)]">
+        <div className="space-y-2 rounded-[var(--radius-panel)] bg-[var(--bg-subtle)] p-4">
+          <span className="text-[length:var(--fs-body)] font-semibold">支持格式：CSV 或 XLSX</span>
+          <FieldHint>列顺序：车间, 产品名称, 批号, 生产日期, 结束日期, 重量, 单位, 备注</FieldHint>
+          <FieldHint>
             示例：{workshop}, {productName}, AM20260601, 2026-06-01, 2026-06-02, 150.5, kg, 第一批
-          </div>
+          </FieldHint>
         </div>
         <Upload accept=".csv,.xlsx" showUploadList={false} beforeUpload={handleImport}>
           <Button icon={<FileExcelOutlined />} block>

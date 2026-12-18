@@ -12,10 +12,11 @@ import { Alert,
   FloatButton,
   Input,
   Modal,
+  Space,
 } from 'antd'
 import { ArrowLeftOutlined, DeleteOutlined, ReloadOutlined, VerticalAlignTopOutlined } from '@ant-design/icons'
 import { useBreadcrumbItems } from '@/lib/menu/breadcrumb-context'
-import { FieldHint } from '@/components/ui'
+import { FieldHint, PageContainer, PageHeader } from '@/components/ui'
 import { deleteDeviationLedger } from '@/actions/quality'
 import type {
   DeviationInvestigationPrefill,
@@ -56,7 +57,9 @@ export function DeviationDetailPage({
   const { message } = useAppError()
   // 页面根节点：用于定位真正的滚动容器（AppShell 的 <main>）
   const pageRef = useRef<HTMLDivElement>(null)
-  const [ledger, setLedger] = useState(initialLedger)
+  // 子卡片提交后的本地更新优先；点「刷新」时清空覆盖，回落到最新的 RSC 数据
+  const [ledgerOverride, setLedgerOverride] = useState<DeviationLedgerDetail | null>(null)
+  const ledger = ledgerOverride ?? initialLedger
   const [deleting, setDeleting] = useState(false)
   const [deleteOpen, setDeleteOpen] = useState(false)
   const [deleteReason, setDeleteReason] = useState('')
@@ -112,23 +115,34 @@ export function DeviationDetailPage({
   }
 
   return (
-    <div ref={pageRef} className="flex flex-col gap-3">
-      {/* 顶部只放页面级操作：编号与标题统一由下方摘要条承载，避免同一信息在一屏内出现两次 */}
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <Link href={DEVIATION_LEDGER_PATH}>
-          <Button icon={<ArrowLeftOutlined />}>返回台账</Button>
-        </Link>
-        <div className="flex flex-wrap items-center gap-2">
-          {ledger.can_delete && (
-            <Button danger icon={<DeleteOutlined />} loading={deleting} onClick={() => setDeleteOpen(true)}>
-              删除
+    <div ref={pageRef}>
+      <PageContainer variant="detail">
+      {/* 页面级标题与动作由 PageHeader 统一承载（DESIGN.md §9.1），详情内容从摘要条开始 */}
+      <PageHeader
+        title={ledger.title}
+        meta={ledger.display_code}
+        actions={
+          <Space wrap size={8}>
+            <Link href={DEVIATION_LEDGER_PATH}>
+              <Button icon={<ArrowLeftOutlined />}>返回台账</Button>
+            </Link>
+            {ledger.can_delete && (
+              <Button danger icon={<DeleteOutlined />} loading={deleting} onClick={() => setDeleteOpen(true)}>
+                删除
+              </Button>
+            )}
+            <Button
+              icon={<ReloadOutlined />}
+              onClick={() => {
+                setLedgerOverride(null)
+                router.refresh()
+              }}
+            >
+              刷新
             </Button>
-          )}
-          <Button icon={<ReloadOutlined />} onClick={() => router.refresh()}>
-            刷新
-          </Button>
-        </div>
-      </div>
+          </Space>
+        }
+      />
 
       <DetailSummaryBar ledger={ledger} />
 
@@ -140,22 +154,22 @@ export function DeviationDetailPage({
 
       <div className="mt-1 grid grid-cols-1 items-start gap-4 lg:grid-cols-3">
         <div className="flex min-w-0 flex-col gap-4 lg:col-span-2">
-          <BasicInfoCard ledger={ledger} departmentOptions={departmentOptions} onUpdated={setLedger} />
+          <BasicInfoCard ledger={ledger} departmentOptions={departmentOptions} onUpdated={setLedgerOverride} />
           <AiAnalysisCard
             ledger={ledger}
-            onUpdated={setLedger}
+            onUpdated={setLedgerOverride}
             onFillInvestigation={handleFillInvestigation}
           />
           <InvestigationCard
             ref={investigationCardRef}
             ledger={ledger}
-            onUpdated={setLedger}
+            onUpdated={setLedgerOverride}
             prefill={investigationPrefill}
             onPrefillApplied={handlePrefillApplied}
           />
-          <CrossDeptReviewCard ledger={ledger} onUpdated={setLedger} />
-          <ReviewCard ledger={ledger} onUpdated={setLedger} />
-          <FinalCodeCard ledger={ledger} onUpdated={setLedger} />
+          <CrossDeptReviewCard ledger={ledger} onUpdated={setLedgerOverride} />
+          <ReviewCard ledger={ledger} onUpdated={setLedgerOverride} />
+          <FinalCodeCard ledger={ledger} onUpdated={setLedgerOverride} />
           <ReviewTimelineCard opinions={ledger.review_opinions ?? []} />
         </div>
 
@@ -196,6 +210,7 @@ export function DeviationDetailPage({
         />
         <FieldHint className="mt-1">不少于 4 个字</FieldHint>
       </Modal>
+      </PageContainer>
     </div>
   )
 }

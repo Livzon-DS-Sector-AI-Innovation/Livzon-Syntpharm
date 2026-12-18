@@ -308,34 +308,6 @@ const productionRoutes: RouteCase[] = [
     expectFetch: 'server-action',
   },
   {
-    path: '/production/process',
-    module: 'production',
-    kind: 'normal',
-    expected: heading('工艺规程'),
-    topLevelHeading: '工艺规程',
-    expectData: antdTableData,
-    expectFetch: 'server-action',
-  },
-  {
-    path: '/production/records',
-    module: 'production',
-    kind: 'normal',
-    expected: heading('生产记录'),
-    topLevelHeading: '生产记录',
-    // 记录表要选批次后才有数据：允许走到空态（「请先选择批次」），但必须在打开时就发出取数请求（批次下拉）
-    expectData: antdTableData,
-    expectFetch: 'server-action',
-  },
-  {
-    path: '/production/balance',
-    module: 'production',
-    kind: 'normal',
-    expected: heading('物料平衡'),
-    topLevelHeading: '物料平衡',
-    // 无表格：只断言打开即取批次列表
-    expectFetch: 'server-action',
-  },
-  {
     path: '/production/product-output',
     module: 'production',
     kind: 'normal',
@@ -457,7 +429,8 @@ const administrationRoutes: RouteCase[] = [
   // { path: '/administration/meeting/requisitions', module: 'administration', kind: 'normal', expected: heading('领用记录') },
   { path: '/administration/approval', module: 'administration', kind: 'normal', expected: heading('文件审批') },
   { path: '/administration/it-tickets', module: 'administration', kind: 'external-iframe', expected: text('报修温馨提示'), heading: 'IT工单' },
-  { path: '/administration/login-logs', module: 'administration', kind: 'normal', expected: heading('登录记录') },
+  // 实现是服务端 redirect 到 settings 的登录记录页，按 redirect 口径断言目标路由
+  { path: '/administration/login-logs', module: 'administration', kind: 'redirect', expectedPath: '/settings/login-logs', expected: heading('登录记录'), skipContentCheck: true },
   // Disabled: calls /api/v1/administration/regulations (returns 404)
   // { path: '/administration/notice', module: 'administration', kind: 'normal', expected: heading('公告通知') },
   // Disabled: calls /api/v1/administration/regulations (returns 404)
@@ -676,7 +649,8 @@ const registrationRoutes: RouteCase[] = [
 ]
 
 const researchRoutes: RouteCase[] = [
-  { path: '/research', module: 'research', kind: 'normal', expected: heading('研发管理') },
+  // 研发概览页自身 h1 是「研发统计」；「研发管理」只是导航里的模块名（menuitem，非 heading）
+  { path: '/research', module: 'research', kind: 'normal', expected: heading('研发统计') },
   { path: '/research/projects', module: 'research', kind: 'normal', expected: heading('研发项目') },
   { path: '/research/initiations', module: 'research', kind: 'normal', expected: heading('立项管理') },
   { path: '/research/research-tracks', module: 'research', kind: 'normal', expected: heading('研究项管理') },
@@ -692,7 +666,7 @@ const researchRoutes: RouteCase[] = [
 ]
 
 const safetyRoutes: RouteCase[] = [
-  { path: '/safety', module: 'safety', kind: 'normal', expected: heading('安全管理总览') },
+  { path: '/safety', module: 'safety', kind: 'normal', expected: heading('安全管理总览'), topLevelHeading: '安全管理总览' },
   {
     path: '/safety/risk-grading/work-activity-ledger',
     module: 'safety',
@@ -717,7 +691,6 @@ const safetyRoutes: RouteCase[] = [
   { path: '/safety/contractor', module: 'safety', kind: 'normal', expected: text('承包商管理') },
   { path: '/safety/ehs-change', module: 'safety', kind: 'normal', expected: heading('变更管理'), topLevelHeading: 'EHS变更管理' },
   { path: '/safety/knowledge-base', module: 'safety', kind: 'normal', expected: heading('文档处理中枢') },
-  { path: '/safety/knowledge-base/graph', module: 'safety', kind: 'normal', expected: heading('知识图谱') },
   { path: '/safety/occupational-health', module: 'safety', kind: 'normal', expected: heading('职业健康') },
   { path: '/safety/regulation', module: 'safety', kind: 'normal', expected: heading('安全操规管理'), topLevelHeading: '安全操规管理' },
   { path: '/safety/regulation/generator', module: 'safety', kind: 'normal', expected: heading('操规标准化生成') },

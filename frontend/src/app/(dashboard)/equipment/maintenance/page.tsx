@@ -82,7 +82,9 @@ export default async function MaintenancePageWrapper() {
     maintenancePlans = extractArray<MaintenancePlan>(e8)
     maintenancePlanTotal = extractTotal(e8, maintenancePlans.length)
   } catch (error) {
-    console.warn('维护模块数据加载失败，使用空数据:', error)
+    // 不把故障伪装成空数据：交给 equipment/error.tsx 统一降级并提供重试
+    console.error('维护模块数据加载失败:', error)
+    throw error
   }
 
   return (
