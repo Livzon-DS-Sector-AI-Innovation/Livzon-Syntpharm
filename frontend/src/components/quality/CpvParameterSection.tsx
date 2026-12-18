@@ -88,7 +88,7 @@ export function CpvParameterSection({ productId, type, parameters, onChanged }: 
         </div>
       ) : (
         <div className="overflow-x-auto">
-          <table className="min-w-full divide-y divide-gray-200 text-sm">
+          <table className="min-w-full divide-y divide-[var(--border-subtle)] text-sm">
             <thead className="bg-[var(--bg-surface)]">
               <tr>
                 <th className="px-3 py-2 text-left font-medium text-[var(--text-secondary)]">参数名称</th>
@@ -101,7 +101,7 @@ export function CpvParameterSection({ productId, type, parameters, onChanged }: 
                 <th className="px-3 py-2 text-center font-medium text-[var(--text-secondary)]">操作</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-gray-200">
+            <tbody className="divide-y divide-[var(--border-subtle)]">
               {parameters.map((parameter) => (
                 <tr key={parameter.id} className="hover:bg-[var(--bg-hover)]">
                   <td className="px-3 py-2 font-medium text-[var(--text-primary)]">{parameter.name}</td>
@@ -126,14 +126,14 @@ export function CpvParameterSection({ productId, type, parameters, onChanged }: 
                   <td className="px-3 py-2 text-center whitespace-nowrap">
                     <button
                       onClick={() => openEdit(parameter)}
-                      className="text-blue-600 hover:text-blue-800 mr-3"
+                      className="text-[var(--brand-primary)] hover:text-[var(--brand-hover)] mr-3"
                       disabled={busyId === parameter.id}
                     >
                       编辑
                     </button>
                     <button
                       onClick={() => handleDelete(parameter)}
-                      className="text-[var(--red)] hover:text-red-800 disabled:opacity-50"
+                      className="text-[var(--red)] hover:opacity-80 disabled:opacity-50"
                       disabled={busyId === parameter.id}
                     >
                       删除

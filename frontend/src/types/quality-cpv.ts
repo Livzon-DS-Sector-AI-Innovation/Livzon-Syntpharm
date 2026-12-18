@@ -58,20 +58,11 @@ export type CreateCpvProductPayload = Omit<Schemas['CpvProductCreate'], 'status'
   status?: Schemas['CpvProductCreate']['status']
 }
 
-/** CQA 大项映射规则（列表/删除响应的字段；后端未单独导出 schema） */
-export interface CqaGroupRule {
-  id: string
-  product_id: string | null
-  pattern: string
-  group_name: string
-  priority: number
-  sort_order: number
-  is_enabled: boolean
-}
+export type CqaGroupRule = Req<Schemas['CqaGroupRuleResponse']>
 
 export type CqaGroupRulePayload = Omit<Schemas['CqaGroupRuleCreate'], 'product_id'> & { product_id?: string | null }
 
-/** 新建品种时可选的质量检验项目（后端未导出为 OpenAPI schema） */
+/** 新建品种时可选的质量检验项目：后端未导出为 OpenAPI schema，保留手写（PR #293 审计响应已说明豁免，后端补 schema 见 issue #301） */
 export interface QcProductItemOption {
   id: string
   item_name: string

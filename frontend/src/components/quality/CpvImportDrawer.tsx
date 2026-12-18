@@ -131,7 +131,7 @@ export function CpvImportDrawer({ isOpen, onClose, productId, productName, dataT
               </div>
               <div className="flex justify-between">
                 <span className="text-[var(--text-secondary)]">数据类型</span>
-                <span className={`px-2 py-0.5 text-xs rounded-full font-semibold ${dataType === "CPP" ? "bg-blue-100 text-blue-800" : "bg-[var(--ok-50)] text-green-800"}`}>{dataType}</span>
+                <span className={`px-2 py-0.5 text-xs rounded-full font-semibold ${dataType === "CPP" ? "bg-[var(--sem-info-bg)] text-[var(--sem-info)]" : "bg-[var(--ok-50)] text-[var(--ok-600)]"}`}>{dataType}</span>
               </div>
             </div>
 
@@ -140,14 +140,14 @@ export function CpvImportDrawer({ isOpen, onClose, productId, productName, dataT
               <label className="block text-sm font-medium text-[var(--text-secondary)] mb-2">导入模式</label>
               <div className="space-y-2">
                 {(Object.keys(modeLabels) as Array<keyof typeof modeLabels>).map((mode) => (
-                  <label key={mode} className={`flex items-start gap-3 p-3 rounded-lg border cursor-pointer transition-colors ${importMode === mode ? "border-blue-500 bg-blue-50" : "border-[var(--border-default)] hover:border-[var(--border-default)]"}`}>
+                  <label key={mode} className={`flex items-start gap-3 p-3 rounded-lg border cursor-pointer transition-colors ${importMode === mode ? "border-[var(--brand-primary)] bg-[var(--brand-tint)]" : "border-[var(--border-default)] hover:border-[var(--border-default)]"}`}>
                     <input
                       type="radio"
                       name="importMode"
                       value={mode}
                       checked={importMode === mode}
                       onChange={() => { setImportMode(mode); setPreview(null) }}
-                      className="mt-0.5 accent-blue-600"
+                      className="mt-0.5 accent-[var(--brand-primary)]"
                     />
                     <div>
                       <div className="text-sm font-medium text-[var(--text-primary)]">{modeLabels[mode].label}</div>
@@ -161,7 +161,7 @@ export function CpvImportDrawer({ isOpen, onClose, productId, productName, dataT
             {/* File Selector */}
             <div>
               <label className="block text-sm font-medium text-[var(--text-secondary)] mb-2">选择文件</label>
-              <div className="border-2 border-dashed border-[var(--border-default)] rounded-lg p-6 text-center hover:border-blue-400 transition-colors">
+              <div className="border-2 border-dashed border-[var(--border-default)] rounded-lg p-6 text-center hover:border-[var(--brand-primary)] transition-colors">
                 <input
                   ref={fileInputRef}
                   type="file"
@@ -184,7 +184,7 @@ export function CpvImportDrawer({ isOpen, onClose, productId, productName, dataT
 
             {/* Success Message */}
             {successMsg && (
-              <div className="bg-green-50 border border-green-200 text-[var(--ok-600)] text-sm rounded-lg p-3">
+              <div className="bg-[var(--ok-50)] border border-[var(--sem-success-bd)] text-[var(--ok-600)] text-sm rounded-lg p-3">
                 {successMsg}
               </div>
             )}
@@ -335,7 +335,7 @@ export function CpvImportDrawer({ isOpen, onClose, productId, productName, dataT
                         type="checkbox"
                         checked={skipErrors}
                         onChange={(e) => setSkipErrors(e.target.checked)}
-                        className="accent-red-600"
+                        className="accent-[var(--red)]"
                       />
                       跳过错误行，仅导入可用的 {preview.valid_rows} 行
                     </label>
