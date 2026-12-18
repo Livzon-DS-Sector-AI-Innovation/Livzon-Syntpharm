@@ -90,11 +90,9 @@ export function CppProcessClient({
         const raw = cell?.value
         const value = raw === null || raw === undefined || raw === '' ? null : Number(raw)
         const numeric = value !== null && Number.isFinite(value) ? value : null
-        let judge = '正常'
-        if (numeric !== null && active.upper_limit !== null && numeric > active.upper_limit) judge = '超控制限'
-        else if (numeric !== null && active.lower_limit !== null && numeric < active.lower_limit) judge = '超控制限'
-        else if (numeric !== null && active.control_upper !== null && numeric > active.control_upper) judge = '超内控'
-        else if (numeric !== null && active.control_lower !== null && numeric < active.control_lower) judge = '超内控'
+        // 判级口径统一由后端给出（超控制限 / 超内控 / 正常），前端不再自算一套
+        const judgeRaw = cell?.judge
+        const judge = typeof judgeRaw === 'string' && judgeRaw ? judgeRaw : '正常'
         return { batchNo: batch.batch_no, value: numeric, judge }
       })
       .filter((point) => point.value !== null)
@@ -304,7 +302,7 @@ export function CppProcessClient({
           <button
             type="button"
             onClick={() => setApplied(filters)}
-            className="h-8 cursor-pointer rounded-lg px-3.5 text-[12px] font-bold !text-white shadow-[0_4px_14px_rgba(79,70,201,0.24)]"
+            className="h-8 cursor-pointer rounded-lg px-3.5 text-[12px] font-bold !text-white shadow-[var(--shadow-hover)]"
             style={{ background: 'linear-gradient(135deg,var(--brand-hover),var(--brand-primary))', color: 'var(--brand-on-primary)' }}
           >
             确认筛选
@@ -659,7 +657,7 @@ function TrendSvg({ points, parameter }: { points: TrendPoint[]; parameter?: Cpv
 
       {hovered && (
         <div
-          className="pointer-events-none absolute z-10 -translate-x-1/2 -translate-y-full rounded-lg bg-[var(--text-primary)] px-2 py-1 text-[10.5px] leading-[1.5] text-white shadow-[0_8px_20px_rgba(23,26,40,0.3)]"
+          className="pointer-events-none absolute z-10 -translate-x-1/2 -translate-y-full rounded-lg bg-[var(--text-primary)] px-2 py-1 text-[10.5px] leading-[1.5] text-white shadow-[var(--shadow-float)]"
           style={{
             left: `${(x(hover as number) / CW) * 100}%`,
             top: `${(y(hovered.value as number) / CH) * 100}%`,

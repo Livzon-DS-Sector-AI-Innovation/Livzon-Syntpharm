@@ -388,7 +388,7 @@ export function CpvCqaAnalysisClient({
                   onClick={() => switchChipGroup(key)}
                   className={`h-[26px] cursor-pointer rounded-[7px] px-3 text-[12px] font-bold transition-all disabled:cursor-not-allowed disabled:opacity-40 ${
                     chipGroup === key
-                      ? 'bg-white text-[var(--brand-primary)] shadow-[0_1px_2px_rgba(31,41,55,0.08)]'
+                      ? 'bg-white text-[var(--brand-primary)] shadow-[var(--shadow-panel)]'
                       : 'text-[var(--text-tertiary)] hover:text-[var(--brand-primary)]'
                   }`}
                 >
@@ -469,7 +469,7 @@ export function CpvCqaAnalysisClient({
           <button
             type="button"
             onClick={confirmFilters}
-            className="h-[32px] flex-none cursor-pointer rounded-[10px] px-3.5 text-[12px] font-bold !text-white shadow-[0_4px_14px_rgba(79,70,201,0.24)]"
+            className="h-[32px] flex-none cursor-pointer rounded-[10px] px-3.5 text-[12px] font-bold !text-white shadow-[var(--shadow-hover)]"
             style={{ background: 'linear-gradient(135deg,var(--brand-hover),var(--brand-primary))', color: 'var(--brand-on-primary)' }}
           >
             确认筛选

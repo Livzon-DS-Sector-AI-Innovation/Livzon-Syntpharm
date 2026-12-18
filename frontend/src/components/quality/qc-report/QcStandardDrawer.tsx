@@ -28,7 +28,7 @@ type Layer = 'legal' | 'internal' | 'sigma'
 const LAYERS: { key: Layer; label: string; dot: string; field: keyof QcItem }[] = [
   { key: 'legal', label: '法定标准', dot: 'var(--red)', field: 'legal_text' },
   { key: 'internal', label: '内控标准', dot: 'var(--warn-600)', field: 'internal_text' },
-  { key: 'sigma', label: '3σ 趋势限', dot: '#C9A227', field: 'sigma_text' },
+  { key: 'sigma', label: '3σ 趋势限', dot: 'var(--warn-600)', field: 'sigma_text' },
 ]
 
 /** 数值区间统一成「下限 ~ 上限」，比较符后补空格；文字保持原样。 */

@@ -28,7 +28,7 @@ export function CpvProductListClient({ initialProducts }: CpvProductListClientPr
 
   return (
     <>
-      <section className="rounded-[14px] border border-[var(--border-default)] bg-white shadow-[0_1px_2px_rgba(31,41,55,0.05),0_4px_14px_rgba(31,41,55,0.04)]">
+      <section className="rounded-[14px] border border-[var(--border-default)] bg-white shadow-[var(--shadow-hover)]">
         <header className="flex flex-wrap items-center justify-between gap-3 border-b border-[var(--border-default)] px-[20px] py-[18px]">
           <div>
             <h2 className="flex items-center gap-2.5 text-[17px] font-extrabold tracking-tight text-[var(--text-primary)]">
@@ -43,7 +43,7 @@ export function CpvProductListClient({ initialProducts }: CpvProductListClientPr
             <button
               type="button"
               onClick={() => setDrawerOpen(true)}
-              className="h-[34px] cursor-pointer rounded-[9px] px-3.5 text-[13px] font-semibold text-white shadow-[0_4px_14px_rgba(79,70,201,0.28)] transition hover:-translate-y-px"
+              className="h-[34px] cursor-pointer rounded-[9px] px-3.5 text-[13px] font-semibold text-white shadow-[var(--shadow-hover)] transition hover:-translate-y-px"
               style={{ background: 'linear-gradient(135deg,var(--brand-hover),var(--brand-primary))' }}
             >
               ＋ 新建品种
@@ -70,7 +70,7 @@ export function CpvProductListClient({ initialProducts }: CpvProductListClientPr
                   if (event.key === 'Enter') openProduct(product.id)
                 }}
                 style={{ animationDelay: `${index * 50}ms` }}
-                className="cpv-rise group relative flex cursor-pointer flex-wrap items-center gap-[18px] overflow-hidden rounded-[14px] border border-[var(--border-default)] bg-white px-[18px] py-[14px] transition hover:-translate-y-0.5 hover:border-[var(--brand-border-tint)] hover:shadow-[0_2px_4px_rgba(31,41,55,0.05),0_12px_28px_rgba(31,41,55,0.08)]"
+                className="cpv-rise group relative flex cursor-pointer flex-wrap items-center gap-[18px] overflow-hidden rounded-[14px] border border-[var(--border-default)] bg-white px-[18px] py-[14px] transition hover:-translate-y-0.5 hover:border-[var(--brand-border-tint)] hover:shadow-[var(--shadow-hover)]"
               >
                 <span
                   className="flex h-[42px] w-[42px] flex-none items-center justify-center rounded-[11px] text-[13px] font-extrabold text-white"

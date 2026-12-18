@@ -110,7 +110,7 @@ export function ImportProgressModal({
         role="dialog"
         aria-live="polite"
         aria-label={succeeded ? '导入完成' : failed ? '导入失败' : '正在导入'}
-        className="relative w-full max-w-[420px] rounded-xl bg-white px-5 py-5 shadow-[0_16px_40px_rgba(26,26,26,0.18)]"
+        className="relative w-full max-w-[420px] rounded-xl bg-white px-5 py-5 shadow-[var(--shadow-float)]"
       >
         {!failed && (
           <div className="mb-4">

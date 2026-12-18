@@ -78,7 +78,7 @@ export function QcBatchEntryModal({ open, productId, standardId, onClose, onCrea
     <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
       <button type="button" aria-label="关闭" onClick={close} className="absolute inset-0 bg-[#1a1a1a]/25" />
 
-      <section className="relative w-full max-w-[560px] overflow-hidden rounded-2xl bg-white shadow-[0_28px_70px_rgba(23,26,40,0.28)]">
+      <section className="relative w-full max-w-[560px] overflow-hidden rounded-2xl bg-white shadow-[var(--shadow-float)]">
         <header className="flex items-start justify-between border-b border-[var(--border-default)] bg-[linear-gradient(135deg,var(--brand-tint-hover),var(--brand-tint))] px-5 py-4">
           <div>
             <h3 className="flex items-center gap-2.5 text-[16px] font-extrabold tracking-[-0.01em] text-[var(--text-primary)]">

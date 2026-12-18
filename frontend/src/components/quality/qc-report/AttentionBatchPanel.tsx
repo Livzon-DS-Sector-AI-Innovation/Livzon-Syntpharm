@@ -61,7 +61,7 @@ export function AttentionBatchPanel({ batches }: Props) {
                   </span>
                   <svg
                     viewBox="0 0 16 16"
-                    className="h-3 w-3 shrink-0 text-[#C4C9D4] transition-all duration-150 group-hover:translate-x-1 group-hover:text-[var(--brand)]"
+                    className="h-3 w-3 shrink-0 text-[var(--text-disabled)] transition-all duration-150 group-hover:translate-x-1 group-hover:text-[var(--brand)]"
                     fill="none"
                     stroke="currentColor"
                     strokeWidth="1.8"

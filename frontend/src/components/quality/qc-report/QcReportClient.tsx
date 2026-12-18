@@ -43,29 +43,29 @@ const KPI_DEFS: KpiDef[] = [
 
 const TONE_STYLE: Record<KpiDef['tone'], { background: string; color: string; bar: string }> = {
   total: {
-    background: 'linear-gradient(135deg,#EFEDFD,#E4E1FB)',
+    background: 'linear-gradient(135deg,var(--brand-tint),var(--brand-tint-hover))',
     color: 'var(--brand-primary)',
-    bar: 'linear-gradient(90deg,var(--brand-primary),#7C72F0)',
+    bar: 'linear-gradient(90deg,var(--brand-primary),var(--brand-hover))',
   },
   green: {
-    background: 'linear-gradient(135deg,#E9F7EF,#DCF1E5)',
+    background: 'linear-gradient(135deg,var(--sem-success-bg),var(--ok-50))',
     color: 'var(--ok-600)',
-    bar: 'linear-gradient(90deg,var(--ok-600),#4CB783)',
+    bar: 'linear-gradient(90deg,var(--ok-600),var(--ok-600))',
   },
   yellow: {
-    background: 'linear-gradient(135deg,#FBF6DE,#F7EEC9)',
-    color: '#9A7B0A',
-    bar: 'linear-gradient(90deg,#C9A227,#E0BC42)',
+    background: 'linear-gradient(135deg,var(--sem-warning-bg),var(--sem-warning-bd))',
+    color: 'var(--warn-600)',
+    bar: 'linear-gradient(90deg,var(--warn-600),var(--warn-600))',
   },
   orange: {
-    background: 'linear-gradient(135deg,#FDF3E7,#FBE9D3)',
+    background: 'linear-gradient(135deg,var(--sem-warning-bg),var(--sem-warning-bd))',
     color: 'var(--warn-600)',
-    bar: 'linear-gradient(90deg,var(--warn-600),#F09A3E)',
+    bar: 'linear-gradient(90deg,var(--warn-600),var(--warn-600))',
   },
   red: {
-    background: 'linear-gradient(135deg,var(--red-bg),#FBDDD9)',
+    background: 'linear-gradient(135deg,var(--red-bg),var(--red-border))',
     color: 'var(--red)',
-    bar: 'linear-gradient(90deg,var(--red),#F06A5E)',
+    bar: 'linear-gradient(90deg,var(--red),var(--red))',
   },
 }
 

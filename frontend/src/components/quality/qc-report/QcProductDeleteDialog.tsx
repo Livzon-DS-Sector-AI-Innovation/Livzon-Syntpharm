@@ -64,7 +64,7 @@ export function QcProductDeleteDialog({ productId, name, onClose, onConfirm }: P
       <section
         role="dialog"
         aria-modal="true"
-        className="relative w-full max-w-[460px] rounded-xl bg-white px-5 py-5 shadow-[0_16px_40px_rgba(26,26,26,0.18)]"
+        className="relative w-full max-w-[460px] rounded-xl bg-white px-5 py-5 shadow-[var(--shadow-float)]"
       >
         <div className="flex items-start justify-between">
           <div>

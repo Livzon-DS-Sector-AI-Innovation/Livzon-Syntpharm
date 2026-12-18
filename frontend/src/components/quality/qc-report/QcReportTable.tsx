@@ -76,7 +76,7 @@ function columnWidth(item: QcItem): number {
 
 // 表头冻结：纵向滚动时首行贴住容器顶部（首列另有 sticky left，左上角格子 zIndex 更高）
 const STICKY_HEAD = {
-  background: 'linear-gradient(180deg,#F6F5FE,#F1EFFD)',
+  background: 'linear-gradient(180deg,var(--brand-tint-hover),var(--brand-tint))',
   position: 'sticky' as const,
   top: 0,
   zIndex: 5,
@@ -190,7 +190,7 @@ export function QcReportTable({ items, batches }: Props) {
         <div
           ref={topBarRef}
           onScroll={handleTopScroll}
-          className="h-3 overflow-x-auto [&::-webkit-scrollbar]:h-2.5 [&::-webkit-scrollbar-thumb]:rounded-full [&::-webkit-scrollbar-thumb]:bg-[#DCDAF1] [&::-webkit-scrollbar-track]:bg-transparent"
+          className="h-3 overflow-x-auto [&::-webkit-scrollbar]:h-2.5 [&::-webkit-scrollbar-thumb]:rounded-full [&::-webkit-scrollbar-thumb]:bg-[var(--brand-border-tint)] [&::-webkit-scrollbar-track]:bg-transparent"
           aria-hidden
         >
           <div style={{ width: tableWidth || undefined, height: 1 }} />
@@ -223,7 +223,7 @@ export function QcReportTable({ items, batches }: Props) {
                   left: 0,
                   top: 0,
                   zIndex: 7,
-                  background: '#F3F1FD',
+                  background: 'var(--brand-tint)',
                   boxShadow: '2px 0 6px -2px rgba(31,41,55,.08)',
                 }}
               >
@@ -244,7 +244,7 @@ export function QcReportTable({ items, batches }: Props) {
                   `内控：${head.internal_text ?? QC_EMPTY}`,
                   `3σ：${head.sigma_text ?? QC_EMPTY}`,
                 ].join('\n')
-                const baseClass = 'text-center border-b border-l border-[#E4E1F5] px-2'
+                const baseClass = 'text-center border-b border-l border-[var(--brand-border-tint)] px-2'
 
                 if (group.span > 1) {
                   return (
@@ -276,8 +276,8 @@ export function QcReportTable({ items, batches }: Props) {
                       <th
                         key={`s-${member.id}`}
                         title={`${member.item_name} ${colLetter(member.sort_order)}\n法定：${member.legal_text ?? QC_EMPTY}`}
-                        className="border-b border-l border-[#E4E1F5] px-1 text-center text-[11px] font-medium"
-                        style={{ ...STICKY_HEAD, color: '#8B87B0', height: 28 }}
+                        className="border-b border-l border-[var(--brand-border-tint)] px-1 text-center text-[11px] font-medium"
+                        style={{ ...STICKY_HEAD, color: 'var(--text-secondary)', height: 28 }}
                       >
                         <span className="block truncate leading-tight">
                           {member.sub_label || member.item_name}
@@ -364,7 +364,7 @@ export function QcReportTable({ items, batches }: Props) {
         createPortal(
         <div
           ref={tipRef}
-          className="pointer-events-none fixed z-[80] w-[320px] rounded-xl border border-[var(--hairline)] bg-white px-3 py-2.5 shadow-[0_12px_32px_rgba(31,41,55,0.14)]"
+          className="pointer-events-none fixed z-[80] w-[320px] rounded-xl border border-[var(--hairline)] bg-white px-3 py-2.5 shadow-[var(--shadow-float)]"
           style={{
             left: tip.anchorRect.left,
             top: tip.anchorRect.bottom + 8,

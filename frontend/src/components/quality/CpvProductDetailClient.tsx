@@ -45,7 +45,7 @@ export function CpvProductDetailClient({
         <b className="text-[var(--text-secondary)]">{product.name}</b>
       </nav>
 
-      <section className="cpv-rise flex flex-wrap items-center gap-4 rounded-[14px] border border-[var(--border-default)] bg-white px-5 py-3.5 shadow-[0_1px_2px_rgba(31,41,55,0.05),0_4px_14px_rgba(31,41,55,0.04)]">
+      <section className="cpv-rise flex flex-wrap items-center gap-4 rounded-[14px] border border-[var(--border-default)] bg-white px-5 py-3.5 shadow-[var(--shadow-hover)]">
         <span
           className="flex h-[46px] w-[46px] items-center justify-center rounded-xl text-[15px] font-extrabold text-white"
           style={{ background: 'linear-gradient(135deg,var(--brand-primary),var(--brand-hover))' }}
@@ -191,7 +191,7 @@ function GateCard({
   children?: React.ReactNode
 }) {
   return (
-    <section className="cpv-rise group relative flex h-full flex-col overflow-hidden rounded-[14px] border border-[var(--border-default)] bg-white px-5 pb-3.5 pt-4 shadow-[0_1px_2px_rgba(31,41,55,0.05),0_4px_14px_rgba(31,41,55,0.04)] transition hover:-translate-y-0.5 hover:border-[var(--brand-border-tint)] hover:shadow-[0_2px_4px_rgba(31,41,55,0.05),0_12px_28px_rgba(31,41,55,0.08)]">
+    <section className="cpv-rise group relative flex h-full flex-col overflow-hidden rounded-[14px] border border-[var(--border-default)] bg-white px-5 pb-3.5 pt-4 shadow-[var(--shadow-hover)] transition hover:-translate-y-0.5 hover:border-[var(--brand-border-tint)] hover:shadow-[var(--shadow-hover)]">
       {/* 设计稿：hover 时左侧渐变竖条显现 */}
       <span className="absolute inset-y-0 left-0 w-[3.5px] bg-gradient-to-b from-[var(--brand-primary)] to-[var(--brand-hover)] opacity-0 transition-opacity duration-150 group-hover:opacity-100" />
       <div className="flex items-center gap-3">
@@ -232,7 +232,7 @@ function GateCard({
       <div className="mt-auto flex items-center gap-2.5">
         <Link
           href={href}
-          className="inline-flex h-9 items-center rounded-[10px] bg-[var(--brand-primary)] px-4 text-[13px] font-semibold !text-white shadow-[0_5px_15px_rgba(79,70,201,0.28)] transition-all hover:-translate-y-[1.5px] hover:shadow-[0_9px_20px_rgba(79,70,201,0.34)]"
+          className="inline-flex h-9 items-center rounded-[10px] bg-[var(--brand-primary)] px-4 text-[13px] font-semibold !text-white shadow-[var(--shadow-hover)] transition-all hover:-translate-y-[1.5px] hover:shadow-[var(--shadow-hover)]"
           style={{ background: 'linear-gradient(135deg,var(--brand-hover),var(--brand-primary))', color: 'var(--brand-on-primary)' }}
         >
           {actionLabel}

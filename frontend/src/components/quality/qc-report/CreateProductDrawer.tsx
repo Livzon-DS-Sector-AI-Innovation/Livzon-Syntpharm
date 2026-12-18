@@ -395,7 +395,7 @@ export function CreateProductDrawer({ open, onClose, onCreated }: Props) {
         onClick={handleClose}
         className="absolute inset-0 bg-[var(--text-primary)]/25"
       />
-      <section className="relative flex h-full w-full max-w-[900px] flex-col bg-white shadow-[-8px_0_24px_rgba(26,26,26,0.08)]">
+      <section className="relative flex h-full w-full max-w-[900px] flex-col bg-white shadow-[var(--shadow-float)]">
         <header className="flex items-start justify-between border-b border-[var(--border-default)] bg-[linear-gradient(135deg,var(--brand-tint-hover),var(--brand-tint))] px-6 py-5">
           <div>
             <h2 className="flex items-center gap-2.5 text-[17px] font-extrabold tracking-[-0.01em] text-[var(--text-primary)]">

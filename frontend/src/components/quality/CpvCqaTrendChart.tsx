@@ -325,7 +325,7 @@ export function CpvCqaTrendChart({ item, series, stats }: CpvCqaTrendChartProps)
 
       {hovered && (
         <div
-          className="pointer-events-none absolute z-10 -translate-x-1/2 -translate-y-full rounded-lg bg-[var(--text-primary)] px-2 py-1 text-[10.5px] leading-[1.5] text-white shadow-[0_8px_20px_rgba(23,26,40,0.3)]"
+          className="pointer-events-none absolute z-10 -translate-x-1/2 -translate-y-full rounded-lg bg-[var(--text-primary)] px-2 py-1 text-[10.5px] leading-[1.5] text-white shadow-[var(--shadow-float)]"
           style={{
             left: `${(x(hover as number) / CW) * 100}%`,
             top: `${(y(hovered.value as number) / CH) * 100}%`,

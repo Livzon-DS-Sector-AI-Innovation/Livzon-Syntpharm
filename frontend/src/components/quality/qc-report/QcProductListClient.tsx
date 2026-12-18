@@ -389,7 +389,7 @@ export function QcProductListClient({ initialProducts, initialAttention, loadFai
           <section
             role="status"
             aria-live="polite"
-            className="relative w-full max-w-[420px] rounded-xl bg-white px-5 py-5 shadow-[0_16px_40px_rgba(26,26,26,0.18)]"
+            className="relative w-full max-w-[420px] rounded-xl bg-white px-5 py-5 shadow-[var(--shadow-float)]"
           >
             <div className="flex items-center gap-3">
               <span className="qc-spinner" aria-hidden />
