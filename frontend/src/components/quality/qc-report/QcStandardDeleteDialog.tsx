@@ -1,5 +1,6 @@
 'use client'
 
+import { queryKeys } from '@/lib/query/keys'
 import { ErrorAlert } from '@/components/common/ErrorAlert'
 import { useEffect, useState } from 'react'
 import { useQuery } from '@tanstack/react-query'
@@ -25,7 +26,7 @@ export function QcStandardDeleteDialog({ standardId, code, onClose, onDeleted }:
   const [error, setError] = useState<unknown>(null)
 
   const impactQuery = useQuery({
-    queryKey: ['qc-standard-delete-impact', standardId],
+    queryKey: queryKeys.qcStandardDeleteImpact(standardId),
     queryFn: () => fetchStandardDeleteImpact(standardId),
     staleTime: 0,
     retry: false,

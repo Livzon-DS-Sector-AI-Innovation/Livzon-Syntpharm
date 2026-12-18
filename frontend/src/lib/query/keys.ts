@@ -140,4 +140,19 @@ export const queryKeys = {
   safetyScheduledTaskFeishuChats: ['safety-scheduled-task-feishu-chats'] as QueryKey,
   safetyPptGenerationJob: (jobId: string | null): QueryKey => ['safety-ppt-generation-job', jobId],
   knowledgeArticle: ['knowledge-article'] as QueryKey,
+  // 质量管理 · 持续工艺验证（CPV）与质量检验台账（QC）
+  cppBatches: (productId: string, batchNo: string, startDate: string, endDate: string, page: number): QueryKey =>
+    ['cpp-batches', productId, batchNo, startDate, endDate, page],
+  cqaBatches: (productId: string, batchNo: string, startDate: string, endDate: string, page: number): QueryKey =>
+    ['cqa-batches', productId, batchNo, startDate, endDate, page],
+  cpvAttachProductOptions: ['cpv-attach-product-options'] as QueryKey,
+  cpvQcProductSearch: (keyword: string): QueryKey => ['cpv-qc-product-search', keyword],
+  cqaGroupRules: ['cqa-group-rules'] as QueryKey,
+  qcHome: ['qc-home'] as QueryKey,
+  qcItems: (productId: string, standardId: string | null): QueryKey => ['qc-items', productId, standardId],
+  qcStandards: (productId: string): QueryKey => ['qc-standards', productId],
+  qcStandardDeleteImpact: (standardId: string): QueryKey => ['qc-standard-delete-impact', standardId],
+  qcProductDeleteImpact: (productId: string): QueryKey => ['qc-product-delete-impact', productId],
+  qcItemAliases: (productId: string): QueryKey => ['qc-item-aliases', productId],
+
 } as const

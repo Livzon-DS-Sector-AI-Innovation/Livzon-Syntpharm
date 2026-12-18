@@ -1,5 +1,6 @@
 'use client'
 
+import { queryKeys } from '@/lib/query/keys'
 import { ErrorAlert } from '@/components/common/ErrorAlert'
 import { useAppError } from '@/components/common/AppErrorProvider'
 import { useEffect, useMemo, useState } from 'react'
@@ -96,7 +97,7 @@ export function QcStandardDrawer({
   }, [importTip])
 
   const standardsQuery = useQuery({
-    queryKey: ['qc-standards', productId],
+    queryKey: queryKeys.qcStandards(productId),
     queryFn: () => fetchQcStandards(productId),
     enabled: open,
     staleTime: 10_000,
@@ -107,7 +108,7 @@ export function QcStandardDrawer({
 
   // 标准列表取数交给 React Query（打开抽屉才请求），不再用 effect + setState
   const itemsQuery = useQuery({
-    queryKey: ['qc-items', productId, activeStandardId],
+    queryKey: queryKeys.qcItems(productId, activeStandardId),
     queryFn: () => fetchQcItems(productId, activeStandardId || undefined),
     enabled: open && Boolean(activeStandardId),
     staleTime: 10_000,

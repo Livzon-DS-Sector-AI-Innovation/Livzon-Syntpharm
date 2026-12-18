@@ -1,5 +1,6 @@
 'use client'
 
+import { queryKeys } from '@/lib/query/keys'
 import { ErrorAlert } from '@/components/common/ErrorAlert'
 import { useState } from 'react'
 import { useQuery } from '@tanstack/react-query'
@@ -51,7 +52,7 @@ export function CpvAttachStandardDialog({
   const [activeQcProductId, setActiveQcProductId] = useState(qcProductId ?? '')
   // 可选质量检验品种交给 React Query：打开弹窗且原指针为空时自动拉取，不再用 effect + setState
   const qcOptionsQuery = useQuery({
-    queryKey: ['cpv-attach-product-options'],
+    queryKey: queryKeys.cpvAttachProductOptions,
     queryFn: async () => {
       const rows = await searchQcProductsServer()
       return rows.map((row) => ({ id: row.id, name: row.name }))

@@ -1,5 +1,6 @@
 'use client'
 
+import { queryKeys } from '@/lib/query/keys'
 import { ErrorAlert } from '@/components/common/ErrorAlert'
 import { useState } from 'react'
 import { useAppError } from '@/components/common/AppErrorProvider'
@@ -32,7 +33,7 @@ export function QcItemAliasDialog({ productId, ledgerItems, onClose }: QcItemAli
   const [error, setError] = useState<unknown>(null)
 
   const aliasesQuery = useQuery({
-    queryKey: ['qc-item-aliases', productId],
+    queryKey: queryKeys.qcItemAliases(productId),
     queryFn: () => listQcItemAliasesAction(productId),
     staleTime: 5_000,
   })

@@ -1,5 +1,6 @@
 'use client'
 
+import { queryKeys } from '@/lib/query/keys'
 import { formatError } from '@/lib/errors'
 import { useAppError } from '@/components/common/AppErrorProvider'
 import { useEffect, useMemo, useState } from 'react'
@@ -56,7 +57,7 @@ export function QcProductListClient({ initialProducts, initialAttention, loadFai
   // 首页两栏数据交给 React Query：SSR 数据作为 initialData，
   // 挂载后自动在后台对齐一次，不再用 useEffect 取数 + setState。
   const homeQuery = useQuery({
-    queryKey: ['qc-home'],
+    queryKey: queryKeys.qcHome,
     queryFn: pullHomeData,
     initialData: { products: initialProducts, attention: initialAttention },
     staleTime: 0,

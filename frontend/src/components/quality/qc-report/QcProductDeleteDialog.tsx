@@ -1,5 +1,6 @@
 'use client'
 
+import { queryKeys } from '@/lib/query/keys'
 import { ErrorAlert } from '@/components/common/ErrorAlert'
 import { useEffect, useState } from 'react'
 import { useQuery } from '@tanstack/react-query'
@@ -22,7 +23,7 @@ export function QcProductDeleteDialog({ productId, name, onClose, onConfirm }: P
 
   // 影响面取数交给 React Query：不再用 effect + setState，失败也由同一套错误态承接
   const impactQuery = useQuery({
-    queryKey: ['qc-product-delete-impact', productId],
+    queryKey: queryKeys.qcProductDeleteImpact(productId),
     queryFn: () => fetchProductDeleteImpact(productId),
     staleTime: 0,
   })

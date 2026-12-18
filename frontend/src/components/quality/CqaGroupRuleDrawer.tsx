@@ -1,5 +1,6 @@
 'use client'
 
+import { queryKeys } from '@/lib/query/keys'
 import { ErrorAlert } from '@/components/common/ErrorAlert'
 import { useMemo, useState } from 'react'
 import { useQuery } from '@tanstack/react-query'
@@ -27,7 +28,7 @@ export function CqaGroupRuleDrawer({ isOpen, onClose }: CqaGroupRuleDrawerProps)
 
   // 规则列表交给 React Query：打开抽屉才请求，不再用 effect 取数 + setState
   const rulesQuery = useQuery({
-    queryKey: ['cqa-group-rules'],
+    queryKey: queryKeys.cqaGroupRules,
     queryFn: fetchCqaGroupRulesServer,
     enabled: isOpen,
     staleTime: 0,

@@ -25,7 +25,6 @@ export default async function CppBatchesPage({ params }: { params: Promise<{ pro
 
   return (
     <>
-      <h1 className="sr-only">CPP 批次数据</h1>
       <CppBatchDataClient productId={productId} initialProduct={product!} initialParameters={parameters!} />
     </>
   )

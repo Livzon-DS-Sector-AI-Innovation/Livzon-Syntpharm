@@ -1,5 +1,6 @@
 'use client'
 
+import { queryKeys } from '@/lib/query/keys'
 import { ErrorAlert } from '@/components/common/ErrorAlert'
 import { useEffect, useMemo, useState } from 'react'
 import { useQuery } from '@tanstack/react-query'
@@ -124,7 +125,7 @@ export function CpvProductCreateDrawer({ isOpen, onClose, onSuccess }: CpvProduc
   }, [keyword])
 
   const candidatesQuery = useQuery({
-    queryKey: ['cpv-qc-product-search', debouncedKeyword],
+    queryKey: queryKeys.cpvQcProductSearch(debouncedKeyword),
     queryFn: () => searchQcProductsServer(debouncedKeyword || undefined),
     enabled: isOpen,
     staleTime: 0,
