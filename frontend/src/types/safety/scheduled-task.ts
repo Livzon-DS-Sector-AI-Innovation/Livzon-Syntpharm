@@ -1,59 +1,23 @@
-export interface ScheduledTask {
-  id: string
-  name: string
-  description?: string | null
-  cron_expression: string
-  cron_desc?: string | null
-  feishu_chat_id: string
-  feishu_chat_name?: string | null
-  header_color: string
-  is_enabled: boolean
-  data_sources: DataSourceItem[]
-  card_template: string
-  last_run_at?: string | null
-  last_run_status?: string | null
-  next_run_at?: string | null
-  created_at: string
-  updated_at: string
-}
+/**
+ * 定时任务：响应/请求契约全部来自 @/types/generated/schema。
+ */
 
-export interface ScheduledTaskFormData {
-  name: string
-  description?: string
-  cron_expression: string
-  cron_desc?: string
-  feishu_chat_id: string
-  feishu_chat_name?: string
-  header_color?: HeaderColor
-  is_enabled?: boolean
-  data_sources?: DataSourceItem[]
-  card_template?: string
-}
+export type HeaderColor = 'blue' | 'green' | 'red' | 'orange' | 'purple' | 'cyan' | 'yellow' | 'turquoise' | 'carmine' | 'indigo' | 'grey'
 
-export interface DataSourceItem {
+export type DataSourceItem = {
   key: string
   label: string
   enabled: boolean
 }
 
-export interface DataSourceOption {
-  key: string
-  label: string
-  default_enabled: boolean
-}
-
-export interface FeishuChat {
-  chat_id: string
-  name: string
-}
-
-export type HeaderColor = 'blue' | 'green' | 'red' | 'orange' | 'purple' | 'cyan' | 'yellow' | 'turquoise' | 'carmine' | 'indigo' | 'grey'
-
-export interface CardPreviewRequest {
-  data_sources: DataSourceItem[]
-  card_template: string
-  header_color: HeaderColor
-}
+export type {
+  ScheduledTask,
+  ScheduledTaskFormData,
+  ScheduledTaskLog,
+  CardPreviewRequest,
+  DataSourceOption,
+  FeishuChat,
+} from './contracts'
 
 export const HEADER_COLOR_OPTIONS = [
   { value: 'blue', label: '蓝色', color: '#3370ff' },
@@ -77,15 +41,3 @@ export const CRON_PRESETS = [
   { value: '0 14 * * *', label: '每天下午2点', desc: '每天下午2点执行' },
   { value: '0 */6 * * *', label: '每6小时', desc: '每6小时执行一次' },
 ]
-
-export interface ScheduledTaskLog {
-  id: string
-  task_id: string
-  started_at: string
-  completed_at?: string | null
-  status: string
-  duration_ms?: number | null
-  error_message?: string | null
-  feishu_msg_id?: string | null
-  data_snapshot?: Record<string, unknown> | null
-}

@@ -7,7 +7,7 @@ import { useAppError } from '@/components/common/AppErrorProvider'
 import { formatError } from '@/lib/errors'
 import { fetchPreviewPush, fetchPreviewPull, fetchUndoLastSync } from '@/actions/product-sync'
 import { pushToFeishu, pullFromFeishu } from '@/actions/product-output'
-import ProductSyncConfig from '@/components/production/product/ProductSyncConfig'
+import { ProductSyncConfig } from '@/components/production/product'
 
 interface Props {
   productId: string
@@ -60,11 +60,7 @@ export function ProductOutputSyncMenu({ productId, onSynced }: Props) {
 
   const handlePreviewPush = async () => {
     try {
-      const data = await fetchPreviewPush(productId) as {
-        code: number
-        message: string
-        data: { to_create: number; to_update: number; to_skip: number }
-      }
+      const data = await fetchPreviewPush(productId)
       if (data.code === 200) {
         Modal.info({
           title: '推送预览',
@@ -87,11 +83,7 @@ export function ProductOutputSyncMenu({ productId, onSynced }: Props) {
 
   const handlePreviewPull = async () => {
     try {
-      const data = await fetchPreviewPull(productId) as {
-        code: number
-        message: string
-        data: { to_create: number; to_update: number }
-      }
+      const data = await fetchPreviewPull(productId)
       if (data.code === 200) {
         Modal.info({
           title: '拉取预览',
@@ -117,7 +109,7 @@ export function ProductOutputSyncMenu({ productId, onSynced }: Props) {
       content: '确定要撤销上次同步操作吗？此操作不可恢复。',
       onOk: async () => {
         try {
-          const data = await fetchUndoLastSync(productId) as { code: number; message: string }
+          const data = await fetchUndoLastSync(productId)
           if (data.code === 200) {
             message.success(data.message || '撤销成功')
             onSynced()

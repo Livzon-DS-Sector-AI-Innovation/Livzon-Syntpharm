@@ -4,17 +4,9 @@ import { useState } from 'react'
 import { useQuery } from '@tanstack/react-query'
 import { Empty, Tabs, Tag } from 'antd'
 import { fetchApiBindings, fetchPermissions } from '@/actions/permission'
-import type { PermissionItem } from '@/types/permission'
+import type { ApiBindingItem, PermissionItem } from '@/types/permission'
 import { DataTable, FieldHint, StatusBadge, type DataTableColumn } from '@/components/ui'
 import { PERMISSION_STATUS } from './statusMeta'
-
-interface ApiBindingItem {
-  id: string
-  method: string
-  route_template: string
-  permission_code: string | null
-  scope_required: boolean
-}
 
 function PermissionTable() {
   const [keyword, setKeyword] = useState('')

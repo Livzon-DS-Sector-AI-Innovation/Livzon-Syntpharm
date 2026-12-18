@@ -1,10 +1,14 @@
 'use client'
+import { PageHeader } from '@/components/ui'
 
 import { useEffect, useCallback } from 'react'
 import {App} from 'antd'
+import { useQuery } from '@tanstack/react-query'
 import { SparePart, StockWarning } from '@/types/equipment/generated-bridge'
 import { useEquipmentStore } from '@/stores/equipment'
 import { fetchSparePartsClient, fetchStockWarningsClient } from '@/lib/api/client/equipment'
+import { DataUnavailable } from '@/components/common/DataUnavailable'
+import { queryKeys } from '@/lib/query/keys'
 import { SparePartTable } from './SparePartTable'
 import { SparePartDrawer } from './SparePartDrawer'
 import { StockInboundDrawer } from './StockInboundDrawer'
@@ -26,60 +30,60 @@ export function SparePartsPage({
     openSparePartDrawer: _openSparePartDrawer,
   } = useEquipmentStore()
 
+  // 首次渲染先用服务端下发的数据填充 store，避免列表闪空
   useEffect(() => {
     setSpareParts(initialSpareParts)
     setSparePartTotal(initialSparePartTotal)
     setStockWarnings(initialStockWarnings)
   }, [initialSpareParts, initialSparePartTotal, initialStockWarnings, setSpareParts, setSparePartTotal, setStockWarnings])
 
-  const fetchData = useCallback(async () => {
-    setSparePartLoading(true)
-    try {
+  // 取数走 React Query；store 是外部状态，用 effect 同步不算「effect + setState 取数」
+  const { data, isLoading, isError, error, refetch } = useQuery({
+    queryKey: queryKeys.equipmentSpareParts({
+      keyword: sparePartKeyword,
+      page: sparePartPage,
+      page_size: sparePartPageSize,
+    }),
+    queryFn: async () => {
       const [partsRes, warnings] = await Promise.all([
         fetchSparePartsClient({
           keyword: sparePartKeyword || undefined,
-          page: sparePartPage, page_size: sparePartPageSize,
+          page: sparePartPage,
+          page_size: sparePartPageSize,
         }),
         fetchStockWarningsClient(),
       ])
-      setSpareParts(partsRes.items)
-      setSparePartTotal(partsRes.total)
-      setStockWarnings(warnings)
-    } catch (e) {
-      console.error('获取备件数据失败:', e)
-    } finally {
-      setSparePartLoading(false)
-    }
-  }, [sparePartKeyword, sparePartPage, sparePartPageSize, setSpareParts, setSparePartTotal, setSparePartLoading, setStockWarnings])
+      return { items: partsRes.items, total: partsRes.total, warnings }
+    },
+  })
 
   useEffect(() => {
-    fetchData()
-  }, [fetchData])
+    if (!data) return
+    setSpareParts(data.items)
+    setSparePartTotal(data.total)
+    setStockWarnings(data.warnings)
+    setSparePartLoading(false)
+  }, [data, setSpareParts, setSparePartTotal, setStockWarnings, setSparePartLoading])
+
+  useEffect(() => {
+    setSparePartLoading(isLoading)
+  }, [isLoading, setSparePartLoading])
+
+  const fetchData = useCallback(() => {
+    void refetch()
+  }, [refetch])
 
   return (
     <>
       <App>
-        <div style={{ marginBottom: 24 }}>
-          <h2 style={{
-            fontSize: 22, fontWeight: 600, color: '#1a1a1a',
-            margin: 0, marginBottom: 4, lineHeight: 1.3,
-          }}>
-            备件管理
-          </h2>
-          <p style={{ fontSize: 14, color: '#787671', margin: 0, lineHeight: 1.5 }}>
-            备件库存 · 入库管理 · 库存预警 · 物料追踪
-          </p>
-        </div>
-        <div
-          style={{
-            background: '#ffffff',
-            padding: 20,
-            borderRadius: 12,
-            border: '1px solid #e5e3df',
-          }}
-        >
-          <SparePartTable onRefresh={fetchData} />
-        </div>
+        <PageHeader title="备件管理" subtitle="备件库存 · 入库管理 · 库存预警 · 物料追踪" />
+        {isError ? (
+          <DataUnavailable error={error} onRetry={() => void refetch()} />
+        ) : (
+          <div className="rounded-[var(--radius-panel)] border border-[var(--border-default)] bg-[var(--bg-surface)] p-5">
+            <SparePartTable onRefresh={fetchData} />
+          </div>
+        )}
 
         <SparePartDrawer onRefresh={fetchData} />
         <StockInboundDrawer onRefresh={fetchData} />

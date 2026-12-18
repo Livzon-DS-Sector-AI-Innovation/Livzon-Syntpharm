@@ -113,7 +113,7 @@ const LIGHT_COMPONENTS: NonNullable<ThemeConfig['components']> = {
   },
   /**
    * 侧栏当前项（DESIGN.md §8.8）：tint 底 + 主色文字。
-   * 加粗与 3px 渐变指示条 antd 无 token，走 `styles/antd-overrides.css`。
+   * 加粗与 3px 渐变指示条 antd 无 token，走 `app/antd-overrides.css`。
    */
   Menu: {
     itemSelectedBg: BRAND.tint,

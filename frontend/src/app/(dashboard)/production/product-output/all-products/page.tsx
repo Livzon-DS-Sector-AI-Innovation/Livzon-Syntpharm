@@ -1,14 +1,15 @@
 'use client'
 
-import { useEffect, useState } from 'react'
+import { useState } from 'react'
 import { Card, Row, Col, Typography, Spin, Empty, Input } from 'antd'
 import { SearchOutlined } from '@ant-design/icons'
+import { useQuery } from '@tanstack/react-query'
 import { useRouter } from 'next/navigation'
 import { PageContainer, PageHeader } from '@/components/ui'
-import { getProductOutputs } from '@/actions/product-output'
-import { useAppError } from '@/components/common/AppErrorProvider'
-import { formatError } from '@/lib/errors'
-import type { ProductOutput } from '@/types/product-output'
+import { DataUnavailable } from '@/components/common/DataUnavailable'
+import { fetchAllProductOutputs } from '@/lib/production/product-output-stats'
+import { queryKeys } from '@/lib/query/keys'
+// ProductOutput 由 @/lib/production/product-output-stats 内部收窄，页面不再直接引用
 
 const { Text } = Typography
 
@@ -25,69 +26,51 @@ interface ProductInfo {
 }
 
 export default function AllProductsPage() {
-  const { message } = useAppError()
   const router = useRouter()
-  const [products, setProducts] = useState<ProductInfo[]>([])
-  const [loading, setLoading] = useState(true)
   const [searchText, setSearchText] = useState('')
 
-  useEffect(() => {
-    // 只在首次挂载时加载全量产品：loadAllProducts 每次渲染都是新引用，
-    // 放进依赖会导致无限重取，这里显式声明「只跑一次」。
-    void loadAllProducts()
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [])
+  const {
+    data: products = [],
+    isLoading: loading,
+    isError,
+    error,
+    refetch,
+  } = useQuery({
+    queryKey: queryKeys.productOutputAllProducts,
+    queryFn: async (): Promise<ProductInfo[]> => {
+      // 分页拉全量：单页 200 条会把合计算小
+      const records = await fetchAllProductOutputs()
+      const productMap = new Map<string, ProductInfo>()
 
-  const loadAllProducts = async () => {
-    setLoading(true)
-    try {
-      const response = await getProductOutputs({ page_size: 200 })
+      // 聚合用不可变更新：不改已放进 Map 的对象，避免 React DevTools 里状态被"原地改"
+      records.forEach((record) => {
+        const key = record.product_name
+        const prev = productMap.get(key) ?? {
+          product_id: record.product_id || '',
+          product_name: record.product_name,
+          total_weight: 0,
+          total_batches: 0,
+          workshops: [],
+        }
+        const workshopIdx = prev.workshops.findIndex((w) => w.workshop === record.workshop)
+        const workshops =
+          workshopIdx >= 0
+            ? prev.workshops.map((w, index) =>
+                index === workshopIdx ? { ...w, weight: w.weight + record.weight, batches: w.batches + 1 } : w,
+              )
+            : [...prev.workshops, { workshop: record.workshop, weight: record.weight, batches: 1 }]
 
-      if (response.code === 200 && response.data) {
-        const records = response.data as ProductOutput[]
-        const productMap = new Map<string, ProductInfo>()
-
-        records.forEach((record) => {
-          const key = record.product_name
-
-          if (!productMap.has(key)) {
-            productMap.set(key, {
-              product_id: record.product_id || '',
-              product_name: record.product_name,
-              total_weight: 0,
-              total_batches: 0,
-              workshops: [],
-            })
-          }
-
-          const product = productMap.get(key)!
-          product.total_weight += record.weight
-          product.total_batches += 1
-
-          const workshopIdx = product.workshops.findIndex((w) => w.workshop === record.workshop)
-          if (workshopIdx >= 0) {
-            product.workshops[workshopIdx].weight += record.weight
-            product.workshops[workshopIdx].batches += 1
-          } else {
-            product.workshops.push({
-              workshop: record.workshop,
-              weight: record.weight,
-              batches: 1,
-            })
-          }
+        productMap.set(key, {
+          ...prev,
+          total_weight: prev.total_weight + record.weight,
+          total_batches: prev.total_batches + 1,
+          workshops,
         })
+      })
 
-        setProducts(Array.from(productMap.values()))
-      } else {
-        message.error(formatError({ message: response.message }, '加载数据失败'))
-      }
-    } catch (error) {
-      console.error('加载产品数据失败:', error)
-      message.error('加载数据失败，请检查网络连接')
-    } finally {
-      setLoading(false)
-    }
-  }
+      return Array.from(productMap.values())
+    },
+  })
 
   const filteredProducts = products.filter((p) =>
     p.product_name.toLowerCase().includes(searchText.toLowerCase()),
@@ -122,6 +105,8 @@ export default function AllProductsPage() {
         <div className="flex h-64 items-center justify-center">
           <Spin size="large" />
         </div>
+      ) : isError ? (
+        <DataUnavailable error={error} onRetry={() => void refetch()} />
       ) : filteredProducts.length === 0 ? (
         <Empty description={products.length === 0 ? '暂无产品数据' : '没有找到匹配的产品'} />
       ) : (
@@ -135,7 +120,7 @@ export default function AllProductsPage() {
               >
                 <Card.Meta
                   title={
-                    <Text strong style={{ fontSize: 16 }}>
+                    <Text strong className="text-[length:var(--fs-title)]">
                       {product.product_name}
                     </Text>
                   }

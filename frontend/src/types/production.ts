@@ -14,16 +14,20 @@ export enum BatchStatus {
 
 export enum PlanStatus {
   DRAFT = 'draft',
+  SUBMITTED = 'submitted',
+  REVIEWED = 'reviewed',
   APPROVED = 'approved',
   EXECUTING = 'executing',
   COMPLETED = 'completed',
+  CANCELLED = 'cancelled',
+  SUPERSEDED = 'superseded',
 }
 
-export enum ProcessSpecStatus {
+export enum SalesPlanStatus {
   DRAFT = 'draft',
+  SUBMITTED = 'submitted',
   APPROVED = 'approved',
-  EFFECTIVE = 'effective',
-  ARCHIVED = 'archived',
+  SUPERSEDED = 'superseded',
 }
 
 export enum TaskStatus {
@@ -33,91 +37,16 @@ export enum TaskStatus {
   COMPLETED = 'completed',
 }
 
-export enum OperationType {
-  MATERIAL_ADD = 'material_add',
-  TRANSFER = 'transfer',
-  SAMPLING = 'sampling',
-  EQUIPMENT_CHECK = 'equipment_check',
-  PARAMETER_RECORD = 'parameter_record',
-  PACKAGING = 'packaging',
-}
-
-// 状态的颜色语义（tone）统一在 `@/lib/production/status-map`，此处只保留业务文案
-export const BATCH_STATUS_OPTIONS = [
-  { value: BatchStatus.DRAFT, label: '草稿' },
-  { value: BatchStatus.RELEASED, label: '已下达' },
-  { value: BatchStatus.IN_PROGRESS, label: '执行中' },
-  { value: BatchStatus.COMPLETED, label: '已完成' },
-  { value: BatchStatus.CANCELLED, label: '已取消' },
-]
-
-export const PLAN_STATUS_OPTIONS = [
-  { value: PlanStatus.DRAFT, label: '草稿' },
-  { value: PlanStatus.APPROVED, label: '已批准' },
-  { value: PlanStatus.EXECUTING, label: '执行中' },
-  { value: PlanStatus.COMPLETED, label: '已完成' },
-]
-
-export const PROCESS_SPEC_STATUS_OPTIONS = [
-  { value: ProcessSpecStatus.DRAFT, label: '草稿' },
-  { value: ProcessSpecStatus.APPROVED, label: '已批准' },
-  { value: ProcessSpecStatus.EFFECTIVE, label: '已生效' },
-  { value: ProcessSpecStatus.ARCHIVED, label: '已归档' },
-]
-
-export const TASK_STATUS_OPTIONS = [
-  { value: TaskStatus.PENDING, label: '待执行' },
-  { value: TaskStatus.ASSIGNED, label: '已分配' },
-  { value: TaskStatus.IN_PROGRESS, label: '执行中' },
-  { value: TaskStatus.COMPLETED, label: '已完成' },
-]
-
-export const OPERATION_TYPE_OPTIONS = [
-  { value: OperationType.MATERIAL_ADD, label: '投料' },
-  { value: OperationType.TRANSFER, label: '转序' },
-  { value: OperationType.SAMPLING, label: '取样' },
-  { value: OperationType.EQUIPMENT_CHECK, label: '设备检查' },
-  { value: OperationType.PARAMETER_RECORD, label: '参数记录' },
-  { value: OperationType.PACKAGING, label: '包装' },
-]
+// 状态文案与颜色统一在 `@/lib/production/status-map`（BATCH / PLAN / TASK 三张字典，
+// 需要下拉选项时用 `statusFilterOptions(map)`），此处不再重复定义 `*_STATUS_OPTIONS`，
+// 避免同一份业务文案出现两处来源。
 
 // ============ Batch Types ============
 
-export interface Batch {
-  id: string
-  batch_no: string
-  product_code: string
-  product_name?: string
-  specification?: string
-  unit?: string
-  status: BatchStatus
-  planned_qty?: number
-  actual_qty?: number
-  input_qty?: number
-  process_spec_id?: string
-  production_line?: string
-  start_time?: string
-  end_time?: string
-  notes?: string
-  created_at: string
-  updated_at: string
-}
+/** 响应体字段一律来自生成 schema；`status` 收窄成枚举，便于组件内做值比较与联动。 */
+export type Batch = Omit<components['schemas']['BatchResponse'], 'status'> & { status: BatchStatus }
 
-export interface BatchMaterial {
-  id: string
-  batch_id: string
-  material_code: string
-  material_name?: string
-  material_type?: string
-  unit?: string
-  planned_qty?: number
-  actual_qty?: number
-  lot_no?: string
-  stage?: string
-  notes?: string
-  created_at: string
-  updated_at: string
-}
+export type BatchMaterial = components['schemas']['BatchMaterialResponse']
 
 export type BatchFormData = components['schemas']['BatchCreate']
 
@@ -125,144 +54,13 @@ export type BatchMaterialFormData = components['schemas']['BatchMaterialCreate']
 
 // ============ ProductionPlan Types ============
 
-export interface ProductionPlan {
-  id: string
-  plan_no: string
-  plan_name?: string
-  plan_type?: string
-  plan_month?: string
-  status: PlanStatus
-  total_batches?: number
-  completed_batches?: number
-  notes?: string
-  created_at: string
-  updated_at: string
-}
+export type ProductionPlan = components['schemas']['PlanHeadResponse']
 
-export interface PlanTask {
-  id: string
-  plan_id: string
-  product_code: string
-  product_name?: string
-  batch_qty?: number
-  assigned_to?: string
-  assigned_to_name?: string
-  due_date?: string
-  status: TaskStatus
-  notes?: string
-  created_at: string
-  updated_at: string
-}
-
-export type ProductionPlanFormData = components['schemas']['ProductionPlanCreate']
-
-export interface PlanTaskFormData {
-  product_code: string
-  product_name?: string
-  batch_qty?: number
-  assigned_to?: string
-  due_date?: string
-  notes?: string
-}
-
-// ============ ProcessSpec Types ============
-
-export interface ProcessSpec {
-  id: string
-  spec_code: string
-  spec_name?: string
-  product_code: string
-  product_name?: string
-  version: string
-  status: ProcessSpecStatus
-  effective_date?: string
-  approved_by?: string
-  approved_by_name?: string
-  approved_at?: string
-  supersedes_version?: string
-  notes?: string
-  created_at: string
-  updated_at: string
-}
-
-export interface ProcessStep {
-  id: string
-  spec_id: string
-  step_no: number
-  step_name: string
-  description?: string
-  equipment_type?: string
-  equipment_spec?: string
-  duration_minutes?: number
-  sequence_order?: number
-  notes?: string
-  created_at: string
-  updated_at: string
-  parameters?: ProcessParameter[]
-}
-
-export interface ProcessParameter {
-  id: string
-  step_id: string
-  param_name: string
-  param_code?: string
-  unit?: string
-  min_value?: number
-  max_value?: number
-  target_value?: number
-  is_critical: boolean
-  data_type?: string
-  notes?: string
-  created_at: string
-  updated_at: string
-}
-
-export type ProcessSpecFormData = components['schemas']['ProcessSpecCreate']
-
-export type ProcessStepFormData = components['schemas']['ProcessStepCreate']
-
-export type ProcessParameterFormData = components['schemas']['ProcessParameterCreate']
-
-// ============ ProductionRecord Types ============
-
-export interface ProductionRecord {
-  id: string
-  batch_id: string
-  record_no: string
-  step_no?: number
-  step_name?: string
-  operator?: string
-  operator_name?: string
-  operation_time: string
-  operation_type: OperationType
-  parameters?: string
-  result?: string
-  remarks?: string
-  created_at: string
-  updated_at: string
-}
-
-export type ProductionRecordFormData = components['schemas']['ProductionRecordCreate']
-
-// ============ MaterialBalance Types ============
-
-export interface MaterialBalance {
-  id: string
-  batch_id: string
-  input_qty?: number
-  output_qty?: number
-  loss_qty?: number
-  balance_rate?: number
-  min_balance_rate: number
-  is_balanced: boolean
-  deviation_rate?: number
-  calculated_at?: string
-  notes?: string
-  created_at: string
-  updated_at: string
-}
+export type ProductionPlanFormData = components['schemas']['PlanHeadCreate']
 
 // ============ Query Parameters ============
+// 后端把列表筛选参数声明为 FastAPI Query 参数，OpenAPI 不生成对应的请求模型，
+// 因此这三组查询参数没有可引用的生成类型，保留手写并在 PR 说明中登记。
 
 export interface BatchQueryParams {
   page?: number
@@ -280,9 +78,16 @@ export interface PlanQueryParams {
   plan_month?: string
 }
 
-export interface ProcessSpecQueryParams {
+// ============ Sales Plan Types（M2） ============
+
+export type SalesPlan = components['schemas']['SalesPlanHeadResponse']
+
+export type SalesPlanFormData = components['schemas']['SalesPlanHeadCreate']
+
+export interface SalesPlanQueryParams {
   page?: number
   page_size?: number
-  status?: ProcessSpecStatus
-  product_code?: string
+  status?: SalesPlanStatus
+  plan_month?: string
+  keyword?: string
 }

@@ -120,10 +120,11 @@ function makeCustomNode(item: CustomMenuItem, level: number, index: number): Men
     path: item.path,
     icon: item.icon,
     isCustom: true,
-    parent: item.parent,
+    // 生成类型把 parent / perms 标为可选（后端默认空值），这里按业务默认收窄
+    parent: item.parent ?? null,
     visible: item.visible,
     sort: item.sort,
-    perms: [...item.perms],
+    perms: [...(item.perms ?? [])],
     defaultSort: CUSTOM_DEFAULT_SORT + index,
     defaultPerms: [],
   }

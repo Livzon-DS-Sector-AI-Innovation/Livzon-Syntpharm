@@ -5,8 +5,7 @@ import { formatError } from '@/lib/errors'
 import { useMemo,
   useState,
   type Key } from 'react'
-import { useQuery,
-  useQueryClient } from '@tanstack/react-query'
+import { useQuery } from '@tanstack/react-query'
 import {
   Button,
   Card,
@@ -51,7 +50,10 @@ import type {
   ScheduledTaskItem,
 } from '@/types/system-ops'
 import { usePermission } from '@/hooks/usePermission'
+import { useListRefresh } from '@/hooks/useListRefresh'
+import { queryKeys } from '@/lib/query/keys'
 import { PERM } from '@/lib/permissions/codes'
+import { DataUnavailable } from '@/components/common/DataUnavailable'
 import { DataTable, FieldHint, PageContainer, StatusBadge, type DataTableColumn } from '@/components/ui'
 import { SettingsPageHeader } from './SettingsPageHeader'
 import { HEALTH_STATUS, LOG_LEVEL } from './statusMeta'
@@ -72,16 +74,23 @@ function formatUptime(seconds: number): string {
 // ── Tab 1：服务健康 + 系统信息 ────────────────────────────────────
 
 function HealthTab() {
-  const queryClient = useQueryClient()
-  const { data: health = [], isLoading } = useQuery({
-    queryKey: ['ops-health'],
+  const refreshList = useListRefresh()
+  const {
+    data: healthData,
+    isLoading,
+    isError,
+    error,
+    refetch,
+  } = useQuery({
+    queryKey: queryKeys.opsHealth,
     queryFn: fetchHealth,
     refetchInterval: 30000,
   })
-  const { data: info } = useQuery({
-    queryKey: ['ops-info'],
+  const { data: info, isError: infoError, error: infoErr, refetch: refetchInfo } = useQuery({
+    queryKey: queryKeys.opsInfo,
     queryFn: fetchSystemInfo,
   })
+  const health = healthData ?? []
 
   return (
     <div className="space-y-4">
@@ -92,12 +101,15 @@ function HealthTab() {
         <Button
           icon={<ReloadOutlined />}
           className="self-start"
-          onClick={() => queryClient.invalidateQueries({ queryKey: ['ops-health'] })}
+          onClick={() => void refreshList([queryKeys.opsHealth, queryKeys.opsInfo])}
         >
           刷新
         </Button>
       </div>
 
+      {isError ? (
+        <DataUnavailable error={error} onRetry={() => void refetch()} />
+      ) : (
       <div className="grid grid-cols-1 gap-3 md:grid-cols-4">
         {health.map((item: ComponentHealth) => (
           <Card key={item.name} size="small">
@@ -120,8 +132,11 @@ function HealthTab() {
         ))}
         {isLoading && health.length === 0 && <Card size="small" loading />}
       </div>
+      )}
 
-      {info && (
+      {infoError ? (
+        <DataUnavailable error={infoErr} onRetry={() => void refetchInfo()} />
+      ) : info ? (
         <Card size="small" title="系统信息">
           <Descriptions column={{ xs: 1, sm: 2 }} size="small" bordered>
             <Descriptions.Item label="应用">{info.app_name}</Descriptions.Item>
@@ -141,7 +156,7 @@ function HealthTab() {
             </Descriptions.Item>
           </Descriptions>
         </Card>
-      )}
+      ) : null}
     </div>
   )
 }
@@ -149,12 +164,13 @@ function HealthTab() {
 // ── Tab 2：资源监控 ───────────────────────────────────────────────
 
 function ResourcesTab() {
-  const { data } = useQuery({
-    queryKey: ['ops-resources'],
+  const { data, isError, error, refetch } = useQuery({
+    queryKey: queryKeys.opsResources,
     queryFn: fetchResources,
     refetchInterval: 30000,
   })
 
+  if (isError) return <DataUnavailable error={error} onRetry={() => void refetch()} />
   if (!data) return <Card loading />
 
   const { disk, memory, load } = data
@@ -196,17 +212,23 @@ function ResourcesTab() {
 
 function RedisTab() {
   const { message } = useAppError()
-  const queryClient = useQueryClient()
+  const refreshList = useListRefresh()
   const [prefix, setPrefix] = useState('')
   const [queryPrefix, setQueryPrefix] = useState('')
 
   const { data: overview } = useQuery({
-    queryKey: ['ops-redis'],
+    queryKey: queryKeys.opsRedis,
     queryFn: fetchRedisOverview,
   })
 
-  const { data: keysData, isLoading } = useQuery({
-    queryKey: ['ops-redis-keys', queryPrefix],
+  const {
+    data: keysData,
+    isLoading,
+    isError,
+    error,
+    refetch,
+  } = useQuery({
+    queryKey: queryKeys.opsRedisKeys(queryPrefix),
     queryFn: () => fetchRedisKeys(queryPrefix),
   })
 
@@ -218,8 +240,7 @@ function RedisTab() {
     try {
       const result = await deleteRedisKeys(queryPrefix)
       message.success(`已清理 ${result.deleted} 个 key（${result.pattern}）`)
-      queryClient.invalidateQueries({ queryKey: ['ops-redis'] })
-      queryClient.invalidateQueries({ queryKey: ['ops-redis-keys'] })
+      await refreshList([queryKeys.opsRedis, queryKeys.opsRedisKeys()])
     } catch (error) {
       if (error instanceof Error) message.error(formatError(error))
     }
@@ -245,6 +266,9 @@ function RedisTab() {
         </Card>
       )}
 
+      {isError ? (
+        <DataUnavailable error={error} onRetry={() => void refetch()} />
+      ) : (
       <DataTable<{ key: string }>
         tableId="settings-ops-redis-keys"
         headerMeta="按前缀查询 / 清理"
@@ -283,6 +307,7 @@ function RedisTab() {
           emptyText: queryPrefix ? `无匹配 key（${queryPrefix}*）` : '暂无 key',
         }}
       />
+      )}
       {keysData ? (
         <span className="text-[length:var(--fs-caption)] text-[var(--color-steel)]">
           共 {keysData.total_scanned} 个{keysData.truncated ? '（已截断，仅显示前 200）' : ''}
@@ -302,7 +327,7 @@ const kindLabel: Record<string, { label: string; color: string }> = {
 }
 
 function TasksTab() {
-  const queryClient = useQueryClient()
+  const refreshList = useListRefresh()
   const { message } = useAppError()
   const { can, loading: permissionLoading } = usePermission()
   const canManage = !permissionLoading && can(PERM.opsManage)
@@ -311,16 +336,23 @@ function TasksTab() {
   const [selectedRowKeys, setSelectedRowKeys] = useState<Key[]>([])
   const [batching, setBatching] = useState(false)
   const [batchResult, setBatchResult] = useState<BatchResult | null>(null)
-  const { data: tasks = [], isLoading } = useQuery({
-    queryKey: ['ops-tasks'],
+  const {
+    data: tasksData,
+    isLoading,
+    isError,
+    error,
+    refetch,
+  } = useQuery({
+    queryKey: queryKeys.opsTasks,
     queryFn: fetchScheduledTasks,
   })
+  const tasks = tasksData ?? []
 
   const handleToggle = async (name: string, enabled: boolean) => {
     try {
       await toggleScheduledTask(name, enabled)
       message.success(enabled ? '已启用' : '已禁用')
-      queryClient.invalidateQueries({ queryKey: ['ops-tasks'] })
+      await refreshList([queryKeys.opsTasks])
     } catch (e) {
       message.error(formatError(e, '切换失败'))
     }
@@ -333,7 +365,7 @@ function TasksTab() {
       const result = await batchToggleScheduledTasks(selectedRowKeys.map(String), enabled)
       setBatchResult(result)
       setSelectedRowKeys([])
-      queryClient.invalidateQueries({ queryKey: ['ops-tasks'] })
+      await refreshList([queryKeys.opsTasks])
       if (!result.failed.length) {
         message.success(`已${enabled ? '启用' : '禁用'} ${result.succeeded.length} 个任务`)
       }
@@ -409,6 +441,9 @@ function TasksTab() {
       <FieldHint className="mb-3">
         任务来自代码注册（调度引擎 / 后台进程 / 轮询循环）。执行历史需等执行记录表落地。
       </FieldHint>
+      {isError ? (
+        <DataUnavailable error={error} onRetry={() => void refetch()} />
+      ) : (
       <DataTable<ScheduledTaskItem>
         tableId="settings-ops-tasks"
         columns={columns}
@@ -419,7 +454,7 @@ function TasksTab() {
         scroll={{ x: 'max-content' }}
         search={{ value: keyword, onChange: setKeyword, placeholder: '搜索任务名、模块、说明' }}
         onResetFilters={() => setKeyword('')}
-        onRefresh={() => void queryClient.invalidateQueries({ queryKey: ['ops-tasks'] })}
+        onRefresh={() => void refreshList([queryKeys.opsTasks])}
         toolbarExtra={
           <BatchActionBar
             count={selectedRowKeys.length}
@@ -436,6 +471,7 @@ function TasksTab() {
         }
         pagination={{ pageSize: 20 }}
       />
+      )}
       <BatchResultModal result={batchResult} onClose={() => setBatchResult(null)} />
     </>
   )
@@ -445,7 +481,7 @@ function TasksTab() {
 
 function ApiTab() {
   const { message } = useAppError()
-  const queryClient = useQueryClient()
+  const refreshList = useListRefresh()
 
   // 权限：无「系统运维管理」权限时隐藏接口启停入口（只读信息仍可查看）
   const { can, loading: permissionLoading } = usePermission()
@@ -461,10 +497,17 @@ function ApiTab() {
   const [batching, setBatching] = useState(false)
   const [batchResult, setBatchResult] = useState<BatchResult | null>(null)
 
-  const { data: routes = [], isLoading } = useQuery({
-    queryKey: ['ops-api-routes'],
+  const {
+    data: routesData,
+    isLoading,
+    isError,
+    error,
+    refetch,
+  } = useQuery({
+    queryKey: queryKeys.opsApiRoutes,
     queryFn: fetchApiRoutes,
   })
+  const routes = useMemo(() => routesData ?? [], [routesData])
 
   const filtered = useMemo(() => {
     const kw = keyword.trim().toLowerCase()
@@ -488,7 +531,7 @@ function ApiTab() {
       message.success(`已禁用 ${disableTarget.method} ${disableTarget.route}`)
       setDisableTarget(null)
       setReason('')
-      queryClient.invalidateQueries({ queryKey: ['ops-api-routes'] })
+      await refreshList([queryKeys.opsApiRoutes])
     } catch (error) {
       if (error instanceof Error) message.error(formatError(error))
     } finally {
@@ -500,7 +543,7 @@ function ApiTab() {
     try {
       await setApiSwitch(record.method, record.route, true, null)
       message.success(`已启用 ${record.method} ${record.route}`)
-      queryClient.invalidateQueries({ queryKey: ['ops-api-routes'] })
+      await refreshList([queryKeys.opsApiRoutes])
     } catch (error) {
       if (error instanceof Error) message.error(formatError(error))
     }
@@ -518,7 +561,7 @@ function ApiTab() {
       const result = await batchSetApiSwitch(items, enabled, enabled ? null : '批量禁用')
       setBatchResult(result)
       setSelectedRowKeys([])
-      queryClient.invalidateQueries({ queryKey: ['ops-api-routes'] })
+      await refreshList([queryKeys.opsApiRoutes])
       if (!result.failed.length) {
         message.success(`已${enabled ? '启用' : '禁用'} ${result.succeeded.length} 个接口`)
       }
@@ -588,6 +631,9 @@ function ApiTab() {
 
   return (
     <>
+      {isError ? (
+        <DataUnavailable error={error} onRetry={() => void refetch()} />
+      ) : (
       <DataTable<ApiRouteItem>
         tableId="settings-ops-api-routes"
         columns={columns}
@@ -626,7 +672,7 @@ function ApiTab() {
           setMethodFilter(undefined)
           setStatusFilter('all')
         }}
-        onRefresh={() => void queryClient.invalidateQueries({ queryKey: ['ops-api-routes'] })}
+        onRefresh={() => void refreshList([queryKeys.opsApiRoutes])}
         headerMeta={`共 ${routes.length} 条，筛选后 ${filtered.length} 条；禁用后立即 403，无需重启`}
         toolbarExtra={
           <BatchActionBar
@@ -653,6 +699,7 @@ function ApiTab() {
         }
         pagination={{ pageSize: 20 }}
       />
+      )}
 
       <BatchResultModal result={batchResult} onClose={() => setBatchResult(null)} />
 
@@ -690,15 +737,15 @@ function ApiTab() {
 
 function LogsTab() {
   const { message } = useAppError()
-  const queryClient = useQueryClient()
+  const refreshList = useListRefresh()
   const [levels, setLevels] = useState<string[]>([])
   const [keyword, setKeyword] = useState('')
   const [autoRefresh, setAutoRefresh] = useState(false)
 
   const levelParam = levels.join(',')
 
-  const { data, isLoading } = useQuery({
-    queryKey: ['ops-logs', levelParam, keyword],
+  const { data, isLoading, isError, error, refetch } = useQuery({
+    queryKey: queryKeys.opsLogs(levelParam, keyword),
     queryFn: () => fetchLogs(levelParam, keyword),
     refetchInterval: autoRefresh ? 5000 : false,
   })
@@ -707,7 +754,7 @@ function LogsTab() {
     try {
       const result = await clearLogs()
       message.success(`已清空 ${result.cleared} 条缓冲日志`)
-      queryClient.invalidateQueries({ queryKey: ['ops-logs'] })
+      await refreshList([queryKeys.opsLogs()])
     } catch (error) {
       if (error instanceof Error) message.error(formatError(error))
     }
@@ -742,6 +789,9 @@ function LogsTab() {
         （<Text code>docker logs local-backend</Text>）。
       </div>
 
+      {isError ? (
+        <DataUnavailable error={error} onRetry={() => void refetch()} />
+      ) : (
       <DataTable<LogItem>
         tableId="settings-ops-logs"
         columns={columns}
@@ -773,7 +823,7 @@ function LogsTab() {
             <Switch checked={autoRefresh} onChange={setAutoRefresh} size="small" />
           </Space>
         }
-        onRefresh={() => void queryClient.invalidateQueries({ queryKey: ['ops-logs'] })}
+        onRefresh={() => void refreshList([queryKeys.opsLogs()])}
         headerMeta={`内存环形缓冲：最多 2000 条、重启清空（不落盘，避免磁盘压力）。当前 ${data?.buffer_size ?? 0} 条、筛选后 ${data?.total ?? 0} 条`}
         toolbarExtra={
           <Popconfirm title="确认清空内存日志缓冲？" onConfirm={handleClear}>
@@ -784,6 +834,7 @@ function LogsTab() {
         }
         pagination={{ pageSize: 20 }}
       />
+      )}
     </>
   )
 }
@@ -824,14 +875,14 @@ function DbTab() {
   const [keywordInput, setKeywordInput] = useState('')
   const [detail, setDetail] = useState<DbTableItem | null>(null)
 
-  const { data, isLoading } = useQuery({
-    queryKey: ['ops-db-tables'],
+  const { data, isLoading, isError, error, refetch } = useQuery({
+    queryKey: queryKeys.opsDbTables,
     queryFn: fetchDbTables,
   })
 
   // 字段按需加载：点开某张表才去查它的列（避免首屏背 4000+ 列）
   const { data: columns, isFetching: columnsLoading } = useQuery({
-    queryKey: ['ops-db-columns', detail?.schema, detail?.table],
+    queryKey: queryKeys.opsDbColumns(detail?.schema, detail?.table),
     queryFn: () => fetchDbTableColumns(detail?.schema ?? '', detail?.table ?? ''),
     enabled: !!detail,
   })
@@ -868,6 +919,9 @@ function DbTab() {
         只读视图：仅展示表结构与体积，不含任何数据内容；行数为统计估算值（ANALYZE 后准确）。
       </FieldHint>
 
+      {isError ? (
+        <DataUnavailable error={error} onRetry={() => void refetch()} />
+      ) : (
       <DataTable<DbTableItem>
         tableId="settings-ops-db-tables"
         rowKey={(row: DbTableItem) => `${row.schema}.${row.table}`}
@@ -938,6 +992,7 @@ function DbTab() {
           },
         ]}
       />
+      )}
 
       <Drawer
         title={detail ? `${detail.schema}.${detail.table}` : '表字段'}

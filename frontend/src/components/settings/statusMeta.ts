@@ -13,7 +13,8 @@ import { defineStatusMap } from '@/lib/design'
 /** 账号状态（用户管理、授权管理、运维开关共用） */
 export const ACCOUNT_STATUS = defineStatusMap({
   active: { label: '启用', tone: 'success' },
-  disabled: { label: '禁用', tone: 'neutral' },
+  // 与 lib/design/status.ts 的 COMMON_STATUS 保持一致：同一状态全站只用一个词
+  disabled: { label: '停用', tone: 'neutral' },
 })
 
 /** 登录结果 */

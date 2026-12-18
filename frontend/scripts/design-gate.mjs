@@ -44,7 +44,7 @@ const EXEMPT_PREFIXES = ['src/lib/design/']
  * 批准的唯一 antd 覆盖入口（DESIGN.md §12 第 9 条）。
  * 该路径下允许 `.ant-*` 选择器（文件暂不存在也不报错），其余规则照常生效。
  */
-const APPROVED_ANT_ENTRIES = ['src/styles/antd-overrides.css']
+const APPROVED_ANT_ENTRIES = ['src/app/antd-overrides.css']
 
 const SCAN_EXTENSIONS = new Set(['.ts', '.tsx', '.css'])
 

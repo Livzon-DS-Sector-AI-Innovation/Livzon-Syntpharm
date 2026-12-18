@@ -1,7 +1,7 @@
 'use client'
 
 import type { ReactNode } from 'react'
-import { Card, Flex, Typography, theme } from 'antd'
+import { Card, Flex, Typography } from 'antd'
 
 /** 区块色调（由调用方给类名，组件只负责布局，不在 UI 层写死色值） */
 export interface SectionCardTone {
@@ -61,18 +61,13 @@ export function SectionCard({
   tone,
   scrollMargin = false,
 }: SectionCardProps) {
-  const { token } = theme.useToken()
   const hasHeader = Boolean(title || meta || extra)
 
   // 「色条 + 图标 + 副标题」形态：详情页板块使用；未传新属性时仍走 antd Card，保持存量页面不变
   if (icon || subtitle || badge || tone) {
     const footerNode = footer && (
       <div
-        style={{
-          marginTop: 16,
-          paddingTop: 12,
-          borderTop: `1px solid ${token.colorBorderSecondary}`,
-        }}
+        className="mt-4 border-t border-[var(--border-subtle)] pt-3"
       >
         {footer}
       </div>
@@ -98,7 +93,8 @@ export function SectionCard({
             )}
             <div className="min-w-0">
               <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
-                <h2 className="m-0 text-[length:var(--fs-title)] font-semibold leading-5 text-[var(--color-ink)]">
+                {/* 用 unlayered 类 .io-text-title：globals.css 的 h2 默认 24px 是非分层规则，会覆盖 Tailwind 的 text-[length:*] */}
+                <h2 className="io-text-title m-0 text-[var(--color-ink)]">
                   {title}
                 </h2>
                 {meta && <Typography.Text type="secondary">{meta}</Typography.Text>}
@@ -139,11 +135,7 @@ export function SectionCard({
       <div className={bodyClassName}>{children}</div>
       {footer && (
         <div
-          style={{
-            marginTop: 16,
-            paddingTop: 12,
-            borderTop: `1px solid ${token.colorBorderSecondary}`,
-          }}
+          className="mt-4 border-t border-[var(--border-subtle)] pt-3"
         >
           {footer}
         </div>

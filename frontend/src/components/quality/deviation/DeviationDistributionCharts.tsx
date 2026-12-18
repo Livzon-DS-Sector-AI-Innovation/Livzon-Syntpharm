@@ -123,8 +123,7 @@ function StatusDonutChart({
   data: { name: string; value: number; tone: keyof typeof SEMANTIC }[]
 }) {
   const option: EChartsOption = {
-    // 与状态徽标同源：按语义色着色，避免同一状态在图上是紫、在标签上是橙
-    color: data.map((item) => SEMANTIC[item.tone].base),
+    // 系列色由 withChartTheme 统一注入 --chart-*；语义色只用于图例/标签，不进数据层（DESIGN.md §4.1）
     tooltip: {
       trigger: 'item',
       formatter: '{b}<br/>偏差数 <strong>{c}</strong> 条（{d}%）',

@@ -5,6 +5,9 @@ import { getExternalMenuLinks } from "@/lib/registration/external"
 import { redirect } from "next/navigation"
 import '@/lib/dayjs-config'
 
+// 布局里要取当前用户与权限视图（运行时数据），必须在请求期渲染
+export const dynamic = 'force-dynamic'
+
 export default async function DashboardLayout({
   children,
 }: {

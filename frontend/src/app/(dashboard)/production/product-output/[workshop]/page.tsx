@@ -22,6 +22,7 @@ import { PageContainer, PageHeader } from '@/components/ui'
 import { useAppError } from '@/components/common/AppErrorProvider'
 import { getProductsByWorkshop, createWorkshopProduct, deleteProduct } from '@/actions/product'
 import { getSummary, getBatchCount } from '@/actions/product-output'
+import { unwrapResponse } from '@/lib/api/envelope'
 import type { WorkshopProduct } from '@/types/workshop-product'
 import dayjs from 'dayjs'
 
@@ -117,8 +118,11 @@ export default function WorkshopProductsPage() {
           monthlyBatchRes = await getBatchCount({ start_date: startDate, end_date: endDate, product_id: product.id })
         }
 
-        const extractBatchCount = (res: { data: unknown }) => {
-          const data = res.data as Array<{ product_id: string; batch_count: number }> | null
+        const extractBatchCount = (res: {
+          code: number
+          data?: Array<{ product_id: string; batch_count: number }> | null
+        }) => {
+          const data = unwrapResponse<Array<{ product_id: string; batch_count: number }> | null>(res)
           if (Array.isArray(data)) {
             const item = data.find((d) => d.product_id === product.id)
             return item?.batch_count || 0
@@ -127,9 +131,9 @@ export default function WorkshopProductsPage() {
         }
 
         newSummaries[product.id] = {
-          daily: dailyRes?.data?.grand_total || 0,
-          monthly: monthlyRes?.data?.grand_total || 0,
-          yearly: yearlyRes?.data?.grand_total || 0,
+          daily: unwrapResponse<{ grand_total?: number } | null>(dailyRes)?.grand_total || 0,
+          monthly: unwrapResponse<{ grand_total?: number } | null>(monthlyRes)?.grand_total || 0,
+          yearly: unwrapResponse<{ grand_total?: number } | null>(yearlyRes)?.grand_total || 0,
           dailyBatches: dailyBatchRes ? extractBatchCount(dailyBatchRes) : 0,
           monthlyBatches: monthlyBatchRes ? extractBatchCount(monthlyBatchRes) : 0,
           yearlyBatches: yearlyBatchRes ? extractBatchCount(yearlyBatchRes) : 0,
@@ -159,8 +163,10 @@ export default function WorkshopProductsPage() {
       } else {
         message.error((response.message as string) || '创建失败')
       }
-    } catch {
-      message.error('创建失败')
+    } catch (err) {
+      // 表单校验失败时 antd 已在字段下方提示，不能再报「创建失败」
+      const isFieldError = !!err && typeof err === 'object' && 'errorFields' in err
+      if (!isFieldError) message.error('创建失败')
     } finally {
       setSubmitting(false)
     }
@@ -343,7 +349,7 @@ export default function WorkshopProductsPage() {
                 >
                   <Card.Meta
                     title={
-                      <Text strong style={{ fontSize: 16 }}>
+                      <Text strong className="text-[length:var(--fs-title)]">
                         {product.name}
                       </Text>
                     }

@@ -27,10 +27,6 @@ export const BRAND = {
   border: '#B7DAE8',
   /** 强调块描边 hover */
   borderHover: '#97C4D6',
-  /** 页头渐变起点 */
-  headerTint: '#E2F5FC',
-  /** 页头渐变浅端 */
-  gradEnd: '#F3FCFF',
   /** 焦点环（对白 3.4:1） */
   ring: '#4B91A9',
   /** 光晕（半透明主色，仅主操作区） */

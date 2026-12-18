@@ -7,6 +7,7 @@ import { StatusBadge, type StatusTone } from '@/components/ui'
 import { DiffOutlined, ReloadOutlined } from '@ant-design/icons'
 import { compareDeviationAiAnalysis, listDeviationAiAnalysisRecords } from '@/actions/quality'
 import { useAppError } from '@/components/common/AppErrorProvider'
+import { UserLabel } from '@/components/common/UserAvatar'
 import { queryKeys } from '@/lib/query/keys'
 import type { DeviationAiAnalysisCompare, DeviationAiAnalysisRecord } from '@/types/quality'
 
@@ -180,9 +181,12 @@ function RecordCard({
         <span className="text-[length:var(--fs-body)] font-medium text-[var(--color-ink)]">
           {new Date(record.created_at).toLocaleString('zh-CN', { hour12: false })}
         </span>
-        <span className="text-[length:var(--fs-caption)] text-[var(--color-slate)]">
-          {record.actor_name || '-'} · {record.document_version ? `第 ${record.document_version} 版` : '无版本'}
-          {record.document_name ? ` · ${record.document_name}` : ''}
+        <span className="flex flex-wrap items-center gap-x-1 text-[length:var(--fs-caption)] text-[var(--color-slate)]">
+          <UserLabel name={record.actor_name} avatarSize={18} fallback="-" />
+          <span>
+            · {record.document_version ? `第 ${record.document_version} 版` : '无版本'}
+            {record.document_name ? ` · ${record.document_name}` : ''}
+          </span>
         </span>
         {issueCount > 0 && <StatusBadge tone="warning">{issueCount} 个问题</StatusBadge>}
         {checked && <StatusBadge tone="info">已选</StatusBadge>}

@@ -96,6 +96,12 @@ class SpecialOperationReportUpdate(BaseModel):
     is_critical_reason: str | None = Field(None, description="关键作业判定理由")
 
 
+class RejectSpecialOperationReportRequest(BaseModel):
+    """驳回特殊作业报备请求"""
+
+    reason: str = Field(..., min_length=1, description="驳回原因")
+
+
 class SpecialOperationReportResponse(SpecialOperationReportBase):
     """特殊作业报备响应"""
 
@@ -325,3 +331,27 @@ class DailyRiskReportListApiResponse(BaseModel):
     message: str = "success"
     data: list[DailyRiskReportResponse]
     meta: dict[str, Any] | None = None
+
+
+class HazardRiskOptionListApiResponse(BaseModel):
+    """危险源风险选项列表响应（常规作业报备用）"""
+
+    code: int = 200
+    message: str = "success"
+    data: list[HazardRiskOption]
+    meta: dict[str, Any] | None = None
+
+
+class LedgerQueryParseData(BaseModel):
+    """自然语言筛选条件解析结果"""
+
+    explanation: str | None = None
+    filters: dict[str, Any] = Field(default_factory=dict)
+
+
+class LedgerQueryParseApiResponse(BaseModel):
+    """自然语言筛选条件解析响应"""
+
+    code: int = 200
+    message: str = "success"
+    data: LedgerQueryParseData | None = None

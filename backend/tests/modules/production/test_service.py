@@ -5,13 +5,7 @@ import uuid
 
 import pytest
 
-from app.modules.production.schemas import (
-    BatchUpdate,
-    PlanTaskCreate,
-    ProcessStepCreate,
-    ProductionPlanUpdate,
-    ProductionRecordCreate,
-)
+from app.modules.production.schemas import BatchUpdate
 from app.modules.production.service import ProductionService
 
 
@@ -88,100 +82,5 @@ async def test_get_batch_materials(svc, sample_batch_create):
     assert len(materials) >= 1
 
 
-# ============ ProductionPlan Operations ============
-
-
-async def test_create_plan(svc, sample_plan_create):
-    plan = await svc.create_plan(sample_plan_create)
-    assert plan.plan_name == "7月生产计划"
-
-
-async def test_get_plan_not_found(svc):
-    plan = await svc.get_plan(uuid.uuid4())
-    assert plan is None
-
-
-async def test_update_plan(svc, sample_plan_create):
-    created = await svc.create_plan(sample_plan_create)
-    update = ProductionPlanUpdate(plan_name="更新后计划")
-    updated = await svc.update_plan(created.id, update)
-    assert updated.plan_name == "更新后计划"
-
-
-async def test_delete_plan(svc, sample_plan_create):
-    created = await svc.create_plan(sample_plan_create)
-    result = await svc.delete_plan(created.id)
-    assert result is True
-
-
-# ============ PlanTask Operations ============
-
-
-async def test_create_task(svc, sample_plan_create, sample_plan_task_data):
-    plan = await svc.create_plan(sample_plan_create)
-    task = await svc.create_task(
-        PlanTaskCreate(
-            plan_id=plan.id,
-            **sample_plan_task_data,
-        )
-    )
-    assert task.product_code == "PROD-001"
-
-
-async def test_get_tasks(svc, sample_plan_create, sample_plan_task_data):
-    plan = await svc.create_plan(sample_plan_create)
-    await svc.create_task(
-        PlanTaskCreate(
-            plan_id=plan.id,
-            **sample_plan_task_data,
-        )
-    )
-    tasks = await svc.get_tasks(plan.id)
-    assert len(tasks) >= 1
-
-
-# ============ ProcessSpec Operations ============
-
-
-async def test_create_process_spec(svc, sample_process_spec_create):
-    spec = await svc.create_process_spec(sample_process_spec_create)
-    assert spec.product_code == "PROD-001"
-
-
-async def test_get_process_spec_not_found(svc):
-    spec = await svc.get_process_spec(uuid.uuid4())
-    assert spec is None
-
-
-async def test_delete_process_spec(svc, sample_process_spec_create):
-    created = await svc.create_process_spec(sample_process_spec_create)
-    result = await svc.delete_process_spec(created.id)
-    assert result is True
-
-
-# ============ ProcessStep Operations ============
-
-
-async def test_create_process_step(svc, sample_process_spec_create, sample_process_step_data):
-    spec = await svc.create_process_spec(sample_process_spec_create)
-    step = await svc.create_process_step(
-        ProcessStepCreate(
-            spec_id=spec.id,
-            **sample_process_step_data,
-        )
-    )
-    assert step.step_name == "发酵"
-
-
-# ============ ProductionRecord Operations ============
-
-
-async def test_create_production_record(svc, sample_batch_create, sample_production_record_data):
-    batch = await svc.create_batch(sample_batch_create)
-    record = await svc.create_production_record(
-        ProductionRecordCreate(
-            batch_id=batch.id,
-            **sample_production_record_data,
-        )
-    )
-    assert record.record_no == "REC-001"
+# 旧 /plans 与 /tasks 路由已下线（M1 起由 production.plan 子包替换，见 test_plan_api.py），
+# 旧 ProductionService / ProductionRepository 的 plan 方法不再有可用调用方，用例随之移除。

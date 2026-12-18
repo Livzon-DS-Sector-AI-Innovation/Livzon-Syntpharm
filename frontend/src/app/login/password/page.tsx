@@ -6,7 +6,6 @@ import { Alert, Button, Card, Flex, Input, Typography } from "antd"
 import { LockOutlined, UserOutlined } from "@ant-design/icons"
 import { loginWithPassword } from "@/actions/auth"
 import { BrandMark } from "@/components/layout/BrandMark"
-import { ThemeSwitcher } from "@/components/layout/ThemeSwitcher"
 import type { LoginActionState } from "@/types/auth"
 
 const INITIAL_STATE: LoginActionState = {}
@@ -21,12 +20,8 @@ export default function PasswordLoginPage() {
     <Flex
       align="center"
       justify="center"
-      style={{ minHeight: '100vh', padding: 24, position: 'relative' }}
+      className="relative min-h-screen p-6"
     >
-      <div style={{ position: 'absolute', right: 20, top: 20 }}>
-        <ThemeSwitcher variant="segmented" />
-      </div>
-
       <Card style={{ width: '100%', maxWidth: 396 }} styles={{ body: { padding: 32 } }}>
         <Flex vertical gap={16}>
           <Flex justify="center">

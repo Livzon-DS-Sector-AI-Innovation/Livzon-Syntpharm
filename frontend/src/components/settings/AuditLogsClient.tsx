@@ -11,6 +11,8 @@ import { auditDiffRows, auditDiffSummary } from '@/lib/auditFormat'
 import { moduleMenus } from '@/lib/menu-config'
 import { locateMenu } from '@/lib/menu/locate'
 import { UserLabel } from '@/components/common/UserAvatar'
+import { fetchAuditLogsExport } from '@/lib/api/client/audit'
+import { filenameDateStamp, saveBlob } from '@/lib/utils/download'
 import { DataTable, type DataTableColumn } from '@/components/ui'
 
 const ACTION_LABEL: Record<string, string> = {
@@ -107,36 +109,16 @@ export default function AuditLogsClient() {
   })
 
   const handleExport = async () => {
-    const params = new URLSearchParams()
-    if (action) params.set('action', action)
-    if (resourceType) params.set('resource_type', resourceType)
-    if (keyword) params.set('keyword', keyword)
-    if (pagePrefix) params.set('page_prefix', pagePrefix)
-    const query = params.toString()
-    const url = `/api/v1/audit/logs/export${query ? `?${query}` : ''}`
-
     try {
-      const res = await fetch(url)
-      if (!res.ok) {
-        message.error('导出失败，请确认账号拥有「操作记录查看」权限')
-        return
-      }
-      const blob = await res.blob()
-      const now = new Date()
-      const stamp = [
-        now.getFullYear(),
-        String(now.getMonth() + 1).padStart(2, '0'),
-        String(now.getDate()).padStart(2, '0'),
-      ].join('')
-      const link = document.createElement('a')
-      link.href = URL.createObjectURL(blob)
-      link.download = `audit_logs_${stamp}.csv`
-      document.body.appendChild(link)
-      link.click()
-      document.body.removeChild(link)
-      URL.revokeObjectURL(link.href)
+      const blob = await fetchAuditLogsExport({
+        action,
+        resource_type: resourceType,
+        keyword,
+        page_prefix: pagePrefix,
+      })
+      saveBlob(blob, `audit_logs_${filenameDateStamp()}.csv`)
     } catch {
-      message.error('导出失败，请稍后重试')
+      message.error('导出失败，请确认账号拥有「操作记录查看」权限')
     }
   }
 

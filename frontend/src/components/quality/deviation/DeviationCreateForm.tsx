@@ -16,7 +16,7 @@ import {
   TimePicker,
 } from 'antd'
 import type { Dayjs } from 'dayjs'
-import { PageHeader } from '@/components/ui'
+import { FieldHint, PageHeader, SectionCard } from '@/components/ui'
 import { createDeviationLedger } from '@/actions/quality'
 import type {
   DeviationLedgerCreateInput,
@@ -130,7 +130,7 @@ export function DeviationCreateForm({
         actions={<Button onClick={handleCancel}>返回台账</Button>}
       />
 
-      <section className="rounded-xl border border-[var(--color-hairline)] bg-[var(--color-canvas)] p-4 shadow-sm sm:p-6">
+      <SectionCard title="偏差信息">
         <Form<FormValues>
           form={form}
           layout="vertical"
@@ -160,6 +160,11 @@ export function DeviationCreateForm({
                 rules={[{ required: true, message: '请选择所属部门' }]}
                 tooltip="候选来自部门联系人配置，未配置联系人的部门不可选（避免节点负责人无法指派）"
               >
+                {/*
+                  候选是「已配置部门联系人」的子集而不是全量组织树，
+                  用 DepartmentTreeSelect 会放开未配置联系人的部门（节点负责人无法指派），
+                  因此这里保留受限 Select，存储值仍是部门名。
+                */}
                 <Select
                   showSearch
                   optionFilterProp="label"
@@ -262,11 +267,9 @@ export function DeviationCreateForm({
 
             {crossReview && (
               <Col span={24}>
-                <div className="-mt-2 rounded-lg border border-[var(--color-hairline)] bg-[var(--color-surface-soft)] p-3">
-                  <p className="mb-2 text-xs text-[var(--color-slate)]">
-                    每个跨部门 = 一行两节点：该部门调查人提交调查记录 → 该部门负责人审核。调查人可留空（由负责人直接审核）；
-                    全部行通过后才会进入所属QA审核。
-                  </p>
+                <div className="space-y-2 rounded-[var(--radius-panel)] border border-[var(--border-default)] bg-[var(--color-surface-soft)] p-3">
+                  <FieldHint>每个跨部门 = 一行两节点：调查人提交调查记录 → 部门负责人审核。</FieldHint>
+                  <FieldHint>调查人可留空（由负责人直接审核），全部行通过后进入所属 QA 审核。</FieldHint>
                   <CrossDeptReviewerFields form={form} departmentOptions={departmentOptions} />
                 </div>
               </Col>
@@ -297,7 +300,7 @@ export function DeviationCreateForm({
             </Button>
           </div>
         </Form>
-      </section>
+      </SectionCard>
     </div>
   )
 }

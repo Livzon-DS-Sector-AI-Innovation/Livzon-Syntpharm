@@ -3,7 +3,7 @@
 import { useState } from 'react'
 import { Button, DatePicker, Popconfirm, Space } from 'antd'
 import { DeleteOutlined, ExportOutlined } from '@ant-design/icons'
-import { useQuery, useQueryClient } from '@tanstack/react-query'
+import { useQuery } from '@tanstack/react-query'
 import {
   DataTable,
   PageContainer,
@@ -27,6 +27,9 @@ import {
   productionStatusMeta,
 } from '@/lib/production/status-map'
 import dayjs from 'dayjs'
+import { unwrapPaginated } from '@/lib/api/envelope'
+import { queryKeys } from '@/lib/query/keys'
+import { useListRefresh } from '@/hooks/useListRefresh'
 
 const { RangePicker } = DatePicker
 
@@ -35,7 +38,7 @@ const DEVIATION_THRESHOLD = 5
 
 export function PressureRecordsPageClient() {
   const { message } = useAppError()
-  const queryClient = useQueryClient()
+  const invalidateKeys = useListRefresh()
   const [page, setPage] = useState(1)
   const [pageSize, setPageSize] = useState(20)
   const [area, setArea] = useState<string>()
@@ -44,7 +47,13 @@ export function PressureRecordsPageClient() {
   const [selectedRowKeys, setSelectedRowKeys] = useState<React.Key[]>([])
 
   const { data: recordsData, isLoading: loading } = useQuery({
-    queryKey: ['pressure-records-merged', { page, page_size: pageSize, area, pointId, dateRange: dateRange ? [dateRange[0].toISOString(), dateRange[1].toISOString()] : null }],
+    queryKey: queryKeys.pressureRecordsMerged({
+      page,
+      page_size: pageSize,
+      area,
+      pointId,
+      dateRange: dateRange ? [dateRange[0].toISOString(), dateRange[1].toISOString()] : null,
+    }),
     queryFn: async () => {
       const params: Record<string, unknown> = { page, page_size: pageSize }
       if (area) params.area = area
@@ -53,22 +62,18 @@ export function PressureRecordsPageClient() {
         params.start_date = dateRange[0].startOf('day').toISOString()
         params.end_date = dateRange[1].endOf('day').toISOString()
       }
-      const res = await getMergedPressureRecords(params)
-      if (res.code === 200) {
-        return { data: res.data || [], total: res.meta?.total || 0 }
-      }
-      return { data: [], total: 0 }
+      return unwrapPaginated<MergedPressureRow>(await getMergedPressureRecords(params))
     },
   })
 
-  const records = recordsData?.data || []
+  const records = recordsData?.items ?? []
   const total = recordsData?.total || 0
 
   const handleDelete = async (record: MergedPressureRow) => {
     const res = await deleteMergedRow({ point_id: record.point_id, date: record.date })
     if (res.code === 200) {
       message.success('删除成功')
-      queryClient.invalidateQueries({ queryKey: ['pressure-records-merged'] })
+      invalidateKeys([queryKeys.pressureRecordsMerged()])
     } else {
       message.error('删除失败')
     }
@@ -81,7 +86,7 @@ export function PressureRecordsPageClient() {
     if (res.code === 200) {
       message.success(`成功删除 ${res.data?.success_count || 0} 条`)
       setSelectedRowKeys([])
-      queryClient.invalidateQueries({ queryKey: ['pressure-records-merged'] })
+      invalidateKeys([queryKeys.pressureRecordsMerged()])
     }
   }
 
@@ -254,7 +259,7 @@ export function PressureRecordsPageClient() {
             导出
           </Button>
         }
-        onRefresh={() => queryClient.invalidateQueries({ queryKey: ['pressure-records-merged'] })}
+        onRefresh={() => invalidateKeys([queryKeys.pressureRecordsMerged()])}
         pagination={{
           current: page,
           pageSize,

@@ -23,10 +23,8 @@ export const moduleMenus: ModuleMenu[] = [
     path: "/production",
     children: [
       { key: "batches", label: "批次管理", path: "/production/batches" },
-      { key: "plan", label: "生产计划（开发中）", path: "/production/plan" },
-      { key: "process", label: "工艺规程（开发中）", path: "/production/process" },
-      { key: "records", label: "生产记录（开发中）", path: "/production/records" },
-      { key: "balance", label: "物料平衡（开发中）", path: "/production/balance" },
+      { key: "plan", label: "生产计划", path: "/production/plan" },
+      { key: "sales-plan", label: "销售计划", path: "/production/sales-plan" },
       { key: "product-output", label: "产品管理", path: "/production/product-output" },
       { key: "label-verification", label: "标签复核", path: "/production/label-verification" },
       { 
@@ -181,7 +179,6 @@ export const moduleMenus: ModuleMenu[] = [
         path: "",
         children: [
           { key: "knowledge-base", label: "安全知识库", path: "/safety/knowledge-base" },
-          { key: "knowledge-graph", label: "知识图谱", path: "/safety/knowledge-base/graph" },
         ],
       },
       { key: "safety-settings", label: "模块配置", path: "/safety/settings" },
@@ -446,13 +443,10 @@ export const moduleMenus: ModuleMenu[] = [
     path: "/procurement",
     children: [
       { key: "procurement-overview", label: "采购概览", path: "/procurement" },
-      { key: "request", label: "采购申请", path: "/procurement/request" },
       { key: "supplier", label: "供应商管理", path: "/procurement/supplier" },
       { key: "order", label: "采购订单", path: "/procurement/order" },
       { key: "invoice-recognition", label: "发票识别", path: "/procurement/invoice-recognition" },
       { key: "contract-summary", label: "合同汇总", path: "/procurement/contract-summary" },
-      { key: "contract-generation", label: "合同生成", path: "/procurement/contract-generation" },
-      { key: "procurement-approval", label: "审批流程", path: "/procurement/approval" },
       { key: "procurement-settings", label: "模块配置", path: "/procurement/settings" },
     ],
   },

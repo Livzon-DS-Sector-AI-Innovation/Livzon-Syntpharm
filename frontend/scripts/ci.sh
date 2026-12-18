@@ -77,6 +77,23 @@ run_lint() {
         log_info "Linter passed"
     fi
     run_design
+    run_api_path_guard
+}
+
+run_api_path_guard() {
+    log_section "API 路径前缀（服务端接口必须以 /api/v1 开头）"
+    local hits
+    hits=$(git -C "$PROJECT_ROOT" ls-files -- src/lib/api/server src/actions \
+        | while IFS= read -r f; do
+            [ -f "$PROJECT_ROOT/$f" ] || continue
+            grep -nE 'getApiBaseUrl\(\)\}/(safety|quality|production|hr|warehouse|procurement|equipment|identity|system|shared|agent)/' "$PROJECT_ROOT/$f" || true
+        done)
+    if [ -n "$hits" ]; then
+        echo "$hits"
+        log_error "发现缺少 /api/v1 前缀的服务端 API 路径"; FAILED=1
+    else
+        log_info "API path prefix guard passed"
+    fi
 }
 
 run_token_sync() {

@@ -1,6 +1,7 @@
 'use client'
 
 import { useAppError } from '@/components/common/AppErrorProvider'
+import { UserLabel } from '@/components/common/UserAvatar'
 import { formatError } from '@/lib/errors'
 import { useMemo,
   useState } from 'react'
@@ -170,12 +171,22 @@ export function ReviewCard({ ledger, onUpdated }: ReviewCardProps) {
                 : `已从「${lastReject.step_label ?? '上一环节'}」退回`
             }
             description={
-              <span className="whitespace-pre-wrap break-words">
+              <span className="flex flex-wrap items-center gap-1 whitespace-pre-wrap break-words">
                 {lastReject.content || '未填写退回意见'}
-                {lastReject.author_name ? `（${lastReject.author_name}）` : ''}
-                {ledger.returned_by_name && ledger.returned_at
-                  ? ` · ${ledger.returned_by_name} ${new Date(ledger.returned_at).toLocaleString('zh-CN', { hour12: false })} 退回`
-                  : ''}
+                {lastReject.author_name && (
+                  <>
+                    （<UserLabel name={lastReject.author_name} avatarSize={18} />）
+                  </>
+                )}
+                {ledger.returned_by_name && ledger.returned_at && (
+                  <>
+                    <span>·</span>
+                    <UserLabel name={ledger.returned_by_name} avatarSize={18} />
+                    <span>
+                      {new Date(ledger.returned_at).toLocaleString('zh-CN', { hour12: false })} 退回
+                    </span>
+                  </>
+                )}
               </span>
             }
           />

@@ -1,8 +1,12 @@
 import { NON_SORTABLE_KEYS, getByDataIndex, getColumnKey } from './columns'
 import type { DataTableColumn } from './types'
 
+/** 以 = + - @ 或制表符开头的单元格会被 Excel/WPS 当公式执行（CSV Injection），前置单引号中和。 */
+const FORMULA_PREFIX_RE = /^[=+\-@\t\r]/
+
 function escapeCsvCell(val: unknown): string {
-  const str = val === null || val === undefined ? '' : String(val)
+  const raw = val === null || val === undefined ? '' : String(val)
+  const str = FORMULA_PREFIX_RE.test(raw) ? `'${raw}` : raw
   if (/[",\r\n]/.test(str)) {
     return `"${str.replace(/"/g, '""')}"`
   }

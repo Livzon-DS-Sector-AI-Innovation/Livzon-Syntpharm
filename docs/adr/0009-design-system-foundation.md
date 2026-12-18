@@ -217,3 +217,12 @@ production 作为首个样板模块已完成迁移，覆盖 19 页（`/productio
 
 **风险**：14px 与既有「圆角四档」冲突，已在 §7 升为五档并限定用途；`antd-overrides.css` 是新的全局覆盖入口，后续只能放 token 表达不了的形态。
 
+
+## 追加记录（2026-12-13）：治理文件与页头规范同步
+
+D3 中「本次未修改 AGENTS.md 及 frontend/AGENTS.md」只描述 S1 的事实，S4/UI 收口阶段对 `frontend/AGENTS.md` 做了两处对齐，属于治理文件改动（需批准）：
+
+1. 公共组件登记表维持既有行，未新增条目；
+2. 「新增页面的步骤」第 1 条由「允许自写 `<h1>` 或 `<Title level={1}>`」改为「页面标题只能由 `PageHeader` 渲染」，与 `DESIGN.md` §9.1 / §12 第 3、11 条一致。
+
+同时修正文档与实现不一致的三处：`DESIGN.md` §3.2 的 TS 示例（`COLORS.*` → `BRAND/SEMANTIC/CHART_SERIES`）、§3.3 页头两档只由 CSS `color-mix` 派生、§3.7 补齐 `--radius-header` 第五档。

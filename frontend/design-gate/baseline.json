@@ -1,15 +1,15 @@
 {
   "version": 1,
   "generatedBy": "frontend/scripts/design-gate.mjs",
-  "generatedAt": "2026-12-12",
+  "generatedAt": "2026-12-18",
   "note": "白名单只减不增。违规内容按「文件 + 规则 + 规范化值」记录并带指纹；--update 只能下调/删除。",
   "totals": {
-    "files": 302,
-    "occurrences": 5322,
+    "files": 277,
+    "occurrences": 4400,
     "byRule": {
-      "color": 4872,
-      "important": 149,
-      "antOverride": 301
+      "color": 3956,
+      "important": 147,
+      "antOverride": 297
     }
   },
   "entries": [
@@ -418,39 +418,15 @@
       "violations": [
         {
           "rule": "color",
-          "value": "#1c1917",
-          "count": 2,
-          "fp": "9af90de1bca3"
-        },
-        {
-          "rule": "color",
           "value": "#5d5b54",
           "count": 1,
           "fp": "4cd7f387bb5b"
         },
         {
           "rule": "color",
-          "value": "#78716c",
-          "count": 3,
-          "fp": "7d0eacb39c54"
-        },
-        {
-          "rule": "color",
-          "value": "#787671",
-          "count": 1,
-          "fp": "46f54e41d408"
-        },
-        {
-          "rule": "color",
           "value": "#e7e5e4",
-          "count": 5,
+          "count": 4,
           "fp": "34578a667e90"
-        },
-        {
-          "rule": "color",
-          "value": "#ffffff",
-          "count": 3,
-          "fp": "71c974801906"
         }
       ]
     },
@@ -2705,248 +2681,6 @@
       ]
     },
     {
-      "path": "src/app/(dashboard)/safety/hazard-identification/[id]/page.tsx",
-      "category": "legacy-color-dict",
-      "reason": "safety 文件内色板/状态色字典（text/bg/dot 等键 + 字面色值，色值 86 处/33 种）；状态语义改 defineStatusMap + StatusBadge，装饰色改 lib/design token",
-      "violations": [
-        {
-          "rule": "color",
-          "value": "#0075de",
-          "count": 4,
-          "fp": "dba4db44039b"
-        },
-        {
-          "rule": "color",
-          "value": "#1677ff",
-          "count": 4,
-          "fp": "c9cde98defa7"
-        },
-        {
-          "rule": "color",
-          "value": "#1a1a1a",
-          "count": 3,
-          "fp": "f1b31c38f5f3"
-        },
-        {
-          "rule": "color",
-          "value": "#1aae39",
-          "count": 4,
-          "fp": "bf9bf2e4da9a"
-        },
-        {
-          "rule": "color",
-          "value": "#37352f",
-          "count": 3,
-          "fp": "7685ae730e17"
-        },
-        {
-          "rule": "color",
-          "value": "#389e0d",
-          "count": 1,
-          "fp": "d8bf3c56fa0a"
-        },
-        {
-          "rule": "color",
-          "value": "#52c41a",
-          "count": 5,
-          "fp": "41bdae787553"
-        },
-        {
-          "rule": "color",
-          "value": "#5645d4",
-          "count": 7,
-          "fp": "abc561170640"
-        },
-        {
-          "rule": "color",
-          "value": "#5d5b54",
-          "count": 2,
-          "fp": "2cf257ecb012"
-        },
-        {
-          "rule": "color",
-          "value": "#787671",
-          "count": 5,
-          "fp": "bceed468cb69"
-        },
-        {
-          "rule": "color",
-          "value": "#a4a097",
-          "count": 3,
-          "fp": "c817ea5e29b5"
-        },
-        {
-          "rule": "color",
-          "value": "#bbb8b1",
-          "count": 1,
-          "fp": "e607708ed24f"
-        },
-        {
-          "rule": "color",
-          "value": "#cf1322",
-          "count": 1,
-          "fp": "bcd66b693767"
-        },
-        {
-          "rule": "color",
-          "value": "#d46b08",
-          "count": 1,
-          "fp": "2e2e18c2d170"
-        },
-        {
-          "rule": "color",
-          "value": "#d4b106",
-          "count": 1,
-          "fp": "e2734eae21b5"
-        },
-        {
-          "rule": "color",
-          "value": "#d9f3e1",
-          "count": 4,
-          "fp": "262e4042be9e"
-        },
-        {
-          "rule": "color",
-          "value": "#dcecfa",
-          "count": 3,
-          "fp": "e094d4790288"
-        },
-        {
-          "rule": "color",
-          "value": "#e03131",
-          "count": 4,
-          "fp": "f4a69dba17ec"
-        },
-        {
-          "rule": "color",
-          "value": "#e5e3df",
-          "count": 7,
-          "fp": "1d92adc53caf"
-        },
-        {
-          "rule": "color",
-          "value": "#f0edff",
-          "count": 1,
-          "fp": "a6314ce41777"
-        },
-        {
-          "rule": "color",
-          "value": "#f0eeec",
-          "count": 2,
-          "fp": "fd91048db62c"
-        },
-        {
-          "rule": "color",
-          "value": "#f0f0f0",
-          "count": 1,
-          "fp": "cbad782baffe"
-        },
-        {
-          "rule": "color",
-          "value": "#f6ffed",
-          "count": 1,
-          "fp": "ff803c1e166c"
-        },
-        {
-          "rule": "color",
-          "value": "#fa8c16",
-          "count": 2,
-          "fp": "c9c368782006"
-        },
-        {
-          "rule": "color",
-          "value": "#fadb14",
-          "count": 1,
-          "fp": "834b98165fe0"
-        },
-        {
-          "rule": "color",
-          "value": "#fafaf9",
-          "count": 2,
-          "fp": "7de50e0d7d52"
-        },
-        {
-          "rule": "color",
-          "value": "#fde0ec",
-          "count": 3,
-          "fp": "784cc1fb7dcf"
-        },
-        {
-          "rule": "color",
-          "value": "#ff4d4f",
-          "count": 4,
-          "fp": "5ea5cb0f8244"
-        },
-        {
-          "rule": "color",
-          "value": "#ffccc7",
-          "count": 1,
-          "fp": "544b63889c3b"
-        },
-        {
-          "rule": "color",
-          "value": "#fff2f0",
-          "count": 2,
-          "fp": "181f7759c566"
-        },
-        {
-          "rule": "color",
-          "value": "#fff7e6",
-          "count": 1,
-          "fp": "da178e2defb2"
-        },
-        {
-          "rule": "color",
-          "value": "#fffbe6",
-          "count": 1,
-          "fp": "7c95968249dc"
-        },
-        {
-          "rule": "color",
-          "value": "#ffffff",
-          "count": 1,
-          "fp": "fe143199cb4c"
-        }
-      ]
-    },
-    {
-      "path": "src/app/(dashboard)/safety/hazard-identification/new/page.tsx",
-      "category": "legacy-inline-style",
-      "reason": "safety 组件内联 style / 局部写法里的字面色值（色值 9 处/5 种），S6 随模块迁移改 token / 组件属性",
-      "violations": [
-        {
-          "rule": "color",
-          "value": "#1a1a1a",
-          "count": 1,
-          "fp": "5e6013973206"
-        },
-        {
-          "rule": "color",
-          "value": "#5645d4",
-          "count": 3,
-          "fp": "2d2d2aa3de64"
-        },
-        {
-          "rule": "color",
-          "value": "#5d5b54",
-          "count": 1,
-          "fp": "c02cbf8e6610"
-        },
-        {
-          "rule": "color",
-          "value": "#e5e3df",
-          "count": 3,
-          "fp": "b7a5315d7b96"
-        },
-        {
-          "rule": "color",
-          "value": "#ede9e4",
-          "count": 1,
-          "fp": "d8b52ef50de4"
-        }
-      ]
-    },
-    {
       "path": "src/app/(dashboard)/safety/knowledge-base/page.tsx",
       "category": "legacy-inline-style",
       "reason": "safety 组件内联 style / 局部写法里的字面色值（色值 16 处/13 种），S6 随模块迁移改 token / 组件属性",
@@ -2959,26 +2693,14 @@
         },
         {
           "rule": "color",
-          "value": "#5d5b54",
-          "count": 1,
-          "fp": "d8fe7c900fc9"
-        },
-        {
-          "rule": "color",
           "value": "#787671",
           "count": 1,
           "fp": "accac31c751b"
         },
         {
           "rule": "color",
-          "value": "#7b3ff2",
-          "count": 1,
-          "fp": "db39729071e3"
-        },
-        {
-          "rule": "color",
           "value": "#a4a097",
-          "count": 2,
+          "count": 1,
           "fp": "e7c8b43b2e1b"
         },
         {
@@ -2989,27 +2711,9 @@
         },
         {
           "rule": "color",
-          "value": "#d6b6f6",
-          "count": 1,
-          "fp": "27543e86158c"
-        },
-        {
-          "rule": "color",
           "value": "#e5e3df",
           "count": 1,
           "fp": "9f0b21921213"
-        },
-        {
-          "rule": "color",
-          "value": "#e6e0f5",
-          "count": 1,
-          "fp": "d06df0c7e136"
-        },
-        {
-          "rule": "color",
-          "value": "#f6f5f4",
-          "count": 1,
-          "fp": "b9bd1945f156"
         },
         {
           "rule": "color",
@@ -3425,6 +3129,73 @@
           "value": ".ant-app",
           "count": 1,
           "fp": "3070ed92d3e5"
+        }
+      ]
+    },
+    {
+      "path": "src/app/industrial-theme.css",
+      "category": "legacy-css-file",
+      "reason": "styles 模块页面级 CSS 文件（色值 19 处/17 种、!important 1 处、.ant-* 9 处），S6 随模块迁移收敛到 token",
+      "violations": [
+        {
+          "rule": "important",
+          "value": "!important",
+          "count": 1,
+          "fp": "85b862a0f415"
+        },
+        {
+          "rule": "antOverride",
+          "value": ".ant-spin-container",
+          "count": 1,
+          "fp": "aa244e8eeac3"
+        },
+        {
+          "rule": "antOverride",
+          "value": ".ant-spin-nested-loading",
+          "count": 1,
+          "fp": "3f09f0338884"
+        },
+        {
+          "rule": "antOverride",
+          "value": ".ant-table",
+          "count": 1,
+          "fp": "d90c3002e3fa"
+        },
+        {
+          "rule": "antOverride",
+          "value": ".ant-table-body",
+          "count": 1,
+          "fp": "d279d3c619c9"
+        },
+        {
+          "rule": "antOverride",
+          "value": ".ant-table-column-sorter",
+          "count": 1,
+          "fp": "ca8bc7749ff4"
+        },
+        {
+          "rule": "antOverride",
+          "value": ".ant-table-container",
+          "count": 1,
+          "fp": "30adaf7fe178"
+        },
+        {
+          "rule": "antOverride",
+          "value": ".ant-table-header",
+          "count": 1,
+          "fp": "9f4fe071991f"
+        },
+        {
+          "rule": "antOverride",
+          "value": ".ant-table-tbody",
+          "count": 1,
+          "fp": "e25745a438e6"
+        },
+        {
+          "rule": "antOverride",
+          "value": ".ant-table-thead",
+          "count": 1,
+          "fp": "d1e85dbb29c0"
         }
       ]
     },
@@ -6636,24 +6407,6 @@
       "violations": [
         {
           "rule": "color",
-          "value": "#1a1a1a",
-          "count": 3,
-          "fp": "5e3872abb00e"
-        },
-        {
-          "rule": "color",
-          "value": "#5645d4",
-          "count": 1,
-          "fp": "b569b482b650"
-        },
-        {
-          "rule": "color",
-          "value": "#787671",
-          "count": 2,
-          "fp": "ee72feed0651"
-        },
-        {
-          "rule": "color",
           "value": "#dd5b00",
           "count": 1,
           "fp": "0e510072068f"
@@ -6663,18 +6416,6 @@
           "value": "#e03131",
           "count": 1,
           "fp": "e2a47afc197a"
-        },
-        {
-          "rule": "color",
-          "value": "#e5e3df",
-          "count": 1,
-          "fp": "32f5ee9cb9c1"
-        },
-        {
-          "rule": "color",
-          "value": "#ffffff",
-          "count": 1,
-          "fp": "d052552ae487"
         }
       ]
     },
@@ -7399,37 +7140,6 @@
           "value": "#e03131",
           "count": 1,
           "fp": "9017265265ef"
-        }
-      ]
-    },
-    {
-      "path": "src/components/equipment/SparePartsPage.tsx",
-      "category": "legacy-inline-style",
-      "reason": "equipment 组件内联 style / 局部写法里的字面色值（色值 4 处/4 种），S6 随模块迁移改 token / 组件属性",
-      "violations": [
-        {
-          "rule": "color",
-          "value": "#1a1a1a",
-          "count": 1,
-          "fp": "c55b42622349"
-        },
-        {
-          "rule": "color",
-          "value": "#787671",
-          "count": 1,
-          "fp": "49f3c134e11f"
-        },
-        {
-          "rule": "color",
-          "value": "#e5e3df",
-          "count": 1,
-          "fp": "a831930952be"
-        },
-        {
-          "rule": "color",
-          "value": "#ffffff",
-          "count": 1,
-          "fp": "16b4c5dc4b76"
         }
       ]
     },
@@ -9526,12 +9236,6 @@
       "violations": [
         {
           "rule": "color",
-          "value": "#d9d9d9",
-          "count": 1,
-          "fp": "9b224b0a1059"
-        },
-        {
-          "rule": "color",
           "value": "#ff3b30",
           "count": 1,
           "fp": "1139e08d8ec9"
@@ -9548,49 +9252,6 @@
           "value": "rgba(79,70,229,0.25)",
           "count": 1,
           "fp": "44b197479e72"
-        }
-      ]
-    },
-    {
-      "path": "src/components/module-settings/legacy/QualityReagentReminder.tsx",
-      "category": "legacy-styled-jsx",
-      "reason": "module-settings 组件内 styled-jsx + 内联 style 局部样式（色值 9 处/7 种），S6 改 theme.components / 组件类名",
-      "violations": [
-        {
-          "rule": "color",
-          "value": "#1f2937",
-          "count": 1,
-          "fp": "819cebf621f1"
-        },
-        {
-          "rule": "color",
-          "value": "#5645d4",
-          "count": 1,
-          "fp": "72d1730e486d"
-        },
-        {
-          "rule": "color",
-          "value": "#6b7280",
-          "count": 2,
-          "fp": "b531a10091c7"
-        },
-        {
-          "rule": "color",
-          "value": "#e5e7eb",
-          "count": 1,
-          "fp": "a7aa01bf0ef9"
-        },
-        {
-          "rule": "color",
-          "value": "#f59e0b",
-          "count": 1,
-          "fp": "0d44b3372090"
-        },
-        {
-          "rule": "color",
-          "value": "#f9fafb",
-          "count": 1,
-          "fp": "1157734fb993"
         }
       ]
     },
@@ -9687,30 +9348,6 @@
       "violations": [
         {
           "rule": "color",
-          "value": "#1f2937",
-          "count": 9,
-          "fp": "650f66d007f0"
-        },
-        {
-          "rule": "color",
-          "value": "#4f46c9",
-          "count": 23,
-          "fp": "9e8d59b8e669"
-        },
-        {
-          "rule": "color",
-          "value": "#5b54d1",
-          "count": 2,
-          "fp": "32cc078aeadf"
-        },
-        {
-          "rule": "color",
-          "value": "#6b7280",
-          "count": 14,
-          "fp": "e5196620135a"
-        },
-        {
-          "rule": "color",
           "value": "#7c72f0",
           "count": 3,
           "fp": "9cd838a40b85"
@@ -9723,81 +9360,15 @@
         },
         {
           "rule": "color",
-          "value": "#9ca3af",
-          "count": 17,
-          "fp": "577e0bee7329"
-        },
-        {
-          "rule": "color",
-          "value": "#c4c9d4",
-          "count": 1,
-          "fp": "12b6a1d2ac72"
-        },
-        {
-          "rule": "color",
           "value": "#c9a227",
           "count": 1,
           "fp": "f59e72ca0e06"
         },
         {
           "rule": "color",
-          "value": "#c9c3f2",
-          "count": 6,
-          "fp": "8a0fa6e69164"
-        },
-        {
-          "rule": "color",
-          "value": "#d64545",
-          "count": 1,
-          "fp": "ea19164a0228"
-        },
-        {
-          "rule": "color",
-          "value": "#d8dae2",
-          "count": 1,
-          "fp": "c5ade596fd96"
-        },
-        {
-          "rule": "color",
           "value": "#d97a0b",
           "count": 1,
           "fp": "71df5b8f4fc2"
-        },
-        {
-          "rule": "color",
-          "value": "#e9eaf2",
-          "count": 33,
-          "fp": "62b4ca8168c4"
-        },
-        {
-          "rule": "color",
-          "value": "#efedf8",
-          "count": 2,
-          "fp": "721fda07edc3"
-        },
-        {
-          "rule": "color",
-          "value": "#f1effd",
-          "count": 1,
-          "fp": "b33294e9b824"
-        },
-        {
-          "rule": "color",
-          "value": "#f1f2f7",
-          "count": 9,
-          "fp": "bbba3c3b893a"
-        },
-        {
-          "rule": "color",
-          "value": "#f3f4f6",
-          "count": 1,
-          "fp": "17ff66ebe67e"
-        },
-        {
-          "rule": "color",
-          "value": "#f8f7fe",
-          "count": 2,
-          "fp": "feae7bdea08b"
         },
         {
           "rule": "color",
@@ -9814,7 +9385,7 @@
         {
           "rule": "color",
           "value": "#ffffff",
-          "count": 3,
+          "count": 2,
           "fp": "0f4c62fef902"
         },
         {
@@ -9832,18 +9403,6 @@
       "violations": [
         {
           "rule": "color",
-          "value": "#1e8e5a",
-          "count": 1,
-          "fp": "df4d74332244"
-        },
-        {
-          "rule": "color",
-          "value": "#1f2937",
-          "count": 4,
-          "fp": "ac8402a9e7b8"
-        },
-        {
-          "rule": "color",
           "value": "#2e9e6b",
           "count": 1,
           "fp": "18a00870da7f"
@@ -9853,30 +9412,6 @@
           "value": "#3a3f55",
           "count": 1,
           "fp": "fb6aee532391"
-        },
-        {
-          "rule": "color",
-          "value": "#4f46c9",
-          "count": 23,
-          "fp": "24f50ad6dc6e"
-        },
-        {
-          "rule": "color",
-          "value": "#5b54d1",
-          "count": 3,
-          "fp": "d2db3c17913f"
-        },
-        {
-          "rule": "color",
-          "value": "#6b7280",
-          "count": 7,
-          "fp": "816565ff6e86"
-        },
-        {
-          "rule": "color",
-          "value": "#6d64e8",
-          "count": 1,
-          "fp": "084d73972c98"
         },
         {
           "rule": "color",
@@ -9904,18 +9439,6 @@
         },
         {
           "rule": "color",
-          "value": "#9ca3af",
-          "count": 12,
-          "fp": "2024ac522f4d"
-        },
-        {
-          "rule": "color",
-          "value": "#b26b00",
-          "count": 1,
-          "fp": "fb45f2eb3a38"
-        },
-        {
-          "rule": "color",
           "value": "#bfe6d2",
           "count": 1,
           "fp": "8e4c979005d5"
@@ -9934,51 +9457,15 @@
         },
         {
           "rule": "color",
-          "value": "#c9c3f2",
-          "count": 3,
-          "fp": "c58e151bf361"
-        },
-        {
-          "rule": "color",
-          "value": "#d64545",
-          "count": 2,
-          "fp": "3659063f21ff"
-        },
-        {
-          "rule": "color",
-          "value": "#d8dae2",
-          "count": 2,
-          "fp": "f4a7692aef9a"
-        },
-        {
-          "rule": "color",
           "value": "#d97a0b",
           "count": 1,
           "fp": "2bdb05585b4d"
         },
         {
           "rule": "color",
-          "value": "#ddd8f8",
-          "count": 1,
-          "fp": "40e926f94c7a"
-        },
-        {
-          "rule": "color",
           "value": "#e4e1fa",
           "count": 2,
           "fp": "4181891cbc81"
-        },
-        {
-          "rule": "color",
-          "value": "#e5e7eb",
-          "count": 1,
-          "fp": "c38a314dddf8"
-        },
-        {
-          "rule": "color",
-          "value": "#e9eaf2",
-          "count": 13,
-          "fp": "a8c6f1733715"
         },
         {
           "rule": "color",
@@ -10006,12 +9493,6 @@
         },
         {
           "rule": "color",
-          "value": "#efedf8",
-          "count": 1,
-          "fp": "e9c09b962f43"
-        },
-        {
-          "rule": "color",
           "value": "#efedfd",
           "count": 1,
           "fp": "da30f62d467d"
@@ -10030,39 +9511,15 @@
         },
         {
           "rule": "color",
-          "value": "#f3f4f6",
-          "count": 1,
-          "fp": "f2226f6c2cb1"
-        },
-        {
-          "rule": "color",
-          "value": "#f4f2fe",
-          "count": 1,
-          "fp": "b37d94955a6d"
-        },
-        {
-          "rule": "color",
           "value": "#f5cdc8",
           "count": 1,
           "fp": "0c3f44efe0c9"
         },
         {
           "rule": "color",
-          "value": "#f8f7fe",
-          "count": 2,
-          "fp": "98c4a5ed684b"
-        },
-        {
-          "rule": "color",
           "value": "#fbf6de",
           "count": 2,
           "fp": "759572013ed1"
-        },
-        {
-          "rule": "color",
-          "value": "#fbfaff",
-          "count": 1,
-          "fp": "ebac3069142c"
         },
         {
           "rule": "color",
@@ -10081,12 +9538,6 @@
           "value": "#fdf6ec",
           "count": 1,
           "fp": "02dcb09bae14"
-        },
-        {
-          "rule": "color",
-          "value": "#ffffff",
-          "count": 3,
-          "fp": "571802b770d4"
         }
       ]
     },
@@ -10517,69 +9968,21 @@
       "violations": [
         {
           "rule": "color",
-          "value": "#1e8e5a",
-          "count": 2,
-          "fp": "937042864904"
-        },
-        {
-          "rule": "color",
-          "value": "#1f2937",
-          "count": 4,
-          "fp": "46dd02bce2aa"
-        },
-        {
-          "rule": "color",
           "value": "#4f46c9",
-          "count": 24,
+          "count": 1,
           "fp": "3567f8fe6976"
         },
         {
           "rule": "color",
-          "value": "#6b7280",
-          "count": 11,
-          "fp": "43ccede73875"
-        },
-        {
-          "rule": "color",
           "value": "#7c72f0",
-          "count": 4,
+          "count": 3,
           "fp": "8d8ea3162e39"
-        },
-        {
-          "rule": "color",
-          "value": "#9ca3af",
-          "count": 11,
-          "fp": "ec64253c8531"
-        },
-        {
-          "rule": "color",
-          "value": "#b26b00",
-          "count": 1,
-          "fp": "f8da989d7d93"
-        },
-        {
-          "rule": "color",
-          "value": "#d64545",
-          "count": 2,
-          "fp": "a883b6d28037"
-        },
-        {
-          "rule": "color",
-          "value": "#ddd8f8",
-          "count": 1,
-          "fp": "f1e2283ad9dc"
         },
         {
           "rule": "color",
           "value": "#e4e1fa",
           "count": 1,
           "fp": "85b7ca158ffb"
-        },
-        {
-          "rule": "color",
-          "value": "#e9eaf2",
-          "count": 13,
-          "fp": "9238b8ba50eb"
         },
         {
           "rule": "color",
@@ -10601,51 +10004,9 @@
         },
         {
           "rule": "color",
-          "value": "#f0effc",
-          "count": 2,
-          "fp": "e62a6ad4458d"
-        },
-        {
-          "rule": "color",
-          "value": "#f1effd",
-          "count": 1,
-          "fp": "b267476d1cb6"
-        },
-        {
-          "rule": "color",
-          "value": "#f1f2f7",
-          "count": 2,
-          "fp": "0cce85c4e86a"
-        },
-        {
-          "rule": "color",
           "value": "#f3e2c7",
           "count": 1,
           "fp": "1b0708fe18d0"
-        },
-        {
-          "rule": "color",
-          "value": "#f3f4f6",
-          "count": 1,
-          "fp": "aa6a2493aad7"
-        },
-        {
-          "rule": "color",
-          "value": "#f4f2fe",
-          "count": 1,
-          "fp": "98ae51c018a0"
-        },
-        {
-          "rule": "color",
-          "value": "#f8f7fe",
-          "count": 3,
-          "fp": "acc18f3c75a1"
-        },
-        {
-          "rule": "color",
-          "value": "#fbfaff",
-          "count": 3,
-          "fp": "b6a8621aa215"
         },
         {
           "rule": "color",
@@ -10674,20 +10035,8 @@
       "violations": [
         {
           "rule": "color",
-          "value": "#1e8e5a",
-          "count": 1,
-          "fp": "0c72e42c3ca3"
-        },
-        {
-          "rule": "color",
-          "value": "#1f2937",
-          "count": 3,
-          "fp": "ba3156bd9756"
-        },
-        {
-          "rule": "color",
           "value": "#4f46c9",
-          "count": 9,
+          "count": 3,
           "fp": "7b76160695d9"
         },
         {
@@ -10695,12 +10044,6 @@
           "value": "#5b54d1",
           "count": 2,
           "fp": "2ca069fa9d74"
-        },
-        {
-          "rule": "color",
-          "value": "#6b7280",
-          "count": 3,
-          "fp": "3b517f6c4cf1"
         },
         {
           "rule": "color",
@@ -10716,27 +10059,9 @@
         },
         {
           "rule": "color",
-          "value": "#9ca3af",
-          "count": 7,
-          "fp": "2cb2cd26a7be"
-        },
-        {
-          "rule": "color",
           "value": "#bfe6d2",
           "count": 1,
           "fp": "fa3e1dc5306f"
-        },
-        {
-          "rule": "color",
-          "value": "#c4c9d4",
-          "count": 1,
-          "fp": "7946fef2b861"
-        },
-        {
-          "rule": "color",
-          "value": "#c9c3f2",
-          "count": 1,
-          "fp": "8d6152d3eb59"
         },
         {
           "rule": "color",
@@ -10752,51 +10077,9 @@
         },
         {
           "rule": "color",
-          "value": "#e5e7eb",
-          "count": 1,
-          "fp": "06a1f5fc7484"
-        },
-        {
-          "rule": "color",
-          "value": "#e9eaf2",
-          "count": 3,
-          "fp": "456915dc7fb0"
-        },
-        {
-          "rule": "color",
           "value": "#e9f7ef",
           "count": 1,
           "fp": "186d6976326a"
-        },
-        {
-          "rule": "color",
-          "value": "#efedf8",
-          "count": 1,
-          "fp": "aa067a47eff0"
-        },
-        {
-          "rule": "color",
-          "value": "#f0effc",
-          "count": 1,
-          "fp": "6c1fb3de1b2c"
-        },
-        {
-          "rule": "color",
-          "value": "#f3f4f6",
-          "count": 1,
-          "fp": "041c97ddd1fc"
-        },
-        {
-          "rule": "color",
-          "value": "#fbfaff",
-          "count": 1,
-          "fp": "4f55778b3622"
-        },
-        {
-          "rule": "color",
-          "value": "#ffffff",
-          "count": 1,
-          "fp": "f9b30248a000"
         }
       ]
     },
@@ -10807,20 +10090,8 @@
       "violations": [
         {
           "rule": "color",
-          "value": "#1e8e5a",
-          "count": 1,
-          "fp": "e2ded37a9207"
-        },
-        {
-          "rule": "color",
-          "value": "#1f2937",
-          "count": 6,
-          "fp": "18a73371ea11"
-        },
-        {
-          "rule": "color",
           "value": "#4f46c9",
-          "count": 7,
+          "count": 2,
           "fp": "4c04e27804eb"
         },
         {
@@ -10831,45 +10102,15 @@
         },
         {
           "rule": "color",
-          "value": "#6b7280",
-          "count": 2,
-          "fp": "188fe771d3d0"
-        },
-        {
-          "rule": "color",
           "value": "#7c72f0",
           "count": 2,
           "fp": "f2d05c620e4a"
         },
         {
           "rule": "color",
-          "value": "#9ca3af",
-          "count": 11,
-          "fp": "fd1d943b4c21"
-        },
-        {
-          "rule": "color",
           "value": "#bfe6d2",
           "count": 1,
           "fp": "cefe272c1b5d"
-        },
-        {
-          "rule": "color",
-          "value": "#c4c9d4",
-          "count": 2,
-          "fp": "401a3268bae4"
-        },
-        {
-          "rule": "color",
-          "value": "#c9c3f2",
-          "count": 1,
-          "fp": "185d5fc474e4"
-        },
-        {
-          "rule": "color",
-          "value": "#d64545",
-          "count": 1,
-          "fp": "db83da3ba6df"
         },
         {
           "rule": "color",
@@ -10885,76 +10126,15 @@
         },
         {
           "rule": "color",
-          "value": "#e5e7eb",
-          "count": 1,
-          "fp": "f477c6c90938"
-        },
-        {
-          "rule": "color",
-          "value": "#e9eaf2",
-          "count": 4,
-          "fp": "54b72a8a0e9c"
-        },
-        {
-          "rule": "color",
           "value": "#e9f7ef",
           "count": 1,
           "fp": "5afc2a6dcd50"
         },
         {
           "rule": "color",
-          "value": "#f0effc",
-          "count": 1,
-          "fp": "499d3870ff4a"
-        },
-        {
-          "rule": "color",
-          "value": "#f3f4f6",
-          "count": 1,
-          "fp": "b74781344311"
-        },
-        {
-          "rule": "color",
-          "value": "#fbfaff",
-          "count": 1,
-          "fp": "91e1e3d63fb6"
-        },
-        {
-          "rule": "color",
           "value": "#fdecea",
           "count": 1,
           "fp": "eca50726b5f0"
-        }
-      ]
-    },
-    {
-      "path": "src/components/quality/CpvTrendChart.tsx",
-      "category": "legacy-echarts-config",
-      "reason": "quality ECharts 配置内手写系列色（色值 9 处/4 种），按 DESIGN.md §3.5 改 CHART_SERIES",
-      "violations": [
-        {
-          "rule": "color",
-          "value": "#10b981",
-          "count": 2,
-          "fp": "27d4310cd2fd"
-        },
-        {
-          "rule": "color",
-          "value": "#3b82f6",
-          "count": 2,
-          "fp": "debd14fd947c"
-        },
-        {
-          "rule": "color",
-          "value": "#ef4444",
-          "count": 3,
-          "fp": "6abf4b667327"
-        },
-        {
-          "rule": "color",
-          "value": "#f59e0b",
-          "count": 2,
-          "fp": "457d74827bf7"
         }
       ]
     },
@@ -11329,33 +10509,9 @@
       "violations": [
         {
           "rule": "color",
-          "value": "#1aae39",
-          "count": 1,
-          "fp": "3f9be8bd099e"
-        },
-        {
-          "rule": "color",
-          "value": "#1f2937",
-          "count": 13,
-          "fp": "64b0604bc9a1"
-        },
-        {
-          "rule": "color",
           "value": "#3e38a3",
-          "count": 3,
+          "count": 2,
           "fp": "77cd52ddfcd7"
-        },
-        {
-          "rule": "color",
-          "value": "#4f46c9",
-          "count": 7,
-          "fp": "e4a940dce16f"
-        },
-        {
-          "rule": "color",
-          "value": "#6b7280",
-          "count": 7,
-          "fp": "821a2530afdf"
         },
         {
           "rule": "color",
@@ -11365,20 +10521,8 @@
         },
         {
           "rule": "color",
-          "value": "#9c0006",
-          "count": 1,
-          "fp": "7c170c2c8282"
-        },
-        {
-          "rule": "color",
-          "value": "#9ca3af",
-          "count": 4,
-          "fp": "a9c891f4c251"
-        },
-        {
-          "rule": "color",
           "value": "#bbb8b1",
-          "count": 3,
+          "count": 2,
           "fp": "af03e237aebe"
         },
         {
@@ -11389,69 +10533,15 @@
         },
         {
           "rule": "color",
-          "value": "#d64545",
-          "count": 1,
-          "fp": "6171c87c945d"
-        },
-        {
-          "rule": "color",
           "value": "#e03131",
           "count": 1,
           "fp": "454c6b961f7b"
         },
         {
           "rule": "color",
-          "value": "#e9eaf2",
-          "count": 8,
-          "fp": "75f088a1b110"
-        },
-        {
-          "rule": "color",
-          "value": "#f0effc",
-          "count": 2,
-          "fp": "e64f0106eb8b"
-        },
-        {
-          "rule": "color",
-          "value": "#f1effd",
-          "count": 1,
-          "fp": "66d4a05b7587"
-        },
-        {
-          "rule": "color",
-          "value": "#f1f2f7",
-          "count": 3,
-          "fp": "47b4b98ed96f"
-        },
-        {
-          "rule": "color",
           "value": "#f6f4fd",
           "count": 1,
           "fp": "cb2429720c11"
-        },
-        {
-          "rule": "color",
-          "value": "#f6f5f4",
-          "count": 4,
-          "fp": "030eef983050"
-        },
-        {
-          "rule": "color",
-          "value": "#f8f7fe",
-          "count": 1,
-          "fp": "06f4ecf02e41"
-        },
-        {
-          "rule": "color",
-          "value": "#fafaf9",
-          "count": 1,
-          "fp": "90a4c20c368b"
-        },
-        {
-          "rule": "color",
-          "value": "#fde0ec",
-          "count": 2,
-          "fp": "1b0f7472db83"
         }
       ]
     },
@@ -11468,39 +10558,15 @@
         },
         {
           "rule": "color",
-          "value": "#1f2937",
-          "count": 8,
-          "fp": "75c956e7524b"
-        },
-        {
-          "rule": "color",
           "value": "#3e38a3",
           "count": 1,
           "fp": "bd57cc1ce50b"
         },
         {
           "rule": "color",
-          "value": "#4f46c9",
-          "count": 2,
-          "fp": "c6b96dabdce9"
-        },
-        {
-          "rule": "color",
-          "value": "#6b7280",
-          "count": 9,
-          "fp": "bd3e986548e0"
-        },
-        {
-          "rule": "color",
           "value": "#9a7b0a",
           "count": 3,
           "fp": "c7a5a578649d"
-        },
-        {
-          "rule": "color",
-          "value": "#9ca3af",
-          "count": 7,
-          "fp": "10304a86d5c5"
         },
         {
           "rule": "color",
@@ -11513,36 +10579,6 @@
           "value": "#dd5b00",
           "count": 1,
           "fp": "34837c38efbd"
-        },
-        {
-          "rule": "color",
-          "value": "#e9eaf2",
-          "count": 6,
-          "fp": "dfa5c3904e4f"
-        },
-        {
-          "rule": "color",
-          "value": "#f0effc",
-          "count": 1,
-          "fp": "5f3fc3b1cfc1"
-        },
-        {
-          "rule": "color",
-          "value": "#f1f2f7",
-          "count": 2,
-          "fp": "45b2508b3864"
-        },
-        {
-          "rule": "color",
-          "value": "#f6f5f4",
-          "count": 1,
-          "fp": "c6711584b962"
-        },
-        {
-          "rule": "color",
-          "value": "#fafaf9",
-          "count": 3,
-          "fp": "4fee48c278db"
         },
         {
           "rule": "color",
@@ -11664,7 +10700,7 @@
     {
       "path": "src/components/quality/qc-report/QcBatchEntryModal.tsx",
       "category": "legacy-tailwind-arbitrary",
-      "reason": "quality Tailwind 任意色值（bg-[#..]/text-[#..]，色值 43 处/27 种），按 DESIGN.md §3.2 改 text-[var(--text-secondary)] 等 token 变量；uat 存量承接：2026-12-12 合并 uat 带入的 quality CPV/QC 页面（uat 已上线未过设计系统闸门），按 DESIGN.md §12 冻结存量、只减不增；CPV 组件收口设计系统时下调基线",
+      "reason": "quality Tailwind 任意色值（bg-[#..]/text-[#..]，色值 43 处/27 种），按 DESIGN.md §3.2 改 text-[var(--text-secondary)] 等 token 变量",
       "violations": [
         {
           "rule": "color",
@@ -11843,27 +10879,9 @@
       "violations": [
         {
           "rule": "color",
-          "value": "#1f2937",
-          "count": 2,
-          "fp": "a8c7ebe9a95b"
-        },
-        {
-          "rule": "color",
           "value": "#9a7b0a",
           "count": 1,
           "fp": "3b842c9edfd0"
-        },
-        {
-          "rule": "color",
-          "value": "#c4c9d4",
-          "count": 1,
-          "fp": "76232a882c20"
-        },
-        {
-          "rule": "color",
-          "value": "#d64545",
-          "count": 1,
-          "fp": "9a6d07294403"
         },
         {
           "rule": "color",
@@ -11892,21 +10910,9 @@
       "violations": [
         {
           "rule": "color",
-          "value": "#1e8e5a",
-          "count": 2,
-          "fp": "52efff851e14"
-        },
-        {
-          "rule": "color",
           "value": "#4cb783",
           "count": 1,
           "fp": "b19238c7c165"
-        },
-        {
-          "rule": "color",
-          "value": "#4f46c9",
-          "count": 2,
-          "fp": "dba6c0715194"
         },
         {
           "rule": "color",
@@ -11925,12 +10931,6 @@
           "value": "#c9a227",
           "count": 1,
           "fp": "d7a36c36ab53"
-        },
-        {
-          "rule": "color",
-          "value": "#d64545",
-          "count": 3,
-          "fp": "8865ad3fde09"
         },
         {
           "rule": "color",
@@ -12086,39 +11086,9 @@
       "violations": [
         {
           "rule": "color",
-          "value": "#1e8e5a",
-          "count": 1,
-          "fp": "90d78e488c0c"
-        },
-        {
-          "rule": "color",
-          "value": "#4f46c9",
-          "count": 1,
-          "fp": "158329c85eb1"
-        },
-        {
-          "rule": "color",
-          "value": "#9ca3af",
-          "count": 2,
-          "fp": "367805159d56"
-        },
-        {
-          "rule": "color",
           "value": "#c9a227",
           "count": 1,
           "fp": "fb4966f5999b"
-        },
-        {
-          "rule": "color",
-          "value": "#d64545",
-          "count": 2,
-          "fp": "53441cc2f672"
-        },
-        {
-          "rule": "color",
-          "value": "#d97a0b",
-          "count": 1,
-          "fp": "30bf3504b2ae"
         }
       ]
     },
@@ -15017,62 +13987,6 @@
       ]
     },
     {
-      "path": "src/components/safety/AgentUsageStats.tsx",
-      "category": "legacy-inline-style",
-      "reason": "safety 组件内联 style / 局部写法里的字面色值（色值 3 处/3 种），S6 随模块迁移改 token / 组件属性",
-      "violations": [
-        {
-          "rule": "color",
-          "value": "#a4a097",
-          "count": 1,
-          "fp": "cb4aac9ab122"
-        },
-        {
-          "rule": "color",
-          "value": "#f0eeeb",
-          "count": 1,
-          "fp": "9d2e8bbe3a63"
-        },
-        {
-          "rule": "color",
-          "value": "#fafaf9",
-          "count": 1,
-          "fp": "5a89461f7c13"
-        }
-      ]
-    },
-    {
-      "path": "src/components/safety/BatchProgressPanel.tsx",
-      "category": "legacy-inline-style",
-      "reason": "safety 组件内联 style / 局部写法里的字面色值（色值 6 处/4 种），S6 随模块迁移改 token / 组件属性",
-      "violations": [
-        {
-          "rule": "color",
-          "value": "#1677ff",
-          "count": 2,
-          "fp": "ec6c9d06991d"
-        },
-        {
-          "rule": "color",
-          "value": "#52c41a",
-          "count": 2,
-          "fp": "0d7b42b2683a"
-        },
-        {
-          "rule": "color",
-          "value": "#5645d4",
-          "count": 1,
-          "fp": "d0c42b860ea1"
-        },
-        {
-          "rule": "color",
-          "value": "#8c8c8c",
-          "count": 1,
-          "fp": "a7dfba876065"
-        }
-      ]
-    },
-    {
       "path": "src/components/safety/CardPreview.tsx",
       "category": "legacy-inline-style",
       "reason": "safety 组件内联 style / 局部写法里的字面色值（色值 2 处/2 种），S6 随模块迁移改 token / 组件属性",
@@ -15130,7 +14044,7 @@
         {
           "rule": "color",
           "value": "#1aae39",
-          "count": 3,
+          "count": 2,
           "fp": "8e24083cfe57"
         },
         {
@@ -15148,13 +14062,13 @@
         {
           "rule": "color",
           "value": "#a4a097",
-          "count": 2,
+          "count": 1,
           "fp": "cb32dcd72f23"
         },
         {
           "rule": "color",
           "value": "#d9f3e1",
-          "count": 2,
+          "count": 1,
           "fp": "246b43c885f3"
         },
         {
@@ -15172,7 +14086,7 @@
         {
           "rule": "color",
           "value": "#f0eeec",
-          "count": 4,
+          "count": 3,
           "fp": "57f191e6cff4"
         },
         {
@@ -15284,103 +14198,6 @@
           "value": "#f0eeec",
           "count": 1,
           "fp": "a94503f6c249"
-        }
-      ]
-    },
-    {
-      "path": "src/components/safety/GraphConstants.tsx",
-      "category": "legacy-color-dict",
-      "reason": "safety 文件内色板/状态色字典（text/bg/dot 等键 + 字面色值，色值 22 处/15 种）；状态语义改 defineStatusMap + StatusBadge，装饰色改 lib/design token",
-      "violations": [
-        {
-          "rule": "color",
-          "value": "#0a1530",
-          "count": 2,
-          "fp": "21d49e72b3a8"
-        },
-        {
-          "rule": "color",
-          "value": "#1a1a1a",
-          "count": 1,
-          "fp": "c1351f9472b6"
-        },
-        {
-          "rule": "color",
-          "value": "#1aae39",
-          "count": 1,
-          "fp": "691cae9eec0a"
-        },
-        {
-          "rule": "color",
-          "value": "#2a9d99",
-          "count": 3,
-          "fp": "f86f527b390f"
-        },
-        {
-          "rule": "color",
-          "value": "#5645d4",
-          "count": 2,
-          "fp": "7f96341bfb4b"
-        },
-        {
-          "rule": "color",
-          "value": "#5d5b54",
-          "count": 1,
-          "fp": "ef3353d69ccf"
-        },
-        {
-          "rule": "color",
-          "value": "#787671",
-          "count": 1,
-          "fp": "ad33a166811f"
-        },
-        {
-          "rule": "color",
-          "value": "#7b3ff2",
-          "count": 1,
-          "fp": "6090bb9241fc"
-        },
-        {
-          "rule": "color",
-          "value": "#dd5b00",
-          "count": 3,
-          "fp": "d9e2ffd587bc"
-        },
-        {
-          "rule": "color",
-          "value": "#e03131",
-          "count": 2,
-          "fp": "d65e67cc8c83"
-        },
-        {
-          "rule": "color",
-          "value": "#e8ecf2",
-          "count": 1,
-          "fp": "253b61158486"
-        },
-        {
-          "rule": "color",
-          "value": "#eaf5f5",
-          "count": 1,
-          "fp": "3452782ac636"
-        },
-        {
-          "rule": "color",
-          "value": "#eeebfa",
-          "count": 1,
-          "fp": "aa42f07db577"
-        },
-        {
-          "rule": "color",
-          "value": "#f1ecfc",
-          "count": 1,
-          "fp": "f082e72b07fb"
-        },
-        {
-          "rule": "color",
-          "value": "#fceee6",
-          "count": 1,
-          "fp": "51077605a6a1"
         }
       ]
     },
@@ -15635,86 +14452,6 @@
           "value": "rgba(15,15,15,0.06)",
           "count": 1,
           "fp": "b57449ab8c55"
-        }
-      ]
-    },
-    {
-      "path": "src/components/safety/HazardIdentificationBatchDrawer.tsx",
-      "category": "legacy-inline-style",
-      "reason": "safety 组件内联 style / 局部写法里的字面色值（色值 7 处/5 种），S6 随模块迁移改 token / 组件属性",
-      "violations": [
-        {
-          "rule": "color",
-          "value": "#52c41a",
-          "count": 1,
-          "fp": "9a59efe5d772"
-        },
-        {
-          "rule": "color",
-          "value": "#5645d4",
-          "count": 3,
-          "fp": "16de0a8463bf"
-        },
-        {
-          "rule": "color",
-          "value": "#e5e3df",
-          "count": 1,
-          "fp": "7074a7e59040"
-        },
-        {
-          "rule": "color",
-          "value": "#fafaf8",
-          "count": 1,
-          "fp": "1f9e4252fdea"
-        },
-        {
-          "rule": "color",
-          "value": "#ffffff",
-          "count": 1,
-          "fp": "77efb02be962"
-        }
-      ]
-    },
-    {
-      "path": "src/components/safety/HazardIdentificationDrawer.tsx",
-      "category": "legacy-inline-style",
-      "reason": "safety 组件内联 style / 局部写法里的字面色值（色值 10 处/6 种），S6 随模块迁移改 token / 组件属性",
-      "violations": [
-        {
-          "rule": "color",
-          "value": "#1a1a1a",
-          "count": 1,
-          "fp": "f0bc606c0a9d"
-        },
-        {
-          "rule": "color",
-          "value": "#5645d4",
-          "count": 4,
-          "fp": "de5b412afb0c"
-        },
-        {
-          "rule": "color",
-          "value": "#5d5b54",
-          "count": 1,
-          "fp": "83fae1e0026a"
-        },
-        {
-          "rule": "color",
-          "value": "#e5e3df",
-          "count": 2,
-          "fp": "45da692bf12a"
-        },
-        {
-          "rule": "color",
-          "value": "#ede9e4",
-          "count": 1,
-          "fp": "fa5a11e5df07"
-        },
-        {
-          "rule": "color",
-          "value": "#ffffff",
-          "count": 1,
-          "fp": "4dbf1a524aba"
         }
       ]
     },
@@ -15974,181 +14711,6 @@
       ]
     },
     {
-      "path": "src/components/safety/HazardLedgerPanel.tsx",
-      "category": "legacy-color-dict",
-      "reason": "safety 文件内色板/状态色字典（text/bg/dot 等键 + 字面色值，色值 66 处/25 种、!important 1 处、.ant-* 2 处）；状态语义改 defineStatusMap + StatusBadge，装饰色改 lib/design token",
-      "violations": [
-        {
-          "rule": "color",
-          "value": "#0075de",
-          "count": 4,
-          "fp": "70c4cc5806b3"
-        },
-        {
-          "rule": "color",
-          "value": "#1a1a1a",
-          "count": 6,
-          "fp": "cca4fcb148d3"
-        },
-        {
-          "rule": "color",
-          "value": "#1aae39",
-          "count": 2,
-          "fp": "994f3f35c33b"
-        },
-        {
-          "rule": "color",
-          "value": "#391c57",
-          "count": 2,
-          "fp": "05f5156f1829"
-        },
-        {
-          "rule": "color",
-          "value": "#5645d4",
-          "count": 8,
-          "fp": "7446cbddc30f"
-        },
-        {
-          "rule": "color",
-          "value": "#5d5b54",
-          "count": 1,
-          "fp": "a90a08be6a75"
-        },
-        {
-          "rule": "color",
-          "value": "#787671",
-          "count": 3,
-          "fp": "2bc27949888d"
-        },
-        {
-          "rule": "color",
-          "value": "#a4a097",
-          "count": 13,
-          "fp": "e0b788f483a1"
-        },
-        {
-          "rule": "color",
-          "value": "#c8c4be",
-          "count": 5,
-          "fp": "0ab870197e7f"
-        },
-        {
-          "rule": "color",
-          "value": "#cdc4e8",
-          "count": 1,
-          "fp": "91c2f53d1d7d"
-        },
-        {
-          "rule": "color",
-          "value": "#d9f3e1",
-          "count": 1,
-          "fp": "be71d5eb2344"
-        },
-        {
-          "rule": "color",
-          "value": "#dcecfa",
-          "count": 1,
-          "fp": "0914b81ba1ac"
-        },
-        {
-          "rule": "color",
-          "value": "#dd5b00",
-          "count": 2,
-          "fp": "e0e897dfc5fa"
-        },
-        {
-          "rule": "color",
-          "value": "#e03131",
-          "count": 4,
-          "fp": "1d7f43d29009"
-        },
-        {
-          "rule": "color",
-          "value": "#e5e3df",
-          "count": 1,
-          "fp": "5ea67af752a0"
-        },
-        {
-          "rule": "color",
-          "value": "#e6e0f5",
-          "count": 1,
-          "fp": "8fcb4dc193d9"
-        },
-        {
-          "rule": "color",
-          "value": "#f0eeec",
-          "count": 1,
-          "fp": "8ed5b0f1a83d"
-        },
-        {
-          "rule": "color",
-          "value": "#f5f3f0",
-          "count": 2,
-          "fp": "0eea9a5ce113"
-        },
-        {
-          "rule": "color",
-          "value": "#f8f6ff",
-          "count": 1,
-          "fp": "e276f56f52be"
-        },
-        {
-          "rule": "color",
-          "value": "#fafafa",
-          "count": 1,
-          "fp": "e5195214d27d"
-        },
-        {
-          "rule": "color",
-          "value": "#fde0ec",
-          "count": 1,
-          "fp": "2e3d9c6cb341"
-        },
-        {
-          "rule": "color",
-          "value": "#ffccc7",
-          "count": 1,
-          "fp": "8c14c9d7264c"
-        },
-        {
-          "rule": "color",
-          "value": "#ffe8d4",
-          "count": 1,
-          "fp": "33dd1b6ea638"
-        },
-        {
-          "rule": "color",
-          "value": "#fff1f0",
-          "count": 1,
-          "fp": "0a4efefc4b52"
-        },
-        {
-          "rule": "color",
-          "value": "#ffffff",
-          "count": 2,
-          "fp": "d0a5ac90d489"
-        },
-        {
-          "rule": "important",
-          "value": "!important",
-          "count": 1,
-          "fp": "b190d70f4f7a"
-        },
-        {
-          "rule": "antOverride",
-          "value": ".ant-table-cell",
-          "count": 1,
-          "fp": "2aed180b6718"
-        },
-        {
-          "rule": "antOverride",
-          "value": ".ant-table-row",
-          "count": 1,
-          "fp": "0d5d206fffa3"
-        }
-      ]
-    },
-    {
       "path": "src/components/safety/HazardRectificationReplyModal.tsx",
       "category": "legacy-inline-style",
       "reason": "safety 组件内联 style / 局部写法里的字面色值（色值 5 处/3 种），S6 随模块迁移改 token / 组件属性",
@@ -16183,19 +14745,6 @@
           "value": "#5645d4",
           "count": 1,
           "fp": "c7984233e274"
-        }
-      ]
-    },
-    {
-      "path": "src/components/safety/HazardSelectModal.tsx",
-      "category": "legacy-inline-style",
-      "reason": "safety 组件内联 style / 局部写法里的字面色值（色值 1 处/1 种），S6 随模块迁移改 token / 组件属性",
-      "violations": [
-        {
-          "rule": "color",
-          "value": "#787671",
-          "count": 1,
-          "fp": "f3205672a897"
         }
       ]
     },
@@ -16237,49 +14786,6 @@
       ]
     },
     {
-      "path": "src/components/safety/InjectionPreviewModal.tsx",
-      "category": "legacy-inline-style",
-      "reason": "safety 组件内联 style / 局部写法里的字面色值（色值 6 处/6 种），S6 随模块迁移改 token / 组件属性",
-      "violations": [
-        {
-          "rule": "color",
-          "value": "#1677ff",
-          "count": 1,
-          "fp": "c3baa8f6e2e5"
-        },
-        {
-          "rule": "color",
-          "value": "#1e1e1e",
-          "count": 1,
-          "fp": "559943681901"
-        },
-        {
-          "rule": "color",
-          "value": "#a4a097",
-          "count": 1,
-          "fp": "354d717acb97"
-        },
-        {
-          "rule": "color",
-          "value": "#d4d4d4",
-          "count": 1,
-          "fp": "e9373f00e1ee"
-        },
-        {
-          "rule": "color",
-          "value": "#ffe58f",
-          "count": 1,
-          "fp": "2d82db5ada1b"
-        },
-        {
-          "rule": "color",
-          "value": "#fffbe6",
-          "count": 1,
-          "fp": "f534ed9dc3e2"
-        }
-      ]
-    },
-    {
       "path": "src/components/safety/KnowledgeBasePicker.tsx",
       "category": "legacy-inline-style",
       "reason": "safety 组件内联 style / 局部写法里的字面色值（色值 6 处/5 种），S6 随模块迁移改 token / 组件属性",
@@ -16313,258 +14819,6 @@
           "value": "#fafaf9",
           "count": 1,
           "fp": "63ba4799950f"
-        }
-      ]
-    },
-    {
-      "path": "src/components/safety/KnowledgeCardEditor.tsx",
-      "category": "legacy-inline-style",
-      "reason": "safety 组件内联 style / 局部写法里的字面色值（色值 7 处/6 种），S6 随模块迁移改 token / 组件属性",
-      "violations": [
-        {
-          "rule": "color",
-          "value": "#5645d4",
-          "count": 1,
-          "fp": "dd2731903379"
-        },
-        {
-          "rule": "color",
-          "value": "#a4a097",
-          "count": 2,
-          "fp": "452c8bfa9c21"
-        },
-        {
-          "rule": "color",
-          "value": "#dd5b00",
-          "count": 1,
-          "fp": "d2e8ebfb1f61"
-        },
-        {
-          "rule": "color",
-          "value": "#e5e3df",
-          "count": 1,
-          "fp": "df76dd2e0f4b"
-        },
-        {
-          "rule": "color",
-          "value": "#e6e0f5",
-          "count": 1,
-          "fp": "e015e8f9adcf"
-        },
-        {
-          "rule": "color",
-          "value": "#fafaf9",
-          "count": 1,
-          "fp": "76dcf0cdb085"
-        }
-      ]
-    },
-    {
-      "path": "src/components/safety/KnowledgeDetailDrawer.tsx",
-      "category": "legacy-inline-style",
-      "reason": "safety 组件内联 style / 局部写法里的字面色值（色值 11 处/4 种），S6 随模块迁移改 token / 组件属性",
-      "violations": [
-        {
-          "rule": "color",
-          "value": "#37352f",
-          "count": 2,
-          "fp": "461eb59ed65f"
-        },
-        {
-          "rule": "color",
-          "value": "#a4a097",
-          "count": 3,
-          "fp": "db66f1c6c304"
-        },
-        {
-          "rule": "color",
-          "value": "#e5e3df",
-          "count": 4,
-          "fp": "1b727381401a"
-        },
-        {
-          "rule": "color",
-          "value": "#fafaf9",
-          "count": 2,
-          "fp": "94c78affe8cf"
-        }
-      ]
-    },
-    {
-      "path": "src/components/safety/KnowledgeGraphDetail.tsx",
-      "category": "legacy-inline-style",
-      "reason": "safety 组件内联 style / 局部写法里的字面色值（色值 23 处/11 种），S6 随模块迁移改 token / 组件属性",
-      "violations": [
-        {
-          "rule": "color",
-          "value": "#000000",
-          "count": 1,
-          "fp": "4d5133b9556e"
-        },
-        {
-          "rule": "color",
-          "value": "#1aae39",
-          "count": 2,
-          "fp": "1ca1186f86e1"
-        },
-        {
-          "rule": "color",
-          "value": "#37352f",
-          "count": 2,
-          "fp": "d6f9a5441c74"
-        },
-        {
-          "rule": "color",
-          "value": "#5d5b54",
-          "count": 1,
-          "fp": "27c4b60b126f"
-        },
-        {
-          "rule": "color",
-          "value": "#787671",
-          "count": 8,
-          "fp": "b58c8b7d8ded"
-        },
-        {
-          "rule": "color",
-          "value": "#bbb8b1",
-          "count": 2,
-          "fp": "59d6f31613a0"
-        },
-        {
-          "rule": "color",
-          "value": "#dd5b00",
-          "count": 2,
-          "fp": "69a1717530db"
-        },
-        {
-          "rule": "color",
-          "value": "#e5e3df",
-          "count": 2,
-          "fp": "cf15f1b711bc"
-        },
-        {
-          "rule": "color",
-          "value": "#ede9e4",
-          "count": 1,
-          "fp": "a17852b14ecd"
-        },
-        {
-          "rule": "color",
-          "value": "#f6f5f4",
-          "count": 1,
-          "fp": "9038ff9ce2d7"
-        },
-        {
-          "rule": "color",
-          "value": "rgba(0,0,0,0.12)",
-          "count": 1,
-          "fp": "585806236228"
-        }
-      ]
-    },
-    {
-      "path": "src/components/safety/KnowledgeGraphLegend.tsx",
-      "category": "legacy-inline-style",
-      "reason": "safety 组件内联 style / 局部写法里的字面色值（色值 4 处/3 种），S6 随模块迁移改 token / 组件属性",
-      "violations": [
-        {
-          "rule": "color",
-          "value": "#37352f",
-          "count": 2,
-          "fp": "95abdf5abaf7"
-        },
-        {
-          "rule": "color",
-          "value": "#5d5b54",
-          "count": 1,
-          "fp": "d197ac5d46a8"
-        },
-        {
-          "rule": "color",
-          "value": "rgba(0,0,0,0.08)",
-          "count": 1,
-          "fp": "640ff0946315"
-        }
-      ]
-    },
-    {
-      "path": "src/components/safety/KnowledgeGraphPanel.tsx",
-      "category": "legacy-inline-style",
-      "reason": "safety 组件内联 style / 局部写法里的字面色值（色值 10 处/9 种），S6 随模块迁移改 token / 组件属性",
-      "violations": [
-        {
-          "rule": "color",
-          "value": "#5645d4",
-          "count": 1,
-          "fp": "a68011441340"
-        },
-        {
-          "rule": "color",
-          "value": "#5d5b54",
-          "count": 1,
-          "fp": "5d11e63f8cb7"
-        },
-        {
-          "rule": "color",
-          "value": "#787671",
-          "count": 2,
-          "fp": "4e25cce80061"
-        },
-        {
-          "rule": "color",
-          "value": "#e5e3df",
-          "count": 1,
-          "fp": "0baead2147a3"
-        },
-        {
-          "rule": "color",
-          "value": "#f6f5f4",
-          "count": 1,
-          "fp": "8d6ffd7c01d8"
-        },
-        {
-          "rule": "color",
-          "value": "#fafaf9",
-          "count": 1,
-          "fp": "287863a559bf"
-        },
-        {
-          "rule": "color",
-          "value": "rgba(0,0,0,0.05)",
-          "count": 1,
-          "fp": "66ecf8417e13"
-        },
-        {
-          "rule": "color",
-          "value": "rgba(0,0,0,0.08)",
-          "count": 1,
-          "fp": "0276d431f13d"
-        },
-        {
-          "rule": "color",
-          "value": "rgba(0,0,0,0.1)",
-          "count": 1,
-          "fp": "e332dc405298"
-        }
-      ]
-    },
-    {
-      "path": "src/components/safety/KnowledgeGraphToolbar.tsx",
-      "category": "legacy-inline-style",
-      "reason": "safety 组件内联 style / 局部写法里的字面色值（色值 3 处/2 种），S6 随模块迁移改 token / 组件属性",
-      "violations": [
-        {
-          "rule": "color",
-          "value": "#e5e3df",
-          "count": 2,
-          "fp": "388dc69741cc"
-        },
-        {
-          "rule": "color",
-          "value": "rgba(0,0,0,0.08)",
-          "count": 1,
-          "fp": "259e3d1cfbd4"
         }
       ]
     },
@@ -16769,43 +15023,6 @@
           "value": "#999999",
           "count": 3,
           "fp": "89f001f36811"
-        }
-      ]
-    },
-    {
-      "path": "src/components/safety/SmartImportModal.tsx",
-      "category": "legacy-inline-style",
-      "reason": "safety 组件内联 style / 局部写法里的字面色值（色值 6 处/5 种），S6 随模块迁移改 token / 组件属性",
-      "violations": [
-        {
-          "rule": "color",
-          "value": "#787671",
-          "count": 1,
-          "fp": "b71144952a7b"
-        },
-        {
-          "rule": "color",
-          "value": "#a4a097",
-          "count": 2,
-          "fp": "2a597162054d"
-        },
-        {
-          "rule": "color",
-          "value": "#e5e3df",
-          "count": 1,
-          "fp": "f241702b2895"
-        },
-        {
-          "rule": "color",
-          "value": "#f6f5f4",
-          "count": 1,
-          "fp": "6e673783111b"
-        },
-        {
-          "rule": "color",
-          "value": "#fafaf9",
-          "count": 1,
-          "fp": "5bea50e52e8f"
         }
       ]
     },
@@ -17219,25 +15436,6 @@
       ]
     },
     {
-      "path": "src/components/safety/StageSelector.tsx",
-      "category": "legacy-inline-style",
-      "reason": "safety 组件内联 style / 局部写法里的字面色值（色值 4 处/2 种），S6 随模块迁移改 token / 组件属性",
-      "violations": [
-        {
-          "rule": "color",
-          "value": "#5645d4",
-          "count": 2,
-          "fp": "8d94bf2a1ad1"
-        },
-        {
-          "rule": "color",
-          "value": "#f0f0f0",
-          "count": 2,
-          "fp": "b6b4445c454a"
-        }
-      ]
-    },
-    {
       "path": "src/components/safety/WorkflowEditDrawer.tsx",
       "category": "legacy-inline-style",
       "reason": "safety 组件内联 style / 局部写法里的字面色值（色值 30 处/8 种），S6 随模块迁移改 token / 组件属性",
@@ -17289,206 +15487,6 @@
           "value": "#ffffff",
           "count": 3,
           "fp": "afe55a25a3ea"
-        }
-      ]
-    },
-    {
-      "path": "src/components/safety/WorkflowListPanel.tsx",
-      "category": "legacy-color-dict",
-      "reason": "safety 文件内色板/状态色字典（text/bg/dot 等键 + 字面色值，色值 82 处/22 种、!important 1 处、.ant-* 2 处）；状态语义改 defineStatusMap + StatusBadge，装饰色改 lib/design token",
-      "violations": [
-        {
-          "rule": "color",
-          "value": "#0075de",
-          "count": 13,
-          "fp": "97758b643bc1"
-        },
-        {
-          "rule": "color",
-          "value": "#1a1a1a",
-          "count": 6,
-          "fp": "078e71a68fd5"
-        },
-        {
-          "rule": "color",
-          "value": "#1aae39",
-          "count": 3,
-          "fp": "7fd65f173dc4"
-        },
-        {
-          "rule": "color",
-          "value": "#391c57",
-          "count": 2,
-          "fp": "d8697b0be37c"
-        },
-        {
-          "rule": "color",
-          "value": "#5645d4",
-          "count": 7,
-          "fp": "312bc15b6283"
-        },
-        {
-          "rule": "color",
-          "value": "#5d5b54",
-          "count": 6,
-          "fp": "a8c2f5efa522"
-        },
-        {
-          "rule": "color",
-          "value": "#787671",
-          "count": 3,
-          "fp": "a433a7a620ca"
-        },
-        {
-          "rule": "color",
-          "value": "#a4a097",
-          "count": 7,
-          "fp": "6aaff2278b61"
-        },
-        {
-          "rule": "color",
-          "value": "#c8c4be",
-          "count": 5,
-          "fp": "8f7785c37314"
-        },
-        {
-          "rule": "color",
-          "value": "#cdc4e8",
-          "count": 1,
-          "fp": "d5612f7d2055"
-        },
-        {
-          "rule": "color",
-          "value": "#d9f3e1",
-          "count": 2,
-          "fp": "b23c79af705e"
-        },
-        {
-          "rule": "color",
-          "value": "#dcecfa",
-          "count": 8,
-          "fp": "957e932a2b81"
-        },
-        {
-          "rule": "color",
-          "value": "#e03131",
-          "count": 4,
-          "fp": "8e808e1d638b"
-        },
-        {
-          "rule": "color",
-          "value": "#e5e3df",
-          "count": 1,
-          "fp": "0404f8821a83"
-        },
-        {
-          "rule": "color",
-          "value": "#e6e0f5",
-          "count": 1,
-          "fp": "9d681f6ae45e"
-        },
-        {
-          "rule": "color",
-          "value": "#f0eeec",
-          "count": 5,
-          "fp": "6d75e74cd141"
-        },
-        {
-          "rule": "color",
-          "value": "#f5f3f0",
-          "count": 2,
-          "fp": "c4c1afff5622"
-        },
-        {
-          "rule": "color",
-          "value": "#f8f6ff",
-          "count": 1,
-          "fp": "c531d231904e"
-        },
-        {
-          "rule": "color",
-          "value": "#fde0ec",
-          "count": 1,
-          "fp": "64d9fff51a25"
-        },
-        {
-          "rule": "color",
-          "value": "#ffccc7",
-          "count": 1,
-          "fp": "b13cfd9f2b32"
-        },
-        {
-          "rule": "color",
-          "value": "#fff1f0",
-          "count": 1,
-          "fp": "057b207086cf"
-        },
-        {
-          "rule": "color",
-          "value": "#ffffff",
-          "count": 2,
-          "fp": "fbd8cc747e16"
-        },
-        {
-          "rule": "important",
-          "value": "!important",
-          "count": 1,
-          "fp": "3756791022b0"
-        },
-        {
-          "rule": "antOverride",
-          "value": ".ant-table-cell",
-          "count": 1,
-          "fp": "f08ad7a44a1e"
-        },
-        {
-          "rule": "antOverride",
-          "value": ".ant-table-row",
-          "count": 1,
-          "fp": "3b7234698070"
-        }
-      ]
-    },
-    {
-      "path": "src/components/safety/hazard-identification/HazardIdentificationNewPageClient.tsx",
-      "category": "legacy-inline-style",
-      "reason": "safety 组件内联 style / 局部写法里的字面色值（色值 9 处/6 种），S6 随模块迁移改 token / 组件属性",
-      "violations": [
-        {
-          "rule": "color",
-          "value": "#1a1a1a",
-          "count": 2,
-          "fp": "c5cbb54d71ab"
-        },
-        {
-          "rule": "color",
-          "value": "#37352f",
-          "count": 1,
-          "fp": "416d5324cb02"
-        },
-        {
-          "rule": "color",
-          "value": "#5645d4",
-          "count": 1,
-          "fp": "f3fcb27570db"
-        },
-        {
-          "rule": "color",
-          "value": "#787671",
-          "count": 1,
-          "fp": "063a320012cd"
-        },
-        {
-          "rule": "color",
-          "value": "#e5e3df",
-          "count": 3,
-          "fp": "37fc7c4b48ab"
-        },
-        {
-          "rule": "color",
-          "value": "#fafaf9",
-          "count": 1,
-          "fp": "798d0738eee9"
         }
       ]
     },
@@ -17877,19 +15875,6 @@
       ]
     },
     {
-      "path": "src/components/ui/charts/chart-theme.ts",
-      "category": "legacy-echarts-config",
-      "reason": "ui ECharts 配置内手写系列色（色值 1 处/1 种），按 DESIGN.md §3.5 改 CHART_SERIES",
-      "violations": [
-        {
-          "rule": "color",
-          "value": "rgba(15,23,32,0.08)",
-          "count": 1,
-          "fp": "eeee1c05c46d"
-        }
-      ]
-    },
-    {
       "path": "src/components/warehouse/FeishuConfigClient.tsx",
       "category": "legacy-inline-style",
       "reason": "warehouse 组件内联 style / 局部写法里的字面色值（色值 2 处/2 种），S6 随模块迁移改 token / 组件属性",
@@ -18126,188 +16111,6 @@
           "value": "#fdf3e7",
           "count": 1,
           "fp": "7110f0368f91"
-        }
-      ]
-    },
-    {
-      "path": "src/lib/theme-tokens.ts",
-      "category": "approved-central",
-      "reason": "浏览器 theme-color 元信息（品牌主色/深色画布占位，色值 2 处/2 种），随 DESIGN.md §3.3 主色维护，非业务样式",
-      "violations": [
-        {
-          "rule": "color",
-          "value": "#000000",
-          "count": 1,
-          "fp": "88a1df8e6354"
-        }
-      ]
-    },
-    {
-      "path": "src/styles/industrial-theme.css",
-      "category": "legacy-css-file",
-      "reason": "styles 模块页面级 CSS 文件（色值 19 处/17 种、!important 1 处、.ant-* 9 处），S6 随模块迁移收敛到 token",
-      "violations": [
-        {
-          "rule": "color",
-          "value": "#0ea5e9",
-          "count": 1,
-          "fp": "80d0ce9a4100"
-        },
-        {
-          "rule": "color",
-          "value": "#10b981",
-          "count": 2,
-          "fp": "4ed9ecdae0be"
-        },
-        {
-          "rule": "color",
-          "value": "#1c1917",
-          "count": 1,
-          "fp": "cf47cef8b15b"
-        },
-        {
-          "rule": "color",
-          "value": "#1e293b",
-          "count": 1,
-          "fp": "d6742f42c2c0"
-        },
-        {
-          "rule": "color",
-          "value": "#6366f1",
-          "count": 1,
-          "fp": "927de6b020a6"
-        },
-        {
-          "rule": "color",
-          "value": "#94a3b8",
-          "count": 1,
-          "fp": "20fb846d7742"
-        },
-        {
-          "rule": "color",
-          "value": "#d1fae5",
-          "count": 1,
-          "fp": "eba897998249"
-        },
-        {
-          "rule": "color",
-          "value": "#e0e7ff",
-          "count": 1,
-          "fp": "3612a01a6c4c"
-        },
-        {
-          "rule": "color",
-          "value": "#e2e8f0",
-          "count": 1,
-          "fp": "eea2c20b2a4f"
-        },
-        {
-          "rule": "color",
-          "value": "#ef4444",
-          "count": 1,
-          "fp": "e788219b3586"
-        },
-        {
-          "rule": "color",
-          "value": "#f1f5f9",
-          "count": 1,
-          "fp": "988af4951f5a"
-        },
-        {
-          "rule": "color",
-          "value": "#f8fafc",
-          "count": 1,
-          "fp": "b8085c689226"
-        },
-        {
-          "rule": "color",
-          "value": "#f97316",
-          "count": 2,
-          "fp": "ade30ccd8a80"
-        },
-        {
-          "rule": "color",
-          "value": "#fafaf9",
-          "count": 1,
-          "fp": "1043a5e5c2eb"
-        },
-        {
-          "rule": "color",
-          "value": "#fee2e2",
-          "count": 1,
-          "fp": "fd921de5a31c"
-        },
-        {
-          "rule": "color",
-          "value": "#ffedd5",
-          "count": 1,
-          "fp": "fc7b4654eb7a"
-        },
-        {
-          "rule": "color",
-          "value": "#ffffff",
-          "count": 1,
-          "fp": "544dc665bf76"
-        },
-        {
-          "rule": "important",
-          "value": "!important",
-          "count": 1,
-          "fp": "8dab0e2b1962"
-        },
-        {
-          "rule": "antOverride",
-          "value": ".ant-spin-container",
-          "count": 1,
-          "fp": "ef2f97c0d918"
-        },
-        {
-          "rule": "antOverride",
-          "value": ".ant-spin-nested-loading",
-          "count": 1,
-          "fp": "11d446e92347"
-        },
-        {
-          "rule": "antOverride",
-          "value": ".ant-table",
-          "count": 1,
-          "fp": "be0d86b3c16b"
-        },
-        {
-          "rule": "antOverride",
-          "value": ".ant-table-body",
-          "count": 1,
-          "fp": "7c581e2efcb2"
-        },
-        {
-          "rule": "antOverride",
-          "value": ".ant-table-column-sorter",
-          "count": 1,
-          "fp": "f64fb0464ef7"
-        },
-        {
-          "rule": "antOverride",
-          "value": ".ant-table-container",
-          "count": 1,
-          "fp": "22be7da0ac1f"
-        },
-        {
-          "rule": "antOverride",
-          "value": ".ant-table-header",
-          "count": 1,
-          "fp": "15e9214747af"
-        },
-        {
-          "rule": "antOverride",
-          "value": ".ant-table-tbody",
-          "count": 1,
-          "fp": "fe6153b42b80"
-        },
-        {
-          "rule": "antOverride",
-          "value": ".ant-table-thead",
-          "count": 1,
-          "fp": "739c7d22c876"
         }
       ]
     },

@@ -1,6 +1,7 @@
 "use client"
 
 import { EChart } from "@/components/ui/charts"
+import { chartColorAt } from "@/lib/design"
 import type { EChartsOption } from "echarts"
 import { CpvTrendResponse } from "@/types/quality-cpv"
 
@@ -12,7 +13,7 @@ interface CpvTrendChartProps {
 export function CpvTrendChart({ trend, avgValue }: CpvTrendChartProps) {
   if (!trend || trend.items.length === 0) {
     return (
-      <div className="h-80 bg-gray-50 rounded-lg flex items-center justify-center text-gray-400 text-sm">
+      <div className="flex h-80 items-center justify-center rounded-[var(--radius-panel)] bg-[var(--bg-subtle)] text-[length:var(--fs-body)] text-[var(--text-tertiary)]">
         暂无趋势数据
       </div>
     )
@@ -86,39 +87,39 @@ export function CpvTrendChart({ trend, avgValue }: CpvTrendChartProps) {
         name: "实测值",
         type: "line",
         data: values,
-        lineStyle: { color: "#3b82f6", width: 2 },
-        itemStyle: { color: "#3b82f6" },
+        lineStyle: { color: chartColorAt(0), width: 2 },
+        itemStyle: { color: chartColorAt(0) },
         symbolSize: 4,
       },
       {
         name: "上限",
         type: "line",
         data: upperLimits,
-        lineStyle: { color: "#ef4444", type: "dashed", width: 1 },
-        itemStyle: { color: "#ef4444" },
+        lineStyle: { color: chartColorAt(4), type: "dashed", width: 1 },
+        itemStyle: { color: chartColorAt(4) },
         symbol: "none",
       },
       {
         name: "下限",
         type: "line",
         data: lowerLimits,
-        lineStyle: { color: "#f59e0b", type: "dashed", width: 1 },
-        itemStyle: { color: "#f59e0b" },
+        lineStyle: { color: chartColorAt(1), type: "dashed", width: 1 },
+        itemStyle: { color: chartColorAt(1) },
         symbol: "none",
       },
       {
         name: "均值",
         type: "line",
         data: avgLines,
-        lineStyle: { color: "#10b981", type: "dotted", width: 1 },
-        itemStyle: { color: "#10b981" },
+        lineStyle: { color: chartColorAt(3), type: "dotted", width: 1 },
+        itemStyle: { color: chartColorAt(3) },
         symbol: "none",
       },
       {
         name: "异常点",
         type: "scatter",
         data: abnormalPoints,
-        itemStyle: { color: "#ef4444" },
+        itemStyle: { color: chartColorAt(4) },
         symbolSize: 12,
         symbol: "circle",
         z: 10,

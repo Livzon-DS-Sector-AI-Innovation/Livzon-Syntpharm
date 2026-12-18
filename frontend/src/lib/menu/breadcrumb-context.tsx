@@ -73,13 +73,17 @@ export function useBreadcrumbItems(items: BreadcrumbTrailItem[] | null | undefin
   const ctx = useContext(BreadcrumbContext)
   const pathname = usePathname()
   const setOverride = ctx?.setOverride
+  // 以 JSON 指纹稳定引用：调用方常在渲染期新建数组，不能让 effect 每次都重跑
   const signature = items ? JSON.stringify(items) : ''
+  const parsed = useMemo<BreadcrumbTrailItem[] | null>(() => {
+    if (!signature) return null
+    const value = JSON.parse(signature) as BreadcrumbTrailItem[]
+    return value.length > 0 ? value : null
+  }, [signature])
 
   useEffect(() => {
-    if (!setOverride || !signature) return
-    const parsed = JSON.parse(signature) as BreadcrumbTrailItem[]
-    if (parsed.length === 0) return
+    if (!setOverride || !parsed) return
     setOverride({ pathname, items: parsed })
     return () => setOverride(null)
-  }, [setOverride, pathname, signature])
+  }, [setOverride, pathname, parsed])
 }

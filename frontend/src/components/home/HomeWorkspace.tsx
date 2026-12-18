@@ -86,7 +86,9 @@ export function HomeWorkspace({
     todoBadgeByModule.set(group.module_key, { count: group.count, hasMore: group.has_more })
   }
 
-  const degraded = (overview?.degraded_sources?.length ?? 0) > 0
+  // 整体取数失败也算降级：指标卡不能显示 0 冒充「确实没有待办」
+  const overviewFailed = overview === null
+  const degraded = overviewFailed || (overview?.degraded_sources?.length ?? 0) > 0
   const router = useRouter()
 
   const scrollToSection = (id: string) => {
@@ -130,7 +132,7 @@ export function HomeWorkspace({
           >
             <button
               type="button"
-              className="rounded-lg border border-[var(--border-default)] bg-[var(--bg-surface)] shadow-sm transition-shadow hover:shadow-md inline-flex h-9 cursor-pointer items-center gap-2 px-3.5 text-sm font-medium text-[var(--text-primary)] hover:text-[var(--brand-primary)]"
+              className="rounded-lg border border-[var(--border-default)] bg-[var(--bg-surface)] transition-shadow hover:shadow-panel inline-flex h-9 cursor-pointer items-center gap-2 px-3.5 text-sm font-medium text-[var(--text-primary)] hover:text-[var(--brand-primary)]"
             >
               <PlusOutlined className="text-xs" />
               <span>快捷新建</span>
@@ -144,23 +146,23 @@ export function HomeWorkspace({
       <StatRow columns={4} className={REGION_DIVIDER_CLASS}>
         <StatCard
           label="全部待审批"
-          value={todos.total}
-          suffix={todos.has_more ? '+' : undefined}
+          value={overview ? todos.total : '—'}
+          suffix={overview && todos.has_more ? '+' : undefined}
           icon={<AuditOutlined />}
-          tone={todos.total > 0 ? 'crimson' : 'default'}
+          tone={overview && todos.total > 0 ? 'brand' : 'default'}
           onClick={() => scrollToSection('home-todos')}
         />
         <StatCard
           label="待我审批"
-          value={todos.person_total}
+          value={overview ? todos.person_total : '—'}
           icon={<CheckCircleOutlined />}
-          tone={todos.person_total > 0 ? 'crimson' : 'success'}
+          tone={overview && todos.person_total > 0 ? 'brand' : 'default'}
           onClick={() => scrollToSection('home-todos')}
         />
         <StatCard
           label="我参与的流程"
-          value={processes.total}
-          suffix={processes.has_more ? '+' : undefined}
+          value={overview ? processes.total : '—'}
+          suffix={overview && processes.has_more ? '+' : undefined}
           icon={<SyncOutlined />}
           tone="brand"
           onClick={() => scrollToSection('home-processes')}
@@ -202,7 +204,7 @@ export function HomeWorkspace({
                 <Link
                   key={mod.key}
                   href={mod.path}
-                  className="rounded-lg border border-[var(--border-default)] bg-[var(--bg-surface)] shadow-sm transition-shadow hover:shadow-md group flex items-center gap-3 px-3.5 py-3"
+                  className="rounded-lg border border-[var(--border-default)] bg-[var(--bg-surface)] transition-shadow hover:shadow-panel group flex items-center gap-3 px-3.5 py-3"
                 >
                   <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-[var(--radius-panel)] bg-[var(--brand-tint)] text-[var(--brand-primary)] transition-colors duration-150 group-hover:bg-[var(--brand-primary)] group-hover:text-[var(--brand-on-primary)]">
                     <ModuleIcon name={mod.icon} className="h-[18px] w-[18px]" />

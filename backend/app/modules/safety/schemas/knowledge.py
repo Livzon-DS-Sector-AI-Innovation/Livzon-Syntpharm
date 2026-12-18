@@ -210,3 +210,122 @@ class SafetyKnowledgeBatchImportApiResponse(BaseModel):
     code: int = 200
     message: str = "success"
     data: SafetyKnowledgeBatchImportData | None = None
+
+
+# ============ 知识图谱响应模型 ============
+
+
+class KnowledgeGraphNodeResponse(BaseModel):
+    """图谱节点响应"""
+
+    id: str
+    name: str
+    node_type: str
+    aliases: list[str] | None = None
+    article_id: str | None = None
+    entity_type: str | None = None
+    ai_summary: str | None = None
+    confidence: float | None = None
+    status: str | None = None
+    merged_into_id: str | None = None
+    metadata: dict[str, Any] | None = None
+    created_at: str | None = None
+    updated_at: str | None = None
+
+
+class KnowledgeGraphEdgeResponse(BaseModel):
+    """图谱边响应"""
+
+    id: str
+    source_node_id: str
+    target_node_id: str
+    relation_type: str
+    description: str | None = None
+    evidence_text: str | None = None
+    confidence: float | None = None
+    status: str | None = None
+    metadata: dict[str, Any] | None = None
+    created_at: str | None = None
+    updated_at: str | None = None
+
+
+class KnowledgeGraphStats(BaseModel):
+    """图谱统计"""
+
+    total_nodes: int = 0
+    total_edges: int = 0
+    by_type: dict[str, int] = Field(default_factory=dict)
+    by_status: dict[str, int] = Field(default_factory=dict)
+
+
+class KnowledgeGraphData(BaseModel):
+    """图谱数据（节点 + 边 + 统计）"""
+
+    nodes: list[KnowledgeGraphNodeResponse]
+    edges: list[KnowledgeGraphEdgeResponse]
+    stats: KnowledgeGraphStats
+
+
+class KnowledgeGraphApiResponse(BaseModel):
+    """图谱数据响应包装"""
+
+    code: int = 200
+    message: str = "success"
+    data: KnowledgeGraphData | None = None
+
+
+class KnowledgeGraphNodeListApiResponse(BaseModel):
+    """图谱节点列表响应包装"""
+
+    code: int = 200
+    message: str = "success"
+    data: list[KnowledgeGraphNodeResponse]
+    meta: dict[str, Any] | None = None
+
+
+class KnowledgeGraphEdgeListApiResponse(BaseModel):
+    """图谱边列表响应包装"""
+
+    code: int = 200
+    message: str = "success"
+    data: list[KnowledgeGraphEdgeResponse]
+    meta: dict[str, Any] | None = None
+
+
+class KnowledgeGraphNodeSearchApiResponse(BaseModel):
+    """图谱节点搜索响应包装"""
+
+    code: int = 200
+    message: str = "success"
+    data: list[KnowledgeGraphNodeResponse]
+
+
+class KnowledgeGraphGenerateRequest(BaseModel):
+    """AI 生成知识图谱请求"""
+
+    document_ids: list[uuid.UUID] | None = Field(None, description="指定文章 ID 列表，为空则全部")
+    force_rebuild: bool = Field(False, description="是否强制重建")
+
+
+class KnowledgeGraphGenerateResult(BaseModel):
+    """图谱生成结果"""
+
+    status: str
+    nodes_created: int = 0
+    edges_created: int = 0
+    errors: list[str] = Field(default_factory=list)
+
+
+class KnowledgeGraphGenerateApiResponse(BaseModel):
+    """图谱生成响应包装"""
+
+    code: int = 200
+    message: str = "success"
+    data: KnowledgeGraphGenerateResult | None = None
+
+
+class PptGenerateRequest(BaseModel):
+    """PPT 生成请求"""
+
+    template: str = Field("training", max_length=64, description="PPT 模板")
+    style: str = Field("professional", max_length=64, description="PPT 风格")

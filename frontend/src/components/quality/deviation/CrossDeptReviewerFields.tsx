@@ -100,7 +100,7 @@ export function CrossDeptReviewerFields({
                 <Form.Item
                   name={[field.name, 'department']}
                   rules={[{ required: true, message: '请选择跨部门' }]}
-                  className="!mb-0 w-full sm:w-[180px]"
+                  className="mb-0 w-full sm:w-[180px]"
                 >
                   <Select
                     showSearch
@@ -112,7 +112,7 @@ export function CrossDeptReviewerFields({
                 </Form.Item>
                 <Form.Item
                   name={[field.name, 'investigator_ids']}
-                  className="!mb-0 min-w-0 flex-1"
+                  className="mb-0 min-w-0 flex-1"
                   normalize={toPersonIds}
                 >
                   <PersonMultiSelect
@@ -126,7 +126,7 @@ export function CrossDeptReviewerFields({
                 <Form.Item
                   name={[field.name, 'dept_head_id']}
                   rules={[{ required: true, message: '请选择该部门负责人（审核人）' }]}
-                  className="!mb-0 w-full sm:w-[200px]"
+                  className="mb-0 w-full sm:w-[200px]"
                   normalize={toPersonId}
                 >
                   <PersonSelect
