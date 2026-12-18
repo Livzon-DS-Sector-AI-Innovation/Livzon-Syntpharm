@@ -32,6 +32,7 @@ from app.core.llm import llm_client
 from app.core.llm.exceptions import LLMError
 from app.modules.research.safety_assessment import repository as repo
 from app.modules.research.safety_assessment.models import SaReaction
+from app.modules.research.safety_assessment.service import llm_config
 
 logger = logging.getLogger(__name__)
 
@@ -187,6 +188,7 @@ async def _translate_to_english(name: str) -> str | None:
             response_format=None,
             temperature=0,
             max_tokens=50,
+            config_id=await llm_config.resolve_config_id(),
         )
     except LLMError as error:
         logger.warning(

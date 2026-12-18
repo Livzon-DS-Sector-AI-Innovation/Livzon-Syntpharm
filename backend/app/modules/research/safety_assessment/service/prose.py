@@ -22,6 +22,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.core.llm import LLMError, llm_client
 from app.modules.research.safety_assessment import repository as repo
 from app.modules.research.safety_assessment.constants import GRADE_LABELS, GRADE_UNKNOWN
+from app.modules.research.safety_assessment.service import llm_config
 
 logger = logging.getLogger(__name__)
 
@@ -54,7 +55,8 @@ USER_TEMPLATE = """请基于下面的事实清单，起草报告的「项目介�
 综合评估：在落实上述措施的前提下，项目总体风险（可控/需整改后评估）。
 
 规则：
-- 评级只能取自事实清单的「反应热风险」「HAZOP 分析」「综合评级」三处；标"未评估"的不得给出评级。
+- 评级只能取自事实清单的「反应热风险」「综合评级」两处；标"未评估"的不得给出评级。
+- 本功能不含 HAZOP，正文不得出现 HAZOP 相关表述。
 - 建议必须写明针对哪个工序或物质、做什么、怎么做，关键参数（温度、等级、类别）照抄不得改动。
 - 禁止"办理相关手续"、"完善管理制度"这类没有落点的概括。
 
@@ -82,7 +84,6 @@ async def build_facts(db: AsyncSession, reaction_id: uuid.UUID) -> dict[str, Any
     project = await repo.get_project(db, reaction.project_id)
     materials = list(await repo.list_materials(db, reaction_id))
     thermal = await repo.get_thermal_study(db, reaction_id)
-    nodes = list(await repo.list_hazop_nodes(db, reaction_id))
 
     # 法规命中
     cas_list = [m.cas_number for m in materials if m.cas_number]
@@ -136,15 +137,6 @@ async def build_facts(db: AsyncSession, reaction_id: uuid.UUID) -> dict[str, Any
         if isinstance(params.get(key), (int, float))
     )
 
-    counts = overall.get("hazop_counts") or {}
-    hazop_text = (
-        f"{len(nodes)} 个节点、档位分布 "
-        + " · ".join(f"{band} {counts.get(band, 0)}" for band in ("很高", "高", "中", "低"))
-        + f"，最高档位 {overall.get('hazop_top_band') or '—'}"
-        if nodes
-        else ""
-    )
-
     grade = overall.get("overall_grade")
     return {
         "项目名称": project.name if project else "",
@@ -157,8 +149,6 @@ async def build_facts(db: AsyncSession, reaction_id: uuid.UUID) -> dict[str, Any
         "反应热风险": param_text,
         "热释放等级": GRADE_LABELS.get(overall.get("heat_grade") or "", "未评估"),
         "工艺危险度": overall.get("hazard_level") or "",
-        "HAZOP 分析": hazop_text,
-        "HAZOP 评级": GRADE_LABELS.get(overall.get("hazop_grade") or "", "未评估"),
         "综合评级": GRADE_LABELS.get(grade or GRADE_UNKNOWN, "未评估"),
         "报告编号": (thermal.study_ref if thermal else "") or "",
         "报告页码": (thermal.report_page if thermal else "") or "",
@@ -174,7 +164,12 @@ async def draft_prose(facts: dict[str, Any]) -> dict[str, str] | None:
         {"role": "user", "content": USER_TEMPLATE.format(facts=_format_facts(facts))},
     ]
     try:
-        raw = await llm_client.chat_json(messages, expected_keys=None, temperature=0.3)
+        raw = await llm_client.chat_json(
+            messages,
+            expected_keys=None,
+            temperature=0.3,
+            config_id=await llm_config.resolve_config_id(),
+        )
     except LLMError as error:
         logger.warning(
             "report prose draft failed",
@@ -225,7 +220,7 @@ async def ensure_prose(
 async def invalidate(db: AsyncSession, reaction_id: uuid.UUID) -> None:
     """数据变了就作废旧草稿，下次导出重新起草。
 
-    评估跑完、放热参数改动、HAZOP 内容更新都会让结论变化，若不失效，
+    评估跑完、放热参数改动都会让结论变化，若不失效，
     报告里会留下与新数据矛盾的旧叙述。
     """
     reaction = await repo.get_reaction(db, reaction_id)

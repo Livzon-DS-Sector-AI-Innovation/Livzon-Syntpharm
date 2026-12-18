@@ -449,6 +449,14 @@ DEFAULT_SETTINGS = [
         "int",
         "单文件翻译超时时间（分钟，<=0 关闭）",
     ),
+    # ── 研发 · 反应安全评估（需求 #255 决策 32：模型名称走运行时配置） ──
+    (
+        "research",
+        "SA_LLM_CONFIG_ID",
+        "",
+        "string",
+        "反应安全评估使用的 LLM 配置（配置名称或 id；留空=全局默认活跃配置）",
+    ),
 ]
 
 #: 展示元数据：(module, key) -> (中文名, 功能域分组, 是否密钥类, 取值提示)
@@ -554,6 +562,14 @@ SETTING_METADATA: dict[tuple[str, str], tuple[str, str, bool, str | None]] = {
         "通知与提醒",
         False,
         "JSON：enabled / chat_id / events（flow、ai_done、overdue、weekly、gmp_group）",
+    ),
+    # ── 研发 · 反应安全评估 ──
+    ("research", "SA_LLM_CONFIG_ID"): (
+        "模型配置",
+        "反应安全评估",
+        False,
+        "填 LLM 配置名称（系统配置 → AI 模型里的名称）或 id；留空用全局默认活跃配置。"
+        "影响物质命名翻译、工艺描述提取、SDS 解析、放热报告解析与报告正文起草。",
     ),
     # ── 研发 · 文档生成 ──
     ("research", "DOC_GEN_EXTRACT_MODEL"): ("抽取主模型", "文档生成", False, "跑量用的快模型"),

@@ -25,6 +25,7 @@ from app.core.llm import llm_client
 from app.core.llm.exceptions import LLMError
 from app.modules.research.safety_assessment.constants import THERMAL_PARAM_KEYS
 from app.modules.research.safety_assessment.models import SaReaction, SaThermalStudy
+from app.modules.research.safety_assessment.service import llm_config
 from app.modules.research.safety_assessment.service import thermal as thermal_service
 
 logger = logging.getLogger(__name__)
@@ -183,7 +184,12 @@ async def parse_report_text(text: str) -> dict[str, Any]:
         {"role": "system", "content": SYSTEM_PROMPT},
         {"role": "user", "content": USER_PROMPT.format(text=text)},
     ]
-    raw = await llm_client.chat_json(messages, expected_keys={"params", "reported"}, temperature=0.1)
+    raw = await llm_client.chat_json(
+        messages,
+        expected_keys={"params", "reported"},
+        temperature=0.1,
+        config_id=await llm_config.resolve_config_id(),
+    )
     return normalize_result(raw if isinstance(raw, dict) else {})
 
 

@@ -27,6 +27,7 @@ from app.core.llm import llm_client
 from app.core.llm.exceptions import LLMError
 from app.modules.research.safety_assessment import repository as repo
 from app.modules.research.safety_assessment.models import SaMaterialHazard, SaSdsFile
+from app.modules.research.safety_assessment.service import llm_config
 
 logger = logging.getLogger(__name__)
 
@@ -227,7 +228,12 @@ async def parse_sds_text(text: str) -> dict[str, Any]:
         {"role": "user", "content": USER_PROMPT_TEMPLATE.format(text=text)},
     ]
     try:
-        raw = await llm_client.chat_json(messages, expected_keys=None, temperature=0.1)
+        raw = await llm_client.chat_json(
+            messages,
+            expected_keys=None,
+            temperature=0.1,
+            config_id=await llm_config.resolve_config_id(),
+        )
     except LLMError as error:
         logger.warning("sds llm failed", extra={"biz_module": "research", "reason": str(error)[:200]})
         raise AppException(status_code=502, message=f"AI 解析暂时不可用：{error}") from error
