@@ -296,13 +296,13 @@ export function SalesImportModal({
           description="单位 T 自动乘以 1000 换算为 KG 存储（1 吨 = 1000KG），全表统一 KG 两位小数；导入条数须与模板一致。"
         />
         <Upload
-          accept=".csv,.xlsx"
+          accept=".csv,.xlsx,.xls"
           showUploadList={false}
           beforeUpload={handlePreview}
           disabled={previewing}
         >
           <Button icon={<FileExcelOutlined />} loading={previewing}>
-            选择文件（CSV 或 XLSX）
+            选择文件（CSV 或 Excel）
           </Button>
         </Upload>
         {preview && (
