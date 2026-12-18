@@ -2,7 +2,8 @@
 
 import { queryKeys } from '@/lib/query/keys'
 import { ErrorAlert } from '@/components/common/ErrorAlert'
-import { useEffect, useState } from 'react'
+import { useState } from 'react'
+import { Modal } from 'antd'
 import { useQuery } from '@tanstack/react-query'
 import { fetchProductDeleteImpact } from '@/lib/api/client/qc-report'
 
@@ -30,14 +31,6 @@ export function QcProductDeleteDialog({ productId, name, onClose, onConfirm }: P
   const impact = impactQuery.data ?? null
   const loadError = impactQuery.error ?? null
 
-  useEffect(() => {
-    const onKey = (event: KeyboardEvent) => {
-      if (event.key === 'Escape' && !busy) onClose()
-    }
-    window.addEventListener('keydown', onKey)
-    return () => window.removeEventListener('keydown', onKey)
-  }, [busy, onClose])
-
   const canDelete = impact !== null && impact.can_delete && !busy && !impactQuery.isPending
 
   async function confirm() {
@@ -53,19 +46,20 @@ export function QcProductDeleteDialog({ productId, name, onClose, onConfirm }: P
   }
 
   return (
-    <div className="fixed inset-0 z-[1100] flex items-center justify-center p-4">
-      <div
-        className="absolute inset-0 bg-[var(--text-primary)]/30"
-        aria-hidden
-        onClick={() => {
-          if (!busy) onClose()
-        }}
-      />
-      <section
-        role="dialog"
-        aria-modal="true"
-        className="relative w-full max-w-[460px] rounded-xl bg-white px-5 py-5 shadow-[var(--shadow-float)]"
-      >
+    <Modal
+      open
+      onCancel={() => {
+        if (!busy) onClose()
+      }}
+      footer={null}
+      closable={false}
+      centered
+      width={460}
+      maskClosable={!busy}
+      keyboard={!busy}
+      styles={{ body: { padding: 0 } }}
+    >
+      <section className="px-5 py-5">
         <div className="flex items-start justify-between">
           <div>
             <h3 className="text-[15px] font-bold text-[var(--text-primary)]">删除品种 {name}</h3>
@@ -143,7 +137,7 @@ export function QcProductDeleteDialog({ productId, name, onClose, onConfirm }: P
           </button>
         </div>
       </section>
-    </div>
+    </Modal>
   )
 }
 
