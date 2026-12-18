@@ -18,11 +18,12 @@ from datetime import date, datetime
 from decimal import ROUND_HALF_UP, Decimal, InvalidOperation
 from typing import Any
 
-from openpyxl import Workbook, load_workbook
+from openpyxl import Workbook
 from openpyxl.utils import get_column_letter
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.exceptions import BadRequestException, NotFoundException
+from app.modules.production.excel_reader import load_excel_workbook
 from app.modules.production.master_data.models import CustomerCatalog, ProductCatalog, Salesperson
 from app.modules.production.sales_plan.models import (
     DeliveryStatus,
@@ -175,8 +176,8 @@ def _to_kg(quantity: Decimal, unit_raw: Any) -> tuple[Decimal | None, str]:
 def _read_rows(content: bytes, filename: str, required_headers: list[str]) -> list[tuple[int, dict[str, Any]]]:
     ext = filename.lower().rsplit(".", 1)[-1] if "." in filename else ""
     rows: list[tuple[int, dict[str, Any]]] = []
-    if ext in {"xlsx", "xlsm"}:
-        wb = load_workbook(filename=io.BytesIO(content), read_only=True, data_only=True)
+    if ext in {"xlsx", "xlsm", "xls"}:
+        wb = load_excel_workbook(content, filename, read_only=True)
         ws = wb.active
         header_row = next(ws.iter_rows(min_row=1, max_row=1, values_only=True), None)
         headers = [_text(value) for value in (header_row or [])]
@@ -946,13 +947,7 @@ class SalesImportService:
     # ── 销售计划整表导入（列表「导入计划」：明细 + 汇总 + 库存快照） ─────
 
     async def _analyze_plan_workbook(self, content: bytes, filename: str) -> _PlanWorkbookAnalysis:
-        ext = filename.lower().rsplit(".", 1)[-1] if "." in filename else ""
-        if ext not in {"xlsx", "xlsm"}:
-            raise BadRequestException("仅支持导入 .xlsx / .xlsm 格式的 Excel 文件")
-        try:
-            workbook = load_workbook(io.BytesIO(content), data_only=True)
-        except Exception as exc:  # noqa: BLE001 - 读取失败统一转业务异常
-            raise BadRequestException(f"无法读取 Excel 文件：{exc}") from exc
+        workbook = load_excel_workbook(content, filename)
 
         plan_month, remark = _detect_plan_month(workbook, filename)
         products = await self.repository.list_products()
