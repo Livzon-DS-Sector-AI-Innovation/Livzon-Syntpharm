@@ -3,6 +3,7 @@
 import { queryKeys } from '@/lib/query/keys'
 import { ErrorAlert } from '@/components/common/ErrorAlert'
 import { useState } from 'react'
+import { Modal } from 'antd'
 import { useAppError } from '@/components/common/AppErrorProvider'
 import { useQuery } from '@tanstack/react-query'
 import {
@@ -82,8 +83,18 @@ export function QcItemAliasDialog({ productId, ledgerItems, onClose }: QcItemAli
   }
 
   return (
-    <div className="fixed inset-0 z-[80] flex items-center justify-center bg-black/45 p-4 backdrop-blur-sm">
-      <div className="w-[min(600px,96vw)] rounded-2xl bg-white p-5 shadow-2xl">
+    <Modal
+      open
+      onCancel={onClose}
+      footer={null}
+      closable={false}
+      centered
+      width={600}
+      keyboard={!busy}
+      maskClosable={!busy}
+      styles={{ body: { padding: 0 } }}
+    >
+      <div className="p-5">
         <div className="flex items-start justify-between">
           <div>
             <h3 className="text-[15px] font-extrabold text-[var(--text-primary)]">项目对应关系</h3>
@@ -181,6 +192,6 @@ export function QcItemAliasDialog({ productId, ledgerItems, onClose }: QcItemAli
           </button>
         </div>
       </div>
-    </div>
+    </Modal>
   )
 }

@@ -2,6 +2,7 @@
 
 import { ErrorAlert } from '@/components/common/ErrorAlert'
 import { useRef, useState } from 'react'
+import { Modal } from 'antd'
 import { importQcBatchesAction } from '@/actions/qc-report'
 import type { QcBatchImportResult } from '@/types/qc-report'
 import { QC_LEVEL_STYLE } from '@/types/qc-report'
@@ -75,10 +76,17 @@ export function QcBatchEntryModal({ open, productId, standardId, onClose, onCrea
   }
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
-      <button type="button" aria-label="关闭" onClick={close} className="absolute inset-0 bg-[#1a1a1a]/25" />
-
-      <section className="relative w-full max-w-[560px] overflow-hidden rounded-2xl bg-white shadow-[var(--shadow-float)]">
+    <Modal
+      open={open}
+      onCancel={close}
+      footer={null}
+      closable={false}
+      centered
+      width={560}
+      maskClosable
+      styles={{ body: { padding: 0 } }}
+    >
+      <section className="w-full overflow-hidden rounded-2xl bg-[var(--bg-elevated)]">
         <header className="flex items-start justify-between border-b border-[var(--border-default)] bg-[linear-gradient(135deg,var(--brand-tint-hover),var(--brand-tint))] px-5 py-4">
           <div>
             <h3 className="flex items-center gap-2.5 text-[16px] font-extrabold tracking-[-0.01em] text-[var(--text-primary)]">
@@ -271,6 +279,6 @@ export function QcBatchEntryModal({ open, productId, standardId, onClose, onCrea
           </div>
         </footer>
       </section>
-    </div>
+    </Modal>
   )
 }
