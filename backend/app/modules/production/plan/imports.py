@@ -23,7 +23,6 @@
 from __future__ import annotations
 
 import calendar
-import io
 import re
 import uuid
 from dataclasses import dataclass, field
@@ -31,11 +30,11 @@ from datetime import UTC, date, datetime
 from decimal import Decimal, InvalidOperation
 from typing import Any
 
-from openpyxl import load_workbook
 from openpyxl.utils.datetime import from_excel
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.exceptions import BadRequestException, DuplicateException, NotFoundException
+from app.modules.production.excel_reader import load_excel_workbook, validate_excel_filename
 from app.modules.production.master_data.models import (
     PlanStep,
     PlanWorkshop,
@@ -171,9 +170,7 @@ class PlanImportService:
 
     async def inspect(self, content: bytes, filename: str) -> PlanImportInspectResponse:
         """导入计划前识别表内容：月份、周期口径与自动计划编号/名称，并试算可导入行数。"""
-        ext = filename.lower().rsplit(".", 1)[-1] if "." in filename else ""
-        if ext not in {"xlsx", "xlsm"}:
-            raise BadRequestException("仅支持导入 .xlsx / .xlsm 格式的 Excel 文件")
+        validate_excel_filename(filename)
         plan_month, period_start, period_end, period_type = self._detect_plan_period(content, filename)
         plan_no = await self.service.next_plan_no(plan_month)
         plan_name = PlanService.default_plan_name(plan_month)
@@ -574,10 +571,7 @@ class PlanImportService:
 
     def _detect_plan_period(self, content: bytes, filename: str) -> tuple[str, date, date, str]:
         """导入计划前从文件名/标题/日期表头推断月份与周期，返回 (plan_month, start, end, period_type)。"""
-        try:
-            workbook = load_workbook(io.BytesIO(content), data_only=True)
-        except Exception as exc:  # noqa: BLE001 - 读取失败统一转业务异常
-            raise BadRequestException(f"无法读取 Excel 文件：{exc}") from exc
+        workbook = load_excel_workbook(content, filename)
 
         today = date.today()
         file_match = re.search(r"(20\d{2})\s*年\s*(\d{1,2})\s*月", filename)
@@ -846,13 +840,7 @@ class PlanImportService:
 
     async def _parse(self, plan: ProductionPlan, content: bytes, filename: str) -> PlanImportPreviewResponse:
         self._issue_keys = set()
-        ext = filename.lower().rsplit(".", 1)[-1] if "." in filename else ""
-        if ext not in {"xlsx", "xlsm"}:
-            raise BadRequestException("仅支持导入 .xlsx / .xlsm 格式的 Excel 文件")
-        try:
-            workbook = load_workbook(io.BytesIO(content), data_only=True)
-        except Exception as exc:  # noqa: BLE001 - 读取失败统一转业务异常
-            raise BadRequestException(f"无法读取 Excel 文件：{exc}") from exc
+        workbook = load_excel_workbook(content, filename)
 
         fallback_year, fallback_month = self._plan_year_month(plan)
         allowed_start, allowed_end = self._allowed_bounds(plan)

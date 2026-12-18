@@ -5,12 +5,15 @@ from __future__ import annotations
 
 import uuid
 from io import BytesIO
+from pathlib import Path
 
 from httpx import AsyncClient
 from openpyxl import Workbook
 
 PREFIX = "/api/v1/production"
 XLSX_MIME = "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
+XLS_MIME = "application/vnd.ms-excel"
+FIXTURES = Path(__file__).resolve().parents[2] / "fixtures" / "production"
 
 DETAIL_HEADERS = [
     "品名",
@@ -246,3 +249,42 @@ async def test_import_sales_plan_creates_missing_product_and_checks_month(auth_c
     assert created is not None
     assert created["standard"] == "export"
     assert created["product_type"] == "finished"
+
+
+async def test_import_sales_plan_from_xls(auth_client: AsyncClient) -> None:
+    content = (FIXTURES / "sales_plan_sample.xls").read_bytes()
+    inspect_resp = await auth_client.post(
+        f"{PREFIX}/sales-plans/import/inspect",
+        files={"file": ("2026年11月销售计划.xls", content, XLS_MIME)},
+    )
+    assert inspect_resp.status_code == 200, inspect_resp.text
+    inspect = inspect_resp.json()["data"]
+    assert inspect["plan_month"] == "2026-11"
+    assert inspect["valid_line_count"] == 1
+    assert inspect["summary_row_count"] == 1
+    assert "XLS客户" in inspect["new_customers"]
+    assert "XLS业务员" in inspect["new_salespeople"]
+    assert "头孢曲松钠-XLS / internal_normal" in inspect["new_products"]
+
+    plan = await _create_plan(auth_client)
+    import_resp = await auth_client.post(
+        f"{PREFIX}/sales-plans/{plan['id']}/import",
+        files={"file": ("2026年11月销售计划.xls", content, XLS_MIME)},
+    )
+    assert import_resp.status_code == 200, import_resp.text
+    result = import_resp.json()["data"]
+    assert result["imported_lines"] == 1
+    assert result["imported_summaries"] == 1
+    assert result["created_snapshots"] == 1
+
+    lines_resp = await auth_client.get(f"{PREFIX}/sales-plans/{plan['id']}/lines")
+    assert lines_resp.status_code == 200, lines_resp.text
+    lines = lines_resp.json()["data"]
+    assert lines[0]["product_name"] == "头孢曲松钠-XLS"
+    assert lines[0]["planned_qty_kg"] == "5000.00"
+
+    summary_resp = await auth_client.get(f"{PREFIX}/sales-plans/{plan['id']}/summaries")
+    assert summary_resp.status_code == 200, summary_resp.text
+    rows = summary_resp.json()["data"]["rows"]
+    assert rows[0]["sales_qty_kg"] == "4000.00"
+    assert rows[0]["closing_stock_kg"] == "1500.00"
