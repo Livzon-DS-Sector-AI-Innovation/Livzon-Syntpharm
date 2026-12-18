@@ -1,7 +1,7 @@
 """quality qc cqa group rules
 
-Revision ID: 0245_quality_qc_cqa_group_rules
-Revises: 0244_quality_ensure_real_standards
+Revision ID: 0255_quality_qc_cqa_group_rules
+Revises: 0254_quality_ensure_real_standards
 Create Date: 2026-12-07
 
 把「检验项目 → CQA 考察项（大项）」的映射从代码里的关键词白名单搬到数据表，
@@ -131,7 +131,7 @@ def upgrade() -> None:
                 for row in rows
             ],
         )
-    print(f"[0245] 写入全局大项规则: {len(rows)} 条 / {len(SEED_RULES)} 个大项")
+    print(f"[0255] 写入全局大项规则: {len(rows)} 条 / {len(SEED_RULES)} 个大项")
 
 
 def downgrade() -> None:

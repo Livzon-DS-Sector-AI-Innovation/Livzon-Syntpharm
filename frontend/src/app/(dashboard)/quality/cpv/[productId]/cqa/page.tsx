@@ -2,7 +2,7 @@ import Link from 'next/link'
 import { fetchCqaAnalysisServer, fetchCqaChipsServer, fetchCpvProductServer } from '@/actions/quality-cpv'
 import { CpvCqaAnalysisClient } from '@/components/quality/CpvCqaAnalysisClient'
 import { CpvCqaEmptyBind } from '@/components/quality/CpvCqaEmptyBind'
-import { DataUnavailable } from '@/components/common/DataUnavailable'
+import { QcDataUnavailable as DataUnavailable } from '@/components/quality/QcDataUnavailable'
 import type { CpvCqaAnalysis, CpvCqaChipsData } from '@/types/quality-cpv'
 
 export const dynamic = 'force-dynamic'

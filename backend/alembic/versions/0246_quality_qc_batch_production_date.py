@@ -1,7 +1,7 @@
 """quality qc batch production date
 
-Revision ID: 0236_quality_qc_batch_production_date
-Revises: 0235_quality_qc_standards_and_cqa_flags
+Revision ID: 0246_quality_qc_batch_production_date
+Revises: 0245_quality_qc_standards_and_cqa_flags
 Create Date: 2026-12-03
 
 质量检验结果表会带「生产日期」，CPV 需要按生产时间筛选；

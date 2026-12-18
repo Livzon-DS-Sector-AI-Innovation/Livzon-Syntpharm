@@ -1,7 +1,7 @@
 """quality cqa group rules align with pharmacopoeia
 
-Revision ID: 0247_quality_cqa_group_rules_pharmacopoeia
-Revises: 0246_quality_recalc_bismuth_cqa_groups
+Revision ID: 0257_quality_cqa_group_rules_pharmacopoeia
+Revises: 0256_quality_recalc_bismuth_cqa_groups
 Create Date: 2026-12-07
 
 按中国药典四部口径校正「检验项目 → CQA 大项」的分组规则：
@@ -86,7 +86,7 @@ def upgrade() -> None:
             "g2": _SPLIT_RULES[1][1],
         },
     ).rowcount
-    print(f"[0247] 停用误合并规则: {removed} 条")
+    print(f"[0257] 停用误合并规则: {removed} 条")
 
     # ── 2. 补齐性状项下的分项 ─────────────────────────────────
     added = bind.execute(
@@ -113,7 +113,7 @@ def upgrade() -> None:
             for pattern in _CHARACTER_PATTERNS
         ],
     ).rowcount
-    print(f"[0247] 新增性状分项规则: {added} 条")
+    print(f"[0257] 新增性状分项规则: {added} 条")
 
     # ── 3. 只重算枸橼酸铋钾的分组，不动纳入范围 ────────────────
     product_ids = [
@@ -129,7 +129,7 @@ def upgrade() -> None:
         ).all()
     ]
     if not product_ids:
-        print(f"[0247] 未找到品种「{_TARGET_PRODUCT}」，跳过重算")
+        print(f"[0257] 未找到品种「{_TARGET_PRODUCT}」，跳过重算")
         return
 
     rules = [
@@ -192,7 +192,7 @@ def upgrade() -> None:
             )
             total += len(rows)
 
-    print(f"[0247] 重算「{_TARGET_PRODUCT}」：{total} 项 / {len(groups)} 个大项（纳入范围未变）")
+    print(f"[0257] 重算「{_TARGET_PRODUCT}」：{total} 项 / {len(groups)} 个大项（纳入范围未变）")
 
 
 def downgrade() -> None:

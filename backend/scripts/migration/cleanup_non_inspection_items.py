@@ -18,11 +18,15 @@ from __future__ import annotations
 
 import argparse
 import asyncio
+import os
+import sys
 import logging
 import uuid
 from datetime import UTC, datetime
 
 from sqlalchemy import ColumnElement, select, update
+
+sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)))))
 
 from app.core.database import async_session_factory
 from app.modules.quality.qc_report.constants import RESULT_TABLE_SKIP_COLUMN_HEADERS

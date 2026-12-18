@@ -1,7 +1,7 @@
 """quality recalc cqa groups for bismuth product
 
-Revision ID: 0246_quality_recalc_bismuth_cqa_groups
-Revises: 0245_quality_qc_cqa_group_rules
+Revision ID: 0256_quality_recalc_bismuth_cqa_groups
+Revises: 0255_quality_qc_cqa_group_rules
 Create Date: 2026-12-07
 
 旧的关键词白名单把枸橼酸铋钾 26 个检验项目里的 22 个丢弃了（未命中即不入 CQA）。
@@ -62,7 +62,7 @@ def upgrade() -> None:
         ).all()
     ]
     if not product_ids:
-        print(f"[0246] 未找到品种「{_TARGET_NAME}」，跳过")
+        print(f"[0256] 未找到品种「{_TARGET_NAME}」，跳过")
         return
 
     rules = [
@@ -135,7 +135,7 @@ def upgrade() -> None:
             )
             total += sum(1 for row in rows if row["is_cqa"])
 
-    print(f"[0246] 重算「{_TARGET_NAME}」：纳入 CQA {total} 项 / {len(groups)} 个大项")
+    print(f"[0256] 重算「{_TARGET_NAME}」：纳入 CQA {total} 项 / {len(groups)} 个大项")
 
 
 def downgrade() -> None:

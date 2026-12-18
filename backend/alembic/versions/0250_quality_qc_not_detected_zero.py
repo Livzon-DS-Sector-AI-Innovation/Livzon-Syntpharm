@@ -1,7 +1,7 @@
 """数值型项目的「未检出」按 0 回填 numeric_value
 
-Revision ID: 0240_quality_qc_not_detected_zero
-Revises: 0239_quality_qc_particle_item_names
+Revision ID: 0250_quality_qc_not_detected_zero
+Revises: 0249_quality_qc_particle_item_names
 Create Date: 2026-12-03
 
 残留溶剂等项目的未检出记录原来 numeric_value 为空，导致 CPV 无法做趋势与能力分析。

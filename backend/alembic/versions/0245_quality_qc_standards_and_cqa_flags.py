@@ -1,7 +1,7 @@
 """quality qc standards and cqa flags
 
-Revision ID: 0235_quality_qc_standards_and_cqa_flags
-Revises: 0234_quality_cpv_partial_unique_indexes
+Revision ID: 0245_quality_qc_standards_and_cqa_flags
+Revises: 0244_quality_cpv_partial_unique_indexes
 Create Date: 2026-12-03
 
 CPV 的 CQA 清单必须「跟着品种档案走」，并且一个品种下要能并存多套质量标准

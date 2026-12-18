@@ -1,7 +1,7 @@
 """quality qc cqa flags fix
 
-Revision ID: 0238_quality_qc_cqa_flags_fix
-Revises: 0237_quality_cpv_bind_qc_product
+Revision ID: 0248_quality_qc_cqa_flags_fix
+Revises: 0247_quality_cpv_bind_qc_product
 Create Date: 2026-12-03
 
 修正 0235 按关键词回填 CQA 时漏掉的两类项目：

@@ -195,7 +195,7 @@ export function CpvAttachStandardDialog({
             type="button"
             onClick={() => void loadStandards()}
             disabled={loadingStandards}
-            className="mt-4 w-full cursor-pointer rounded-lg border border-dashed border-[var(--brand-border-tint)] py-2.5 text-[12.5px] font-semibold text-[BRAND] disabled:cursor-not-allowed"
+            className="mt-4 w-full cursor-pointer rounded-lg border border-dashed border-[var(--brand-border-tint)] py-2.5 text-[12.5px] font-semibold text-[var(--brand-primary)] disabled:cursor-not-allowed"
             style={{ color: BRAND }}
           >
             {loadingStandards ? '加载中…' : '查看可关联的标准'}

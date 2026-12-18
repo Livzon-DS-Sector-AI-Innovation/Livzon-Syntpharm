@@ -19,10 +19,14 @@ from __future__ import annotations
 
 import argparse
 import asyncio
+import os
+import sys
 import logging
 from datetime import UTC, datetime
 
 from sqlalchemy import func, select, update
+
+sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)))))
 
 from app.core.database import async_session_factory
 from app.modules.quality.cpv.models.cpv_batch import CpvBatch

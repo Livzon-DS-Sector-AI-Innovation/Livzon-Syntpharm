@@ -1,7 +1,7 @@
 """backfill and enforce qc batch standard
 
-Revision ID: 0256_quality_qc_batch_standard_required
-Revises: 0255_quality_cleanup_cpv_standard_binding
+Revision ID: 0263_quality_qc_batch_standard_required
+Revises: 0262_quality_cleanup_cpv_standard_binding
 Create Date: 2026-12-09
 
 修补「新建品种导入」漏写批次标准归属的缺陷。
@@ -45,7 +45,7 @@ def upgrade() -> None:
             """
         )
     ).scalar_one()
-    print(f"[0256] 待回填的无标准批次: {pending}")
+    print(f"[0263] 待回填的无标准批次: {pending}")
 
     if pending:
         bind.execute(
@@ -70,7 +70,7 @@ def upgrade() -> None:
                 """
             )
         )
-        print(f"[0256] 已回填 {pending} 条批次的标准归属")
+        print(f"[0263] 已回填 {pending} 条批次的标准归属")
 
     # ② 回填后仍有空值 → 说明某些品种一条标准都没有，必须人工处理
     leftover = bind.execute(
@@ -89,7 +89,7 @@ def upgrade() -> None:
     if leftover:
         detail = "、".join(f"{name}({count} 批)" for name, count in leftover[:5])
         raise RuntimeError(
-            f"[0256] 仍有批次找不到归属标准：{detail}；请先为这些品种建立质量标准后重跑迁移"
+            f"[0263] 仍有批次找不到归属标准：{detail}；请先为这些品种建立质量标准后重跑迁移"
         )
 
     # ③ 兜底约束：未删批次必须有标准归属；软删行保持可空以兼容历史
@@ -110,7 +110,7 @@ def upgrade() -> None:
             """
         )
     )
-    print("[0256] 已添加约束 ck_qc_batches_standard_required")
+    print("[0263] 已添加约束 ck_qc_batches_standard_required")
 
 
 def downgrade() -> None:
@@ -120,4 +120,4 @@ def downgrade() -> None:
             f"ALTER TABLE {_SCHEMA}.qc_batches DROP CONSTRAINT IF EXISTS ck_qc_batches_standard_required"
         )
     )
-    print("[0256] 已移除约束（批次标准归属的回填数据保留）")
+    print("[0263] 已移除约束（批次标准归属的回填数据保留）")

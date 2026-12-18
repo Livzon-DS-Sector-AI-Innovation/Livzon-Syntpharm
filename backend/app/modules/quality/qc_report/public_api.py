@@ -808,6 +808,45 @@ async def assign_cqa_items(
     return sum(1 for item in items if marks[item.id].is_cqa)
 
 
+async def latest_batch_no_of_standards(
+    db: AsyncSession,
+    standard_ids: Sequence[uuid.UUID],
+) -> str | None:
+    """这些标准下最近入库的批号（按批号数字取最大）。"""
+    if not standard_ids:
+        return None
+    return (
+        await db.execute(
+            select(QcBatch.batch_no)
+            .where(
+                QcBatch.standard_id.in_(list(standard_ids)),
+                QcBatch.is_deleted == False,  # noqa: E712
+            )
+            .order_by(*batch_no_sort_key())
+            .limit(1)
+        )
+    ).scalar_one_or_none()
+
+
+async def count_distinct_batch_nos(
+    db: AsyncSession,
+    standard_ids: Sequence[uuid.UUID],
+) -> int:
+    """这些标准下覆盖的去重批号数（同一批号跨标准只算一次）。"""
+    if not standard_ids:
+        return 0
+    return int(
+        (
+            await db.execute(
+                select(func.count(func.distinct(QcBatch.batch_no))).where(
+                    QcBatch.standard_id.in_(list(standard_ids)),
+                    QcBatch.is_deleted == False,  # noqa: E712
+                )
+            )
+        ).scalar_one()
+    )
+
+
 __all__ = [
     "QcProductBrief",
     "QcStandardBrief",
@@ -830,4 +869,6 @@ __all__ = [
     "resolve_cqa_group",
     "cqa_group_name",
     "assign_cqa_items",
+    "latest_batch_no_of_standards",
+    "count_distinct_batch_nos",
 ]

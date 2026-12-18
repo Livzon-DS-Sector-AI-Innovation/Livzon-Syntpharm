@@ -1,5 +1,6 @@
 """CPV Import service layer."""
 
+import asyncio
 import logging
 import uuid
 from datetime import date, datetime
@@ -167,7 +168,8 @@ async def preview_import(
     """预览导入：自动解析表头生成列映射并校验行，不落库。"""
     _validate_data_type(data_type)
 
-    headers, rows = _load_sheet(file_content)
+    # Excel 整簿解析是纯 CPU，放线程池避免阻塞事件循环
+    headers, rows = await asyncio.to_thread(_load_sheet, file_content)
     raw_columns = parse_headers(headers, rows)
     parameters = await repo.get_parameters(db, product_id, data_type)
     existing_names = {parameter.name for parameter in parameters}
@@ -262,7 +264,8 @@ async def confirm_import(
     """确认导入：先完整校验，再按模式幂等写入。"""
     _validate_data_type(request.data_type)
 
-    headers, rows = _load_sheet(file_content)
+    # Excel 整簿解析是纯 CPU，放线程池避免阻塞事件循环
+    headers, rows = await asyncio.to_thread(_load_sheet, file_content)
 
     columns = request.columns or [
         CpvImportColumn(

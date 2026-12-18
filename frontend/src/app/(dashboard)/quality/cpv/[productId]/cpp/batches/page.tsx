@@ -1,6 +1,6 @@
 import { fetchCpvParametersServer, fetchCpvProductServer } from '@/actions/quality-cpv'
 import { CppBatchDataClient } from '@/components/quality/CppBatchDataClient'
-import { DataUnavailable } from '@/components/common/DataUnavailable'
+import { QcDataUnavailable as DataUnavailable } from '@/components/quality/QcDataUnavailable'
 
 export const dynamic = 'force-dynamic'
 

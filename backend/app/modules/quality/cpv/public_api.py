@@ -163,3 +163,42 @@ __all__ = [
     "list_bound_products",
     "reset_qc_product_binding",
 ]
+
+
+async def list_bound_product_names(db: AsyncSession, standard_id: uuid.UUID) -> list[str]:
+    """仍在使用该标准的 CPV 品种名称（跳过已删品种，去重）。"""
+    names = (
+        (
+            await db.execute(
+                select(CpvProduct.name)
+                .join(CpvProductStandard, CpvProductStandard.cpv_product_id == CpvProduct.id)
+                .where(
+                    CpvProductStandard.qc_standard_id == standard_id,
+                    CpvProductStandard.is_deleted == False,  # noqa: E712
+                    CpvProduct.is_deleted == False,  # noqa: E712
+                )
+                .distinct()
+            )
+        )
+        .scalars()
+        .all()
+    )
+    return list(names)
+
+
+async def count_bound_bindings(db: AsyncSession, standard_id: uuid.UUID) -> int:
+    """该标准下仍在生效的 CPV 绑定行数（跳过已删品种）。"""
+    return int(
+        (
+            await db.execute(
+                select(func.count())
+                .select_from(CpvProductStandard)
+                .join(CpvProduct, CpvProduct.id == CpvProductStandard.cpv_product_id)
+                .where(
+                    CpvProductStandard.qc_standard_id == standard_id,
+                    CpvProductStandard.is_deleted == False,  # noqa: E712
+                    CpvProduct.is_deleted == False,  # noqa: E712
+                )
+            )
+        ).scalar_one()
+    )

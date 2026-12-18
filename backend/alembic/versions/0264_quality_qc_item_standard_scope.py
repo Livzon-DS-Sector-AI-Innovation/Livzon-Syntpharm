@@ -1,7 +1,7 @@
 """qc item standard scope
 
-Revision ID: 0257_quality_qc_item_standard_scope
-Revises: 0256_quality_qc_batch_standard_required
+Revision ID: 0264_quality_qc_item_standard_scope
+Revises: 0263_quality_qc_batch_standard_required
 Create Date: 2026-12-09
 
 让每个标准拥有自己独立的一套检验项目。
@@ -95,7 +95,7 @@ def upgrade() -> None:
             """
         )
     ).one()
-    print(f"[0257] 品种级通用项目 {rows[0]} 条，标准专属项目 {rows[1]} 条")
+    print(f"[0264] 品种级通用项目 {rows[0]} 条，标准专属项目 {rows[1]} 条")
 
 
 def downgrade() -> None:

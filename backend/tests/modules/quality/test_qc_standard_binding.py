@@ -77,9 +77,50 @@ async def test_ensure_default_standard_prefers_default_flag() -> None:
     assert brief is not None and brief.id == default.id
 
 
-def test_virtual_standard_id_is_deterministic() -> None:
-    """兜底标准 id 必须可复现，否则 chips → analysis 会拿不到同一条标准。"""
+class _SeqResult:
+    """按调用顺序返回结果的假 Result：支持 scalar_one_or_none / scalars().all()。"""
+
+    def __init__(self, one: object = None, rows: list[object] | None = None) -> None:
+        self._one = one
+        self._rows = rows or []
+
+    def scalar_one_or_none(self) -> object:
+        return self._one
+
+    def scalars(self) -> _SeqResult:
+        return self
+
+    def all(self) -> list[object]:
+        return self._rows
+
+
+class _SeqSession:
+    """按顺序吐出多个 Result 的假会话。"""
+
+    def __init__(self, results: list[_SeqResult]) -> None:
+        self._results = list(results)
+
+    async def execute(self, *_: object, **__: object) -> _SeqResult:
+        return self._results.pop(0)
+
+
+@pytest.mark.asyncio
+async def test_virtual_standard_id_is_deterministic() -> None:
+    """兜底标准 id 必须可复现，否则 chips → analysis 会拿不到同一条标准。
+
+    走真实实现 list_standards：品种存在、没有任何落库标准时，返回一条虚拟标准。
+    """
     product_id = uuid.uuid4()
-    value = f"qc-standard::{product_id}::ChP"
-    assert uuid.uuid5(uuid.NAMESPACE_URL, value) == uuid.uuid5(uuid.NAMESPACE_URL, value)
-    assert uuid.uuid5(uuid.NAMESPACE_URL, value) != uuid.uuid5(uuid.NAMESPACE_URL, f"{value}2")
+    product = SimpleNamespace(id=product_id, is_deleted=False, quality_standard="ChP")
+
+    def _session() -> _SeqSession:
+        # 第 1 次 execute 查品种，第 2 次查标准（返回空）
+        return _SeqSession([_SeqResult(one=product), _SeqResult(rows=[])])
+
+    first = await qc_api.list_standards(_session(), product_id)  # type: ignore[arg-type]
+    second = await qc_api.list_standards(_session(), product_id)  # type: ignore[arg-type]
+
+    assert len(first) == 1 and first[0].code == "ChP"
+    assert first[0].id == second[0].id, "同一品种同一代码必须返回同一个虚拟 id"
+    assert first[0].id == uuid.uuid5(uuid.NAMESPACE_URL, f"qc-standard::{product_id}::ChP")
+    assert first[0].id != uuid.uuid5(uuid.NAMESPACE_URL, f"qc-standard::{product_id}::USP")

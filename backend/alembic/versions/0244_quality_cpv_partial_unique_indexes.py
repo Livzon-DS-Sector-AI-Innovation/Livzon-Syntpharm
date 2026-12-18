@@ -1,7 +1,7 @@
 """quality cpv partial unique indexes
 
-Revision ID: 0234_quality_cpv_partial_unique_indexes
-Revises: 0233_audit_access_events
+Revision ID: 0244_quality_cpv_partial_unique_indexes
+Revises: 0243_core_module_settings_backfill
 Create Date: 2026-12-02
 
 CPV 原来的唯一约束未排除软删除行，导致「覆盖导入」「删除后重新导入同一批号」

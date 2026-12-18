@@ -1,7 +1,7 @@
 """细菌内毒素不属于 CQA 考察项，恢复为普通检验项目
 
-Revision ID: 0242_quality_qc_endotoxin_not_cqa
-Revises: 0241_quality_qc_split_endotoxin
+Revision ID: 0252_quality_qc_endotoxin_not_cqa
+Revises: 0251_quality_qc_split_endotoxin
 Create Date: 2026-12-03
 
 需求文档的 10 个 CQA 是：性状、溶液颜色、酸碱度、有关物质、水分、头孢曲松聚合物、

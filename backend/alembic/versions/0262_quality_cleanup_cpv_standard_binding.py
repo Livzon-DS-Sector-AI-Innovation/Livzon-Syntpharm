@@ -1,7 +1,7 @@
 """cleanup orphan cpv standard bindings
 
-Revision ID: 0255_quality_cleanup_cpv_standard_binding
-Revises: 0254_quality_qc_batch_standard
+Revision ID: 0262_quality_cleanup_cpv_standard_binding
+Revises: 0261_quality_qc_batch_standard
 Create Date: 2026-12-09
 
 修补历史遗漏：删除 CPV 品种时没有联动软删 cpv_product_standards，
@@ -43,7 +43,7 @@ def upgrade() -> None:
             """
         )
     ).scalar_one()
-    print(f"[0255] 待清理的孤儿标准绑定行: {scanned}")
+    print(f"[0262] 待清理的孤儿标准绑定行: {scanned}")
 
     if not scanned:
         return
@@ -61,9 +61,9 @@ def upgrade() -> None:
             """
         )
     )
-    print(f"[0255] 已清理 {scanned} 条孤儿绑定行")
+    print(f"[0262] 已清理 {scanned} 条孤儿绑定行")
 
 
 def downgrade() -> None:
     # 数据清理类迁移：不恢复（恢复会重新引入 500 问题），仅保留空实现保持可回滚
-    print("[0255] 数据清理迁移，回退不恢复已清理的孤儿绑定行")
+    print("[0262] 数据清理迁移，回退不恢复已清理的孤儿绑定行")

@@ -1,7 +1,7 @@
 """quality ensure real standards for products without one
 
-Revision ID: 0244_quality_ensure_real_standards
-Revises: 0243_quality_restore_cqa_after_reimport
+Revision ID: 0254_quality_ensure_real_standards
+Revises: 0253_quality_restore_cqa_after_reimport
 Create Date: 2026-12-04
 
 质量标准在业务代码里长期没有创建入口，只有 0235 迁移给当时已有品种灌过一次。
@@ -80,7 +80,7 @@ def upgrade() -> None:
             """
         )
     ).rowcount
-    print(f"[0244] 新增标准行数: {created_standards}")
+    print(f"[0254] 新增标准行数: {created_standards}")
 
     # ── 2. 补限值 ──────────────────────────────────────────────
     created_items = bind.execute(
@@ -125,7 +125,7 @@ def upgrade() -> None:
             """
         )
     ).rowcount
-    print(f"[0244] 新增标准限值行数: {created_items}")
+    print(f"[0254] 新增标准限值行数: {created_items}")
 
     # ── 3. 修正 CPV 品种的标准绑定 ──────────────────────────────
     dropped_links = bind.execute(
@@ -141,7 +141,7 @@ def upgrade() -> None:
             """
         )
     ).rowcount
-    print(f"[0244] 停用失效标准绑定行数: {dropped_links}")
+    print(f"[0254] 停用失效标准绑定行数: {dropped_links}")
 
     created_links = bind.execute(
         sa.text(
@@ -163,7 +163,7 @@ def upgrade() -> None:
             """
         )
     ).rowcount
-    print(f"[0244] 新增 CPV 标准绑定行数: {created_links}")
+    print(f"[0254] 新增 CPV 标准绑定行数: {created_links}")
 
 
 def downgrade() -> None:

@@ -1,7 +1,7 @@
 """qc item aliases
 
-Revision ID: 0253_quality_qc_item_aliases
-Revises: 0252_quality_cpv_allow_multi_standard
+Revision ID: 0260_quality_qc_item_aliases
+Revises: 0259_quality_cpv_allow_multi_standard
 Create Date: 2026-12-09
 
 标准表里的项目名与检验台账项目名写法不一致时（如「有关物质-反乌头酸（%）」
@@ -56,7 +56,7 @@ def upgrade() -> None:
         schema=_SCHEMA,
         postgresql_where=sa.text("is_deleted = false"),
     )
-    print("[0253] 已创建 qc_item_aliases")
+    print("[0260] 已创建 qc_item_aliases")
 
 
 def downgrade() -> None:

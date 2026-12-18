@@ -1,7 +1,7 @@
 """quality cpv bind qc product and enabled standards
 
-Revision ID: 0237_quality_cpv_bind_qc_product
-Revises: 0236_quality_qc_batch_production_date
+Revision ID: 0247_quality_cpv_bind_qc_product
+Revises: 0246_quality_qc_batch_production_date
 Create Date: 2026-12-03
 
 CPV 品种不再维护独立台账，改为绑定质量检验品种：

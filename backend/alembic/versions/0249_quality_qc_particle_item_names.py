@@ -1,7 +1,7 @@
 """补充不溶性微粒的粒径，避免同名项目无法区分
 
-Revision ID: 0239_quality_qc_particle_item_names
-Revises: 0238_quality_qc_cqa_flags_fix
+Revision ID: 0249_quality_qc_particle_item_names
+Revises: 0248_quality_qc_cqa_flags_fix
 Create Date: 2026-12-03
 
 质量检验结果表里两个「不溶性微粒(50mg/ml)」分别是 ≥10μm 与 ≥25μm 两个粒径，

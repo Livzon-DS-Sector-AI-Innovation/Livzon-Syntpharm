@@ -1,7 +1,7 @@
 """qc batch standard isolation
 
-Revision ID: 0254_quality_qc_batch_standard
-Revises: 0253_quality_qc_item_aliases
+Revision ID: 0261_quality_qc_batch_standard
+Revises: 0260_quality_qc_item_aliases
 Create Date: 2026-12-09
 
 批次按标准隔离：qc_batches 增加 standard_id。
@@ -70,7 +70,7 @@ def upgrade() -> None:
     ).scalar_one()
     if missing:
         raise RuntimeError(
-            f"[0254] 有 {missing} 条未删批次找不到归属标准；请先为对应品种建立默认标准后重跑迁移"
+            f"[0261] 有 {missing} 条未删批次找不到归属标准；请先为对应品种建立默认标准后重跑迁移"
         )
 
     # 4) 外键：列保持可空（已删批次不回填），新数据由服务层保证必填
@@ -127,7 +127,7 @@ def upgrade() -> None:
         )
     ).all()
     for name, code, batches in rows:
-        print(f"[0254] {name} · {code}: {batches} 批")
+        print(f"[0261] {name} · {code}: {batches} 批")
 
 
 def downgrade() -> None:

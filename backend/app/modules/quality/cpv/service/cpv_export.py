@@ -6,10 +6,12 @@
 
 from __future__ import annotations
 
+import asyncio
 import io
 import logging
 import uuid
 from datetime import date
+from typing import Any
 
 from openpyxl import Workbook
 from openpyxl.styles import Alignment, Font, PatternFill
@@ -71,6 +73,22 @@ async def export_wide_xlsx(
     if total > MAX_EXPORT_ROWS:
         raise BadRequestException(f"数据超过 {MAX_EXPORT_ROWS} 批，请缩小日期范围后再导出")
 
+    content = await asyncio.to_thread(_build_wide_workbook, rows, parameters, data_type)
+
+    file_name = f"{product.name}_{data_type}_批次数据.xlsx"
+    logger.info(
+        "cpv wide exported",
+        extra={"biz_module": "quality", "product_id": str(product_id), "rows": len(rows), "columns": len(parameters)},
+    )
+    return content, file_name
+
+
+def _build_wide_workbook(
+    rows: list[Any],
+    parameters: list[Any],
+    data_type: str,
+) -> bytes:
+    """纯 CPU 的宽表构建：写表头、逐行填值、按限值标底色，返回 xlsx 字节。"""
     workbook = Workbook()
     sheet = workbook.active
     sheet.title = f"{data_type}批次数据"
@@ -118,13 +136,7 @@ async def export_wide_xlsx(
     buffer = io.BytesIO()
     workbook.save(buffer)
     workbook.close()
-
-    file_name = f"{product.name}_{data_type}_批次数据.xlsx"
-    logger.info(
-        "cpv wide exported",
-        extra={"biz_module": "quality", "product_id": str(product_id), "rows": len(rows), "columns": len(parameters)},
-    )
-    return buffer.getvalue(), file_name
+    return buffer.getvalue()
 
 
 __all__ = ["export_wide_xlsx", "MAX_EXPORT_ROWS"]

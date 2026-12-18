@@ -1,7 +1,7 @@
 """quality standard level cqa flags
 
-Revision ID: 0251_quality_standard_level_cqa
-Revises: 0250_deviation_auto_close_ledgers
+Revision ID: 0258_quality_standard_level_cqa
+Revises: 0257_quality_cqa_group_rules_pharmacopoeia
 Create Date: 2026-12-08
 
 把 CQA 标记从「品种 × 项目」下沉到「标准 × 项目」：
@@ -70,7 +70,7 @@ def upgrade() -> None:
             """
         )
     ).rowcount
-    print(f"[0251] 补齐标准项目记录: {created} 行")
+    print(f"[0258] 补齐标准项目记录: {created} 行")
 
     # ── 3. 回填 CQA 标记（品种级 → 该品种每个标准）────────────────
     filled = bind.execute(
@@ -89,7 +89,7 @@ def upgrade() -> None:
             """
         )
     ).rowcount
-    print(f"[0251] 回填标准级 CQA 标记: {filled} 行")
+    print(f"[0258] 回填标准级 CQA 标记: {filled} 行")
 
     # ── 4. 清理同一 CPV 品种的多余标准绑定（保留最新一条）────────
     cleaned = bind.execute(
@@ -108,7 +108,7 @@ def upgrade() -> None:
         )
     ).rowcount
     if cleaned:
-        print(f"[0251] 停用多余标准绑定: {cleaned} 行")
+        print(f"[0258] 停用多余标准绑定: {cleaned} 行")
 
     # ── 5. 一个 CPV 品种只启用一个标准 ─────────────────────────
     op.create_index(
@@ -119,7 +119,7 @@ def upgrade() -> None:
         schema=_SCHEMA,
         postgresql_where=sa.text("is_deleted = false"),
     )
-    print("[0251] 已创建单标准唯一索引")
+    print("[0258] 已创建单标准唯一索引")
 
 
 def downgrade() -> None:

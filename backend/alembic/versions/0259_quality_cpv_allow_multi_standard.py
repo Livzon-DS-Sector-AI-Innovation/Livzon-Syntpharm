@@ -1,7 +1,7 @@
 """allow multiple standards per cpv product
 
-Revision ID: 0252_quality_cpv_allow_multi_standard
-Revises: 0251_quality_standard_level_cqa
+Revision ID: 0259_quality_cpv_allow_multi_standard
+Revises: 0258_quality_standard_level_cqa
 Create Date: 2026-12-08
 
 一个 CPV 品种可以关联多个质量标准：新建时先绑一个，之后在品种上追加。
@@ -38,7 +38,7 @@ def upgrade() -> None:
             """
         )
     )
-    print("[0252] 已允许一个 CPV 品种关联多个标准")
+    print("[0259] 已允许一个 CPV 品种关联多个标准")
 
 
 def downgrade() -> None:

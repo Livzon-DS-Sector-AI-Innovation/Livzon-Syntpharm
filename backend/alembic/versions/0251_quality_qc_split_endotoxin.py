@@ -1,7 +1,7 @@
 """细菌内毒素独立为一个 CQA 考察项
 
-Revision ID: 0241_quality_qc_split_endotoxin
-Revises: 0240_quality_qc_not_detected_zero
+Revision ID: 0251_quality_qc_split_endotoxin
+Revises: 0250_quality_qc_not_detected_zero
 Create Date: 2026-12-03
 
 原来「细菌内毒素」与「无菌」合并成同一个 CQA 考察项，页面上只能看到「无菌」一个胶囊。
