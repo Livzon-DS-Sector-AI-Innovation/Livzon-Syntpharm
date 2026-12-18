@@ -40,6 +40,8 @@ from app.modules.production.sales_plan.schemas import (
     SalesPlanHeadCreate,
     SalesPlanHeadResponse,
     SalesPlanHeadUpdate,
+    SalesPlanImportInspectResponse,
+    SalesPlanImportResultResponse,
     SalesSummaryCreate,
     SalesSummaryResponse,
     SalesSummaryRow,
@@ -111,6 +113,33 @@ async def get_next_sales_plan_no(
     service = SalesPlanService(db)
     plan_no = await service.next_plan_no(plan_month)
     return DataResponse[NextSalesPlanNoResponse](data=NextSalesPlanNoResponse(plan_no=plan_no))
+
+
+@router.post("/sales-plans/import/inspect", summary="导入前识别销售计划表内容")
+async def inspect_sales_plan_import(
+    current_user: RequiredUser,
+    ctx: PermissionContext = Depends(require_permission("production:sales-imports:create")),
+    file: UploadFile = File(...),
+    db: AsyncSession = Depends(get_db),
+) -> DataResponse[SalesPlanImportInspectResponse]:
+    service = SalesImportService(db)
+    content = await file.read()
+    result = await service.inspect_plan_import(content, file.filename or "")
+    return DataResponse[SalesPlanImportInspectResponse](data=result)
+
+
+@router.post("/sales-plans/{plan_id}/import", summary="导入销售计划整表（明细 + 汇总 + 结账库存）")
+async def import_sales_plan(
+    plan_id: uuid.UUID,
+    current_user: RequiredUser,
+    ctx: PermissionContext = Depends(require_permission("production:sales-imports:create")),
+    file: UploadFile = File(...),
+    db: AsyncSession = Depends(get_db),
+) -> DataResponse[SalesPlanImportResultResponse]:
+    service = SalesImportService(db)
+    content = await file.read()
+    result = await service.import_plan(plan_id, content, file.filename or "")
+    return DataResponse[SalesPlanImportResultResponse](data=result)
 
 
 @router.get("/sales-plans/{plan_id}", summary="销售计划详情")

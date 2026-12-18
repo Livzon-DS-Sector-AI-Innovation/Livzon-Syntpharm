@@ -3278,6 +3278,8 @@ API_BINDINGS: tuple[ApiBindingDef, ...] = (
         "production:sales-imports:create", "POST", "/api/v1/production/sales-imports/stock-snapshots/preview"
     ),
     ApiBindingDef("production:sales-imports:create", "POST", "/api/v1/production/sales-imports/stock-snapshots/import"),
+    ApiBindingDef("production:sales-imports:create", "POST", "/api/v1/production/sales-plans/import/inspect"),
+    ApiBindingDef("production:sales-imports:create", "POST", "/api/v1/production/sales-plans/{plan_id}/import"),
     ApiBindingDef("production:sales-imports:create", "POST", "/api/v1/production/sales-imports/sales-lines/preview"),
     ApiBindingDef("production:sales-imports:create", "POST", "/api/v1/production/sales-plans/{plan_id}/lines-import"),
     ApiBindingDef("production:sales-imports:delete", "DELETE", "/api/v1/production/sales-imports/{batch_id}"),

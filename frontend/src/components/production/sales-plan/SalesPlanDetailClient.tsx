@@ -12,6 +12,7 @@ import { useAppError } from '@/components/common/AppErrorProvider'
 import { usePermission } from '@/hooks/usePermission'
 import { useListRefresh } from '@/hooks/useListRefresh'
 import { queryKeys } from '@/lib/query/keys'
+import { formatError } from '@/lib/errors'
 import { PERM } from '@/lib/permissions/codes'
 import {
   PRODUCT_STANDARD,
@@ -29,10 +30,11 @@ import {
   approveSalesPlan,
   deleteSalesLine,
   submitSalesPlan,
+  updateSalesPlan,
 } from '@/actions/production'
 import type { components } from '@/types/generated/schema'
 import { SalesValidationPanel } from './SalesValidationPanel'
-import { SalesPlanSummaryBar } from './SalesPlanSummaryBar'
+import { SalesPlanInfoPanel } from './SalesPlanInfoPanel'
 import { SalesPlanStatusPanel } from './SalesPlanStatusPanel'
 import { SalesLineModal } from './SalesLineModal'
 import { SalesSummaryTable } from './SalesSummaryTable'
@@ -65,6 +67,8 @@ export function SalesPlanDetailClient({ planId }: { planId: string }) {
   const [importOpen, setImportOpen] = useState(false)
   const [versionOpen, setVersionOpen] = useState(false)
   const [snapshotOpen, setSnapshotOpen] = useState(false)
+  const [editingHead, setEditingHead] = useState(false)
+  const [headSaving, setHeadSaving] = useState(false)
 
   const { data: head } = useQuery({
     queryKey: queryKeys.salesPlanHead(planId),
@@ -125,6 +129,24 @@ export function SalesPlanDetailClient({ planId }: { planId: string }) {
         }
       },
     })
+  }
+
+  const handleHeadSubmit = async (payload: SalesSchemas['SalesPlanHeadUpdate']) => {
+    setHeadSaving(true)
+    try {
+      const response = await updateSalesPlan(planId, payload)
+      if (response.code === 200) {
+        message.success('已保存')
+        setEditingHead(false)
+        await refreshAll()
+      } else {
+        message.error(formatError({ message: response.message }, '保存失败'))
+      }
+    } catch (error) {
+      message.error(formatError(error, '保存失败'))
+    } finally {
+      setHeadSaving(false)
+    }
   }
 
   const handleDeleteLine = (line: SalesLine) => {
@@ -380,7 +402,15 @@ export function SalesPlanDetailClient({ planId }: { planId: string }) {
         }
       />
 
-      <SalesPlanSummaryBar plan={head} />
+      <SalesPlanInfoPanel
+        plan={head}
+        canEdit={editable && can(PERM.salesPlansUpdate)}
+        editing={editingHead}
+        saving={headSaving}
+        onEdit={() => setEditingHead(true)}
+        onCancel={() => setEditingHead(false)}
+        onSubmit={(payload) => void handleHeadSubmit(payload)}
+      />
 
       {approved && (
         <Alert

@@ -90916,6 +90916,134 @@
         }
       }
     },
+    "/api/v1/production/sales-plans/import/inspect": {
+      "post": {
+        "tags": [
+          "\u751f\u4ea7\u7ba1\u7406 - \u9500\u552e\u8ba1\u5212"
+        ],
+        "summary": "\u5bfc\u5165\u524d\u8bc6\u522b\u9500\u552e\u8ba1\u5212\u8868\u5185\u5bb9",
+        "operationId": "inspect_sales_plan_import_api_v1_production_sales_plans_import_inspect_post",
+        "parameters": [
+          {
+            "name": "auth_token",
+            "in": "cookie",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Auth Token"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "multipart/form-data": {
+              "schema": {
+                "$ref": "#/components/schemas/Body_inspect_sales_plan_import_api_v1_production_sales_plans_import_inspect_post"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json; charset=utf-8": {
+                "schema": {
+                  "$ref": "#/components/schemas/DataResponse_SalesPlanImportInspectResponse_"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/production/sales-plans/{plan_id}/import": {
+      "post": {
+        "tags": [
+          "\u751f\u4ea7\u7ba1\u7406 - \u9500\u552e\u8ba1\u5212"
+        ],
+        "summary": "\u5bfc\u5165\u9500\u552e\u8ba1\u5212\u6574\u8868\uff08\u660e\u7ec6 + \u6c47\u603b + \u7ed3\u8d26\u5e93\u5b58\uff09",
+        "operationId": "import_sales_plan_api_v1_production_sales_plans__plan_id__import_post",
+        "parameters": [
+          {
+            "name": "plan_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Plan Id"
+            }
+          },
+          {
+            "name": "auth_token",
+            "in": "cookie",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Auth Token"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "multipart/form-data": {
+              "schema": {
+                "$ref": "#/components/schemas/Body_import_sales_plan_api_v1_production_sales_plans__plan_id__import_post"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json; charset=utf-8": {
+                "schema": {
+                  "$ref": "#/components/schemas/DataResponse_SalesPlanImportResultResponse_"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/production/sales-plans/{plan_id}": {
       "get": {
         "tags": [
@@ -112166,6 +112294,20 @@
         ],
         "title": "Body_import_sales_lines_api_v1_production_sales_plans__plan_id__lines_import_post"
       },
+      "Body_import_sales_plan_api_v1_production_sales_plans__plan_id__import_post": {
+        "properties": {
+          "file": {
+            "type": "string",
+            "contentMediaType": "application/octet-stream",
+            "title": "File"
+          }
+        },
+        "type": "object",
+        "required": [
+          "file"
+        ],
+        "title": "Body_import_sales_plan_api_v1_production_sales_plans__plan_id__import_post"
+      },
       "Body_import_shipments_api_v1_production_sales_imports_shipments_import_post": {
         "properties": {
           "file": {
@@ -112237,6 +112379,20 @@
           "file"
         ],
         "title": "Body_inspect_plan_import_api_v1_production_plans_import_inspect_post"
+      },
+      "Body_inspect_sales_plan_import_api_v1_production_sales_plans_import_inspect_post": {
+        "properties": {
+          "file": {
+            "type": "string",
+            "contentMediaType": "application/octet-stream",
+            "title": "File"
+          }
+        },
+        "type": "object",
+        "required": [
+          "file"
+        ],
+        "title": "Body_inspect_sales_plan_import_api_v1_production_sales_plans_import_inspect_post"
       },
       "Body_post_api_v1_hr_ai_exam_generate_post": {
         "properties": {
@@ -127245,6 +127401,78 @@
         },
         "type": "object",
         "title": "DataResponse[SalesPlanHeadResponse]"
+      },
+      "DataResponse_SalesPlanImportInspectResponse_": {
+        "properties": {
+          "code": {
+            "type": "integer",
+            "title": "Code",
+            "default": 200
+          },
+          "message": {
+            "type": "string",
+            "title": "Message",
+            "default": "success"
+          },
+          "data": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/SalesPlanImportInspectResponse"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "meta": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/PaginationMeta"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "type": "object",
+        "title": "DataResponse[SalesPlanImportInspectResponse]"
+      },
+      "DataResponse_SalesPlanImportResultResponse_": {
+        "properties": {
+          "code": {
+            "type": "integer",
+            "title": "Code",
+            "default": 200
+          },
+          "message": {
+            "type": "string",
+            "title": "Message",
+            "default": "success"
+          },
+          "data": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/SalesPlanImportResultResponse"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "meta": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/PaginationMeta"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "type": "object",
+        "title": "DataResponse[SalesPlanImportResultResponse]"
       },
       "DataResponse_SalesSummaryResponse_": {
         "properties": {
@@ -196008,6 +196236,167 @@
         },
         "type": "object",
         "title": "SalesPlanHeadUpdate"
+      },
+      "SalesPlanImportInspectResponse": {
+        "properties": {
+          "file_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "File Name"
+          },
+          "plan_no": {
+            "type": "string",
+            "title": "Plan No"
+          },
+          "plan_month": {
+            "type": "string",
+            "title": "Plan Month"
+          },
+          "remark": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Remark"
+          },
+          "valid_line_count": {
+            "type": "integer",
+            "title": "Valid Line Count",
+            "default": 0
+          },
+          "summary_row_count": {
+            "type": "integer",
+            "title": "Summary Row Count",
+            "default": 0
+          },
+          "skipped_rows": {
+            "type": "integer",
+            "title": "Skipped Rows",
+            "default": 0
+          },
+          "new_customers": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "New Customers"
+          },
+          "new_salespeople": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "New Salespeople"
+          },
+          "new_products": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "New Products"
+          },
+          "issues": {
+            "items": {
+              "$ref": "#/components/schemas/SalesPlanImportIssue"
+            },
+            "type": "array",
+            "title": "Issues"
+          }
+        },
+        "type": "object",
+        "required": [
+          "plan_no",
+          "plan_month"
+        ],
+        "title": "SalesPlanImportInspectResponse"
+      },
+      "SalesPlanImportIssue": {
+        "properties": {
+          "row_num": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Row Num"
+          },
+          "message": {
+            "type": "string",
+            "title": "Message"
+          }
+        },
+        "type": "object",
+        "required": [
+          "message"
+        ],
+        "title": "SalesPlanImportIssue"
+      },
+      "SalesPlanImportResultResponse": {
+        "properties": {
+          "file_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "File Name"
+          },
+          "imported_lines": {
+            "type": "integer",
+            "title": "Imported Lines",
+            "default": 0
+          },
+          "imported_summaries": {
+            "type": "integer",
+            "title": "Imported Summaries",
+            "default": 0
+          },
+          "created_customers": {
+            "type": "integer",
+            "title": "Created Customers",
+            "default": 0
+          },
+          "created_salespeople": {
+            "type": "integer",
+            "title": "Created Salespeople",
+            "default": 0
+          },
+          "created_products": {
+            "type": "integer",
+            "title": "Created Products",
+            "default": 0
+          },
+          "created_snapshots": {
+            "type": "integer",
+            "title": "Created Snapshots",
+            "default": 0
+          },
+          "issues": {
+            "items": {
+              "$ref": "#/components/schemas/SalesPlanImportIssue"
+            },
+            "type": "array",
+            "title": "Issues"
+          }
+        },
+        "type": "object",
+        "title": "SalesPlanImportResultResponse"
       },
       "SalesPlanStatus": {
         "type": "string",

@@ -1,12 +1,14 @@
 'use client'
 
-import { useMemo, useState } from 'react'
+import { useMemo, useRef, useState, type ChangeEvent as ReactChangeEvent } from 'react'
 import Link from 'next/link'
+import { useRouter } from 'next/navigation'
 import { Button, Space } from 'antd'
 import {
   CheckOutlined,
   DeleteOutlined,
   EditOutlined,
+  ImportOutlined,
   PlusOutlined,
   SendOutlined,
 } from '@ant-design/icons'
@@ -26,24 +28,30 @@ import { formatYearMonth } from '@/lib/production/plan-format'
 import {
   getSalesPlans,
   createSalesPlan,
-  updateSalesPlan,
   deleteSalesPlan,
   submitSalesPlan,
   approveSalesPlan,
+  inspectSalesPlanImport,
+  commitSalesPlanImport,
 } from '@/actions/production'
 import type { SalesPlanStatus } from '@/types/production'
 import type { components } from '@/types/generated/schema'
 import { SalesPlanListModal } from './SalesPlanListModal'
 
 type SalesHead = components['schemas']['SalesPlanHeadResponse']
+type SalesPlanImportInspect = components['schemas']['SalesPlanImportInspectResponse']
 
 export function SalesPlanListClient() {
+  const router = useRouter()
   const { message, modal } = useAppError()
   const invalidateKeys = useListRefresh()
   const { can } = usePermission()
+  const fileInputRef = useRef<HTMLInputElement | null>(null)
 
   const [modalOpen, setModalOpen] = useState(false)
-  const [editingPlan, setEditingPlan] = useState<SalesHead | null>(null)
+  const [importFile, setImportFile] = useState<File | null>(null)
+  const [importInspect, setImportInspect] = useState<SalesPlanImportInspect | null>(null)
+  const [importBusy, setImportBusy] = useState(false)
   const [submitting, setSubmitting] = useState(false)
   const [page, setPage] = useState(1)
   const [pageSize, setPageSize] = useState(20)
@@ -93,19 +101,88 @@ export function SalesPlanListClient() {
   const handleSubmit = async (payload: components['schemas']['SalesPlanHeadCreate']) => {
     setSubmitting(true)
     try {
-      const response = editingPlan ? await updateSalesPlan(editingPlan.id, payload) : await createSalesPlan(payload)
-      if (response.code === 200) {
-        message.success(editingPlan ? '更新成功' : '创建成功')
-        setModalOpen(false)
-        await invalidateKeys([queryKeys.salesPlans()])
-      } else {
+      const response = await createSalesPlan(payload)
+      if (response.code !== 200) {
         message.error(formatError({ message: response.message }, '保存失败'))
+        return
       }
+      if (importFile) {
+        const created = response.data as unknown as SalesHead
+        const formData = new FormData()
+        formData.append('file', importFile)
+        const importResponse = await commitSalesPlanImport(created.id, formData)
+        await invalidateKeys([queryKeys.salesPlans()])
+        if (importResponse.code !== 200) {
+          message.error(`计划已创建，但导入失败：${importResponse.message || '导入失败'}`)
+          setModalOpen(false)
+          setImportFile(null)
+          setImportInspect(null)
+          return
+        }
+        const result = importResponse.data as unknown as {
+          imported_lines?: number
+          imported_summaries?: number
+          created_customers?: number
+          created_salespeople?: number
+          created_products?: number
+          created_snapshots?: number
+        }
+        const createdMaster = [
+          result.created_customers ? `客户 ${result.created_customers}` : '',
+          result.created_salespeople ? `业务员 ${result.created_salespeople}` : '',
+          result.created_products ? `产品 ${result.created_products}` : '',
+        ]
+          .filter(Boolean)
+          .join(' / ')
+        message.success(
+          `导入计划成功：明细 ${result.imported_lines ?? 0} 行 / 汇总 ${result.imported_summaries ?? 0} 行 / 库存快照 ${
+            result.created_snapshots ?? 0
+          } 条${createdMaster ? ` / 自动新增 ${createdMaster}` : ''}`,
+        )
+        setModalOpen(false)
+        setImportFile(null)
+        setImportInspect(null)
+        router.push(`/production/sales-plan/${created.id}`)
+        return
+      }
+      message.success('创建成功')
+      setModalOpen(false)
+      await invalidateKeys([queryKeys.salesPlans()])
     } catch (error) {
       message.error(formatError(error, '保存失败'))
     } finally {
       setSubmitting(false)
     }
+  }
+
+  const handleImportFileChange = async (event: ReactChangeEvent<HTMLInputElement>) => {
+    const file = event.target.files?.[0]
+    event.target.value = ''
+    if (!file || importBusy) return
+    setImportBusy(true)
+    try {
+      const formData = new FormData()
+      formData.append('file', file)
+      const response = await inspectSalesPlanImport(formData)
+      if (response.code !== 200) {
+        message.error(formatError({ message: response.message }, '解析失败'))
+        return
+      }
+      const inspect = response.data as unknown as SalesPlanImportInspect
+      setImportFile(file)
+      setImportInspect(inspect)
+      setModalOpen(true)
+    } catch (error) {
+      message.error(formatError(error, '解析失败'))
+    } finally {
+      setImportBusy(false)
+    }
+  }
+
+  const closeModal = () => {
+    setModalOpen(false)
+    setImportFile(null)
+    setImportInspect(null)
   }
 
   const handleTransition = (plan: SalesHead, action: 'submit' | 'approve') => {
@@ -211,16 +288,9 @@ export function SalesPlanListClient() {
     {
       title: '操作',
       key: 'action',
-      width: 260,
-      fixed: 'right',
+      width: 280,
       render: (_, record) => (
         <Space size="small" wrap>
-          <Link
-            href={`/production/sales-plan/${record.id}`}
-            className="text-[13px] text-[var(--brand-primary)] hover:underline"
-          >
-            明细
-          </Link>
           {record.status === 'draft' && can(PERM.salesPlansSubmit) && (
             <Button type="link" size="small" icon={<SendOutlined />} onClick={() => handleTransition(record, 'submit')}>
               提交
@@ -237,15 +307,7 @@ export function SalesPlanListClient() {
             </Button>
           )}
           {(record.status === 'draft' || record.status === 'submitted') && can(PERM.salesPlansUpdate) && (
-            <Button
-              type="link"
-              size="small"
-              icon={<EditOutlined />}
-              onClick={() => {
-                setEditingPlan(record)
-                setModalOpen(true)
-              }}
-            >
+            <Button type="link" size="small" icon={<EditOutlined />} href={`/production/sales-plan/${record.id}`}>
               编辑
             </Button>
           )}
@@ -272,16 +334,35 @@ export function SalesPlanListClient() {
         serverSide
         toolbarExtra={
           can(PERM.salesPlansCreate) ? (
-            <Button
-              type="primary"
-              icon={<PlusOutlined />}
-              onClick={() => {
-                setEditingPlan(null)
-                setModalOpen(true)
-              }}
-            >
-              新建计划
-            </Button>
+            <Space>
+              <Button
+                type="primary"
+                icon={<PlusOutlined />}
+                onClick={() => {
+                  setImportFile(null)
+                  setImportInspect(null)
+                  setModalOpen(true)
+                }}
+              >
+                新建计划
+              </Button>
+              {can(PERM.salesImportsCreate) && (
+                <Button
+                  icon={<ImportOutlined />}
+                  loading={importBusy}
+                  onClick={() => fileInputRef.current?.click()}
+                >
+                  导入计划
+                </Button>
+              )}
+              <input
+                ref={fileInputRef}
+                type="file"
+                accept=".xlsx,.xlsm"
+                className="hidden"
+                onChange={(event) => void handleImportFileChange(event)}
+              />
+            </Space>
           ) : null
         }
         filters={[
@@ -308,9 +389,10 @@ export function SalesPlanListClient() {
 
       <SalesPlanListModal
         open={modalOpen}
-        plan={editingPlan}
+        inspect={importInspect}
+        importFileName={importFile?.name ?? null}
         submitting={submitting}
-        onCancel={() => setModalOpen(false)}
+        onCancel={closeModal}
         onSubmit={handleSubmit}
       />
     </PageContainer>

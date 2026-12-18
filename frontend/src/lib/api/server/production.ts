@@ -663,6 +663,28 @@ export async function inspectPlanImport(formData: FormData, headers: Record<stri
   })
 }
 
+export async function inspectSalesPlanImport(formData: FormData, headers: Record<string, string>) {
+  const { 'Content-Type': _, ...restHeaders } = headers
+  return apiFetch(`${getApiBaseUrl()}/api/v1/production/sales-plans/import/inspect`, {
+    method: 'POST',
+    body: formData,
+    headers: restHeaders,
+  })
+}
+
+export async function importSalesPlan(
+  planId: string,
+  formData: FormData,
+  headers: Record<string, string>,
+) {
+  const { 'Content-Type': _, ...restHeaders } = headers
+  return apiFetch(`${getApiBaseUrl()}/api/v1/production/sales-plans/${planId}/import`, {
+    method: 'POST',
+    body: formData,
+    headers: restHeaders,
+  })
+}
+
 export async function previewSalesImport(
   kind: SalesImportKind,
   formData: FormData,

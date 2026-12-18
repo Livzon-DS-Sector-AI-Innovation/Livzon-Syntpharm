@@ -83,6 +83,8 @@ import {
   previewSalesLinesImport as previewSalesLinesImportServer,
   importSalesLines as importSalesLinesServer,
   undoSalesImport as undoSalesImportServer,
+  inspectSalesPlanImport as inspectSalesPlanImportServer,
+  importSalesPlan as importSalesPlanServer,
   previewPlanImport as previewPlanImportServer,
   commitPlanImport as commitPlanImportServer,
   getNextPlanNo as getNextPlanNoServer,
@@ -577,6 +579,20 @@ export async function undoSalesImport(planId: string, batchId: string) {
   const authHeaders = await getAuthHeaders()
   const response = await undoSalesImportServer(batchId, authHeaders)
   revalidateSalesPlan(planId)
+  return response
+}
+
+export async function inspectSalesPlanImport(formData: FormData) {
+  const authHeaders = await getAuthHeaders()
+  return inspectSalesPlanImportServer(formData, authHeaders)
+}
+
+export async function commitSalesPlanImport(planId: string, formData: FormData) {
+  const authHeaders = await getAuthHeaders()
+  const response = await importSalesPlanServer(planId, formData, authHeaders)
+  if (response.code === 200) {
+    revalidateSalesPlan(planId)
+  }
   return response
 }
 

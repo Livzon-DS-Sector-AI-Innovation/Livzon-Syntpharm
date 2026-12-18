@@ -539,6 +539,36 @@ class StockSnapshotImportPreviewResponse(BaseModel):
     errors: list[ImportErrorRow]
 
 
+class SalesPlanImportIssue(BaseModel):
+    row_num: int | None = None
+    message: str
+
+
+class SalesPlanImportInspectResponse(BaseModel):
+    file_name: str | None = None
+    plan_no: str
+    plan_month: str
+    remark: str | None = None
+    valid_line_count: int = 0
+    summary_row_count: int = 0
+    skipped_rows: int = 0
+    new_customers: list[str] = Field(default_factory=list)
+    new_salespeople: list[str] = Field(default_factory=list)
+    new_products: list[str] = Field(default_factory=list)
+    issues: list[SalesPlanImportIssue] = Field(default_factory=list)
+
+
+class SalesPlanImportResultResponse(BaseModel):
+    file_name: str | None = None
+    imported_lines: int = 0
+    imported_summaries: int = 0
+    created_customers: int = 0
+    created_salespeople: int = 0
+    created_products: int = 0
+    created_snapshots: int = 0
+    issues: list[SalesPlanImportIssue] = Field(default_factory=list)
+
+
 class SalesImportResultResponse(BaseModel):
     import_type: str
     import_batch_id: str

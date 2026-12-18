@@ -18226,6 +18226,40 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/production/sales-plans/import/inspect": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** 导入前识别销售计划表内容 */
+        post: operations["inspect_sales_plan_import_api_v1_production_sales_plans_import_inspect_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/production/sales-plans/{plan_id}/import": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** 导入销售计划整表（明细 + 汇总 + 结账库存） */
+        post: operations["import_sales_plan_api_v1_production_sales_plans__plan_id__import_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/production/sales-plans/{plan_id}": {
         parameters: {
             query?: never;
@@ -25159,6 +25193,11 @@ export interface components {
             /** File */
             file: string;
         };
+        /** Body_import_sales_plan_api_v1_production_sales_plans__plan_id__import_post */
+        Body_import_sales_plan_api_v1_production_sales_plans__plan_id__import_post: {
+            /** File */
+            file: string;
+        };
         /** Body_import_shipments_api_v1_production_sales_imports_shipments_import_post */
         Body_import_shipments_api_v1_production_sales_imports_shipments_import_post: {
             /** File */
@@ -25187,6 +25226,11 @@ export interface components {
         };
         /** Body_inspect_plan_import_api_v1_production_plans_import_inspect_post */
         Body_inspect_plan_import_api_v1_production_plans_import_inspect_post: {
+            /** File */
+            file: string;
+        };
+        /** Body_inspect_sales_plan_import_api_v1_production_sales_plans_import_inspect_post */
+        Body_inspect_sales_plan_import_api_v1_production_sales_plans_import_inspect_post: {
             /** File */
             file: string;
         };
@@ -31723,6 +31767,36 @@ export interface components {
              */
             message: string;
             data?: components["schemas"]["SalesPlanHeadResponse"] | null;
+            meta?: components["schemas"]["PaginationMeta"] | null;
+        };
+        /** DataResponse[SalesPlanImportInspectResponse] */
+        DataResponse_SalesPlanImportInspectResponse_: {
+            /**
+             * Code
+             * @default 200
+             */
+            code: number;
+            /**
+             * Message
+             * @default success
+             */
+            message: string;
+            data?: components["schemas"]["SalesPlanImportInspectResponse"] | null;
+            meta?: components["schemas"]["PaginationMeta"] | null;
+        };
+        /** DataResponse[SalesPlanImportResultResponse] */
+        DataResponse_SalesPlanImportResultResponse_: {
+            /**
+             * Code
+             * @default 200
+             */
+            code: number;
+            /**
+             * Message
+             * @default success
+             */
+            message: string;
+            data?: components["schemas"]["SalesPlanImportResultResponse"] | null;
             meta?: components["schemas"]["PaginationMeta"] | null;
         };
         /** DataResponse[SalesSummaryResponse] */
@@ -61157,6 +61231,84 @@ export interface components {
              * @description 备注
              */
             remark?: string | null;
+        };
+        /** SalesPlanImportInspectResponse */
+        SalesPlanImportInspectResponse: {
+            /** File Name */
+            file_name?: string | null;
+            /** Plan No */
+            plan_no: string;
+            /** Plan Month */
+            plan_month: string;
+            /** Remark */
+            remark?: string | null;
+            /**
+             * Valid Line Count
+             * @default 0
+             */
+            valid_line_count: number;
+            /**
+             * Summary Row Count
+             * @default 0
+             */
+            summary_row_count: number;
+            /**
+             * Skipped Rows
+             * @default 0
+             */
+            skipped_rows: number;
+            /** New Customers */
+            new_customers?: string[];
+            /** New Salespeople */
+            new_salespeople?: string[];
+            /** New Products */
+            new_products?: string[];
+            /** Issues */
+            issues?: components["schemas"]["SalesPlanImportIssue"][];
+        };
+        /** SalesPlanImportIssue */
+        SalesPlanImportIssue: {
+            /** Row Num */
+            row_num?: number | null;
+            /** Message */
+            message: string;
+        };
+        /** SalesPlanImportResultResponse */
+        SalesPlanImportResultResponse: {
+            /** File Name */
+            file_name?: string | null;
+            /**
+             * Imported Lines
+             * @default 0
+             */
+            imported_lines: number;
+            /**
+             * Imported Summaries
+             * @default 0
+             */
+            imported_summaries: number;
+            /**
+             * Created Customers
+             * @default 0
+             */
+            created_customers: number;
+            /**
+             * Created Salespeople
+             * @default 0
+             */
+            created_salespeople: number;
+            /**
+             * Created Products
+             * @default 0
+             */
+            created_products: number;
+            /**
+             * Created Snapshots
+             * @default 0
+             */
+            created_snapshots: number;
+            /** Issues */
+            issues?: components["schemas"]["SalesPlanImportIssue"][];
         };
         /**
          * SalesPlanStatus
@@ -116594,6 +116746,78 @@ export interface operations {
                 };
                 content: {
                     "application/json; charset=utf-8": components["schemas"]["DataResponse_NextSalesPlanNoResponse_"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    inspect_sales_plan_import_api_v1_production_sales_plans_import_inspect_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: {
+                auth_token?: string | null;
+            };
+        };
+        requestBody: {
+            content: {
+                "multipart/form-data": components["schemas"]["Body_inspect_sales_plan_import_api_v1_production_sales_plans_import_inspect_post"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json; charset=utf-8": components["schemas"]["DataResponse_SalesPlanImportInspectResponse_"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    import_sales_plan_api_v1_production_sales_plans__plan_id__import_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                plan_id: string;
+            };
+            cookie?: {
+                auth_token?: string | null;
+            };
+        };
+        requestBody: {
+            content: {
+                "multipart/form-data": components["schemas"]["Body_import_sales_plan_api_v1_production_sales_plans__plan_id__import_post"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json; charset=utf-8": components["schemas"]["DataResponse_SalesPlanImportResultResponse_"];
                 };
             };
             /** @description Validation Error */

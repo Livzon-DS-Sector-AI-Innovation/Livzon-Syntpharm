@@ -310,6 +310,7 @@ class SalesPlanService:
                     sales_qty_kg=summary.sales_qty_kg,
                     confirmed_qty_kg=summary.confirmed_qty_kg,
                     pending_qty_kg=summary.pending_qty_kg,
+                    capacity_qty_kg=summary.capacity_qty_kg,
                     last_month_inbound_kg=summary.last_month_inbound_kg,
                     diff_note=summary.diff_note,
                     blank_status=summary.blank_status,
@@ -605,7 +606,10 @@ class SalesPlanService:
         summary.internal_related_qty_kg = internal_sum
         summary.external_qty_kg = _qty(summary.sales_qty_kg - internal_sum)
         stock = stock_map.get((product_id, standard), _ZERO)
-        capacity = capacity_map.get(product_id, _ZERO)
+        # 生产下达量存在时以生产计划为准；无生产计划时保留导入/手工产能（汇总表 11月产能）
+        capacity = capacity_map.get(product_id)
+        if capacity is None:
+            capacity = summary.capacity_qty_kg if summary.capacity_qty_kg is not None else _ZERO
         summary.closing_stock_kg = stock
         summary.capacity_qty_kg = capacity
         summary.available_qty_kg = _qty(stock + capacity)
@@ -728,7 +732,9 @@ class SalesPlanService:
             product = products.get(summary.product_id)
             scope = (summary.product_id, summary.standard)
             closing_stock = stock_map.get(scope, _ZERO)
-            capacity = capacity_map.get(summary.product_id, _ZERO)
+            capacity = capacity_map.get(summary.product_id)
+            if capacity is None:
+                capacity = summary.capacity_qty_kg if summary.capacity_qty_kg is not None else _ZERO
             available = _qty(closing_stock + capacity)
             gap = _qty(summary.sales_qty_kg - available)
             shipped = shipped_map.get(scope, _ZERO)
