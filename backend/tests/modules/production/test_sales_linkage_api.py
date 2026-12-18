@@ -4,16 +4,18 @@
 from __future__ import annotations
 
 import uuid
+from decimal import Decimal
 from io import BytesIO
 
 from httpx import AsyncClient
-from openpyxl import Workbook
+from openpyxl import Workbook, load_workbook
 
 PREFIX = "/api/v1/production"
 
 SHIPMENT_HEADERS = ["发货单号", "客户", "品名", "标准", "数量", "单位", "发货日期", "批号"]
 INVOICE_HEADERS = ["发票号", "客户", "品名", "标准", "数量", "单位", "开票日期"]
 STOCK_HEADERS = ["计划月份", "品名", "标准", "结账库存", "单位", "备注"]
+SALES_LINE_HEADERS = ["品名", "标准", "客户", "计划数量", "单位", "业务员", "备注"]
 
 
 def _uid() -> str:
@@ -564,3 +566,105 @@ async def test_analytics_endpoints(auth_client: AsyncClient) -> None:
     assert util_rows[product["id"]]["sales_qty_kg"] == "1000.00"
     assert util_rows[product["id"]]["capacity_qty_kg"] == "0.00"
     assert util_rows[product["id"]]["gap_qty_kg"] == "1000.00"
+
+
+# ── TC-XS-06 销售计划明细导入（吨→KG）与撤销 ─────────────────────────────
+
+
+async def test_sales_lines_import_ton_to_kg_and_undo(auth_client: AsyncClient) -> None:
+    product = await _create_product(auth_client, standard="internal_normal")
+    customer = await _create_customer(auth_client)
+    salesperson = await _create_salesperson(auth_client)
+    plan = await _create_plan(auth_client, plan_month="2026-10")
+
+    template = await auth_client.get(f"{PREFIX}/sales-imports/templates/sales-lines")
+    assert template.status_code == 200, template.text
+    headers = [
+        cell.value for cell in next(load_workbook(BytesIO(template.content)).active.iter_rows(min_row=1, max_row=1))
+    ]
+    assert headers == SALES_LINE_HEADERS
+
+    content = _xlsx(
+        SALES_LINE_HEADERS,
+        [[product["name"], "内销 普通", customer["name"], 30.62, "T", salesperson["name"], "历史表导入"]],
+    )
+    preview = await _post_file(auth_client, f"{PREFIX}/sales-imports/sales-lines/preview", content)
+    assert preview.status_code == 200, preview.text
+    pdata = preview.json()["data"]
+    assert pdata["valid_count"] == 1
+    assert pdata["error_count"] == 0
+    assert pdata["records"][0]["planned_qty_kg"] == "30620.00"
+    assert pdata["records"][0]["unit"] == "T"
+
+    imported = await _post_file(auth_client, f"{PREFIX}/sales-plans/{plan['id']}/lines-import", content)
+    assert imported.status_code == 200, imported.text
+    result = imported.json()["data"]
+    assert result["imported"] == 1
+    batch_id = result["import_batch_id"]
+
+    lines = await _lines(auth_client, plan["id"])
+    assert len(lines) == 1
+    assert lines[0]["planned_qty_kg"] == "30620.00"
+    summaries = await _summaries(auth_client, plan["id"])
+    assert len(summaries["rows"]) == 1
+    assert summaries["rows"][0]["sales_qty_kg"] == "30620.00"
+
+    # 错误行：客户不存在 / 单位无效 → 预览报错、导入拒绝
+    bad = _xlsx(
+        SALES_LINE_HEADERS,
+        [[product["name"], "内销 普通", "不存在客户", 10, "BOX", salesperson["name"], ""]],
+    )
+    bad_preview = await _post_file(auth_client, f"{PREFIX}/sales-imports/sales-lines/preview", bad)
+    assert bad_preview.status_code == 200, bad_preview.text
+    assert bad_preview.json()["data"]["error_count"] == 1
+    bad_import = await _post_file(auth_client, f"{PREFIX}/sales-plans/{plan['id']}/lines-import", bad)
+    assert bad_import.status_code == 400
+
+    # 撤销导入批次：明细软删、汇总同步清理
+    undo = await auth_client.delete(f"{PREFIX}/sales-imports/{batch_id}")
+    assert undo.status_code == 200, undo.text
+    assert undo.json()["data"]["line_deleted"] == 1
+    assert await _lines(auth_client, plan["id"]) == []
+    assert (await _summaries(auth_client, plan["id"]))["rows"] == []
+
+
+async def test_shipment_import_allocates_across_multiple_plans(auth_client: AsyncClient) -> None:
+    product = await _create_product(auth_client)
+    customer = await _create_customer(auth_client)
+    salesperson = await _create_salesperson(auth_client)
+    plan_a = await _create_plan(auth_client, plan_month="2026-07")
+    plan_b = await _create_plan(auth_client, plan_month="2026-07")
+    await _add_line(auth_client, plan_a["id"], product["id"], customer["id"], salesperson["id"], "300.00")
+    await _add_line(auth_client, plan_b["id"], product["id"], customer["id"], salesperson["id"], "200.00")
+
+    content = _xlsx(
+        SHIPMENT_HEADERS,
+        [["SH-777", customer["name"], product["name"], "internal_normal", 500, "KG", "2026-07-10", ""]],
+    )
+    resp = await _post_file(auth_client, f"{PREFIX}/sales-imports/shipments/import", content)
+    assert resp.status_code == 200, resp.text
+
+    lines_a = await _lines(auth_client, plan_a["id"])
+    lines_b = await _lines(auth_client, plan_b["id"])
+    delivered = [Decimal(str(line["delivered_qty_kg"])) for line in lines_a + lines_b]
+    # 月发货 500 = 两张计划总计划 500，按行顺序分配，不重复计数、不误报超计划
+    assert sum(delivered) == Decimal("500.00")
+
+
+async def test_export_summary_has_shipped_and_invoice_columns(auth_client: AsyncClient) -> None:
+    product = await _create_product(auth_client)
+    customer = await _create_customer(auth_client)
+    salesperson = await _create_salesperson(auth_client)
+    plan = await _create_plan(auth_client, plan_month="2026-06")
+    await _add_line(auth_client, plan["id"], product["id"], customer["id"], salesperson["id"], "1000.00")
+
+    resp = await auth_client.get(f"{PREFIX}/sales-plans/{plan['id']}/export")
+    assert resp.status_code == 200, resp.text
+    workbook = load_workbook(BytesIO(resp.content))
+    summary_headers = [cell.value for cell in next(workbook["汇总"].iter_rows(min_row=1, max_row=1))]
+    for name in ("已发(KG)", "已开票(KG)", "已发货未开票(KG)"):
+        assert name in summary_headers
+    detail_text = " ".join(
+        str(cell.value) for row in workbook["明细"].iter_rows() for cell in row if cell.value is not None
+    )
+    assert "吨" not in detail_text

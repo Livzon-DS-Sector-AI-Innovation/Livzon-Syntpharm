@@ -12,6 +12,7 @@
 
 from __future__ import annotations
 
+import re
 import uuid
 from collections import defaultdict
 from datetime import UTC, date, datetime, timedelta
@@ -38,6 +39,7 @@ from app.modules.production.sales_plan.schemas import (
     GapAffectedCustomer,
     OverdueDeliveryItem,
     PendingDeliveryItem,
+    SalesDeliveryCancel,
     SalesDeliveryChangeResponse,
     SalesDeliveryCreate,
     SalesDeliveryUpdate,
@@ -145,6 +147,20 @@ class SalesPlanService:
             page_size=page_size,
         )
 
+    async def next_plan_no(self, plan_month: str) -> str:
+        """按月份生成下一个销售计划编号：SAL-PLAN-YYYYMM-000 / -001 ..."""
+        matched = re.fullmatch(r"(\d{4})-(\d{2})", plan_month)
+        if not matched or not 1 <= int(matched.group(2)) <= 12:
+            raise BadRequestException("计划月份格式须为 YYYY-MM")
+        prefix = f"SAL-PLAN-{matched.group(1)}{matched.group(2)}-"
+        existing = await self.repository.list_plan_nos_by_prefix(prefix)
+        max_seq = -1
+        for plan_no in existing:
+            suffix = plan_no.removeprefix(prefix)
+            if suffix.isdigit():
+                max_seq = max(max_seq, int(suffix))
+        return f"{prefix}{max_seq + 1:03d}"
+
     async def create_plan(
         self,
         payload: SalesPlanHeadCreate,
@@ -223,13 +239,93 @@ class SalesPlanService:
         plan = await self.get_plan_or_404(plan_id)
         if plan.status != SalesPlanStatus.SUBMITTED:
             raise BadRequestException(f"销售计划当前状态为 {plan.status}，不允许批准")
+        await self.validator.ensure_no_blocking_issue(plan)
         plan.status = SalesPlanStatus.APPROVED
         plan.approved_by = user_id
         plan.approved_by_name = user_name
         plan.approved_at = datetime.now(UTC)
+        if plan.parent_version_id is not None:
+            parent = await self.repository.get_plan(plan.parent_version_id)
+            if parent is not None and parent.status != SalesPlanStatus.SUPERSEDED:
+                parent.status = SalesPlanStatus.SUPERSEDED
         await self.session.flush()
         await self.session.refresh(plan)
         return plan
+
+    async def revise_plan(
+        self,
+        plan_id: uuid.UUID,
+        *,
+        user_id: uuid.UUID | None = None,
+        user_name: str | None = None,
+    ) -> SalesPlan:
+        """滚动更新：基于最新版本生成新版本草稿（version + 1），历史版本保留可查。"""
+        plan = await self.get_plan_or_404(plan_id)
+        if plan.status not in {SalesPlanStatus.SUBMITTED, SalesPlanStatus.APPROVED}:
+            raise BadRequestException("仅已提交或已批准的计划可滚动更新生成新版本")
+        versions = await self.repository.list_versions(plan.plan_no)
+        latest_version = max(row.version for row in versions)
+        latest = next((row for row in versions if row.version == latest_version), plan)
+        if latest.id != plan.id:
+            raise BadRequestException(f"仅最新版本（v{latest_version}）可滚动更新")
+
+        new_plan = SalesPlan(
+            plan_no=plan.plan_no,
+            plan_month=plan.plan_month,
+            status=SalesPlanStatus.DRAFT,
+            version=latest_version + 1,
+            parent_version_id=plan.id,
+            remark=plan.remark,
+            prepared_by=user_id,
+            prepared_by_name=user_name,
+            prepared_at=datetime.now(UTC),
+        )
+        self.session.add(new_plan)
+        await self.session.flush()
+
+        lines = await self.repository.list_lines(plan.id)
+        for line in lines:
+            self.session.add(
+                SalesPlanLine(
+                    plan_id=new_plan.id,
+                    product_id=line.product_id,
+                    standard=line.standard,
+                    customer_id=line.customer_id,
+                    planned_qty_kg=line.planned_qty_kg,
+                    salesperson_id=line.salesperson_id,
+                    delivery_date=line.delivery_date,
+                    delivery_status=line.delivery_status,
+                    batch_ref=line.batch_ref,
+                    delivered_qty_kg=_ZERO,
+                    remark=line.remark,
+                )
+            )
+        summaries = await self.repository.list_summaries(plan.id)
+        for summary in summaries:
+            self.session.add(
+                SalesPlanSummary(
+                    plan_id=new_plan.id,
+                    product_id=summary.product_id,
+                    standard=summary.standard,
+                    sales_qty_kg=summary.sales_qty_kg,
+                    confirmed_qty_kg=summary.confirmed_qty_kg,
+                    pending_qty_kg=summary.pending_qty_kg,
+                    last_month_inbound_kg=summary.last_month_inbound_kg,
+                    diff_note=summary.diff_note,
+                    blank_status=summary.blank_status,
+                    row_remark=summary.row_remark,
+                )
+            )
+        await self.session.flush()
+        for summary in summaries:
+            await self._refresh_summary(new_plan.id, summary.product_id, summary.standard, reset_sales_qty=False)
+        await self.session.flush()
+        await self.session.refresh(new_plan)
+        return new_plan
+
+    async def list_versions(self, plan_id: uuid.UUID) -> list[SalesPlan]:
+        plan = await self.get_plan_or_404(plan_id)
+        return await self.repository.list_versions(plan.plan_no)
 
     # ── 客户明细 ────────────────────────────────────────────────────────
 
@@ -802,6 +898,40 @@ class SalesPlanService:
         await self.session.refresh(line)
         return await self._line_response_one(line)
 
+    async def cancel_delivery(
+        self,
+        line_id: uuid.UUID,
+        payload: SalesDeliveryCancel,
+        *,
+        user_id: uuid.UUID | None = None,
+        user_name: str | None = None,
+    ) -> SalesLineResponse:
+        """取消排期：交期置回待排产，必填原因并留痕（TC-XS-11）。"""
+        line = await self._get_line_or_404(line_id)
+        plan = await self.get_plan_or_404(line.plan_id)
+        self._ensure_not_superseded(plan)
+        if line.delivery_date is None:
+            raise BadRequestException("交期尚未排定，无需取消")
+
+        old_date = line.delivery_date
+        self.session.add(
+            SalesDeliveryChange(
+                line_id=line.id,
+                old_date=old_date,
+                new_date=None,
+                reason=payload.reason,
+                batch_ref=payload.batch_ref or line.batch_ref,
+                changed_by=user_id,
+                changed_by_name=user_name,
+                changed_at=datetime.now(UTC),
+            )
+        )
+        line.delivery_date = None
+        line.delivery_status = str(DeliveryStatus.PENDING_SCHEDULE)
+        await self.session.flush()
+        await self.session.refresh(line)
+        return await self._line_response_one(line)
+
     async def list_delivery_changes(self, line_id: uuid.UUID) -> list[SalesDeliveryChangeResponse]:
         await self._get_line_or_404(line_id)
         changes = await self.repository.list_delivery_changes(line_id)
@@ -1003,33 +1133,72 @@ class SalesPlanService:
         plan_month: str,
         scopes: set[tuple[uuid.UUID, uuid.UUID, str]] | None = None,
     ) -> None:
-        """按 (计划, 客户, 产品, 标准) 分组回填明细已发数量，同客户同品名多行按行顺序分配。"""
+        """按 (客户, 产品, 标准) 汇总当月发货，再按计划行顺序分配到各计划行。
+
+        同月存在多张计划时，月发货总额只算一次：先校验当月总发货不超过总计划，再跨计划逐行分配，
+        避免每张计划都拿到全月发货量而误报「已发超计划」（TC-XS-14）。
+        """
         start, end = _month_range(plan_month)
         sums = await self.repository.sum_shipments_by_customer_scope(start, end)
         lines = await self.repository.list_lines_by_month(plan_month)
-        groups: dict[tuple[uuid.UUID, uuid.UUID, uuid.UUID, str], list[SalesPlanLine]] = defaultdict(list)
+        scope_groups: dict[tuple[uuid.UUID, uuid.UUID, str], list[SalesPlanLine]] = defaultdict(list)
         for line in lines:
             key = (line.customer_id, line.product_id, line.standard)
             if scopes is not None and key not in scopes:
                 continue
-            groups[(line.plan_id, line.customer_id, line.product_id, line.standard)].append(line)
+            scope_groups[key].append(line)
 
         updates: list[tuple[SalesPlanLine, Decimal]] = []
-        for (_plan_id, customer_id, product_id, standard), group_lines in groups.items():
+        for (customer_id, product_id, standard), scope_lines in scope_groups.items():
             shipped = _qty(sums.get((customer_id, product_id, standard), _ZERO))
-            planned_total = _qty(sum((line.planned_qty_kg for line in group_lines), _ZERO))
+            planned_total = _qty(sum((line.planned_qty_kg for line in scope_lines), _ZERO))
             if shipped > planned_total:
                 raise BadRequestException(
                     f"已发数量超过计划数量，须先变更计划：计划数量 {planned_total} KG，发货累计 {shipped} KG"
                 )
+            scope_lines.sort(key=lambda line: (line.created_at, str(line.id)))
             remaining = shipped
-            for line in group_lines:
+            for line in scope_lines:
                 allocated = min(remaining, line.planned_qty_kg)
                 updates.append((line, _qty(allocated)))
                 remaining -= allocated
         for line, delivered in updates:
             line.delivered_qty_kg = delivered
         await self.session.flush()
+
+    async def refresh_scopes(
+        self,
+        plan_id: uuid.UUID,
+        scopes: set[tuple[uuid.UUID, str]],
+        *,
+        reset_sales_qty: bool = True,
+        remove_if_empty: bool = False,
+    ) -> None:
+        """批量重算受影响 (产品, 标准) 汇总行（明细导入 / 撤销后调用）。"""
+        for product_id, standard in scopes:
+            await self._refresh_summary(
+                plan_id,
+                product_id,
+                standard,
+                reset_sales_qty=reset_sales_qty,
+                remove_if_empty=remove_if_empty,
+            )
+        await self.session.flush()
+
+    async def undo_lines_batch(self, batch_id: str) -> int:
+        """撤销明细导入批次：软删除该批明细行并重算受影响汇总（TC-XS-06）。"""
+        lines = await self.repository.list_lines_by_batch(batch_id)
+        if not lines:
+            return 0
+        affected: set[tuple[uuid.UUID, uuid.UUID, str]] = set()
+        for line in lines:
+            line.is_deleted = True
+            affected.add((line.plan_id, line.product_id, line.standard))
+        await self.session.flush()
+        for plan_id, product_id, standard in affected:
+            await self._refresh_summary(plan_id, product_id, standard, reset_sales_qty=True, remove_if_empty=True)
+        await self.session.flush()
+        return len(lines)
 
     # ── 产销衔接：缺口清单（M3） ────────────────────────────────────────
 

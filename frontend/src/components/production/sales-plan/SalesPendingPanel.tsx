@@ -46,7 +46,6 @@ export function SalesPendingPanel({ planId }: SalesPendingPanelProps) {
       title: '计划数量(KG)',
       dataIndex: 'planned_qty_kg',
       width: 130,
-      align: 'right',
       render: (_, record) => kg(record.planned_qty_kg),
     },
     {
@@ -87,21 +86,18 @@ export function SalesPendingPanel({ planId }: SalesPendingPanelProps) {
       title: '计划数量(KG)',
       dataIndex: 'planned_qty_kg',
       width: 130,
-      align: 'right',
       render: (_, record) => kg(record.planned_qty_kg),
     },
     {
       title: '已发(KG)',
       dataIndex: 'delivered_qty_kg',
       width: 120,
-      align: 'right',
       render: (_, record) => kg(record.delivered_qty_kg),
     },
     {
       title: '剩余(KG)',
       dataIndex: 'remaining_qty_kg',
       width: 120,
-      align: 'right',
       render: (_, record) => kg(record.remaining_qty_kg),
     },
     { title: '交期', dataIndex: 'delivery_date', width: 110 },
@@ -109,7 +105,6 @@ export function SalesPendingPanel({ planId }: SalesPendingPanelProps) {
       title: '逾期天数',
       dataIndex: 'overdue_days',
       width: 100,
-      align: 'right',
       render: (_, record) => (
         <span className="font-medium text-[var(--sem-danger)]">{record.overdue_days} 天</span>
       ),

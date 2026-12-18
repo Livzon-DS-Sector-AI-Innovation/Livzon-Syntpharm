@@ -1,9 +1,11 @@
 'use client'
 
-import { useEffect } from 'react'
+import { useEffect, useRef } from 'react'
 import { DatePicker, Form, Input, Modal } from 'antd'
-import dayjs from 'dayjs'
+import dayjs, { type Dayjs } from 'dayjs'
+import { useQuery } from '@tanstack/react-query'
 import type { components } from '@/types/generated/schema'
+import { getNextSalesPlanNo } from '@/actions/production'
 
 type SalesSchemas = components['schemas']
 
@@ -17,20 +19,47 @@ export interface SalesPlanListModalProps {
 
 export function SalesPlanListModal({ open, plan, submitting, onCancel, onSubmit }: SalesPlanListModalProps) {
   const [form] = Form.useForm()
+  const autoPlanNoRef = useRef('')
+  const watchedMonth = Form.useWatch('plan_month', form) as Dayjs | undefined
+  const monthKey = !plan && open && watchedMonth ? watchedMonth.format('YYYY-MM') : undefined
+
+  // 参照生产计划：新建时按月份取下一个编号预填（SAL-PLAN-YYYYMM-NNN），用户可手改；切月时手改过的编号保留
+  const { data: nextPlanNo, isFetching: loadingNo } = useQuery({
+    queryKey: ['sales-plan-next-no', monthKey],
+    queryFn: async () => {
+      const response = await getNextSalesPlanNo(monthKey ?? '')
+      return response.code === 200 ? (response.data as unknown as { plan_no: string }).plan_no : null
+    },
+    enabled: Boolean(monthKey),
+    staleTime: 0,
+    gcTime: 0,
+  })
 
   useEffect(() => {
     if (!open) return
     form.resetFields()
+    autoPlanNoRef.current = ''
     if (plan) {
       form.setFieldsValue({
         plan_no: plan.plan_no,
         plan_month: dayjs(`${plan.plan_month}-01`),
         remark: plan.remark ?? '',
       })
+      autoPlanNoRef.current = plan.plan_no
     } else {
       form.setFieldsValue({ plan_month: dayjs() })
     }
   }, [open, plan, form])
+
+  useEffect(() => {
+    if (!monthKey || !nextPlanNo) return
+    const current = form.getFieldsValue()
+    const manualEdited = current.plan_no && current.plan_no !== autoPlanNoRef.current
+    if (!manualEdited) {
+      form.setFieldsValue({ plan_no: nextPlanNo })
+    }
+    autoPlanNoRef.current = nextPlanNo
+  }, [monthKey, nextPlanNo, form])
 
   const handleOk = async () => {
     const values = await form.validateFields()
@@ -47,7 +76,7 @@ export function SalesPlanListModal({ open, plan, submitting, onCancel, onSubmit 
       open={open}
       onOk={handleOk}
       onCancel={onCancel}
-      confirmLoading={submitting}
+      confirmLoading={submitting || loadingNo}
       width={520}
       okText="确认"
       cancelText="取消"
@@ -59,7 +88,7 @@ export function SalesPlanListModal({ open, plan, submitting, onCancel, onSubmit 
           label="计划编号"
           rules={[{ required: true, message: '请输入计划编号' }]}
         >
-          <Input placeholder="例：XS-2026-11" disabled={!!plan} />
+          <Input placeholder="SAL-PLAN-YYYYMM-000" disabled={!!plan} />
         </Form.Item>
         <Form.Item
           name="plan_month"

@@ -2,8 +2,9 @@
 
 import { useMemo, useState } from 'react'
 import Link from 'next/link'
+import { useRouter } from 'next/navigation'
 import { Alert, Button, Space, Tabs } from 'antd'
-import { CheckOutlined, ImportOutlined, PlusOutlined, SendOutlined } from '@ant-design/icons'
+import { ArrowLeftOutlined, CheckOutlined, ImportOutlined, PlusOutlined, SendOutlined } from '@ant-design/icons'
 import { useQuery } from '@tanstack/react-query'
 import { DataTable, FieldHint, PageContainer, PageHeader, StatusBadge, type DataTableColumn } from '@/components/ui'
 import { UserLabel } from '@/components/common/UserAvatar'
@@ -31,6 +32,8 @@ import {
 } from '@/actions/production'
 import type { components } from '@/types/generated/schema'
 import { SalesValidationPanel } from './SalesValidationPanel'
+import { SalesPlanSummaryBar } from './SalesPlanSummaryBar'
+import { SalesPlanStatusPanel } from './SalesPlanStatusPanel'
 import { SalesLineModal } from './SalesLineModal'
 import { SalesSummaryTable } from './SalesSummaryTable'
 import { SalesSummaryModal } from './SalesSummaryModal'
@@ -39,6 +42,8 @@ import { SalesPendingPanel } from './SalesPendingPanel'
 import { SalesGapPanel } from './SalesGapPanel'
 import { SalesImportModal } from './SalesImportModal'
 import { SalesAnalyticsPanel } from './SalesAnalyticsPanel'
+import { SalesVersionModal } from './SalesVersionModal'
+import { SalesStockSnapshotModal } from './SalesStockSnapshotModal'
 
 type SalesSchemas = components['schemas']
 type SalesLine = SalesSchemas['SalesLineResponse']
@@ -46,6 +51,7 @@ type SalesLine = SalesSchemas['SalesLineResponse']
 const EDITABLE_STATUSES = new Set(['draft', 'submitted'])
 
 export function SalesPlanDetailClient({ planId }: { planId: string }) {
+  const router = useRouter()
   const { message, modal } = useAppError()
   const invalidateKeys = useListRefresh()
   const { can } = usePermission()
@@ -57,6 +63,8 @@ export function SalesPlanDetailClient({ planId }: { planId: string }) {
     row: null,
   })
   const [importOpen, setImportOpen] = useState(false)
+  const [versionOpen, setVersionOpen] = useState(false)
+  const [snapshotOpen, setSnapshotOpen] = useState(false)
 
   const { data: head } = useQuery({
     queryKey: queryKeys.salesPlanHead(planId),
@@ -89,6 +97,8 @@ export function SalesPlanDetailClient({ planId }: { planId: string }) {
       queryKeys.salesPendingDeliveries(planId),
       queryKeys.salesOverdueDeliveries(planId),
       queryKeys.salesGaps(planId),
+      queryKeys.salesVersions(planId),
+      queryKeys.salesStockSnapshots(head?.plan_month),
     ]
     if (head?.plan_month) {
       keys.push(queryKeys.salesAnalytics(head.plan_month))
@@ -164,7 +174,6 @@ export function SalesPlanDetailClient({ planId }: { planId: string }) {
       title: '计划数量(KG)',
       dataIndex: 'planned_qty_kg',
       width: 140,
-      align: 'right',
       render: (_, record) => (
         <span className="font-medium">
           {Number(record.planned_qty_kg).toLocaleString('zh-CN', { minimumFractionDigits: 2 })}
@@ -196,7 +205,6 @@ export function SalesPlanDetailClient({ planId }: { planId: string }) {
       title: '已发(KG)',
       dataIndex: 'delivered_qty_kg',
       width: 120,
-      align: 'right',
       render: (_, record) => Number(record.delivered_qty_kg).toLocaleString('zh-CN', { minimumFractionDigits: 2 }),
     },
     {
@@ -204,6 +212,12 @@ export function SalesPlanDetailClient({ planId }: { planId: string }) {
       dataIndex: 'batch_ref',
       width: 130,
       render: (_, record) => record.batch_ref || '—',
+    },
+    {
+      title: '备注',
+      dataIndex: 'remark',
+      width: 160,
+      render: (_, record) => record.remark || '—',
     },
     {
       title: '操作',
@@ -239,9 +253,18 @@ export function SalesPlanDetailClient({ planId }: { planId: string }) {
         key: 'lines',
         label: `明细（${lines.length}）`,
         children: (
-          <div className="flex flex-col gap-3">
-            {editable && can(PERM.salesLinesCreate) && (
-              <div>
+          <DataTable<SalesLine>
+            tableId="production-sales-plan-lines"
+            rowKey="id"
+            loading={linesLoading}
+            columns={lineColumns}
+            dataSource={lines}
+            showTools={false}
+            sortMode="server"
+            columnFilterMode="manual"
+            scroll={{ x: 1300 }}
+            toolbarExtra={
+              editable && can(PERM.salesLinesCreate) ? (
                 <Button
                   type="primary"
                   icon={<PlusOutlined />}
@@ -249,21 +272,9 @@ export function SalesPlanDetailClient({ planId }: { planId: string }) {
                 >
                   新增明细
                 </Button>
-              </div>
-            )}
-            <DataTable<SalesLine>
-              tableId="production-sales-plan-lines"
-              rowKey="id"
-              loading={linesLoading}
-              columns={lineColumns}
-              dataSource={lines}
-              pagination={false}
-              showTools={false}
-              sortMode="server"
-              columnFilterMode="manual"
-              scroll={{ x: 1300 }}
-            />
-          </div>
+              ) : null
+            }
+          />
         ),
       },
       {
@@ -327,46 +338,49 @@ export function SalesPlanDetailClient({ planId }: { planId: string }) {
   )
 
   return (
-    <PageContainer variant="full">
+    <PageContainer variant="detail">
       <PageHeader
         title={`销售计划 ${head?.plan_no ?? ''}`}
+        badge={<StatusBadge tone={statusMeta.tone}>{statusMeta.label}</StatusBadge>}
         breadcrumbs={[
           { label: '生产管理' },
           { label: '销售计划', href: '/production/sales-plan' },
           { label: head?.plan_no ?? '详情' },
         ]}
         actions={
-          <Space size="small">
-            <StatusBadge tone={statusMeta.tone}>{statusMeta.label}</StatusBadge>
+          <Space size="small" wrap>
             {status === 'draft' && can(PERM.salesPlansSubmit) && (
-              <Button type="link" size="small" icon={<SendOutlined />} onClick={() => handleTransition('submit')}>
+              <Button icon={<SendOutlined />} onClick={() => handleTransition('submit')}>
                 提交
               </Button>
             )}
             {status === 'submitted' && can(PERM.salesPlansApprove) && (
-              <Button type="link" size="small" icon={<CheckOutlined />} onClick={() => handleTransition('approve')}>
+              <Button icon={<CheckOutlined />} onClick={() => handleTransition('approve')}>
                 批准
               </Button>
             )}
+            {can(PERM.salesPlansRead) && (
+              <Button onClick={() => setVersionOpen(true)}>版本历史</Button>
+            )}
+            {can(PERM.stockSnapshotsRead) && (
+              <Button onClick={() => setSnapshotOpen(true)}>库存快照</Button>
+            )}
             {can(PERM.salesPlansExport) && (
-              <Button
-                size="small"
-                onClick={() => window.open(`/api/v1/production/sales-plans/${planId}/export`)}
-              >
-                导出
-              </Button>
+              <Button onClick={() => window.open(`/api/v1/production/sales-plans/${planId}/export`)}>导出</Button>
             )}
             {can(PERM.salesImportsCreate) && (
-              <Button size="small" icon={<ImportOutlined />} onClick={() => setImportOpen(true)}>
+              <Button icon={<ImportOutlined />} onClick={() => setImportOpen(true)}>
                 导入
               </Button>
             )}
-            <Link href="/production/sales-plan" className="text-[13px] text-[var(--brand-primary)] hover:underline">
-              返回列表
+            <Link href="/production/sales-plan">
+              <Button icon={<ArrowLeftOutlined />}>返回列表</Button>
             </Link>
           </Space>
         }
       />
+
+      <SalesPlanSummaryBar plan={head} />
 
       {approved && (
         <Alert
@@ -376,13 +390,18 @@ export function SalesPlanDetailClient({ planId }: { planId: string }) {
         />
       )}
 
-      <SalesValidationPanel validation={validation} loading={validationLoading} />
-
-      {head?.plan_month && can(PERM.planAnalyticsRead) && (
-        <SalesAnalyticsPanel planMonth={head.plan_month} />
-      )}
-
-      <Tabs activeKey={tab} onChange={setTab} items={tabItems} />
+      <div className="grid grid-cols-1 items-start gap-4 lg:grid-cols-3">
+        <div className="flex min-w-0 flex-col gap-4 lg:col-span-2">
+          <SalesValidationPanel validation={validation} loading={validationLoading} />
+          <Tabs activeKey={tab} onChange={setTab} items={tabItems} />
+          {head?.plan_month && can(PERM.planAnalyticsRead) && (
+            <SalesAnalyticsPanel planMonth={head.plan_month} />
+          )}
+        </div>
+        <aside className="min-w-0 lg:col-span-1">
+          <SalesPlanStatusPanel plan={head} />
+        </aside>
+      </div>
 
       <SalesLineModal
         open={lineModal.open}
@@ -418,6 +437,27 @@ export function SalesPlanDetailClient({ planId }: { planId: string }) {
         canDownloadTemplate={can(PERM.salesImportsRead)}
         onCancel={() => setImportOpen(false)}
         onChanged={() => void refreshAll()}
+      />
+
+      <SalesVersionModal
+        open={versionOpen}
+        planId={planId}
+        onCancel={() => setVersionOpen(false)}
+        onRevised={(newPlanId) => {
+          setVersionOpen(false)
+          message.success('已生成新版本草稿')
+          router.push(`/production/sales-plan/${newPlanId}`)
+        }}
+        onError={(msg) => message.error(msg)}
+      />
+
+      <SalesStockSnapshotModal
+        open={snapshotOpen}
+        planId={planId}
+        planMonth={head?.plan_month}
+        onCancel={() => setSnapshotOpen(false)}
+        onChanged={() => void refreshAll()}
+        onError={(msg) => message.error(msg)}
       />
     </PageContainer>
   )

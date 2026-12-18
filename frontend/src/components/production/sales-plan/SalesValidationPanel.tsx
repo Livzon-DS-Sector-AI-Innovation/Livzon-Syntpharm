@@ -26,36 +26,38 @@ export function SalesValidationPanel({ validation, loading }: SalesValidationPan
     return '提示'
   }
 
+  const summary = loading
+    ? '校验中…'
+    : issues.length === 0
+      ? '校验全部通过（一致性校验只提示不拦截）'
+      : issues[0].message
+
   return (
-    <SectionCard noPadding>
-      <Button
-        type="text"
-        block
-        onClick={() => setOpen((prev) => !prev)}
-        className="flex h-auto items-center justify-start gap-3 px-4 py-2 text-left"
-      >
-        {loading ? (
-          <Typography.Text type="secondary">校验中…</Typography.Text>
-        ) : (
+    <SectionCard
+      title="一致性校验"
+      subtitle={summary}
+      badge={
+        loading ? null : (
           <>
             <StatusBadge tone="error">{reds.length} 项标红</StatusBadge>
             <StatusBadge tone="warning">{warns.length} 项提示</StatusBadge>
             {blocks.length > 0 && <StatusBadge tone="error">{blocks.length} 项拦截</StatusBadge>}
-            <Typography.Text type="secondary" ellipsis className="min-w-0 flex-1">
-              {issues.length === 0 ? '校验全部通过（一致性校验只提示不拦截）' : issues[0].message}
-            </Typography.Text>
           </>
-        )}
-        <Typography.Text type="secondary" className="ml-auto text-[length:var(--fs-caption)]">
+        )
+      }
+      extra={
+        <Button type="text" size="small" onClick={() => setOpen((prev) => !prev)} aria-expanded={open}>
           {open ? '收起' : '展开'}
-        </Typography.Text>
-      </Button>
+        </Button>
+      }
+      noPadding
+    >
       {open && issues.length > 0 && (
-        <ul className="m-0 list-none border-t border-[var(--color-hairline)] px-4 py-2">
+        <ul className="m-0 list-none divide-y divide-[var(--color-hairline)] px-6 py-2">
           {issues.map((issue, index) => (
             <li
               key={`${issue.code}-${issue.summary_id ?? ''}-${issue.line_id ?? ''}-${index}`}
-              className="flex items-center gap-2 py-1"
+              className="flex items-center gap-2 py-2"
             >
               <StatusBadge tone={levelTone(issue.level)}>{levelLabel(issue.level)}</StatusBadge>
               {issue.standard && (

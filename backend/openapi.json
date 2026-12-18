@@ -90856,6 +90856,66 @@
         }
       }
     },
+    "/api/v1/production/sales-plans/next-no": {
+      "get": {
+        "tags": [
+          "\u751f\u4ea7\u7ba1\u7406 - \u9500\u552e\u8ba1\u5212"
+        ],
+        "summary": "\u751f\u6210\u4e0b\u4e00\u4e2a\u9500\u552e\u8ba1\u5212\u7f16\u53f7",
+        "operationId": "get_next_sales_plan_no_api_v1_production_sales_plans_next_no_get",
+        "parameters": [
+          {
+            "name": "plan_month",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "description": "\u8ba1\u5212\u6708\u4efd YYYY-MM",
+              "title": "Plan Month"
+            },
+            "description": "\u8ba1\u5212\u6708\u4efd YYYY-MM"
+          },
+          {
+            "name": "auth_token",
+            "in": "cookie",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Auth Token"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json; charset=utf-8": {
+                "schema": {
+                  "$ref": "#/components/schemas/DataResponse_NextSalesPlanNoResponse_"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/production/sales-plans/{plan_id}": {
       "get": {
         "tags": [
@@ -91140,6 +91200,124 @@
               "application/json; charset=utf-8": {
                 "schema": {
                   "$ref": "#/components/schemas/DataResponse_SalesPlanHeadResponse_"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/production/sales-plans/{plan_id}/revise": {
+      "post": {
+        "tags": [
+          "\u751f\u4ea7\u7ba1\u7406 - \u9500\u552e\u8ba1\u5212"
+        ],
+        "summary": "\u6eda\u52a8\u66f4\u65b0\uff1a\u751f\u6210\u65b0\u7248\u672c\u8349\u7a3f",
+        "operationId": "revise_sales_plan_api_v1_production_sales_plans__plan_id__revise_post",
+        "parameters": [
+          {
+            "name": "plan_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Plan Id"
+            }
+          },
+          {
+            "name": "auth_token",
+            "in": "cookie",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Auth Token"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json; charset=utf-8": {
+                "schema": {
+                  "$ref": "#/components/schemas/DataResponse_SalesPlanHeadResponse_"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/production/sales-plans/{plan_id}/versions": {
+      "get": {
+        "tags": [
+          "\u751f\u4ea7\u7ba1\u7406 - \u9500\u552e\u8ba1\u5212"
+        ],
+        "summary": "\u8ba1\u5212\u7248\u672c\u5386\u53f2",
+        "operationId": "list_sales_plan_versions_api_v1_production_sales_plans__plan_id__versions_get",
+        "parameters": [
+          {
+            "name": "plan_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Plan Id"
+            }
+          },
+          {
+            "name": "auth_token",
+            "in": "cookie",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Auth Token"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json; charset=utf-8": {
+                "schema": {
+                  "$ref": "#/components/schemas/DataResponse_list_SalesPlanHeadResponse__"
                 }
               }
             }
@@ -91828,6 +92006,75 @@
             "application/json": {
               "schema": {
                 "$ref": "#/components/schemas/SalesDeliveryUpdate"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json; charset=utf-8": {
+                "schema": {
+                  "$ref": "#/components/schemas/DataResponse_SalesLineResponse_"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/production/sales-lines/{line_id}/delivery/cancel": {
+      "post": {
+        "tags": [
+          "\u751f\u4ea7\u7ba1\u7406 - \u9500\u552e\u8ba1\u5212"
+        ],
+        "summary": "\u53d6\u6d88\u6392\u671f\uff08\u4ea4\u671f\u7f6e\u56de\u5f85\u6392\u4ea7\uff09",
+        "operationId": "cancel_sales_line_delivery_api_v1_production_sales_lines__line_id__delivery_cancel_post",
+        "parameters": [
+          {
+            "name": "line_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Line Id"
+            }
+          },
+          {
+            "name": "auth_token",
+            "in": "cookie",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Auth Token"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SalesDeliveryCancel"
               }
             }
           }
@@ -92845,6 +93092,134 @@
         }
       }
     },
+    "/api/v1/production/sales-imports/sales-lines/preview": {
+      "post": {
+        "tags": [
+          "\u751f\u4ea7\u7ba1\u7406 - \u9500\u552e\u8ba1\u5212"
+        ],
+        "summary": "\u9884\u89c8\u9500\u552e\u8ba1\u5212\u660e\u7ec6\u5bfc\u5165\uff08\u5428\u2192KG\uff09",
+        "operationId": "preview_sales_lines_import_api_v1_production_sales_imports_sales_lines_preview_post",
+        "parameters": [
+          {
+            "name": "auth_token",
+            "in": "cookie",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Auth Token"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "multipart/form-data": {
+              "schema": {
+                "$ref": "#/components/schemas/Body_preview_sales_lines_import_api_v1_production_sales_imports_sales_lines_preview_post"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json; charset=utf-8": {
+                "schema": {
+                  "$ref": "#/components/schemas/DataResponse_SalesLineImportPreviewResponse_"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/production/sales-plans/{plan_id}/lines-import": {
+      "post": {
+        "tags": [
+          "\u751f\u4ea7\u7ba1\u7406 - \u9500\u552e\u8ba1\u5212"
+        ],
+        "summary": "\u5bfc\u5165\u9500\u552e\u8ba1\u5212\u660e\u7ec6\uff08\u5428\u2192KG\uff09",
+        "operationId": "import_sales_lines_api_v1_production_sales_plans__plan_id__lines_import_post",
+        "parameters": [
+          {
+            "name": "plan_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Plan Id"
+            }
+          },
+          {
+            "name": "auth_token",
+            "in": "cookie",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Auth Token"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "multipart/form-data": {
+              "schema": {
+                "$ref": "#/components/schemas/Body_import_sales_lines_api_v1_production_sales_plans__plan_id__lines_import_post"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json; charset=utf-8": {
+                "schema": {
+                  "$ref": "#/components/schemas/DataResponse_SalesImportResultResponse_"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/production/sales-imports/{batch_id}": {
       "delete": {
         "tags": [
@@ -93081,6 +93456,71 @@
               "application/json; charset=utf-8": {
                 "schema": {
                   "$ref": "#/components/schemas/DataResponse_CapacityUtilizationResponse_"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/production/analytics/delivery-achievement": {
+      "get": {
+        "tags": [
+          "\u751f\u4ea7\u7ba1\u7406 - \u9500\u552e\u8ba1\u5212"
+        ],
+        "summary": "\u4ea4\u671f\u8fbe\u6210\u7387\u4e0e\u6539\u671f\u7a33\u5b9a\u6027\u5206\u6790",
+        "operationId": "get_delivery_achievement_api_v1_production_analytics_delivery_achievement_get",
+        "parameters": [
+          {
+            "name": "plan_month",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Plan Month"
+            }
+          },
+          {
+            "name": "auth_token",
+            "in": "cookie",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Auth Token"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json; charset=utf-8": {
+                "schema": {
+                  "$ref": "#/components/schemas/DataResponse_DeliveryAchievementResponse_"
                 }
               }
             }
@@ -111712,6 +112152,20 @@
         ],
         "title": "Body_import_product_outputs_api_v1_production_product_output_import_post"
       },
+      "Body_import_sales_lines_api_v1_production_sales_plans__plan_id__lines_import_post": {
+        "properties": {
+          "file": {
+            "type": "string",
+            "contentMediaType": "application/octet-stream",
+            "title": "File"
+          }
+        },
+        "type": "object",
+        "required": [
+          "file"
+        ],
+        "title": "Body_import_sales_lines_api_v1_production_sales_plans__plan_id__lines_import_post"
+      },
       "Body_import_shipments_api_v1_production_sales_imports_shipments_import_post": {
         "properties": {
           "file": {
@@ -112501,6 +112955,20 @@
           "position"
         ],
         "title": "Body_preview_resume_parse_api_v1_hr_candidates_parse_preview_post"
+      },
+      "Body_preview_sales_lines_import_api_v1_production_sales_imports_sales_lines_preview_post": {
+        "properties": {
+          "file": {
+            "type": "string",
+            "contentMediaType": "application/octet-stream",
+            "title": "File"
+          }
+        },
+        "type": "object",
+        "required": [
+          "file"
+        ],
+        "title": "Body_preview_sales_lines_import_api_v1_production_sales_imports_sales_lines_preview_post"
       },
       "Body_preview_shipments_import_api_v1_production_sales_imports_shipments_preview_post": {
         "properties": {
@@ -123256,6 +123724,42 @@
         "type": "object",
         "title": "DataResponse[DeliverableUploadResult]"
       },
+      "DataResponse_DeliveryAchievementResponse_": {
+        "properties": {
+          "code": {
+            "type": "integer",
+            "title": "Code",
+            "default": 200
+          },
+          "message": {
+            "type": "string",
+            "title": "Message",
+            "default": "success"
+          },
+          "data": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/DeliveryAchievementResponse"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "meta": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/PaginationMeta"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "type": "object",
+        "title": "DataResponse[DeliveryAchievementResponse]"
+      },
       "DataResponse_DepartmentResponse_": {
         "properties": {
           "code": {
@@ -124479,6 +124983,42 @@
         },
         "type": "object",
         "title": "DataResponse[NextPlanNoResponse]"
+      },
+      "DataResponse_NextSalesPlanNoResponse_": {
+        "properties": {
+          "code": {
+            "type": "integer",
+            "title": "Code",
+            "default": 200
+          },
+          "message": {
+            "type": "string",
+            "title": "Message",
+            "default": "success"
+          },
+          "data": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/NextSalesPlanNoResponse"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "meta": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/PaginationMeta"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "type": "object",
+        "title": "DataResponse[NextSalesPlanNoResponse]"
       },
       "DataResponse_NoneType_": {
         "properties": {
@@ -126597,6 +127137,42 @@
         },
         "type": "object",
         "title": "DataResponse[SalesImportUndoResponse]"
+      },
+      "DataResponse_SalesLineImportPreviewResponse_": {
+        "properties": {
+          "code": {
+            "type": "integer",
+            "title": "Code",
+            "default": 200
+          },
+          "message": {
+            "type": "string",
+            "title": "Message",
+            "default": "success"
+          },
+          "data": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/SalesLineImportPreviewResponse"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "meta": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/PaginationMeta"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "type": "object",
+        "title": "DataResponse[SalesLineImportPreviewResponse]"
       },
       "DataResponse_SalesLineResponse_": {
         "properties": {
@@ -131607,6 +132183,153 @@
         ],
         "title": "DeliverableUploadResult",
         "description": "\u4ea4\u4ed8\u7269\u9644\u4ef6\u4e0a\u4f20\u7ed3\u679c"
+      },
+      "DeliveryAchievementResponse": {
+        "properties": {
+          "plan_month": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Plan Month"
+          },
+          "scheduled_lines": {
+            "type": "integer",
+            "title": "Scheduled Lines",
+            "default": 0
+          },
+          "fulfilled_lines": {
+            "type": "integer",
+            "title": "Fulfilled Lines",
+            "default": 0
+          },
+          "overdue_lines": {
+            "type": "integer",
+            "title": "Overdue Lines",
+            "default": 0
+          },
+          "pending_schedule_lines": {
+            "type": "integer",
+            "title": "Pending Schedule Lines",
+            "default": 0
+          },
+          "achievement_rate": {
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Achievement Rate"
+          },
+          "change_count": {
+            "type": "integer",
+            "title": "Change Count",
+            "default": 0
+          },
+          "change_reasons": {
+            "items": {
+              "$ref": "#/components/schemas/DeliveryChangeReasonRow"
+            },
+            "type": "array",
+            "title": "Change Reasons"
+          },
+          "rows": {
+            "items": {
+              "$ref": "#/components/schemas/DeliveryAchievementRow"
+            },
+            "type": "array",
+            "title": "Rows"
+          }
+        },
+        "type": "object",
+        "required": [
+          "change_reasons",
+          "rows"
+        ],
+        "title": "DeliveryAchievementResponse",
+        "description": "\u4ea4\u671f\u8fbe\u6210\u7387\uff1a\u53ea\u7edf\u8ba1\u5df2\u6392\u5b9a\u4ea4\u671f\u7684\u660e\u7ec6\u884c\uff0c\u5f85\u6392\u4ea7\u884c\u5355\u5217\u4e0d\u8fdb\u5206\u6bcd\u3002"
+      },
+      "DeliveryAchievementRow": {
+        "properties": {
+          "plan_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Plan Id"
+          },
+          "plan_no": {
+            "type": "string",
+            "title": "Plan No"
+          },
+          "plan_month": {
+            "type": "string",
+            "title": "Plan Month"
+          },
+          "scheduled_lines": {
+            "type": "integer",
+            "title": "Scheduled Lines",
+            "default": 0
+          },
+          "fulfilled_lines": {
+            "type": "integer",
+            "title": "Fulfilled Lines",
+            "default": 0
+          },
+          "overdue_lines": {
+            "type": "integer",
+            "title": "Overdue Lines",
+            "default": 0
+          },
+          "pending_schedule_lines": {
+            "type": "integer",
+            "title": "Pending Schedule Lines",
+            "default": 0
+          },
+          "achievement_rate": {
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Achievement Rate"
+          }
+        },
+        "type": "object",
+        "required": [
+          "plan_id",
+          "plan_no",
+          "plan_month"
+        ],
+        "title": "DeliveryAchievementRow"
+      },
+      "DeliveryChangeReasonRow": {
+        "properties": {
+          "reason": {
+            "type": "string",
+            "title": "Reason"
+          },
+          "count": {
+            "type": "integer",
+            "title": "Count"
+          }
+        },
+        "type": "object",
+        "required": [
+          "reason",
+          "count"
+        ],
+        "title": "DeliveryChangeReasonRow"
       },
       "DepartmentApiResponse": {
         "properties": {
@@ -166588,6 +167311,20 @@
         ],
         "title": "NextPlanNoResponse"
       },
+      "NextSalesPlanNoResponse": {
+        "properties": {
+          "plan_no": {
+            "type": "string",
+            "title": "Plan No",
+            "description": "\u4e0b\u4e00\u4e2a\u9500\u552e\u8ba1\u5212\u7f16\u53f7"
+          }
+        },
+        "type": "object",
+        "required": [
+          "plan_no"
+        ],
+        "title": "NextSalesPlanNoResponse"
+      },
       "NodePrediction": {
         "properties": {
           "node_index": {
@@ -194206,6 +194943,35 @@
         "title": "SafetyTrainingUpdate",
         "description": "\u66f4\u65b0\u5b89\u5168\u57f9\u8bad"
       },
+      "SalesDeliveryCancel": {
+        "properties": {
+          "reason": {
+            "type": "string",
+            "title": "Reason",
+            "description": "\u53d6\u6d88\u539f\u56e0\uff08\u5fc5\u586b\uff09"
+          },
+          "batch_ref": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 64
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Batch Ref",
+            "description": "\u6279\u6b21\u53f7"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "reason"
+        ],
+        "title": "SalesDeliveryCancel",
+        "description": "\u53d6\u6d88\u6392\u671f\uff1a\u4ea4\u671f\u7f6e\u56de\u5f85\u6392\u4ea7\uff08\u5fc5\u987b\u586b\u539f\u56e0\uff09\u3002"
+      },
       "SalesDeliveryChangeResponse": {
         "properties": {
           "created_at": {
@@ -194255,8 +195021,15 @@
             "title": "Old Date"
           },
           "new_date": {
-            "type": "string",
-            "format": "date",
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
             "title": "New Date"
           },
           "reason": {
@@ -194314,7 +195087,6 @@
         "required": [
           "id",
           "line_id",
-          "new_date",
           "changed_at"
         ],
         "title": "SalesDeliveryChangeResponse"
@@ -194562,6 +195334,11 @@
           "snapshot_deleted": {
             "type": "integer",
             "title": "Snapshot Deleted"
+          },
+          "line_deleted": {
+            "type": "integer",
+            "title": "Line Deleted",
+            "default": 0
           }
         },
         "type": "object",
@@ -194658,6 +195435,111 @@
           "planned_qty_kg"
         ],
         "title": "SalesLineCreate"
+      },
+      "SalesLineImportPreviewResponse": {
+        "properties": {
+          "import_type": {
+            "type": "string",
+            "title": "Import Type",
+            "default": "sales-lines"
+          },
+          "total_count": {
+            "type": "integer",
+            "title": "Total Count"
+          },
+          "valid_count": {
+            "type": "integer",
+            "title": "Valid Count"
+          },
+          "error_count": {
+            "type": "integer",
+            "title": "Error Count"
+          },
+          "records": {
+            "items": {
+              "$ref": "#/components/schemas/SalesLineImportRow"
+            },
+            "type": "array",
+            "title": "Records"
+          },
+          "errors": {
+            "items": {
+              "$ref": "#/components/schemas/ImportErrorRow"
+            },
+            "type": "array",
+            "title": "Errors"
+          }
+        },
+        "type": "object",
+        "required": [
+          "total_count",
+          "valid_count",
+          "error_count",
+          "records",
+          "errors"
+        ],
+        "title": "SalesLineImportPreviewResponse"
+      },
+      "SalesLineImportRow": {
+        "properties": {
+          "row_num": {
+            "type": "integer",
+            "title": "Row Num"
+          },
+          "product_name": {
+            "type": "string",
+            "title": "Product Name"
+          },
+          "standard": {
+            "type": "string",
+            "title": "Standard"
+          },
+          "customer_name": {
+            "type": "string",
+            "title": "Customer Name"
+          },
+          "salesperson_name": {
+            "type": "string",
+            "title": "Salesperson Name"
+          },
+          "quantity": {
+            "type": "string",
+            "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$",
+            "title": "Quantity"
+          },
+          "unit": {
+            "type": "string",
+            "title": "Unit"
+          },
+          "planned_qty_kg": {
+            "type": "string",
+            "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$",
+            "title": "Planned Qty Kg"
+          },
+          "remark": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Remark"
+          }
+        },
+        "type": "object",
+        "required": [
+          "row_num",
+          "product_name",
+          "standard",
+          "customer_name",
+          "salesperson_name",
+          "quantity",
+          "unit",
+          "planned_qty_kg"
+        ],
+        "title": "SalesLineImportRow"
       },
       "SalesLineResponse": {
         "properties": {

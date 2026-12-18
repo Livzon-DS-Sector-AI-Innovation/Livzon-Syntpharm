@@ -20,10 +20,13 @@ from app.modules.production.sales_plan.imports import SalesImportService, build_
 from app.modules.production.sales_plan.schemas import (
     CapacityUtilizationResponse,
     CustomerStructureResponse,
+    DeliveryAchievementResponse,
     InvoiceImportPreviewResponse,
+    NextSalesPlanNoResponse,
     OverdueDeliveryItem,
     PendingDeliveryItem,
     PlanAccuracyResponse,
+    SalesDeliveryCancel,
     SalesDeliveryChangeResponse,
     SalesDeliveryCreate,
     SalesDeliveryUpdate,
@@ -31,6 +34,7 @@ from app.modules.production.sales_plan.schemas import (
     SalesImportResultResponse,
     SalesImportUndoResponse,
     SalesLineCreate,
+    SalesLineImportPreviewResponse,
     SalesLineResponse,
     SalesLineUpdate,
     SalesPlanHeadCreate,
@@ -97,6 +101,18 @@ async def create_sales_plan(
     return DataResponse[SalesPlanHeadResponse](data=SalesPlanHeadResponse.model_validate(plan))
 
 
+@router.get("/sales-plans/next-no", summary="生成下一个销售计划编号")
+async def get_next_sales_plan_no(
+    current_user: RequiredUser,
+    ctx: PermissionContext = Depends(require_permission("production:sales-plans:create")),
+    plan_month: str = Query(..., description="计划月份 YYYY-MM"),
+    db: AsyncSession = Depends(get_db),
+) -> DataResponse[NextSalesPlanNoResponse]:
+    service = SalesPlanService(db)
+    plan_no = await service.next_plan_no(plan_month)
+    return DataResponse[NextSalesPlanNoResponse](data=NextSalesPlanNoResponse(plan_no=plan_no))
+
+
 @router.get("/sales-plans/{plan_id}", summary="销售计划详情")
 async def get_sales_plan(
     plan_id: uuid.UUID,
@@ -156,6 +172,30 @@ async def approve_sales_plan(
     service = SalesPlanService(db)
     plan = await service.approve_plan(plan_id, user_id=current_user.id, user_name=current_user.name)
     return DataResponse[SalesPlanHeadResponse](data=SalesPlanHeadResponse.model_validate(plan))
+
+
+@router.post("/sales-plans/{plan_id}/revise", summary="滚动更新：生成新版本草稿")
+async def revise_sales_plan(
+    plan_id: uuid.UUID,
+    current_user: RequiredUser,
+    ctx: PermissionContext = Depends(require_permission("production:sales-plans:create")),
+    db: AsyncSession = Depends(get_db),
+) -> DataResponse[SalesPlanHeadResponse]:
+    service = SalesPlanService(db)
+    plan = await service.revise_plan(plan_id, user_id=current_user.id, user_name=current_user.name)
+    return DataResponse[SalesPlanHeadResponse](data=SalesPlanHeadResponse.model_validate(plan))
+
+
+@router.get("/sales-plans/{plan_id}/versions", summary="计划版本历史")
+async def list_sales_plan_versions(
+    plan_id: uuid.UUID,
+    current_user: RequiredUser,
+    ctx: PermissionContext = Depends(require_permission("production:sales-plans:read")),
+    db: AsyncSession = Depends(get_db),
+) -> DataResponse[list[SalesPlanHeadResponse]]:
+    service = SalesPlanService(db)
+    rows = await service.list_versions(plan_id)
+    return DataResponse[list[SalesPlanHeadResponse]](data=[SalesPlanHeadResponse.model_validate(row) for row in rows])
 
 
 @router.get("/sales-plans/{plan_id}/validation", summary="销售计划校验面板（只提示不拦截）")
@@ -317,6 +357,19 @@ async def change_sales_line_delivery(
 ) -> DataResponse[SalesLineResponse]:
     service = SalesPlanService(db)
     line = await service.change_delivery(line_id, payload, user_id=current_user.id, user_name=current_user.name)
+    return DataResponse[SalesLineResponse](data=line)
+
+
+@router.post("/sales-lines/{line_id}/delivery/cancel", summary="取消排期（交期置回待排产）")
+async def cancel_sales_line_delivery(
+    line_id: uuid.UUID,
+    payload: SalesDeliveryCancel,
+    current_user: RequiredUser,
+    ctx: PermissionContext = Depends(require_permission("production:sales-deliveries:update")),
+    db: AsyncSession = Depends(get_db),
+) -> DataResponse[SalesLineResponse]:
+    service = SalesPlanService(db)
+    line = await service.cancel_delivery(line_id, payload, user_id=current_user.id, user_name=current_user.name)
     return DataResponse[SalesLineResponse](data=line)
 
 
@@ -525,6 +578,33 @@ async def import_stock_snapshots(
     return DataResponse[SalesImportResultResponse](data=result)
 
 
+@router.post("/sales-imports/sales-lines/preview", summary="预览销售计划明细导入（吨→KG）")
+async def preview_sales_lines_import(
+    current_user: RequiredUser,
+    ctx: PermissionContext = Depends(require_permission("production:sales-imports:create")),
+    file: UploadFile = File(...),
+    db: AsyncSession = Depends(get_db),
+) -> DataResponse[SalesLineImportPreviewResponse]:
+    service = SalesImportService(db)
+    content = await file.read()
+    result = await service.preview_sales_lines(content, file.filename or "")
+    return DataResponse[SalesLineImportPreviewResponse](data=result)
+
+
+@router.post("/sales-plans/{plan_id}/lines-import", summary="导入销售计划明细（吨→KG）")
+async def import_sales_lines(
+    plan_id: uuid.UUID,
+    current_user: RequiredUser,
+    ctx: PermissionContext = Depends(require_permission("production:sales-imports:create")),
+    file: UploadFile = File(...),
+    db: AsyncSession = Depends(get_db),
+) -> DataResponse[SalesImportResultResponse]:
+    service = SalesImportService(db)
+    content = await file.read()
+    result = await service.import_sales_lines(plan_id, content, file.filename or "")
+    return DataResponse[SalesImportResultResponse](data=result)
+
+
 @router.delete("/sales-imports/{batch_id}", summary="撤销导入批次（按 import_batch_id 软删除）")
 async def undo_sales_import(
     batch_id: str,
@@ -571,3 +651,14 @@ async def get_capacity_utilization(
 ) -> DataResponse[CapacityUtilizationResponse]:
     service = SalesAnalyticsService(db)
     return DataResponse[CapacityUtilizationResponse](data=await service.capacity_utilization(plan_month))
+
+
+@router.get("/analytics/delivery-achievement", summary="交期达成率与改期稳定性分析")
+async def get_delivery_achievement(
+    current_user: RequiredUser,
+    ctx: PermissionContext = Depends(require_permission("production:plan-analytics:read")),
+    plan_month: str | None = None,
+    db: AsyncSession = Depends(get_db),
+) -> DataResponse[DeliveryAchievementResponse]:
+    service = SalesAnalyticsService(db)
+    return DataResponse[DeliveryAchievementResponse](data=await service.delivery_achievement(plan_month))

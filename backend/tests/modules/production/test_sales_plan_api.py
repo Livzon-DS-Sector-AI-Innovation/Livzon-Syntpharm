@@ -136,6 +136,18 @@ async def _create_snapshot(client: AsyncClient, plan_month: str, product_id: str
     return resp.json()["data"]
 
 
+async def _fill_confirmed(client: AsyncClient, plan_id: str) -> None:
+    """提交前把每行汇总的已定量填为销量（已定+待定=销量），避免触发差异说明闸门。"""
+    data = await _summaries(client, plan_id)
+    for row in data["rows"]:
+        await _update_summary(
+            client,
+            row["id"],
+            confirmed_qty_kg=row["sales_qty_kg"],
+            pending_qty_kg="0.00",
+        )
+
+
 # ── TC-XS-01 客户级明细录入 ──────────────────────────────────────────────
 
 
@@ -410,6 +422,10 @@ async def test_pending_schedule_not_overdue(auth_client: AsyncClient) -> None:
     assert draft_overdue.json()["data"] == []
 
     submitted = await auth_client.post(f"{PREFIX}/sales-plans/{past_plan['id']}/submit")
+    assert submitted.status_code == 400  # 已定+待定≠销量且未填差异说明，提交被拦
+
+    await _fill_confirmed(auth_client, past_plan["id"])
+    submitted = await auth_client.post(f"{PREFIX}/sales-plans/{past_plan['id']}/submit")
     assert submitted.status_code == 200, submitted.text
 
     overdue_resp = await auth_client.get(f"{PREFIX}/sales-deliveries/overdue", params={"plan_id": past_plan["id"]})
@@ -646,6 +662,7 @@ async def test_26th_pending_list(auth_client: AsyncClient) -> None:
     assert scheduled_resp.status_code == 200, scheduled_resp.text
 
     for plan in (current_plan, previous_plan, future_plan):
+        await _fill_confirmed(auth_client, plan["id"])
         submitted = await auth_client.post(f"{PREFIX}/sales-plans/{plan['id']}/submit")
         assert submitted.status_code == 200, submitted.text
 
@@ -782,3 +799,141 @@ async def test_schedule_and_change_sync_batch_ref(auth_client: AsyncClient) -> N
     )
     assert changed.status_code == 200, changed.text
     assert changed.json()["data"]["batch_ref"] == "B-101"
+
+
+# ── 新建计划编号生成（next-no） ──────────────────────────────────────────
+
+
+async def test_next_sales_plan_no_generates_month_sequence(auth_client: AsyncClient) -> None:
+    month = "2031-07"
+    first = await auth_client.get(f"{PREFIX}/sales-plans/next-no", params={"plan_month": month})
+    assert first.status_code == 200, first.text
+    assert first.json()["data"]["plan_no"] == "SAL-PLAN-203107-000"
+
+    created = await auth_client.post(
+        f"{PREFIX}/sales-plans",
+        json={"plan_no": "SAL-PLAN-203107-000", "plan_month": month},
+    )
+    assert created.status_code == 200, created.text
+
+    second = await auth_client.get(f"{PREFIX}/sales-plans/next-no", params={"plan_month": month})
+    assert second.status_code == 200, second.text
+    assert second.json()["data"]["plan_no"] == "SAL-PLAN-203107-001"
+
+    # 软删除后不复用已占号
+    deleted = await auth_client.delete(f"{PREFIX}/sales-plans/{created.json()['data']['id']}")
+    assert deleted.status_code == 200, deleted.text
+    third = await auth_client.get(f"{PREFIX}/sales-plans/next-no", params={"plan_month": month})
+    assert third.status_code == 200, third.text
+    assert third.json()["data"]["plan_no"] == "SAL-PLAN-203107-001"
+
+    # 月份格式非法
+    bad = await auth_client.get(f"{PREFIX}/sales-plans/next-no", params={"plan_month": "2031-13"})
+    assert bad.status_code == 400, bad.text
+
+
+# ── 补齐：交期取消 / 版本滚动 / 交期达成率 ───────────────────────────────
+
+
+async def test_cancel_delivery_resets_pending_and_audits(auth_client: AsyncClient) -> None:
+    plan, product, customer, salesperson = await _basic(auth_client)
+    line = (await _add_line(auth_client, plan["id"], product["id"], customer["id"], salesperson["id"], "500.00"))[
+        "data"
+    ]
+    first = await auth_client.post(f"{PREFIX}/sales-lines/{line['id']}/delivery", json={"delivery_date": "2026-11-20"})
+    assert first.status_code == 200, first.text
+
+    # 取消原因必填
+    missing = await auth_client.post(f"{PREFIX}/sales-lines/{line['id']}/delivery/cancel", json={"reason": "  "})
+    assert missing.status_code == 422
+
+    cancelled = await auth_client.post(
+        f"{PREFIX}/sales-lines/{line['id']}/delivery/cancel", json={"reason": "批次取消"}
+    )
+    assert cancelled.status_code == 200, cancelled.text
+    data = cancelled.json()["data"]
+    assert data["delivery_date"] is None
+    assert data["delivery_status"] == "pending_schedule"
+
+    changes = await auth_client.get(f"{PREFIX}/sales-lines/{line['id']}/delivery-changes")
+    assert changes.status_code == 200, changes.text
+    rows = changes.json()["data"]
+    assert len(rows) == 2
+    latest = next(row for row in rows if row["new_date"] is None)
+    assert latest["old_date"] == "2026-11-20"
+    assert latest["reason"] == "批次取消"
+
+    # 待排产后不可再次取消，可重新首排
+    again = await auth_client.post(f"{PREFIX}/sales-lines/{line['id']}/delivery/cancel", json={"reason": "重复"})
+    assert again.status_code == 400
+    rescheduled = await auth_client.post(
+        f"{PREFIX}/sales-lines/{line['id']}/delivery", json={"delivery_date": "2026-11-25"}
+    )
+    assert rescheduled.status_code == 200, rescheduled.text
+    assert rescheduled.json()["data"]["delivery_date"] == "2026-11-25"
+
+
+async def test_revise_generates_new_version_and_supersedes_old(auth_client: AsyncClient) -> None:
+    plan, product, customer, salesperson = await _basic(auth_client)
+    await _add_line(auth_client, plan["id"], product["id"], customer["id"], salesperson["id"], "1000.00")
+    await _fill_confirmed(auth_client, plan["id"])
+    assert (await auth_client.post(f"{PREFIX}/sales-plans/{plan['id']}/submit")).status_code == 200
+    approved = await auth_client.post(f"{PREFIX}/sales-plans/{plan['id']}/approve")
+    assert approved.status_code == 200, approved.text
+
+    revised = await auth_client.post(f"{PREFIX}/sales-plans/{plan['id']}/revise")
+    assert revised.status_code == 200, revised.text
+    new_plan = revised.json()["data"]
+    assert new_plan["version"] == 2
+    assert new_plan["plan_no"] == plan["plan_no"]
+    assert new_plan["status"] == "draft"
+    assert new_plan["parent_version_id"] == plan["id"]
+
+    versions = await auth_client.get(f"{PREFIX}/sales-plans/{plan['id']}/versions")
+    assert versions.status_code == 200, versions.text
+    assert [row["version"] for row in versions.json()["data"]] == [1, 2]
+
+    lines = (await auth_client.get(f"{PREFIX}/sales-plans/{new_plan['id']}/lines")).json()["data"]
+    assert len(lines) == 1
+    assert lines[0]["planned_qty_kg"] == "1000.00"
+
+    # 旧版本不是最新版本，不可再滚动更新
+    stale = await auth_client.post(f"{PREFIX}/sales-plans/{plan['id']}/revise")
+    assert stale.status_code == 400
+
+    # 新版本批准后旧版本自动置为已替代
+    await _fill_confirmed(auth_client, new_plan["id"])
+    assert (await auth_client.post(f"{PREFIX}/sales-plans/{new_plan['id']}/submit")).status_code == 200
+    approved_v2 = await auth_client.post(f"{PREFIX}/sales-plans/{new_plan['id']}/approve")
+    assert approved_v2.status_code == 200, approved_v2.text
+    old_row = (await auth_client.get(f"{PREFIX}/sales-plans/{plan['id']}")).json()["data"]
+    assert old_row["status"] == "superseded"
+
+
+async def test_delivery_achievement_excludes_pending_schedule(auth_client: AsyncClient) -> None:
+    product = await _create_product(auth_client)
+    customer = await _create_customer(auth_client)
+    salesperson = await _create_salesperson(auth_client)
+    today = date.today()
+    current_month = _month_str(today.year, today.month)
+    plan = await _create_plan(auth_client, plan_month=current_month)
+    await _add_line(auth_client, plan["id"], product["id"], customer["id"], salesperson["id"], "100.00")
+    scheduled_line = (
+        await _add_line(auth_client, plan["id"], product["id"], customer["id"], salesperson["id"], "200.00")
+    )["data"]
+    scheduled = await auth_client.post(
+        f"{PREFIX}/sales-lines/{scheduled_line['id']}/delivery", json={"delivery_date": today.isoformat()}
+    )
+    assert scheduled.status_code == 200, scheduled.text
+    await _fill_confirmed(auth_client, plan["id"])
+    assert (await auth_client.post(f"{PREFIX}/sales-plans/{plan['id']}/submit")).status_code == 200
+
+    resp = await auth_client.get(f"{PREFIX}/analytics/delivery-achievement", params={"plan_month": current_month})
+    assert resp.status_code == 200, resp.text
+    rows = {row["plan_id"]: row for row in resp.json()["data"]["rows"]}
+    row = rows[plan["id"]]
+    # 待排产 1 行单列、不进达成率分母；已排定 1 行且未发完 → 达成率 0
+    assert row["pending_schedule_lines"] == 1
+    assert row["scheduled_lines"] == 1
+    assert row["fulfilled_lines"] == 0
+    assert row["achievement_rate"] == "0.0000"

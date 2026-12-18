@@ -24,7 +24,10 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.core.exceptions import BadRequestException, NotFoundException
 from app.modules.production.master_data.models import CustomerCatalog, ProductCatalog
 from app.modules.production.sales_plan.models import (
+    DeliveryStatus,
     InvoiceRecord,
+    SalesPlanLine,
+    SalesPlanStatus,
     SalesStockSnapshot,
     ShipmentRecord,
     StockSnapshotSource,
@@ -36,6 +39,8 @@ from app.modules.production.sales_plan.schemas import (
     InvoiceImportRow,
     SalesImportResultResponse,
     SalesImportUndoResponse,
+    SalesLineImportPreviewResponse,
+    SalesLineImportRow,
     ShipmentImportPreviewResponse,
     ShipmentImportRow,
     StockSnapshotImportPreviewResponse,
@@ -46,11 +51,13 @@ from app.modules.production.sales_plan.service import SalesPlanService
 SHIPMENT_HEADERS = ["发货单号", "客户", "品名", "标准", "数量", "单位", "发货日期", "批号"]
 INVOICE_HEADERS = ["发票号", "客户", "品名", "标准", "数量", "单位", "开票日期"]
 STOCK_HEADERS = ["计划月份", "品名", "标准", "结账库存", "单位", "备注"]
+SALES_LINE_HEADERS = ["品名", "标准", "客户", "计划数量", "单位", "业务员", "备注"]
 
 TEMPLATES: dict[str, tuple[list[str], str]] = {
     "shipments": (SHIPMENT_HEADERS, "sales_shipments_template.xlsx"),
     "invoices": (INVOICE_HEADERS, "sales_invoices_template.xlsx"),
     "stock-snapshots": (STOCK_HEADERS, "sales_stock_snapshots_template.xlsx"),
+    "sales-lines": (SALES_LINE_HEADERS, "sales_plan_lines_template.xlsx"),
 }
 
 _MONTH_RE = re.compile(r"^\d{4}-(0[1-9]|1[0-2])$")
@@ -569,13 +576,152 @@ class SalesImportService:
             total_count=total,
         )
 
+    # ── 销售计划明细（历史表导入，吨→KG 换算） ──────────────────────────
+
+    async def _parse_sales_lines(
+        self, content: bytes, filename: str
+    ) -> tuple[list[dict[str, Any]], list[ImportErrorRow], int]:
+        raw_rows = _read_rows(content, filename, SALES_LINE_HEADERS)
+        products, customers = await self._lookups()
+        salespeople = await self.repository.list_salespeople()
+        product_map = {(row.name, row.standard): row for row in products}
+        customer_map = {row.name: row for row in customers}
+        salesperson_map = {row.name: row for row in salespeople}
+        entries: list[dict[str, Any]] = []
+        errors: list[ImportErrorRow] = []
+        for row_num, raw in raw_rows:
+            raw_fields = {key: _json_safe(value) for key, value in raw.items()}
+            product_name = _text(raw.get("品名"))
+            standard = _normalize_standard(raw.get("标准"))
+            customer_name = _text(raw.get("客户"))
+            salesperson_name = _text(raw.get("业务员"))
+            unit_raw = _text(raw.get("单位"))
+            quantity = _parse_decimal(raw.get("计划数量"))
+            remark = _text(raw.get("备注")) or None
+
+            problems: list[str] = []
+            product = None
+            if not product_name:
+                problems.append("缺少品名")
+            if not standard:
+                problems.append("缺少标准")
+            if product_name and standard:
+                product = product_map.get((product_name, standard))
+                if product is None:
+                    problems.append(f"产品档案不存在：{product_name} / {standard}")
+            customer = None
+            if not customer_name:
+                problems.append("缺少客户")
+            else:
+                customer = customer_map.get(customer_name)
+                if customer is None:
+                    problems.append(f"客户不存在：{customer_name}")
+            salesperson = None
+            if not salesperson_name:
+                problems.append("缺少业务员")
+            else:
+                salesperson = salesperson_map.get(salesperson_name)
+                if salesperson is None:
+                    problems.append(f"业务员不存在：{salesperson_name}")
+            if quantity is None or quantity <= 0:
+                problems.append("计划数量无效")
+            kg: Decimal | None = None
+            unit = ""
+            if quantity is not None and quantity > 0:
+                kg, unit = _to_kg(quantity, unit_raw or "KG")
+                if kg is None:
+                    problems.append(f"单位无效：{unit_raw or '空'}（仅支持 T/KG）")
+            if problems:
+                errors.append(ImportErrorRow(row_num=row_num, message="；".join(problems), raw_fields=raw_fields))
+                continue
+            assert product is not None and customer is not None and salesperson is not None
+            assert quantity is not None and kg is not None
+            entries.append(
+                {
+                    "row_num": row_num,
+                    "product_id": product.id,
+                    "product_name": product.name,
+                    "standard": product.standard,
+                    "customer_id": customer.id,
+                    "customer_name": customer.name,
+                    "salesperson_id": salesperson.id,
+                    "salesperson_name": salesperson.name,
+                    "quantity": quantity,
+                    "unit": unit,
+                    "planned_qty_kg": kg,
+                    "remark": remark,
+                    "raw_fields": raw_fields,
+                }
+            )
+        return entries, errors, len(raw_rows)
+
+    async def preview_sales_lines(self, content: bytes, filename: str) -> SalesLineImportPreviewResponse:
+        entries, errors, total = await self._parse_sales_lines(content, filename)
+        return SalesLineImportPreviewResponse(
+            total_count=total,
+            valid_count=len(entries),
+            error_count=len(errors),
+            records=[
+                SalesLineImportRow(
+                    row_num=entry["row_num"],
+                    product_name=entry["product_name"],
+                    standard=entry["standard"],
+                    customer_name=entry["customer_name"],
+                    salesperson_name=entry["salesperson_name"],
+                    quantity=entry["quantity"],
+                    unit=entry["unit"],
+                    planned_qty_kg=entry["planned_qty_kg"],
+                    remark=entry["remark"],
+                )
+                for entry in entries
+            ],
+            errors=errors,
+        )
+
+    async def import_sales_lines(self, plan_id: uuid.UUID, content: bytes, filename: str) -> SalesImportResultResponse:
+        plan = await self.sales_service.get_plan_or_404(plan_id)
+        if plan.status not in {SalesPlanStatus.DRAFT, SalesPlanStatus.SUBMITTED}:
+            raise BadRequestException(f"销售计划当前状态为 {plan.status}，不允许导入明细")
+        entries, errors, total = await self._parse_sales_lines(content, filename)
+        if errors:
+            raise BadRequestException(
+                f"导入文件存在 {len(errors)} 行错误，第 {errors[0].row_num} 行：{errors[0].message}"
+            )
+        batch_id = uuid.uuid4().hex
+        for entry in entries:
+            self.session.add(
+                SalesPlanLine(
+                    plan_id=plan.id,
+                    product_id=entry["product_id"],
+                    standard=entry["standard"],
+                    customer_id=entry["customer_id"],
+                    planned_qty_kg=entry["planned_qty_kg"],
+                    salesperson_id=entry["salesperson_id"],
+                    delivery_date=None,
+                    delivery_status=str(DeliveryStatus.PENDING_SCHEDULE),
+                    delivered_qty_kg=_ZERO,
+                    import_batch_id=batch_id,
+                    remark=entry["remark"],
+                )
+            )
+        await self.session.flush()
+        scopes = {(entry["product_id"], entry["standard"]) for entry in entries}
+        await self.sales_service.refresh_scopes(plan.id, scopes, reset_sales_qty=True)
+        return SalesImportResultResponse(
+            import_type="sales-lines",
+            import_batch_id=batch_id,
+            imported=len(entries),
+            total_count=total,
+        )
+
     # ── 撤销导入 ────────────────────────────────────────────────────────
 
     async def undo(self, batch_id: str) -> SalesImportUndoResponse:
         shipments = await self.repository.list_shipments_by_batch(batch_id)
         invoices = await self.repository.list_invoices_by_batch(batch_id)
         snapshots = await self.repository.list_snapshots_by_batch(batch_id)
-        if not (shipments or invoices or snapshots):
+        lines = await self.repository.list_lines_by_batch(batch_id)
+        if not (shipments or invoices or snapshots or lines):
             raise NotFoundException("导入批次", batch_id)
         shipment_months = sorted({row.shipped_date.strftime("%Y-%m") for row in shipments})
         shipment_scopes = {(row.customer_id, row.product_id, row.standard) for row in shipments}
@@ -591,10 +737,12 @@ class SalesImportService:
             await self.sales_service.sync_delivered_for_month(month, shipment_scopes)
         for month in snapshot_months:
             await self.sales_service.sync_gaps_for_month(month)
+        line_deleted = await self.sales_service.undo_lines_batch(batch_id)
         return SalesImportUndoResponse(
             batch_id=batch_id,
-            deleted=len(shipments) + len(invoices) + len(snapshots),
+            deleted=len(shipments) + len(invoices) + len(snapshots) + line_deleted,
             shipment_deleted=len(shipments),
             invoice_deleted=len(invoices),
             snapshot_deleted=len(snapshots),
+            line_deleted=line_deleted,
         )

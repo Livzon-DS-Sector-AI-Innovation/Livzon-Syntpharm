@@ -60,11 +60,14 @@ import {
   createPlanChange as createPlanChangeServer,
   approvePlanChange as approvePlanChangeServer,
   getSalesPlans as getSalesPlansServer,
+  getNextSalesPlanNo as getNextSalesPlanNoServer,
   createSalesPlan as createSalesPlanServer,
   updateSalesPlan as updateSalesPlanServer,
   deleteSalesPlan as deleteSalesPlanServer,
   submitSalesPlan as submitSalesPlanServer,
   approveSalesPlan as approveSalesPlanServer,
+  reviseSalesPlan as reviseSalesPlanServer,
+  cancelSalesDelivery as cancelSalesDeliveryServer,
   createSalesLine as createSalesLineServer,
   updateSalesLine as updateSalesLineServer,
   deleteSalesLine as deleteSalesLineServer,
@@ -74,8 +77,11 @@ import {
   changeSalesDelivery as changeSalesDeliveryServer,
   pushSalesGap as pushSalesGapServer,
   createStockSnapshot as createStockSnapshotServer,
+  updateStockSnapshot as updateStockSnapshotServer,
   previewSalesImport as previewSalesImportServer,
   importSalesImport as importSalesImportServer,
+  previewSalesLinesImport as previewSalesLinesImportServer,
+  importSalesLines as importSalesLinesServer,
   undoSalesImport as undoSalesImportServer,
   previewPlanImport as previewPlanImportServer,
   commitPlanImport as commitPlanImportServer,
@@ -417,6 +423,11 @@ export async function getSalesPlans(params: SalesPlanQueryParams = {}) {
   return getSalesPlansServer(params, authHeaders)
 }
 
+export async function getNextSalesPlanNo(planMonth: string) {
+  const authHeaders = await getAuthHeaders()
+  return getNextSalesPlanNoServer(planMonth, authHeaders)
+}
+
 export async function createSalesPlan(data: Schemas['SalesPlanHeadCreate']) {
   const authHeaders = await getAuthHeaders()
   const response = await createSalesPlanServer(data, authHeaders)
@@ -448,6 +459,13 @@ export async function submitSalesPlan(planId: string) {
 export async function approveSalesPlan(planId: string) {
   const authHeaders = await getAuthHeaders()
   const response = await approveSalesPlanServer(planId, authHeaders)
+  revalidateSalesPlan(planId)
+  return response
+}
+
+export async function reviseSalesPlan(planId: string) {
+  const authHeaders = await getAuthHeaders()
+  const response = await reviseSalesPlanServer(planId, authHeaders)
   revalidateSalesPlan(planId)
   return response
 }
@@ -501,6 +519,13 @@ export async function changeSalesDelivery(lineId: string, data: Schemas['SalesDe
   return response
 }
 
+export async function cancelSalesDelivery(lineId: string, data: Schemas['SalesDeliveryCancel']) {
+  const authHeaders = await getAuthHeaders()
+  const response = await cancelSalesDeliveryServer(lineId, data, authHeaders)
+  revalidateSalesPlan()
+  return response
+}
+
 // ── 销售衔接与导入（M3）────────────────────────────────────────────────
 
 export async function pushSalesGap(planId: string, gapId: string) {
@@ -517,6 +542,13 @@ export async function createStockSnapshot(planId: string, data: Schemas['StockSn
   return response
 }
 
+export async function updateStockSnapshot(planId: string, snapshotId: string, data: Schemas['StockSnapshotUpdate']) {
+  const authHeaders = await getAuthHeaders()
+  const response = await updateStockSnapshotServer(snapshotId, data, authHeaders)
+  revalidateSalesPlan(planId)
+  return response
+}
+
 export async function previewSalesImport(kind: SalesImportKind, formData: FormData) {
   const authHeaders = await getAuthHeaders()
   return previewSalesImportServer(kind, formData, authHeaders)
@@ -525,6 +557,18 @@ export async function previewSalesImport(kind: SalesImportKind, formData: FormDa
 export async function importSalesImport(planId: string, kind: SalesImportKind, formData: FormData) {
   const authHeaders = await getAuthHeaders()
   const response = await importSalesImportServer(kind, formData, authHeaders)
+  revalidateSalesPlan(planId)
+  return response
+}
+
+export async function previewSalesLinesImport(formData: FormData) {
+  const authHeaders = await getAuthHeaders()
+  return previewSalesLinesImportServer(formData, authHeaders)
+}
+
+export async function importSalesLines(planId: string, formData: FormData) {
+  const authHeaders = await getAuthHeaders()
+  const response = await importSalesLinesServer(planId, formData, authHeaders)
   revalidateSalesPlan(planId)
   return response
 }

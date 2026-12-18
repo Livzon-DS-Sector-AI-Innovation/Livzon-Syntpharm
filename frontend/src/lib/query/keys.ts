@@ -93,6 +93,8 @@ export const queryKeys = {
   salesPlans: (...filters: unknown[]): QueryKey =>
     filters.length > 0 ? ['sales-plans', ...filters] : ['sales-plans'],
   salesPlanHead: (planId: string): QueryKey => ['sales-plan-head', planId],
+  salesVersions: (planId: string): QueryKey => ['sales-versions', planId],
+  salesStockSnapshots: (planMonth?: string): QueryKey => ['sales-stock-snapshots', planMonth ?? null],
   salesLines: (planId: string): QueryKey => ['sales-lines', planId],
   salesSummaries: (planId: string): QueryKey => ['sales-summaries', planId],
   salesValidation: (planId: string): QueryKey => ['sales-validation', planId],

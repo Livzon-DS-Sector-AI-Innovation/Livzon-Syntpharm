@@ -18209,6 +18209,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/production/sales-plans/next-no": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** 生成下一个销售计划编号 */
+        get: operations["get_next_sales_plan_no_api_v1_production_sales_plans_next_no_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/production/sales-plans/{plan_id}": {
         parameters: {
             query?: never;
@@ -18256,6 +18273,40 @@ export interface paths {
         put?: never;
         /** 批准销售计划 */
         post: operations["approve_sales_plan_api_v1_production_sales_plans__plan_id__approve_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/production/sales-plans/{plan_id}/revise": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** 滚动更新：生成新版本草稿 */
+        post: operations["revise_sales_plan_api_v1_production_sales_plans__plan_id__revise_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/production/sales-plans/{plan_id}/versions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** 计划版本历史 */
+        get: operations["list_sales_plan_versions_api_v1_production_sales_plans__plan_id__versions_get"];
+        put?: never;
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -18379,6 +18430,23 @@ export interface paths {
         put: operations["change_sales_line_delivery_api_v1_production_sales_lines__line_id__delivery_put"];
         /** 首排交期（写入留痕） */
         post: operations["schedule_sales_line_delivery_api_v1_production_sales_lines__line_id__delivery_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/production/sales-lines/{line_id}/delivery/cancel": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** 取消排期（交期置回待排产） */
+        post: operations["cancel_sales_line_delivery_api_v1_production_sales_lines__line_id__delivery_cancel_post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -18624,6 +18692,40 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/production/sales-imports/sales-lines/preview": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** 预览销售计划明细导入（吨→KG） */
+        post: operations["preview_sales_lines_import_api_v1_production_sales_imports_sales_lines_preview_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/production/sales-plans/{plan_id}/lines-import": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** 导入销售计划明细（吨→KG） */
+        post: operations["import_sales_lines_api_v1_production_sales_plans__plan_id__lines_import_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/production/sales-imports/{batch_id}": {
         parameters: {
             query?: never;
@@ -18684,6 +18786,23 @@ export interface paths {
         };
         /** 产能利用率分析 */
         get: operations["get_capacity_utilization_api_v1_production_analytics_capacity_utilization_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/production/analytics/delivery-achievement": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** 交期达成率与改期稳定性分析 */
+        get: operations["get_delivery_achievement_api_v1_production_analytics_delivery_achievement_get"];
         put?: never;
         post?: never;
         delete?: never;
@@ -25035,6 +25154,11 @@ export interface components {
             /** File */
             file: string;
         };
+        /** Body_import_sales_lines_api_v1_production_sales_plans__plan_id__lines_import_post */
+        Body_import_sales_lines_api_v1_production_sales_plans__plan_id__lines_import_post: {
+            /** File */
+            file: string;
+        };
         /** Body_import_shipments_api_v1_production_sales_imports_shipments_import_post */
         Body_import_shipments_api_v1_production_sales_imports_shipments_import_post: {
             /** File */
@@ -25414,6 +25538,11 @@ export interface components {
              * @description 应聘职位名称
              */
             position: string;
+        };
+        /** Body_preview_sales_lines_import_api_v1_production_sales_imports_sales_lines_preview_post */
+        Body_preview_sales_lines_import_api_v1_production_sales_imports_sales_lines_preview_post: {
+            /** File */
+            file: string;
         };
         /** Body_preview_shipments_import_api_v1_production_sales_imports_shipments_preview_post */
         Body_preview_shipments_import_api_v1_production_sales_imports_shipments_preview_post: {
@@ -30125,6 +30254,21 @@ export interface components {
             data?: components["schemas"]["DeliverableUploadResult"] | null;
             meta?: components["schemas"]["PaginationMeta"] | null;
         };
+        /** DataResponse[DeliveryAchievementResponse] */
+        DataResponse_DeliveryAchievementResponse_: {
+            /**
+             * Code
+             * @default 200
+             */
+            code: number;
+            /**
+             * Message
+             * @default success
+             */
+            message: string;
+            data?: components["schemas"]["DeliveryAchievementResponse"] | null;
+            meta?: components["schemas"]["PaginationMeta"] | null;
+        };
         /** DataResponse[DepartmentResponse] */
         DataResponse_DepartmentResponse_: {
             /**
@@ -30633,6 +30777,21 @@ export interface components {
              */
             message: string;
             data?: components["schemas"]["NextPlanNoResponse"] | null;
+            meta?: components["schemas"]["PaginationMeta"] | null;
+        };
+        /** DataResponse[NextSalesPlanNoResponse] */
+        DataResponse_NextSalesPlanNoResponse_: {
+            /**
+             * Code
+             * @default 200
+             */
+            code: number;
+            /**
+             * Message
+             * @default success
+             */
+            message: string;
+            data?: components["schemas"]["NextSalesPlanNoResponse"] | null;
             meta?: components["schemas"]["PaginationMeta"] | null;
         };
         /** DataResponse[NoneType] */
@@ -31519,6 +31678,21 @@ export interface components {
              */
             message: string;
             data?: components["schemas"]["SalesImportUndoResponse"] | null;
+            meta?: components["schemas"]["PaginationMeta"] | null;
+        };
+        /** DataResponse[SalesLineImportPreviewResponse] */
+        DataResponse_SalesLineImportPreviewResponse_: {
+            /**
+             * Code
+             * @default 200
+             */
+            code: number;
+            /**
+             * Message
+             * @default success
+             */
+            message: string;
+            data?: components["schemas"]["SalesLineImportPreviewResponse"] | null;
             meta?: components["schemas"]["PaginationMeta"] | null;
         };
         /** DataResponse[SalesLineResponse] */
@@ -33614,6 +33788,86 @@ export interface components {
              * @default 0
              */
             file_size: number;
+        };
+        /**
+         * DeliveryAchievementResponse
+         * @description 交期达成率：只统计已排定交期的明细行，待排产行单列不进分母。
+         */
+        DeliveryAchievementResponse: {
+            /** Plan Month */
+            plan_month?: string | null;
+            /**
+             * Scheduled Lines
+             * @default 0
+             */
+            scheduled_lines: number;
+            /**
+             * Fulfilled Lines
+             * @default 0
+             */
+            fulfilled_lines: number;
+            /**
+             * Overdue Lines
+             * @default 0
+             */
+            overdue_lines: number;
+            /**
+             * Pending Schedule Lines
+             * @default 0
+             */
+            pending_schedule_lines: number;
+            /** Achievement Rate */
+            achievement_rate?: string | null;
+            /**
+             * Change Count
+             * @default 0
+             */
+            change_count: number;
+            /** Change Reasons */
+            change_reasons: components["schemas"]["DeliveryChangeReasonRow"][];
+            /** Rows */
+            rows: components["schemas"]["DeliveryAchievementRow"][];
+        };
+        /** DeliveryAchievementRow */
+        DeliveryAchievementRow: {
+            /**
+             * Plan Id
+             * Format: uuid
+             */
+            plan_id: string;
+            /** Plan No */
+            plan_no: string;
+            /** Plan Month */
+            plan_month: string;
+            /**
+             * Scheduled Lines
+             * @default 0
+             */
+            scheduled_lines: number;
+            /**
+             * Fulfilled Lines
+             * @default 0
+             */
+            fulfilled_lines: number;
+            /**
+             * Overdue Lines
+             * @default 0
+             */
+            overdue_lines: number;
+            /**
+             * Pending Schedule Lines
+             * @default 0
+             */
+            pending_schedule_lines: number;
+            /** Achievement Rate */
+            achievement_rate?: string | null;
+        };
+        /** DeliveryChangeReasonRow */
+        DeliveryChangeReasonRow: {
+            /** Reason */
+            reason: string;
+            /** Count */
+            count: number;
         };
         /**
          * DepartmentApiResponse
@@ -48704,6 +48958,14 @@ export interface components {
             /** Plan Name */
             plan_name: string;
         };
+        /** NextSalesPlanNoResponse */
+        NextSalesPlanNoResponse: {
+            /**
+             * Plan No
+             * @description 下一个销售计划编号
+             */
+            plan_no: string;
+        };
         /**
          * NodePrediction
          * @description 单个节点的预测信息
@@ -60489,6 +60751,22 @@ export interface components {
              */
             notes?: string | null;
         };
+        /**
+         * SalesDeliveryCancel
+         * @description 取消排期：交期置回待排产（必须填原因）。
+         */
+        SalesDeliveryCancel: {
+            /**
+             * Reason
+             * @description 取消原因（必填）
+             */
+            reason: string;
+            /**
+             * Batch Ref
+             * @description 批次号
+             */
+            batch_ref?: string | null;
+        };
         /** SalesDeliveryChangeResponse */
         SalesDeliveryChangeResponse: {
             /** Created At */
@@ -60507,11 +60785,8 @@ export interface components {
             line_id: string;
             /** Old Date */
             old_date?: string | null;
-            /**
-             * New Date
-             * Format: date
-             */
-            new_date: string;
+            /** New Date */
+            new_date?: string | null;
             /** Reason */
             reason?: string | null;
             /** Batch Ref */
@@ -60634,6 +60909,11 @@ export interface components {
             invoice_deleted: number;
             /** Snapshot Deleted */
             snapshot_deleted: number;
+            /**
+             * Line Deleted
+             * @default 0
+             */
+            line_deleted: number;
         };
         /** SalesLineCreate */
         SalesLineCreate: {
@@ -60675,6 +60955,45 @@ export interface components {
              * Remark
              * @description 备注
              */
+            remark?: string | null;
+        };
+        /** SalesLineImportPreviewResponse */
+        SalesLineImportPreviewResponse: {
+            /**
+             * Import Type
+             * @default sales-lines
+             */
+            import_type: string;
+            /** Total Count */
+            total_count: number;
+            /** Valid Count */
+            valid_count: number;
+            /** Error Count */
+            error_count: number;
+            /** Records */
+            records: components["schemas"]["SalesLineImportRow"][];
+            /** Errors */
+            errors: components["schemas"]["ImportErrorRow"][];
+        };
+        /** SalesLineImportRow */
+        SalesLineImportRow: {
+            /** Row Num */
+            row_num: number;
+            /** Product Name */
+            product_name: string;
+            /** Standard */
+            standard: string;
+            /** Customer Name */
+            customer_name: string;
+            /** Salesperson Name */
+            salesperson_name: string;
+            /** Quantity */
+            quantity: string;
+            /** Unit */
+            unit: string;
+            /** Planned Qty Kg */
+            planned_qty_kg: string;
+            /** Remark */
             remark?: string | null;
         };
         /** SalesLineResponse */
@@ -116254,6 +116573,40 @@ export interface operations {
             };
         };
     };
+    get_next_sales_plan_no_api_v1_production_sales_plans_next_no_get: {
+        parameters: {
+            query: {
+                /** @description 计划月份 YYYY-MM */
+                plan_month: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: {
+                auth_token?: string | null;
+            };
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json; charset=utf-8": components["schemas"]["DataResponse_NextSalesPlanNoResponse_"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     get_sales_plan_api_v1_production_sales_plans__plan_id__get: {
         parameters: {
             query?: never;
@@ -116410,6 +116763,72 @@ export interface operations {
                 };
                 content: {
                     "application/json; charset=utf-8": components["schemas"]["DataResponse_SalesPlanHeadResponse_"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    revise_sales_plan_api_v1_production_sales_plans__plan_id__revise_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                plan_id: string;
+            };
+            cookie?: {
+                auth_token?: string | null;
+            };
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json; charset=utf-8": components["schemas"]["DataResponse_SalesPlanHeadResponse_"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_sales_plan_versions_api_v1_production_sales_plans__plan_id__versions_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                plan_id: string;
+            };
+            cookie?: {
+                auth_token?: string | null;
+            };
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json; charset=utf-8": components["schemas"]["DataResponse_list_SalesPlanHeadResponse__"];
                 };
             };
             /** @description Validation Error */
@@ -116787,6 +117206,43 @@ export interface operations {
         requestBody: {
             content: {
                 "application/json": components["schemas"]["SalesDeliveryCreate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json; charset=utf-8": components["schemas"]["DataResponse_SalesLineResponse_"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    cancel_sales_line_delivery_api_v1_production_sales_lines__line_id__delivery_cancel_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                line_id: string;
+            };
+            cookie?: {
+                auth_token?: string | null;
+            };
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SalesDeliveryCancel"];
             };
         };
         responses: {
@@ -117328,6 +117784,78 @@ export interface operations {
             };
         };
     };
+    preview_sales_lines_import_api_v1_production_sales_imports_sales_lines_preview_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: {
+                auth_token?: string | null;
+            };
+        };
+        requestBody: {
+            content: {
+                "multipart/form-data": components["schemas"]["Body_preview_sales_lines_import_api_v1_production_sales_imports_sales_lines_preview_post"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json; charset=utf-8": components["schemas"]["DataResponse_SalesLineImportPreviewResponse_"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    import_sales_lines_api_v1_production_sales_plans__plan_id__lines_import_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                plan_id: string;
+            };
+            cookie?: {
+                auth_token?: string | null;
+            };
+        };
+        requestBody: {
+            content: {
+                "multipart/form-data": components["schemas"]["Body_import_sales_lines_api_v1_production_sales_plans__plan_id__lines_import_post"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json; charset=utf-8": components["schemas"]["DataResponse_SalesImportResultResponse_"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     undo_sales_import_api_v1_production_sales_imports__batch_id__delete: {
         parameters: {
             query?: never;
@@ -117447,6 +117975,39 @@ export interface operations {
                 };
                 content: {
                     "application/json; charset=utf-8": components["schemas"]["DataResponse_CapacityUtilizationResponse_"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_delivery_achievement_api_v1_production_analytics_delivery_achievement_get: {
+        parameters: {
+            query?: {
+                plan_month?: string | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: {
+                auth_token?: string | null;
+            };
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json; charset=utf-8": components["schemas"]["DataResponse_DeliveryAchievementResponse_"];
                 };
             };
             /** @description Validation Error */

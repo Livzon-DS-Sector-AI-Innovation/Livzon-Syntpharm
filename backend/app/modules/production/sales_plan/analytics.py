@@ -15,6 +15,7 @@ from decimal import ROUND_HALF_UP, Decimal
 
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.modules.production.sales_plan.models import SalesPlanLine
 from app.modules.production.sales_plan.repository import SalesPlanRepository
 from app.modules.production.sales_plan.schemas import (
     CapacityUtilizationResponse,
@@ -22,6 +23,9 @@ from app.modules.production.sales_plan.schemas import (
     CustomerStructureResponse,
     CustomerStructureRow,
     CustomerTypeStructureRow,
+    DeliveryAchievementResponse,
+    DeliveryAchievementRow,
+    DeliveryChangeReasonRow,
     PlanAccuracyResponse,
     PlanAccuracyRow,
     SalespersonStructureRow,
@@ -172,3 +176,81 @@ class SalesAnalyticsService:
             )
         rows.sort(key=lambda row: (row.product_name, row.product_code))
         return CapacityUtilizationResponse(plan_month=plan_month, rows=rows)
+
+    async def delivery_achievement(
+        self, plan_month: str | None, today: date | None = None
+    ) -> DeliveryAchievementResponse:
+        """交期达成率（TC-XS-09）：只统计已排定交期的明细行，待排产行单列、不进分母。
+
+        达成 = 已排定且已发完（已发数量 ≥ 计划数量）；逾期 = 已排定且交期已过、尚未发完。
+        改期稳定性按变更原因统计，首排不计入改期次数。
+        """
+        current = today or date.today()
+        plans = [
+            plan
+            for plan in await self.repository.list_sales_plans_by_month(plan_month)
+            if plan.status in {"submitted", "approved"}
+        ]
+        plan_ids = [plan.id for plan in plans]
+        lines = await self.repository.list_lines_by_plan_ids(plan_ids)
+        changes = await self.repository.list_delivery_changes_by_line_ids([line.id for line in lines])
+
+        change_reasons: dict[str, int] = defaultdict(int)
+        change_count = 0
+        for change in changes:
+            if change.old_date is None:
+                continue
+            change_count += 1
+            reason = (change.reason or "").strip() or "未填写"
+            change_reasons[reason] += 1
+
+        lines_by_plan: dict[uuid.UUID, list[SalesPlanLine]] = defaultdict(list)
+        for line in lines:
+            lines_by_plan[line.plan_id].append(line)
+
+        rows: list[DeliveryAchievementRow] = []
+        total_scheduled = total_fulfilled = total_overdue = total_pending = 0
+        for plan in plans:
+            plan_lines = lines_by_plan.get(plan.id, [])
+            scheduled = [line for line in plan_lines if line.delivery_date is not None]
+            pending = [line for line in plan_lines if line.delivery_date is None]
+            fulfilled = [line for line in scheduled if line.delivered_qty_kg >= line.planned_qty_kg]
+            overdue = [
+                line
+                for line in scheduled
+                if line.delivery_date is not None
+                and line.delivery_date < current
+                and line.delivered_qty_kg < line.planned_qty_kg
+            ]
+            total_scheduled += len(scheduled)
+            total_fulfilled += len(fulfilled)
+            total_overdue += len(overdue)
+            total_pending += len(pending)
+            rows.append(
+                DeliveryAchievementRow(
+                    plan_id=plan.id,
+                    plan_no=plan.plan_no,
+                    plan_month=plan.plan_month,
+                    scheduled_lines=len(scheduled),
+                    fulfilled_lines=len(fulfilled),
+                    overdue_lines=len(overdue),
+                    pending_schedule_lines=len(pending),
+                    achievement_rate=_rate(Decimal(len(fulfilled)), Decimal(len(scheduled))),
+                )
+            )
+        rows.sort(key=lambda row: (row.plan_month, row.plan_no))
+        reason_rows = [
+            DeliveryChangeReasonRow(reason=reason, count=count)
+            for reason, count in sorted(change_reasons.items(), key=lambda item: (-item[1], item[0]))
+        ]
+        return DeliveryAchievementResponse(
+            plan_month=plan_month,
+            scheduled_lines=total_scheduled,
+            fulfilled_lines=total_fulfilled,
+            overdue_lines=total_overdue,
+            pending_schedule_lines=total_pending,
+            achievement_rate=_rate(Decimal(total_fulfilled), Decimal(total_scheduled)),
+            change_count=change_count,
+            change_reasons=reason_rows,
+            rows=rows,
+        )

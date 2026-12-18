@@ -1,7 +1,7 @@
 'use client'
 
-import { Button, Empty, Typography } from 'antd'
-import { DataTable, StatusBadge, type DataTableColumn } from '@/components/ui'
+import { Button, Typography } from 'antd'
+import { DataTable, EmptyState, StatusBadge, type DataTableColumn } from '@/components/ui'
 import type { components } from '@/types/generated/schema'
 import { SALES_BLANK_STATUS, PRODUCT_STANDARD, productionStatusMeta } from '@/lib/production/status-map'
 
@@ -42,14 +42,12 @@ export function SalesSummaryTable({ summary, loading, canEdit, onEdit }: SalesSu
       title: '明细合计(KG)',
       dataIndex: 'detail_qty_kg',
       width: 130,
-      align: 'right',
       render: (_, record) => formatKg(record.detail_qty_kg),
     },
     {
       title: '销量(KG)',
       dataIndex: 'sales_qty_kg',
       width: 130,
-      align: 'right',
       render: (_, record) => (
         <span className={record.diff_red ? 'font-medium text-[var(--sem-danger)]' : ''}>
           {formatKg(record.sales_qty_kg)}
@@ -60,56 +58,48 @@ export function SalesSummaryTable({ summary, loading, canEdit, onEdit }: SalesSu
       title: '内供关联方(KG)',
       dataIndex: 'internal_related_qty_kg',
       width: 140,
-      align: 'right',
       render: (_, record) => formatKg(record.internal_related_qty_kg),
     },
     {
       title: '对外销量(KG)',
       dataIndex: 'external_qty_kg',
       width: 130,
-      align: 'right',
       render: (_, record) => formatKg(record.external_qty_kg),
     },
     {
       title: '已定(KG)',
       dataIndex: 'confirmed_qty_kg',
       width: 120,
-      align: 'right',
       render: (_, record) => formatKg(record.confirmed_qty_kg),
     },
     {
       title: '待定(KG)',
       dataIndex: 'pending_qty_kg',
       width: 120,
-      align: 'right',
       render: (_, record) => formatKg(record.pending_qty_kg),
     },
     {
       title: '结账库存(KG)',
       dataIndex: 'closing_stock_kg',
       width: 130,
-      align: 'right',
       render: (_, record) => formatKg(record.closing_stock_kg),
     },
     {
       title: '本月产能(KG)',
       dataIndex: 'capacity_qty_kg',
       width: 130,
-      align: 'right',
       render: (_, record) => formatKg(record.capacity_qty_kg),
     },
     {
       title: '可供销售(KG)',
       dataIndex: 'available_qty_kg',
       width: 130,
-      align: 'right',
       render: (_, record) => formatKg(record.available_qty_kg),
     },
     {
       title: '缺口(KG)',
       dataIndex: 'gap_qty_kg',
       width: 120,
-      align: 'right',
       render: (_, record) => (
         <span className={Number(record.gap_qty_kg) > 0 ? 'font-medium text-[var(--sem-danger)]' : ''}>
           {formatKg(record.gap_qty_kg)}
@@ -120,28 +110,24 @@ export function SalesSummaryTable({ summary, loading, canEdit, onEdit }: SalesSu
       title: '已发(KG)',
       dataIndex: 'delivered_qty_kg',
       width: 120,
-      align: 'right',
       render: (_, record) => formatKg(record.delivered_qty_kg),
     },
     {
       title: '已开票(KG)',
       dataIndex: 'invoiced_qty_kg',
       width: 120,
-      align: 'right',
       render: (_, record) => formatKg(record.invoiced_qty_kg),
     },
     {
       title: '已发货未开票(KG)',
       dataIndex: 'shipped_not_invoiced_kg',
       width: 150,
-      align: 'right',
       render: (_, record) => formatKg(record.shipped_not_invoiced_kg),
     },
     {
       title: '上月入库(KG)',
       dataIndex: 'last_month_inbound_kg',
       width: 130,
-      align: 'right',
       render: (_, record) => formatKg(record.last_month_inbound_kg),
     },
     {
@@ -182,7 +168,7 @@ export function SalesSummaryTable({ summary, loading, canEdit, onEdit }: SalesSu
   ]
 
   if (!summary || summary.groups.length === 0) {
-    return <Empty description="暂无汇总数据" image={Empty.PRESENTED_IMAGE_SIMPLE} />
+    return <EmptyState description="暂无汇总数据" />
   }
 
   return (

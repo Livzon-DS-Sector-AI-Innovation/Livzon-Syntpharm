@@ -575,6 +575,15 @@ async def test_plan_below_sales_demand_blocked(auth_client: AsyncClient) -> None
         },
     )
     assert sales_line_resp.status_code == 200, sales_line_resp.text
+    # 提交前把汇总已定量填为销量（已定+待定=销量），否则触发「超容差差异未填说明」提交闸门
+    summaries_resp = await auth_client.get(f"{PREFIX}/sales-plans/{sales_plan['id']}/summaries")
+    assert summaries_resp.status_code == 200, summaries_resp.text
+    for row in summaries_resp.json()["data"]["rows"]:
+        fill = await auth_client.put(
+            f"{PREFIX}/sales-summaries/{row['id']}",
+            json={"confirmed_qty_kg": row["sales_qty_kg"], "pending_qty_kg": "0.00"},
+        )
+        assert fill.status_code == 200, fill.text
     submit_sales = await auth_client.post(f"{PREFIX}/sales-plans/{sales_plan['id']}/submit")
     assert submit_sales.status_code == 200, submit_sales.text
 

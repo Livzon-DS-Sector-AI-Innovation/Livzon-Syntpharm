@@ -34,7 +34,9 @@ async def _create_product(client: AsyncClient) -> dict:
     return resp.json()["data"]
 
 
-async def _create_workshop(client: AsyncClient, code: str = "202", block: str = "cephalosporin") -> dict:
+async def _create_workshop(client: AsyncClient, code: str | None = None, block: str = "cephalosporin") -> dict:
+    """车间编码默认随机生成：dev 库可能已有历史数据，硬编码编码会 409 冲突。"""
+    code = code or f"W{_uid()}"
     resp = await client.post(
         f"{PREFIX}/plan-workshops",
         json={
@@ -48,7 +50,9 @@ async def _create_workshop(client: AsyncClient, code: str = "202", block: str = 
     return resp.json()["data"]
 
 
-async def _create_step(client: AsyncClient, product_id: str, name: str = "脱乙酰") -> dict:
+async def _create_step(client: AsyncClient, product_id: str, name: str | None = None) -> dict:
+    """工序名默认随机生成：工序按名称全局匹配，重名会串到历史工序上。"""
+    name = name or f"脱乙酰-{_uid()}"
     resp = await client.post(
         f"{PREFIX}/plan-steps",
         json={
@@ -164,8 +168,8 @@ async def _matrix(client: AsyncClient, plan_id: str) -> dict:
 
 async def test_import_preview_and_commit_merges_blocks_and_events(auth_client: AsyncClient) -> None:
     product = await _create_product(auth_client)
-    workshop = await _create_workshop(auth_client, code="202")
-    step = await _create_step(auth_client, product["id"], name="脱乙酰")
+    workshop = await _create_workshop(auth_client)
+    step = await _create_step(auth_client, product["id"])
     await _create_batch_size(auth_client, workshop["id"], step["id"])
     plan = await _create_plan(auth_client, start=date(2026, 11, 1), end=date(2026, 11, 30))
 
@@ -178,10 +182,10 @@ async def test_import_preview_and_commit_merges_blocks_and_events(auth_client: A
         [
             ["11月头孢车间生产计划"],
             ["车间", "生产步骤", "批量", _serial(d1), _serial(d2), _serial(d3), _serial(d4), _serial(d5)],
-            ["202", "脱乙酰", "365Kg/批", 365, 730, "清场", 365, "给研究院"],
+            [workshop["code"], step["name"], "365Kg/批", 365, 730, "清场", 365, "给研究院"],
             # 第二个区块重复同一计划行，按计划行合并
             ["车间", "生产步骤", "批量", _serial(d1 + timedelta(days=5))] + [None] * 2,
-            ["202", "脱乙酰", "365Kg/批", 1095, None, None],
+            [workshop["code"], step["name"], "365Kg/批", 1095, None, None],
         ],
     )
 
@@ -226,8 +230,8 @@ async def test_import_preview_and_commit_merges_blocks_and_events(auth_client: A
 
 async def test_import_replace_clears_existing_and_append_keeps(auth_client: AsyncClient) -> None:
     product = await _create_product(auth_client)
-    workshop = await _create_workshop(auth_client, code="301")
-    step = await _create_step(auth_client, product["id"], name="呋辛钠")
+    workshop = await _create_workshop(auth_client)
+    step = await _create_step(auth_client, product["id"])
     batch_size = await _create_batch_size(auth_client, workshop["id"], step["id"], batch_size_kg="250.00")
     plan = await _create_plan(auth_client, start=date(2026, 11, 1), end=date(2026, 11, 30))
     line = await _add_line(auth_client, plan["id"], workshop["id"], step["id"], batch_size["id"])
@@ -243,7 +247,7 @@ async def test_import_replace_clears_existing_and_append_keeps(auth_client: Asyn
         [
             ["11月生产计划"],
             ["车间", "生产步骤", "批量", _serial(d2)],
-            ["301", "呋辛钠", "250Kg/批", 500],
+            [workshop["code"], step["name"], "250Kg/批", 500],
         ]
     )
 
@@ -258,7 +262,7 @@ async def test_import_replace_clears_existing_and_append_keeps(auth_client: Asyn
         [
             ["11月生产计划"],
             ["车间", "生产步骤", "批量", _serial(d3)],
-            ["301", "呋辛钠", "250Kg/批", 250],
+            [workshop["code"], step["name"], "250Kg/批", 250],
         ]
     )
     await _commit(auth_client, plan["id"], content_replace, replace=True)
@@ -271,8 +275,8 @@ async def test_import_replace_clears_existing_and_append_keeps(auth_client: Asyn
 
 async def test_import_rejects_invalid_and_out_of_period_dates(auth_client: AsyncClient) -> None:
     product = await _create_product(auth_client)
-    workshop = await _create_workshop(auth_client, code="303")
-    step = await _create_step(auth_client, product["id"], name="曲松钠")
+    workshop = await _create_workshop(auth_client)
+    step = await _create_step(auth_client, product["id"])
     await _create_batch_size(auth_client, workshop["id"], step["id"], batch_size_kg="250.00")
     plan = await _create_plan(auth_client, start=date(2026, 11, 1), end=date(2026, 11, 30))
 
@@ -280,7 +284,7 @@ async def test_import_rejects_invalid_and_out_of_period_dates(auth_client: Async
         [
             ["11月生产计划"],
             ["车间", "生产步骤", "批量", 1, 31, "2026-12-01"],
-            ["303", "曲松钠", "250Kg/批", 500, 500, 500],
+            [workshop["code"], step["name"], "250Kg/批", 500, 500, 500],
         ]
     )
     preview = await _preview(auth_client, plan["id"], content)
@@ -295,21 +299,20 @@ async def test_import_rejects_invalid_and_out_of_period_dates(auth_client: Async
 
 async def test_import_export_style_batch_counts_without_workshop_column(auth_client: AsyncClient) -> None:
     product = await _create_product(auth_client)
-    workshop = await _create_workshop(auth_client, code="202")
-    workshop["name"] = "202车间"
-    step = await _create_step(auth_client, product["id"], name="脱乙酰")
+    workshop = await _create_workshop(auth_client)
+    step = await _create_step(auth_client, product["id"])
     await _create_batch_size(auth_client, workshop["id"], step["id"], daily_batch_limit=5)
     plan = await _create_plan(auth_client, start=date(2026, 11, 1), end=date(2026, 11, 30))
 
     content = _build_workbook(
         [
             ["生产计划签批单 PLAN-X"],
-            ["202车间（202）（上半月）"],
+            [f"{workshop['name']}（{workshop['code']}）（上半月）"],
             ["生产步骤", "批量(KG)", 1, 2, "合计批数", "合计产量(KG)", "行备注"],
-            ["脱乙酰", 365, 1, "清场", 1, 365, None],
-            ["202车间（202）（下半月）"],
+            [step["name"], 365, 1, "清场", 1, 365, None],
+            [f"{workshop['name']}（{workshop['code']}）（下半月）"],
             ["生产步骤", "批量(KG)", 16, 17, "合计批数", "合计产量(KG)", "行备注"],
-            ["脱乙酰", 365, 1, 2, 3, 1095, None],
+            [step["name"], 365, 1, 2, 3, 1095, None],
         ]
     )
     preview = await _preview(auth_client, plan["id"], content)
@@ -323,18 +326,21 @@ async def test_import_export_style_batch_counts_without_workshop_column(auth_cli
 
 
 async def test_next_plan_no_generates_month_sequence(auth_client: AsyncClient) -> None:
-    first = await auth_client.get(f"{PREFIX}/plans/next-no", params={"plan_month": "2026-11"})
+    month = "2026-11"
+    prefix = "PRD-PLAN-202611-"
+    first = await auth_client.get(f"{PREFIX}/plans/next-no", params={"plan_month": month})
     assert first.status_code == 200, first.text
     data = first.json()["data"]
-    assert data["plan_no"] == "PRD-PLAN-202611-000"
+    assert data["plan_no"].startswith(prefix)
     assert data["plan_name"] == "2026年11月生产计划"
+    seq = int(data["plan_no"].rsplit("-", 1)[1])
 
     create_resp = await auth_client.post(
         f"{PREFIX}/plans",
         json={
             "plan_no": data["plan_no"],
             "plan_name": data["plan_name"],
-            "plan_month": "2026-11",
+            "plan_month": month,
             "period_start": "2026-11-01",
             "period_end": "2026-11-30",
             "period_type": "natural_month",
@@ -342,21 +348,22 @@ async def test_next_plan_no_generates_month_sequence(auth_client: AsyncClient) -
     )
     assert create_resp.status_code == 200, create_resp.text
 
-    second = await auth_client.get(f"{PREFIX}/plans/next-no", params={"plan_month": "2026-11"})
+    second = await auth_client.get(f"{PREFIX}/plans/next-no", params={"plan_month": month})
     assert second.status_code == 200, second.text
-    assert second.json()["data"]["plan_no"] == "PRD-PLAN-202611-001"
+    expected_next = f"{prefix}{seq + 1:03d}"
+    assert second.json()["data"]["plan_no"] == expected_next
 
     delete_resp = await auth_client.delete(f"{PREFIX}/plans/{create_resp.json()['data']['id']}")
     assert delete_resp.status_code == 200, delete_resp.text
-    third = await auth_client.get(f"{PREFIX}/plans/next-no", params={"plan_month": "2026-11"})
+    third = await auth_client.get(f"{PREFIX}/plans/next-no", params={"plan_month": month})
     assert third.status_code == 200, third.text
-    assert third.json()["data"]["plan_no"] == "PRD-PLAN-202611-001"
+    assert third.json()["data"]["plan_no"] == expected_next
     recreated = await auth_client.post(
         f"{PREFIX}/plans",
         json={
             "plan_no": third.json()["data"]["plan_no"],
             "plan_name": third.json()["data"]["plan_name"],
-            "plan_month": "2026-11",
+            "plan_month": month,
             "period_start": "2026-11-01",
             "period_end": "2026-11-30",
             "period_type": "natural_month",
@@ -367,8 +374,8 @@ async def test_next_plan_no_generates_month_sequence(auth_client: AsyncClient) -
 
 async def test_inspect_detects_plan_info_from_workbook(auth_client: AsyncClient) -> None:
     product = await _create_product(auth_client)
-    workshop = await _create_workshop(auth_client, code="202")
-    step = await _create_step(auth_client, product["id"], name="脱乙酰")
+    workshop = await _create_workshop(auth_client)
+    step = await _create_step(auth_client, product["id"])
     await _create_batch_size(auth_client, workshop["id"], step["id"])
 
     d_start = date(2026, 10, 28)
@@ -377,7 +384,7 @@ async def test_inspect_detects_plan_info_from_workbook(auth_client: AsyncClient)
         [
             ["2026年11月头孢车间生产计划"],
             ["车间", "生产步骤", "批量", _serial(d_start), _serial(d_end)],
-            ["202", "脱乙酰", "365Kg/批", 365, 730],
+            [workshop["code"], step["name"], "365Kg/批", 365, 730],
         ]
     )
     resp = await auth_client.post(
@@ -388,7 +395,7 @@ async def test_inspect_detects_plan_info_from_workbook(auth_client: AsyncClient)
     data = resp.json()["data"]
     assert data["plan_month"] == "2026-11"
     assert data["plan_name"] == "2026年11月生产计划"
-    assert data["plan_no"] == "PRD-PLAN-202611-000"
+    assert data["plan_no"].startswith("PRD-PLAN-202611-")
     assert data["period_start"] == "2026-10-28"
     assert data["period_end"] == "2026-11-27"
     assert data["period_type"] == "rolling_window"
@@ -400,7 +407,7 @@ async def test_inspect_detects_plan_info_from_workbook(auth_client: AsyncClient)
         [
             ["2026年12月生产计划"],
             ["车间", "生产步骤", "批量", 1, 2],
-            ["202", "脱乙酰", "365Kg/批", 365, 730],
+            [workshop["code"], step["name"], "365Kg/批", 365, 730],
         ]
     )
     natural = await auth_client.post(
@@ -410,7 +417,7 @@ async def test_inspect_detects_plan_info_from_workbook(auth_client: AsyncClient)
     assert natural.status_code == 200, natural.text
     natural_data = natural.json()["data"]
     assert natural_data["plan_month"] == "2026-12"
-    assert natural_data["plan_no"] == "PRD-PLAN-202612-000"
+    assert natural_data["plan_no"].startswith("PRD-PLAN-202612-")
     assert natural_data["period_start"] == "2026-12-01"
     assert natural_data["period_end"] == "2026-12-31"
     assert natural_data["period_type"] == "natural_month"
@@ -418,28 +425,29 @@ async def test_inspect_detects_plan_info_from_workbook(auth_client: AsyncClient)
 
 async def test_import_auto_creates_missing_master_data(auth_client: AsyncClient) -> None:
     product = await _create_product(auth_client)
-    workshop = await _create_workshop(auth_client, code="301")
-    step = await _create_step(auth_client, product["id"], name="呋辛钠")
-    _ = (workshop, step)
+    workshop = await _create_workshop(auth_client)
+    step = await _create_step(auth_client, product["id"])
     plan = await _create_plan(auth_client, start=date(2026, 11, 1), end=date(2026, 11, 30))
 
+    auto_code = f"9{_uid()[:3]}"
+    new_step = f"新工序-{_uid()}"
     d1 = date(2026, 11, 1)
     d2 = date(2026, 11, 2)
     content = _build_workbook(
         [
             ["2026年11月头孢车间生产计划"],
             ["车间", "生产步骤", "批量", _serial(d1), _serial(d2)],
-            ["999", "新工序", "100Kg/批", 200, 100],
-            ["301", "呋辛钠", "250Kg/批", 500, 250],
+            [auto_code, new_step, "100Kg/批", 200, 100],
+            [workshop["code"], step["name"], "250Kg/批", 500, 250],
         ]
     )
     preview = await _preview(auth_client, plan["id"], content)
     assert preview["issues"] == []
     assert preview["new_rows"] == 2
-    assert preview["new_workshops"] == ["999（999车间）"]
-    assert preview["new_steps"] == ["新工序"]
+    assert preview["new_workshops"] == [f"{auto_code}（{auto_code}车间）"]
+    assert preview["new_steps"] == [new_step]
     assert len(preview["new_batch_sizes"]) == 2
-    assert any("301 · 呋辛钠 · 250Kg/批" in label for label in preview["new_batch_sizes"])
+    assert any(f"{workshop['code']} · {step['name']} · 250Kg/批" in label for label in preview["new_batch_sizes"])
 
     result = await _commit(auth_client, plan["id"], content, replace=False)
     assert result["created_workshops"] == 1
@@ -452,11 +460,11 @@ async def test_import_auto_creates_missing_master_data(auth_client: AsyncClient)
     matrix = await _matrix(auth_client, plan["id"])
     assert len(matrix["lines"]) == 2
     by_step = {line["step_name"]: line for line in matrix["lines"]}
-    assert by_step["新工序"]["workshop_code"] == "999"
-    assert by_step["新工序"]["batch_size_kg"] == "100.00"
-    assert by_step["呋辛钠"]["workshop_code"] == "301"
-    assert by_step["呋辛钠"]["batch_size_kg"] == "250.00"
-    new_line = by_step["新工序"]
+    assert by_step[new_step]["workshop_code"] == auto_code
+    assert by_step[new_step]["batch_size_kg"] == "100.00"
+    assert by_step[step["name"]]["workshop_code"] == workshop["code"]
+    assert by_step[step["name"]]["batch_size_kg"] == "250.00"
+    new_line = by_step[new_step]
     cells = {cell["plan_date"]: cell["batch_count"] for cell in new_line["cells"]}
     assert cells["2026-11-01"] == 2
     assert cells["2026-11-02"] == 1
@@ -464,8 +472,8 @@ async def test_import_auto_creates_missing_master_data(auth_client: AsyncClient)
 
 async def test_import_skips_non_integer_cell(auth_client: AsyncClient) -> None:
     product = await _create_product(auth_client)
-    workshop = await _create_workshop(auth_client, code="101", block="non_cephalosporin")
-    step = await _create_step(auth_client, product["id"], name="CBS湿品")
+    workshop = await _create_workshop(auth_client, block="non_cephalosporin")
+    step = await _create_step(auth_client, product["id"])
     await _create_batch_size(auth_client, workshop["id"], step["id"], batch_size_kg="365.00")
     plan = await _create_plan(auth_client, start=date(2026, 11, 1), end=date(2026, 11, 30))
 
@@ -474,7 +482,7 @@ async def test_import_skips_non_integer_cell(auth_client: AsyncClient) -> None:
         [
             ["11月非头孢车间生产计划"],
             ["车间", "生产步骤", "批量", _serial(d1)],
-            ["101", "CBS湿品", "365Kg/批", 400],
+            [workshop["code"], step["name"], "365Kg/批", 400],
         ]
     )
     preview = await _preview(auth_client, plan["id"], content)

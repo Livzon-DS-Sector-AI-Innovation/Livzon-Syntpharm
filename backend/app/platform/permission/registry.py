@@ -3237,11 +3237,14 @@ API_BINDINGS: tuple[ApiBindingDef, ...] = (
     # ── 销售计划（M2）──
     ApiBindingDef("production:sales-plans:read", "GET", "/api/v1/production/sales-plans"),
     ApiBindingDef("production:sales-plans:create", "POST", "/api/v1/production/sales-plans"),
+    ApiBindingDef("production:sales-plans:create", "GET", "/api/v1/production/sales-plans/next-no"),
     ApiBindingDef("production:sales-plans:read", "GET", "/api/v1/production/sales-plans/{plan_id}"),
     ApiBindingDef("production:sales-plans:update", "PUT", "/api/v1/production/sales-plans/{plan_id}"),
     ApiBindingDef("production:sales-plans:delete", "DELETE", "/api/v1/production/sales-plans/{plan_id}"),
     ApiBindingDef("production:sales-plans:submit", "POST", "/api/v1/production/sales-plans/{plan_id}/submit"),
     ApiBindingDef("production:sales-plans:approve", "POST", "/api/v1/production/sales-plans/{plan_id}/approve"),
+    ApiBindingDef("production:sales-plans:create", "POST", "/api/v1/production/sales-plans/{plan_id}/revise"),
+    ApiBindingDef("production:sales-plans:read", "GET", "/api/v1/production/sales-plans/{plan_id}/versions"),
     ApiBindingDef("production:sales-plans:read", "GET", "/api/v1/production/sales-plans/{plan_id}/validation"),
     ApiBindingDef("production:sales-plans:export", "GET", "/api/v1/production/sales-plans/{plan_id}/export"),
     ApiBindingDef("production:sales-lines:read", "GET", "/api/v1/production/sales-plans/{plan_id}/lines"),
@@ -3253,6 +3256,9 @@ API_BINDINGS: tuple[ApiBindingDef, ...] = (
     ApiBindingDef("production:sales-summaries:update", "PUT", "/api/v1/production/sales-summaries/{summary_id}"),
     ApiBindingDef("production:sales-deliveries:update", "POST", "/api/v1/production/sales-lines/{line_id}/delivery"),
     ApiBindingDef("production:sales-deliveries:update", "PUT", "/api/v1/production/sales-lines/{line_id}/delivery"),
+    ApiBindingDef(
+        "production:sales-deliveries:update", "POST", "/api/v1/production/sales-lines/{line_id}/delivery/cancel"
+    ),
     ApiBindingDef(
         "production:sales-deliveries:read", "GET", "/api/v1/production/sales-lines/{line_id}/delivery-changes"
     ),
@@ -3272,10 +3278,13 @@ API_BINDINGS: tuple[ApiBindingDef, ...] = (
         "production:sales-imports:create", "POST", "/api/v1/production/sales-imports/stock-snapshots/preview"
     ),
     ApiBindingDef("production:sales-imports:create", "POST", "/api/v1/production/sales-imports/stock-snapshots/import"),
+    ApiBindingDef("production:sales-imports:create", "POST", "/api/v1/production/sales-imports/sales-lines/preview"),
+    ApiBindingDef("production:sales-imports:create", "POST", "/api/v1/production/sales-plans/{plan_id}/lines-import"),
     ApiBindingDef("production:sales-imports:delete", "DELETE", "/api/v1/production/sales-imports/{batch_id}"),
     ApiBindingDef("production:plan-analytics:read", "GET", "/api/v1/production/analytics/plan-accuracy"),
     ApiBindingDef("production:plan-analytics:read", "GET", "/api/v1/production/analytics/customer-structure"),
     ApiBindingDef("production:plan-analytics:read", "GET", "/api/v1/production/analytics/capacity-utilization"),
+    ApiBindingDef("production:plan-analytics:read", "GET", "/api/v1/production/analytics/delivery-achievement"),
     # ── 存量接口补登记（2026-10-23，按路由实际权限码）──
     ApiBindingDef("platform:audit:read", "GET", "/api/v1/audit/logs/export"),
     ApiBindingDef("energy:alert-record:update", "DELETE", "/api/v1/energy/alerts/records/{record_id}"),

@@ -89,6 +89,10 @@ class SalesPlanHeadUpdate(BaseModel):
         return _strip_optional(value)
 
 
+class NextSalesPlanNoResponse(BaseModel):
+    plan_no: str = Field(..., description="下一个销售计划编号")
+
+
 class SalesPlanHeadResponse(_Timestamps):
     id: uuid.UUID
     plan_no: str
@@ -298,11 +302,30 @@ class SalesDeliveryUpdate(BaseModel):
         return _strip_optional(value)
 
 
+class SalesDeliveryCancel(BaseModel):
+    """取消排期：交期置回待排产（必须填原因）。"""
+
+    model_config = ConfigDict(extra="forbid")
+
+    reason: str = Field(..., description="取消原因（必填）")
+    batch_ref: str | None = Field(default=None, max_length=64, description="批次号")
+
+    @field_validator("reason", mode="before")
+    @classmethod
+    def _reason(cls, value: Any) -> str:
+        return _strip_required(value, "取消原因")
+
+    @field_validator("batch_ref", mode="before")
+    @classmethod
+    def _optional(cls, value: Any) -> str | None:
+        return _strip_optional(value)
+
+
 class SalesDeliveryChangeResponse(_Timestamps):
     id: uuid.UUID
     line_id: uuid.UUID
     old_date: date | None = None
-    new_date: date
+    new_date: date | None = None
     reason: str | None = None
     batch_ref: str | None = None
     changed_by: uuid.UUID | None = None
@@ -468,6 +491,27 @@ class StockSnapshotImportRow(BaseModel):
     remark: str | None = None
 
 
+class SalesLineImportRow(BaseModel):
+    row_num: int
+    product_name: str
+    standard: str
+    customer_name: str
+    salesperson_name: str
+    quantity: Decimal
+    unit: str
+    planned_qty_kg: Decimal
+    remark: str | None = None
+
+
+class SalesLineImportPreviewResponse(BaseModel):
+    import_type: str = Field(default="sales-lines")
+    total_count: int
+    valid_count: int
+    error_count: int
+    records: list[SalesLineImportRow]
+    errors: list[ImportErrorRow]
+
+
 class ShipmentImportPreviewResponse(BaseModel):
     import_type: str = Field(default="shipments")
     total_count: int
@@ -508,6 +552,7 @@ class SalesImportUndoResponse(BaseModel):
     shipment_deleted: int
     invoice_deleted: int
     snapshot_deleted: int
+    line_deleted: int = 0
 
 
 # ── 缺口清单（M3） ──────────────────────────────────────────────────────
@@ -596,3 +641,33 @@ class CapacityUtilizationRow(BaseModel):
 class CapacityUtilizationResponse(BaseModel):
     plan_month: str | None = None
     rows: list[CapacityUtilizationRow]
+
+
+class DeliveryAchievementRow(BaseModel):
+    plan_id: uuid.UUID
+    plan_no: str
+    plan_month: str
+    scheduled_lines: int = 0
+    fulfilled_lines: int = 0
+    overdue_lines: int = 0
+    pending_schedule_lines: int = 0
+    achievement_rate: Decimal | None = None
+
+
+class DeliveryChangeReasonRow(BaseModel):
+    reason: str
+    count: int
+
+
+class DeliveryAchievementResponse(BaseModel):
+    """交期达成率：只统计已排定交期的明细行，待排产行单列不进分母。"""
+
+    plan_month: str | None = None
+    scheduled_lines: int = 0
+    fulfilled_lines: int = 0
+    overdue_lines: int = 0
+    pending_schedule_lines: int = 0
+    achievement_rate: Decimal | None = None
+    change_count: int = 0
+    change_reasons: list[DeliveryChangeReasonRow]
+    rows: list[DeliveryAchievementRow]

@@ -6,15 +6,25 @@ import { DownloadOutlined, FileExcelOutlined } from '@ant-design/icons'
 import { useQuery } from '@tanstack/react-query'
 import { DataTable, StatusBadge, type DataTableColumn } from '@/components/ui'
 import { useAppError } from '@/components/common/AppErrorProvider'
+import { usePermission } from '@/hooks/usePermission'
+import { PERM } from '@/lib/permissions/codes'
 import type { components } from '@/types/generated/schema'
 import { queryKeys } from '@/lib/query/keys'
 import { fetchProductCatalog } from '@/lib/api/client/production'
 import { PRODUCT_STANDARD, productionStatusMeta } from '@/lib/production/status-map'
-import { createStockSnapshot, importSalesImport, previewSalesImport, undoSalesImport } from '@/actions/production'
+import {
+  createStockSnapshot,
+  importSalesImport,
+  importSalesLines,
+  previewSalesImport,
+  previewSalesLinesImport,
+  undoSalesImport,
+} from '@/actions/production'
 import type { SalesImportKind } from '@/lib/api/server/production'
 
 type Schemas = components['schemas']
 type PreviewRow = Record<string, unknown>
+type ImportTabKind = SalesImportKind | 'sales-lines'
 
 type PreviewState = {
   total: number
@@ -23,16 +33,18 @@ type PreviewState = {
   records: PreviewRow[]
 }
 
-const KIND_OPTIONS: { value: SalesImportKind; label: string }[] = [
+const KIND_OPTIONS: { value: ImportTabKind; label: string }[] = [
   { value: 'shipments', label: '发货单导入' },
   { value: 'invoices', label: '开票记录导入' },
   { value: 'stock-snapshots', label: '结账库存导入' },
+  { value: 'sales-lines', label: '计划明细导入（吨→KG）' },
 ]
 
-const KIND_HINT: Record<SalesImportKind, string> = {
+const KIND_HINT: Record<ImportTabKind, string> = {
   shipments: '列：发货单号 / 客户 / 品名 / 标准 / 数量 / 单位(T 或 KG) / 发货日期 / 批号',
   invoices: '列：发票号 / 客户 / 品名 / 标准 / 数量 / 单位(T 或 KG) / 开票日期',
   'stock-snapshots': '列：计划月份(YYYY-MM) / 品名 / 标准 / 结账库存 / 单位(T 或 KG) / 备注',
+  'sales-lines': '列：品名 / 标准 / 客户 / 计划数量 / 单位(T 或 KG) / 业务员 / 备注（导入到当前计划）',
 }
 
 function formatKg(value: unknown): string {
@@ -40,10 +52,23 @@ function formatKg(value: unknown): string {
   return Number(value).toLocaleString('zh-CN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })
 }
 
-function previewColumns(kind: SalesImportKind): DataTableColumn<PreviewRow>[] {
+function previewColumns(kind: ImportTabKind): DataTableColumn<PreviewRow>[] {
   const base: DataTableColumn<PreviewRow>[] = [
-    { title: '行号', dataIndex: 'row_num', width: 60, align: 'center' },
+    { title: '行号', dataIndex: 'row_num', width: 60 },
   ]
+  if (kind === 'sales-lines') {
+    return [
+      ...base,
+      { title: '品名', dataIndex: 'product_name', width: 140 },
+      { title: '标准', dataIndex: 'standard', width: 100 },
+      { title: '客户', dataIndex: 'customer_name', width: 140 },
+      { title: '业务员', dataIndex: 'salesperson_name', width: 100 },
+      { title: '数量', dataIndex: 'quantity', width: 90 },
+      { title: '单位', dataIndex: 'unit', width: 60 },
+      { title: '折算 KG', dataIndex: 'planned_qty_kg', width: 110, render: (_, r) => formatKg(r.planned_qty_kg) },
+      { title: '备注', dataIndex: 'remark', width: 120 },
+    ]
+  }
   if (kind === 'shipments') {
     return [
       ...base,
@@ -51,9 +76,9 @@ function previewColumns(kind: SalesImportKind): DataTableColumn<PreviewRow>[] {
       { title: '客户', dataIndex: 'customer_name', width: 140 },
       { title: '品名', dataIndex: 'product_name', width: 140 },
       { title: '标准', dataIndex: 'standard', width: 100 },
-      { title: '数量', dataIndex: 'quantity', width: 90, align: 'right' },
+      { title: '数量', dataIndex: 'quantity', width: 90 },
       { title: '单位', dataIndex: 'unit', width: 60 },
-      { title: '折算 KG', dataIndex: 'shipped_qty_kg', width: 110, align: 'right', render: (_, r) => formatKg(r.shipped_qty_kg) },
+      { title: '折算 KG', dataIndex: 'shipped_qty_kg', width: 110, render: (_, r) => formatKg(r.shipped_qty_kg) },
       { title: '发货日期', dataIndex: 'shipped_date', width: 110 },
       { title: '批号', dataIndex: 'batch_no', width: 100 },
     ]
@@ -65,9 +90,9 @@ function previewColumns(kind: SalesImportKind): DataTableColumn<PreviewRow>[] {
       { title: '客户', dataIndex: 'customer_name', width: 140 },
       { title: '品名', dataIndex: 'product_name', width: 140 },
       { title: '标准', dataIndex: 'standard', width: 100 },
-      { title: '数量', dataIndex: 'quantity', width: 90, align: 'right' },
+      { title: '数量', dataIndex: 'quantity', width: 90 },
       { title: '单位', dataIndex: 'unit', width: 60 },
-      { title: '折算 KG', dataIndex: 'invoiced_qty_kg', width: 110, align: 'right', render: (_, r) => formatKg(r.invoiced_qty_kg) },
+      { title: '折算 KG', dataIndex: 'invoiced_qty_kg', width: 110, render: (_, r) => formatKg(r.invoiced_qty_kg) },
       { title: '开票日期', dataIndex: 'invoice_date', width: 110 },
     ]
   }
@@ -76,9 +101,9 @@ function previewColumns(kind: SalesImportKind): DataTableColumn<PreviewRow>[] {
     { title: '计划月份', dataIndex: 'plan_month', width: 100 },
     { title: '品名', dataIndex: 'product_name', width: 140 },
     { title: '标准', dataIndex: 'standard', width: 100 },
-    { title: '数量', dataIndex: 'quantity', width: 90, align: 'right' },
+    { title: '数量', dataIndex: 'quantity', width: 90 },
     { title: '单位', dataIndex: 'unit', width: 60 },
-    { title: '折算 KG', dataIndex: 'closing_stock_kg', width: 110, align: 'right', render: (_, r) => formatKg(r.closing_stock_kg) },
+    { title: '折算 KG', dataIndex: 'closing_stock_kg', width: 110, render: (_, r) => formatKg(r.closing_stock_kg) },
     { title: '备注', dataIndex: 'remark', width: 120 },
   ]
 }
@@ -102,7 +127,8 @@ export function SalesImportModal({
   onChanged,
 }: SalesImportModalProps) {
   const { message } = useAppError()
-  const [kind, setKind] = useState<SalesImportKind>('shipments')
+  const { can } = usePermission()
+  const [kind, setKind] = useState<ImportTabKind>('shipments')
   const [preview, setPreview] = useState<PreviewState | null>(null)
   const [importFile, setImportFile] = useState<File | null>(null)
   const [previewing, setPreviewing] = useState(false)
@@ -117,7 +143,7 @@ export function SalesImportModal({
   })
   const products = productsData?.items ?? []
 
-  const handleKindChange = (value: SalesImportKind) => {
+  const handleKindChange = (value: ImportTabKind) => {
     setKind(value)
     setPreview(null)
     setImportFile(null)
@@ -127,7 +153,7 @@ export function SalesImportModal({
     setKind('shipments')
     setPreview(null)
     setImportFile(null)
-    manualForm.resetFields()
+    if (kind === 'stock-snapshots') manualForm.resetFields()
     onCancel()
   }
 
@@ -138,7 +164,8 @@ export function SalesImportModal({
     try {
       const formData = new FormData()
       formData.append('file', file)
-      const response = await previewSalesImport(kind, formData)
+      const response =
+        kind === 'sales-lines' ? await previewSalesLinesImport(formData) : await previewSalesImport(kind, formData)
       if (response.code === 200) {
         const data = response.data as unknown as {
           total_count: number
@@ -169,7 +196,8 @@ export function SalesImportModal({
     try {
       const formData = new FormData()
       formData.append('file', importFile)
-      const response = await importSalesImport(planId, kind, formData)
+      const response =
+        kind === 'sales-lines' ? await importSalesLines(planId, formData) : await importSalesImport(planId, kind, formData)
       if (response.code === 200) {
         const data = response.data as unknown as Schemas['SalesImportResultResponse']
         message.success(`成功导入 ${data?.imported ?? 0} 条`)
@@ -233,7 +261,7 @@ export function SalesImportModal({
       width={960}
       footer={
         <Space>
-          {undoBatchId && (
+          {undoBatchId && can(PERM.salesImportsDelete) && (
             <Button onClick={() => void handleUndo()}>撤销本次导入</Button>
           )}
           <Button onClick={handleClose}>关闭</Button>
@@ -249,7 +277,7 @@ export function SalesImportModal({
             optionType="button"
             value={kind}
             options={KIND_OPTIONS}
-            onChange={(e) => handleKindChange(e.target.value as SalesImportKind)}
+            onChange={(e) => handleKindChange(e.target.value as ImportTabKind)}
           />
           {canDownloadTemplate && (
             <Button
@@ -342,7 +370,9 @@ export function SalesImportModal({
                 <Input placeholder="备注" style={{ width: 170 }} />
               </Form.Item>
               <Form.Item>
-                <Button onClick={() => void handleManualAdd()}>保存</Button>
+                {can(PERM.stockSnapshotsCreate) && (
+                  <Button onClick={() => void handleManualAdd()}>保存</Button>
+                )}
               </Form.Item>
             </Form>
           </div>

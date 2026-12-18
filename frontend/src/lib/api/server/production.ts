@@ -411,6 +411,11 @@ export async function approvePlanChange(changeId: string, headers: Record<string
 
 type SalesSchemas = components['schemas']
 
+export async function getNextSalesPlanNo(planMonth: string, headers: Record<string, string>) {
+  const searchParams = new URLSearchParams({ plan_month: planMonth })
+  return apiFetch(`${getApiBaseUrl()}/api/v1/production/sales-plans/next-no?${searchParams.toString()}`, { headers })
+}
+
 export async function getSalesPlans(params: SalesPlanQueryParams, headers: Record<string, string>) {
   const searchParams = new URLSearchParams()
   if (params.page) searchParams.set('page', String(params.page))
@@ -450,6 +455,25 @@ export async function deleteSalesPlan(id: string, headers: Record<string, string
 export async function submitSalesPlan(id: string, headers: Record<string, string>) {
   return apiFetch(`${getApiBaseUrl()}/api/v1/production/sales-plans/${id}/submit`, {
     method: 'POST',
+    headers,
+  })
+}
+
+export async function reviseSalesPlan(id: string, headers: Record<string, string>) {
+  return apiFetch(`${getApiBaseUrl()}/api/v1/production/sales-plans/${id}/revise`, {
+    method: 'POST',
+    headers,
+  })
+}
+
+export async function cancelSalesDelivery(
+  lineId: string,
+  data: SalesSchemas['SalesDeliveryCancel'],
+  headers: Record<string, string>,
+) {
+  return apiFetch(`${getApiBaseUrl()}/api/v1/production/sales-lines/${lineId}/delivery/cancel`, {
+    method: 'POST',
+    body: JSON.stringify(data),
     headers,
   })
 }
@@ -583,6 +607,40 @@ export async function createStockSnapshot(
     method: 'POST',
     body: JSON.stringify(data),
     headers,
+  })
+}
+
+export async function updateStockSnapshot(
+  snapshotId: string,
+  data: SalesSchemas['StockSnapshotUpdate'],
+  headers: Record<string, string>,
+) {
+  return apiFetch(`${getApiBaseUrl()}/api/v1/production/stock-snapshots/${snapshotId}`, {
+    method: 'PUT',
+    body: JSON.stringify(data),
+    headers,
+  })
+}
+
+export async function previewSalesLinesImport(formData: FormData, headers: Record<string, string>) {
+  const { 'Content-Type': _, ...restHeaders } = headers
+  return apiFetch(`${getApiBaseUrl()}/api/v1/production/sales-imports/sales-lines/preview`, {
+    method: 'POST',
+    body: formData,
+    headers: restHeaders,
+  })
+}
+
+export async function importSalesLines(
+  planId: string,
+  formData: FormData,
+  headers: Record<string, string>,
+) {
+  const { 'Content-Type': _, ...restHeaders } = headers
+  return apiFetch(`${getApiBaseUrl()}/api/v1/production/sales-plans/${planId}/lines-import`, {
+    method: 'POST',
+    body: formData,
+    headers: restHeaders,
   })
 }
 

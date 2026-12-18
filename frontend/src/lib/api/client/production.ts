@@ -116,6 +116,16 @@ export function fetchSalesPlanHead(planId: string) {
   return apiGet<Schemas['SalesPlanHeadResponse']>(`${SALES_BASE}/sales-plans/${planId}`)
 }
 
+export function fetchSalesVersions(planId: string) {
+  return apiGet<Schemas['SalesPlanHeadResponse'][]>(`${SALES_BASE}/sales-plans/${planId}/versions`)
+}
+
+export function fetchStockSnapshots(planMonth?: string) {
+  return apiGet<Schemas['StockSnapshotResponse'][]>(
+    `${SALES_BASE}/stock-snapshots${buildQuery({ plan_month: planMonth, page_size: 200 })}`,
+  )
+}
+
 export function fetchSalesLines(planId: string) {
   return apiGet<Schemas['SalesLineResponse'][]>(`${SALES_BASE}/sales-plans/${planId}/lines`)
 }
@@ -160,5 +170,6 @@ export function fetchSalesAnalytics(planMonth: string) {
     apiGet<Schemas['PlanAccuracyResponse']>(`${SALES_BASE}/analytics/plan-accuracy${query}`),
     apiGet<Schemas['CustomerStructureResponse']>(`${SALES_BASE}/analytics/customer-structure${query}`),
     apiGet<Schemas['CapacityUtilizationResponse']>(`${SALES_BASE}/analytics/capacity-utilization${query}`),
-  ]).then(([accuracy, structure, utilization]) => ({ accuracy, structure, utilization }))
+    apiGet<Schemas['DeliveryAchievementResponse']>(`${SALES_BASE}/analytics/delivery-achievement${query}`),
+  ]).then(([accuracy, structure, utilization, delivery]) => ({ accuracy, structure, utilization, delivery }))
 }

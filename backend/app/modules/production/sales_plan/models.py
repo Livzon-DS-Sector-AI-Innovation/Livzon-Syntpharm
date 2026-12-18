@@ -82,7 +82,13 @@ class SalesPlan(BaseModel):
 
     __tablename__ = "sales_plans"
     __table_args__ = (
-        Index("uq_production_sales_plans_plan_no", "plan_no", unique=True, postgresql_where=_NOT_DELETED),
+        Index(
+            "uq_production_sales_plans_plan_no_version",
+            "plan_no",
+            "version",
+            unique=True,
+            postgresql_where=_NOT_DELETED,
+        ),
         {"schema": SCHEMA, "comment": "销售计划头"},
     )
 
@@ -165,6 +171,9 @@ class SalesPlanLine(BaseModel):
     )
     delivered_qty_kg: Mapped[Decimal] = mapped_column(
         Numeric(14, 2), nullable=False, default=Decimal("0.00"), server_default="0", comment="已发数量 KG"
+    )
+    import_batch_id: Mapped[str | None] = mapped_column(
+        String(64), nullable=True, comment="导入批次号（明细导入时必填，用于撤销）"
     )
     remark: Mapped[str | None] = mapped_column(Text, nullable=True, comment="备注")
 
@@ -267,7 +276,7 @@ class SalesDeliveryChange(BaseModel):
         comment="销售明细行",
     )
     old_date: Mapped[date | None] = mapped_column(Date, nullable=True, comment="原交期（首排为空）")
-    new_date: Mapped[date] = mapped_column(Date, nullable=False, comment="新交期")
+    new_date: Mapped[date | None] = mapped_column(Date, nullable=True, comment="新交期（取消排期时为空）")
     reason: Mapped[str | None] = mapped_column(Text, nullable=True, comment="变更原因（变更时必填）")
     batch_ref: Mapped[str | None] = mapped_column(String(64), nullable=True, comment="批次号（快照）")
     changed_by: Mapped[uuid.UUID | None] = mapped_column(

@@ -221,7 +221,19 @@ class SalesPlanValidator:
         return issues
 
     async def ensure_no_blocking_issue(self, plan: SalesPlan) -> None:
-        """提交闸门：仅拦截 block 级（硬约束）；warn/red 提示项不阻断提交。"""
-        blocking = [issue for issue in await self.validate_plan(plan) if issue.level == "block"]
+        """提交 / 批准闸门。
+
+        - block 级硬约束一律拦截；
+        - 超容差但未填写差异说明的提示项（``requires_note``）在提交 / 批准时拦截，
+          对应需求「不拦截保存，但必须填写差异说明并留存」。
+        """
+        issues = await self.validate_plan(plan)
+        blocking = [issue for issue in issues if issue.level == "block"]
         if blocking:
             raise BadRequestException(f"销售计划存在 {len(blocking)} 项阻塞问题：{blocking[0].message}")
+        missing_notes = [issue for issue in issues if issue.requires_note]
+        if missing_notes:
+            raise BadRequestException(
+                f"销售计划存在 {len(missing_notes)} 项超容差差异未填写差异说明，补填后方可提交："
+                f"{missing_notes[0].message}"
+            )

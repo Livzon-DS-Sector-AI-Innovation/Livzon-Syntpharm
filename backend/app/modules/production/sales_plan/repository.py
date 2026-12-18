@@ -83,6 +83,44 @@ class SalesPlanRepository:
         )
         return result.scalar_one_or_none()
 
+    async def list_plan_nos_by_prefix(self, prefix: str) -> list[str]:
+        """按前缀列已用计划编号；含软删除行，避免生成已占号。"""
+        rows = await self.session.scalars(select(SalesPlan.plan_no).where(SalesPlan.plan_no.like(f"{prefix}%")))
+        return list(rows.all())
+
+    async def list_versions(self, plan_no: str) -> list[SalesPlan]:
+        """同一计划编号的全部版本（含历史版本与已替代版本），按版本号升序。"""
+        rows = await self.session.scalars(
+            select(SalesPlan)
+            .where(SalesPlan.plan_no == plan_no, SalesPlan.is_deleted.is_(False))
+            .order_by(SalesPlan.version, SalesPlan.created_at)
+        )
+        return list(rows.all())
+
+    async def list_lines_by_batch(self, batch_id: str) -> list[SalesPlanLine]:
+        rows = await self.session.scalars(
+            select(SalesPlanLine).where(SalesPlanLine.import_batch_id == batch_id, SalesPlanLine.is_deleted.is_(False))
+        )
+        return list(rows.all())
+
+    async def list_lines_by_plan_ids(self, plan_ids: Sequence[uuid.UUID]) -> list[SalesPlanLine]:
+        if not plan_ids:
+            return []
+        rows = await self.session.scalars(
+            select(SalesPlanLine).where(SalesPlanLine.plan_id.in_(plan_ids), SalesPlanLine.is_deleted.is_(False))
+        )
+        return list(rows.all())
+
+    async def list_delivery_changes_by_line_ids(self, line_ids: Sequence[uuid.UUID]) -> list[SalesDeliveryChange]:
+        if not line_ids:
+            return []
+        rows = await self.session.scalars(
+            select(SalesDeliveryChange).where(
+                SalesDeliveryChange.line_id.in_(line_ids), SalesDeliveryChange.is_deleted.is_(False)
+            )
+        )
+        return list(rows.all())
+
     # ── 客户明细 ────────────────────────────────────────────────────────
 
     async def list_lines(self, plan_id: uuid.UUID) -> list[SalesPlanLine]:
@@ -264,6 +302,10 @@ class SalesPlanRepository:
 
     async def list_customers(self) -> list[CustomerCatalog]:
         rows = await self.session.scalars(select(CustomerCatalog).where(CustomerCatalog.is_deleted.is_(False)))
+        return list(rows.all())
+
+    async def list_salespeople(self) -> list[Salesperson]:
+        rows = await self.session.scalars(select(Salesperson).where(Salesperson.is_deleted.is_(False)))
         return list(rows.all())
 
     # ── 结账库存快照（M3） ──────────────────────────────────────────────

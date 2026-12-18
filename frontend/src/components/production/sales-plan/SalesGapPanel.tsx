@@ -69,7 +69,6 @@ export function SalesGapPanel({ planId, canPush, onChanged, onError }: SalesGapP
       title: '缺口(KG)',
       dataIndex: 'gap_qty_kg',
       width: 130,
-      align: 'right',
       render: (_, record) => (
         <span className={Number(record.gap_qty_kg) > 0 ? 'font-medium text-[var(--sem-danger)]' : ''}>
           {formatKg(record.gap_qty_kg)}

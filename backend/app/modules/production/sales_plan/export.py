@@ -59,7 +59,7 @@ def _write_header(ws: Worksheet, headers: list[str]) -> None:
 
 
 def _write_qty(ws: Worksheet, row: int, col: int, value: Decimal | None) -> None:
-    cell = ws.cell(row=row, column=col, value=None if value is None else float(value))
+    cell = ws.cell(row=row, column=col, value=None if value is None else value)
     cell.number_format = _QTY_FORMAT
     cell.border = _BORDER
 
@@ -121,6 +121,9 @@ def _summary_subtotal_row(row: int, product_name: str, rows: list[SalesSummaryRo
         _sum("available_qty_kg"),
         _sum("gap_qty_kg"),
         _sum("last_month_inbound_kg"),
+        _sum("delivered_qty_kg"),
+        _sum("invoiced_qty_kg"),
+        _sum("shipped_not_invoiced_kg"),
         None,
         None,
         None,
@@ -142,6 +145,9 @@ def _fill_summary_sheet(ws: Worksheet, summary: SalesSummaryResponse) -> None:
         "可供销售(KG)",
         "缺口(KG)",
         "上月入库(KG)",
+        "已发(KG)",
+        "已开票(KG)",
+        "已发货未开票(KG)",
         "差异说明",
         "空白状态",
         "备注",
@@ -149,7 +155,7 @@ def _fill_summary_sheet(ws: Worksheet, summary: SalesSummaryResponse) -> None:
     _write_header(ws, headers)
 
     row = 2
-    qty_columns = {3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13}
+    qty_columns = {3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16}
     for group in summary.groups:
         for item in group.rows:
             values: list[object] = [
@@ -166,6 +172,9 @@ def _fill_summary_sheet(ws: Worksheet, summary: SalesSummaryResponse) -> None:
                 item.available_qty_kg,
                 item.gap_qty_kg,
                 item.last_month_inbound_kg,
+                item.delivered_qty_kg,
+                item.invoiced_qty_kg,
+                item.shipped_not_invoiced_kg,
                 item.diff_note,
                 _BLANK_STATUS_LABELS.get(item.blank_status, item.blank_status) if item.blank_status else None,
                 item.row_remark,
@@ -189,7 +198,7 @@ def _fill_summary_sheet(ws: Worksheet, summary: SalesSummaryResponse) -> None:
                     cell.border = _BORDER
             row += 1
 
-    widths = [24, 16, 14, 14, 16, 14, 12, 12, 14, 14, 14, 12, 14, 24, 12, 24]
+    widths = [24, 16, 14, 14, 16, 14, 12, 12, 14, 14, 14, 12, 14, 12, 12, 16, 24, 12, 24]
     for offset, width in enumerate(widths, start=1):
         ws.column_dimensions[ws.cell(row=1, column=offset).column_letter].width = width
 
