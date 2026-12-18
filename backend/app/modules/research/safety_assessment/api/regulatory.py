@@ -19,7 +19,10 @@ logger = logging.getLogger(__name__)
 
 router = APIRouter()
 
-_PERM_READ = "research:safety-assessment:read"
+#: 法规清单用独立权限码（需求 #255 决策 10）：查看 / 维护（导入·启停）/ 删除
+_PERM_READ = "research:sa-regulatory-list:read"
+#: 反应物料命中属于「评估视角」，仍随反应评估的查看权限走
+_PERM_SA_READ = "research:safety-assessment:read"
 
 
 @router.get(
@@ -76,7 +79,7 @@ async def list_regulatory_hits_api(
 async def list_reaction_regulatory_hits_api(
     reaction_id: uuid.UUID,
     current_user: RequiredUser,
-    ctx: PermissionContext = Depends(require_permission(_PERM_READ)),
+    ctx: PermissionContext = Depends(require_permission(_PERM_SA_READ)),
     db: AsyncSession = Depends(get_db),
 ) -> schemas.SaRegulatoryHitListApiResponse:
     reaction = await repo.get_reaction(db, reaction_id)
@@ -98,7 +101,8 @@ async def list_reaction_regulatory_hits_api(
 
 __all__ = ["router"]
 
-_PERM_UPDATE = "research:safety-assessment:update"
+_PERM_UPDATE = "research:sa-regulatory-list:create"
+_PERM_DELETE = "research:sa-regulatory-list:delete"
 
 
 @router.post(
@@ -145,7 +149,7 @@ async def import_regulatory_list_api(
 async def delete_regulatory_list_api(
     list_id: uuid.UUID,
     current_user: RequiredUser,
-    ctx: PermissionContext = Depends(require_permission(_PERM_UPDATE)),
+    ctx: PermissionContext = Depends(require_permission(_PERM_DELETE)),
     db: AsyncSession = Depends(get_db),
 ) -> schemas.SaRegulatoryListListApiResponse:
     await regulatory_service.delete_list(db, list_id, current_user.id)

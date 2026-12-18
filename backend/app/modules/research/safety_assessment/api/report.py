@@ -4,10 +4,8 @@ from __future__ import annotations
 
 import logging
 import uuid
-from urllib.parse import quote
 
-from fastapi import APIRouter, Depends, File, Query, UploadFile
-from fastapi.responses import Response
+from fastapi import APIRouter, Depends, Query
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.database import get_db
@@ -22,7 +20,6 @@ logger = logging.getLogger(__name__)
 router = APIRouter()
 
 _PERM_EXPORT = "research:safety-assessment:export"
-_PERM_TEMPLATE = "research:safety-assessment:template"
 _PERM_READ = "research:safety-assessment:read"
 _PERM_UPDATE = "research:safety-assessment:update"
 
@@ -41,76 +38,6 @@ async def export_report_api(
     data = await report_service.export_report(db, reaction_id, current_user.id)
     await db.commit()
     return schemas.SaReportExportApiResponse(data=data)
-
-
-@router.get(
-    "/report-templates",
-    response_model=schemas.SaTemplateFileListApiResponse,
-    summary="获取报告母本列表（无母本时自动播种内置母本）",
-)
-async def list_report_templates_api(
-    current_user: RequiredUser,
-    ctx: PermissionContext = Depends(require_permission(_PERM_TEMPLATE)),
-    db: AsyncSession = Depends(get_db),
-) -> schemas.SaTemplateFileListApiResponse:
-    data = await report_service.list_templates(db)
-    await db.commit()
-    return schemas.SaTemplateFileListApiResponse(data=data)
-
-
-@router.post(
-    "/report-templates",
-    response_model=schemas.SaTemplateFileApiResponse,
-    summary="上传替换报告母本（必须包含 21 个键位）",
-)
-async def upload_report_template_api(
-    current_user: RequiredUser,
-    ctx: PermissionContext = Depends(require_permission(_PERM_TEMPLATE)),
-    file: UploadFile = File(..., description="报告母本 .docx"),
-    db: AsyncSession = Depends(get_db),
-) -> schemas.SaTemplateFileApiResponse:
-    data = await report_service.replace_template(db, file, current_user.id)
-    await db.commit()
-    return schemas.SaTemplateFileApiResponse(data=data)
-
-
-@router.get(
-    "/report-templates/{template_id}/download",
-    summary="下载报告母本",
-)
-async def download_report_template_api(
-    template_id: uuid.UUID,
-    current_user: RequiredUser,
-    ctx: PermissionContext = Depends(require_permission(_PERM_TEMPLATE)),
-    db: AsyncSession = Depends(get_db),
-) -> Response:
-    template, content, content_type = await report_service.load_template_file(db, template_id)
-    download_name = template.file_name or "报告母本.docx"
-    # 文件下载需要直接控制响应头，属规范允许绕过 response_model 的场景
-    return Response(
-        content=content,
-        media_type=content_type,
-        headers={"Content-Disposition": f"attachment; filename*=UTF-8''{quote(download_name)}"},
-    )
-
-
-@router.delete(
-    "/report-templates/{template_id}",
-    response_model=schemas.SaTemplateFileListApiResponse,
-    summary="作废报告母本（之后列表会重新播种内置母本）",
-)
-async def delete_report_template_api(
-    template_id: uuid.UUID,
-    current_user: RequiredUser,
-    ctx: PermissionContext = Depends(require_permission(_PERM_TEMPLATE)),
-    db: AsyncSession = Depends(get_db),
-) -> schemas.SaTemplateFileListApiResponse:
-    await report_service.delete_template(db, template_id, current_user.id)
-    await db.commit()
-    # 重新读一次：此时 ensure_template 会补回内置母本，前端无需自己再拉一遍
-    data = await report_service.list_templates(db)
-    await db.commit()
-    return schemas.SaTemplateFileListApiResponse(data=data)
 
 
 __all__ = ["router"]
