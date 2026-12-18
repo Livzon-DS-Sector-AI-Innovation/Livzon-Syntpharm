@@ -162,7 +162,7 @@ export function CqaBatchDataClient({ productId, initialProduct, initialParameter
                     const d = batch.parameters[p.name]
                     return (
                       <td key={p.id} className={`px-4 py-3 whitespace-nowrap ${d?.is_abnormal ? "text-red-600 font-semibold bg-red-50" : ""}`}>
-                        {d?.value ?? "-"}
+                        {d?.value !== null && d?.value !== undefined && d?.value !== '' ? String(d.value) : '-'}
                       </td>
                     )
                   })}
