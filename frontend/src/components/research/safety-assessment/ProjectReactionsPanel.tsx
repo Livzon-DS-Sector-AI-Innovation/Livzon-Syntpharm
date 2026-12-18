@@ -28,7 +28,6 @@ import type { ColumnsType } from 'antd/es/table'
 import {
   DeleteOutlined,
   DownOutlined,
-  EditOutlined,
   FileWordOutlined,
   HistoryOutlined,
   PlayCircleOutlined,
@@ -42,7 +41,6 @@ import {
   createReactionAction,
   deleteReactionAction,
   exportProjectReportAction,
-  updateProjectInfoAction,
 } from '@/actions/research/safety-assessment'
 import {
   SA_GRADE_LABELS,
@@ -109,10 +107,6 @@ export function ProjectReactionsPanel({ project, reactions, canCreate, canDelete
   const [pending, startTransition] = useTransition()
   const [form] = Form.useForm<ReactionFormValues>()
   const [pendingValues, setPendingValues] = useState<Partial<ReactionFormValues> | null>(null)
-  const [projectOpen, setProjectOpen] = useState(false)
-  const [projectForm] = Form.useForm()
-  const [pendingProject, setPendingProject] = useState<Record<string, unknown> | null>(null)
-  const [savingProject, setSavingProject] = useState(false)
 
   const nextStepNo = rows.length === 0 ? 1 : Math.max(...rows.map((row) => row.step_no)) + 1
 
@@ -122,54 +116,6 @@ export function ProjectReactionsPanel({ project, reactions, canCreate, canDelete
       setPendingValues(null)
     }
   }, [open, pendingValues, form])
-
-  useEffect(() => {
-    if (projectOpen && pendingProject) {
-      projectForm.setFieldsValue(pendingProject)
-      setPendingProject(null)
-    }
-  }, [projectOpen, pendingProject, projectForm])
-
-  /** 打开项目信息编辑：品种/CAS/阶段这些平时没处改，直接在评估页补 */
-  function openEditProject() {
-    setPendingProject({
-      api_name: project.api_name ?? '',
-      cas_number: project.cas_number ?? '',
-      molecular_formula: project.molecular_formula ?? '',
-      molecular_weight: project.molecular_weight ?? undefined,
-      current_stage:
-        project.current_stage === 'process_dev'
-          ? 'optimization'
-          : project.current_stage === 'closed'
-            ? 'filing'
-            : (project.current_stage ?? undefined),
-      priority: project.priority ?? 'normal',
-      start_date: project.start_date ?? '',
-      notes: project.notes ?? '',
-    })
-    setProjectOpen(true)
-  }
-
-  async function submitProject() {
-    const values = await projectForm.validateFields()
-    setSavingProject(true)
-    try {
-      const result = await updateProjectInfoAction(project.id, {
-        ...values,
-        molecular_weight: values.molecular_weight ?? null,
-        start_date: values.start_date ? values.start_date : null,
-      })
-      if (!result.ok) {
-        message.error(result.message)
-        return
-      }
-      message.success(result.message ?? '已更新')
-      setProjectOpen(false)
-      router.refresh()
-    } finally {
-      setSavingProject(false)
-    }
-  }
 
   function openCreateDialog() {
     // 先暂存，等弹窗挂载后再填值（否则 antd 报 useForm 未连接；用 forceRender 又会造成 SSR portal 不匹配）
@@ -341,18 +287,7 @@ export function ProjectReactionsPanel({ project, reactions, canCreate, canDelete
         </Space>
       </div>
 
-      <Card
-        style={{ marginTop: 16 }}
-        styles={{ body: { padding: 16 } }}
-        title="项目信息"
-        extra={
-          canCreate ? (
-            <Button size="small" icon={<EditOutlined />} onClick={openEditProject}>
-              编辑
-            </Button>
-          ) : null
-        }
-      >
+      <Card style={{ marginTop: 16 }} styles={{ body: { padding: 16 } }}>
         <Descriptions size="small" column={{ xs: 1, sm: 2, md: 3 }} items={[
           { key: 'api', label: '品种名', children: project.api_name || '未登记' },
           { key: 'cas', label: 'CAS 号', children: project.cas_number || '未登记' },
@@ -404,74 +339,6 @@ export function ProjectReactionsPanel({ project, reactions, canCreate, canDelete
           />
         )}
       </Card>
-
-      <Modal
-        title="编辑项目信息"
-        open={projectOpen}
-        onCancel={() => setProjectOpen(false)}
-        onOk={() => void submitProject()}
-        okText="保存"
-        cancelText="取消"
-        confirmLoading={savingProject}
-        destroyOnHidden
-        width={640}
-      >
-        <Form form={projectForm} layout="vertical">
-          <Row gutter={12}>
-            <Col span={14}>
-              <Form.Item name="api_name" label="品种名">
-                <Input placeholder="例如：米诺地尔" maxLength={200} />
-              </Form.Item>
-            </Col>
-            <Col span={10}>
-              <Form.Item name="cas_number" label="CAS 号">
-                <Input placeholder="例如：38304-91-5" maxLength={50} />
-              </Form.Item>
-            </Col>
-          </Row>
-          {/* 四列用栅格排：Space 不换行，宽度一加总就会把右侧下拉顶出弹窗 */}
-          <Row gutter={12}>
-            <Col span={6}>
-              <Form.Item name="molecular_formula" label="分子式" style={{ marginBottom: 12 }}>
-                <Input placeholder="例如：C9H15N5O" maxLength={200} />
-              </Form.Item>
-            </Col>
-            <Col span={4}>
-              <Form.Item name="molecular_weight" label="分子量" style={{ marginBottom: 12 }}>
-                <InputNumber min={0} step={0.01} style={{ width: '100%' }} />
-              </Form.Item>
-            </Col>
-            <Col span={7}>
-              <Form.Item name="current_stage" label="当前阶段" style={{ marginBottom: 12 }}>
-                <Select
-                  allowClear
-                  style={{ width: '100%' }}
-                  options={Object.entries(SA_STAGE_LABELS).map(([value, label]) => ({ value, label }))}
-                />
-              </Form.Item>
-            </Col>
-            <Col span={7}>
-              <Form.Item name="priority" label="优先级" style={{ marginBottom: 12 }}>
-                <Select
-                  style={{ width: '100%' }}
-                  options={Object.entries(SA_PRIORITY_LABELS).map(([value, label]) => ({ value, label }))}
-                />
-              </Form.Item>
-            </Col>
-          </Row>
-          <Form.Item
-            name="start_date"
-            label="开始日期"
-            extra="格式 YYYY-MM-DD，留空表示未填写"
-            style={{ width: 220 }}
-          >
-            <Input placeholder="2026-01-01" maxLength={10} />
-          </Form.Item>
-          <Form.Item name="notes" label="备注">
-            <Input.TextArea rows={2} maxLength={500} placeholder="项目背景、委托方等（可选）" />
-          </Form.Item>
-        </Form>
-      </Modal>
 
       <Modal
         title="添加反应"
