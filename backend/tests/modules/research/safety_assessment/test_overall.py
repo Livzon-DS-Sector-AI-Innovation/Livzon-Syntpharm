@@ -1,17 +1,34 @@
-"""综合评价的纯逻辑测试（取更差、HAZOP 汇总、当前判断选择）。"""
+"""综合评价的纯逻辑测试（综合等级口径、HAZOP 汇总、当前判断选择）。
+
+HAZOP 已按需求 #255 剔除，但代码与表保留（方案 A），相关函数仍在这里被覆盖；
+其中「综合评级只取热释放」由 `test_overall_grade_equals_heat_grade_only` 钉住。
+"""
 
 from types import SimpleNamespace
 
-from app.modules.research.safety_assessment.constants import GRADE_HIGH, GRADE_LOW, GRADE_MEDIUM
+from app.modules.research.safety_assessment.constants import (
+    GRADE_HIGH,
+    GRADE_LOW,
+    GRADE_MEDIUM,
+    GRADE_UNKNOWN,
+)
 from app.modules.research.safety_assessment.service import overall
+
+
+def test_overall_grade_equals_heat_grade_only() -> None:
+    """需求 #255：综合评级 = 热释放评级，不再与 HAZOP 取更差。"""
+    assert overall.overall_from_heat(GRADE_LOW) == GRADE_LOW
+    assert overall.overall_from_heat(GRADE_HIGH) == GRADE_HIGH
+    # 没有热释放参数 → 未评估（不能当成低风险）
+    assert overall.overall_from_heat(None) == GRADE_UNKNOWN
+    # 对照：「取更差」函数仍在（HAZOP 代码保留），但综合评级已不再调用它
+    assert overall.worst_grade(GRADE_LOW, GRADE_HIGH) == GRADE_HIGH
 
 
 def _dev(**kwargs):
     """构造一个只带判断字段的偏差替身。"""
     base = {
         "applicable": True,
-        # 默认视为「已人工确认」：HAZOP 评级只统计确认过的偏差，
-        # 未确认的场景由单独用例覆盖
         "edited": True,
         "original_likelihood": None,
         "original_severity": None,
@@ -106,25 +123,3 @@ def test_hazop_rollup_uses_reduced_when_available() -> None:
     assert rollup["rating"] == GRADE_LOW
     assert rollup["top_band"] == "低"
 
-
-def test_hazop_rollup_ignores_unconfirmed() -> None:
-    """模型给的建议判据在人工确认前不计入评级，只作为 unconfirmed 计数。"""
-    confirmed = _dev(original_likelihood=2, original_severity="D")
-    unconfirmed = _dev(original_likelihood=2, original_severity="D", edited=False)
-
-    rollup = overall.hazop_rollup([confirmed, unconfirmed])
-
-    assert rollup["confirmed_total"] == 1
-    assert rollup["unconfirmed"] == 1
-    # 两条都按同一判据算出来的参考评级
-    assert rollup["rating"] == rollup["suggested_rating"]
-
-
-def test_hazop_rollup_all_unconfirmed_has_no_rating() -> None:
-    rows = [_dev(original_likelihood=2, original_severity="D", edited=False) for _ in range(3)]
-
-    rollup = overall.hazop_rollup(rows)
-
-    assert rollup["rating"] is None
-    assert rollup["unconfirmed"] == 3
-    assert rollup["suggested_rating"] is not None

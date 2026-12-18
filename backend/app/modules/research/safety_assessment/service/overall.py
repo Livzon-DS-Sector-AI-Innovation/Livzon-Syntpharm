@@ -1,13 +1,14 @@
-"""综合评价：把热释放与 HAZOP 两个维度合成一个反应级风险等级。
+"""综合评价：反应级风险等级。
 
-口径与安全评估（原 safety-assessment 的 `overall_rating_service`）一致：
+口径按需求 #255（ADR：剔除 HAZOP，综合评级仅取热释放）：
 
 - 热释放维度取 **风险矩阵** 等级（I / II / III → 低 / 中 / 高）；
-- HAZOP 维度取最新一轮网格里**适用偏差**的当前判断（有削减后就用削减后，
-  否则用原有），按 很高/高→高、中→中、低→低 折叠后取最差；
-- 综合等级 = 两者中更差的一个；
+- **综合等级 = 热释放评级**（HAZOP 已剔除，不再参与取更差）；
 - 工艺危险度（1~5 级）与投料风险**不参与**综合等级，只作单独展示——
   它们是不同量纲的判断，混进同一等级会让结论无法解释。
+
+`worst_grade` / `hazop_rollup` 保留：HAZOP 只是路由下线、表与数据仍在，
+将来恢复时可直接复用；返回值里的 HAZOP 字段为空壳，避免契约变化。
 """
 
 from __future__ import annotations
@@ -60,6 +61,14 @@ def worst_grade(*grades: str | None) -> str | None:
     return worst
 
 
+def overall_from_heat(heat_grade: str | None) -> str:
+    """综合等级 = 热释放评级（需求 #255：HAZOP 已剔除，不再取更差）。
+
+    没有热释放参数时返回 `unknown`——表示「未评估」，**不能**当成「低风险」。
+    """
+    return heat_grade or GRADE_UNKNOWN
+
+
 def current_judgment(deviation: SaHazopDeviation) -> tuple[int, str] | None:
     """当前生效判断：有削减后用削减后，否则用原有；半截判断不算。"""
     for stage in ("reduced", "original"):
@@ -70,16 +79,14 @@ def current_judgment(deviation: SaHazopDeviation) -> tuple[int, str] | None:
     return None
 
 
-def _rollup_of(deviations: Sequence[SaHazopDeviation], *, confirmed_only: bool) -> dict[str, Any]:
+def hazop_rollup(deviations: Sequence[SaHazopDeviation]) -> dict[str, Any]:
+    """HAZOP 维度汇总：评级、最高档位、当前档位分布。"""
     counts = {band: 0 for band in hazop_risk.BANDS}
     top_band: str | None = None
     rating: str | None = None
-    total = 0
 
     for deviation in deviations:
         if not deviation.applicable:
-            continue
-        if confirmed_only and not deviation.edited:
             continue
         judgment = current_judgment(deviation)
         if judgment is None:
@@ -87,7 +94,6 @@ def _rollup_of(deviations: Sequence[SaHazopDeviation], *, confirmed_only: bool) 
         band = hazop_risk.band_for(hazop_risk.score_for(*judgment))
         if band is None:
             continue
-        total += 1
         counts[band] = counts.get(band, 0) + 1
         grade = HAZOP_BAND_TO_GRADE.get(band)
         if grade is None:
@@ -99,32 +105,7 @@ def _rollup_of(deviations: Sequence[SaHazopDeviation], *, confirmed_only: bool) 
         if top_band is None or hazop_risk.BANDS.index(band) < hazop_risk.BANDS.index(top_band):
             top_band = band
 
-    return {"rating": rating, "top_band": top_band, "counts": counts, "total": total}
-
-
-def hazop_rollup(deviations: Sequence[SaHazopDeviation]) -> dict[str, Any]:
-    """HAZOP 维度汇总。
-
-    **只统计人工确认过的偏差**：网格生成时模型会给每条偏差一个建议判据
-    （大量默认 (2, D)），未确认就把它们算成「高风险」，等于让模型结论冒充评审结论。
-    未确认的另给一份参考（suggested_*），页面上提示「待确认 N 条」。
-    """
-    confirmed = _rollup_of(deviations, confirmed_only=True)
-    suggested = _rollup_of(deviations, confirmed_only=False)
-    applicable = sum(1 for item in deviations if item.applicable)
-    confirmed_count = sum(1 for item in deviations if item.applicable and item.edited)
-
-    return {
-        "rating": confirmed["rating"],
-        "top_band": confirmed["top_band"],
-        "counts": confirmed["counts"],
-        "confirmed_total": confirmed["total"],
-        "unconfirmed": max(applicable - confirmed_count, 0),
-        "applicable_total": applicable,
-        "suggested_rating": suggested["rating"],
-        "suggested_top_band": suggested["top_band"],
-        "suggested_counts": suggested["counts"],
-    }
+    return {"rating": rating, "top_band": top_band, "counts": counts}
 
 
 async def sync_grade(db: AsyncSession, reaction_id: uuid.UUID) -> str | None:
@@ -168,32 +149,19 @@ async def compute(db: AsyncSession, reaction_id: uuid.UUID) -> dict[str, Any]:
         None,
     )
 
-    # HAZOP 维度：取最新一轮网格（重新生成会覆盖旧的，所以库里只有一轮）
-    nodes = await repo.list_hazop_nodes(db, reaction_id)
-    deviations = await repo.list_hazop_deviations(db, [node.id for node in nodes]) if nodes else []
-    applicable = [item for item in deviations if item.applicable]
-    rollup = hazop_rollup(deviations)
-
-    overall = worst_grade(heat_grade, rollup["rating"])
-
+    # 综合等级 = 热释放评级（HAZOP 已按需求 #255 剔除，不再取两者更差）
     return {
         "reaction_id": str(reaction_id),
-        "overall_grade": overall or GRADE_UNKNOWN,
+        "overall_grade": overall_from_heat(heat_grade),
         "heat_grade": heat_grade,
-        "hazop_grade": rollup["rating"],
+        # 以下 HAZOP 字段保留空壳：前端不用，但保持响应结构不变，便于回归与将来恢复
+        "hazop_grade": None,
         "hazard_level": hazard_level,
-        "hazop_top_band": rollup["top_band"],
-        "hazop_counts": rollup["counts"],
+        "hazop_top_band": None,
+        "hazop_counts": {},
         "has_thermal": bool(gbt.has_params),
         #: 免于量热测试（低热风险步骤不做量热）——概览据此显示「免评估」而不是「未评估」
         "thermal_waived": bool(getattr(reaction, "thermal_waived", False)),
-        "has_hazop": bool(nodes),
-        # 档位分布只统计适用项，这里的条数也跟它保持同一口径
-        "hazop_deviations": len(applicable),
-        # ---- 确认制：结论只用人工确认过的偏差，未确认的作为参考单独给 ----
-        "hazop_confirmed": rollup["confirmed_total"],
-        "hazop_unconfirmed": rollup["unconfirmed"],
-        "hazop_applicable": rollup["applicable_total"],
-        "hazop_suggested_grade": rollup["suggested_rating"],
-        "hazop_suggested_top_band": rollup["suggested_top_band"],
+        "has_hazop": False,
+        "hazop_deviations": 0,
     }

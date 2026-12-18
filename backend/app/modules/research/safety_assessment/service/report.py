@@ -51,7 +51,7 @@ from app.modules.research.safety_assessment.constants import (
 )
 from app.modules.research.safety_assessment.models import SaReportExport
 from app.modules.research.safety_assessment.schemas import ReportExportResponse, TemplateFileInfo
-from app.modules.research.safety_assessment.service import files, hazop_risk, report_zh
+from app.modules.research.safety_assessment.service import files, report_zh
 from app.modules.research.safety_assessment.service import overall as overall_service
 from app.modules.research.safety_assessment.service import prose as prose_service
 from app.modules.research.safety_assessment.service import structure as structure_service
@@ -60,14 +60,13 @@ from app.modules.research.safety_assessment.service import thermal as thermal_se
 logger = logging.getLogger(__name__)
 
 DOCX_CT = "application/vnd.openxmlformats-officedocument.wordprocessingml.document"
-DELIVERABLE_TYPE = "safety_assessment_report"
+#: 与 `schemas.DELIVERABLE_TYPES` 的「工艺安全评估报告」保持同一个类型值，
+#: 这样母本记录就是交付物模板页里那条记录，不再有第二套类型字符串（需求 #255 决策 13）。
+DELIVERABLE_TYPE = "safety_assessment"
 TEMPLATE_NAME = "反应安全评估报告模板"
 DEFAULT_TEMPLATE_FILE = f"{TEMPLATE_NAME}.docx"
 TEMPLATE_KEY_PREFIX = f"{files.KEY_PREFIX}/templates"
 REPORT_KEY_PREFIX = f"{files.KEY_PREFIX}/reports"
-#: 报告里 HAZOP 只列「很高/高」档的偏差，且限条数——一次分析常有数百条，
-#: 全塞进 docx 会变成上百页，评审根本看不完
-HAZOP_REPORT_LIMIT = 40
 
 # 占位符形如 {{ key }} 或 {{ list.field }}；键名只允许字母数字下划线
 PLACEHOLDER_RE = re.compile(r"\{\{\s*([A-Za-z0-9_]+(?:\.[A-Za-z0-9_]+)*)\s*\}\}")
@@ -229,11 +228,9 @@ _PICTURE_WIDTH_INCH = 5.6
 _TABLE_FONT_PT = 8.5
 #: 1 厘米 = 566.93 twips（1 英寸 1440 twips），写 gridCol 用
 _CM_TO_TWIPS = 1440 / 2.54
-#: 附录 A 各列宽度（cm）：合计 24.7，正好占满横向 A4 的可用宽度（29.7 - 2×2）
-_HAZOP_COL_WIDTHS = (2.2, 3.2, 2.3, 5.6, 5.6, 5.8)
-#: 附录 C 各列宽度（cm）：竖版可用 16cm，结构图列留 4.2 给图片
+#: 附录 B 各列宽度（cm）：竖版可用 16cm，结构图列留 4.2 给图片
 _STRUCTURE_COL_WIDTHS = (4.2, 3.6, 3.6, 4.2)
-#: 附录 B 两列表
+#: 附录 A 两列表
 _KV_COL_WIDTHS = (5.0, 11.0)
 
 
@@ -348,8 +345,8 @@ def _fill_picture_placeholders(doc: DocxDocument, images: Mapping[str, Any]) -> 
 def append_structure_appendix(content: bytes, context: Mapping[str, Any]) -> bytes:
     """在文末追加结构图附录（方程式图 + 物料结构式）。
 
-    放在导出流程的最后调用：中文母本会先生成附录 A（HAZOP）、附录 B（综合评价），
-    结构图必须排在它们之后，编号才是 A→B→C。
+    放在导出流程的最后调用：母本会先生成附录 A（综合评价），
+    结构图必须排在它之后，编号才是 A→B。
     """
     rows: list[dict[str, Any]] = list(context.get("_material_images") or [])
     images: Mapping[str, Any] = context.get("_images") or {}
@@ -358,7 +355,7 @@ def append_structure_appendix(content: bytes, context: Mapping[str, Any]) -> byt
         return content
 
     doc = Document(io.BytesIO(content))
-    doc.add_heading("附录 C：结构式", level=1)
+    doc.add_heading("附录 B：结构式", level=1)
 
     if equation_png:
         doc.add_paragraph("反应方程式")
@@ -551,43 +548,19 @@ def build_default_template() -> bytes:
     doc.add_paragraph("评估人：{{ assessor }}")
     doc.add_paragraph("评估时间：{{ assessed_at }}")
 
-    _switch_section(doc, landscape=True)
-    doc.add_heading("附录 A：HAZOP 分析", level=1)
-    doc.add_paragraph(
-        "本次 HAZOP 共 {{ hazop_summary.nodes }} 个节点、{{ hazop_summary.deviations }} 条偏差"
-        "（其中适用 {{ hazop_summary.applicable }} 条）；当前档位分布：{{ hazop_summary.distribution }}；"
-        "最高档位 {{ hazop_summary.top_band }}。"
-    )
-    doc.add_paragraph("下表列出档位为「很高 / 高」的偏差，其余档位以统计形式体现，完整清单见系统内 HAZOP 页签。")
-    _add_list_table(
-        doc,
-        ["节点", "偏差", "档位", "原因", "后果", "建议措施"],
-        [
-            "{{ hazop.node }}",
-            "{{ hazop.deviation }}",
-            "{{ hazop.band }}（{{ hazop.score }}）",
-            "{{ hazop.causes }}",
-            "{{ hazop.consequences }}",
-            "{{ hazop.recommendation }}",
-        ],
-    )
-    _apply_table_layout(doc.tables[-1], _HAZOP_COL_WIDTHS)
-
-    _switch_section(doc, landscape=False)
-    doc.add_heading("附录 B：综合评价", level=1)
+    doc.add_heading("附录 A：综合评价", level=1)
     _add_kv_table(
         doc,
         [
             ("综合风险等级", "{{ overall.grade_label }}"),
             ("热释放（风险矩阵）", "{{ overall.heat_label }}"),
-            ("HAZOP 评级", "{{ overall.hazop_label }}"),
             ("工艺危险度", "{{ overall.hazard_level }}"),
         ],
     )
     _apply_table_layout(doc.tables[-1], _KV_COL_WIDTHS)
     doc.add_paragraph("{{ overall.note }}")
 
-    doc.add_paragraph("本报告的综合结论以附录 B 的综合评价为准；正文第四节为热释放维度单独评级，不等同于综合风险等级。")
+    doc.add_paragraph("本报告的综合结论以附录 A 的综合评价为准；正文第四节为热释放维度单独评级。")
 
     buffer = io.BytesIO()
     doc.save(buffer)
@@ -708,26 +681,20 @@ def fire_class_of(flash_point: Any, has_sds: bool = True) -> str:
 def _build_conclusion(
     grade: str,
     findings: list[Any],
-    hazop_high_total: int = 0,
     heat_grade: str | None = None,
-    hazop_grade: str | None = None,
 ) -> str:
-    """结论以综合等级为主，并把 HAZOP 需要处置的条数写进来。
+    """结论以综合等级（= 热释放评级）为主。
 
-    以前这里只写热释放评级，会出现「结论说未发现高风险、HAZOP 却有上百条高风险」
-    这种自相矛盾，评审第一眼就会质疑报告。
+    HAZOP 已按需求 #255 从评估范围剔除，结论文案里不再出现 HAZOP 字样。
     """
     label = GRADE_LABELS.get(grade, GRADE_LABELS[GRADE_UNKNOWN])
     heat = GRADE_LABELS.get(heat_grade, "未录入热释放参数") if heat_grade else "未录入热释放参数"
-    hazop = GRADE_LABELS.get(hazop_grade, "未生成 HAZOP") if hazop_grade else "未生成 HAZOP"
-    text = f"综合风险等级：{label}（热释放：{heat}；HAZOP：{hazop}，取更差）。"
+    text = f"综合风险等级：{label}（热释放：{heat}）。"
 
     high = [f.title for f in findings if f.severity == "high"]
     if high:
         text += f"评估发现中需重点关注 {len(high)} 项：" + "；".join(high[:5]) + "。"
-    if hazop_high_total:
-        text += f"HAZOP 有 {hazop_high_total} 条偏差处于「很高 / 高」档位，须按建议措施逐条落实。"
-    if not high and not hazop_high_total:
+    if not high:
         text += "未发现高风险项。"
     return text
 
@@ -881,84 +848,13 @@ async def build_context(db: AsyncSession, reaction_id: uuid.UUID) -> dict[str, A
         for f in findings
     ]
 
-    # ---------------------------------------------------------- HAZOP 与综合评价
+    # ---------------------------------------------------------- 综合评价
     overall = await overall_service.compute(db, reaction_id)
-    nodes = list(await repo.list_hazop_nodes(db, reaction_id))
-    hazop_deviations = list(await repo.list_hazop_deviations(db, [n.id for n in nodes])) if nodes else []
-    node_by_id = {n.id: n for n in nodes}
-
-    hazop_rows: list[dict[str, Any]] = []
-    for deviation in hazop_deviations:
-        if not deviation.applicable:
-            continue
-        judgment = overall_service.current_judgment(deviation)
-        if judgment is None:
-            continue
-        band = hazop_risk.band_for(hazop_risk.score_for(*judgment))
-        # 报告只列需要处置的档位：很高 / 高（中低档结论在统计里体现）
-        if band not in ("很高", "高"):
-            continue
-        node = node_by_id.get(deviation.node_id)
-        hazop_rows.append(
-            {
-                "node": f"节点{node.step_index}·{node.operation or ''}" if node else "",
-                "deviation": deviation.deviation_text,
-                "band": band,
-                "score": f"L{judgment[0]}×{judgment[1]}={hazop_risk.score_for(*judgment)}",
-                "causes": deviation.causes or "",
-                "consequences": deviation.consequences or "",
-                "safeguards": deviation.existing_safeguards or "",
-                "recommendation": deviation.recommendation or "",
-            }
-        )
-    # 先按档位（很高在前）再按节点顺序
-    hazop_rows.sort(key=lambda row: (0 if row["band"] == "很高" else 1, row["node"]))
-    hazop_high_total = len(hazop_rows)
-    hazop_rows = hazop_rows[:HAZOP_REPORT_LIMIT]
-
-    counts = overall.get("hazop_counts") or {}
-    unconfirmed = int(overall.get("hazop_unconfirmed") or 0)
-    # 没人工确认时，档位分布全是 0，读者会以为「没有风险」；这里直接写明待确认条数与模型建议
-    if unconfirmed and not (overall.get("hazop_grade")):
-        suggested = GRADE_LABELS.get(overall.get("hazop_suggested_grade") or "", "—")
-        distribution = f"尚未人工确认（待确认 {unconfirmed} 条，模型建议 {suggested}）"
-        top_band_text = f"{overall.get('hazop_suggested_top_band') or '—'}（未确认）"
-    else:
-        distribution = " · ".join(f"{band} {counts.get(band, 0)}" for band in ("很高", "高", "中", "低"))
-        if unconfirmed:
-            distribution += f"（另有待确认 {unconfirmed} 条）"
-        top_band_text = overall.get("hazop_top_band") or "—"
-
-    hazop_summary = {
-        "nodes": len(nodes),
-        "deviations": len(hazop_deviations),
-        "applicable": overall.get("hazop_deviations") or 0,
-        "top_band": top_band_text,
-        "distribution": distribution,
-        "high_total": hazop_high_total,
-        "listed": len(hazop_rows),
-    }
 
     def _grade_label(value: str | None, fallback: str) -> str:
         if not value:
             return fallback
         return GRADE_LABELS.get(value, value)
-
-    # HAZOP 评级只算人工确认过的偏差；未确认的要写清「待确认 N 条、模型建议 X」
-    hazop_confirmed = overall.get("hazop_grade")
-    hazop_unconfirmed = int(overall.get("hazop_unconfirmed") or 0)
-    hazop_suggested = overall.get("hazop_suggested_grade")
-    if hazop_confirmed:
-        hazop_label = _grade_label(hazop_confirmed, "未生成 HAZOP")
-        if hazop_unconfirmed:
-            hazop_label += f"（另有 {hazop_unconfirmed} 条待确认）"
-    elif hazop_unconfirmed:
-        hazop_label = (
-            f"待确认 {hazop_unconfirmed} 条"
-            f"（模型建议 {_grade_label(hazop_suggested, '—')}，确认后计入评级）"
-        )
-    else:
-        hazop_label = "未生成 HAZOP"
 
     heat_label = _grade_label(overall.get("heat_grade"), "未录入放热参数")
     if overall.get("thermal_waived") and not overall.get("heat_grade"):
@@ -967,10 +863,9 @@ async def build_context(db: AsyncSession, reaction_id: uuid.UUID) -> dict[str, A
     overall_block = {
         "grade_label": _grade_label(overall.get("overall_grade"), GRADE_LABELS[GRADE_UNKNOWN]),
         "heat_label": heat_label,
-        "hazop_label": hazop_label,
         "hazard_level": overall.get("hazard_level") or "—",
-        "note": "综合等级取热释放（风险矩阵）与 HAZOP 评级中更差的一个；"
-        "HAZOP 评级只统计经人工确认的偏差，未确认的不计入；工艺危险度单独列出，不参与综合等级。",
+        "note": "综合等级取热释放（风险矩阵）评级；HAZOP 已从本项目评估范围中剔除；"
+        "工艺危险度单独列出，不参与综合等级。",
     }
 
     context: dict[str, Any] = {
@@ -993,15 +888,14 @@ async def build_context(db: AsyncSession, reaction_id: uuid.UUID) -> dict[str, A
         "wastes": waste_rows,
         "findings": finding_rows,
         "overall": overall_block,
-        "hazop_summary": hazop_summary,
-        "hazop": hazop_rows,
+        # 旧母本可能仍带 {{ hazop.* }} 占位符：留空值让占位符被清空，不留 "{{ hazop.node }}"
+        "hazop_summary": {},
+        "hazop": [],
         "prose_intro": (reaction.intro_draft or "").strip(),
         "conclusion": (reaction.conclusion_draft or "").strip() or _build_conclusion(
             overall.get("overall_grade") or grade,
             findings,
-            hazop_high_total,
             overall.get("heat_grade"),
-            overall.get("hazop_grade"),
         ),
         "assessor": assessor or "",
         "assessed_at": _fmt_dt(reaction.assessed_at or (run.finished_at if run else None)),
@@ -1046,57 +940,28 @@ async def build_context(db: AsyncSession, reaction_id: uuid.UUID) -> dict[str, A
 
 
 # ------------------------------------------------------------------ 母本与导出
-def _append_hazop_overall(content: bytes, context: Mapping[str, Any]) -> bytes:
-    """给没有新章节占位符的母本补上 HAZOP 与综合评价。
+def _append_overall_appendix(content: bytes, context: Mapping[str, Any]) -> bytes:
+    """给没有综合评价占位符的母本补上附录 A（综合评价）。
 
-    用户上传的母本是他自己的版式，不能强行替换；但 HAZOP 与综合评价是本期新增的
-    必读结论，缺了报告就不完整。所以只在母本确实没有这两个占位符时，把渲染好的
-    内容追加到文末——母本里有占位符的，走正常渲染，不会重复。
+    用户上传的母本是他自己的版式，不能强行替换；但综合评价是必读结论，
+    缺了报告就不完整。所以只在母本确实没有该占位符时，把渲染好的内容追加到文末
+    ——母本里有占位符的，走正常渲染，不会重复。
     """
     doc = Document(io.BytesIO(content))
 
-    summary = context.get("hazop_summary") or {}
-    # 6 列长文本在竖版 A4（可用 16cm）里必然挤压，附录 A 单独用横向页
-    _switch_section(doc, landscape=True)
-    doc.add_heading("附录 A：HAZOP 分析", level=1)
-    doc.add_paragraph(
-        f"本次 HAZOP 共 {summary.get('nodes', 0)} 个节点、{summary.get('deviations', 0)} 条偏差"
-        f"（其中适用 {summary.get('applicable', 0)} 条）；当前档位分布：{summary.get('distribution', '—')}；"
-        f"最高档位 {summary.get('top_band', '—')}。"
-    )
-    doc.add_paragraph("下表列出档位为「很高 / 高」的偏差，其余档位以统计形式体现，完整清单见系统内 HAZOP 页签。")
-    rows = context.get("hazop") or []
-    headers = ["节点", "偏差", "档位", "原因", "后果", "建议措施"]
-    table = doc.add_table(rows=1, cols=len(headers))
-    table.style = "Table Grid"
-    for index, header in enumerate(headers):
-        table.cell(0, index).text = header
-    for row in rows:
-        cells = table.add_row().cells
-        cells[0].text = str(row.get("node", ""))
-        cells[1].text = str(row.get("deviation", ""))
-        cells[2].text = f"{row.get('band', '')}（{row.get('score', '')}）"
-        cells[3].text = str(row.get("causes", ""))
-        cells[4].text = str(row.get("consequences", ""))
-        cells[5].text = str(row.get("recommendation", ""))
-    _apply_table_layout(table, _HAZOP_COL_WIDTHS)
-
     overall = context.get("overall") or {}
-    # 附录 B/C 是普通文本表，切回竖版
-    _switch_section(doc, landscape=False)
-    doc.add_heading("附录 B：综合评价", level=1)
+    doc.add_heading("附录 A：综合评价", level=1)
     _add_kv_table(
         doc,
         [
             ("综合风险等级", str(overall.get("grade_label", ""))),
             ("热释放（风险矩阵）", str(overall.get("heat_label", ""))),
-            ("HAZOP 评级", str(overall.get("hazop_label", ""))),
             ("工艺危险度", str(overall.get("hazard_level", ""))),
         ],
     )
     _apply_table_layout(doc.tables[-1], _KV_COL_WIDTHS)
     doc.add_paragraph(str(overall.get("note", "")))
-    doc.add_paragraph("本报告的综合结论以附录 B 的综合评价为准；正文中的热释放评级为单维度结果，不等同于综合风险等级。")
+    doc.add_paragraph("本报告的综合结论以附录 A 的综合评价为准；正文中的热释放评级为单维度结果。")
 
     buffer = io.BytesIO()
     doc.save(buffer)
@@ -1135,8 +1000,8 @@ async def ensure_template(db: AsyncSession) -> RdDeliverableTemplate:
     return existing
 
 
-async def replace_template(db: AsyncSession, file: UploadFile, user_id: uuid.UUID | None) -> TemplateFileInfo:
-    """上传替换母本：必须是 docx 且包含全部 21 个键位，否则拒收。"""
+async def _read_keyed_docx(file: UploadFile) -> bytes:
+    """校验并读取键控母本：必须是 docx，且含全部 21 个键位（或足够多的中文键）。"""
     if not (file.filename or "").lower().endswith(".docx"):
         raise AppException(status_code=400, message="报告母本仅支持 .docx 格式")
     content = await file.read()
@@ -1163,6 +1028,38 @@ async def replace_template(db: AsyncSession, file: UploadFile, user_id: uuid.UUI
             "report template accepted as chinese-keyed",
             extra={"biz_module": "research", "zh_keys": len(zh_found)},
         )
+    return content
+
+
+async def replace_template_file(
+    db: AsyncSession, template_id: uuid.UUID, file: UploadFile, user_id: uuid.UUID | None
+) -> TemplateFileInfo:
+    """替换指定交付物模板记录的母本文件（交付物模板页用，权限沿用 delivery-template）。"""
+    template = await repo.get_template(db, template_id)
+    if template is None:
+        raise AppException(status_code=404, message="交付物模板不存在或已删除")
+
+    content = await _read_keyed_docx(file)
+    object_key = f"{TEMPLATE_KEY_PREFIX}/{uuid.uuid4().hex}.docx"
+    await files.store_object(object_key, content, DOCX_CT)
+
+    template.file_object_key = object_key
+    template.file_name = file.filename or DEFAULT_TEMPLATE_FILE
+    template.file_size = len(content)
+    template.is_active = True
+    template.updated_by = user_id
+    await db.flush()
+    await db.refresh(template)
+    logger.info(
+        "deliverable template file replaced",
+        extra={"biz_module": "research", "template_id": str(template_id)},
+    )
+    return TemplateFileInfo.model_validate(template)
+
+
+async def replace_template(db: AsyncSession, file: UploadFile, user_id: uuid.UUID | None) -> TemplateFileInfo:
+    """上传替换母本（按类型）：必须是 docx 且包含全部 21 个键位，否则拒收。"""
+    content = await _read_keyed_docx(file)
 
     object_key = f"{TEMPLATE_KEY_PREFIX}/{uuid.uuid4().hex}.docx"
     await files.store_object(object_key, content, DOCX_CT)
@@ -1242,13 +1139,13 @@ async def export_report(db: AsyncSession, reaction_id: uuid.UUID, user_id: uuid.
     context = await build_context(db, reaction_id)
     content = render_report(template_bytes, context)
 
-    # 母本若没有 HAZOP / 综合评价的占位符（用户上传的老母本），把这两章补到文末：
-    # 版式仍按用户的来，但不能因此丢掉本期新增的必读结论。
+    # 母本若没有综合评价占位符（用户上传的老母本），把附录补到文末：
+    # 版式仍按用户的来，但不能因此丢掉必读结论。
     template_text = document_text(Document(io.BytesIO(template_bytes)))
-    if "{{ hazop." not in template_text and "{{ overall." not in template_text:
-        content = _append_hazop_overall(content, context)
+    if "{{ overall." not in template_text:
+        content = _append_overall_appendix(content, context)
 
-    # 结构图附录放最后，保证编号顺序 A（HAZOP）→ B（综合评价）→ C（结构式）
+    # 结构图附录放最后，保证编号顺序 A（综合评价）→ B（结构式）
     content = append_structure_appendix(content, context)
 
     object_key = f"{REPORT_KEY_PREFIX}/{reaction_id}/{uuid.uuid4().hex}.docx"
