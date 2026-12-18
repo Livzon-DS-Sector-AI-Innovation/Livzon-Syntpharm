@@ -1,5 +1,6 @@
 'use client'
 
+import { Drawer } from 'antd'
 import { queryKeys } from '@/lib/query/keys'
 import { ErrorAlert } from '@/components/common/ErrorAlert'
 import { useEffect, useMemo, useState } from 'react'
@@ -197,8 +198,14 @@ export function CpvProductCreateDrawer({ isOpen, onClose, onSuccess }: CpvProduc
   if (!isOpen) return null
 
   return (
-    <div className="fixed inset-0 z-50 flex justify-end bg-black/45 backdrop-blur-sm">
-      <div className="flex h-full w-[560px] max-w-[94vw] flex-col bg-white shadow-2xl">
+    <Drawer
+      open
+      onClose={onClose}
+      placement="right"
+      width={560}
+      closable={false}
+      styles={{ body: { padding: 0 } }}
+    >
         <div className="flex items-center justify-between border-b border-[var(--border-default)] bg-gradient-to-br from-[var(--brand-tint-hover)] to-[var(--brand-tint)] px-6 py-5">
           <div>
             <h3 className="text-base font-extrabold text-[var(--text-primary)]">新建品种</h3>
@@ -484,7 +491,6 @@ export function CpvProductCreateDrawer({ isOpen, onClose, onSuccess }: CpvProduc
             {saving ? '创建中…' : '创建品种'}
           </button>
         </div>
-      </div>
-    </div>
+    </Drawer>
   )
 }

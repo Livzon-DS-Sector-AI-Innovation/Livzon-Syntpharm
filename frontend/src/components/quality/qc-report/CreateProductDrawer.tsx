@@ -1,5 +1,6 @@
 'use client'
 
+import { Drawer } from 'antd'
 import { ErrorAlert } from '@/components/common/ErrorAlert'
 import { formatError } from '@/lib/errors'
 import { useRef, useState } from 'react'
@@ -388,14 +389,14 @@ export function CreateProductDrawer({ open, onClose, onCreated }: Props) {
   const doneCount = groups.filter((group) => group.phase === 'done').length
 
   return (
-    <div className="fixed inset-0 z-50 flex justify-end">
-      <button
-        type="button"
-        aria-label="关闭"
-        onClick={handleClose}
-        className="absolute inset-0 bg-[var(--text-primary)]/25"
-      />
-      <section className="relative flex h-full w-full max-w-[900px] flex-col bg-white shadow-[var(--shadow-float)]">
+    <Drawer
+      open
+      onClose={handleClose}
+      placement="right"
+      width={900}
+      closable={false}
+      styles={{ body: { padding: 0 } }}
+    >
         <header className="flex items-start justify-between border-b border-[var(--border-default)] bg-[linear-gradient(135deg,var(--brand-tint-hover),var(--brand-tint))] px-6 py-5">
           <div>
             <h2 className="flex items-center gap-2.5 text-[17px] font-extrabold tracking-[-0.01em] text-[var(--text-primary)]">
@@ -626,7 +627,6 @@ export function CreateProductDrawer({ open, onClose, onCreated }: Props) {
             </button>
           </div>
         </footer>
-      </section>
-    </div>
+    </Drawer>
   )
 }

@@ -1,5 +1,6 @@
 'use client'
 
+import { Drawer } from 'antd'
 import { queryKeys } from '@/lib/query/keys'
 import { ErrorAlert } from '@/components/common/ErrorAlert'
 import { useMemo, useState } from 'react'
@@ -109,8 +110,14 @@ export function CqaGroupRuleDrawer({ isOpen, onClose }: CqaGroupRuleDrawerProps)
   if (!isOpen) return null
 
   return (
-    <div className="fixed inset-0 z-50 flex justify-end bg-black/45 backdrop-blur-sm">
-      <div className="flex h-full w-[min(760px,96vw)] flex-col bg-white shadow-2xl">
+    <Drawer
+      open
+      onClose={onClose}
+      placement="right"
+      width={760}
+      closable={false}
+      styles={{ body: { padding: 0 } }}
+    >
         <div className="flex items-center justify-between border-b border-[var(--border-default)] px-6 py-4">
           <div>
             <h3 className="text-[15px] font-extrabold text-[var(--text-primary)]">CQA 大项映射</h3>
@@ -246,7 +253,6 @@ export function CqaGroupRuleDrawer({ isOpen, onClose }: CqaGroupRuleDrawerProps)
             </table>
           )}
         </div>
-      </div>
-    </div>
+    </Drawer>
   )
 }
