@@ -4845,6 +4845,108 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/safety/hazard-identifications/export-jobs": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** 提交危险源辨识台账 PDF 导出任务（异步） */
+        post: operations["submit_hazard_ledger_export_api_v1_safety_hazard_identifications_export_jobs_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/safety/hazard-identifications/export-jobs/{job_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** 查询危险源辨识台账 PDF 导出任务状态 */
+        get: operations["get_hazard_ledger_export_state_api_v1_safety_hazard_identifications_export_jobs__job_id__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/safety/hazard-identifications/export-jobs/{job_id}/download": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** 下载危险源辨识台账 PDF */
+        get: operations["download_hazard_ledger_export_api_v1_safety_hazard_identifications_export_jobs__job_id__download_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/safety/special-operation-ledger/export-jobs": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** 提交特殊作业台账 Excel 导出任务（异步） */
+        post: operations["submit_special_operation_ledger_export_api_v1_safety_special_operation_ledger_export_jobs_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/safety/special-operation-ledger/export-jobs/{job_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** 查询特殊作业台账 Excel 导出任务状态 */
+        get: operations["get_special_operation_ledger_export_state_api_v1_safety_special_operation_ledger_export_jobs__job_id__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/safety/special-operation-ledger/export-jobs/{job_id}/download": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** 下载特殊作业台账 Excel */
+        get: operations["download_special_operation_ledger_export_api_v1_safety_special_operation_ledger_export_jobs__job_id__download_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/safety/feishu/ws/status": {
         parameters: {
             query?: never;
@@ -4854,11 +4956,17 @@ export interface paths {
         };
         /**
          * 查询飞书 WebSocket 连接状态
-         * @description 查询安全模块飞书 WebSocket 当前状态。
+         * @description 查询安全模块飞书事件订阅的 WebSocket 连接状态。
          *
-         *     返回是否已连接、已注册事件类型、最大重试次数。
+         *     Returns:
+         *         connected: WebSocket 是否存活
+         *         subscription_ok: Bitable 文档事件订阅是否成功
+         *         registered_events: 已注册的事件类型
+         *         frame_stats: 帧活动统计（received/control/data/event/error）
+         *         last_pong_seconds_ago: 距最后一次 PONG 的秒数
+         *         pong_watchdog_healthy: PONG 看门狗是否健康
          */
-        get: operations["get_feishu_ws_status_api_v1_safety_feishu_ws_status_get"];
+        get: operations["ws_status_api_v1_safety_feishu_ws_status_get"];
         put?: never;
         post?: never;
         delete?: never;
@@ -4878,12 +4986,12 @@ export interface paths {
         put?: never;
         /**
          * 手动恢复飞书 WebSocket 连接
-         * @description WS 因重试次数耗尽（3 次）自动停止后，手动重新建立连接。
+         * @description 手动恢复安全模块飞书事件订阅的 WebSocket 连接。
          *
-         *     无需传参，调用即重置重试计数并创建新的 WS 任务。
-         *     返回当前已注册的事件类型列表。
+         *     当 WS 连接因重试次数耗尽而自动退出时，调用此端点重新启动。
+         *     正常运行时调用无害（会先关闭旧连接再建新连接）。
          */
-        post: operations["restart_feishu_ws_api_v1_safety_feishu_ws_restart_post"];
+        post: operations["ws_restart_api_v1_safety_feishu_ws_restart_post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -5156,35 +5264,6 @@ export interface paths {
          * @description 使用 AI 将自然语言查询解析为结构化的危险源辨识台账筛选条件
          */
         post: operations["handler_api_v1_safety_hazard_identifications_parse_query_post"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/safety/hazard-identifications/export-pdf": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /**
-         * 导出危险源辨识台账 PDF
-         * @description 导出危险源辨识台账为 PDF 文件。
-         *
-         *     流程：
-         *     1. AI 解析自然语言 → 筛选条件（如「导出所有重大危险源」「提炼一部上月记录」）
-         *     2. 按条件查询数据库
-         *     3. Excel 标准化输出插件填表 → LibreOffice 转 PDF
-         *
-         *     不提供 natural_query 时导出全部已完成记录。
-         *
-         *     TODO(H7): PDF export can take >5s for large datasets. Consider async task + polling pattern.
-         */
-        post: operations["handler_api_v1_safety_hazard_identifications_export_pdf_post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -5892,15 +5971,30 @@ export interface paths {
         get?: never;
         put?: never;
         /**
-         * 生成 PPT
-         * @description 使用 AI 从文章内容生成 PPT（.pptx 文件）
-         *
-         *     TODO(H7): This operation can take >5s. Consider converting to async task + polling:
-         *     1. Accept request → create task record → return task_id immediately
-         *     2. Background worker generates PPT
-         *     3. Client polls /tasks/{task_id}/status for completion
+         * 提交生成 PPT 任务
+         * @description 提交异步 PPT 生成任务（大文档生成可能超过 5 秒，改后台执行 + 轮询）
          */
         post: operations["generate_ppt_api_v1_safety_knowledge_articles__article_id__generate_ppt_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/safety/knowledge-articles/ppt-jobs/{job_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * 查询 PPT 生成任务状态
+         * @description 轮询 PPT 生成任务状态；完成后 data.result 包含 download_url
+         */
+        get: operations["get_ppt_job_api_v1_safety_knowledge_articles_ppt_jobs__job_id__get"];
+        put?: never;
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -7197,28 +7291,6 @@ export interface paths {
          * @description 使用 AI 将自然语言查询解析为结构化的台账筛选条件
          */
         post: operations["handler_api_v1_safety_special_operation_ledger_parse_query_post"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/safety/special-operation-ledger/export": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /**
-         * 导出特殊作业台账 Excel
-         * @description 导出特殊作业台账为 Excel 文件，支持 AI 自然语言筛选
-         *
-         *     TODO(H7): Excel export can take >5s for large datasets. Consider async task + polling pattern.
-         */
-        post: operations["handler_api_v1_safety_special_operation_ledger_export_post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -21301,11 +21373,7 @@ export interface components {
              * Script Configs
              * @description 脚本配置 JSON
              */
-            script_configs?: {
-                [key: string]: unknown;
-            }[] | {
-                [key: string]: unknown;
-            } | null;
+            script_configs?: components["schemas"]["WorkflowStepItem"][] | null;
             /**
              * Sort Order
              * @description 排序顺序
@@ -21375,11 +21443,7 @@ export interface components {
              * Script Configs
              * @description 脚本配置 JSON
              */
-            script_configs?: {
-                [key: string]: unknown;
-            }[] | {
-                [key: string]: unknown;
-            } | null;
+            script_configs?: components["schemas"]["WorkflowStepItem"][] | null;
             /**
              * Sort Order
              * @description 排序顺序
@@ -21441,11 +21505,7 @@ export interface components {
              * Script Configs
              * @description 脚本配置 JSON
              */
-            script_configs?: {
-                [key: string]: unknown;
-            }[] | {
-                [key: string]: unknown;
-            } | null;
+            script_configs?: components["schemas"]["WorkflowStepItem"][] | null;
             /**
              * Sort Order
              * @description 排序顺序
@@ -21456,6 +21516,53 @@ export interface components {
              * @description 备注
              */
             notes?: string | null;
+        };
+        /**
+         * AbnormalityRecordItem
+         * @description 异常处置记录
+         */
+        AbnormalityRecordItem: {
+            /**
+             * Abnormality Desc
+             * @description 异常描述
+             */
+            abnormality_desc: string;
+            /**
+             * Corrective Action
+             * @description 纠正措施
+             */
+            corrective_action?: string | null;
+            /**
+             * Responsible Person
+             * @description 责任人
+             */
+            responsible_person?: string | null;
+            /**
+             * Responsible Person Id
+             * @description 责任人用户ID
+             */
+            responsible_person_id?: string | null;
+            /**
+             * Deadline
+             * @description 截止日期
+             */
+            deadline?: string | null;
+            /**
+             * Status
+             * @description 状态: open/investigating/corrected/closed
+             * @default open
+             */
+            status: string;
+            /**
+             * Completed At
+             * @description 完成时间
+             */
+            completed_at?: string | null;
+            /**
+             * Remarks
+             * @description 备注
+             */
+            remarks?: string | null;
         };
         /**
          * AccessEventCreate
@@ -22062,6 +22169,38 @@ export interface components {
              * @description 备注
              */
             notes?: string | null;
+        };
+        /**
+         * ActionItem
+         * @description 行动项
+         */
+        ActionItem: {
+            /**
+             * Task
+             * @description 任务描述
+             */
+            task: string;
+            /**
+             * Owner
+             * @description 责任人
+             */
+            owner?: string | null;
+            /**
+             * Due Date
+             * @description 截止日期
+             */
+            due_date?: string | null;
+            /**
+             * Status
+             * @description 状态: pending/in_progress/completed
+             * @default pending
+             */
+            status: string;
+            /**
+             * Completed At
+             * @description 完成时间
+             */
+            completed_at?: string | null;
         };
         /** AiAnalysisCompareApiResponse */
         AiAnalysisCompareApiResponse: {
@@ -23077,6 +23216,43 @@ export interface components {
             enabled: boolean;
             /** Message */
             message: string;
+        };
+        /**
+         * ApprovalChainItem
+         * @description 审批链记录
+         */
+        ApprovalChainItem: {
+            /**
+             * Level
+             * @description 审批层级
+             */
+            level: number;
+            /**
+             * Approver Role
+             * @description 审批角色
+             */
+            approver_role: string;
+            /**
+             * Approver
+             * @description 审批人
+             */
+            approver?: string | null;
+            /**
+             * Decision
+             * @description 审批决定: pending/approved/rejected
+             * @default pending
+             */
+            decision: string;
+            /**
+             * Comments
+             * @description 审批意见
+             */
+            comments?: string | null;
+            /**
+             * Decided At
+             * @description 审批时间
+             */
+            decided_at?: string | null;
         };
         /**
          * ApprovalRecordListApiResponse
@@ -26460,6 +26636,23 @@ export interface components {
             utilization_rate?: string | null;
         };
         /**
+         * CardPreviewApiResponse
+         * @description 卡片预览响应包装
+         */
+        CardPreviewApiResponse: {
+            /**
+             * Code
+             * @default 200
+             */
+            code: number;
+            /**
+             * Message
+             * @default success
+             */
+            message: string;
+            data?: components["schemas"]["CardPreviewResponse"] | null;
+        };
+        /**
          * CardPreviewRequest
          * @description 卡片预览请求
          */
@@ -26479,6 +26672,29 @@ export interface components {
              * @default blue
              */
             header_color: components["schemas"]["HeaderColorEnum"];
+        };
+        /**
+         * CardPreviewResponse
+         * @description 卡片预览响应
+         */
+        CardPreviewResponse: {
+            /**
+             * Card Json
+             * @description 飞书卡片 JSON
+             */
+            card_json: string;
+            /**
+             * Markdown Preview
+             * @description 渲染后的 Markdown 预览
+             */
+            markdown_preview: string;
+            /**
+             * Variables
+             * @description 解析后的变量值
+             */
+            variables?: {
+                [key: string]: string;
+            };
         };
         /** CertificateCreate */
         CertificateCreate: {
@@ -27146,6 +27362,32 @@ export interface components {
              * @description 关闭人
              */
             closed_by?: string | null;
+            /**
+             * Temp Expiry Date
+             * @description 临时变更到期日期
+             */
+            temp_expiry_date?: string | null;
+            /**
+             * Restored Date
+             * @description 恢复原状日期
+             */
+            restored_date?: string | null;
+        };
+        /**
+         * ClosureDataSchema
+         * @description 变更关闭数据
+         */
+        ClosureDataSchema: {
+            /**
+             * Closed By
+             * @description 关闭人
+             */
+            closed_by?: string | null;
+            /**
+             * Closed Date
+             * @description 关闭日期
+             */
+            closed_date?: string | null;
             /**
              * Temp Expiry Date
              * @description 临时变更到期日期
@@ -28111,7 +28353,7 @@ export interface components {
              * Special Op Personnel
              * @description 特种作业人员列表
              */
-            special_op_personnel?: unknown[] | null;
+            special_op_personnel?: components["schemas"]["SpecialOpPersonnelItem"][] | null;
             /**
              * Notes
              * @description 备注
@@ -28226,7 +28468,7 @@ export interface components {
              * Special Op Personnel
              * @description 特种作业人员列表
              */
-            special_op_personnel?: unknown[] | null;
+            special_op_personnel?: components["schemas"]["SpecialOpPersonnelItem"][] | null;
             /**
              * Notes
              * @description 备注
@@ -28356,7 +28598,7 @@ export interface components {
              * Special Op Personnel
              * @description 特种作业人员列表
              */
-            special_op_personnel?: unknown[] | null;
+            special_op_personnel?: components["schemas"]["SpecialOpPersonnelItem"][] | null;
             /** @description 培训状态 */
             training_status?: components["schemas"]["ContractorTrainingStatusEnum"] | null;
             /**
@@ -28456,14 +28698,9 @@ export interface components {
              * Violations
              * @description 违章记录
              */
-            violations?: unknown[] | null;
-            /**
-             * Evaluation
-             * @description 评价
-             */
-            evaluation?: {
-                [key: string]: unknown;
-            } | null;
+            violations?: components["schemas"]["ViolationItem"][] | null;
+            /** @description 评价 */
+            evaluation?: components["schemas"]["EvaluationData"] | null;
             /**
              * Notes
              * @description 备注
@@ -28554,14 +28791,9 @@ export interface components {
              * Violations
              * @description 违章记录
              */
-            violations?: unknown[] | null;
-            /**
-             * Evaluation
-             * @description 评价
-             */
-            evaluation?: {
-                [key: string]: unknown;
-            } | null;
+            violations?: components["schemas"]["ViolationItem"][] | null;
+            /** @description 评价 */
+            evaluation?: components["schemas"]["EvaluationData"] | null;
             /**
              * Notes
              * @description 备注
@@ -28634,7 +28866,7 @@ export interface components {
              * Violations
              * @description 违章记录
              */
-            violations?: unknown[] | null;
+            violations?: components["schemas"]["ViolationItem"][] | null;
             /** @description 状态 */
             status?: components["schemas"]["WorkRecordStatusEnum"] | null;
             /**
@@ -33658,6 +33890,51 @@ export interface components {
             enabled: boolean;
         };
         /**
+         * DataSourceOption
+         * @description 可用数据来源选项
+         */
+        DataSourceOption: {
+            /**
+             * Key
+             * @description 数据源标识
+             */
+            key: string;
+            /**
+             * Label
+             * @description 数据源显示名
+             */
+            label: string;
+            /**
+             * Description
+             * @description 数据源说明
+             */
+            description?: string | null;
+            /**
+             * Default Enabled
+             * @description 新建任务时默认是否勾选
+             * @default false
+             */
+            default_enabled: boolean;
+        };
+        /**
+         * DataSourceOptionListApiResponse
+         * @description 数据来源选项列表响应
+         */
+        DataSourceOptionListApiResponse: {
+            /**
+             * Code
+             * @default 200
+             */
+            code: number;
+            /**
+             * Message
+             * @default success
+             */
+            message: string;
+            /** Data */
+            data: components["schemas"]["DataSourceOption"][];
+        };
+        /**
          * DbColumnItem
          * @description 一个字段的结构定义（不含数据内容）。
          */
@@ -34684,6 +34961,52 @@ export interface components {
              */
             operator?: string | null;
         };
+        /**
+         * DetectionResultItem
+         * @description 检测结果记录
+         */
+        DetectionResultItem: {
+            /**
+             * Factor Name
+             * @description 危害因素名称
+             */
+            factor_name: string;
+            /**
+             * Factor Category
+             * @description 危害因素类别: dust/chemical/physical
+             */
+            factor_category: string;
+            /**
+             * Detection Value
+             * @description 检测值
+             */
+            detection_value: number;
+            /**
+             * Unit
+             * @description 单位（mg/m³, dB(A), °C 等）
+             */
+            unit?: string | null;
+            /**
+             * Oel Limit
+             * @description 职业接触限值（OEL）
+             */
+            oel_limit?: number | null;
+            /**
+             * Compliance Status
+             * @description 合规状态: compliant/exceeding/marginal
+             */
+            compliance_status?: string | null;
+            /**
+             * Sampling Method
+             * @description 采样方法
+             */
+            sampling_method?: string | null;
+            /**
+             * Standard Ref
+             * @description 标准参考
+             */
+            standard_ref?: string | null;
+        };
         /** DirectoryDepartmentNode */
         DirectoryDepartmentNode: {
             /**
@@ -35349,6 +35672,22 @@ export interface components {
             file_size: number;
             /** Content Type */
             content_type: string;
+        };
+        /**
+         * DocumentToUpdateItem
+         * @description 需更新的文件条目
+         */
+        DocumentToUpdateItem: {
+            /**
+             * Name
+             * @description 文件名称
+             */
+            name: string;
+            /**
+             * Number
+             * @description 文件编号
+             */
+            number?: string | null;
         };
         /** DocxGlossaryImportData */
         DocxGlossaryImportData: {
@@ -36056,6 +36395,22 @@ export interface components {
             items?: components["schemas"]["EditableShapeItem"][];
         };
         /**
+         * EhsAttachmentItem
+         * @description 变更附件条目
+         */
+        EhsAttachmentItem: {
+            /**
+             * Name
+             * @description 附件名称
+             */
+            name: string;
+            /**
+             * Path
+             * @description 附件路径
+             */
+            path: string;
+        };
+        /**
          * EhsChangeApiResponse
          * @description Single EHS change response wrapper
          */
@@ -36163,46 +36518,36 @@ export interface components {
              * Documents To Update
              * @description 需更新的文件清单
              */
-            documents_to_update?: unknown[] | null;
+            documents_to_update?: components["schemas"]["DocumentToUpdateItem"][] | null;
             /**
              * Attachments
              * @description 附件列表
              */
-            attachments?: unknown[] | null;
+            attachments?: components["schemas"]["EhsAttachmentItem"][] | null;
             /**
              * Risk Assessments
              * @description 风险评估记录
              */
-            risk_assessments?: unknown[] | null;
+            risk_assessments?: components["schemas"]["RiskAssessmentItem"][] | null;
             /**
              * Approval Chain
              * @description 审批链
              */
-            approval_chain?: unknown[] | null;
+            approval_chain?: components["schemas"]["ApprovalChainItem"][] | null;
             /**
              * Action Items
              * @description 行动项
              */
-            action_items?: unknown[] | null;
+            action_items?: components["schemas"]["ActionItem"][] | null;
             /**
              * Pssr Checklist
              * @description PSSR检查清单
              */
-            pssr_checklist?: unknown[] | null;
-            /**
-             * Verification
-             * @description 变更验证数据
-             */
-            verification?: {
-                [key: string]: unknown;
-            } | null;
-            /**
-             * Closure
-             * @description 变更关闭数据
-             */
-            closure?: {
-                [key: string]: unknown;
-            } | null;
+            pssr_checklist?: components["schemas"]["PSSRChecklistItem"][] | null;
+            /** @description 变更验证数据 */
+            verification?: components["schemas"]["VerificationDataSchema"] | null;
+            /** @description 变更关闭数据 */
+            closure?: components["schemas"]["ClosureDataSchema"] | null;
             /**
              * Linked Safety Check Id
              * @description 关联安全检查ID
@@ -36327,46 +36672,36 @@ export interface components {
              * Documents To Update
              * @description 需更新的文件清单
              */
-            documents_to_update?: unknown[] | null;
+            documents_to_update?: components["schemas"]["DocumentToUpdateItem"][] | null;
             /**
              * Attachments
              * @description 附件列表
              */
-            attachments?: unknown[] | null;
+            attachments?: components["schemas"]["EhsAttachmentItem"][] | null;
             /**
              * Risk Assessments
              * @description 风险评估记录
              */
-            risk_assessments?: unknown[] | null;
+            risk_assessments?: components["schemas"]["RiskAssessmentItem"][] | null;
             /**
              * Approval Chain
              * @description 审批链
              */
-            approval_chain?: unknown[] | null;
+            approval_chain?: components["schemas"]["ApprovalChainItem"][] | null;
             /**
              * Action Items
              * @description 行动项
              */
-            action_items?: unknown[] | null;
+            action_items?: components["schemas"]["ActionItem"][] | null;
             /**
              * Pssr Checklist
              * @description PSSR检查清单
              */
-            pssr_checklist?: unknown[] | null;
-            /**
-             * Verification
-             * @description 变更验证数据
-             */
-            verification?: {
-                [key: string]: unknown;
-            } | null;
-            /**
-             * Closure
-             * @description 变更关闭数据
-             */
-            closure?: {
-                [key: string]: unknown;
-            } | null;
+            pssr_checklist?: components["schemas"]["PSSRChecklistItem"][] | null;
+            /** @description 变更验证数据 */
+            verification?: components["schemas"]["VerificationDataSchema"] | null;
+            /** @description 变更关闭数据 */
+            closure?: components["schemas"]["ClosureDataSchema"] | null;
             /**
              * Linked Safety Check Id
              * @description 关联安全检查ID
@@ -36486,46 +36821,36 @@ export interface components {
              * Documents To Update
              * @description 需更新的文件清单
              */
-            documents_to_update?: unknown[] | null;
+            documents_to_update?: components["schemas"]["DocumentToUpdateItem"][] | null;
             /**
              * Attachments
              * @description 附件列表
              */
-            attachments?: unknown[] | null;
+            attachments?: components["schemas"]["EhsAttachmentItem"][] | null;
             /**
              * Risk Assessments
              * @description 风险评估记录
              */
-            risk_assessments?: unknown[] | null;
+            risk_assessments?: components["schemas"]["RiskAssessmentItem"][] | null;
             /**
              * Approval Chain
              * @description 审批链
              */
-            approval_chain?: unknown[] | null;
+            approval_chain?: components["schemas"]["ApprovalChainItem"][] | null;
             /**
              * Action Items
              * @description 行动项
              */
-            action_items?: unknown[] | null;
+            action_items?: components["schemas"]["ActionItem"][] | null;
             /**
              * Pssr Checklist
              * @description PSSR检查清单
              */
-            pssr_checklist?: unknown[] | null;
-            /**
-             * Verification
-             * @description 变更验证数据
-             */
-            verification?: {
-                [key: string]: unknown;
-            } | null;
-            /**
-             * Closure
-             * @description 变更关闭数据
-             */
-            closure?: {
-                [key: string]: unknown;
-            } | null;
+            pssr_checklist?: components["schemas"]["PSSRChecklistItem"][] | null;
+            /** @description 变更验证数据 */
+            verification?: components["schemas"]["VerificationDataSchema"] | null;
+            /** @description 变更关闭数据 */
+            closure?: components["schemas"]["ClosureDataSchema"] | null;
             /**
              * Linked Safety Check Id
              * @description 关联安全检查ID
@@ -39183,6 +39508,32 @@ export interface components {
             evaluator?: string | null;
         };
         /**
+         * EvaluationData
+         * @description 施工记录评价
+         */
+        EvaluationData: {
+            /**
+             * Score
+             * @description 评分
+             */
+            score?: number | null;
+            /**
+             * Comments
+             * @description 评价意见
+             */
+            comments?: string | null;
+            /**
+             * Evaluator
+             * @description 评价人
+             */
+            evaluator?: string | null;
+            /**
+             * Date
+             * @description 评价日期
+             */
+            date?: string | null;
+        };
+        /**
          * EvaluationSubmit
          * @description 提交评估
          */
@@ -39246,6 +39597,42 @@ export interface components {
              * @default []
              */
             fill_blank_questions: components["schemas"]["TrueFalseQuestion"][];
+        };
+        /**
+         * ExamResultItem
+         * @description 体检项目结果
+         */
+        ExamResultItem: {
+            /**
+             * Item Name
+             * @description 检查项目名称
+             */
+            item_name: string;
+            /**
+             * Category
+             * @description 项目类别
+             */
+            category?: string | null;
+            /**
+             * Result
+             * @description 检查结果
+             */
+            result?: string | null;
+            /**
+             * Reference Range
+             * @description 参考范围
+             */
+            reference_range?: string | null;
+            /**
+             * Is Abnormal
+             * @description 是否异常
+             */
+            is_abnormal?: boolean | null;
+            /**
+             * Remarks
+             * @description 备注
+             */
+            remarks?: string | null;
         };
         /**
          * ExecutionConfirm
@@ -40219,6 +40606,34 @@ export interface components {
              * @description 飞书用户记录的 ID（auth_source=feishu）
              */
             source_user_id: string;
+        };
+        /**
+         * FeishuChatItem
+         * @description 飞书群聊选项
+         */
+        FeishuChatItem: {
+            /** Chat Id */
+            chat_id: string;
+            /** Name */
+            name: string;
+        };
+        /**
+         * FeishuChatListApiResponse
+         * @description 飞书群聊列表响应
+         */
+        FeishuChatListApiResponse: {
+            /**
+             * Code
+             * @default 200
+             */
+            code: number;
+            /**
+             * Message
+             * @default success
+             */
+            message: string;
+            /** Data */
+            data: components["schemas"]["FeishuChatItem"][];
         };
         /** FeishuConfigApiResponse */
         FeishuConfigApiResponse: {
@@ -42549,6 +42964,65 @@ export interface components {
              * @description AI整改建议审核状态
              */
             script2_review_status?: string | null;
+        };
+        /**
+         * HazardRiskOption
+         * @description 危险源风险选项 — 供常规作业报备选择关联危险源
+         */
+        HazardRiskOption: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Hazard Id No */
+            hazard_id_no: string;
+            /** Department */
+            department: string;
+            /** Position */
+            position: string;
+            /** Production Step */
+            production_step: string;
+            /** Specific Activity */
+            specific_activity?: string | null;
+            /** Inherent Risk Level */
+            inherent_risk_level?: string | null;
+            /** Inherent Risk Label */
+            inherent_risk_label?: string | null;
+            /** Hazard Type */
+            hazard_type?: string | null;
+            /** Possible Accident */
+            possible_accident?: string | null;
+            /** Existing Engineering Controls */
+            existing_engineering_controls?: string | null;
+            /** Existing Management Controls */
+            existing_management_controls?: string | null;
+            /** Existing Ppe */
+            existing_ppe?: string | null;
+            /** Existing Emergency Measures */
+            existing_emergency_measures?: string | null;
+        };
+        /**
+         * HazardRiskOptionListApiResponse
+         * @description 危险源风险选项列表响应（常规作业报备用）
+         */
+        HazardRiskOptionListApiResponse: {
+            /**
+             * Code
+             * @default 200
+             */
+            code: number;
+            /**
+             * Message
+             * @default success
+             */
+            message: string;
+            /** Data */
+            data: components["schemas"]["HazardRiskOption"][];
+            /** Meta */
+            meta?: {
+                [key: string]: unknown;
+            } | null;
         };
         /**
          * HazardStatsApiResponse
@@ -46549,6 +47023,238 @@ export interface components {
          */
         KnowledgeCategory: "laws_regulations" | "standards" | "management_systems" | "accident_cases" | "emergency_plans" | "sds" | "training_materials" | "other";
         /**
+         * KnowledgeGraphApiResponse
+         * @description 图谱数据响应包装
+         */
+        KnowledgeGraphApiResponse: {
+            /**
+             * Code
+             * @default 200
+             */
+            code: number;
+            /**
+             * Message
+             * @default success
+             */
+            message: string;
+            data?: components["schemas"]["KnowledgeGraphData"] | null;
+        };
+        /**
+         * KnowledgeGraphData
+         * @description 图谱数据（节点 + 边 + 统计）
+         */
+        KnowledgeGraphData: {
+            /** Nodes */
+            nodes: components["schemas"]["KnowledgeGraphNodeResponse"][];
+            /** Edges */
+            edges: components["schemas"]["KnowledgeGraphEdgeResponse"][];
+            stats: components["schemas"]["KnowledgeGraphStats"];
+        };
+        /**
+         * KnowledgeGraphEdgeListApiResponse
+         * @description 图谱边列表响应包装
+         */
+        KnowledgeGraphEdgeListApiResponse: {
+            /**
+             * Code
+             * @default 200
+             */
+            code: number;
+            /**
+             * Message
+             * @default success
+             */
+            message: string;
+            /** Data */
+            data: components["schemas"]["KnowledgeGraphEdgeResponse"][];
+            /** Meta */
+            meta?: {
+                [key: string]: unknown;
+            } | null;
+        };
+        /**
+         * KnowledgeGraphEdgeResponse
+         * @description 图谱边响应
+         */
+        KnowledgeGraphEdgeResponse: {
+            /** Id */
+            id: string;
+            /** Source Node Id */
+            source_node_id: string;
+            /** Target Node Id */
+            target_node_id: string;
+            /** Relation Type */
+            relation_type: string;
+            /** Description */
+            description?: string | null;
+            /** Evidence Text */
+            evidence_text?: string | null;
+            /** Confidence */
+            confidence?: number | null;
+            /** Status */
+            status?: string | null;
+            /** Metadata */
+            metadata?: {
+                [key: string]: unknown;
+            } | null;
+            /** Created At */
+            created_at?: string | null;
+            /** Updated At */
+            updated_at?: string | null;
+        };
+        /**
+         * KnowledgeGraphGenerateApiResponse
+         * @description 图谱生成响应包装
+         */
+        KnowledgeGraphGenerateApiResponse: {
+            /**
+             * Code
+             * @default 200
+             */
+            code: number;
+            /**
+             * Message
+             * @default success
+             */
+            message: string;
+            data?: components["schemas"]["KnowledgeGraphGenerateResult"] | null;
+        };
+        /**
+         * KnowledgeGraphGenerateRequest
+         * @description AI 生成知识图谱请求
+         */
+        KnowledgeGraphGenerateRequest: {
+            /**
+             * Document Ids
+             * @description 指定文章 ID 列表，为空则全部
+             */
+            document_ids?: string[] | null;
+            /**
+             * Force Rebuild
+             * @description 是否强制重建
+             * @default false
+             */
+            force_rebuild: boolean;
+        };
+        /**
+         * KnowledgeGraphGenerateResult
+         * @description 图谱生成结果
+         */
+        KnowledgeGraphGenerateResult: {
+            /** Status */
+            status: string;
+            /**
+             * Nodes Created
+             * @default 0
+             */
+            nodes_created: number;
+            /**
+             * Edges Created
+             * @default 0
+             */
+            edges_created: number;
+            /** Errors */
+            errors?: string[];
+        };
+        /**
+         * KnowledgeGraphNodeListApiResponse
+         * @description 图谱节点列表响应包装
+         */
+        KnowledgeGraphNodeListApiResponse: {
+            /**
+             * Code
+             * @default 200
+             */
+            code: number;
+            /**
+             * Message
+             * @default success
+             */
+            message: string;
+            /** Data */
+            data: components["schemas"]["KnowledgeGraphNodeResponse"][];
+            /** Meta */
+            meta?: {
+                [key: string]: unknown;
+            } | null;
+        };
+        /**
+         * KnowledgeGraphNodeResponse
+         * @description 图谱节点响应
+         */
+        KnowledgeGraphNodeResponse: {
+            /** Id */
+            id: string;
+            /** Name */
+            name: string;
+            /** Node Type */
+            node_type: string;
+            /** Aliases */
+            aliases?: string[] | null;
+            /** Article Id */
+            article_id?: string | null;
+            /** Entity Type */
+            entity_type?: string | null;
+            /** Ai Summary */
+            ai_summary?: string | null;
+            /** Confidence */
+            confidence?: number | null;
+            /** Status */
+            status?: string | null;
+            /** Merged Into Id */
+            merged_into_id?: string | null;
+            /** Metadata */
+            metadata?: {
+                [key: string]: unknown;
+            } | null;
+            /** Created At */
+            created_at?: string | null;
+            /** Updated At */
+            updated_at?: string | null;
+        };
+        /**
+         * KnowledgeGraphNodeSearchApiResponse
+         * @description 图谱节点搜索响应包装
+         */
+        KnowledgeGraphNodeSearchApiResponse: {
+            /**
+             * Code
+             * @default 200
+             */
+            code: number;
+            /**
+             * Message
+             * @default success
+             */
+            message: string;
+            /** Data */
+            data: components["schemas"]["KnowledgeGraphNodeResponse"][];
+        };
+        /**
+         * KnowledgeGraphStats
+         * @description 图谱统计
+         */
+        KnowledgeGraphStats: {
+            /**
+             * Total Nodes
+             * @default 0
+             */
+            total_nodes: number;
+            /**
+             * Total Edges
+             * @default 0
+             */
+            total_edges: number;
+            /** By Type */
+            by_type?: {
+                [key: string]: number;
+            };
+            /** By Status */
+            by_status?: {
+                [key: string]: number;
+            };
+        };
+        /**
          * LLMConfigCreate
          * @description Request body for creating LLM config.
          */
@@ -47449,6 +48155,35 @@ export interface components {
             meta?: {
                 [key: string]: unknown;
             } | null;
+        };
+        /**
+         * LedgerQueryParseApiResponse
+         * @description 自然语言筛选条件解析响应
+         */
+        LedgerQueryParseApiResponse: {
+            /**
+             * Code
+             * @default 200
+             */
+            code: number;
+            /**
+             * Message
+             * @default success
+             */
+            message: string;
+            data?: components["schemas"]["LedgerQueryParseData"] | null;
+        };
+        /**
+         * LedgerQueryParseData
+         * @description 自然语言筛选条件解析结果
+         */
+        LedgerQueryParseData: {
+            /** Explanation */
+            explanation?: string | null;
+            /** Filters */
+            filters?: {
+                [key: string]: unknown;
+            };
         };
         /** LedgerStatisticsApiResponse */
         LedgerStatisticsApiResponse: {
@@ -49352,12 +50087,12 @@ export interface components {
              * Detection Results
              * @description 检测结果数组
              */
-            detection_results?: unknown[] | null;
+            detection_results?: components["schemas"]["DetectionResultItem"][] | null;
             /**
              * Abnormality Records
              * @description 异常处置记录
              */
-            abnormality_records?: unknown[] | null;
+            abnormality_records?: components["schemas"]["AbnormalityRecordItem"][] | null;
             /**
              * Attachments
              * @description 附件列表
@@ -49445,12 +50180,12 @@ export interface components {
              * Detection Results
              * @description 检测结果数组
              */
-            detection_results?: unknown[] | null;
+            detection_results?: components["schemas"]["DetectionResultItem"][] | null;
             /**
              * Abnormality Records
              * @description 异常处置记录
              */
-            abnormality_records?: unknown[] | null;
+            abnormality_records?: components["schemas"]["AbnormalityRecordItem"][] | null;
             /**
              * Attachments
              * @description 附件列表
@@ -49533,12 +50268,12 @@ export interface components {
              * Detection Results
              * @description 检测结果数组
              */
-            detection_results?: unknown[] | null;
+            detection_results?: components["schemas"]["DetectionResultItem"][] | null;
             /**
              * Abnormality Records
              * @description 异常处置记录
              */
-            abnormality_records?: unknown[] | null;
+            abnormality_records?: components["schemas"]["AbnormalityRecordItem"][] | null;
             /**
              * Attachments
              * @description 附件列表
@@ -49584,7 +50319,7 @@ export interface components {
             employee_name: string;
             /**
              * Employee Id
-             * @description 工号
+             * @description 关联用户ID
              */
             employee_id?: string | null;
             /**
@@ -49636,12 +50371,12 @@ export interface components {
              * Exam Items
              * @description 体检项目结果
              */
-            exam_items?: unknown[] | null;
+            exam_items?: components["schemas"]["ExamResultItem"][] | null;
             /**
              * Abnormality Records
              * @description 异常处置记录
              */
-            abnormality_records?: unknown[] | null;
+            abnormality_records?: components["schemas"]["AbnormalityRecordItem"][] | null;
             /**
              * Attachments
              * @description 附件列表
@@ -49692,7 +50427,7 @@ export interface components {
             employee_name: string;
             /**
              * Employee Id
-             * @description 工号
+             * @description 关联用户ID
              */
             employee_id?: string | null;
             /**
@@ -49744,12 +50479,12 @@ export interface components {
              * Exam Items
              * @description 体检项目结果
              */
-            exam_items?: unknown[] | null;
+            exam_items?: components["schemas"]["ExamResultItem"][] | null;
             /**
              * Abnormality Records
              * @description 异常处置记录
              */
-            abnormality_records?: unknown[] | null;
+            abnormality_records?: components["schemas"]["AbnormalityRecordItem"][] | null;
             /**
              * Attachments
              * @description 附件列表
@@ -49795,7 +50530,7 @@ export interface components {
             employee_name?: string | null;
             /**
              * Employee Id
-             * @description 工号
+             * @description 关联用户ID
              */
             employee_id?: string | null;
             /**
@@ -49847,12 +50582,12 @@ export interface components {
              * Exam Items
              * @description 体检项目结果
              */
-            exam_items?: unknown[] | null;
+            exam_items?: components["schemas"]["ExamResultItem"][] | null;
             /**
              * Abnormality Records
              * @description 异常处置记录
              */
-            abnormality_records?: unknown[] | null;
+            abnormality_records?: components["schemas"]["AbnormalityRecordItem"][] | null;
             /**
              * Attachments
              * @description 附件列表
@@ -50829,6 +51564,38 @@ export interface components {
              * Format: date-time
              */
             updated_at: string;
+        };
+        /**
+         * PSSRChecklistItem
+         * @description PSSR检查项
+         */
+        PSSRChecklistItem: {
+            /**
+             * Item
+             * @description 检查项
+             */
+            item: string;
+            /**
+             * Result
+             * @description 结果: pass/fail/na
+             * @default na
+             */
+            result: string;
+            /**
+             * Checked By
+             * @description 检查人
+             */
+            checked_by?: string | null;
+            /**
+             * Checked At
+             * @description 检查时间
+             */
+            checked_at?: string | null;
+            /**
+             * Remarks
+             * @description 备注
+             */
+            remarks?: string | null;
         };
         /** PackagingMaterialListResponse */
         PackagingMaterialListResponse: {
@@ -53280,6 +54047,24 @@ export interface components {
             area?: string | null;
             /** Standard Pressure */
             standard_pressure?: number | null;
+        };
+        /**
+         * PptGenerateRequest
+         * @description PPT 生成请求
+         */
+        PptGenerateRequest: {
+            /**
+             * Template
+             * @description PPT 模板
+             * @default training
+             */
+            template: string;
+            /**
+             * Style
+             * @description PPT 风格
+             * @default professional
+             */
+            style: string;
         };
         /**
          * PrejobTemplateCreate
@@ -58072,6 +58857,23 @@ export interface components {
             data: components["schemas"]["RedisOverviewData"];
         };
         /**
+         * ReferenceDocsValue
+         * @description 工作流步骤调用文档
+         */
+        ReferenceDocsValue: {
+            /**
+             * Text
+             * @description 文档文本
+             * @default
+             */
+            text: string;
+            /**
+             * Attachments
+             * @description 附件列表
+             */
+            attachments?: string[];
+        };
+        /**
          * ReferenceStandardListItem
          * @description 对照物质说明表列表项
          */
@@ -58585,6 +59387,28 @@ export interface components {
             regulation_name?: string | null;
             /** Stages */
             stages?: components["schemas"]["RegulationStageInfo"][];
+        };
+        /**
+         * RejectEhsChangeRequest
+         * @description 驳回 EHS 变更请求
+         */
+        RejectEhsChangeRequest: {
+            /**
+             * Comments
+             * @description 驳回原因
+             */
+            comments?: string | null;
+        };
+        /**
+         * RejectSpecialOperationReportRequest
+         * @description 驳回特殊作业报备请求
+         */
+        RejectSpecialOperationReportRequest: {
+            /**
+             * Reason
+             * @description 驳回原因
+             */
+            reason: string;
         };
         /**
          * ReminderCheckData
@@ -59458,6 +60282,57 @@ export interface components {
          * @enum {string}
          */
         RevisionType: "manual" | "ai";
+        /**
+         * RiskAssessmentItem
+         * @description 风险评估记录
+         */
+        RiskAssessmentItem: {
+            /**
+             * Method
+             * @description 评估方法（LEC/LS/JHA/HAZOP等）
+             */
+            method?: string | null;
+            /**
+             * Severity
+             * @description 严重性
+             */
+            severity?: string | null;
+            /**
+             * Likelihood
+             * @description 可能性
+             */
+            likelihood?: string | null;
+            /**
+             * Risk Level
+             * @description 风险等级
+             */
+            risk_level?: string | null;
+            /**
+             * Description
+             * @description 风险描述
+             */
+            description?: string | null;
+            /**
+             * Control Measures
+             * @description 控制措施
+             */
+            control_measures?: string | null;
+            /**
+             * Assessed By
+             * @description 评估人
+             */
+            assessed_by?: string | null;
+            /**
+             * Assessed Date
+             * @description 评估日期
+             */
+            assessed_date?: string | null;
+            /**
+             * Participants
+             * @description 参与人员
+             */
+            participants?: string | null;
+        };
         /**
          * RiskGradeThreshold
          * @description 分级阈值：D ≥ lower_bound 时取该 grade（阈值从高到低排列）。
@@ -60410,23 +61285,6 @@ export interface components {
             data?: components["schemas"]["SafetyKnowledgeGeneratedCardContent"] | null;
         };
         /**
-         * SafetyKnowledgeGeneratePptApiResponse
-         * @description 生成 PPT 响应包装
-         */
-        SafetyKnowledgeGeneratePptApiResponse: {
-            /**
-             * Code
-             * @default 200
-             */
-            code: number;
-            /**
-             * Message
-             * @default success
-             */
-            message: string;
-            data?: components["schemas"]["SafetyKnowledgePptData"] | null;
-        };
-        /**
          * SafetyKnowledgeGenerateSummaryApiResponse
          * @description 生成摘要响应包装
          */
@@ -60466,20 +61324,6 @@ export interface components {
             message?: unknown;
         } & {
             [key: string]: unknown;
-        };
-        /**
-         * SafetyKnowledgePptData
-         * @description AI 生成 PPT 的数据体
-         */
-        SafetyKnowledgePptData: {
-            /** Download Url */
-            download_url: string;
-            /** File Name */
-            file_name: string;
-            /** Page Count */
-            page_count: number;
-            /** Message */
-            message: string;
         };
         /**
          * SafetyKnowledgePptHistoryApiResponse
@@ -62440,6 +63284,23 @@ export interface components {
             } | null;
         };
         /**
+         * ScheduledTaskLogApiResponse
+         * @description Single scheduled task log response wrapper
+         */
+        ScheduledTaskLogApiResponse: {
+            /**
+             * Code
+             * @default 200
+             */
+            code: number;
+            /**
+             * Message
+             * @default success
+             */
+            message: string;
+            data?: components["schemas"]["ScheduledTaskLogResponse"] | null;
+        };
+        /**
          * ScheduledTaskLogListApiResponse
          * @description Scheduled task log list response wrapper
          */
@@ -62528,7 +63389,7 @@ export interface components {
             /** Header Color */
             header_color: string;
             /** Data Sources */
-            data_sources: unknown[] | null;
+            data_sources: components["schemas"]["DataSourceItem"][] | null;
             /** Card Template */
             card_template: string | null;
             /** Is Enabled */
@@ -63551,6 +64412,32 @@ export interface components {
              * @description 是否启用
              */
             is_active?: boolean | null;
+        };
+        /**
+         * SpecialOpPersonnelItem
+         * @description 特种作业人员条目
+         */
+        SpecialOpPersonnelItem: {
+            /**
+             * Name
+             * @description 姓名
+             */
+            name: string;
+            /**
+             * Cert Type
+             * @description 证书类型
+             */
+            cert_type?: string | null;
+            /**
+             * Cert No
+             * @description 证书编号
+             */
+            cert_no?: string | null;
+            /**
+             * Expiry
+             * @description 证书有效期
+             */
+            expiry?: string | null;
         };
         /**
          * SpecialOperationLedgerStats
@@ -66347,6 +67234,37 @@ export interface components {
                 [key: string]: unknown;
             }[];
         };
+        /**
+         * SubmitVerificationRequest
+         * @description 提交验证数据请求
+         */
+        SubmitVerificationRequest: {
+            /**
+             * Expected Effect Achieved
+             * @description 预期效果是否达成
+             */
+            expected_effect_achieved?: boolean | null;
+            /**
+             * Comments
+             * @description 验证意见
+             */
+            comments?: string | null;
+            /**
+             * Psi Updated
+             * @description 工艺安全信息是否已更新
+             */
+            psi_updated?: boolean | null;
+            /**
+             * Documents Updated
+             * @description 相关文件是否已更新
+             */
+            documents_updated?: boolean | null;
+            /**
+             * Accepted By
+             * @description 验收人
+             */
+            accepted_by?: string | null;
+        };
         /** SupplierImportResponse */
         SupplierImportResponse: {
             /**
@@ -67169,6 +68087,17 @@ export interface components {
             role_total: number;
             /** Groups */
             groups?: components["schemas"]["WorkbenchGroupModel"][];
+        };
+        /**
+         * ToggleScheduledTaskRequest
+         * @description 启用/禁用定时任务请求
+         */
+        ToggleScheduledTaskRequest: {
+            /**
+             * Enabled
+             * @description 是否启用
+             */
+            enabled: boolean;
         };
         /** TokenResponse */
         TokenResponse: {
@@ -68779,6 +69708,30 @@ export interface components {
              */
             target_unit_consumption: number;
         };
+        /**
+         * UpdateAbnormalityStatusRequest
+         * @description 更新异常处置记录状态请求
+         */
+        UpdateAbnormalityStatusRequest: {
+            /**
+             * Status
+             * @description 状态
+             * @enum {string}
+             */
+            status: "open" | "investigating" | "corrected" | "closed";
+        };
+        /**
+         * UpdateActionItemStatusRequest
+         * @description 更新行动项状态请求
+         */
+        UpdateActionItemStatusRequest: {
+            /**
+             * Status
+             * @description 状态
+             * @enum {string}
+             */
+            status: "pending" | "in_progress" | "completed";
+        };
         /** UpdateMergedRowRequest */
         UpdateMergedRowRequest: {
             /** Point Id */
@@ -69665,6 +70618,42 @@ export interface components {
             ctx?: Record<string, never>;
         };
         /**
+         * VerificationDataSchema
+         * @description 变更验证数据
+         */
+        VerificationDataSchema: {
+            /**
+             * Expected Effect Achieved
+             * @description 预期效果是否达成
+             */
+            expected_effect_achieved?: boolean | null;
+            /**
+             * Comments
+             * @description 验证意见
+             */
+            comments?: string | null;
+            /**
+             * Psi Updated
+             * @description 工艺安全信息是否已更新
+             */
+            psi_updated?: boolean | null;
+            /**
+             * Documents Updated
+             * @description 相关文件是否已更新
+             */
+            documents_updated?: boolean | null;
+            /**
+             * Accepted By
+             * @description 验收人
+             */
+            accepted_by?: string | null;
+            /**
+             * Accepted Date
+             * @description 验收日期
+             */
+            accepted_date?: string | null;
+        };
+        /**
          * VerifyLevelRequest
          * @description 三级复核请求
          */
@@ -69735,6 +70724,37 @@ export interface components {
             preview_url: string;
             /** Created At */
             created_at?: string | null;
+        };
+        /**
+         * ViolationItem
+         * @description 施工违章记录条目
+         */
+        ViolationItem: {
+            /**
+             * Date
+             * @description 违章日期
+             */
+            date?: string | null;
+            /**
+             * Description
+             * @description 违章描述
+             */
+            description?: string | null;
+            /**
+             * Severity
+             * @description 严重程度
+             */
+            severity?: string | null;
+            /**
+             * Handler
+             * @description 处理人
+             */
+            handler?: string | null;
+            /**
+             * Result
+             * @description 处理结果
+             */
+            result?: string | null;
         };
         /** VoiceCatalogResponse */
         VoiceCatalogResponse: {
@@ -70932,6 +71952,58 @@ export interface components {
              */
             message: string;
             data: components["schemas"]["WorkbenchOverviewData"];
+        };
+        /**
+         * WorkflowStepItem
+         * @description AI 工作流步骤配置
+         */
+        WorkflowStepItem: {
+            /**
+             * Name
+             * @description 步骤名称
+             * @default
+             */
+            name: string;
+            /**
+             * Is Enabled
+             * @description 是否启用
+             * @default true
+             */
+            is_enabled: boolean;
+            /**
+             * Input Info
+             * @description 输入信息
+             * @default
+             */
+            input_info: string;
+            /**
+             * Work Rules
+             * @description 工作规则
+             * @default
+             */
+            work_rules: string;
+            /**
+             * Reference Docs
+             * @description 调用文档
+             * @default
+             */
+            reference_docs: components["schemas"]["ReferenceDocsValue"] | string;
+            /**
+             * Output Format
+             * @description 输出格式
+             * @default
+             */
+            output_format: string;
+            /**
+             * Expected Keys
+             * @description 预期字段
+             */
+            expected_keys?: string[] | null;
+            /**
+             * Prompt Template
+             * @description 提示词模板
+             */
+            prompt_template?: string | null;
         };
         /**
          * WorkshopRanking
@@ -83036,10 +84108,7 @@ export interface operations {
     };
     handler_api_v1_safety_ehs_changes__change_id__reject_post: {
         parameters: {
-            query?: {
-                /** @description 驳回原因 */
-                comments?: string | null;
-            };
+            query?: never;
             header?: never;
             path: {
                 change_id: string;
@@ -83048,7 +84117,11 @@ export interface operations {
                 auth_token?: string | null;
             };
         };
-        requestBody?: never;
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RejectEhsChangeRequest"];
+            };
+        };
         responses: {
             /** @description Successful Response */
             200: {
@@ -83219,9 +84292,7 @@ export interface operations {
         };
         requestBody: {
             content: {
-                "application/json": {
-                    [key: string]: unknown;
-                };
+                "application/json": components["schemas"]["RiskAssessmentItem"];
             };
         };
         responses: {
@@ -83247,10 +84318,7 @@ export interface operations {
     };
     handler_api_v1_safety_ehs_changes__change_id__action_items__index__put: {
         parameters: {
-            query: {
-                /** @description 状态: pending/in_progress/completed */
-                status: string;
-            };
+            query?: never;
             header?: never;
             path: {
                 change_id: string;
@@ -83260,7 +84328,11 @@ export interface operations {
                 auth_token?: string | null;
             };
         };
-        requestBody?: never;
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["UpdateActionItemStatusRequest"];
+            };
+        };
         responses: {
             /** @description Successful Response */
             200: {
@@ -83295,9 +84367,7 @@ export interface operations {
         };
         requestBody: {
             content: {
-                "application/json": {
-                    [key: string]: unknown;
-                }[];
+                "application/json": components["schemas"]["PSSRChecklistItem"][];
             };
         };
         responses: {
@@ -83334,9 +84404,7 @@ export interface operations {
         };
         requestBody: {
             content: {
-                "application/json": {
-                    [key: string]: unknown;
-                };
+                "application/json": components["schemas"]["SubmitVerificationRequest"];
             };
         };
         responses: {
@@ -83422,7 +84490,7 @@ export interface operations {
             };
         };
     };
-    get_feishu_ws_status_api_v1_safety_feishu_ws_status_get: {
+    submit_hazard_ledger_export_api_v1_safety_hazard_identifications_export_jobs_post: {
         parameters: {
             query?: never;
             header?: never;
@@ -83431,15 +84499,19 @@ export interface operations {
                 auth_token?: string | null;
             };
         };
-        requestBody?: never;
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["HazardLedgerExportRequest"];
+            };
+        };
         responses: {
             /** @description Successful Response */
-            200: {
+            202: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json; charset=utf-8": components["schemas"]["ScheduledTaskApiResponse"];
+                    "application/json; charset=utf-8": components["schemas"]["AsyncJobAcceptedResponse"];
                 };
             };
             /** @description Validation Error */
@@ -83453,7 +84525,170 @@ export interface operations {
             };
         };
     };
-    restart_feishu_ws_api_v1_safety_feishu_ws_restart_post: {
+    get_hazard_ledger_export_state_api_v1_safety_hazard_identifications_export_jobs__job_id__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                job_id: string;
+            };
+            cookie?: {
+                auth_token?: string | null;
+            };
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json; charset=utf-8": components["schemas"]["AsyncJobStateResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    download_hazard_ledger_export_api_v1_safety_hazard_identifications_export_jobs__job_id__download_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                job_id: string;
+            };
+            cookie?: {
+                auth_token?: string | null;
+            };
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    submit_special_operation_ledger_export_api_v1_safety_special_operation_ledger_export_jobs_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: {
+                auth_token?: string | null;
+            };
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["LedgerExportRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json; charset=utf-8": components["schemas"]["AsyncJobAcceptedResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_special_operation_ledger_export_state_api_v1_safety_special_operation_ledger_export_jobs__job_id__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                job_id: string;
+            };
+            cookie?: {
+                auth_token?: string | null;
+            };
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json; charset=utf-8": components["schemas"]["AsyncJobStateResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    download_special_operation_ledger_export_api_v1_safety_special_operation_ledger_export_jobs__job_id__download_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                job_id: string;
+            };
+            cookie?: {
+                auth_token?: string | null;
+            };
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    ws_status_api_v1_safety_feishu_ws_status_get: {
         parameters: {
             query?: never;
             header?: never;
@@ -83470,7 +84705,38 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json; charset=utf-8": components["schemas"]["ScheduledTaskApiResponse"];
+                    "application/json; charset=utf-8": components["schemas"]["FeishuWsStatusApiResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    ws_restart_api_v1_safety_feishu_ws_restart_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: {
+                auth_token?: string | null;
+            };
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json; charset=utf-8": components["schemas"]["FeishuWsRestartApiResponse"];
                 };
             };
             /** @description Validation Error */
@@ -83581,7 +84847,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json; charset=utf-8": components["schemas"]["HazardIdentificationListApiResponse"];
+                    "application/json; charset=utf-8": components["schemas"]["HazardIdentificationApiResponse"];
                 };
             };
             /** @description Validation Error */
@@ -83687,7 +84953,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json; charset=utf-8": unknown;
+                    "application/json; charset=utf-8": components["schemas"]["HazardRiskOptionListApiResponse"];
                 };
             };
             /** @description Validation Error */
@@ -84037,41 +85303,8 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json; charset=utf-8": components["schemas"]["HazardIdentificationApiResponse"];
+                    "application/json; charset=utf-8": components["schemas"]["LedgerQueryParseApiResponse"];
                 };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    handler_api_v1_safety_hazard_identifications_export_pdf_post: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: {
-                auth_token?: string | null;
-            };
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["HazardLedgerExportRequest"];
-            };
-        };
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content?: never;
             };
             /** @description Validation Error */
             422: {
@@ -85182,7 +86415,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json; charset=utf-8": unknown;
+                    "application/json; charset=utf-8": components["schemas"]["KnowledgeGraphApiResponse"];
                 };
             };
             /** @description Validation Error */
@@ -85220,7 +86453,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json; charset=utf-8": unknown;
+                    "application/json; charset=utf-8": components["schemas"]["KnowledgeGraphNodeListApiResponse"];
                 };
             };
             /** @description Validation Error */
@@ -85256,7 +86489,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json; charset=utf-8": unknown;
+                    "application/json; charset=utf-8": components["schemas"]["KnowledgeGraphEdgeListApiResponse"];
                 };
             };
             /** @description Validation Error */
@@ -85290,7 +86523,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json; charset=utf-8": unknown;
+                    "application/json; charset=utf-8": components["schemas"]["KnowledgeGraphNodeSearchApiResponse"];
                 };
             };
             /** @description Validation Error */
@@ -85326,7 +86559,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json; charset=utf-8": unknown;
+                    "application/json; charset=utf-8": components["schemas"]["KnowledgeGraphApiResponse"];
                 };
             };
             /** @description Validation Error */
@@ -85342,18 +86575,16 @@ export interface operations {
     };
     generate_graph_api_v1_safety_knowledge_graph_generate_post: {
         parameters: {
-            query?: {
-                force_rebuild?: boolean;
-            };
+            query?: never;
             header?: never;
             path?: never;
             cookie?: {
                 auth_token?: string | null;
             };
         };
-        requestBody?: {
+        requestBody: {
             content: {
-                "application/json": string[] | null;
+                "application/json": components["schemas"]["KnowledgeGraphGenerateRequest"];
             };
         };
         responses: {
@@ -85363,7 +86594,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json; charset=utf-8": unknown;
+                    "application/json; charset=utf-8": components["schemas"]["KnowledgeGraphGenerateApiResponse"];
                 };
             };
             /** @description Validation Error */
@@ -85460,11 +86691,42 @@ export interface operations {
         };
         requestBody?: {
             content: {
-                "application/json": {
-                    [key: string]: unknown;
+                "application/json": components["schemas"]["PptGenerateRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json; charset=utf-8": components["schemas"]["AsyncJobAcceptedResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
                 };
             };
         };
+    };
+    get_ppt_job_api_v1_safety_knowledge_articles_ppt_jobs__job_id__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                job_id: string;
+            };
+            cookie?: {
+                auth_token?: string | null;
+            };
+        };
+        requestBody?: never;
         responses: {
             /** @description Successful Response */
             200: {
@@ -85472,7 +86734,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json; charset=utf-8": components["schemas"]["SafetyKnowledgeGeneratePptApiResponse"];
+                    "application/json; charset=utf-8": components["schemas"]["AsyncJobStateResponse"];
                 };
             };
             /** @description Validation Error */
@@ -85847,9 +87109,7 @@ export interface operations {
         };
         requestBody: {
             content: {
-                "application/json": {
-                    [key: string]: unknown;
-                };
+                "application/json": components["schemas"]["DetectionResultItem"];
             };
         };
         responses: {
@@ -85887,9 +87147,7 @@ export interface operations {
         };
         requestBody: {
             content: {
-                "application/json": {
-                    [key: string]: unknown;
-                };
+                "application/json": components["schemas"]["DetectionResultItem"];
             };
         };
         responses: {
@@ -85960,9 +87218,7 @@ export interface operations {
         };
         requestBody: {
             content: {
-                "application/json": {
-                    [key: string]: unknown;
-                };
+                "application/json": components["schemas"]["AbnormalityRecordItem"];
             };
         };
         responses: {
@@ -85988,10 +87244,7 @@ export interface operations {
     };
     handler_api_v1_safety_oh_hazard_monitors__monitor_id__abnormality_records__index__put: {
         parameters: {
-            query: {
-                /** @description 状态: open/investigating/corrected/closed */
-                status: string;
-            };
+            query?: never;
             header?: never;
             path: {
                 monitor_id: string;
@@ -86001,7 +87254,11 @@ export interface operations {
                 auth_token?: string | null;
             };
         };
-        requestBody?: never;
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["UpdateAbnormalityStatusRequest"];
+            };
+        };
         responses: {
             /** @description Successful Response */
             200: {
@@ -86311,9 +87568,7 @@ export interface operations {
         };
         requestBody: {
             content: {
-                "application/json": {
-                    [key: string]: unknown;
-                };
+                "application/json": components["schemas"]["ExamResultItem"];
             };
         };
         responses: {
@@ -86351,9 +87606,7 @@ export interface operations {
         };
         requestBody: {
             content: {
-                "application/json": {
-                    [key: string]: unknown;
-                };
+                "application/json": components["schemas"]["ExamResultItem"];
             };
         };
         responses: {
@@ -86461,9 +87714,7 @@ export interface operations {
         };
         requestBody: {
             content: {
-                "application/json": {
-                    [key: string]: unknown;
-                };
+                "application/json": components["schemas"]["AbnormalityRecordItem"];
             };
         };
         responses: {
@@ -86489,10 +87740,7 @@ export interface operations {
     };
     handler_api_v1_safety_oh_health_exams__exam_id__abnormality_records__index__put: {
         parameters: {
-            query: {
-                /** @description 状态: open/investigating/corrected/closed */
-                status: string;
-            };
+            query?: never;
             header?: never;
             path: {
                 exam_id: string;
@@ -86502,7 +87750,11 @@ export interface operations {
                 auth_token?: string | null;
             };
         };
-        requestBody?: never;
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["UpdateAbnormalityStatusRequest"];
+            };
+        };
         responses: {
             /** @description Successful Response */
             200: {
@@ -87740,7 +88992,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json; charset=utf-8": components["schemas"]["ScheduledTaskApiResponse"];
+                    "application/json; charset=utf-8": components["schemas"]["DataSourceOptionListApiResponse"];
                 };
             };
             /** @description Validation Error */
@@ -87775,7 +89027,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json; charset=utf-8": components["schemas"]["ScheduledTaskApiResponse"];
+                    "application/json; charset=utf-8": components["schemas"]["CardPreviewApiResponse"];
                 };
             };
             /** @description Validation Error */
@@ -87806,7 +89058,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json; charset=utf-8": components["schemas"]["ScheduledTaskApiResponse"];
+                    "application/json; charset=utf-8": components["schemas"]["FeishuChatListApiResponse"];
                 };
             };
             /** @description Validation Error */
@@ -87996,10 +89248,7 @@ export interface operations {
     };
     toggle_scheduled_task_api_v1_safety_scheduled_tasks__task_id__toggle_post: {
         parameters: {
-            query: {
-                /** @description 是否启用 */
-                enabled: boolean;
-            };
+            query?: never;
             header?: never;
             path: {
                 task_id: string;
@@ -88008,7 +89257,11 @@ export interface operations {
                 auth_token?: string | null;
             };
         };
-        requestBody?: never;
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ToggleScheduledTaskRequest"];
+            };
+        };
         responses: {
             /** @description Successful Response */
             200: {
@@ -88049,7 +89302,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json; charset=utf-8": components["schemas"]["ScheduledTaskApiResponse"];
+                    "application/json; charset=utf-8": components["schemas"]["ScheduledTaskLogApiResponse"];
                 };
             };
             /** @description Validation Error */
@@ -88351,10 +89604,7 @@ export interface operations {
     };
     handler_api_v1_safety_special_operation_reports__report_id__reject_post: {
         parameters: {
-            query: {
-                /** @description 驳回原因 */
-                reason: string;
-            };
+            query?: never;
             header?: never;
             path: {
                 report_id: string;
@@ -88363,7 +89613,11 @@ export interface operations {
                 auth_token?: string | null;
             };
         };
-        requestBody?: never;
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RejectSpecialOperationReportRequest"];
+            };
+        };
         responses: {
             /** @description Successful Response */
             200: {
@@ -88519,41 +89773,8 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json; charset=utf-8": components["schemas"]["SpecialOperationReportApiResponse"];
+                    "application/json; charset=utf-8": components["schemas"]["LedgerQueryParseApiResponse"];
                 };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    handler_api_v1_safety_special_operation_ledger_export_post: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: {
-                auth_token?: string | null;
-            };
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["LedgerExportRequest"];
-            };
-        };
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content?: never;
             };
             /** @description Validation Error */
             422: {

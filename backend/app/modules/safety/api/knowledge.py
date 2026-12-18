@@ -10,13 +10,23 @@ from typing import Any
 from fastapi import APIRouter, Body, Depends, File, Query, UploadFile
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.core.database import get_db
+from app.core.database import async_session_factory, get_db
 from app.core.deps import RequiredUser
-from app.core.exceptions import NotFoundException
+from app.core.exceptions import AppException, BadRequestException, NotFoundException
+from app.core.job_store import JobStore, get_job_state_or_404, start_job
 from app.core.response import build_response  # type: ignore[attr-defined]
 from app.core.storage import is_enabled as minio_enabled
 from app.core.storage import upload_object
 from app.modules.safety.schemas import (
+    KnowledgeGraphApiResponse,
+    KnowledgeGraphData,
+    KnowledgeGraphEdgeListApiResponse,
+    KnowledgeGraphGenerateApiResponse,
+    KnowledgeGraphGenerateRequest,
+    KnowledgeGraphGenerateResult,
+    KnowledgeGraphNodeListApiResponse,
+    KnowledgeGraphNodeSearchApiResponse,
+    PptGenerateRequest,
     SafetyKnowledgeArticleApiResponse,
     SafetyKnowledgeArticleCreate,
     SafetyKnowledgeArticleListApiResponse,
@@ -24,17 +34,18 @@ from app.modules.safety.schemas import (
     SafetyKnowledgeArticleUpdate,
     SafetyKnowledgeBatchImportApiResponse,
     SafetyKnowledgeGenerateCardApiResponse,
-    SafetyKnowledgeGeneratePptApiResponse,
     SafetyKnowledgeGenerateSummaryApiResponse,
     SafetyKnowledgePptHistoryApiResponse,
 )
 from app.modules.safety.service import (
     KnowledgeService,
 )
+from app.shared.schemas import AsyncJobAccepted, AsyncJobAcceptedResponse, AsyncJobStateResponse
 
 logger = logging.getLogger(__name__)
 
 knowledge_router = APIRouter()
+_ppt_job_store = JobStore()
 
 
 @knowledge_router.get(
@@ -137,7 +148,7 @@ async def handler(  # noqa: F811
     service = KnowledgeService(db)
     item = await service.publish_article(article_id)
     if not item:
-        return build_response(code=400, message="无法发布，当前状态不允许")
+        raise BadRequestException("无法发布，当前状态不允许")
     await db.commit()
     return SafetyKnowledgeArticleApiResponse(data=SafetyKnowledgeArticleResponse.model_validate(item))
 
@@ -154,7 +165,7 @@ async def handler(  # noqa: F811
     service = KnowledgeService(db)
     item = await service.archive_article(article_id)
     if not item:
-        return build_response(code=400, message="无法归档，当前状态不允许")
+        raise BadRequestException("无法归档，当前状态不允许")
     await db.commit()
     return SafetyKnowledgeArticleApiResponse(data=SafetyKnowledgeArticleResponse.model_validate(item))
 
@@ -246,6 +257,7 @@ def _edge_to_dict(e) -> dict:
 
 @knowledge_router.get(
     "/knowledge-graph/full-graph",
+    response_model=KnowledgeGraphApiResponse,
     summary="获取完整知识图谱",
 )
 async def get_full_graph(
@@ -260,17 +272,20 @@ async def get_full_graph(
 
     service = KnowledgeGraphService(db)
     data = await service.get_full_graph(node_types, relation_types, max_nodes)
-    return build_response(
-        data={
-            "nodes": [_node_to_dict(n) for n in data["nodes"]],
-            "edges": [_edge_to_dict(e) for e in data["edges"]],
-            "stats": data["stats"],
-        }
+    return KnowledgeGraphApiResponse(
+        data=KnowledgeGraphData.model_validate(
+            {
+                "nodes": [_node_to_dict(n) for n in data["nodes"]],
+                "edges": [_edge_to_dict(e) for e in data["edges"]],
+                "stats": data["stats"],
+            }
+        )
     )
 
 
 @knowledge_router.get(
     "/knowledge-graph/nodes",
+    response_model=KnowledgeGraphNodeListApiResponse,
     summary="获取图谱节点列表",
 )
 async def get_graph_nodes(
@@ -289,7 +304,7 @@ async def get_graph_nodes(
     service = KnowledgeGraphService(db)
     offset = (page - 1) * page_size
     items, total = await service.get_nodes(node_type, entity_type, status, keyword, offset, page_size)
-    return build_response(
+    return KnowledgeGraphNodeListApiResponse(
         data=[_node_to_dict(n) for n in items],
         meta={"page": page, "page_size": page_size, "total": total},
     )
@@ -297,6 +312,7 @@ async def get_graph_nodes(
 
 @knowledge_router.get(
     "/knowledge-graph/edges",
+    response_model=KnowledgeGraphEdgeListApiResponse,
     summary="获取图谱边列表",
 )
 async def get_graph_edges(
@@ -313,7 +329,7 @@ async def get_graph_edges(
     service = KnowledgeGraphService(db)
     offset = (page - 1) * page_size
     items, total = await service.get_edges(relation_type, status, offset, page_size)
-    return build_response(
+    return KnowledgeGraphEdgeListApiResponse(
         data=[_edge_to_dict(e) for e in items],
         meta={"page": page, "page_size": page_size, "total": total},
     )
@@ -321,6 +337,7 @@ async def get_graph_edges(
 
 @knowledge_router.get(
     "/knowledge-graph/search",
+    response_model=KnowledgeGraphNodeSearchApiResponse,
     summary="搜索图谱节点",
 )
 async def search_graph_nodes(
@@ -334,11 +351,12 @@ async def search_graph_nodes(
 
     service = KnowledgeGraphService(db)
     items = await service.search_nodes(query, node_types)
-    return build_response(data=[_node_to_dict(n) for n in items])
+    return KnowledgeGraphNodeSearchApiResponse(data=[_node_to_dict(n) for n in items])
 
 
 @knowledge_router.get(
     "/knowledge-graph/expand",
+    response_model=KnowledgeGraphApiResponse,
     summary="展开节点邻居",
 )
 async def expand_graph_node(
@@ -354,32 +372,34 @@ async def expand_graph_node(
 
     service = KnowledgeGraphService(db)
     data = await service.expand_node(node_id, hops, relation_types, max_nodes)
-    return build_response(
-        data={
-            "nodes": [_node_to_dict(n) for n in data["nodes"]],
-            "edges": [_edge_to_dict(e) for e in data["edges"]],
-            "stats": data["stats"],
-        }
+    return KnowledgeGraphApiResponse(
+        data=KnowledgeGraphData.model_validate(
+            {
+                "nodes": [_node_to_dict(n) for n in data["nodes"]],
+                "edges": [_edge_to_dict(e) for e in data["edges"]],
+                "stats": data["stats"],
+            }
+        )
     )
 
 
 @knowledge_router.post(
     "/knowledge-graph/generate",
+    response_model=KnowledgeGraphGenerateApiResponse,
     summary="AI 生成知识图谱",
 )
 async def generate_graph(
     current_user: RequiredUser,
-    document_ids: list[uuid.UUID] | None = None,
-    force_rebuild: bool = False,
+    data: KnowledgeGraphGenerateRequest,
     db: AsyncSession = Depends(get_db),
 ) -> Any:
     """从知识库文章 AI 生成知识图谱"""
     from app.modules.safety.service import KnowledgeGraphService
 
     service = KnowledgeGraphService(db)
-    result = await service.generate_graph(document_ids, force_rebuild)
+    result = await service.generate_graph(data.document_ids, data.force_rebuild)
     await db.commit()
-    return build_response(data=result)
+    return KnowledgeGraphGenerateApiResponse(data=KnowledgeGraphGenerateResult.model_validate(result))
 
 
 @knowledge_router.post(  # type: ignore[no-redef]
@@ -397,10 +417,10 @@ async def handler(  # noqa: F811
     from app.modules.safety.service.document_parser import parse_document
 
     if not files:
-        return build_response(code=400, message="未选择文件")
+        raise BadRequestException("未选择文件")
 
     if len(files) > 20:
-        return build_response(code=400, message="单次最多导入 20 个文件")
+        raise BadRequestException("单次最多导入 20 个文件")
 
     service = KnowledgeService(db)
     repo = service.repo
@@ -547,45 +567,59 @@ async def generate_card(current_user: RequiredUser, article_id: uuid.UUID, db: A
             await db.commit()
         return build_response(data=card, message=result.get("message", "知识卡片生成成功"))
     except ValueError as e:
-        return build_response(code=400, message=str(e))
-    except Exception:
+        if "不存在" in str(e):
+            raise NotFoundException(resource="知识库文章", resource_id=str(article_id)) from e
+        raise BadRequestException(str(e)) from e
+    except Exception as e:
         logger.exception("知识卡片生成失败: article_id=%s", article_id)
-        return build_response(code=500, message="知识卡片生成失败")
+        raise AppException(status_code=500, message="知识卡片生成失败") from e
 
 
 @knowledge_router.post(
     "/knowledge-articles/{article_id}/generate-ppt",
-    response_model=SafetyKnowledgeGeneratePptApiResponse,
-    summary="生成 PPT",
+    response_model=AsyncJobAcceptedResponse,
+    status_code=202,
+    summary="提交生成 PPT 任务",
 )
 async def generate_ppt(
     current_user: RequiredUser,
     article_id: uuid.UUID,
-    data: dict[str, Any] = Body(default_factory=dict),
-    db: AsyncSession = Depends(get_db),
+    data: PptGenerateRequest = Body(default_factory=PptGenerateRequest),
 ) -> Any:
-    """使用 AI 从文章内容生成 PPT（.pptx 文件）
-
-    TODO(H7): This operation can take >5s. Consider converting to async task + polling:
-    1. Accept request → create task record → return task_id immediately
-    2. Background worker generates PPT
-    3. Client polls /tasks/{task_id}/status for completion
-    """
+    """提交异步 PPT 生成任务（大文档生成可能超过 5 秒，改后台执行 + 轮询）"""
     from app.modules.safety.service.ppt_generator import PptGeneratorService
 
-    template = data.get("template", "training") if data else "training"
-    style = data.get("style", "professional") if data else "professional"
+    template = data.template
+    style = data.style
+
+    async def _run(_job_id: str) -> dict[str, Any]:
+        async with async_session_factory() as session:
+            try:
+                ppt_service = PptGeneratorService(session)
+                result = await ppt_service.generate(article_id, template=template, style=style)
+                await session.commit()
+                return result
+            except Exception:
+                await session.rollback()
+                raise
 
     try:
-        ppt_service = PptGeneratorService(db)
-        result = await ppt_service.generate(article_id, template=template, style=style)
-        await db.commit()
-        return build_response(data=result, message=result["message"])
+        job_id = start_job(_ppt_job_store, "safety.knowledge-ppt", _run)
     except ValueError as e:
-        return build_response(code=400, message=str(e))
-    except Exception:
-        logger.exception("PPT 生成失败: article_id=%s", article_id)
-        return build_response(code=500, message="PPT 生成失败")
+        if "不存在" in str(e):
+            raise NotFoundException(resource="知识库文章", resource_id=str(article_id)) from e
+        raise BadRequestException(str(e)) from e
+    return AsyncJobAcceptedResponse(data=AsyncJobAccepted(job_id=job_id))
+
+
+@knowledge_router.get(
+    "/knowledge-articles/ppt-jobs/{job_id}",
+    response_model=AsyncJobStateResponse,
+    summary="查询 PPT 生成任务状态",
+)
+async def get_ppt_job(current_user: RequiredUser, job_id: str) -> Any:
+    """轮询 PPT 生成任务状态；完成后 data.result 包含 download_url"""
+    return AsyncJobStateResponse(data=get_job_state_or_404(_ppt_job_store, job_id))
 
 
 @knowledge_router.get(
@@ -640,7 +674,9 @@ async def generate_summary(
         await db.commit()
         return build_response(data=result, message=result.get("message", "摘要生成成功"))
     except ValueError as e:
-        return build_response(code=400, message=str(e))
-    except Exception:
+        if "不存在" in str(e):
+            raise NotFoundException(resource="知识库文章", resource_id=str(article_id)) from e
+        raise BadRequestException(str(e)) from e
+    except Exception as e:
         logger.exception("摘要生成失败: article_id=%s", article_id)
-        return build_response(code=500, message="摘要生成失败")
+        raise AppException(status_code=500, message="摘要生成失败") from e

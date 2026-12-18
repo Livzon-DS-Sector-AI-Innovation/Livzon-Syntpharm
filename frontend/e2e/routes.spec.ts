@@ -666,10 +666,7 @@ const researchRoutes: RouteCase[] = [
 ]
 
 const safetyRoutes: RouteCase[] = [
-  { path: '/safety', module: 'safety', kind: 'normal', expected: heading('安全管理总览') },
-  { path: '/safety/hazard', module: 'safety', kind: 'normal', expected: heading('隐患登记') },
-  { path: '/safety/hazard-identification', module: 'safety', kind: 'normal', expected: heading('危险源辨识工作流') },
-  { path: '/safety/hazard-identification/ledger', module: 'safety', kind: 'normal', expected: heading('危险源辨识台账') },
+  { path: '/safety', module: 'safety', kind: 'normal', expected: heading('安全管理总览'), topLevelHeading: '安全管理总览' },
   {
     path: '/safety/risk-grading/work-activity-ledger',
     module: 'safety',
@@ -694,7 +691,6 @@ const safetyRoutes: RouteCase[] = [
   { path: '/safety/contractor', module: 'safety', kind: 'normal', expected: text('承包商管理') },
   { path: '/safety/ehs-change', module: 'safety', kind: 'normal', expected: heading('变更管理'), topLevelHeading: 'EHS变更管理' },
   { path: '/safety/knowledge-base', module: 'safety', kind: 'normal', expected: heading('文档处理中枢') },
-  { path: '/safety/knowledge-base/graph', module: 'safety', kind: 'normal', expected: heading('知识图谱') },
   { path: '/safety/occupational-health', module: 'safety', kind: 'normal', expected: heading('职业健康') },
   { path: '/safety/regulation', module: 'safety', kind: 'normal', expected: heading('安全操规管理'), topLevelHeading: '安全操规管理' },
   { path: '/safety/regulation/generator', module: 'safety', kind: 'normal', expected: heading('操规标准化生成') },
@@ -709,7 +705,6 @@ const safetyRoutes: RouteCase[] = [
   { path: '/safety/special-ops', module: 'safety', kind: 'normal', expected: heading('特殊作业') },
   { path: '/safety/special-ops/personnel', module: 'safety', kind: 'normal', expected: heading('作业人员') },
   { path: '/safety/training', module: 'safety', kind: 'normal', expected: heading('安全培训') },
-  // Excluded: /safety/hazard-identification/new — form page
 ]
 
 const allModuleRouteSets: { name: string; routes: RouteCase[] }[] = [

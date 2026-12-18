@@ -35,7 +35,6 @@ export const KNOWN_STATIC_ROUTES: readonly string[] = [
   '/energy/workshops',
   '/environment',
   '/environment/settings',
-  '/equipment',
   '/equipment/assets',
   '/equipment/inspection',
   '/equipment/maintenance',
@@ -167,11 +166,7 @@ export const KNOWN_STATIC_ROUTES: readonly string[] = [
   '/safety/check',
   '/safety/contractor',
   '/safety/ehs-change',
-  '/safety/hazard',
-  '/safety/hazard-identification',
   '/safety/hazard-identification-legacy',
-  '/safety/hazard-identification/ledger',
-  '/safety/hazard-identification/new',
   '/safety/hazard-ledger',
   '/safety/hazard-legacy',
   '/safety/knowledge-base',
@@ -213,7 +208,6 @@ export const KNOWN_STATIC_ROUTES: readonly string[] = [
 
 /** 动态路径模板（参数段已转成正则片段，按正则匹配） */
 export const KNOWN_DYNAMIC_ROUTE_PATTERNS: readonly string[] = [
-  '/[^/]+',
   '/agent/ppt-videos/[^/]+',
   '/hr/recruitment/[^/]+',
   '/procurement/approval/[^/]+/[^/]+',
@@ -237,7 +231,6 @@ export const KNOWN_DYNAMIC_ROUTE_PATTERNS: readonly string[] = [
   '/research/projects/[^/]+',
   '/research/projects/[^/]+/filing',
   '/research/projects/[^/]+/validation',
-  '/safety/hazard-identification/[^/]+',
   '/safety/hazard/[^/]+',
   '/safety/regulation/generator/[^/]+',
   '/safety/regulation/revise/[^/]+',

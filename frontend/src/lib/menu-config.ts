@@ -103,9 +103,6 @@ export const moduleMenus: ModuleMenu[] = [
             label: "风险分级管控",
             path: "",
             children: [
-              { key: "hazard-identification", label: "危险源辨识工作流", path: "/safety/hazard-identification" },
-              { key: "hazard-identification-new", label: "新建危险源辨识", path: "/safety/hazard-identification/new" },
-              { key: "hazard-ledger", label: "危险源辨识台账", path: "/safety/hazard-identification/ledger" },
               {
                 key: "work-activity-ledger",
                 label: "作业活动危险源台账",
@@ -124,7 +121,6 @@ export const moduleMenus: ModuleMenu[] = [
             path: "",
             children: [
               { key: "hazard-inspection-ledger", label: "隐患台账", path: "/safety/hazard-ledger" },
-              { key: "hazard", label: "隐患管理", path: "/safety/hazard" },
             ],
           },
           {
@@ -183,7 +179,6 @@ export const moduleMenus: ModuleMenu[] = [
         path: "",
         children: [
           { key: "knowledge-base", label: "安全知识库", path: "/safety/knowledge-base" },
-          { key: "knowledge-graph", label: "知识图谱", path: "/safety/knowledge-base/graph" },
         ],
       },
       { key: "safety-settings", label: "模块配置", path: "/safety/settings" },
@@ -448,13 +443,10 @@ export const moduleMenus: ModuleMenu[] = [
     path: "/procurement",
     children: [
       { key: "procurement-overview", label: "采购概览", path: "/procurement" },
-      { key: "request", label: "采购申请", path: "/procurement/request" },
       { key: "supplier", label: "供应商管理", path: "/procurement/supplier" },
       { key: "order", label: "采购订单", path: "/procurement/order" },
       { key: "invoice-recognition", label: "发票识别", path: "/procurement/invoice-recognition" },
       { key: "contract-summary", label: "合同汇总", path: "/procurement/contract-summary" },
-      { key: "contract-generation", label: "合同生成", path: "/procurement/contract-generation" },
-      { key: "procurement-approval", label: "审批流程", path: "/procurement/approval" },
       { key: "procurement-settings", label: "模块配置", path: "/procurement/settings" },
     ],
   },
