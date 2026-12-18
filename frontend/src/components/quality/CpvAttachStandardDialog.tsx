@@ -3,6 +3,7 @@
 import { queryKeys } from '@/lib/query/keys'
 import { ErrorAlert } from '@/components/common/ErrorAlert'
 import { useState } from 'react'
+import { Modal } from 'antd'
 import { useQuery } from '@tanstack/react-query'
 import {
   attachCpvStandardServer,
@@ -129,8 +130,18 @@ export function CpvAttachStandardDialog({
   if (!isOpen) return null
 
   return (
-    <div className="fixed inset-0 z-[60] flex items-center justify-center bg-black/30 p-4">
-      <div className="w-[min(560px,96vw)] rounded-2xl bg-white p-5 shadow-2xl">
+    <Modal
+      open={isOpen}
+      onCancel={onClose}
+      footer={null}
+      closable={false}
+      centered
+      width={560}
+      maskClosable={!saving}
+      keyboard={!saving}
+      styles={{ body: { padding: 0 } }}
+    >
+      <div className="p-5">
         <div className="flex items-start justify-between">
           <div>
             <h3 className="text-[15px] font-extrabold text-[var(--text-primary)]">关联质量标准</h3>
@@ -323,6 +334,6 @@ export function CpvAttachStandardDialog({
           </button>
         </div>
       </div>
-    </div>
+    </Modal>
   )
 }

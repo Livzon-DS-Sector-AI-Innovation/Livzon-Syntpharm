@@ -2,6 +2,7 @@
 
 import { ErrorAlert } from '@/components/common/ErrorAlert'
 import { useEffect, useRef, useState } from 'react'
+import { Modal } from 'antd'
 import { importStandardBundle, previewStandardBundle } from '@/lib/api/client/qc-report'
 import type { QcStandardBundlePreview } from '@/types/qc-report'
 
@@ -251,8 +252,18 @@ export function QcStandardCreateDialog({
   }
 
   return (
-    <div className="fixed inset-0 z-[80] flex items-center justify-center bg-black/45 p-4 backdrop-blur-sm">
-      <div className="max-h-[92vh] w-[min(880px,96vw)] overflow-y-auto rounded-2xl bg-white p-5 shadow-2xl">
+    <Modal
+      open
+      onCancel={onClose}
+      footer={null}
+      closable={false}
+      centered
+      width={880}
+      maskClosable={!busy && !parsing}
+      keyboard={!busy}
+      styles={{ body: { padding: 0 } }}
+    >
+      <div className="max-h-[76vh] overflow-y-auto p-5">
         <div className="flex items-start justify-between">
           <div>
             <h3 className="text-[15px] font-extrabold text-[var(--text-primary)]">
@@ -831,6 +842,6 @@ export function QcStandardCreateDialog({
           </>
         )}
       </div>
-    </div>
+    </Modal>
   )
 }
