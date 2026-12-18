@@ -1,5 +1,6 @@
 'use client'
 
+import { ErrorAlert } from '@/components/common/ErrorAlert'
 import { useEffect, useState } from 'react'
 import { useQuery } from '@tanstack/react-query'
 import { deleteQcStandardAction } from '@/actions/qc-report'
@@ -21,7 +22,7 @@ interface QcStandardDeleteDialogProps {
  */
 export function QcStandardDeleteDialog({ standardId, code, onClose, onDeleted }: QcStandardDeleteDialogProps) {
   const [busy, setBusy] = useState(false)
-  const [error, setError] = useState<string | null>(null)
+  const [error, setError] = useState<unknown>(null)
 
   const impactQuery = useQuery({
     queryKey: ['qc-standard-delete-impact', standardId],
@@ -55,7 +56,7 @@ export function QcStandardDeleteDialog({ standardId, code, onClose, onDeleted }:
       onClose()
     } catch (err) {
       console.error(err)
-      setError(formatError(err, '删除失败，请稍后重试'))
+      setError(err)
     } finally {
       setBusy(false)
     }
@@ -128,7 +129,7 @@ export function QcStandardDeleteDialog({ standardId, code, onClose, onDeleted }:
           </div>
         )}
 
-        {error && <p className="mt-3 text-[11.5px] text-[var(--red)]">{error}</p>}
+        {error ? <ErrorAlert error={error} className="mt-3" /> : null}
 
         <div className="mt-4 flex justify-end gap-2">
           <button

@@ -1,5 +1,6 @@
 'use client'
 
+import { ErrorAlert } from '@/components/common/ErrorAlert'
 import { useState } from 'react'
 import { deleteCpvParameter, fetchCpvParametersServer } from '@/actions/quality-cpv'
 import type { CpvParameter } from '@/types/quality-cpv'
@@ -21,7 +22,7 @@ export function CpvParameterSection({ productId, type, parameters, onChanged }: 
   const [drawerOpen, setDrawerOpen] = useState(false)
   const [editing, setEditing] = useState<CpvParameter | null>(null)
   const [busyId, setBusyId] = useState<string | null>(null)
-  const [errorMsg, setErrorMsg] = useState('')
+  const [errorMsg, setErrorMsg] = useState<unknown>(null)
 
   async function refresh() {
     const latest = await fetchCpvParametersServer(productId, type)
@@ -44,12 +45,12 @@ export function CpvParameterSection({ productId, type, parameters, onChanged }: 
     }
 
     setBusyId(parameter.id)
-    setErrorMsg('')
+    setErrorMsg(null)
     try {
       await deleteCpvParameter(parameter.id)
       await refresh()
     } catch (err: unknown) {
-      setErrorMsg(err instanceof Error && err.message ? err.message : '删除失败，请稍后重试')
+      setErrorMsg(err)
     } finally {
       setBusyId(null)
     }
@@ -72,9 +73,7 @@ export function CpvParameterSection({ productId, type, parameters, onChanged }: 
         </button>
       </div>
 
-      {errorMsg && (
-        <div className="mb-3 bg-red-50 border border-red-200 text-red-700 text-sm rounded-lg p-3">{errorMsg}</div>
-      )}
+      {errorMsg ? <ErrorAlert error={errorMsg} className="mb-3" /> : null}
 
       {parameters.length === 0 ? (
         <div className="text-center py-10 text-gray-500 text-sm">

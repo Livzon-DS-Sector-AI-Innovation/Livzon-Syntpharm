@@ -1,5 +1,6 @@
 'use client'
 
+import { ErrorAlert } from '@/components/common/ErrorAlert'
 import { useState } from 'react'
 import { useQuery } from '@tanstack/react-query'
 import {
@@ -26,7 +27,7 @@ export function QcItemAliasDialog({ productId, ledgerItems, onClose }: QcItemAli
   const [aliasName, setAliasName] = useState('')
   const [targetName, setTargetName] = useState('')
   const [busy, setBusy] = useState(false)
-  const [error, setError] = useState<string | null>(null)
+  const [error, setError] = useState<unknown>(null)
 
   const aliasesQuery = useQuery({
     queryKey: ['qc-item-aliases', productId],
@@ -49,7 +50,7 @@ export function QcItemAliasDialog({ productId, ledgerItems, onClose }: QcItemAli
       await aliasesQuery.refetch()
     } catch (err) {
       console.error(err)
-      setError(err instanceof Error ? err.message : '新增失败')
+      setError(err)
     } finally {
       setBusy(false)
     }
@@ -64,7 +65,7 @@ export function QcItemAliasDialog({ productId, ledgerItems, onClose }: QcItemAli
       await aliasesQuery.refetch()
     } catch (err) {
       console.error(err)
-      setError(err instanceof Error ? err.message : '删除失败')
+      setError(err)
     } finally {
       setBusy(false)
     }
@@ -158,7 +159,7 @@ export function QcItemAliasDialog({ productId, ledgerItems, onClose }: QcItemAli
           </div>
         </div>
 
-        {error && <p className="mt-2 text-[11.5px] text-[var(--red)]">{error}</p>}
+        {error ? <ErrorAlert error={error} className="mt-2" /> : null}
 
         <div className="mt-4 flex justify-end">
           <button

@@ -1,5 +1,6 @@
 'use client'
 
+import { ErrorAlert } from '@/components/common/ErrorAlert'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
@@ -697,11 +698,11 @@ function AdjustModal({
     })),
   )
   const [saving, setSaving] = useState(false)
-  const [error, setError] = useState('')
+  const [error, setError] = useState<unknown>(null)
 
   async function save() {
     setSaving(true)
-    setError('')
+    setError(null)
     try {
       for (const row of draft) {
         await updateCpvParameter(row.id, {
@@ -716,7 +717,7 @@ function AdjustModal({
       onSaved()
     } catch (err) {
       console.error(err)
-      setError(err instanceof Error ? err.message : '保存失败')
+      setError(err)
     } finally {
       setSaving(false)
     }
@@ -774,7 +775,7 @@ function AdjustModal({
               ))}
             </tbody>
           </table>
-          {error && <div className="mt-3 rounded-lg bg-red-50 px-3 py-2 text-xs text-red-600">{error}</div>}
+          {error ? <ErrorAlert error={error} className="mt-3" /> : null}
         </div>
         <footer className="flex items-center justify-end gap-2.5 border-t border-[var(--border-default)] bg-[var(--bg-surface)] px-6 py-3.5">
           <span className="mr-auto text-[10.5px] text-[var(--text-tertiary)]">保存后超限判定即时重算</span>

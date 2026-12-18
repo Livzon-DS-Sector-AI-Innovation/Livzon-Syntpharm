@@ -1,5 +1,6 @@
 'use client'
 
+import { ErrorAlert } from '@/components/common/ErrorAlert'
 import { useState } from 'react'
 import { createCpvParameter, updateCpvParameter } from '@/actions/quality-cpv'
 import type { CreateCpvParameterInput, CpvParameter } from '@/types/quality-cpv'
@@ -78,7 +79,7 @@ export function CpvParameterDrawer({
 }: CpvParameterDrawerProps) {
   const [form, setForm] = useState<FormState>(toFormState(parameter))
   const [saving, setSaving] = useState(false)
-  const [errorMsg, setErrorMsg] = useState('')
+  const [errorMsg, setErrorMsg] = useState<unknown>(null)
 
   // 抽屉打开时重置表单：用渲染期比较代替 effect，避免提交阶段同步 setState
   const [lastOpen, setLastOpen] = useState(open)
@@ -86,7 +87,7 @@ export function CpvParameterDrawer({
     setLastOpen(open)
     if (open) {
       setForm(toFormState(parameter))
-      setErrorMsg('')
+      setErrorMsg(null)
     }
   }
 
@@ -115,7 +116,7 @@ export function CpvParameterDrawer({
     }
 
     setSaving(true)
-    setErrorMsg('')
+    setErrorMsg(null)
     try {
       if (parameter) {
         const { parameter_type, ...updatePayload } = payload
@@ -127,7 +128,7 @@ export function CpvParameterDrawer({
       onSaved()
       onClose()
     } catch (err: unknown) {
-      setErrorMsg(err instanceof Error && err.message ? err.message : '保存失败，请稍后重试')
+      setErrorMsg(err)
     } finally {
       setSaving(false)
     }
@@ -277,9 +278,7 @@ export function CpvParameterDrawer({
               启用该参数
             </label>
 
-            {errorMsg && (
-              <div className="bg-red-50 border border-red-200 text-red-700 text-sm rounded-lg p-3">{errorMsg}</div>
-            )}
+            {errorMsg ? <ErrorAlert error={errorMsg} /> : null}
           </div>
 
           <div className="px-6 py-4 border-t border-gray-200 flex gap-3">

@@ -1,5 +1,6 @@
 'use client'
 
+import { ErrorAlert } from '@/components/common/ErrorAlert'
 import { useState, useRef } from "react"
 import { previewCpvImport, confirmCpvImport } from "@/actions/quality-cpv"
 import { CpvImportColumn, CpvImportPreview } from "@/types/quality-cpv"
@@ -26,7 +27,7 @@ export function CpvImportDrawer({ isOpen, onClose, productId, productName, dataT
   const [previewing, setPreviewing] = useState(false)
   const [importing, setImporting] = useState(false)
   const [skipErrors, setSkipErrors] = useState(false)
-  const [errorMsg, setErrorMsg] = useState("")
+  const [errorMsg, setErrorMsg] = useState<unknown>(null)
   const [successMsg, setSuccessMsg] = useState("")
   const fileInputRef = useRef<HTMLInputElement>(null)
 
@@ -36,7 +37,7 @@ export function CpvImportDrawer({ isOpen, onClose, productId, productName, dataT
     setPreviewing(false)
     setImporting(false)
     setSkipErrors(false)
-    setErrorMsg("")
+    setErrorMsg(null)
     setSuccessMsg("")
     if (fileInputRef.current) fileInputRef.current.value = ""
   }
@@ -53,7 +54,7 @@ export function CpvImportDrawer({ isOpen, onClose, productId, productName, dataT
       setErrorMsg("请上传 Excel 文件（.xlsx 或 .xls）")
       return
     }
-    setErrorMsg("")
+    setErrorMsg(null)
     setFile(selected)
     setPreview(null)
   }
@@ -61,13 +62,13 @@ export function CpvImportDrawer({ isOpen, onClose, productId, productName, dataT
   async function handlePreview() {
     if (!file) { setErrorMsg("请先选择文件"); return }
     setPreviewing(true)
-    setErrorMsg("")
+    setErrorMsg(null)
     try {
       const result = await previewCpvImport(file, productId, dataType, importMode)
       setPreview(result)
       setColumns(result.columns ?? [])
     } catch (err: unknown) {
-      setErrorMsg((err instanceof Error ? err.message : null) || "预览失败")
+      setErrorMsg(err)
     } finally {
       setPreviewing(false)
     }
@@ -76,7 +77,7 @@ export function CpvImportDrawer({ isOpen, onClose, productId, productName, dataT
   async function handleConfirm() {
     if (!file) { setErrorMsg("请先选择文件"); return }
     setImporting(true)
-    setErrorMsg("")
+    setErrorMsg(null)
     try {
       const task = await confirmCpvImport(
         file,
@@ -93,7 +94,7 @@ export function CpvImportDrawer({ isOpen, onClose, productId, productName, dataT
         onSuccess()
       }, 1500)
     } catch (err: unknown) {
-      setErrorMsg((err instanceof Error ? err.message : null) || "导入失败")
+      setErrorMsg(err)
     } finally {
       setImporting(false)
     }
@@ -176,11 +177,7 @@ export function CpvImportDrawer({ isOpen, onClose, productId, productName, dataT
             </div>
 
             {/* Error Message */}
-            {errorMsg && (
-              <div className="bg-red-50 border border-red-200 text-red-700 text-sm rounded-lg p-3">
-                {errorMsg}
-              </div>
-            )}
+            {errorMsg ? <ErrorAlert error={errorMsg} /> : null}
 
             {/* Success Message */}
             {successMsg && (

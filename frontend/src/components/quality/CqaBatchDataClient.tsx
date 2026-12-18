@@ -1,6 +1,8 @@
 'use client'
 
 import { useState } from "react"
+import { useAppError } from '@/components/common/AppErrorProvider'
+import { formatError } from '@/lib/errors'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import Link from "next/link"
 import * as XLSX from "xlsx"
@@ -15,6 +17,7 @@ interface Props {
 }
 
 export function CqaBatchDataClient({ productId, initialProduct, initialParameters }: Props) {
+  const { message } = useAppError()
   const queryClient = useQueryClient()
   const [parameters] = useState<CpvParameter[]>(initialParameters ?? [])
   const [page, setPage] = useState(1)
@@ -82,6 +85,7 @@ export function CqaBatchDataClient({ productId, initialProduct, initialParameter
       XLSX.writeFile(wb, `cqa_batches_${productName}_${dateStr}.xlsx`);
     } catch (err) {
       console.error("导出失败:", err);
+      message.error(formatError(err, '导出失败'))
     } finally {
       setExporting(false);
     }

@@ -1,6 +1,6 @@
 'use client'
 
-import { formatError } from '@/lib/errors'
+import { ErrorAlert } from '@/components/common/ErrorAlert'
 import { useRef, useState } from 'react'
 import { importQcBatchesAction } from '@/actions/qc-report'
 import type { QcBatchImportResult } from '@/types/qc-report'
@@ -35,7 +35,7 @@ export function QcBatchEntryModal({ open, productId, standardId, onClose, onCrea
   const [busy, setBusy] = useState(false)
   const [mode, setMode] = useState<'append' | 'update'>('append')
   const [result, setResult] = useState<QcBatchImportResult | null>(null)
-  const [error, setError] = useState<string | null>(null)
+  const [error, setError] = useState<unknown>(null)
   const inputRef = useRef<HTMLInputElement>(null)
 
   if (!open) return null
@@ -60,7 +60,7 @@ export function QcBatchEntryModal({ open, productId, standardId, onClose, onCrea
       setResult(data)
       onCreated()
     } catch (err: unknown) {
-      setError(formatError(err, '导入失败'))
+      setError(err)
     } finally {
       setBusy(false)
     }
@@ -241,11 +241,7 @@ export function QcBatchEntryModal({ open, productId, standardId, onClose, onCrea
                 A 列批号，第 7 行起为检验数据；批号重复的批次会自动跳过，列数或表头与系统项目对不上时会拒绝导入。
               </p>
 
-              {error && (
-                <p className="mt-3 rounded-lg border border-[var(--red-border)] bg-[var(--red-bg)] px-3 py-2 text-[12px] text-[var(--red)]">
-                  {error}
-                </p>
-              )}
+              {error ? <ErrorAlert error={error} className="mt-3" /> : null}
             </>
           )}
         </div>

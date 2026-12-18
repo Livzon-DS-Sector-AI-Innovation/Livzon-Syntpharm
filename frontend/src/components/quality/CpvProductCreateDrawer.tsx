@@ -1,5 +1,6 @@
 'use client'
 
+import { ErrorAlert } from '@/components/common/ErrorAlert'
 import { useEffect, useMemo, useState } from 'react'
 import { createCpvProduct, fetchQcProductItemsServer, searchQcProductsServer } from '@/actions/quality-cpv'
 import type { CpvQcProductCandidate, QcProductItemOption } from '@/types/quality-cpv'
@@ -43,7 +44,7 @@ export function CpvProductCreateDrawer({ isOpen, onClose, onSuccess }: CpvProduc
   // 初始视为「检索中」：打开的瞬间不会先闪一下「未找到匹配品种」
   const [loading, setLoading] = useState(true)
   const [saving, setSaving] = useState(false)
-  const [errorMsg, setErrorMsg] = useState('')
+  const [errorMsg, setErrorMsg] = useState<unknown>(null)
   // 多组「标准 + 考察项」；新建时至少一组，可追加其他标准
   const [blocks, setBlocks] = useState<StandardBlock[]>([])
 
@@ -144,13 +145,13 @@ export function CpvProductCreateDrawer({ isOpen, onClose, onSuccess }: CpvProduc
     setCandidates([])
     setPicked(null)
     setBlocks([])
-    setErrorMsg('')
+    setErrorMsg(null)
   }
 
   function pick(candidate: CpvQcProductCandidate) {
     setPicked(candidate)
     setBlocks([])
-    setErrorMsg('')
+    setErrorMsg(null)
     // 默认给出一组：标准取第一个，项目异步拉取
     const firstCode = candidate.std_codes[0] ?? ''
     const key = `blk-${Date.now()}-0`
@@ -171,7 +172,7 @@ export function CpvProductCreateDrawer({ isOpen, onClose, onSuccess }: CpvProduc
   async function handleCreate() {
     if (!picked || !canSubmit) return
     setSaving(true)
-    setErrorMsg('')
+    setErrorMsg(null)
     try {
       const payloadBlocks = blocks
         .map((block) => {
@@ -193,7 +194,7 @@ export function CpvProductCreateDrawer({ isOpen, onClose, onSuccess }: CpvProduc
       onClose()
     } catch (err) {
       console.error(err)
-      setErrorMsg(err instanceof Error ? err.message : '创建失败，请稍后重试')
+      setErrorMsg(err)
     } finally {
       setSaving(false)
     }
@@ -463,7 +464,7 @@ export function CpvProductCreateDrawer({ isOpen, onClose, onSuccess }: CpvProduc
             </div>
           </div>
 
-          {errorMsg && <div className="mt-3 rounded-lg bg-red-50 px-3 py-2 text-xs text-red-600">{errorMsg}</div>}
+          {errorMsg ? <ErrorAlert error={errorMsg} className="mt-3" /> : null}
         </div>
 
         <div className="flex justify-end gap-2.5 border-t border-[var(--border-default)] bg-[var(--bg-surface)] px-6 py-3.5">

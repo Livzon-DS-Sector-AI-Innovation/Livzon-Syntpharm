@@ -1,5 +1,6 @@
 'use client'
 
+import { ErrorAlert } from '@/components/common/ErrorAlert'
 import { formatError } from '@/lib/errors'
 import { useRef, useState } from 'react'
 import {
@@ -147,7 +148,7 @@ export function CreateProductDrawer({ open, onClose, onCreated }: Props) {
   const [groups, setGroups] = useState<ImportGroup[]>([newGroup()])
   /** 品种只在第 1 组提交后创建，后续组往这个品种下追加标准 */
   const [productId, setProductId] = useState<string | null>(null)
-  const [error, setError] = useState<string | null>(null)
+  const [error, setError] = useState<unknown>(null)
   const [progress, setProgress] = useState<{
     open: boolean
     stage: ImportStage
@@ -608,11 +609,7 @@ export function CreateProductDrawer({ open, onClose, onCreated }: Props) {
             </button>
           </section>
 
-          {error && (
-            <p className="rounded-lg border border-[var(--red-bg)] bg-[var(--red-bg)] px-3 py-2 text-[12px] text-[var(--red)]">
-              {error}
-            </p>
-          )}
+          {error ? <ErrorAlert error={error} /> : null}
         </div>
 
         <footer className="flex items-center justify-between border-t border-[var(--border-subtle)] px-6 py-3">

@@ -1,6 +1,6 @@
 'use client'
 
-import { formatError } from '@/lib/errors'
+import { ErrorAlert } from '@/components/common/ErrorAlert'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import Link from 'next/link'
 import { fetchQcBatchesClient, fetchQcItems, fetchQcStatsClient, qcExportUrl } from '@/lib/api/client/qc-report'
@@ -114,7 +114,7 @@ export function QcReportClient({
   const [keyword, setKeyword] = useState('')
   const [level, setLevel] = useState<QcLevel | ''>('')
   const [loading, setLoading] = useState(false)
-  const [error, setError] = useState<string | null>(null)
+  const [error, setError] = useState<unknown>(null)
   const [entryOpen, setEntryOpen] = useState(false)
   // 当前查看的标准：切换后按该标准重判本页批次（不落库）
   const [standardId, setStandardId] = useState(standards[0]?.id ?? '')
@@ -147,7 +147,7 @@ export function QcReportClient({
       setAllItems(itemData)
       setPage(nextPage)
     } catch (err: unknown) {
-      setError(formatError(err, '数据加载失败'))
+      setError(err)
     } finally {
       setLoading(false)
     }
@@ -340,11 +340,7 @@ export function QcReportClient({
         </span>
       </div>
 
-      {error && (
-        <p className="mb-3 rounded-lg border border-[#F5CDC8] bg-[var(--red-bg)] px-3 py-2 text-[12px] text-[var(--red)]">
-          {error}
-        </p>
-      )}
+      {error ? <ErrorAlert error={error} className="mb-3" /> : null}
 
       <section
         className="qc-panel qc-enter overflow-hidden"

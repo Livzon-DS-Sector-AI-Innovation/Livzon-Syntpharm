@@ -1,5 +1,6 @@
 'use client'
 
+import { ErrorAlert } from '@/components/common/ErrorAlert'
 import { useEffect, useMemo, useState } from 'react'
 import Link from 'next/link'
 import {
@@ -85,7 +86,7 @@ export function CpvCqaAnalysisClient({
     return `/api/v1/quality/cpv/products/${productId}/cqa/export?${params.toString()}`
   }, [chipName, chipsData.standard_id, applied, productId])
   const [loading, setLoading] = useState(false)
-  const [error, setError] = useState('')
+  const [error, setError] = useState<unknown>(null)
 
   const activeChip = chipsData.chips.find((chip) => chip.name === chipName) ?? chipsData.chips[0]
   // 该标准下一项 CQA 都没勾：隐藏主体区，改显示空态提示
@@ -209,7 +210,7 @@ export function CpvCqaAnalysisClient({
     const nextItem = next.itemId ?? itemId
     const nextFilters = next.filters ?? filters
     setLoading(true)
-    setError('')
+    setError(null)
     try {
       let chips = chipsData
       if (next.standard && next.standard !== standard) {
@@ -245,7 +246,7 @@ export function CpvCqaAnalysisClient({
       setItemId(result.item.id)
     } catch (err) {
       console.error(err)
-      setError(err instanceof Error ? err.message : '分析失败，请稍后重试')
+      setError(err)
     } finally {
       setLoading(false)
     }
@@ -484,7 +485,7 @@ export function CpvCqaAnalysisClient({
         </div>
       )}
 
-      {error && <div className="rounded-lg bg-red-50 px-3.5 py-2 text-xs text-red-600">{error}</div>}
+      {error ? <ErrorAlert error={error} className="mb-3" /> : null}
 
       {loading && <div className="rounded-lg bg-[var(--brand-tint-hover)] px-3.5 py-2 text-xs text-[var(--text-secondary)]">分析中…</div>}
 

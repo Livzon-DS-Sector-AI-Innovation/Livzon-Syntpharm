@@ -1,6 +1,6 @@
 'use client'
 
-import { formatError } from '@/lib/errors'
+import { ErrorAlert } from '@/components/common/ErrorAlert'
 import { useEffect, useMemo, useState } from 'react'
 import { useQuery } from '@tanstack/react-query'
 import {
@@ -67,7 +67,7 @@ export function QcStandardDrawer({
   const [draft, setDraft] = useState<Record<string, string>>({})
   const [editing, setEditing] = useState<string | null>(null)
   const [saving, setSaving] = useState(false)
-  const [error, setError] = useState<string | null>(null)
+  const [error, setError] = useState<unknown>(null)
   const [rejudged, setRejudged] = useState<number | null>(null)
   // 当前标准：缺省取默认标准
   const [pickedStandardId, setPickedStandardId] = useState('')
@@ -173,7 +173,7 @@ export function QcStandardDrawer({
       setDraft({})
       onRejudged()
     } catch (err: unknown) {
-      setError(formatError(err, '保存失败'))
+      setError(err)
     } finally {
       setSaving(false)
     }
@@ -369,7 +369,7 @@ export function QcStandardDrawer({
               </svg>
               保存后将按新标准重新判定全部在库批次历史数据
             </span>
-            {error && <p className="mt-1 text-[11.5px] text-[var(--red)]">{error}</p>}
+            {error ? <ErrorAlert error={error} className="mt-1" /> : null}
             {importTip && <p className="mt-1 text-[11.5px] text-[var(--ok-600)]">{importTip}</p>}
             {rejudged !== null && (
               <p className="mt-1 text-[11.5px] text-[var(--ok-600)]">

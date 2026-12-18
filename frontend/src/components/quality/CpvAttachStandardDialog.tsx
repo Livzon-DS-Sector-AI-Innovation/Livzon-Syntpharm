@@ -1,5 +1,6 @@
 'use client'
 
+import { ErrorAlert } from '@/components/common/ErrorAlert'
 import { useEffect, useState } from 'react'
 import {
   attachCpvStandardServer,
@@ -43,7 +44,7 @@ export function CpvAttachStandardDialog({
   const [loadingItems, setLoadingItems] = useState(false)
   const [selected, setSelected] = useState<string[]>([])
   const [saving, setSaving] = useState(false)
-  const [error, setError] = useState('')
+  const [error, setError] = useState<unknown>(null)
   const [loaded, setLoaded] = useState(false)
   // 指针为空时先选品种；选中后与 qcProductId 等价
   const [activeQcProductId, setActiveQcProductId] = useState(qcProductId ?? '')
@@ -56,7 +57,7 @@ export function CpvAttachStandardDialog({
       return
     }
     setLoadingStandards(true)
-    setError('')
+    setError(null)
     try {
       const rows = await fetchQcStandardsServer(activeQcProductId)
       // 已关联的代码排除，避免重复添加
@@ -73,7 +74,7 @@ export function CpvAttachStandardDialog({
   async function pick(standardId: string) {
     setPickedId(standardId)
     setLoadingItems(true)
-    setError('')
+    setError(null)
     try {
       const rows = await fetchQcProductItemsServer(activeQcProductId, standardId)
       const sorted = [...rows].sort((a, b) => a.sort_order - b.sort_order)
@@ -91,7 +92,7 @@ export function CpvAttachStandardDialog({
   async function submit() {
     if (!pickedId) return
     setSaving(true)
-    setError('')
+    setError(null)
     try {
       await attachCpvStandardServer(productId, {
         standard_id: pickedId,
@@ -107,7 +108,7 @@ export function CpvAttachStandardDialog({
       onDone()
       onClose()
     } catch (err) {
-      setError(err instanceof Error ? err.message : '关联失败，请稍后重试')
+      setError(err)
     } finally {
       setSaving(false)
     }
@@ -310,7 +311,7 @@ export function CpvAttachStandardDialog({
           </>
         )}
 
-        {error && <p className="mt-2 text-[11.5px] text-[var(--red)]">{error}</p>}
+        {error ? <ErrorAlert error={error} className="mt-2" /> : null}
 
         <div className="mt-4 flex justify-end gap-2">
           <button

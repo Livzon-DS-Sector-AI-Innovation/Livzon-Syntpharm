@@ -1,6 +1,8 @@
 'use client'
 
-import { useEffect, useState } from 'react'
+import { ErrorAlert } from '@/components/common/ErrorAlert'
+import { useMemo, useState } from 'react'
+import { useQuery } from '@tanstack/react-query'
 import {
   createCqaGroupRuleServer,
   deleteCqaGroupRuleServer,
@@ -18,31 +20,26 @@ const EMPTY_FORM = { pattern: '', group_name: '', priority: 50, sort_order: 0 }
 
 /** CQA 大项映射维护：关键字 → 考察项（大项），新品种加规则不用改代码 */
 export function CqaGroupRuleDrawer({ isOpen, onClose }: CqaGroupRuleDrawerProps) {
-  const [rules, setRules] = useState<CqaGroupRule[]>([])
-  const [loading, setLoading] = useState(false)
   const [saving, setSaving] = useState(false)
-  const [error, setError] = useState('')
+  const [error, setError] = useState<unknown>(null)
   const [form, setForm] = useState(EMPTY_FORM)
   const [editingId, setEditingId] = useState<string | null>(null)
 
-  async function reload() {
-    setLoading(true)
-    setError('')
-    try {
-      setRules(await fetchCqaGroupRulesServer())
-    } catch (err) {
-      console.error(err)
-      setError('规则加载失败，请稍后重试')
-    } finally {
-      setLoading(false)
-    }
-  }
+  // 规则列表交给 React Query：打开抽屉才请求，不再用 effect 取数 + setState
+  const rulesQuery = useQuery({
+    queryKey: ['cqa-group-rules'],
+    queryFn: fetchCqaGroupRulesServer,
+    enabled: isOpen,
+    staleTime: 0,
+  })
+  const rules = useMemo(() => rulesQuery.data ?? [], [rulesQuery.data])
+  const loading = rulesQuery.isPending && isOpen
+  const loadError = rulesQuery.error
 
-  useEffect(() => {
-    if (!isOpen) return
-    // 放到微任务里执行：reload 内部的 setLoading 不再发生在 effect 提交阶段
-    void Promise.resolve().then(reload)
-  }, [isOpen])
+  async function reload() {
+    setError(null)
+    await rulesQuery.refetch()
+  }
 
   function resetForm() {
     setForm(EMPTY_FORM)
@@ -65,7 +62,7 @@ export function CqaGroupRuleDrawer({ isOpen, onClose }: CqaGroupRuleDrawerProps)
       return
     }
     setSaving(true)
-    setError('')
+    setError(null)
     try {
       if (editingId) {
         await updateCqaGroupRuleServer(editingId, form)
@@ -76,7 +73,7 @@ export function CqaGroupRuleDrawer({ isOpen, onClose }: CqaGroupRuleDrawerProps)
       await reload()
     } catch (err) {
       console.error(err)
-      setError(err instanceof Error ? err.message : '保存失败')
+      setError(err)
     } finally {
       setSaving(false)
     }
@@ -186,7 +183,7 @@ export function CqaGroupRuleDrawer({ isOpen, onClose }: CqaGroupRuleDrawerProps)
               </button>
             )}
           </div>
-          {error && <div className="mt-2 text-[11.5px] text-[var(--red)]">{error}</div>}
+          {error ?? loadError ? <ErrorAlert error={error ?? loadError} className="mt-2" /> : null}
         </div>
 
         <div className="min-h-0 flex-1 overflow-auto px-6 py-4">
