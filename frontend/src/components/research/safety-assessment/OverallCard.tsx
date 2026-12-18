@@ -6,12 +6,15 @@ import {
   SA_GRADE_LABELS,
   SA_GRADE_TAG_COLORS,
   normalizeGrade,
+  type SaFeedingRisk,
   type SaOverallRating,
 } from '@/types/research/safety-assessment'
 
 interface OverallCardProps {
   /** 综合评价结果；取不到时为 null（不影响其它页签） */
   overall: SaOverallRating | null
+  /** 投料关注项；只统计条数展示，不参与综合评级 */
+  feedingRisks?: SaFeedingRisk[]
 }
 
 /**
@@ -20,7 +23,7 @@ interface OverallCardProps {
  * 口径（需求 #255）：综合等级 = 热释放（风险矩阵）评级；HAZOP 已剔除；
  * 工艺危险度（1~5 级）单独展示，不参与综合等级，避免不同量纲混算。
  */
-export function OverallCard({ overall }: OverallCardProps) {
+export function OverallCard({ overall, feedingRisks = [] }: OverallCardProps) {
   if (!overall) {
     return (
       <Alert
@@ -33,6 +36,14 @@ export function OverallCard({ overall }: OverallCardProps) {
   }
 
   const grade = normalizeGrade(overall.overall_grade)
+  // 免于量热测试的步骤：等级为空是有意不评，不能显示成「未评估」
+  const waived = Boolean(overall.thermal_waived) && grade === 'unknown'
+  // 投料风险只统计条数：低风险但存在"高"关注项时，用户需要一眼看到这个反差
+  const feedingHigh = feedingRisks.filter((item) => item.risk_level === 'high').length
+  const feedingText =
+    feedingRisks.length === 0
+      ? '无关注项'
+      : `${feedingRisks.length} 条${feedingHigh > 0 ? `（高 ${feedingHigh} 条）` : ''}`
 
   return (
     <Card
@@ -49,10 +60,10 @@ export function OverallCard({ overall }: OverallCardProps) {
         <div>
           <div style={{ fontSize: 12, color: '#86909C', marginBottom: 4 }}>综合风险等级</div>
           <Tag
-            color={SA_GRADE_TAG_COLORS[grade]}
+            color={waived ? 'cyan' : SA_GRADE_TAG_COLORS[grade]}
             style={{ fontSize: 18, padding: '4px 14px', lineHeight: '26px', marginInlineEnd: 0 }}
           >
-            {SA_GRADE_LABELS[grade]}
+            {waived ? '免评估' : SA_GRADE_LABELS[grade]}
           </Tag>
         </div>
 
@@ -82,6 +93,17 @@ export function OverallCard({ overall }: OverallCardProps) {
                 </Space>
               ) : (
                 <span style={{ color: '#86909C' }}>—</span>
+              ),
+            },
+            {
+              key: 'feeding',
+              label: '投料风险关注',
+              children: (
+                <Space size={6}>
+                  <span style={{ fontSize: 13 }}>{feedingText}</span>
+                  {feedingHigh > 0 && <Tag color="red">含高风险关注</Tag>}
+                  <span style={{ fontSize: 12, color: '#86909C' }}>单独跟踪，不并入综合等级</span>
+                </Space>
               ),
             },
           ]}

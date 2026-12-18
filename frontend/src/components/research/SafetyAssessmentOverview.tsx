@@ -83,9 +83,12 @@ function ProjectCard({ item }: { item: SaProjectOverviewItem }) {
         <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6, minHeight: 24 }}>
           {item.reactions.slice(0, 4).map((reaction) => {
             const reactionGrade = normalizeGrade(reaction.latest_grade)
+            // 免于量热测试的步骤没有等级，但要和「未评估」区分开
+            const waived = reaction.thermal_waived && reactionGrade === 'unknown'
             return (
-              <Tag key={reaction.id} color={SA_GRADE_TAG_COLORS[reactionGrade]}>
+              <Tag key={reaction.id} color={waived ? 'cyan' : SA_GRADE_TAG_COLORS[reactionGrade]}>
                 {`${reaction.step_no}. ${reaction.step_name}`}
+                {waived ? '（免评估）' : ''}
               </Tag>
             )
           })}

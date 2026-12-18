@@ -42,7 +42,7 @@ from app.modules.research.safety_assessment.service import files as file_service
 from app.modules.research.safety_assessment.service.equation import assess_equation
 from app.modules.research.safety_assessment.service.feeding import infer_feeding_risks
 from app.modules.research.safety_assessment.service.process_steps import split_process_steps
-from app.modules.research.safety_assessment.service.thermal import grade_thermal
+from app.modules.research.safety_assessment.service.thermal import derive_gbt_ratings, grade_thermal
 from app.modules.research.safety_assessment.service.waste import infer_waste_streams
 
 logger = logging.getLogger(__name__)
@@ -240,11 +240,17 @@ async def _execute_stages(db: AsyncSession, run: SaAssessmentRun) -> None:
     grading = grade_thermal(params)
     grade = grading.grade
 
+    # 投料风险的事实依据统一用「国标风险矩阵」等级（与页面「当前风险」同一口径）。
+    # 三档判定（grading.grade）与矩阵等级可能不在同一档，混用会出现
+    # 「页面显示低风险、投料依据却写『热风险等级为高』」的自相矛盾。
+    gbt = derive_gbt_ratings(params or None)
+    feeding_grade = (gbt.risk_grade if gbt.has_params else None) or grade
+
     # 4. 投料与三废
     await _advance(db, run, STAGE_FEEDING)
     # 先按工艺描述拆工序：投料风险与三废都要"逐工序"给结论（原系统报告就是这么列的）
     steps = split_process_steps(reaction.process_description)
-    feeding = infer_feeding_risks(materials, reaction.process_description, grade, steps)
+    feeding = infer_feeding_risks(materials, reaction.process_description, feeding_grade, steps)
     wastes = infer_waste_streams(materials, reaction.process_description, steps)
 
     # 5. 落库

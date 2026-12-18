@@ -21,6 +21,7 @@ import {
   Space,
   Table,
   Tag,
+  Tooltip,
   Typography,
 } from 'antd'
 import type { ColumnsType } from 'antd/es/table'
@@ -232,8 +233,22 @@ export function ProjectReactionsPanel({ project, reactions, canCreate, canDelete
     {
       title: '当前风险',
       dataIndex: 'latest_grade',
-      width: 110,
-      render: (value: string | null) => {
+      width: 120,
+      render: (value: string | null, row) => {
+        // 「免于量热测试」的步骤：等级为空是有意不评，不能显示成「未评估」
+        if (row.thermal_waived && normalizeGrade(value) === 'unknown') {
+          return (
+            <Tooltip
+              title={
+                row.thermal_waive_reason
+                  ? `免于量热测试：${row.thermal_waive_reason}`
+                  : '免于量热测试（已说明理由）'
+              }
+            >
+              <Tag color="cyan">免评估</Tag>
+            </Tooltip>
+          )
+        }
         const grade = normalizeGrade(value)
         return <Tag color={SA_GRADE_TAG_COLORS[grade]}>{SA_GRADE_LABELS[grade]}</Tag>
       },

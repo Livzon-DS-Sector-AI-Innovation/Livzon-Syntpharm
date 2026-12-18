@@ -188,7 +188,7 @@ export function ReactionWorkspace({
 
   const overview = (
     <div>
-      <OverallCard overall={overall} />
+      <OverallCard overall={overall} feedingRisks={reaction.feeding_risks ?? []} />
 
       <Card size="small" style={{ marginTop: 12 }} styles={{ body: { padding: 12 } }}>
         <Descriptions

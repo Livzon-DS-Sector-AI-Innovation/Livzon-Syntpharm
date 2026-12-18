@@ -14,6 +14,8 @@ export interface SaReactionSummary {
   status: string
   latest_grade: string | null
   assessed_at: string | null
+  /** 免于量热测试：等级为空时显示「免评估」而不是「未评估」 */
+  thermal_waived?: boolean
 }
 
 /** 总览卡片：一个研发项目及其下所有反应评分 */
@@ -116,6 +118,9 @@ export interface SaReactionRead {
   latest_grade: string | null
   latest_run_id: string | null
   assessed_at: string | null
+  /** 免于量热测试（低热风险步骤不做量热，等级为空但不算「未评估」） */
+  thermal_waived?: boolean
+  thermal_waive_reason?: string | null
   notes: string | null
   created_at: string
   updated_at: string

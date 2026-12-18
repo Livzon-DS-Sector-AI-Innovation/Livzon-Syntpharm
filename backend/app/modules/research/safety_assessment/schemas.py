@@ -404,6 +404,8 @@ class GbtThermalResult(BaseModel):
     )
 
 
+    #: 免于量热测试：最新等级为空时，总览据此显示「免评估」而不是「未评估」
+    thermal_waived: bool = False
 # ------------------------------------------------------------------ 总览
 class ReactionSummary(BaseModel):
     model_config = _ORM
