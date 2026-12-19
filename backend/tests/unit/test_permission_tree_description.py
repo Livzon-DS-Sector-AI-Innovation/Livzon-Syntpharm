@@ -28,7 +28,7 @@ def _leaves() -> list[dict[str, Any]]:
 
 def test_every_permission_leaf_has_chinese_summary() -> None:
     leaves = _leaves()
-    assert len(leaves) == len(ALL_PERMISSIONS)
+    assert len(leaves) == len([p for p in ALL_PERMISSIONS if not p.deprecated])
 
     for leaf in leaves:
         summary = leaf["description"]
@@ -131,3 +131,11 @@ def test_unbound_permission_code_reports_zero_binding_count() -> None:
     leaves = {node["code"]: node for node in _leaves()}
     assert leaves["safety:training-record:read"]["binding_count"] == 0
     assert build_api_binding_items("safety:training-record:read") == []
+
+
+def test_retired_training_permissions_are_not_in_tree() -> None:
+    """培训板块下线的权限码保留在注册表里，但不得出现在权限目录树（TC-03/TC-10）。"""
+    from app.platform.permission.registry import DEPRECATED_PERMISSION_CODES
+
+    assert DEPRECATED_PERMISSION_CODES
+    assert not [leaf for leaf in _leaves() if leaf["code"] in DEPRECATED_PERMISSION_CODES]
