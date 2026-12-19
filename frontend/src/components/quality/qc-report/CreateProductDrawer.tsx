@@ -1,13 +1,19 @@
 'use client'
 
+import { Drawer } from 'antd'
+import { ErrorAlert } from '@/components/common/ErrorAlert'
 import { formatError } from '@/lib/errors'
 import { useRef, useState } from 'react'
-import { fetchQcImportCommit, fetchQcImportPreview } from '@/lib/api/client/qc-report'
+import {
+  fetchQcImportCommit,
+  fetchQcImportPreview,
+  importQcBatchesClient,
+  importQcStandard,
+} from '@/lib/api/client/qc-report'
 import { ImportPreviewSummary } from './ImportPreviewSummary'
 import { ImportProgressModal } from './ImportProgressModal'
 import type { ImportStage } from './ImportProgressModal'
-import { QC_CATEGORY_OPTIONS } from '@/types/qc-report'
-import type { QcCategory, QcImportCommitResult, QcImportPreview } from '@/types/qc-report'
+import type { QcImportCommitResult, QcImportPreview } from '@/types/qc-report'
 
 interface Props {
   open: boolean
@@ -15,11 +21,48 @@ interface Props {
   onCreated: () => void
 }
 
-type Phase = 'idle' | 'parsing' | 'ready' | 'committing'
+type GroupPhase = 'idle' | 'parsing' | 'ready' | 'submitting' | 'done'
+
+/** 一组「产品标准 + 检验结果」：产品标准、两个文件、解析结果、手动对应与提交状态。 */
+interface ImportGroup {
+  key: string
+  code: string
+  standardFile: File | null
+  resultFile: File | null
+  preview: QcImportPreview | null
+  mapping: Record<string, string>
+  // 冲突裁决：键 `列号|层`，值 docx / excel / none
+  choices: Record<string, string>
+  phase: GroupPhase
+  error: string | null
+  message: string
+  rematching: boolean
+  /** 标准已建成时记录，批次失败后只重试批次，不重复建标准 */
+  standardId?: string
+  summary?: string
+}
 
 function formatSize(bytes: number): string {
   if (bytes >= 1024 * 1024) return `${(bytes / 1024 / 1024).toFixed(1)} MB`
   return `${Math.max(1, Math.round(bytes / 1024))} KB`
+}
+
+let groupSeed = 0
+function newGroup(code = ''): ImportGroup {
+  groupSeed += 1
+  return {
+    key: `g-${Date.now()}-${groupSeed}`,
+    code,
+    standardFile: null,
+    resultFile: null,
+    preview: null,
+    mapping: {},
+    choices: {},
+    phase: 'idle',
+    error: null,
+    message: '',
+    rematching: false,
+  }
 }
 
 function UploadBox({
@@ -27,12 +70,14 @@ function UploadBox({
   hint,
   accept,
   file,
+  disabled,
   onPick,
 }: {
   label: string
   hint: string
   accept: string
   file: File | null
+  disabled?: boolean
   onPick: (file: File) => void
 }) {
   const [dragging, setDragging] = useState(false)
@@ -40,30 +85,34 @@ function UploadBox({
 
   return (
     <div>
-      <p className="mb-1.5 text-[12px] font-medium text-[#1F2937]">{label}</p>
+      <p className="mb-1.5 text-[12px] font-medium text-[var(--text-primary)]">{label}</p>
       <label
         onDragOver={(event) => {
           event.preventDefault()
-          setDragging(true)
+          if (!disabled) setDragging(true)
         }}
         onDragLeave={() => setDragging(false)}
         onDrop={(event) => {
           event.preventDefault()
           setDragging(false)
+          if (disabled) return
           const dropped = event.dataTransfer.files?.[0]
           if (dropped) onPick(dropped)
         }}
-        className={`flex h-[124px] cursor-pointer flex-col justify-center rounded-xl border border-dashed px-4 transition-colors ${
-          dragging
-            ? 'border-[#4F46C9] bg-[#f6f4fd]'
-            : file
-              ? 'border-[#E9EAF2] bg-white hover:border-[#c8c4be]'
-              : 'border-[#E9EAF2] bg-[#fafaf9] hover:border-[#c8c4be] hover:bg-[#f6f5f4]'
+        className={`flex h-[96px] flex-col justify-center rounded-xl border border-dashed px-3 transition-colors ${
+          disabled
+            ? 'cursor-not-allowed border-[var(--border-subtle)] bg-[var(--bg-surface)] opacity-70'
+            : dragging
+              ? 'cursor-pointer border-[var(--brand-primary)] bg-[#f6f4fd]'
+              : file
+                ? 'cursor-pointer border-[var(--border-default)] bg-white hover:border-[var(--text-disabled)]'
+                : 'cursor-pointer border-[var(--border-default)] bg-[var(--bg-surface)] hover:border-[var(--text-disabled)] hover:bg-[var(--bg-surface)]'
         }`}
       >
         <input
           type="file"
           accept={accept}
+          disabled={disabled}
           className="sr-only"
           onChange={(event) => {
             const picked = event.target.files?.[0]
@@ -72,50 +121,21 @@ function UploadBox({
         />
 
         {file ? (
-          <>
-            <div className="flex items-center gap-2.5">
-              <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-[#F0EFFC] text-[11px] font-semibold text-[#3E38A3]">
-                {extension}
+          <div className="flex items-center gap-2.5">
+            <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-[var(--brand-tint)] text-[10px] font-semibold text-[var(--brand-active)]">
+              {extension}
+            </span>
+            <span className="min-w-0 flex-1">
+              <span className="block truncate text-[11.5px] text-[var(--text-primary)]" title={file.name}>
+                {file.name}
               </span>
-              <span className="min-w-0 flex-1">
-                <span className="block truncate text-[12px] text-[#1F2937]" title={file.name}>
-                  {file.name}
-                </span>
-                <span className="block text-[11px] text-[#9CA3AF]">{formatSize(file.size)}</span>
-              </span>
-              <svg
-                viewBox="0 0 16 16"
-                className="h-4 w-4 shrink-0 text-[#1aae39]"
-                fill="none"
-                stroke="currentColor"
-                strokeWidth="2"
-              >
-                <path d="M3.5 8.5 6.5 11.5 12.5 4.5" strokeLinecap="round" strokeLinejoin="round" />
-              </svg>
-            </div>
-            <span className="mt-3 text-[11px] text-[#4F46C9]">重新选择</span>
-          </>
+              <span className="block text-[10.5px] text-[var(--text-tertiary)]">{formatSize(file.size)}</span>
+            </span>
+          </div>
         ) : (
           <>
-            <span className="mx-auto flex h-9 w-9 items-center justify-center rounded-lg bg-[#F1F2F7]">
-              <svg
-                viewBox="0 0 16 16"
-                className="h-4 w-4 text-[#6B7280]"
-                fill="none"
-                stroke="currentColor"
-                strokeWidth="1.4"
-              >
-                <path
-                  d="M8 2.5v7M5 6l3-3.5L11 6M2.5 11.5v1a1 1 0 0 0 1 1h9a1 1 0 0 0 1-1v-1"
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                />
-              </svg>
-            </span>
-            <span className="mt-2 text-center text-[12px] font-medium text-[#1F2937]">
-              点击或拖入文件
-            </span>
-            <span className="mt-0.5 text-center text-[11px] text-[#9CA3AF]">{hint}</span>
+            <span className="text-[11.5px] font-medium text-[var(--text-primary)]">点击或拖入文件</span>
+            <span className="mt-0.5 text-[10.5px] text-[var(--text-tertiary)]">{hint}</span>
           </>
         )}
       </label>
@@ -126,19 +146,10 @@ function UploadBox({
 export function CreateProductDrawer({ open, onClose, onCreated }: Props) {
   const [name, setName] = useState('')
   const [abbr, setAbbr] = useState('')
-  const [category, setCategory] = useState<QcCategory>('finished')
-  const [qualityStandard, setQualityStandard] = useState('')
-  const [standardFile, setStandardFile] = useState<File | null>(null)
-  const [resultFile, setResultFile] = useState<File | null>(null)
-  const [preview, setPreview] = useState<QcImportPreview | null>(null)
-  const [mapping, setMapping] = useState<Record<string, string>>({})
-  // 冲突裁决：键 `列号|层`，值 docx / excel / none
-  const [choices, setChoices] = useState<Record<string, string>>({})
-  const [phase, setPhase] = useState<Phase>('idle')
-  const [error, setError] = useState<string | null>(null)
-  const [rematching, setRematching] = useState(false)
-  // 解析阶段的服务端进度文案：结果表解析要几十秒，界面不能只挂一句静态提示
-  const [parseMessage, setParseMessage] = useState('')
+  const [groups, setGroups] = useState<ImportGroup[]>([newGroup()])
+  /** 品种只在第 1 组提交后创建，后续组往这个品种下追加标准 */
+  const [productId, setProductId] = useState<string | null>(null)
+  const [error, setError] = useState<unknown>(null)
   const [progress, setProgress] = useState<{
     open: boolean
     stage: ImportStage
@@ -148,27 +159,18 @@ export function CreateProductDrawer({ open, onClose, onCreated }: Props) {
     error: string | null
   }>({ open: false, stage: 'uploading', percent: 0, result: null, error: null })
   const nameTouched = useRef(false)
-  const rematchTimer = useRef<ReturnType<typeof setTimeout> | null>(null)
+  // 每组的重匹配防抖定时器必须独立，否则改 A 组的对应会重算 B 组
+  const rematchTimers = useRef<Map<string, ReturnType<typeof setTimeout>>>(new Map())
 
   function resetForm() {
     setName('')
     setAbbr('')
-    setCategory('finished')
-    setQualityStandard('')
-    setStandardFile(null)
-    setResultFile(null)
-    setPreview(null)
-    setMapping({})
-    setChoices({})
-    setPhase('idle')
+    setGroups([newGroup()])
+    setProductId(null)
     setError(null)
-    setRematching(false)
-    setParseMessage('')
     setProgress({ open: false, stage: 'uploading', percent: 0, result: null, error: null })
-    if (rematchTimer.current) {
-      clearTimeout(rematchTimer.current)
-      rematchTimer.current = null
-    }
+    rematchTimers.current.forEach((timer) => clearTimeout(timer))
+    rematchTimers.current.clear()
     nameTouched.current = false
   }
 
@@ -177,131 +179,191 @@ export function CreateProductDrawer({ open, onClose, onCreated }: Props) {
     onClose()
   }
 
-  /** 两个文件都齐了就立刻解析 —— 由选文件的动作触发，不放在 effect 里。 */
-  async function runPreview(standard: File | null, result: File | null) {
+  function patchGroup(key: string, patch: Partial<ImportGroup>) {
+    setGroups((prev) => prev.map((group) => (group.key === key ? { ...group, ...patch } : group)))
+  }
+
+  function addGroup() {
+    setGroups((prev) => [...prev, newGroup()])
+  }
+
+  function removeGroup(key: string) {
+    setGroups((prev) => (prev.length <= 1 ? prev : prev.filter((group) => group.key !== key)))
+  }
+
+  /** 组内两个文件齐了就立刻解析 —— 由选文件的动作触发，不放在 effect 里。 */
+  async function runPreviewFiles(key: string, standard: File | null, result: File | null) {
     if (!standard || !result) return
-    setPhase('parsing')
-    setError(null)
-    setParseMessage('')
+    patchGroup(key, { phase: 'parsing', error: null, message: '' })
     try {
       const data = await fetchQcImportPreview(standard, result, undefined, (event) => {
-        if (event.message) setParseMessage(event.message)
+        if (event.message) patchGroup(key, { message: event.message })
       })
-      setPreview(data)
-      setMapping({})
-      setChoices({})
+      patchGroup(key, { preview: data, mapping: {}, choices: {}, phase: 'ready', message: '' })
+      // 品种名称只在第一次解析且用户没手填时从文件名带出
       if (!nameTouched.current && data.product_name_suggestion) {
         setName(data.product_name_suggestion)
       }
-      setPhase('ready')
     } catch (err: unknown) {
-      setError(formatError(err, '解析失败'))
-      setPhase('idle')
-    } finally {
-      setParseMessage('')
+      patchGroup(key, { error: formatError(err, '解析失败'), phase: 'idle', message: '' })
     }
   }
 
-  // 只有「数值不一致」必须人工确认；文字表述不同默认取结果表，不阻塞
-  const unresolvedConflicts =
-    preview?.conflicts.filter(
-      (conflict) =>
-        conflict.severity === 'numeric' && !choices[`${conflict.column_index}|${conflict.layer}`],
-    ) ?? []
-  const canCommit = Boolean(
-    preview &&
-      name.trim() &&
-      abbr.trim().length >= 2 &&
-      qualityStandard.trim() &&
-      phase === 'ready' &&
-      unresolvedConflicts.length === 0,
-  )
-
-  /** 人工指定对应关系后，重新核对两份文件的标准（300ms 防抖，避免连点发多次请求）。 */
-  function handleMappingChange(itemName: string, columnLetter: string) {
-    const next = { ...mapping }
+  /** 人工指定对应关系后重新核对（300ms 防抖，按组隔离）。 */
+  function handleMappingChange(key: string, itemName: string, columnLetter: string) {
+    const group = groups.find((item) => item.key === key)
+    if (!group) return
+    const next = { ...group.mapping }
     if (columnLetter) next[itemName] = columnLetter
     else delete next[itemName]
-    setMapping(next)
-    if (!standardFile || !resultFile) return
+    patchGroup(key, { mapping: next })
+    if (!group.standardFile || !group.resultFile) return
 
-    if (rematchTimer.current) clearTimeout(rematchTimer.current)
-    rematchTimer.current = setTimeout(() => {
-      setRematching(true)
-      fetchQcImportPreview(standardFile, resultFile, { mapping: next }, (event) => {
-        if (event.message) setParseMessage(event.message)
+    const timer = rematchTimers.current.get(key)
+    if (timer) clearTimeout(timer)
+    const nextTimer = setTimeout(() => {
+      patchGroup(key, { rematching: true })
+      fetchQcImportPreview(group.standardFile!, group.resultFile!, { mapping: next }, (event) => {
+        if (event.message) patchGroup(key, { message: event.message })
       })
         .then((data) => {
-          // 只替换预览数据，绝不清理 choices。
-          // 以前这里用新冲突列表过滤旧选择，用户选过的项一旦不在新列表里就被静默删掉，
-          // 提交时再被默认值顶上——这就是「选了却没按选择判定」的根源。
-          setPreview(data)
+          // 只替换预览数据，绝不清理 choices：
+          // 用新冲突列表过滤旧选择会把用户选过的项静默删掉，提交时再被默认值顶替
+          patchGroup(key, { preview: data })
         })
         .catch((err: unknown) => {
-          setError(formatError(err, '重新核对失败'))
+          patchGroup(key, { error: formatError(err, '重新核对失败') })
         })
         .finally(() => {
-          setRematching(false)
-          setParseMessage('')
+          patchGroup(key, { rematching: false, message: '' })
+          rematchTimers.current.delete(key)
         })
     }, 300)
+    rematchTimers.current.set(key, nextTimer)
   }
 
-  async function handleCommit() {
-    if (!standardFile || !resultFile || !preview) return
-    if (unresolvedConflicts.length > 0) {
-      setError(
-        `还有 ${unresolvedConflicts.length} 处标准没确认：${unresolvedConflicts
+  function unresolvedConflictsOf(group: ImportGroup) {
+    return (
+      group.preview?.conflicts.filter(
+        (conflict) =>
+          conflict.severity === 'numeric' && !group.choices[`${conflict.column_index}|${conflict.layer}`],
+      ) ?? []
+    )
+  }
+
+  function canSubmit(group: ImportGroup, index: number) {
+    if (group.phase !== 'ready') return false
+    if (!group.code.trim()) return false
+    if (!group.standardFile || !group.resultFile) return false
+    // 品种还没创建时，只允许第 1 组提交
+    if (!productId && index !== 0) return false
+    if (unresolvedConflictsOf(group).length > 0) return false
+    return true
+  }
+
+  async function submitGroup(key: string) {
+    const index = groups.findIndex((item) => item.key === key)
+    const group = groups[index]
+    if (!group || !canSubmit(group, index)) return
+
+    const unresolved = unresolvedConflictsOf(group)
+    if (unresolved.length > 0) {
+      patchGroup(key, {
+        error: `还有 ${unresolved.length} 处标准没确认：${unresolved
           .slice(0, 4)
           .map((item) => `${item.column_letter}·${item.layer_label}`)
           .join('、')}`,
-      )
+      })
       return
     }
-    setError(null)
-    setProgress({ open: true, stage: 'uploading', percent: 0, result: null, error: null })
 
-    // 原样提交用户的选择，不再替用户补默认值。
-    // 没选的层由后端按既有规则取结果表，导入完成页会标注「默认」，
-    // 用户能自己看出哪一条没生效，而不是被悄悄替换掉。
-    const resolutions = { ...choices }
+    // 第一组：建品种 + 该标准 + 批次（走带进度的 SSE 通道）
+    if (!productId) {
+      if (!name.trim() || abbr.trim().length < 2) {
+        setError('请先填写品种名称与品名缩写（缩写至少 2 位）')
+        return
+      }
+      setError(null)
+      patchGroup(key, { phase: 'submitting', error: null })
+      setProgress({ open: true, stage: 'uploading', percent: 0, result: null, error: null })
+      try {
+        const result = await fetchQcImportCommit(
+          {
+            standardFile: group.standardFile!,
+            resultFile: group.resultFile!,
+            name: name.trim(),
+            abbr: abbr.trim().toUpperCase(),
+            // 本台账只管理成品，分类固定
+            category: 'finished' as const,
+            qualityStandard: group.code.trim(),
+            manualMapping: group.mapping,
+            resolutions: { ...group.choices },
+          },
+          (event) =>
+            setProgress((prev) => ({
+              ...prev,
+              stage: event.stage,
+              percent: event.percent,
+              message: event.message,
+            })),
+        )
+        setProgress({ open: true, stage: 'done', percent: 100, result, error: null })
+        setProductId(result.product_id)
+        patchGroup(key, {
+          phase: 'done',
+          summary: `已创建标准 ${group.code.trim()}：${result.item_count} 项限值、${result.batch_count} 个批次`,
+        })
+        onCreated()
+      } catch (err: unknown) {
+        const message = formatError(err, '导入失败')
+        setProgress({ open: true, stage: 'error', percent: 100, result: null, error: message })
+        patchGroup(key, { phase: 'ready', error: message })
+      }
+      return
+    }
 
+    // 后续组：先追加标准，再单独导入该标准下的批次
+    patchGroup(key, { phase: 'submitting', error: null })
+    let standardId = group.standardId
+    let matchedSummary = ''
     try {
-      const result = await fetchQcImportCommit(
-        {
-          standardFile,
-          resultFile,
-          name: name.trim(),
-          abbr: abbr.trim().toUpperCase(),
-          category,
-          qualityStandard: qualityStandard.trim() || undefined,
-          manualMapping: mapping,
-          resolutions,
-        },
-        (event) =>
-          setProgress((prev) => ({
-            ...prev,
-            stage: event.stage,
-            percent: event.percent,
-            message: event.message,
-          })),
-      )
-      setProgress({ open: true, stage: 'done', percent: 100, result, error: null })
+      if (!standardId) {
+        const created = await importQcStandard(productId, {
+          file: group.standardFile!,
+          code: group.code.trim(),
+          name: group.code.trim(),
+          manualMappings: group.mapping,
+        })
+        standardId = created.standard.id
+        matchedSummary = `${created.matched_count} 项限值${
+          created.unmatched_items.length > 0 ? `（${created.unmatched_items.length} 项未匹配）` : ''
+        }`
+        patchGroup(key, { standardId })
+      }
+
+      const imported = await importQcBatchesClient(productId, group.resultFile!, 'append', standardId)
+      patchGroup(key, {
+        phase: 'done',
+        summary: `已创建标准 ${group.code.trim()}：${matchedSummary || '标准已存在'}、${
+          (imported.created_count ?? 0) + (imported.updated_count ?? 0)
+        } 个批次`,
+        error: null,
+      })
       onCreated()
     } catch (err: unknown) {
-      setProgress({
-        open: true,
-        stage: 'error',
-        percent: 100,
-        result: null,
-        error: formatError(err, '导入失败'),
+      const message = formatError(err, '提交失败')
+      patchGroup(key, {
+        phase: 'ready',
+        error: standardId
+          ? `标准已创建，但批次导入失败：${message}。可直接点「重试导入批次」`
+          : message,
       })
     }
   }
 
   if (!open) return null
 
-  // 提交后抽屉让位，只保留进度弹窗；完成自动关闭时再重置并退出
+  // 提交后抽屉让位，只保留进度弹窗（仅第 1 组使用）
   if (progress.open) {
     return (
       <ImportProgressModal
@@ -313,36 +375,42 @@ export function CreateProductDrawer({ open, onClose, onCreated }: Props) {
         error={progress.error}
         onClose={() => setProgress((prev) => ({ ...prev, open: false }))}
         onAutoClose={() => {
-          resetForm()
-          onClose()
+          setProgress((prev) => ({ ...prev, open: false }))
+          // 只剩一组时沿用原来的「完成即关闭」；还有其它组要提交就留在抽屉里
+          if (groups.length <= 1) {
+            resetForm()
+            onClose()
+          }
         }}
       />
     )
   }
 
+  const doneCount = groups.filter((group) => group.phase === 'done').length
+
   return (
-    <div className="fixed inset-0 z-50 flex justify-end">
-      <button
-        type="button"
-        aria-label="关闭"
-        onClick={handleClose}
-        className="absolute inset-0 bg-[#1F2937]/25"
-      />
-      <section className="relative flex h-full w-full max-w-[880px] flex-col bg-white shadow-[-8px_0_24px_rgba(26,26,26,0.08)]">
-        <header className="flex items-start justify-between border-b border-[#E9EAF2] bg-[linear-gradient(135deg,#F8F7FE,#F1EFFD)] px-6 py-5">
+    <Drawer
+      open
+      onClose={handleClose}
+      placement="right"
+      width={900}
+      closable={false}
+      styles={{ body: { padding: 0 } }}
+    >
+        <header className="flex items-start justify-between border-b border-[var(--border-default)] bg-[linear-gradient(135deg,var(--brand-tint-hover),var(--brand-tint))] px-6 py-5">
           <div>
-            <h2 className="flex items-center gap-2.5 text-[17px] font-extrabold tracking-[-0.01em] text-[#1F2937]">
-              <span className="inline-block h-4 w-1 rounded-[2px] bg-[linear-gradient(180deg,#4F46C9,#7C72F0)]" />
+            <h2 className="flex items-center gap-2.5 text-[17px] font-extrabold tracking-[-0.01em] text-[var(--text-primary)]">
+              <span className="inline-block h-4 w-1 rounded-[2px] bg-[linear-gradient(180deg,var(--brand-primary),#7C72F0)]" />
               新增品种
             </h2>
-            <p className="mt-1 text-[12px] text-[#6B7280]">
-              填写品种信息并上传标准表与结果表，系统自动解析项目、限值与历史批次
+            <p className="mt-1 text-[12px] text-[var(--text-secondary)]">
+              一个品种可同时上传多个标准与结果表，各自解析、各自提交
             </p>
           </div>
           <button
             type="button"
             onClick={handleClose}
-            className="rounded-md p-1 text-[#9CA3AF] transition-colors hover:bg-[#f6f5f4] hover:text-[#1F2937]"
+            className="rounded-md p-1 text-[var(--text-tertiary)] transition-colors hover:bg-[var(--bg-surface)] hover:text-[var(--text-primary)]"
           >
             <svg viewBox="0 0 16 16" className="h-4 w-4" fill="none" stroke="currentColor" strokeWidth="1.6">
               <path d="M4 4l8 8M12 4l-8 8" strokeLinecap="round" />
@@ -351,147 +419,214 @@ export function CreateProductDrawer({ open, onClose, onCreated }: Props) {
         </header>
 
         <div className="flex-1 space-y-4 overflow-y-auto px-6 py-5">
-          <>
-              <section className="space-y-3">
-                <p className="text-[12px] font-medium text-[#6B7280]">① 上传文件</p>
-                <div className="grid grid-cols-2 gap-3">
-                  <UploadBox
-                    label="标准表（.docx）"
-                    hint="项目清单与法定/内控/3σ 三层标准"
-                    accept=".docx"
-                    file={standardFile}
-                    onPick={(picked) => {
-                      setStandardFile(picked)
-                      void runPreview(picked, resultFile)
-                    }}
-                  />
-                  <UploadBox
-                    label="检验结果表（.xlsx）"
-                    hint="批号与全部历史检验数据"
-                    accept=".xlsx"
-                    file={resultFile}
-                    onPick={(picked) => {
-                      setResultFile(picked)
-                      void runPreview(standardFile, picked)
-                    }}
-                  />
-                </div>
-                {phase === 'parsing' && (
-                  <p className="text-[13px] text-[#6B7280]">{parseMessage || '正在解析两个文件…'}</p>
-                )}
-              </section>
-
-              <section className="space-y-3 border-t border-[#F1F2F7] pt-4">
-                <p className="text-[12px] font-medium text-[#6B7280]">② 品种信息</p>
-                <div className="grid grid-cols-2 gap-3">
-                  <div>
-                    <label htmlFor="qc-name" className="mb-1 block text-[12px] font-medium text-[#1F2937]">
-                      品种名称
-                    </label>
-                    <input
-                      id="qc-name"
-                      value={name}
-                      onChange={(event) => {
-                        nameTouched.current = true
-                        setName(event.target.value)
-                      }}
-                      placeholder="上传后从文件名带出，可修改"
-                      className="h-8 w-full rounded-md border border-[#E9EAF2] px-2.5 text-[13px] text-[#1F2937] outline-none transition-colors placeholder:text-[#bbb8b1] focus:border-[#4F46C9]"
-                    />
-                  </div>
-                  <div>
-                    <label htmlFor="qc-abbr" className="mb-1 block text-[12px] font-medium text-[#1F2937]">
-                      品名缩写 <span className="text-[#e03131]">*</span>
-                    </label>
-                    <input
-                      id="qc-abbr"
-                      value={abbr}
-                      onChange={(event) => setAbbr(event.target.value.toUpperCase())}
-                      maxLength={16}
-                      placeholder="如 QS"
-                      className="h-8 w-full rounded-md border border-[#E9EAF2] px-2.5 font-mono text-[13px] uppercase text-[#1F2937] outline-none transition-colors placeholder:font-sans placeholder:normal-case placeholder:text-[#bbb8b1] focus:border-[#4F46C9]"
-                    />
-                  </div>
-                </div>
-
-                <div>
-                  <span className="mb-1 block text-[12px] font-medium text-[#1F2937]">物料分类</span>
-                  <div className="inline-flex rounded-md border border-[#E9EAF2] p-0.5">
-                    {QC_CATEGORY_OPTIONS.map((option) => (
-                      <button
-                        key={option.value}
-                        type="button"
-                        onClick={() => setCategory(option.value)}
-                        className={`rounded px-3 py-1 text-[12px] transition-colors ${
-                          category === option.value
-                            ? 'bg-[#F0EFFC] font-medium text-[#3E38A3]'
-                            : 'text-[#6B7280] hover:bg-[#f6f5f4]'
-                        }`}
-                      >
-                        {option.label}
-                      </button>
-                    ))}
-                  </div>
-                </div>
-
-                <div>
-                  <label htmlFor="qc-standard" className="mb-1 block text-[12px] font-medium text-[#1F2937]">
-                    质量标准 <span className="text-[#D64545]">*</span>
-                  </label>
-                  <input
-                    id="qc-standard"
-                    value={qualityStandard}
-                    onChange={(event) => setQualityStandard(event.target.value)}
-                    required
-                    aria-required
-                    placeholder="如 ChP 2025 / QS-C011014-08（手册缩写 ChP / USP / EP / JP）"
-                    className="h-8 w-full rounded-md border border-[#E9EAF2] px-2.5 text-[13px] text-[#1F2937] outline-none transition-colors placeholder:text-[#bbb8b1] focus:border-[#4F46C9]"
-                  />
-                </div>
-              </section>
-
-              {preview && (
-                <ImportPreviewSummary
-                  preview={preview}
-                  choices={choices}
-                  onChoose={(key, value) => setChoices((prev) => ({ ...prev, [key]: value }))}
-                  mapping={mapping}
-                  onMappingChange={handleMappingChange}
-                  rematching={rematching}
+          <section className="space-y-3">
+            <p className="text-[12px] font-medium text-[var(--text-secondary)]">① 品种信息</p>
+            <div className="grid grid-cols-2 gap-3">
+              <div>
+                <label htmlFor="qc-name" className="mb-1 block text-[12px] font-medium text-[var(--text-primary)]">
+                  品种名称
+                </label>
+                <input
+                  id="qc-name"
+                  value={name}
+                  disabled={Boolean(productId)}
+                  onChange={(event) => {
+                    nameTouched.current = true
+                    setName(event.target.value)
+                  }}
+                  placeholder="上传后从文件名带出，可修改"
+                  className="h-8 w-full rounded-md border border-[var(--border-default)] px-2.5 text-[13px] text-[var(--text-primary)] outline-none transition-colors placeholder:text-[var(--text-disabled)] focus:border-[var(--brand-primary)] disabled:bg-[var(--bg-surface)] disabled:text-[var(--text-tertiary)]"
                 />
-              )}
+              </div>
+              <div>
+                <label htmlFor="qc-abbr" className="mb-1 block text-[12px] font-medium text-[var(--text-primary)]">
+                  品名缩写 <span className="text-[#e03131]">*</span>
+                </label>
+                <input
+                  id="qc-abbr"
+                  value={abbr}
+                  disabled={Boolean(productId)}
+                  onChange={(event) => setAbbr(event.target.value.toUpperCase())}
+                  maxLength={16}
+                  placeholder="如 QS"
+                  className="h-8 w-full rounded-md border border-[var(--border-default)] px-2.5 font-mono text-[13px] uppercase text-[var(--text-primary)] outline-none transition-colors placeholder:font-sans placeholder:normal-case placeholder:text-[var(--text-disabled)] focus:border-[var(--brand-primary)] disabled:bg-[var(--bg-surface)] disabled:text-[var(--text-tertiary)]"
+                />
+              </div>
+            </div>
+            {productId && (
+              <p className="rounded-lg border border-[var(--sem-success-bd)] bg-[var(--ok-50)] px-3 py-1.5 text-[11.5px] text-[var(--ok-600)]">
+                品种已创建，可继续添加其他标准（已提交 {doneCount} 组）
+              </p>
+            )}
+          </section>
 
-              {error && (
-                <p className="rounded-lg border border-[#fde0ec] bg-[#fde0ec] px-3 py-2 text-[12px] text-[#9c0006]">
-                  {error}
-                </p>
-              )}
-          </>
+          <section className="space-y-3 border-t border-[var(--border-subtle)] pt-4">
+            <div className="flex items-center justify-between">
+              <p className="text-[12px] font-medium text-[var(--text-secondary)]">② 标准与检验结果</p>
+              <span className="text-[11.5px] text-[var(--text-tertiary)]">
+                {groups.length} 组 · 已提交 {doneCount} 组
+              </span>
+            </div>
+
+            {groups.map((group, index) => {
+              const locked = group.phase === 'done'
+              const busy = group.phase === 'parsing' || group.phase === 'submitting'
+              return (
+                <div
+                  key={group.key}
+                  className={`rounded-xl border p-3.5 ${
+                    locked ? 'border-[var(--sem-success-bd)] bg-[var(--bg-surface)]' : 'border-[var(--border-default)] bg-white'
+                  }`}
+                >
+                  <div className="mb-3 flex items-center justify-between gap-3">
+                    <div className="flex items-center gap-2">
+                      <span className="text-[12px] font-bold text-[var(--text-primary)]">第 {index + 1} 组</span>
+                      {locked && (
+                        <span className="rounded bg-[var(--ok-50)] px-1.5 py-0.5 text-[10.5px] font-bold text-[var(--ok-600)]">
+                          已完成
+                        </span>
+                      )}
+                    </div>
+                    <div className="flex items-center gap-1.5">
+                      <label htmlFor={`code-${group.key}`} className="text-[11.5px] text-[var(--text-secondary)]">
+                        产品标准
+                      </label>
+                      <input
+                        id={`code-${group.key}`}
+                        value={group.code}
+                        disabled={locked}
+                        onChange={(event) => patchGroup(group.key, { code: event.target.value })}
+                        placeholder="ChP / USP / EP"
+                        className="h-7 w-[130px] rounded-md border border-[var(--border-default)] px-2 text-[12px] font-semibold text-[var(--text-primary)] outline-none focus:border-[var(--brand-primary)] disabled:bg-[var(--bg-surface)] disabled:text-[var(--text-tertiary)]"
+                      />
+                      {groups.length > 1 && !locked && (
+                        <button
+                          type="button"
+                          onClick={() => removeGroup(group.key)}
+                          disabled={busy}
+                          className="ml-1 h-7 cursor-pointer rounded-md border border-[var(--border-default)] px-2 text-[11.5px] text-[var(--text-tertiary)] hover:border-[var(--red)] hover:text-[var(--red)] disabled:cursor-not-allowed"
+                        >
+                          删除
+                        </button>
+                      )}
+                    </div>
+                  </div>
+
+                  <div className="grid grid-cols-2 gap-3">
+                    <UploadBox
+                      label="标准表（.docx）"
+                      hint="项目与三层标准"
+                      accept=".docx"
+                      file={group.standardFile}
+                      disabled={locked || busy}
+                      onPick={(picked) => {
+                        patchGroup(group.key, { standardFile: picked, preview: null, phase: 'idle' })
+                        void runPreviewFiles(group.key, picked, group.resultFile)
+                      }}
+                    />
+                    <UploadBox
+                      label="检验结果表（.xlsx）"
+                      hint="批号与历史检验数据"
+                      accept=".xlsx"
+                      file={group.resultFile}
+                      disabled={locked || busy}
+                      onPick={(picked) => {
+                        patchGroup(group.key, {
+                          resultFile: picked,
+                          preview: null,
+                          phase: 'idle',
+                        })
+                        void runPreviewFiles(group.key, group.standardFile, picked)
+                      }}
+                    />
+                  </div>
+
+                  {group.phase === 'parsing' && (
+                    <p className="mt-2 text-[11.5px] text-[var(--text-secondary)]">
+                      {group.message || '正在解析两个文件…'}
+                    </p>
+                  )}
+
+                  {group.preview && !locked && (
+                    <div className="mt-3">
+                      <ImportPreviewSummary
+                        preview={group.preview}
+                        choices={group.choices}
+                        onChoose={(choiceKey, value) =>
+                          patchGroup(group.key, {
+                            choices: { ...group.choices, [choiceKey]: value },
+                          })
+                        }
+                        mapping={group.mapping}
+                        onMappingChange={(itemName, columnLetter) =>
+                          handleMappingChange(group.key, itemName, columnLetter)
+                        }
+                        rematching={group.rematching}
+                      />
+                    </div>
+                  )}
+
+                  {group.summary && (
+                    <p className="mt-2 text-[11.5px] text-[var(--ok-600)]">{group.summary}</p>
+                  )}
+
+                  {group.error && (
+                    <p className="mt-2 rounded-lg border border-[var(--red-bg)] bg-[var(--red-bg)] px-2.5 py-1.5 text-[11.5px] text-[var(--red)]">
+                      {group.error}
+                    </p>
+                  )}
+
+                  <div className="mt-3 flex items-center justify-between">
+                    <p className="text-[11px] text-[var(--text-tertiary)]">
+                      {!productId && index > 0
+                        ? '请先提交第 1 组以创建品种'
+                        : group.phase === 'done'
+                          ? ''
+                          : '两个文件齐了会自动解析，未匹配项可在上面手动指定'}
+                    </p>
+                    <button
+                      type="button"
+                      disabled={!canSubmit(group, index) || group.rematching}
+                      onClick={() => void submitGroup(group.key)}
+                      className="h-7 rounded-md bg-[var(--brand-primary)] px-3 text-[12px] font-semibold text-white transition-colors hover:bg-[var(--brand-active)] disabled:cursor-not-allowed disabled:bg-[var(--text-disabled)]"
+                    >
+                      {group.phase === 'submitting'
+                        ? '提交中…'
+                        : group.standardId && group.phase !== 'done'
+                          ? '重试导入批次'
+                          : '提交本组'}
+                    </button>
+                  </div>
+                </div>
+              )
+            })}
+
+            <button
+              type="button"
+              onClick={addGroup}
+              className="w-full cursor-pointer rounded-xl border border-dashed border-[var(--brand-border-tint)] bg-white py-2.5 text-[12.5px] font-semibold text-[var(--brand-primary)] hover:bg-[var(--bg-surface)]"
+            >
+              ＋ 新增标准 / 结果表
+            </button>
+          </section>
+
+          {error ? <ErrorAlert error={error} /> : null}
         </div>
 
-        <footer className="flex items-center justify-between border-t border-[#F1F2F7] px-6 py-3">
-          <p className="text-[12px] text-[#9CA3AF]">
-            {rematching ? '正在按新对应关系重新核对…' : '两个文件都不限制文件名，按后缀自动识别'}
+        <footer className="flex items-center justify-between border-t border-[var(--border-subtle)] px-6 py-3">
+          <p className="text-[12px] text-[var(--text-tertiary)]">
+            每个标准各自带自己的批次，提交后可在质检台账切换标准查看
           </p>
           <div className="flex gap-2">
             <button
               type="button"
               onClick={handleClose}
-              className="h-8 rounded-md border border-[#E9EAF2] px-3 text-[13px] text-[#6B7280] transition-colors hover:bg-[#f6f5f4]"
+              className="h-8 rounded-md border border-[var(--border-default)] px-3 text-[13px] text-[var(--text-secondary)] transition-colors hover:bg-[var(--bg-surface)]"
             >
               取消
             </button>
-            <button
-              type="button"
-              disabled={!canCommit || rematching}
-              onClick={handleCommit}
-              className="h-8 rounded-md bg-[#4F46C9] px-4 text-[13px] font-medium text-white transition-colors hover:bg-[#3E38A3] disabled:cursor-not-allowed disabled:bg-[#c8c4be]"
-            >
-              确认导入
-            </button>
           </div>
         </footer>
-      </section>
-    </div>
+    </Drawer>
   )
 }

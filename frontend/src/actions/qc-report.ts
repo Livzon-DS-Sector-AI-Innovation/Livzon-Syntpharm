@@ -13,10 +13,17 @@ import { revalidatePath } from 'next/cache'
 import {
   createQcBatch,
   createQcProduct,
+  createQcItemAlias,
+  createQcStandard,
+  deleteQcItemAlias,
   deleteQcProduct,
+  deleteQcStandard,
+  fetchQcItemAliases,
   importQcBatches,
   rejudgeQcProduct,
   updateQcItem,
+  updateQcStandard,
+  updateQcStandardCqaItems,
 } from '@/lib/api/server/qc-report'
 import type {
   QcBatchCreateInput,
@@ -27,6 +34,11 @@ import type {
   QcProduct,
   QcProductCreateInput,
   QcRejudgeResult,
+  QcItemAlias,
+  QcItemAliasCreateInput,
+  QcStandard,
+  QcStandardCreateInput,
+  QcStandardUpdateInput,
 } from '@/types/qc-report'
 
 const REVALIDATE_PATH = '/quality/inspection'
@@ -53,8 +65,11 @@ export async function createQcBatchAction(
   return batch
 }
 
-export async function rejudgeQcProductAction(productId: string): Promise<QcRejudgeResult> {
-  return rejudgeQcProduct(productId)
+export async function rejudgeQcProductAction(
+  productId: string,
+  standardId?: string | null,
+): Promise<QcRejudgeResult> {
+  return rejudgeQcProduct(productId, standardId)
 }
 
 export async function deleteQcProductAction(productId: string): Promise<void> {
@@ -65,8 +80,62 @@ export async function deleteQcProductAction(productId: string): Promise<void> {
 export async function importQcBatchesAction(
   productId: string,
   file: File,
+  mode: 'append' | 'update' = 'append',
+  standardId?: string | null,
 ): Promise<QcBatchImportResult> {
-  const result = await importQcBatches(productId, file)
+  const result = await importQcBatches(productId, file, mode, standardId)
   revalidatePath(REVALIDATE_PATH)
   return result
+}
+
+export async function createQcStandardAction(
+  productId: string,
+  input: QcStandardCreateInput,
+): Promise<QcStandard> {
+  const result = await createQcStandard(productId, input)
+  revalidatePath(REVALIDATE_PATH)
+  return result
+}
+
+export async function updateQcStandardAction(
+  standardId: string,
+  input: QcStandardUpdateInput,
+): Promise<QcStandard> {
+  const result = await updateQcStandard(standardId, input)
+  revalidatePath(REVALIDATE_PATH)
+  return result
+}
+
+export async function deleteQcStandardAction(standardId: string): Promise<QcStandard> {
+  const result = await deleteQcStandard(standardId)
+  revalidatePath(REVALIDATE_PATH)
+  return result
+}
+
+export async function updateQcStandardCqaAction(
+  standardId: string,
+  itemIds: string[],
+): Promise<QcStandard> {
+  const result = await updateQcStandardCqaItems(standardId, itemIds)
+  revalidatePath(REVALIDATE_PATH)
+  return result
+}
+
+
+export async function listQcItemAliasesAction(productId: string): Promise<QcItemAlias[]> {
+  return fetchQcItemAliases(productId)
+}
+
+export async function createQcItemAliasAction(
+  productId: string,
+  input: QcItemAliasCreateInput,
+): Promise<QcItemAlias> {
+  const result = await createQcItemAlias(productId, input)
+  revalidatePath(REVALIDATE_PATH)
+  return result
+}
+
+export async function deleteQcItemAliasAction(aliasId: string): Promise<void> {
+  await deleteQcItemAlias(aliasId)
+  revalidatePath(REVALIDATE_PATH)
 }

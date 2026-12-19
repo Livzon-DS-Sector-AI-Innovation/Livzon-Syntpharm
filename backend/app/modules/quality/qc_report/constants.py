@@ -55,9 +55,8 @@ CATEGORY_RAW = "raw"
 CATEGORY_INTERMEDIATE = "intermediate"
 CATEGORY_FINISHED = "finished"
 
+# 台账只管理成品；raw / intermediate 常量保留仅用于历史数据反序列化，不再对外展示
 CATEGORY_LABELS: dict[str, str] = {
-    CATEGORY_RAW: "原料",
-    CATEGORY_INTERMEDIATE: "中间体",
     CATEGORY_FINISHED: "成品",
 }
 
@@ -70,6 +69,9 @@ STANDARD_TABLE_SKIP_FIELDS = ("品名", "批号", "生产日期")
 
 # 结果表中承载批号的列
 RESULT_BATCH_COLUMN_HEADERS = ("批号", "batch_no")
+
+# 结果表中默认不作为检验项目的列（结果表自带的信息列，不参与判定）
+RESULT_TABLE_SKIP_COLUMN_HEADERS = ("来源", "收样日期")
 
 # ── 限值文本解析 ────────────────────────────────────────────
 # 全角/半角混用的区间与比较符
@@ -133,6 +135,7 @@ __all__ = [
     "SOURCE_MANUAL",
     "STANDARD_TABLE_SKIP_FIELDS",
     "RESULT_BATCH_COLUMN_HEADERS",
+    "RESULT_TABLE_SKIP_COLUMN_HEADERS",
     "INTERVAL_PATTERN",
     "UPPER_PATTERN",
     "LOWER_PATTERN",

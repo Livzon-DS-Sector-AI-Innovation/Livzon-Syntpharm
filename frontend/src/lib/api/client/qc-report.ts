@@ -5,17 +5,23 @@
  * 结果表动辄几百 KB 到数 MB，必须由浏览器直接提交并显示进度。
  */
 
+import type { components } from '@/types/generated/schema'
 import type {
   QcAttentionBatch,
   QcBatchPageData,
   QcImportCommitResult,
   QcImportPreview,
   QcItem,
+  QcBatchImportResult,
+  QcStandard,
+  QcStandardBundlePreview,
+  QcProductDeleteImpact,
+  QcStandardDeleteImpact,
   QcProductListItem,
   QcStats,
 } from '@/types/qc-report'
 
-import { apiGet, getAuthToken, getClientContextHeaders, redirectToLogin } from '@/lib/api/client'
+import { apiGet, apiUpload, getAuthToken, getClientContextHeaders, redirectToLogin } from '@/lib/api/client'
 
 const BASE = '/api/v1/quality/qc-report'
 
@@ -49,17 +55,20 @@ export async function fetchQcBatchesClient(params: {
   page_size?: number
   batch_no?: string
   level?: string
+  standard_id?: string
 }): Promise<QcBatchPageData> {
   const search = new URLSearchParams()
   if (params.page) search.set('page', String(params.page))
   if (params.page_size) search.set('page_size', String(params.page_size))
   if (params.batch_no) search.set('batch_no', params.batch_no)
   if (params.level) search.set('level', params.level)
+  if (params.standard_id) search.set('standard_id', params.standard_id)
   return qcRequest<QcBatchPageData>(`${BASE}/products/${params.productId}/batches?${search.toString()}`)
 }
 
-export async function fetchQcStatsClient(productId: string): Promise<QcStats> {
-  return qcRequest<QcStats>(`${BASE}/products/${productId}/stats`)
+export async function fetchQcStatsClient(productId: string, standardId?: string): Promise<QcStats> {
+  const query = standardId ? `?standard_id=${encodeURIComponent(standardId)}` : ''
+  return qcRequest<QcStats>(`${BASE}/products/${productId}/stats${query}`)
 }
 
 /**
@@ -257,18 +266,42 @@ export function fetchQcImportCommit(
   return streamImport<QcImportCommitResult>(`${BASE}/import/commit`, buildCommitForm(payload), onProgress)
 }
 
-export function qcExportUrl(productId: string, params?: { batch_no?: string; level?: string }): string {
+export function qcExportUrl(
+  productId: string,
+  params?: { batch_no?: string; level?: string; standard_id?: string },
+): string {
   const search = new URLSearchParams()
   if (params?.batch_no) search.set('batch_no', params.batch_no)
   if (params?.level) search.set('level', params.level)
+  if (params?.standard_id) search.set('standard_id', params.standard_id)
   const query = search.toString()
   return `${BASE}/products/${productId}/export${query ? `?${query}` : ''}`
 }
 
 
-/** 读该品种全部检验项目与三层标准。 */
-export async function fetchQcItems(productId: string): Promise<QcItem[]> {
-  return qcRequest<QcItem[]>(`${BASE}/products/${productId}/items`)
+/** 读该品种全部检验项目与三层标准；传 standardId 时按该标准取限值与 CQA 标记。 */
+export async function fetchQcItems(productId: string, standardId?: string): Promise<QcItem[]> {
+  const query = standardId ? `?standard_id=${encodeURIComponent(standardId)}` : ''
+  return qcRequest<QcItem[]>(`${BASE}/products/${productId}/items${query}`)
+}
+
+/** 该品种下的质量标准清单。 */
+/** 上传前预检：只解析比对，不落库。 */
+export async function previewQcStandard(
+  productId: string,
+  input: { file: File; code: string },
+): Promise<components['schemas']['QcStandardPreviewResponse']> {
+  const form = new FormData()
+  form.append('file', input.file)
+  form.append('code', input.code)
+  return apiUpload(
+    `${BASE}/products/${productId}/standards/preview`,
+    form,
+  )
+}
+
+export async function fetchQcStandards(productId: string): Promise<QcStandard[]> {
+  return qcRequest<QcStandard[]>(`${BASE}/products/${productId}/standards`)
 }
 
 
@@ -277,4 +310,176 @@ export async function fetchQcItems(productId: string): Promise<QcItem[]> {
 /** 关注批次：删除品种后局部刷新右栏用，避免整页重渲染。 */
 export async function fetchQcAttentionBatchesClient(limit = 20): Promise<QcAttentionBatch[]> {
   return qcRequest<QcAttentionBatch[]>(`${BASE}/attention-batches?limit=${limit}`)
+}
+
+/** 上传标准表（docx）新建质量标准，返回命中情况。 */
+export async function importQcStandard(
+  productId: string,
+  input: {
+    file: File
+    code: string
+    name: string
+    version?: string
+    overwrite?: boolean
+    manualMappings?: Record<string, string>
+  },
+): Promise<{ standard: QcStandard; matched_count: number; unmatched_items: string[] }> {
+  const form = new FormData()
+  form.append('file', input.file)
+  form.append('code', input.code)
+  form.append('name', input.name)
+  if (input.version) form.append('version', input.version)
+  if (input.overwrite) form.append('overwrite', 'true')
+  if (input.manualMappings && Object.keys(input.manualMappings).length > 0) {
+    form.append('manual_mappings', JSON.stringify(input.manualMappings))
+  }
+  // 必须走 apiUpload：qcRequest 内部是 apiGet，带 FormData 会被「只读接口」守卫拦截
+  const raw = await apiUpload<{
+    id: string
+    product_id: string
+    code: string
+    name: string
+    version: string | null
+    is_default: boolean
+    sort_order: number
+    cqa_item_count: number
+    matched_count: number
+    unmatched_items: string[]
+  }>(`${BASE}/products/${productId}/standards/import`, form)
+  return {
+    standard: {
+      id: raw.id,
+      product_id: raw.product_id,
+      code: raw.code,
+      name: raw.name,
+      version: raw.version,
+      is_default: raw.is_default,
+      sort_order: raw.sort_order,
+      cqa_item_count: raw.cqa_item_count,
+    },
+    matched_count: raw.matched_count,
+    unmatched_items: raw.unmatched_items,
+  }
+}
+
+/** 删除标准前的影响面：限值数、CQA 数、批次、在用品种、能否删除。 */
+export async function fetchStandardDeleteImpact(standardId: string): Promise<QcStandardDeleteImpact> {
+  return qcRequest<QcStandardDeleteImpact>(`${BASE}/standards/${standardId}/delete-impact`)
+}
+
+/** 上传结果表导入批次，落到指定标准下（客户端直连，避开 Server Action 1MB 限制）。 */
+export async function importQcBatchesClient(
+  productId: string,
+  file: File,
+  mode: 'append' | 'update' = 'append',
+  standardId?: string | null,
+): Promise<QcBatchImportResult> {
+  const form = new FormData()
+  form.append('file', file)
+  form.append('mode', mode)
+  // 批次按标准隔离：导入必须落到当前标准
+  if (standardId) form.append('standard_id', standardId)
+  return apiUpload<QcBatchImportResult>(`${BASE}/products/${productId}/batches/import`, form)
+}
+
+/** 新增标准前的成套比对：标准表项目 vs 结果表列（不写库）。 */
+export async function previewStandardBundle(
+  productId: string,
+  input: {
+    standardFile: File
+    resultFile: File
+    code: string
+    /** 列字母 → 标准表项目名；同一项目可对应多列，后端自动识别方向并聚合 */
+    mappings?: Record<string, string>
+    ignoredColumns?: string[]
+    manualLimits?: Record<string, { legal_text?: string; internal_text?: string; sigma_text?: string }>
+    resolutions?: Record<string, string>
+  },
+): Promise<QcStandardBundlePreview> {
+  const form = new FormData()
+  form.append('file', input.standardFile)
+  form.append('result_file', input.resultFile)
+  form.append('code', input.code)
+  if (input.mappings && Object.keys(input.mappings).length > 0) {
+    form.append('mappings', JSON.stringify(input.mappings))
+  }
+  if (input.ignoredColumns && input.ignoredColumns.length > 0) {
+    form.append('ignored_columns', JSON.stringify(input.ignoredColumns))
+  }
+  if (input.manualLimits && Object.keys(input.manualLimits).length > 0) {
+    form.append('manual_limits', JSON.stringify(input.manualLimits))
+  }
+  if (input.resolutions && Object.keys(input.resolutions).length > 0) {
+    form.append('resolutions', JSON.stringify(input.resolutions))
+  }
+  return apiUpload<QcStandardBundlePreview>(`${BASE}/products/${productId}/standards/import/preview`, form)
+}
+
+/** 成套新增标准：标准表 + 结果表，单事务建标准、项目、限值与批次。 */
+export async function importStandardBundle(
+  productId: string,
+  input: {
+    standardFile: File
+    resultFile: File
+    code: string
+    name: string
+    version?: string
+    overwrite?: boolean
+    mode?: 'append' | 'update'
+    /** 列字母 → 标准表项目名；同一项目可对应多列，后端自动识别方向并聚合 */
+    mappings?: Record<string, string>
+    ignoredColumns?: string[]
+    manualLimits?: Record<string, { legal_text?: string; internal_text?: string; sigma_text?: string }>
+    resolutions?: Record<string, string>
+  },
+): Promise<{ standard: QcStandard; matched_count: number }> {
+  const form = new FormData()
+  form.append('file', input.standardFile)
+  form.append('result_file', input.resultFile)
+  form.append('code', input.code)
+  form.append('name', input.name)
+  if (input.version) form.append('version', input.version)
+  if (input.overwrite) form.append('overwrite', 'true')
+  form.append('mode', input.mode ?? 'append')
+  if (input.mappings && Object.keys(input.mappings).length > 0) {
+    form.append('mappings', JSON.stringify(input.mappings))
+  }
+  if (input.ignoredColumns && input.ignoredColumns.length > 0) {
+    form.append('ignored_columns', JSON.stringify(input.ignoredColumns))
+  }
+  if (input.manualLimits && Object.keys(input.manualLimits).length > 0) {
+    form.append('manual_limits', JSON.stringify(input.manualLimits))
+  }
+  if (input.resolutions && Object.keys(input.resolutions).length > 0) {
+    form.append('resolutions', JSON.stringify(input.resolutions))
+  }
+  const raw = await apiUpload<{
+    id: string
+    product_id: string
+    code: string
+    name: string
+    version: string | null
+    is_default: boolean
+    sort_order: number
+    cqa_item_count: number
+    matched_count: number
+  }>(`${BASE}/products/${productId}/standards/import/bundle`, form)
+  return {
+    standard: {
+      id: raw.id,
+      product_id: raw.product_id,
+      code: raw.code,
+      name: raw.name,
+      version: raw.version,
+      is_default: raw.is_default,
+      sort_order: raw.sort_order,
+      cqa_item_count: raw.cqa_item_count,
+    },
+    matched_count: raw.matched_count,
+  }
+}
+
+/** 删除品种前的影响面：标准、批次、CQA 项与已绑定的 CPV 品种。 */
+export async function fetchProductDeleteImpact(productId: string): Promise<QcProductDeleteImpact> {
+  return qcRequest<QcProductDeleteImpact>(`${BASE}/products/${productId}/delete-impact`)
 }

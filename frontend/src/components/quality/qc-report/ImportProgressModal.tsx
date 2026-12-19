@@ -1,6 +1,7 @@
 'use client'
 
 import { useEffect, useRef } from 'react'
+import { Modal } from 'antd'
 import type { QcImportCommitResult } from '@/types/qc-report'
 
 export type ImportStage = 'uploading' | 'parsing' | 'writing' | 'done' | 'error'
@@ -103,14 +104,20 @@ export function ImportProgressModal({
   const running = !succeeded && !failed
 
   return (
-    <div className="fixed inset-0 z-[60] flex items-center justify-center p-4">
-      <div className="absolute inset-0 bg-[#1F2937]/30" aria-hidden />
-
+    <Modal
+      open
+      footer={null}
+      closable={false}
+      centered
+      width={420}
+      maskClosable={false}
+      keyboard={false}
+      styles={{ body: { padding: 0 } }}
+    >
       <section
-        role="dialog"
         aria-live="polite"
         aria-label={succeeded ? '导入完成' : failed ? '导入失败' : '正在导入'}
-        className="relative w-full max-w-[420px] rounded-xl bg-white px-5 py-5 shadow-[0_16px_40px_rgba(26,26,26,0.18)]"
+        className="w-full px-5 py-5"
       >
         {!failed && (
           <div className="mb-4">
@@ -229,6 +236,6 @@ export function ImportProgressModal({
           </>
         )}
       </section>
-    </div>
+    </Modal>
   )
 }
