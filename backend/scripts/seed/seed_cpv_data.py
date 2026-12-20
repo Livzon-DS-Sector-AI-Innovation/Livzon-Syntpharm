@@ -14,12 +14,19 @@ from pathlib import Path
 import asyncpg
 
 # asyncpg 只接受 postgresql:// 前缀，应用侧 DATABASE_URL 可能是 postgresql+asyncpg://
-DATABASE_URL = os.environ.get(
-    "DATABASE_URL",
-    "postgresql://postgres:postgres@localhost:5432/erp",
-).replace("postgresql+asyncpg://", "postgresql://")
+DATABASE_URL = os.environ.get("DATABASE_URL")
+if not DATABASE_URL:
+    raise SystemExit(
+        "缺少 DATABASE_URL 环境变量：请显式传入，例如 "
+        "DATABASE_URL=postgresql://<user>:<password>@<host>:5432/<db> python scripts/seed/seed_cpv_data.py"
+    )
+DATABASE_URL = DATABASE_URL.replace("postgresql+asyncpg://", "postgresql://")
 
-SEED_DATA_DIR = Path(os.environ.get("CPV_SEED_DATA_DIR", "/tmp/CPV"))
+# 种子数据目录由调用方指定，不写死本地路径
+_seed_dir = os.environ.get("CPV_SEED_DATA_DIR")
+if not _seed_dir:
+    raise SystemExit("缺少 CPV_SEED_DATA_DIR 环境变量：请传入待导入的 CPV 数据目录")
+SEED_DATA_DIR = Path(_seed_dir)
 
 PRODUCT_NAME = "头孢曲松钠原料药"
 PRODUCT_SPEC = "1.0g"
@@ -230,7 +237,7 @@ async def main():
     print("开始导入 CPV 数据...")
 
     conn = await asyncpg.connect(DATABASE_URL)
-    print(f"✓ 数据库连接成功: {DATABASE_URL}")
+    print("✓ 数据库连接成功")
 
     try:
         schema_exists = await conn.fetchval(

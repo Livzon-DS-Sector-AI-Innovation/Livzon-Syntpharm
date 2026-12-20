@@ -10,7 +10,6 @@ from __future__ import annotations
 
 import uuid
 
-import pytest
 from sqlalchemy import select
 
 from app.modules.quality.cpv.models.cpv_product import CpvProduct
@@ -61,7 +60,6 @@ async def _seed(db_session):
     return product, standard, cpv
 
 
-@pytest.mark.asyncio
 async def test_delete_impact_reports_standards_and_cpv(db_session) -> None:
     """影响面要能说清：几个标准、多少 CQA 项、哪些 CPV 品种在用。"""
     product, _, _ = await _seed(db_session)
@@ -76,7 +74,6 @@ async def test_delete_impact_reports_standards_and_cpv(db_session) -> None:
     assert impact.can_delete is True
 
 
-@pytest.mark.asyncio
 async def test_delete_product_cascades_standards_and_bindings(db_session) -> None:
     """删品种必须连带清干净，否则 CPV 会留下空壳页签。"""
     product, standard, cpv = await _seed(db_session)
@@ -97,7 +94,6 @@ async def test_delete_product_cascades_standards_and_bindings(db_session) -> Non
     assert binds and all(row.is_deleted for row in binds)
 
 
-@pytest.mark.asyncio
 async def test_list_standards_returns_empty_for_deleted_product(db_session) -> None:
     """已删品种的标准不能再被任何调用方读到。"""
     product, _, _ = await _seed(db_session)

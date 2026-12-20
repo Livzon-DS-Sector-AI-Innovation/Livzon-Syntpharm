@@ -1,6 +1,6 @@
 'use client'
 
-import { formatError } from '@/lib/errors'
+import { ErrorAlert } from '@/components/common/ErrorAlert'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import Link from 'next/link'
 import { fetchQcBatchesClient, fetchQcItems, fetchQcStatsClient, qcExportUrl } from '@/lib/api/client/qc-report'
@@ -43,29 +43,29 @@ const KPI_DEFS: KpiDef[] = [
 
 const TONE_STYLE: Record<KpiDef['tone'], { background: string; color: string; bar: string }> = {
   total: {
-    background: 'linear-gradient(135deg,#EFEDFD,#E4E1FB)',
+    background: 'linear-gradient(135deg,var(--brand-tint),var(--brand-tint-hover))',
     color: 'var(--brand-primary)',
-    bar: 'linear-gradient(90deg,var(--brand-primary),#7C72F0)',
+    bar: 'linear-gradient(90deg,var(--brand-primary),var(--brand-hover))',
   },
   green: {
-    background: 'linear-gradient(135deg,#E9F7EF,#DCF1E5)',
+    background: 'linear-gradient(135deg,var(--sem-success-bg),var(--ok-50))',
     color: 'var(--ok-600)',
-    bar: 'linear-gradient(90deg,var(--ok-600),#4CB783)',
+    bar: 'linear-gradient(90deg,var(--ok-600),var(--ok-600))',
   },
   yellow: {
-    background: 'linear-gradient(135deg,#FBF6DE,#F7EEC9)',
-    color: '#9A7B0A',
-    bar: 'linear-gradient(90deg,#C9A227,#E0BC42)',
+    background: 'linear-gradient(135deg,var(--sem-warning-bg),var(--sem-warning-bd))',
+    color: 'var(--warn-600)',
+    bar: 'linear-gradient(90deg,var(--warn-600),var(--warn-600))',
   },
   orange: {
-    background: 'linear-gradient(135deg,#FDF3E7,#FBE9D3)',
-    color: '#D97A0B',
-    bar: 'linear-gradient(90deg,#D97A0B,#F09A3E)',
+    background: 'linear-gradient(135deg,var(--sem-warning-bg),var(--sem-warning-bd))',
+    color: 'var(--warn-600)',
+    bar: 'linear-gradient(90deg,var(--warn-600),var(--warn-600))',
   },
   red: {
-    background: 'linear-gradient(135deg,#FDECEA,#FBDDD9)',
+    background: 'linear-gradient(135deg,var(--red-bg),var(--red-border))',
     color: 'var(--red)',
-    bar: 'linear-gradient(90deg,var(--red),#F06A5E)',
+    bar: 'linear-gradient(90deg,var(--red),var(--red))',
   },
 }
 
@@ -114,7 +114,7 @@ export function QcReportClient({
   const [keyword, setKeyword] = useState('')
   const [level, setLevel] = useState<QcLevel | ''>('')
   const [loading, setLoading] = useState(false)
-  const [error, setError] = useState<string | null>(null)
+  const [error, setError] = useState<unknown>(null)
   const [entryOpen, setEntryOpen] = useState(false)
   // 当前查看的标准：切换后按该标准重判本页批次（不落库）
   const [standardId, setStandardId] = useState(standards[0]?.id ?? '')
@@ -147,7 +147,7 @@ export function QcReportClient({
       setAllItems(itemData)
       setPage(nextPage)
     } catch (err: unknown) {
-      setError(formatError(err, '数据加载失败'))
+      setError(err)
     } finally {
       setLoading(false)
     }
@@ -340,11 +340,7 @@ export function QcReportClient({
         </span>
       </div>
 
-      {error && (
-        <p className="mb-3 rounded-lg border border-[#F5CDC8] bg-[#FDECEA] px-3 py-2 text-[12px] text-[var(--red)]">
-          {error}
-        </p>
-      )}
+      {error ? <ErrorAlert error={error} className="mb-3" /> : null}
 
       <section
         className="qc-panel qc-enter overflow-hidden"

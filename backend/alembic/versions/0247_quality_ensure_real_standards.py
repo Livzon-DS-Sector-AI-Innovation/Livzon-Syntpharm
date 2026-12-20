@@ -18,6 +18,10 @@ chips → analysis 的标准 id 对不上。
    CPV 品种绑定其检验品种的默认标准。
 
 只涉及 quality schema。
+
+【不可回滚】本迁移属数据修复型：upgrade 会给缺标准的品种插入标准与限值数据，
+无法精确区分「本次新增」与「业务正常写入」。downgrade 保留为空操作并打印提示，
+不做按时间窗删除这类可能误删正常数据的猜测；如需回退，请从备份恢复后人工处理。
 """
 
 from collections.abc import Sequence
@@ -167,17 +171,7 @@ def upgrade() -> None:
 
 
 def downgrade() -> None:
-    bind = op.get_bind()
-    bind.execute(
-        sa.text(
-            f"""
-            DELETE FROM {_SCHEMA}.cpv_product_standards
-            WHERE is_deleted = false
-              AND id IN (
-                  SELECT cps.id FROM {_SCHEMA}.cpv_product_standards cps
-                  JOIN {_SCHEMA}.qc_standards s ON s.id = cps.qc_standard_id
-                  WHERE s.created_at > now() - interval '1 hour'
-              )
-            """
-        )
-    )
+    # 不可回滚：数据修复型迁移，不做按时间窗删除的猜测。
+    # 历史实现按「标准 created_at 在 1 小时内」删除绑定行：
+    # 回滚晚于 1 小时时一条都删不掉，回滚前 1 小时内业务新建的绑定也会被误删。
+    print("[0247] 本迁移为数据修复型，不支持自动回滚（downgrade 为空操作）")

@@ -15,6 +15,7 @@ import type {
   QcBatchRow,
   QcItem,
   QcItemAlias,
+  QcItemAliasCreateInput,
   QcStandard,
   QcStandardCreateInput,
   QcStandardUpdateInput,
@@ -83,7 +84,7 @@ export async function fetchQcItemAliases(productId: string): Promise<QcItemAlias
 
 export async function createQcItemAlias(
   productId: string,
-  input: { alias_name: string; target_name: string },
+  input: QcItemAliasCreateInput,
 ): Promise<QcItemAlias> {
   const raw = await apiFetch<Schemas['QcItemAliasApiResponse']>(
     `${BASE}/products/${productId}/item-aliases`,

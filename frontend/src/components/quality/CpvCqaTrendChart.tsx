@@ -20,11 +20,11 @@ const PB = 70
 const PLOT_W = CW - PL - PR
 const PLOT_H = CH - PT - PB
 
-const RED = '#D64545'
-const ORANGE = '#D97A0B'
-const YELLOW = '#C9A227'
-const MEAN = '#9B96C4'
-const BRAND = '#4F46C9'
+const RED = 'var(--red)'
+const ORANGE = 'var(--warn-600)'
+const YELLOW = 'var(--warn-600)'
+const MEAN = 'var(--text-tertiary)'
+const BRAND = 'var(--brand-primary)'
 
 function fmt(value: number | null | undefined): string {
   if (value === null || value === undefined) return '—'
@@ -130,7 +130,7 @@ export function CpvCqaTrendChart({ item, series, stats }: CpvCqaTrendChartProps)
 
   if (points.length === 0) {
     return (
-      <div className="flex h-[150px] items-center justify-center text-[12px] text-[#9CA3AF]">
+      <div className="flex h-[150px] items-center justify-center text-[12px] text-[var(--text-tertiary)]">
         当前筛选范围内无数据
       </div>
     )
@@ -193,8 +193,8 @@ export function CpvCqaTrendChart({ item, series, stats }: CpvCqaTrendChartProps)
           const gy = y(value)
           return (
             <g key={grid}>
-              <line x1={PL} y1={gy} x2={CW - PR} y2={gy} stroke="#EFEDF8" strokeWidth="1" />
-              <text x={PL - 8} y={gy + 3.5} textAnchor="end" fontSize="8.5" fill="#9CA3AF">
+              <line x1={PL} y1={gy} x2={CW - PR} y2={gy} stroke="var(--brand-tint-hover)" strokeWidth="1" />
+              <text x={PL - 8} y={gy + 3.5} textAnchor="end" fontSize="8.5" fill="var(--text-tertiary)">
                 {fmt(value)}
               </text>
             </g>
@@ -235,7 +235,7 @@ export function CpvCqaTrendChart({ item, series, stats }: CpvCqaTrendChartProps)
                 cy={y(point.value as number)}
                 r={radius}
                 fill={color}
-                stroke="#fff"
+                stroke="var(--brand-on-primary)"
                 strokeWidth="1.2"
               />
             )
@@ -248,7 +248,7 @@ export function CpvCqaTrendChart({ item, series, stats }: CpvCqaTrendChartProps)
                 y1={PT}
                 x2={x(hover as number)}
                 y2={CH - PB}
-                stroke="#C9C3F2"
+                stroke="var(--brand-border-tint)"
                 strokeWidth="1"
                 strokeDasharray="3 3"
               />
@@ -257,7 +257,7 @@ export function CpvCqaTrendChart({ item, series, stats }: CpvCqaTrendChartProps)
                 cy={y(hovered.value as number)}
                 r={radius + 1.4}
                 fill={BRAND}
-                stroke="#fff"
+                stroke="var(--brand-on-primary)"
                 strokeWidth="1.8"
               />
             </g>
@@ -274,7 +274,7 @@ export function CpvCqaTrendChart({ item, series, stats }: CpvCqaTrendChartProps)
               y={CH - 4}
               textAnchor="start"
               fontSize="7"
-              fill="#6B7280"
+              fill="var(--text-secondary)"
               transform={`rotate(-75 ${x(index)} ${CH - 4})`}
             >
               {point.batch_no}
@@ -301,10 +301,10 @@ export function CpvCqaTrendChart({ item, series, stats }: CpvCqaTrendChartProps)
       </svg>
 
       {/* 常驻操作提示：让滚轮缩放/拖动随时可发现；缩放后追加倍率 */}
-      <div className="pointer-events-none absolute right-3 top-1 flex items-center gap-1.5 text-[10px] text-[#9CA3AF]">
+      <div className="pointer-events-none absolute right-3 top-1 flex items-center gap-1.5 text-[10px] text-[var(--text-tertiary)]">
         <span className="rounded bg-white/85 px-1.5 py-0.5">滚轮缩放 · 拖动平移</span>
         {zoom.isZoomed && (
-          <span className="rounded bg-white/85 px-1.5 py-0.5 font-semibold text-[#4F46C9]">
+          <span className="rounded bg-white/85 px-1.5 py-0.5 font-semibold text-[var(--brand-primary)]">
             x{zoom.zoomLevel.toFixed(1)}
           </span>
         )}
@@ -317,7 +317,7 @@ export function CpvCqaTrendChart({ item, series, stats }: CpvCqaTrendChartProps)
             zoom.reset()
             setHover(null)
           }}
-          className="absolute right-3 top-6 cursor-pointer rounded border border-[#E9EAF2] bg-white px-2 py-0.5 text-[10.5px] font-semibold text-[#4F46C9] hover:border-[#C9C3F2]"
+          className="absolute right-3 top-6 cursor-pointer rounded border border-[var(--border-default)] bg-white px-2 py-0.5 text-[10.5px] font-semibold text-[var(--brand-primary)] hover:border-[var(--brand-border-tint)]"
         >
           重置
         </button>
@@ -325,7 +325,7 @@ export function CpvCqaTrendChart({ item, series, stats }: CpvCqaTrendChartProps)
 
       {hovered && (
         <div
-          className="pointer-events-none absolute z-10 -translate-x-1/2 -translate-y-full rounded-lg bg-[#1F2937] px-2 py-1 text-[10.5px] leading-[1.5] text-white shadow-[0_8px_20px_rgba(23,26,40,0.3)]"
+          className="pointer-events-none absolute z-10 -translate-x-1/2 -translate-y-full rounded-lg bg-[var(--text-primary)] px-2 py-1 text-[10.5px] leading-[1.5] text-white shadow-[var(--shadow-float)]"
           style={{
             left: `${(x(hover as number) / CW) * 100}%`,
             top: `${(y(hovered.value as number) / CH) * 100}%`,
@@ -335,7 +335,7 @@ export function CpvCqaTrendChart({ item, series, stats }: CpvCqaTrendChartProps)
           <div className="font-bold">
             {hovered.batch_no} · {fmt(hovered.value)} {item.unit ?? ''}
           </div>
-          <div className="text-[#C4C9D4]">
+          <div className="text-[var(--text-disabled)]">
             {hovered.production_date ?? '无生产日期'} · {hovered.judge}
           </div>
         </div>

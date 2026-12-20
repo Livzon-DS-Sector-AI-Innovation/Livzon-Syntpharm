@@ -2,9 +2,7 @@ import Link from 'next/link'
 import { fetchCqaAnalysisServer, fetchCqaChipsServer, fetchCpvProductServer } from '@/actions/quality-cpv'
 import { CpvCqaAnalysisClient } from '@/components/quality/CpvCqaAnalysisClient'
 import { CpvCqaEmptyBind } from '@/components/quality/CpvCqaEmptyBind'
-import { BoundaryResult } from '@/components/common/BoundaryResult'
-import { RetryRefreshButton } from '@/components/common/RetryRefreshButton'
-import { EmptyState } from '@/components/ui'
+import { QcDataUnavailable as DataUnavailable } from '@/components/quality/QcDataUnavailable'
 import type { CpvCqaAnalysis, CpvCqaChipsData } from '@/types/quality-cpv'
 
 export const dynamic = 'force-dynamic'
@@ -75,11 +73,9 @@ export default async function CpvCqaPage({
             attachedCodes={[]}
           />
         ) : (
-          <BoundaryResult
-            kind="error"
+          <DataUnavailable
             title="CQA 分析暂不可用"
-            subTitle={raw || '该品种尚未绑定质量检验品种，或检验台账没有可分析的 CQA 项目。'}
-            extra={<RetryRefreshButton />}
+            description={raw || '该品种尚未绑定质量检验品种，或检验台账没有可分析的 CQA 项目。'}
           />
         )}
       </div>
@@ -106,9 +102,9 @@ export default async function CpvCqaPage({
       <div>
         <h1 className="sr-only">CQA 参数</h1>
         {crumb}
-        <EmptyState
-          description="暂无可分析的 CQA"
-          hint="该品种在检验台账中还没有标记为 CQA 的检验项目，请先完成检验结果导入。"
+        <DataUnavailable
+          title="暂无可分析的 CQA"
+          description="该品种在检验台账中还没有标记为 CQA 的检验项目，请先完成检验结果导入。"
         />
       </div>
     )

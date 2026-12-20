@@ -45,7 +45,6 @@ async def _seed_qc(db_session):
     return product, standard
 
 
-@pytest.mark.asyncio
 async def test_delete_qc_product_resets_cpv_binding(db_session) -> None:
     """删质检品种：绑定全删、指针置空、CPV 品种本身保留。"""
     qc_product, standard = await _seed_qc(db_session)
@@ -79,7 +78,6 @@ async def test_delete_qc_product_resets_cpv_binding(db_session) -> None:
     assert binding_flags and all(binding_flags)
 
 
-@pytest.mark.asyncio
 async def test_attach_requires_qc_product_when_pointer_empty(db_session) -> None:
     """指针为空且不提供质检品种时，必须给出明确提示而不是写脏数据。"""
     _, standard = await _seed_qc(db_session)
@@ -92,7 +90,6 @@ async def test_attach_requires_qc_product_when_pointer_empty(db_session) -> None
     assert "请先选择质量检验品种" in exc.value.message
 
 
-@pytest.mark.asyncio
 async def test_attach_rejects_qc_product_taken_by_other(db_session) -> None:
     """同一质检品种只能被一个 CPV 品种绑定。"""
     qc_product, standard = await _seed_qc(db_session)

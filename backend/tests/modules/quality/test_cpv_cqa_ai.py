@@ -38,7 +38,6 @@ def _fake_analysis(sample_count: int = 100) -> SimpleNamespace:
     )
 
 
-@pytest.mark.asyncio
 async def test_generate_analysis_uses_llm(monkeypatch: pytest.MonkeyPatch) -> None:
     async def fake_analyze(*args: object, **kwargs: object) -> SimpleNamespace:
         return _fake_analysis()
@@ -61,7 +60,6 @@ async def test_generate_analysis_uses_llm(monkeypatch: pytest.MonkeyPatch) -> No
     assert "改进建议" in result.paragraphs[-1]
 
 
-@pytest.mark.asyncio
 async def test_generate_analysis_falls_back_on_timeout(monkeypatch: pytest.MonkeyPatch) -> None:
     async def fake_analyze(*args: object, **kwargs: object) -> SimpleNamespace:
         return _fake_analysis()
@@ -80,7 +78,6 @@ async def test_generate_analysis_falls_back_on_timeout(monkeypatch: pytest.Monke
     assert len(result.paragraphs) >= 3
 
 
-@pytest.mark.asyncio
 async def test_generate_analysis_falls_back_on_bad_output(monkeypatch: pytest.MonkeyPatch) -> None:
     async def fake_analyze(*args: object, **kwargs: object) -> SimpleNamespace:
         return _fake_analysis()
@@ -98,7 +95,6 @@ async def test_generate_analysis_falls_back_on_bad_output(monkeypatch: pytest.Mo
     assert result.paragraphs
 
 
-@pytest.mark.asyncio
 async def test_generate_analysis_falls_back_when_llm_not_configured(monkeypatch: pytest.MonkeyPatch) -> None:
     async def fake_analyze(*args: object, **kwargs: object) -> SimpleNamespace:
         return _fake_analysis()
@@ -115,7 +111,6 @@ async def test_generate_analysis_falls_back_when_llm_not_configured(monkeypatch:
     assert result.degraded is True
 
 
-@pytest.mark.asyncio
 async def test_generate_analysis_qualitative_item_skips_llm(monkeypatch: pytest.MonkeyPatch) -> None:
     async def fake_analyze(*args: object, **kwargs: object) -> SimpleNamespace:
         data = _fake_analysis()

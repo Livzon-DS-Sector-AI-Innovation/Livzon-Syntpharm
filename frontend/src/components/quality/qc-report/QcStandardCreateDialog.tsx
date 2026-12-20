@@ -1,6 +1,8 @@
 'use client'
 
+import { ErrorAlert } from '@/components/common/ErrorAlert'
 import { useEffect, useRef, useState } from 'react'
+import { Modal } from 'antd'
 import { importStandardBundle, previewStandardBundle } from '@/lib/api/client/qc-report'
 import type { QcStandardBundlePreview } from '@/types/qc-report'
 
@@ -57,7 +59,7 @@ export function QcStandardCreateDialog({
   const [attachedOpen, setAttachedOpen] = useState(false)
   // 请求序号：只让最后一次预览结果落到界面
   const requestSeq = useRef(0)
-  const [error, setError] = useState<string | null>(null)
+  const [error, setError] = useState<unknown>(null)
 
   useEffect(() => {
     const onKey = (event: KeyboardEvent) => {
@@ -173,7 +175,7 @@ export function QcStandardCreateDialog({
     } catch (err) {
       if (seq !== requestSeq.current) return
       console.error(err)
-      setError(err instanceof Error ? err.message : '解析失败，请检查文件')
+      setError(err)
       setPreview(null)
     } finally {
       if (seq === requestSeq.current) setParsing(false)
@@ -243,15 +245,25 @@ export function QcStandardCreateDialog({
       onClose()
     } catch (err) {
       console.error(err)
-      setError(err instanceof Error ? err.message : '创建标准失败，请稍后重试')
+      setError(err)
     } finally {
       setBusy(false)
     }
   }
 
   return (
-    <div className="fixed inset-0 z-[80] flex items-center justify-center bg-black/45 p-4 backdrop-blur-sm">
-      <div className="max-h-[92vh] w-[min(880px,96vw)] overflow-y-auto rounded-2xl bg-white p-5 shadow-2xl">
+    <Modal
+      open
+      onCancel={onClose}
+      footer={null}
+      closable={false}
+      centered
+      width={880}
+      maskClosable={!busy && !parsing}
+      keyboard={!busy}
+      styles={{ body: { padding: 0 } }}
+    >
+      <div className="max-h-[76vh] overflow-y-auto p-5">
         <div className="flex items-start justify-between">
           <div>
             <h3 className="text-[15px] font-extrabold text-[var(--text-primary)]">
@@ -360,7 +372,7 @@ export function QcStandardCreateDialog({
                 该品种下已有标准「{codeTrim}」，继续会覆盖它的项目与限值
               </p>
             )}
-            {error && <p className="mt-3 text-[11.5px] text-[var(--red)]">{error}</p>}
+            {error ? <ErrorAlert error={error} className="mt-3" /> : null}
             {missing.length > 0 && (
               <p className="mt-3 text-[11.5px] text-[var(--text-tertiary)]">还缺：{missing.join('、')}</p>
             )}
@@ -788,7 +800,7 @@ export function QcStandardCreateDialog({
                 </div>
               )}
 
-              {error && <p className="text-[11.5px] text-[var(--red)]">{error}</p>}
+              {error ? <ErrorAlert error={error} /> : null}
             </div>
 
             <div className="mt-4 flex justify-end gap-2">
@@ -830,6 +842,6 @@ export function QcStandardCreateDialog({
           </>
         )}
       </div>
-    </div>
+    </Modal>
   )
 }

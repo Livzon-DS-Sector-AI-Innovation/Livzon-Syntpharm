@@ -116,3 +116,5 @@ export function qcColumnLetter(index: number): string {
   }
   return text
 }
+
+export type QcItemAliasCreateInput = Schemas['QcItemAliasCreate']

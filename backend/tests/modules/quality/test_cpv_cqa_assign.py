@@ -156,7 +156,6 @@ def _marks(session: _FakeSession) -> dict[uuid.UUID, Any]:
     return {getattr(row, "item_id"): row for row in session.standard_rows}
 
 
-@pytest.mark.asyncio
 async def test_assign_cqa_items_writes_standard_level_marks() -> None:
     items = _items()
     session = _FakeSession(items)
@@ -176,7 +175,6 @@ async def test_assign_cqa_items_writes_standard_level_marks() -> None:
     assert marks[items[4].id].cqa_name is None
 
 
-@pytest.mark.asyncio
 async def test_assign_cqa_items_includes_unmatched_selected() -> None:
     """勾选但没命中规则的项照样纳入，大项用项目名，不再静默丢弃。"""
     items = _items()
@@ -190,7 +188,6 @@ async def test_assign_cqa_items_includes_unmatched_selected() -> None:
     assert marks[items[4].id].cqa_name == "无关的检查项"
 
 
-@pytest.mark.asyncio
 async def test_assign_cqa_items_empty_clears_all() -> None:
     items = _items()
     for item in items:
@@ -226,7 +223,6 @@ class _SeqSession:
         return result
 
 
-@pytest.mark.asyncio
 async def test_inherit_cqa_flags_copies_marks_by_item_name() -> None:
     from app.modules.quality.qc_report.service import import_service
 
@@ -254,7 +250,6 @@ async def test_inherit_cqa_flags_copies_marks_by_item_name() -> None:
     assert "is_cqa" not in prepared.item_rows[1]
 
 
-@pytest.mark.asyncio
 async def test_inherit_cqa_flags_no_previous_product() -> None:
     from app.modules.quality.qc_report.service import import_service
 

@@ -1,6 +1,10 @@
 'use client'
 
+import { Drawer } from 'antd'
+import { queryKeys } from '@/lib/query/keys'
+import { ErrorAlert } from '@/components/common/ErrorAlert'
 import { useEffect, useMemo, useState } from 'react'
+import { useQuery } from '@tanstack/react-query'
 import { createCpvProduct, fetchQcProductItemsServer, searchQcProductsServer } from '@/actions/quality-cpv'
 import type { CpvQcProductCandidate, QcProductItemOption } from '@/types/quality-cpv'
 
@@ -38,12 +42,9 @@ function blockGroupCount(block: StandardBlock): number {
 
 export function CpvProductCreateDrawer({ isOpen, onClose, onSuccess }: CpvProductCreateDrawerProps) {
   const [keyword, setKeyword] = useState('')
-  const [candidates, setCandidates] = useState<CpvQcProductCandidate[]>([])
   const [picked, setPicked] = useState<CpvQcProductCandidate | null>(null)
-  // 初始视为「检索中」：打开的瞬间不会先闪一下「未找到匹配品种」
-  const [loading, setLoading] = useState(true)
   const [saving, setSaving] = useState(false)
-  const [errorMsg, setErrorMsg] = useState('')
+  const [errorMsg, setErrorMsg] = useState<unknown>(null)
   // 多组「标准 + 考察项」；新建时至少一组，可追加其他标准
   const [blocks, setBlocks] = useState<StandardBlock[]>([])
 
@@ -117,40 +118,35 @@ export function CpvProductCreateDrawer({ isOpen, onClose, onSuccess }: CpvProduc
     setBlocks((prev) => prev.map((b) => (b.key === key ? { ...b, itemIds: ids } : b)))
   }
 
+  // 输入防抖：只维护「防抖后的关键字」，真正的取数交给 React Query
+  const [debouncedKeyword, setDebouncedKeyword] = useState('')
   useEffect(() => {
-    if (!isOpen) return
-    let cancelled = false
-    const timer = setTimeout(() => {
-      if (cancelled) return
-      // 放在异步回调里置位，避免 effect 提交阶段同步 setState
-      setLoading(true)
-      searchQcProductsServer(keyword || undefined)
-        .then((rows) => {
-          if (!cancelled) setCandidates(rows)
-        })
-        .catch((err) => console.error(err))
-        .finally(() => {
-          if (!cancelled) setLoading(false)
-        })
-    }, 300)
-    return () => {
-      cancelled = true
-      clearTimeout(timer)
-    }
-  }, [isOpen, keyword])
+    const timer = setTimeout(() => setDebouncedKeyword(keyword), 300)
+    return () => clearTimeout(timer)
+  }, [keyword])
+
+  const candidatesQuery = useQuery({
+    queryKey: queryKeys.cpvQcProductSearch(debouncedKeyword),
+    queryFn: () => searchQcProductsServer(debouncedKeyword || undefined),
+    enabled: isOpen,
+    staleTime: 0,
+  })
+  const candidates = candidatesQuery.data ?? []
+  const loading = candidatesQuery.isPending && isOpen
+  const loadError = candidatesQuery.error
 
   function reset() {
     setKeyword('')
-    setCandidates([])
+    setDebouncedKeyword('')
     setPicked(null)
     setBlocks([])
-    setErrorMsg('')
+    setErrorMsg(null)
   }
 
   function pick(candidate: CpvQcProductCandidate) {
     setPicked(candidate)
     setBlocks([])
-    setErrorMsg('')
+    setErrorMsg(null)
     // 默认给出一组：标准取第一个，项目异步拉取
     const firstCode = candidate.std_codes[0] ?? ''
     const key = `blk-${Date.now()}-0`
@@ -171,7 +167,7 @@ export function CpvProductCreateDrawer({ isOpen, onClose, onSuccess }: CpvProduc
   async function handleCreate() {
     if (!picked || !canSubmit) return
     setSaving(true)
-    setErrorMsg('')
+    setErrorMsg(null)
     try {
       const payloadBlocks = blocks
         .map((block) => {
@@ -193,7 +189,7 @@ export function CpvProductCreateDrawer({ isOpen, onClose, onSuccess }: CpvProduc
       onClose()
     } catch (err) {
       console.error(err)
-      setErrorMsg(err instanceof Error ? err.message : '创建失败，请稍后重试')
+      setErrorMsg(err)
     } finally {
       setSaving(false)
     }
@@ -202,8 +198,14 @@ export function CpvProductCreateDrawer({ isOpen, onClose, onSuccess }: CpvProduc
   if (!isOpen) return null
 
   return (
-    <div className="fixed inset-0 z-50 flex justify-end bg-[rgba(23,26,40,0.44)] backdrop-blur-sm">
-      <div className="flex h-full w-[560px] max-w-[94vw] flex-col bg-white shadow-2xl">
+    <Drawer
+      open
+      onClose={onClose}
+      placement="right"
+      width={560}
+      closable={false}
+      styles={{ body: { padding: 0 } }}
+    >
         <div className="flex items-center justify-between border-b border-[var(--border-default)] bg-gradient-to-br from-[var(--brand-tint-hover)] to-[var(--brand-tint)] px-6 py-5">
           <div>
             <h3 className="text-base font-extrabold text-[var(--text-primary)]">新建品种</h3>
@@ -222,7 +224,7 @@ export function CpvProductCreateDrawer({ isOpen, onClose, onSuccess }: CpvProduc
 
         <div className="flex-1 overflow-y-auto px-6 py-5">
           <div className="mb-3 flex items-center gap-2 text-[11px] font-extrabold tracking-[0.14em] text-[var(--brand-primary)]">
-            <span className="h-0.5 w-4 rounded bg-gradient-to-r from-[var(--brand-primary)] to-[#7C72F0]" />
+            <span className="h-0.5 w-4 rounded bg-gradient-to-r from-[var(--brand-primary)] to-[var(--brand-hover)]" />
             选择品种
           </div>
 
@@ -240,7 +242,7 @@ export function CpvProductCreateDrawer({ isOpen, onClose, onSuccess }: CpvProduc
             <div className="mt-3 flex items-center gap-3 rounded-xl border border-[var(--brand-border-tint)] bg-gradient-to-br from-[var(--bg-surface)] to-[var(--brand-tint)] px-3.5 py-3">
               <span
                 className="flex h-9 w-9 items-center justify-center rounded-[10px] text-[12.5px] font-extrabold text-white"
-                style={{ background: 'linear-gradient(135deg,#4F46C9,#7C72F0)' }}
+                style={{ background: 'linear-gradient(135deg,var(--brand-primary),var(--brand-hover))' }}
               >
                 {picked.abbr}
               </span>
@@ -257,7 +259,7 @@ export function CpvProductCreateDrawer({ isOpen, onClose, onSuccess }: CpvProduc
               <button
                 type="button"
                 onClick={clearPicked}
-                className="ml-auto cursor-pointer rounded-md border border-[#E4E1FA] bg-white px-2.5 py-1 text-[11.5px] font-semibold text-[var(--brand-primary)]"
+                className="ml-auto cursor-pointer rounded-md border border-[var(--brand-tint)] bg-white px-2.5 py-1 text-[11.5px] font-semibold text-[var(--brand-primary)]"
               >
                 更换
               </button>
@@ -265,7 +267,10 @@ export function CpvProductCreateDrawer({ isOpen, onClose, onSuccess }: CpvProduc
           ) : (
             <div className="mt-2 max-h-56 overflow-y-auto rounded-xl border border-[var(--border-default)]">
               {loading && <div className="px-3 py-6 text-center text-xs text-[var(--text-tertiary)]">检索中…</div>}
-              {!loading && candidates.length === 0 && (
+              {!loading && loadError ? (
+                <ErrorAlert error={loadError} className="m-2" />
+              ) : null}
+              {!loading && !loadError && candidates.length === 0 && (
                 <div className="px-3 py-6 text-center text-xs text-[var(--text-tertiary)]">
                   检验台账中未找到匹配品种
                   <br />
@@ -280,7 +285,7 @@ export function CpvProductCreateDrawer({ isOpen, onClose, onSuccess }: CpvProduc
                     onClick={() => pick(candidate)}
                     className="flex w-full cursor-pointer items-center gap-3 border-b border-[var(--border-subtle)] px-3 py-2.5 text-left last:border-b-0 hover:bg-[var(--brand-tint-hover)]"
                   >
-                    <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-[#EFEDFD] text-[10.5px] font-extrabold text-[var(--brand-primary)]">
+                    <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-[var(--brand-tint)] text-[10.5px] font-extrabold text-[var(--brand-primary)]">
                       {candidate.abbr}
                     </span>
                     <div>
@@ -295,7 +300,7 @@ export function CpvProductCreateDrawer({ isOpen, onClose, onSuccess }: CpvProduc
           )}
 
           <div className="mb-2 mt-6 flex items-center gap-2 text-[11px] font-extrabold tracking-[0.14em] text-[var(--brand-primary)]">
-            <span className="h-0.5 w-4 rounded bg-gradient-to-r from-[var(--brand-primary)] to-[#7C72F0]" />
+            <span className="h-0.5 w-4 rounded bg-gradient-to-r from-[var(--brand-primary)] to-[var(--brand-hover)]" />
             标准与 CQA 考察项
           </div>
           <p className="mb-3 text-[11px] leading-relaxed text-[var(--text-tertiary)]">
@@ -313,7 +318,7 @@ export function CpvProductCreateDrawer({ isOpen, onClose, onSuccess }: CpvProduc
             return (
               <div
                 key={block.key}
-                className="mb-2.5 rounded-xl border border-[var(--border-default)] bg-white px-3.5 py-3 shadow-[0_1px_2px_rgba(31,41,55,0.04)]"
+                className="mb-2.5 rounded-xl border border-[var(--border-default)] bg-white px-3.5 py-3 shadow-[var(--shadow-panel)]"
               >
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <div className="flex flex-wrap items-center gap-1.5">
@@ -391,7 +396,7 @@ export function CpvProductCreateDrawer({ isOpen, onClose, onSuccess }: CpvProduc
                   </div>
                 )}
                 {!block.loading && block.error && (
-                  <div className="mt-2 rounded-lg border border-[#F3E2C7] bg-[#FDF6EC] px-3 py-2 text-[11px] text-[var(--warn-600)]">
+                  <div className="mt-2 rounded-lg border border-[var(--sem-warning-bd)] bg-[var(--sem-warning-bg)] px-3 py-2 text-[11px] text-[var(--warn-600)]">
                     {block.error}
                   </div>
                 )}
@@ -448,7 +453,7 @@ export function CpvProductCreateDrawer({ isOpen, onClose, onSuccess }: CpvProduc
             </p>
           )}
 
-          <div className="mt-5 rounded-xl border border-[#EDEBFA] bg-[var(--brand-tint-hover)] px-3.5 py-3 text-[11.5px] leading-relaxed text-[var(--text-secondary)]">
+          <div className="mt-5 rounded-xl border border-[var(--brand-tint)] bg-[var(--brand-tint-hover)] px-3.5 py-3 text-[11.5px] leading-relaxed text-[var(--text-secondary)]">
             <div className="mb-2 flex gap-2">
               <span className="rounded bg-[var(--brand-tint)] px-1.5 py-0.5 text-[9.5px] font-extrabold text-[var(--brand-primary)]">
                 CQA
@@ -456,17 +461,17 @@ export function CpvProductCreateDrawer({ isOpen, onClose, onSuccess }: CpvProduc
               <span>检验数据自动同步自质量检验台账；限值（法定/内控/3σ）直接引用台账中该标准的值。</span>
             </div>
             <div className="flex gap-2">
-              <span className="rounded bg-[#E9F7EF] px-1.5 py-0.5 text-[9.5px] font-extrabold text-[var(--ok-600)]">
+              <span className="rounded bg-[var(--ok-50)] px-1.5 py-0.5 text-[9.5px] font-extrabold text-[var(--ok-600)]">
                 CPP
               </span>
               <span>工艺参数来自车间 Excel 上传，创建后可跳过，随时在品种详情页补录。</span>
             </div>
           </div>
 
-          {errorMsg && <div className="mt-3 rounded-lg bg-red-50 px-3 py-2 text-xs text-red-600">{errorMsg}</div>}
+          {errorMsg ? <ErrorAlert error={errorMsg} className="mt-3" /> : null}
         </div>
 
-        <div className="flex justify-end gap-2.5 border-t border-[var(--border-default)] bg-[#FCFCFE] px-6 py-3.5">
+        <div className="flex justify-end gap-2.5 border-t border-[var(--border-default)] bg-[var(--bg-surface)] px-6 py-3.5">
           <button
             type="button"
             onClick={onClose}
@@ -486,7 +491,6 @@ export function CpvProductCreateDrawer({ isOpen, onClose, onSuccess }: CpvProduc
             {saving ? '创建中…' : '创建品种'}
           </button>
         </div>
-      </div>
-    </div>
+    </Drawer>
   )
 }

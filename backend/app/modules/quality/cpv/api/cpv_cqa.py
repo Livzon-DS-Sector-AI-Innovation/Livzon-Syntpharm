@@ -9,11 +9,19 @@ from urllib.parse import quote
 from fastapi import APIRouter, Depends, Query, Response
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.core.database import get_db
+from app.core.database import async_session_factory, get_db
 from app.core.deps import RequiredUser
+from app.core.exceptions import NotFoundException
+from app.core.job_models import JOB_DONE, JOB_FAILED
+from app.core.job_repository import JobRepository
+from app.core.jobs import submit_job
 from app.modules.quality.cpv import service
 from app.modules.quality.cpv.schemas.cpv_cqa import (
-    CpvCqaAiAnalysisApiResponse,
+    CpvCqaAiAnalysis,
+    CpvCqaAiJobAccepted,
+    CpvCqaAiJobAcceptedApiResponse,
+    CpvCqaAiJobState,
+    CpvCqaAiJobStateApiResponse,
     CpvCqaAnalysisApiResponse,
     CpvCqaChipsApiResponse,
     CpvQcProductCandidate,
@@ -137,10 +145,13 @@ async def export_cqa_detail(
     )
 
 
+_AI_JOB_NAME = "quality.cpv-cqa-ai"
+
+
 @router.post(
     "/products/{cpv_product_id}/cqa/ai-analysis",
-    summary="CQA 趋势分析（大模型生成，失败回退规则文本）",
-    response_model=CpvCqaAiAnalysisApiResponse,
+    summary="CQA 趋势分析（提交后台任务，大模型生成，失败回退规则文本）",
+    response_model=CpvCqaAiJobAcceptedApiResponse,
 )
 async def generate_cqa_ai_analysis(
     current_user: RequiredUser,
@@ -154,19 +165,59 @@ async def generate_cqa_ai_analysis(
     date_to: date | None = Query(default=None, description="生产日期止"),
     db: AsyncSession = Depends(get_db),
     ctx: PermissionContext = Depends(require_permission("quality:cpv:read")),
-) -> CpvCqaAiAnalysisApiResponse:
-    data = await service.generate_cqa_analysis(
-        db,
-        cpv_product_id,
-        cqa_name,
-        standard_id=standard_id,
-        item_id=item_id,
-        batch_from=batch_from,
-        batch_to=batch_to,
-        date_from=date_from,
-        date_to=date_to,
+) -> CpvCqaAiJobAcceptedApiResponse:
+    """提交后台任务并立刻返回 job_id。
+
+    大模型调用最长 60 秒，不能占住 HTTP 请求；前端通过
+    GET /products/{cpv_product_id}/cqa/ai-analysis/jobs/{job_id} 轮询结果。
+    """
+
+    async def runner(job_id: uuid.UUID) -> dict[str, object]:
+        # 后台任务用独立会话：请求的 get_db 会话此时已随请求结束关闭
+        async with async_session_factory() as session:
+            data = await service.generate_cqa_analysis(
+                session,
+                cpv_product_id,
+                cqa_name,
+                standard_id=standard_id,
+                item_id=item_id,
+                batch_from=batch_from,
+                batch_to=batch_to,
+                date_from=date_from,
+                date_to=date_to,
+            )
+        return {"result": data.model_dump(mode="json")}
+
+    job_id = await submit_job(_AI_JOB_NAME, runner)
+    return CpvCqaAiJobAcceptedApiResponse(data=CpvCqaAiJobAccepted(job_id=job_id))
+
+
+@router.get(
+    "/products/{cpv_product_id}/cqa/ai-analysis/jobs/{job_id}",
+    summary="CQA AI 分析任务状态",
+    response_model=CpvCqaAiJobStateApiResponse,
+)
+async def get_cqa_ai_analysis_job(
+    current_user: RequiredUser,
+    cpv_product_id: uuid.UUID,
+    job_id: uuid.UUID,
+    db: AsyncSession = Depends(get_db),
+    ctx: PermissionContext = Depends(require_permission("quality:cpv:read")),
+) -> CpvCqaAiJobStateApiResponse:
+    job = await JobRepository(db).get(job_id)
+    if job is None or job.name != _AI_JOB_NAME:
+        raise NotFoundException("AI 分析任务", str(job_id))
+    result_data: CpvCqaAiAnalysis | None = None
+    if job.state == JOB_DONE and isinstance(job.result, dict):
+        raw = job.result.get("result")
+        if isinstance(raw, dict):
+            result_data = CpvCqaAiAnalysis.model_validate(raw)
+    state = CpvCqaAiJobState(
+        status=job.state,
+        result=result_data,
+        error=job.error if job.state == JOB_FAILED else None,
     )
-    return CpvCqaAiAnalysisApiResponse(data=data)
+    return CpvCqaAiJobStateApiResponse(data=state)
 
 
 __all__ = ["router"]

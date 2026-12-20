@@ -23,8 +23,7 @@ from sqlalchemy import func, select, update
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.exceptions import AppException, NotFoundException
-from app.modules.quality.cpv.models.cpv_product import CpvProduct
-from app.modules.quality.cpv.models.cpv_product_standard import CpvProductStandard
+from app.modules.quality.cpv import public_api as cpv_api
 from app.modules.quality.qc_report import public_api as qc_api
 from app.modules.quality.qc_report.models import (
     QcBatch,
@@ -302,22 +301,8 @@ async def get_delete_impact(
         )
     ).scalar_one()
 
-    # 只认「未删 CPV 品种」的绑定：已删品种的残留行不算正在使用
-    bound_rows = (
-        (
-            await db.execute(
-                select(CpvProduct.name)
-                .join(CpvProductStandard, CpvProductStandard.cpv_product_id == CpvProduct.id)
-                .where(
-                    CpvProductStandard.qc_standard_id == standard_id,
-                    CpvProductStandard.is_deleted == False,  # noqa: E712
-                    CpvProduct.is_deleted == False,  # noqa: E712
-                )
-            )
-        )
-        .scalars()
-        .all()
-    )
+    # 只认「未删 CPV 品种」的绑定：已删品种的残留行不算正在使用（跨模块走 public_api）
+    bound_rows = await cpv_api.list_bound_product_names(db, standard_id)
 
     remaining = (
         await db.execute(
@@ -364,23 +349,8 @@ async def delete_standard(
     if standard is None or standard.is_deleted:
         raise NotFoundException("质量标准", str(standard_id))
 
-    # 只认「未删 CPV 品种」的绑定：已删品种的残留行不算正在使用，
-    # 同时用 all() 取值，避免历史残留导致 MultipleResultsFound（曾表现为服务内部错误）
-    bound_rows = (
-        (
-            await db.execute(
-                select(CpvProductStandard.id)
-                .join(CpvProduct, CpvProduct.id == CpvProductStandard.cpv_product_id)
-                .where(
-                    CpvProductStandard.qc_standard_id == standard_id,
-                    CpvProductStandard.is_deleted == False,  # noqa: E712
-                    CpvProduct.is_deleted == False,  # noqa: E712
-                )
-            )
-        )
-        .scalars()
-        .all()
-    )
+    # 该标准下的 CPV 绑定数量（跨模块走 public_api）
+    bound_count = await cpv_api.count_bound_bindings(db, standard_id)
 
     # 批次按标准隔离：系统没有单独删批次的入口，这里连带软删，避免留下孤儿批次
     batch_ids = (
@@ -447,18 +417,14 @@ async def delete_standard(
     )
 
     # 连带解除 CPV 品种对该标准的 CQA 绑定（校验都过了才动，避免失败时已改动）
-    if bound_rows:
-        await db.execute(
-            update(CpvProductStandard)
-            .where(CpvProductStandard.id.in_(bound_rows))
-            .values(is_deleted=True, updated_at=func.now(), updated_by=user_id)
-        )
+    if bound_count:
+        await cpv_api.detach_standards(db, [standard_id], user_id=user_id)
         logger.info(
             "qc standard detached from cpv products",
             extra={
                 "biz_module": "quality",
                 "standard_id": str(standard_id),
-                "detached": len(bound_rows),
+                "detached": bound_count,
             },
         )
 
@@ -487,7 +453,7 @@ async def delete_standard(
             "product_id": str(standard.product_id),
             "batches": len(batch_ids),
             "values": deleted_values,
-            "detached": len(bound_rows),
+            "detached": bound_count,
         },
     )
     return response

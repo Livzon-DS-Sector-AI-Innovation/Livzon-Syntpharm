@@ -1,8 +1,11 @@
 'use client'
 
-import { useEffect, useState } from 'react'
+import { queryKeys } from '@/lib/query/keys'
+import { ErrorAlert } from '@/components/common/ErrorAlert'
+import { useState } from 'react'
+import { Modal } from 'antd'
+import { useQuery } from '@tanstack/react-query'
 import { fetchProductDeleteImpact } from '@/lib/api/client/qc-report'
-import type { QcProductDeleteImpact } from '@/types/qc-report'
 
 interface Props {
   productId: string
@@ -16,34 +19,19 @@ interface Props {
  * 影响面取不到时不允许盲删。
  */
 export function QcProductDeleteDialog({ productId, name, onClose, onConfirm }: Props) {
-  const [impact, setImpact] = useState<QcProductDeleteImpact | null>(null)
-  const [error, setError] = useState<string | null>(null)
+  const [error, setError] = useState<unknown>(null)
   const [busy, setBusy] = useState(false)
 
-  useEffect(() => {
-    let alive = true
-    void (async () => {
-      try {
-        const data = await fetchProductDeleteImpact(productId)
-        if (alive) setImpact(data)
-      } catch (err) {
-        if (alive) setError(err instanceof Error ? err.message : '无法获取影响范围，请稍后重试')
-      }
-    })()
-    return () => {
-      alive = false
-    }
-  }, [productId])
+  // 影响面取数交给 React Query：不再用 effect + setState，失败也由同一套错误态承接
+  const impactQuery = useQuery({
+    queryKey: queryKeys.qcProductDeleteImpact(productId),
+    queryFn: () => fetchProductDeleteImpact(productId),
+    staleTime: 0,
+  })
+  const impact = impactQuery.data ?? null
+  const loadError = impactQuery.error ?? null
 
-  useEffect(() => {
-    const onKey = (event: KeyboardEvent) => {
-      if (event.key === 'Escape' && !busy) onClose()
-    }
-    window.addEventListener('keydown', onKey)
-    return () => window.removeEventListener('keydown', onKey)
-  }, [busy, onClose])
-
-  const canDelete = impact !== null && impact.can_delete && !busy
+  const canDelete = impact !== null && impact.can_delete && !busy && !impactQuery.isPending
 
   async function confirm() {
     if (!canDelete) return
@@ -52,25 +40,26 @@ export function QcProductDeleteDialog({ productId, name, onClose, onConfirm }: P
     try {
       await onConfirm()
     } catch (err) {
-      setError(err instanceof Error ? err.message : '删除失败')
+      setError(err)
       setBusy(false)
     }
   }
 
   return (
-    <div className="fixed inset-0 z-[1100] flex items-center justify-center p-4">
-      <div
-        className="absolute inset-0 bg-[var(--text-primary)]/30"
-        aria-hidden
-        onClick={() => {
-          if (!busy) onClose()
-        }}
-      />
-      <section
-        role="dialog"
-        aria-modal="true"
-        className="relative w-full max-w-[460px] rounded-xl bg-white px-5 py-5 shadow-[0_16px_40px_rgba(26,26,26,0.18)]"
-      >
+    <Modal
+      open
+      onCancel={() => {
+        if (!busy) onClose()
+      }}
+      footer={null}
+      closable={false}
+      centered
+      width={460}
+      maskClosable={!busy}
+      keyboard={!busy}
+      styles={{ body: { padding: 0 } }}
+    >
+      <section className="px-5 py-5">
         <div className="flex items-start justify-between">
           <div>
             <h3 className="text-[15px] font-bold text-[var(--text-primary)]">删除品种 {name}</h3>
@@ -113,7 +102,7 @@ export function QcProductDeleteDialog({ productId, name, onClose, onConfirm }: P
               />
             </div>
           )}
-          {error && <p className="text-[var(--red)]">{error}</p>}
+          {error ?? loadError ? <ErrorAlert error={error ?? loadError} /> : null}
         </div>
 
         {impact !== null && impact.warnings.length > 0 && (
@@ -148,7 +137,7 @@ export function QcProductDeleteDialog({ productId, name, onClose, onConfirm }: P
           </button>
         </div>
       </section>
-    </div>
+    </Modal>
   )
 }
 

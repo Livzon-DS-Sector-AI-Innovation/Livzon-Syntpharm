@@ -1,6 +1,9 @@
 'use client'
 
-import { useEffect, useState } from 'react'
+import { queryKeys } from '@/lib/query/keys'
+import { ErrorAlert } from '@/components/common/ErrorAlert'
+import { useState } from 'react'
+import { Modal } from 'antd'
 import { useQuery } from '@tanstack/react-query'
 import { deleteQcStandardAction } from '@/actions/qc-report'
 import { fetchStandardDeleteImpact } from '@/lib/api/client/qc-report'
@@ -21,10 +24,10 @@ interface QcStandardDeleteDialogProps {
  */
 export function QcStandardDeleteDialog({ standardId, code, onClose, onDeleted }: QcStandardDeleteDialogProps) {
   const [busy, setBusy] = useState(false)
-  const [error, setError] = useState<string | null>(null)
+  const [error, setError] = useState<unknown>(null)
 
   const impactQuery = useQuery({
-    queryKey: ['qc-standard-delete-impact', standardId],
+    queryKey: queryKeys.qcStandardDeleteImpact(standardId),
     queryFn: () => fetchStandardDeleteImpact(standardId),
     staleTime: 0,
     retry: false,
@@ -32,14 +35,6 @@ export function QcStandardDeleteDialog({ standardId, code, onClose, onDeleted }:
   const impact = impactQuery.data
   const loading = impactQuery.isPending
   const loadError = impactQuery.isError ? formatError(impactQuery.error, '暂时无法获取影响范围，请稍后重试') : null
-
-  useEffect(() => {
-    const onKey = (event: KeyboardEvent) => {
-      if (event.key === 'Escape' && !busy) onClose()
-    }
-    window.addEventListener('keydown', onKey)
-    return () => window.removeEventListener('keydown', onKey)
-  }, [busy, onClose])
 
   const canDelete = Boolean(impact?.can_delete) && !busy
   const boundCount = impact?.bound_product_count ?? 0
@@ -55,15 +50,27 @@ export function QcStandardDeleteDialog({ standardId, code, onClose, onDeleted }:
       onClose()
     } catch (err) {
       console.error(err)
-      setError(formatError(err, '删除失败，请稍后重试'))
+      setError(err)
     } finally {
       setBusy(false)
     }
   }
 
   return (
-    <div className="fixed inset-0 z-[80] flex items-center justify-center bg-black/45 p-4 backdrop-blur-sm">
-      <div className="w-[min(520px,96vw)] rounded-2xl bg-white p-5 shadow-2xl">
+    <Modal
+      open
+      onCancel={() => {
+        if (!busy) onClose()
+      }}
+      footer={null}
+      closable={false}
+      centered
+      width={520}
+      maskClosable={!busy}
+      keyboard={!busy}
+      styles={{ body: { padding: 0 } }}
+    >
+      <div className="p-5">
         <div className="flex items-start justify-between">
           <div>
             <h3 className="text-[15px] font-extrabold text-[var(--text-primary)]">删除标准 {code}</h3>
@@ -128,7 +135,7 @@ export function QcStandardDeleteDialog({ standardId, code, onClose, onDeleted }:
           </div>
         )}
 
-        {error && <p className="mt-3 text-[11.5px] text-[var(--red)]">{error}</p>}
+        {error ? <ErrorAlert error={error} className="mt-3" /> : null}
 
         <div className="mt-4 flex justify-end gap-2">
           <button
@@ -152,7 +159,7 @@ export function QcStandardDeleteDialog({ standardId, code, onClose, onDeleted }:
           </button>
         </div>
       </div>
-    </div>
+    </Modal>
   )
 }
 

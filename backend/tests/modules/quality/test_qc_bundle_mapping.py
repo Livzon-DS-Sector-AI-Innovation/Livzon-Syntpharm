@@ -8,8 +8,6 @@ from __future__ import annotations
 
 import uuid
 
-import pytest
-
 from app.modules.quality.qc_report import public_api as qc_api
 from app.modules.quality.qc_report.models import QcItem, QcProduct, QcStandard
 
@@ -59,7 +57,6 @@ async def _make_product_with_items(db_session):
     return product
 
 
-@pytest.mark.asyncio
 async def test_history_mapping_reads_confirmed_pairs(db_session) -> None:
     """历史对应来自本品种项目：标准表名 → 结果表列名。"""
     product = await _make_product_with_items(db_session)
@@ -72,7 +69,6 @@ async def test_history_mapping_reads_confirmed_pairs(db_session) -> None:
     assert mapping["鉴别（3）"] == "钠盐反应"
 
 
-@pytest.mark.asyncio
 async def test_history_mapping_is_product_scoped(db_session) -> None:
     """另一个品种读不到本品种的对应关系，保证不跨品种串。"""
     product = await _make_product_with_items(db_session)
@@ -97,7 +93,6 @@ async def test_history_mapping_is_product_scoped(db_session) -> None:
     assert len(own) == 2
 
 
-@pytest.mark.asyncio
 async def test_items_stay_within_their_standard(db_session) -> None:
     """项目归属标准后，另一标准读不到这些项目。"""
     product = await _make_product_with_items(db_session)

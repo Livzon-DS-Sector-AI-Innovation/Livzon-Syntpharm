@@ -1,6 +1,10 @@
 'use client'
 
-import { useEffect, useState } from 'react'
+import { queryKeys } from '@/lib/query/keys'
+import { ErrorAlert } from '@/components/common/ErrorAlert'
+import { useState } from 'react'
+import { Modal } from 'antd'
+import { useQuery } from '@tanstack/react-query'
 import {
   attachCpvStandardServer,
   fetchQcProductItemsServer,
@@ -43,12 +47,22 @@ export function CpvAttachStandardDialog({
   const [loadingItems, setLoadingItems] = useState(false)
   const [selected, setSelected] = useState<string[]>([])
   const [saving, setSaving] = useState(false)
-  const [error, setError] = useState('')
+  const [error, setError] = useState<unknown>(null)
   const [loaded, setLoaded] = useState(false)
   // 指针为空时先选品种；选中后与 qcProductId 等价
   const [activeQcProductId, setActiveQcProductId] = useState(qcProductId ?? '')
-  const [qcOptions, setQcOptions] = useState<{ id: string; name: string }[]>([])
-  const [loadingOptions, setLoadingOptions] = useState(false)
+  // 可选质量检验品种交给 React Query：打开弹窗且原指针为空时自动拉取，不再用 effect + setState
+  const qcOptionsQuery = useQuery({
+    queryKey: queryKeys.cpvAttachProductOptions,
+    queryFn: async () => {
+      const rows = await searchQcProductsServer()
+      return rows.map((row) => ({ id: row.id, name: row.name }))
+    },
+    enabled: isOpen && !qcProductId,
+    staleTime: 0,
+  })
+  const qcOptions = qcOptionsQuery.data ?? []
+  const loadingOptions = qcOptionsQuery.isPending && isOpen && !qcProductId
 
   async function loadStandards() {
     if (!activeQcProductId) {
@@ -56,7 +70,7 @@ export function CpvAttachStandardDialog({
       return
     }
     setLoadingStandards(true)
-    setError('')
+    setError(null)
     try {
       const rows = await fetchQcStandardsServer(activeQcProductId)
       // 已关联的代码排除，避免重复添加
@@ -73,7 +87,7 @@ export function CpvAttachStandardDialog({
   async function pick(standardId: string) {
     setPickedId(standardId)
     setLoadingItems(true)
-    setError('')
+    setError(null)
     try {
       const rows = await fetchQcProductItemsServer(activeQcProductId, standardId)
       const sorted = [...rows].sort((a, b) => a.sort_order - b.sort_order)
@@ -91,7 +105,7 @@ export function CpvAttachStandardDialog({
   async function submit() {
     if (!pickedId) return
     setSaving(true)
-    setError('')
+    setError(null)
     try {
       await attachCpvStandardServer(productId, {
         standard_id: pickedId,
@@ -107,38 +121,27 @@ export function CpvAttachStandardDialog({
       onDone()
       onClose()
     } catch (err) {
-      setError(err instanceof Error ? err.message : '关联失败，请稍后重试')
+      setError(err)
     } finally {
       setSaving(false)
     }
   }
 
-  // 打开时若指针为空，先备好品种候选，省得用户还要点一下下拉
-  useEffect(() => {
-    if (!isOpen || qcProductId) return
-    if (qcOptions.length > 0 || loadingOptions) return
-    void loadQcOptions()
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [isOpen, qcProductId])
-
   if (!isOpen) return null
 
-  async function loadQcOptions() {
-    setLoadingOptions(true)
-    try {
-      const rows = await searchQcProductsServer()
-      setQcOptions(rows.map((row) => ({ id: row.id, name: row.name })))
-    } catch (err) {
-      console.error(err)
-      setError('质量检验品种加载失败')
-    } finally {
-      setLoadingOptions(false)
-    }
-  }
-
   return (
-    <div className="fixed inset-0 z-[60] flex items-center justify-center bg-black/30 p-4">
-      <div className="w-[min(560px,96vw)] rounded-2xl bg-white p-5 shadow-2xl">
+    <Modal
+      open={isOpen}
+      onCancel={onClose}
+      footer={null}
+      closable={false}
+      centered
+      width={560}
+      maskClosable={!saving}
+      keyboard={!saving}
+      styles={{ body: { padding: 0 } }}
+    >
+      <div className="p-5">
         <div className="flex items-start justify-between">
           <div>
             <h3 className="text-[15px] font-extrabold text-[var(--text-primary)]">关联质量标准</h3>
@@ -173,7 +176,7 @@ export function CpvAttachStandardDialog({
                   setLoaded(false)
                 }}
                 onFocus={() => {
-                  if (qcOptions.length === 0 && !loadingOptions) void loadQcOptions()
+                  if (qcOptions.length === 0 && !loadingOptions) void qcOptionsQuery.refetch()
                 }}
                 className="h-8 min-w-0 flex-1 rounded-lg border border-[var(--border-default)] bg-white px-2 text-[12.5px] text-[var(--text-primary)] outline-none focus:border-[var(--brand-primary)]"
               >
@@ -195,7 +198,7 @@ export function CpvAttachStandardDialog({
             type="button"
             onClick={() => void loadStandards()}
             disabled={loadingStandards}
-            className="mt-4 w-full cursor-pointer rounded-lg border border-dashed border-[var(--brand-border-tint)] py-2.5 text-[12.5px] font-semibold text-[BRAND] disabled:cursor-not-allowed"
+            className="mt-4 w-full cursor-pointer rounded-lg border border-dashed border-[var(--brand-border-tint)] py-2.5 text-[12.5px] font-semibold text-[var(--brand-primary)] disabled:cursor-not-allowed"
             style={{ color: BRAND }}
           >
             {loadingStandards ? '加载中…' : '查看可关联的标准'}
@@ -310,7 +313,7 @@ export function CpvAttachStandardDialog({
           </>
         )}
 
-        {error && <p className="mt-2 text-[11.5px] text-[var(--red)]">{error}</p>}
+        {error ?? qcOptionsQuery.error ? <ErrorAlert error={error ?? qcOptionsQuery.error} className="mt-2" /> : null}
 
         <div className="mt-4 flex justify-end gap-2">
           <button
@@ -331,6 +334,6 @@ export function CpvAttachStandardDialog({
           </button>
         </div>
       </div>
-    </div>
+    </Modal>
   )
 }
