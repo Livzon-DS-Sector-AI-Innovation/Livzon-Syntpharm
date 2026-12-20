@@ -8,9 +8,9 @@ interface Props {
 }
 
 const STATUS_TONE: Record<string, { bg: string; text: string }> = {
-  正常: { bg: '#E9F7EF', text: '#1E8E5A' },
-  超内控: { bg: '#FDF3E7', text: '#D97A0B' },
-  超控制限: { bg: '#FDECEA', text: '#D64545' },
+  正常: { bg: 'var(--ok-50)', text: 'var(--ok-600)' },
+  超内控: { bg: 'var(--sem-warning-bg)', text: 'var(--warn-600)' },
+  超控制限: { bg: 'var(--red-bg)', text: 'var(--red)' },
 }
 
 function fmtLimit(value: number | null): string {
@@ -28,22 +28,22 @@ function fmtValue(value: string | null): string {
 
 function statText(row: CpvOverviewCppRow, batchCount: number): { text: string; tone: string; bold: boolean } {
   if (row.over_control > 0) {
-    return { text: `超控制限 ${row.over_control} 批`, tone: '#D64545', bold: true }
+    return { text: `超控制限 ${row.over_control} 批`, tone: 'var(--red)', bold: true }
   }
   if (row.over_internal > 0) {
-    return { text: `超内控 ${row.over_internal} 批`, tone: '#D97A0B', bold: true }
+    return { text: `超内控 ${row.over_internal} 批`, tone: 'var(--warn-600)', bold: true }
   }
-  return { text: `${batchCount} 批全正常`, tone: '#9CA3AF', bold: false }
+  return { text: `${batchCount} 批全正常`, tone: 'var(--text-tertiary)', bold: false }
 }
 
 export function CpvOverviewCpp({ productId, batchCount, rows }: Props) {
   if (rows.length === 0) return null
 
   return (
-    <div className="flex h-full min-h-0 flex-col border-t border-dashed border-[#EFEDF8] pt-2.5">
+    <div className="flex h-full min-h-0 flex-col border-t border-dashed border-[var(--brand-tint-hover)] pt-2.5">
       <div className="mb-1 flex shrink-0 items-center gap-2">
-        <span className="text-[12px] font-extrabold tracking-[0.08em] text-[#6B7280]">参数监控速览</span>
-        <span className="cpv-num ml-auto text-[11px] text-[#9CA3AF]">{batchCount} 批全库数据 · 点行看参数</span>
+        <span className="text-[12px] font-extrabold tracking-[0.08em] text-[var(--text-secondary)]">参数监控速览</span>
+        <span className="cpv-num ml-auto text-[11px] text-[var(--text-tertiary)]">{batchCount} 批全库数据 · 点行看参数</span>
       </div>
 
       {/* 行数随参数变化：在可用高度内均匀摊开，首末行贴住速览区上下边 */}
@@ -58,19 +58,19 @@ export function CpvOverviewCpp({ productId, batchCount, rows }: Props) {
               key={row.id}
               href={`/quality/cpv/${productId}/cpp?param=${row.id}`}
               title={`内控 ${fmtLimit(row.control_lower)} ~ ${fmtLimit(row.control_upper)}${row.unit ? ` ${row.unit}` : ''} · 点击查看参数分析`}
-              className="grid shrink-0 grid-cols-[1fr_auto_52px] items-center gap-2.5 rounded-lg px-2.5 py-2 transition-colors hover:bg-[#FBFAFF]"
+              className="grid shrink-0 grid-cols-[1fr_auto_52px] items-center gap-2.5 rounded-lg px-2.5 py-2 transition-colors hover:bg-[var(--bg-surface)]"
             >
               <span className="flex min-w-0 flex-col gap-[2px]">
-                <span className="truncate text-[14px] font-semibold text-[#1F2937]">{row.name}</span>
-                <span className="cpv-num truncate text-[11px] text-[#9CA3AF]">
+                <span className="truncate text-[14px] font-semibold text-[var(--text-primary)]">{row.name}</span>
+                <span className="cpv-num truncate text-[11px] text-[var(--text-tertiary)]">
                   控制限 {range} ·{' '}
                   <span style={{ color: stat.tone, fontWeight: stat.bold ? 600 : 400 }}>{stat.text}</span>
                 </span>
               </span>
 
-              <span className="cpv-num whitespace-nowrap text-right text-[16.5px] font-extrabold text-[#1F2937]">
+              <span className="cpv-num whitespace-nowrap text-right text-[16.5px] font-extrabold text-[var(--text-primary)]">
                 {fmtValue(row.last_value)}
-                {row.unit && <span className="ml-0.5 text-[10px] font-semibold text-[#9CA3AF]">{row.unit}</span>}
+                {row.unit && <span className="ml-0.5 text-[10px] font-semibold text-[var(--text-tertiary)]">{row.unit}</span>}
               </span>
 
               <span

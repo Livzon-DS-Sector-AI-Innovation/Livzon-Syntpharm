@@ -37,7 +37,6 @@ async def _make_product_and_standard(db_session) -> tuple[QcProduct, QcStandard]
     return product, standard
 
 
-@pytest.mark.asyncio
 async def test_batch_without_standard_is_rejected(db_session) -> None:
     """未删批次没有标准归属 → 数据库直接拒绝，避免产生台账看不见的孤儿批次。"""
     product, _ = await _make_product_and_standard(db_session)
@@ -57,7 +56,6 @@ async def test_batch_without_standard_is_rejected(db_session) -> None:
             await db_session.flush()
 
 
-@pytest.mark.asyncio
 async def test_soft_deleted_batch_without_standard_is_allowed(db_session) -> None:
     """历史软删行允许没有标准归属，约束不能误伤存量数据。"""
     product, _ = await _make_product_and_standard(db_session)
@@ -80,7 +78,6 @@ async def test_soft_deleted_batch_without_standard_is_allowed(db_session) -> Non
     assert row.is_deleted is True
 
 
-@pytest.mark.asyncio
 async def test_batch_with_standard_is_persisted(db_session) -> None:
     """带标准归属的批次可正常写入，并能按标准查出来。"""
     product, standard = await _make_product_and_standard(db_session)

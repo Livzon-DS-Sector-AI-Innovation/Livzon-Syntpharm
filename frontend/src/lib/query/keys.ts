@@ -104,6 +104,10 @@ export const queryKeys = {
   // 生产 · 销售衔接（M3）
   salesGaps: (planId: string): QueryKey => ['sales-gaps', planId],
   salesAnalytics: (planMonth: string): QueryKey => ['sales-analytics', planMonth],
+  productionProcessSpecs: (...params: unknown[]): QueryKey =>
+    params.length > 0 ? ['production-process-specs', ...params] : ['production-process-specs'],
+  materialBalance: (...params: unknown[]): QueryKey =>
+    params.length > 0 ? ['material-balance', ...params] : ['material-balance'],
 
   // 生产 · 产品产量 / 标签复核
   annualReview: (year: number): QueryKey => ['annual-review', year],
@@ -170,4 +174,20 @@ export const queryKeys = {
   planMasterCustomers: ['plan-master-customers'] as QueryKey,
   planMasterSalespeople: ['plan-master-salespeople'] as QueryKey,
   planMasterBatchSizes: ['plan-master-batch-sizes'] as QueryKey,
+
+  // 质量管理 · 持续工艺验证（CPV）与质量检验台账（QC）
+  cppBatches: (productId: string, batchNo: string, startDate: string, endDate: string, page: number): QueryKey =>
+    ['cpp-batches', productId, batchNo, startDate, endDate, page],
+  cqaBatches: (productId: string, batchNo: string, startDate: string, endDate: string, page: number): QueryKey =>
+    ['cqa-batches', productId, batchNo, startDate, endDate, page],
+  cpvAttachProductOptions: ['cpv-attach-product-options'] as QueryKey,
+  cpvQcProductSearch: (keyword: string): QueryKey => ['cpv-qc-product-search', keyword],
+  cqaGroupRules: ['cqa-group-rules'] as QueryKey,
+  qcHome: ['qc-home'] as QueryKey,
+  qcItems: (productId: string, standardId: string | null): QueryKey => ['qc-items', productId, standardId],
+  qcStandards: (productId: string): QueryKey => ['qc-standards', productId],
+  qcStandardDeleteImpact: (standardId: string): QueryKey => ['qc-standard-delete-impact', standardId],
+  qcProductDeleteImpact: (productId: string): QueryKey => ['qc-product-delete-impact', productId],
+  qcItemAliases: (productId: string): QueryKey => ['qc-item-aliases', productId],
+
 } as const

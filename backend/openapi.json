@@ -82616,7 +82616,8 @@
           "\u8d28\u91cf\u7ba1\u7406 - CPV",
           "CPV-CQA"
         ],
-        "summary": "CQA \u8d8b\u52bf\u5206\u6790\uff08\u5927\u6a21\u578b\u751f\u6210\uff0c\u5931\u8d25\u56de\u9000\u89c4\u5219\u6587\u672c\uff09",
+        "summary": "CQA \u8d8b\u52bf\u5206\u6790\uff08\u63d0\u4ea4\u540e\u53f0\u4efb\u52a1\uff0c\u5927\u6a21\u578b\u751f\u6210\uff0c\u5931\u8d25\u56de\u9000\u89c4\u5219\u6587\u672c\uff09",
+        "description": "\u63d0\u4ea4\u540e\u53f0\u4efb\u52a1\u5e76\u7acb\u523b\u8fd4\u56de job_id\u3002\n\n\u5927\u6a21\u578b\u8c03\u7528\u6700\u957f 60 \u79d2\uff0c\u4e0d\u80fd\u5360\u4f4f HTTP \u8bf7\u6c42\uff1b\u524d\u7aef\u901a\u8fc7\nGET /products/{cpv_product_id}/cqa/ai-analysis/jobs/{job_id} \u8f6e\u8be2\u7ed3\u679c\u3002",
         "operationId": "generate_cqa_ai_analysis_api_v1_quality_cpv_products__cpv_product_id__cqa_ai_analysis_post",
         "parameters": [
           {
@@ -82771,7 +82772,77 @@
             "content": {
               "application/json; charset=utf-8": {
                 "schema": {
-                  "$ref": "#/components/schemas/CpvCqaAiAnalysisApiResponse"
+                  "$ref": "#/components/schemas/CpvCqaAiJobAcceptedApiResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/quality/cpv/products/{cpv_product_id}/cqa/ai-analysis/jobs/{job_id}": {
+      "get": {
+        "tags": [
+          "\u8d28\u91cf\u7ba1\u7406 - CPV",
+          "CPV-CQA"
+        ],
+        "summary": "CQA AI \u5206\u6790\u4efb\u52a1\u72b6\u6001",
+        "operationId": "get_cqa_ai_analysis_job_api_v1_quality_cpv_products__cpv_product_id__cqa_ai_analysis_jobs__job_id__get",
+        "parameters": [
+          {
+            "name": "cpv_product_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Cpv Product Id"
+            }
+          },
+          {
+            "name": "job_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Job Id"
+            }
+          },
+          {
+            "name": "auth_token",
+            "in": "cookie",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Auth Token"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json; charset=utf-8": {
+                "schema": {
+                  "$ref": "#/components/schemas/CpvCqaAiJobStateApiResponse"
                 }
               }
             }
@@ -123586,7 +123657,22 @@
         "title": "CpvCqaAiAnalysis",
         "description": "AI \u8d8b\u52bf\u5206\u6790\u7ed3\u679c\u3002\n\nsource=llm \u8868\u793a\u5927\u6a21\u578b\u751f\u6210\uff1bsource=rule \u8868\u793a\u89c4\u5219\u6587\u672c\uff08degraded=True \u8bf4\u660e\u662f\u5927\u6a21\u578b\u5931\u8d25\u540e\u56de\u9000\uff09\u3002"
       },
-      "CpvCqaAiAnalysisApiResponse": {
+      "CpvCqaAiJobAccepted": {
+        "properties": {
+          "job_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Job Id"
+          }
+        },
+        "type": "object",
+        "required": [
+          "job_id"
+        ],
+        "title": "CpvCqaAiJobAccepted",
+        "description": "AI \u5206\u6790\u4efb\u52a1\u63d0\u4ea4\u56de\u6267\u3002"
+      },
+      "CpvCqaAiJobAcceptedApiResponse": {
         "properties": {
           "code": {
             "type": "integer",
@@ -123601,7 +123687,7 @@
           "data": {
             "anyOf": [
               {
-                "$ref": "#/components/schemas/CpvCqaAiAnalysis"
+                "$ref": "#/components/schemas/CpvCqaAiJobAccepted"
               },
               {
                 "type": "null"
@@ -123620,7 +123706,78 @@
           }
         },
         "type": "object",
-        "title": "CpvCqaAiAnalysisApiResponse"
+        "title": "CpvCqaAiJobAcceptedApiResponse"
+      },
+      "CpvCqaAiJobState": {
+        "properties": {
+          "status": {
+            "type": "string",
+            "title": "Status"
+          },
+          "result": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/CpvCqaAiAnalysis"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "error": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Error"
+          }
+        },
+        "type": "object",
+        "required": [
+          "status"
+        ],
+        "title": "CpvCqaAiJobState",
+        "description": "AI \u5206\u6790\u4efb\u52a1\u72b6\u6001\uff08\u4f9b\u524d\u7aef\u8f6e\u8be2\uff09\u3002"
+      },
+      "CpvCqaAiJobStateApiResponse": {
+        "properties": {
+          "code": {
+            "type": "integer",
+            "title": "Code",
+            "default": 200
+          },
+          "message": {
+            "type": "string",
+            "title": "Message",
+            "default": "success"
+          },
+          "data": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/CpvCqaAiJobState"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "meta": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/PaginationMeta"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "type": "object",
+        "title": "CpvCqaAiJobStateApiResponse"
       },
       "CpvCqaAnalysis": {
         "properties": {

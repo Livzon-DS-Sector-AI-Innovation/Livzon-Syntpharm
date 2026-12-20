@@ -1,6 +1,9 @@
 'use client'
 
+import { Modal } from 'antd'
+import { queryKeys } from '@/lib/query/keys'
 import { formatError } from '@/lib/errors'
+import { useAppError } from '@/components/common/AppErrorProvider'
 import { useEffect, useMemo, useState } from 'react'
 import { useQuery } from '@tanstack/react-query'
 import Link from 'next/link'
@@ -50,11 +53,12 @@ function DistributionBar({ product }: { product: QcProductListItem }) {
 }
 
 export function QcProductListClient({ initialProducts, initialAttention, loadFailed }: Props) {
+  const { message } = useAppError()
   const router = useRouter()
   // 首页两栏数据交给 React Query：SSR 数据作为 initialData，
   // 挂载后自动在后台对齐一次，不再用 useEffect 取数 + setState。
   const homeQuery = useQuery({
-    queryKey: ['qc-home'],
+    queryKey: queryKeys.qcHome,
     queryFn: pullHomeData,
     initialData: { products: initialProducts, attention: initialAttention },
     staleTime: 0,
@@ -144,7 +148,7 @@ export function QcProductListClient({ initialProducts, initialAttention, loadFai
 
     } catch (err: unknown) {
       console.error('删除品种失败', err)
-      window.alert(formatError(err, '删除失败'))
+      message.error(formatError(err, '删除失败'))
     } finally {
       setDeletingId(null)
     }
@@ -228,7 +232,7 @@ export function QcProductListClient({ initialProducts, initialAttention, loadFai
         <div className="grid min-h-0 flex-1 grid-cols-1 gap-4 overflow-y-auto p-4 min-[1100px]:grid-cols-[minmax(0,1fr)_336px] min-[1100px]:overflow-hidden">
           <div className="qc-list-scroll min-w-0">
             {loadFailed && (
-              <p className="mb-3 rounded-lg border border-[#FBF6DE] bg-[#FBF6DE] px-4 py-2 text-[12px] text-[#9A7B0A]">
+              <p className="mb-3 rounded-lg border border-[var(--sem-warning-bd)] bg-[var(--sem-warning-bg)] px-4 py-2 text-[12px] text-[var(--warn-600)]">
                 数据加载不完整，请刷新页面重试
               </p>
             )}
@@ -380,21 +384,23 @@ export function QcProductListClient({ initialProducts, initialAttention, loadFai
         />
       )}
 
-      {deletingId && (
-        <div className="fixed inset-0 z-[1100] flex items-center justify-center p-4">
-          <div className="absolute inset-0 bg-[var(--text-primary)]/30" aria-hidden />
-          <section
-            role="status"
-            aria-live="polite"
-            className="relative w-full max-w-[420px] rounded-xl bg-white px-5 py-5 shadow-[0_16px_40px_rgba(26,26,26,0.18)]"
-          >
-            <div className="flex items-center gap-3">
-              <span className="qc-spinner" aria-hidden />
-              <span className="text-[16px] font-semibold text-[var(--text-primary)]">正在删除品种…</span>
-            </div>
-          </section>
-        </div>
-      )}
+      <Modal
+        open={Boolean(deletingId)}
+        footer={null}
+        closable={false}
+        centered
+        width={420}
+        maskClosable={false}
+        keyboard={false}
+        styles={{ body: { padding: 0 } }}
+      >
+        <section role="status" aria-live="polite" className="w-full px-5 py-5">
+          <div className="flex items-center gap-3">
+            <span className="qc-spinner" aria-hidden />
+            <span className="text-[16px] font-semibold text-[var(--text-primary)]">正在删除品种…</span>
+          </div>
+        </section>
+      </Modal>
     </div>
   )
 }

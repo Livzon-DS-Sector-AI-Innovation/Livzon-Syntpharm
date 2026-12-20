@@ -17,7 +17,6 @@ from app.modules.quality.cpv.models.cpv_product_standard import CpvProductStanda
 from app.modules.quality.cpv.models.cpv_value import CpvValue
 from app.modules.quality.cpv.schemas import CpvProductCreate, CpvProductListResponse, CpvProductUpdate
 from app.modules.quality.qc_report import public_api as qc_api
-from app.modules.quality.qc_report.models import QcBatch
 
 logger = logging.getLogger(__name__)
 
@@ -196,20 +195,7 @@ async def _latest_batch_of_standards(
     standard_ids: list[uuid.UUID],
 ) -> str | None:
     """这些标准下最近入库的批号：取批号数字最大的那条（批号递增即越新）。"""
-    if not standard_ids:
-        return None
-    row = (
-        await db.execute(
-            select(QcBatch.batch_no)
-            .where(
-                QcBatch.standard_id.in_(standard_ids),
-                QcBatch.is_deleted == False,  # noqa: E712
-            )
-            .order_by(*qc_api.batch_no_sort_key())
-            .limit(1)
-        )
-    ).scalar_one_or_none()
-    return row
+    return await qc_api.latest_batch_no_of_standards(db, standard_ids)
 
 
 async def _count_batches_of_standards(
@@ -217,18 +203,7 @@ async def _count_batches_of_standards(
     standard_ids: list[uuid.UUID],
 ) -> int:
     """这些标准下覆盖的去重批号数（同一批号在多个标准下只算一次）。"""
-    if not standard_ids:
-        return 0
-    return int(
-        (
-            await db.execute(
-                select(func.count(func.distinct(QcBatch.batch_no))).where(
-                    QcBatch.standard_id.in_(standard_ids),
-                    QcBatch.is_deleted == False,  # noqa: E712
-                )
-            )
-        ).scalar_one()
-    )
+    return await qc_api.count_distinct_batch_nos(db, standard_ids)
 
 
 async def get_products_with_stats(

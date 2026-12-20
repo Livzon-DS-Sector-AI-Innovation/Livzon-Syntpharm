@@ -7,8 +7,6 @@ from __future__ import annotations
 
 import uuid
 
-import pytest
-
 from app.modules.quality.qc_report import public_api as qc_api
 from app.modules.quality.qc_report.models import QcItem, QcProduct, QcStandard
 
@@ -31,7 +29,6 @@ async def _make_product(db_session, *, code_a: str = "ChP", code_b: str = "USP")
     return product, std_a, std_b
 
 
-@pytest.mark.asyncio
 async def test_each_standard_sees_only_its_own_items(db_session) -> None:
     """两套独立项目：切哪个标准只看得到自己的，同名列也不串。"""
     product, std_a, std_b = await _make_product(db_session)
@@ -77,7 +74,6 @@ async def test_each_standard_sees_only_its_own_items(db_session) -> None:
     assert names_b == ["性状", "重金属"]
 
 
-@pytest.mark.asyncio
 async def test_standard_without_own_items_falls_back_to_generic(db_session) -> None:
     """历史标准还没建专属项目时，回退到品种级通用项目，行为与改造前一致。"""
     product, std_a, _ = await _make_product(db_session)

@@ -240,6 +240,16 @@ export async function fetchCqaAnalysis(
   )
 }
 
+export interface CqaAiJobState {
+  status: 'running' | 'done' | 'failed'
+  result: CpvCqaAiAnalysis | null
+  error: string | null
+}
+
+/**
+ * 提交 CQA AI 分析任务，立刻返回 job_id（大模型调用最长 60 秒，不能占住 HTTP 请求）。
+ * 结果通过 fetchCqaAiAnalysisJob 轮询获取。
+ */
 export async function generateCqaAiAnalysis(
   productId: string,
   params: {
@@ -251,7 +261,7 @@ export async function generateCqaAiAnalysis(
     date_from?: string
     date_to?: string
   },
-): Promise<CpvCqaAiAnalysis> {
+): Promise<{ job_id: string }> {
   const searchParams = new URLSearchParams({ cqa_name: params.cqa_name })
   if (params.standard_id) searchParams.set('standard_id', params.standard_id)
   if (params.item_id) searchParams.set('item_id', params.item_id)
@@ -260,9 +270,19 @@ export async function generateCqaAiAnalysis(
   if (params.date_from) searchParams.set('date_from', params.date_from)
   if (params.date_to) searchParams.set('date_to', params.date_to)
 
-  return apiFetchData<CpvCqaAiAnalysis>(
+  return apiFetchData<{ job_id: string }>(
     `${getApiBaseUrl()}/api/v1/quality/cpv/products/${productId}/cqa/ai-analysis?${searchParams.toString()}`,
     { method: 'POST' },
+  )
+}
+
+/** 查询 CQA AI 分析任务状态（供前端轮询）。 */
+export async function fetchCqaAiAnalysisJob(
+  productId: string,
+  jobId: string,
+): Promise<CqaAiJobState> {
+  return apiFetchData<CqaAiJobState>(
+    `${getApiBaseUrl()}/api/v1/quality/cpv/products/${productId}/cqa/ai-analysis/jobs/${jobId}`,
   )
 }
 

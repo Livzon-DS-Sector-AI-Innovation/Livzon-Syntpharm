@@ -1,7 +1,6 @@
 import { fetchCpvParametersServer, fetchCpvProductServer, fetchCpvWideServer } from '@/actions/quality-cpv'
 import { CppProcessClient } from '@/components/quality/CppProcessClient'
-import { BoundaryResult } from '@/components/common/BoundaryResult'
-import { RetryRefreshButton } from '@/components/common/RetryRefreshButton'
+import { QcDataUnavailable as DataUnavailable } from '@/components/quality/QcDataUnavailable'
 
 export const dynamic = 'force-dynamic'
 
@@ -27,12 +26,7 @@ export default async function CppProcessPage({
     return (
       <>
         <h1 className="sr-only">CPP 工艺参数</h1>
-        <BoundaryResult
-          kind="error"
-          title="CPP 数据暂不可用"
-          subTitle="品种不存在或接口异常，请稍后重试。"
-          extra={<RetryRefreshButton />}
-        />
+        <DataUnavailable title="CPP 数据暂不可用" description="品种不存在或接口异常，请稍后重试。" />
       </>
     )
   }

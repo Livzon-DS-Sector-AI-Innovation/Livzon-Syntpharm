@@ -1,8 +1,10 @@
 'use client'
 
-import { useEffect, useMemo, useState } from 'react'
+import { ErrorAlert } from '@/components/common/ErrorAlert'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import Link from 'next/link'
 import {
+  fetchCqaAiAnalysisJobServer,
   fetchCqaAnalysisServer,
   fetchCqaChipsServer,
   generateCqaAiAnalysisServer,
@@ -26,11 +28,11 @@ interface CpvCqaAnalysisClientProps {
 }
 
 const GRADE_STYLE: Record<string, string> = {
-  优: 'bg-[#E9F7EF] text-[var(--ok-600)] border-[#BFE6D2]',
-  良: 'bg-[#EDF9F2] text-[#2E9E6B] border-[#C5EBD6]',
-  一般: 'bg-[#FBF6DE] text-[#9A7B0A] border-[#EDE0A8]',
-  需改进: 'bg-[#FDF3E7] text-[#D97A0B] border-[#F3D9B4]',
-  不足: 'bg-[#FDECEA] text-[var(--red)] border-[#F5CDC8]',
+  优: 'bg-[var(--ok-50)] text-[var(--ok-600)] border-[var(--sem-success-bd)]',
+  良: 'bg-[var(--ok-50)] text-[var(--ok-600)] border-[var(--sem-success-bd)]',
+  一般: 'bg-[var(--sem-warning-bg)] text-[var(--warn-600)] border-[var(--sem-warning-bd)]',
+  需改进: 'bg-[var(--sem-warning-bg)] text-[var(--warn-600)] border-[var(--sem-warning-bd)]',
+  不足: 'bg-[var(--red-bg)] text-[var(--red)] border-[var(--red-border)]',
   不评级: 'bg-[var(--border-subtle)] text-[var(--text-tertiary)] border-[var(--border-default)]',
 }
 
@@ -85,15 +87,20 @@ export function CpvCqaAnalysisClient({
     return `/api/v1/quality/cpv/products/${productId}/cqa/export?${params.toString()}`
   }, [chipName, chipsData.standard_id, applied, productId])
   const [loading, setLoading] = useState(false)
-  const [error, setError] = useState('')
+  const [error, setError] = useState<unknown>(null)
 
   const activeChip = chipsData.chips.find((chip) => chip.name === chipName) ?? chipsData.chips[0]
   // 该标准下一项 CQA 都没勾：隐藏主体区，改显示空态提示
   const noCqa = chipsData.chips.length === 0
 
   /** 定量组：任一子项有数值；定性组：全部子项都是文字结论 */
-  const quantChips = chipsData.chips.filter((chip) => chip.items.some((item) => item.is_quant))
-  const qualChips = chipsData.chips.filter((chip) => chip.items.every((item) => !item.is_quant))
+  const { quantChips, qualChips } = useMemo(
+    () => ({
+      quantChips: chipsData.chips.filter((chip) => chip.items.some((item) => item.is_quant)),
+      qualChips: chipsData.chips.filter((chip) => chip.items.every((item) => !item.is_quant)),
+    }),
+    [chipsData],
+  )
 
   /** 用户选的分组，默认「定量」 */
   const [preferredGroup, setPreferredGroup] = useState<'quant' | 'qual'>('quant')
@@ -111,7 +118,10 @@ export function CpvCqaAnalysisClient({
     ['quant', '定量', quantChips],
     ['qual', '定性', qualChips],
   ] as const
-  const visibleChips = chipGroup === 'quant' ? quantChips : qualChips
+  const visibleChips = useMemo(
+    () => (chipGroup === 'quant' ? quantChips : qualChips),
+    [chipGroup, quantChips, qualChips],
+  )
 
   /** 当前选中的父项是否在正在展示的分组里（切换分组的过渡帧不显示别组子项） */
   const activeChipInGroup = Boolean(
@@ -119,6 +129,16 @@ export function CpvCqaAnalysisClient({
   )
   const showChildTabs = activeChipInGroup && groupChipItems(activeChip?.items ?? []).length > 1
 
+
+  // load 每次渲染都是新函数；用 ref 取最新一份，让 changeChip 成为稳定引用，
+  // 这样下方 effect 可以如实声明依赖而不必用 eslint-disable 压告警。
+  const loadRef = useRef(load)
+  useEffect(() => {
+    loadRef.current = load
+  })
+  const changeChip = useCallback((name: string) => {
+    void loadRef.current({ chipName: name, itemId: '' })
+  }, [])
 
   function switchChipGroup(next: 'quant' | 'qual') {
     const list = next === 'quant' ? quantChips : qualChips
@@ -131,9 +151,8 @@ export function CpvCqaAnalysisClient({
   // 数据变化（换品种/标准）后选中项可能已失效，补一次选中；改 state 由 changeChip 内部完成
   useEffect(() => {
     if (chipsData.chips.length === 0 || visibleChips.length === 0) return
-    if (!visibleChips.some((chip) => chip.name === chipName)) void changeChip(visibleChips[0].name)
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [chipGroup, chipsData])
+    if (!visibleChips.some((chip) => chip.name === chipName)) changeChip(visibleChips[0].name)
+  }, [chipsData.chips.length, visibleChips, chipName, changeChip])
 
   /** 考察项胶囊：定量实线、定性虚线，选中态两者一致（紫边紫字） */
   function renderChip(chip: CpvCqaChip) {
@@ -181,7 +200,8 @@ export function CpvCqaAnalysisClient({
     setAiBusy(true)
     setAiError(null)
     try {
-      const data = await generateCqaAiAnalysisServer(productId, {
+      // 大模型调用最长 60 秒，后端已改成后台任务：这里提交 job_id 后每 1.5 秒轮询一次结果
+      const { job_id } = await generateCqaAiAnalysisServer(productId, {
         cqa_name: chipName,
         standard_id: chipsData.standard_id,
         item_id: itemId || null,
@@ -190,7 +210,19 @@ export function CpvCqaAnalysisClient({
         date_from: applied.df || undefined,
         date_to: applied.dt || undefined,
       })
-      setAiResult(data)
+      const deadline = Date.now() + 90_000
+      while (Date.now() < deadline) {
+        await new Promise((resolve) => setTimeout(resolve, 1500))
+        const state = await fetchCqaAiAnalysisJobServer(productId, job_id)
+        if (state.status === 'done' && state.result) {
+          setAiResult(state.result)
+          return
+        }
+        if (state.status === 'failed') {
+          throw new Error(state.error ?? 'AI 分析失败')
+        }
+      }
+      throw new Error('AI 分析超时')
     } catch (err) {
       console.error(err)
       setAiError('AI 分析生成失败，已显示规则分析结果')
@@ -209,7 +241,7 @@ export function CpvCqaAnalysisClient({
     const nextItem = next.itemId ?? itemId
     const nextFilters = next.filters ?? filters
     setLoading(true)
-    setError('')
+    setError(null)
     try {
       let chips = chipsData
       if (next.standard && next.standard !== standard) {
@@ -245,7 +277,7 @@ export function CpvCqaAnalysisClient({
       setItemId(result.item.id)
     } catch (err) {
       console.error(err)
-      setError(err instanceof Error ? err.message : '分析失败，请稍后重试')
+      setError(err)
     } finally {
       setLoading(false)
     }
@@ -257,9 +289,6 @@ export function CpvCqaAnalysisClient({
     void load({ standard: nextStandard, itemId: '' })
   }
 
-  function changeChip(name: string) {
-    void load({ chipName: name, itemId: '' })
-  }
 
   function changeItem(id: string) {
     void load({ itemId: id })
@@ -301,7 +330,7 @@ export function CpvCqaAnalysisClient({
             <b className="text-[var(--text-secondary)]">CQA 参数</b>
           </nav>
           <h1 className="flex items-center gap-2 text-[18px] font-extrabold tracking-tight text-[var(--text-primary)]">
-            <span className="h-[18px] w-1 rounded-sm bg-gradient-to-b from-[var(--brand-primary)] to-[#7C72F0]" />
+            <span className="h-[18px] w-1 rounded-sm bg-gradient-to-b from-[var(--brand-primary)] to-[var(--brand-hover)]" />
             {productName} · CQA 参数
           </h1>
         </div>
@@ -373,7 +402,7 @@ export function CpvCqaAnalysisClient({
                   onClick={() => switchChipGroup(key)}
                   className={`h-[26px] cursor-pointer rounded-[7px] px-3 text-[12px] font-bold transition-all disabled:cursor-not-allowed disabled:opacity-40 ${
                     chipGroup === key
-                      ? 'bg-white text-[var(--brand-primary)] shadow-[0_1px_2px_rgba(31,41,55,0.08)]'
+                      ? 'bg-white text-[var(--brand-primary)] shadow-[var(--shadow-panel)]'
                       : 'text-[var(--text-tertiary)] hover:text-[var(--brand-primary)]'
                   }`}
                 >
@@ -454,7 +483,7 @@ export function CpvCqaAnalysisClient({
           <button
             type="button"
             onClick={confirmFilters}
-            className="h-[32px] flex-none cursor-pointer rounded-[10px] px-3.5 text-[12px] font-bold !text-white shadow-[0_4px_14px_rgba(79,70,201,0.24)]"
+            className="h-[32px] flex-none cursor-pointer rounded-[10px] px-3.5 text-[12px] font-bold !text-white shadow-[var(--shadow-hover)]"
             style={{ background: 'linear-gradient(135deg,var(--brand-hover),var(--brand-primary))', color: 'var(--brand-on-primary)' }}
           >
             确认筛选
@@ -479,12 +508,12 @@ export function CpvCqaAnalysisClient({
       </section>
 
       {analysis.missing_date_count > 0 && (
-        <div className="rounded-lg border border-[#EDE0A8] bg-[#FBF6DE] px-3.5 py-2 text-[12px] text-[#9A7B0A]">
+        <div className="rounded-lg border border-[var(--sem-warning-bd)] bg-[var(--sem-warning-bg)] px-3.5 py-2 text-[12px] text-[var(--warn-600)]">
           部分历史批次未维护生产日期（{analysis.missing_date_count} 批），已按批号排序参与分析。
         </div>
       )}
 
-      {error && <div className="rounded-lg bg-red-50 px-3.5 py-2 text-xs text-red-600">{error}</div>}
+      {error ? <ErrorAlert error={error} className="mb-3" /> : null}
 
       {loading && <div className="rounded-lg bg-[var(--brand-tint-hover)] px-3.5 py-2 text-xs text-[var(--text-secondary)]">分析中…</div>}
 
@@ -506,17 +535,17 @@ export function CpvCqaAnalysisClient({
           <Kpi label="平均值" value={fmt(stats?.mean)} unit={analysis.item.unit ?? ''} />
           <Kpi label="标准差" value={fmt(stats?.std_dev)} unit={analysis.item.unit ?? ''} />
           <div
-            className="col-span-2 flex h-[40px] items-center gap-3 rounded-[10px] border border-[#E4E1FA] bg-gradient-to-br from-[var(--brand-tint-hover)] to-[#EFEDFD] px-3 min-[1200px]:col-span-1"
+            className="col-span-2 flex h-[40px] items-center gap-3 rounded-[10px] border border-[var(--brand-tint)] bg-gradient-to-br from-[var(--brand-tint-hover)] to-[var(--brand-tint)] px-3 min-[1200px]:col-span-1"
             title={stats?.grade_reason ?? undefined}
           >
             <span className="flex items-baseline gap-1">
-              <span className="text-[11px] font-bold tracking-[0.06em] text-[#8B84C9]">Cp</span>
+              <span className="text-[11px] font-bold tracking-[0.06em] text-[var(--text-tertiary)]">Cp</span>
               <span className="text-[18px] font-extrabold leading-none text-[var(--brand-primary)]">
                 {stats?.cp === null || stats?.cp === undefined ? '—' : fmt(stats.cp)}
               </span>
             </span>
             <span className="flex items-baseline gap-1">
-              <span className="text-[11px] font-bold tracking-[0.06em] text-[#8B84C9]">Cpk</span>
+              <span className="text-[11px] font-bold tracking-[0.06em] text-[var(--text-tertiary)]">Cpk</span>
               <span className="text-[18px] font-extrabold leading-none text-[var(--brand-primary)]">
                 {stats?.cpk === null || stats?.cpk === undefined ? '—' : fmt(stats.cpk)}
               </span>
@@ -542,14 +571,14 @@ export function CpvCqaAnalysisClient({
       >
         <header className="flex flex-wrap items-center justify-between gap-2 border-b border-[var(--border-default)] px-4 py-2 md:shrink-0">
           <h2 className="flex items-center gap-1.5 text-[13px] font-extrabold text-[var(--text-primary)]">
-            <span className="h-3 w-1 rounded-sm bg-gradient-to-b from-[var(--brand-primary)] to-[#7C72F0]" />
+            <span className="h-3 w-1 rounded-sm bg-gradient-to-b from-[var(--brand-primary)] to-[var(--brand-hover)]" />
             {isQuant ? `${analysis.item.name} 趋势图${analysis.item.unit ? `（${analysis.item.unit}）` : ''}` : '定性项批次汇总'}
           </h2>
           {isQuant && (
             <div className="flex flex-wrap items-center gap-3 text-[10.5px] text-[var(--text-secondary)]">
               <Legend color="var(--red)" label="法定限 USL / LSL" />
-              <Legend color="#C9A227" label="内控限" />
-              <Legend color="#9B96C4" label="均值" solid />
+              <Legend color="var(--warn-600)" label="内控限" />
+              <Legend color="var(--text-tertiary)" label="均值" solid />
               <Legend color="var(--brand-primary)" label="批次值" solid />
             </div>
           )}
@@ -580,16 +609,16 @@ export function CpvCqaAnalysisClient({
 
       {/* 定性项没有趋势与能力分析，不占 AI 卡的位置，把空间完整让给结果表 */}
       {!noCqa && isQuant && (
-      <section className="rounded-[14px] border border-[#E4E1FA] bg-gradient-to-br from-[var(--bg-surface)] to-[var(--brand-tint)] px-4 py-3 shadow-sm md:shrink-0">
+      <section className="rounded-[14px] border border-[var(--brand-tint)] bg-gradient-to-br from-[var(--bg-surface)] to-[var(--brand-tint)] px-4 py-3 shadow-sm md:shrink-0">
         <div className="mb-1.5 flex shrink-0 items-center gap-2">
           <span
             className="flex h-[26px] w-[26px] items-center justify-center rounded-[8px] text-[12px] text-white"
-            style={{ background: 'linear-gradient(135deg,var(--brand-hover),#7C72F0)' }}
+            style={{ background: 'linear-gradient(135deg,var(--brand-hover),var(--brand-hover))' }}
           >
             ✦
           </span>
           <h2 className="text-[14px] font-extrabold text-[var(--text-primary)]">AI 趋势分析</h2>
-          <span className="rounded-full border border-[var(--brand-border-tint)] bg-white px-2.5 py-0.5 text-[10px] font-bold tracking-[0.06em] text-[#8B84C9]">
+          <span className="rounded-full border border-[var(--brand-border-tint)] bg-white px-2.5 py-0.5 text-[10px] font-bold tracking-[0.06em] text-[var(--text-tertiary)]">
             {aiResult?.source === 'llm' ? '大模型生成 · 需人工复核' : '规则分析 · 需人工复核'}
           </span>
           <button
@@ -603,14 +632,14 @@ export function CpvCqaAnalysisClient({
           </button>
         </div>
         {(aiResult?.degraded || aiError) && (
-          <p className="mb-1.5 rounded-[8px] border border-[#F3E2C7] bg-[#FDF6EC] px-2.5 py-1 text-[11px] text-[var(--warn-600)]">
+          <p className="mb-1.5 rounded-[8px] border border-[var(--sem-warning-bd)] bg-[var(--sem-warning-bg)] px-2.5 py-1 text-[11px] text-[var(--warn-600)]">
             {aiResult?.reason ?? aiError}
           </p>
         )}
         {/* 整块白底面板，段落之间只留间距，不再每段单独成卡 */}
         {/* 保留四段结构便于分块阅读，但行距与段距收紧；不设高度上限，避免末尾被截断 */}
         <div id="cqa-ai-body">
-          <div className="space-y-1 rounded-[10px] border border-[#EDEBFA] bg-white/80 px-3.5 py-2.5 text-[13px] leading-[1.6] text-[#3A3F55]">
+          <div className="space-y-1 rounded-[10px] border border-[var(--brand-tint)] bg-white/80 px-3.5 py-2.5 text-[13px] leading-[1.6] text-[var(--text-primary)]">
             {paragraphs.filter(Boolean).map((text, index) => (
               <p key={index}>{text}</p>
             ))}

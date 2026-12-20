@@ -1,6 +1,9 @@
 'use client'
 
-import { formatError } from '@/lib/errors'
+import { Drawer } from 'antd'
+import { queryKeys } from '@/lib/query/keys'
+import { ErrorAlert } from '@/components/common/ErrorAlert'
+import { useAppError } from '@/components/common/AppErrorProvider'
 import { useEffect, useMemo, useState } from 'react'
 import { useQuery } from '@tanstack/react-query'
 import {
@@ -26,7 +29,7 @@ type Layer = 'legal' | 'internal' | 'sigma'
 const LAYERS: { key: Layer; label: string; dot: string; field: keyof QcItem }[] = [
   { key: 'legal', label: '法定标准', dot: 'var(--red)', field: 'legal_text' },
   { key: 'internal', label: '内控标准', dot: 'var(--warn-600)', field: 'internal_text' },
-  { key: 'sigma', label: '3σ 趋势限', dot: '#C9A227', field: 'sigma_text' },
+  { key: 'sigma', label: '3σ 趋势限', dot: 'var(--warn-600)', field: 'sigma_text' },
 ]
 
 /** 数值区间统一成「下限 ~ 上限」，比较符后补空格；文字保持原样。 */
@@ -64,10 +67,11 @@ export function QcStandardDrawer({
   onClose,
   onRejudged,
 }: Props) {
+  const { modal } = useAppError()
   const [draft, setDraft] = useState<Record<string, string>>({})
   const [editing, setEditing] = useState<string | null>(null)
   const [saving, setSaving] = useState(false)
-  const [error, setError] = useState<string | null>(null)
+  const [error, setError] = useState<unknown>(null)
   const [rejudged, setRejudged] = useState<number | null>(null)
   // 当前标准：缺省取默认标准
   const [pickedStandardId, setPickedStandardId] = useState('')
@@ -94,7 +98,7 @@ export function QcStandardDrawer({
   }, [importTip])
 
   const standardsQuery = useQuery({
-    queryKey: ['qc-standards', productId],
+    queryKey: queryKeys.qcStandards(productId),
     queryFn: () => fetchQcStandards(productId),
     enabled: open,
     staleTime: 10_000,
@@ -105,7 +109,7 @@ export function QcStandardDrawer({
 
   // 标准列表取数交给 React Query（打开抽屉才请求），不再用 effect + setState
   const itemsQuery = useQuery({
-    queryKey: ['qc-items', productId, activeStandardId],
+    queryKey: queryKeys.qcItems(productId, activeStandardId),
     queryFn: () => fetchQcItems(productId, activeStandardId || undefined),
     enabled: open && Boolean(activeStandardId),
     staleTime: 10_000,
@@ -144,14 +148,25 @@ export function QcStandardDrawer({
   }
 
   function close() {
-    if (changedCount > 0 && !window.confirm(`还有 ${changedCount} 项标准没保存，确定关闭？`)) return
-
-    // 保存成功后由 itemsQuery 重新取数，这里只清草稿
-    setDraft({})
-    setEditing(null)
-    setError(null)
-    setRejudged(null)
-    onClose()
+    const doClose = () => {
+      // 保存成功后由 itemsQuery 重新取数，这里只清草稿
+      setDraft({})
+      setEditing(null)
+      setError(null)
+      setRejudged(null)
+      onClose()
+    }
+    if (changedCount === 0) {
+      doClose()
+      return
+    }
+    modal.confirm({
+      title: `还有 ${changedCount} 项标准没保存，确定关闭？`,
+      okText: '放弃修改并关闭',
+      okType: 'danger',
+      cancelText: '继续编辑',
+      onOk: doClose,
+    })
   }
 
   async function save() {
@@ -173,7 +188,7 @@ export function QcStandardDrawer({
       setDraft({})
       onRejudged()
     } catch (err: unknown) {
-      setError(formatError(err, '保存失败'))
+      setError(err)
     } finally {
       setSaving(false)
     }
@@ -228,10 +243,16 @@ export function QcStandardDrawer({
   }
 
   return (
-    <div className="fixed inset-0 z-[70]">
-      <button type="button" aria-label="关闭" onClick={close} className="qc-std-mask" />
-
-      <aside className="qc-std-panel" role="dialog" aria-label="检验标准">
+    <>
+      <Drawer
+        open
+        onClose={close}
+        placement="right"
+        width={880}
+        closable={false}
+        styles={{ body: { padding: 0, display: 'flex', flexDirection: 'column' } }}
+      >
+        <div className="flex h-full flex-col" aria-label="检验标准">
         <header className="qc-std-head">
           <div>
             <h2 className="qc-std-title">检验标准 · {productName}</h2>
@@ -369,7 +390,7 @@ export function QcStandardDrawer({
               </svg>
               保存后将按新标准重新判定全部在库批次历史数据
             </span>
-            {error && <p className="mt-1 text-[11.5px] text-[var(--red)]">{error}</p>}
+            {error ? <ErrorAlert error={error} className="mt-1" /> : null}
             {importTip && <p className="mt-1 text-[11.5px] text-[var(--ok-600)]">{importTip}</p>}
             {rejudged !== null && (
               <p className="mt-1 text-[11.5px] text-[var(--ok-600)]">
@@ -401,7 +422,8 @@ export function QcStandardDrawer({
             </button>
           </div>
         </footer>
-      </aside>
+        </div>
+      </Drawer>
 
       {aliasOpen && (
         <QcItemAliasDialog
@@ -442,6 +464,6 @@ export function QcStandardDrawer({
           }}
         />
       )}
-    </div>
+    </>
   )
 }

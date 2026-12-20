@@ -5,15 +5,17 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react"
 import type { PointerEvent as ReactPointerEvent } from "react"
 import { Button, Menu } from "antd"
 import type { MenuProps } from "antd"
-import { CloseOutlined, DoubleLeftOutlined, DoubleRightOutlined, HomeOutlined } from "@ant-design/icons"
+import { CloseOutlined, DoubleLeftOutlined, DoubleRightOutlined, EyeInvisibleOutlined, EyeOutlined, HomeOutlined } from "@ant-design/icons"
 import { ModuleIcon } from "@/components/Icons"
 import { reportExternalLink } from "@/lib/access-track"
 import { REDIRECT_ONLY_MODULE_ROOTS } from "@/lib/menu/config"
 import type { SubMenuItem } from "@/lib/menu-config"
 import type { ResolvedModule } from "@/lib/menu/resolve"
+import { filterSidebarChildren } from "@/lib/menu/sidebar-visibility"
 import type { PermissionView } from "@/lib/permissions/modules"
-import { useSidebarStore } from "@/stores/sidebar"
+import { useSidebarStore, useSidebarVisibility } from "@/stores/sidebar"
 import { useThemeMode } from "@/stores/theme"
+import type { WarehouseFeishuTable } from "@/types/warehouse"
 import { BrandMark } from "./BrandMark"
 import { MenuLockLabel } from "./MenuLockLabel"
 import { useWarehouseMenuExtension, withWarehouseTables } from "./useWarehouseMenuExtension"
@@ -200,6 +202,32 @@ function collectAncestorKeys(
   return []
 }
 
+function buildFullModuleChildren(
+  mod: ResolvedModule,
+  warehouseTables: WarehouseFeishuTable[],
+): SubMenuItem[] {
+  if (mod.noAccess || mod.children.length === 0) {
+    return []
+  }
+  const baseChildren =
+    mod.key === "warehouse" ? withWarehouseTables(mod.children, warehouseTables) : mod.children
+  const childPaths = collectAllPaths(baseChildren)
+  const needsOverviewEntry =
+    Boolean(mod.path) &&
+    !REDIRECT_ONLY_MODULE_ROOTS.has(mod.key) &&
+    !childPaths.has(parseMenuPath(mod.path).pathname)
+  return needsOverviewEntry
+    ? [
+        {
+          key: `module-overview:${mod.key}`,
+          label: `${mod.label.replace(/管理$/, "")}总览`,
+          path: mod.path,
+        },
+        ...baseChildren,
+      ]
+    : baseChildren
+}
+
 interface SidebarProps {
   onNavigate?: () => void
   /** 移动端抽屉内使用：强制展开，忽略桌面折叠状态 */
@@ -227,6 +255,7 @@ export function Sidebar({
   const searchParams = useSearchParams()
   const router = useRouter()
   const { collapsed: collapsedState, toggle: toggleCollapsed } = useSidebarStore()
+  const { showAll, toggleShowAll } = useSidebarVisibility()
   const { resolved } = useThemeMode()
   const collapsed = collapsedState && !forceExpanded
 
@@ -313,13 +342,18 @@ export function Sidebar({
   const queryString = searchParams.toString()
   const query = useMemo(() => new URLSearchParams(queryString), [queryString])
 
-  // 手风琴展开状态：初始自动展开当前路由所属模块及祖先节点
+  // 手风琴展开状态：初始仅在当前路由命中可见菜单项时展开所属模块及祖先节点（直访隐藏页时不自动展开）
   const [openKeys, setOpenKeys] = useState<string[]>(() => {
     const initialMod = menus.find((mod) => mod.key === moduleKey)
     if (!initialMod || initialMod.noAccess || initialMod.children.length === 0) return []
+    const fullChildren = buildFullModuleChildren(initialMod, [])
+    const visibleChildren = showAll
+      ? fullChildren
+      : filterSidebarChildren(initialMod.key, fullChildren)
+    if (findSelectedKey(visibleChildren, pathname, query) === undefined) return []
     return [
       moduleNodeKey(initialMod.key),
-      ...collectAncestorKeys(initialMod.children, pathname, query),
+      ...collectAncestorKeys(visibleChildren, pathname, query),
     ]
   })
 
@@ -328,32 +362,19 @@ export function Sidebar({
     moduleKey === "warehouse" || openKeys.includes(moduleNodeKey("warehouse"))
   const warehouseTables = useWarehouseMenuExtension(warehouseExpanded)
 
-  /** 为每个模块组装最终子菜单（注入仓储飞书表，并为缺少根入口的模块补「模块总览」） */
+  /** 先组装完整子菜单（注入仓储飞书表，并为缺少根入口的模块补「模块总览」），再按显隐偏好过滤 */
+  const fullEnrichedModules = useMemo(
+    () => menus.map((mod) => ({ mod, children: buildFullModuleChildren(mod, warehouseTables) })),
+    [menus, warehouseTables],
+  )
+
   const enrichedModules = useMemo(() => {
-    return menus.map((mod) => {
-      if (mod.noAccess || mod.children.length === 0) {
-        return { mod, children: [] as SubMenuItem[] }
-      }
-      const baseChildren =
-        mod.key === "warehouse" ? withWarehouseTables(mod.children, warehouseTables) : mod.children
-      const childPaths = collectAllPaths(baseChildren)
-      const needsOverviewEntry =
-        Boolean(mod.path) &&
-        !REDIRECT_ONLY_MODULE_ROOTS.has(mod.key) &&
-        !childPaths.has(parseMenuPath(mod.path).pathname)
-      const children: SubMenuItem[] = needsOverviewEntry
-        ? [
-            {
-              key: `module-overview:${mod.key}`,
-              label: `${mod.label.replace(/管理$/, "")}总览`,
-              path: mod.path,
-            },
-            ...baseChildren,
-          ]
-        : baseChildren
-      return { mod, children }
-    })
-  }, [menus, warehouseTables])
+    if (showAll) return fullEnrichedModules
+    return fullEnrichedModules.map(({ mod, children }) => ({
+      mod,
+      children: filterSidebarChildren(mod.key, children),
+    }))
+  }, [fullEnrichedModules, showAll])
 
   const { keyPathMap, moduleScopeMap } = useMemo(() => {
     const pathMap = new Map<string, string>([["home", "/home"]])
@@ -409,16 +430,20 @@ export function Sidebar({
     if (activeEntry.mod.noAccess || activeEntry.children.length === 0) {
       return moduleNodeKey(activeEntry.mod.key)
     }
-    const matched = findSelectedKey(activeEntry.children, pathname, query)
-    return matched ?? moduleNodeKey(activeEntry.mod.key)
+    return findSelectedKey(activeEntry.children, pathname, query)
   }, [activeEntry, pathname, query])
 
-  // 路由切换时同步展开当前模块与祖先子菜单（渲染期同步，遵循 React Compiler 规范）
+  // 路由切换或显隐偏好水合变化时同步展开当前模块与祖先子菜单（直访隐藏页时不自动展开）
   const [prevNavKey, setPrevNavKey] = useState<string>("")
-  const navKey = `${pathname}|${queryString}|${warehouseTables.length}`
+  const navKey = `${pathname}|${queryString}|${warehouseTables.length}|${showAll ? 1 : 0}`
   if (navKey !== prevNavKey) {
     setPrevNavKey(navKey)
-    if (activeEntry && !activeEntry.mod.noAccess && activeEntry.children.length > 0) {
+    if (
+      activeEntry &&
+      !activeEntry.mod.noAccess &&
+      activeEntry.children.length > 0 &&
+      findSelectedKey(activeEntry.children, pathname, query) !== undefined
+    ) {
       const topKey = moduleNodeKey(activeEntry.mod.key)
       const ancestors = collectAncestorKeys(activeEntry.children, pathname, query)
       const nextKeys = [topKey, ...ancestors]
@@ -504,6 +529,19 @@ export function Sidebar({
             className="sidebar-scroll-thumb pointer-events-none absolute inset-x-0 top-0 hidden cursor-grab touch-none select-none group-hover/sidebar:pointer-events-auto after:absolute after:inset-y-0 after:-left-1.5 after:-right-1.5 after:content-[''] active:cursor-grabbing"
           />
         </div>
+      </div>
+
+      {/* 侧边栏底部：页面显隐切换（仅图标，不展示文字与悬浮提示） */}
+      <div className="flex shrink-0 items-center justify-center border-t border-[var(--border-subtle)] py-2">
+        <Button
+          type="text"
+          onClick={toggleShowAll}
+          aria-label={showAll ? "隐藏未开放页面" : "显示全部页面"}
+          aria-pressed={showAll}
+          data-testid="sidebar-visibility-toggle"
+          icon={showAll ? <EyeOutlined /> : <EyeInvisibleOutlined />}
+          style={{ color: showAll ? "var(--brand-primary)" : "var(--text-tertiary)" }}
+        />
       </div>
 
       {/* 桌面侧栏折叠把手：悬浮在「首页」菜单行右缘的圆钮，鼠标靠近侧栏时才浮现

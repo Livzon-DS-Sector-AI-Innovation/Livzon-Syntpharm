@@ -61,8 +61,8 @@ function ConflictCard({ conflict, choices, onChoose }: ConflictCardProps) {
             onClick={() => onChoose(key, option.value)}
             className={`rounded border px-2 py-0.5 text-[12px] transition-colors ${
               picked === option.value
-                ? 'border-[var(--brand-primary)] bg-[var(--brand-tint)] font-medium text-[#3E38A3]'
-                : 'border-[var(--border-default)] text-[var(--text-secondary)] hover:border-[#c8c4be] hover:bg-[var(--bg-surface)]'
+                ? 'border-[var(--brand-primary)] bg-[var(--brand-tint)] font-medium text-[var(--brand-active)]'
+                : 'border-[var(--border-default)] text-[var(--text-secondary)] hover:border-[var(--text-disabled)] hover:bg-[var(--bg-surface)]'
             }`}
           >
             {option.label}
@@ -129,7 +129,7 @@ export function ImportPreviewSummary({
                   >
                     {item.item_name.replace(/\n/g, '')}
                   </span>
-                  <span className="shrink-0 text-[#c8c4be]">→</span>
+                  <span className="shrink-0 text-[var(--text-disabled)]">→</span>
                   <select
                     value={current}
                     onChange={(event) => onMappingChange(item.item_name, event.target.value)}

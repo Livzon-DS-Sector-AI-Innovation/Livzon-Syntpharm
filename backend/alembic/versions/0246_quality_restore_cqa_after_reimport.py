@@ -1,7 +1,7 @@
 """quality restore cqa flags after overwrite import
 
-Revision ID: 0243_quality_restore_cqa_after_reimport
-Revises: 0242_quality_qc_endotoxin_not_cqa
+Revision ID: 0246_quality_restore_cqa_after_reimport
+Revises: 0245_quality_qc_endotoxin_not_cqa
 Create Date: 2026-12-04
 
 覆盖导入会重建 QC 品种与检验项目，导致 CQA 标记全部丢失（is_cqa 全为 false）。
@@ -68,13 +68,38 @@ _CQA_ORDER_CASE = """
     END
 """
 
-# 带 967 批 CPP 数据的 CPV 品种与其当前 QC 品种（一次性数据修复）
-_CPV_PRODUCT_ID = "4749fcec-6622-4dbc-bd74-bbfc8a2b6784"
-_QC_PRODUCT_ID = "aafc6769-901c-428e-b5ec-d2f27dd33894"
+# 带 967 批 CPP 数据的 CPV 品种（一次性数据修复）——按品种名定位，不写死 UUID
+_CPV_PRODUCT_NAME = "头孢曲松钠原料药"
+_QC_PRODUCT_NAME_LIKE = "头孢曲松钠%"
+
+
+def _resolve_ids(bind: sa.engine.Connection) -> tuple[str, str] | None:
+    """按品种名解析 (CPV 品种 id, 当前 QC 品种 id)；任一找不到返回 None。"""
+    cpv_id = bind.execute(
+        sa.text(f"SELECT id::text FROM {_SCHEMA}.cpv_products WHERE name = :name LIMIT 1"),
+        {"name": _CPV_PRODUCT_NAME},
+    ).scalar()
+    if not cpv_id:
+        return None
+    qc_id = bind.execute(
+        sa.text(
+            f"SELECT id::text FROM {_SCHEMA}.qc_products "
+            f"WHERE is_deleted = false AND name LIKE :name ORDER BY created_at DESC LIMIT 1"
+        ),
+        {"name": _QC_PRODUCT_NAME_LIKE},
+    ).scalar()
+    if not qc_id:
+        return None
+    return cpv_id, qc_id
 
 
 def upgrade() -> None:
     bind = op.get_bind()
+    resolved = _resolve_ids(bind)
+    if resolved is None:
+        print("[0246] 未找到目标 CPV/QC 品种，跳过（其它环境正常）")
+        return
+    cpv_product_id, qc_product_id = resolved
 
     # 1) 回填 CQA 标记：只在「该品种完全没有 CQA 标记」时执行，避免覆盖人工配置
     total = bind.execute(
@@ -95,7 +120,7 @@ def upgrade() -> None:
             """
         )
     ).rowcount
-    print(f"[0243] 回填 CQA 标记行数: {total}")
+    print(f"[0246] 回填 CQA 标记行数: {total}")
 
     # 2) 恢复 CPV 品种并重绑 QC 品种
     restored = bind.execute(
@@ -108,16 +133,20 @@ def upgrade() -> None:
             WHERE id = :cpv_product_id
             """
         ),
-        {"cpv_product_id": _CPV_PRODUCT_ID, "qc_product_id": _QC_PRODUCT_ID},
+        {"cpv_product_id": cpv_product_id, "qc_product_id": qc_product_id},
     ).rowcount
     if restored == 0:
-        print("[0243] 未找到待恢复的 CPV 品种，跳过（其它环境正常）")
+        print("[0246] 未找到待恢复的 CPV 品种，跳过（其它环境正常）")
     else:
-        print(f"[0243] 恢复 CPV 品种行数: {restored}")
+        print(f"[0246] 恢复 CPV 品种行数: {restored}")
 
 
 def downgrade() -> None:
     bind = op.get_bind()
+    resolved = _resolve_ids(bind)
+    if resolved is None:
+        return
+    cpv_product_id, qc_product_id = resolved
     bind.execute(
         sa.text(
             f"""
@@ -127,7 +156,7 @@ def downgrade() -> None:
               AND product_id = :qc_product_id
             """
         ),
-        {"qc_product_id": _QC_PRODUCT_ID},
+        {"qc_product_id": qc_product_id},
     )
     bind.execute(
         sa.text(
@@ -137,5 +166,5 @@ def downgrade() -> None:
             WHERE id = :cpv_product_id
             """
         ),
-        {"cpv_product_id": _CPV_PRODUCT_ID},
+        {"cpv_product_id": cpv_product_id},
     )

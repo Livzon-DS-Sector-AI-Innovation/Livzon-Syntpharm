@@ -1,5 +1,7 @@
 'use client'
 
+import { Modal } from 'antd'
+import { ErrorAlert } from '@/components/common/ErrorAlert'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
@@ -28,9 +30,9 @@ interface TrendPoint {
 }
 
 const RED = 'var(--red)'
-const ORANGE = '#D97A0B'
-const YELLOW = '#C9A227'
-const MEAN = '#9B96C4'
+const ORANGE = 'var(--warn-600)'
+const YELLOW = 'var(--warn-600)'
+const MEAN = 'var(--text-tertiary)'
 const BRAND = 'var(--brand-primary)'
 
 function fmt(value: number | null | undefined): string {
@@ -89,11 +91,9 @@ export function CppProcessClient({
         const raw = cell?.value
         const value = raw === null || raw === undefined || raw === '' ? null : Number(raw)
         const numeric = value !== null && Number.isFinite(value) ? value : null
-        let judge = '正常'
-        if (numeric !== null && active.upper_limit !== null && numeric > active.upper_limit) judge = '超控制限'
-        else if (numeric !== null && active.lower_limit !== null && numeric < active.lower_limit) judge = '超控制限'
-        else if (numeric !== null && active.control_upper !== null && numeric > active.control_upper) judge = '超内控'
-        else if (numeric !== null && active.control_lower !== null && numeric < active.control_lower) judge = '超内控'
+        // 判级口径统一由后端给出（超控制限 / 超内控 / 正常），前端不再自算一套
+        const judgeRaw = cell?.judge
+        const judge = typeof judgeRaw === 'string' && judgeRaw ? judgeRaw : '正常'
         return { batchNo: batch.batch_no, value: numeric, judge }
       })
       .filter((point) => point.value !== null)
@@ -128,7 +128,7 @@ export function CppProcessClient({
             <b className="text-[var(--text-secondary)]">CPP 工艺参数</b>
           </nav>
           <h1 className="flex items-center gap-2 text-[18px] font-extrabold tracking-tight text-[var(--text-primary)]">
-            <span className="h-[18px] w-1 rounded-sm bg-gradient-to-b from-[var(--brand-primary)] to-[#7C72F0]" />
+            <span className="h-[18px] w-1 rounded-sm bg-gradient-to-b from-[var(--brand-primary)] to-[var(--brand-hover)]" />
             CPP 工艺参数
           </h1>
           <p className="mt-0.5 text-[11px] text-[var(--text-tertiary)]">{productName} · 数据来自车间 Excel 导入</p>
@@ -167,7 +167,7 @@ export function CppProcessClient({
       <section className="overflow-hidden rounded-[14px] border border-[var(--border-default)] bg-white shadow-sm md:shrink-0">
         <header className="flex flex-wrap items-center justify-between gap-2 border-b border-[var(--border-default)] px-4 py-2">
           <h2 className="flex items-center gap-2 text-sm font-extrabold text-[var(--text-primary)]">
-            <span className="h-3.5 w-1 rounded-sm bg-gradient-to-b from-[var(--brand-primary)] to-[#7C72F0]" />
+            <span className="h-3.5 w-1 rounded-sm bg-gradient-to-b from-[var(--brand-primary)] to-[var(--brand-hover)]" />
             监控参数
             <span className="text-[11px] font-normal text-[var(--text-tertiary)]">列表已收纳 · 展开可查看并联动趋势图</span>
           </h2>
@@ -219,7 +219,7 @@ export function CppProcessClient({
           <div className="overflow-x-auto">
             <table className="w-full table-fixed border-collapse text-[12.5px]">
               <thead>
-                <tr className="bg-[#FAFAFE] text-[var(--text-secondary)]">
+                <tr className="bg-[var(--bg-surface)] text-[var(--text-secondary)]">
                   <th className="w-[220px] border-b border-[var(--border-default)] px-3 py-2.5 text-center font-bold">参数名</th>
                   <th className="w-[90px] border-b border-[var(--border-default)] px-3 py-2.5 text-center font-bold">单位</th>
                   <th className="border-b border-[var(--border-default)] px-3 py-2.5 text-center font-bold">控制上下限</th>
@@ -231,7 +231,7 @@ export function CppProcessClient({
                   <tr
                     key={parameter.id}
                     onClick={() => setActiveKey(parameter.id)}
-                    className={`cursor-pointer hover:bg-[#FAFAFE] ${parameter.id === activeKey ? 'bg-[var(--brand-tint-hover)]' : ''} ${
+                    className={`cursor-pointer hover:bg-[var(--bg-surface)] ${parameter.id === activeKey ? 'bg-[var(--brand-tint-hover)]' : ''} ${
                       parameter.is_enabled ? '' : 'opacity-45'
                     }`}
                   >
@@ -262,7 +262,7 @@ export function CppProcessClient({
       <section className="overflow-visible rounded-[14px] border border-[var(--border-default)] bg-white shadow-sm md:shrink-0">
         <header className="flex flex-wrap items-center justify-between gap-2 border-b border-[var(--border-default)] px-4 py-2">
           <h2 className="flex items-center gap-2 text-sm font-extrabold text-[var(--text-primary)]">
-            <span className="h-3.5 w-1 rounded-sm bg-gradient-to-b from-[var(--brand-primary)] to-[#7C72F0]" />
+            <span className="h-3.5 w-1 rounded-sm bg-gradient-to-b from-[var(--brand-primary)] to-[var(--brand-hover)]" />
             {active ? `${active.name} 趋势图${active.unit ? `（${active.unit}）` : ''}` : '趋势图'}
           </h2>
           <div className="flex flex-wrap items-center gap-3.5 text-[11px] text-[var(--text-secondary)]">
@@ -303,7 +303,7 @@ export function CppProcessClient({
           <button
             type="button"
             onClick={() => setApplied(filters)}
-            className="h-8 cursor-pointer rounded-lg px-3.5 text-[12px] font-bold !text-white shadow-[0_4px_14px_rgba(79,70,201,0.24)]"
+            className="h-8 cursor-pointer rounded-lg px-3.5 text-[12px] font-bold !text-white shadow-[var(--shadow-hover)]"
             style={{ background: 'linear-gradient(135deg,var(--brand-hover),var(--brand-primary))', color: 'var(--brand-on-primary)' }}
           >
             确认筛选
@@ -568,7 +568,7 @@ function TrendSvg({ points, parameter }: { points: TrendPoint[]; parameter?: Cpv
                 cy={y(point.value as number)}
                 r={radius}
                 fill={color}
-                stroke="#fff"
+                stroke="var(--brand-on-primary)"
                 strokeWidth="1.2"
               />
             )
@@ -590,7 +590,7 @@ function TrendSvg({ points, parameter }: { points: TrendPoint[]; parameter?: Cpv
                 cy={y(hovered.value as number)}
                 r={radius + 1.4}
                 fill={BRAND}
-                stroke="#fff"
+                stroke="var(--brand-on-primary)"
                 strokeWidth="1.8"
               />
             </g>
@@ -658,7 +658,7 @@ function TrendSvg({ points, parameter }: { points: TrendPoint[]; parameter?: Cpv
 
       {hovered && (
         <div
-          className="pointer-events-none absolute z-10 -translate-x-1/2 -translate-y-full rounded-lg bg-[var(--text-primary)] px-2 py-1 text-[10.5px] leading-[1.5] text-white shadow-[0_8px_20px_rgba(23,26,40,0.3)]"
+          className="pointer-events-none absolute z-10 -translate-x-1/2 -translate-y-full rounded-lg bg-[var(--text-primary)] px-2 py-1 text-[10.5px] leading-[1.5] text-white shadow-[var(--shadow-float)]"
           style={{
             left: `${(x(hover as number) / CW) * 100}%`,
             top: `${(y(hovered.value as number) / CH) * 100}%`,
@@ -697,11 +697,11 @@ function AdjustModal({
     })),
   )
   const [saving, setSaving] = useState(false)
-  const [error, setError] = useState('')
+  const [error, setError] = useState<unknown>(null)
 
   async function save() {
     setSaving(true)
-    setError('')
+    setError(null)
     try {
       for (const row of draft) {
         await updateCpvParameter(row.id, {
@@ -716,15 +716,25 @@ function AdjustModal({
       onSaved()
     } catch (err) {
       console.error(err)
-      setError(err instanceof Error ? err.message : '保存失败')
+      setError(err)
     } finally {
       setSaving(false)
     }
   }
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-[rgba(23,26,40,0.44)] backdrop-blur-sm">
-      <div className="flex max-h-[88vh] w-[840px] max-w-[96vw] flex-col overflow-hidden rounded-2xl bg-white shadow-2xl">
+    <Modal
+      open
+      onCancel={onClose}
+      footer={null}
+      closable={false}
+      centered
+      width={840}
+      keyboard={!saving}
+      maskClosable={!saving}
+      styles={{ body: { padding: 0 } }}
+    >
+      <div className="flex max-h-[88vh] flex-col overflow-hidden rounded-2xl bg-[var(--bg-elevated)]">
         <header className="border-b border-[var(--border-default)] bg-gradient-to-br from-[var(--brand-tint-hover)] to-[var(--brand-tint)] px-6 py-4">
           <h3 className="text-base font-extrabold text-[var(--text-primary)]">参数调整</h3>
           <p className="mt-1 text-[11.5px] text-[var(--text-secondary)]">参数名取自车间记录，只可调整单位、限值与是否考核</p>
@@ -732,7 +742,7 @@ function AdjustModal({
         <div className="flex-1 overflow-y-auto px-6 py-4">
           <table className="w-full border-collapse text-[12px]">
             <thead>
-              <tr className="bg-[#FAFAFE] text-[var(--text-secondary)]">
+              <tr className="bg-[var(--bg-surface)] text-[var(--text-secondary)]">
                 <th className="border-b border-[var(--border-default)] px-2 py-2 text-center font-bold">参数名</th>
                 <th className="border-b border-[var(--border-default)] px-2 py-2 text-center font-bold">单位</th>
                 <th className="border-b border-[var(--border-default)] px-2 py-2 text-center font-bold">控制下限</th>
@@ -774,9 +784,9 @@ function AdjustModal({
               ))}
             </tbody>
           </table>
-          {error && <div className="mt-3 rounded-lg bg-red-50 px-3 py-2 text-xs text-red-600">{error}</div>}
+          {error ? <ErrorAlert error={error} className="mt-3" /> : null}
         </div>
-        <footer className="flex items-center justify-end gap-2.5 border-t border-[var(--border-default)] bg-[#FCFCFE] px-6 py-3.5">
+        <footer className="flex items-center justify-end gap-2.5 border-t border-[var(--border-default)] bg-[var(--bg-surface)] px-6 py-3.5">
           <span className="mr-auto text-[10.5px] text-[var(--text-tertiary)]">保存后超限判定即时重算</span>
           <button type="button" onClick={onClose} className="h-9 cursor-pointer rounded-[10px] border border-[var(--border-default)] bg-white px-4 text-[13px] font-semibold text-[var(--text-secondary)]">
             取消
@@ -792,7 +802,7 @@ function AdjustModal({
           </button>
         </footer>
       </div>
-    </div>
+    </Modal>
   )
 
   function patch(index: number, values: Partial<(typeof draft)[number]>) {

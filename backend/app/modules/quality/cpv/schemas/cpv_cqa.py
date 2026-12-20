@@ -155,6 +155,28 @@ class CpvCqaAiAnalysisApiResponse(DataResponse[CpvCqaAiAnalysis]):
     pass
 
 
+class CpvCqaAiJobAccepted(BaseModel):
+    """AI 分析任务提交回执。"""
+
+    job_id: uuid.UUID
+
+
+class CpvCqaAiJobAcceptedApiResponse(DataResponse[CpvCqaAiJobAccepted]):
+    pass
+
+
+class CpvCqaAiJobState(BaseModel):
+    """AI 分析任务状态（供前端轮询）。"""
+
+    status: str  # running / done / failed
+    result: CpvCqaAiAnalysis | None = None
+    error: str | None = None
+
+
+class CpvCqaAiJobStateApiResponse(DataResponse[CpvCqaAiJobState]):
+    pass
+
+
 __all__ = [
     "CpvCqaItem",
     "CpvCqaChip",
@@ -167,6 +189,10 @@ __all__ = [
     "CpvCqaAnalysisApiResponse",
     "CpvCqaAiAnalysis",
     "CpvCqaAiAnalysisApiResponse",
+    "CpvCqaAiJobStateApiResponse",
+    "CpvCqaAiJobState",
+    "CpvCqaAiJobAcceptedApiResponse",
+    "CpvCqaAiJobAccepted",
     "CpvQcStandardOption",
     "CpvQcProductCandidate",
     "CpvQcProductCandidateApiResponse",

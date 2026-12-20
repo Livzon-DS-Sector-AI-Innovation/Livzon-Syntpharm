@@ -1,5 +1,7 @@
 'use client'
 
+import { Drawer } from 'antd'
+import { ErrorAlert } from '@/components/common/ErrorAlert'
 import { formatError } from '@/lib/errors'
 import { useRef, useState } from 'react'
 import {
@@ -103,8 +105,8 @@ function UploadBox({
             : dragging
               ? 'cursor-pointer border-[var(--brand-primary)] bg-[#f6f4fd]'
               : file
-                ? 'cursor-pointer border-[var(--border-default)] bg-white hover:border-[#c8c4be]'
-                : 'cursor-pointer border-[var(--border-default)] bg-[var(--bg-surface)] hover:border-[#c8c4be] hover:bg-[var(--bg-surface)]'
+                ? 'cursor-pointer border-[var(--border-default)] bg-white hover:border-[var(--text-disabled)]'
+                : 'cursor-pointer border-[var(--border-default)] bg-[var(--bg-surface)] hover:border-[var(--text-disabled)] hover:bg-[var(--bg-surface)]'
         }`}
       >
         <input
@@ -120,7 +122,7 @@ function UploadBox({
 
         {file ? (
           <div className="flex items-center gap-2.5">
-            <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-[var(--brand-tint)] text-[10px] font-semibold text-[#3E38A3]">
+            <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-[var(--brand-tint)] text-[10px] font-semibold text-[var(--brand-active)]">
               {extension}
             </span>
             <span className="min-w-0 flex-1">
@@ -147,7 +149,7 @@ export function CreateProductDrawer({ open, onClose, onCreated }: Props) {
   const [groups, setGroups] = useState<ImportGroup[]>([newGroup()])
   /** 品种只在第 1 组提交后创建，后续组往这个品种下追加标准 */
   const [productId, setProductId] = useState<string | null>(null)
-  const [error, setError] = useState<string | null>(null)
+  const [error, setError] = useState<unknown>(null)
   const [progress, setProgress] = useState<{
     open: boolean
     stage: ImportStage
@@ -387,14 +389,14 @@ export function CreateProductDrawer({ open, onClose, onCreated }: Props) {
   const doneCount = groups.filter((group) => group.phase === 'done').length
 
   return (
-    <div className="fixed inset-0 z-50 flex justify-end">
-      <button
-        type="button"
-        aria-label="关闭"
-        onClick={handleClose}
-        className="absolute inset-0 bg-[var(--text-primary)]/25"
-      />
-      <section className="relative flex h-full w-full max-w-[900px] flex-col bg-white shadow-[-8px_0_24px_rgba(26,26,26,0.08)]">
+    <Drawer
+      open
+      onClose={handleClose}
+      placement="right"
+      width={900}
+      closable={false}
+      styles={{ body: { padding: 0 } }}
+    >
         <header className="flex items-start justify-between border-b border-[var(--border-default)] bg-[linear-gradient(135deg,var(--brand-tint-hover),var(--brand-tint))] px-6 py-5">
           <div>
             <h2 className="flex items-center gap-2.5 text-[17px] font-extrabold tracking-[-0.01em] text-[var(--text-primary)]">
@@ -433,7 +435,7 @@ export function CreateProductDrawer({ open, onClose, onCreated }: Props) {
                     setName(event.target.value)
                   }}
                   placeholder="上传后从文件名带出，可修改"
-                  className="h-8 w-full rounded-md border border-[var(--border-default)] px-2.5 text-[13px] text-[var(--text-primary)] outline-none transition-colors placeholder:text-[#bbb8b1] focus:border-[var(--brand-primary)] disabled:bg-[var(--bg-surface)] disabled:text-[var(--text-tertiary)]"
+                  className="h-8 w-full rounded-md border border-[var(--border-default)] px-2.5 text-[13px] text-[var(--text-primary)] outline-none transition-colors placeholder:text-[var(--text-disabled)] focus:border-[var(--brand-primary)] disabled:bg-[var(--bg-surface)] disabled:text-[var(--text-tertiary)]"
                 />
               </div>
               <div>
@@ -447,7 +449,7 @@ export function CreateProductDrawer({ open, onClose, onCreated }: Props) {
                   onChange={(event) => setAbbr(event.target.value.toUpperCase())}
                   maxLength={16}
                   placeholder="如 QS"
-                  className="h-8 w-full rounded-md border border-[var(--border-default)] px-2.5 font-mono text-[13px] uppercase text-[var(--text-primary)] outline-none transition-colors placeholder:font-sans placeholder:normal-case placeholder:text-[#bbb8b1] focus:border-[var(--brand-primary)] disabled:bg-[var(--bg-surface)] disabled:text-[var(--text-tertiary)]"
+                  className="h-8 w-full rounded-md border border-[var(--border-default)] px-2.5 font-mono text-[13px] uppercase text-[var(--text-primary)] outline-none transition-colors placeholder:font-sans placeholder:normal-case placeholder:text-[var(--text-disabled)] focus:border-[var(--brand-primary)] disabled:bg-[var(--bg-surface)] disabled:text-[var(--text-tertiary)]"
                 />
               </div>
             </div>
@@ -586,7 +588,7 @@ export function CreateProductDrawer({ open, onClose, onCreated }: Props) {
                       type="button"
                       disabled={!canSubmit(group, index) || group.rematching}
                       onClick={() => void submitGroup(group.key)}
-                      className="h-7 rounded-md bg-[var(--brand-primary)] px-3 text-[12px] font-semibold text-white transition-colors hover:bg-[#3E38A3] disabled:cursor-not-allowed disabled:bg-[#c8c4be]"
+                      className="h-7 rounded-md bg-[var(--brand-primary)] px-3 text-[12px] font-semibold text-white transition-colors hover:bg-[var(--brand-active)] disabled:cursor-not-allowed disabled:bg-[var(--text-disabled)]"
                     >
                       {group.phase === 'submitting'
                         ? '提交中…'
@@ -608,11 +610,7 @@ export function CreateProductDrawer({ open, onClose, onCreated }: Props) {
             </button>
           </section>
 
-          {error && (
-            <p className="rounded-lg border border-[var(--red-bg)] bg-[var(--red-bg)] px-3 py-2 text-[12px] text-[var(--red)]">
-              {error}
-            </p>
-          )}
+          {error ? <ErrorAlert error={error} /> : null}
         </div>
 
         <footer className="flex items-center justify-between border-t border-[var(--border-subtle)] px-6 py-3">
@@ -629,7 +627,6 @@ export function CreateProductDrawer({ open, onClose, onCreated }: Props) {
             </button>
           </div>
         </footer>
-      </section>
-    </div>
+    </Drawer>
   )
 }

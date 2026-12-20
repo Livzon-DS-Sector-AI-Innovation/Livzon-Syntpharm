@@ -1,6 +1,10 @@
 'use client'
 
+import { queryKeys } from '@/lib/query/keys'
+import { ErrorAlert } from '@/components/common/ErrorAlert'
 import { useState } from 'react'
+import { Modal } from 'antd'
+import { useAppError } from '@/components/common/AppErrorProvider'
 import { useQuery } from '@tanstack/react-query'
 import {
   createQcItemAliasAction,
@@ -23,13 +27,14 @@ interface QcItemAliasDialogProps {
  * 只对本品种生效，下次上传同类标准表自动命中。
  */
 export function QcItemAliasDialog({ productId, ledgerItems, onClose }: QcItemAliasDialogProps) {
+  const { modal } = useAppError()
   const [aliasName, setAliasName] = useState('')
   const [targetName, setTargetName] = useState('')
   const [busy, setBusy] = useState(false)
-  const [error, setError] = useState<string | null>(null)
+  const [error, setError] = useState<unknown>(null)
 
   const aliasesQuery = useQuery({
-    queryKey: ['qc-item-aliases', productId],
+    queryKey: queryKeys.qcItemAliases(productId),
     queryFn: () => listQcItemAliasesAction(productId),
     staleTime: 5_000,
   })
@@ -49,30 +54,47 @@ export function QcItemAliasDialog({ productId, ledgerItems, onClose }: QcItemAli
       await aliasesQuery.refetch()
     } catch (err) {
       console.error(err)
-      setError(err instanceof Error ? err.message : '新增失败')
+      setError(err)
     } finally {
       setBusy(false)
     }
   }
 
-  async function remove(row: QcItemAlias) {
-    if (!window.confirm(`删除对应「${row.alias_name} → ${row.target_name}」？`)) return
-    setBusy(true)
-    setError(null)
-    try {
-      await deleteQcItemAliasAction(row.id)
-      await aliasesQuery.refetch()
-    } catch (err) {
-      console.error(err)
-      setError(err instanceof Error ? err.message : '删除失败')
-    } finally {
-      setBusy(false)
-    }
+  function remove(row: QcItemAlias) {
+    modal.confirm({
+      title: `删除对应「${row.alias_name} → ${row.target_name}」？`,
+      okText: '删除',
+      okType: 'danger',
+      cancelText: '取消',
+      onOk: async () => {
+        setBusy(true)
+        setError(null)
+        try {
+          await deleteQcItemAliasAction(row.id)
+          await aliasesQuery.refetch()
+        } catch (err) {
+          console.error(err)
+          setError(err)
+        } finally {
+          setBusy(false)
+        }
+      },
+    })
   }
 
   return (
-    <div className="fixed inset-0 z-[80] flex items-center justify-center bg-black/45 p-4 backdrop-blur-sm">
-      <div className="w-[min(600px,96vw)] rounded-2xl bg-white p-5 shadow-2xl">
+    <Modal
+      open
+      onCancel={onClose}
+      footer={null}
+      closable={false}
+      centered
+      width={600}
+      keyboard={!busy}
+      maskClosable={!busy}
+      styles={{ body: { padding: 0 } }}
+    >
+      <div className="p-5">
         <div className="flex items-start justify-between">
           <div>
             <h3 className="text-[15px] font-extrabold text-[var(--text-primary)]">项目对应关系</h3>
@@ -158,7 +180,7 @@ export function QcItemAliasDialog({ productId, ledgerItems, onClose }: QcItemAli
           </div>
         </div>
 
-        {error && <p className="mt-2 text-[11.5px] text-[var(--red)]">{error}</p>}
+        {error ? <ErrorAlert error={error} className="mt-2" /> : null}
 
         <div className="mt-4 flex justify-end">
           <button
@@ -170,6 +192,6 @@ export function QcItemAliasDialog({ productId, ledgerItems, onClose }: QcItemAli
           </button>
         </div>
       </div>
-    </div>
+    </Modal>
   )
 }

@@ -86,15 +86,15 @@ export function exportCqaReport(
   const html = `<!DOCTYPE html><html lang="zh-CN"><head><meta charset="UTF-8">
 <title>持续工艺确认报告 · ${productName} · ${analysis.cqa_name}</title>
 <style>
-body{font-family:"PingFang SC","Microsoft YaHei",sans-serif;max-width:860px;margin:40px auto;padding:0 32px;color:#1F2937;font-size:13px;line-height:1.7}
-h1{font-size:22px;border-bottom:3px solid #4F46C9;padding-bottom:10px}
-h2{font-size:15px;margin-top:32px;color:#4F46C9}
+body{font-family:"PingFang SC","Microsoft YaHei",sans-serif;max-width:860px;margin:40px auto;padding:0 32px;color:var(--text-primary);font-size:13px;line-height:1.7}
+h1{font-size:22px;border-bottom:3px solid var(--brand-primary);padding-bottom:10px}
+h2{font-size:15px;margin-top:32px;color:var(--brand-primary)}
 table{border-collapse:collapse;width:100%;margin-top:12px}
-td,th{border:1px solid #E5E7EB;padding:7px 12px;text-align:center}
-th{background:#F6F5FE}
-.meta{color:#6B7280;font-size:12px}
-svg{max-width:100%;border:1px solid #E5E7EB;border-radius:8px;margin-top:12px}
-.foot{margin-top:40px;padding-top:12px;border-top:1px solid #E5E7EB;color:#9CA3AF;font-size:11px}
+td,th{border:1px solid var(--border-default);padding:7px 12px;text-align:center}
+th{background:var(--brand-tint)}
+.meta{color:var(--text-secondary);font-size:12px}
+svg{max-width:100%;border:1px solid var(--border-default);border-radius:8px;margin-top:12px}
+.foot{margin-top:40px;padding-top:12px;border-top:1px solid var(--border-default);color:var(--text-tertiary);font-size:11px}
 </style></head><body>
 <h1>持续工艺确认报告</h1>
 <p class="meta">品种：${productName} ｜ 质量标准：${analysis.standard_code} ｜ 考查项（CQA）：${analysis.cqa_name}<br>

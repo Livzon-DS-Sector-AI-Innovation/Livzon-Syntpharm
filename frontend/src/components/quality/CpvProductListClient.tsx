@@ -1,6 +1,8 @@
 'use client'
 
 import { useState } from 'react'
+import { useAppError } from '@/components/common/AppErrorProvider'
+import { formatError } from '@/lib/errors'
 import { useRouter } from 'next/navigation'
 import { deleteCpvProduct } from '@/actions/quality-cpv'
 import { CpvProductCreateDrawer } from '@/components/quality/CpvProductCreateDrawer'
@@ -11,6 +13,7 @@ interface CpvProductListClientProps {
 }
 
 export function CpvProductListClient({ initialProducts }: CpvProductListClientProps) {
+  const { modal, message } = useAppError()
   const router = useRouter()
   const [drawerOpen, setDrawerOpen] = useState(false)
   const products = initialProducts ?? []
@@ -25,11 +28,11 @@ export function CpvProductListClient({ initialProducts }: CpvProductListClientPr
 
   return (
     <>
-      <section className="rounded-[14px] border border-[var(--border-default)] bg-white shadow-[0_1px_2px_rgba(31,41,55,0.05),0_4px_14px_rgba(31,41,55,0.04)]">
+      <section className="rounded-[14px] border border-[var(--border-default)] bg-white shadow-[var(--shadow-hover)]">
         <header className="flex flex-wrap items-center justify-between gap-3 border-b border-[var(--border-default)] px-[20px] py-[18px]">
           <div>
             <h2 className="flex items-center gap-2.5 text-[17px] font-extrabold tracking-tight text-[var(--text-primary)]">
-              <span className="h-4 w-1 rounded-sm bg-gradient-to-b from-[var(--brand-primary)] to-[#7C72F0]" />
+              <span className="h-4 w-1 rounded-sm bg-gradient-to-b from-[var(--brand-primary)] to-[var(--brand-hover)]" />
               持续工艺确认
             </h2>
             <p className="mt-1 text-xs text-[var(--text-tertiary)]">
@@ -40,8 +43,8 @@ export function CpvProductListClient({ initialProducts }: CpvProductListClientPr
             <button
               type="button"
               onClick={() => setDrawerOpen(true)}
-              className="h-[34px] cursor-pointer rounded-[9px] px-3.5 text-[13px] font-semibold text-white shadow-[0_4px_14px_rgba(79,70,201,0.28)] transition hover:-translate-y-px"
-              style={{ background: 'linear-gradient(135deg,#5B54D1,#4F46C9)' }}
+              className="h-[34px] cursor-pointer rounded-[9px] px-3.5 text-[13px] font-semibold text-white shadow-[var(--shadow-hover)] transition hover:-translate-y-px"
+              style={{ background: 'linear-gradient(135deg,var(--brand-hover),var(--brand-primary))' }}
             >
               ＋ 新建品种
             </button>
@@ -67,11 +70,11 @@ export function CpvProductListClient({ initialProducts }: CpvProductListClientPr
                   if (event.key === 'Enter') openProduct(product.id)
                 }}
                 style={{ animationDelay: `${index * 50}ms` }}
-                className="cpv-rise group relative flex cursor-pointer flex-wrap items-center gap-[18px] overflow-hidden rounded-[14px] border border-[var(--border-default)] bg-white px-[18px] py-[14px] transition hover:-translate-y-0.5 hover:border-[#D9D4F5] hover:shadow-[0_2px_4px_rgba(31,41,55,0.05),0_12px_28px_rgba(31,41,55,0.08)]"
+                className="cpv-rise group relative flex cursor-pointer flex-wrap items-center gap-[18px] overflow-hidden rounded-[14px] border border-[var(--border-default)] bg-white px-[18px] py-[14px] transition hover:-translate-y-0.5 hover:border-[var(--brand-border-tint)] hover:shadow-[var(--shadow-hover)]"
               >
                 <span
                   className="flex h-[42px] w-[42px] flex-none items-center justify-center rounded-[11px] text-[13px] font-extrabold text-white"
-                  style={{ background: 'linear-gradient(135deg,#4F46C9,#7C72F0)', letterSpacing: '0.02em' }}
+                  style={{ background: 'linear-gradient(135deg,var(--brand-primary),var(--brand-hover))', letterSpacing: '0.02em' }}
                 >
                   {product.abbr ?? product.name.slice(0, 2)}
                 </span>
@@ -82,7 +85,7 @@ export function CpvProductListClient({ initialProducts }: CpvProductListClientPr
                     <span
                       className={`ml-2 inline-block rounded-full border px-2.5 py-[3px] text-[10.5px] font-bold ${
                         hasData
-                          ? 'border-[#BFE6D2] bg-[#E9F7EF] text-[var(--ok-600)]'
+                          ? 'border-[var(--sem-success-bd)] bg-[var(--ok-50)] text-[var(--ok-600)]'
                           : 'border-[var(--border-default)] bg-[var(--border-subtle)] text-[var(--text-tertiary)]'
                       }`}
                     >
@@ -146,7 +149,7 @@ export function CpvProductListClient({ initialProducts }: CpvProductListClientPr
                         event.stopPropagation()
                         openCqa(product.id, code)
                       }}
-                      className="cursor-pointer rounded-[7px] border border-[#E4E1FA] bg-[var(--bg-surface)] px-2.5 py-1 text-[11px] font-bold tracking-[0.04em] text-[var(--brand-primary)] transition hover:border-[var(--brand-primary)] hover:bg-[var(--brand-tint)]"
+                      className="cursor-pointer rounded-[7px] border border-[var(--brand-tint)] bg-[var(--bg-surface)] px-2.5 py-1 text-[11px] font-bold tracking-[0.04em] text-[var(--brand-primary)] transition hover:border-[var(--brand-primary)] hover:bg-[var(--brand-tint)]"
                       title={`按 ${code} 标准直接进入 CQA 分析`}
                     >
                       {code}
@@ -156,20 +159,26 @@ export function CpvProductListClient({ initialProducts }: CpvProductListClientPr
 
                 <button
                   type="button"
-                  onClick={async (event) => {
+                  onClick={(event) => {
                     event.stopPropagation()
-                    if (!window.confirm(`确认删除品种「${product.name}」？删除后该品种的 CPP 数据与分析入口不再显示，QC 台账不受影响。`)) {
-                      return
-                    }
-                    try {
-                      await deleteCpvProduct(product.id)
-                      router.refresh()
-                    } catch (err) {
-                      console.error(err)
-                      window.alert('删除失败，请稍后重试')
-                    }
+                    modal.confirm({
+                      title: `确认删除品种「${product.name}」？`,
+                      content: '删除后该品种的 CPP 数据与分析入口不再显示，QC 台账不受影响。',
+                      okText: '删除',
+                      okType: 'danger',
+                      cancelText: '取消',
+                      onOk: async () => {
+                        try {
+                          await deleteCpvProduct(product.id)
+                          router.refresh()
+                        } catch (err) {
+                          console.error(err)
+                          message.error(formatError(err, '删除失败，请稍后重试'))
+                        }
+                      },
+                    })
                   }}
-                  className="flex-none cursor-pointer rounded-md px-2 py-1 text-[11.5px] font-semibold text-[var(--text-disabled)] opacity-0 transition hover:bg-[#FDECEA] hover:text-[var(--red)] group-hover:opacity-100"
+                  className="flex-none cursor-pointer rounded-md px-2 py-1 text-[11.5px] font-semibold text-[var(--text-disabled)] opacity-0 transition hover:bg-[var(--red-bg)] hover:text-[var(--red)] group-hover:opacity-100"
                 >
                   删除
                 </button>

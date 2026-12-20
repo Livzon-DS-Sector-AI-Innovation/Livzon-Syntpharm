@@ -45,10 +45,10 @@ export function CpvProductDetailClient({
         <b className="text-[var(--text-secondary)]">{product.name}</b>
       </nav>
 
-      <section className="cpv-rise flex flex-wrap items-center gap-4 rounded-[14px] border border-[var(--border-default)] bg-white px-5 py-3.5 shadow-[0_1px_2px_rgba(31,41,55,0.05),0_4px_14px_rgba(31,41,55,0.04)]">
+      <section className="cpv-rise flex flex-wrap items-center gap-4 rounded-[14px] border border-[var(--border-default)] bg-white px-5 py-3.5 shadow-[var(--shadow-hover)]">
         <span
           className="flex h-[46px] w-[46px] items-center justify-center rounded-xl text-[15px] font-extrabold text-white"
-          style={{ background: 'linear-gradient(135deg,#4F46C9,#7C72F0)' }}
+          style={{ background: 'linear-gradient(135deg,var(--brand-primary),var(--brand-hover))' }}
         >
           {abbr}
         </span>
@@ -58,7 +58,7 @@ export function CpvProductDetailClient({
             <span
               className={`rounded-full border px-2.5 py-[3px] text-[10.5px] font-bold ${
                 hasData
-                  ? 'border-[#BFE6D2] bg-[#E9F7EF] text-[var(--ok-600)]'
+                  ? 'border-[var(--sem-success-bd)] bg-[var(--ok-50)] text-[var(--ok-600)]'
                   : 'border-[var(--border-default)] bg-[var(--border-subtle)] text-[var(--text-tertiary)]'
               }`}
             >
@@ -68,7 +68,7 @@ export function CpvProductDetailClient({
               {stdCodes.map((code) => (
                 <span
                   key={code}
-                  className="rounded-[7px] border border-[#E4E1FA] bg-[var(--brand-tint)] px-2.5 py-1 text-[11px] font-bold tracking-[0.04em] text-[var(--brand-primary)]"
+                  className="rounded-[7px] border border-[var(--brand-tint)] bg-[var(--brand-tint)] px-2.5 py-1 text-[11px] font-bold tracking-[0.04em] text-[var(--brand-primary)]"
                 >
                   {code}
                 </span>
@@ -96,7 +96,7 @@ export function CpvProductDetailClient({
           title="CPP 工艺参数"
           en="CRITICAL PROCESS PARAMETERS"
           desc="车间生产参数的上传、管理与趋势监控。数据来自车间 Excel 导入，自动识别批号、生产日期与控制限列。"
-          color="linear-gradient(135deg,#5B54D1,#7C72F0)"
+          color="linear-gradient(135deg,var(--brand-hover),var(--brand-hover))"
           icon={<CppIcon />}
           metrics={[
             { value: cppParams.length, unit: ' 项', label: '考核项目' },
@@ -121,7 +121,7 @@ export function CpvProductDetailClient({
           title="CQA 质量属性"
           en="CRITICAL QUALITY ATTRIBUTES"
           desc="按关键质量属性逐项输出描述性统计、过程能力评级、趋势图与 AI 分析报告。数据自动同步自检验台账。"
-          color="linear-gradient(135deg,#4F46C9,#6D64E8)"
+          color="linear-gradient(135deg,var(--brand-primary),var(--brand-hover))"
           icon={<CqaIcon />}
           metrics={
             stdCodes.length > 0
@@ -191,9 +191,9 @@ function GateCard({
   children?: React.ReactNode
 }) {
   return (
-    <section className="cpv-rise group relative flex h-full flex-col overflow-hidden rounded-[14px] border border-[var(--border-default)] bg-white px-5 pb-3.5 pt-4 shadow-[0_1px_2px_rgba(31,41,55,0.05),0_4px_14px_rgba(31,41,55,0.04)] transition hover:-translate-y-0.5 hover:border-[#D9D4F5] hover:shadow-[0_2px_4px_rgba(31,41,55,0.05),0_12px_28px_rgba(31,41,55,0.08)]">
+    <section className="cpv-rise group relative flex h-full flex-col overflow-hidden rounded-[14px] border border-[var(--border-default)] bg-white px-5 pb-3.5 pt-4 shadow-[var(--shadow-hover)] transition hover:-translate-y-0.5 hover:border-[var(--brand-border-tint)] hover:shadow-[var(--shadow-hover)]">
       {/* 设计稿：hover 时左侧渐变竖条显现 */}
-      <span className="absolute inset-y-0 left-0 w-[3.5px] bg-gradient-to-b from-[var(--brand-primary)] to-[#7C72F0] opacity-0 transition-opacity duration-150 group-hover:opacity-100" />
+      <span className="absolute inset-y-0 left-0 w-[3.5px] bg-gradient-to-b from-[var(--brand-primary)] to-[var(--brand-hover)] opacity-0 transition-opacity duration-150 group-hover:opacity-100" />
       <div className="flex items-center gap-3">
         <span
           className="flex h-11 w-11 flex-none items-center justify-center rounded-xl text-white"
@@ -232,8 +232,8 @@ function GateCard({
       <div className="mt-auto flex items-center gap-2.5">
         <Link
           href={href}
-          className="inline-flex h-9 items-center rounded-[10px] bg-[var(--brand-primary)] px-4 text-[13px] font-semibold !text-white shadow-[0_5px_15px_rgba(79,70,201,0.28)] transition-all hover:-translate-y-[1.5px] hover:shadow-[0_9px_20px_rgba(79,70,201,0.34)]"
-          style={{ background: 'linear-gradient(135deg,#5B54D1,#4F46C9)', color: 'var(--brand-on-primary)' }}
+          className="inline-flex h-9 items-center rounded-[10px] bg-[var(--brand-primary)] px-4 text-[13px] font-semibold !text-white shadow-[var(--shadow-hover)] transition-all hover:-translate-y-[1.5px] hover:shadow-[var(--shadow-hover)]"
+          style={{ background: 'linear-gradient(135deg,var(--brand-hover),var(--brand-primary))', color: 'var(--brand-on-primary)' }}
         >
           {actionLabel}
         </Link>

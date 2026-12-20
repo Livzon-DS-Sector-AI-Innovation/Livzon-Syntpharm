@@ -2657,6 +2657,11 @@ API_BINDINGS: tuple[ApiBindingDef, ...] = (
     ApiBindingDef("quality:cpv:read", "GET", "/api/v1/quality/cpv/products/{cpv_product_id}/cqa/analysis"),
     ApiBindingDef("quality:cpv:read", "GET", "/api/v1/quality/cpv/products/{cpv_product_id}/cqa/export"),
     ApiBindingDef("quality:cpv:read", "POST", "/api/v1/quality/cpv/products/{cpv_product_id}/cqa/ai-analysis"),
+    ApiBindingDef(
+        "quality:cpv:read",
+        "GET",
+        "/api/v1/quality/cpv/products/{cpv_product_id}/cqa/ai-analysis/jobs/{job_id}",
+    ),
     ApiBindingDef("quality:cpv:read", "GET", "/api/v1/quality/cpv/products/{product_id}/parameters"),
     ApiBindingDef("quality:cpv:create", "POST", "/api/v1/quality/cpv/products/{product_id}/parameters"),
     ApiBindingDef("quality:cpv:read", "GET", "/api/v1/quality/cpv/products/{product_id}/statistics"),
