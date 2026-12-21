@@ -477,7 +477,7 @@ export function DossierWriterDetailPageClient() {
           )}
         </div>
 
-        <Space size={8}>
+        <Space size={8} wrap>
           <button type="button" className={ui.btn} onClick={handleMatchAssets} disabled={!currentDossier || matching}>
             {matching ? '匹配中…' : '智能匹配素材'}
           </button>
@@ -501,7 +501,7 @@ export function DossierWriterDetailPageClient() {
       {/* Main content: left-right split */}
       <div className="flex flex-1 min-h-0">
         {/* Left panel */}
-        <div className="w-[420px] flex-shrink-0 bg-white flex flex-col" style={{ borderRight: '1px solid var(--line)' }}>
+        <div className="w-[420px] max-xl:w-[320px] flex-shrink-0 bg-white flex flex-col" style={{ borderRight: '1px solid var(--line)' }}>
           {/* Chapter tree */}
           <div className="h-[260px] flex-shrink-0 overflow-auto p-3" style={{ borderBottom: '1px solid var(--line)' }}>
             <div className="text-xs mb-2 font-medium" style={{ color: 'var(--ink-3)' }}>M3 目录结构</div>

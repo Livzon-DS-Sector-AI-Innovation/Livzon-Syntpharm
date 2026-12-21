@@ -37852,6 +37852,8 @@ export interface components {
             acceptance_date: string;
             /** Acceptance Number */
             acceptance_number?: string | null;
+            /** Registration Number */
+            registration_number: string;
         };
         /** DrugNodeResponse */
         DrugNodeResponse: {
@@ -37871,6 +37873,8 @@ export interface components {
             actual_date: string | null;
             /** Skipped */
             skipped: boolean;
+            /** Resume Review Date */
+            resume_review_date?: string | null;
             /**
              * Created At
              * Format: date-time
@@ -37890,6 +37894,8 @@ export interface components {
             actual_date?: string | null;
             /** Skipped */
             skipped?: boolean | null;
+            /** Resume Review Date */
+            resume_review_date?: string | null;
         };
         /**
          * DrugPredictionResponse
@@ -37932,6 +37938,8 @@ export interface components {
             acceptance_date: string;
             /** Acceptance Number */
             acceptance_number?: string | null;
+            /** Registration Number */
+            registration_number?: string | null;
             /** Current Node */
             current_node: number;
             /**
@@ -37955,6 +37963,8 @@ export interface components {
             acceptance_date?: string | null;
             /** Acceptance Number */
             acceptance_number?: string | null;
+            /** Registration Number */
+            registration_number?: string | null;
             /** Nodes */
             nodes?: components["schemas"]["DrugNodeUpdate"][] | null;
         };
@@ -37976,6 +37986,8 @@ export interface components {
             acceptance_date: string;
             /** Acceptance Number */
             acceptance_number?: string | null;
+            /** Registration Number */
+            registration_number?: string | null;
             /** Current Node */
             current_node: number;
             /**
@@ -38012,6 +38024,8 @@ export interface components {
             acceptance_date: string;
             /** Acceptance Number */
             acceptance_number?: string | null;
+            /** Registration Number */
+            registration_number?: string | null;
             /** Current Node */
             current_node: number;
             /**
@@ -51499,7 +51513,7 @@ export interface components {
              * Status
              * @enum {string}
              */
-            status: "completed" | "in_progress" | "pending" | "overdue" | "skipped";
+            status: "completed" | "in_progress" | "pending" | "skipped";
             /** Actual Date */
             actual_date?: string | null;
             /** Estimated Date */
@@ -51522,10 +51536,11 @@ export interface components {
             /** Current Node Name */
             current_node_name?: string | null;
             /**
-             * Overdue Indexes
-             * @default []
+             * Progress Status
+             * @default review
+             * @enum {string}
              */
-            overdue_indexes: number[];
+            progress_status: "review" | "bufa" | "awaiting_resume" | "approved";
             /**
              * Completed Nodes
              * @default 0
