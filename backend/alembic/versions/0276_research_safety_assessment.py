@@ -1,7 +1,7 @@
 """create research safety assessment tables
 
 Revision ID: 0276_research_safety_assessment
-Revises: 0264_quality_qc_item_standard_scope
+Revises: 0267_drugs_registration_number_partial_unique
 Create Date: 2026-12-02
 
 需求 #255「反应安全评估」落入 research 模块，本期新建 11 张 sa_ 表（research schema）：
@@ -32,7 +32,7 @@ from sqlalchemy.dialects.postgresql import UUID
 from alembic import op
 
 revision: str = "0276_research_safety_assessment"
-down_revision: str | None = "0264_quality_qc_item_standard_scope"
+down_revision: str | None = "0267_drugs_registration_number_partial_unique"
 branch_labels: str | Sequence[str] | None = None
 depends_on: str | Sequence[str] | None = None
 
