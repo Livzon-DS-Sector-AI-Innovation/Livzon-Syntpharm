@@ -1,7 +1,7 @@
 """add drug registration number and resume review date
 
-Revision ID: 0266_add_drug_registration_and_resume
-Revises: 0265_seed_2025_2027_holidays
+Revision ID: 0274_add_drug_registration_and_resume
+Revises: 0273_seed_2025_2027_holidays
 Create Date: 2026-12-20
 
 申报进度优化：药品新增「登记号」（CDE 登记平台号，Y 开头，新建必填、存量补填），
@@ -14,8 +14,8 @@ import sqlalchemy as sa
 
 from alembic import op
 
-revision: str = "0266_add_drug_registration_and_resume"
-down_revision: str | None = "0265_seed_2025_2027_holidays"
+revision: str = "0274_add_drug_registration_and_resume"
+down_revision: str | None = "0273_seed_2025_2027_holidays"
 branch_labels: str | Sequence[str] | None = None
 depends_on: str | Sequence[str] | None = None
 

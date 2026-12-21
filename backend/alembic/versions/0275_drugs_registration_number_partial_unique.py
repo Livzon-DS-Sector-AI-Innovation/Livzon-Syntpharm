@@ -1,7 +1,7 @@
 """drugs registration number partial unique
 
-Revision ID: 0267_drugs_registration_number_partial_unique
-Revises: 0266_add_drug_registration_and_resume
+Revision ID: 0275_drugs_registration_number_partial_unique
+Revises: 0274_add_drug_registration_and_resume
 Create Date: 2026-12-20
 
 药品登记号唯一性改为「仅对未删除行」生效（部分唯一索引 WHERE is_deleted = false）。
@@ -14,8 +14,8 @@ import sqlalchemy as sa
 
 from alembic import op
 
-revision: str = "0267_drugs_registration_number_partial_unique"
-down_revision: str | None = "0266_add_drug_registration_and_resume"
+revision: str = "0275_drugs_registration_number_partial_unique"
+down_revision: str | None = "0274_add_drug_registration_and_resume"
 branch_labels: str | Sequence[str] | None = None
 depends_on: str | Sequence[str] | None = None
 

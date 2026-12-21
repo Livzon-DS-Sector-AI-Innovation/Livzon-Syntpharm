@@ -1,7 +1,7 @@
 """seed 2025-2027 holidays
 
-Revision ID: 0265_seed_2025_2027_holidays
-Revises: 0264_quality_qc_item_standard_scope
+Revision ID: 0273_seed_2025_2027_holidays
+Revises: 0272_production_sales_plan_gaps
 Create Date: 2026-12-20
 
 补录 2025 / 2026 / 2027 三年中国法定节假日与调休上班日。
@@ -25,8 +25,8 @@ import sqlalchemy as sa
 
 from alembic import op
 
-revision: str = "0265_seed_2025_2027_holidays"
-down_revision: str | None = "0264_quality_qc_item_standard_scope"
+revision: str = "0273_seed_2025_2027_holidays"
+down_revision: str | None = "0272_production_sales_plan_gaps"
 branch_labels: str | Sequence[str] | None = None
 depends_on: str | Sequence[str] | None = None
 
