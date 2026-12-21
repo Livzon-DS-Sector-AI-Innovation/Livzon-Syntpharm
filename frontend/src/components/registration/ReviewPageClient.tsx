@@ -1,6 +1,9 @@
 'use client'
 
 import { useAppError } from '@/components/common/AppErrorProvider'
+import { UserLabel } from '@/components/common/UserAvatar'
+import { queryKeys } from '@/lib/query/keys'
+import { useListRefresh } from '@/hooks/useListRefresh'
 /**
  * 申报进度查询（审评进度）
  * 视觉按 review-progress-redesign.html 原型实现：
@@ -19,8 +22,7 @@ import { useCallback,
   useMemo,
   useState } from 'react'
 import Link from 'next/link'
-import { useQuery,
-  useQueryClient } from '@tanstack/react-query'
+import { useQuery } from '@tanstack/react-query'
 import {
   Modal,
   Form,
@@ -143,10 +145,10 @@ export function ReviewPageClient() {
   const [registrationSaving, setRegistrationSaving] = useState(false)
   const [form] = Form.useForm()
 
-  const queryClient = useQueryClient()
+  const refreshList = useListRefresh()
 
   const { data: drugs = [], isLoading: drugsLoading } = useQuery({
-    queryKey: ['registration-drugs'],
+    queryKey: queryKeys.registrationDrugs,
     queryFn: fetchDrugs,
   })
 
@@ -174,7 +176,7 @@ export function ReviewPageClient() {
   }, [activeDrug, drugs])
 
   const { data: prediction, isLoading: predictionLoading } = useQuery({
-    queryKey: ['registration-drug-prediction', activeDrug?.id],
+    queryKey: queryKeys.registrationDrugPrediction(activeDrug?.id),
     queryFn: async () => {
       if (!activeDrug) return null
       try {
@@ -189,7 +191,7 @@ export function ReviewPageClient() {
   })
 
   const { data: drugProjects = [] } = useQuery({
-    queryKey: ['registration-drug-projects', activeDrug?.id],
+    queryKey: queryKeys.registrationDrugProjects(activeDrug?.id),
     queryFn: () => fetchProjectsByDrug(activeDrug!.id),
     enabled: !!selectedDrug && drawerOpen,
   })
@@ -197,15 +199,17 @@ export function ReviewPageClient() {
   const loading = drugsLoading
 
   const refreshData = useCallback(() => {
-    queryClient.invalidateQueries({ queryKey: ['registration-drugs'] })
-    queryClient.invalidateQueries({ queryKey: ['registration-review-nodes'] })
-    queryClient.invalidateQueries({ queryKey: ['registration-drug-prediction'] })
-    queryClient.invalidateQueries({ queryKey: ['registration-ledger-summary'] })
     // 受理号登记 / 节点推进都会回写关联项目状态，抽屉内「关联注册项目」需即时刷新
-    queryClient.invalidateQueries({ queryKey: ['registration-drug-projects'] })
-    queryClient.invalidateQueries({ queryKey: ['registration-projects'] })
-    queryClient.invalidateQueries({ queryKey: ['registration-projects-kpi'] })
-  }, [queryClient])
+    void refreshList([
+      queryKeys.registrationDrugs,
+      queryKeys.registrationReviewNodes,
+      queryKeys.registrationDrugPrediction(),
+      queryKeys.registrationLedgerSummary,
+      queryKeys.registrationDrugProjects(),
+      queryKeys.registrationProjects(),
+      queryKeys.registrationProjectKpi,
+    ])
+  }, [refreshList])
 
   // 年份筛选选项：从数据派生，避免硬编码年份失效
   const years = useMemo(() => {
@@ -618,7 +622,7 @@ export function ReviewPageClient() {
                             </span>
                             <span className={cfg.tagClass}>{cfg.label}</span>
                             <span className={styles.projMeta}>
-                              {project.owner || '未指定负责人'}
+                              <UserLabel name={project.owner} avatarSize={18} fallback="未指定负责人" />
                               {project.expected_completion_at ? ` · 预计 ${project.expected_completion_at}` : ''}
                             </span>
                             <span className={styles.projLink}>查看 ›</span>

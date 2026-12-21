@@ -326,12 +326,8 @@ export function ProjectsPageClient() {
     if (stageKey === activeProject.pre_stage) return
     setAdvancing(true)
     try {
-      const result = await advanceProjectStage(activeProject.id, stageKey)
-      if (result.code !== 200) {
-        message.error(formatError({ message: result.message }, '阶段推进失败'))
-        return
-      }
-      if (result.data) setSelected(result.data)
+      const project = await advanceProjectStage(activeProject.id, stageKey)
+      if (project) setSelected(project)
       message.success('阶段已更新')
       refreshAll()
     } catch (error) {
@@ -346,11 +342,7 @@ export function ProjectsPageClient() {
     if (!activeProject || !content || logSaving) return
     setLogSaving(true)
     try {
-      const result = await addProjectProgressLog(activeProject.id, content)
-      if (result.code !== 200) {
-        message.error(formatError({ message: result.message }, '添加记录失败'))
-        return
-      }
+      await addProjectProgressLog(activeProject.id, content)
       message.success('记录已添加')
       setLogText('')
       refreshAll()
