@@ -2,9 +2,9 @@
 
 import { useAppError } from '@/components/common/AppErrorProvider'
 import { formatError } from '@/lib/errors'
-import { useEffect,
-  useState,
-  useCallback } from 'react'
+import { useState,
+  useCallback,
+  useMemo } from 'react'
 import { useParams,
   useRouter } from 'next/navigation'
 import {
@@ -28,10 +28,13 @@ import {
 } from '@ant-design/icons'
 import dayjs from 'dayjs'
 import type { DataNode } from "antd/es/tree";
-import { useDossierWriterStore } from '@/stores/dossier-writer'
+import { useQuery } from '@tanstack/react-query'
+import { queryKeys } from '@/lib/query/keys'
+import { useListRefresh } from '@/hooks/useListRefresh'
 import {
   getDownloadUrl, fetchChapterAssets,
   getChapterDocxUrl, fetchAssetCategories, fetchAvailableAssets,
+  fetchProductDossier, fetchChapterTree,
 } from '@/lib/api/client/dossier-writer'
 import {uploadTemplates, uploadChapterAsset, deleteChapterAsset, exportDossier, matchAssetsToChapters, fillChapterFields, updateAssetCategory, toggleAssetUsage} from '@/actions/dossier-writer'
 import type { Chapter, ChapterAsset, AssetCategory, AvailableAsset } from '@/types/dossier-writer'
@@ -86,13 +89,20 @@ export function DossierWriterDetailPageClient() {
   const router = useRouter()
   const dossierId = params.id as string
 
-  const {
-    currentDossier, currentDossierLoading: _currentDossierLoading, loadDossier,
-    chapterTree, chapterTreeLoading, loadChapterTree,
-  } = useDossierWriterStore()
+  const refreshList = useListRefresh()
+  const { data: currentDossier = null } = useQuery({
+    queryKey: queryKeys.registrationDossier(dossierId),
+    queryFn: () => fetchProductDossier(dossierId),
+    enabled: Boolean(dossierId),
+  })
+  const { data: chapterTree = [], isLoading: chapterTreeLoading } = useQuery({
+    queryKey: queryKeys.registrationDossierTree(dossierId),
+    queryFn: () => fetchChapterTree(dossierId),
+    enabled: Boolean(dossierId),
+  })
 
   const [selectedChapterId, setSelectedChapterId] = useState<string | null>(null)
-  const [selectedChapter, setSelectedChapter] = useState<ChapterWithAssets | null>(null)
+  const [selectedAssets, setSelectedAssets] = useState<ChapterAsset[]>([])
   const [exporting, setExporting] = useState(false)
   const [uploading, setUploading] = useState(false)
   const [uploadTemplateOpen, setUploadTemplateOpen] = useState(false)
@@ -106,16 +116,9 @@ export function DossierWriterDetailPageClient() {
   const [availableAssetsLoading, setAvailableAssetsLoading] = useState(false)
   const [togglingAssetId, setTogglingAssetId] = useState<string | null>(null)
 
-  useEffect(() => {
-    if (dossierId) {
-      loadDossier(dossierId)
-      loadChapterTree(dossierId)
-    }
-  }, [dossierId, loadDossier, loadChapterTree])
-
-  // Sync selectedChapter when chapterTree updates (e.g. after template re-upload)
-  useEffect(() => {
-    if (!selectedChapterId || chapterTree.length === 0) return
+  // 当前章节由「章节树节点 + 单独拉取的素材」派生，不再用 effect + setState 同步
+  const selectedChapter = useMemo<ChapterWithAssets | null>(() => {
+    if (!selectedChapterId) return null
     const findChapter = (chapters: Chapter[]): Chapter | null => {
       for (const ch of chapters) {
         if (ch.id === selectedChapterId) return ch
@@ -126,21 +129,10 @@ export function DossierWriterDetailPageClient() {
       }
       return null
     }
-    const updated = findChapter(chapterTree)
-    if (updated) {
-      // eslint-disable-next-line react-hooks/set-state-in-effect -- selectedChapter merges chapterTree data with separately-fetched assets; cannot be pure useMemo
-      setSelectedChapter(prev => {
-        if (!prev) return prev
-        // Only update if something changed (working_file, has_content, etc.)
-        if (prev.working_file !== (updated as ChapterWithAssets).working_file ||
-            prev.source_file !== (updated as ChapterWithAssets).source_file ||
-            prev.has_content !== updated.has_content) {
-          return { ...prev, ...updated }
-        }
-        return prev
-      })
-    }
-  }, [chapterTree, selectedChapterId])
+    const chapter = findChapter(chapterTree)
+    if (!chapter) return null
+    return { ...chapter, assets: selectedAssets }
+  }, [chapterTree, selectedChapterId, selectedAssets])
 
   // 加载章节的素材分类
   const loadCategories = useCallback(async (chapterCode: string) => {
@@ -239,7 +231,7 @@ export function DossierWriterDetailPageClient() {
           assets = []
         }
         setSelectedChapterId(chapterId)
-        setSelectedChapter({ ...chapter, assets })
+        setSelectedAssets(assets)
         setPreviewRefreshKey(prev => prev + 1)
         // 加载该章节的素材分类
         if (chapter.chapter_code) {
@@ -259,8 +251,8 @@ export function DossierWriterDetailPageClient() {
       await uploadChapterAsset(selectedChapterId, [file])
       message.success('素材上传成功')
       const assets = await fetchChapterAssets(selectedChapterId)
-      setSelectedChapter(prev => prev ? { ...prev, assets } : prev)
-      loadChapterTree(dossierId)
+      setSelectedAssets(assets)
+      void refreshList([queryKeys.registrationDossierTree(dossierId)])
       loadAvailableAssets(selectedChapterId)
     } catch {
       message.error('上传失败')
@@ -277,8 +269,8 @@ export function DossierWriterDetailPageClient() {
       await deleteChapterAsset(assetId)
       message.success('删除成功')
       const assets = await fetchChapterAssets(selectedChapterId)
-      setSelectedChapter(prev => prev ? { ...prev, assets } : prev)
-      loadChapterTree(dossierId)
+      setSelectedAssets(assets)
+      void refreshList([queryKeys.registrationDossierTree(dossierId)])
       loadAvailableAssets(selectedChapterId)
     } catch {
       message.error('删除失败')
@@ -289,15 +281,9 @@ export function DossierWriterDetailPageClient() {
   const handleCategoryChange = async (assetId: string, categoryId: string | null) => {
     try {
       await updateAssetCategory(assetId, categoryId)
-      setSelectedChapter(prev => {
-        if (!prev) return prev
-        return {
-          ...prev,
-          assets: prev.assets.map(a =>
-            a.id === assetId ? { ...a, category_id: categoryId } : a
-          ),
-        }
-      })
+      setSelectedAssets(prev =>
+        prev.map(a => (a.id === assetId ? { ...a, category_id: categoryId } : a))
+      )
       loadAvailableAssets(selectedChapterId!)
       setAssetRefreshKey(prev => prev + 1)
       message.success('分类已更新')
@@ -325,9 +311,11 @@ export function DossierWriterDetailPageClient() {
       const input = document.getElementById('detail-template-upload') as HTMLInputElement
       if (input) input.value = ''
       
-      // Reload dossier and chapter tree (store will update asynchronously)
-      loadDossier(dossierId)
-      loadChapterTree(dossierId)
+      // 重新取档案与章节树（React Query 缓存失效）
+      void refreshList([
+        queryKeys.registrationDossier(dossierId),
+        queryKeys.registrationDossierTree(dossierId),
+      ])
       
       // Trigger preview refresh
       setPreviewRefreshKey(prev => prev + 1)
@@ -345,7 +333,7 @@ export function DossierWriterDetailPageClient() {
       if (!dossierId) return
       const result = await matchAssetsToChapters(dossierId)
       message.success(result.message)
-      loadChapterTree(dossierId)
+      void refreshList([queryKeys.registrationDossierTree(dossierId)])
     } catch (err: unknown) {
       message.error((err instanceof Error ? err.message : null) || '匹配失败')
     } finally {
@@ -413,7 +401,7 @@ export function DossierWriterDetailPageClient() {
       if (result.success) {
         message.success({ content: `填充完成：${result.filled_count}/${result.total_fields} 个字段`, duration: 5 })
         setPreviewRefreshKey(prev => prev + 1)
-        if (dossierId) await loadDossier(dossierId)
+        if (dossierId) await refreshList([queryKeys.registrationDossier(dossierId)])
       } else {
         message.warning(formatError({ message: result.message }, '生成失败'))
       }
@@ -434,10 +422,10 @@ export function DossierWriterDetailPageClient() {
   const handleAssetsChange = useCallback(async () => {
     if (selectedChapterId) {
       const assets = await fetchChapterAssets(selectedChapterId)
-      setSelectedChapter(prev => prev ? { ...prev, assets } : prev)
-      loadChapterTree(dossierId)
+      setSelectedAssets(assets)
+      void refreshList([queryKeys.registrationDossierTree(dossierId)])
     }
-  }, [selectedChapterId, dossierId, loadChapterTree])
+  }, [selectedChapterId, dossierId, refreshList])
 
   const treeData = buildTreeData()
 
