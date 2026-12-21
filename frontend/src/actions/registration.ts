@@ -225,9 +225,9 @@ export async function deleteRegistrationProject(id: string): Promise<MessageResp
 }
 
 /** 推进申报前阶段（受理为界；触发状态流转并由后端自动写 system 进展记录） */
-export async function advanceProjectStage(id: string, stage: string): Promise<ApiResponse<ProjectData>> {
-  // 与本文件其他写操作保持同一返回形态（后端信封），异常由调用方统一 catch
-  const result = (await advanceProjectStageApi(id, stage)) as ApiResponse<ProjectData>
+export async function advanceProjectStage(id: string, stage: string): Promise<ProjectData> {
+  // server 层已 unwrapResponse 返回裸业务对象，这里不再包装成信封
+  const result = await advanceProjectStageApi(id, stage)
   revalidatePath('/registration/projects')
   return result
 }
@@ -236,10 +236,8 @@ export async function advanceProjectStage(id: string, stage: string): Promise<Ap
 export async function addProjectProgressLog(
   id: string,
   content: string
-): Promise<ApiResponse<components['schemas']['ProgressLogResponse']>> {
-  const result = (await addProjectLogApi(id, content)) as ApiResponse<
-    components['schemas']['ProgressLogResponse']
-  >
+): Promise<components['schemas']['ProgressLogResponse']> {
+  const result = await addProjectLogApi(id, content)
   revalidatePath('/registration/projects')
   return result
 }

@@ -10,7 +10,9 @@
 
 import { useEffect, useRef, useState } from 'react'
 import Link from 'next/link'
-import { useQueries, useQuery, useQueryClient } from '@tanstack/react-query'
+import { useQueries, useQuery } from '@tanstack/react-query'
+import { queryKeys } from '@/lib/query/keys'
+import { useListRefresh } from '@/hooks/useListRefresh'
 import dayjs from 'dayjs'
 import { fetchLedgerSummary } from '@/lib/api/client/registration-ledger'
 import { fetchDrugs, fetchDrugPrediction } from '@/lib/api/client/registration'
@@ -209,10 +211,10 @@ interface RegistrationHomeClientProps {
 }
 
 export default function RegistrationHomeClient({ dossierWriterUrl }: RegistrationHomeClientProps) {
-  const queryClient = useQueryClient()
+  const refreshList = useListRefresh()
   const fresh = { staleTime: 0, refetchOnMount: 'always' as const }
-  const summaryQuery = useQuery({ queryKey: ['registration-ledger-summary'], queryFn: fetchLedgerSummary, ...fresh })
-  const drugsQuery = useQuery({ queryKey: ['registration-drugs'], queryFn: fetchDrugs, ...fresh })
+  const summaryQuery = useQuery({ queryKey: queryKeys.registrationLedgerSummary, queryFn: fetchLedgerSummary, ...fresh })
+  const drugsQuery = useQuery({ queryKey: queryKeys.registrationDrugs, queryFn: fetchDrugs, ...fresh })
 
   const summary: LedgerSummary | null = summaryQuery.data ?? null
   const drugs = drugsQuery.data ?? []
@@ -226,7 +228,7 @@ export default function RegistrationHomeClient({ dossierWriterUrl }: Registratio
 
   const predictionQueries = useQueries({
     queries: inProgressDrugs.map(d => ({
-      queryKey: ['registration-drug-prediction', d.id],
+      queryKey: queryKeys.registrationDrugPrediction(d.id),
       queryFn: () => fetchDrugPrediction(d.id),
     })),
   })
@@ -249,7 +251,7 @@ export default function RegistrationHomeClient({ dossierWriterUrl }: Registratio
   const handleRefresh = () => {
     void summaryQuery.refetch()
     void drugsQuery.refetch()
-    void queryClient.invalidateQueries({ queryKey: ['registration-drug-prediction'] })
+    void refreshList([queryKeys.registrationDrugPrediction()])
   }
 
   // 申报资料撰写卡片内容。配置了外部系统地址时，文案改为「外部系统 + 新窗口」，
