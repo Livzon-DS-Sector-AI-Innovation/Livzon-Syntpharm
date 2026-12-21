@@ -381,6 +381,13 @@
   gap: 8px;
   flex-wrap: wrap;
 }
+.queueReg {
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: 11px;
+  color: var(--ink-3);
+  font-weight: 400;
+  margin-left: 6px;
+}
 .qDueDate {
   font-size: 15px;
   color: var(--ink-3);
@@ -422,6 +429,11 @@
   composes: tag;
   background: var(--teal-50);
   color: var(--teal-600);
+}
+.tagOk {
+  composes: tag;
+  background: var(--ok-50);
+  color: var(--ok-600);
 }
 
 .queueRight {
@@ -737,8 +749,12 @@
     grid-template-columns: minmax(0, 1.35fr) minmax(300px, 1fr);
   }
 }
-/* 窄屏右栏被压缩：AI 卡文案允许折行，避免出现省略号截断 */
+/* 窄屏右栏被压缩：AI 卡文案允许折行，避免出现省略号截断；提前放开一屏锁高 */
 @media (max-width: 1280px) {
+  .root {
+    height: auto;
+    overflow: visible;
+  }
   .bizName,
   .bizDesc {
     white-space: normal;

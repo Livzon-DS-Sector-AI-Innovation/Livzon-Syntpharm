@@ -8,9 +8,11 @@ from sqlalchemy import (
     CheckConstraint,
     Date,
     ForeignKey,
+    Index,
     Integer,
     String,
     UniqueConstraint,
+    text,
 )
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
@@ -26,6 +28,12 @@ class Drug(BaseModel):
             "type IN ('仿制药', '创新药', '原料药')",
             name="ck_drugs_type",
         ),
+        Index(
+            "uq_drugs_registration_number",
+            "registration_number",
+            unique=True,
+            postgresql_where=text("is_deleted = false"),
+        ),
         {"schema": "registration"},
     )
 
@@ -33,6 +41,9 @@ class Drug(BaseModel):
     type: Mapped[str] = mapped_column(String(20), comment="药品类型：仿制药/创新药/原料药")
     acceptance_date: Mapped[date] = mapped_column(Date, comment="受理日期")
     acceptance_number: Mapped[str | None] = mapped_column(String(128), nullable=True, comment="受理号")
+    registration_number: Mapped[str | None] = mapped_column(
+        String(128), nullable=True, comment="登记号（CDE 登记平台，Y 开头）"
+    )
     current_node: Mapped[int] = mapped_column(Integer, default=0, comment="当前审评节点")
 
     # 关系
@@ -68,6 +79,11 @@ class DrugNode(BaseModel):
         default=False,
         server_default="false",
         comment="是否跳过（节点不发生，如核查豁免/无发补），与 actual_date 互斥",
+    )
+    resume_review_date: Mapped[date | None] = mapped_column(
+        Date,
+        nullable=True,
+        comment="CDE 恢复审评日期（仅节点8「发补递交」使用）",
     )
 
     # 关系

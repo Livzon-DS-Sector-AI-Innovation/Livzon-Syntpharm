@@ -1,7 +1,6 @@
 """Drug service: business logic."""
 
 import uuid
-from datetime import date
 
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -11,6 +10,7 @@ from app.modules.registration.models.drug import Drug
 from app.modules.registration.models.review import ReviewNode
 from app.modules.registration.schemas.drug import DrugCreate, DrugUpdate, NodeStageSummary
 from app.modules.registration.service.prediction import load_calendar, locate_stage_light
+from app.modules.registration.service.time import today as beijing_today
 
 
 async def create_drug(db: AsyncSession, data: DrugCreate) -> Drug:
@@ -33,7 +33,7 @@ async def get_drugs_with_stage(db: AsyncSession) -> list[tuple[Drug, NodeStageSu
         return []
     holidays, makeups = await load_calendar(db)
     configs = ReviewNode.get_all()
-    today = date.today()
+    today = beijing_today()
     result: list[tuple[Drug, NodeStageSummary]] = []
     for drug in drugs:
         node_records = {n.node_index: n for n in drug.nodes}
@@ -100,6 +100,7 @@ async def update_drug(
                         "node_index": node_update.node_index,
                         "actual_date": node_update.actual_date,
                         "skipped": node_update.skipped or False,
+                        "resume_review_date": node_update.resume_review_date,
                     },
                 )
 
