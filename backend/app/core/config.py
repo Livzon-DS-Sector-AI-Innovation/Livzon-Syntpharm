@@ -235,6 +235,11 @@ class Settings(BaseSettings):
     # 审计日志过期清理任务开关（SchedulerEngine 的 settings_toggle_key 读它）
     AUDIT_CLEANUP_ENABLED: bool = True
 
+    # 化学品 CAS 号查询（PubChem）的外发开关。
+    # 默认关：未配置 HTTP_PROXY/HTTPS_PROXY 且未显式开启时，查询直接降级为「未找到」，
+    # 不会偷偷连公网；本机/内网环境确认可达后，在 .env 里设为 true。
+    CAS_LOOKUP_ALLOW_DIRECT: bool = False
+
     # Feishu / Lark — all modules grouped
     feishu: FeishuSettings = Field(default_factory=FeishuSettings)
 

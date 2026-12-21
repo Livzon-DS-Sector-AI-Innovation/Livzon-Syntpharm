@@ -109,7 +109,7 @@ export default function UserAccessPanel() {
   return (
     <div className="space-y-4">
       <Card size="small">
-        <Space direction="vertical" size={8} className="w-full">
+        <Space orientation="vertical" size={8} className="w-full">
           <Text type="secondary">
             选择员工后可查看其在全部模块的授权；离职、调岗时用「一键停用」收口（系统管理员授权需单独移除）。
           </Text>
