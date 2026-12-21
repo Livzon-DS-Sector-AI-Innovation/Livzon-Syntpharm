@@ -101,6 +101,10 @@ class NodeStageSummary(BaseModel):
     completed_nodes: int = 0
     total_nodes: int = 0
     approved: bool = False
+    #: 实际获批日期（节点10 实际完成日，未获批为 None）
+    approved_date: date | None = None
+    #: 是否仍显示在概览队列（已获批品种获批后保留 2 个工作日）
+    show_in_queue: bool = True
 
 
 class DrugWithStageResponse(DrugWithNodesResponse):

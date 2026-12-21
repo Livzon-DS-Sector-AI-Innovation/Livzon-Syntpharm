@@ -51556,6 +51556,13 @@ export interface components {
              * @default false
              */
             approved: boolean;
+            /** Approved Date */
+            approved_date?: string | null;
+            /**
+             * Show In Queue
+             * @default true
+             */
+            show_in_queue: boolean;
         };
         /**
          * NotifyEvents

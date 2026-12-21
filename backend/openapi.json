@@ -174749,6 +174749,23 @@
             "type": "boolean",
             "title": "Approved",
             "default": false
+          },
+          "approved_date": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Approved Date"
+          },
+          "show_in_queue": {
+            "type": "boolean",
+            "title": "Show In Queue",
+            "default": true
           }
         },
         "type": "object",
