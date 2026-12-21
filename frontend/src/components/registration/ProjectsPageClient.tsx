@@ -286,7 +286,7 @@ export function ProjectsPageClient() {
     try {
       const values = await createForm.validateFields()
       setSubmitting(true)
-      const result = await createRegistrationProject({
+      const created = await createRegistrationProject({
         name: values.name,
         product_name: values.product_name,
         registration_type: regType,
@@ -298,10 +298,7 @@ export function ProjectsPageClient() {
           : null,
         drug_id: values.drug_id ?? null,
       })
-      if (result.code !== 200) {
-        message.error(formatError({ message: result.message }, '创建失败'))
-        return
-      }
+      if (created) setSelected(created)
       message.success('项目已创建，初始状态：草稿')
       setCreateOpen(false)
       createForm.resetFields()
@@ -326,12 +323,8 @@ export function ProjectsPageClient() {
     if (stageKey === activeProject.pre_stage) return
     setAdvancing(true)
     try {
-      const result = await advanceProjectStage(activeProject.id, stageKey)
-      if (result.code !== 200) {
-        message.error(formatError({ message: result.message }, '阶段推进失败'))
-        return
-      }
-      if (result.data) setSelected(result.data)
+      const project = await advanceProjectStage(activeProject.id, stageKey)
+      if (project) setSelected(project)
       message.success('阶段已更新')
       refreshAll()
     } catch (error) {
@@ -346,11 +339,7 @@ export function ProjectsPageClient() {
     if (!activeProject || !content || logSaving) return
     setLogSaving(true)
     try {
-      const result = await addProjectProgressLog(activeProject.id, content)
-      if (result.code !== 200) {
-        message.error(formatError({ message: result.message }, '添加记录失败'))
-        return
-      }
+      await addProjectProgressLog(activeProject.id, content)
       message.success('记录已添加')
       setLogText('')
       refreshAll()
@@ -373,12 +362,8 @@ export function ProjectsPageClient() {
     if (!activeProject || linkSaving) return
     setLinkSaving(true)
     try {
-      const result = await updateRegistrationProject(activeProject.id, { drug_id: drugId })
-      if (result.code !== 200) {
-        message.error(formatError({ message: result.message }, '操作失败'))
-        return
-      }
-      if (result.data) setSelected(result.data)
+      const updated = await updateRegistrationProject(activeProject.id, { drug_id: drugId })
+      if (updated) setSelected(updated)
       setLinkOpen(false)
       message.success(
         drugId ? '已关联审评品种，状态已按申报进度对齐并持续同步' : '已解除关联，状态不再随申报进度同步',
@@ -482,7 +467,7 @@ export function ProjectsPageClient() {
     {
       title: '最新进展',
       key: 'latest_log',
-      width: '24%',
+      width: '22%',
       align: 'center',
       render: (_, p) =>
         p.latest_log ? (
@@ -513,7 +498,7 @@ export function ProjectsPageClient() {
     {
       title: '操作',
       key: 'action',
-      width: '6%',
+      width: '8%',
       align: 'right',
       render: (_, p) => (
         <span onClick={e => e.stopPropagation()}>

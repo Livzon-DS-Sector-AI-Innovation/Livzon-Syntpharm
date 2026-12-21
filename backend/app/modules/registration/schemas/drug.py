@@ -16,6 +16,7 @@ class DrugNodeUpdate(BaseModel):
     node_index: int = Field(ge=1, le=10)
     actual_date: date | None = None
     skipped: bool | None = None
+    resume_review_date: date | None = None
 
 
 class DrugCreate(BaseModel):
@@ -23,6 +24,7 @@ class DrugCreate(BaseModel):
     type: Literal["仿制药", "创新药", "原料药"]
     acceptance_date: date
     acceptance_number: str | None = Field(None, max_length=128)
+    registration_number: str = Field(min_length=1, max_length=128)
 
 
 class DrugUpdate(BaseModel):
@@ -30,6 +32,7 @@ class DrugUpdate(BaseModel):
     type: Literal["仿制药", "创新药", "原料药"] | None = None
     acceptance_date: date | None = None
     acceptance_number: str | None = Field(None, max_length=128)
+    registration_number: str | None = Field(None, min_length=1, max_length=128)
     nodes: list[DrugNodeUpdate] | None = None
 
 
@@ -39,6 +42,7 @@ class DrugNodeResponse(BaseModel):
     node_index: int
     actual_date: date | None
     skipped: bool
+    resume_review_date: date | None = None
     created_at: datetime
     updated_at: datetime
 
@@ -51,6 +55,7 @@ class DrugResponse(BaseModel):
     type: str
     acceptance_date: date
     acceptance_number: str | None = None
+    registration_number: str | None = None
     current_node: int
     created_at: datetime
     updated_at: datetime
@@ -67,7 +72,7 @@ class NodePrediction(BaseModel):
 
     node_index: int
     node_name: str
-    status: Literal["completed", "in_progress", "pending", "overdue", "skipped"]
+    status: Literal["completed", "in_progress", "pending", "skipped"]
     actual_date: date | None = None
     estimated_date: date | None = None
     estimated_range: tuple[date, date] | None = None
@@ -91,10 +96,15 @@ class NodeStageSummary(BaseModel):
 
     current_node_index: int | None = None
     current_node_name: str | None = None
-    overdue_indexes: list[int] = []
+    #: 当前进度状态：专业审评中 / 发补中 / 等待恢复审评 / 已获批
+    progress_status: Literal["review", "bufa", "awaiting_resume", "approved"] = "review"
     completed_nodes: int = 0
     total_nodes: int = 0
     approved: bool = False
+    #: 实际获批日期（节点10 实际完成日，未获批为 None）
+    approved_date: date | None = None
+    #: 是否仍显示在概览队列（已获批品种获批后保留 2 个工作日）
+    show_in_queue: bool = True
 
 
 class DrugWithStageResponse(DrugWithNodesResponse):

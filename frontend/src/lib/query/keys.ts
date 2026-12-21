@@ -60,6 +60,14 @@ export const queryKeys = {
   registrationProjectLogs: (...params: unknown[]): QueryKey =>
     params.length > 0 ? ['registration-project-logs', ...params] : ['registration-project-logs'],
   registrationDrugs: ['registration-drugs'] as QueryKey,
+  registrationDossier: (dossierId: string): QueryKey => ['registration-dossier', dossierId],
+  registrationDossierTree: (dossierId: string): QueryKey => ['registration-dossier-tree', dossierId],
+  registrationLedgerSummary: ['registration-ledger-summary'] as QueryKey,
+  registrationReviewNodes: ['registration-review-nodes'] as QueryKey,
+  registrationDrugPrediction: (drugId?: string): QueryKey =>
+    drugId === undefined ? ['registration-drug-prediction'] : ['registration-drug-prediction', drugId],
+  registrationDrugProjects: (drugId?: string): QueryKey =>
+    drugId === undefined ? ['registration-drug-projects'] : ['registration-drug-projects', drugId],
 
   // 生产 · 压差
   pressureDashboard: ['pressure-dashboard'] as QueryKey,
