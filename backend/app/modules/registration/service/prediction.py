@@ -314,6 +314,19 @@ def locate_stage(
     current_name = next((c["name"] for c in configs if c["index"] == current_idx), None)
     progress_status = _progress_status(rows, node_records, today, approved)
 
+    # 已获批品种：实际获批日期 + 队列保留 2 个工作日（含获批日）
+    approved_date: date | None = None
+    if approved:
+        for r in rows:
+            if r["idx"] == last_index:
+                approved_date = r["actual"]
+                break
+    show_in_queue = True
+    if approved and approved_date is not None:
+        # 含获批日：获批日算第 1 天，保留到第 2 个工作日，第 3 个工作日消失
+        keep_until = add_workdays(approved_date, 1, holidays, makeups)
+        show_in_queue = today <= keep_until
+
     summary = NodeStageSummary(
         current_node_index=current_idx,
         current_node_name=current_name,
@@ -321,6 +334,8 @@ def locate_stage(
         completed_nodes=completed_count,
         total_nodes=total,
         approved=approved,
+        approved_date=approved_date,
+        show_in_queue=show_in_queue,
     )
     return nodes_out, summary, current_base
 

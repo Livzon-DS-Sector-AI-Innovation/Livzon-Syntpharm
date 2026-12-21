@@ -15,7 +15,7 @@ class ReviewNode:
         {"index": 6, "name": "CFDI递交报告给CDE", "days": 40},
         {"index": 7, "name": "预计发补日期", "days": 40},
         {"index": 8, "name": "发补递交", "days": 80},
-        {"index": 9, "name": "CDE发补审评", "days": 66},
+        {"index": 9, "name": "CDE发补审评结束", "days": 66},
         {"index": 10, "name": "获批时间", "days": 30},
     ]
 
