@@ -3896,6 +3896,15 @@ EXEMPT_ROUTES: tuple[tuple[str, str], ...] = (
     # 首页工作台：登录用户只读自己的待办 / 流程，不挂模块权限码；
     # 内部按 effective_permission_codes 逐数据源门控（无权限的源不返回数据）。
     ("GET", "/api/v1/workbench/overview"),
+    # 研究 · 反应安全评估（需求 #255）：以下端点只声明 RequiredUser，模块归属与
+    # 项目/反应访问权由 service 层按项目成员关系校验，因此不挂细粒度权限码，
+    # 也不进 API_BINDINGS —— 否则权限目录会宣称一个端点并未校验的权限码。
+    ("PUT", "/api/v1/research/safety-assessment/reactions/{reaction_id}/thermal-waiver"),
+    ("GET", "/api/v1/research/safety-assessment/reactions/{reaction_id}/thermal/grading"),
+    ("POST", "/api/v1/research/safety-assessment/reactions/{reaction_id}/thermal/parse-report"),
+    ("GET", "/api/v1/research/safety-assessment/reports/exports"),
+    ("POST", "/api/v1/research/safety-assessment/reports/exports/cleanup"),
+    ("DELETE", "/api/v1/research/safety-assessment/reports/exports/{export_id}"),
 )
 
 

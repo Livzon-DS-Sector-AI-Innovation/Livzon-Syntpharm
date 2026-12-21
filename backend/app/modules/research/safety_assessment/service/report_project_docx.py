@@ -203,7 +203,7 @@ def build_merged_project_report(
     if not step_documents:
         raise ValueError("没有可合并的步骤报告")
 
-    from docxcompose.composer import Composer
+    from docxcompose.composer import Composer  # type: ignore[import-untyped]  # docxcompose 无 py.typed
 
     first_name, first_content = step_documents[0]
 

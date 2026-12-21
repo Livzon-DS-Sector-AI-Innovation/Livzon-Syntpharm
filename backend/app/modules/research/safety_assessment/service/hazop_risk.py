@@ -13,7 +13,7 @@
 
 from __future__ import annotations
 
-from typing import Any
+from typing import Any, TypeGuard
 
 SEVERITIES = ("A", "B", "C", "D", "E")
 
@@ -40,12 +40,12 @@ STAGE_LABELS: dict[str, str] = {"original": "原有", "reduced": "削减后", "s
 SEVERITY_INDEX = {letter: index for index, letter in enumerate(SEVERITIES, start=1)}
 
 
-def is_valid_likelihood(value: Any) -> bool:
+def is_valid_likelihood(value: Any) -> TypeGuard[int]:
     """bool 在 Python 里是 int，JSON 的 true 不能当作可能性 1。"""
     return isinstance(value, int) and not isinstance(value, bool) and 1 <= value <= 5
 
 
-def is_valid_severity(value: Any) -> bool:
+def is_valid_severity(value: Any) -> TypeGuard[str]:
     return isinstance(value, str) and value in SEVERITY_INDEX
 
 
@@ -100,9 +100,9 @@ def gate_judgment(judgment: Any, baseline: tuple[int, str] | None, grounding: st
         return None
     likelihood = judgment.get("likelihood")
     severity = judgment.get("severity")
-    if not is_valid_pair(likelihood, severity):
+    if not is_valid_likelihood(likelihood) or not is_valid_severity(severity):
         return None
-    if not (isinstance(baseline, tuple) and len(baseline) == 2 and is_valid_pair(*baseline)):
+    if not (isinstance(baseline, tuple) and len(baseline) == 2):
         return None
     if not grounding or not str(grounding).strip():
         return None

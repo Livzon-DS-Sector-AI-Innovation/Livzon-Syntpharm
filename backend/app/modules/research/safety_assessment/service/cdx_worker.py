@@ -22,7 +22,7 @@ def main(argv: list[str]) -> int:
         print("usage: cdx_worker.py <path>", file=sys.stderr)
         return 2
 
-    from openbabel import pybel
+    from openbabel import pybel  # type: ignore[import-untyped]  # openbabel 无 py.typed
 
     try:
         for mol in pybel.readfile("cdx", argv[1]):

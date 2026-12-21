@@ -41,7 +41,7 @@ def render_smiles_data_uri(smiles: str) -> str:
             return ""
         drawer = Draw.MolDraw2DCairo(*_IMAGE_SIZE)
         options = drawer.drawOptions()
-        options.clearBackground = True
+        options.clearBackground = True  # type: ignore[assignment]  # rdkit stub 把该属性标成了 MolDrawOptions
         # 对齐原系统观感：黑白线条图（原系统用 useBWAtomPalette），白底、线条略粗
         options.useBWAtomPalette()
         options.setBackgroundColour((1.0, 1.0, 1.0, 1.0))
