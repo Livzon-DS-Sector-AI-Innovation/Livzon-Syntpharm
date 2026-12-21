@@ -16,6 +16,10 @@ Create Date: 2026-12-20
 - 2027：2026-11-05 发布
 
 幂等：插入前按 (date, type) 查重，已存在则跳过。
+
+【不可回滚】本迁移为数据种子型：upgrade 写入 2025-2027 节假日基础数据，
+downgrade 保留为空操作并打印提示——按年份整体 DELETE 会误删后续人工维护/导入的节假日，
+且业务上删除节假日没有意义。如需回退，请从备份恢复后人工处理。
 """
 
 from collections.abc import Sequence
@@ -115,9 +119,7 @@ def upgrade() -> None:
     conn = op.get_bind()
     existing = {
         (row.date, row.type)
-        for row in conn.execute(
-            sa.text("SELECT date, type FROM registration.holidays WHERE is_deleted = false")
-        ).all()
+        for row in conn.execute(sa.text("SELECT date, type FROM registration.holidays WHERE is_deleted = false")).all()
     }
     inserted = 0
     for year, day, holiday_type, desc in _rows():
@@ -133,7 +135,7 @@ def upgrade() -> None:
 
 
 def downgrade() -> None:
-    # 迁移前该表为空，2025-2027 的行均由本迁移写入，按年份整体回滚即可。
-    op.execute(
-        sa.text("DELETE FROM registration.holidays WHERE year IN (2025, 2026, 2027)")
-    )
+    # 不可回滚：数据种子型迁移。
+    # 历史实现按年份 DELETE FROM registration.holidays WHERE year IN (2025, 2026, 2027)，
+    # 会连带删除后续人工维护/导入的节假日；改为显式空操作，仅打印提示。
+    print("[0265] 本迁移为节假日种子数据，不支持自动回滚（downgrade 为空操作）")

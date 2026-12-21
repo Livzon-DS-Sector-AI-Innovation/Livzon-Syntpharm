@@ -29,17 +29,20 @@ from app.modules.registration.schemas.drug import (
 from app.modules.registration.service.time import today as beijing_today
 from app.modules.registration.service.workday import add_workdays, workdays_between
 
+# 以下均为法规审评时限口径的固定常量（非运营可调参数），随法规变化通过发版更新；
+# 如需改为后台可配置再迁入 module_settings。
+
 MIN_SAMPLES = 2  # 历史统计修正的最小样本数
 
 #: 关键节点序号（与 ReviewNode.NODES 的 index 一致）
 NODE_7_INDEX = 7  # 预计发补日期
 NODE_8_INDEX = 8  # 发补递交
-NODE_9_INDEX = 9  # CDE发补审评
+NODE_9_INDEX = 9  # CDE发补审评结束
 NODE_10_INDEX = 10  # 获批时间
 
-#: 466 工作日口径的组成（仅节点9 特判用）
+#: 200 工作日审评总时限的组成（仅节点9 特判用，来自 CDE 审评时限规则）
 RESUME_WAIT_WORKDAYS = 90  # 等待 CDE 恢复审评
-REVIEW_AFTER_SUBMIT_WORKDAYS = 66  # 发补审评
+REVIEW_AFTER_SUBMIT_WORKDAYS = 66  # 发补审评 66 个工作日
 TOTAL_REVIEW_WORKDAYS = 200  # 审评总时限（发补前已用 X，收补后延长 1/3）
 
 

@@ -4,7 +4,12 @@ from typing import Any
 
 
 class ReviewNode:
-    """审评节点配置"""
+    """审评节点配置。
+
+    节点时长（days）来自 CDE 审评时限规则（如发补审评 66 个工作日等），属法规固定值、
+    不随业务运营频繁变动，故作为代码常量维护（有变更随发版走评审与测试）；
+    不放入 module_settings 以免误改导致全站进度预测漂移。
+    """
 
     NODES = [
         {"index": 1, "name": "CDE通知核查", "days": 40},

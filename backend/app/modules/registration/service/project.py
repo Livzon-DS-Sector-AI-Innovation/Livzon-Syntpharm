@@ -12,6 +12,7 @@ from app.modules.registration.models.drug import Drug, DrugNode
 from app.modules.registration.models.project import ProjectProgressLog, RegistrationProject
 from app.modules.registration.models.review import ReviewNode
 from app.modules.registration.repository import project as project_repo
+from app.modules.registration.schemas.drug import DrugPredictionResponse
 from app.modules.registration.schemas.project import (
     ProjectCreate,
     ProjectUpdate,
@@ -356,6 +357,8 @@ async def sync_from_drug(db: AsyncSession, drug_id: uuid.UUID) -> int:
         return rolled_back
 
     changed = 0
+    # 预测只依赖 drug / nodes / 日历，与具体项目无关：同一药品多个项目只算一次
+    approved_prediction: DrugPredictionResponse | None = None
     for project in projects:
         if project.status in ("withdrawn", "terminated"):
             continue
@@ -384,12 +387,11 @@ async def sync_from_drug(db: AsyncSession, drug_id: uuid.UUID) -> int:
             last_dates = [n.actual_date for n in nodes if not n.skipped and n.actual_date]
             if last_dates and project.approved_at != max(last_dates):
                 project.approved_at = max(last_dates)
-            prediction = await predict_drug(db, drug)
-            if (
-                prediction.estimated_approval_date
-                and project.expected_completion_at != prediction.estimated_approval_date
-            ):
-                project.expected_completion_at = prediction.estimated_approval_date
+            if approved_prediction is None:
+                approved_prediction = await predict_drug(db, drug)
+            estimated = approved_prediction.estimated_approval_date
+            if estimated and project.expected_completion_at != estimated:
+                project.expected_completion_at = estimated
 
     if changed:
         await db.commit()
