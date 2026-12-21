@@ -130,6 +130,10 @@ export function ReviewPageClient() {
   const [expandedNodes, setExpandedNodes] = useState<Set<number>>(() => new Set([8]))
   // 节点8 恢复审评日期选择器的显隐（细化版：按钮/胶囊 ↔ 日期选择）
   const [resumePickerOpen, setResumePickerOpen] = useState(false)
+  // 节点操作乐观更新：本抽屉会话内的本地覆盖，操作后立即反映，关闭抽屉时清空
+  const [nodeOverrides, setNodeOverrides] = useState<
+    Record<number, { actual_date?: string | null; skipped?: boolean | null; resume_review_date?: string | null }>
+  >({})
 
   const [addModalOpen, setAddModalOpen] = useState(false)
   const [submitting, setSubmitting] = useState(false)
@@ -281,14 +285,20 @@ export function ReviewPageClient() {
     nodeIndex: number,
     payload: Omit<components['schemas']['DrugNodeUpdate'], 'node_index'>,
   ) => {
+    // 乐观更新：先本地覆盖让控件立即反映，再静默保存；失败回滚该节点覆盖
+    setNodeOverrides(prev => ({ ...prev, [nodeIndex]: { ...prev[nodeIndex], ...payload } }))
     try {
       // 契约类型取自生成 schema；失败由 apiFetch 抛错，统一走 catch
-      // 静默保存：不逐次弹提示、不刷新，关闭抽屉时统一 refreshData
       await updateDrug(drugId, {
         nodes: [{ ...payload, node_index: nodeIndex }],
       })
     } catch {
       message.error('更新失败')
+      setNodeOverrides(prev => {
+        const next = { ...prev }
+        delete next[nodeIndex]
+        return next
+      })
     }
   }
 
@@ -519,6 +529,7 @@ export function ReviewPageClient() {
           setSelectedDrug(null)
           setFocusedConsumed(true)
           setResumePickerOpen(false)
+          setNodeOverrides({})
           refreshData()
           if (focusedId) router.replace(pathname)
         }}
@@ -629,6 +640,14 @@ export function ReviewPageClient() {
                     <span className={styles.tlCount}>共 {prediction.total_nodes} 个</span>
                   </div>
                   {prediction.nodes.map(node => {
+                    const override = nodeOverrides[node.node_index]
+                    const effectiveSkipped = override?.skipped ?? (node.status === 'skipped')
+                    const effectiveActual = override?.actual_date !== undefined
+                      ? override.actual_date
+                      : node.actual_date
+                    const effectiveResume = override?.resume_review_date !== undefined
+                      ? override.resume_review_date
+                      : node8ResumeDate
                     const stateClass =
                       node.status === 'in_progress' ? styles.tlItemCurrent
                       : node.status === 'completed' ? styles.tlItemDone
@@ -686,7 +705,7 @@ export function ReviewPageClient() {
                                         <DatePicker
                                           size="small"
                                           placeholder="选择完成日期"
-                                          value={node.actual_date ? dayjs(node.actual_date) : null}
+                                          value={effectiveActual ? dayjs(effectiveActual) : null}
                                           defaultPickerValue={node.estimated_date ? dayjs(node.estimated_date) : undefined}
                                           onChange={(date: Dayjs | null) =>
                                             handleUpdateNode(activeDrug.id, 8, {
@@ -694,7 +713,7 @@ export function ReviewPageClient() {
                                             })
                                           }
                                         />
-                                        {node.actual_date && (
+                                        {effectiveActual && (
                                           <button
                                             type="button"
                                             className={styles.undoLink}
@@ -716,7 +735,7 @@ export function ReviewPageClient() {
                                           size="small"
                                           open
                                           autoFocus
-                                          value={node8ResumeDate ? dayjs(node8ResumeDate) : null}
+                                          value={effectiveResume ? dayjs(effectiveResume) : null}
                                           defaultPickerValue={node.estimated_date ? dayjs(node.estimated_date) : undefined}
                                           onChange={(date: Dayjs | null) => {
                                             handleUpdateNode(activeDrug.id, 8, {
@@ -728,11 +747,11 @@ export function ReviewPageClient() {
                                             if (!open) setResumePickerOpen(false)
                                           }}
                                         />
-                                      ) : node8ResumeDate ? (
+                                      ) : effectiveResume ? (
                                         <>
                                           <span className={styles.resumePill}>
                                             <span className={styles.resumePillLabel}>CDE恢复审评计时</span>
-                                            <b>{node8ResumeDate}</b>
+                                            <b>{effectiveResume}</b>
                                           </span>
                                           <button
                                             type="button"
@@ -769,6 +788,7 @@ export function ReviewPageClient() {
                                       <DatePicker
                                         size="small"
                                         placeholder="选择日期"
+                                        value={effectiveActual ? dayjs(effectiveActual) : null}
                                         defaultPickerValue={node.estimated_date ? dayjs(node.estimated_date) : undefined}
                                         onChange={(date: Dayjs | null) =>
                                           handleUpdateNode(activeDrug.id, node.node_index, {
@@ -776,7 +796,7 @@ export function ReviewPageClient() {
                                           })
                                         }
                                       />
-                                      {node.actual_date && (
+                                      {effectiveActual && (
                                         <button
                                           type="button"
                                           className={styles.undoLink}
@@ -792,7 +812,7 @@ export function ReviewPageClient() {
                                       <span>跳过此节点</span>
                                       <Switch
                                         size="small"
-                                        checked={node.status === 'skipped'}
+                                        checked={effectiveSkipped}
                                         onChange={checked =>
                                           handleUpdateNode(activeDrug.id, node.node_index, { skipped: checked })
                                         }

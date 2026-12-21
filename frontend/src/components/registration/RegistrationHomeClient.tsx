@@ -104,6 +104,9 @@ interface QueueItem {
   nodeDue: string | null
   approveDate: string | null
   progressStatus: ProgressStatus
+  currentNodeIndex: number | null
+  currentNodeName: string | null
+  approvedDate: string | null
 }
 
 function toQueueItem(drug: Drug, channel: ChannelMeta, prediction: DrugPrediction): QueueItem {
@@ -121,6 +124,9 @@ function toQueueItem(drug: Drug, channel: ChannelMeta, prediction: DrugPredictio
     nodeDue: current?.estimated_date ?? null,
     approveDate: prediction.estimated_approval_date ?? null,
     progressStatus: stage?.progress_status ?? 'review',
+    currentNodeIndex: currentIndex ?? null,
+    currentNodeName: stage?.current_node_name ?? current?.node_name ?? null,
+    approvedDate: stage?.approved_date ?? null,
   }
 }
 
@@ -211,9 +217,9 @@ export default function RegistrationHomeClient({ dossierWriterUrl }: Registratio
   const summary: LedgerSummary | null = summaryQuery.data ?? null
   const drugs = drugsQuery.data ?? []
 
-  // 审评中口径：以后端 stage 为准（已获批品种不计入列表，直接计入 KPI）
+  // 审评中口径：以后端 stage 为准（已获批品种保留 2 个工作日后才移出队列，仍计入 KPI）
   const inProgressDrugs = drugs.filter(d => {
-    if (d.stage) return !d.stage.approved
+    if (d.stage) return !d.stage.approved || d.stage.show_in_queue
     const nodes = (d.nodes || []).filter(n => !n.skipped)
     return nodes.length === 0 || nodes.some(n => !n.actual_date)
   })
@@ -407,10 +413,16 @@ export default function RegistrationHomeClient({ dossierWriterUrl }: Registratio
                     <div className={styles.queueMeta}>
                       <span className={item.channel.tagClass}>{item.channel.tagLabel}</span>
                       <span className={PROGRESS_STATUS_META[item.progressStatus].tagClass}>
-                        {PROGRESS_STATUS_META[item.progressStatus].label}
+                        {item.progressStatus !== 'approved'
+                          && (item.currentNodeIndex === 8 || item.currentNodeIndex === 9)
+                          && item.currentNodeName
+                          ? `${item.currentNodeName}：${PROGRESS_STATUS_META[item.progressStatus].label}`
+                          : PROGRESS_STATUS_META[item.progressStatus].label}
                       </span>
                       <span className={styles.qDueDate}>
-                        预计完成 {item.nodeDue ?? '待估'}
+                        {item.progressStatus === 'approved'
+                          ? `实际获批 ${item.approvedDate ?? ''}`
+                          : `预计完成 ${item.nodeDue ?? '待估'}`}
                       </span>
                     </div>
                   </div>
