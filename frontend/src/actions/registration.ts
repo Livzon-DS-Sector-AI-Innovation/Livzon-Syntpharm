@@ -203,8 +203,9 @@ export async function parseCOA(file: File): Promise<ParseCOAResponse> {
 
 export async function createRegistrationProject(
   data: ProjectCreatePayload
-): Promise<ApiResponse<ProjectData>> {
-  const result = (await createRegistrationProjectApi(data)) as ApiResponse<ProjectData>
+): Promise<ProjectData> {
+  // server 层已 unwrapResponse 返回裸业务对象，不再包装成信封
+  const result = await createRegistrationProjectApi(data)
   revalidatePath('/registration')
   return result
 }
@@ -212,8 +213,8 @@ export async function createRegistrationProject(
 export async function updateRegistrationProject(
   id: string,
   data: ProjectUpdatePayload
-): Promise<ApiResponse<ProjectData>> {
-  const result = (await updateRegistrationProjectApi(id, data)) as ApiResponse<ProjectData>
+): Promise<ProjectData> {
+  const result = await updateRegistrationProjectApi(id, data)
   revalidatePath('/registration')
   return result
 }
