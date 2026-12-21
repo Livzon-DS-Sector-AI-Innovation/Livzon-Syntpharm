@@ -342,6 +342,39 @@ def _render(data: dict[str, Any]) -> bytes:
     return buffer.getvalue()
 
 
+async def _export_merged(db: AsyncSession, project_id: uuid.UUID, user_id: uuid.UUID | None) -> dict[str, Any]:
+    """导出「合并版」项目报告：同类内容按维度合并，正文不按步骤重复。
+
+    与 ``template`` 版式的差别：不拼接各步骤报告，也不调用 LLM 起草
+    （正文由规则生成，结果可复现）；只从母本取封面/签批/目录保留公司版式。
+    """
+    from app.modules.research.safety_assessment.service import report_project_merged as merged_service
+
+    content, file_name = await merged_service.build_merged_project_report(db, project_id)
+    object_key = f"{REPORT_KEY_PREFIX}/{project_id}/{uuid.uuid4().hex}.docx"
+    await files.store_object(object_key, content, DOCX_CT)
+    await repo.create_report_export(
+        db,
+        SaReportExport(
+            scope="project",
+            project_id=project_id,
+            reaction_id=None,
+            step_name=None,
+            file_name=file_name,
+            object_key=object_key,
+            file_size=len(content),
+            template_name="合并版（同类项合并）",
+            created_by=user_id,
+            updated_by=user_id,
+        ),
+    )
+    logger.info(
+        "safety assessment merged project report exported",
+        extra={"biz_module": "research", "project_id": str(project_id), "file_size": len(content)},
+    )
+    return {"object_key": object_key, "file_name": file_name, "file_size": len(content)}
+
+
 async def export_project_report(
     db: AsyncSession,
     project_id: uuid.UUID,
@@ -354,7 +387,12 @@ async def export_project_report(
     - ``template``（默认）按公司母本合并各步骤报告，版式与单步报告一致；
       母本不可用或只有一步时自动退回 ``summary``。
     - ``summary`` 平台自建的 4 节汇总表（旧版式，保留作为对照）。
+    - ``merged`` 合并版：按维度合并同类项（物料/投料/三废/措施），
+      正文每类只出现一次并带「适用步骤」列；封面仍取公司母本。
     """
+    if layout == "merged":
+        return await _export_merged(db, project_id, user_id)
+
     data = await _collect(db, project_id)
     summary = _render(data)
     content = summary

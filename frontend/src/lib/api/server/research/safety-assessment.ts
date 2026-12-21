@@ -292,7 +292,7 @@ export async function reparseSaEquation(
 /** 导出项目级报告（返回对象键，下载走附件代理） */
 export async function exportProjectReport(
   projectId: string,
-  layout: 'template' | 'summary' = 'template',
+  layout: 'template' | 'summary' | 'merged' = 'template',
 ): Promise<{ object_key: string; file_name: string; file_size: number | null }> {
   const query = new URLSearchParams({ layout })
   return apiFetchData<{ object_key: string; file_name: string; file_size: number | null }>(

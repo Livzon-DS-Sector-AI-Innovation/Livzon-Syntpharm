@@ -364,13 +364,21 @@ def build_judgement(step_name: str, params: dict[str, float], levels: dict[str, 
     return f"{head}，判据为 {relation}{tail}"
 
 
-def build_measures(params: dict[str, float], levels: dict[str, str]) -> list[str]:
-    """按参数生成建议措施（规则，不调模型）。
+#: 措施类别（项目级报告按类别合并同类项时使用）
+MEASURE_TEMPERATURE = "温度联锁与控制"
+MEASURE_FEEDING = "加料与监控"
+MEASURE_DECOMPOSITION = "二次分解与泄放"
+MEASURE_EMERGENCY = "冷却失效应急"
+MEASURE_ROUTINE = "常规控制"
+
+
+def build_measure_items(params: dict[str, float], levels: dict[str, str]) -> list[tuple[str, str]]:
+    """按参数生成（措施类别, 措施原文）。
 
     每条都带具体数值，避免「应加强管理」这种没有落点的建议；没有触发的规则不输出，
-    宁少不滥。顺序按重要性：超温联锁 → 加料控制 → 二次分解 → 应急措施。
+    宁少不滥。类别用于项目级报告把同类措施合并成一条。
     """
-    measures: list[str] = []
+    items: list[tuple[str, str]] = []
     mtt = params.get("mtt")
     mtsr = params.get("mtsr")
     td24 = params.get("td24")
@@ -379,48 +387,81 @@ def build_measures(params: dict[str, float], levels: dict[str, str]) -> list[str
     delta_tad = params.get("delta_tad")
 
     if mtt is not None and mtsr is not None and mtsr >= mtt:
-        measures.append(
-            f"应设置反应温度超温报警与冷却系统联锁，联锁参考值不高于 MTT（{mtt:g}℃）；"
-            "加料速率应与冷却能力匹配，避免热量累积。"
+        items.append(
+            (
+                MEASURE_TEMPERATURE,
+                f"应设置反应温度超温报警与冷却系统联锁，联锁参考值不高于 MTT（{mtt:g}℃）；"
+                "加料速率应与冷却能力匹配，避免热量累积。",
+            )
         )
 
     if tmrad is not None:
         if tmrad <= 8:
-            measures.append(
-                f"TMRad 为 {tmrad:g} h，绝热条件下温升较快，滴加过程应控制单批累积量并实时监控温度，"
-                "必要时采用慢速滴加与分段保温。"
+            items.append(
+                (
+                    MEASURE_FEEDING,
+                    f"TMRad 为 {tmrad:g} h，绝热条件下温升较快，滴加过程应控制单批累积量并实时监控温度，"
+                    "必要时采用慢速滴加与分段保温。",
+                )
             )
         elif tmrad <= 24:
-            measures.append(
-                f"TMRad 为 {tmrad:g} h，处于需关注区间，应保证冷却与搅拌有效，滴加期间不得中断温度监控。"
+            items.append(
+                (
+                    MEASURE_FEEDING,
+                    f"TMRad 为 {tmrad:g} h，处于需关注区间，应保证冷却与搅拌有效，滴加期间不得中断温度监控。",
+                )
             )
 
     if decomposition_heat is not None:
         if decomposition_heat >= 1200:
-            measures.append(
-                f"物质分解热为 {decomposition_heat:g} J/g，二次分解风险较高，应评估紧急泄放与急冷措施，"
-                "并确认起始分解温度与工艺温度的裕量。"
+            items.append(
+                (
+                    MEASURE_DECOMPOSITION,
+                    f"物质分解热为 {decomposition_heat:g} J/g，二次分解风险较高，应评估紧急泄放与急冷措施，"
+                    "并确认起始分解温度与工艺温度的裕量。",
+                )
             )
         elif decomposition_heat >= 400:
-            measures.append(
-                f"物质分解热为 {decomposition_heat:g} J/g，应确认起始分解温度高于 MTSR，"
-                "并避免局部过热与长时间高温停留。"
+            items.append(
+                (
+                    MEASURE_DECOMPOSITION,
+                    f"物质分解热为 {decomposition_heat:g} J/g，应确认起始分解温度高于 MTSR，"
+                    "并避免局部过热与长时间高温停留。",
+                )
             )
 
     if td24 is not None and mtsr is not None and (td24 - mtsr) < 50:
-        measures.append(
-            f"MTSR（{mtsr:g}℃）与 TD24（{td24:g}℃）裕量较小，应制定冷却失效后的应急方案"
-            "（急冷、泄放或转移物料），并定期演练。"
+        items.append(
+            (
+                MEASURE_EMERGENCY,
+                f"MTSR（{mtsr:g}℃）与 TD24（{td24:g}℃）裕量较小，应制定冷却失效后的应急方案"
+                "（急冷、泄放或转移物料），并定期演练。",
+            )
         )
 
     if delta_tad is not None and delta_tad >= 200:
-        measures.append(
-            f"绝热温升 ΔTad 为 {delta_tad:g} K，一旦失控升温幅度大，应设置紧急冷却与超温联锁，"
-            "并核实反应釜的耐压能力。"
+        items.append(
+            (
+                MEASURE_TEMPERATURE,
+                f"绝热温升 ΔTad 为 {delta_tad:g} K，一旦失控升温幅度大，应设置紧急冷却与超温联锁，"
+                "并核实反应釜的耐压能力。",
+            )
         )
 
-    if not measures:
-        measures.append(
-            "当前参数未触发专项措施；仍应按操作规程控制温度与加料速率，并保留温度记录以备复核。"
+    if not items:
+        items.append(
+            (
+                MEASURE_ROUTINE,
+                "当前参数未触发专项措施；仍应按操作规程控制温度与加料速率，并保留温度记录以备复核。",
+            )
         )
-    return measures
+    return items
+
+
+def build_measures(params: dict[str, float], levels: dict[str, str]) -> list[str]:
+    """按参数生成建议措施文本（规则，不调模型）。
+
+    顺序按重要性：超温联锁 → 加料控制 → 二次分解 → 应急措施。
+    需要类别信息（项目级报告合并同类项）时用 `build_measure_items()`。
+    """
+    return [text for _category, text in build_measure_items(params, levels)]

@@ -364,7 +364,7 @@ export async function reparseEquationAction(reactionId: string): Promise<SaVoidR
 /** 导出项目级报告（全部反应步骤汇总） */
 export async function exportProjectReportAction(
   projectId: string,
-  layout: 'template' | 'summary' = 'template',
+  layout: 'template' | 'summary' | 'merged' = 'template',
 ): Promise<{ ok: true; objectKey: string; fileName: string } | { ok: false; message: string }> {
   try {
     const result = await exportProjectReport(projectId, layout)

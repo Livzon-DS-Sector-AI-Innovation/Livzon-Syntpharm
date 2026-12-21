@@ -391,7 +391,8 @@ async def export_project_report_api(
     ctx: PermissionContext = Depends(require_permission(_PERM_READ)),
     layout: str = Query(
         default="template",
-        description="template=按母本合并（默认）/ summary=汇总表（旧版式）",
+        description="template=按母本合并（默认）/ summary=汇总表（旧版式）/ "
+        "merged=合并版（同类项合并，按维度汇总）",
     ),
     db: AsyncSession = Depends(get_db),
 ) -> schemas.SaProjectReportApiResponse:

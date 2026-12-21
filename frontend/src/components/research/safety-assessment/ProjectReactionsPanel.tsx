@@ -85,7 +85,7 @@ export function ProjectReactionsPanel({ project, reactions, canCreate, canDelete
   const [batchOpen, setBatchOpen] = useState(false)
 
   /** 导出项目报告：后端生成 docx，浏览器经附件代理下载 */
-  async function handleExportProject(layout: 'template' | 'summary' = 'template') {
+  async function handleExportProject(layout: 'template' | 'summary' | 'merged' = 'template') {
     setExporting(true)
     try {
       const result = await exportProjectReportAction(project.id, layout)
@@ -267,10 +267,11 @@ export function ProjectReactionsPanel({ project, reactions, canCreate, canDelete
               trigger={['click']}
               menu={{
                 items: [
-                  { key: 'template', label: '按公司母本合并（推荐）' },
+                  { key: 'merged', label: '合并版（同类项合并，推荐）' },
+                  { key: 'template', label: '按公司母本合并（逐步骤）' },
                   { key: 'summary', label: '汇总表（旧版式）' },
                 ],
-                onClick: ({ key }) => void handleExportProject(key as 'template' | 'summary'),
+                onClick: ({ key }) => void handleExportProject(key as 'template' | 'summary' | 'merged'),
               }}
             >
               <Button icon={<DownOutlined />} loading={exporting} aria-label="选择报告版式" />
