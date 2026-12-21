@@ -51,14 +51,14 @@ export function OverallCard({ overall, feedingRisks = [] }: OverallCardProps) {
       title="综合评价"
       extra={
         <Tooltip title={overall.note}>
-          <span style={{ fontSize: 12, color: '#86909C' }}>口径说明</span>
+          <span style={{ fontSize: 12, color: 'var(--text-tertiary)' }}>口径说明</span>
         </Tooltip>
       }
       styles={{ body: { padding: 12 } }}
     >
       <Space size={24} wrap align="start">
         <div>
-          <div style={{ fontSize: 12, color: '#86909C', marginBottom: 4 }}>综合风险等级</div>
+          <div style={{ fontSize: 12, color: 'var(--text-tertiary)', marginBottom: 4 }}>综合风险等级</div>
           <Tag
             color={waived ? 'cyan' : SA_GRADE_TAG_COLORS[grade]}
             style={{ fontSize: 18, padding: '4px 14px', lineHeight: '26px', marginInlineEnd: 0 }}
@@ -80,7 +80,7 @@ export function OverallCard({ overall, feedingRisks = [] }: OverallCardProps) {
                   {SA_GRADE_LABELS[normalizeGrade(overall.heat_grade)]}
                 </Tag>
               ) : (
-                <span style={{ color: '#86909C' }}>未录入放热参数</span>
+                <span style={{ color: 'var(--text-tertiary)' }}>未录入放热参数</span>
               ),
             },
             {
@@ -89,10 +89,10 @@ export function OverallCard({ overall, feedingRisks = [] }: OverallCardProps) {
               children: overall.hazard_level ? (
                 <Space size={6}>
                   <Tag color="purple">{overall.hazard_level}</Tag>
-                  <span style={{ fontSize: 12, color: '#86909C' }}>单独展示，不并入综合等级</span>
+                  <span style={{ fontSize: 12, color: 'var(--text-tertiary)' }}>单独展示，不并入综合等级</span>
                 </Space>
               ) : (
-                <span style={{ color: '#86909C' }}>—</span>
+                <span style={{ color: 'var(--text-tertiary)' }}>—</span>
               ),
             },
             {
@@ -102,7 +102,7 @@ export function OverallCard({ overall, feedingRisks = [] }: OverallCardProps) {
                 <Space size={6}>
                   <span style={{ fontSize: 13 }}>{feedingText}</span>
                   {feedingHigh > 0 && <Tag color="red">含高风险关注</Tag>}
-                  <span style={{ fontSize: 12, color: '#86909C' }}>单独跟踪，不并入综合等级</span>
+                  <span style={{ fontSize: 12, color: 'var(--text-tertiary)' }}>单独跟踪，不并入综合等级</span>
                 </Space>
               ),
             },

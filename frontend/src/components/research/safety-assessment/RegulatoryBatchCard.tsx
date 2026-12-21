@@ -7,8 +7,10 @@
  * 这里补上跨反应/跨项目的总览，并能导出 CSV 直接给评审。
  */
 
+import { formatError } from '@/lib/errors'
+import { useAppError } from '@/components/common/AppErrorProvider'
 import { useState } from 'react'
-import { Alert, App, Button, Card, Select, Space, Table, Tag } from 'antd'
+import { Alert, Button, Card, Select, Space, Table, Tag} from 'antd'
 import { DownloadOutlined, ThunderboltOutlined } from '@ant-design/icons'
 import {
   runRegulatoryBatchAction,
@@ -22,7 +24,7 @@ interface RegulatoryBatchCardProps {
 const ALL = '__all__'
 
 export function RegulatoryBatchCard({ projects }: RegulatoryBatchCardProps) {
-  const { message } = App.useApp()
+  const { message } = useAppError()
   const [scope, setScope] = useState<string>(ALL)
   const [running, setRunning] = useState(false)
   const [result, setResult] = useState<SaRegulatoryBatchResult | null>(null)
@@ -32,7 +34,7 @@ export function RegulatoryBatchCard({ projects }: RegulatoryBatchCardProps) {
     try {
       const outcome = await runRegulatoryBatchAction(scope === ALL ? null : scope)
       if (!outcome.ok) {
-        message.error(outcome.message)
+        message.error(formatError(outcome, '操作失败'))
         return
       }
       setResult(outcome.result)
@@ -74,7 +76,7 @@ export function RegulatoryBatchCard({ projects }: RegulatoryBatchCardProps) {
       width: 120,
       render: (_: unknown, row: SaRegulatoryBatchResult['rows'][number]) => {
         const count = row.counts[item.id] ?? 0
-        if (!count) return <span style={{ color: '#bbb' }}>—</span>
+        if (!count) return <span style={{ color: 'var(--text-quaternary)' }}>—</span>
         return <Tag color="volcano">{count} 种</Tag>
       },
     })),
@@ -86,10 +88,10 @@ export function RegulatoryBatchCard({ projects }: RegulatoryBatchCardProps) {
         value ? (
           <span>
             <strong>{value}</strong> 条
-            <span style={{ color: '#888' }}> / {row.cas_count} 种</span>
+            <span style={{ color: 'var(--text-tertiary)' }}> / {row.cas_count} 种</span>
           </span>
         ) : (
-          <span style={{ color: '#bbb' }}>0</span>
+          <span style={{ color: 'var(--text-quaternary)' }}>0</span>
         ),
     },
   ]

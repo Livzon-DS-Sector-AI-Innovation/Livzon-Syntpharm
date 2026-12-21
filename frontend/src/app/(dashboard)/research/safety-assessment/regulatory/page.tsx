@@ -50,7 +50,7 @@ export default async function SafetyAssessmentRegulatoryPage() {
     <div>
       <div style={{ marginBottom: 16 }}>
         <h1 style={{ fontSize: 22, fontWeight: 600, margin: 0 }}>法规清单查询</h1>
-        <p style={{ color: '#666', margin: '4px 0 0' }}>
+        <p style={{ color: 'var(--text-secondary)', margin: '4px 0 0' }}>
           按 CAS 号检索受管制物质、按项目批量比对命中情况；反应物料是否命中，见各反应「概览」页签。
           清单的导入 / 启停 / 删除在「研发管理 → 模块配置 → 法规清单」中操作。
         </p>

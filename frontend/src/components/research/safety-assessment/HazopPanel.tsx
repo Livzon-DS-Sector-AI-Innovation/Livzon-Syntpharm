@@ -1,10 +1,11 @@
 'use client'
 
+import { formatError } from '@/lib/errors'
+import { useAppError } from '@/components/common/AppErrorProvider'
 import { useEffect, useMemo, useRef, useState, useTransition } from 'react'
 import { useQuery } from '@tanstack/react-query'
 import {
   Alert,
-  App,
   Button,
   Card,
   Descriptions,
@@ -18,8 +19,7 @@ import {
   Table,
   Tag,
   Tooltip,
-  Typography,
-} from 'antd'
+  Typography,} from 'antd'
 import type { ColumnsType } from 'antd/es/table'
 import { EditOutlined, ReloadOutlined, RobotOutlined, ThunderboltOutlined } from '@ant-design/icons'
 
@@ -58,7 +58,7 @@ interface HazopPanelProps {
 /** 阶段单元格：L·S 得分 + 档位标签 */
 function StageCell({ stage }: { stage: SaHazopStage }) {
   if (stage.likelihood == null || stage.severity == null) {
-    return <span style={{ color: '#C9CDD4' }}>—</span>
+    return <span style={{ color: 'var(--text-quaternary)' }}>—</span>
   }
   return (
     <Tooltip title={`可能性 ${stage.likelihood} × 严重度 ${stage.severity} = ${stage.score}`}>
@@ -76,7 +76,7 @@ function StageCell({ stage }: { stage: SaHazopStage }) {
 }
 
 export function HazopPanel({ reactionId, initialGrid, canUpdate }: HazopPanelProps) {
-  const { message } = App.useApp()
+  const { message } = useAppError()
   const [pending, startTransition] = useTransition()
   const [submittingContent, setSubmittingContent] = useState(false)
   const [showInapplicable, setShowInapplicable] = useState(false)
@@ -110,7 +110,7 @@ export function HazopPanel({ reactionId, initialGrid, canUpdate }: HazopPanelPro
     startTransition(async () => {
       const result = await generateHazopGridAction(reactionId)
       if (!result.ok) {
-        message.error(result.message)
+        message.error(formatError(result, '操作失败'))
         return
       }
       message.success(result.message ?? '网格已生成')
@@ -122,7 +122,7 @@ export function HazopPanel({ reactionId, initialGrid, canUpdate }: HazopPanelPro
     startTransition(async () => {
       const result = await submitHazopContentAction(reactionId)
       if (!result.ok) {
-        message.error(result.message)
+        message.error(formatError(result, '操作失败'))
         return
       }
       message.info(result.message ?? '已提交内容生成')
@@ -158,7 +158,6 @@ export function HazopPanel({ reactionId, initialGrid, canUpdate }: HazopPanelPro
   useEffect(() => {
     if (editing && pendingValues) {
       form.setFieldsValue(pendingValues)
-      setPendingValues(null)
     }
   }, [editing, pendingValues, form])
 
@@ -197,7 +196,7 @@ export function HazopPanel({ reactionId, initialGrid, canUpdate }: HazopPanelPro
       }
       const result = await updateHazopDeviationAction(editing.id, payload)
       if (!result.ok) {
-        message.error(result.message)
+        message.error(formatError(result, '操作失败'))
         return
       }
       message.success('已保存')
@@ -256,7 +255,7 @@ export function HazopPanel({ reactionId, initialGrid, canUpdate }: HazopPanelPro
               {' · '}偏差 <b>{grid?.deviation_count ?? 0}</b>
               {' · '}适用 <b>{grid?.applicable_count ?? 0}</b>
             </span>
-            {statsText && <span style={{ fontSize: 12, color: '#86909C' }}>风险分布：{statsText}</span>}
+            {statsText && <span style={{ fontSize: 12, color: 'var(--text-tertiary)' }}>风险分布：{statsText}</span>}
           </Space>
           <Space size={8}>
             <Button icon={<ReloadOutlined />} onClick={() => void gridQuery.refetch()} loading={gridQuery.isFetching}>
@@ -300,7 +299,7 @@ export function HazopPanel({ reactionId, initialGrid, canUpdate }: HazopPanelPro
         <Space orientation="vertical" size={12} style={{ width: '100%' }}>
           <Space size={8}>
             <Switch size="small" checked={showInapplicable} onChange={setShowInapplicable} />
-            <span style={{ fontSize: 12, color: '#86909C' }}>显示不适用组合（默认隐藏，避免干扰）</span>
+            <span style={{ fontSize: 12, color: 'var(--text-tertiary)' }}>显示不适用组合（默认隐藏，避免干扰）</span>
           </Space>
 
           {nodes.map((node) => {
@@ -318,7 +317,7 @@ export function HazopPanel({ reactionId, initialGrid, canUpdate }: HazopPanelPro
                     </Typography.Text>
                   </Space>
                 }
-                extra={<span style={{ fontSize: 12, color: '#86909C' }}>{rows.length} 条</span>}
+                extra={<span style={{ fontSize: 12, color: 'var(--text-tertiary)' }}>{rows.length} 条</span>}
                 styles={{ body: { padding: 0 } }}
               >
                 <Table<SaHazopDeviation>

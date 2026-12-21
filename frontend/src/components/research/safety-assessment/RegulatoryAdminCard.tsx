@@ -9,10 +9,11 @@
  * - 删除是软删，误删可恢复，历史报告不受影响。
  */
 
+import { formatError } from '@/lib/errors'
+import { useAppError } from '@/components/common/AppErrorProvider'
 import { useState } from 'react'
 import {
   Alert,
-  App,
   Button,
   Card,
   Form,
@@ -24,8 +25,7 @@ import {
   Table,
   Tag,
   Typography,
-  Upload,
-} from 'antd'
+  Upload,} from 'antd'
 import type { UploadFile } from 'antd'
 import { DeleteOutlined, DownloadOutlined, UploadOutlined } from '@ant-design/icons'
 import { useRouter } from 'next/navigation'
@@ -58,7 +58,7 @@ interface UploadFormValues {
 }
 
 export function RegulatoryAdminCard({ lists, canManage, onChanged }: RegulatoryAdminCardProps) {
-  const { message } = App.useApp()
+  const { message } = useAppError()
   const router = useRouter()
   const [form] = Form.useForm<UploadFormValues>()
   const [open, setOpen] = useState(false)
@@ -93,7 +93,7 @@ export function RegulatoryAdminCard({ lists, canManage, onChanged }: RegulatoryA
     try {
       const result = await importRegulatoryListAction(formData)
       if (!result.ok) {
-        message.error(result.message)
+        message.error(formatError(result, '操作失败'))
         return
       }
       setReport(result.report)
@@ -108,7 +108,7 @@ export function RegulatoryAdminCard({ lists, canManage, onChanged }: RegulatoryA
   async function remove(id: string) {
     const result = await deleteRegulatoryListAction(id)
     if (!result.ok) {
-      message.error(result.message)
+      message.error(formatError(result, '操作失败'))
       return
     }
     message.success(result.message ?? '已删除')
@@ -119,7 +119,7 @@ export function RegulatoryAdminCard({ lists, canManage, onChanged }: RegulatoryA
   async function toggle(id: string, active: boolean) {
     const result = await toggleRegulatoryListAction(id, active)
     if (!result.ok) {
-      message.error(result.message)
+      message.error(formatError(result, '操作失败'))
       return
     }
     message.success(result.message ?? '已更新')

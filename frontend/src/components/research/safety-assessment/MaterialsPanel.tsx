@@ -1,9 +1,10 @@
 'use client'
 
+import { formatError } from '@/lib/errors'
+import { useAppError } from '@/components/common/AppErrorProvider'
 import { useEffect, useRef, useState, useTransition } from 'react'
 import {
   Alert,
-  App,
   Button,
   Empty,
   Form,
@@ -17,8 +18,7 @@ import {
   Table,
   Tag,
   Typography,
-  Upload,
-} from 'antd'
+  Upload,} from 'antd'
 import { useRouter } from 'next/navigation'
 import type { ColumnsType } from 'antd/es/table'
 import { DeleteOutlined, DownloadOutlined, EditOutlined, ExperimentOutlined, PlusOutlined, SearchOutlined } from '@ant-design/icons'
@@ -98,7 +98,7 @@ export function MaterialsPanel({
   sdsFiles = [],
   equationText = null,
 }: MaterialsPanelProps) {
-  const { message } = App.useApp()
+  const { message } = useAppError()
   const router = useRouter()
   const [rows, setRows] = useState<SaMaterialRead[]>(materials)
   const [lookingUp, setLookingUp] = useState(false)
@@ -119,7 +119,7 @@ export function MaterialsPanel({
   async function removeMaterial(materialId: string) {
     const result = await deleteMaterialAction(reactionId, materialId)
     if (!result.ok) {
-      message.error(result.message)
+      message.error(formatError(result, '操作失败'))
       return
     }
     message.success('已删除该条物料')
@@ -133,7 +133,7 @@ export function MaterialsPanel({
     try {
       const result = await previewQuantitiesAction(reactionId)
       if (!result.ok) {
-        message.error(result.message)
+        message.error(formatError(result, '操作失败'))
         return
       }
       if (result.items.length === 0) {
@@ -161,7 +161,7 @@ export function MaterialsPanel({
     try {
       const result = await applyQuantitiesAction(reactionId, items)
       if (!result.ok) {
-        message.error(result.message)
+        message.error(formatError(result, '操作失败'))
         return
       }
       message.success(result.message ?? '已写入')
@@ -178,7 +178,7 @@ export function MaterialsPanel({
     try {
       const result = await lookupCasAction(reactionId)
       if (!result.ok) {
-        message.error(result.message)
+        message.error(formatError(result, '操作失败'))
         return
       }
       message.info(result.message ?? '已提交 CAS 查询')
@@ -256,7 +256,7 @@ export function MaterialsPanel({
       if (editing) {
         const result = await updateMaterialAction(reactionId, editing.id, input)
         if (!result.ok) {
-          message.error(result.message)
+          message.error(formatError(result, '操作失败'))
           return
         }
         setRows((prev) => prev.map((row) => (row.id === editing.id ? result.data : row)))
@@ -264,7 +264,7 @@ export function MaterialsPanel({
       } else {
         const result = await createMaterialAction(reactionId, input)
         if (!result.ok) {
-          message.error(result.message)
+          message.error(formatError(result, '操作失败'))
           return
         }
         setRows((prev) => [...prev, result.data])
@@ -279,7 +279,7 @@ export function MaterialsPanel({
     startTransition(async () => {
       const result = await deleteMaterialAction(reactionId, materialId)
       if (!result.ok) {
-        message.error(result.message)
+        message.error(formatError(result, '操作失败'))
         return
       }
       setRows((prev) => prev.filter((row) => row.id !== materialId))
@@ -312,7 +312,7 @@ export function MaterialsPanel({
 
     const uploaded = await uploadSaFileAction(reactionId, 'sds', formData)
     if (!uploaded.ok) {
-      message.error(uploaded.message)
+      message.error(formatError(uploaded, '操作失败'))
       return
     }
     message.success('SDS 已上传，正在解析危害数据（约 30~60 秒），完成后到「文件」页签刷新查看')
@@ -339,7 +339,6 @@ export function MaterialsPanel({
   useEffect(() => {
     if (open && pendingValues) {
       form.setFieldsValue(pendingValues)
-      setPendingValues(null)
     }
   }, [open, pendingValues, form])
 
@@ -353,6 +352,7 @@ export function MaterialsPanel({
         value ? (
           // 结构式由后端按 SMILES 用 RDKit 渲染成 data URI（白底、带原子符号与电荷），
           // 点击可看大图——与原系统物料表的「展开」行为一致
+          // eslint-disable-next-line @next/next/no-img-element -- 后端 RDKit 渲染的 data URI，next/image 无法优化
           <img
             src={value}
             alt={row.name}
@@ -361,7 +361,7 @@ export function MaterialsPanel({
             style={{ width: 96, height: 'auto', display: 'block', margin: '0 auto', cursor: 'zoom-in' }}
           />
         ) : (
-          <span style={{ fontSize: 12, color: '#86909C' }}>{row.molecular_formula || '—'}</span>
+          <span style={{ fontSize: 12, color: 'var(--text-tertiary)' }}>{row.molecular_formula || '—'}</span>
         ),
     },
     {
@@ -386,13 +386,13 @@ export function MaterialsPanel({
       dataIndex: 'iupac_name',
       width: 200,
       ellipsis: true,
-      render: (value: string | null) => value || <span style={{ color: '#C9CDD4' }}>—</span>,
+      render: (value: string | null) => value || <span style={{ color: 'var(--text-quaternary)' }}>—</span>,
     },
     {
       title: 'CAS 号',
       dataIndex: 'cas_number',
       width: 120,
-      render: (value: string | null) => value || <span style={{ color: '#C9CDD4' }}>—</span>,
+      render: (value: string | null) => value || <span style={{ color: 'var(--text-quaternary)' }}>—</span>,
     },
     {
       title: '法规清单',
@@ -408,7 +408,7 @@ export function MaterialsPanel({
             ))}
           </Space>
         ) : (
-          <span style={{ color: '#C9CDD4' }}>—</span>
+          <span style={{ color: 'var(--text-quaternary)' }}>—</span>
         ),
     },
     {
@@ -432,12 +432,12 @@ export function MaterialsPanel({
         // 物料名或分子式出现在方程式里，才算参与主反应——不做无依据的标注
         const text = equationText?.trim()
         if (!text) {
-          return <span style={{ color: '#C9CDD4' }}>—</span>
+          return <span style={{ color: 'var(--text-quaternary)' }}>—</span>
         }
         const hit =
           (row.name && text.includes(row.name)) ||
           (row.molecular_formula ? text.includes(row.molecular_formula) : false)
-        return hit ? <Tag>主反应</Tag> : <span style={{ color: '#C9CDD4' }}>—</span>
+        return hit ? <Tag>主反应</Tag> : <span style={{ color: 'var(--text-quaternary)' }}>—</span>
       },
     },
     {
@@ -509,7 +509,7 @@ export function MaterialsPanel({
   return (
     <div>
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 12, gap: 12, flexWrap: 'wrap' }}>
-        <div style={{ color: '#86909C', fontSize: 12 }}>
+        <div style={{ color: 'var(--text-tertiary)', fontSize: 12 }}>
           共 {rows.length} 条物料
           {missingCasCount > 0 ? `（其中 ${missingCasCount} 条缺 CAS 号）` : '（CAS 号已全部填写）'}
           。SDS 可在「文件」页签上传并解析。
@@ -767,6 +767,7 @@ export function MaterialsPanel({
         destroyOnHidden
       >
         {structurePreview && (
+          // eslint-disable-next-line @next/next/no-img-element -- 后端 RDKit 渲染的 data URI，next/image 无法优化
           <img
             src={structurePreview.uri}
             alt={structurePreview.name}
@@ -799,7 +800,7 @@ export function MaterialsPanel({
                   alignItems: 'center',
                   gap: 8,
                   padding: 8,
-                  border: '1px solid #E5E6EB',
+                  border: '1px solid var(--border-subtle)',
                   borderRadius: 6,
                 }}
               >
@@ -807,7 +808,7 @@ export function MaterialsPanel({
                   <div style={{ fontSize: 13, overflow: 'hidden', textOverflow: 'ellipsis' }}>
                     {item.file_name}
                   </div>
-                  <div style={{ fontSize: 11, color: '#86909C' }}>
+                  <div style={{ fontSize: 11, color: 'var(--text-tertiary)' }}>
                     {item.status === 'done'
                       ? '已解析'
                       : item.status === 'failed'

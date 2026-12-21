@@ -1,6 +1,6 @@
 'use client'
 
-import { useState } from 'react'
+import { useState, type ComponentProps } from 'react'
 import { useQuery } from '@tanstack/react-query'
 import { Col, DatePicker, Empty, Row, Select, Spin } from 'antd'
 import { useParams } from 'next/navigation'
@@ -20,6 +20,9 @@ import dayjs from 'dayjs'
 
 const { RangePicker } = DatePicker
 
+/** 区间值直接跟随 antd 的类型推导，避免与 antd 内部 dayjs 实例的类型不一致 */
+type RangePickerValue = Parameters<NonNullable<ComponentProps<typeof RangePicker>['onChange']>>[0]
+
 interface WorkshopStats {
   workshop: string
   total_weight: number
@@ -35,7 +38,7 @@ export default function ProductDetailPage() {
 
   // 筛选状态
   const [filterType, setFilterType] = useState<'all' | 'date' | 'month' | 'year'>('all')
-  const [dateRange, setDateRange] = useState<[dayjs.Dayjs | null, dayjs.Dayjs | null] | null>(null)
+  const [dateRange, setDateRange] = useState<RangePickerValue | null>(null)
   const [selectedMonth, setSelectedMonth] = useState<dayjs.Dayjs | null>(null)
   const [selectedYear, setSelectedYear] = useState<number | null>(null)
 

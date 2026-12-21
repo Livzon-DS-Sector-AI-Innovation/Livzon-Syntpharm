@@ -8,9 +8,10 @@
  * 可再次下载，也可软删记录（文件仍留在对象存储里）。
  */
 
+import { formatError } from '@/lib/errors'
+import { useAppError } from '@/components/common/AppErrorProvider'
 import { useEffect, useState } from 'react'
 import {
-  App,
   Button,
   Checkbox,
   Drawer,
@@ -23,8 +24,7 @@ import {
   Spin,
   Table,
   Tag,
-  Typography,
-} from 'antd'
+  Typography,} from 'antd'
 import { ClearOutlined, DeleteOutlined, DownloadOutlined, ReloadOutlined } from '@ant-design/icons'
 import { cleanupReportExportsAction, deleteReportExportAction } from '@/actions/research/safety-assessment'
 import { fetchReportExports } from '@/lib/api/client/research/safety-assessment'
@@ -50,7 +50,7 @@ export function ReportHistoryDrawer({
   title,
   canDelete,
 }: ReportHistoryDrawerProps) {
-  const { message } = App.useApp()
+  const { message } = useAppError()
   const [items, setItems] = useState<SaReportExportItem[]>([])
   const [total, setTotal] = useState(0)
   const [page, setPage] = useState(1)
@@ -84,6 +84,8 @@ export function ReportHistoryDrawer({
   }
 
   useEffect(() => {
+    // 数据获取 effect：load() 内部会先置 loading 态，属于「同步外部系统 → 回调里用 setState」的合理场景
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- 请求前置 loading 标记
     if (open) void load(1)
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [open, scope, targetId])
@@ -91,7 +93,7 @@ export function ReportHistoryDrawer({
   async function remove(id: string) {
     const result = await deleteReportExportAction(id)
     if (!result.ok) {
-      message.error(result.message)
+      message.error(formatError(result, '操作失败'))
       return
     }
     message.success(result.message ?? '已删除')
@@ -109,7 +111,7 @@ export function ReportHistoryDrawer({
         remove_files: removeFiles,
       })
       if (!result.ok) {
-        message.error(result.message)
+        message.error(formatError(result, '操作失败'))
         return
       }
       message.success(result.message)

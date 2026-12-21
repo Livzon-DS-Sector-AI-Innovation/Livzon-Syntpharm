@@ -4,7 +4,7 @@ import { useAppError } from '@/components/common/AppErrorProvider'
 import { formatError } from '@/lib/errors'
 import { useState, useCallback } from 'react'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
-import { Card, Table, Button, Drawer, Form, Input, Select, Tag, Space, Popconfirm, Switch, Upload, Empty } from 'antd'
+import { Card, Table, Button, Drawer, Form, Input, Select, Tag, Space, Popconfirm, Switch, Upload, Empty} from 'antd'
 import { PlusOutlined, EditOutlined, DeleteOutlined, UploadOutlined, DownloadOutlined, InboxOutlined } from '@ant-design/icons'
 import { fetchDeliverableTemplates, fetchSaDeliverableTemplate, saDeliverableTemplateFileUrl } from '@/lib/api/client/research/rd-project'
 import { RdDeliverableTemplate, STAGE_LABELS, DELIVERABLE_TYPES, RdProjectStage } from '@/types/research/rd-project'
@@ -79,7 +79,7 @@ export function DeliverableTemplatePage() {
       void uploadSaReportTemplateAction(saTemplate.id, formData).then((result) => {
         setSaUploading(false)
         if (!result.ok) {
-          msgApi.error(result.message)
+          msgApi.error(formatError(result, '操作失败'))
           return
         }
         msgApi.success('母本已替换')
@@ -251,7 +251,7 @@ export function DeliverableTemplatePage() {
     <div>
       <div style={{ marginBottom: 16 }}>
         <h1 style={{ fontSize: 22, fontWeight: 600, margin: 0 }}>交付物模板管理</h1>
-        <p style={{ color: '#666', margin: '4px 0 0 0' }}>管理各阶段交付物的报告模板，用于 AI 生成报告</p>
+        <p style={{ color: 'var(--text-secondary)', margin: '4px 0 0 0' }}>管理各阶段交付物的报告模板，用于 AI 生成报告</p>
       </div>
 
       <Card
@@ -289,7 +289,7 @@ export function DeliverableTemplatePage() {
         ) : (
           <Empty image={Empty.PRESENTED_IMAGE_SIMPLE} description="暂未取到母本，刷新页面后会自动生成内置母本" />
         )}
-        <div style={{ fontSize: 12, color: '#86909C', marginTop: 12 }}>
+        <div style={{ fontSize: 12, color: 'var(--text-tertiary)', marginTop: 12 }}>
           反应安全评估导出报告时以此母本为准，母本需包含全部占位符（如 <code>{'{{ project_name }}'}</code>），
           缺占位符会被拒收。母本记录即下方表格里「工艺安全评估报告」类型的模板。
         </div>
@@ -327,7 +327,7 @@ export function DeliverableTemplatePage() {
             style={{ padding: '20px 0' }}
           >
             <p className="ant-upload-drag-icon">
-              <InboxOutlined style={{ fontSize: 32, color: '#1677ff' }} />
+              <InboxOutlined style={{ fontSize: 32, color: 'var(--brand-primary)' }} />
             </p>
             <p className="ant-upload-text">点击或拖拽模板文件到此区域上传</p>
             <p className="ant-upload-hint">支持 .md、.txt、.markdown 格式，文件名即为模板名称</p>

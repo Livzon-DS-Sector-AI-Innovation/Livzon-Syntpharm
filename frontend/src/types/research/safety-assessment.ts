@@ -52,10 +52,10 @@ export const SA_GRADE_LABELS: Record<SaRiskGrade, string> = {
 
 /** 等级主色：灰 / 绿 / 黄 / 红，与设计规范的功能色一致 */
 export const SA_GRADE_COLORS: Record<SaRiskGrade, string> = {
-  unknown: '#D9D9D9',
-  low: '#52C41A',
-  medium: '#FAAD14',
-  high: '#F5222D',
+  unknown: 'var(--text-disabled)',
+  low: 'var(--color-success)',
+  medium: 'var(--color-warning)',
+  high: 'var(--color-error)',
 }
 
 /** antd Tag 的预设色板名 */
@@ -505,13 +505,19 @@ export interface SaGbtThermalResult {
 }
 
 /** 等级 1~5 对应的功能色（1 级最轻 → 5 级最重） */
-export const GBT_LEVEL_COLORS: readonly string[] = ['#52C41A', '#FAAD14', '#FA8C16', '#F5222D', '#A8071A']
+export const GBT_LEVEL_COLORS: readonly string[] = [
+  'var(--color-success)',
+  'var(--color-warning)',
+  'var(--color-warning)',
+  'var(--color-error)',
+  'var(--brand-crimson)',
+]
 
 /** 等级 1~5 对应的 antd Tag 色板名 */
 export const GBT_LEVEL_TAG_COLORS: readonly string[] = ['green', 'gold', 'orange', 'red', 'magenta']
 
 /** 参数不足时用中性灰 */
-export const GBT_UNKNOWN_COLOR = '#D9D9D9'
+export const GBT_UNKNOWN_COLOR = 'var(--text-disabled)'
 
 /** 按等级取颜色；参数不足返回灰色 */
 export function gbtLevelColor(levelIndex: number | null): string {

@@ -8,8 +8,10 @@
  * 全部结束后刷新项目页。
  */
 
+import { formatError } from '@/lib/errors'
+import { useAppError } from '@/components/common/AppErrorProvider'
 import { useEffect, useRef, useState } from 'react'
-import { App, Button, Modal, Progress, Space, Table, Tag, Typography } from 'antd'
+import { Button, Modal, Progress, Space, Table, Tag, Typography} from 'antd'
 import { getAssessmentJobAction, runProjectBatchAssessAction } from '@/actions/research/safety-assessment'
 import type { SaBatchAssessItem } from '@/types/research/safety-assessment'
 
@@ -38,7 +40,7 @@ const STATUS_TAG: Record<RowState['status'], { color: string; text: string }> = 
 }
 
 export function BatchAssessModal({ open, onClose, projectId, onFinished }: BatchAssessModalProps) {
-  const { message } = App.useApp()
+  const { message } = useAppError()
   const [rows, setRows] = useState<RowState[]>([])
   const [submitting, setSubmitting] = useState(false)
   const [polling, setPolling] = useState(false)
@@ -53,7 +55,6 @@ export function BatchAssessModal({ open, onClose, projectId, onFinished }: Batch
 
   useEffect(() => {
     if (!open) return
-    setRows([])
     void submit()
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [open, projectId])
@@ -63,7 +64,7 @@ export function BatchAssessModal({ open, onClose, projectId, onFinished }: Batch
     try {
       const result = await runProjectBatchAssessAction(projectId)
       if (!result.ok) {
-        message.error(result.message)
+        message.error(formatError(result, '操作失败'))
         return
       }
       const initial: RowState[] = result.items.map((item) => ({

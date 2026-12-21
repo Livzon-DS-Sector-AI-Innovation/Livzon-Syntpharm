@@ -30,8 +30,8 @@ export function PlaceholderPanel({ title, phase, description, planned }: Placeho
       </Typography.Paragraph>
       {planned.length > 0 && (
         <>
-          <div style={{ fontSize: 12, color: '#86909C', marginBottom: 8 }}>届时包含</div>
-          <ul style={{ margin: 0, paddingLeft: 20, fontSize: 13, lineHeight: 2, color: '#1F2329' }}>
+          <div style={{ fontSize: 12, color: 'var(--text-tertiary)', marginBottom: 8 }}>届时包含</div>
+          <ul style={{ margin: 0, paddingLeft: 20, fontSize: 13, lineHeight: 2, color: 'var(--text-primary)' }}>
             {planned.map((item) => (
               <li key={item}>{item}</li>
             ))}
