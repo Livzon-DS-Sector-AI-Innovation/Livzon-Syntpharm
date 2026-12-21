@@ -1,11 +1,12 @@
 'use client'
 
+import { queryKeys } from '@/lib/query/keys'
+import { useListRefresh } from '@/hooks/useListRefresh'
 import { useAppError } from '@/components/common/AppErrorProvider'
 import { formatError } from '@/lib/errors'
 import { useState,
   Suspense } from 'react'
-import { useQuery,
-  useQueryClient } from '@tanstack/react-query'
+import { useQuery } from '@tanstack/react-query'
 import { useRouter,
   useSearchParams } from 'next/navigation'
 import { Select,
@@ -69,7 +70,7 @@ function LedgerContent() {
   const { message } = useAppError()
   const router = useRouter()
   const searchParams = useSearchParams()
-  const queryClient = useQueryClient()
+  const refreshList = useListRefresh()
   // 当前子表类型以 URL ?type= 为唯一数据源，直接从参数派生，不做本地 state 同步
   const urlType = searchParams.get('type')
   const type: LedgerType = LEDGER_TYPES.some(t => t.value === urlType) ? (urlType as LedgerType) : 'domestic'
@@ -106,7 +107,7 @@ function LedgerContent() {
         message.success(data?.message || `成功导入 ${successCount} 条记录`)
         void ledgerQuery.refetch()  // 只在有数据时刷新
         // 台账记录变化会影响概览页 KPI 计数与证书预警，同步失效
-        void queryClient.invalidateQueries({ queryKey: ['registration-ledger-summary'] })
+        void refreshList([queryKeys.registrationLedgerSummary])
       }
       
       // 如果有错误，显示错误详情
@@ -148,7 +149,7 @@ function LedgerContent() {
       form.resetFields()
       void ledgerQuery.refetch()
       // 台账记录变化会影响概览页 KPI 计数与证书预警，同步失效
-      void queryClient.invalidateQueries({ queryKey: ['registration-ledger-summary'] })
+      void refreshList([queryKeys.registrationLedgerSummary])
     } catch {
       message.error('添加失败')
     }

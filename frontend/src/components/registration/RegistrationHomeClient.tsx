@@ -10,7 +10,9 @@
 
 import { useEffect, useRef, useState } from 'react'
 import Link from 'next/link'
-import { useQueries, useQuery, useQueryClient } from '@tanstack/react-query'
+import { useQueries, useQuery } from '@tanstack/react-query'
+import { queryKeys } from '@/lib/query/keys'
+import { useListRefresh } from '@/hooks/useListRefresh'
 import dayjs from 'dayjs'
 import { fetchLedgerSummary } from '@/lib/api/client/registration-ledger'
 import { fetchDrugs, fetchDrugPrediction } from '@/lib/api/client/registration'
@@ -47,12 +49,14 @@ function channelOf(drug: Drug): ChannelMeta {
   return CHANNELS.国家局
 }
 
-/* ---------- 节点 → 语义色（配置驱动，与申报进度查询页同一套） ---------- */
-function nodeTagClass(nodeName: string): string {
-  if (/发补递交|缺陷信回复/.test(nodeName)) return styles.tagWarn
-  if (/开展核查|完整性初审/.test(nodeName)) return styles.tagTeal
-  if (/技术审评/.test(nodeName)) return styles.tagInfo
-  return styles.tagBrand
+/* ---------- 进度状态徽章（后端 progress_status 统一判定，概览页只渲染） ---------- */
+type ProgressStatus = 'review' | 'bufa' | 'awaiting_resume' | 'approved'
+
+const PROGRESS_STATUS_META: Record<ProgressStatus, { label: string; tagClass: string }> = {
+  review: { label: 'CDE专业审评中', tagClass: styles.tagBrand },
+  bufa: { label: 'CDE发补中', tagClass: styles.tagWarn },
+  awaiting_resume: { label: '等待恢复审评', tagClass: styles.tagTeal },
+  approved: { label: '已获批', tagClass: styles.tagOk },
 }
 
 /* ---------- KPI 数字滚动：rAF 缓出 + 超时兜底 + 减弱动效直出 ---------- */
@@ -99,10 +103,12 @@ interface QueueItem {
   drug: Drug
   channel: ChannelMeta
   prediction: DrugPrediction
-  nodeName: string
   nodeDue: string | null
   approveDate: string | null
-  overdue: boolean
+  progressStatus: ProgressStatus
+  currentNodeIndex: number | null
+  currentNodeName: string | null
+  approvedDate: string | null
 }
 
 function toQueueItem(drug: Drug, channel: ChannelMeta, prediction: DrugPrediction): QueueItem {
@@ -117,10 +123,12 @@ function toQueueItem(drug: Drug, channel: ChannelMeta, prediction: DrugPredictio
     drug,
     channel,
     prediction,
-    nodeName: stage?.current_node_name ?? current?.node_name ?? '等待节点推算',
     nodeDue: current?.estimated_date ?? null,
     approveDate: prediction.estimated_approval_date ?? null,
-    overdue: (stage?.overdue_indexes?.length ?? 0) > 0,
+    progressStatus: stage?.progress_status ?? 'review',
+    currentNodeIndex: currentIndex ?? null,
+    currentNodeName: stage?.current_node_name ?? current?.node_name ?? null,
+    approvedDate: stage?.approved_date ?? null,
   }
 }
 
@@ -203,24 +211,24 @@ interface RegistrationHomeClientProps {
 }
 
 export default function RegistrationHomeClient({ dossierWriterUrl }: RegistrationHomeClientProps) {
-  const queryClient = useQueryClient()
+  const refreshList = useListRefresh()
   const fresh = { staleTime: 0, refetchOnMount: 'always' as const }
-  const summaryQuery = useQuery({ queryKey: ['registration-ledger-summary'], queryFn: fetchLedgerSummary, ...fresh })
-  const drugsQuery = useQuery({ queryKey: ['registration-drugs'], queryFn: fetchDrugs, ...fresh })
+  const summaryQuery = useQuery({ queryKey: queryKeys.registrationLedgerSummary, queryFn: fetchLedgerSummary, ...fresh })
+  const drugsQuery = useQuery({ queryKey: queryKeys.registrationDrugs, queryFn: fetchDrugs, ...fresh })
 
   const summary: LedgerSummary | null = summaryQuery.data ?? null
   const drugs = drugsQuery.data ?? []
 
-  // 审评中口径：以后端 stage 为准（已获批品种不计入列表，直接计入 KPI）
+  // 审评中口径：以后端 stage 为准（已获批品种保留 2 个工作日后才移出队列，仍计入 KPI）
   const inProgressDrugs = drugs.filter(d => {
-    if (d.stage) return !d.stage.approved
+    if (d.stage) return !d.stage.approved || d.stage.show_in_queue
     const nodes = (d.nodes || []).filter(n => !n.skipped)
     return nodes.length === 0 || nodes.some(n => !n.actual_date)
   })
 
   const predictionQueries = useQueries({
     queries: inProgressDrugs.map(d => ({
-      queryKey: ['registration-drug-prediction', d.id],
+      queryKey: queryKeys.registrationDrugPrediction(d.id),
       queryFn: () => fetchDrugPrediction(d.id),
     })),
   })
@@ -231,9 +239,8 @@ export default function RegistrationHomeClient({ dossierWriterUrl }: Registratio
       return prediction ? toQueueItem(drug, channelOf(drug), prediction) : null
     })
     .filter((x): x is QueueItem => x !== null)
-    // 逾期置顶，其余按当前节点预计完成日期升序
+    // 按当前节点预计完成日期升序（无预计日期置后）
     .sort((a, b) => {
-      if (a.overdue !== b.overdue) return a.overdue ? -1 : 1
       const da = a.nodeDue ? dayjs(a.nodeDue).valueOf() : Number.MAX_SAFE_INTEGER
       const db = b.nodeDue ? dayjs(b.nodeDue).valueOf() : Number.MAX_SAFE_INTEGER
       return da - db
@@ -244,7 +251,7 @@ export default function RegistrationHomeClient({ dossierWriterUrl }: Registratio
   const handleRefresh = () => {
     void summaryQuery.refetch()
     void drugsQuery.refetch()
-    void queryClient.invalidateQueries({ queryKey: ['registration-drug-prediction'] })
+    void refreshList([queryKeys.registrationDrugPrediction()])
   }
 
   // 申报资料撰写卡片内容。配置了外部系统地址时，文案改为「外部系统 + 新窗口」，
@@ -399,14 +406,25 @@ export default function RegistrationHomeClient({ dossierWriterUrl }: Registratio
                 >
                   <span className={styles.qBadge} aria-hidden>{item.channel.badge}</span>
                   <div className={styles.queueBody}>
-                    <div className={styles.queueName}>{item.drug.name}</div>
+                    <div className={styles.queueName}>
+                      {item.drug.name}
+                      {item.drug.registration_number && (
+                        <span className={styles.queueReg}>{item.drug.registration_number}</span>
+                      )}
+                    </div>
                     <div className={styles.queueMeta}>
                       <span className={item.channel.tagClass}>{item.channel.tagLabel}</span>
-                      <span className={item.overdue ? styles.tagRisk : nodeTagClass(item.nodeName)}>
-                        {item.nodeName}
+                      <span className={PROGRESS_STATUS_META[item.progressStatus].tagClass}>
+                        {item.progressStatus !== 'approved'
+                          && (item.currentNodeIndex === 8 || item.currentNodeIndex === 9)
+                          && item.currentNodeName
+                          ? `${item.currentNodeName}：${PROGRESS_STATUS_META[item.progressStatus].label}`
+                          : PROGRESS_STATUS_META[item.progressStatus].label}
                       </span>
                       <span className={styles.qDueDate}>
-                        预计完成 {item.nodeDue ?? '待估'}
+                        {item.progressStatus === 'approved'
+                          ? `实际获批 ${item.approvedDate ?? ''}`
+                          : `预计完成 ${item.nodeDue ?? '待估'}`}
                       </span>
                     </div>
                   </div>

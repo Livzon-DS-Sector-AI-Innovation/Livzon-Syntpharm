@@ -45,13 +45,14 @@ class TestWorkday:
 
 
 def _node_records(spec: dict[int, tuple[date | None, bool]]) -> dict[int, MagicMock]:
-    """构造 node_records = {index: node}，node 有 node_index/actual_date/skipped"""
+    """构造 node_records = {index: node}，node 有 node_index/actual_date/skipped/resume_review_date"""
     records: dict[int, MagicMock] = {}
     for idx, (actual, skipped) in spec.items():
         n = MagicMock()
         n.node_index = idx
         n.actual_date = actual
         n.skipped = skipped
+        n.resume_review_date = None
         records[idx] = n
     return records
 
@@ -70,11 +71,11 @@ class TestLocateStage:
         assert summary.current_node_index == 1
         assert nodes[0].status == "in_progress"
         assert all(n.status == "pending" for n in nodes[1:])
-        assert summary.overdue_indexes == []
+        assert summary.progress_status == "review"
         assert base == date(2026, 1, 5)  # 当前节点推算起点 = 受理日
 
-    def test_overdue_before_current(self):
-        # 受理日 2026-01-05，today 2026-06-01，节点1~若干已过预测
+    def test_defaulted_before_current(self):
+        # 受理日 2026-01-05，today 2026-06-01，节点1~若干已过预测 → 默认通过
         nodes, summary, _ = locate_stage(
             date(2026, 1, 5),
             {},
@@ -85,15 +86,14 @@ class TestLocateStage:
         )
         cur = summary.current_node_index
         assert cur is not None and cur > 1
-        # 当前节点之前的未完成节点全部 overdue，当前 in_progress，之后 pending
+        # 当前节点之前的未完成节点全部默认通过（completed），当前 in_progress，之后 pending
         for n in nodes:
             if n.node_index < cur:
-                assert n.status == "overdue"
+                assert n.status == "completed"
             elif n.node_index == cur:
                 assert n.status == "in_progress"
             else:
                 assert n.status == "pending"
-        assert summary.overdue_indexes == [i for i in range(1, cur)]
 
     def test_all_predicted_passed_last_is_current(self):
         # today 远晚于全部预测 → 最后一个节点为当前（超预测），其余 overdue
@@ -106,7 +106,8 @@ class TestLocateStage:
             date(2028, 1, 1),
         )
         assert summary.current_node_index == 10
-        assert all(n.status == "overdue" for n in nodes[:9])
+        # 前面节点预测均已过 → 默认通过；获批节点不默认通过，成为当前节点
+        assert all(n.status == "completed" for n in nodes[:9])
         assert nodes[9].status == "in_progress"
 
     def test_completed_shifts_anchor_and_location(self):
@@ -125,10 +126,10 @@ class TestLocateStage:
         assert nodes[0].status == "completed"
         assert nodes[1].status == "in_progress"
 
-    def test_skipped_not_in_total_and_not_overdue(self):
-        # 节点2 跳过：不计入分母，不产生逾期
+    def test_skipped_not_in_total(self):
+        # 节点2 跳过：不计入分母、不算完成
         records = _node_records({1: (date(2026, 2, 2), False), 2: (None, True)})
-        _, summary, _ = locate_stage(
+        nodes, summary, _ = locate_stage(
             date(2026, 1, 5),
             records,
             CONFIGS,
@@ -137,7 +138,7 @@ class TestLocateStage:
             date(2026, 6, 1),
         )
         assert summary.total_nodes == 9
-        assert 2 not in summary.overdue_indexes
+        assert nodes[1].status == "skipped"
 
     def test_approved_when_all_completed(self):
         records = _node_records({i: (date(2026, 2, 2), False) for i in range(1, 11)})
@@ -167,8 +168,8 @@ class TestLocateStage:
         assert summary.approved is True
         assert summary.current_node_index is None
         assert nodes[9].status == "completed"
-        # 前面 9 个节点预测均已过 → 全部 overdue，不应有 in_progress
-        assert all(n.status == "overdue" for n in nodes[:9])
+        # 前面 9 个节点预测均已过 → 默认通过（completed），不应有 in_progress
+        assert all(n.status == "completed" for n in nodes[:9])
         assert all(n.status != "in_progress" for n in nodes)
 
 
@@ -183,6 +184,7 @@ def _make_drug(node_records: dict[int, tuple[date | None, bool]]):
         n.node_index = idx
         n.actual_date = actual
         n.skipped = skipped
+        n.resume_review_date = None
         nodes.append(n)
     drug.nodes = nodes
     return drug
@@ -207,7 +209,7 @@ def mock_db():
 class TestPrediction:
     async def test_no_nodes_predicts_from_acceptance(self, mock_db):
         drug = _make_drug({})
-        result = await predict_drug(mock_db, drug)
+        result = await predict_drug(mock_db, drug, today=date(2026, 1, 20))
         assert result.total_nodes == 10
         assert result.completed_nodes == 0
         # 节点1 配置 40 工作日，从受理日（周一，无节假日）起算
@@ -217,14 +219,14 @@ class TestPrediction:
     async def test_completed_node_shifts_anchor(self, mock_db):
         # 节点1 实际完成 2026-02-02（周一）
         drug = _make_drug({1: (date(2026, 2, 2), False)})
-        result = await predict_drug(mock_db, drug)
+        result = await predict_drug(mock_db, drug, today=date(2026, 1, 20))
         assert result.completed_nodes == 1
         # 节点2 预计从实际完成日起算，而非受理日（后延）
         assert result.nodes[1].estimated_date == add_workdays(date(2026, 2, 2), 20, set(), set())
 
     async def test_skipped_node_excluded_from_total_and_workdays(self, mock_db):
         drug = _make_drug({1: (date(2026, 2, 2), False), 2: (None, True)})
-        result = await predict_drug(mock_db, drug)
+        result = await predict_drug(mock_db, drug, today=date(2026, 1, 20))
         assert result.total_nodes == 9
         assert result.nodes[1].status == "skipped"
         assert result.nodes[1].estimated_date is None
@@ -234,7 +236,7 @@ class TestPrediction:
     async def test_delta_days_positive_when_late(self, mock_db):
         # 节点1 预计 = 受理日+40wd；实际晚于预计 → 延迟
         drug = _make_drug({1: (date(2026, 3, 9), False)})
-        result = await predict_drug(mock_db, drug)
+        result = await predict_drug(mock_db, drug, today=date(2026, 1, 20))
         node1 = result.nodes[0]
         assert node1.status == "completed"
         assert node1.delta_days is not None and node1.delta_days > 0
@@ -242,7 +244,7 @@ class TestPrediction:
     async def test_all_completed_no_current(self, mock_db):
         nodes = {i: (date(2026, 2, 2), False) for i in range(1, 11)}
         drug = _make_drug(nodes)
-        result = await predict_drug(mock_db, drug)
+        result = await predict_drug(mock_db, drug, today=date(2026, 1, 20))
         assert result.current_node_index is None
         assert result.completed_nodes == 10
         assert result.estimated_approval_date == date(2026, 2, 2)

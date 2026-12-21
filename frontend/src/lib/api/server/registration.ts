@@ -20,6 +20,8 @@ type UnknownRecord = Record<string, unknown>
 
 type DrugCreate = components['schemas']['DrugCreate']
 type DrugUpdate = components['schemas']['DrugUpdate']
+type ProjectData = components['schemas']['ProjectResponse']
+type ProgressLogData = components['schemas']['ProgressLogResponse']
 
 export async function generateAuthorizationLetter(formData: FormData): Promise<UnknownRecord> {
   return unwrapResponse(
@@ -156,36 +158,45 @@ export async function fetchProjectLogs(projectId: string): Promise<ProjectProgre
   return unwrapResponse(raw) ?? []
 }
 
-export async function advanceProjectStage(id: string, stage: string): Promise<UnknownRecord> {
+export async function advanceProjectStage(id: string, stage: string): Promise<ProjectData> {
   return unwrapResponse(
-    await apiFetch<ApiResponse<UnknownRecord>>(`${getApiBaseUrl()}/api/v1/registration/projects/${id}/stage`, {
+    await apiFetch<ApiResponse<ProjectData>>(`${getApiBaseUrl()}/api/v1/registration/projects/${id}/stage`, {
       method: 'POST',
       body: JSON.stringify({ stage }),
     }),
   )
 }
 
-export async function addProjectLog(id: string, content: string): Promise<UnknownRecord> {
+export async function addProjectLog(id: string, content: string): Promise<ProgressLogData> {
   return unwrapResponse(
-    await apiFetch<ApiResponse<UnknownRecord>>(`${getApiBaseUrl()}/api/v1/registration/projects/${id}/logs`, {
+    await apiFetch<ApiResponse<ProgressLogData>>(`${getApiBaseUrl()}/api/v1/registration/projects/${id}/logs`, {
       method: 'POST',
       body: JSON.stringify({ content }),
     }),
   )
 }
 
-export async function createRegistrationProject(data: components['schemas']['ProjectCreate']) {
-  return apiFetch(`${getApiBaseUrl()}/api/v1/registration/projects/`, {
-    method: 'POST',
-    body: JSON.stringify(data),
-  })
+export async function createRegistrationProject(
+  data: components['schemas']['ProjectCreate'],
+): Promise<ProjectData> {
+  return unwrapResponse(
+    await apiFetch<ApiResponse<ProjectData>>(`${getApiBaseUrl()}/api/v1/registration/projects/`, {
+      method: 'POST',
+      body: JSON.stringify(data),
+    }),
+  )
 }
 
-export async function updateRegistrationProject(id: string, data: components['schemas']['ProjectUpdate']) {
-  return apiFetch(`${getApiBaseUrl()}/api/v1/registration/projects/${id}`, {
-    method: 'PUT',
-    body: JSON.stringify(data),
-  })
+export async function updateRegistrationProject(
+  id: string,
+  data: components['schemas']['ProjectUpdate'],
+): Promise<ProjectData> {
+  return unwrapResponse(
+    await apiFetch<ApiResponse<ProjectData>>(`${getApiBaseUrl()}/api/v1/registration/projects/${id}`, {
+      method: 'PUT',
+      body: JSON.stringify(data),
+    }),
+  )
 }
 
 export async function deleteRegistrationProject(id: string) {
