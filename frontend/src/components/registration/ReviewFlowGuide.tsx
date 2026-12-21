@@ -11,7 +11,7 @@ const NODES = [
   { x: 460, label: '开展核查' },
   { x: 590, label: '企业递交核查报告' },
   { x: 720, label: 'CFDI递交报告给CDE' },
-  { x: 850, label: '预计发补' },
+  { x: 850, label: '预计发补日期' },
   { x: 980, label: '发补递交' },
   { x: 1110, label: 'CDE发补审评' },
 ]

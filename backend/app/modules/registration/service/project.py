@@ -1,7 +1,7 @@
 """Registration project service: 状态机、阶段推进、进展留痕、申报进度同步。"""
 
 import uuid
-from datetime import date, datetime, timedelta
+from datetime import datetime, timedelta
 from typing import Any, cast
 from zoneinfo import ZoneInfo
 
@@ -17,6 +17,7 @@ from app.modules.registration.schemas.project import (
     ProjectUpdate,
 )
 from app.modules.registration.service.prediction import predict_drug
+from app.modules.registration.service.time import today as beijing_today
 from app.platform.identity.public_api import resolve_user_names
 
 _TZ = ZoneInfo("Asia/Shanghai")
@@ -134,7 +135,7 @@ async def get_project_detail(db: AsyncSession, project_id: uuid.UUID) -> dict[st
 
 
 async def get_kpi(db: AsyncSession) -> dict[str, int]:
-    due_before = date.today() + timedelta(days=30)
+    due_before = beijing_today() + timedelta(days=30)
     return await project_repo.count_kpi(db, due_before)
 
 

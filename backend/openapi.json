@@ -142733,13 +142733,20 @@
               }
             ],
             "title": "Acceptance Number"
+          },
+          "registration_number": {
+            "type": "string",
+            "maxLength": 128,
+            "minLength": 1,
+            "title": "Registration Number"
           }
         },
         "type": "object",
         "required": [
           "name",
           "type",
-          "acceptance_date"
+          "acceptance_date",
+          "registration_number"
         ],
         "title": "DrugCreate"
       },
@@ -142774,6 +142781,18 @@
           "skipped": {
             "type": "boolean",
             "title": "Skipped"
+          },
+          "resume_review_date": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Resume Review Date"
           },
           "created_at": {
             "type": "string",
@@ -142828,6 +142847,18 @@
               }
             ],
             "title": "Skipped"
+          },
+          "resume_review_date": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Resume Review Date"
           }
         },
         "type": "object",
@@ -142934,6 +142965,17 @@
             ],
             "title": "Acceptance Number"
           },
+          "registration_number": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Registration Number"
+          },
           "current_node": {
             "type": "integer",
             "title": "Current Node"
@@ -143016,6 +143058,19 @@
             ],
             "title": "Acceptance Number"
           },
+          "registration_number": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 128,
+                "minLength": 1
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Registration Number"
+          },
           "nodes": {
             "anyOf": [
               {
@@ -143064,6 +143119,17 @@
               }
             ],
             "title": "Acceptance Number"
+          },
+          "registration_number": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Registration Number"
           },
           "current_node": {
             "type": "integer",
@@ -143130,6 +143196,17 @@
               }
             ],
             "title": "Acceptance Number"
+          },
+          "registration_number": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Registration Number"
           },
           "current_node": {
             "type": "integer",
@@ -174551,7 +174628,6 @@
               "completed",
               "in_progress",
               "pending",
-              "overdue",
               "skipped"
             ],
             "title": "Status"
@@ -174648,13 +174724,16 @@
             ],
             "title": "Current Node Name"
           },
-          "overdue_indexes": {
-            "items": {
-              "type": "integer"
-            },
-            "type": "array",
-            "title": "Overdue Indexes",
-            "default": []
+          "progress_status": {
+            "type": "string",
+            "enum": [
+              "review",
+              "bufa",
+              "awaiting_resume",
+              "approved"
+            ],
+            "title": "Progress Status",
+            "default": "review"
           },
           "completed_nodes": {
             "type": "integer",

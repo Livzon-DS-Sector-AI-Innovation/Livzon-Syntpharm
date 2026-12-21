@@ -482,7 +482,7 @@ export function ProjectsPageClient() {
     {
       title: '最新进展',
       key: 'latest_log',
-      width: '24%',
+      width: '22%',
       align: 'center',
       render: (_, p) =>
         p.latest_log ? (
@@ -513,7 +513,7 @@ export function ProjectsPageClient() {
     {
       title: '操作',
       key: 'action',
-      width: '6%',
+      width: '8%',
       align: 'right',
       render: (_, p) => (
         <span onClick={e => e.stopPropagation()}>
