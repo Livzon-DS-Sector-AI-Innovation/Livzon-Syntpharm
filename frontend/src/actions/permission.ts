@@ -1,5 +1,7 @@
 'use server'
 
+import { formatError } from '@/lib/errors'
+
 import { cookies } from 'next/headers'
 import { revalidatePath } from 'next/cache'
 import { unwrapResponse } from '@/lib/api/server/base'
@@ -91,7 +93,7 @@ export async function createRole(data: RoleCreateInput): Promise<PermissionActio
     revalidatePath(PERMISSION_PATH)
     return { ok: true, data: role }
   } catch (error) {
-    return { ok: false, message: error instanceof Error ? error.message : '创建角色失败' }
+    return { ok: false, message: formatError(error, '创建角色失败') }
   }
 }
 
@@ -105,7 +107,7 @@ export async function updateRole(
     revalidatePath(PERMISSION_PATH)
     return { ok: true, data: role }
   } catch (error) {
-    return { ok: false, message: error instanceof Error ? error.message : '更新角色失败' }
+    return { ok: false, message: formatError(error, '更新角色失败') }
   }
 }
 
@@ -117,7 +119,7 @@ export async function resetRoleToDefault(id: string): Promise<PermissionActionRe
     revalidatePath(PERMISSION_PATH)
     return { ok: true, data: role }
   } catch (error) {
-    return { ok: false, message: error instanceof Error ? error.message : '恢复默认失败' }
+    return { ok: false, message: formatError(error, '恢复默认失败') }
   }
 }
 
@@ -128,7 +130,7 @@ export async function deleteRole(id: string): Promise<PermissionActionResult<nul
     revalidatePath(PERMISSION_PATH)
     return { ok: true, data: null }
   } catch (error) {
-    return { ok: false, message: error instanceof Error ? error.message : '删除角色失败' }
+    return { ok: false, message: formatError(error, '删除角色失败') }
   }
 }
 
@@ -176,7 +178,7 @@ export async function assignModuleAdmin(data: ModuleAdminAssignInput): Promise<P
     revalidatePath(PERMISSION_PATH)
     return { ok: true, data: null }
   } catch (error) {
-    return { ok: false, message: error instanceof Error ? error.message : '指派失败' }
+    return { ok: false, message: formatError(error, '指派失败') }
   }
 }
 
@@ -187,7 +189,7 @@ export async function removeModuleAdmin(data: ModuleAdminAssignInput): Promise<P
     revalidatePath(PERMISSION_PATH)
     return { ok: true, data: null }
   } catch (error) {
-    return { ok: false, message: error instanceof Error ? error.message : '移除失败' }
+    return { ok: false, message: formatError(error, '移除失败') }
   }
 }
 
@@ -205,7 +207,7 @@ export async function disableAllUserAccess(userId: string): Promise<PermissionAc
     revalidatePath(PERMISSION_PATH)
     return { ok: true, data: data?.disabled ?? 0 }
   } catch (error) {
-    return { ok: false, message: error instanceof Error ? error.message : '停用失败' }
+    return { ok: false, message: formatError(error, '停用失败') }
   }
 }
 
@@ -224,7 +226,7 @@ export async function batchCreateGrants(data: GrantBatchCreateInput): Promise<Pe
     revalidatePath(PERMISSION_PATH)
     return { ok: true, data: result }
   } catch (error) {
-    return { ok: false, message: error instanceof Error ? error.message : '批量授权失败' }
+    return { ok: false, message: formatError(error, '批量授权失败') }
   }
 }
 
@@ -242,7 +244,7 @@ export async function grantAllUsers(data: GrantAllInput): Promise<PermissionActi
     revalidatePath(PERMISSION_PATH)
     return { ok: true, data: result }
   } catch (error) {
-    return { ok: false, message: error instanceof Error ? error.message : '全员授权失败' }
+    return { ok: false, message: formatError(error, '全员授权失败') }
   }
 }
 
@@ -272,7 +274,7 @@ export async function batchUpdateRoleStatus(
     revalidatePath(PERMISSION_PATH)
     return { ok: true, data: result }
   } catch (error) {
-    return { ok: false, message: error instanceof Error ? error.message : '批量操作角色失败' }
+    return { ok: false, message: formatError(error, '批量操作角色失败') }
   }
 }
 
@@ -284,7 +286,7 @@ export async function batchDeleteRoles(ids: string[]): Promise<PermissionActionR
     revalidatePath(PERMISSION_PATH)
     return { ok: true, data: result }
   } catch (error) {
-    return { ok: false, message: error instanceof Error ? error.message : '批量删除角色失败' }
+    return { ok: false, message: formatError(error, '批量删除角色失败') }
   }
 }
 
@@ -299,7 +301,7 @@ export async function batchUpdateGrantStatus(
     revalidatePath(PERMISSION_PATH)
     return { ok: true, data: result }
   } catch (error) {
-    return { ok: false, message: error instanceof Error ? error.message : '批量操作授权失败' }
+    return { ok: false, message: formatError(error, '批量操作授权失败') }
   }
 }
 
@@ -311,7 +313,7 @@ export async function batchDeleteGrants(ids: string[]): Promise<PermissionAction
     revalidatePath(PERMISSION_PATH)
     return { ok: true, data: result }
   } catch (error) {
-    return { ok: false, message: error instanceof Error ? error.message : '批量删除授权失败' }
+    return { ok: false, message: formatError(error, '批量删除授权失败') }
   }
 }
 

@@ -1,77 +1,79 @@
 'use client'
+import { UserLabel } from '@/components/common/UserAvatar'
 
 import { useState } from 'react'
+import { Button, Form, Input, Modal, Space } from 'antd'
+import { DeleteOutlined, EditOutlined, PlusOutlined } from '@ant-design/icons'
+import { useQuery } from '@tanstack/react-query'
+import { DataTable, PageContainer, PageHeader, StatusBadge, type DataTableColumn } from '@/components/ui'
+import { useAppError } from '@/components/common/AppErrorProvider'
+import { useUrlFilterState } from '@/hooks/useUrlFilterState'
+import { useListRefresh } from '@/hooks/useListRefresh'
+import { queryKeys } from '@/lib/query/keys'
+import { unwrapPaginated } from '@/lib/api/envelope'
+import { formatError } from '@/lib/errors'
 import {
-  Table,
-  Button,
-  Space,
-  Input,
-  Select,
-  Modal,
-  Form,
-  Tag,
-  Card,
-  Row,
-  Col,
-  App,
-} from 'antd'
-import type { ColumnsType } from 'antd/es/table'
-import {
-  PlusOutlined,
-  SearchOutlined,
-  EditOutlined,
-  DeleteOutlined,
-  EyeOutlined,
-} from '@ant-design/icons'
-import { useQuery, useQueryClient } from '@tanstack/react-query'
+  PROCESS_SPEC_STATUS,
+  productionStatusMeta,
+  statusFilterOptions,
+} from '@/lib/production/status-map'
 import { getProcessSpecs, createProcessSpec, updateProcessSpec, deleteProcessSpec } from '@/actions/production'
 import type { ProcessSpec, ProcessSpecFormData, ProcessSpecStatus } from '@/types/production'
-import { PROCESS_SPEC_STATUS_OPTIONS } from '@/types/production'
-
-const getStatusColor = (status: ProcessSpecStatus) => {
-  const option = PROCESS_SPEC_STATUS_OPTIONS.find((o) => o.value === status)
-  return option?.color || 'default'
-}
-
-const getStatusLabel = (status: ProcessSpecStatus) => {
-  const option = PROCESS_SPEC_STATUS_OPTIONS.find((o) => o.value === status)
-  return option?.label || status
-}
 
 export function ProcessPageClient() {
-  const { message, modal } = App.useApp()
-  const queryClient = useQueryClient()
+  const { message, modal } = useAppError()
+  const invalidateKeys = useListRefresh()
   const [form] = Form.useForm()
   const [editForm] = Form.useForm()
   const [modalVisible, setModalVisible] = useState(false)
   const [editingSpec, setEditingSpec] = useState<ProcessSpec | null>(null)
-  const [searchText, setSearchText] = useState('')
-  const [statusFilter, setStatusFilter] = useState<ProcessSpecStatus | undefined>()
   const [page, setPage] = useState(1)
   const [pageSize, setPageSize] = useState(20)
-
-  const { data: specsData, isLoading: loading } = useQuery({
-    queryKey: ['production-process-specs', { page, page_size: pageSize, status: statusFilter, product_code: searchText || undefined }],
-    queryFn: async () => {
-      const response = await getProcessSpecs({
-        page,
-        page_size: pageSize,
-        status: statusFilter,
-        product_code: searchText || undefined,
-      })
-      if (response.code === 200) {
-        return { data: response.data, total: response.meta?.total || 0 }
-      }
-      return { data: [], total: 0 }
-    },
+  // 筛选条件回链 URL（S4）：product_code / status
+  const [filters, setFilters, resetFilters] = useUrlFilterState<{ product_code: string | undefined; status: string | undefined }>({
+    // 默认值用 undefined 而不是空串：空串会被 antd Select 当成「已选中的空值」，占位符不显示
+    defaults: { product_code: undefined, status: undefined },
   })
 
-  const processSpecs = specsData?.data || []
+  const searchText = filters.product_code || undefined
+  const statusFilter = (filters.status || undefined) as ProcessSpecStatus | undefined
+
+  const { data: specsData, isLoading: loading } = useQuery({
+    queryKey: queryKeys.productionProcessSpecs({
+      page,
+      page_size: pageSize,
+      status: statusFilter,
+      product_code: searchText,
+    }),
+    queryFn: async () =>
+      unwrapPaginated<ProcessSpec>(
+        await getProcessSpecs({
+          page,
+          page_size: pageSize,
+          status: statusFilter,
+          product_code: searchText,
+        }),
+      ),
+  })
+
+  const processSpecs = specsData?.items ?? []
   const processSpecTotal = specsData?.total || 0
 
   const handleSearch = () => {
     setPage(1)
-    queryClient.invalidateQueries({ queryKey: ['production-process-specs'] })
+    invalidateKeys([queryKeys.productionProcessSpecs()])
+  }
+
+  const handleFilterChange = (key: string, value: unknown) => {
+    const next = ((value as string) ?? '') || undefined
+    if (key === 'product_code') setFilters({ product_code: next })
+    else if (key === 'status') setFilters({ status: next })
+    setPage(1)
+  }
+
+  const handleResetFilters = () => {
+    resetFilters()
+    setPage(1)
   }
 
   const handleAdd = () => {
@@ -95,9 +97,9 @@ export function ProcessPageClient() {
           const response = await deleteProcessSpec(id)
           if (response.code === 200) {
             message.success('删除成功')
-            queryClient.invalidateQueries({ queryKey: ['production-process-specs'] })
+            invalidateKeys([queryKeys.productionProcessSpecs()])
           } else {
-            message.error(response.message || '删除失败')
+            message.error(formatError({ message: response.message }, '删除失败'))
           }
         } catch {
           message.error('删除失败')
@@ -115,9 +117,9 @@ export function ProcessPageClient() {
         if (response.code === 200) {
           message.success('更新成功')
           setModalVisible(false)
-          queryClient.invalidateQueries({ queryKey: ['production-process-specs'] })
+          invalidateKeys([queryKeys.productionProcessSpecs()])
         } else {
-          message.error(response.message || '更新失败')
+          message.error(formatError({ message: response.message }, '更新失败'))
         }
       } else {
         const response = await createProcessSpec(values as ProcessSpecFormData)
@@ -125,9 +127,9 @@ export function ProcessPageClient() {
           message.success('创建成功')
           setModalVisible(false)
           form.resetFields()
-          queryClient.invalidateQueries({ queryKey: ['production-process-specs'] })
+          invalidateKeys([queryKeys.productionProcessSpecs()])
         } else {
-          message.error(response.message || '创建失败')
+          message.error(formatError({ message: response.message }, '创建失败'))
         }
       }
     } catch (error) {
@@ -135,12 +137,13 @@ export function ProcessPageClient() {
     }
   }
 
-  const columns: ColumnsType<ProcessSpec> = [
+  const columns: DataTableColumn<ProcessSpec>[] = [
     {
       title: '规程编号',
       dataIndex: 'spec_code',
       key: 'spec_code',
       width: 150,
+      mono: true,
     },
     {
       title: '规程名称',
@@ -153,6 +156,7 @@ export function ProcessPageClient() {
       dataIndex: 'product_code',
       key: 'product_code',
       width: 120,
+      mono: true,
     },
     {
       title: '产品名称',
@@ -165,35 +169,38 @@ export function ProcessPageClient() {
       dataIndex: 'version',
       key: 'version',
       width: 80,
+      mono: true,
     },
     {
       title: '状态',
       dataIndex: 'status',
       key: 'status',
       width: 100,
-      render: (status: ProcessSpecStatus) => (
-        <Tag color={getStatusColor(status)}>{getStatusLabel(status)}</Tag>
-      ),
+      render: (status: ProcessSpecStatus) => {
+        const meta = productionStatusMeta(PROCESS_SPEC_STATUS, status)
+        return <StatusBadge tone={meta.tone}>{meta.label}</StatusBadge>
+      },
     },
     {
       title: '批准人',
       dataIndex: 'approved_by_name',
       key: 'approved_by_name',
       width: 100,
+      render: (value: string) => <UserLabel name={value} />,
     },
     {
       title: '生效日期',
       dataIndex: 'effective_date',
       key: 'effective_date',
       width: 120,
-      render: (date: string) => date ? new Date(date).toLocaleDateString('zh-CN') : '-',
+      render: (date: string) => (date ? new Date(date).toLocaleDateString('zh-CN') : '-'),
     },
     {
       title: '创建时间',
       dataIndex: 'created_at',
       key: 'created_at',
       width: 160,
-      render: (time: string) => time ? new Date(time).toLocaleString('zh-CN') : '-',
+      render: (time: string) => (time ? new Date(time).toLocaleString('zh-CN') : '-'),
     },
     {
       title: '操作',
@@ -202,13 +209,16 @@ export function ProcessPageClient() {
       fixed: 'right',
       render: (_, record) => (
         <Space size="small">
-          <Button type="link" size="small" icon={<EyeOutlined />}>
-            查看
-          </Button>
           <Button type="link" size="small" icon={<EditOutlined />} onClick={() => handleEdit(record)}>
             编辑
           </Button>
-          <Button type="link" size="small" danger icon={<DeleteOutlined />} onClick={() => handleDelete(record.id)}>
+          <Button
+            type="link"
+            size="small"
+            danger
+            icon={<DeleteOutlined />}
+            onClick={() => handleDelete(record.id)}
+          >
             删除
           </Button>
         </Space>
@@ -217,70 +227,49 @@ export function ProcessPageClient() {
   ]
 
   return (
-    <div className="p-6">
-      <Card
-        title="工艺规程"
-        extra={
+    <PageContainer variant="list">
+      <PageHeader title="工艺规程" />
+
+      <DataTable<ProcessSpec>
+        tableId="production-process-specs"
+        columns={columns}
+        dataSource={processSpecs}
+        rowKey="id"
+        loading={loading}
+        serverSide
+        toolbarExtra={
           <Button type="primary" icon={<PlusOutlined />} onClick={handleAdd}>
             新建规程
           </Button>
         }
-      >
-        <Row gutter={16} className="mb-4">
-          <Col span={6}>
-            <Input
-              placeholder="搜索产品编码"
-              prefix={<SearchOutlined />}
-              value={searchText}
-              onChange={(e) => setSearchText(e.target.value)}
-              onPressEnter={handleSearch}
-            />
-          </Col>
-          <Col span={4}>
-            <Select
-              placeholder="选择状态"
-              allowClear
-              value={statusFilter}
-              onChange={(value) => {
-                setStatusFilter(value)
-                setPage(1)
-              }}
-              style={{ width: '100%' }}
-              options={[
-                { value: 'draft', label: '草稿' },
-                { value: 'approved', label: '已批准' },
-                { value: 'effective', label: '已生效' },
-                { value: 'archived', label: '已归档' },
-              ]}
-            />
-          </Col>
-          <Col span={4}>
-            <Button type="primary" icon={<SearchOutlined />} onClick={handleSearch}>
-              查询
-            </Button>
-          </Col>
-        </Row>
-
-        <Table
-          columns={columns}
-          dataSource={processSpecs}
-          rowKey="id"
-          loading={loading}
-          scroll={{ x: 1400 }}
-          pagination={{
-            current: page,
-            pageSize: pageSize,
-            total: processSpecTotal,
-            showSizeChanger: true,
-            showQuickJumper: true,
-            showTotal: (total) => `共 ${total} 条`,
-            onChange: (page, pageSize) => {
-              setPage(page)
-              setPageSize(pageSize)
-            },
-          }}
-        />
-      </Card>
+        search={{
+          value: filters.product_code ?? '',
+          onChange: (value) => handleFilterChange('product_code', value),
+          onSearch: handleSearch,
+          placeholder: '搜索产品编码',
+        }}
+        filters={[
+          {
+            key: 'status',
+            label: '状态',
+            type: 'select',
+            options: statusFilterOptions(PROCESS_SPEC_STATUS),
+          },
+        ]}
+        filterValues={filters}
+        onFilterChange={handleFilterChange}
+        onResetFilters={handleResetFilters}
+        pagination={{
+          current: page,
+          pageSize,
+          total: processSpecTotal,
+          showQuickJumper: true,
+          onChange: (nextPage, nextPageSize) => {
+            setPage(nextPage)
+            setPageSize(nextPageSize)
+          },
+        }}
+      />
 
       <Modal
         title={editingSpec ? '编辑工艺规程' : '新建工艺规程'}
@@ -292,43 +281,35 @@ export function ProcessPageClient() {
         cancelText="取消"
       >
         <Form form={editingSpec ? editForm : form} layout="vertical" initialValues={editingSpec || undefined}>
-          <Row gutter={16}>
-            <Col span={12}>
-              <Form.Item
-                name="spec_code"
-                label="规程编号"
-                rules={[{ required: true, message: '请输入规程编号' }]}
-              >
-                <Input placeholder="请输入规程编号" disabled={!!editingSpec} />
-              </Form.Item>
-            </Col>
-            <Col span={12}>
-              <Form.Item name="spec_name" label="规程名称">
-                <Input placeholder="请输入规程名称" />
-              </Form.Item>
-            </Col>
-          </Row>
-          <Row gutter={16}>
-            <Col span={12}>
-              <Form.Item
-                name="product_code"
-                label="产品编码"
-                rules={[{ required: true, message: '请输入产品编码' }]}
-              >
-                <Input placeholder="请输入产品编码" />
-              </Form.Item>
-            </Col>
-            <Col span={12}>
-              <Form.Item name="product_name" label="产品名称">
-                <Input placeholder="请输入产品名称" />
-              </Form.Item>
-            </Col>
-          </Row>
+          <div className="grid grid-cols-2 gap-4">
+            <Form.Item
+              name="spec_code"
+              label="规程编号"
+              rules={[{ required: true, message: '请输入规程编号' }]}
+            >
+              <Input placeholder="请输入规程编号" disabled={!!editingSpec} />
+            </Form.Item>
+            <Form.Item name="spec_name" label="规程名称">
+              <Input placeholder="请输入规程名称" />
+            </Form.Item>
+          </div>
+          <div className="grid grid-cols-2 gap-4">
+            <Form.Item
+              name="product_code"
+              label="产品编码"
+              rules={[{ required: true, message: '请输入产品编码' }]}
+            >
+              <Input placeholder="请输入产品编码" />
+            </Form.Item>
+            <Form.Item name="product_name" label="产品名称">
+              <Input placeholder="请输入产品名称" />
+            </Form.Item>
+          </div>
           <Form.Item name="notes" label="备注">
             <Input.TextArea rows={3} placeholder="请输入备注" />
           </Form.Item>
         </Form>
       </Modal>
-    </div>
+    </PageContainer>
   )
 }

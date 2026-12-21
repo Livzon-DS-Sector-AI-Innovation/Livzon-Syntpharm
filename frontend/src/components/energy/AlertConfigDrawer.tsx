@@ -1,7 +1,18 @@
 'use client'
 
-import { useEffect, useState } from 'react'
-import { App, Drawer, Form, Input, Select, InputNumber, Button, Space } from 'antd'
+import { useAppError } from '@/components/common/AppErrorProvider'
+import {
+  useEffect,
+  useState } from 'react'
+import {
+  Drawer,
+  Form,
+  Input,
+  Select,
+  InputNumber,
+  Button,
+  Space,
+} from 'antd'
 import { useEnergyStore } from '@/stores/energy'
 import { createAlertRule, updateAlertRule, getAlertRuleById } from '@/actions/energy'
 import { CreateRuleInput, UpdateRuleInput, EnergyType, MonitorMetric, ThresholdType, AlertLevel, NotifyFrequency, EffectiveTimeType } from '@/types/energy'
@@ -69,7 +80,7 @@ const DEFAULT_VALUES = {
 
 export function AlertConfigDrawer({ onRefresh }: AlertConfigDrawerProps) {
   const [form] = Form.useForm()
-  const { message } = App.useApp()
+  const { message } = useAppError()
   const [submitting, setSubmitting] = useState(false)
 
   const {

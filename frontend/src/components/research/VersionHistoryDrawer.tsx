@@ -1,7 +1,23 @@
 'use client'
 
+import { useAppError } from '@/components/common/AppErrorProvider'
+import { formatError } from '@/lib/errors'
 import { useState } from 'react'
-import {Drawer, Timeline, Tag, Button, Space, Card, Descriptions, Modal, Input, Select, Form, App, Empty, Row, Col} from 'antd'
+import {Drawer,
+  Timeline,
+  Tag,
+  Button,
+  Space,
+  Card,
+  Descriptions,
+  Modal,
+  Input,
+  Select,
+  Form,
+  Empty,
+  Row,
+  Col,
+} from 'antd'
 import { HistoryOutlined, SwapOutlined, PlusOutlined } from '@ant-design/icons'
 import {
   RdStageDeliverable, RdDeliverableStatus,
@@ -44,7 +60,7 @@ function incrementVersion(v: string): string {
 }
 
 export function VersionHistoryDrawer({ open, onClose, projectId, stage, deliverableType, title, versions, onRefresh }: Props) {
-  const { message: msgApi } = App.useApp()
+  const { message: msgApi } = useAppError()
   const [compareMode, setCompareMode] = useState(false)
   const [compareLeft, setCompareLeft] = useState<string | null>(null)
   const [compareRight, setCompareRight] = useState<string | null>(null)
@@ -72,7 +88,7 @@ export function VersionHistoryDrawer({ open, onClose, projectId, stage, delivera
       newVersionForm.resetFields()
       onRefresh()
     } catch (e: unknown) {
-      msgApi.error(e instanceof Error ? e.message : '创建失败')
+      msgApi.error(formatError(e, '创建失败'))
     }
   }
 

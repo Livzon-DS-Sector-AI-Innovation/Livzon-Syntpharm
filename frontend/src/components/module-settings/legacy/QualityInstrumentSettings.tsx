@@ -1,4 +1,5 @@
 'use client'
+import { useAppError } from '@/components/common/AppErrorProvider'
 
 import { useState, useEffect } from 'react'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
@@ -11,7 +12,6 @@ import {
   Input,
   Select,
   Switch,
-  message,
   Divider,
   Typography,
 } from 'antd'
@@ -45,6 +45,7 @@ const REMINDER_TIMINGS: Array<{
 ]
 
 export default function ReminderSettingsPage({ embedded = false }: { embedded?: boolean }) {
+  const { message } = useAppError()
   const [submitLoading, setSubmitLoading] = useState(false)
   const [form] = Form.useForm()
   const isMobile = useIsMobile()

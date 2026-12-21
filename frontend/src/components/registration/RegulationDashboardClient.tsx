@@ -1,25 +1,30 @@
 'use client'
 
 import { useState } from 'react'
-import { useQuery, useQueryClient } from '@tanstack/react-query'
+import { useQuery } from '@tanstack/react-query'
 import { useRouter } from 'next/navigation'
-import { Space, App, Spin, Badge } from 'antd'
+import { Space,
+  Spin,
+  Badge,
+} from 'antd'
 import {
   CheckCircleOutlined, CalendarOutlined,
   FileTextOutlined, AlertOutlined,
 } from '@ant-design/icons'
-import dynamic from 'next/dynamic'
 import dayjs from 'dayjs'
+import type { EChartsOption } from 'echarts'
 import Link from 'next/link'
 import {
   DashboardData, PriorityDocument,
   fetchDashboard,
 } from '@/lib/api/client/regulatory-tracker'
+import { EChart } from '@/components/ui/charts'
+import { DataUnavailable } from '@/components/common/DataUnavailable'
+import { useListRefresh } from '@/hooks/useListRefresh'
+import { queryKeys } from '@/lib/query/keys'
 import { RegistrationPageHeader } from './RegistrationPageHeader'
 import ui from './registration-ui.module.css'
 import { IconActivity, IconRefresh, IconWarn } from './RegistrationIcons'
-
-const ReactECharts = dynamic(() => import('echarts-for-react'), { ssr: false })
 
 // 影响等级 → 设计令牌标签类
 const IMPACT_TAG: Record<string, string> = {
@@ -41,25 +46,22 @@ function accentStyle(accent: string, accentBg: string): React.CSSProperties {
 
 export default function RegulationDashboardClient() {
   const router = useRouter()
-  const { message } = App.useApp()
   const [secondaryExpanded, setSecondaryExpanded] = useState(false)
-  const queryClient = useQueryClient()
+  const refreshList = useListRefresh()
 
-  const { data, isLoading: loading, refetch: _refetch } = useQuery<DashboardData | null>({
-    queryKey: ['regulation-dashboard'],
-    queryFn: async () => {
-      try {
-        const result = await fetchDashboard()
-        return result
-      } catch {
-        message.error('加载仪表盘数据失败')
-        return null
-      }
-    },
+  const {
+    data,
+    isLoading: loading,
+    isError,
+    error,
+    refetch,
+  } = useQuery<DashboardData>({
+    queryKey: queryKeys.regulationDashboard,
+    queryFn: fetchDashboard,
   })
 
   const loadData = () => {
-    queryClient.invalidateQueries({ queryKey: ['regulation-dashboard'] })
+    void refreshList([queryKeys.regulationDashboard])
   }
 
   if (loading && !data) {
@@ -70,9 +72,20 @@ export default function RegulationDashboardClient() {
     )
   }
 
-  if (!data) return null
+  if (isError || !data) {
+    return (
+      <div className={ui.regUi}>
+        <RegistrationPageHeader
+          icon={IconActivity}
+          title="法规跟踪"
+          sub="CDE 法规动态监测与影响分析"
+        />
+        <DataUnavailable error={error} onRetry={() => void refetch()} />
+      </div>
+    )
+  }
 
-  const trendOption = {
+  const trendOption: EChartsOption = {
     tooltip: { trigger: 'axis' as const },
     grid: { left: 40, right: 20, top: 20, bottom: 30 },
     xAxis: {
@@ -113,7 +126,7 @@ export default function RegulationDashboardClient() {
     .sort((a, b) => b[1] - a[1])
     .slice(0, 6)
 
-  const classOption = {
+  const classOption: EChartsOption = {
     tooltip: { trigger: 'axis' as const },
     grid: { left: 80, right: 20, top: 10, bottom: 30 },
     xAxis: {
@@ -352,7 +365,7 @@ export default function RegulationDashboardClient() {
               <div className={ui.panelTitle}>近 7 天新增趋势</div>
             </div>
             <div className="p-4">
-              <ReactECharts option={trendOption} style={{ height: 200 }} />
+              <EChart ariaLabel="近 7 天法规新增趋势" option={trendOption} height={200} />
             </div>
           </div>
           <div className={ui.panel}>
@@ -360,7 +373,7 @@ export default function RegulationDashboardClient() {
               <div className={ui.panelTitle}>分类分布</div>
             </div>
             <div className="p-4">
-              <ReactECharts option={classOption} style={{ height: 200 }} />
+              <EChart ariaLabel="法规分类分布" option={classOption} height={200} />
             </div>
           </div>
         </div>

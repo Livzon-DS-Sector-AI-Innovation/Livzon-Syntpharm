@@ -1,10 +1,21 @@
 'use client'
+import { useAppError } from '@/components/common/AppErrorProvider'
 
+import { formatError } from '@/lib/errors'
 import { useRouter } from 'next/navigation'
 import { useState } from 'react'
 import { useIsMobile } from '@/hooks/useMediaQuery'
 import { useQuery } from '@tanstack/react-query'
-import {Table, Button, Space, Tag, message, Empty, Spin, Modal, Select, Divider} from 'antd'
+import {Table,
+  Button,
+  Space,
+  Tag,
+  Empty,
+  Spin,
+  Modal,
+  Select,
+  Divider,
+} from 'antd'
 import {
   PlusOutlined,
   ReloadOutlined,
@@ -27,6 +38,7 @@ import type { InstrumentListItem } from '@/types/instrument'
 import './instrument-style.css'
 
 export default function InstrumentDashboardPage() {
+  const { message } = useAppError()
   const router = useRouter()
   const isMobile = useIsMobile()
 
@@ -491,7 +503,7 @@ export default function InstrumentDashboardPage() {
                         message.warning('没有需要提醒的记录')
                       }
                     } catch (err) {
-                      message.error(err instanceof Error ? err.message : '发送失败')
+                      message.error(formatError(err, '发送失败'))
                     } finally {
                       setRemindLoading(false)
                     }

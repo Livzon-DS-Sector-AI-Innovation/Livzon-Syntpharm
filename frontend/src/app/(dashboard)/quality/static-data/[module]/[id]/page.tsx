@@ -1,5 +1,7 @@
 'use client'
+import { useAppError } from '@/components/common/AppErrorProvider'
 
+import { formatError } from '@/lib/errors'
 import { useState, useRef, useEffect } from 'react'
 import { useQuery } from '@tanstack/react-query'
 import { useParams } from 'next/navigation'
@@ -15,7 +17,6 @@ import {
   Switch,
   Row,
   Col,
-  message,
   Divider,
   Spin,
   Table,
@@ -171,6 +172,7 @@ async function fetchTestItemOptions() {
 }
 
 function StaticDataDetailPage({ moduleType, id }: DetailPageProps) {
+  const { message } = useAppError()
   const [form] = Form.useForm()
   const [attachFiles, setAttachFiles] = useState<UploadFile[]>(() => {
     if (supportsUpload && recordData?.attach_file) {
@@ -323,7 +325,7 @@ function StaticDataDetailPage({ moduleType, id }: DetailPageProps) {
       }
       router.push('/quality/static-data')
     } catch (e: unknown) {
-      message.error((e instanceof Error ? e.message : '保存失败'))
+      message.error((formatError(e, '保存失败')))
     } finally {
       setSaving(false)
     }

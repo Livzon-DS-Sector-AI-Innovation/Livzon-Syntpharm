@@ -73,6 +73,12 @@ class ScheduledTaskUpdate(BaseModel):
     is_enabled: bool | None = Field(None, description="是否启用")
 
 
+class ToggleScheduledTaskRequest(BaseModel):
+    """启用/禁用定时任务请求"""
+
+    enabled: bool = Field(..., description="是否启用")
+
+
 class ScheduledTaskResponse(BaseModel):
     """定时任务响应"""
 
@@ -84,7 +90,7 @@ class ScheduledTaskResponse(BaseModel):
     feishu_chat_id: str
     feishu_chat_name: str | None
     header_color: str
-    data_sources: list[Any] | None
+    data_sources: list[DataSourceItem] | None
     card_template: str | None
     is_enabled: bool
     last_run_at: datetime | None
@@ -177,3 +183,34 @@ class ScheduledTaskLogListApiResponse(BaseModel):
     message: str = "success"
     data: list[ScheduledTaskLogResponse]
     meta: dict[str, Any] | None = None
+
+
+class DataSourceOptionListApiResponse(BaseModel):
+    """数据来源选项列表响应"""
+
+    code: int = 200
+    message: str = "success"
+    data: list[DataSourceOption]
+
+
+class FeishuChatItem(BaseModel):
+    """飞书群聊选项"""
+
+    chat_id: str
+    name: str
+
+
+class FeishuChatListApiResponse(BaseModel):
+    """飞书群聊列表响应"""
+
+    code: int = 200
+    message: str = "success"
+    data: list[FeishuChatItem]
+
+
+class CardPreviewApiResponse(BaseModel):
+    """卡片预览响应包装"""
+
+    code: int = 200
+    message: str = "success"
+    data: CardPreviewResponse | None = None

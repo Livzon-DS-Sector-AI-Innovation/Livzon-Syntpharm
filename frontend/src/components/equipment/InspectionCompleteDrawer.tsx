@@ -1,7 +1,18 @@
 'use client'
 
-import { useEffect } from 'react'
-import { App, Drawer, Form, Input, Select, Button, Space, Table, Typography } from 'antd'
+import { useAppError } from '@/components/common/AppErrorProvider'
+import {
+  useEffect } from 'react'
+import {
+  Drawer,
+  Form,
+  Input,
+  Select,
+  Button,
+  Space,
+  Table,
+  Typography,
+} from 'antd'
 import type { ColumnsType } from 'antd/es/table'
 import { useEquipmentStore } from '@/stores/equipment'
 import { completeInspection } from '@/actions/equipment'
@@ -20,7 +31,7 @@ interface InspectionRow extends InspectionTemplateItem {
 }
 
 export function InspectionCompleteDrawer({ onRefresh }: InspectionCompleteDrawerProps) {
-  const { message } = App.useApp()
+  const { message } = useAppError()
   const {
     inspectionCompleteDrawerOpen, completingWorkOrderId, completingTemplateName, completingTemplateItems,
     closeInspectionCompleteDrawer,

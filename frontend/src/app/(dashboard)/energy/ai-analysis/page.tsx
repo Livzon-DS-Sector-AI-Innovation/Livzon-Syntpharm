@@ -1,5 +1,7 @@
 'use client'
 
+import { useAppError } from '@/components/common/AppErrorProvider'
+import { formatError } from '@/lib/errors'
 type ProductionItem = {
   id: string;
   product_name: string;
@@ -9,8 +11,21 @@ type ProductionItem = {
 }
 
 import { useState } from 'react'
-import { useQuery, useQueryClient } from '@tanstack/react-query'
-import { Card, Button, DatePicker, Select, App, Spin, Alert, Typography, InputNumber, Table, Input, Space, Tooltip } from 'antd'
+import { useQuery,
+  useQueryClient } from '@tanstack/react-query'
+import { Card,
+  Button,
+  DatePicker,
+  Select,
+  Spin,
+  Alert,
+  Typography,
+  InputNumber,
+  Table,
+  Input,
+  Space,
+  Tooltip,
+} from 'antd'
 import { PlusOutlined, SyncOutlined, DeleteOutlined } from '@ant-design/icons'
 import TargetModal from '@/components/energy/TargetModal'
 import { 
@@ -34,7 +49,7 @@ function nextProductionItemId() {
 }
 
 export default function AIAnalysisPage() {
-  const { message } = App.useApp()
+  const { message } = useAppError()
   const [loading, setLoading] = useState(false)
   const [result, setResult] = useState<AIAnalysisResult | null>(null)
   const [workshopId, setWorkshopId] = useState<string | null>(null)
@@ -154,7 +169,7 @@ const handleAnalyze = async () => {
         }
       }
     } catch (error: unknown) {
-      message.error((error instanceof Error ? error.message : "操作失败") || '分析请求失败')
+      message.error((formatError(error, "操作失败")) || '分析请求失败')
     } finally {
       setLoading(false)
     }

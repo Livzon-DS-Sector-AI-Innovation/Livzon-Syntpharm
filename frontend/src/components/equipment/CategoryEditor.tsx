@@ -1,8 +1,14 @@
 'use client'
-import { EquipmentCategory } from '@/types/equipment/generated-bridge'
+import { useAppError } from '@/components/common/AppErrorProvider'
+import {
+  EquipmentCategory } from '@/types/equipment/generated-bridge'
 
 import { useEffect } from 'react'
-import { App, Form, Input, Modal } from 'antd'
+import {
+  Form,
+  Input,
+  Modal,
+} from 'antd'
 import { createCategory, updateCategory } from '@/actions/equipment'
 
 const { TextArea } = Input
@@ -18,7 +24,7 @@ interface CategoryEditorProps {
 
 export function CategoryEditor({ mode, parentId, initialData, open, onOpenChange, onSuccess }: CategoryEditorProps) {
   const [form] = Form.useForm()
-  const { message } = App.useApp()
+  const { message } = useAppError()
 
   useEffect(() => {
     if (open) {

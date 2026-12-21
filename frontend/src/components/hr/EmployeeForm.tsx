@@ -1,7 +1,17 @@
 'use client'
 
-import { useEffect, useState } from 'react'
-import { App, Modal, Form, Input, Select, DatePicker, Tabs } from 'antd'
+import { useAppError } from '@/components/common/AppErrorProvider'
+import { formatError } from '@/lib/errors'
+import { useEffect,
+  useState } from 'react'
+import {
+  Modal,
+  Form,
+  Input,
+  Select,
+  DatePicker,
+  Tabs,
+} from 'antd'
 import dayjs from 'dayjs'
 import { Employee, EmployeeCreateInput, EmployeeUpdateInput, Department } from '@/types/hr'
 import { createEmployee, updateEmployee } from '@/actions/hr'
@@ -17,7 +27,7 @@ interface EmployeeFormProps {
 const { TabPane } = Tabs
 
 export default function EmployeeForm({ open, employee, onClose, onSuccess }: EmployeeFormProps) {
-  const { message } = App.useApp()
+  const { message } = useAppError()
   const [form] = Form.useForm()
   const isEdit = !!employee
   const [departments, setDepartments] = useState<Department[]>([])
@@ -78,7 +88,7 @@ export default function EmployeeForm({ open, employee, onClose, onSuccess }: Emp
       onSuccess()
       onClose()
     } catch (err: unknown) {
-      message.error(err instanceof Error ? err.message : '操作失败')
+      message.error(formatError(err, '操作失败'))
     }
   }
 

@@ -1,14 +1,16 @@
 'use client'
 
-import { useState } from 'react'
-import { App,
+import { useAppError } from '@/components/common/AppErrorProvider'
+import {
+  useState } from 'react'
+import {
   Button,
   Popconfirm,
   Space,
   Switch,
   Table,
   Tag,
-  Typography
+  Typography,
 } from 'antd'
 import {
   PlusOutlined,
@@ -33,7 +35,7 @@ interface ScheduledTaskListProps {
 }
 
 export default function ScheduledTaskList({ initialData, initialTotal }: ScheduledTaskListProps) {
-  const { message } = App.useApp()
+  const { message } = useAppError()
   const router = useRouter()
   const [tasks, setTasks] = useState<ScheduledTask[]>(initialData)
   const [total, setTotal] = useState(initialTotal)

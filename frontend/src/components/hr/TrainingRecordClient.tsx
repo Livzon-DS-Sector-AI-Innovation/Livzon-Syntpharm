@@ -1,14 +1,21 @@
 'use client'
 
+import { useAppError } from '@/components/common/AppErrorProvider'
+import { formatError } from '@/lib/errors'
 import { useState } from 'react'
-import {App, Button, Card, Select, Space, } from 'antd'
+import {
+  Button,
+  Card,
+  Select,
+  Space,
+} from 'antd'
 import { FileTextOutlined, PrinterOutlined, DownloadOutlined } from '@ant-design/icons'
 import { useQuery } from '@tanstack/react-query'
 import { Employee } from '@/types/hr'
 import { fetchEmployees, fetchOnboardingTrainingRecord } from '@/lib/api/client/hr'
 
 export default function TrainingRecordClient() {
-  const { message } = App.useApp()
+  const { message } = useAppError()
 
   const [selectedEmployeeId, setSelectedEmployeeId] = useState<string | null>(null)
   const [downloading, setDownloading] = useState(false)
@@ -33,7 +40,7 @@ export default function TrainingRecordClient() {
       await fetchOnboardingTrainingRecord(selectedEmployee.id, selectedEmployee.name)
       message.success('培训记录已导出')
     } catch (err: unknown) {
-      message.error(err instanceof Error ? err.message : '导出失败')
+      message.error(formatError(err, '导出失败'))
     } finally {
       setDownloading(false)
     }

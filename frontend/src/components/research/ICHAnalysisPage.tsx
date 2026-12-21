@@ -1,21 +1,23 @@
 'use client'
 
+import { useAppError } from '@/components/common/AppErrorProvider'
+import { formatError } from '@/lib/errors'
 import { useState } from 'react'
-import { useQuery, useQueryClient } from '@tanstack/react-query'
-import { 
-  App,
-  Card, 
-  Button, 
-  Upload, 
-  Tabs, 
-  Table, 
-  Tag, 
+import { useQuery,
+  useQueryClient } from '@tanstack/react-query'
+import {
+  Card,
+  Button,
+  Upload,
+  Tabs,
+  Table,
+  Tag,
   Descriptions,
   Space,
   Typography,
   Select,
   Popconfirm,
-  Collapse
+  Collapse,
 } from 'antd'
 import { 
   UploadOutlined, 
@@ -148,7 +150,7 @@ export function ICHAnalysisPage() {
   const [historyPage, setHistoryPage] = useState(1)
   const queryClient = useQueryClient()
 
-  const { message } = App.useApp()
+  const { message } = useAppError()
 
   const { data: historyData, isLoading: historyLoading } = useQuery({
     queryKey: ['ich-history', historyPage],
@@ -174,7 +176,7 @@ export function ICHAnalysisPage() {
       message.success('ICH Q3C/Q3D 杂质识别完成，已保存')
       queryClient.invalidateQueries({ queryKey: ['ich-history'] })
     } catch (error: unknown) {
-      message.error(error instanceof Error ? error.message : '分析失败')
+      message.error(formatError(error, '分析失败'))
     } finally {
       setLoading(false)
     }

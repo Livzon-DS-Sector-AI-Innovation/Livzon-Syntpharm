@@ -1,22 +1,44 @@
 'use client'
 
-import { useMemo, useState } from 'react'
-import { useQuery, useQueryClient } from '@tanstack/react-query'
-import { Alert, App, Button, Empty, Input, Popconfirm, Select, Space, Table, Tag, Tooltip, Typography } from 'antd'
-import type { ColumnsType } from 'antd/es/table'
+import { useAppError } from '@/components/common/AppErrorProvider'
+import { formatError } from '@/lib/errors'
+import { useMemo,
+  useState } from 'react'
+import { useQuery } from '@tanstack/react-query'
+import { Alert,
+  Button,
+  Empty,
+  Input,
+  Popconfirm,
+  Select,
+  Space,
+  Tag,
+  Tooltip,
+  Typography,
+} from 'antd'
 import { PlusOutlined, SearchOutlined } from '@ant-design/icons'
 import GrantCreateModal from './GrantCreateModal'
 import RoleEditModal from './RoleEditModal'
-import { createGrant, deleteGrant, deleteRole, fetchGrants, fetchPermissionTree, fetchRoles } from '@/actions/permission'
+import {
+  batchCreateGrants,
+  deleteGrant,
+  deleteRole,
+  fetchGrants,
+  fetchPermissionTree,
+  fetchRoles,
+} from '@/actions/permission'
+import { DataUnavailable } from '@/components/common/DataUnavailable'
 import { UserLabel } from '@/components/common/UserAvatar'
 import { PersonMultiSelect } from '@/components/common/PersonSelect'
+import { useListRefresh } from '@/hooks/useListRefresh'
+import { queryKeys } from '@/lib/query/keys'
 import {
   READONLY_ROLE_TYPES,
   ROLE_TYPE_META,
-  SettingsListCard,
   isDelegateRoleType,
   isOwnerRoleType,
-} from '@/components/settings'
+} from '@/lib/permissions/roleMeta'
+import { DataTable, FieldHint, SectionCard, type DataTableColumn } from '@/components/ui'
 import type { GrantItem, PermissionTreeNode, RoleDetail } from '@/types/permission'
 import { formatFullTime, formatShortTime } from './runtimeSettingsMeta'
 
@@ -30,9 +52,8 @@ const GRANT_STATUS_OPTIONS = [
 
 /**
  * 三个区块（模块代表 / 岗位角色 / 授权）统一的区域样式：
- * 标题栏浅灰底 + 左侧 3px 主色竖条 + 分隔线，区块之间 20px 间隔。
- * 样式定义在 globals.css 的 .settings-region-card，只在 .settings-scope 内生效，
- * 不改共享的 SettingsListCard 默认外观。
+ * 标题栏品牌浅色底 + 左侧 3px 主色竖条 + 分隔线，区块之间 20px 间隔。
+ * 样式定义在 module-settings.css 的 .settings-region-card，只在 .settings-scope 内生效。
  */
 const SECTION_CARD_CLASS = 'settings-region-card'
 
@@ -65,8 +86,8 @@ export default function ModulePermissionPanel({
   currentUserId,
   isSystemAdmin,
 }: ModulePermissionPanelProps) {
-  const { message } = App.useApp()
-  const queryClient = useQueryClient()
+  const { message } = useAppError()
+  const invalidateKeys = useListRefresh()
   const [roleModalOpen, setRoleModalOpen] = useState(false)
   const [editingRole, setEditingRole] = useState<RoleDetail | null>(null)
   const [grantModalOpen, setGrantModalOpen] = useState(false)
@@ -77,18 +98,28 @@ export default function ModulePermissionPanel({
   const [delegateCandidates, setDelegateCandidates] = useState<Array<{ id: string; name: string }>>([])
   const [assigningDelegate, setAssigningDelegate] = useState(false)
 
-  const { data: roles = [], isLoading: rolesLoading } = useQuery({
-    queryKey: ['module-roles', moduleCode],
+  const {
+    data: roles = [],
+    isLoading: rolesLoading,
+    error: rolesError,
+    refetch: refetchRoles,
+  } = useQuery({
+    queryKey: queryKeys.moduleRoles(moduleCode),
     queryFn: () => fetchRoles(moduleCode),
   })
 
-  const { data: grants = [], isLoading: grantsLoading } = useQuery({
-    queryKey: ['module-grants', moduleCode],
+  const {
+    data: grants = [],
+    isLoading: grantsLoading,
+    error: grantsError,
+    refetch: refetchGrants,
+  } = useQuery({
+    queryKey: queryKeys.moduleGrants(moduleCode),
     queryFn: () => fetchGrants(undefined, moduleCode),
   })
 
   const { data: treeData, error: treeError } = useQuery({
-    queryKey: ['permission-tree'],
+    queryKey: queryKeys.permissionTree,
     queryFn: () => fetchPermissionTree(),
     // 只有打开角色弹窗才需要权限树，避免进页面就多打一个大接口
     enabled: roleModalOpen,
@@ -208,13 +239,13 @@ export default function ModulePermissionPanel({
     setRoleModalOpen(true)
   }
 
-  const refreshRoles = () => queryClient.invalidateQueries({ queryKey: ['module-roles', moduleCode] })
-  const refreshGrants = () => queryClient.invalidateQueries({ queryKey: ['module-grants', moduleCode] })
+  const refreshRoles = () => invalidateKeys([queryKeys.moduleRoles(moduleCode)])
+  const refreshGrants = () => invalidateKeys([queryKeys.moduleGrants(moduleCode)])
 
   const removeRole = async (role: RoleDetail) => {
     const result = await deleteRole(role.id)
     if (!result.ok) {
-      message.error(result.message)
+      message.error(formatError(result))
       return
     }
     message.success('角色已删除，其授权已停用（可在授权管理中恢复）')
@@ -227,13 +258,15 @@ export default function ModulePermissionPanel({
       message.success('已移除授权')
       await refreshGrants()
     } catch (error) {
-      message.error(error instanceof Error ? error.message : '移除失败')
+      message.error(formatError(error, '移除失败'))
     }
   }
 
   /**
-   * 指派模块代表：支持一次选多人，逐个复用单条授权接口（后端按 role_type=delegate
-   * 做「系统管理员或本模块负责人」校验；批量接口要求平台级权限码，模块负责人走不了）。
+   * 指派模块代表：支持一次选多人，走批量授权接口。
+   *
+   * 批量入口自 #279 起与单条授权同一准入（require_module_management），模块负责人、
+   * 模块代表都能调用；逐对复用 delegation 护栏，已持有代表角色的人按幂等跳过。
    */
   const assignDelegate = async () => {
     if (!delegateRole) {
@@ -245,31 +278,36 @@ export default function ModulePermissionPanel({
       return
     }
     setAssigningDelegate(true)
-    const succeeded: string[] = []
-    const failed: string[] = []
     try {
-      for (const person of delegateCandidates) {
-        try {
-          await createGrant({ user_id: person.id, role_id: delegateRole.id, scope_type: 'all' })
-          succeeded.push(person.name)
-        } catch (error) {
-          failed.push(`${person.name}（${error instanceof Error ? error.message : '失败'}）`)
-        }
+      const result = await batchCreateGrants({
+        user_ids: delegateCandidates.map((person) => person.id),
+        role_ids: [delegateRole.id],
+        scope_type: 'all',
+        scope_dept_codes: [],
+      })
+      if (!result.ok) {
+        message.error(formatError(result))
+        return
       }
+      const { succeeded, failed } = result.data
       if (succeeded.length > 0) {
         message.success(`已指派 ${succeeded.length} 名模块代表`)
         setDelegateCandidates([])
         await refreshGrants()
       }
       if (failed.length > 0) {
-        message.warning(`未指派 ${failed.length} 人：${failed.join('；')}`)
+        message.warning(
+          `未指派 ${failed.length} 项：${failed
+            .map((item) => `${item.label || item.key}（${item.reason}）`)
+            .join('；')}`,
+        )
       }
     } finally {
       setAssigningDelegate(false)
     }
   }
 
-  const roleColumns: ColumnsType<RoleDetail> = [
+  const roleColumns: DataTableColumn<RoleDetail>[] = [
     {
       title: '角色',
       dataIndex: 'name',
@@ -326,7 +364,7 @@ export default function ModulePermissionPanel({
     },
   ]
 
-  const grantColumns: ColumnsType<GrantItem> = [
+  const grantColumns: DataTableColumn<GrantItem>[] = [
     {
       title: '用户',
       dataIndex: 'user_name',
@@ -398,7 +436,7 @@ export default function ModulePermissionPanel({
       render: (value: string | null | undefined) =>
         value ? (
           <Tooltip title={formatFullTime(value)}>
-            <span className="text-[12px] text-[var(--color-steel)]">{formatShortTime(value)}</span>
+            <span className="text-[length:var(--fs-caption)] text-[var(--color-steel)]">{formatShortTime(value)}</span>
           </Tooltip>
         ) : (
           <Text type="secondary">—</Text>
@@ -444,7 +482,7 @@ export default function ModulePermissionPanel({
     },
   ]
 
-  const delegateColumns: ColumnsType<GrantItem> = [
+  const delegateColumns: DataTableColumn<GrantItem>[] = [
     {
       title: '姓名',
       dataIndex: 'user_name',
@@ -494,7 +532,7 @@ export default function ModulePermissionPanel({
       render: (value: string | null | undefined) =>
         value ? (
           <Tooltip title={formatFullTime(value)}>
-            <span className="text-[12px] text-[var(--color-steel)]">{formatShortTime(value)}</span>
+            <span className="text-[length:var(--fs-caption)] text-[var(--color-steel)]">{formatShortTime(value)}</span>
           </Tooltip>
         ) : (
           <Text type="secondary">—</Text>
@@ -540,92 +578,90 @@ export default function ModulePermissionPanel({
 
       {/* 模块代表指派区：系统管理员与模块负责人可见（2026-11-30 口径） */}
       {canAssignDelegates && (
-        <SettingsListCard
+        <SectionCard
           title="模块代表"
-          extra={
-            <span className="text-[12px] text-[var(--color-steel)]">
-              共 {delegateGrants.filter((grant) => grant.status === 'active').length} 名
-            </span>
-          }
+          meta={grantsError ? '—' : `共 ${delegateGrants.filter((grant) => grant.status === 'active').length} 名`}
           className={SECTION_CARD_CLASS}
         >
-          <div className="space-y-3">
-            <Text type="secondary" className="text-[12px]">
-              模块代表拥有与本模块负责人相同的业务权限和模块配置入口，但不能指派或移除模块代表。
-            </Text>
-            <div className="flex flex-wrap items-center gap-2">
-              <div className="w-[360px] max-w-full">
-                <PersonMultiSelect
-                  placeholder="搜索姓名，可多选"
-                  value={delegateCandidates.map((person) => person.id)}
-                  onChange={(persons) =>
-                    setDelegateCandidates(persons.map((person) => ({ id: person.id, name: person.name })))
-                  }
-                />
-              </div>
-              <Button
-                type="primary"
-                icon={<PlusOutlined />}
-                loading={assigningDelegate}
-                disabled={delegateCandidates.length === 0}
-                onClick={assignDelegate}
-              >
-                指派为代表{delegateCandidates.length > 0 ? `（${delegateCandidates.length}）` : ''}
-              </Button>
+          <FieldHint className="mb-3">
+            模块代表拥有与本模块负责人相同的业务权限和模块配置入口，但不能指派或移除模块代表。
+          </FieldHint>
+          <div className="mb-3 flex flex-wrap items-center gap-2">
+            <div className="w-[360px] max-w-full">
+              <PersonMultiSelect
+                placeholder="搜索姓名，可多选"
+                value={delegateCandidates.map((person) => person.id)}
+                onChange={(persons) =>
+                  setDelegateCandidates(persons.map((person) => ({ id: person.id, name: person.name })))
+                }
+              />
             </div>
-            <Table
-              rowKey="id"
-              size="small"
-              columns={delegateColumns}
-              dataSource={delegateGrants}
-              pagination={{ pageSize: 10, size: 'small', hideOnSinglePage: true, showSizeChanger: false }}
-              scroll={{ x: 'max-content' }}
-              locale={{ emptyText: '尚未指派模块代表' }}
-            />
+            <Button
+              type="primary"
+              icon={<PlusOutlined />}
+              loading={assigningDelegate}
+              disabled={delegateCandidates.length === 0}
+              onClick={assignDelegate}
+            >
+              指派为代表{delegateCandidates.length > 0 ? `（${delegateCandidates.length}）` : ''}
+            </Button>
           </div>
-        </SettingsListCard>
+          <DataTable<GrantItem>
+            tableId={`module-permission-delegates-${moduleCode}`}
+            showTools={false}
+            rowKey="id"
+            columns={delegateColumns}
+            dataSource={delegateGrants}
+            pagination={{ pageSize: 10, hideOnSinglePage: true, showSizeChanger: false }}
+            scroll={{ x: 'max-content' }}
+            locale={{
+              emptyText: grantsError ? (
+                <DataUnavailable compact error={grantsError} onRetry={() => void refetchGrants()} />
+              ) : (
+                '尚未指派模块代表'
+              ),
+            }}
+          />
+        </SectionCard>
       )}
 
-      <SettingsListCard
+      <SectionCard
         title="岗位角色"
-        extra={<span className="text-[12px] text-[var(--color-steel)]">共 {jobRoles.length} 个</span>}
-        toolbar={
-          <div className="flex w-full flex-wrap items-center justify-between gap-2">
-            <div className="flex flex-wrap items-center gap-2">
-              <Input
-                allowClear
-                prefix={<SearchOutlined className="text-[var(--color-stone)]" />}
-                placeholder="搜索角色名称或编码"
-                value={roleKeyword}
-                onChange={(event) => setRoleKeyword(event.target.value)}
-                style={{ width: 240 }}
-              />
-              <span className="text-[12px] text-[var(--color-steel)]">筛选出 {visibleRoles.length} 个</span>
-            </div>
-            <div className="ml-auto">
-              <Button type="primary" icon={<PlusOutlined />} disabled={!canManage} onClick={openCreateRole}>
-                新建角色
-              </Button>
-            </div>
-          </div>
-        }
+        meta={rolesError ? '—' : `共 ${jobRoles.length} 个`}
         className={SECTION_CARD_CLASS}
+        extra={
+          <Button type="primary" icon={<PlusOutlined />} disabled={!canManage} onClick={openCreateRole}>
+            新建角色
+          </Button>
+        }
       >
-        <Table
+        <div className="mb-3 flex flex-wrap items-center gap-3">
+          <Input
+            allowClear
+            prefix={<SearchOutlined className="text-[var(--color-stone)]" />}
+            placeholder="搜索角色名称或编码"
+            value={roleKeyword}
+            onChange={(event) => setRoleKeyword(event.target.value)}
+            style={{ width: 240 }}
+          />
+          <span className="text-[length:var(--fs-caption)] text-[var(--color-steel)]">
+            {rolesError ? '—' : `筛选出 ${visibleRoles.length} 个`}
+          </span>
+        </div>
+        <DataTable<RoleDetail>
+          tableId={`module-permission-roles-${moduleCode}`}
+          showTools={false}
           rowKey="id"
-          size="small"
           loading={rolesLoading}
           columns={roleColumns}
           dataSource={visibleRoles}
           scroll={{ x: 'max-content' }}
-          rowClassName="module-perm-row"
-          pagination={{ pageSize: 10, size: 'small', hideOnSinglePage: true, showSizeChanger: false }}
+          pagination={{ pageSize: 10, hideOnSinglePage: true, showSizeChanger: false }}
           locale={{
-            emptyText: roles.length === 0 ? (
-              <Empty
-                image={Empty.PRESENTED_IMAGE_SIMPLE}
-                description="还没有岗位角色"
-              >
+            emptyText: rolesError ? (
+              <DataUnavailable compact error={rolesError} onRetry={() => void refetchRoles()} />
+            ) : roles.length === 0 ? (
+              <Empty image={Empty.PRESENTED_IMAGE_SIMPLE} description="还没有岗位角色">
                 <Button size="small" type="primary" disabled={!canManage} onClick={openCreateRole}>
                   新建第一个角色
                 </Button>
@@ -635,63 +671,58 @@ export default function ModulePermissionPanel({
             ),
           }}
         />
-      </SettingsListCard>
+      </SectionCard>
 
-      <SettingsListCard
+      <SectionCard
         title="授权"
-        extra={<span className="text-[12px] text-[var(--color-steel)]">共 {grants.length} 条</span>}
-        toolbar={
-          <div className="flex w-full flex-wrap items-center justify-between gap-2">
-            <div className="flex flex-wrap items-center gap-2">
-              <Input
-                allowClear
-                prefix={<SearchOutlined className="text-[var(--color-stone)]" />}
-                placeholder="搜索用户或角色"
-                value={grantKeyword}
-                onChange={(event) => setGrantKeyword(event.target.value)}
-                style={{ width: 240 }}
-              />
-              <Select
-                value={grantStatus}
-                options={GRANT_STATUS_OPTIONS}
-                onChange={setGrantStatus}
-                style={{ width: 140 }}
-              />
-              <Select
-                value={grantRole}
-                options={grantRoleOptions}
-                onChange={setGrantRole}
-                style={{ width: 180 }}
-                showSearch
-                optionFilterProp="label"
-              />
-              <span className="text-[12px] text-[var(--color-steel)]">筛选出 {visibleGrants.length} 条</span>
-            </div>
-            <div className="ml-auto">
-              <Button
-                type="primary"
-                icon={<PlusOutlined />}
-                disabled={!canManage || grantableRoles.length === 0}
-                onClick={() => setGrantModalOpen(true)}
-              >
-                新建授权
-              </Button>
-            </div>
-          </div>
-        }
+        meta={grantsError ? '—' : `共 ${grants.length} 条`}
         className={SECTION_CARD_CLASS}
+        extra={
+          <Button
+            type="primary"
+            icon={<PlusOutlined />}
+            disabled={!canManage || grantableRoles.length === 0}
+            onClick={() => setGrantModalOpen(true)}
+          >
+            新建授权
+          </Button>
+        }
       >
-        <Table
+        <div className="mb-3 flex flex-wrap items-center gap-3">
+          <Input
+            allowClear
+            prefix={<SearchOutlined className="text-[var(--color-stone)]" />}
+            placeholder="搜索用户或角色"
+            value={grantKeyword}
+            onChange={(event) => setGrantKeyword(event.target.value)}
+            style={{ width: 240 }}
+          />
+          <Select value={grantStatus} options={GRANT_STATUS_OPTIONS} onChange={setGrantStatus} style={{ width: 140 }} />
+          <Select
+            value={grantRole}
+            options={grantRoleOptions}
+            onChange={setGrantRole}
+            style={{ width: 180 }}
+            showSearch
+            optionFilterProp="label"
+          />
+          <span className="text-[length:var(--fs-caption)] text-[var(--color-steel)]">
+            {grantsError ? '—' : `筛选出 ${visibleGrants.length} 条`}
+          </span>
+        </div>
+        <DataTable<GrantItem>
+          tableId={`module-permission-grants-${moduleCode}`}
+          showTools={false}
           rowKey="id"
-          size="small"
           loading={grantsLoading}
           columns={grantColumns}
           dataSource={visibleGrants}
           scroll={{ x: 'max-content' }}
-          rowClassName="module-perm-row"
-          pagination={{ pageSize: 10, size: 'small', hideOnSinglePage: true, showSizeChanger: false }}
+          pagination={{ pageSize: 10, hideOnSinglePage: true, showSizeChanger: false }}
           locale={{
-            emptyText: grants.length === 0 ? (
+            emptyText: grantsError ? (
+              <DataUnavailable compact error={grantsError} onRetry={() => void refetchGrants()} />
+            ) : grants.length === 0 ? (
               <Empty image={Empty.PRESENTED_IMAGE_SIMPLE} description="还没有授权">
                 <Button
                   size="small"
@@ -707,7 +738,7 @@ export default function ModulePermissionPanel({
             ),
           }}
         />
-      </SettingsListCard>
+      </SectionCard>
 
       <RoleEditModal
         open={roleModalOpen}

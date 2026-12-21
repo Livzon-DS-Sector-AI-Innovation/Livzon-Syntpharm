@@ -4,7 +4,8 @@
 - `preview_import` 只解析、不写库，返回项目清单与映射建议供人工确认
 - `commit_import` 携带人工指认结果再次解析，在一个事务里写品种/项目/批次/值
 
-不落中间态（不建草稿表、不写临时文件），重解析成本约 1 秒，换来零残留。
+不落中间态（不建草稿表、不写临时文件），重解析成本随结果表规模增长
+（数万行需数十秒），换来零残留。
 """
 
 from __future__ import annotations
@@ -12,12 +13,12 @@ from __future__ import annotations
 import logging
 import re
 import uuid
-from collections.abc import Awaitable, Callable, Iterable
+from collections.abc import Awaitable, Callable, Iterable, Mapping, Sequence
 from dataclasses import dataclass
 from datetime import UTC, datetime
 from pathlib import Path
 
-from sqlalchemy import insert
+from sqlalchemy import insert, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.exceptions import AppException
@@ -39,11 +40,12 @@ from app.modules.quality.qc_report.schemas import (
     QcUnmatchedCandidate,
     QcUnmatchedItem,
 )
-from app.modules.quality.qc_report.service.bridge import bridge_items
+from app.modules.quality.qc_report.service.bridge import AutoMatch, bridge_items
 from app.modules.quality.qc_report.service.docx_parser import (
     DocxParseError,
     ParsedStandard,
     ParsedStandardItem,
+    _extract_unit,
     parse_standard_docx,
 )
 from app.modules.quality.qc_report.service.judge import (
@@ -80,6 +82,7 @@ from app.modules.quality.qc_report.service.xlsx_parser import (
     ColumnHeader,
     ParsedSheet,
     XlsxParseError,
+    data_columns,
     parse_result_xlsx,
 )
 
@@ -113,19 +116,39 @@ def suggest_from_filename(file_name: str) -> tuple[str, str]:
     return product_name, abbr
 
 
+ProgressFn = Callable[[str, int, str], None]
+"""解析阶段的同步进度回调：`(stage, percent, message)`。
+
+解析跑在 `asyncio.to_thread` 的线程里，因此回调**不能**是协程；
+调用方负责把它投递回事件循环（如 `loop.call_soon_threadsafe`）。
+"""
+
+
+def _notify(on_progress: ProgressFn | None, stage: str, percent: int, message: str) -> None:
+    if on_progress is not None:
+        on_progress(stage, percent, message)
+
+
 def _parse_both(
-    docx_bytes: bytes, docx_name: str, xlsx_bytes: bytes, xlsx_name: str
+    docx_bytes: bytes,
+    docx_name: str,
+    xlsx_bytes: bytes,
+    xlsx_name: str,
+    on_progress: ProgressFn | None = None,
 ) -> tuple[ParsedStandard, ParsedSheet]:
     _ensure_size(docx_bytes, docx_name)
     _ensure_size(xlsx_bytes, xlsx_name)
+    _notify(on_progress, "parsing", 10, "正在解析标准表")
     try:
         standard = parse_standard_docx(docx_bytes)
     except DocxParseError as exc:
         raise AppException(status_code=400, message=f"标准表解析失败：{exc}") from exc
+    _notify(on_progress, "parsing", 30, "标准表解析完成，正在解析结果表")
     try:
         sheet = parse_result_xlsx(xlsx_bytes)
     except XlsxParseError as exc:
         raise AppException(status_code=400, message=f"结果表解析失败：{exc}") from exc
+    _notify(on_progress, "parsing", 80, "结果表解析完成，正在比对标准")
     return standard, sheet
 
 
@@ -146,7 +169,7 @@ def _build_preview(
     standard: ParsedStandard,
     sheet: ParsedSheet,
     saved_mapping: dict[str, str] | None = None,
-    manual_mapping: dict[str, str] | None = None,
+    manual_mapping: Mapping[str, str | Sequence[str]] | None = None,
 ) -> tuple[
     list[QcImportPreviewItem],
     list[QcImportExtraColumn],
@@ -159,7 +182,7 @@ def _build_preview(
 
     `manual_mapping` 是本次人工指定的「项目名 -> 列字母」，优先于历史映射。
     """
-    columns = [header for header in sheet.headers if header.index != sheet.batch_column]
+    columns = data_columns(sheet)
     item_names = [item.item_name for item in standard.items]
     docx_by_name = {item.item_name: item for item in standard.items}
     letter_by_index = {column.index: column.letter for column in columns}
@@ -170,11 +193,16 @@ def _build_preview(
     base_pending = {match.item_name for match in base_bridge.pending}
 
     # 2) 当前：含本次人工指定，用于取每一项现在落到了哪一列
-    merged_mapping: dict[str, str] = dict(saved_mapping or {})
-    merged_mapping.update(manual_mapping or {})
+    merged_mapping: dict[str, str | Sequence[str]] = dict(saved_mapping or {})
+    merged_mapping.update(dict(manual_mapping or {}))
     bridge = bridge_items(item_names, columns, merged_mapping)
-    auto_by_name = {match.item_name: match for match in bridge.auto}
+    # 一个项目可能命中多列：只保留首个，用于「未对应清单」的回显
+    auto_by_name: dict[str, AutoMatch] = {}
+    for _match in bridge.auto:
+        auto_by_name.setdefault(_match.item_name, _match)
     col_to_docx_name = {match.column_index: match.item_name for match in bridge.auto}
+    # 配对来源（saved/exact/contain）只存在于 bridge 结果里，这里按列号带出去
+    col_to_source = {match.column_index: match.match_kind for match in bridge.auto}
     unmatched_docx = [match.item_name for match in bridge.pending]
 
     # 待对应清单 = 基准 ∪ 当前（含「被挤掉」的项目），按标准表项目顺序稳定输出
@@ -248,12 +276,13 @@ def _build_preview(
                 item_no=column.index,
                 item_name=column.name,
                 value_type=infer_value_type(column.legal_text, column.internal_text, column.sigma_text),
-                unit=None,
+                unit=(docx_item.unit if docx_item is not None else _extract_unit(column.name)),
                 legal_text=column.legal_text,
                 internal_text=column.internal_text,
                 sigma_text=column.sigma_text,
                 matched_column=docx_name,
                 match_kind=match_kind,
+                match_source=col_to_source.get(column.index) or ("pending" if docx_item is None else None),
                 candidates=unmatched_docx if docx_item is None else [],
             )
         )
@@ -308,16 +337,19 @@ def preview_import(
     xlsx_bytes: bytes,
     xlsx_name: str,
     saved_mapping: dict[str, str] | None = None,
-    manual_mapping: dict[str, str] | None = None,
+    manual_mapping: Mapping[str, str | Sequence[str]] | None = None,
+    on_progress: ProgressFn | None = None,
 ) -> QcImportPreviewResponse:
     """解析两个文件，返回项目清单与待指定项（不写库）。
 
-    `manual_mapping` 让前端在选完对应关系后重新核对，无需重新上传文件。
+    `manual_mapping` 让前端在选完对应关系后重新核对，无需重新上传文件；
+    `on_progress` 用于把解析阶段推给前端（同步回调，见 `ProgressFn`）。
     """
-    standard, sheet = _parse_both(docx_bytes, docx_name, xlsx_bytes, xlsx_name)
+    standard, sheet = _parse_both(docx_bytes, docx_name, xlsx_bytes, xlsx_name, on_progress=on_progress)
     preview_items, extra, unrecognized, conflicts, unmatched_items, summary = _build_preview(
         standard, sheet, saved_mapping, manual_mapping
     )
+    _notify(on_progress, "parsing", 95, "比对完成")
     product_name, abbr = suggest_from_filename(xlsx_name or docx_name)
 
     logger.info(
@@ -334,12 +366,18 @@ def preview_import(
         sheet_title=sheet.sheet_title,
         batch_count=len(sheet.rows),
         data_start_row=sheet.data_start_row,
-        column_count=len(sheet.headers),
+        # 口径与 data_columns 一致：批号、生产日期、默认忽略列都不算检验列
+        column_count=len(data_columns(sheet)),
         product_name_suggestion=product_name,
         abbr_suggestion=abbr,
         quality_standard_suggestion=None,
         items=preview_items,
         extra_columns=extra,
+        skipped_columns=[
+            QcImportExtraColumn(column_index=header.index, column_name=header.name)
+            for header in sheet.headers
+            if header.index in set(sheet.skipped_columns)
+        ],
         batch_no_samples=[row.batch_no for row in sheet.rows[:5]],
         sample_values=_sample_values(sheet),
         unrecognized_items=unrecognized,
@@ -355,16 +393,33 @@ def _resolve_column_by_item(
     manual_mapping: dict[str, str],
     saved_mapping: dict[str, str] | None,
 ) -> dict[str, int]:
-    """最终的项目名 → 列号映射（人工指认优先，其次自动匹配）。"""
-    columns = [header for header in sheet.headers if header.index != sheet.batch_column]
+    """最终的项目名 → 列号映射（人工指认优先，其次自动匹配）。
+
+    非成套导入（新建品种）仍按一对一取列：自动匹配可能一项命中多列，
+    这里只保留第一列，避免把「一对多」引入这条老链路。
+    """
+    columns = data_columns(sheet)
     by_name = {header.name: header.index for header in columns}
-    merged_mapping: dict[str, str] = {}
+    merged_mapping: dict[str, str | Sequence[str]] = {}
     if saved_mapping:
         merged_mapping.update(saved_mapping)
     merged_mapping.update(manual_mapping or {})
 
     bridge = bridge_items([item.item_name for item in standard.items], columns, merged_mapping)
-    resolved: dict[str, int] = {match.item_name: match.column_index for match in bridge.auto}
+    resolved: dict[str, int] = {}
+    for match in bridge.auto:
+        if match.item_name in resolved:
+            # 一项目多列：本路径只取首列，其余列由成套导入承载
+            logger.warning(
+                "item matched multiple columns in flat import, keep first",
+                extra={
+                    "biz_module": "quality",
+                    "item": match.item_name,
+                    "dropped_column": match.column_name,
+                },
+            )
+            continue
+        resolved[match.item_name] = match.column_index
     for item_name, column_name in manual_mapping.items():
         if column_name in by_name:
             resolved[item_name] = by_name[column_name]
@@ -436,6 +491,7 @@ def prepare_import(
     manual_mapping: dict[str, str] | None = None,
     saved_mapping: dict[str, str] | None = None,
     resolutions: dict[str, str] | None = None,
+    on_progress: ProgressFn | None = None,
 ) -> PreparedImport:
     """解析两份文件、比对标准、校验冲突、构建待写入行；全程不碰数据库。
 
@@ -449,9 +505,9 @@ def prepare_import(
     if not (quality_standard or "").strip():
         raise AppException(status_code=400, message="质量标准不能为空，例如 ChP 2025 / QS-C011014-08")
 
-    standard, sheet = _parse_both(docx_bytes, docx_name, xlsx_bytes, xlsx_name)
+    standard, sheet = _parse_both(docx_bytes, docx_name, xlsx_bytes, xlsx_name, on_progress=on_progress)
     resolved_columns = _resolve_column_by_item(standard, sheet, manual_mapping or {}, saved_mapping)
-    columns = [header for header in sheet.headers if header.index != sheet.batch_column]
+    columns = data_columns(sheet)
 
     # 先把「标准表项目 → 结果表列」定下来，供比对与取值共用
     std_by_name = {item.item_name: item for item in standard.items}
@@ -590,6 +646,7 @@ def prepare_import(
         )
 
     unrecognized = [item.item_name for item in standard.items if _is_unrecognized(item)]
+    _notify(on_progress, "parsing", 95, "标准与冲突校验完成，准备写入")
     return PreparedImport(
         product_id=product_id,
         product_name=name.strip(),
@@ -607,6 +664,54 @@ def prepare_import(
         unrecognized_items=unrecognized,
         standard_sources=standard_sources,
     )
+
+
+async def _inherit_cqa_flags(db: AsyncSession, prepared: PreparedImport) -> int:
+    """把同名品种历史项目的 CQA 标记按项目名搬到本次新建的项目行上。
+
+    覆盖导入会重建品种与项目，若不继承，CQA 配置会整体丢失。
+    只按名称精确匹配，未命中保持不纳入 CQA。
+    """
+    previous = (
+        await db.execute(
+            select(QcProduct)
+            .where(QcProduct.name == prepared.product_name, QcProduct.id != prepared.product_id)
+            .order_by(QcProduct.created_at.desc())
+            .limit(1)
+        )
+    ).scalar_one_or_none()
+    if previous is None:
+        return 0
+
+    marks = {
+        item.item_name: (item.cqa_name, item.cqa_order)
+        for item in (
+            await db.execute(
+                select(QcItem).where(
+                    QcItem.product_id == previous.id,
+                    QcItem.is_cqa == True,  # noqa: E712
+                )
+            )
+        )
+        .scalars()
+        .all()
+        if item.cqa_name
+    }
+    if not marks:
+        return 0
+
+    inherited = 0
+    for row in prepared.item_rows:
+        mark = marks.get(str(row.get("item_name") or ""))
+        if mark is None:
+            continue
+        cqa_name, cqa_order = mark
+        row["is_cqa"] = True
+        row["cqa_name"] = cqa_name
+        row["cqa_order"] = cqa_order
+        row["cluster"] = cqa_name
+        inherited += 1
+    return inherited
 
 
 async def write_prepared(
@@ -641,11 +746,35 @@ async def write_prepared(
     db.add(product)
     await db.flush()
 
+    # 覆盖导入会重建检验项目：按项目名从同名品种（含已删除的历史品种）继承 CQA 标记，
+    # 否则每次覆盖导入 CQA 配置都会被清空。
+    inherited = await _inherit_cqa_flags(db, prepared)
     for row in prepared.item_rows:
         row["created_by"] = user_id
         row["updated_by"] = user_id
     await emit(8, f"正在写入 {len(prepared.item_rows)} 个检验项目")
     await db.execute(insert(QcItem), prepared.item_rows)
+    if inherited:
+        logger.info(
+            "qc import inherited cqa flags",
+            extra={"product_name": prepared.product_name, "inherited": inherited},
+        )
+
+    # 项目落库后立即建真实标准（含各项目限值），保证「品种 ↔ 标准 ↔ 限值」都是真外键，
+    # 不再依赖临时虚拟标准；已有标准时直接复用。
+    from app.modules.quality.qc_report import public_api as qc_public_api
+
+    ensured = await qc_public_api.ensure_default_standard(db, prepared.product_id)
+    if ensured is None:
+        # 批次必须挂在某个标准下（数据库有 CHECK 约束），没有标准就不该继续写批次
+        raise AppException(
+            status_code=400,
+            message="该品种没有可用的检验项目，无法建立质量标准，请先配置检验项目",
+        )
+    logger.info(
+        "qc import standard ensured",
+        extra={"product_name": prepared.product_name, "standard": str(ensured.id)},
+    )
 
     # ── 批次与实测值 ──
     limits_cache: dict[uuid.UUID, ItemLimits] = {
@@ -678,10 +807,13 @@ async def write_prepared(
             {
                 "id": batch_id,
                 "product_id": product.id,
+                # 批次按标准隔离：必须挂在本次创建的标准下，否则台账按标准过滤会查不到
+                "standard_id": ensured.id,
                 "batch_no": sheet_row.batch_no[:64],
                 "level": aggregate_level(levels),
                 "source": SOURCE_IMPORT,
                 "entered_by_name": user_name,
+                "production_date": sheet_row.production_date,
                 "created_by": user_id,
                 "updated_by": user_id,
             }
@@ -691,6 +823,14 @@ async def write_prepared(
             await emit(min(percent, 50), f"正在判定 {index} / {total_batches} 批", stage="parsing")
 
     await emit(60, "正在写入批次")
+    logger.info(
+        "qc batches attached to standard",
+        extra={
+            "biz_module": "quality",
+            "standard": str(ensured.id),
+            "batches": len(batch_rows),
+        },
+    )
     for chunk in _chunks(batch_rows, _BATCH_CHUNK):
         await db.execute(insert(QcBatch), chunk)
 

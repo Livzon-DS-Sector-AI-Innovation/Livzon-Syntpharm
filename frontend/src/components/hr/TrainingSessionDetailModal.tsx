@@ -1,5 +1,7 @@
 'use client'
+import { useAppError } from '@/components/common/AppErrorProvider'
 
+import { formatError } from '@/lib/errors'
 import { useState, useMemo } from 'react'
 import {
   Button,
@@ -12,7 +14,6 @@ import {
   Space,
   Tag,
   TimePicker,
-  message,
 } from 'antd'
 import dayjs from 'dayjs'
 import { useQuery } from '@tanstack/react-query'
@@ -52,6 +53,7 @@ export default function TrainingSessionDetailModal({
   onUpdated,
   startEditing = false,
 }: TrainingSessionDetailModalProps) {
+  const { message } = useAppError()
   const [form] = Form.useForm()
   const isCreate = !record
   // Create mode or explicit startEditing: begin in edit mode; View mode: start read-only
@@ -172,7 +174,7 @@ export default function TrainingSessionDetailModal({
       onClose()
     } catch (err: unknown) {
       if (err && typeof err === 'object' && 'errorFields' in err) return
-      message.error((err instanceof Error ? err.message : '操作失败'))
+      message.error((formatError(err, '操作失败')))
     } finally {
       setSaving(false)
     }
@@ -186,10 +188,10 @@ export default function TrainingSessionDetailModal({
         message.success(json.message || '已发送选择任务')
         onUpdated()
       } else {
-        message.error(json.message || '发送失败')
+        message.error(formatError({ message: json.message }, '发送失败'))
       }
     } catch (err: unknown) {
-      message.error('发送失败: ' + (err instanceof Error ? err.message : '未知错误'))
+      message.error(formatError(err, '发送失败'))
     }
   }
 

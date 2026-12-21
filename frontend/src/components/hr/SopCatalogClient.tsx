@@ -1,15 +1,24 @@
 'use client'
-import { uploadSopCatalog } from '@/actions/hr'
+import { useAppError } from '@/components/common/AppErrorProvider'
+import {
+  uploadSopCatalog } from '@/actions/hr'
 
 import { useState } from 'react'
 import { useQuery } from '@tanstack/react-query'
-import { Table, Input, Select, Card, Space, Upload, Button, App } from 'antd'
+import { Table,
+  Input,
+  Select,
+  Card,
+  Space,
+  Upload,
+  Button,
+} from 'antd'
 import { SearchOutlined, UploadOutlined } from '@ant-design/icons'
 import { apiFetchPaginated, apiGet } from '@/lib/api/client'
 import type { SopCatalogItem } from '@/types/hr'
 
 export default function SopCatalogClient() {
-  const { message } = App.useApp()
+  const { message } = useAppError()
   const [page, setPage] = useState(1)
   const [keyword, setKeyword] = useState('')
   const [dept, setDept] = useState<string | undefined>()

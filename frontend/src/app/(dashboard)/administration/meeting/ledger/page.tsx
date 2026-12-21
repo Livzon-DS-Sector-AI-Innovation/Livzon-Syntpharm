@@ -1,8 +1,19 @@
 'use client'
+import { useAppError } from '@/components/common/AppErrorProvider'
 
+import { formatError } from '@/lib/errors'
 import { useState } from 'react'
 import { useQuery } from '@tanstack/react-query'
-import { Table, Button, Input, Tag, Space, Modal, Form, message, Popconfirm, Select } from 'antd'
+import { Table,
+  Button,
+  Input,
+  Tag,
+  Space,
+  Modal,
+  Form,
+  Popconfirm,
+  Select,
+} from 'antd'
 import { PlusOutlined, SearchOutlined, DeleteOutlined, EditOutlined } from '@ant-design/icons'
 import { DevelopmentNotice } from '@/components/administration'
 import { fetchGiftInventories } from '@/lib/api/client/administration/gift-inventory'
@@ -36,6 +47,7 @@ interface GiftInventory {
 
 
 export default function ItemLedgerPage() {
+  const { message } = useAppError()
   const [keyword, setKeyword] = useState('')
   const [statusFilter, setStatusFilter] = useState('')
   const [modalOpen, setModalOpen] = useState(false)
@@ -75,7 +87,7 @@ export default function ItemLedgerPage() {
       setEditing(null)
       load(pagination.current)
     } catch (err: unknown) {
-      message.error(err instanceof Error ? err.message : '保存失败')
+      message.error(formatError(err, '保存失败'))
     }
   }
 
@@ -85,7 +97,7 @@ export default function ItemLedgerPage() {
       message.success('删除成功')
       load(pagination.current)
     } catch (err: unknown) {
-      message.error(err instanceof Error ? err.message : '删除失败')
+      message.error(formatError(err, '删除失败'))
     }
   }
 

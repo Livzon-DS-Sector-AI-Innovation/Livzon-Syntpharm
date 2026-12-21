@@ -55,6 +55,7 @@ docs/superpowers
 
 # local cache / logs
 .npm-cache/
+.eslintcache
 frontend.log
 .codex-next-*.log
 .codex-next-*.err.log

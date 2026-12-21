@@ -1,7 +1,16 @@
 'use client'
 
+import { useAppError } from '@/components/common/AppErrorProvider'
+import { formatError } from '@/lib/errors'
 import { useState } from 'react'
-import { Alert, App, Button, Empty, Modal, Switch, Tag, Typography } from 'antd'
+import { Alert,
+  Button,
+  Empty,
+  Modal,
+  Switch,
+  Tag,
+  Typography,
+} from 'antd'
 import { batchUpdateModuleSettings } from '@/actions/module-settings'
 import type { ModuleSetting, ModuleSettingBatchResult } from '@/types/module-settings'
 import { isBoolEnabled, settingGroup, settingTitle } from './runtimeSettingsMeta'
@@ -22,7 +31,7 @@ interface BatchToggleModalProps {
  * 因此草稿用 useState 初始化即可，不需要在 effect 里同步 props。
  */
 export default function BatchToggleModal({ settings, onClose, onSaved }: BatchToggleModalProps) {
-  const { message } = App.useApp()
+  const { message } = useAppError()
   const [draft, setDraft] = useState<Record<string, boolean>>(() => {
     const initial: Record<string, boolean> = {}
     for (const setting of settings) initial[setting.key] = isBoolEnabled(setting)
@@ -52,7 +61,7 @@ export default function BatchToggleModal({ settings, onClose, onSaved }: BatchTo
       setResult(result)
       onSaved()
     } catch (error) {
-      message.error(error instanceof Error ? error.message : '批量保存失败')
+      message.error(formatError(error, '批量保存失败'))
     } finally {
       setSaving(false)
     }
@@ -94,7 +103,7 @@ export default function BatchToggleModal({ settings, onClose, onSaved }: BatchTo
         <Empty description="本模块没有开关类配置" />
       ) : (
         <>
-          <Text type="secondary" className="text-[12px]">
+          <Text type="secondary" className="text-[length:var(--fs-caption)]">
             只提交被改动的项；保存后逐条返回结果，失败项不会影响其他配置。
           </Text>
           <div className="mt-3 max-h-[50vh] overflow-auto">
@@ -108,17 +117,17 @@ export default function BatchToggleModal({ settings, onClose, onSaved }: BatchTo
                 >
                   <div className="min-w-0">
                     <div className="flex items-center gap-2">
-                      <span className="truncate text-[13px] text-[var(--color-charcoal)]">
+                      <span className="truncate text-[length:var(--fs-body)] text-[var(--color-charcoal)]">
                         {settingTitle(setting)}
                       </span>
-                      <Tag className="!mr-0">{settingGroup(setting)}</Tag>
+                      <Tag className="mr-0">{settingGroup(setting)}</Tag>
                       {dirty && (
-                        <Tag color="gold" className="!mr-0">
+                        <Tag color="gold" className="mr-0">
                           待保存
                         </Tag>
                       )}
                     </div>
-                    <div className="truncate font-mono text-[11px] text-[var(--color-steel)]">{setting.key}</div>
+                    <div className="truncate font-mono text-[length:var(--fs-caption)] text-[var(--color-steel)]">{setting.key}</div>
                   </div>
                   <Switch
                     checked={value}
@@ -149,7 +158,7 @@ function BatchOutcome({ result }: { result: ModuleSettingBatchResult }) {
         className="mb-3"
       />
       {result.failed.length > 0 && (
-        <ul className="max-h-[300px] space-y-1 overflow-auto text-[13px]">
+        <ul className="max-h-[300px] space-y-1 overflow-auto text-[length:var(--fs-body)]">
           {result.failed.map((item) => (
             <li key={`${item.module}:${item.key}`}>
               <Text code>{item.label || item.key}</Text>：{item.reason}

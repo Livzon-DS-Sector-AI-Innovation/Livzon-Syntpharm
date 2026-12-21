@@ -1,5 +1,7 @@
 'use client'
+import { useAppError } from '@/components/common/AppErrorProvider'
 
+import { formatError } from '@/lib/errors'
 import Image from 'next/image'
 import { useState, useRef } from 'react'
 import { useIsMobile } from '@/hooks/useMediaQuery'
@@ -13,7 +15,6 @@ import {
   Tag,
   Empty,
   Spin,
-  message,
   Modal,
   Form,
   DatePicker,
@@ -111,6 +112,7 @@ interface ExpandedRecord {
 }
 
 function ExpandedRow({ record, onRefresh, isMobile }: { record: ExpandedRecord; onRefresh?: () => void; isMobile?: boolean }) {
+  const { message } = useAppError()
   const [createModalVisible, setCreateModalVisible] = useState(false)
   const [selectedRule, setSelectedRule] = useState<CalibrationRule | null>(null)
   const [createForm] = Form.useForm()
@@ -502,6 +504,7 @@ function ExpandedRow({ record, onRefresh, isMobile }: { record: ExpandedRecord; 
 }
 
 export default function InstrumentListPage() {
+  const { message } = useAppError()
   const router = useRouter()
   const [error, setError] = useState<string | null>(null)
   const [page, setPage] = useState(1)
@@ -548,7 +551,7 @@ export default function InstrumentListPage() {
         const response = await getInstruments(params)
         return { items: response.items || [], total: response.total || 0 }
       } catch (err) {
-        const errorMsg = err instanceof Error ? err.message : '加载数据失败，请检查后端服务'
+        const errorMsg = formatError(err, '加载数据失败，请检查后端服务')
         setError(errorMsg)
         message.error(errorMsg)
         return { items: [], total: 0 }
@@ -627,7 +630,7 @@ export default function InstrumentListPage() {
 
       message.success('识别完成，请核对结果')
     } catch (error) {
-      const errorMsg = error instanceof Error ? error.message : '识别失败'
+      const errorMsg = formatError(error, '识别失败')
       setRecognitionError(errorMsg)
       message.error(errorMsg)
     } finally {

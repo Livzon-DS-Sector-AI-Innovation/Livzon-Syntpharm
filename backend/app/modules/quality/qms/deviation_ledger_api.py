@@ -85,22 +85,26 @@ async def list_ledger(
     db: AsyncSession = Depends(get_db),
     status: str | None = Query(None, description="状态"),
     department: str | None = Query(None, description="发生部门"),
+    title: str | None = Query(None, max_length=200, description="偏差名称（模糊匹配）"),
     reason_category: str | None = Query(None, description="原因分类"),
     start_date: date | None = Query(None, description="发现日期起"),
     end_date: date | None = Query(None, description="发现日期止"),
     page: int = Query(1, ge=1, description="页码"),
-    page_size: int = Query(20, ge=1, le=100, description="每页数量"),
+    page_size: int = Query(10, ge=1, le=100, description="每页数量"),
 ) -> ApiResponse:
-    """按原因分类 / 状态 / 发生部门筛选，按发现日期倒序。"""
+    """按偏差名称 / 原因分类 / 状态 / 发生部门筛选，按发现日期倒序。"""
     service = DeviationLedgerService(db)
     items, total = await service.list_items(
         status=status,
         department=department,
+        title=title,
         reason_category=reason_category,
         start_date=start_date,
         end_date=end_date,
         page=page,
         page_size=page_size,
+        viewer_id=current_user.id,
+        viewer_is_superuser=_is_superuser(ctx),
     )
     return build_response(
         data=LedgerListData(items=items, total=total, page=page, page_size=page_size),

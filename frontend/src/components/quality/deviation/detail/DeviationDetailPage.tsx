@@ -1,10 +1,22 @@
 'use client'
 
-import { useCallback, useRef, useState } from 'react'
+import { useAppError } from '@/components/common/AppErrorProvider'
+import { formatError } from '@/lib/errors'
+import { useCallback,
+  useRef,
+  useState } from 'react'
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
-import { Alert, App, Breadcrumb, Button, FloatButton, Input, Modal } from 'antd'
+import { Alert,
+  Button,
+  FloatButton,
+  Input,
+  Modal,
+  Space,
+} from 'antd'
 import { ArrowLeftOutlined, DeleteOutlined, ReloadOutlined, VerticalAlignTopOutlined } from '@ant-design/icons'
+import { useBreadcrumbItems } from '@/lib/menu/breadcrumb-context'
+import { FieldHint, PageContainer, PageHeader } from '@/components/ui'
 import { deleteDeviationLedger } from '@/actions/quality'
 import type {
   DeviationInvestigationPrefill,
@@ -42,10 +54,12 @@ export function DeviationDetailPage({
   optionsError = false,
 }: DeviationDetailPageProps) {
   const router = useRouter()
-  const { message } = App.useApp()
+  const { message } = useAppError()
   // 页面根节点：用于定位真正的滚动容器（AppShell 的 <main>）
   const pageRef = useRef<HTMLDivElement>(null)
-  const [ledger, setLedger] = useState(initialLedger)
+  // 子卡片提交后的本地更新优先；点「刷新」时清空覆盖，回落到最新的 RSC 数据
+  const [ledgerOverride, setLedgerOverride] = useState<DeviationLedgerDetail | null>(null)
+  const ledger = ledgerOverride ?? initialLedger
   const [deleting, setDeleting] = useState(false)
   const [deleteOpen, setDeleteOpen] = useState(false)
   const [deleteReason, setDeleteReason] = useState('')
@@ -74,6 +88,14 @@ export function DeviationDetailPage({
   // 当前滚动到的板块：驱动分区导航高亮
   const activeSection = useActiveSection(pageRef, SCROLLSPY_SECTION_KEYS)
 
+  // 面包屑提升到 AppShell 的统一面包屑（页面内不再渲染第二条）
+  useBreadcrumbItems([
+    { label: '质量管理', href: '/quality' },
+    { label: '偏差管理', href: '/quality/deviation' },
+    { label: '偏差台账', href: DEVIATION_LEDGER_PATH },
+    { label: '偏差详情' },
+  ])
+
   const handleDelete = async () => {
     const reason = deleteReason.trim()
     if (reason.length < 4) {
@@ -88,68 +110,66 @@ export function DeviationDetailPage({
       router.push(DEVIATION_LEDGER_PATH)
       router.refresh()
     } else {
-      message.error(result.message)
+      message.error(formatError(result))
     }
   }
 
   return (
-    <div ref={pageRef} className="flex flex-col gap-4">
-      <Breadcrumb
-        items={[
-          { title: <Link href="/quality">质量管理</Link> },
-          { title: <Link href="/quality/deviation">偏差管理</Link> },
-          { title: <Link href={DEVIATION_LEDGER_PATH}>偏差台账</Link> },
-          { title: '偏差详情' },
-        ]}
-      />
-      {/* 顶部只放页面级操作：编号与标题统一由下方摘要条承载，避免同一信息在一屏内出现两次 */}
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <Link href={DEVIATION_LEDGER_PATH}>
-          <Button icon={<ArrowLeftOutlined />}>返回台账</Button>
-        </Link>
-        <div className="flex flex-wrap items-center gap-2">
-          {ledger.can_delete && (
-            <Button danger icon={<DeleteOutlined />} loading={deleting} onClick={() => setDeleteOpen(true)}>
-              删除
+    <div ref={pageRef}>
+      <PageContainer variant="detail">
+      {/* 页面级标题与动作由 PageHeader 统一承载（DESIGN.md §9.1），详情内容从摘要条开始 */}
+      <PageHeader
+        title={ledger.title}
+        meta={ledger.display_code}
+        actions={
+          <Space wrap size={8}>
+            <Link href={DEVIATION_LEDGER_PATH}>
+              <Button icon={<ArrowLeftOutlined />}>返回台账</Button>
+            </Link>
+            {ledger.can_delete && (
+              <Button danger icon={<DeleteOutlined />} loading={deleting} onClick={() => setDeleteOpen(true)}>
+                删除
+              </Button>
+            )}
+            <Button
+              icon={<ReloadOutlined />}
+              onClick={() => {
+                setLedgerOverride(null)
+                router.refresh()
+              }}
+            >
+              刷新
             </Button>
-          )}
-          <Button icon={<ReloadOutlined />} onClick={() => router.refresh()}>
-            刷新
-          </Button>
-        </div>
-      </div>
+          </Space>
+        }
+      />
 
       <DetailSummaryBar ledger={ledger} />
 
       <DetailSectionNav ledger={ledger} activeId={activeSection} />
 
       {optionsError && (
-        <Alert
-          type="warning"
-          showIcon
-          title="部门候选加载失败"
-          description="详情仍可查看；如需编辑基础信息或切换部门，请刷新页面重试。调查人下拉改为展开时远端加载，不受影响。"
-        />
+        <Alert type="warning" showIcon title="部门候选加载失败" description="详情仍可查看；需要编辑时请刷新页面重试。" />
       )}
 
-      <div className="grid grid-cols-1 items-start gap-4 lg:grid-cols-3">
+      <div className="mt-1 grid grid-cols-1 items-start gap-4 lg:grid-cols-3">
         <div className="flex min-w-0 flex-col gap-4 lg:col-span-2">
-          <BasicInfoCard ledger={ledger} departmentOptions={departmentOptions} onUpdated={setLedger} />
+          <BasicInfoCard ledger={ledger} departmentOptions={departmentOptions} onUpdated={setLedgerOverride} />
           <AiAnalysisCard
             ledger={ledger}
-            onUpdated={setLedger}
+            onUpdated={setLedgerOverride}
             onFillInvestigation={handleFillInvestigation}
           />
           <InvestigationCard
             ref={investigationCardRef}
             ledger={ledger}
-            onUpdated={setLedger}
+            onUpdated={setLedgerOverride}
             prefill={investigationPrefill}
             onPrefillApplied={handlePrefillApplied}
           />
-          <CrossDeptReviewCard ledger={ledger} onUpdated={setLedger} />
-          <ReviewCard ledger={ledger} onUpdated={setLedger} />
-          <FinalCodeCard ledger={ledger} onUpdated={setLedger} />
+          <CrossDeptReviewCard ledger={ledger} onUpdated={setLedgerOverride} />
+          <ReviewCard ledger={ledger} onUpdated={setLedgerOverride} />
+          <FinalCodeCard ledger={ledger} onUpdated={setLedgerOverride} />
           <ReviewTimelineCard opinions={ledger.review_opinions ?? []} />
         </div>
 
@@ -179,18 +199,18 @@ export function DeviationDetailPage({
         onOk={handleDelete}
         onCancel={() => setDeleteOpen(false)}
       >
-        <p className="mb-2 text-[13px] text-[var(--color-slate,#5d5b54)]">
-          删除后不再出现在台账中（软删除，数据仍可追溯），删除人与原因会记入审计日志。
-        </p>
+        <FieldHint className="mb-2">软删除，数据仍可追溯；删除人与原因会记入审计日志。</FieldHint>
         <Input.TextArea
           rows={3}
           maxLength={200}
           showCount
           value={deleteReason}
-          placeholder="请填写删除原因（不少于 4 个字）"
+          placeholder="例：重复录入"
           onChange={(event) => setDeleteReason(event.target.value)}
         />
+        <FieldHint className="mt-1">不少于 4 个字</FieldHint>
       </Modal>
+      </PageContainer>
     </div>
   )
 }

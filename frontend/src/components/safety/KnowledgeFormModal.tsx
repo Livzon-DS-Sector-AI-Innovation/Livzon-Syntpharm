@@ -1,4 +1,6 @@
 'use client'
+import { useAppError } from '@/components/common/AppErrorProvider'
+import { formatError } from '@/lib/errors'
 
 import { useState } from 'react'
 import {
@@ -10,7 +12,6 @@ import {
   Upload,
   Row,
   Col,
-  message,
 } from 'antd'
 import {InboxOutlined} from '@ant-design/icons'
 import type { UploadFile } from 'antd/es/upload'
@@ -18,7 +19,6 @@ import {
   createKnowledgeArticle,
   updateKnowledgeArticle,
   uploadKnowledgeAttachment,
-  checkDuplicateArticle,
 } from '@/actions/safety'
 import type {
   SafetyKnowledgeArticle,
@@ -42,6 +42,7 @@ export default function KnowledgeFormModal({
   onClose,
   onSuccess,
 }: Props) {
+  const { message } = useAppError()
   const [form] = Form.useForm()
   const [saving, setSaving] = useState(false)
   const [fileList, setFileList] = useState<UploadFile[]>([])
@@ -63,29 +64,6 @@ export default function KnowledgeFormModal({
     try {
       const values = await form.validateFields()
       setSaving(true)
-
-      // Duplicate check for new articles
-      if (!isEdit) {
-        try {
-          const dupRes = await checkDuplicateArticle({
-            title: values.title,
-            content: values.content,
-          })
-          if (dupRes.code === 200 && dupRes.data?.has_duplicates) {
-            const confirmed = window.confirm(
-              `发现 ${dupRes.data.duplicates.length} 篇相似文档：\n` +
-                dupRes.data.duplicates.map((d: { title: string }) => `• ${d.title}`).join('\n') +
-                '\n\n确定继续保存吗？'
-            )
-            if (!confirmed) {
-              setSaving(false)
-              return
-            }
-          }
-        } catch {
-          // Duplicate check failed silently
-        }
-      }
 
       const formData: SafetyKnowledgeArticleFormData = {
         article_no: values.article_no || undefined,
@@ -125,7 +103,7 @@ export default function KnowledgeFormModal({
         resetForm()
         onSuccess()
       } else {
-        message.error(response.message || '保存失败')
+        message.error(formatError({ message: response.message }, '保存失败'))
       }
     } catch {
       // Form validation error

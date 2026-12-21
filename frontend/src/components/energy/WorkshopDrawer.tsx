@@ -1,8 +1,19 @@
 'use client'
 
-import { useEffect } from 'react'
+import { useAppError } from '@/components/common/AppErrorProvider'
+import {
+  useEffect } from 'react'
 import { useQuery } from '@tanstack/react-query'
-import { Drawer, Form, Input, Select, InputNumber, Switch, Button, Space, Spin, App } from 'antd'
+import { Drawer,
+  Form,
+  Input,
+  Select,
+  InputNumber,
+  Switch,
+  Button,
+  Space,
+  Spin,
+} from 'antd'
 import {
   createWorkshopAction,
   updateWorkshopAction,
@@ -33,7 +44,7 @@ const excludedTypeOptions = [
 ]
 
 export function WorkshopDrawer({ open, workshopId, onClose, onSuccess }: WorkshopDrawerProps) {
-  const { message } = App.useApp()
+  const { message } = useAppError()
   const [form] = Form.useForm()
   const isEdit = !!workshopId
 

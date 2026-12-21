@@ -1,7 +1,14 @@
 'use client'
+import { useAppError } from '@/components/common/AppErrorProvider'
 
+import { formatError } from '@/lib/errors'
 import { useState } from 'react'
-import { Button, Card, Form, Input, message, Divider } from 'antd'
+import { Button,
+  Card,
+  Form,
+  Input,
+  Divider,
+} from 'antd'
 import { SaveOutlined } from '@ant-design/icons'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { updateSystemSettings } from '@/actions/admin'
@@ -12,6 +19,7 @@ import type { components } from '@/types/generated/schema'
 type HrSystemSettingsValues = components['schemas']['HrSystemSettingsApiResponse']['data']
 
 export default function SystemSettingsClient() {
+  const { message } = useAppError()
   const queryClient = useQueryClient()
   const [form] = Form.useForm()
   const [saving, setSaving] = useState(false)
@@ -39,10 +47,10 @@ export default function SystemSettingsClient() {
         await queryClient.invalidateQueries({ queryKey: queryKeys.hrSystemSettings })
         message.success(json.message || '已保存')
       } else {
-        message.error(json.message || '保存失败')
+        message.error(formatError({ message: json.message }, '保存失败'))
       }
     } catch (err: unknown) {
-      message.error('保存失败: ' + (err instanceof Error ? err.message : '未知错误'))
+      message.error(formatError(err, '保存失败'))
     } finally {
       setSaving(false)
     }

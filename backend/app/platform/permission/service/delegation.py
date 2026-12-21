@@ -237,6 +237,24 @@ async def assert_role_permissions_subset(
         raise ForbiddenException("不能授予超出你权限范围的角色")
 
 
+async def get_active_grant(db: AsyncSession, user_id: uuid.UUID, role_id: uuid.UUID) -> UserRoleGrant | None:
+    """R9 读侧：查同一人 + 同一角色的活跃授权。
+
+    单条授权用它实现幂等（#279）：重复授予不报错、不重复插入、不写审计，
+    与批量授权 `batch-create` 的口径一致。任命模块负责人等场景仍由
+    `assert_no_duplicate_grant` 直接拒绝。
+    """
+    result = await db.execute(
+        select(UserRoleGrant).where(
+            UserRoleGrant.user_id == user_id,
+            UserRoleGrant.role_id == role_id,
+            UserRoleGrant.status == GRANT_ACTIVE,
+            UserRoleGrant.is_deleted == False,  # noqa: E712
+        )
+    )
+    return result.scalars().first()
+
+
 async def assert_no_duplicate_grant(db: AsyncSession, user_id: uuid.UUID, role_id: uuid.UUID) -> None:
     """R9：同一人 + 同一角色不允许重复活跃授权。"""
     result = await db.execute(
@@ -280,6 +298,7 @@ __all__ = [
     "assert_role_code_valid",
     "assert_role_permissions_subset",
     "assert_target_role_operable",
+    "get_active_grant",
     "resolve_module_scope",
     "role_permission_codes",
 ]

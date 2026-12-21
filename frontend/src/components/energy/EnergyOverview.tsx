@@ -1,7 +1,15 @@
 'use client'
 
-import { useEffect, useMemo, useState } from 'react'
-import { App, Select, Button, Segmented } from 'antd'
+import { useAppError } from '@/components/common/AppErrorProvider'
+import {
+  useEffect,
+  useMemo,
+  useState } from 'react'
+import {
+  Select,
+  Button,
+  Segmented,
+} from 'antd'
 import { ReloadOutlined } from '@ant-design/icons'
 import { useQuery } from '@tanstack/react-query'
 import { StatsCards } from './StatsCards'
@@ -32,7 +40,7 @@ function resolveStartTime(range: OverviewTimeRange, now: Date): Date {
 }
 
 export function EnergyOverview() {
-  const { message } = App.useApp()
+  const { message } = useAppError()
   const {
     overviewTimeRange,
     setOverviewTimeRange,

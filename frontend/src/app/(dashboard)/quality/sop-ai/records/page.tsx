@@ -1,5 +1,7 @@
 'use client'
+import { useAppError } from '@/components/common/AppErrorProvider'
 
+import { formatError } from '@/lib/errors'
 import React, { useState } from 'react'
 import { useQuery } from '@tanstack/react-query'
 import {
@@ -16,7 +18,6 @@ import {
   Descriptions,
   List,
   Divider,
-  message,
   Tooltip,
   Empty,
 } from 'antd'
@@ -48,6 +49,7 @@ type SopAiRecordsPageProps = Record<string, never>
  * 记录台账页面
  */
 export default function SopAiRecordsPage(_props: SopAiRecordsPageProps) {
+  const { message } = useAppError()
   const [filter, setFilter] = useState<CheckRecordFilter>({
     page: 1,
     page_size: 20,
@@ -74,7 +76,7 @@ export default function SopAiRecordsPage(_props: SopAiRecordsPageProps) {
       setCurrentDetail(detail)
       setDetailVisible(true)
     } catch (error: unknown) {
-      message.error((error instanceof Error ? error.message : "操作失败") || '加载详情失败')
+      message.error((formatError(error, "操作失败")) || '加载详情失败')
     }
   }
 
@@ -84,7 +86,7 @@ export default function SopAiRecordsPage(_props: SopAiRecordsPageProps) {
       const result = await exportCheckReport(id, 'excel', true)
       message.success(`导出成功: ${result.download_url}`)
     } catch (error: unknown) {
-      message.error((error instanceof Error ? error.message : "操作失败") || '导出失败')
+      message.error((formatError(error, "操作失败")) || '导出失败')
     }
   }
 

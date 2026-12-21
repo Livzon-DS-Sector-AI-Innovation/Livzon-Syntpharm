@@ -4,16 +4,30 @@
  */
 
 import { locateMenu } from '@/lib/menu/locate'
+import {
+  AppError,
+  ERROR_COPY,
+  normalizeError,
+  normalizeHttpError,
+  sanitizeTraceId,
+  type DisplayableError,
+} from '@/lib/errors'
 
-export class ApiError extends Error {
-  constructor(
-    public status: number,
-    public statusText: string,
-    public message: string,
-    public data?: unknown
-  ) {
-    super(message)
+/**
+ * 请求层异常。
+ *
+ * `message` 由语义层归一，保证可直接上屏（中文、无英文/状态码/SQL）；
+ * 原始响应体只放在 `data` 里用于 console 排查，不再透给用户。
+ */
+export class ApiError extends AppError {
+  readonly statusText: string
+  readonly data?: unknown
+
+  constructor(status: number, statusText: string, display: DisplayableError, data?: unknown) {
+    super(display)
     this.name = 'ApiError'
+    this.statusText = statusText
+    this.data = data
   }
 }
 
@@ -51,8 +65,10 @@ export function redirectToLogin(): void {
  *
  * 供操作记录标注来源页面使用，仅供展示与筛选，不参与鉴权。
  * 中文名必须 encodeURIComponent（HTTP header 只允许 latin-1）。
+ *
+ * 导出给 XHR 通道（`streamImport`）复用，保证上传类写请求同样带来源页面。
  */
-function getClientContextHeaders(): Record<string, string> {
+export function getClientContextHeaders(): Record<string, string> {
   if (typeof window === 'undefined') return {}
   const route = window.location.pathname
   if (!route) return {}
@@ -93,34 +109,20 @@ export async function fetchApi<T>(
       headers,
     })
   } catch (error) {
-    // 网络错误
+    // 网络错误：原始异常只进控制台，用户只看中文说明
     console.error('[API] Network error:', url, error)
-    throw new ApiError(0, 'Network Error', '网络连接失败，请检查网络')
+    throw new ApiError(0, 'Network Error', { kind: 'network', ...ERROR_COPY.network, status: 0 })
   }
 
   // 检查 HTTP 状态码
   if (!response.ok) {
-    const errorMessages: Record<number, string> = {
-      400: '请求参数错误',
-      401: '未授权，请重新登录',
-      403: '当前用户权限不足',
-      404: '请求的资源不存在',
-      408: '请求超时',
-      500: '服务器内部错误',
-      502: '网关错误',
-      503: '服务不可用',
-      504: '网关超时',
-    }
-
-    const message = errorMessages[response.status] || `请求失败: ${response.status}`
-
     // 401：会话过期 → 记住当前地址并带去登录页，登录成功后由落地页跳回
     if (response.status === 401) redirectToLogin()
 
     // 尝试解析错误响应（可能是 JSON 格式的错误信息）
     let errorData: unknown = null
     const contentType = response.headers.get('content-type')
-    
+
     if (contentType?.includes('application/json')) {
       try {
         errorData = await response.json()
@@ -130,17 +132,11 @@ export async function fetchApi<T>(
     }
 
     console.error('[API] HTTP error:', url, response.status, errorData)
-    // 后端业务异常（AppException）会把具体原因放在 detail / message 里，
-    // 优先透出给用户，避免统一退化成「请求参数错误」这类泛化文案
-    const serverMessage = (() => {
-      if (!errorData || typeof errorData !== 'object') return undefined
-      const detail = (errorData as { detail?: unknown }).detail
-      if (typeof detail === 'string' && detail.trim()) return detail
-      const msg = (errorData as { message?: unknown }).message
-      if (typeof msg === 'string' && msg.trim()) return msg
-      return undefined
-    })()
-    throw new ApiError(response.status, response.statusText, serverMessage || message, errorData)
+    // 后端 message / detail 只有通过中文可读性校验才会展示；
+    // SQL、约束名、堆栈、错误码一律丢弃，由状态码映射兜底。
+    const traceId = sanitizeTraceId(response.headers.get('x-request-id'))
+    const display = normalizeHttpError(response.status, errorData, traceId)
+    throw new ApiError(response.status, response.statusText, display, errorData)
   }
 
   // 检查 Content-Type
@@ -155,7 +151,10 @@ export async function fetchApi<T>(
       throw new ApiError(
         response.status,
         response.statusText,
-        '响应格式错误：无法解析 JSON'
+        normalizeError(null, {
+          fallbackTitle: '服务响应异常',
+          fallbackDescription: '返回的数据无法识别，请稍后重试；若持续出现，请联系管理员。',
+        })
       )
     }
   }
@@ -170,7 +169,10 @@ export async function fetchApi<T>(
   throw new ApiError(
     response.status,
     response.statusText,
-    `响应格式错误：期望 JSON，实际为 ${contentType}`
+    normalizeError(null, {
+      fallbackTitle: '服务响应异常',
+      fallbackDescription: '返回的数据格式不正确，请稍后重试；若持续出现，请联系管理员。',
+    })
   )
 }
 
@@ -187,6 +189,15 @@ export function safeJsonParse<T>(text: string, fallback: T): T {
 }
 
 export async function apiGet<T>(url: string, options?: RequestInit): Promise<T> {
+  // 快速失败守卫：GET 不允许请求体。历史上上传误用 apiGet 时，
+  // 浏览器抛出的 TypeError 会被统一包装成「网络连接失败」，掩盖真实的调用错误。
+  if (options?.body !== undefined) {
+    throw new ApiError(0, 'Invalid Request', {
+      kind: 'validation',
+      title: '请求方式不正确',
+      description: '只读接口不支持提交请求体；文件上传请使用 apiUpload。',
+    })
+  }
   const json = await fetchApi<{ code: number; data: T; message?: string; meta?: unknown }>(url, { ...options, method: 'GET' })
   return json.data
 }
@@ -224,7 +235,7 @@ export async function apiUpload<T>(url: string, formData: FormData): Promise<T> 
     })
   } catch (error) {
     console.error('[API] Upload network error:', url, error)
-    throw new ApiError(0, 'Network Error', '网络连接失败，请检查网络')
+    throw new ApiError(0, 'Network Error', { kind: 'network', ...ERROR_COPY.network, status: 0 })
   }
 
   if (!response.ok) {
@@ -233,17 +244,12 @@ export async function apiUpload<T>(url: string, formData: FormData): Promise<T> 
     try {
       errorData = await response.json()
     } catch {
-      // 非 JSON 错误体：保留状态码兜底文案
+      // 非 JSON 错误体：由状态码映射兜底
     }
-    const serverMessage = (() => {
-      if (!errorData || typeof errorData !== 'object') return undefined
-      const detail = (errorData as { detail?: unknown }).detail
-      if (typeof detail === 'string' && detail.trim()) return detail
-      const msg = (errorData as { message?: unknown }).message
-      if (typeof msg === 'string' && msg.trim()) return msg
-      return undefined
-    })()
-    throw new ApiError(response.status, response.statusText, serverMessage || `上传失败: ${response.status}`, errorData)
+    console.error('[API] Upload HTTP error:', url, response.status, errorData)
+    const traceId = sanitizeTraceId(response.headers.get('x-request-id'))
+    const display = normalizeHttpError(response.status, errorData, traceId)
+    throw new ApiError(response.status, response.statusText, display, errorData)
   }
 
   const body = (await response.json()) as { data?: T }

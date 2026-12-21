@@ -1,14 +1,18 @@
 
 'use client'
+import { formatError } from '@/lib/errors'
+import { useAppError } from '@/components/common/AppErrorProvider'
 
-import { useState, useEffect } from 'react'
-import { useQuery, useQueryClient } from '@tanstack/react-query'
-import { useRouter, useParams } from 'next/navigation'
+import {
+  useState,
+  useEffect } from 'react'
+import { useQuery } from '@tanstack/react-query'
+import { useRouter,
+  useParams } from 'next/navigation'
 import {
   Button,
   Space,
   Typography,
-  App,
   Spin,
   Image,
   Row,
@@ -49,6 +53,8 @@ import dayjs from 'dayjs'
 import DepartmentTreeSelect from '@/components/common/DepartmentTreeSelect'
 import PersonnelSelect, { PersonnelMultiSelect } from '@/components/safety/PersonnelSelect'
 import { PersonNameWithBadge } from '@/components/safety/PersonMatchBadge'
+import { useListRefresh } from '@/hooks/useListRefresh'
+import { queryKeys } from '@/lib/query/keys'
 
 const { Text } = Typography
 const { TextArea } = Input
@@ -430,7 +436,7 @@ export default function HazardDetailClient() {
   const router = useRouter()
   const params = useParams()
   const id = params.id as string
-  const { message } = App.useApp()
+  const { message } = useAppError()
 
 
   // 编辑状态
@@ -442,10 +448,10 @@ export default function HazardDetailClient() {
   const [replyFiles, setReplyFiles] = useState<UploadFile[]>([])
   const [_leaderLoading, setLeaderLoading] = useState(false)
 
-  const queryClient = useQueryClient()
+  const refreshQueries = useListRefresh()
 
   const { data: record, isLoading: loading, refetch: _refetch } = useQuery({
-    queryKey: ['safety-hazard', id],
+    queryKey: [...queryKeys.safetyHazard, id],
     queryFn: () => getHazard(id),
     enabled: !!id,
   })
@@ -591,11 +597,11 @@ export default function HazardDetailClient() {
       const res = await updateHazard(id, edits as unknown as Partial<HazardReportFormData>)
       if (res.code === 200) {
         message.success('修改已保存')
-        queryClient.invalidateQueries({ queryKey: ['safety-hazard'] })
+        refreshQueries([queryKeys.safetyHazard])
         setEditSection(null)
         setEdits({})
       } else {
-        message.error(res.message || '保存失败')
+        message.error(formatError({ message: res.message }, '保存失败'))
       }
     } catch {
       message.error('保存失败')
@@ -637,7 +643,7 @@ export default function HazardDetailClient() {
 
       if (Object.keys(edits).length === 0) {
         message.success('照片已上传')
-        queryClient.invalidateQueries({ queryKey: ['safety-hazard'] })
+        refreshQueries([queryKeys.safetyHazard])
         setEditSection(null)
         setEdits({})
         setReplyFiles([])
@@ -647,12 +653,12 @@ export default function HazardDetailClient() {
       const res = await updateHazard(id, edits as unknown as Partial<HazardReportFormData>)
       if (res.code === 200) {
         message.success('修改已保存')
-        queryClient.invalidateQueries({ queryKey: ['safety-hazard'] })
+        refreshQueries([queryKeys.safetyHazard])
         setEditSection(null)
         setEdits({})
         setReplyFiles([])
       } else {
-        message.error(res.message || '保存失败')
+        message.error(formatError({ message: res.message }, '保存失败'))
       }
     } catch (err) {
       message.error(err instanceof Error && err.message ? err.message : '保存失败')

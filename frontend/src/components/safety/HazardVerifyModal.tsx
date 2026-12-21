@@ -1,7 +1,15 @@
 'use client'
 
+import { useAppError } from '@/components/common/AppErrorProvider'
+import { formatError } from '@/lib/errors'
 import { useState } from 'react'
-import { Modal, Form, Radio, Input, App, Tag, Descriptions } from 'antd'
+import { Modal,
+  Form,
+  Radio,
+  Input,
+  Tag,
+  Descriptions,
+} from 'antd'
 import { verifyLevel } from '@/actions/safety'
 import type { HazardReport } from '@/types/safety'
 import {
@@ -36,7 +44,7 @@ export default function HazardVerifyModal({
 }: Props) {
   const [form] = Form.useForm()
   const [submitting, setSubmitting] = useState(false)
-  const { message } = App.useApp()
+  const { message } = useAppError()
 
   // 自动确定当前复核级别
   // 优先按整改状态判断，对边界情况（无需整改、一般隐患跳过L2）结合复核字段精确判断
@@ -81,12 +89,12 @@ export default function HazardVerifyModal({
         form.resetFields()
         onClose()
       } else {
-        message.error(response.message || '复核失败')
+        message.error(formatError({ message: response.message }, '复核失败'))
       }
     } catch (err) {
       // antd 校验失败抛的是 { errorFields } 对象（antd 自己已提示）；
       // 业务异常是 Error，需要把后端返回的原因透出给用户
-      if (err instanceof Error && err.message) message.error(err.message)
+      if (err instanceof Error && err.message) message.error(formatError(err))
     } finally {
       setSubmitting(false)
     }

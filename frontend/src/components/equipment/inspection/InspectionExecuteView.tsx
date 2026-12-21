@@ -1,8 +1,17 @@
 'use client'
+import { formatError } from '@/lib/errors'
 
-import { useState, useCallback, useMemo, useEffect } from 'react'
+import { useAppError } from '@/components/common/AppErrorProvider'
+import {
+  useState,
+  useCallback,
+  useMemo,
+  useEffect } from 'react'
 import Image from 'next/image'
-import { App, Progress, Typography } from 'antd'
+import {
+  Progress,
+  Typography,
+} from 'antd'
 import { ArrowLeftOutlined, CheckOutlined, CameraOutlined, AimOutlined, RobotOutlined, EnvironmentOutlined } from '@ant-design/icons'
 import { useInspectionStore } from '@/stores/inspection'
 import { submitEquipmentCheck, uploadInspectionPhoto, completeInspectionTask, analyzeInspectionPhoto } from '@/actions/inspection'
@@ -27,7 +36,7 @@ interface VEq { equipment_id: string; equipment_name: string; equipment_no?: str
    ══════════════════════════════════════════════════ */
 
 export function InspectionExecuteView({ onClose }: Props) {
-  const { message, modal } = App.useApp()
+  const { message, modal } = useAppError()
   const s = useInspectionStore()
   const { executingTaskId, executingPlanType, executingRouteDetail, executingTemplateItems, executingTemplateName,
     executingEquipmentId, executingEquipmentName, executingEquipmentNo,
@@ -91,7 +100,7 @@ export function InspectionExecuteView({ onClose }: Props) {
       setDone(prev => new Set(prev).add(cur.equipment_id))
       message.success(`${cur.equipment_name} 检查完成`)
       if (step < total - 1) setStep(step + 1)
-    } catch (err: unknown) { message.error((err as Error).message || '提交失败') }
+    } catch (err: unknown) { message.error(formatError(err, '提交失败')) }
   }, [executingTaskId, cur, step, total, photos, message])
 
   const finish = useCallback(() => {
@@ -104,7 +113,7 @@ export function InspectionExecuteView({ onClose }: Props) {
       onOk: async () => {
         setSubmitting(true)
         try { await completeInspectionTask(executingTaskId); message.success('巡检任务已完成'); clearExecuting(); onClose() }
-        catch (err: unknown) { message.error((err as Error).message || '提交失败') }
+        catch (err: unknown) { message.error(formatError(err, '提交失败')) }
         finally { setSubmitting(false) }
       },
     })
@@ -228,7 +237,7 @@ export function InspectionExecuteView({ onClose }: Props) {
 interface CardProps { equipmentId: string; equipmentName: string; equipmentNo?: string; templateItems: InspectionTemplateItem[]; photos: File[]; onAddPhoto: (f: File) => void; onRemovePhoto: (i: number) => void; onSubmit: (records: InspectionRecordItem[]) => Promise<void>; disabled?: boolean }
 
 function EquipmentCheckCard({ equipmentId, equipmentName, equipmentNo, templateItems, photos, onAddPhoto, onRemovePhoto, onSubmit, disabled }: CardProps) {
-  const { message } = App.useApp()
+  const { message } = useAppError()
   const [subLoading, setSubLoading] = useState(false)
   const [aiLoading, setAiLoading] = useState(false)
   const [formVals, setFormVals] = useState<Record<number, { result: string; actual_value: string; remark: string }>>({})
@@ -251,7 +260,7 @@ function EquipmentCheckCard({ equipmentId, equipmentName, equipmentNo, templateI
     }
     setSubLoading(true)
     try { await onSubmit(records) }
-    catch (err: unknown) { message.error((err as Error).message || '提交失败') }
+    catch (err: unknown) { message.error(formatError(err, '提交失败')) }
     finally { setSubLoading(false) }
   }
 
@@ -277,7 +286,7 @@ function EquipmentCheckCard({ equipmentId, equipmentName, equipmentNo, templateI
       setFormVals(vals)
       const skips = results.filter(r => r.result === '跳过').length
       message.success(skips > 0 ? `AI 分析完成，${skips} 项无法识别已标记"跳过"` : 'AI 分析完成')
-    } catch (err: unknown) { message.error((err as Error).message || 'AI 分析失败') }
+    } catch (err: unknown) { message.error(formatError(err, 'AI 分析失败')) }
     finally { setAiLoading(false) }
   }
 

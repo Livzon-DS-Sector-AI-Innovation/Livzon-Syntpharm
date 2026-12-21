@@ -1,6 +1,9 @@
 'use client'
 
-import { useState, useCallback } from 'react'
+import { useAppError } from '@/components/common/AppErrorProvider'
+import { formatError } from '@/lib/errors'
+import { useState,
+  useCallback } from 'react'
 import { useQuery } from '@tanstack/react-query'
 import { useRouter } from 'next/navigation'
 import {
@@ -11,7 +14,6 @@ import {
   Spin,
   Typography,
   Space,
-  App,
   Popconfirm,
   Upload,
 } from 'antd'
@@ -70,7 +72,7 @@ interface Props {
 
 export function PilotWorkflowDetail({ workflowId, initialWorkflow }: Props) {
   const router = useRouter()
-  const { message } = App.useApp()
+  const { message } = useAppError()
   const [starting, setStarting] = useState(false)
   const [approving, setApproving] = useState(false)
   const [uploading, setUploading] = useState(false)
@@ -138,7 +140,7 @@ export function PilotWorkflowDetail({ workflowId, initialWorkflow }: Props) {
       message.success('文档上传成功')
       await loadWorkflow()
     } catch (err) {
-      message.error(err instanceof Error ? err.message : '上传失败')
+      message.error(formatError(err, '上传失败'))
     } finally {
       setUploading(false)
     }
@@ -152,7 +154,7 @@ export function PilotWorkflowDetail({ workflowId, initialWorkflow }: Props) {
       message.success('已删除')
       router.push('/research/pilot-workflow')
     } catch (err) {
-      message.error(err instanceof Error ? err.message : '删除失败')
+      message.error(formatError(err, '删除失败'))
     } finally {
       setDeleting(false)
     }

@@ -1,9 +1,23 @@
 'use client'
+import { formatError } from '@/lib/errors'
 
-import { useState } from 'react'
+import { useAppError } from '@/components/common/AppErrorProvider'
 import {
-  Table, Button, Space, Input, Select, Modal, Form, DatePicker, Tag,
-  Card, Row, Col, Typography, App,
+  useState } from 'react'
+import {
+  Table,
+  Button,
+  Space,
+  Input,
+  Select,
+  Modal,
+  Form,
+  DatePicker,
+  Tag,
+  Card,
+  Row,
+  Col,
+  Typography,
 } from 'antd'
 import type { ColumnsType } from 'antd/es/table'
 import { PlusOutlined, SearchOutlined, EditOutlined, DeleteOutlined } from '@ant-design/icons'
@@ -21,7 +35,7 @@ const getStatusColor = (status: string) => PERSONNEL_STATUS_OPTIONS.find(o => o.
 const getStatusLabel = (status: string) => PERSONNEL_STATUS_OPTIONS.find(o => o.value === status)?.label || status
 
 export default function SpecialOpsPersonnelPanel() {
-  const { message, modal } = App.useApp()
+  const { message, modal } = useAppError()
   const [form] = Form.useForm()
   const [editForm] = Form.useForm()
   const [modalVisible, setModalVisible] = useState(false)
@@ -78,7 +92,7 @@ export default function SpecialOpsPersonnelPanel() {
       onOk: async () => {
         const r = await deletePersonnel(id)
         if (r.code === 200) { message.success('已删除'); invalidate() }
-        else { message.error(r.message || '删除失败') }
+        else { message.error(formatError({ message: r.message }, '删除失败')) }
       },
     })
   }
@@ -94,11 +108,11 @@ export default function SpecialOpsPersonnelPanel() {
       if (editingRecord) {
         const r = await updatePersonnel(editingRecord.id, formatted)
         if (r.code === 200) { message.success('已更新'); invalidate(); setModalVisible(false) }
-        else { message.error(r.message || '更新失败') }
+        else { message.error(formatError({ message: r.message }, '更新失败')) }
       } else {
         const r = await createPersonnel(formatted as SpecialOperationPersonnelFormData)
         if (r.code === 200) { message.success('已创建'); invalidate(); setModalVisible(false); form.resetFields() }
-        else { message.error(r.message || '创建失败') }
+        else { message.error(formatError({ message: r.message }, '创建失败')) }
       }
     } catch { /* validation */ }
   }

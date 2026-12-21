@@ -1,8 +1,15 @@
 
 'use client'
+import { formatError } from '@/lib/errors'
+import { useAppError } from '@/components/common/AppErrorProvider'
+import { PersonSelect } from '@/components/common/PersonSelect'
+import { UserLabel } from '@/components/common/UserAvatar'
+import { useListRefresh } from '@/hooks/useListRefresh'
+import { queryKeys } from '@/lib/query/keys'
 
-import { useState } from 'react'
-import { useQuery, useQueryClient } from '@tanstack/react-query'
+import {
+  useState } from 'react'
+import { useQuery } from '@tanstack/react-query'
 import { useRouter } from 'next/navigation'
 import {
   Table,
@@ -19,7 +26,6 @@ import {
   Divider,
   Spin,
   Tooltip,
-  App,
 } from 'antd'
 import type { ColumnsType } from 'antd/es/table'
 import type { UploadProps } from 'antd'
@@ -88,7 +94,7 @@ const $muted = actionLink('#787671')
 
 export default function RegulationPage() {
   const [activeTab, setActiveTab] = useState('regulations')
-  const { modal, message } = App.useApp()
+  const { modal, message } = useAppError()
 
   // ========== Regulation States ==========
   const [regForm] = Form.useForm()
@@ -136,7 +142,7 @@ export default function RegulationPage() {
     setQueryParams: setRevisionQueryParams,
   } = useRevisionStore()
 
-  const queryClient = useQueryClient()
+  const refreshList = useListRefresh()
 
   // Regulations query
   const { data: regulationsData, isLoading: regLoading, refetch: refetchRegulations } = useQuery({
@@ -180,7 +186,7 @@ export default function RegulationPage() {
 
   // Regulations for select query
   const { data: regulationsForSelectData } = useQuery({
-    queryKey: ['safety-regulations-for-select'],
+    queryKey: queryKeys.safetyRegulationsForSelect,
     queryFn: async () => {
       // 后端 /safety/regulations 的 page_size 上限是 200，传 500 会被 422 拒掉，
       // 下拉会静默变空。
@@ -225,9 +231,9 @@ export default function RegulationPage() {
           const response = await deleteRegulation(id)
           if (response.code === 200) {
             message.success('删除成功')
-            queryClient.invalidateQueries({ queryKey: ['safety-regulations'] })
+            void refreshList([queryKeys.safetyRegulations])
           } else {
-            message.error(response.message || '删除失败')
+            message.error(formatError({ message: response.message }, '删除失败'))
           }
         } catch {
           message.error('删除失败')
@@ -268,20 +274,20 @@ export default function RegulationPage() {
         const response = await updateRegulation(editingRegulation.id, values)
         if (response.code === 200) {
           message.success('更新成功')
-          queryClient.invalidateQueries({ queryKey: ['safety-regulations'] })
+          void refreshList([queryKeys.safetyRegulations])
           setRegDrawerOpen(false)
         } else {
-          message.error(response.message || '更新失败')
+          message.error(formatError({ message: response.message }, '更新失败'))
         }
       } else {
         const response = await createRegulation(values as OperationRegulationFormData)
         if (response.code === 200) {
           message.success('创建成功')
-          queryClient.invalidateQueries({ queryKey: ['safety-regulations'] })
+          void refreshList([queryKeys.safetyRegulations])
           setRegDrawerOpen(false)
           regForm.resetFields()
         } else {
-          message.error(response.message || '创建失败')
+          message.error(formatError({ message: response.message }, '创建失败'))
         }
       }
     } catch {
@@ -295,7 +301,7 @@ export default function RegulationPage() {
     try {
       const result = await exportRegulationPdfBase64(record.id)
       if (result.code !== 0 || !result.data) {
-        message.error(result.message || '导出 PDF 失败')
+        message.error(formatError({ message: result.message }, '导出 PDF 失败'))
         return
       }
       const byteCharacters = atob(result.data)
@@ -334,11 +340,11 @@ export default function RegulationPage() {
       const response = await createRevision(values as RegulationRevisionFormData)
       if (response.code === 200) {
         message.success('创建修订记录成功')
-        queryClient.invalidateQueries({ queryKey: ['safety-revisions'] })
+        void refreshList([queryKeys.safetyRevisions])
         setRevDrawerOpen(false)
         revForm.resetFields()
       } else {
-        message.error(response.message || '创建失败')
+        message.error(formatError({ message: response.message }, '创建失败'))
       }
     } catch {
       // form validation error
@@ -359,9 +365,9 @@ export default function RegulationPage() {
           const response = await deleteRevision(id)
           if (response.code === 200) {
             message.success('删除成功')
-            queryClient.invalidateQueries({ queryKey: ['safety-revisions'] })
+            void refreshList([queryKeys.safetyRevisions])
           } else {
-            message.error(response.message || '删除失败')
+            message.error(formatError({ message: response.message }, '删除失败'))
           }
         } catch {
           message.error('删除失败')
@@ -379,7 +385,7 @@ export default function RegulationPage() {
         refetchRevisions()
         refetchRegulations()
       } else {
-        message.error(response.message || '修订失败')
+        message.error(formatError({ message: response.message }, '修订失败'))
       }
     } catch {
       message.error('修订失败')
@@ -406,7 +412,7 @@ export default function RegulationPage() {
       if (response.code === 200) {
         setAiContent((response.data as { generated_content: string }).generated_content)
       } else {
-        message.error(response.message || 'AI生成失败')
+        message.error(formatError({ message: response.message }, 'AI生成失败'))
         setAiModalVisible(false)
       }
     } catch {
@@ -430,7 +436,7 @@ export default function RegulationPage() {
         refetchRevisions()
         refetchRegulations()
       } else {
-        message.error(response.message || '确认失败')
+        message.error(formatError({ message: response.message }, '确认失败'))
       }
     } catch {
       message.error('确认失败')
@@ -448,7 +454,7 @@ export default function RegulationPage() {
         message.success('修订范围识别完成')
         refetchRevisions()
       } else {
-        message.error(response.message || '识别失败')
+        message.error(formatError({ message: response.message }, '识别失败'))
       }
     } catch {
       message.error('识别失败')
@@ -459,7 +465,7 @@ export default function RegulationPage() {
 
   // ── Status rendering helpers ──
 
-  const renderContentStatus = (status: string | undefined, content: string | undefined) => {
+  const renderContentStatus = (status: string | null | undefined, content: string | null | undefined) => {
     if (content && status === 'reviewed') return <span style={pillPurple}>已审核</span>
     if (content && status === 'generated') return <span style={pillInfo}>已生成</span>
     if (content && status === 'exported') return <span style={pillSuccess}>已导出</span>
@@ -467,7 +473,7 @@ export default function RegulationPage() {
     return <span style={pillDefault}>无内容</span>
   }
 
-  const renderDocStatus = (path: string | undefined, name: string | undefined) => {
+  const renderDocStatus = (path: string | null | undefined, name: string | null | undefined) => {
     if (path) {
       return (
         <span style={{ display: 'inline-flex', alignItems: 'center', gap: 6, fontSize: 13, color: T.slate }}>
@@ -633,8 +639,8 @@ export default function RegulationPage() {
       title: '修订人',
       dataIndex: 'reviser_name',
       key: 'reviser_name',
-      width: 80,
-      render: (name: string) => name || '-',
+      width: 120,
+      render: (name: string | null | undefined) => (name ? <UserLabel name={name} /> : '-'),
     },
     {
       title: '时间',
@@ -1088,11 +1094,16 @@ export default function RegulationPage() {
               }))}
             />
           </Form.Item>
-          <Form.Item name="reviser" label="修订人ID">
-            <Input placeholder="请输入修订人ID" />
+          <Form.Item name="reviser" label="修订人" rules={[{ required: true, message: '请选择修订人' }]}>
+            <PersonSelect
+              placeholder="搜索姓名选择修订人"
+              onChange={(person) => {
+                revForm.setFieldsValue({ reviser_name: person?.name ?? '' })
+              }}
+            />
           </Form.Item>
-          <Form.Item name="reviser_name" label="修订人姓名">
-            <Input placeholder="请输入修订人姓名" />
+          <Form.Item name="reviser_name" hidden>
+            <Input />
           </Form.Item>
           <Form.Item name="revision_opinion" label="修订意见">
             <Input.TextArea rows={4} placeholder="描述修订意见，AI修订模式将基于此意见生成修订稿" />

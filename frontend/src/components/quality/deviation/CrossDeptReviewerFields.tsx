@@ -1,9 +1,10 @@
 'use client'
 
-import { Button, Form, Select, Tag } from 'antd'
+import { Button, Form, Select } from 'antd'
 import type { FormInstance } from 'antd'
 import { CheckCircleOutlined, DeleteOutlined, PlusOutlined } from '@ant-design/icons'
 import { PersonMultiSelect, PersonSelect } from '@/components/common/PersonSelect'
+import { StatusBadge } from '@/components/ui'
 import { toPersonId, toPersonIds } from '@/lib/utils/form-person'
 import type { DeviationCrossDeptReviewer, DeviationLedgerOption } from '@/types/quality'
 
@@ -99,7 +100,7 @@ export function CrossDeptReviewerFields({
                 <Form.Item
                   name={[field.name, 'department']}
                   rules={[{ required: true, message: '请选择跨部门' }]}
-                  className="!mb-0 w-full sm:w-[180px]"
+                  className="mb-0 w-full sm:w-[180px]"
                 >
                   <Select
                     showSearch
@@ -111,7 +112,7 @@ export function CrossDeptReviewerFields({
                 </Form.Item>
                 <Form.Item
                   name={[field.name, 'investigator_ids']}
-                  className="!mb-0 min-w-0 flex-1"
+                  className="mb-0 min-w-0 flex-1"
                   normalize={toPersonIds}
                 >
                   <PersonMultiSelect
@@ -125,7 +126,7 @@ export function CrossDeptReviewerFields({
                 <Form.Item
                   name={[field.name, 'dept_head_id']}
                   rules={[{ required: true, message: '请选择该部门负责人（审核人）' }]}
-                  className="!mb-0 w-full sm:w-[200px]"
+                  className="mb-0 w-full sm:w-[200px]"
                   normalize={toPersonId}
                 >
                   <PersonSelect
@@ -137,9 +138,11 @@ export function CrossDeptReviewerFields({
                   />
                 </Form.Item>
                 {row?.review_state === 'approved' && (
-                  <Tag color="success" icon={<CheckCircleOutlined />} className="!mt-1 shrink-0">
-                    已通过{row.approved_name ? ` · ${row.approved_name}` : ''}
-                  </Tag>
+                  <div className="mt-1 shrink-0">
+                    <StatusBadge tone="success">
+                      <CheckCircleOutlined /> 已通过{row.approved_name ? ` · ${row.approved_name}` : ''}
+                    </StatusBadge>
+                  </div>
                 )}
                 <Button
                   type="text"

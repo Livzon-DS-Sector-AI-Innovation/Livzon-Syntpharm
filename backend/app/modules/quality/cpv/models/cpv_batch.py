@@ -2,7 +2,7 @@
 
 from datetime import date
 
-from sqlalchemy import Date, ForeignKey, String, UniqueConstraint
+from sqlalchemy import Date, ForeignKey, Index, String, text
 from sqlalchemy.orm import Mapped, mapped_column
 
 from app.shared.base_model import BaseModel
@@ -13,11 +13,13 @@ class CpvBatch(BaseModel):
 
     __tablename__ = "cpv_batches"
     __table_args__ = (
-        UniqueConstraint(
+        Index(
+            "uq_cpv_batches_product_batch_type",
             "product_id",
             "batch_no",
             "data_type",
-            name="uq_cpv_batches_product_batch_type",
+            unique=True,
+            postgresql_where=text("is_deleted = false"),
         ),
         {"schema": "quality", "comment": "CPV批次表"},
     )

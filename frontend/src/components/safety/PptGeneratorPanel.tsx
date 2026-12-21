@@ -1,12 +1,13 @@
 'use client'
+import { useAppError } from '@/components/common/AppErrorProvider'
+import { formatError } from '@/lib/errors'
 
-import { useState, useCallback } from 'react'
+import { useState, useCallback, useEffect, useRef } from 'react'
 import {
   Button,
   Select,
   Card,
   Space,
-  message,
   Spin,
   Empty,
   List,
@@ -21,9 +22,14 @@ import {
   ThunderboltOutlined,
   HistoryOutlined,
 } from '@ant-design/icons'
-import { generatePpt, getPptHistory } from '@/actions/safety'
+import { submitPptGeneration, fetchPptGenerationJob, getPptHistory } from '@/actions/safety'
+import { usePollingJob } from '@/hooks/usePollingJob'
+import { queryKeys } from '@/lib/query/keys'
 import { fileProxyUrl } from '@/lib/file-url'
-import type { GeneratePptRequest, PptGenerationRecord } from '@/types/safety'
+import type { components } from '@/types/generated/schema'
+
+type GeneratePptRequest = components['schemas']['PptGenerateRequest']
+type PptGenerationRecord = components['schemas']['SafetyKnowledgePptRecordItem']
 
 const { Text } = Typography
 
@@ -50,11 +56,25 @@ export default function PptGeneratorPanel({
   articleTitle: _articleTitle,
   hasContent,
 }: Props) {
+  const { message } = useAppError()
   const [template, setTemplate] = useState<string>('training')
   const [style, setStyle] = useState<string>('professional')
   const [generating, setGenerating] = useState(false)
   const [history, setHistory] = useState<PptGenerationRecord[]>([])
   const [loadingHistory, setLoadingHistory] = useState(false)
+  const [jobId, setJobId] = useState<string | null>(null)
+  const [startedAt, setStartedAt] = useState<number | null>(null)
+  const downloadAttemptedRef = useRef(false)
+
+  const pptJob = usePollingJob<Record<string, unknown>>({
+    jobId,
+    startedAt,
+    queryKey: queryKeys.safetyPptGenerationJob(jobId),
+    fetchJob: async (id) => {
+      const state = await fetchPptGenerationJob(id)
+      return { job_id: id, status: state.status, result: state.result ?? null, error: state.error ?? null }
+    },
+  })
 
   const loadHistory = useCallback(async () => {
     setLoadingHistory(true)
@@ -81,19 +101,40 @@ export default function PptGeneratorPanel({
         template: template as GeneratePptRequest['template'],
         style: style as GeneratePptRequest['style'],
       }
-      const res = await generatePpt(articleId, req)
-      if (res.code === 200 && res.data) {
-        message.success(res.data.message || 'PPT 生成成功')
-        loadHistory()
-      } else {
-        message.error(res.message || 'PPT 生成失败')
-      }
-    } catch {
-      message.error('PPT 生成失败，请稍后重试')
-    } finally {
+      const id = await submitPptGeneration(articleId, req)
+      downloadAttemptedRef.current = false
+      setStartedAt(Date.now())
+      setJobId(id)
+    } catch (error: unknown) {
+      message.error(formatError(error, 'PPT 生成失败，请稍后重试'))
       setGenerating(false)
     }
   }
+
+  useEffect(() => {
+    if (!jobId) return
+    const finish = () => {
+      setGenerating(false)
+      setJobId(null)
+      setStartedAt(null)
+    }
+    if (pptJob.phase === 'done') {
+      if (downloadAttemptedRef.current) return
+      downloadAttemptedRef.current = true
+      message.success(typeof pptJob.result?.message === 'string' ? pptJob.result.message : 'PPT 生成成功')
+      loadHistory()
+      finish()
+    } else if (pptJob.phase === 'failed') {
+      message.error(formatError({ message: pptJob.errorMessage }, 'PPT 生成失败'))
+      finish()
+    } else if (pptJob.phase === 'timeout') {
+      message.error('PPT 生成超时，请重试')
+      finish()
+    } else if (pptJob.phase === 'unavailable') {
+      message.warning('PPT 生成任务状态不可用（服务可能已重启），请重试')
+      finish()
+    }
+  }, [pptJob.phase, pptJob.errorMessage, pptJob.result, jobId, loadHistory, message])
 
   const handleDownload = (record: PptGenerationRecord) => {
     const url = fileProxyUrl(record.download_url)

@@ -1,5 +1,7 @@
 'use server'
 
+import { formatError } from '@/lib/errors'
+
 import { revalidatePath } from 'next/cache'
 import {
   AuthorizationLetterCreateInput,
@@ -87,7 +89,7 @@ export async function generateAuthorizationLetter(
   } catch (error) {
     return {
       success: false,
-      message: error instanceof Error ? error.message : '生成授权书失败',
+      message: formatError(error, '生成授权书失败'),
     }
   }
 }
@@ -132,7 +134,7 @@ export async function generateReferenceStandard(
   } catch (error) {
     return {
       success: false,
-      message: error instanceof Error ? error.message : '生成对照物质说明表失败',
+      message: formatError(error, '生成对照物质说明表失败'),
     }
   }
 }
@@ -223,29 +225,21 @@ export async function deleteRegistrationProject(id: string): Promise<MessageResp
 }
 
 /** 推进申报前阶段（受理为界；触发状态流转并由后端自动写 system 进展记录） */
-export async function advanceProjectStage(
-  id: string,
-  stage: string
-): Promise<{ success: boolean; message: string; data?: ProjectData }> {
-  try {
-    const dataPayload = (await advanceProjectStageApi(id, stage)) as ProjectData
-    revalidatePath('/registration/projects')
-    return { success: true, message: '阶段已更新', data: dataPayload }
-  } catch (error) {
-    return { success: false, message: error instanceof Error ? error.message : '阶段推进失败' }
-  }
+export async function advanceProjectStage(id: string, stage: string): Promise<ApiResponse<ProjectData>> {
+  // 与本文件其他写操作保持同一返回形态（后端信封），异常由调用方统一 catch
+  const result = (await advanceProjectStageApi(id, stage)) as ApiResponse<ProjectData>
+  revalidatePath('/registration/projects')
+  return result
 }
 
 /** 添加手动进展记录（自动带时间与当前登录人；记录只增不删） */
 export async function addProjectProgressLog(
   id: string,
   content: string
-): Promise<{ success: boolean; message: string; data?: components['schemas']['ProgressLogResponse'] }> {
-  try {
-    const dataPayload = (await addProjectLogApi(id, content)) as components['schemas']['ProgressLogResponse']
-    revalidatePath('/registration/projects')
-    return { success: true, message: '记录已添加', data: dataPayload }
-  } catch (error) {
-    return { success: false, message: error instanceof Error ? error.message : '添加记录失败' }
-  }
+): Promise<ApiResponse<components['schemas']['ProgressLogResponse']>> {
+  const result = (await addProjectLogApi(id, content)) as ApiResponse<
+    components['schemas']['ProgressLogResponse']
+  >
+  revalidatePath('/registration/projects')
+  return result
 }

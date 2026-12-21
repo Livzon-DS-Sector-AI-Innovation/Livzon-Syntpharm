@@ -1,7 +1,22 @@
 'use client'
 
-import { useState } from 'react'
-import { Card, Button, Space, Tag, Table, Form, Input, Select, App, Tabs, Alert, Row, Col, Statistic } from 'antd'
+import { useAppError } from '@/components/common/AppErrorProvider'
+import {
+  useState } from 'react'
+import { Card,
+  Button,
+  Space,
+  Tag,
+  Table,
+  Form,
+  Input,
+  Select,
+  Tabs,
+  Alert,
+  Row,
+  Col,
+  Statistic,
+} from 'antd'
 import { CheckCircleOutlined, PlusOutlined, DeleteOutlined, SafetyCertificateOutlined } from '@ant-design/icons'
 import type { QualityStandardSet, QualityStandard, TestMethod, DOEExperiment, ImpurityStudy, CrystalFormStudy } from '@/types/research'
 
@@ -37,7 +52,7 @@ const categoryMap: Record<string, { color: string; label: string }> = {
 }
 
 export function ModuleQualityStandard({ optimizationId, doeExperiment, impurityStudy, crystalFormStudy, initialData, onComplete }: ModuleQualityStandardProps) {
-  const { message } = App.useApp()
+  const { message } = useAppError()
   const [activeTab, setActiveTab] = useState('methods')
   const [standards, setStandards] = useState<QualityStandard[]>(initialData?.standards || [
     { id: 'qs-1', test_item: '性状/外观', test_method: 'visual', specification: '白色至类白色结晶性粉末', category: 'physical' },

@@ -1,8 +1,20 @@
 'use client'
+import { formatError } from '@/lib/errors'
 
-import { useState } from 'react'
-import { useQuery, useQueryClient } from '@tanstack/react-query'
-import { App, Drawer, Select, Checkbox, Button, Switch, Popconfirm, Space } from 'antd'
+import { useAppError } from '@/components/common/AppErrorProvider'
+import {
+  useState } from 'react'
+import { useQuery,
+  useQueryClient } from '@tanstack/react-query'
+import {
+  Drawer,
+  Select,
+  Checkbox,
+  Button,
+  Switch,
+  Popconfirm,
+  Space,
+} from 'antd'
 import { PlusOutlined, DeleteOutlined, ClockCircleOutlined, UserOutlined } from '@ant-design/icons'
 import { useInspectionStore } from '@/stores/inspection'
 import { fetchRouteSchedules } from '@/lib/api/client/inspection'
@@ -75,7 +87,7 @@ function describeCron(expr: string): string {
 }
 
 export function InspectionScheduleDrawer() {
-  const { message } = App.useApp()
+  const { message } = useAppError()
   const {
     scheduleDrawerOpen, scheduleRouteId, scheduleRouteName, closeScheduleDrawer,
   } = useInspectionStore()
@@ -119,7 +131,7 @@ export function InspectionScheduleDrawer() {
       message.success(`已添加 ${times.length} 个定时任务`)
       setTimes(['09:00']); setWeekDays([1]); setMonthDays([1]); setAssigneeId(undefined)
       queryClient.invalidateQueries({ queryKey: ['inspection-route-schedules'] })
-    } catch (e: unknown) { message.error((e as Error).message || '添加失败') }
+    } catch (e: unknown) { message.error(formatError(e, '添加失败')) }
   }
 
   const handleToggle = async (s: InspectionRouteSchedule) => {
@@ -127,7 +139,7 @@ export function InspectionScheduleDrawer() {
     try {
       await updateSchedule(scheduleRouteId, s.id, { is_active: !s.is_active })
       queryClient.invalidateQueries({ queryKey: ['inspection-route-schedules'] })
-    } catch (e: unknown) { message.error((e as Error).message || '操作失败') }
+    } catch (e: unknown) { message.error(formatError(e, '操作失败')) }
   }
 
   const handleDelete = async (s: InspectionRouteSchedule) => {
@@ -136,7 +148,7 @@ export function InspectionScheduleDrawer() {
       await deleteSchedule(scheduleRouteId, s.id)
       message.success('已删除')
       queryClient.invalidateQueries({ queryKey: ['inspection-route-schedules'] })
-    } catch (e: unknown) { message.error((e as Error).message || '删除失败') }
+    } catch (e: unknown) { message.error(formatError(e, '删除失败')) }
   }
 
   return (

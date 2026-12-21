@@ -7,16 +7,16 @@ import {
   createWorkActivityHazard as apiCreateWorkActivityHazard,
   deleteEquipmentFacilityHazard as apiDeleteEquipmentFacilityHazard,
   deleteWorkActivityHazard as apiDeleteWorkActivityHazard,
-  exportEquipmentFacilityHazards as apiExportEquipmentFacilityHazards,
-  exportWorkActivityHazards as apiExportWorkActivityHazards,
+  downloadSafetyExportJob as apiDownloadSafetyExportJob,
+  submitEquipmentFacilityHazardsExport as apiSubmitEquipmentFacilityHazardsExport,
+  submitWorkActivityHazardsExport as apiSubmitWorkActivityHazardsExport,
   updateEquipmentFacilityHazard as apiUpdateEquipmentFacilityHazard,
   updateWorkActivityHazard as apiUpdateWorkActivityHazard,
 } from '@/lib/api/server/risk-grading'
 import type {
   EquipmentFacilityHazardCreate,
-  EquipmentFacilityHazardExportParams,
+  RiskGradingExportJobCreate,
   WorkActivityHazardCreate,
-  WorkActivityHazardExportParams,
 } from '@/types/safety/risk-grading'
 
 const LEDGER_PATH = '/safety/risk-grading/work-activity-ledger'
@@ -40,8 +40,9 @@ export async function deleteWorkActivityHazardAction(id: string) {
   return result
 }
 
-export async function exportWorkActivityHazardsAction(params?: WorkActivityHazardExportParams) {
-  return apiExportWorkActivityHazards(params)
+/** 提交作业活动危险源台账导出任务，返回 job_id 供客户端轮询。 */
+export async function submitWorkActivityHazardsExportAction(params: RiskGradingExportJobCreate) {
+  return apiSubmitWorkActivityHazardsExport(params)
 }
 
 export async function createEquipmentFacilityHazardAction(data: EquipmentFacilityHazardCreate) {
@@ -62,6 +63,12 @@ export async function deleteEquipmentFacilityHazardAction(id: string) {
   return result
 }
 
-export async function exportEquipmentFacilityHazardsAction(params?: EquipmentFacilityHazardExportParams) {
-  return apiExportEquipmentFacilityHazards(params)
+/** 提交设备设施危险源台账导出任务，返回 job_id 供客户端轮询。 */
+export async function submitEquipmentFacilityHazardsExportAction(params: RiskGradingExportJobCreate) {
+  return apiSubmitEquipmentFacilityHazardsExport(params)
+}
+
+/** 下载已完成的导出文件（后端代理 MinIO 产物）。 */
+export async function downloadSafetyExportJobAction(jobId: string) {
+  return apiDownloadSafetyExportJob(jobId)
 }

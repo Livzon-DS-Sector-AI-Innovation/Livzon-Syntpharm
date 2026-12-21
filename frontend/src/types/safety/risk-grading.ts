@@ -14,14 +14,9 @@ export type WorkActivityHazardApiResponse = components['schemas']['WorkActivityH
 
 type WorkActivityHazardListOperation =
   operations['list_work_activity_hazards_api_v1_safety_work_activity_hazards_get']
-type WorkActivityHazardExportOperation =
-  operations['export_work_activity_hazards_api_v1_safety_work_activity_hazards_export_get']
 
 export type WorkActivityHazardListParams = NonNullable<
   WorkActivityHazardListOperation['parameters']['query']
->
-export type WorkActivityHazardExportParams = NonNullable<
-  WorkActivityHazardExportOperation['parameters']['query']
 >
 
 export type EquipmentFacilityHazard = components['schemas']['EquipmentFacilityHazardResponse']
@@ -32,15 +27,17 @@ export type EquipmentFacilityHazardApiResponse = components['schemas']['Equipmen
 
 type EquipmentFacilityHazardListOperation =
   operations['list_equipment_facility_hazards_api_v1_safety_equipment_facility_hazards_get']
-type EquipmentFacilityHazardExportOperation =
-  operations['export_equipment_facility_hazards_api_v1_safety_equipment_facility_hazards_export_get']
 
 export type EquipmentFacilityHazardListParams = NonNullable<
   EquipmentFacilityHazardListOperation['parameters']['query']
 >
-export type EquipmentFacilityHazardExportParams = NonNullable<
-  EquipmentFacilityHazardExportOperation['parameters']['query']
->
+
+/** 台账导出任务的筛选条件（两张台账共用同一提交体）。 */
+export type RiskGradingExportJobCreate = components['schemas']['RiskGradingExportJobCreate']
+/** 导出任务轮询状态（`GET /api/v1/safety/jobs/{job_id}` 的 data）。 */
+export type SafetyExportJobState = components['schemas']['AsyncJobState']
+/** 导出任务提交成功回包（POST export-jobs 的 data）。 */
+export type AsyncJobAccepted = components['schemas']['AsyncJobAccepted']
 
 export type RiskGradingOptions = components['schemas']['RiskGradingOptions']
 export type RiskGradingOptionsApiResponse = components['schemas']['RiskGradingOptionsApiResponse']
@@ -76,13 +73,13 @@ export function computeRiskValue(l: number, e: number, c: number): number {
   return Math.round((l * e * c + Number.EPSILON) * 1e6) / 1e6
 }
 
-/** 按后端下发的阈值推导预览级别；阈值从高到低排列。 */
+/** 按后端下发的阈值推导预览级别；阈值从高到低排列，边界值归较高等级。 */
 export function deriveEvaluationGrade(
   d: number,
   thresholds: RiskGradeThreshold[] | undefined,
 ): number | null {
   if (!thresholds) return null
-  const threshold = thresholds.find((item) => d > Number(item.lower_bound_exclusive))
+  const threshold = thresholds.find((item) => d >= Number(item.lower_bound))
   return threshold?.grade ?? null
 }
 

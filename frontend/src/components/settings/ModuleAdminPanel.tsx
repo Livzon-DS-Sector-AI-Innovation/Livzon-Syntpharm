@@ -1,8 +1,20 @@
 'use client'
 
-import { useMemo, useState } from 'react'
-import { useQuery, useQueryClient } from '@tanstack/react-query'
-import { App, Button, Card, Empty, Skeleton, Space, Tag, Typography } from 'antd'
+import { useAppError } from '@/components/common/AppErrorProvider'
+import { formatError } from '@/lib/errors'
+import { useMemo,
+  useState } from 'react'
+import { useQuery,
+  useQueryClient } from '@tanstack/react-query'
+import {
+  Button,
+  Card,
+  Empty,
+  Skeleton,
+  Space,
+  Tag,
+  Typography,
+} from 'antd'
 import { UserAddOutlined } from '@ant-design/icons'
 import PersonSelect from '@/components/common/PersonSelect'
 import { UserAvatar } from '@/components/common/UserAvatar'
@@ -19,7 +31,7 @@ const { Text } = Typography
  * 模块代表不在本页维护，由系统管理员在「授权管理」页或负责人在模块配置页指派。
  */
 export default function ModuleAdminPanel() {
-  const { message } = App.useApp()
+  const { message } = useAppError()
   const queryClient = useQueryClient()
   const [picked, setPicked] = useState<Record<string, string | undefined>>({})
   const [pending, setPending] = useState<string | null>(null)
@@ -46,7 +58,7 @@ export default function ModuleAdminPanel() {
     try {
       const result = await assignModuleAdmin({ module_code: moduleCode, role_type: 'owner', user_id: userId })
       if (!result.ok) {
-        message.error(result.message)
+        message.error(formatError(result))
         return
       }
       message.success('已指派为模块负责人')
@@ -66,7 +78,7 @@ export default function ModuleAdminPanel() {
         user_id: user.user_id,
       })
       if (!result.ok) {
-        message.error(result.message)
+        message.error(formatError(result))
         return
       }
       message.success('已移除')
@@ -79,7 +91,7 @@ export default function ModuleAdminPanel() {
   return (
     <div className="space-y-4">
       <Card size="small">
-        <Space orientation="vertical" size={6} className="w-full">
+        <Space orientation="vertical" size={8} className="w-full">
           <Text strong>指派模块负责人</Text>
           <Text type="secondary">
             模块负责人自动拥有该模块全部业务权限并随新功能自动扩充，可在「模块配置」页维护岗位角色、授权并指派模块代表。
@@ -106,11 +118,11 @@ export default function ModuleAdminPanel() {
               key={group.module_code}
               size="small"
               title={group.module_name}
-              extra={<Text type="secondary" className="text-[12px]">{group.module_code}</Text>}
+              extra={<Text type="secondary" className="text-[length:var(--fs-caption)]">{group.module_code}</Text>}
             >
               <Space orientation="vertical" size={8} className="w-full">
                 <div>
-                  <Text type="secondary" className="text-[12px]">模块负责人</Text>
+                  <Text type="secondary" className="text-[length:var(--fs-caption)]">模块负责人</Text>
                   <div className="mt-1 flex flex-wrap gap-2">
                     {(group.heads ?? []).length === 0 ? (
                       <Text type="secondary">尚未指派</Text>

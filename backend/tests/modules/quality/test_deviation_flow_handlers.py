@@ -113,7 +113,8 @@ def test_qa_review_prefers_reviewer_column_over_legacy_array() -> None:
     handlers = resolve_step_handlers(_ledger("AI创新部"), contacts, _directory(reviewer, legacy))
 
     assert handlers["qa_review"] == [reviewer.id]
-    assert handlers["final_code_input"] == [reviewer.id]
+    # 第 8 环由系统自动确认，不再解析人工处理人
+    assert handlers["final_code_input"] == []
 
 
 def test_qa_review_falls_back_to_legacy_array() -> None:

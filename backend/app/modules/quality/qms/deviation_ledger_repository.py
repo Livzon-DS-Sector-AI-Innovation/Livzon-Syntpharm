@@ -46,6 +46,7 @@ class DeviationLedgerRepository:
         *,
         status: str | None,
         department: str | None,
+        title: str | None = None,
         reason_category: str | None = None,
         start_date: date | None = None,
         end_date: date | None = None,
@@ -61,6 +62,10 @@ class DeviationLedgerRepository:
             stmt = stmt.where(DeviationLedger.status == status)
         if department:
             stmt = stmt.where(DeviationLedger.department == department)
+        if title:
+            #: 名称模糊查询：转义 LIKE 通配符，避免用户输入的 % / _ 放大匹配范围
+            escaped = title.replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_")
+            stmt = stmt.where(DeviationLedger.title.ilike(f"%{escaped}%", escape="\\"))
         if reason_category:
             stmt = stmt.where(DeviationLedger.reason_category == reason_category)
         if start_date:
@@ -74,6 +79,7 @@ class DeviationLedgerRepository:
         *,
         status: str | None = None,
         department: str | None = None,
+        title: str | None = None,
         reason_category: str | None = None,
         start_date: date | None = None,
         end_date: date | None = None,
@@ -85,6 +91,7 @@ class DeviationLedgerRepository:
             select(DeviationLedger),
             status=status,
             department=department,
+            title=title,
             reason_category=reason_category,
             start_date=start_date,
             end_date=end_date,
@@ -94,6 +101,7 @@ class DeviationLedgerRepository:
                 select(func.count()).select_from(DeviationLedger),
                 status=status,
                 department=department,
+                title=title,
                 reason_category=reason_category,
                 start_date=start_date,
                 end_date=end_date,

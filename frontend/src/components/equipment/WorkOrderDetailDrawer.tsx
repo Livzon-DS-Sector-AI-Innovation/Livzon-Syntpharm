@@ -1,7 +1,19 @@
 'use client'
 
-import { useQuery } from '@tanstack/react-query'
-import { App, Drawer, Descriptions, Tag, Timeline, Button, Space, Select, Input, Image } from 'antd'
+import { useAppError } from '@/components/common/AppErrorProvider'
+import {
+  useQuery } from '@tanstack/react-query'
+import {
+  Drawer,
+  Descriptions,
+  Tag,
+  Timeline,
+  Button,
+  Space,
+  Select,
+  Input,
+  Image,
+} from 'antd'
 import {
   ClockCircleOutlined, UserOutlined, ToolOutlined,
   CheckCircleOutlined, CloseCircleOutlined, StopOutlined,
@@ -49,7 +61,7 @@ interface WorkOrderDetailDrawerProps {
 }
 
 export function WorkOrderDetailDrawer({ onRefresh }: WorkOrderDetailDrawerProps) {
-  const { message, modal } = App.useApp()
+  const { message, modal } = useAppError()
   const { workOrderDetailOpen, viewingWorkOrder, closeWorkOrderDetail, setViewingWorkOrder } = useEquipmentStore()
 
   // 维修人候选：详情抽屉打开时才拉

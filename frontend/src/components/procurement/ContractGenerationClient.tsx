@@ -1,10 +1,12 @@
 'use client'
 
-import { useMemo, useState } from 'react'
+import { useAppError } from '@/components/common/AppErrorProvider'
+import { formatError } from '@/lib/errors'
+import { useMemo,
+  useState } from 'react'
 import dayjs from 'dayjs'
 import type { Dayjs } from 'dayjs'
 import {
-  App,
   Button,
   DatePicker,
   Divider,
@@ -124,7 +126,7 @@ export function ContractGenerationClient({
   category,
   categoryLabel,
 }: ContractGenerationClientProps) {
-  const { message } = App.useApp()
+  const { message } = useAppError()
   const [form] = Form.useForm<ContractFormValues>()
   const [generating, setGenerating] = useState(false)
   const isFixedAssets = category === 'fixed-assets'
@@ -194,7 +196,7 @@ export function ContractGenerationClient({
     try {
       const result = await generateProcurementContract(payload)
       if (!result.ok) {
-        message.error(result.message)
+        message.error(formatError(result))
         return
       }
       downloadBase64File(result.base64, result.filename, result.contentType)

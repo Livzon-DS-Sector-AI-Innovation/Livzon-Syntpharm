@@ -1,9 +1,20 @@
 'use client'
-import { uploadTrainers } from '@/actions/hr'
+import { useAppError } from '@/components/common/AppErrorProvider'
+import {
+  uploadTrainers } from '@/actions/hr'
 
 import { useState } from 'react'
 import { useQuery } from '@tanstack/react-query'
-import { App, Button, Card, Table, Input, Select, Space, Tag, Upload } from 'antd'
+import {
+  Button,
+  Card,
+  Table,
+  Input,
+  Select,
+  Space,
+  Tag,
+  Upload,
+} from 'antd'
 import { SearchOutlined, UploadOutlined } from '@ant-design/icons'
 import { apiFetchPaginated, apiGet } from '@/lib/api/client'
 
@@ -18,7 +29,7 @@ interface Trainer {
 }
 
 export default function TrainersClient() {
-  const { message } = App.useApp()
+  const { message } = useAppError()
   const [page, setPage] = useState(1)
   const [keyword, setKeyword] = useState('')
   const [dept, setDept] = useState<string | undefined>()

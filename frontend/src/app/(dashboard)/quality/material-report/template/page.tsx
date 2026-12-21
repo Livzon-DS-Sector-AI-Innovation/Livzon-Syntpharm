@@ -1,5 +1,7 @@
 'use client'
+import { useAppError } from '@/components/common/AppErrorProvider'
 
+import { formatError } from '@/lib/errors'
 import { useState } from 'react'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import {
@@ -8,7 +10,6 @@ import {
   Button,
   Space,
   Tag,
-  message,
   Modal,
   Form,
   Input,
@@ -35,6 +36,7 @@ import type { TemplateListItem } from '@/types/material-report'
 import type { UploadProps } from 'antd'
 
 export default function TemplateListPage() {
+  const { message } = useAppError()
   const [uploading, setUploading] = useState(false)
   const [page, setPage] = useState(1)
   const [pageSize, setPageSize] = useState(10)
@@ -79,7 +81,7 @@ export default function TemplateListPage() {
       form.resetFields()
       queryClient.invalidateQueries({ queryKey: ['material-report-templates'] })
     } catch (error: unknown) {
-      message.error(error instanceof Error ? error.message : '上传失败')
+      message.error(formatError(error, '上传失败'))
     } finally {
       setUploading(false)
     }
@@ -108,7 +110,7 @@ export default function TemplateListPage() {
       setEditModalVisible(false)
       queryClient.invalidateQueries({ queryKey: ['material-report-templates'] })
     } catch (error: unknown) {
-      message.error(error instanceof Error ? error.message : '更新失败')
+      message.error(formatError(error, '更新失败'))
     }
   }
 
@@ -134,7 +136,7 @@ export default function TemplateListPage() {
       message.success('模板删除成功')
       queryClient.invalidateQueries({ queryKey: ['material-report-templates'] })
     } catch (error: unknown) {
-      message.error(error instanceof Error ? error.message : '删除失败')
+      message.error(formatError(error, '删除失败'))
     }
   }
 

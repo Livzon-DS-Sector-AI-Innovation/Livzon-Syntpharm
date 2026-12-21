@@ -1,18 +1,20 @@
 """作业活动危险源台账 — HTTP 契约测试（#179）。
 
 测试只从 HTTP 边界观察行为：状态码、响应体、持久化后的读取结果。
-LEC 规则、D≤20 闸门、等级边界与选项校验都在这里覆盖。
+LEC 规则、D<20 闸门、等级边界与选项校验都在这里覆盖。
 """
 
 from __future__ import annotations
 
 import uuid
 from decimal import Decimal
-from typing import Any
+from typing import Any, cast
 
 import pytest
-from httpx import AsyncClient
+from fastapi import FastAPI
+from httpx import ASGITransport, AsyncClient
 from sqlalchemy import update
+from sqlalchemy.ext.asyncio import AsyncSession
 
 BASE_URL = "/api/v1/safety/work-activity-hazards"
 
@@ -81,12 +83,15 @@ class TestRiskGradingOptionsContract:
             "emergency",
         ]
         assert [item["value"] for item in data["residual_risks"]] == ["level_1", "level_2", "level_3"]
-        assert [item["value"] for item in data["execution_levels"]] == ["workshop", "team_leader"]
+        assert [item["value"] for item in data["work_activity_execution_levels"]] == ["workshop", "team_leader"]
+        assert [item["label"] for item in data["work_activity_execution_levels"]] == ["车间、部门级", "班组级"]
+        assert [item["value"] for item in data["equipment_execution_levels"]] == ["workshop", "team_leader"]
+        assert [item["label"] for item in data["equipment_execution_levels"]] == ["车间、部门", "班组长"]
         assert data["likelihood_levels"] == [1, 2, 3, 4, 5]
         assert data["severity_levels"] == ["A", "B", "C", "D", "E"]
         assert data["safety_risk_matrix"]["C"][1] == 11
         assert [item["grade"] for item in data["grade_thresholds"]] == [4, 3, 2, 1]
-        assert [Decimal(item["lower_bound_exclusive"]) for item in data["grade_thresholds"]] == [
+        assert [Decimal(item["lower_bound"]) for item in data["grade_thresholds"]] == [
             Decimal("320"),
             Decimal("160"),
             Decimal("70"),
@@ -98,6 +103,27 @@ class TestRiskGradingOptionsContract:
             {"grade": 2, "label": "2级", "min_r": 10},
             {"grade": 1, "label": "1级", "min_r": 0},
         ]
+
+    async def test_options_reports_department_lookup_failure(
+        self, auth_client: AsyncClient, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        """组织目录读取失败必须报错，不能用 28 个常量兜底成 200。"""
+        from app.main import app as fastapi_app
+        from app.modules.safety.api import enums as enums_api
+
+        async def _fail(_db: object) -> None:
+            raise RuntimeError("hr directory unavailable")
+
+        monkeypatch.setattr(enums_api, "list_pickable_department_names", _fail)
+        transport = ASGITransport(app=cast(FastAPI, fastapi_app), raise_app_exceptions=False)
+
+        async with AsyncClient(transport=transport, base_url="http://test") as client:
+            response = await client.get("/api/v1/safety/enums/risk-grading")
+
+        assert response.status_code == 500, response.text
+        body = response.json()
+        assert body["code"] == 500
+        assert "departments" not in body
 
 
 class TestWorkActivityHazardCreate:
@@ -145,8 +171,8 @@ class TestWorkActivityHazardCreate:
         assert data["evaluation_grade_label"] == "3级"
 
     async def test_d_is_exact_decimal_product_without_rounding(self, auth_client: AsyncClient) -> None:
-        # 0.3 × 0.7 × 100 = 21 exactly；浮点运算可能得到 20.999999…，
-        # 该值若被舍入会跌到 D≤20 的拒绝区。
+        # 0.3 × 0.7 × 100 = 21 exactly；浮点运算可能得到 20.999999…。
+        # 这里断言精确十进制乘积，避免因浮点误差改变边界判定。
         data = await create(
             auth_client,
             likelihood_l="0.3",
@@ -262,35 +288,36 @@ class TestRangeValidation:
 
 
 class TestDGatesAndGrades:
-    @pytest.mark.parametrize("c_value", ["19", "20"])
-    async def test_d_at_or_below_20_is_rejected(self, auth_client: AsyncClient, c_value: str) -> None:
+    async def test_d_below_20_is_rejected(self, auth_client: AsyncClient) -> None:
         response = await auth_client.post(
             BASE_URL,
-            json=payload(likelihood_l="1", exposure_e="1", consequence_c=c_value),
+            json=payload(likelihood_l="1", exposure_e="1", consequence_c="19"),
         )
 
         assert response.status_code == 400, response.text
-        assert c_value in response.text
+        assert "19" in response.text
         assert "20" in response.text
 
-    async def test_d_above_20_is_accepted(self, auth_client: AsyncClient) -> None:
+    async def test_d_at_20_is_accepted(self, auth_client: AsyncClient) -> None:
         response = await auth_client.post(
             BASE_URL,
-            json=payload(likelihood_l="1", exposure_e="1", consequence_c="21"),
+            json=payload(likelihood_l="1", exposure_e="1", consequence_c="20"),
         )
 
         assert response.status_code == 200, response.text
-        assert response.json()["data"]["evaluation_grade"] == 1
+        data = response.json()["data"]
+        assert Decimal(data["risk_value_d"]) == Decimal("20")
+        assert data["evaluation_grade"] == 1
 
     @pytest.mark.parametrize(
         ("l_value", "e_value", "c_value", "expected_grade"),
         [
-            ("0.7", "1", "100", 1),  # D = 70  → 1 级（边界归低档）
-            ("0.71", "1", "100", 2),  # D = 71  → 2 级
-            ("1.6", "1", "100", 2),  # D = 160 → 2 级（边界归低档）
-            ("1.61", "1", "100", 3),  # D = 161 → 3 级
-            ("3.2", "1", "100", 3),  # D = 320 → 3 级（边界归低档）
-            ("3.21", "1", "100", 4),  # D = 321 → 4 级
+            ("0.69", "1", "100", 1),  # D = 69  → 1 级
+            ("0.7", "1", "100", 2),  # D = 70  → 2 级（边界归较高等级）
+            ("1.59", "1", "100", 2),  # D = 159 → 2 级
+            ("1.6", "1", "100", 3),  # D = 160 → 3 级（边界归较高等级）
+            ("3.19", "1", "100", 3),  # D = 319 → 3 级
+            ("3.2", "1", "100", 4),  # D = 320 → 4 级（边界归较高等级）
         ],
     )
     async def test_grade_boundaries(
@@ -417,8 +444,9 @@ class TestOptionEnforcement:
         assert data["residual_risk_label"] == label
 
 
-# ── #180：编辑 / 软删除 / 筛选 / .xlsx 导出 ─────────────────────────────
+# ── #180：编辑 / 软删除 / 筛选 / .xlsx 导出（异步任务 + 轮询 + 下载） ──
 
+import asyncio  # noqa: E402
 from io import BytesIO  # noqa: E402
 
 import openpyxl  # noqa: E402
@@ -426,8 +454,23 @@ from sqlalchemy import select  # noqa: E402
 
 from app.modules.safety.api.permission_map import SAFETY_RESOURCE_CODES, resolve_code  # noqa: E402
 from app.modules.safety.models import WorkActivityHazard  # noqa: E402
+from app.modules.safety.service.risk_grading import WorkActivityHazardService  # noqa: E402
 
-EXPORT_URL = f"{BASE_URL}/export"
+EXPORT_JOBS_URL = f"{BASE_URL}/export-jobs"
+SAFETY_JOBS_URL = "/api/v1/safety/jobs"
+
+
+async def wait_export_job(client: AsyncClient, job_id: str) -> dict[str, Any]:
+    """轮询导出任务直到离开 running（生成量大时请求内不再等待，任务在后台跑）。"""
+    for _ in range(50):
+        poll = await client.get(f"{SAFETY_JOBS_URL}/{job_id}")
+        assert poll.status_code == 200, poll.text
+        state = cast(dict[str, Any], poll.json()["data"])
+        if state["status"] != "running":
+            return state
+        await asyncio.sleep(0.1)
+    pytest.fail("导出任务在轮询窗口内未完成")
+
 
 EXPORT_HEADERS = [
     "序号",
@@ -491,13 +534,19 @@ class TestWorkActivityHazardUpdate:
     async def test_update_reapplies_d_gate(self, auth_client: AsyncClient) -> None:
         created = await create(auth_client)
 
-        response = await auth_client.put(
+        rejected = await auth_client.put(
+            f"{BASE_URL}/{created['id']}",
+            json=payload(likelihood_l="1", exposure_e="1", consequence_c="19"),
+        )
+        assert rejected.status_code == 400, rejected.text
+        assert "20" in rejected.text
+
+        accepted = await auth_client.put(
             f"{BASE_URL}/{created['id']}",
             json=payload(likelihood_l="1", exposure_e="1", consequence_c="20"),
         )
-
-        assert response.status_code == 400, response.text
-        assert "20" in response.text
+        assert accepted.status_code == 200, accepted.text
+        assert accepted.json()["data"]["evaluation_grade"] == 1
 
     async def test_update_reapplies_option_validation(self, auth_client: AsyncClient) -> None:
         created = await create(auth_client)
@@ -641,21 +690,36 @@ class TestWorkActivityHazardFilters:
 
 
 class TestWorkActivityHazardExport:
-    async def test_export_returns_xlsx_with_chinese_headers_and_filtered_rows(self, auth_client: AsyncClient) -> None:
+    async def test_export_job_returns_xlsx_with_chinese_headers_and_filtered_rows(
+        self,
+        auth_client: AsyncClient,
+        fake_export_storage: dict[str, tuple[bytes, str]],
+        export_job_session: AsyncSession,
+    ) -> None:
         await create_variant(auth_client, position_location="导出命中岗", control_level="201车间")
         await create_variant(auth_client, position_location="导出排除岗", control_level="101车间")
 
-        response = await auth_client.get(EXPORT_URL, params={"control_level": "201车间"})
+        accepted = await auth_client.post(EXPORT_JOBS_URL, json={"control_level": "201车间"})
 
-        assert response.status_code == 200, response.text
-        assert response.headers["content-type"].startswith(
+        assert accepted.status_code == 202, accepted.text
+        job_id = accepted.json()["data"]["job_id"]
+
+        state = await wait_export_job(auth_client, job_id)
+        assert state["status"] == "done", state
+        assert state["result"]["filename"].startswith("作业活动危险源台账_")
+        assert state["result"]["object_key"] in fake_export_storage
+
+        download = await auth_client.get(f"{SAFETY_JOBS_URL}/{job_id}/download")
+
+        assert download.status_code == 200, download.text
+        assert download.headers["content-type"].startswith(
             "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
         )
-        disposition = response.headers["content-disposition"]
+        disposition = download.headers["content-disposition"]
         assert "attachment" in disposition.lower()
         assert ".xlsx" in disposition
 
-        workbook = openpyxl.load_workbook(BytesIO(response.content))
+        workbook = openpyxl.load_workbook(BytesIO(download.content))
         sheet = workbook.active
         headers = [cell.value for cell in sheet[1]]
         assert headers == EXPORT_HEADERS
@@ -664,7 +728,12 @@ class TestWorkActivityHazardExport:
         assert str(sheet.cell(row=2, column=10).value) == "270"
         assert sheet.cell(row=2, column=11).value == "3级"
 
-    async def test_export_honors_keyword_and_combined_filters(self, auth_client: AsyncClient) -> None:
+    async def test_export_job_honors_keyword_and_combined_filters(
+        self,
+        auth_client: AsyncClient,
+        fake_export_storage: dict[str, tuple[bytes, str]],
+        export_job_session: AsyncSession,
+    ) -> None:
         await create_variant(
             auth_client,
             position_location="组合命中岗",
@@ -680,21 +749,63 @@ class TestWorkActivityHazardExport:
             residual_risk="level_3",
         )
 
-        response = await auth_client.get(
-            EXPORT_URL,
-            params={"keyword": "组合关键字", "control_level": "201车间", "residual_risk": "level_2"},
+        accepted = await auth_client.post(
+            EXPORT_JOBS_URL,
+            json={"keyword": "组合关键字", "control_level": "201车间", "residual_risk": "level_2"},
         )
+        assert accepted.status_code == 202, accepted.text
+        job_id = accepted.json()["data"]["job_id"]
+        await wait_export_job(auth_client, job_id)
 
-        assert response.status_code == 200, response.text
-        sheet = openpyxl.load_workbook(BytesIO(response.content)).active
+        download = await auth_client.get(f"{SAFETY_JOBS_URL}/{job_id}/download")
+
+        assert download.status_code == 200, download.text
+        sheet = openpyxl.load_workbook(BytesIO(download.content)).active
         assert sheet.max_row == 2
         assert sheet.cell(row=2, column=2).value == "组合命中岗"
 
-    async def test_export_route_is_authorized_as_read_only(self) -> None:
+    async def test_export_submit_requires_authentication(self, anonymous_client: AsyncClient) -> None:
+        response = await anonymous_client.post(EXPORT_JOBS_URL, json={})
+
+        assert response.status_code == 401, response.text
+
+    async def test_unknown_export_job_returns_404(self, auth_client: AsyncClient) -> None:
+        missing = str(uuid.uuid4())
+
+        state = await auth_client.get(f"{SAFETY_JOBS_URL}/{missing}")
+        assert state.status_code == 404, state.text
+
+        download = await auth_client.get(f"{SAFETY_JOBS_URL}/{missing}/download")
+        assert download.status_code == 404, download.text
+
+    async def test_failed_export_job_reports_error_and_rejects_download(
+        self,
+        auth_client: AsyncClient,
+        monkeypatch: pytest.MonkeyPatch,
+        fake_export_storage: dict[str, tuple[bytes, str]],
+    ) -> None:
+        async def _boom(self: WorkActivityHazardService, **_: Any) -> bytes:
+            raise RuntimeError("生成失败")
+
+        monkeypatch.setattr(WorkActivityHazardService, "export_hazards", _boom)
+
+        accepted = await auth_client.post(EXPORT_JOBS_URL, json={})
+        assert accepted.status_code == 202, accepted.text
+        job_id = accepted.json()["data"]["job_id"]
+
+        state = await wait_export_job(auth_client, job_id)
+        assert state["status"] == "failed", state
+        assert state["error"]
+
+        download = await auth_client.get(f"{SAFETY_JOBS_URL}/{job_id}/download")
+        assert download.status_code == 400, download.text
+        assert fake_export_storage == {}
+
+    def test_export_submit_route_is_authorized_as_read_only(self) -> None:
         read_code, _write_code = SAFETY_RESOURCE_CODES["work-activity-hazards"]
 
-        assert resolve_code("GET", "/api/v1/safety/work-activity-hazards/export") == read_code
-        assert resolve_code("GET", "/api/v1/safety/work-activity-hazards/export/") == read_code
+        assert resolve_code("POST", "/api/v1/safety/work-activity-hazards/export-jobs") == read_code
+        assert resolve_code("POST", "/api/v1/safety/work-activity-hazards/export-jobs/") == read_code
 
 
 class TestWorkActivityHazardDetail:

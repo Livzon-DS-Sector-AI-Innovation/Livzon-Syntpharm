@@ -1,9 +1,12 @@
 'use client'
+import { formatError } from '@/lib/errors'
 
-import { useMemo, useState } from 'react'
+import { useAppError } from '@/components/common/AppErrorProvider'
+import {
+  useMemo,
+  useState } from 'react'
 import {
   Alert,
-  App,
   Button,
   Card,
   Form,
@@ -47,6 +50,8 @@ const { TextArea } = Input
 interface FeishuConfigClientProps {
   initialConfig: WarehouseFeishuConfig
   initialTables: WarehouseFeishuTable[]
+  /** 嵌入模块配置页签时隐藏自带页头，避免与「模块配置 · 仓储管理」重复 */
+  embedded?: boolean
 }
 
 const domains: Array<{
@@ -111,8 +116,9 @@ function formatDate(value?: string | null) {
 export function FeishuConfigClient({
   initialConfig,
   initialTables,
+  embedded = false,
 }: FeishuConfigClientProps) {
-  const { message } = App.useApp()
+  const { message } = useAppError()
   const [form] = Form.useForm<WarehouseFeishuConfigUpsert>()
   const [saving, setSaving] = useState(false)
   const [testing, setTesting] = useState(false)
@@ -174,7 +180,7 @@ export function FeishuConfigClient({
       form.setFieldValue('app_secret', '')
       message.success(response.message || '保存成功')
     } catch (error) {
-      message.error(error instanceof Error ? (error instanceof Error ? error.message : null) : '保存失败')
+      message.error(formatError(error, '保存失败'))
     } finally {
       setSaving(false)
     }
@@ -188,7 +194,7 @@ export function FeishuConfigClient({
       setSelectedTableIdsByDomain({})
       message.success(`已发现 ${response.data.length} 张数据表`)
     } catch (error) {
-      message.error(error instanceof Error ? (error instanceof Error ? error.message : null) : '刷新表目录失败')
+      message.error(formatError(error, '刷新表目录失败'))
     } finally {
       setRefreshing(false)
     }
@@ -204,7 +210,7 @@ export function FeishuConfigClient({
         message.warning(response.data.last_error || '长连接未启动')
       }
     } catch (error) {
-      message.error(error instanceof Error ? (error instanceof Error ? error.message : null) : '重启长连接失败')
+      message.error(formatError(error, '重启长连接失败'))
     } finally {
       setRestarting(false)
     }
@@ -225,7 +231,7 @@ export function FeishuConfigClient({
         message.error('连通性测试未通过')
       }
     } catch (error) {
-      message.error(error instanceof Error ? (error instanceof Error ? error.message : null) : '连通性测试失败')
+      message.error(formatError(error, '连通性测试失败'))
     } finally {
       setTesting(false)
     }
@@ -241,7 +247,7 @@ export function FeishuConfigClient({
       )
       message.success(checked ? '已启用并同步数据表' : '已停用数据表')
     } catch (error) {
-      message.error(error instanceof Error ? (error instanceof Error ? error.message : null) : '更新启用状态失败')
+      message.error(formatError(error, '更新启用状态失败'))
     } finally {
       setTableBusyId(null)
     }
@@ -279,7 +285,7 @@ export function FeishuConfigClient({
           : `已批量停用 ${response.data.length} 张数据表`,
       )
     } catch (error) {
-      message.error(error instanceof Error ? (error instanceof Error ? error.message : null) : '批量更新失败')
+      message.error(formatError(error, '批量更新失败'))
     } finally {
       setBatchBusyDomain(null)
     }
@@ -297,7 +303,7 @@ export function FeishuConfigClient({
       )
       message.success(`已同步 ${response.data.record_count} 条记录`)
     } catch (error) {
-      message.error(error instanceof Error ? (error instanceof Error ? error.message : null) : '同步失败')
+      message.error(formatError(error, '同步失败'))
     } finally {
       setTableBusyId(null)
     }
@@ -377,17 +383,21 @@ export function FeishuConfigClient({
 
   return (
     <div className="max-w-[1180px]">
-      <div className="mb-6 flex flex-wrap items-start justify-between gap-3">
-        <div>
-          <h1 className="mb-2 text-[22px] font-semibold text-[var(--color-charcoal)]">
-            飞书配置
-          </h1>
-          <div className="flex items-center gap-2 text-[14px] text-[var(--color-steel)]">
-            <ApiOutlined />
-            <span>仓储管理</span>
-            {initialConfig.app_secret_configured && <Tag color="success">密钥已配置</Tag>}
+      <div
+        className={`mb-6 flex flex-wrap items-start justify-between gap-3${embedded ? ' justify-end' : ''}`}
+      >
+        {!embedded && (
+          <div>
+            <h1 className="mb-2 text-[22px] font-semibold text-[var(--color-charcoal)]">
+              飞书配置
+            </h1>
+            <div className="flex items-center gap-2 text-[14px] text-[var(--color-steel)]">
+              <ApiOutlined />
+              <span>仓储管理</span>
+              {initialConfig.app_secret_configured && <Tag color="success">密钥已配置</Tag>}
+            </div>
           </div>
-        </div>
+        )}
         <Space wrap>
           <PermissionGate code={PERM.warehouseFeishuConfigCreate}>
             <Button icon={<SyncOutlined />} loading={testing} onClick={handleTest}>

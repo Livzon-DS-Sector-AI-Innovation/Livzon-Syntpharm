@@ -1,4 +1,6 @@
 'use client'
+import { useAppError } from '@/components/common/AppErrorProvider'
+import { formatError } from '@/lib/errors'
 
 import { useState } from 'react'
 import { useQuery, keepPreviousData } from '@tanstack/react-query'
@@ -14,7 +16,6 @@ import {
   Modal,
   Form,
   InputNumber,
-  message,
   Popconfirm,
   Card,
   Row,
@@ -79,6 +80,7 @@ const initialFilters: SamplingOrderFilter = {
 }
 
 export default function SamplingPage() {
+  const { message } = useAppError()
   // 状态
   const [page, setPage] = useState(1)
   const [pageSize, setPageSize] = useState(20)
@@ -162,7 +164,7 @@ export default function SamplingPage() {
         })) || [])
         setModalVisible(true)
       } else {
-        message.error(response.message || '获取数据失败')
+        message.error(formatError({ message: response.message }, '获取数据失败'))
       }
     } catch (_error) {
       message.error('获取数据失败')
@@ -177,7 +179,7 @@ export default function SamplingPage() {
         setViewRecord(response.data)
         setViewModalVisible(true)
       } else {
-        message.error(response.message || '获取数据失败')
+        message.error(formatError({ message: response.message }, '获取数据失败'))
       }
     } catch (_error) {
       message.error('获取数据失败')
@@ -192,7 +194,7 @@ export default function SamplingPage() {
         message.success('删除成功')
         void samplingQuery.refetch()
       } else {
-        message.error(response.message || '删除失败')
+        message.error(formatError({ message: response.message }, '删除失败'))
       }
     } catch (_error) {
       message.error('删除失败')
@@ -207,7 +209,7 @@ export default function SamplingPage() {
         message.success('提交成功')
         void samplingQuery.refetch()
       } else {
-        message.error(response.message || '提交失败')
+        message.error(formatError({ message: response.message }, '提交失败'))
       }
     } catch (_error) {
       message.error('提交失败')
@@ -224,7 +226,7 @@ export default function SamplingPage() {
         message.success(approved ? '审批通过' : '已驳回')
         void samplingQuery.refetch()
       } else {
-        message.error(response.message || '操作失败')
+        message.error(formatError({ message: response.message }, '操作失败'))
       }
     } catch (_error) {
       message.error('操作失败')
@@ -271,13 +273,13 @@ export default function SamplingPage() {
         setModalVisible(false)
         void samplingQuery.refetch()
       } else {
-        message.error(response.message || '操作失败')
+        message.error(formatError({ message: response.message }, '操作失败'))
       }
     } catch (error: unknown) {
       if ((error as { errorFields?: unknown }).errorFields) {
         return
       }
-      message.error((error as Error).message || '操作失败')
+      message.error(formatError(error, '操作失败'))
     } finally {
       setSubmitLoading(false)
     }

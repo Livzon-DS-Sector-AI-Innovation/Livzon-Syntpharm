@@ -1,7 +1,16 @@
 'use client'
 
+import { useAppError } from '@/components/common/AppErrorProvider'
+import { formatError } from '@/lib/errors'
 import { useState } from 'react'
-import { App, Button, Card, Form, InputNumber, Select, Spin, } from 'antd'
+import {
+  Button,
+  Card,
+  Form,
+  InputNumber,
+  Select,
+  Spin,
+} from 'antd'
 import { SaveOutlined } from '@ant-design/icons'
 import { useRouter } from 'next/navigation'
 import { useQuery } from '@tanstack/react-query'
@@ -9,7 +18,7 @@ import { createAnnualTrainingPlan } from '@/actions/hr'
 import { fetchDepartments } from '@/lib/api/client/hr'
 
 export default function AnnualPlanForm() {
-  const { message } = App.useApp()
+  const { message } = useAppError()
 
   const router = useRouter()
   const [form] = Form.useForm()
@@ -39,7 +48,7 @@ export default function AnnualPlanForm() {
         router.push('/hr/training/annual-plan')
       }
     } catch (err: unknown) {
-      message.error(err instanceof Error ? err.message : '创建失败')
+      message.error(formatError(err, '创建失败'))
     } finally {
       setSubmitting(false)
     }

@@ -22,7 +22,7 @@ interface UsePollingJobOptions<T> {
   /** 提交时间戳（Date.now()），用于超时判断；未提交传 null */
   startedAt: number | null
   /** React Query key（必须含 jobId） */
-  queryKey: unknown[]
+  queryKey: readonly unknown[]
   /** 拉取任务状态的请求函数 */
   fetchJob: (jobId: string) => Promise<JobState<T>>
   pollIntervalMs?: number

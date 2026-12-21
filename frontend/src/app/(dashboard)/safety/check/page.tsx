@@ -1,5 +1,7 @@
 
 'use client'
+import { useAppError } from '@/components/common/AppErrorProvider'
+import { formatError } from '@/lib/errors'
 
 import { useState } from 'react'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
@@ -12,7 +14,6 @@ import {
   Modal,
   Form,
   DatePicker,
-  message,
   Tag,
   Card,
   Row,
@@ -67,6 +68,7 @@ const getStatusLabel = (status: string) => {
 }
 
 export default function SafetyCheckPage() {
+  const { message } = useAppError()
   const [form] = Form.useForm()
   const [editForm] = Form.useForm()
   const [modalVisible, setModalVisible] = useState(false)
@@ -135,7 +137,7 @@ export default function SafetyCheckPage() {
             message.success('删除成功')
             queryClient.invalidateQueries({ queryKey: ['safety-checks'] })
           } else {
-            message.error(response.message || '删除失败')
+            message.error(formatError({ message: response.message }, '删除失败'))
           }
         } catch {
           message.error('删除失败')
@@ -160,7 +162,7 @@ export default function SafetyCheckPage() {
           queryClient.invalidateQueries({ queryKey: ['safety-checks'] })
           setModalVisible(false)
         } else {
-          message.error(response.message || '更新失败')
+          message.error(formatError({ message: response.message }, '更新失败'))
         }
       } else {
         const response = await createCheck(formattedValues as SafetyCheckFormData)
@@ -170,7 +172,7 @@ export default function SafetyCheckPage() {
           setModalVisible(false)
           form.resetFields()
         } else {
-          message.error(response.message || '创建失败')
+          message.error(formatError({ message: response.message }, '创建失败'))
         }
       }
     } catch {
@@ -185,7 +187,7 @@ export default function SafetyCheckPage() {
         message.success('提交成功')
         queryClient.invalidateQueries({ queryKey: ['safety-checks'] })
       } else {
-        message.error(response.message || '提交失败')
+        message.error(formatError({ message: response.message }, '提交失败'))
       }
     } catch {
       message.error('提交失败')
@@ -208,7 +210,7 @@ export default function SafetyCheckPage() {
           message.success('审核通过')
           queryClient.invalidateQueries({ queryKey: ['safety-checks'] })
         } else {
-          message.error(response.message || '审核失败')
+          message.error(formatError({ message: response.message }, '审核失败'))
         }
       },
       onCancel: async () => {
@@ -217,7 +219,7 @@ export default function SafetyCheckPage() {
           message.success('已标记为不合格')
           queryClient.invalidateQueries({ queryKey: ['safety-checks'] })
         } else {
-          message.error(response.message || '审核失败')
+          message.error(formatError({ message: response.message }, '审核失败'))
         }
       },
     })
@@ -231,7 +233,7 @@ export default function SafetyCheckPage() {
         message.success(`${roleLabel}确认成功`)
         queryClient.invalidateQueries({ queryKey: ['safety-checks'] })
       } else {
-        message.error(response.message || '确认失败')
+        message.error(formatError({ message: response.message }, '确认失败'))
       }
     } catch {
       message.error('确认失败')

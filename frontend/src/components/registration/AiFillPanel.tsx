@@ -1,10 +1,22 @@
 'use client'
 
-import {useState} from 'react'
+import { useAppError } from '@/components/common/AppErrorProvider'
+import {
+  useState} from 'react'
 import { useQuery } from '@tanstack/react-query'
 import {
-  App, Button, Tag, Select, Input, Space, Alert,
-  Badge, Empty, Spin, Card, Modal, Typography,
+  Button,
+  Tag,
+  Select,
+  Input,
+  Space,
+  Alert,
+  Badge,
+  Empty,
+  Spin,
+  Card,
+  Modal,
+  Typography,
 } from 'antd'
 import {
   ThunderboltOutlined, CheckOutlined,
@@ -28,7 +40,7 @@ interface AiFillPanelProps {
 }
 
 export function AiFillPanel({ chapterId, chapterCode, assets: _assets, refreshKey, onAssetsChange, onFillComplete }: AiFillPanelProps) {
-  const { message } = App.useApp()
+  const { message } = useAppError()
 
   // Categories (for display labels)
 

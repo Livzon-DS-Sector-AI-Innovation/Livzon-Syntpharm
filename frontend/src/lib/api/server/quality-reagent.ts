@@ -1,4 +1,4 @@
-import { apiFetch, apiFetchRaw, getApiBaseUrl } from '@/lib/api/server/base'
+import { apiFetch, apiFetchData, apiFetchRaw, getApiBaseUrl } from '@/lib/api/server/base'
 import type {
   Reagent,
   ReagentListResponse,
@@ -75,21 +75,23 @@ export async function exportReagentsExcel(params?: {
   return apiFetchRaw(`${BASE_PATH}/quality/reagent/export?${searchParams.toString()}`)
 }
 
+// 这三个写接口只关心成功/失败：失败由 apiFetch 的 HTTP 层抛错表达，
+// 因此直接用 apiFetchData 取信封里的 data，调用点不再手判 `code === 200`。
 export async function saveReagentReminderConfig(data: Record<string, unknown>) {
-  return apiFetch(`${BASE_PATH}/quality/reagent-reminder/config`, {
+  return apiFetchData<Record<string, unknown>>(`${BASE_PATH}/quality/reagent-reminder/config`, {
     method: 'POST',
     body: JSON.stringify(data),
   })
 }
 
 export async function triggerReagentReminderCheck() {
-  return apiFetch(`${BASE_PATH}/quality/reagent-reminder/check`, {
+  return apiFetchData<Record<string, unknown>>(`${BASE_PATH}/quality/reagent-reminder/check`, {
     method: 'POST',
   })
 }
 
 export async function setReagentItemReminder(reagentName: string, isEnabled: boolean) {
-  return apiFetch(`${BASE_PATH}/quality/reagent-reminder/item-reminder`, {
+  return apiFetchData<Record<string, unknown>>(`${BASE_PATH}/quality/reagent-reminder/item-reminder`, {
     method: 'POST',
     body: JSON.stringify({ reagent_name: reagentName, is_enabled: isEnabled }),
   })

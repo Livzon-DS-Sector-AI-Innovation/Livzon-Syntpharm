@@ -1,8 +1,17 @@
 'use client'
 
-import { useState, useEffect, useCallback } from 'react'
+import { useAppError } from '@/components/common/AppErrorProvider'
+import {
+  useState,
+  useEffect,
+  useCallback } from 'react'
 import { useQuery } from '@tanstack/react-query'
-import { Steps, Card, Button, Space, Tag, App } from 'antd'
+import { Steps,
+  Card,
+  Button,
+  Space,
+  Tag,
+} from 'antd'
 import { SaveOutlined } from '@ant-design/icons'
 import { ModuleResearch } from './ModuleResearch'
 import { ModuleTrial } from './ModuleTrial'
@@ -43,7 +52,7 @@ const stepConfig: { key: WorkflowModule; title: string; description: string }[] 
 ]
 
 export function RouteWorkflowPage({ routeId, routeName, literatureSource = '', literatureFile, onComplete, onBack }: RouteWorkflowPageProps) {
-  const { message } = App.useApp()
+  const { message } = useAppError()
   
   // 从后端或 localStorage 恢复状态
   const savedState = typeof window !== 'undefined' 

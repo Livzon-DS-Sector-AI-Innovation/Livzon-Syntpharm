@@ -1,10 +1,12 @@
 'use client'
 
+import { useAppError } from '@/components/common/AppErrorProvider'
+import { formatError } from '@/lib/errors'
 import { useState } from 'react'
-import { useQuery, useQueryClient } from '@tanstack/react-query'
+import { useQuery,
+  useQueryClient } from '@tanstack/react-query'
 import { useRouter } from 'next/navigation'
 import {
-  App,
   Button,
   Empty,
   Form,
@@ -15,7 +17,6 @@ import {
   Select,
   Space,
   Switch,
-  Table,
   Tag,
   Tooltip,
 } from 'antd'
@@ -38,7 +39,7 @@ import {
 import type { LLMConfig } from '@/types/settings'
 import { usePermission } from '@/hooks/usePermission'
 import { PERM } from '@/lib/permissions/codes'
-import { SettingsListCard } from './SettingsListCard'
+import { DataTable, FieldHint, StatusBadge, type DataTableColumn } from '@/components/ui'
 
 const { TextArea } = Input
 
@@ -52,7 +53,7 @@ interface LLMConfigClientProps {
 }
 
 export default function LLMConfigClient({ embedded = false }: LLMConfigClientProps) {
-  const { message } = App.useApp()
+  const { message } = useAppError()
 
   // 权限：无「配置管理」权限时隐藏全部写操作入口
   // （前端隐藏只是体验优化，后端 require_permission 仍会拦截绕过前端的调用）
@@ -109,7 +110,7 @@ export default function LLMConfigClient({ embedded = false }: LLMConfigClientPro
       message.success('删除成功')
       queryClient.invalidateQueries({ queryKey: ['llm-configs'] })
     } catch (error) {
-      message.error(error instanceof Error ? error.message : '删除失败')
+      message.error(formatError(error, '删除失败'))
     }
   }
 
@@ -132,7 +133,7 @@ export default function LLMConfigClient({ embedded = false }: LLMConfigClientPro
       queryClient.invalidateQueries({ queryKey: ['llm-configs'] })
     } catch (error) {
       console.error('Save failed:', error)
-      message.error(error instanceof Error ? error.message : '保存失败')
+      message.error(formatError(error, '保存失败'))
     } finally {
       setSaving(false)
     }
@@ -145,7 +146,7 @@ export default function LLMConfigClient({ embedded = false }: LLMConfigClientPro
       message.success('已激活，所有 AI 调用将使用此配置')
       queryClient.invalidateQueries({ queryKey: ['llm-configs'] })
     } catch (error) {
-      message.error(error instanceof Error ? error.message : '激活失败')
+      message.error(formatError(error, '激活失败'))
     } finally {
       setTestingId(null)
     }
@@ -160,11 +161,11 @@ export default function LLMConfigClient({ embedded = false }: LLMConfigClientPro
         message.error(res.data?.detail || '连接测试失败')
       }
     } catch (error) {
-      message.error(error instanceof Error ? error.message : '连接测试失败')
+      message.error(formatError(error, '连接测试失败'))
     }
   }
 
-  const columns = [
+  const columns: DataTableColumn<LLMConfig>[] = [
     {
       title: '配置名称',
       dataIndex: 'config_name',
@@ -173,7 +174,7 @@ export default function LLMConfigClient({ embedded = false }: LLMConfigClientPro
       render: (name: string, record: LLMConfig) => (
         <Space>
           {name}
-          {record.is_active && <Tag color="success">当前使用</Tag>}
+          {record.is_active && <StatusBadge tone="success">当前使用</StatusBadge>}
         </Space>
       ),
     },
@@ -206,12 +207,16 @@ export default function LLMConfigClient({ embedded = false }: LLMConfigClientPro
       dataIndex: 'temperature',
       key: 'temperature',
       width: 110,
+      align: 'right' as const,
+      render: (value: number) => <span className="tabular-nums">{value}</span>,
     },
     {
       title: '超时(秒)',
       dataIndex: 'timeout_seconds',
       key: 'timeout_seconds',
       width: 100,
+      align: 'right' as const,
+      render: (value: number) => <span className="tabular-nums">{value}</span>,
     },
     // 操作列：无配置管理权限时整列不出现
     ...(canManage
@@ -262,13 +267,13 @@ export default function LLMConfigClient({ embedded = false }: LLMConfigClientPro
     <div className={embedded ? '' : 'p-6'}>
       <div className="mb-4 flex flex-col gap-3 md:flex-row md:items-start md:justify-between">
         <div>
-          <h2 className="m-0 text-[20px] font-semibold text-[var(--color-charcoal)]">
+          <h2 className="m-0 text-[length:var(--fs-title)] font-semibold text-[var(--color-charcoal)]">
             <SettingOutlined className="mr-2" />
             LLM 模型配置
           </h2>
-          <p className="m-0 mt-1 text-[13px] text-[var(--color-steel)]">
+          <FieldHint className="m-0 mt-1">
             配置 AI 大模型 API 连接参数。同一时间仅一个配置生效。
-          </p>
+          </FieldHint>
         </div>
         {!embedded && (
           <Button
@@ -281,8 +286,15 @@ export default function LLMConfigClient({ embedded = false }: LLMConfigClientPro
         )}
       </div>
 
-      <SettingsListCard
-        toolbar={
+      <DataTable<LLMConfig>
+        tableId="settings-llm-configs"
+        columns={columns}
+        dataSource={configs}
+        rowKey="id"
+        loading={loading}
+        pagination={false}
+        scroll={{ x: 1000 }}
+        toolbarExtra={
           canManage ? (
             <>
               <Button icon={<ApiOutlined />} onClick={handleTestConnection}>
@@ -294,24 +306,15 @@ export default function LLMConfigClient({ embedded = false }: LLMConfigClientPro
             </>
           ) : null
         }
-      >
-        <Table
-          scroll={{ x: 1000 }}
-          columns={columns}
-          dataSource={configs}
-          rowKey="id"
-          loading={loading}
-          pagination={false}
-          locale={{
-            emptyText: (
-              <Empty
-                image={Empty.PRESENTED_IMAGE_SIMPLE}
-                description="还没有 LLM 模型配置，先新建一条再分配给各模块使用"
-              />
-            ),
-          }}
-        />
-      </SettingsListCard>
+        locale={{
+          emptyText: (
+            <Empty
+              image={Empty.PRESENTED_IMAGE_SIMPLE}
+              description="还没有 LLM 模型配置，先新建一条再分配给各模块使用"
+            />
+          ),
+        }}
+      />
 
       <Modal
         title={editingConfig ? '编辑 LLM 配置' : '新建 LLM 配置'}

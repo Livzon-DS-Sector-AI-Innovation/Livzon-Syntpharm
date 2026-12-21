@@ -1,7 +1,18 @@
 'use client'
+import { useAppError } from '@/components/common/AppErrorProvider'
 
-import { useEffect, useState } from 'react'
-import { Button, DatePicker, Drawer, Form, Input, InputNumber, Radio, Select, message } from 'antd'
+import { formatError } from '@/lib/errors'
+import { useEffect,
+  useState } from 'react'
+import { Button,
+  DatePicker,
+  Drawer,
+  Form,
+  Input,
+  InputNumber,
+  Radio,
+  Select,
+} from 'antd'
 import dayjs from 'dayjs'
 
 import { RemoteEmployeeSelect } from './RemoteEmployeeSelect'
@@ -72,6 +83,7 @@ export default function DepartureRecordFormDrawer({
   onClose,
   onSaved,
 }: DepartureRecordFormDrawerProps) {
+  const { message } = useAppError()
   const [form] = Form.useForm<FormValues>()
   const editing = Boolean(record)
   const [loadingSnapshot, setLoadingSnapshot] = useState(false)
@@ -101,7 +113,7 @@ export default function DepartureRecordFormDrawer({
         age: detail.age ?? null,
       })
     } catch (error) {
-      message.error(error instanceof Error ? error.message : '人员档案加载失败')
+      message.error(formatError(error, '人员档案加载失败'))
     } finally {
       setLoadingSnapshot(false)
     }
@@ -147,7 +159,7 @@ export default function DepartureRecordFormDrawer({
       onSaved()
       closeDrawer()
     } catch (error) {
-      if (error instanceof Error) message.error(error.message || '保存失败')
+      if (error instanceof Error) message.error(formatError({ message: error.message }, '保存失败'))
     }
   }
 

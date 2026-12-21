@@ -1,3 +1,4 @@
+export * from './contracts'
 // Safety module types — barrel re-exports
 // All external consumers import from '@/types/safety'
 
@@ -14,11 +15,9 @@ export * from './regulation-revision'
 export * from './sop-generator'
 export * from './special-ops'
 export * from './knowledge'
-export * from './knowledge-graph'
 export * from './risk-reporting'
 export * from './ehs-change'
 export * from './occupational-health'
 export * from './workflow'
 export * from './scheduled-task'
-export * from './hazard-revision'
 export * from './risk-grading'

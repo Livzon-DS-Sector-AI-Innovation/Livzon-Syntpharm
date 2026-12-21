@@ -1,4 +1,6 @@
 'use client'
+import { useAppError } from '@/components/common/AppErrorProvider'
+import { formatError } from '@/lib/errors'
 
 import {useState} from 'react'
 import { useQuery, keepPreviousData } from '@tanstack/react-query'
@@ -14,7 +16,6 @@ import {
   Modal,
   Form,
   InputNumber,
-  message,
   Popconfirm,
   Card,
   Row,
@@ -93,6 +94,7 @@ const initialFilters: FQCInspectionFilter = {
 }
 
 export default function FQCPage() {
+  const { message } = useAppError()
   // 状态
   const [page, setPage] = useState(1)
   const [pageSize, setPageSize] = useState(20)
@@ -181,7 +183,7 @@ export default function FQCPage() {
         })) || [])
         setCreateModalVisible(true)
       } else {
-        message.error(response.message || '获取数据失败')
+        message.error(formatError({ message: response.message }, '获取数据失败'))
       }
     } catch (_error) {
       message.error('获取数据失败')
@@ -196,7 +198,7 @@ export default function FQCPage() {
         setViewRecord(response.data!)
         setViewModalVisible(true)
       } else {
-        message.error(response.message || '获取数据失败')
+        message.error(formatError({ message: response.message }, '获取数据失败'))
       }
     } catch (_error) {
       message.error('获取数据失败')
@@ -211,7 +213,7 @@ export default function FQCPage() {
         message.success('删除成功')
         void inspectionsQuery.refetch()
       } else {
-        message.error(response.message || '删除失败')
+        message.error(formatError({ message: response.message }, '删除失败'))
       }
     } catch (_error) {
       message.error('删除失败')
@@ -226,7 +228,7 @@ export default function FQCPage() {
         message.success('提交成功')
         void inspectionsQuery.refetch()
       } else {
-        message.error(response.message || '提交失败')
+        message.error(formatError({ message: response.message }, '提交失败'))
       }
     } catch (_error) {
       message.error('提交失败')
@@ -243,7 +245,7 @@ export default function FQCPage() {
         message.success(approved ? '审批通过' : '已驳回')
         void inspectionsQuery.refetch()
       } else {
-        message.error(response.message || '操作失败')
+        message.error(formatError({ message: response.message }, '操作失败'))
       }
     } catch (_error) {
       message.error('操作失败')
@@ -265,7 +267,7 @@ export default function FQCPage() {
             message.success('复检申请已提交')
             void inspectionsQuery.refetch()
           } else {
-            message.error(response.message || '申请失败')
+            message.error(formatError({ message: response.message }, '申请失败'))
           }
         } catch (_error) {
           message.error('申请失败')
@@ -282,7 +284,7 @@ export default function FQCPage() {
         message.success('放行成功')
         void inspectionsQuery.refetch()
       } else {
-        message.error(response.message || '放行失败')
+        message.error(formatError({ message: response.message }, '放行失败'))
       }
     } catch (_error) {
       message.error('放行失败')
@@ -297,7 +299,7 @@ export default function FQCPage() {
         message.success('批次已锁定')
         void inspectionsQuery.refetch()
       } else {
-        message.error(response.message || '锁定失败')
+        message.error(formatError({ message: response.message }, '锁定失败'))
       }
     } catch (_error) {
       message.error('锁定失败')
@@ -312,7 +314,7 @@ export default function FQCPage() {
         message.success('批次已解锁')
         void inspectionsQuery.refetch()
       } else {
-        message.error(response.message || '解锁失败')
+        message.error(formatError({ message: response.message }, '解锁失败'))
       }
     } catch (_error) {
       message.error('解锁失败')
@@ -349,13 +351,13 @@ export default function FQCPage() {
         setCreateModalVisible(false)
         void inspectionsQuery.refetch()
       } else {
-        message.error(response.message || '操作失败')
+        message.error(formatError({ message: response.message }, '操作失败'))
       }
     } catch (error: unknown) {
       if ((error as { errorFields?: unknown }).errorFields) {
         return
       }
-      message.error((error as Error).message || '操作失败')
+      message.error(formatError(error, '操作失败'))
     } finally {
       setSubmitLoading(false)
     }
@@ -393,7 +395,7 @@ export default function FQCPage() {
         setSubmitLoading(true)
         const createResponse = await createFQCInspection(submitData)
         if (createResponse.code !== 200 && createResponse.code !== 0) {
-          message.error(createResponse.message || '保存失败')
+          message.error(formatError({ message: createResponse.message }, '保存失败'))
           setSubmitLoading(false)
           return
         }
@@ -413,7 +415,7 @@ export default function FQCPage() {
         setSubmitLoading(true)
         const updateResponse = await updateFQCInspection(recordId, submitData)
         if (updateResponse.code !== 200 && updateResponse.code !== 0) {
-          message.error(updateResponse.message || '保存失败')
+          message.error(formatError({ message: updateResponse.message }, '保存失败'))
           setSubmitLoading(false)
           return
         }
@@ -426,13 +428,13 @@ export default function FQCPage() {
         setCreateModalVisible(false)
         void inspectionsQuery.refetch()
       } else {
-        message.error(submitResponse.message || '提交失败')
+        message.error(formatError({ message: submitResponse.message }, '提交失败'))
       }
     } catch (error: unknown) {
       if ((error as { errorFields?: unknown }).errorFields) {
         return
       }
-      message.error((error as Error).message || '操作失败')
+      message.error(formatError(error, '操作失败'))
     } finally {
       setSubmitLoading(false)
     }

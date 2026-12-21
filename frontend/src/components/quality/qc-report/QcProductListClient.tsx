@@ -1,19 +1,22 @@
 'use client'
 
-import { useMemo, useState } from 'react'
+import { Modal } from 'antd'
+import { queryKeys } from '@/lib/query/keys'
+import { formatError } from '@/lib/errors'
+import { useAppError } from '@/components/common/AppErrorProvider'
+import { useEffect, useMemo, useState } from 'react'
 import { useQuery } from '@tanstack/react-query'
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
 import { deleteQcProductAction } from '@/actions/qc-report'
+import { QcProductDeleteDialog } from '@/components/quality/qc-report/QcProductDeleteDialog'
 import { fetchQcAttentionBatchesClient, fetchQcProductsClient } from '@/lib/api/client/qc-report'
 import { CreateProductDrawer } from './CreateProductDrawer'
 import { QcStandardDrawer } from './QcStandardDrawer'
 import { AttentionBatchPanel } from './AttentionBatchPanel'
 import { QcLevelPill } from './QcLevelPill'
-import type { QcAttentionBatch, QcCategory, QcLevel, QcProductListItem } from '@/types/qc-report'
+import type { QcAttentionBatch, QcLevel, QcProductListItem } from '@/types/qc-report'
 import {
-  QC_CATEGORY_LABEL,
-  QC_CATEGORY_OPTIONS,
   QC_LEVEL_OPTIONS,
   QC_LEVEL_STYLE,
 } from '@/types/qc-report'
@@ -50,11 +53,12 @@ function DistributionBar({ product }: { product: QcProductListItem }) {
 }
 
 export function QcProductListClient({ initialProducts, initialAttention, loadFailed }: Props) {
+  const { message } = useAppError()
   const router = useRouter()
   // 首页两栏数据交给 React Query：SSR 数据作为 initialData，
   // 挂载后自动在后台对齐一次，不再用 useEffect 取数 + setState。
   const homeQuery = useQuery({
-    queryKey: ['qc-home'],
+    queryKey: queryKeys.qcHome,
     queryFn: pullHomeData,
     initialData: { products: initialProducts, attention: initialAttention },
     staleTime: 0,
@@ -63,17 +67,19 @@ export function QcProductListClient({ initialProducts, initialAttention, loadFai
   const products = homeQuery.data.products
   const attention = homeQuery.data.attention
   const [keyword, setKeyword] = useState('')
-  const [category, setCategory] = useState<QcCategory | ''>('')
   const [level, setLevel] = useState<QcLevel | ''>('')
   const [drawerOpen, setDrawerOpen] = useState(false)
   const [refreshing, setRefreshing] = useState(false)
   const [standardProduct, setStandardProduct] = useState<QcProductListItem | null>(null)
   const [deletingId, setDeletingId] = useState<string | null>(null)
+  // 待确认删除的品种：先看影响面再删
+  const [pendingDelete, setPendingDelete] = useState<QcProductListItem | null>(null)
+  // 删除成功提示，6 秒后自动消失
+  const [deletedTip, setDeletedTip] = useState<string | null>(null)
 
   const filtered = useMemo(() => {
     const word = keyword.trim().toLowerCase()
     return products.filter((product) => {
-      if (category && product.category !== category) return false
       if (level && product.top_level !== level) return false
       if (!word) return true
       return (
@@ -82,7 +88,7 @@ export function QcProductListClient({ initialProducts, initialAttention, loadFai
         (product.quality_standard ?? '').toLowerCase().includes(word)
       )
     })
-  }, [products, keyword, category, level])
+  }, [products, keyword, level])
 
   /**
    * 首页两栏数据（React Query 的 queryFn）。
@@ -117,6 +123,14 @@ export function QcProductListClient({ initialProducts, initialAttention, loadFai
     }
   }
 
+
+  // 删除成功提示 6 秒后自动消失
+  useEffect(() => {
+    if (!deletedTip) return
+    const timer = setTimeout(() => setDeletedTip(null), 6000)
+    return () => clearTimeout(timer)
+  }, [deletedTip])
+
   // 挂载后的静默校正由 useQuery 的 refetchOnMount 负责（首屏仍用 SSR 数据），
   // 不再在 effect 里取数 + setState。
 
@@ -127,23 +141,29 @@ export function QcProductListClient({ initialProducts, initialAttention, loadFai
       // 让查询重新取数：左侧品种与右侧「需关注批次」一起刷新
       await homeQuery.refetch()
       if (standardProduct?.id === product.id) setStandardProduct(null)
+      setDeletedTip(`已删除品种 ${product.name}`)
 
       // 先关遮罩：行已经消失了，没必要再让用户多等这次刷新
       setDeletingId(null)
 
     } catch (err: unknown) {
       console.error('删除品种失败', err)
-      window.alert(err instanceof Error ? err.message : '删除失败')
+      message.error(formatError(err, '删除失败'))
     } finally {
       setDeletingId(null)
     }
   }
 
   const totalBatches = products.reduce((sum, product) => sum + product.batch_count, 0)
-  const hasFilter = Boolean(keyword || category || level)
+  const hasFilter = Boolean(keyword || level)
 
   return (
     <div className="p-6">
+      {deletedTip && (
+        <div className="mb-3 rounded-lg border border-[var(--sem-success-bd)] bg-[var(--ok-50)] px-3.5 py-2 text-[12.5px] text-[var(--ok-600)]">
+          {deletedTip}
+        </div>
+      )}
       {/* 固定撑满一屏：页头与筛选栏不滚，只有下面两栏各自滚 */}
       <section className="qc-panel qc-enter flex h-full min-h-0 flex-col overflow-hidden">
         <div className="qc-panel-head">
@@ -179,27 +199,7 @@ export function QcProductListClient({ initialProducts, initialAttention, loadFai
             />
           </div>
 
-          {/* 分类用分段胶囊，不用下拉：只有两个分类，下拉的「全部物料分类」占位既多余又难看 */}
-          <div className="qc-seg">
-            <button
-              type="button"
-              onClick={() => setCategory('')}
-              className={category === '' ? 'on' : ''}
-            >
-              全部
-            </button>
-            {QC_CATEGORY_OPTIONS.map((option) => (
-              <button
-                key={option.value}
-                type="button"
-                onClick={() => setCategory(option.value)}
-                className={category === option.value ? 'on' : ''}
-              >
-                {option.label}
-              </button>
-            ))}
-          </div>
-
+          {/* 本台账只管理成品，不再提供物料分类筛选 */}
           <div className="qc-fi">
             <select value={level} onChange={(event) => setLevel(event.target.value as QcLevel | '')}>
               <option value="">全部风险等级</option>
@@ -216,7 +216,6 @@ export function QcProductListClient({ initialProducts, initialAttention, loadFai
               type="button"
               onClick={() => {
                 setKeyword('')
-                setCategory('')
                 setLevel('')
               }}
               className="qc-btn qc-btn-sm"
@@ -233,7 +232,7 @@ export function QcProductListClient({ initialProducts, initialAttention, loadFai
         <div className="grid min-h-0 flex-1 grid-cols-1 gap-4 overflow-y-auto p-4 min-[1100px]:grid-cols-[minmax(0,1fr)_336px] min-[1100px]:overflow-hidden">
           <div className="qc-list-scroll min-w-0">
             {loadFailed && (
-              <p className="mb-3 rounded-lg border border-[#FBF6DE] bg-[#FBF6DE] px-4 py-2 text-[12px] text-[#9A7B0A]">
+              <p className="mb-3 rounded-lg border border-[var(--sem-warning-bd)] bg-[var(--sem-warning-bg)] px-4 py-2 text-[12px] text-[var(--warn-600)]">
                 数据加载不完整，请刷新页面重试
               </p>
             )}
@@ -263,8 +262,9 @@ export function QcProductListClient({ initialProducts, initialAttention, loadFai
                       <span className="min-w-0 flex-1">
                         <span className="qc-pname block truncate">{product.name}</span>
                         <span className="qc-pcode block truncate">
-                          {product.quality_standard || '未填写质量标准'} ·{' '}
-                          {QC_CATEGORY_LABEL[product.category] ?? product.category}
+                          {(product.standard_codes ?? []).length > 0
+                            ? product.standard_codes.join(' · ')
+                            : product.quality_standard || '未填写质量标准'}
                         </span>
                       </span>
 
@@ -313,7 +313,7 @@ export function QcProductListClient({ initialProducts, initialAttention, loadFai
                       <Link href={`/quality/inspection/${product.id}`} aria-label="进入报表">
                         <svg
                           viewBox="0 0 16 16"
-                          className="pointer-events-auto h-4 w-4 text-[#C4C9D4] transition-all duration-150 group-hover:translate-x-1 group-hover:text-[var(--brand)]"
+                          className="pointer-events-auto h-4 w-4 text-[var(--text-disabled)] transition-all duration-150 group-hover:translate-x-1 group-hover:text-[var(--brand)]"
                           fill="none"
                           stroke="currentColor"
                           strokeWidth="1.8"
@@ -325,17 +325,9 @@ export function QcProductListClient({ initialProducts, initialAttention, loadFai
                       {/* 删除是低频危险操作，用图标不占宽度；悬停变红，点击二次确认 */}
                       <button
                         type="button"
-                        onClick={() => {
-                          if (
-                            window.confirm(
-                              `确定删除「${product.name}」？\n该品种下的 ${product.batch_count} 批检验数据会一并删除，不可恢复。`,
-                            )
-                          ) {
-                            void removeProduct(product)
-                          }
-                        }}
+                        onClick={() => setPendingDelete(product)}
                         disabled={deletingId === product.id}
-                        className="pointer-events-auto ml-0.5 inline-flex h-[26px] w-[26px] items-center justify-center rounded-full text-[#D8DCE5] transition-colors duration-[140ms] hover:bg-[#FDF2F1] hover:text-[#D64545] disabled:cursor-not-allowed disabled:opacity-50"
+                        className="pointer-events-auto ml-0.5 inline-flex h-[26px] w-[26px] items-center justify-center rounded-full text-[#D8DCE5] transition-colors duration-[140ms] hover:bg-[#FDF2F1] hover:text-[var(--red)] disabled:cursor-not-allowed disabled:opacity-50"
                         title="删除品种"
                         aria-label={`删除 ${product.name}`}
                       >
@@ -379,21 +371,36 @@ export function QcProductListClient({ initialProducts, initialAttention, loadFai
       />
 
       {/* 删除中提示：与导入进度弹窗同一套白卡规格（420 宽、12 圆角、同阴影、同遮罩） */}
-      {deletingId && (
-        <div className="fixed inset-0 z-[1100] flex items-center justify-center p-4">
-          <div className="absolute inset-0 bg-[#1F2937]/30" aria-hidden />
-          <section
-            role="status"
-            aria-live="polite"
-            className="relative w-full max-w-[420px] rounded-xl bg-white px-5 py-5 shadow-[0_16px_40px_rgba(26,26,26,0.18)]"
-          >
-            <div className="flex items-center gap-3">
-              <span className="qc-spinner" aria-hidden />
-              <span className="text-[16px] font-semibold text-[#1F2937]">正在删除品种…</span>
-            </div>
-          </section>
-        </div>
+      {pendingDelete && (
+        <QcProductDeleteDialog
+          productId={pendingDelete.id}
+          name={pendingDelete.name}
+          onClose={() => setPendingDelete(null)}
+          onConfirm={async () => {
+            const target = pendingDelete
+            setPendingDelete(null)
+            await removeProduct(target)
+          }}
+        />
       )}
+
+      <Modal
+        open={Boolean(deletingId)}
+        footer={null}
+        closable={false}
+        centered
+        width={420}
+        maskClosable={false}
+        keyboard={false}
+        styles={{ body: { padding: 0 } }}
+      >
+        <section role="status" aria-live="polite" className="w-full px-5 py-5">
+          <div className="flex items-center gap-3">
+            <span className="qc-spinner" aria-hidden />
+            <span className="text-[16px] font-semibold text-[var(--text-primary)]">正在删除品种…</span>
+          </div>
+        </section>
+      </Modal>
     </div>
   )
 }

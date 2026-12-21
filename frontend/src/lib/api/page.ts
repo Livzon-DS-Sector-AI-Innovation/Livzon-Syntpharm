@@ -1,3 +1,5 @@
+import { AppError } from '@/lib/errors'
+
 /** 列表接口统一后的结果：页面只关心「有哪些行、总数多少」。 */
 export interface PageResult<T> {
   items: T[]
@@ -35,5 +37,9 @@ export function toPageResult<T>(payload: unknown): PageResult<T> {
       return { items: data as T[], total: toTotal(payload.total ?? payload.count) }
     }
   }
-  throw new Error('列表响应格式不符合预期')
+  throw new AppError({
+    kind: 'server',
+    title: '列表加载失败',
+    description: '返回的数据格式无法识别，请刷新页面后重试；若持续出现，请联系管理员。',
+  })
 }

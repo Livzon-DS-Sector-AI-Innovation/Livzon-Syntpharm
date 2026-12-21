@@ -156,6 +156,7 @@ RESOURCE_LABELS: dict[str, str] = {
     "feishu-table": "仓储飞书数据表",
     "feishu-record": "仓储飞书记录",
     "feishu-ws": "仓储飞书 WS",
+    "material-master": "物料档案",
     # ── procurement（采购管理）资源 ──
     "invoice": "采购发票",
     "supplier": "供应商清单",
@@ -207,7 +208,7 @@ RESOURCE_LABELS: dict[str, str] = {
     "approval-record": "审批记录",
     "quality:ai-log": "AI交互日志",
     "quality:capa": "CAPA管理",
-    "quality:cpv": "持续工艺验证(CPV)",
+    "quality:cpv": "持续工艺确认(CPV)",
     "quality:deviation": "偏差台账",
     "quality:doc-check": "文件检查",
     "quality:export": "数据导出",
@@ -739,6 +740,20 @@ WAREHOUSE_PERMISSIONS: tuple[PermissionDef, ...] = (
     PermissionDef("warehouse:feishu-record:read", "查看仓储飞书记录快照", "warehouse", "feishu-record", "read"),
     PermissionDef("warehouse:feishu-ws:read", "查看仓储飞书 WS 状态", "warehouse", "feishu-ws", "read"),
     PermissionDef("warehouse:feishu-ws:submit", "重启仓储飞书 WS 长连接", "warehouse", "feishu-ws", "submit"),
+    PermissionDef("warehouse:inbound:read", "查看原料入库台账", "warehouse", "inbound", "read"),
+    PermissionDef("warehouse:inbound:create", "新增原料入库记录", "warehouse", "inbound", "create"),
+    PermissionDef("warehouse:inbound:update", "修改原料入库记录", "warehouse", "inbound", "update"),
+    PermissionDef("warehouse:inbound:submit", "触发飞书入库同步", "warehouse", "inbound", "submit"),
+    PermissionDef("warehouse:tanker:read", "查看槽车溶剂台账", "warehouse", "tanker", "read"),
+    PermissionDef("warehouse:tanker:update", "修改槽车入库记录", "warehouse", "tanker", "update"),
+    PermissionDef("warehouse:tanker-rule:read", "查看槽车物料规则", "warehouse", "tanker-rule", "read"),
+    PermissionDef("warehouse:tanker-rule:create", "新增槽车物料规则", "warehouse", "tanker-rule", "create"),
+    PermissionDef("warehouse:tanker-rule:update", "修改槽车物料规则", "warehouse", "tanker-rule", "update"),
+    PermissionDef("warehouse:tanker-rule:delete", "删除槽车物料规则", "warehouse", "tanker-rule", "delete"),
+    PermissionDef("warehouse:material-master:read", "查看物料档案", "warehouse", "material-master", "read"),
+    PermissionDef("warehouse:material-master:create", "新增物料档案", "warehouse", "material-master", "create"),
+    PermissionDef("warehouse:material-master:update", "修改物料档案", "warehouse", "material-master", "update"),
+    PermissionDef("warehouse:material-master:delete", "删除物料档案", "warehouse", "material-master", "delete"),
 )
 
 # ── 业务模块细粒度权限码：procurement（采购管理）─────────────────
@@ -963,10 +978,10 @@ QUALITY_PERMISSIONS: tuple[PermissionDef, ...] = (
     PermissionDef("quality:capa:read", "CAPA管理 - 查看", "quality", "capa", "read"),
     PermissionDef("quality:capa:submit", "CAPA管理 - 提交", "quality", "capa", "submit"),
     PermissionDef("quality:capa:update", "CAPA管理 - 编辑", "quality", "capa", "update"),
-    PermissionDef("quality:cpv:create", "持续工艺验证(CPV) - 新增", "quality", "cpv", "create"),
-    PermissionDef("quality:cpv:delete", "持续工艺验证(CPV) - 删除", "quality", "cpv", "delete"),
-    PermissionDef("quality:cpv:import", "持续工艺验证(CPV) - 导入", "quality", "cpv", "import"),
-    PermissionDef("quality:cpv:read", "持续工艺验证(CPV) - 查看", "quality", "cpv", "read"),
+    PermissionDef("quality:cpv:create", "持续工艺确认(CPV) - 新增", "quality", "cpv", "create"),
+    PermissionDef("quality:cpv:delete", "持续工艺确认(CPV) - 删除", "quality", "cpv", "delete"),
+    PermissionDef("quality:cpv:import", "持续工艺确认(CPV) - 导入", "quality", "cpv", "import"),
+    PermissionDef("quality:cpv:read", "持续工艺确认(CPV) - 查看", "quality", "cpv", "read"),
     PermissionDef("quality:cpv:update", "持续工艺验证(CPV) - 编辑", "quality", "cpv", "update"),
     PermissionDef("quality:qc-report:create", "质量检验台账 - 新增", "quality", "qc-report", "create"),
     PermissionDef("quality:qc-report:delete", "质量检验台账 - 删除", "quality", "qc-report", "delete"),
@@ -1416,12 +1431,15 @@ API_BINDINGS: tuple[ApiBindingDef, ...] = (
     ApiBindingDef("platform:role:read", "GET", "/api/v1/permission/permissions/{code}/api-bindings"),
     ApiBindingDef("platform:api-binding:read", "GET", "/api/v1/permission/api-bindings"),
     # 授权管理
+    # 授权表单的部门下拉：平台 grant:read/manage 或任一模块管理入口均可（#279）
     ApiBindingDef("platform:grant:read", "GET", "/api/v1/permission/departments"),
     ApiBindingDef("platform:grant:read", "GET", "/api/v1/permission/grants"),
     ApiBindingDef("platform:grant:read", "GET", "/api/v1/permission/preview/{user_id}"),
+    # 单条 / 批量授权与批量启停、删除：入口均为 require_module_management
+    # （超管 / 平台角色管理员 / 任一模块负责人·代表），并逐条复用 delegation 护栏（#279）。
+    # 绑定码仍登记 platform:grant:manage，供权限树展示「哪些码保护授权管理接口」。
     ApiBindingDef("platform:grant:manage", "POST", "/api/v1/permission/grants"),
     ApiBindingDef("platform:grant:manage", "POST", "/api/v1/permission/grants/batch-create"),
-    # 全员授权：入口是 require_module_management（超管 / 负责人），与 batch-create 同组登记
     ApiBindingDef("platform:grant:manage", "POST", "/api/v1/permission/grants/batch-create-all"),
     ApiBindingDef("platform:grant:manage", "PUT", "/api/v1/permission/grants/{id}"),
     ApiBindingDef("platform:grant:manage", "DELETE", "/api/v1/permission/grants/{id}"),
@@ -1820,7 +1838,15 @@ API_BINDINGS: tuple[ApiBindingDef, ...] = (
     ApiBindingDef("safety:hazard-identification:read", "GET", "/api/v1/safety/hazard-identifications"),
     ApiBindingDef("safety:hazard-identification:manage", "POST", "/api/v1/safety/hazard-identifications"),
     ApiBindingDef("safety:hazard-identification:manage", "POST", "/api/v1/safety/hazard-identifications/batch"),
-    ApiBindingDef("safety:hazard-identification:read", "POST", "/api/v1/safety/hazard-identifications/export-pdf"),
+    ApiBindingDef("safety:hazard-identification:read", "POST", "/api/v1/safety/hazard-identifications/export-jobs"),
+    ApiBindingDef(
+        "safety:hazard-identification:read", "GET", "/api/v1/safety/hazard-identifications/export-jobs/{job_id}"
+    ),
+    ApiBindingDef(
+        "safety:hazard-identification:read",
+        "GET",
+        "/api/v1/safety/hazard-identifications/export-jobs/{job_id}/download",
+    ),
     ApiBindingDef("safety:hazard-identification:read", "GET", "/api/v1/safety/hazard-identifications/ledger-stats"),
     ApiBindingDef("safety:hazard-identification:read", "POST", "/api/v1/safety/hazard-identifications/parse-query"),
     ApiBindingDef("safety:hazard-identification:read", "GET", "/api/v1/safety/hazard-identifications/risk-options"),
@@ -1838,7 +1864,11 @@ API_BINDINGS: tuple[ApiBindingDef, ...] = (
     ApiBindingDef("safety:hazard-identification:manage", "POST", "/api/v1/safety/hazard-identifications/{hid}/upload"),
     ApiBindingDef("safety:equipment-facility-hazard:read", "GET", "/api/v1/safety/equipment-facility-hazards"),
     ApiBindingDef("safety:equipment-facility-hazard:manage", "POST", "/api/v1/safety/equipment-facility-hazards"),
-    ApiBindingDef("safety:equipment-facility-hazard:read", "GET", "/api/v1/safety/equipment-facility-hazards/export"),
+    # 台账导出改为「异步任务 + 轮询 + 下载」（见 backend/AGENTS.md「异步任务」的 5 秒红线）：
+    # 旧同步导出 GET .../export 已删除，其只读绑定由语义只读的 POST .../export-jobs 承接
+    ApiBindingDef(
+        "safety:equipment-facility-hazard:read", "POST", "/api/v1/safety/equipment-facility-hazards/export-jobs"
+    ),
     ApiBindingDef(
         "safety:equipment-facility-hazard:read", "GET", "/api/v1/safety/equipment-facility-hazards/{hazard_id}"
     ),
@@ -1850,11 +1880,15 @@ API_BINDINGS: tuple[ApiBindingDef, ...] = (
     ),
     ApiBindingDef("safety:work-activity-hazard:read", "GET", "/api/v1/safety/work-activity-hazards"),
     ApiBindingDef("safety:work-activity-hazard:manage", "POST", "/api/v1/safety/work-activity-hazards"),
-    ApiBindingDef("safety:work-activity-hazard:read", "GET", "/api/v1/safety/work-activity-hazards/export"),
+    # 同上：台账导出改异步任务，只读提交端点承接原 GET .../export 的 read 绑定
+    ApiBindingDef("safety:work-activity-hazard:read", "POST", "/api/v1/safety/work-activity-hazards/export-jobs"),
     ApiBindingDef("safety:work-activity-hazard:read", "GET", "/api/v1/safety/work-activity-hazards/{hazard_id}"),
     ApiBindingDef("safety:work-activity-hazard:manage", "PUT", "/api/v1/safety/work-activity-hazards/{hazard_id}"),
     ApiBindingDef("safety:work-activity-hazard:manage", "DELETE", "/api/v1/safety/work-activity-hazards/{hazard_id}"),
     ApiBindingDef("safety:module:read", "GET", "/api/v1/safety/enums/risk-grading"),
+    # 异步导出任务的状态轮询与产物下载端点（与上方 export-jobs 配套，均为只读）
+    ApiBindingDef("safety:module:read", "GET", "/api/v1/safety/jobs/{job_id}"),
+    ApiBindingDef("safety:module:read", "GET", "/api/v1/safety/jobs/{job_id}/download"),
     ApiBindingDef("safety:hazard:read", "GET", "/api/v1/safety/hazard-categories"),
     ApiBindingDef("safety:hazard-category:manage", "POST", "/api/v1/safety/hazard-categories"),
     ApiBindingDef("safety:hazard-category:manage", "DELETE", "/api/v1/safety/hazard-categories/{category_id}"),
@@ -1893,6 +1927,11 @@ API_BINDINGS: tuple[ApiBindingDef, ...] = (
         "safety:knowledge-article:manage",
         "POST",
         "/api/v1/safety/knowledge-articles/{article_id}/generate-card",
+    ),
+    ApiBindingDef(
+        "safety:knowledge-article:read",
+        "GET",
+        "/api/v1/safety/knowledge-articles/ppt-jobs/{job_id}",
     ),
     ApiBindingDef(
         "safety:knowledge-article:manage",
@@ -2009,7 +2048,19 @@ API_BINDINGS: tuple[ApiBindingDef, ...] = (
     ApiBindingDef("safety:scheduled-task:manage", "POST", "/api/v1/safety/scheduled-tasks/{task_id}/run"),
     ApiBindingDef("safety:scheduled-task:manage", "POST", "/api/v1/safety/scheduled-tasks/{task_id}/toggle"),
     ApiBindingDef("safety:special-operation-ledger:read", "GET", "/api/v1/safety/special-operation-ledger"),
-    ApiBindingDef("safety:special-operation-ledger:read", "POST", "/api/v1/safety/special-operation-ledger/export"),
+    ApiBindingDef(
+        "safety:special-operation-ledger:read", "POST", "/api/v1/safety/special-operation-ledger/export-jobs"
+    ),
+    ApiBindingDef(
+        "safety:special-operation-ledger:read",
+        "GET",
+        "/api/v1/safety/special-operation-ledger/export-jobs/{job_id}",
+    ),
+    ApiBindingDef(
+        "safety:special-operation-ledger:read",
+        "GET",
+        "/api/v1/safety/special-operation-ledger/export-jobs/{job_id}/download",
+    ),
     ApiBindingDef(
         "safety:special-operation-ledger:read",
         "POST",
@@ -2148,6 +2199,22 @@ API_BINDINGS: tuple[ApiBindingDef, ...] = (
     ApiBindingDef("warehouse:feishu-record:read", "GET", "/api/v1/warehouse/feishu/domains/{business_domain}/records"),
     ApiBindingDef("warehouse:feishu-ws:read", "GET", "/api/v1/warehouse/feishu/ws/status"),
     ApiBindingDef("warehouse:feishu-ws:submit", "POST", "/api/v1/warehouse/feishu/ws/restart"),
+    ApiBindingDef("warehouse:tanker-rule:read", "GET", "/api/v1/warehouse/inbound/tanker-rules"),
+    ApiBindingDef("warehouse:tanker-rule:create", "POST", "/api/v1/warehouse/inbound/tanker-rules"),
+    ApiBindingDef("warehouse:tanker-rule:update", "PUT", "/api/v1/warehouse/inbound/tanker-rules/{rule_id}"),
+    ApiBindingDef("warehouse:tanker-rule:delete", "DELETE", "/api/v1/warehouse/inbound/tanker-rules/{rule_id}"),
+    ApiBindingDef("warehouse:inbound:read", "GET", "/api/v1/warehouse/inbound/raw-materials"),
+    ApiBindingDef("warehouse:tanker:read", "GET", "/api/v1/warehouse/inbound/tankers"),
+    ApiBindingDef("warehouse:inbound:read", "GET", "/api/v1/warehouse/inbound/sync/logs"),
+    ApiBindingDef("warehouse:inbound:read", "GET", "/api/v1/warehouse/inbound/sync/logs/latest"),
+    ApiBindingDef("warehouse:inbound:submit", "POST", "/api/v1/warehouse/inbound/sync/excel-to-feishu"),
+    ApiBindingDef("warehouse:inbound:submit", "POST", "/api/v1/warehouse/inbound/sync/feishu-to-inbound"),
+    ApiBindingDef("warehouse:material-master:read", "GET", "/api/v1/warehouse/inbound/materials"),
+    ApiBindingDef("warehouse:material-master:create", "POST", "/api/v1/warehouse/inbound/materials"),
+    ApiBindingDef("warehouse:material-master:update", "PUT", "/api/v1/warehouse/inbound/materials/{material_id}"),
+    ApiBindingDef("warehouse:material-master:delete", "DELETE", "/api/v1/warehouse/inbound/materials/{material_id}"),
+    ApiBindingDef("warehouse:material-master:create", "POST", "/api/v1/warehouse/inbound/materials/ocr"),
+    ApiBindingDef("warehouse:material-master:create", "GET", "/api/v1/warehouse/inbound/materials/ocr/{job_id}"),
     # ── procurement 业务接口 ──
     ApiBindingDef("procurement:invoice:create", "POST", "/api/v1/procurement/invoices/recognize"),
     ApiBindingDef("procurement:supplier:read", "GET", "/api/v1/procurement/suppliers"),
@@ -2611,20 +2678,60 @@ API_BINDINGS: tuple[ApiBindingDef, ...] = (
     ApiBindingDef("quality:doc-check:create", "POST", "/api/v1/quality/config"),
     ApiBindingDef("quality:doc-check:read", "GET", "/api/v1/quality/config/{config_id}"),
     ApiBindingDef("quality:doc-check:update", "PUT", "/api/v1/quality/config/{config_id}"),
-    ApiBindingDef("quality:cpv:update", "POST", "/api/v1/quality/cpv/import/confirm"),
-    ApiBindingDef("quality:cpv:create", "POST", "/api/v1/quality/cpv/import/preview"),
+    ApiBindingDef("quality:cpv:update", "POST", "/api/v1/quality/cpv/products/{product_id}/standards"),
+    ApiBindingDef(
+        "quality:qc-report:update",
+        "POST",
+        "/api/v1/quality/qc-report/products/{product_id}/standards/preview",
+    ),
+    ApiBindingDef(
+        "quality:qc-report:update", "POST", "/api/v1/quality/qc-report/products/{product_id}/standards/import"
+    ),
+    ApiBindingDef(
+        "quality:qc-report:read", "POST", "/api/v1/quality/qc-report/products/{product_id}/standards/import/preview"
+    ),
+    ApiBindingDef(
+        "quality:qc-report:update", "POST", "/api/v1/quality/qc-report/products/{product_id}/standards/import/bundle"
+    ),
+    ApiBindingDef("quality:qc-report:read", "GET", "/api/v1/quality/qc-report/products/{product_id}/standards"),
+    ApiBindingDef("quality:qc-report:update", "POST", "/api/v1/quality/qc-report/products/{product_id}/standards"),
+    ApiBindingDef("quality:qc-report:read", "GET", "/api/v1/quality/qc-report/products/{product_id}/item-aliases"),
+    ApiBindingDef("quality:qc-report:update", "POST", "/api/v1/quality/qc-report/products/{product_id}/item-aliases"),
+    ApiBindingDef("quality:qc-report:update", "DELETE", "/api/v1/quality/qc-report/item-aliases/{alias_id}"),
+    ApiBindingDef("quality:qc-report:update", "PUT", "/api/v1/quality/qc-report/standards/{standard_id}"),
+    ApiBindingDef("quality:qc-report:update", "PUT", "/api/v1/quality/qc-report/standards/{standard_id}/cqa-items"),
+    ApiBindingDef("quality:qc-report:read", "GET", "/api/v1/quality/qc-report/standards/{standard_id}/delete-impact"),
+    ApiBindingDef("quality:qc-report:update", "DELETE", "/api/v1/quality/qc-report/standards/{standard_id}"),
+    ApiBindingDef("quality:cpv:read", "GET", "/api/v1/quality/qc-report/cqa-group-rules"),
+    ApiBindingDef("quality:cpv:update", "POST", "/api/v1/quality/qc-report/cqa-group-rules"),
+    ApiBindingDef("quality:cpv:update", "PUT", "/api/v1/quality/qc-report/cqa-group-rules/{rule_id}"),
+    ApiBindingDef("quality:cpv:update", "DELETE", "/api/v1/quality/qc-report/cqa-group-rules/{rule_id}"),
+    ApiBindingDef("quality:cpv:import", "POST", "/api/v1/quality/cpv/import/confirm"),
+    ApiBindingDef("quality:cpv:import", "POST", "/api/v1/quality/cpv/import/preview"),
     ApiBindingDef("quality:cpv:import", "GET", "/api/v1/quality/cpv/import/tasks"),
     ApiBindingDef("quality:cpv:import", "GET", "/api/v1/quality/cpv/import/tasks/{task_id}"),
     ApiBindingDef("quality:cpv:update", "PUT", "/api/v1/quality/cpv/parameters/{parameter_id}"),
     ApiBindingDef("quality:cpv:delete", "DELETE", "/api/v1/quality/cpv/parameters/{parameter_id}"),
     ApiBindingDef("quality:cpv:create", "POST", "/api/v1/quality/cpv/products"),
+    ApiBindingDef("quality:cpv:create", "GET", "/api/v1/quality/cpv/qc-products"),
     ApiBindingDef("quality:cpv:read", "GET", "/api/v1/quality/cpv/products"),
     ApiBindingDef("quality:cpv:read", "GET", "/api/v1/quality/cpv/products/{product_id}"),
     ApiBindingDef("quality:cpv:update", "PUT", "/api/v1/quality/cpv/products/{product_id}"),
     ApiBindingDef("quality:cpv:delete", "DELETE", "/api/v1/quality/cpv/products/{product_id}"),
-    ApiBindingDef("quality:cpv:create", "GET", "/api/v1/quality/cpv/products/{product_id}/batches"),
+    ApiBindingDef("quality:cpv:read", "GET", "/api/v1/quality/cpv/products/{product_id}/batches"),
     ApiBindingDef("quality:cpv:read", "GET", "/api/v1/quality/cpv/products/{product_id}/cpp"),
     ApiBindingDef("quality:cpv:read", "GET", "/api/v1/quality/cpv/products/{product_id}/cqa"),
+    ApiBindingDef("quality:cpv:read", "GET", "/api/v1/quality/cpv/products/{product_id}/export"),
+    ApiBindingDef("quality:cpv:read", "GET", "/api/v1/quality/cpv/products/{cpv_product_id}/cqa/chips"),
+    ApiBindingDef("quality:cpv:read", "GET", "/api/v1/quality/cpv/products/{product_id}/overview"),
+    ApiBindingDef("quality:cpv:read", "GET", "/api/v1/quality/cpv/products/{cpv_product_id}/cqa/analysis"),
+    ApiBindingDef("quality:cpv:read", "GET", "/api/v1/quality/cpv/products/{cpv_product_id}/cqa/export"),
+    ApiBindingDef("quality:cpv:read", "POST", "/api/v1/quality/cpv/products/{cpv_product_id}/cqa/ai-analysis"),
+    ApiBindingDef(
+        "quality:cpv:read",
+        "GET",
+        "/api/v1/quality/cpv/products/{cpv_product_id}/cqa/ai-analysis/jobs/{job_id}",
+    ),
     ApiBindingDef("quality:cpv:read", "GET", "/api/v1/quality/cpv/products/{product_id}/parameters"),
     ApiBindingDef("quality:cpv:create", "POST", "/api/v1/quality/cpv/products/{product_id}/parameters"),
     ApiBindingDef("quality:cpv:read", "GET", "/api/v1/quality/cpv/products/{product_id}/statistics"),
@@ -2634,6 +2741,7 @@ API_BINDINGS: tuple[ApiBindingDef, ...] = (
     ApiBindingDef("quality:qc-report:read", "GET", "/api/v1/quality/qc-report/products"),
     ApiBindingDef("quality:qc-report:create", "POST", "/api/v1/quality/qc-report/products"),
     ApiBindingDef("quality:qc-report:read", "GET", "/api/v1/quality/qc-report/products/{product_id}"),
+    ApiBindingDef("quality:qc-report:read", "GET", "/api/v1/quality/qc-report/products/{product_id}/delete-impact"),
     ApiBindingDef("quality:qc-report:update", "PUT", "/api/v1/quality/qc-report/products/{product_id}"),
     ApiBindingDef("quality:qc-report:delete", "DELETE", "/api/v1/quality/qc-report/products/{product_id}"),
     ApiBindingDef("quality:qc-report:read", "GET", "/api/v1/quality/qc-report/products/{product_id}/items"),

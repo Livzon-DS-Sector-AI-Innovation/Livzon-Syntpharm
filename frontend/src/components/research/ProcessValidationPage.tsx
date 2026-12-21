@@ -1,8 +1,23 @@
 'use client'
 
+import { useAppError } from '@/components/common/AppErrorProvider'
+import { formatError } from '@/lib/errors'
 import { useState } from 'react'
-import { useQuery, useQueryClient } from '@tanstack/react-query'
-import {App, Card, Table, Button, Drawer, Form, Input, Select, Tag, Space, Popconfirm, Tabs} from 'antd'
+import { useQuery,
+  useQueryClient } from '@tanstack/react-query'
+import {
+  Card,
+  Table,
+  Button,
+  Drawer,
+  Form,
+  Input,
+  Select,
+  Tag,
+  Space,
+  Popconfirm,
+  Tabs,
+} from 'antd'
 import { PlusOutlined, EditOutlined, DeleteOutlined } from '@ant-design/icons'
 import { fetchValidations } from '@/lib/api/client/research/rd-project'
 import { RdProcessValidation } from '@/types/research/rd-project'
@@ -31,7 +46,7 @@ const statusLabelMap: Record<string, string> = {
 }
 
 export function ProcessValidationPage({ projectId }: Props) {
-  const { message: msgApi } = App.useApp()
+  const { message: msgApi } = useAppError()
   const queryClient = useQueryClient()
   const [drawerOpen, setDrawerOpen] = useState(false)
   const [editingRecord, setEditingRecord] = useState<RdProcessValidation | null>(null)
@@ -125,7 +140,7 @@ export function ProcessValidationPage({ projectId }: Props) {
       form.resetFields()
       queryClient.invalidateQueries({ queryKey: ['process-validations', projectId] })
     } catch (e: unknown) {
-      msgApi.error(e instanceof Error ? e.message : '保存失败')
+      msgApi.error(formatError(e, '保存失败'))
     }
   }
 
@@ -136,7 +151,7 @@ export function ProcessValidationPage({ projectId }: Props) {
       msgApi.success('删除成功')
       queryClient.invalidateQueries({ queryKey: ['process-validations', projectId] })
     } catch (e: unknown) {
-      msgApi.error(e instanceof Error ? e.message : '删除失败')
+      msgApi.error(formatError(e, '删除失败'))
     }
   }
 

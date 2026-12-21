@@ -1,13 +1,20 @@
 'use client'
 
-import { useState, useEffect } from 'react'
-import { App, Card, Select, Empty } from 'antd'
+import { useAppError } from '@/components/common/AppErrorProvider'
+import { formatError } from '@/lib/errors'
+import { useState,
+  useEffect } from 'react'
+import {
+  Card,
+  Select,
+  Empty,
+} from 'antd'
 import { fetchRdProjects } from '@/lib/api/client/research/rd-project'
 import { RdProject } from '@/types/research/rd-project'
 import { ReportPage } from './ReportPage'
 
 export function ReportModulePage() {
-  const { message: msgApi } = App.useApp()
+  const { message: msgApi } = useAppError()
   const [projects, setProjects] = useState<RdProject[]>([])
   const [selectedProjectId, setSelectedProjectId] = useState<string | null>(null)
   const [loading, setLoading] = useState(false)
@@ -19,7 +26,7 @@ export function ReportModulePage() {
         const result = await fetchRdProjects({ page_size: 100 })
         setProjects(result.items)
       } catch (e: unknown) {
-        msgApi.error(e instanceof Error ? e.message : '加载项目列表失败')
+        msgApi.error(formatError(e, '加载项目列表失败'))
       } finally {
         setLoading(false)
       }

@@ -1,7 +1,19 @@
 'use client'
+import { formatError } from '@/lib/errors'
 
-import { useState } from 'react'
-import { Modal, Form, Input, Switch, Select, App, Card, Tag, Button, Space } from 'antd'
+import { useAppError } from '@/components/common/AppErrorProvider'
+import {
+  useState } from 'react'
+import { Modal,
+  Form,
+  Input,
+  Switch,
+  Select,
+  Card,
+  Tag,
+  Button,
+  Space,
+} from 'antd'
 import { SettingOutlined } from '@ant-design/icons'
 import {
   getSyncConfig,
@@ -29,7 +41,7 @@ interface SyncConfig {
 }
 
 export default function ProductSyncConfig({ productId, onSynced }: ProductSyncConfigProps) {
-  const { message } = App.useApp()
+  const { message } = useAppError()
   const queryClient = useQueryClient()
   const [configModalVisible, setConfigModalVisible] = useState(false)
   const [loading, setLoading] = useState(false)
@@ -79,7 +91,7 @@ export default function ProductSyncConfig({ productId, onSynced }: ProductSyncCo
           message.success('配置已更新')
           queryClient.invalidateQueries({ queryKey: ['sync-config'] })
         } else {
-          message.error(res.message || '更新失败')
+          message.error(formatError({ message: res.message }, '更新失败'))
         }
       } else {
         const res = await createSyncConfig({
@@ -90,7 +102,7 @@ export default function ProductSyncConfig({ productId, onSynced }: ProductSyncCo
           message.success('配置已创建')
           queryClient.invalidateQueries({ queryKey: ['sync-config'] })
         } else {
-          message.error(res.message || '创建失败')
+          message.error(formatError({ message: res.message }, '创建失败'))
         }
       }
       setConfigModalVisible(false)
@@ -110,7 +122,7 @@ export default function ProductSyncConfig({ productId, onSynced }: ProductSyncCo
         message.success('配置已删除')
         queryClient.invalidateQueries({ queryKey: ['sync-config'] })
       } else {
-        message.error(res.message || '删除失败')
+        message.error(formatError({ message: res.message }, '删除失败'))
       }
     } catch {
       message.error('删除配置失败')
@@ -139,7 +151,7 @@ export default function ProductSyncConfig({ productId, onSynced }: ProductSyncCo
                   onSynced?.()
                   queryClient.invalidateQueries({ queryKey: ['sync-config'] })
                 } else {
-                  message.error(res.message || '拉取失败')
+                  message.error(formatError({ message: res.message }, '拉取失败'))
                 }
               } catch {
                 message.error('拉取失败')

@@ -1,12 +1,15 @@
 'use client'
+import { useAppError } from '@/components/common/AppErrorProvider'
+import { formatError } from '@/lib/errors'
 import { createOnboardingTrainingRecord } from '@/actions/hr'
-import { Input } from "antd"
+import { Input,
+} from 'antd'
 const CELL = { border: "1px solid #000", padding: "4px" }
 const VALUE = { border: "1px solid #000", padding: "4px" }
 const LABEL = { border: "1px solid #000", padding: "4px", backgroundColor: "#f0f0f0" }
 
 import { useState } from 'react'
-import { App, Button, Card, Select, Space, } from 'antd'
+import { Button, Card, Select, Space } from 'antd'
 import {
   PrinterOutlined,
   DownloadOutlined
@@ -44,7 +47,7 @@ const _TH = {
 } as React.CSSProperties
 
 export default function OnboardingPrejobClient() {
-  const { message } = App.useApp()
+  const { message } = useAppError()
   const [sopSearch, setSopSearch] = useState('')
   const [sopDept, setSopDept] = useState('')
   const [sopCat, setSopCat] = useState('')
@@ -129,7 +132,7 @@ export default function OnboardingPrejobClient() {
       })
       message.success('导出成功')
     } catch (err: unknown) {
-      message.error('导出失败: ' + (err instanceof Error ? err.message : '未知错误'))
+      message.error(formatError(err, '导出失败'))
     } finally {
       setDownloadingWord(false)
     }
@@ -153,7 +156,7 @@ export default function OnboardingPrejobClient() {
       })
       message.success('导出成功')
     } catch (err: unknown) {
-      message.error('导出失败: ' + (err instanceof Error ? err.message : '未知错误'))
+      message.error(formatError(err, '导出失败'))
     } finally {
       setDownloadingExcel(false)
     }
@@ -166,7 +169,7 @@ export default function OnboardingPrejobClient() {
       await fetchOnboardingEvaluationByEmployeeId(selectedEmployee.id, selectedEmployee.name)
       message.success('导出成功')
     } catch (err: unknown) {
-      message.error('导出失败: ' + (err instanceof Error ? err.message : '未知错误'))
+      message.error(formatError(err, '导出失败'))
     } finally {
       setDownloadingEval(false)
     }

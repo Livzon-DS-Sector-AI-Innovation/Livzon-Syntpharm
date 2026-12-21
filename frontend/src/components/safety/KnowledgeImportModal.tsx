@@ -1,9 +1,18 @@
 'use client'
+import { formatError } from '@/lib/errors'
 
+import { useAppError } from '@/components/common/AppErrorProvider'
 import type { components } from '@/types/generated/schema'
 
-import { useState } from 'react'
-import { Modal, Upload, Button, Select, App, Tag, Space } from 'antd'
+import {
+  useState } from 'react'
+import { Modal,
+  Upload,
+  Button,
+  Select,
+  Tag,
+  Space,
+} from 'antd'
 import { InboxOutlined, FileTextOutlined, CheckCircleOutlined, CloseCircleOutlined } from '@ant-design/icons'
 import type { UploadFile } from 'antd/es/upload/interface'
 import { batchImportKnowledgeArticles } from '@/actions/safety'
@@ -60,7 +69,7 @@ export default function KnowledgeImportModal({
   onClose,
   onSuccess,
 }: KnowledgeImportModalProps) {
-  const { message } = App.useApp()
+  const { message } = useAppError()
   const [fileList, setFileList] = useState<UploadFile[]>([])
   const [category, setCategory] = useState<string>('')
   const [importing, setImporting] = useState(false)
@@ -95,7 +104,7 @@ export default function KnowledgeImportModal({
         message.success(`导入完成：成功 ${summary.success} 篇，失败 ${summary.error} 篇`)
         onSuccess()
       } else {
-        message.error(apiResponse.message || '导入失败')
+        message.error(formatError({ message: apiResponse.message }, '导入失败'))
       }
     } catch (error) {
       console.error('Import error:', error)

@@ -1,7 +1,20 @@
 'use client'
 
-import { useState, useEffect, useRef } from 'react'
-import { App, Drawer, Form, Input, Select, DatePicker, Button, Space, InputNumber } from 'antd'
+import { useAppError } from '@/components/common/AppErrorProvider'
+import {
+  useState,
+  useEffect,
+  useRef } from 'react'
+import {
+  Drawer,
+  Form,
+  Input,
+  Select,
+  DatePicker,
+  Button,
+  Space,
+  InputNumber,
+} from 'antd'
 import dayjs from 'dayjs'
 import { useEquipmentStore } from '@/stores/equipment'
 import DepartmentTreeSelect from '@/components/common/DepartmentTreeSelect'
@@ -26,7 +39,7 @@ interface EquipmentDrawerProps {
 
 export function EquipmentDrawer({ onRefresh }: EquipmentDrawerProps) {
   const [form] = Form.useForm()
-  const { message } = App.useApp()
+  const { message } = useAppError()
   const [submitting, setSubmitting] = useState(false)
   const _searchTimer = useRef<ReturnType<typeof setTimeout> | null>(null)
   const {

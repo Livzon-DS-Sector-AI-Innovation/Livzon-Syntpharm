@@ -1,0 +1,29 @@
+/* ============================================================
+   身份层（Identity）：姓名头像的兜底底色
+   ------------------------------------------------------------
+   唯一来源是 src/lib/design/colors.ts 的 AVATAR_SERIES / AVATAR_ON，
+   本文件只是 CSS 变量镜像（--avatar-bg-1..6 / --avatar-fg-1..6），
+   两侧一致性由 scripts/check-design-token-sync.mjs 校验，禁止只改一侧。
+
+   规范：frontend/DESIGN.md §3.9
+   - 6 槽取自冷色域（青 → 蓝 → 靛 → 蓝紫 → 紫 → 紫红），不引入红/绿/黄状态色相
+   - 白字于底色 4.62–5.65（门槛 4.5），前景因此统一为白
+   - 身份色不随主题翻转：同一姓名在亮/暗模式下同色，认人线索不漂移
+   - 本文件位于 src/lib/design/（design-gate 硬豁免路径），色值只允许在这里与 colors.ts 出现
+   ============================================================ */
+
+:root,
+:where(.ant-app) {
+  --avatar-bg-1: #218279; /* 青 */
+  --avatar-bg-2: #3179b7; /* 蓝 */
+  --avatar-bg-3: #4e63ae; /* 靛 */
+  --avatar-bg-4: #756aba; /* 蓝紫 */
+  --avatar-bg-5: #83559e; /* 紫 */
+  --avatar-bg-6: #a15a94; /* 紫红 */
+  --avatar-fg-1: #ffffff;
+  --avatar-fg-2: #ffffff;
+  --avatar-fg-3: #ffffff;
+  --avatar-fg-4: #ffffff;
+  --avatar-fg-5: #ffffff;
+  --avatar-fg-6: #ffffff;
+}

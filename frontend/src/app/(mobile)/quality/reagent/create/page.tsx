@@ -1,4 +1,6 @@
 'use client'
+import { useAppError } from '@/components/common/AppErrorProvider'
+import { formatError } from '@/lib/errors'
 
 import { useState, useEffect } from 'react'
 import { useQuery } from '@tanstack/react-query'
@@ -11,7 +13,6 @@ import {
   DatePicker,
   Upload,
   Card,
-  message,
   Divider,
 } from 'antd'
 import { useRouter } from 'next/navigation'
@@ -516,6 +517,7 @@ function findReagentNo(name: string): string | undefined {
 }
 
 export default function MobileReagentCreatePage() {
+  const { message } = useAppError()
   const router = useRouter()
   const [form] = Form.useForm()
   const [fileList, setFileList] = useState<UploadFile[]>([])
@@ -608,7 +610,7 @@ export default function MobileReagentCreatePage() {
         })
         message.success(`AI识别完成，置信度: ${(data.confidence * 100).toFixed(0)}%`)
       } else {
-        message.error(response.message || 'AI识别失败')
+        message.error(formatError({ message: response.message }, 'AI识别失败'))
       }
     } catch (_error) {
       message.error('AI识别失败，请重试')
@@ -661,13 +663,13 @@ export default function MobileReagentCreatePage() {
         message.success('创建成功')
         router.push('/quality/reagent')
       } else {
-        message.error(response.message || '创建失败')
+        message.error(formatError({ message: response.message }, '创建失败'))
       }
     } catch (error: unknown) {
       if ((error as { errorFields?: unknown }).errorFields) {
         return
       }
-      message.error((error as Error).message || '操作失败')
+      message.error(formatError(error, '操作失败'))
     } finally {
       setSubmitLoading(false)
     }

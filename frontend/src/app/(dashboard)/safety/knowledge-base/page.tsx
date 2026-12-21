@@ -1,30 +1,35 @@
 
 'use client'
+import { formatError } from '@/lib/errors'
+import { useAppError } from '@/components/common/AppErrorProvider'
 
-import { useState, useCallback } from 'react'
-import { useQuery, useQueryClient } from '@tanstack/react-query'
-import { useRouter } from 'next/navigation'
-import { App, Button, Input, Select, Modal, Tooltip } from 'antd'
+import {
+  useState,
+  useCallback,
+  useEffect,
+  useRef,
+} from 'react'
+import { useQuery,
+  useQueryClient } from '@tanstack/react-query'
+import {
+  Button,
+  Input,
+  Select,
+} from 'antd'
 import {
   SearchOutlined,
-  RobotOutlined,
-  SyncOutlined,
-  ApartmentOutlined,
   ImportOutlined,
 } from '@ant-design/icons'
 import {
   getKnowledgeArticles,
-  createNewArticleVersion,
-  semanticSearchArticles,
-  generateKnowledgeCard,
-  batchGenerateKnowledgeCards,
-  generatePpt,
+  submitPptGeneration,
+  fetchPptGenerationJob,
   generateSummary,
-  syncKnowledgeArticles,
 } from '@/actions/safety'
+import { usePollingJob } from '@/hooks/usePollingJob'
+import { queryKeys } from '@/lib/query/keys'
 import DocumentCardGrid from '@/components/safety/DocumentCardGrid'
 import KnowledgeSidebar from '@/components/safety/KnowledgeSidebar'
-import KnowledgeDetailDrawer from '@/components/safety/KnowledgeDetailDrawer'
 import KnowledgeFormModal from '@/components/safety/KnowledgeFormModal'
 import KnowledgeImportModal from '@/components/safety/KnowledgeImportModal'
 import { useKnowledgeStore } from '@/stores/safety'
@@ -33,8 +38,7 @@ import { filterByMenuKey } from '@/components/safety'
 
 export default function KnowledgeBasePage() {
   // ── Antd App hook ──────────────────────────────────
-  const { message } = App.useApp()
-  const router = useRouter()
+  const { message } = useAppError()
 
   // ── Store ──────────────────────────────────────────
   const {
@@ -48,19 +52,59 @@ export default function KnowledgeBasePage() {
   const [searchText, setSearchText] = useState('')
   const [statusFilter, setStatusFilter] = useState<string | undefined>()
   const [categoryFilter] = useState<string | undefined>()
-  const [cardStatusFilter, setCardStatusFilter] = useState<string | undefined>()
-  const [smartSearch, setSmartSearch] = useState(false)
   const [loadError, setLoadError] = useState<string | null>(null)
   const [selectedMenuKey, setSelectedMenuKey] = useState<string | null>(null)
   const [menuCounts, _setMenuCounts] = useState<Map<string, number>>(new Map())
-  const [syncing, setSyncing] = useState(false)
   const [importOpen, setImportOpen] = useState(false)
 
   // Modal/Drawer visibility
   const [formOpen, setFormOpen] = useState(false)
   const [editingRecord, setEditingRecord] = useState<SafetyKnowledgeArticle | null>(null)
-  const [detailId, setDetailId] = useState<string | null>(null)
-  const [detailOpen, setDetailOpen] = useState(false)
+  const [pptJobId, setPptJobId] = useState<string | null>(null)
+  const [pptStartedAt, setPptStartedAt] = useState<number | null>(null)
+  const pptDownloadAttemptedRef = useRef(false)
+
+  const pptJob = usePollingJob<Record<string, unknown>>({
+    jobId: pptJobId,
+    startedAt: pptStartedAt,
+    queryKey: queryKeys.safetyPptGenerationJob(pptJobId),
+    fetchJob: async (id) => {
+      const state = await fetchPptGenerationJob(id)
+      return {
+        job_id: id,
+        status: state.status,
+        result: state.result ?? null,
+        error: state.error ?? null,
+      }
+    },
+  })
+
+  useEffect(() => {
+    if (!pptJobId) return
+    const finish = () => {
+      setPptJobId(null)
+      setPptStartedAt(null)
+    }
+    if (pptJob.phase === 'done') {
+      if (pptDownloadAttemptedRef.current) return
+      pptDownloadAttemptedRef.current = true
+      const downloadUrl = typeof pptJob.result?.download_url === 'string' ? pptJob.result.download_url : ''
+      message.success(typeof pptJob.result?.message === 'string' ? pptJob.result.message : 'PPT 生成成功')
+      if (downloadUrl) {
+        window.open(`/api/v1/safety/files/${encodeURIComponent(downloadUrl)}`, '_blank')
+      }
+      finish()
+    } else if (pptJob.phase === 'failed') {
+      message.error(formatError({ message: pptJob.errorMessage }, 'PPT 生成失败'))
+      finish()
+    } else if (pptJob.phase === 'timeout') {
+      message.error('PPT 生成超时，请重试')
+      finish()
+    } else if (pptJob.phase === 'unavailable') {
+      message.warning('PPT 生成任务状态不可用（服务可能已重启），请重试')
+      finish()
+    }
+  }, [pptJob.phase, pptJob.errorMessage, pptJob.result, pptJobId, message])
 
 
 
@@ -72,21 +116,16 @@ export default function KnowledgeBasePage() {
   const _queryClient = useQueryClient()
 
   const { data: knowledgeData, isLoading, refetch } = useQuery({
-    queryKey: ['safety-knowledge', { queryParams, statusFilter, categoryFilter, smartSearch, searchText }],
+    queryKey: ['safety-knowledge', { queryParams, statusFilter, categoryFilter, searchText }],
     queryFn: async () => {
       const pageSize = queryParams.page_size || 200
-      let response
-      if (smartSearch && searchText) {
-        response = await semanticSearchArticles(searchText, queryParams.page || 1, pageSize)
-      } else {
-        response = await getKnowledgeArticles({
-          page: queryParams.page || 1,
-          page_size: pageSize,
-          status: statusFilter,
-          category: categoryFilter,
-          keyword: searchText || undefined,
-        })
-      }
+      const response = await getKnowledgeArticles({
+        page: queryParams.page || 1,
+        page_size: pageSize,
+        status: statusFilter,
+        category: categoryFilter,
+        keyword: searchText || undefined,
+      })
       if (response.code === 200) {
         return { data: response.data as SafetyKnowledgeArticle[], total: response.meta?.total || 0 }
       }
@@ -101,17 +140,7 @@ export default function KnowledgeBasePage() {
     if (selectedMenuKey) {
       filtered = filterByMenuKey(filtered, selectedMenuKey)
     }
-    if (cardStatusFilter === 'has_card') {
-      filtered = filtered.filter((a) => a.knowledge_card != null)
-    } else if (cardStatusFilter === 'no_card') {
-      filtered = filtered.filter((a) => !a.knowledge_card)
-    }
     return filtered
-  })()
-
-  const _total = (() => {
-    const totalCount = knowledgeData?.total || 0
-    return cardStatusFilter || selectedMenuKey ? items.length : totalCount
   })()
 
   const loading = isLoading
@@ -131,47 +160,10 @@ export default function KnowledgeBasePage() {
     setQueryParams({ page: 1 })
   }, [setQueryParams])
 
-  // ── Sync ──────────────────────────────────────────
-  const handleSync = async () => {
-    setSyncing(true)
-    try {
-      const res = await syncKnowledgeArticles()
-      if (res.code === 200 && res.data) {
-        message.success(
-          `同步完成：创建 ${res.data.created}，更新 ${res.data.updated}，删除 ${res.data.deleted}`
-        )
-        refetch()
-      } else {
-        message.error(res.message || '同步失败')
-      }
-    } catch {
-      message.error('同步请求失败')
-    } finally {
-      setSyncing(false)
-    }
-  }
-
   // ── CRUD actions ───────────────────────────────────
   const handleEdit = (record: SafetyKnowledgeArticle) => {
     setEditingRecord(record)
     setFormOpen(true)
-  }
-
-  const handleViewDetail = (record: SafetyKnowledgeArticle) => {
-    setDetailId(record.id)
-    setDetailOpen(true)
-  }
-
-
-  const handleNewVersion = async (article: SafetyKnowledgeArticle) => {
-    const response = await createNewArticleVersion(article.id)
-    if (response.code === 200 && response.data) {
-      message.success(`已创建新版本 v${response.data.new_article.version}`)
-      setDetailId(response.data.new_article.id)
-      refetch()
-    } else {
-      message.error(response.message || '创建新版本失败')
-    }
   }
 
   const handleFormSuccess = () => {
@@ -180,57 +172,25 @@ export default function KnowledgeBasePage() {
     refetch()
   }
 
-  const handleGenerateCard = async (articleId: string) => {
-    const res = await generateKnowledgeCard(articleId)
-    if (res.code === 200 && res.data) {
-      message.success(res.data.message || '知识卡片生成成功')
-      refetch()
-    } else {
-      message.error(res.message || '生成失败')
-    }
-  }
-
-  const handleBatchGenerateCards = async () => {
-    if (selectedRowKeys.length === 0) {
-      message.warning('请先选择文档')
-      return
-    }
-    Modal.confirm({
-      title: '批量生成知识卡片',
-      content: `确认为选中的 ${selectedRowKeys.length} 份文档生成知识卡片吗？`,
-      onOk: async () => {
-        const res = await batchGenerateKnowledgeCards(selectedRowKeys)
-        if (res.code === 200 && res.data) {
-          const d = res.data
-          message.success(`成功 ${d.success_count} 份，失败 ${d.failed_count} 份`)
-          setSelectedRowKeys([])
-          refetch()
-        } else {
-          message.error(res.message || '批量生成失败')
-        }
-      },
-    })
-  }
-
   const handleGeneratePpt = async (articleId: string) => {
-    const res = await generatePpt(articleId, { template: 'training', style: 'professional' })
-    if (res.code === 200 && res.data) {
-      message.success(res.data.message || 'PPT 生成成功')
-      if (res.data.download_url) {
-        window.open(`/api/v1/safety/files/${encodeURIComponent(res.data.download_url)}`, '_blank')
-      }
-    } else {
-      message.error(res.message || 'PPT 生成失败')
+    try {
+      const jobId = await submitPptGeneration(articleId, { template: 'training', style: 'professional' })
+      pptDownloadAttemptedRef.current = false
+      setPptStartedAt(Date.now())
+      setPptJobId(jobId)
+      message.success('PPT 生成任务已提交，生成完成后会自动打开')
+    } catch (error: unknown) {
+      message.error(formatError(error, 'PPT 生成失败'))
     }
   }
 
   const handleGenerateSummary = async (articleId: string) => {
     const res = await generateSummary(articleId)
     if (res.code === 200 && res.data) {
-      message.success(res.data.message || '摘要生成成功')
+      message.success(res.message || '摘要生成成功')
       refetch()
     } else {
-      message.error(res.message || '摘要生成失败')
+      message.error(formatError({ message: res.message }, '摘要生成失败'))
     }
   }
 
@@ -346,22 +306,8 @@ export default function KnowledgeBasePage() {
               { value: 'archived', label: '已归档' },
             ]}
           />
-          <Select
-            placeholder="卡片状态"
-            allowClear
-            value={cardStatusFilter}
-            onChange={(v) => {
-              setCardStatusFilter(v)
-              setQueryParams({ page: 1 })
-            }}
-            style={{ width: 120 }}
-            options={[
-              { value: 'has_card', label: '有知识卡片' },
-              { value: 'no_card', label: '无知识卡片' },
-            ]}
-          />
           <Input
-            placeholder={smartSearch ? '如"防爆区域电气安全相关标准"' : '搜索标题/内容/标签'}
+            placeholder="搜索标题/内容/标签"
             prefix={<SearchOutlined style={{ color: '#a4a097' }} />}
             value={searchText}
             onChange={(e) => setSearchText(e.target.value)}
@@ -370,47 +316,7 @@ export default function KnowledgeBasePage() {
             style={{ width: 240 }}
           />
 
-          {/* Smart search toggle */}
-          <Tooltip title={smartSearch ? '智能搜索（AI 解析查询意图）' : '关键词搜索'}>
-            <button
-              type="button"
-              onClick={() => setSmartSearch(!smartSearch)}
-              style={{
-                display: 'inline-flex',
-                alignItems: 'center',
-                gap: 4,
-                cursor: 'pointer',
-                background: smartSearch ? '#e6e0f5' : 'transparent',
-                border: smartSearch ? '1px solid #d6b6f6' : '1px solid transparent',
-                borderRadius: 20,
-                padding: '2px 10px',
-                fontSize: 12,
-                fontWeight: smartSearch ? 600 : 400,
-                color: smartSearch ? '#7b3ff2' : '#a4a097',
-                transition: 'all 0.15s ease',
-                lineHeight: '20px',
-              }}
-            >
-              AI
-            </button>
-          </Tooltip>
-
           <div style={{ flex: 1 }} />
-
-          <Button
-            icon={<ApartmentOutlined />}
-            onClick={() => router.push('/safety/knowledge-base/graph')}
-          >
-            知识图谱
-          </Button>
-
-          <Button
-            icon={<SyncOutlined spin={syncing} />}
-            onClick={handleSync}
-            loading={syncing}
-          >
-            同步
-          </Button>
 
           <Button
             icon={<ImportOutlined />}
@@ -424,44 +330,14 @@ export default function KnowledgeBasePage() {
           </Button>
         </div>
 
-        {/* ── Batch Operations Bar ── */}
-        {selectedRowKeys.length > 0 && (
-          <div
-            style={{
-              marginBottom: 16,
-              display: 'flex',
-              alignItems: 'center',
-              gap: 10,
-              padding: '8px 12px',
-              background: '#f6f5f4',
-              borderRadius: 8,
-            }}
-          >
-            <span style={{ fontSize: 13, fontWeight: 500, color: '#5d5b54' }}>
-              已选 {selectedRowKeys.length} 项
-            </span>
-            <Button
-              size="small"
-              icon={<RobotOutlined />}
-              onClick={handleBatchGenerateCards}
-            >
-              批量生成卡片
-            </Button>
-            <Button size="small" onClick={() => setSelectedRowKeys([])}>
-              取消选择
-            </Button>
-          </div>
-        )}
-
         {/* ── Card Grid ── */}
         <DocumentCardGrid
           articles={items}
           loading={loading}
           selectedCardIds={selectedRowKeys}
           onSelectCard={handleSelectCard}
-          onArticleClick={handleViewDetail}
+          onArticleClick={handleEdit}
           onEdit={handleEdit}
-          onGenerateCard={handleGenerateCard}
           onGeneratePpt={handleGeneratePpt}
           onGenerateSummary={handleGenerateSummary}
         />
@@ -476,16 +352,6 @@ export default function KnowledgeBasePage() {
           setEditingRecord(null)
         }}
         onSuccess={handleFormSuccess}
-      />
-
-      <KnowledgeDetailDrawer
-        articleId={detailId}
-        open={detailOpen}
-        onClose={() => {
-          setDetailOpen(false)
-          setDetailId(null)
-        }}
-        onNewVersion={handleNewVersion}
       />
 
       <KnowledgeImportModal

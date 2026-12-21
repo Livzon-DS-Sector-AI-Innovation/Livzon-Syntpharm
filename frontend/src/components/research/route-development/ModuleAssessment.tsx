@@ -1,9 +1,21 @@
 'use client'
 
-import { useState, useMemo } from 'react'
-import {Card, Slider, Button, Space, Alert, Select, Row, Col, App} from 'antd'
+import { useAppError } from '@/components/common/AppErrorProvider'
+import {
+  useState,
+  useMemo } from 'react'
+import {Card,
+  Slider,
+  Button,
+  Space,
+  Alert,
+  Select,
+  Row,
+  Col,
+} from 'antd'
 import {CheckCircleOutlined, ReloadOutlined, DownloadOutlined} from '@ant-design/icons'
-import ReactECharts from 'echarts-for-react'
+import type { EChartsOption } from 'echarts'
+import { EChart } from '@/components/ui/charts'
 import type { DimensionAssessment, DimensionWeights, ExperimentRecord } from '@/types/research'
 
 interface ModuleAssessmentProps {
@@ -14,7 +26,7 @@ interface ModuleAssessmentProps {
 }
 
 export function ModuleAssessment({ routeId: _routeId, selectedRouteName, experiments = [], onComplete }: ModuleAssessmentProps) {
-  const { message } = App.useApp()
+  const { message } = useAppError()
   const [weights, setWeights] = useState<DimensionWeights>({
     safety: 30,
     environmental: 20,
@@ -65,7 +77,7 @@ export function ModuleAssessment({ routeId: _routeId, selectedRouteName, experim
       scores.feasibility * weights.feasibility) / 100
   )
 
-  const radarOption = {
+  const radarOption: EChartsOption = {
     tooltip: {},
     radar: {
       indicator: [
@@ -251,7 +263,7 @@ export function ModuleAssessment({ routeId: _routeId, selectedRouteName, experim
           </Col>
           <Col span={10}>
             <div style={{ fontWeight: 500, marginBottom: 16 }}>评估雷达图</div>
-            <ReactECharts option={radarOption} style={{ height: 280 }} />
+            <EChart ariaLabel="工艺路线维度评估雷达图" option={radarOption} height={280} />
           </Col>
         </Row>
 

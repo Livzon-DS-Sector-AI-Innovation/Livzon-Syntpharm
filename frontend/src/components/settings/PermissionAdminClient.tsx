@@ -11,6 +11,7 @@ import UserAccessPanel from './UserAccessPanel'
 import { SettingsPageHeader } from './SettingsPageHeader'
 import { usePermission } from '@/hooks/usePermission'
 import { PERM } from '@/lib/permissions/codes'
+import { PageContainer } from '@/components/ui'
 
 const TAB_KEYS = ['roles', 'grants', 'module-admins', 'user-access', 'permissions'] as const
 type TabKey = (typeof TAB_KEYS)[number]
@@ -74,14 +75,20 @@ export default function PermissionAdminClient({ initialTab }: { initialTab?: str
 
   if (loading) {
     return (
-      <div className="flex justify-center py-20">
-        <Spin />
-      </div>
+      <PageContainer variant="list">
+        <SettingsPageHeader
+          title="权限管理"
+          description="管理角色、用户授权与数据范围、权限目录与接口绑定登记簿。"
+        />
+        <div className="flex justify-center py-16">
+          <Spin />
+        </div>
+      </PageContainer>
     )
   }
 
   return (
-    <div className="settings-scope settings-enter mx-auto max-w-[1320px] md:px-6 md:py-6">
+    <PageContainer variant="list">
       <SettingsPageHeader title="权限管理" description="管理角色、用户授权与数据范围、权限目录与接口绑定登记簿。" />
       <Tabs
         activeKey={effectiveKey}
@@ -92,6 +99,6 @@ export default function PermissionAdminClient({ initialTab }: { initialTab?: str
         items={tabs}
         destroyOnHidden
       />
-    </div>
+    </PageContainer>
   )
 }

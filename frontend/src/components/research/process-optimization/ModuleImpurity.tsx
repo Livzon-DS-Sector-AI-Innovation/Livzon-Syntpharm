@@ -1,7 +1,24 @@
 'use client'
 
-import { useState } from 'react'
-import {Card, Button, Space, Tag, Table, Form, Input, InputNumber, Select, App, Tabs, Alert, Row, Col, Statistic, Descriptions} from 'antd'
+import { useAppError } from '@/components/common/AppErrorProvider'
+import {
+  useState } from 'react'
+import {Card,
+  Button,
+  Space,
+  Tag,
+  Table,
+  Form,
+  Input,
+  InputNumber,
+  Select,
+  Tabs,
+  Alert,
+  Row,
+  Col,
+  Statistic,
+  Descriptions,
+} from 'antd'
 import { CheckCircleOutlined, PlusOutlined, DeleteOutlined, BugOutlined, SafetyOutlined, RobotOutlined } from '@ant-design/icons'
 import type { ImpurityStudy, Impurity, ImpurityCategory, ICHM7Class, ControlMethod, DOEExperiment } from '@/types/research'
 import { identifyImpurities, generateIdentificationReport } from '@/components/research/utils/impurity-identifier'
@@ -38,7 +55,7 @@ const riskMap: Record<string, { color: string; label: string }> = {
 }
 
 export function ModuleImpurity({ optimizationId, sourceRouteId, doeExperiment, initialData, onComplete }: ModuleImpurityProps) {
-  const { message, modal } = App.useApp()
+  const { message, modal } = useAppError()
   const [activeTab, setActiveTab] = useState('identification')
   const [impurities, setImpurities] = useState<Impurity[]>(initialData?.impurities || [
     {

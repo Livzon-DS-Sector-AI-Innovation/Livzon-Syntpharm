@@ -1,6 +1,9 @@
 'use client'
+import { formatError } from '@/lib/errors'
 
-import { useState } from 'react'
+import { useAppError } from '@/components/common/AppErrorProvider'
+import {
+  useState } from 'react'
 import {
   Drawer,
   Button,
@@ -12,7 +15,6 @@ import {
   Space,
   Tag,
   Typography,
-  App,
 } from 'antd'
 import {
   CaretRightOutlined,
@@ -36,7 +38,7 @@ const SECTION_GAP = 24
 const TEXTAREA_ROWS = 5
 
 export default function WorkflowEditDrawer({ open, workflow, onClose, onSaved }: Props) {
-  const { message } = App.useApp()
+  const { message } = useAppError()
   const [saving, setSaving] = useState(false)
   const [form] = Form.useForm()
   const [activeScriptKeys, setActiveScriptKeys] = useState<string[]>(['0'])
@@ -111,7 +113,7 @@ export default function WorkflowEditDrawer({ open, workflow, onClose, onSaved }:
         onSaved()
         onClose()
       } else {
-        message.error(res.message || '保存失败')
+        message.error(formatError({ message: res.message }, '保存失败'))
       }
     } catch {
       // validation error

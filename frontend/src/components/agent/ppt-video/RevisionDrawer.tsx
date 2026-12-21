@@ -1,8 +1,19 @@
 'use client'
 
+import { useAppError } from '@/components/common/AppErrorProvider'
+import { formatError } from '@/lib/errors'
 import { useState } from 'react'
 import { useQuery } from '@tanstack/react-query'
-import { App, Button, Drawer, Empty, Popconfirm, Space, Spin, Tag, Typography } from 'antd'
+import {
+  Button,
+  Drawer,
+  Empty,
+  Popconfirm,
+  Space,
+  Spin,
+  Tag,
+  Typography,
+} from 'antd'
 import { HistoryOutlined, UndoOutlined } from '@ant-design/icons'
 
 import { rollbackRevision } from '@/actions/agent/ppt-video'
@@ -34,7 +45,7 @@ const STATUS_COLOR: Record<string, string> = {
  * 回滚只把 before 快照写回讲稿并把记录置为已回滚，不删记录，便于追溯。
  */
 export default function RevisionDrawer({ open, projectId, onClose, onRolledBack }: Props) {
-  const { message } = App.useApp()
+  const { message } = useAppError()
   const [busyId, setBusyId] = useState<string | null>(null)
 
   // 抽屉打开即取一次；重复打开走缓存，刷新按钮显式 refetch
@@ -54,7 +65,7 @@ export default function RevisionDrawer({ open, projectId, onClose, onRolledBack 
     const result = await rollbackRevision(projectId, revision.id)
     setBusyId(null)
     if (!result.success || !result.data) {
-      message.error(result.message)
+      message.error(formatError(result))
       return
     }
     message.success(result.message)

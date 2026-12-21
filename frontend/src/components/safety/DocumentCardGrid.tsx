@@ -11,7 +11,6 @@ interface Props {
   onSelectCard: (id: string) => void
   onArticleClick: (article: SafetyKnowledgeArticle) => void
   onEdit: (article: SafetyKnowledgeArticle) => void
-  onGenerateCard: (id: string) => void
   onGeneratePpt: (id: string) => void
   onGenerateSummary: (id: string) => void
 }
@@ -19,7 +18,7 @@ interface Props {
 export default function DocumentCardGrid({
   articles, loading, selectedCardIds,
   onSelectCard, onArticleClick,
-  onEdit, onGenerateCard, onGeneratePpt, onGenerateSummary,
+  onEdit, onGeneratePpt, onGenerateSummary,
 }: Props) {
   const selectionMode = selectedCardIds.length > 0
 
@@ -52,7 +51,6 @@ export default function DocumentCardGrid({
           onSelect={onSelectCard}
           onClick={onArticleClick}
           onEdit={onEdit}
-          onGenerateCard={onGenerateCard}
           onGeneratePpt={onGeneratePpt}
           onGenerateSummary={onGenerateSummary}
           animationDelay={idx * 60}

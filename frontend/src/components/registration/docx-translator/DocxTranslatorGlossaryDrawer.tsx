@@ -1,8 +1,19 @@
 'use client'
 
-import { useEffect, useRef, useState } from 'react'
-import { useInfiniteQuery, useQueryClient } from '@tanstack/react-query'
-import { App, Drawer, Input, Switch, Table, Upload } from 'antd'
+import { useAppError } from '@/components/common/AppErrorProvider'
+import { formatError } from '@/lib/errors'
+import { useEffect,
+  useRef,
+  useState } from 'react'
+import { useInfiniteQuery,
+  useQueryClient } from '@tanstack/react-query'
+import {
+  Drawer,
+  Input,
+  Switch,
+  Table,
+  Upload,
+} from 'antd'
 import type { ColumnsType } from 'antd/es/table'
 import {
   fetchGlossaryTerms,
@@ -33,7 +44,7 @@ interface Draft {
 }
 
 export function DocxTranslatorGlossaryDrawer({ open, onClose }: { open: boolean; onClose: () => void }) {
-  const { message } = App.useApp()
+  const { message } = useAppError()
   const queryClient = useQueryClient()
   const [keyword, setKeyword] = useState('')
   const [editId, setEditId] = useState<string | 'new' | null>(null)
@@ -109,7 +120,7 @@ export function DocxTranslatorGlossaryDrawer({ open, onClose }: { open: boolean;
       setEditId(null)
       await refresh()
     } catch (error) {
-      message.error(error instanceof Error ? error.message : '保存术语失败')
+      message.error(formatError(error, '保存术语失败'))
     } finally {
       setSaving(false)
     }
@@ -120,7 +131,7 @@ export function DocxTranslatorGlossaryDrawer({ open, onClose }: { open: boolean;
       await updateGlossaryTerm(row.id, { is_enabled: enabled })
       await refresh()
     } catch (error) {
-      message.error(error instanceof Error ? error.message : '更新状态失败')
+      message.error(formatError(error, '更新状态失败'))
     }
   }
 
@@ -131,7 +142,7 @@ export function DocxTranslatorGlossaryDrawer({ open, onClose }: { open: boolean;
       setConfirmId(null)
       await refresh()
     } catch (error) {
-      message.error(error instanceof Error ? error.message : '删除术语失败')
+      message.error(formatError(error, '删除术语失败'))
     }
   }
 
@@ -141,7 +152,7 @@ export function DocxTranslatorGlossaryDrawer({ open, onClose }: { open: boolean;
       message.success(`导入完成：新增 ${result.imported}、更新 ${result.updated}、跳过 ${result.skipped}`)
       await refresh()
     } catch (error) {
-      message.error(error instanceof Error ? error.message : '导入失败')
+      message.error(formatError(error, '导入失败'))
     }
     return false
   }

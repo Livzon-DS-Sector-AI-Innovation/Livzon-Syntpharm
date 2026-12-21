@@ -1,7 +1,16 @@
 'use client'
 
-import { useMemo, useState } from 'react'
-import { App, Button, Select, Space, Table, Tag } from 'antd'
+import { useAppError } from '@/components/common/AppErrorProvider'
+import {
+  useMemo,
+  useState } from 'react'
+import {
+  Button,
+  Select,
+  Space,
+  Table,
+  Tag,
+} from 'antd'
 import type { TableProps } from 'antd'
 import {
   DownloadOutlined,
@@ -52,7 +61,7 @@ export function PurchaseOrderClient({
   initialYear,
   initialMonth,
 }: PurchaseOrderClientProps) {
-  const { message } = App.useApp()
+  const { message } = useAppError()
   const [category, setCategory] = useState<CategoryFilter>('all')
   const [year, setYear] = useState(initialYear)
   const [month, setMonth] = useState(initialMonth)

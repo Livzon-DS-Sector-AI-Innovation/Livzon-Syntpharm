@@ -1,8 +1,17 @@
 'use client'
 
-import { useMemo, useState } from 'react'
+import { useAppError } from '@/components/common/AppErrorProvider'
+import { formatError } from '@/lib/errors'
+import { useMemo,
+  useState } from 'react'
 import { useRouter } from 'next/navigation'
-import { App, Button, Input, Select, Space, Tag } from 'antd'
+import {
+  Button,
+  Input,
+  Select,
+  Space,
+  Tag,
+} from 'antd'
 import {
   CloseCircleOutlined,
   FilterOutlined,
@@ -76,7 +85,7 @@ export function FeishuDomainMonitorClient({
   pageSize,
 }: FeishuDomainMonitorClientProps) {
   const router = useRouter()
-  const { message } = App.useApp()
+  const { message } = useAppError()
   const [searchValue, setSearchValue] = useState(keyword || '')
   const [selectedField, setSelectedField] = useState<string | undefined>(field)
   const [selectedOperator, setSelectedOperator] = useState(fieldOperator || 'contains')
@@ -176,7 +185,7 @@ export function FeishuDomainMonitorClient({
       )
       router.refresh()
     } catch (syncError) {
-      message.error(syncError instanceof Error ? syncError.message : '同步失败')
+      message.error(formatError(syncError, '同步失败'))
     } finally {
       setSyncing(false)
     }
@@ -190,7 +199,7 @@ export function FeishuDomainMonitorClient({
       router.refresh()
     } catch (refreshError) {
       message.error(
-        refreshError instanceof Error ? refreshError.message : '刷新表目录失败',
+        formatError(refreshError, '刷新表目录失败'),
       )
     } finally {
       setRefreshing(false)

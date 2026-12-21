@@ -1,11 +1,13 @@
 'use client'
 
 import { useEffect } from 'react'
+import { BRAND } from '@/lib/design/colors'
+import { PAGE_COPY, TRACE_LABEL } from '@/lib/errors'
 
 /**
  * 根布局崩溃兜底（`global-error`）。
  *
- * 这里**不能**用 antd 或任何自定义组件：根 layout（含 AntdProvider）已经崩了，
+ * 这里**不能**用 antd 或任何自定义组件：根 layout（含 Providers / ConfigProvider）已经崩了，
  * 依赖它的组件可能再次抛错 —— 所以用最朴素的内联样式 + 原生按钮，
  * 但文案与按钮语义与其他边界页保持一致（人话 + 编号 + 重试 / 返回首页）。
  */
@@ -19,6 +21,8 @@ export default function GlobalError({
   useEffect(() => {
     console.error('[app/global-error]', error)
   }, [error])
+
+  const copy = PAGE_COPY.error
 
   return (
     <html lang="zh-CN">
@@ -41,12 +45,12 @@ export default function GlobalError({
             textAlign: 'center',
           }}
         >
-          <h2 style={{ margin: 0, fontSize: 20 }}>应用暂时无法加载</h2>
-          <p style={{ margin: 0, color: '#6b7280', maxWidth: 520 }}>
-            页面初始化时发生错误。可以先重试；若持续出现，请把下面的编号发给管理员。
-          </p>
+          <h2 style={{ margin: 0, fontSize: 20 }}>{copy.title}</h2>
+          <p style={{ margin: 0, color: '#6b7280', maxWidth: 520 }}>{copy.description}</p>
           {error.digest && (
-            <code style={{ color: '#9ca3af', fontSize: 12 }}>错误编号：{error.digest}</code>
+            <code style={{ color: '#9ca3af', fontSize: 12 }}>
+              {TRACE_LABEL}：{error.digest}
+            </code>
           )}
           <div style={{ display: 'flex', gap: 12, marginTop: 8 }}>
             <button
@@ -55,7 +59,7 @@ export default function GlobalError({
                 padding: '8px 20px',
                 borderRadius: 6,
                 border: 'none',
-                background: '#1677ff',
+                background: BRAND.primary,
                 color: '#fff',
                 cursor: 'pointer',
               }}

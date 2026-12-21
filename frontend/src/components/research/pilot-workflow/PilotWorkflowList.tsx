@@ -1,9 +1,19 @@
 'use client'
 
+import { useAppError } from '@/components/common/AppErrorProvider'
+import { formatError } from '@/lib/errors'
 import { useState } from 'react'
-import { useQuery, useQueryClient } from '@tanstack/react-query'
+import { useQuery,
+  useQueryClient } from '@tanstack/react-query'
 import { useRouter } from 'next/navigation'
-import { Table, Button, Tag, Space, Input, Select, App, Popconfirm } from 'antd'
+import { Table,
+  Button,
+  Tag,
+  Space,
+  Input,
+  Select,
+  Popconfirm,
+} from 'antd'
 import { PlusOutlined, SearchOutlined, DeleteOutlined } from '@ant-design/icons'
 import type { ColumnsType } from 'antd/es/table'
 import {
@@ -38,7 +48,7 @@ interface Props {
 
 export function PilotWorkflowList({ initialData }: Props) {
   const router = useRouter()
-  const { message } = App.useApp()
+  const { message } = useAppError()
   const queryClient = useQueryClient()
   const [deletingId, setDeletingId] = useState<string | null>(null)
   const [page, setPage] = useState(1)
@@ -67,7 +77,7 @@ export function PilotWorkflowList({ initialData }: Props) {
       message.success('已删除')
       queryClient.invalidateQueries({ queryKey: ['pilot-workflows'] })
     } catch (err) {
-      message.error(err instanceof Error ? err.message : '删除失败')
+      message.error(formatError(err, '删除失败'))
     } finally {
       setDeletingId(null)
     }

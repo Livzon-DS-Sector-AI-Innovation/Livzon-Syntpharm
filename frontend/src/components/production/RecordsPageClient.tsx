@@ -1,30 +1,21 @@
 'use client'
+import { UserLabel } from '@/components/common/UserAvatar'
 
 import { useState } from 'react'
+import { Button, DatePicker, Form, Input, InputNumber, Modal, Select, Space } from 'antd'
+import { DeleteOutlined, EditOutlined, PlusOutlined } from '@ant-design/icons'
+import { useQuery, useQueryClient } from '@tanstack/react-query'
 import dayjs from 'dayjs'
 import {
-  Table,
-  Button,
-  Space,
-  Select,
-  Modal,
-  Form,
-  Input,
-  InputNumber,
-  Tag,
-  Card,
-  Row,
-  Col,
-  DatePicker,
-  App,
-} from 'antd'
-import type { ColumnsType } from 'antd/es/table'
-import {
-  PlusOutlined,
-  EditOutlined,
-  DeleteOutlined,
-} from '@ant-design/icons'
-import { useQuery, useQueryClient } from '@tanstack/react-query'
+  DataTable,
+  EmptyState,
+  PageContainer,
+  PageHeader,
+  StatusBadge,
+  type DataTableColumn,
+} from '@/components/ui'
+import { useAppError } from '@/components/common/AppErrorProvider'
+import { formatError } from '@/lib/errors'
 import {
   getBatches,
   getProductionRecords,
@@ -32,14 +23,14 @@ import {
   updateProductionRecord,
   deleteProductionRecord,
 } from '@/actions/production'
-import type {
-  ProductionRecord,
-  Batch,
-} from '@/types/production'
+import { OPERATION_TYPE_OPTIONS } from '@/types/production'
+import type { Batch, ProductionRecord } from '@/types/production'
 
+const operationTypeLabel = (type: string): string =>
+  OPERATION_TYPE_OPTIONS.find((option) => option.value === type)?.label ?? type
 
 export function RecordsPageClient() {
-  const { message, modal } = App.useApp()
+  const { message, modal } = useAppError()
   const queryClient = useQueryClient()
   const [form] = Form.useForm()
   const [modalVisible, setModalVisible] = useState(false)
@@ -124,7 +115,7 @@ export function RecordsPageClient() {
             message.success('删除成功')
             queryClient.invalidateQueries({ queryKey: ['production-records'] })
           } else {
-            message.error(response.message || '删除失败')
+            message.error(formatError({ message: response.message }, '删除失败'))
           }
         } catch {
           message.error('删除失败')
@@ -165,7 +156,7 @@ export function RecordsPageClient() {
           setModalVisible(false)
           queryClient.invalidateQueries({ queryKey: ['production-records'] })
         } else {
-          message.error(response.message || '更新失败')
+          message.error(formatError({ message: response.message }, '更新失败'))
         }
       } else {
         const response = await createProductionRecord({ ...submitData, batch_id: selectedBatchId })
@@ -175,7 +166,7 @@ export function RecordsPageClient() {
           form.resetFields()
           queryClient.invalidateQueries({ queryKey: ['production-records'] })
         } else {
-          message.error(response.message || '创建失败')
+          message.error(formatError({ message: response.message }, '创建失败'))
         }
       }
     } catch (error) {
@@ -183,36 +174,28 @@ export function RecordsPageClient() {
     }
   }
 
-  const columns: ColumnsType<ProductionRecord> = [
+  const columns: DataTableColumn<ProductionRecord>[] = [
     {
       title: '记录编号',
       dataIndex: 'record_no',
       key: 'record_no',
       width: 150,
+      mono: true,
     },
     {
       title: '操作类型',
       dataIndex: 'operation_type',
       key: 'operation_type',
       width: 120,
-      render: (type: string) => {
-        const typeMap: Record<string, { color: string; label: string }> = {
-          material_add: { color: 'blue', label: '投料' },
-          transfer: { color: 'cyan', label: '转序' },
-          sampling: { color: 'purple', label: '取样' },
-          equipment_check: { color: 'orange', label: '设备检查' },
-          parameter_record: { color: 'geekblue', label: '参数记录' },
-          packaging: { color: 'green', label: '包装' },
-        }
-        const config = typeMap[type] || { color: 'default', label: type }
-        return <Tag color={config.color}>{config.label}</Tag>
-      },
+      // 操作类型是分类而非状态：按 DESIGN §4.1 语义色不得用于分类，统一中性徽标，靠文案区分
+      render: (type: string) => <StatusBadge tone="neutral">{operationTypeLabel(type)}</StatusBadge>,
     },
     {
       title: '步骤序号',
       dataIndex: 'step_no',
       key: 'step_no',
       width: 100,
+      align: 'right',
     },
     {
       title: '步骤名称',
@@ -225,6 +208,7 @@ export function RecordsPageClient() {
       dataIndex: 'operator_name',
       key: 'operator_name',
       width: 120,
+      render: (value: string) => <UserLabel name={value} />,
     },
     {
       title: '操作时间',
@@ -259,45 +243,37 @@ export function RecordsPageClient() {
   ]
 
   return (
-    <div className="p-6">
-      <Card title="生产记录">
-        <Row gutter={16} className="mb-4">
-          <Col span={8}>
-            <Select
-              placeholder="请选择批次"
-              value={selectedBatchId}
-              onChange={(value) => setSelectedBatchId(value)}
-              style={{ width: '100%' }}
-              showSearch
-              optionFilterProp="children"
-              options={(batches as Batch[]).map((b) => ({
-                value: b.id,
-                label: `${b.batch_no} - ${b.product_name || b.product_code}`,
-              }))}
-            />
-          </Col>
-          <Col span={4}>
-            <Button
-              type="primary"
-              icon={<PlusOutlined />}
-              onClick={handleAdd}
-              disabled={!selectedBatchId}
-            >
-              新建记录
-            </Button>
-          </Col>
-        </Row>
+    <PageContainer variant="list">
+      <PageHeader title="生产记录" />
 
-        <Table
-          columns={columns}
-          dataSource={productionRecords}
-          rowKey="id"
-          loading={loading}
-          scroll={{ x: 1100 }}
-          pagination={{ pageSize: 20 }}
-          locale={{ emptyText: '请先选择批次' }}
-        />
-      </Card>
+      <DataTable<ProductionRecord>
+        tableId="production-records"
+        columns={columns}
+        dataSource={productionRecords}
+        rowKey="id"
+        loading={loading}
+        pagination={{ pageSize: 20 }}
+        toolbarExtra={
+          <Button type="primary" icon={<PlusOutlined />} onClick={handleAdd} disabled={!selectedBatchId}>
+            新建记录
+          </Button>
+        }
+        extraFilters={
+          <Select
+            placeholder="请选择批次"
+            value={selectedBatchId}
+            onChange={(value) => setSelectedBatchId(value)}
+            style={{ width: 280 }}
+            showSearch
+            optionFilterProp="label"
+            options={(batches as Batch[]).map((b) => ({
+              value: b.id,
+              label: `${b.batch_no} - ${b.product_name || b.product_code}`,
+            }))}
+          />
+        }
+        locale={{ emptyText: <EmptyState description="请先选择批次" compact /> }}
+      />
 
       <Modal
         title={editingRecord ? '编辑生产记录' : '新建生产记录'}
@@ -308,70 +284,48 @@ export function RecordsPageClient() {
         okText="确认"
         cancelText="取消"
       >
-        <Form
-          form={form}
-          layout="vertical"
-        >
-          <Row gutter={16}>
-            <Col span={12}>
-              <Form.Item
-                name="record_no"
-                label="记录编号"
-                rules={[{ required: true, message: '请输入记录编号' }]}
-              >
-                <Input placeholder="请输入记录编号" disabled={!!editingRecord} />
-              </Form.Item>
-            </Col>
-            <Col span={12}>
-              <Form.Item
-                name="operation_type"
-                label="操作类型"
-                rules={[{ required: true, message: '请选择操作类型' }]}
-              >
-                <Select
-                  placeholder="请选择"
-                  onChange={(value) => setOperationType(value)}
-                  options={[
-                    { value: 'material_add', label: '投料' },
-                    { value: 'transfer', label: '转序' },
-                    { value: 'sampling', label: '取样' },
-                    { value: 'equipment_check', label: '设备检查' },
-                    { value: 'parameter_record', label: '参数记录' },
-                    { value: 'packaging', label: '包装' },
-                  ]}
-                />
-              </Form.Item>
-            </Col>
-          </Row>
-          <Row gutter={16}>
-            <Col span={12}>
-              <Form.Item name="step_no" label="步骤序号">
-                <InputNumber min={1} style={{ width: '100%' }} placeholder="请输入步骤序号" />
-              </Form.Item>
-            </Col>
-            <Col span={12}>
-              <Form.Item name="step_name" label="步骤名称">
-                <Input placeholder="请输入步骤名称" />
-              </Form.Item>
-            </Col>
-          </Row>
-          <Row gutter={16}>
-            <Col span={12}>
-              <Form.Item name="operator_name" label="操作人">
-                <Input placeholder="请输入操作人" />
-              </Form.Item>
-            </Col>
-            <Col span={12}>
-              <Form.Item
-                name="quantity"
-                label={operationType === 'material_add' ? '投料量 (kg)' : operationType === 'packaging' ? '产出量 (kg)' : '数量'}
-              >
-                <InputNumber min={0} style={{ width: '100%' }} placeholder="请输入数量" />
-              </Form.Item>
-            </Col>
-          </Row>
+        <Form form={form} layout="vertical">
+          <div className="grid grid-cols-2 gap-4">
+            <Form.Item
+              name="record_no"
+              label="记录编号"
+              rules={[{ required: true, message: '请输入记录编号' }]}
+            >
+              <Input placeholder="请输入记录编号" disabled={!!editingRecord} />
+            </Form.Item>
+            <Form.Item
+              name="operation_type"
+              label="操作类型"
+              rules={[{ required: true, message: '请选择操作类型' }]}
+            >
+              <Select
+                placeholder="请选择"
+                onChange={(value) => setOperationType(value)}
+                options={OPERATION_TYPE_OPTIONS}
+              />
+            </Form.Item>
+          </div>
+          <div className="grid grid-cols-2 gap-4">
+            <Form.Item name="step_no" label="步骤序号">
+              <InputNumber min={1} className="w-full" placeholder="请输入步骤序号" />
+            </Form.Item>
+            <Form.Item name="step_name" label="步骤名称">
+              <Input placeholder="请输入步骤名称" />
+            </Form.Item>
+          </div>
+          <div className="grid grid-cols-2 gap-4">
+            <Form.Item name="operator_name" label="操作人">
+              <Input placeholder="请输入操作人" />
+            </Form.Item>
+            <Form.Item
+              name="quantity"
+              label={operationType === 'material_add' ? '投料量 (kg)' : operationType === 'packaging' ? '产出量 (kg)' : '数量'}
+            >
+              <InputNumber min={0} className="w-full" placeholder="请输入数量" />
+            </Form.Item>
+          </div>
           <Form.Item name="operation_time" label="操作时间">
-            <DatePicker showTime style={{ width: '100%' }} />
+            <DatePicker showTime className="w-full" />
           </Form.Item>
           <Form.Item name="result" label="操作结果">
             <Input.TextArea rows={2} placeholder="请输入操作结果" />
@@ -381,6 +335,6 @@ export function RecordsPageClient() {
           </Form.Item>
         </Form>
       </Modal>
-    </div>
+    </PageContainer>
   )
 }

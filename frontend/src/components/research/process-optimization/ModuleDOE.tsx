@@ -1,7 +1,24 @@
 'use client'
 
-import { useState, useMemo } from 'react'
-import {Card, Button, Space, Tag, Table, Input, InputNumber, Select, App, Tabs, Alert, Row, Col, Statistic, Descriptions} from 'antd'
+import { useAppError } from '@/components/common/AppErrorProvider'
+import {
+  useState,
+  useMemo } from 'react'
+import {Card,
+  Button,
+  Space,
+  Tag,
+  Table,
+  Input,
+  InputNumber,
+  Select,
+  Tabs,
+  Alert,
+  Row,
+  Col,
+  Statistic,
+  Descriptions,
+} from 'antd'
 import { CheckCircleOutlined, PlusOutlined, DeleteOutlined, ExperimentOutlined, BarChartOutlined, TableOutlined, SettingOutlined } from '@ant-design/icons'
 import ReactECharts from 'echarts-for-react'
 import 'echarts-gl'
@@ -37,7 +54,7 @@ interface ModuleDOEProps {
 }
 
 export function ModuleDOE({ optimizationId, initialData, reactionSteps, currentStepId, onStepChange, onComplete }: ModuleDOEProps) {
-  const { message } = App.useApp()
+  const { message } = useAppError()
   const [selectedStepId, setSelectedStepId] = useState(currentStepId || reactionSteps?.[0]?.id)
 
   // Get current step's DOE experiment

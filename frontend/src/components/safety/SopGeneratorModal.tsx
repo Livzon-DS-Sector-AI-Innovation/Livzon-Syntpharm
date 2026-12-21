@@ -1,9 +1,18 @@
 'use client'
+import { formatError } from '@/lib/errors'
 
+import { useAppError } from '@/components/common/AppErrorProvider'
 import type { components } from '@/types/generated/schema'
 
-import React, { useState, useRef, useCallback } from 'react'
-import { App, Modal, Button, Typography } from 'antd'
+import React,
+  { useState,
+  useRef,
+  useCallback } from 'react'
+import { Modal,
+  Button,
+  Typography,
+  App,
+} from 'antd'
 import {
   InboxOutlined,
   FileWordOutlined,
@@ -306,7 +315,7 @@ export default function SopGeneratorModal({
   onClose,
   onGenerated
 }: SopGeneratorModalProps) {
-  const { message } = App.useApp()
+  const { message } = useAppError()
 
   const [file, setFile] = useState<File | null>(null)
   const [uploading, setUploading] = useState(false)
@@ -409,7 +418,7 @@ export default function SopGeneratorModal({
       })
       setFile(null)
     } catch (err: unknown) {
-      const msg = err instanceof Error ? (err instanceof Error ? err.message : null) : '生成失败，请重试'
+      const msg = formatError(err, '生成失败，请重试')
       setErrorMsg(msg)
     } finally {
       setUploading(false)

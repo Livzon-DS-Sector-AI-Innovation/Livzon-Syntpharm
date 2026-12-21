@@ -1,10 +1,13 @@
 'use client'
+import { formatError } from '@/lib/errors'
 
-import { useMemo, useState } from 'react'
+import { useAppError } from '@/components/common/AppErrorProvider'
+import {
+  useMemo,
+  useState } from 'react'
 import dayjs from 'dayjs'
 import type { Dayjs } from 'dayjs'
 import {
-  App,
   Button,
   DatePicker,
   Descriptions,
@@ -109,7 +112,7 @@ export function PurchaseRequestFormClient({
   initialRequests,
   initialTotal,
 }: PurchaseRequestFormClientProps) {
-  const { message } = App.useApp()
+  const { message } = useAppError()
   const [form] = Form.useForm<PurchaseRequestFormValues>()
   const [records, setRecords] = useState(initialRequests)
   const [total, setTotal] = useState(initialTotal)
@@ -171,7 +174,7 @@ export function PurchaseRequestFormClient({
         : await createPurchaseRequest(payload)
 
       if (response.code !== 200) {
-        message.error(response.message || '采购申请保存失败')
+        message.error(formatError({ message: response.message }, '采购申请保存失败'))
         return
       }
       message.success(editingId ? '采购申请已更新' : '采购申请已保存')
@@ -199,7 +202,7 @@ export function PurchaseRequestFormClient({
     try {
       const response = await submitPurchaseRequest(record.id)
       if (response.code !== 200) {
-        message.error(response.message || '采购申请提交失败')
+        message.error(formatError({ message: response.message }, '采购申请提交失败'))
         return
       }
       message.success('已提交至部门负责人审批')

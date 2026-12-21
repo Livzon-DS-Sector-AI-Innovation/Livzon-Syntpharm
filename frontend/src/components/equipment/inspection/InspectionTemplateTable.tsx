@@ -1,7 +1,13 @@
 'use client'
 
-import { useCallback } from 'react'
-import { App, Table, Space, Input } from 'antd'
+import { useAppError } from '@/components/common/AppErrorProvider'
+import {
+  useCallback } from 'react'
+import {
+  Table,
+  Space,
+  Input,
+} from 'antd'
 import { EditOutlined, DeleteOutlined, UnorderedListOutlined } from '@ant-design/icons'
 import type { ColumnsType } from 'antd/es/table'
 import { InspectionTemplate } from '@/types/equipment/generated-bridge'
@@ -13,7 +19,7 @@ import { pillSuccess, pillNeutral, linkPrimary, linkDanger, linkPurple } from '@
 interface Props { onRefresh?: () => void; categories: { id: string; name: string }[] }
 
 export function InspectionTemplateTable({ onRefresh, categories: _categories }: Props) {
-  const { message, modal } = App.useApp()
+  const { message, modal } = useAppError()
   const {
     inspectionTemplates, inspectionTemplateTotal, inspectionTemplatePage, inspectionTemplatePageSize,
     inspectionTemplateLoading, inspectionTemplateKeyword,

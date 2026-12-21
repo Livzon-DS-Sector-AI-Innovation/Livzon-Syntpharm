@@ -27,6 +27,10 @@ const nextConfig: NextConfig = {
   async redirects() {
     // 旧偏差入口（偏差流程 / 偏差自动化 / 偏差报告）已下线，统一回到偏差管理看盘，避免死链
     return [
+      // 设备模块入口：用路由级重定向而不是页面内 redirect()。
+      // 页面内 redirect() 在 Next 16 客户端接管这条路由时会抛
+      // "Rendered more hooks than during the previous render."，整页落到 "This page couldn't load"。
+      { source: '/equipment', destination: '/equipment/stats', permanent: false },
       { source: '/quality/deviation-flow/:path*', destination: '/quality/deviation', permanent: true },
       { source: '/quality/deviation-flow', destination: '/quality/deviation', permanent: true },
       { source: '/quality/deviation-automation/:path*', destination: '/quality/deviation', permanent: true },

@@ -1,7 +1,18 @@
 'use client'
 
-import { useCallback, useEffect, useMemo, useState } from 'react'
-import { App, Alert, InputNumber, Progress, Segmented, Upload } from 'antd'
+import { useAppError } from '@/components/common/AppErrorProvider'
+import { formatError } from '@/lib/errors'
+import { useCallback,
+  useEffect,
+  useMemo,
+  useState } from 'react'
+import {
+  Alert,
+  InputNumber,
+  Progress,
+  Segmented,
+  Upload,
+} from 'antd'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import type { UploadFile } from 'antd'
 import { ApiError } from '@/lib/api/client'
@@ -157,7 +168,7 @@ function readStoredJobs(): TrackedJob[] {
 }
 
 export function DocxTranslatorPageClient() {
-  const { message } = App.useApp()
+  const { message } = useAppError()
   const queryClient = useQueryClient()
   const [fileList, setFileList] = useState<UploadFile[]>([])
   const [sourceLang, setSourceLang] = useState<'en' | 'zh'>('en')
@@ -420,7 +431,7 @@ export function DocxTranslatorPageClient() {
       setFileList([])
       message.success('翻译已提交，左栏已清空，可在右侧查看进度')
     } catch (error) {
-      const text = error instanceof ApiError ? error.message : error instanceof Error ? error.message : '提交失败'
+      const text = error instanceof ApiError ? error.message : formatError(error, '提交失败')
       message.error(text)
     } finally {
       setSubmitting(false)
@@ -454,7 +465,7 @@ export function DocxTranslatorPageClient() {
       void queryClient.invalidateQueries({ queryKey: ['docx-tasks'] })
       message.success(`已重新提交：${fileName}`)
     } catch (error) {
-      message.error(error instanceof Error ? error.message : '重新提交失败')
+      message.error(formatError(error, '重新提交失败'))
     } finally {
       setSubmitting(false)
     }

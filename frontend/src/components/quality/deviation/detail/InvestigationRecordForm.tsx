@@ -1,7 +1,25 @@
 'use client'
 
-import { useEffect, useMemo, useRef, useState } from 'react'
-import { App, Button, Checkbox, DatePicker, Form, Input, Modal, Popconfirm, Select, Space, Upload } from 'antd'
+import { useAppError } from '@/components/common/AppErrorProvider'
+import PersonSelect from '@/components/common/PersonSelect'
+import { DraftBanner, FieldHint, OverrideReasonField } from '@/components/ui'
+import { formatError } from '@/lib/errors'
+import { useEffect,
+  useMemo,
+  useRef,
+  useState } from 'react'
+import {
+  Button,
+  Checkbox,
+  DatePicker,
+  Form,
+  Input,
+  Modal,
+  Popconfirm,
+  Select,
+  Space,
+  Upload,
+} from 'antd'
 import {
   DeleteOutlined,
   DownloadOutlined,
@@ -36,8 +54,26 @@ const { TextArea } = Input
 
 interface CapaRowValue {
   summary?: string
+  executor_id?: string
   executor?: string
   due?: Dayjs
+}
+
+/** CAPA 执行人：值为账号 UUID，姓名只作为回显快照写回同行的 executor */
+function CapaExecutorPicker({ index }: { index: number }) {
+  const form = Form.useFormInstance<FormValues>()
+  const executorName = Form.useWatch(['capa_proposals', index, 'executor'], form)
+  return (
+    <Form.Item name={['capa_proposals', index, 'executor_id']} className="mb-0 w-full sm:w-[150px]">
+      <PersonSelect
+        placeholder="执行人"
+        label={executorName}
+        onSelect={(person) => {
+          form.setFieldValue(['capa_proposals', index, 'executor'], person?.name ?? undefined)
+        }}
+      />
+    </Form.Item>
+  )
 }
 
 interface FormValues {
@@ -48,6 +84,24 @@ interface FormValues {
   has_urgent?: boolean
   urgent_measures?: string
   attachment_file_ids?: string[]
+}
+
+/** 表单内容快照：用于「取消时是否有未保存改动」与草稿基线判断（无组件状态依赖） */
+function buildSnapshot(values: FormValues): string {
+  return JSON.stringify({
+    nonconformity_description: values.nonconformity_description ?? '',
+    root_cause_analysis: values.root_cause_analysis ?? '',
+    risk_assessment: values.risk_assessment ?? '',
+    capa_proposals: (values.capa_proposals ?? []).map((row) => ({
+      summary: row.summary ?? '',
+      executor_id: row.executor_id ?? '',
+      executor: row.executor ?? '',
+      due: row.due ? row.due.format('YYYY-MM-DD') : '',
+    })),
+    has_urgent: Boolean(values.has_urgent),
+    urgent_measures: values.urgent_measures ?? '',
+    attachment_file_ids: values.attachment_file_ids ?? [],
+  })
 }
 
 interface InvestigationRecordFormProps {
@@ -92,14 +146,16 @@ function attachmentUrl(ledgerId: string, fileId: string): string {
   return `/api/v1/quality/deviation/ledger/${ledgerId}/attachments/${fileId}/download`
 }
 
-/** 台账内所有附件的未处理批注总数；取不到时返回 0，不阻断提交 */
-async function countPendingAttachmentComments(ledgerId: string): Promise<number> {
+/**
+ * 台账内所有附件的未处理批注总数。
+ * 取数失败返回 null（而不是 0）：批注汇总属提醒性质，不能把故障伪装成「没有未处理批注」。
+ */
+async function countPendingAttachmentComments(ledgerId: string): Promise<number | null> {
   try {
     const summary = await fetchDeviationAttachmentCommentSummary(ledgerId)
     return (summary.items ?? []).reduce((total, item) => total + (item.open_count ?? 0), 0)
   } catch {
-    // 批注汇总属提醒性质，失败时按「无未处理批注」处理
-    return 0
+    return null
   }
 }
 
@@ -121,7 +177,7 @@ export function InvestigationRecordForm({
   onPreviewAttachment,
   onCancel,
 }: InvestigationRecordFormProps) {
-  const { message, modal } = App.useApp()
+  const { message, modal } = useAppError()
   const [form] = Form.useForm<FormValues>()
   const [busy, setBusy] = useState(false)
   const [savingDraft, setSavingDraft] = useState(false)
@@ -147,21 +203,6 @@ export function InvestigationRecordForm({
   // 已消费的 AI 填充载荷 nonce：同一份载荷只填一次，避免重复渲染覆盖
   const appliedPrefillRef = useRef<string | null>(null)
 
-  const buildSnapshot = (values: FormValues): string =>
-    JSON.stringify({
-      nonconformity_description: values.nonconformity_description ?? '',
-      root_cause_analysis: values.root_cause_analysis ?? '',
-      risk_assessment: values.risk_assessment ?? '',
-      capa_proposals: (values.capa_proposals ?? []).map((row) => ({
-        summary: row.summary ?? '',
-        executor: row.executor ?? '',
-        due: row.due ? row.due.format('YYYY-MM-DD') : '',
-      })),
-      has_urgent: Boolean(values.has_urgent),
-      urgent_measures: values.urgent_measures ?? '',
-      attachment_file_ids: values.attachment_file_ids ?? [],
-    })
-
   useEffect(() => {
     const key = initialDraft ? `${initialDraft.updated_at ?? ''}|${initialDraft.department ?? ''}` : null
     if (!initialDraft || !key || restoredDraftRef.current === key) {
@@ -177,6 +218,7 @@ export function InvestigationRecordForm({
       risk_assessment: initialDraft.risk_assessment || undefined,
       capa_proposals: (initialDraft.capa_proposals ?? []).map((capa) => ({
         summary: capa.summary,
+        executor_id: capa.executor_id ?? undefined,
         executor: capa.executor ?? undefined,
         due: capa.expected_completion_date ? dayjs(capa.expected_completion_date) : undefined,
       })),
@@ -226,6 +268,7 @@ export function InvestigationRecordForm({
       capa_proposals: (values.capa_proposals ?? []).map((row, index) => ({
         sequence: index + 1,
         summary: (row.summary ?? '').trim(),
+        executor_id: row.executor_id ?? null,
         executor: row.executor?.trim() || null,
         expected_completion_date: row.due ? row.due.format('YYYY-MM-DD') : null,
       })),
@@ -251,7 +294,7 @@ export function InvestigationRecordForm({
       message.success('草稿已暂存')
       onLedgerChange(result.data)
     } else {
-      message.error(result.message)
+      message.error(formatError(result))
     }
   }
 
@@ -272,7 +315,7 @@ export function InvestigationRecordForm({
           message.success('草稿已清除')
           onLedgerChange(result.data)
         } else {
-          message.error(result.message)
+          message.error(formatError(result))
         }
       },
     })
@@ -314,7 +357,7 @@ export function InvestigationRecordForm({
       setDraftSavedAt(null)
       onSubmitted(result.data)
     } else {
-      message.error(result.message)
+      message.error(formatError(result))
     }
   }
 
@@ -329,6 +372,7 @@ export function InvestigationRecordForm({
       capa_proposals: capaRows.map((row, index) => ({
         sequence: index + 1,
         summary: (row.summary ?? '').trim(),
+        executor_id: row.executor_id ?? null,
         executor: row.executor?.trim() || null,
         expected_completion_date: row.due ? row.due.format('YYYY-MM-DD') : null,
       })),
@@ -348,7 +392,10 @@ export function InvestigationRecordForm({
     }
     if (mode !== 'append') {
       const pending = await countPendingAttachmentComments(ledger.id)
-      if (pending > 0) {
+      if (pending === null) {
+        // 汇总取数失败：提示但不阻断，避免把故障当成「没有未处理批注」
+        message.warning('批注汇总暂时取不到，本次提交不校验未处理批注')
+      } else if (pending > 0) {
         modal.confirm({
           title: `还有 ${pending} 条未处理批注`,
           content: '未处理的文档批注不会阻断流程。建议先处理或标记解决后再提交调查。',
@@ -412,7 +459,7 @@ export function InvestigationRecordForm({
       form.setFieldValue('attachment_file_ids', [...current, ...newIds])
       onLedgerChange(result.data)
     } else {
-      message.error(result.message)
+      message.error(formatError(result))
     }
   }
 
@@ -427,7 +474,7 @@ export function InvestigationRecordForm({
       message.success('附件已删除')
       onLedgerChange(result.data)
     } else {
-      message.error(result.message)
+      message.error(formatError(result))
     }
   }
 
@@ -446,28 +493,22 @@ export function InvestigationRecordForm({
     <Form<FormValues>
       form={form}
       layout="vertical"
-      className="mt-3 rounded-lg border border-[var(--color-hairline)] bg-[var(--color-surface-soft,#fafafa)] p-3"
+      className="mt-3 rounded-lg bg-[var(--color-surface-soft)] p-4"
       initialValues={{ capa_proposals: [{}], has_urgent: false }}
       onFinish={handleSubmit}
       scrollToFirstError
     >
       {draftSavedAt && (
-        <div className="mb-3 flex flex-wrap items-center justify-between gap-2 rounded-md border border-[#c7d7fb] bg-[#eff4ff] px-2.5 py-1.5 text-[12px] text-[#2f4b8f]">
-          <span>草稿已暂存 · {formatDraftTime(draftSavedAt)}</span>
-          <Button type="link" size="small" className="!h-auto !p-0 !text-[12px]" onClick={handleClearDraft}>
-            清除草稿
-          </Button>
-        </div>
+        <DraftBanner
+          className="mb-3"
+          message={`草稿已暂存 · ${formatDraftTime(draftSavedAt)}`}
+          actionText="清除草稿"
+          onAction={handleClearDraft}
+        />
       )}
 
-      {viaAttachment ? (
-        <div className="mb-3 rounded-lg border border-blue-200 bg-blue-50 p-3 text-[13px] text-blue-800">
-          已引用调查报告附件：下方文本与 CAPA 可不填，由审核人查阅文档。取消附件引用后将恢复必填。
-        </div>
-      ) : (
-        <div className="mb-3 text-[12px] text-[var(--color-slate)]">
-          填写调查记录，或在下方「调查文档」中上传/引用调查报告（二者满足其一即可提交）。
-        </div>
+      {viaAttachment && (
+        <FieldHint className="mb-3">已引用调查报告附件，下方文本与 CAPA 可不填；取消引用后恢复必填。</FieldHint>
       )}
 
       <Form.Item
@@ -475,7 +516,7 @@ export function InvestigationRecordForm({
         label="不符合事项描述"
         rules={viaAttachment ? [] : [{ required: true, whitespace: true, message: '请填写不符合事项描述' }]}
       >
-        <TextArea rows={3} maxLength={4000} showCount placeholder="客观描述偏差事实：发生了什么、何时何地、涉及什么" />
+        <TextArea autoSize={{ minRows: 3 }} maxLength={4000} showCount placeholder="例：2026-12-01 14:30 配料间称量记录与批记录不一致" />
       </Form.Item>
 
       <Form.Item
@@ -483,7 +524,7 @@ export function InvestigationRecordForm({
         label="根本原因分析"
         rules={viaAttachment ? [] : [{ required: true, whitespace: true, message: '请填写根本原因分析' }]}
       >
-        <TextArea rows={3} maxLength={4000} showCount placeholder="说明导致偏差的根本原因（人/机/料/法/环）" />
+        <TextArea autoSize={{ minRows: 3 }} maxLength={4000} showCount placeholder="例：称量岗位未执行双人复核" />
       </Form.Item>
 
       <Form.Item
@@ -491,10 +532,10 @@ export function InvestigationRecordForm({
         label="风险评估"
         rules={viaAttachment ? [] : [{ required: true, whitespace: true, message: '请填写风险评估' }]}
       >
-        <TextArea rows={3} maxLength={4000} showCount placeholder="评估对本批次/后续批次/患者与合规的影响" />
+        <TextArea autoSize={{ minRows: 3 }} maxLength={4000} showCount placeholder="例：影响本批次 3 个包装单位，后续批次不受影响" />
       </Form.Item>
 
-      <div className="mb-1 text-[13px] font-medium">改进建议（CAPA）{viaAttachment ? '（可空）' : '，至少一条'}</div>
+      <div className="mb-1 text-[length:var(--fs-body)] font-medium">改进建议（CAPA）{viaAttachment ? '（可空）' : '，至少一条'}</div>
       <Form.List
         name="capa_proposals"
         rules={
@@ -511,29 +552,33 @@ export function InvestigationRecordForm({
         {(fields, { add, remove }) => (
           <div className="mb-2 flex flex-col gap-2">
             {fields.map((field, index) => (
-              <div key={field.key} className="flex flex-col gap-2 rounded-lg border border-[var(--color-hairline)] p-2 sm:flex-row sm:items-start">
-                <span className="mt-1 w-5 shrink-0 text-center text-[12px] text-[var(--color-slate)]">{index + 1}</span>
-                <Form.Item
-                  name={[field.name, 'summary']}
-                  rules={viaAttachment ? [] : [{ required: true, whitespace: true, message: '请填写 CAPA 内容简述' }]}
-                  className="!mb-0 min-w-0 flex-1"
-                >
-                  <Input placeholder="CAPA 内容简述" maxLength={500} />
-                </Form.Item>
-                <Form.Item name={[field.name, 'executor']} className="!mb-0 w-full sm:w-[140px]">
-                  <Input placeholder="执行人" maxLength={100} />
-                </Form.Item>
-                <Form.Item name={[field.name, 'due']} className="!mb-0 w-full sm:w-[150px]">
-                  <DatePicker className="w-full" placeholder="预计完成日期" />
-                </Form.Item>
-                <Button
-                  type="text"
-                  danger
-                  icon={<DeleteOutlined />}
-                  aria-label="删除该条 CAPA"
-                  onClick={() => remove(field.name)}
-                  disabled={fields.length === 1}
-                />
+              <div key={field.key} className="rounded-lg bg-[var(--color-canvas)] p-3">
+                <div className="flex items-start gap-2">
+                  <span className="mt-1.5 w-5 shrink-0 text-center text-[length:var(--fs-caption)] text-[var(--color-slate)]">
+                    {index + 1}
+                  </span>
+                  <Form.Item
+                    name={[field.name, 'summary']}
+                    rules={viaAttachment ? [] : [{ required: true, whitespace: true, message: '请填写 CAPA 内容简述' }]}
+                    className="mb-0 min-w-0 flex-1"
+                  >
+                    <TextArea autoSize={{ minRows: 1 }} placeholder="CAPA 内容简述" maxLength={500} />
+                  </Form.Item>
+                  <Button
+                    type="text"
+                    danger
+                    icon={<DeleteOutlined />}
+                    aria-label="删除该条 CAPA"
+                    onClick={() => remove(field.name)}
+                    disabled={fields.length === 1}
+                  />
+                </div>
+                <div className="mt-2 flex flex-col gap-2 pl-7 sm:flex-row sm:items-center">
+                  <CapaExecutorPicker index={field.name} />
+                  <Form.Item name={[field.name, 'due']} className="mb-0 w-full sm:w-[150px]">
+                    <DatePicker className="w-full" placeholder="预计完成日期" />
+                  </Form.Item>
+                </div>
               </div>
             ))}
             <Button type="dashed" icon={<PlusOutlined />} onClick={() => add({})}>
@@ -543,9 +588,9 @@ export function InvestigationRecordForm({
         )}
       </Form.List>
 
-      <Form.Item name="has_urgent" valuePropName="checked" className="!mb-2">
+      <Form.Item name="has_urgent" valuePropName="checked" className="mb-2">
         <Checkbox>
-          <span className="inline-flex items-center gap-1 text-[13px]">
+          <span className="inline-flex items-center gap-1 text-[length:var(--fs-body)]">
             <WarningOutlined className="text-amber-600" />
             有紧急处理措施
           </span>
@@ -557,25 +602,21 @@ export function InvestigationRecordForm({
             name="urgent_measures"
             label={<span className="text-amber-800">紧急处理措施</span>}
             rules={[{ required: true, whitespace: true, message: '勾选后请填写紧急处理措施' }]}
-            className="!mb-0"
+            className="mb-0"
           >
-            <TextArea rows={2} maxLength={2000} showCount placeholder="为防止偏差扩大已立即采取的措施" />
+            <TextArea autoSize={{ minRows: 2 }} maxLength={2000} showCount placeholder="例：已隔离该批次并暂停该工序" />
           </Form.Item>
         </div>
       )}
 
-      <Form.Item
-        name="attachment_file_ids"
-        label="调查文档"
-        extra="上传后自动引用到本记录；提交后文档只能预览与下载"
-      >
+      <Form.Item name="attachment_file_ids" label="调查文档">
         <Select
           mode="multiple"
           allowClear
-          placeholder="从已上传的台账文档中选择（可先上传再选）"
+          placeholder="选择已上传的调查报告"
           options={attachments.map((item) => ({ value: item.file_id, label: item.file_name }))}
           optionFilterProp="label"
-          notFoundContent="暂无台账文档，可先上传"
+          notFoundContent="暂无台账文档"
         />
       </Form.Item>
 
@@ -584,9 +625,9 @@ export function InvestigationRecordForm({
           {referencedAttachments.map((attachment) => (
             <div
               key={attachment.file_id}
-              className="flex flex-wrap items-center justify-between gap-2 rounded-md bg-white px-2.5 py-1.5 transition-colors hover:bg-[var(--color-fill,#f4f4f5)]"
+              className="flex flex-wrap items-center justify-between gap-2 rounded-md bg-white px-2.5 py-1.5 transition-colors hover:bg-[var(--color-fill)]"
             >
-              <span className="flex min-w-0 items-center gap-1.5 text-[12px]">
+              <span className="flex min-w-0 items-center gap-1.5 text-[length:var(--fs-caption)]">
                 <FileTextOutlined className="shrink-0 text-[var(--color-slate)]" />
                 <span className="truncate text-[var(--color-ink)]">{attachment.file_name}</span>
                 <span className="shrink-0 text-[var(--color-stone)]">{formatSize(attachment.size)}</span>
@@ -647,7 +688,7 @@ export function InvestigationRecordForm({
           </Button>
         </Upload>
         {uploadKind === 'report' && !aiAnalysisSaved && (
-          <span className="text-[12px] text-[#d46b08]">请先在上方完成 AI 分析并保存</span>
+          <span className="text-[length:var(--fs-body)] text-[var(--sem-warning)]">请先在上方完成 AI 分析并保存</span>
         )}
       </Space>
 
@@ -674,30 +715,17 @@ export function InvestigationRecordForm({
         destroyOnHidden
       >
         <div className="flex flex-col gap-2">
-          <p className="text-[13px] text-[var(--color-slate)]">
-            提交后进入部门负责人审核，本次提交说明会记录在「审核记录」中。
-          </p>
+          <FieldHint>提交说明会记录在「审核记录」中。</FieldHint>
           <TextArea
-            rows={3}
+            autoSize={{ minRows: 3 }}
             value={submitInfo}
             maxLength={500}
             showCount
-            placeholder="提交信息（选填），如：已完成根本原因分析与 CAPA 制定"
+            placeholder="例：已完成根本原因分析与 CAPA 制定"
             onChange={(event) => setSubmitInfo(event.target.value)}
           />
           {ledger.viewer_is_superuser && (
-            <div>
-              <p className="mb-1 text-[12px] text-[var(--color-slate)]">
-                管理员代审原因（非本部门调查人操作时必填）
-              </p>
-              <Input
-                value={overrideReason}
-                maxLength={200}
-                allowClear
-                placeholder="如：本部门调查人休假，管理员代提交；将写入审计日志"
-                onChange={(event) => setOverrideReason(event.target.value)}
-              />
-            </div>
+            <OverrideReasonField value={overrideReason} onChange={setOverrideReason} roleLabel="本部门调查人" />
           )}
         </div>
       </Modal>
