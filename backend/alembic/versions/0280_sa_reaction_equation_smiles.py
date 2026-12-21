@@ -1,7 +1,7 @@
 """add equation_smiles to sa_reactions
 
-Revision ID: 0240_sa_reaction_equation_smiles
-Revises: 0239_sa_material_smiles
+Revision ID: 0280_sa_reaction_equation_smiles
+Revises: 0279_sa_material_smiles
 Create Date: 2026-12-11
 
 概览页要把方程式画成「反应物 → 产物」的结构图（对齐原系统的图形化方程式）。
@@ -19,8 +19,8 @@ import sqlalchemy as sa
 
 from alembic import op
 
-revision: str = "0240_sa_reaction_equation_smiles"
-down_revision: str | None = "0239_sa_material_smiles"
+revision: str = "0280_sa_reaction_equation_smiles"
+down_revision: str | None = "0279_sa_material_smiles"
 branch_labels: str | Sequence[str] | None = None
 depends_on: str | Sequence[str] | None = None
 

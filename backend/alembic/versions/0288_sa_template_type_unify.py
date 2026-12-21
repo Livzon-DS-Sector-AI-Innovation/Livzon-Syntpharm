@@ -1,7 +1,7 @@
 """反应安全评估报告母本类型并入交付物类型 safety_assessment
 
-Revision ID: 0248_sa_template_type_unify
-Revises: 0247_sa_thermal_waived
+Revision ID: 0288_sa_template_type_unify
+Revises: 0287_sa_thermal_waived
 Create Date: 2026-12-18
 
 需求 #255 决策 13：报告母本复用现有「工艺安全评估报告」交付物类型
@@ -16,8 +16,8 @@ from collections.abc import Sequence
 
 from alembic import op
 
-revision: str = "0248_sa_template_type_unify"
-down_revision: str | None = "0247_sa_thermal_waived"
+revision: str = "0288_sa_template_type_unify"
+down_revision: str | None = "0287_sa_thermal_waived"
 branch_labels: str | Sequence[str] | None = None
 depends_on: str | Sequence[str] | None = None
 

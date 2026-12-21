@@ -1,7 +1,7 @@
 """sa_assessment_runs.attempt
 
-Revision ID: 0245_sa_run_attempt
-Revises: 0244_sa_report_exports
+Revision ID: 0285_sa_run_attempt
+Revises: 0284_sa_report_exports
 Create Date: 2026-12-17
 
 评估失败此前只能整跑重来：进程重启、任务被打断时运行停在 running，
@@ -16,8 +16,8 @@ import sqlalchemy as sa
 
 from alembic import op
 
-revision: str = "0245_sa_run_attempt"
-down_revision: str | None = "0244_sa_report_exports"
+revision: str = "0285_sa_run_attempt"
+down_revision: str | None = "0284_sa_report_exports"
 branch_labels: str | Sequence[str] | None = None
 depends_on: str | Sequence[str] | None = None
 

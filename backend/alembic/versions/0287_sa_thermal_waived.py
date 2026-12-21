@@ -1,7 +1,7 @@
 """sa_reactions.thermal_waived / thermal_waive_reason
 
-Revision ID: 0247_sa_thermal_waived
-Revises: 0246_sa_material_alias
+Revision ID: 0287_sa_thermal_waived
+Revises: 0286_sa_material_alias
 Create Date: 2026-12-17
 
 低热风险步骤不一定做 RC1/DSC（量热成本高）。但此前不做量热时，报告
@@ -16,8 +16,8 @@ import sqlalchemy as sa
 
 from alembic import op
 
-revision: str = "0247_sa_thermal_waived"
-down_revision: str | None = "0246_sa_material_alias"
+revision: str = "0287_sa_thermal_waived"
+down_revision: str | None = "0286_sa_material_alias"
 branch_labels: str | Sequence[str] | None = None
 depends_on: str | Sequence[str] | None = None
 

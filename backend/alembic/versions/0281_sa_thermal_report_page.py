@@ -1,7 +1,7 @@
 """add report_page to sa_thermal_studies
 
-Revision ID: 0241_sa_thermal_report_page
-Revises: 0240_sa_reaction_equation_smiles
+Revision ID: 0281_sa_thermal_report_page
+Revises: 0280_sa_reaction_equation_smiles
 Create Date: 2026-12-14
 
 原系统报告的「反应热风险辨识汇总表」最后一列是「评估报告页码」（如「第23、25页」），
@@ -14,8 +14,8 @@ import sqlalchemy as sa
 
 from alembic import op
 
-revision: str = "0241_sa_thermal_report_page"
-down_revision: str | None = "0240_sa_reaction_equation_smiles"
+revision: str = "0281_sa_thermal_report_page"
+down_revision: str | None = "0280_sa_reaction_equation_smiles"
 branch_labels: str | Sequence[str] | None = None
 depends_on: str | Sequence[str] | None = None
 

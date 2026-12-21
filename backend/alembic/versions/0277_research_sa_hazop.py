@@ -1,7 +1,7 @@
 """create research sa hazop tables
 
-Revision ID: 0237_research_sa_hazop
-Revises: 0236_research_safety_assessment
+Revision ID: 0277_research_sa_hazop
+Revises: 0276_research_safety_assessment
 Create Date: 2026-12-10
 
 需求 #255「反应安全评估」补齐 HAZOP 分析（对应原 safety-assessment 的
@@ -24,8 +24,8 @@ from sqlalchemy.dialects.postgresql import UUID
 
 from alembic import op
 
-revision: str = "0237_research_sa_hazop"
-down_revision: str | None = "0236_research_safety_assessment"
+revision: str = "0277_research_sa_hazop"
+down_revision: str | None = "0276_research_safety_assessment"
 branch_labels: str | Sequence[str] | None = None
 depends_on: str | Sequence[str] | None = None
 

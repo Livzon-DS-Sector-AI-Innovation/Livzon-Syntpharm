@@ -1,7 +1,7 @@
 """create sa_report_exports
 
-Revision ID: 0244_sa_report_exports
-Revises: 0243_sa_regulatory_list_source
+Revision ID: 0284_sa_report_exports
+Revises: 0283_sa_regulatory_list_source
 Create Date: 2026-12-15
 
 每次导出都生成一份 docx，但平台此前不留记录：导出完就再也找不到那份文件。
@@ -15,8 +15,8 @@ from sqlalchemy.dialects.postgresql import UUID
 
 from alembic import op
 
-revision: str = "0244_sa_report_exports"
-down_revision: str | None = "0243_sa_regulatory_list_source"
+revision: str = "0284_sa_report_exports"
+down_revision: str | None = "0283_sa_regulatory_list_source"
 branch_labels: str | Sequence[str] | None = None
 depends_on: str | Sequence[str] | None = None
 

@@ -1,7 +1,7 @@
 """add smiles and iupac_name to sa_materials
 
-Revision ID: 0239_sa_material_smiles
-Revises: 0238_sa_reaction_process_file
+Revision ID: 0279_sa_material_smiles
+Revises: 0278_sa_reaction_process_file
 Create Date: 2026-12-11
 
 物料表要支持「结构式缩略图」与 IUPAC 名称两列（对齐原系统物料表）：
@@ -17,8 +17,8 @@ import sqlalchemy as sa
 
 from alembic import op
 
-revision: str = "0239_sa_material_smiles"
-down_revision: str | None = "0238_sa_reaction_process_file"
+revision: str = "0279_sa_material_smiles"
+down_revision: str | None = "0278_sa_reaction_process_file"
 branch_labels: str | Sequence[str] | None = None
 depends_on: str | Sequence[str] | None = None
 

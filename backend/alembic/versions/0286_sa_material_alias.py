@@ -1,7 +1,7 @@
 """sa_materials.alias
 
-Revision ID: 0246_sa_material_alias
-Revises: 0245_sa_run_attempt
+Revision ID: 0286_sa_material_alias
+Revises: 0285_sa_run_attempt
 Create Date: 2026-12-17
 
 物料名要用规范中文名（6-氯嘧啶-2,4-二胺），但工艺描述里写的是内部代号
@@ -16,8 +16,8 @@ import sqlalchemy as sa
 
 from alembic import op
 
-revision: str = "0246_sa_material_alias"
-down_revision: str | None = "0245_sa_run_attempt"
+revision: str = "0286_sa_material_alias"
+down_revision: str | None = "0285_sa_run_attempt"
 branch_labels: str | Sequence[str] | None = None
 depends_on: str | Sequence[str] | None = None
 
