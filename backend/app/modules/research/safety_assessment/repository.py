@@ -28,6 +28,7 @@ from app.modules.research.safety_assessment.models import (
     SaWasteStream,
 )
 from app.platform.identity.models import User
+from app.shared.base_model import BaseModel
 
 _ALIVE_MODELS = (
     SaReaction,
@@ -44,7 +45,7 @@ _ALIVE_MODELS = (
 )
 
 
-def _alive(model: type) -> ColumnElement[bool]:
+def _alive(model: type[BaseModel]) -> ColumnElement[bool]:
     return model.is_deleted.is_(False)
 
 

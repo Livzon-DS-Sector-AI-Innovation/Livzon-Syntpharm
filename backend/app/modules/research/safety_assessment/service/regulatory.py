@@ -365,15 +365,14 @@ async def list_with_counts(db: AsyncSession, only_active: bool = False) -> list[
     lists = list(await repo.list_regulatory_lists(db, only_active=only_active))
     if not lists:
         return []
-    counts = dict(
-        (
-            await db.execute(
-                select(SaRegulatoryHit.list_id, func.count())
-                .where(SaRegulatoryHit.is_deleted.is_(False))
-                .group_by(SaRegulatoryHit.list_id)
-            )
-        ).all()
-    )
+    hit_count_rows = (
+        await db.execute(
+            select(SaRegulatoryHit.list_id, func.count())
+            .where(SaRegulatoryHit.is_deleted.is_(False))
+            .group_by(SaRegulatoryHit.list_id)
+        )
+    ).all()
+    counts: dict[uuid.UUID, int] = {row[0]: row[1] for row in hit_count_rows}
     return [
         {
             "id": item.id,
@@ -435,9 +434,9 @@ async def batch_check(db: AsyncSession, project_id: uuid.UUID | None = None) -> 
     materials: dict[uuid.UUID, list[SaMaterial]] = {}
     all_cas: set[str] = set()
     for reaction in reactions:
-        rows = list(await repo.list_materials(db, reaction.id))
-        materials[reaction.id] = rows
-        all_cas.update(m.cas_number.strip() for m in rows if m.cas_number)
+        material_rows = list(await repo.list_materials(db, reaction.id))
+        materials[reaction.id] = material_rows
+        all_cas.update(m.cas_number.strip() for m in material_rows if m.cas_number)
 
     hits: list[SaRegulatoryHit] = []
     if all_cas:
@@ -486,8 +485,10 @@ async def batch_check(db: AsyncSession, project_id: uuid.UUID | None = None) -> 
                         "category": hit.category,
                         "limit": hit.limit_value,
                     }
-                elif material.name not in entry["materials"]:
-                    entry["materials"].append(material.name)
+                else:
+                    material_names: list[str] = entry["materials"]
+                    if material.name not in material_names:
+                        material_names.append(material.name)
 
         counts = {list_id: len(items) for list_id, items in matched_cas.items()}
         for list_id, value in counts.items():

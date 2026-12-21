@@ -21,6 +21,7 @@ import asyncio
 import logging
 import os
 import re
+import uuid
 from typing import Any
 from urllib.parse import quote, urlparse
 
@@ -411,7 +412,7 @@ async def fill_missing_cas(db: AsyncSession, reaction: SaReaction, user_id: str 
                 row.smiles = str(info["smiles"])[:1000]
             if not row.iupac_name and info.get("name_en"):
                 row.iupac_name = str(info["name_en"])[:500]
-            row.updated_by = user_id
+            row.updated_by = uuid.UUID(user_id) if user_id else None
             found += 1
         else:
             not_found += 1

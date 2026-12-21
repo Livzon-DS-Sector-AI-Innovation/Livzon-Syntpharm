@@ -15,6 +15,7 @@ from __future__ import annotations
 
 import logging
 import re
+import uuid
 from io import BytesIO
 from typing import Any
 
@@ -142,9 +143,12 @@ def _normalize_tmrad(raw: Any, notes: list[str]) -> float | None:
 
 def normalize_result(raw: dict[str, Any]) -> dict[str, Any]:
     """清洗模型输出：数值化 + 区间校验 + 等级文案统一。"""
-    params_raw = raw.get("params") if isinstance(raw.get("params"), dict) else {}
-    reported_raw = raw.get("reported") if isinstance(raw.get("reported"), dict) else {}
-    evidence_raw = raw.get("evidence") if isinstance(raw.get("evidence"), dict) else {}
+    _params_value = raw.get("params")
+    params_raw: dict[str, Any] = _params_value if isinstance(_params_value, dict) else {}
+    _reported_value = raw.get("reported")
+    reported_raw: dict[str, Any] = _reported_value if isinstance(_reported_value, dict) else {}
+    _evidence_value = raw.get("evidence")
+    evidence_raw: dict[str, Any] = _evidence_value if isinstance(_evidence_value, dict) else {}
 
     notes: list[str] = []
     if isinstance(raw.get("notes"), str) and raw["notes"].strip():
@@ -184,7 +188,7 @@ async def parse_report_text(text: str) -> dict[str, Any]:
     ]
     raw = await llm_client.chat_json(
         messages,
-        expected_keys={"params", "reported"},
+        expected_keys=["params", "reported"],
         temperature=0.1,
         config_id=await llm_config.resolve_config_id(),
     )
@@ -250,7 +254,7 @@ async def parse_and_store(
     study.file_name = file_name
     study.object_key = object_key
     study.file_size = file_size
-    study.updated_by = user_id
+    study.updated_by = uuid.UUID(user_id) if user_id else None
     if parsed["reported"].get("ref"):
         study.study_ref = parsed["reported"]["ref"]
         study.report_page = parsed["reported"].get("page")

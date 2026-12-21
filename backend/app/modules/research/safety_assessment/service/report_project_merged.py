@@ -524,7 +524,7 @@ def _add_equation_table(
         cells[1].text = row.reaction_kind
         if row.png:
             paragraph = cells[2].paragraphs[0]
-            paragraph.add_run().add_picture(io.BytesIO(row.png), width=Inches(3.0))  # type: ignore[attr-defined]
+            paragraph.add_run().add_picture(io.BytesIO(row.png), width=Inches(3.0))
         else:
             cells[2].text = row.equation_text[:500] or "未上传方程式文件"
         cells[3].text = row.balance_text + (f"：{row.balance_message[:80]}" if row.balance_message else "")

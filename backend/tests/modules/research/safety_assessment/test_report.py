@@ -158,7 +158,7 @@ def test_fire_class_of_converts_fahrenheit() -> None:
 def test_equation_smiles_from_substances() -> None:
     from app.modules.research.safety_assessment.service import files
 
-    substances = [
+    substances: list[dict[str, object]] = [
         {"role": "reactant", "smiles": "OO"},
         {"role": "reactant", "smiles": "Nc1nc(Cl)nc(O)c1"},
         {"role": "product", "smiles": "O"},
@@ -171,13 +171,14 @@ def test_equation_smiles_from_substances() -> None:
 def test_equation_smiles_dedupes() -> None:
     from app.modules.research.safety_assessment.service import files
 
-    substances = [
+    substances: list[dict[str, object]] = [
         {"role": "reactant", "smiles": "OO"},
         {"role": "reactant", "smiles": "OO"},
         {"role": "product", "smiles": "O"},
     ]
     result = files._equation_smiles(substances)
 
+    assert result is not None
     assert result["reactants"] == ["OO"]
 
 

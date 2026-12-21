@@ -3,11 +3,12 @@
 from io import BytesIO
 
 from docx import Document
+from docx.document import Document as DocxDocument
 
 from app.modules.research.safety_assessment.service import report_zh
 
 
-def _doc(paragraphs: list[str], table_marker: str | None = None) -> Document:
+def _doc(paragraphs: list[str], table_marker: str | None = None) -> DocxDocument:
     doc = Document()
     for text in paragraphs:
         doc.add_paragraph(text)
@@ -70,7 +71,7 @@ def test_translate_blanks_manual_keys() -> None:
     assert doc.paragraphs[0].text == "车间："
 
 
-def _doc_with_headers(headers: list[str], marker: str) -> Document:
+def _doc_with_headers(headers: list[str], marker: str) -> DocxDocument:
     doc = Document()
     doc.add_paragraph("表格：")
     table = doc.add_table(rows=2, cols=len(headers))

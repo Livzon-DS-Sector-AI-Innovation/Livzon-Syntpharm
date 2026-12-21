@@ -3905,6 +3905,19 @@ EXEMPT_ROUTES: tuple[tuple[str, str], ...] = (
     ("GET", "/api/v1/research/safety-assessment/reports/exports"),
     ("POST", "/api/v1/research/safety-assessment/reports/exports/cleanup"),
     ("DELETE", "/api/v1/research/safety-assessment/reports/exports/{export_id}"),
+    ("POST", "/api/v1/research/safety-assessment/projects/{project_id}/assess-batch"),
+    ("POST", "/api/v1/research/safety-assessment/projects/{project_id}/report/export"),
+    ("POST", "/api/v1/research/safety-assessment/reactions/{reaction_id}/equation/reparse"),
+    ("GET", "/api/v1/research/safety-assessment/reactions/{reaction_id}/materials/duplicates"),
+    ("POST", "/api/v1/research/safety-assessment/reactions/{reaction_id}/materials/lookup-cas"),
+    ("GET", "/api/v1/research/safety-assessment/reactions/{reaction_id}/materials/quantities"),
+    ("POST", "/api/v1/research/safety-assessment/reactions/{reaction_id}/materials/quantities"),
+    ("GET", "/api/v1/research/safety-assessment/reactions/{reaction_id}/overall-rating"),
+    ("POST", "/api/v1/research/safety-assessment/reactions/{reaction_id}/process/extract"),
+    ("POST", "/api/v1/research/safety-assessment/reactions/{reaction_id}/report/prose"),
+    ("GET", "/api/v1/research/safety-assessment/reactions/{reaction_id}/sds"),
+    ("POST", "/api/v1/research/safety-assessment/reactions/{reaction_id}/sds/{source_id}/parse"),
+    ("POST", "/api/v1/research/safety-assessment/reactions/{reaction_id}/sds/parse-pending"),
 )
 
 

@@ -113,36 +113,6 @@ class ReactionRead(BaseModel):
     updated_at: datetime
 
 
-class FeedingRiskRead(BaseModel):
-    """投料环节风险条目（评估时生成）。"""
-
-    model_config = _ORM
-
-    id: uuid.UUID
-    run_id: uuid.UUID
-    reaction_id: uuid.UUID
-    step_desc: str | None = None
-    risk_level: str | None = None
-    reason: str | None = None
-    suggestion: str | None = None
-    source: str | None = None
-    sort_order: int = 0
-
-
-class WasteStreamRead(BaseModel):
-    """三废条目（评估时生成）。"""
-
-    model_config = _ORM
-
-    id: uuid.UUID
-    run_id: uuid.UUID
-    waste_type: str | None = None
-    component: str | None = None
-    amount: str | None = None
-    handling: str | None = None
-    sort_order: int = 0
-
-
 # ------------------------------------------------------------------ HAZOP
 class HazopStageAssessment(BaseModel):
     """一个阶段的判断结果（得分与档位由矩阵现算）。"""
@@ -297,6 +267,33 @@ class OverallRatingApiResponse(BaseModel):
     code: int = 200
     message: str = "success"
     data: OverallRatingRead
+
+
+class FeedingRiskRead(BaseModel):
+    """投料环节风险条目（评估时生成）。"""
+
+    model_config = _ORM
+
+    id: uuid.UUID
+    step_desc: str
+    risk_level: str
+    reason: str | None
+    suggestion: str | None
+    source: str
+    sort_order: int
+
+
+class WasteStreamRead(BaseModel):
+    """三废条目（评估时生成）。"""
+
+    model_config = _ORM
+
+    id: uuid.UUID
+    waste_type: WasteType
+    component: str
+    amount: str | None
+    handling: str | None
+    sort_order: int
 
 
 class ReactionDetail(ReactionRead):
@@ -460,27 +457,7 @@ class FindingRead(BaseModel):
     sort_order: int
 
 
-class FeedingRiskRead(BaseModel):
-    model_config = _ORM
 
-    id: uuid.UUID
-    step_desc: str
-    risk_level: str
-    reason: str | None
-    suggestion: str | None
-    source: str
-    sort_order: int
-
-
-class WasteStreamRead(BaseModel):
-    model_config = _ORM
-
-    id: uuid.UUID
-    waste_type: WasteType
-    component: str
-    amount: str | None
-    handling: str | None
-    sort_order: int
 
 
 class AssessmentRunRead(BaseModel):

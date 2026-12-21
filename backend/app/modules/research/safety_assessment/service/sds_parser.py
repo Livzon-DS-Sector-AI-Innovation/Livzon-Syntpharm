@@ -16,6 +16,7 @@ from __future__ import annotations
 import asyncio
 import logging
 import re
+import uuid
 from datetime import UTC, datetime
 from io import BytesIO
 from typing import Any
@@ -292,7 +293,7 @@ async def parse_and_store(db: AsyncSession, sds_file: SaSdsFile, user_id: str | 
             db.add(hazard)
         else:
             hazard.name = normalized.get("product_name") or hazard.name
-            hazard.updated_by = user_id
+            hazard.updated_by = uuid.UUID(user_id) if user_id else None
         hazard.ghs_codes = normalized["ghs_codes"]
         hazard.hazard_statements = normalized["hazard_statements"]
         hazard.physical_properties = normalized["physical_properties"]

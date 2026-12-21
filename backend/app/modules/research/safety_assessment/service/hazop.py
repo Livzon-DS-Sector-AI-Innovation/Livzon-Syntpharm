@@ -303,11 +303,11 @@ def _apply_items(chunk: list[SaHazopDeviation], items: list[dict[str, Any]]) -> 
         deviation.existing_safeguards = str(entry.get("existing_safeguards") or "").strip() or None
         deviation.recommendation = str(entry.get("recommendation") or "").strip() or None
 
-        baseline = (
-            (deviation.original_likelihood, deviation.original_severity)
-            if hazop_risk.is_valid_pair(deviation.original_likelihood, deviation.original_severity)
-            else None
-        )
+        baseline: tuple[int, str] | None = None
+        if hazop_risk.is_valid_likelihood(deviation.original_likelihood) and hazop_risk.is_valid_severity(
+            deviation.original_severity
+        ):
+            baseline = (deviation.original_likelihood, deviation.original_severity)
         reduced = hazop_risk.gate_judgment(entry.get("reduced"), baseline, deviation.existing_safeguards)
         if reduced is not None:
             deviation.reduced_likelihood, deviation.reduced_severity = reduced
@@ -414,7 +414,7 @@ async def update_deviation(
             setattr(deviation, likelihood_key, None)
             setattr(deviation, severity_key, None)
             continue
-        if not hazop_risk.is_valid_pair(likelihood, severity):
+        if not hazop_risk.is_valid_likelihood(likelihood) or not hazop_risk.is_valid_severity(severity):
             raise AppException(
                 status_code=400,
                 message=f"{hazop_risk.STAGE_LABELS[stage]}阶段判断不合法：可能性须为 1~5 的整数，严重度须为 A~E",
@@ -434,7 +434,7 @@ async def update_deviation(
         setattr(deviation, severity_key, severity)
 
     deviation.edited = True
-    deviation.updated_by = user_id
+    deviation.updated_by = uuid.UUID(user_id) if user_id else None
     await db.flush()
     return deviation
 

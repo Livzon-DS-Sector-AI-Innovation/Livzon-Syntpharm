@@ -2,18 +2,25 @@
 
 from __future__ import annotations
 
+import uuid
+from types import SimpleNamespace
+from typing import cast
+
+from app.modules.research.safety_assessment.models import SaMaterial
 from app.modules.research.safety_assessment.service import process_quantities as pq
 
 
-class _Material:
-    def __init__(self, name: str, role: str = "reactant", mass=None, equivalents=None):
-        import uuid
-
-        self.id = uuid.uuid4()
-        self.name = name
-        self.role = role
-        self.mass = mass
-        self.equivalents = equivalents
+def _Material(  # noqa: N802 - 沿用既有测试辅助命名
+    name: str,
+    role: str = "reactant",
+    mass: float | None = None,
+    equivalents: float | None = None,
+) -> SaMaterial:
+    """轻量物料替身：service 只读取这些属性，不必构造完整 ORM 对象。"""
+    return cast(
+        SaMaterial,
+        SimpleNamespace(id=uuid.uuid4(), name=name, role=role, mass=mass, equivalents=equivalents),
+    )
 
 
 def test_mass_after_name() -> None:

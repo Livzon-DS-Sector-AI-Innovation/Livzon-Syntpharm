@@ -14,7 +14,7 @@ from __future__ import annotations
 import json
 import logging
 from pathlib import Path
-from typing import Any
+from typing import Any, cast
 
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -32,7 +32,7 @@ _DATA_FILE = Path(__file__).resolve().parent.parent / "data" / "highly_toxic_che
 
 
 def load_highly_toxic_entries() -> dict[str, Any]:
-    return json.loads(_DATA_FILE.read_text(encoding="utf-8"))
+    return cast(dict[str, Any], json.loads(_DATA_FILE.read_text(encoding="utf-8")))
 
 
 async def seed_highly_toxic(db: AsyncSession, user_id: Any = None) -> dict[str, Any]:

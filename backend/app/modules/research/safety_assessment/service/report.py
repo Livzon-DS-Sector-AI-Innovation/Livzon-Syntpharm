@@ -346,7 +346,7 @@ def _fill_picture_placeholders(doc: DocxDocument, images: Mapping[str, Any]) -> 
         for run in paragraph.runs:
             run.text = ""
         run = paragraph.add_run()
-        run.add_picture(io.BytesIO(png), width=Inches(_PICTURE_WIDTH_INCH))  # type: ignore[attr-defined]
+        run.add_picture(io.BytesIO(png), width=Inches(_PICTURE_WIDTH_INCH))
 
 
 def append_structure_appendix(content: bytes, context: Mapping[str, Any]) -> bytes:
@@ -366,9 +366,7 @@ def append_structure_appendix(content: bytes, context: Mapping[str, Any]) -> byt
 
     if equation_png:
         doc.add_paragraph("反应方程式")
-        doc.add_paragraph().add_run().add_picture(  # type: ignore[attr-defined]
-            io.BytesIO(equation_png), width=Inches(_PICTURE_WIDTH_INCH)
-        )
+        doc.add_paragraph().add_run().add_picture(io.BytesIO(equation_png), width=Inches(_PICTURE_WIDTH_INCH))
 
     if rows:
         doc.add_paragraph("物料结构式")
@@ -383,9 +381,7 @@ def append_structure_appendix(content: bytes, context: Mapping[str, Any]) -> byt
             cells[2].text = str(row.get("cas") or "")
             png = row.get("png")
             if png:
-                cells[3].paragraphs[0].add_run().add_picture(  # type: ignore[attr-defined]
-                    io.BytesIO(png), width=Inches(1.25)
-                )
+                cells[3].paragraphs[0].add_run().add_picture(io.BytesIO(png), width=Inches(1.25))
         _apply_table_layout(table, _STRUCTURE_COL_WIDTHS)
 
     buffer = io.BytesIO()
@@ -816,6 +812,7 @@ async def build_context(db: AsyncSession, reaction_id: uuid.UUID) -> dict[str, A
         for key in THERMAL_PARAM_KEYS
     ]
 
+    thermal_map: dict[str, Any] = thermal if isinstance(thermal, dict) else {}
     indicator_rows = [
         {
             "label": item.get("label") or THERMAL_INDICATOR_LABELS.get(item.get("key", ""), ""),
@@ -823,7 +820,7 @@ async def build_context(db: AsyncSession, reaction_id: uuid.UUID) -> dict[str, A
             "grade_label": GRADE_LABELS.get(item.get("grade", ""), item.get("grade") or ""),
             "threshold_hint": item.get("threshold_hint") or "",
         }
-        for item in (thermal.get("indicators") or [])
+        for item in (thermal_map.get("indicators") or [])
         if isinstance(item, dict)
     ]
 

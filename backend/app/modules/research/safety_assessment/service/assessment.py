@@ -266,14 +266,14 @@ async def _execute_stages(db: AsyncSession, run: SaAssessmentRun) -> None:
                 sort_order=order,
             )
         )
-    for order, draft in enumerate(wastes):
+    for order, waste_draft in enumerate(wastes):
         db.add(
             SaWasteStream(
                 run_id=run.id,
-                waste_type=draft.waste_type,
-                component=draft.component,
-                amount=draft.amount,
-                handling=draft.handling,
+                waste_type=waste_draft.waste_type,
+                component=waste_draft.component,
+                amount=waste_draft.amount,
+                handling=waste_draft.handling,
                 sort_order=order,
             )
         )

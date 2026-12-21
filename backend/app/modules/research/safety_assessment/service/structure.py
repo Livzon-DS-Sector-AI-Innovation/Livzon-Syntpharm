@@ -13,6 +13,7 @@ import base64
 import logging
 from functools import lru_cache
 from io import BytesIO
+from typing import Any
 
 logger = logging.getLogger(__name__)
 
@@ -40,8 +41,10 @@ def render_smiles_data_uri(smiles: str) -> str:
         if mol is None:
             return ""
         drawer = Draw.MolDraw2DCairo(*_IMAGE_SIZE)
-        options = drawer.drawOptions()
-        options.clearBackground = True  # type: ignore[assignment]  # rdkit stub 把该属性标成了 MolDrawOptions
+        # rdkit 的 MolDrawOptions 属性在类型 stub 里被错误标注为 MolDrawOptions 本身，
+        # 逐项赋值都会被判为 assignment 错误，这里按运行时真实类型标注为 Any。
+        options: Any = drawer.drawOptions()
+        options.clearBackground = True
         # 对齐原系统观感：黑白线条图（原系统用 useBWAtomPalette），白底、线条略粗
         options.useBWAtomPalette()
         options.setBackgroundColour((1.0, 1.0, 1.0, 1.0))
@@ -69,17 +72,17 @@ def render_smiles_data_uri(smiles: str) -> str:
 _EQ_UNIT = (200, 150)
 
 
-def _build_reaction(reactants: list[str], products: list[str]):
+def _build_reaction(reactants: list[str], products: list[str]) -> Any:
     """用 SMILES 列表构造 RDKit 反应对象；任一侧为空或全部无法解析时返回 None。"""
-    from rdkit.Chem import AllChem, rdChemReactions
+    from rdkit.Chem import rdChemReactions
 
-    def to_mol(smiles: str):
+    def to_mol(smiles: str) -> Any:
         from rdkit import Chem
 
         mol = Chem.MolFromSmiles((smiles or "").strip())
         if mol is None:
             return None
-        AllChem.Compute2DCoords(mol)
+        Chem.rdDepictor.Compute2DCoords(mol)
         return mol
 
     left = [mol for mol in (to_mol(item) for item in reactants) if mol is not None]
@@ -108,7 +111,7 @@ def render_equation_data_uri(reactants: list[str], products: list[str]) -> str:
         reaction = _build_reaction(reactants, products)
         if reaction is None:
             return ""
-        image = Draw.ReactionToImage(reaction, subImgSize=_EQ_UNIT)
+        image = Draw.ReactionToImage(reaction, subImgSize=_EQ_UNIT)  # type: ignore[no-untyped-call]  # rdkit 无 stub
         buffer = BytesIO()
         image.save(buffer, format="PNG")
         return "data:image/png;base64," + base64.b64encode(buffer.getvalue()).decode("ascii")

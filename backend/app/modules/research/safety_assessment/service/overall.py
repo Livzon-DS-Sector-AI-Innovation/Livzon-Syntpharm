@@ -16,7 +16,7 @@ from __future__ import annotations
 import logging
 import uuid
 from collections.abc import Sequence
-from typing import Any
+from typing import Any, cast
 
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -130,7 +130,7 @@ async def sync_grade(db: AsyncSession, reaction_id: uuid.UUID) -> str | None:
             "overall grade synced to reaction",
             extra={"biz_module": "research", "reaction_id": str(reaction_id), "grade": grade},
         )
-    return grade
+    return cast(str | None, grade)
 
 
 async def compute(db: AsyncSession, reaction_id: uuid.UUID) -> dict[str, Any]:

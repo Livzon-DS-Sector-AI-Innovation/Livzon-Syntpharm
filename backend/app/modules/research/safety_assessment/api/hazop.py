@@ -95,7 +95,7 @@ def _current_band(deviation: Any) -> str | None:
     for stage in ("reduced", "original"):
         band = stages[stage]["band"]
         if band:
-            return band
+            return str(band)
     return None
 
 

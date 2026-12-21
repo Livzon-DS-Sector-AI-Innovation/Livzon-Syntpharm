@@ -17,6 +17,7 @@ import subprocess
 import sys
 import tempfile
 from pathlib import Path
+from typing import Any
 
 from app.core.exceptions import AppException
 from app.modules.research.safety_assessment.service.in_draw_parser import (
@@ -35,10 +36,10 @@ _WORKER = Path(__file__).with_name("cdx_worker.py")
 _TIMEOUT_SECONDS = 30
 
 
-def _openbabel():
+def _openbabel() -> Any:
     """延迟导入 OpenBabel：未安装时只影响 .cdx，不影响其它格式。"""
     try:
-        from openbabel import pybel
+        from openbabel import pybel  # type: ignore[import-untyped]  # openbabel 无 py.typed
     except ImportError as error:  # pragma: no cover - 环境缺依赖时才会走到
         raise AppException(
             status_code=500,

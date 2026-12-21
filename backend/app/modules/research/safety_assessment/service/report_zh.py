@@ -218,7 +218,7 @@ def _fill_marker_table(table: Table, marker: str, context: Mapping[str, Any]) ->
 
     source = ROW_SOURCES.get(marker)
     rules = COLUMN_RULES.get(source or "", [])
-    rows_data = [item for item in (context.get(source) or []) if isinstance(item, Mapping)]
+    rows_data = [item for item in (context.get(source or "") or []) if isinstance(item, Mapping)]
 
     # 按表头算出每列取哪个字段，先把取值定下来，避免逐行重复匹配
     fields = [_column_field(header, rules) for header in headers]

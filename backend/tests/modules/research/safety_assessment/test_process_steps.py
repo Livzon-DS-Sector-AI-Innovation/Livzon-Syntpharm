@@ -2,17 +2,21 @@
 
 from __future__ import annotations
 
+from types import SimpleNamespace
+from typing import cast
+
+from app.modules.research.safety_assessment.models import SaMaterial
 from app.modules.research.safety_assessment.service import feeding, process_steps, waste
 
 
-class _Material:
+def _Material(  # noqa: N802 - 沿用既有测试辅助命名
+    name: str,
+    role: str,
+    mass: float | None = None,
+    equivalents: float | None = None,
+) -> SaMaterial:
     """轻量物料替身，避免测推断时构造 ORM 对象。"""
-
-    def __init__(self, name: str, role: str, mass: float | None = None, equivalents: float | None = None):
-        self.name = name
-        self.role = role
-        self.mass = mass
-        self.equivalents = equivalents
+    return cast(SaMaterial, SimpleNamespace(name=name, role=role, mass=mass, equivalents=equivalents))
 
 
 # --------------------------------------------------------------- 工序拆分
