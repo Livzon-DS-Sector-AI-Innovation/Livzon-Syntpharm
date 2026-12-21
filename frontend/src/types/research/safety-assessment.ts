@@ -620,15 +620,6 @@ export interface SaOverallRating {
   hazop_counts: Record<string, number>
   has_thermal: boolean
   has_hazop: boolean
-  /** 人工确认过的偏差条数（只有确认过的才计入 HAZOP 评级） */
-  hazop_confirmed?: number
-  /** 待确认偏差条数 */
-  hazop_unconfirmed?: number
-  /** 适用偏差总数 */
-  hazop_applicable?: number
-  /** 若把未确认的模型建议一并计入，评级会是这个（仅作参考） */
-  hazop_suggested_grade?: string | null
-  hazop_suggested_top_band?: string | null
   /** 免于量热测试 */
   thermal_waived?: boolean
   hazop_deviations: number

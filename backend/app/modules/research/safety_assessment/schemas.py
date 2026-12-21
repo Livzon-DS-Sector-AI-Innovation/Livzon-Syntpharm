@@ -291,17 +291,7 @@ class OverallRatingRead(BaseModel):
     hazop_deviations: int = 0
     #: 免于量热测试（低热风险步骤不做量热，概览显示「免评估」）
     thermal_waived: bool = False
-    # ---- 确认制：HAZOP 评级只统计人工确认过的偏差 ----
-    hazop_confirmed: int = Field(default=0, description="已人工确认的偏差条数")
-    hazop_unconfirmed: int = Field(default=0, description="待确认偏差条数（不计入评级）")
-    hazop_applicable: int = Field(default=0, description="适用偏差总数")
-    hazop_suggested_grade: str | None = Field(default=None, description="若把模型建议一并计入的参考等级")
-    hazop_suggested_top_band: str | None = Field(default=None, description="若把模型建议一并计入的参考最高档位")
-    note: str = (
-        "综合等级 = 热释放(风险矩阵) 与 HAZOP 评级中更差的一个；"
-        "HAZOP 评级只统计经人工确认的偏差，未确认的不计入；"
-        "工艺危险度单独展示，不并入综合等级"
-    )
+    note: str = "综合等级 = 热释放(风险矩阵) 与 HAZOP 评级中更差的一个；工艺危险度单独展示，不并入综合等级"
 
 
 class OverallRatingApiResponse(BaseModel):
@@ -404,8 +394,6 @@ class GbtThermalResult(BaseModel):
     )
 
 
-    #: 免于量热测试：最新等级为空时，总览据此显示「免评估」而不是「未评估」
-    thermal_waived: bool = False
 # ------------------------------------------------------------------ 总览
 class ReactionSummary(BaseModel):
     model_config = _ORM
@@ -416,6 +404,8 @@ class ReactionSummary(BaseModel):
     status: str
     latest_grade: str | None
     assessed_at: datetime | None
+    #: 免于量热测试：最新等级为空时，总览据此显示「免评估」而不是「未评估」
+    thermal_waived: bool = False
 
 
 class ProjectOverviewItem(BaseModel):
