@@ -255,12 +255,16 @@ def _apply_table_layout(
     font_pt: float = _TABLE_FONT_PT,
     repeat_header: bool = True,
 ) -> None:
-    """固定列宽 + 缩小字号 + 表头重复 + 单行不跨页。
+    """固定列宽 + 缩小字号 + 表头重复。
 
     三个细节缺一不可：
     - `autofit=False` 且写入 `w:tblLayout=fixed`，否则 Word 打开会按内容重排，列宽形同虚设；
     - 列宽要写到**每个单元格**上（python-docx 没有整列宽度接口）；
     - 表头 `w:tblHeader` 让表格跨页后每页仍有列名。
+
+    注意：数据行**不能**加 `w:cantSplit`。加了以后长内容（如 300 字的危险特性）
+    无法跨页拆分，Word 会把超出一页的部分直接丢弃，报告里就出现"字显示不全"。
+    表头仍加 `cantSplit`，避免表头被拆成两行。
     """
     table.autofit = False
     tbl_pr = table._tbl.tblPr  # noqa: SLF001 - python-docx 未暴露 tblLayout
@@ -291,9 +295,11 @@ def _apply_table_layout(
 
     for row_index, row in enumerate(table.rows):
         tr_pr = row._tr.get_or_add_trPr()  # noqa: SLF001
-        if row_index == 0 and repeat_header:
-            tr_pr.append(OxmlElement("w:tblHeader"))
-        tr_pr.append(OxmlElement("w:cantSplit"))
+        if row_index == 0:
+            # 表头既跨页重复，也不允许被拆成两行
+            if repeat_header:
+                tr_pr.append(OxmlElement("w:tblHeader"))
+            tr_pr.append(OxmlElement("w:cantSplit"))
 
         for column, width in enumerate(widths_cm):
             if column >= len(row.cells):
@@ -311,7 +317,8 @@ def _apply_table_layout(
                 fmt.line_spacing = 1.0
                 for run in paragraph.runs:
                     run.font.size = Pt(font_pt)
-                    run.font.name = "宋体"
+                    # 只指定中文字体；西文与数字沿用母本的 Times New Roman，
+                    # 否则数字也会变成宋体，与公司其他报告不一致。
                     rpr = run._element.get_or_add_rPr()  # noqa: SLF001
                     rfonts = rpr.find(qn("w:rFonts"))
                     if rfonts is None:
@@ -386,6 +393,45 @@ def append_structure_appendix(content: bytes, context: Mapping[str, Any]) -> byt
     return buffer.getvalue()
 
 
+def fix_literal_outline_numbering(doc: Any) -> int:
+    """把多级编号里**手打的字面量序号**换回级别占位符，返回修正的级别数。
+
+    公司母本（`4-工艺安全评估报告-keyed.docx`）把二级标题的编号格式写成了
+    `lvlText="8.%2"`：那个 "8." 是当年敲进去的普通文字，不是"一级编号"占位符，
+    于是所有二级标题都显示成 8.1、8.2…，与所在章号无关（3.1 显示成 8.1）。
+
+    这里按级别把开头的字面量换成正确的占位符：
+    ilvl=1 → `%1.%2`、ilvl=2 → `%1.%2.%3`，以此类推。
+    """
+    try:
+        numbering = doc.part.numbering_part
+    except (KeyError, NotImplementedError):
+        return 0
+
+    fixed = 0
+    for abstract in numbering.element.findall(qn("w:abstractNum")):
+        for lvl in abstract.findall(qn("w:lvl")):
+            raw_level = lvl.get(qn("w:ilvl"))
+            if raw_level is None:
+                continue
+            level = int(raw_level)
+            if level == 0:
+                continue
+            node = lvl.find(qn("w:lvlText"))
+            if node is None:
+                continue
+            value = node.get(qn("w:val")) or ""
+            match = re.match(r"^(\d+[.、．])(.*)$", value)
+            if match is None:
+                continue
+            prefix = ".".join(f"%{index + 1}" for index in range(level)) + "."
+            node.set(qn("w:val"), prefix + match.group(2))
+            fixed += 1
+    if fixed:
+        logger.info("report: fixed %d literal outline number(s)", fixed)
+    return fixed
+
+
 def render_report(template_bytes: bytes, context: Mapping[str, Any]) -> bytes:
     """按 21 键上下文渲染母本，返回 docx 字节。"""
     try:
@@ -404,6 +450,9 @@ def render_report(template_bytes: bytes, context: Mapping[str, Any]) -> bytes:
 
     # 图片占位符（{{ equation_image }}）与物料结构式附录：docx 无法用文本替换插图，单独处理
     _fill_picture_placeholders(doc, context.get("_images") or {})
+
+    # 母本的多级编号可能带字面量序号（如二级写成 "8.%2"），不修就永远是 8.1
+    fix_literal_outline_numbering(doc)
 
     buffer = io.BytesIO()
     doc.save(buffer)
