@@ -457,9 +457,6 @@ class FindingRead(BaseModel):
     sort_order: int
 
 
-
-
-
 class AssessmentRunRead(BaseModel):
     model_config = _ORM
 

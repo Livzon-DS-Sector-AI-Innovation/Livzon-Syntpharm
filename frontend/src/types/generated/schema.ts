@@ -24608,9 +24608,9 @@ export interface components {
             /** Findings */
             findings?: components["schemas"]["FindingRead"][];
             /** Feeding Risks */
-            feeding_risks?: components["schemas"]["app__modules__research__safety_assessment__schemas__FeedingRiskRead__2"][];
+            feeding_risks?: components["schemas"]["FeedingRiskRead"][];
             /** Wastes */
-            wastes?: components["schemas"]["app__modules__research__safety_assessment__schemas__WasteStreamRead__2"][];
+            wastes?: components["schemas"]["WasteStreamRead"][];
         };
         /** AssessmentRunRead */
         AssessmentRunRead: {
@@ -43397,6 +43397,29 @@ export interface components {
              * @description 是否启用
              */
             is_active?: boolean | null;
+        };
+        /**
+         * FeedingRiskRead
+         * @description 投料环节风险条目（评估时生成）。
+         */
+        FeedingRiskRead: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Step Desc */
+            step_desc: string;
+            /** Risk Level */
+            risk_level: string;
+            /** Reason */
+            reason: string | null;
+            /** Suggestion */
+            suggestion: string | null;
+            /** Source */
+            source: string;
+            /** Sort Order */
+            sort_order: number;
         };
         /**
          * FeishuBindRequest
@@ -62546,9 +62569,9 @@ export interface components {
             materials?: components["schemas"]["MaterialRead"][];
             thermal?: components["schemas"]["ThermalStudyRead"] | null;
             /** Feeding Risks */
-            feeding_risks?: components["schemas"]["app__modules__research__safety_assessment__schemas__FeedingRiskRead__1"][];
+            feeding_risks?: components["schemas"]["FeedingRiskRead"][];
             /** Waste Streams */
-            waste_streams?: components["schemas"]["app__modules__research__safety_assessment__schemas__WasteStreamRead__1"][];
+            waste_streams?: components["schemas"]["WasteStreamRead"][];
             /** Latest Run Status */
             latest_run_status?: string | null;
             /** Latest Run Error */
@@ -76335,6 +76358,30 @@ export interface components {
                 [key: string]: number;
             } | null;
         };
+        /**
+         * WasteStreamRead
+         * @description 三废条目（评估时生成）。
+         */
+        WasteStreamRead: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /**
+             * Waste Type
+             * @enum {string}
+             */
+            waste_type: "gas" | "liquid" | "solid";
+            /** Component */
+            component: string;
+            /** Amount */
+            amount: string | null;
+            /** Handling */
+            handling: string | null;
+            /** Sort Order */
+            sort_order: number;
+        };
         /** WcCertificateCreate */
         WcCertificateCreate: {
             /** Product Name */
@@ -77692,112 +77739,6 @@ export interface components {
             message: string;
             /** Data */
             data?: null;
-        };
-        /**
-         * FeedingRiskRead
-         * @description 投料环节风险条目（评估时生成）。
-         */
-        app__modules__research__safety_assessment__schemas__FeedingRiskRead__1: {
-            /**
-             * Id
-             * Format: uuid
-             */
-            id: string;
-            /**
-             * Run Id
-             * Format: uuid
-             */
-            run_id: string;
-            /**
-             * Reaction Id
-             * Format: uuid
-             */
-            reaction_id: string;
-            /** Step Desc */
-            step_desc?: string | null;
-            /** Risk Level */
-            risk_level?: string | null;
-            /** Reason */
-            reason?: string | null;
-            /** Suggestion */
-            suggestion?: string | null;
-            /** Source */
-            source?: string | null;
-            /**
-             * Sort Order
-             * @default 0
-             */
-            sort_order: number;
-        };
-        /** FeedingRiskRead */
-        app__modules__research__safety_assessment__schemas__FeedingRiskRead__2: {
-            /**
-             * Id
-             * Format: uuid
-             */
-            id: string;
-            /** Step Desc */
-            step_desc: string;
-            /** Risk Level */
-            risk_level: string;
-            /** Reason */
-            reason: string | null;
-            /** Suggestion */
-            suggestion: string | null;
-            /** Source */
-            source: string;
-            /** Sort Order */
-            sort_order: number;
-        };
-        /**
-         * WasteStreamRead
-         * @description 三废条目（评估时生成）。
-         */
-        app__modules__research__safety_assessment__schemas__WasteStreamRead__1: {
-            /**
-             * Id
-             * Format: uuid
-             */
-            id: string;
-            /**
-             * Run Id
-             * Format: uuid
-             */
-            run_id: string;
-            /** Waste Type */
-            waste_type?: string | null;
-            /** Component */
-            component?: string | null;
-            /** Amount */
-            amount?: string | null;
-            /** Handling */
-            handling?: string | null;
-            /**
-             * Sort Order
-             * @default 0
-             */
-            sort_order: number;
-        };
-        /** WasteStreamRead */
-        app__modules__research__safety_assessment__schemas__WasteStreamRead__2: {
-            /**
-             * Id
-             * Format: uuid
-             */
-            id: string;
-            /**
-             * Waste Type
-             * @enum {string}
-             */
-            waste_type: "gas" | "liquid" | "solid";
-            /** Component */
-            component: string;
-            /** Amount */
-            amount: string | null;
-            /** Handling */
-            handling: string | null;
-            /** Sort Order */
-            sort_order: number;
         };
         /** DepartmentResponse */
         app__platform__identity__schemas__DepartmentResponse: {

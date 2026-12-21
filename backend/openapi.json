@@ -114214,14 +114214,14 @@
           },
           "feeding_risks": {
             "items": {
-              "$ref": "#/components/schemas/app__modules__research__safety_assessment__schemas__FeedingRiskRead__2"
+              "$ref": "#/components/schemas/FeedingRiskRead"
             },
             "type": "array",
             "title": "Feeding Risks"
           },
           "wastes": {
             "items": {
-              "$ref": "#/components/schemas/app__modules__research__safety_assessment__schemas__WasteStreamRead__2"
+              "$ref": "#/components/schemas/WasteStreamRead"
             },
             "type": "array",
             "title": "Wastes"
@@ -157326,6 +157326,65 @@
         "type": "object",
         "title": "FailureCodeUpdate",
         "description": "\u66f4\u65b0\u6545\u969c\u4ee3\u7801\u8bf7\u6c42"
+      },
+      "FeedingRiskRead": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "step_desc": {
+            "type": "string",
+            "title": "Step Desc"
+          },
+          "risk_level": {
+            "type": "string",
+            "title": "Risk Level"
+          },
+          "reason": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reason"
+          },
+          "suggestion": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Suggestion"
+          },
+          "source": {
+            "type": "string",
+            "title": "Source"
+          },
+          "sort_order": {
+            "type": "integer",
+            "title": "Sort Order"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "step_desc",
+          "risk_level",
+          "reason",
+          "suggestion",
+          "source",
+          "sort_order"
+        ],
+        "title": "FeedingRiskRead",
+        "description": "\u6295\u6599\u73af\u8282\u98ce\u9669\u6761\u76ee\uff08\u8bc4\u4f30\u65f6\u751f\u6210\uff09\u3002"
       },
       "FeishuBindRequest": {
         "properties": {
@@ -202193,14 +202252,14 @@
           },
           "feeding_risks": {
             "items": {
-              "$ref": "#/components/schemas/app__modules__research__safety_assessment__schemas__FeedingRiskRead__1"
+              "$ref": "#/components/schemas/FeedingRiskRead"
             },
             "type": "array",
             "title": "Feeding Risks"
           },
           "waste_streams": {
             "items": {
-              "$ref": "#/components/schemas/app__modules__research__safety_assessment__schemas__WasteStreamRead__1"
+              "$ref": "#/components/schemas/WasteStreamRead"
             },
             "type": "array",
             "title": "Waste Streams"
@@ -234297,6 +234356,65 @@
         ],
         "title": "WarehouseFeishuWsStatusApiResponse"
       },
+      "WasteStreamRead": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "waste_type": {
+            "type": "string",
+            "enum": [
+              "gas",
+              "liquid",
+              "solid"
+            ],
+            "title": "Waste Type"
+          },
+          "component": {
+            "type": "string",
+            "title": "Component"
+          },
+          "amount": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Amount"
+          },
+          "handling": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Handling"
+          },
+          "sort_order": {
+            "type": "integer",
+            "title": "Sort Order"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "waste_type",
+          "component",
+          "amount",
+          "handling",
+          "sort_order"
+        ],
+        "title": "WasteStreamRead",
+        "description": "\u4e09\u5e9f\u6761\u76ee\uff08\u8bc4\u4f30\u65f6\u751f\u6210\uff09\u3002"
+      },
       "WcCertificateCreate": {
         "properties": {
           "product_name": {
@@ -237337,279 +237455,6 @@
         "type": "object",
         "title": "MessageApiResponse",
         "description": "\u65e0 data \u7684\u54cd\u5e94\uff08\u5220\u9664\u7b49\uff09"
-      },
-      "app__modules__research__safety_assessment__schemas__FeedingRiskRead__1": {
-        "properties": {
-          "id": {
-            "type": "string",
-            "format": "uuid",
-            "title": "Id"
-          },
-          "run_id": {
-            "type": "string",
-            "format": "uuid",
-            "title": "Run Id"
-          },
-          "reaction_id": {
-            "type": "string",
-            "format": "uuid",
-            "title": "Reaction Id"
-          },
-          "step_desc": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Step Desc"
-          },
-          "risk_level": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Risk Level"
-          },
-          "reason": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Reason"
-          },
-          "suggestion": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Suggestion"
-          },
-          "source": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Source"
-          },
-          "sort_order": {
-            "type": "integer",
-            "title": "Sort Order",
-            "default": 0
-          }
-        },
-        "type": "object",
-        "required": [
-          "id",
-          "run_id",
-          "reaction_id"
-        ],
-        "title": "FeedingRiskRead",
-        "description": "\u6295\u6599\u73af\u8282\u98ce\u9669\u6761\u76ee\uff08\u8bc4\u4f30\u65f6\u751f\u6210\uff09\u3002"
-      },
-      "app__modules__research__safety_assessment__schemas__FeedingRiskRead__2": {
-        "properties": {
-          "id": {
-            "type": "string",
-            "format": "uuid",
-            "title": "Id"
-          },
-          "step_desc": {
-            "type": "string",
-            "title": "Step Desc"
-          },
-          "risk_level": {
-            "type": "string",
-            "title": "Risk Level"
-          },
-          "reason": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Reason"
-          },
-          "suggestion": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Suggestion"
-          },
-          "source": {
-            "type": "string",
-            "title": "Source"
-          },
-          "sort_order": {
-            "type": "integer",
-            "title": "Sort Order"
-          }
-        },
-        "type": "object",
-        "required": [
-          "id",
-          "step_desc",
-          "risk_level",
-          "reason",
-          "suggestion",
-          "source",
-          "sort_order"
-        ],
-        "title": "FeedingRiskRead"
-      },
-      "app__modules__research__safety_assessment__schemas__WasteStreamRead__1": {
-        "properties": {
-          "id": {
-            "type": "string",
-            "format": "uuid",
-            "title": "Id"
-          },
-          "run_id": {
-            "type": "string",
-            "format": "uuid",
-            "title": "Run Id"
-          },
-          "waste_type": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Waste Type"
-          },
-          "component": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Component"
-          },
-          "amount": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Amount"
-          },
-          "handling": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Handling"
-          },
-          "sort_order": {
-            "type": "integer",
-            "title": "Sort Order",
-            "default": 0
-          }
-        },
-        "type": "object",
-        "required": [
-          "id",
-          "run_id"
-        ],
-        "title": "WasteStreamRead",
-        "description": "\u4e09\u5e9f\u6761\u76ee\uff08\u8bc4\u4f30\u65f6\u751f\u6210\uff09\u3002"
-      },
-      "app__modules__research__safety_assessment__schemas__WasteStreamRead__2": {
-        "properties": {
-          "id": {
-            "type": "string",
-            "format": "uuid",
-            "title": "Id"
-          },
-          "waste_type": {
-            "type": "string",
-            "enum": [
-              "gas",
-              "liquid",
-              "solid"
-            ],
-            "title": "Waste Type"
-          },
-          "component": {
-            "type": "string",
-            "title": "Component"
-          },
-          "amount": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Amount"
-          },
-          "handling": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Handling"
-          },
-          "sort_order": {
-            "type": "integer",
-            "title": "Sort Order"
-          }
-        },
-        "type": "object",
-        "required": [
-          "id",
-          "waste_type",
-          "component",
-          "amount",
-          "handling",
-          "sort_order"
-        ],
-        "title": "WasteStreamRead"
       },
       "app__platform__identity__schemas__DepartmentResponse": {
         "properties": {
