@@ -95,9 +95,11 @@ describe('energy/settings/page.tsx（能源模块配置）数据接线测试', (
       />,
     )
 
-    // 权限管理页签：断言接口带 module=energy 且渲染角色与授权人员
-    expect(await screen.findByText('能源巡检员')).toBeInTheDocument()
+    // 权限管理页签：断言接口带 module_code=energy 且同时渲染岗位角色与授权人员
     expect(await screen.findByText('李工程师')).toBeInTheDocument()
+    await waitFor(() => {
+      expect(screen.getAllByText('能源巡检员').length).toBeGreaterThanOrEqual(2)
+    })
 
     await waitFor(() => {
       const roleCalls = recorder.byPath('/api/v1/permission/roles')

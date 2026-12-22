@@ -155,8 +155,10 @@ beforeAll(() => {
   server.listen({ onUnhandledRequest: 'error' })
 })
 
-afterEach(() => {
+afterEach(async () => {
   cleanup()
+  // 让已卸载组件在当前 tick 内排队的权限/清理微任务完成收尾，再重置 MSW handlers
+  await new Promise((resolve) => setTimeout(resolve, 0))
   server.resetHandlers()
   testCookies.clear()
   testCookies.set('auth_token', 'test-auth-token')

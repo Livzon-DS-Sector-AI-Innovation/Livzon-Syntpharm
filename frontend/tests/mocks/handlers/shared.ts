@@ -48,7 +48,7 @@ export function buildRole(overrides?: Partial<RoleDetailSchema>): RoleDetailSche
     code: 'energy:viewer',
     name: '能源查看员',
     category: 'module',
-    role_type: 'custom',
+    role_type: 'job',
     module_code: 'energy',
     description: '查看能耗报表与设备列表',
     is_builtin: false,
@@ -136,6 +136,7 @@ export function createSharedAuthHandlers(
         data: {
           items: {},
           custom: [],
+          hide_enabled: true,
           updated_at: null,
         },
       }),

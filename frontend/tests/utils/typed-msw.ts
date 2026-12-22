@@ -51,7 +51,9 @@ export interface TypedResolverContext {
 
 function toMswPath(openApiPath: string): string {
   // OpenAPI `/api/v1/energy/devices/{config_id}` -> MSW `*/api/v1/energy/devices/:config_id`
-  return `*${openApiPath.replace(/\{([^}]+)\}/g, ':$1')}`
+  // 去掉尾部斜杠以兼容 FastAPI 路由注册带 `/` 而前端请求不带 `/` 的常见写法
+  const normalized = openApiPath.length > 1 ? openApiPath.replace(/\/+$/, '') : openApiPath
+  return `*${normalized.replace(/\{([^}]+)\}/g, ':$1')}`
 }
 
 /**
