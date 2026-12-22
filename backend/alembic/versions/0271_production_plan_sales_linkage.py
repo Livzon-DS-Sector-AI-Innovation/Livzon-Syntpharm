@@ -1,7 +1,7 @@
 """production: 产销衔接与导入（M3）
 
-Revision ID: 0247_production_plan_sales_linkage
-Revises: 0246_production_sales_plan
+Revision ID: 0271_production_plan_sales_linkage
+Revises: 0270_production_sales_plan
 Create Date: 2026-12-15
 
 需求：开发计划 §5.4。新建 4 张表：
@@ -16,8 +16,8 @@ from sqlalchemy.dialects.postgresql import JSONB, UUID
 
 from alembic import op
 
-revision: str = "0247_production_plan_sales_linkage"
-down_revision: str | None = "0246_production_sales_plan"
+revision: str = "0271_production_plan_sales_linkage"
+down_revision: str | None = "0270_production_sales_plan"
 branch_labels: str | Sequence[str] | None = None
 depends_on: str | Sequence[str] | None = None
 

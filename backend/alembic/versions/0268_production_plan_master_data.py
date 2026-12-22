@@ -1,7 +1,7 @@
 """production: 生产计划/销售计划主数据基座（M0）
 
-Revision ID: 0244_production_plan_master_data
-Revises: 0243_core_module_settings_backfill
+Revision ID: 0268_production_plan_master_data
+Revises: 0267_drugs_registration_number_partial_unique
 Create Date: 2026-12-14
 
 需求：飞书《需求文档-生产计划》《需求文档-销售计划》。计划矩阵的行 = 车间 + 工序，
@@ -22,8 +22,8 @@ from sqlalchemy.dialects.postgresql import UUID
 
 from alembic import op
 
-revision: str = "0244_production_plan_master_data"
-down_revision: str | None = "0243_core_module_settings_backfill"
+revision: str = "0268_production_plan_master_data"
+down_revision: str | None = "0267_drugs_registration_number_partial_unique"
 branch_labels: str | Sequence[str] | None = None
 depends_on: str | Sequence[str] | None = None
 

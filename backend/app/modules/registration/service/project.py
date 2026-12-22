@@ -1,7 +1,7 @@
 """Registration project service: 状态机、阶段推进、进展留痕、申报进度同步。"""
 
 import uuid
-from datetime import date, datetime, timedelta
+from datetime import datetime, timedelta
 from typing import Any, cast
 from zoneinfo import ZoneInfo
 
@@ -12,11 +12,13 @@ from app.modules.registration.models.drug import Drug, DrugNode
 from app.modules.registration.models.project import ProjectProgressLog, RegistrationProject
 from app.modules.registration.models.review import ReviewNode
 from app.modules.registration.repository import project as project_repo
+from app.modules.registration.schemas.drug import DrugPredictionResponse
 from app.modules.registration.schemas.project import (
     ProjectCreate,
     ProjectUpdate,
 )
 from app.modules.registration.service.prediction import predict_drug
+from app.modules.registration.service.time import today as beijing_today
 from app.platform.identity.public_api import resolve_user_names
 
 _TZ = ZoneInfo("Asia/Shanghai")
@@ -134,7 +136,7 @@ async def get_project_detail(db: AsyncSession, project_id: uuid.UUID) -> dict[st
 
 
 async def get_kpi(db: AsyncSession) -> dict[str, int]:
-    due_before = date.today() + timedelta(days=30)
+    due_before = beijing_today() + timedelta(days=30)
     return await project_repo.count_kpi(db, due_before)
 
 
@@ -355,6 +357,8 @@ async def sync_from_drug(db: AsyncSession, drug_id: uuid.UUID) -> int:
         return rolled_back
 
     changed = 0
+    # 预测只依赖 drug / nodes / 日历，与具体项目无关：同一药品多个项目只算一次
+    approved_prediction: DrugPredictionResponse | None = None
     for project in projects:
         if project.status in ("withdrawn", "terminated"):
             continue
@@ -383,12 +387,11 @@ async def sync_from_drug(db: AsyncSession, drug_id: uuid.UUID) -> int:
             last_dates = [n.actual_date for n in nodes if not n.skipped and n.actual_date]
             if last_dates and project.approved_at != max(last_dates):
                 project.approved_at = max(last_dates)
-            prediction = await predict_drug(db, drug)
-            if (
-                prediction.estimated_approval_date
-                and project.expected_completion_at != prediction.estimated_approval_date
-            ):
-                project.expected_completion_at = prediction.estimated_approval_date
+            if approved_prediction is None:
+                approved_prediction = await predict_drug(db, drug)
+            estimated = approved_prediction.estimated_approval_date
+            if estimated and project.expected_completion_at != estimated:
+                project.expected_completion_at = estimated
 
     if changed:
         await db.commit()

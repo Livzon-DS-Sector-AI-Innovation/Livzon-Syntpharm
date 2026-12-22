@@ -18,6 +18,6 @@ export function saveMenuConfigApi(data: MenuConfigData, token?: string) {
   return apiFetch<components['schemas']['MenuConfigSaveResponse']>(S('/config'), {
     method: 'PUT',
     headers: auth(token),
-    body: JSON.stringify({ items: data.items, custom: data.custom }),
+    body: JSON.stringify({ items: data.items, custom: data.custom, hide_enabled: data.hide_enabled }),
   })
 }

@@ -60,6 +60,14 @@ export const queryKeys = {
   registrationProjectLogs: (...params: unknown[]): QueryKey =>
     params.length > 0 ? ['registration-project-logs', ...params] : ['registration-project-logs'],
   registrationDrugs: ['registration-drugs'] as QueryKey,
+  registrationDossier: (dossierId: string): QueryKey => ['registration-dossier', dossierId],
+  registrationDossierTree: (dossierId: string): QueryKey => ['registration-dossier-tree', dossierId],
+  registrationLedgerSummary: ['registration-ledger-summary'] as QueryKey,
+  registrationReviewNodes: ['registration-review-nodes'] as QueryKey,
+  registrationDrugPrediction: (drugId?: string): QueryKey =>
+    drugId === undefined ? ['registration-drug-prediction'] : ['registration-drug-prediction', drugId],
+  registrationDrugProjects: (drugId?: string): QueryKey =>
+    drugId === undefined ? ['registration-drug-projects'] : ['registration-drug-projects', drugId],
 
   // 生产 · 压差
   pressureDashboard: ['pressure-dashboard'] as QueryKey,
@@ -79,6 +87,11 @@ export const queryKeys = {
     filters.length > 0 ? ['production-batches', ...filters] : ['production-batches'],
   productionPlans: (...filters: unknown[]): QueryKey =>
     filters.length > 0 ? ['production-plans', ...filters] : ['production-plans'],
+  productionProcessSpecs: (...params: unknown[]): QueryKey =>
+    params.length > 0 ? ['production-process-specs', ...params] : ['production-process-specs'],
+  materialBalance: (...params: unknown[]): QueryKey =>
+    params.length > 0 ? ['material-balance', ...params] : ['material-balance'],
+
   // 生产 · 计划矩阵（M1）
   planHead: (planId: string): QueryKey => ['plan-head', planId],
   planMatrix: (planId: string, view = 'natural_month'): QueryKey => ['plan-matrix', planId, view],
@@ -127,6 +140,10 @@ export const queryKeys = {
     version ?? null,
   ],
 
+  // 系统运维 · 菜单管理 / 权限目录
+  menuConfig: ['menu-config'] as QueryKey,
+  permissionCatalog: ['permission-catalog'] as QueryKey,
+
   // 系统运维（设置页各 Tab）
   opsHealth: ['ops-health'] as QueryKey,
   opsInfo: ['ops-info'] as QueryKey,
@@ -170,4 +187,19 @@ export const queryKeys = {
   planMasterCustomers: ['plan-master-customers'] as QueryKey,
   planMasterSalespeople: ['plan-master-salespeople'] as QueryKey,
   planMasterBatchSizes: ['plan-master-batch-sizes'] as QueryKey,
+  // 质量管理 · 持续工艺验证（CPV）与质量检验台账（QC）
+  cppBatches: (productId: string, batchNo: string, startDate: string, endDate: string, page: number): QueryKey =>
+    ['cpp-batches', productId, batchNo, startDate, endDate, page],
+  cqaBatches: (productId: string, batchNo: string, startDate: string, endDate: string, page: number): QueryKey =>
+    ['cqa-batches', productId, batchNo, startDate, endDate, page],
+  cpvAttachProductOptions: ['cpv-attach-product-options'] as QueryKey,
+  cpvQcProductSearch: (keyword: string): QueryKey => ['cpv-qc-product-search', keyword],
+  cqaGroupRules: ['cqa-group-rules'] as QueryKey,
+  qcHome: ['qc-home'] as QueryKey,
+  qcItems: (productId: string, standardId: string | null): QueryKey => ['qc-items', productId, standardId],
+  qcStandards: (productId: string): QueryKey => ['qc-standards', productId],
+  qcStandardDeleteImpact: (standardId: string): QueryKey => ['qc-standard-delete-impact', standardId],
+  qcProductDeleteImpact: (productId: string): QueryKey => ['qc-product-delete-impact', productId],
+  qcItemAliases: (productId: string): QueryKey => ['qc-item-aliases', productId],
+
 } as const

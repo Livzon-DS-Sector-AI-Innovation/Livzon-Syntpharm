@@ -1,7 +1,7 @@
 """production: 销售计划（M2）
 
-Revision ID: 0246_production_sales_plan
-Revises: 0245_production_plan_lines_cells_events
+Revision ID: 0270_production_sales_plan
+Revises: 0269_production_plan_lines_cells_events
 Create Date: 2026-12-15
 
 需求：飞书《需求文档-销售计划》。客户级明细录入；已定 / 待定在汇总层拆两个数值列；
@@ -19,8 +19,8 @@ from sqlalchemy.dialects.postgresql import UUID
 
 from alembic import op
 
-revision: str = "0246_production_sales_plan"
-down_revision: str | None = "0245_production_plan_lines_cells_events"
+revision: str = "0270_production_sales_plan"
+down_revision: str | None = "0269_production_plan_lines_cells_events"
 branch_labels: str | Sequence[str] | None = None
 depends_on: str | Sequence[str] | None = None
 

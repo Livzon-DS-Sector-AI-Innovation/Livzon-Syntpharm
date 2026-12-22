@@ -1,7 +1,7 @@
 """production sales plan: delivery cancel / line import batch / plan version index
 
-Revision ID: 0249_production_sales_plan_gaps
-Revises: 0248_drop_production_process_records_balance
+Revision ID: 0273_production_sales_plan_gaps
+Revises: 0272_drop_production_process_records_balance
 Create Date: 2026-12-17
 
 补齐销售计划（production schema）三处结构缺口：
@@ -17,8 +17,8 @@ import sqlalchemy as sa
 
 from alembic import op
 
-revision: str = "0249_production_sales_plan_gaps"
-down_revision: str | None = "0248_drop_production_process_records_balance"
+revision: str = "0273_production_sales_plan_gaps"
+down_revision: str | None = "0272_drop_production_process_records_balance"
 branch_labels: str | None = None
 depends_on: str | None = None
 

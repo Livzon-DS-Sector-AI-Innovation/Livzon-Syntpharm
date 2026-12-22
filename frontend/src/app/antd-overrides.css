@@ -25,3 +25,8 @@
 .ant-menu-inline .ant-menu-item.ant-menu-item-selected {
   font-weight: 600;
 }
+
+/* 注册模块抽屉宽度防御：超过视口时收窄，避免小屏溢出（正常宽度抽屉不受影响） */
+.ant-drawer-content-wrapper {
+  max-width: 100vw;
+}

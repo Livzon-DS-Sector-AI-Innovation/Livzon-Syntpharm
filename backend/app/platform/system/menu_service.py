@@ -3,8 +3,8 @@
 存储：复用 `core.module_settings`（module=`menu`, key=`CONFIG`, value_type=json），
 **不新建表、不加迁移**；未配置时返回空配置，前端按代码默认渲染（既有行为不变）。
 
-注意：读取/写入前必须 import `app.platform.identity.models`（ModuleSetting 的
-`updated_by` 外键指向 identity.users，否则报 NoReferencedTableError）。
+注意：读取/写入前必须 import `app.platform.identity.public_api`（ModuleSetting 的
+`updated_by` 外键指向 identity.users，该模块已携带 User 模型注册，否则报 NoReferencedTableError）。
 """
 
 import json
@@ -14,7 +14,7 @@ from typing import Any
 
 from sqlalchemy import select
 
-import app.platform.identity.models  # noqa: F401  — 注册 identity.users 供外键解析
+import app.platform.identity.public_api  # noqa: F401  — 注册 identity.users 供外键解析（走公共 API）
 from app.core.config_model import ModuleSetting
 from app.core.database import async_session_factory
 from app.core.exceptions import BadRequestException
@@ -32,7 +32,7 @@ _PERM_SEGMENTS = 3
 
 
 def _empty_config() -> dict[str, Any]:
-    return {"items": {}, "custom": []}
+    return {"items": {}, "custom": [], "hide_enabled": True}
 
 
 async def load_menu_config() -> dict[str, Any]:
@@ -54,12 +54,20 @@ async def load_menu_config() -> dict[str, Any]:
     try:
         data = json.loads(row.value)
     except json.JSONDecodeError:
-        logger.warning("菜单配置 JSON 解析失败，按空配置处理")
+        logger.exception(
+            "菜单配置 JSON 解析失败，按空配置处理",
+            extra={"biz_module": "system", "menu_module": MENU_MODULE, "menu_config_key": MENU_CONFIG_KEY},
+        )
         return _empty_config()
 
     if not isinstance(data, dict):
         return _empty_config()
-    return {"items": data.get("items") or {}, "custom": data.get("custom") or []}
+    # 旧配置没有 hide_enabled 字段 → 默认启用隐藏（保持既有行为）
+    return {
+        "items": data.get("items") or {},
+        "custom": data.get("custom") or [],
+        "hide_enabled": data.get("hide_enabled", True) is not False,
+    }
 
 
 def validate_config(items: dict[str, Any], custom: list[dict[str, Any]]) -> None:
@@ -127,9 +135,10 @@ async def save_menu_config(
     items: dict[str, Any],
     custom: list[dict[str, Any]],
     updated_by: uuid.UUID | None = None,
+    hide_enabled: bool = True,
 ) -> dict[str, Any]:
     """保存菜单配置（幂等 upsert）。"""
-    payload = {"items": items, "custom": custom}
+    payload = {"items": items, "custom": custom, "hide_enabled": hide_enabled}
     value = json.dumps(payload, ensure_ascii=False)
 
     async with async_session_factory() as session:
@@ -167,5 +176,15 @@ async def save_menu_config(
             row.updated_by = updated_by
         await session.commit()
 
-    logger.info("菜单配置已保存（items=%d, custom=%d）", len(items), len(custom))
+    logger.info(
+        "菜单配置已保存",
+        extra={
+            "biz_module": "system",
+            "menu_module": MENU_MODULE,
+            "menu_config_key": MENU_CONFIG_KEY,
+            "item_count": len(items),
+            "custom_count": len(custom),
+            "hide_enabled": hide_enabled,
+        },
+    )
     return payload

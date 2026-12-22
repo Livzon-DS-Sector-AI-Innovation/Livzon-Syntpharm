@@ -1,141 +1,83 @@
 import type { components } from '@/types/generated/schema'
 
-// CPV 类型定义
+// CPV 类型定义：契约类型一律从生成产物派生（禁止手写与生成物重复的 API 类型）。
+// 后端未导出为 OpenAPI schema 的少数类型（大项规则、项目候选、分页外壳）保留手写。
 
-// 产品
-export interface CpvProduct {
-  id: string
-  name: string
-  specification: string | null
-  process_version: string | null
-  status: string
-  description: string | null
-  created_at: string
-  updated_at: string
-  created_by: string | null
-  updated_by: string | null
+type Schemas = components['schemas']
+
+/**
+ * 后端响应字段（OpenAPI 未标 required）在生成物里一律是可选；
+ * 运行时这些字段后端都会返回，这里递归还原成「必有」语义，
+ * 避免调用方到处写 ?? 兜底（与手写版保持一致的字段可访问性）。
+ */
+type Req<T> = T extends object ? { [K in keyof T]-?: Req<T[K]> } : T
+
+// ── 产品 ──
+export type CpvProduct = Req<Schemas['CpvProductResponse']>
+export type CpvProductWithStats = Req<Schemas['CpvProductListResponse']>
+export type CpvQcStandardOption = Req<Schemas['CpvQcStandardOption']>
+export type CpvQcProductCandidate = Req<Schemas['CpvQcProductCandidate']>
+
+// ── CQA 分析 ──
+export type CpvCqaItem = Req<Schemas['CpvCqaItem']>
+export type CpvCqaChip = Req<Schemas['CpvCqaChip']>
+export type CpvCqaChipsData = Req<Schemas['CpvCqaChipsData']>
+export type CpvCqaPoint = Req<Schemas['CpvCqaPoint']>
+export type CpvCqaStats = Req<Schemas['CpvCqaStats']>
+export type CpvCqaQualRow = Req<Schemas['CpvCqaQualRow']>
+
+// ── 详情页双卡速览 ──
+export type CpvOverviewCqaRow = Req<Schemas['CpvOverviewCqaRow']>
+export type CpvOverviewCppRow = Req<Schemas['CpvOverviewCppRow']>
+export type CpvOverview = Req<Schemas['CpvOverview']>
+
+export type CpvCqaAiAnalysis = Req<Schemas['CpvCqaAiAnalysis']>
+export type CpvCqaAnalysis = Req<Schemas['CpvCqaAnalysis']>
+
+// ── 参数 / 批次 / 统计 ──
+export type CpvParameter = Req<Schemas['CpvParameterResponse']>
+export type CpvBatch = Req<Schemas['CpvBatchResponse']>
+export type CpvBatchWide = Req<Schemas['CpvBatchWideResponse']>
+export type CpvStatistics = Req<Schemas['CpvStatisticsResponse']>
+export type CpvTrendItem = Req<Schemas['CpvTrendItem']>
+export type CpvTrendResponse = Req<Schemas['CpvTrendResponse']>
+
+// ── 导入 ──
+export type CpvImportColumn = Req<Schemas['CpvImportColumn']>
+export type CpvImportPreview = Req<Schemas['CpvImportPreviewResponse']>
+export type CpvImportTask = Req<Schemas['CpvImportTaskResponse']>
+
+// ── 创建/更新输入 ──
+export type CreateCpvProductInput = Req<Schemas['CpvProductCreate']>
+export type CpvStandardCqaInput = Req<Schemas['CpvStandardCqaInput']>
+export type UpdateCpvProductInput = Req<Schemas['CpvProductUpdate']>
+export type CreateCpvParameterInput = Req<Schemas['CpvParameterCreate']>
+
+// 新建品种：绑定检验品种并勾选启用标准
+export type CreateCpvProductPayload = Omit<Schemas['CpvProductCreate'], 'status'> & {
+  status?: Schemas['CpvProductCreate']['status']
 }
 
-export interface CpvProductWithStats extends CpvProduct {
-  cpp_parameter_count: number
-  cqa_parameter_count: number
-  cpp_batch_count: number
-  cqa_batch_count: number
-  avg_value: number | null
-  cpk_value: number | null
-  abnormal_batch_count: number
-}
+export type CqaGroupRule = Req<Schemas['CqaGroupRuleResponse']>
 
-// 参数
-export interface CpvParameter {
+export type CqaGroupRulePayload = Omit<Schemas['CqaGroupRuleCreate'], 'product_id'> & { product_id?: string | null }
+
+/** 新建品种时可选的质量检验项目：后端未导出为 OpenAPI schema，保留手写（PR #293 审计响应已说明豁免，后端补 schema 见 issue #301） */
+export interface QcProductItemOption {
   id: string
-  product_id: string
-  parameter_type: "CPP" | "CQA"
-  name: string
-  code: string | null
+  item_name: string
+  value_type: string
   unit: string | null
-  lower_limit: number | null
-  upper_limit: number | null
-  control_lower: number | null
-  control_upper: number | null
-  target_value: number | null
-  is_enabled: boolean
+  sub_label: string | null
   sort_order: number
-  created_at: string
-  updated_at: string
+  is_enabled: boolean
+  /** 后端按大项映射规则算好的考察项名，前端不再自行推断 */
+  cqa_group?: string | null
+  /** 该标准下是否已纳入 CQA，用于切换标准时回显勾选 */
+  is_cqa?: boolean
 }
 
-// 批次
-export interface CpvBatch {
-  id: string
-  product_id: string
-  batch_no: string
-  production_date: string
-  data_type: "CPP" | "CQA"
-  source: string
-  import_task_id: string | null
-  created_at: string
-  updated_at: string
-}
-
-export interface CpvBatchWide {
-  id: string
-  batch_no: string
-  production_date: string
-  data_type: string
-  source: string
-  parameters: Record<string, {
-    value: string | null
-    is_abnormal: boolean
-    lower_limit: number | null
-    upper_limit: number | null
-  }>
-  has_abnormal: boolean
-}
-
-// 统计
-export interface CpvStatistics {
-  total_batches: number
-  min_value: number
-  max_value: number
-  avg_value: number
-  std_dev: number
-  cpk_value: number
-  abnormal_count: number
-  lower_limit: number
-  upper_limit: number
-}
-
-export interface CpvTrendItem {
-  batch_no: string
-  production_date: string
-  value: number
-  lower_limit: number
-  upper_limit: number
-  is_abnormal: boolean
-}
-
-export interface CpvTrendResponse {
-  parameter_name: string
-  parameter_unit: string | null
-  items: CpvTrendItem[]
-}
-
-// 导入
-export interface CpvImportPreview {
-  total_rows: number
-  valid_rows: number
-  error_rows: Array<{
-    row_number: number
-    error_message: string
-    row_data: Record<string, unknown>
-  }>
-  matched_parameters: string[]
-  unmatched_columns: string[]
-}
-
-export interface CpvImportTask {
-  id: string
-  file_name: string
-  product_id: string
-  data_type: string
-  import_mode: string
-  status: string
-  total_rows: number
-  success_rows: number
-  failed_rows: number
-  error_details: unknown
-  created_at: string
-  created_by: string | null
-}
-
-// 创建/更新输入
-export type CreateCpvProductInput = components['schemas']['CpvProductCreate']
-
-export type UpdateCpvProductInput = components['schemas']['CpvProductUpdate']
-
-export type CreateCpvParameterInput = components['schemas']['CpvParameterCreate']
-
+// ── 分页外壳（后端未导出为 OpenAPI schema） ──
 export interface CpvProductListResponse {
   items: CpvProductWithStats[]
   total: number
@@ -163,4 +105,3 @@ export interface CpvImportTaskListResponse {
   page: number
   page_size: number
 }
-
