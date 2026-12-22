@@ -48837,6 +48837,12 @@ export interface components {
             };
             /** Custom */
             custom?: components["schemas"]["CustomMenuItem"][];
+            /**
+             * Hide Enabled
+             * @description 是否启用菜单隐藏：true=按各菜单项的显示/隐藏配置执行（对所有人，含超管）；false=忽略隐藏配置，所有人（含超管）都看到全部菜单
+             * @default true
+             */
+            hide_enabled: boolean;
             /** Updated At */
             updated_at?: string | null;
         };
@@ -48862,6 +48868,12 @@ export interface components {
             };
             /** Custom */
             custom?: components["schemas"]["CustomMenuItem"][];
+            /**
+             * Hide Enabled
+             * @description 是否启用菜单隐藏（缺省 true，保持既有行为）
+             * @default true
+             */
+            hide_enabled: boolean;
         };
         /** MenuConfigSaveResponse */
         MenuConfigSaveResponse: {

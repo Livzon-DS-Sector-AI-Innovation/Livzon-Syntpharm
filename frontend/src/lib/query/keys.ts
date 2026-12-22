@@ -114,6 +114,10 @@ export const queryKeys = {
     version ?? null,
   ],
 
+  // 系统运维 · 菜单管理 / 权限目录
+  menuConfig: ['menu-config'] as QueryKey,
+  permissionCatalog: ['permission-catalog'] as QueryKey,
+
   // 系统运维（设置页各 Tab）
   opsHealth: ['ops-health'] as QueryKey,
   opsInfo: ['ops-info'] as QueryKey,
