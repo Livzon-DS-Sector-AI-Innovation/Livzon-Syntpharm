@@ -1,5 +1,6 @@
-import { apiFetch, apiFetchRaw, getApiBaseUrl, buildQueryString } from '@/lib/api/server/base'
+import { apiFetch, apiFetchData, apiFetchRaw, getApiBaseUrl, buildQueryString } from '@/lib/api/server/base'
 import type {
+  AnnualReviewData,
   ProductOutputFormData,
   ProductOutputQueryParams,
 } from '@/types/product-output'
@@ -148,8 +149,11 @@ export async function batchDeleteProductOutputs(ids: string[], headers: Record<s
   })
 }
 
-export async function fetchAnnualReview(year: number, headers: Record<string, string>) {
-  return apiFetch(`${getApiBaseUrl()}/api/v1/production/product-output/annual-review?year=${year}`, { headers })
+export async function fetchAnnualReview(year: number, headers: Record<string, string>): Promise<AnnualReviewData> {
+  return apiFetchData<AnnualReviewData>(
+    `${getApiBaseUrl()}/api/v1/production/product-output/annual-review?year=${year}`,
+    { headers },
+  )
 }
 
 export async function fetchExportAnnualReview(year: number, headers: Record<string, string>) {

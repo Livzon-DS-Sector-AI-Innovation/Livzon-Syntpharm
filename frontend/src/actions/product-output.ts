@@ -2,7 +2,6 @@
 
 import { revalidatePath } from 'next/cache'
 import { getAuthHeaders } from '@/lib/auth'
-import { unwrapResponse } from '@/lib/api/envelope'
 import type {
   AnnualReviewData,
   ProductOutputFormData,
@@ -157,8 +156,7 @@ import {
 
 export async function fetchAnnualReview(year: number): Promise<AnnualReviewData> {
   const authHeaders = await getAuthHeaders()
-  const result = await fetchAnnualReviewApi(year, authHeaders)
-  return unwrapResponse<AnnualReviewData>(result)
+  return fetchAnnualReviewApi(year, authHeaders)
 }
 
 export async function fetchExportAnnualReview(year: number): Promise<Response> {

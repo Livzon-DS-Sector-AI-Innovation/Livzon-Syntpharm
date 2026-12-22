@@ -1,7 +1,11 @@
 import '@testing-library/jest-dom/vitest'
-import { cleanup } from '@testing-library/react'
+import { cleanup, configure } from '@testing-library/react'
 import { afterAll, afterEach, beforeAll, vi } from 'vitest'
 import { server } from './mocks/server'
+
+// 并行跑全量 Ant Design / React Query 套件时，CI 双核环境首屏渲染偶发超过默认 1s；
+// 提高异步断言上限不影响通过用例耗时，可避免并行压力下的偶发超时。
+configure({ asyncUtilTimeout: 5000 })
 
 // 让服务端 API（${API_BASE_URL}/api/v1/...）与客户端相对路径（/api/v1/...）
 // 汇聚到同一 origin，全部经由唯一的 MSW fetch 接缝拦截。
@@ -12,6 +16,7 @@ process.env.API_BASE_URL = 'http://localhost:3000'
 const testCookies = new Map<string, string>([['auth_token', 'test-auth-token']])
 let testPathname = '/'
 let testSearchParams = new URLSearchParams()
+let testParams: Record<string, string> = {}
 
 export function setTestCookie(name: string, value: string | null): void {
   if (value === null) {
@@ -21,9 +26,14 @@ export function setTestCookie(name: string, value: string | null): void {
   }
 }
 
-export function setTestNavigation(options: { pathname?: string; search?: string }): void {
+export function setTestNavigation(options: {
+  pathname?: string
+  search?: string
+  params?: Record<string, string>
+}): void {
   if (options.pathname !== undefined) testPathname = options.pathname
   if (options.search !== undefined) testSearchParams = new URLSearchParams(options.search)
+  if (options.params !== undefined) testParams = { ...options.params }
 }
 
 vi.mock('next/headers', () => ({
@@ -58,7 +68,7 @@ vi.mock('next/navigation', () => ({
   }),
   usePathname: () => testPathname,
   useSearchParams: () => testSearchParams,
-  useParams: () => ({}),
+  useParams: () => testParams,
   redirect: (url: string) => {
     throw new Error(`NEXT_REDIRECT:${url}`)
   },
@@ -164,6 +174,7 @@ afterEach(async () => {
   testCookies.set('auth_token', 'test-auth-token')
   testPathname = '/'
   testSearchParams = new URLSearchParams()
+  testParams = {}
 })
 
 afterAll(() => {

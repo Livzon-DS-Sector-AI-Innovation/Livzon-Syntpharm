@@ -118,22 +118,22 @@ export default function WorkshopProductsPage() {
           monthlyBatchRes = await getBatchCount({ start_date: startDate, end_date: endDate, product_id: product.id })
         }
 
+        type BatchCountItem = { product_id: string; batch_count: number }
+        type BatchCountPayload = BatchCountItem[] | { batch_counts?: BatchCountItem[] } | null
         const extractBatchCount = (res: {
           code: number
-          data?: Array<{ product_id: string; batch_count: number }> | null
+          data?: BatchCountPayload
         }) => {
-          const data = unwrapResponse<Array<{ product_id: string; batch_count: number }> | null>(res)
-          if (Array.isArray(data)) {
-            const item = data.find((d) => d.product_id === product.id)
-            return item?.batch_count || 0
-          }
-          return 0
+          const data = unwrapResponse<BatchCountPayload>(res)
+          const list = Array.isArray(data) ? data : (data?.batch_counts ?? [])
+          const item = list.find((d) => String(d.product_id) === String(product.id))
+          return item?.batch_count || 0
         }
 
         newSummaries[product.id] = {
-          daily: unwrapResponse<{ grand_total?: number } | null>(dailyRes)?.grand_total || 0,
-          monthly: unwrapResponse<{ grand_total?: number } | null>(monthlyRes)?.grand_total || 0,
-          yearly: unwrapResponse<{ grand_total?: number } | null>(yearlyRes)?.grand_total || 0,
+          daily: dailyRes ? unwrapResponse<{ grand_total?: number } | null>(dailyRes)?.grand_total || 0 : 0,
+          monthly: monthlyRes ? unwrapResponse<{ grand_total?: number } | null>(monthlyRes)?.grand_total || 0 : 0,
+          yearly: yearlyRes ? unwrapResponse<{ grand_total?: number } | null>(yearlyRes)?.grand_total || 0 : 0,
           dailyBatches: dailyBatchRes ? extractBatchCount(dailyBatchRes) : 0,
           monthlyBatches: monthlyBatchRes ? extractBatchCount(monthlyBatchRes) : 0,
           yearlyBatches: yearlyBatchRes ? extractBatchCount(yearlyBatchRes) : 0,
