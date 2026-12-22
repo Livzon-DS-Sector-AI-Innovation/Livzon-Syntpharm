@@ -29,6 +29,8 @@ import { CUSTOM_DEFAULT_SORT, PROTECTED_MENU_KEYS } from '@/lib/menu/resolve'
 import { isKnownRoute } from '@/lib/navigation/known-routes'
 import type { CustomMenuItem, MenuConfigData, MenuItemOverride } from '@/types/menu-admin'
 import { usePermission } from '@/hooks/usePermission'
+import { useListRefresh } from '@/hooks/useListRefresh'
+import { queryKeys } from '@/lib/query/keys'
 import { PERM } from '@/lib/permissions/codes'
 import { DataTable, StatusBadge, type DataTableColumn } from '@/components/ui'
 import { MENU_VISIBILITY } from './statusMeta'
@@ -286,6 +288,7 @@ function collectParentKeys(rows: MenuRow[]): string[] {
 export default function MenuManagerClient() {
   const { message, modal } = useAppError()
   const router = useRouter()
+  const refreshList = useListRefresh()
   // 注意：hook 必须写在任何 early return 之前
   const { can, loading: permissionLoading } = usePermission()
   const canManage = !permissionLoading && can(PERM.opsManage)
@@ -303,14 +306,14 @@ export default function MenuManagerClient() {
   const [editForm] = Form.useForm()
 
   const { data: config, isLoading, refetch } = useQuery({
-    queryKey: ['menu-config'],
+    queryKey: queryKeys.menuConfig,
     queryFn: getMenuConfig,
   })
 
   // 权限目录：用于把权限码渲染成中文名称（与「权限目录」Tab 共用同一份缓存）。
   // 读不到目录（如当前账号没有权限目录读权限）时不阻塞菜单编辑，回退显示权限码。
   const { data: permissions = [] } = useQuery({
-    queryKey: ['permission-catalog'],
+    queryKey: queryKeys.permissionCatalog,
     queryFn: async () => {
       try {
         return await fetchPermissions()
@@ -392,7 +395,7 @@ export default function MenuManagerClient() {
         return false
       }
       message.success(successMsg)
-      await refetch()
+      await refreshList([queryKeys.menuConfig])
       // 菜单配置影响 dashboard layout（RSC），必须 refresh 才会重新下发 PermissionView
       router.refresh()
       return true
