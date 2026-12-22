@@ -133,6 +133,7 @@ export default function EhsChangePage() {
   })
 
   const changes = changesData?.data || []
+  const changesTotal = changesData?.total || 0
   const loading = isLoading
 
 
@@ -523,7 +524,7 @@ export default function EhsChangePage() {
           pagination={{
             current: pagination.page,
             pageSize: pagination.page_size,
-            total: pagination.total,
+            total: changesTotal,
             showSizeChanger: true,
             showTotal: (total) => `共 ${total} 条`,
             onChange: (page, pageSize) => setPagination((p) => ({ ...p, page, page_size: pageSize })),

@@ -176,6 +176,7 @@ export default function OccupationalHealthPage() {
   })
 
   const monitors = monitorsData?.data || []
+  const monitorsTotal = monitorsData?.total || 0
 
   const { data: examsData, isLoading: examLoading, refetch: refetchExams } = useQuery({
     queryKey: ['safety-oh-exams', { exampagination, examFilters }],
@@ -190,6 +191,7 @@ export default function OccupationalHealthPage() {
   })
 
   const exams = examsData?.data || []
+  const examsTotal = examsData?.total || 0
 
 
 
@@ -626,7 +628,7 @@ export default function OccupationalHealthPage() {
                   pagination={{
                     current: monitorPagination.page,
                     pageSize: monitorPagination.page_size,
-                    total: monitorPagination.total,
+                    total: monitorsTotal,
                     showSizeChanger: true,
                     showTotal: (t) => `共 ${t} 条`,
                     onChange: (page, page_size) => setMonitorPagination((p) => ({ ...p, page, page_size })),
@@ -680,7 +682,7 @@ export default function OccupationalHealthPage() {
                   pagination={{
                     current: exampagination.page,
                     pageSize: exampagination.page_size,
-                    total: exampagination.total,
+                    total: examsTotal,
                     showSizeChanger: true,
                     showTotal: (t) => `共 ${t} 条`,
                     onChange: (page, page_size) => setExamPagination((p) => ({ ...p, page, page_size })),

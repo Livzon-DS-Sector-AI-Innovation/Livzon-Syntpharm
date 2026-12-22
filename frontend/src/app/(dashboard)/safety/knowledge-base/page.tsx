@@ -52,7 +52,6 @@ export default function KnowledgeBasePage() {
   const [searchText, setSearchText] = useState('')
   const [statusFilter, setStatusFilter] = useState<string | undefined>()
   const [categoryFilter] = useState<string | undefined>()
-  const [loadError, setLoadError] = useState<string | null>(null)
   const [selectedMenuKey, setSelectedMenuKey] = useState<string | null>(null)
   const [menuCounts, _setMenuCounts] = useState<Map<string, number>>(new Map())
   const [importOpen, setImportOpen] = useState(false)
@@ -115,7 +114,7 @@ export default function KnowledgeBasePage() {
 
   const _queryClient = useQueryClient()
 
-  const { data: knowledgeData, isLoading, refetch } = useQuery({
+  const { data: knowledgeData, isLoading, error: queryError, refetch } = useQuery({
     queryKey: ['safety-knowledge', { queryParams, statusFilter, categoryFilter, searchText }],
     queryFn: async () => {
       const pageSize = queryParams.page_size || 200
@@ -129,9 +128,11 @@ export default function KnowledgeBasePage() {
       if (response.code === 200) {
         return { data: response.data as SafetyKnowledgeArticle[], total: response.meta?.total || 0 }
       }
-      return { data: [], total: 0 }
+      throw new Error(response.message || '加载失败')
     },
   })
+
+  const loadError = queryError ? formatError(queryError, '加载失败') : null
 
   // Client-side filtering
   const items = (() => {
@@ -255,7 +256,7 @@ export default function KnowledgeBasePage() {
           <br />
           <button
             type="button"
-            onClick={() => { setLoadError(null); refetch(); }}
+            onClick={() => { void refetch() }}
             style={{
               marginTop: 8,
               cursor: 'pointer',
