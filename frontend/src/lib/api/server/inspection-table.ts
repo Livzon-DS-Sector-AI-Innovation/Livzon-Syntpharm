@@ -1,5 +1,12 @@
-import { apiFetch, getApiBaseUrl } from '@/lib/api/server/base'
-import type { CreateTableRequest, UpdateTableRequest, RecognizeResult } from '@/types/inspection-table'
+import { apiFetch, apiFetchData, getApiBaseUrl } from '@/lib/api/server/base'
+import type {
+  CreateTableRequest,
+  InspectionTable,
+  InspectionTableDetail,
+  RecognizeResult,
+  TableListItem,
+  UpdateTableRequest,
+} from '@/types/inspection-table'
 
 async function apiFetchFormData<T>(url: string, options?: RequestInit): Promise<T> {
   const response = await fetch(url.startsWith('http') ? url : `${getApiBaseUrl()}${url}`, {
@@ -31,22 +38,24 @@ export async function getInspectionTables(params?: {
   if (params?.keyword) searchParams.set('keyword', params.keyword)
   if (params?.page) searchParams.set('page', String(params.page))
   if (params?.page_size) searchParams.set('page_size', String(params.page_size))
-  return apiFetch(`/api/v1/quality/inspection-table?${searchParams.toString()}`)
+  return apiFetchData<{ items: TableListItem[]; total: number }>(
+    `/api/v1/quality/inspection-table?${searchParams.toString()}`,
+  )
 }
 
 export async function getInspectionTable(id: string) {
-  return apiFetch(`/api/v1/quality/inspection-table/${id}`)
+  return apiFetchData<InspectionTableDetail>(`/api/v1/quality/inspection-table/${id}`)
 }
 
 export async function createInspectionTable(data: CreateTableRequest) {
-  return apiFetch(`/api/v1/quality/inspection-table`, {
+  return apiFetchData<InspectionTable>(`/api/v1/quality/inspection-table`, {
     method: 'POST',
     body: JSON.stringify(data),
   })
 }
 
 export async function updateInspectionTable(id: string, data: UpdateTableRequest) {
-  return apiFetch(`/api/v1/quality/inspection-table/${id}`, {
+  return apiFetchData<InspectionTable>(`/api/v1/quality/inspection-table/${id}`, {
     method: 'PUT',
     body: JSON.stringify(data),
   })
@@ -59,14 +68,14 @@ export async function deleteInspectionTable(id: string) {
 }
 
 export async function addTableRow(tableId: string, rowData: Record<string, unknown>) {
-  return apiFetch(`/api/v1/quality/inspection-table/${tableId}/rows`, {
+  return apiFetchData(`/api/v1/quality/inspection-table/${tableId}/rows`, {
     method: 'POST',
     body: JSON.stringify({ row_data: rowData }),
   })
 }
 
 export async function updateTableRow(tableId: string, rowId: number, rowData: Record<string, unknown>) {
-  return apiFetch(`/api/v1/quality/inspection-table/${tableId}/rows/${rowId}`, {
+  return apiFetchData(`/api/v1/quality/inspection-table/${tableId}/rows/${rowId}`, {
     method: 'PUT',
     body: JSON.stringify({ row_data: rowData }),
   })
@@ -79,7 +88,7 @@ export async function deleteTableRow(tableId: string, rowId: number) {
 }
 
 export async function batchSaveTableRows(tableId: string, rows: Record<string, unknown>[]) {
-  return apiFetch(`/api/v1/quality/inspection-table/${tableId}/rows/batch`, {
+  return apiFetchData(`/api/v1/quality/inspection-table/${tableId}/rows/batch`, {
     method: 'POST',
     body: JSON.stringify({ rows }),
   })

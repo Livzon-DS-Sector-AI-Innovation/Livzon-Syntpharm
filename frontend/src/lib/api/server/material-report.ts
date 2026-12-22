@@ -42,7 +42,8 @@ export async function getReports(params?: {
   if (params?.keyword) searchParams.set('keyword', params.keyword)
   if (params?.page) searchParams.set('page', String(params.page))
   if (params?.page_size) searchParams.set('page_size', String(params.page_size))
-  return apiFetch(`/api/v1/quality/material-report?${searchParams.toString()}`)
+  const query = searchParams.toString()
+  return apiFetch(`/api/v1/quality/material-report/${query ? `?${query}` : ''}`)
 }
 
 export async function getReportById(id: string) {
@@ -50,7 +51,7 @@ export async function getReportById(id: string) {
 }
 
 export async function createReport(data: ReportCreate) {
-  return apiFetch('/api/v1/quality/material-report', {
+  return apiFetch('/api/v1/quality/material-report/', {
     method: 'POST',
     body: JSON.stringify(data),
   })

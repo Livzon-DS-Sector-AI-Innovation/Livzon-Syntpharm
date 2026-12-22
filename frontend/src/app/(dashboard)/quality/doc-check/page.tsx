@@ -454,7 +454,11 @@ export default function DocCheckPage() {
     queryFn: async () => {
       const response = await fetch(`/api/v1/quality/records?page=${RECORDS_PAGE}&page_size=${RECORDS_PAGE_SIZE}`)
       const data = await response.json()
-      return data.code === 200 ? (data.data?.items ?? []) : []
+      return data.code === 200
+        ? Array.isArray(data.data)
+          ? data.data
+          : (data.data?.items ?? [])
+        : []
     },
   })
 

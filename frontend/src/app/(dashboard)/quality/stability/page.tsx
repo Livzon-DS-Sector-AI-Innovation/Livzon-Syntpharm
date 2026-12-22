@@ -160,9 +160,11 @@ export default function StabilityStudyPage() {
           end_date: response.data?.end_date ? dayjs(response.data.end_date) : null,
           expiry_date: response.data?.expiry_date ? dayjs(response.data.expiry_date) : null,
         })
-        // 加载取样节点
+        // 加载取样节点（后端返回裸数组，兼容历史信封格式）
         const nodesResponse = await getStabilityStudySampleNodes(record.id)
-        if (nodesResponse.code === 200 || nodesResponse.code === 0) {
+        if (Array.isArray(nodesResponse)) {
+          setSampleNodes(nodesResponse)
+        } else if (nodesResponse?.code === 200 || nodesResponse?.code === 0) {
           setSampleNodes(nodesResponse.data || [])
         }
         setCreateModalVisible(true)
@@ -180,9 +182,11 @@ export default function StabilityStudyPage() {
       const response = await getStabilityStudy(record.id)
       if (response.code === 200 || response.code === 0) {
         setViewRecord(response.data!)
-        // 加载取样节点
+        // 加载取样节点（后端返回裸数组，兼容历史信封格式）
         const nodesResponse = await getStabilityStudySampleNodes(record.id)
-        if (nodesResponse.code === 200 || nodesResponse.code === 0) {
+        if (Array.isArray(nodesResponse)) {
+          setSampleNodes(nodesResponse)
+        } else if (nodesResponse?.code === 200 || nodesResponse?.code === 0) {
           setSampleNodes(nodesResponse.data || [])
         }
         setViewModalVisible(true)

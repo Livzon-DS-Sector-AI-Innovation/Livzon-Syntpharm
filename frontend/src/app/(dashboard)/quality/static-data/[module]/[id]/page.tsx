@@ -2,7 +2,7 @@
 import { useAppError } from '@/components/common/AppErrorProvider'
 
 import { formatError } from '@/lib/errors'
-import { useState, useRef, useEffect } from 'react'
+import { useState, useRef, useEffect, useMemo } from 'react'
 import { useQuery } from '@tanstack/react-query'
 import { useParams } from 'next/navigation'
 import {
@@ -174,18 +174,7 @@ async function fetchTestItemOptions() {
 function StaticDataDetailPage({ moduleType, id }: DetailPageProps) {
   const { message } = useAppError()
   const [form] = Form.useForm()
-  const [attachFiles, setAttachFiles] = useState<UploadFile[]>(() => {
-    if (supportsUpload && recordData?.attach_file) {
-      const names = (recordData.attach_file as string).split(',').filter(Boolean)
-      return names.map((name: string, idx: number) => ({
-        uid: String(-idx - 1),
-        name,
-        status: 'done' as const,
-        url: `${API}/download/${encodeURIComponent(name)}`,
-      }))
-    }
-    return []
-  })
+  const [localAttachFiles, setLocalAttachFiles] = useState<UploadFile[] | null>(null)
   const [items, setItems] = useState<Record<string, unknown>[]>([])
   const formInitializedRef = useRef(false)
   const [saving, setSaving] = useState(false)
@@ -259,6 +248,22 @@ function StaticDataDetailPage({ moduleType, id }: DetailPageProps) {
     },
     enabled: !!id && !isNew,
   })
+
+  const initialAttachFiles = useMemo<UploadFile[]>(() => {
+    if (supportsUpload && recordData?.attach_file) {
+      const names = (recordData.attach_file as string).split(',').filter(Boolean)
+      return names.map((name: string, idx: number) => ({
+        uid: String(-idx - 1),
+        name,
+        status: 'done' as const,
+        url: `${API}/download/${encodeURIComponent(name)}`,
+      }))
+    }
+    return []
+  }, [supportsUpload, recordData])
+
+  const attachFiles = localAttachFiles ?? initialAttachFiles
+  const setAttachFiles = setLocalAttachFiles
 
 
 

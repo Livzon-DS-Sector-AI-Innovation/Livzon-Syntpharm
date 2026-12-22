@@ -289,9 +289,9 @@ export default function MaterialReportPage() {
           loading={loading}
           scroll={{ x: 1200 }}
           pagination={{
-            total: pagination.total,
-            current: pagination.page,
-            pageSize: pagination.pageSize,
+            total: paginationWithTotal.total,
+            current: paginationWithTotal.page,
+            pageSize: paginationWithTotal.pageSize,
             showSizeChanger: true,
             showQuickJumper: true,
             showTotal: (total) => `共 ${total} 条`,
