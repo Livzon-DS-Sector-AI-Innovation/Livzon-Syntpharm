@@ -46,14 +46,19 @@ async def put_menu_config(
     custom = [item.model_dump() for item in payload.custom]
 
     menu_service.validate_config(items, custom)
-    data = await menu_service.save_menu_config(items=items, custom=custom, updated_by=ctx.user.id)
+    data = await menu_service.save_menu_config(
+        items=items,
+        custom=custom,
+        hide_enabled=payload.hide_enabled,
+        updated_by=ctx.user.id,
+    )
 
     await record_audit_log(
         db,
         user=ctx.user,
         action="menu.config.save",
         resource_type="menu",
-        new_value={"items": items, "custom": custom},
+        new_value={"items": items, "custom": custom, "hide_enabled": payload.hide_enabled},
     )
     await db.commit()
 

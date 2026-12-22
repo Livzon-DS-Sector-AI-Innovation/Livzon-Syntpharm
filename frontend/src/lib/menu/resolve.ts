@@ -13,6 +13,7 @@ import type { MenuConfigData } from '@/types/menu-admin'
  * - **显隐：配置为 `visible: false` 即隐藏，对所有人（含超管）生效** —— 否则超管
  *   打开「菜单管理」关掉某项后，自己仍能看到，会误判「开关没生效」。
  *   唯一例外是 `PROTECTED_MENU_KEYS`（后端护栏同样禁止隐藏），防管理员自锁；
+ *   另有全局总开关 `hide_enabled`：关掉后忽略所有隐藏配置（含自定义项），所有人（含超管）都看到全部菜单；
  * - 自定义菜单项：`parent === null` 为模块级（顶部一个 Tab），否则挂在对应父菜单下。
  */
 
@@ -47,6 +48,8 @@ function resolveSort(config: MenuConfigData, key: string, fallback: number): num
 function isVisible(config: MenuConfigData, key: string): boolean {
   // 保护项始终可见（后端校验也会拒绝隐藏它们），避免管理员把自己锁在门外
   if (PROTECTED_MENU_KEYS.has(key)) return true
+  // 全局总开关关闭（hide_enabled=false）→ 忽略隐藏配置，所有人（含超管）都看到全部菜单
+  if (config.hide_enabled === false) return true
   return config.items[key]?.visible !== false
 }
 
@@ -105,7 +108,7 @@ function filterChildren(
 
   const custom: SortableChild[] = config.custom
     .filter((c) => c.parent === parentKey)
-    .filter((c) => c.visible)
+    .filter((c) => c.visible || config.hide_enabled === false)
     .map((c, index) => ({
       key: c.id,
       label: c.title,
@@ -163,7 +166,7 @@ export function resolveMenus(
 
   const customModules: Array<ResolvedModule & { __sort: number; __order: number }> = config.custom
     .filter((c) => c.parent === null)
-    .filter((c) => c.visible)
+    .filter((c) => c.visible || config.hide_enabled === false)
     .map((c, index) => ({
       key: c.id,
       label: c.title,

@@ -30,7 +30,7 @@ import { isKnownRoute } from '@/lib/navigation/known-routes'
 import type { CustomMenuItem, MenuConfigData, MenuItemOverride } from '@/types/menu-admin'
 import { usePermission } from '@/hooks/usePermission'
 import { PERM } from '@/lib/permissions/codes'
-import { DataTable, FieldHint, StatusBadge, type DataTableColumn } from '@/components/ui'
+import { DataTable, StatusBadge, type DataTableColumn } from '@/components/ui'
 import { MENU_VISIBILITY } from './statusMeta'
 
 const { Text } = Typography
@@ -224,12 +224,12 @@ function ensureBuiltinParents(
 }
 
 /** 由当前树生成完整配置（含父级上下文补全） */
-function buildConfig(rows: MenuRow[]): MenuConfigData {
+function buildConfig(rows: MenuRow[], hideEnabled: boolean): MenuConfigData {
   const items: Record<string, MenuItemOverride> = {}
   const custom: CustomMenuItem[] = []
   extract(rows, items, custom)
   ensureBuiltinParents(rows, items, custom)
-  return { items, custom }
+  return { items, custom, hide_enabled: hideEnabled }
 }
 
 /**
@@ -341,6 +341,8 @@ export default function MenuManagerClient() {
   }
 
   const rows = useMemo(() => (config ? buildTree(config) : []), [config])
+  /** 菜单隐藏总开关（缺省开启：按各菜单项的显示/隐藏配置生效） */
+  const hideEnabled = config?.hide_enabled !== false
 
   /** 检索后的树：命中项的祖先链保留；父级命中时保留其全部子项 */
   const visibleRows = useMemo(
@@ -441,7 +443,7 @@ export default function MenuManagerClient() {
       if (nextPath !== editRow.path && !(await confirmUnknownPath(nextPath))) return
     }
 
-    const next = buildConfig(rows)
+    const next = buildConfig(rows, hideEnabled)
 
     if (editRow.isCustom) {
       const index = next.custom.findIndex((c) => c.id === editRow.key)
@@ -507,7 +509,7 @@ export default function MenuManagerClient() {
     // 路径没有对应页面 → 先提示（不阻止保存）
     if (!(await confirmUnknownPath(finalPath))) return
 
-    const next = buildConfig(rows)
+    const next = buildConfig(rows, hideEnabled)
     next.custom = [
       ...next.custom,
       {
@@ -530,9 +532,28 @@ export default function MenuManagerClient() {
   }
 
   const handleDeleteCustom = async (key: string) => {
-    const next = buildConfig(rows)
+    const next = buildConfig(rows, hideEnabled)
     next.custom = next.custom.filter((item) => item.id !== key)
     await commit(next, '自定义菜单已删除')
+  }
+
+  /** 关闭总开关：忽略所有隐藏配置，所有人（含超管）看到全部菜单；关闭前弹确认 */
+  const handleToggleHideEnabled = async (checked: boolean) => {
+    if (!checked) {
+      const confirmed = await new Promise<boolean>((resolve) => {
+        modal.confirm({
+          title: '关闭「启用菜单隐藏」？',
+          content: '关闭后所有人（含超管）都会看到全部菜单，菜单项的「显示」配置将暂时失效。',
+          okText: '关闭',
+          cancelText: '取消',
+          onOk: () => resolve(true),
+          onCancel: () => resolve(false),
+        })
+      })
+      if (!confirmed) return
+    }
+    const next = buildConfig(rows, checked)
+    await commit(next, checked ? '已启用菜单隐藏' : '已关闭菜单隐藏（所有人显示全部菜单）')
   }
 
   const columns: DataTableColumn<MenuRow>[] = [
@@ -625,11 +646,6 @@ export default function MenuManagerClient() {
 
   return (
     <>
-      <FieldHint className="mb-3">
-        权重数字越小排越前；「显示」关掉后所有人（含超管）都看不到该项 —— 系统管理入口、系统设置与菜单管理本身受保护，不可隐藏。
-        {mode === 'view' ? '点「编辑」后可逐项修改（改完立即生效）。' : '编辑模式下逐项修改，改完立即生效。'}
-      </FieldHint>
-
       <DataTable<MenuRow>
         tableId="settings-menus"
         rowKey="key"
@@ -652,6 +668,17 @@ export default function MenuManagerClient() {
         }}
         toolbarExtra={
           <>
+            {canManage && (
+              <Space size={8}>
+                <Text className="text-[length:var(--fs-caption)] text-[var(--color-steel)]">启用菜单隐藏</Text>
+                <Switch
+                  checked={hideEnabled}
+                  loading={committing}
+                  onChange={handleToggleHideEnabled}
+                  aria-label="启用菜单隐藏"
+                />
+              </Space>
+            )}
             {canManage && mode === 'edit' && (
               <Button
                 icon={<PlusOutlined />}

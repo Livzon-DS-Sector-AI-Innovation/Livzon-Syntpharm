@@ -32,7 +32,7 @@ _PERM_SEGMENTS = 3
 
 
 def _empty_config() -> dict[str, Any]:
-    return {"items": {}, "custom": []}
+    return {"items": {}, "custom": [], "hide_enabled": True}
 
 
 async def load_menu_config() -> dict[str, Any]:
@@ -59,7 +59,12 @@ async def load_menu_config() -> dict[str, Any]:
 
     if not isinstance(data, dict):
         return _empty_config()
-    return {"items": data.get("items") or {}, "custom": data.get("custom") or []}
+    # 旧配置没有 hide_enabled 字段 → 默认启用隐藏（保持既有行为）
+    return {
+        "items": data.get("items") or {},
+        "custom": data.get("custom") or [],
+        "hide_enabled": data.get("hide_enabled", True) is not False,
+    }
 
 
 def validate_config(items: dict[str, Any], custom: list[dict[str, Any]]) -> None:
@@ -127,9 +132,10 @@ async def save_menu_config(
     items: dict[str, Any],
     custom: list[dict[str, Any]],
     updated_by: uuid.UUID | None = None,
+    hide_enabled: bool = True,
 ) -> dict[str, Any]:
     """保存菜单配置（幂等 upsert）。"""
-    payload = {"items": items, "custom": custom}
+    payload = {"items": items, "custom": custom, "hide_enabled": hide_enabled}
     value = json.dumps(payload, ensure_ascii=False)
 
     async with async_session_factory() as session:
@@ -167,5 +173,5 @@ async def save_menu_config(
             row.updated_by = updated_by
         await session.commit()
 
-    logger.info("菜单配置已保存（items=%d, custom=%d）", len(items), len(custom))
+    logger.info("菜单配置已保存（items=%d, custom=%d, hide_enabled=%s）", len(items), len(custom), hide_enabled)
     return payload
