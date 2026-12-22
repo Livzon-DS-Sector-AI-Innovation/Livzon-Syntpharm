@@ -25,6 +25,7 @@ import type {
 } from '@/types/quality'
 import { PersonInline } from '../PersonInline'
 import { AttachmentPreviewDrawer } from './AttachmentPreviewDrawer'
+import { CountersignControls } from './CountersignControls'
 import { InvestigationRecordForm } from './InvestigationRecordForm'
 import { SectionCard } from './SectionCard'
 import { scrollToSection } from './detailScroll'
@@ -320,6 +321,13 @@ export function InvestigationCard({ ledger, onUpdated, prefill, onPrefillApplied
           ))}
         </div>
       )}
+
+      <CountersignControls
+        ledger={ledger}
+        onUpdated={onUpdated}
+        step="investigation"
+        canAddSign={actions.includes('add_sign')}
+      />
 
       {(canInvestigate || canAppend) && formMode === null && (
         <div className="mt-3 flex flex-col gap-2 border-t border-[var(--color-hairline)] pt-3">

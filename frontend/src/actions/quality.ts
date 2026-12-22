@@ -26,6 +26,7 @@ import type {
   DeviationAttachmentCommentCreateInput,
   DeviationAttachmentCommentUpdateInput,
   DeviationBatchResult,
+  DeviationCountersignInput,
   DeviationCrossDeptApproveInput,
   DeviationCrossDeptInvestigationInput,
   DeviationCrossDeptRejectInput,
@@ -910,6 +911,26 @@ export async function reviewDeviation(
   input: DeviationReviewInput,
 ): Promise<DeviationLedgerActionResult> {
   return runDeviationAction(id, () => QualityServer.fetchReviewDeviationLedger(id, input), '审核操作失败')
+}
+
+/** 发起加签：原审核人与加签人全部通过后节点才流转 */
+export async function addDeviationCountersign(
+  id: string,
+  input: DeviationCountersignInput,
+): Promise<DeviationLedgerActionResult> {
+  return runDeviationAction(id, () => QualityServer.fetchAddDeviationCountersign(id, input), '发起加签失败')
+}
+
+/** 撤回加签 */
+export async function withdrawDeviationCountersign(
+  id: string,
+  roundId: string,
+): Promise<DeviationLedgerActionResult> {
+  return runDeviationAction(
+    id,
+    () => QualityServer.fetchWithdrawDeviationCountersign(id, roundId),
+    '撤回加签失败',
+  )
 }
 
 export async function resubmitDeviation(

@@ -30,6 +30,7 @@ import type {
   DeviationAttachmentCommentCreateInput,
   DeviationAttachmentCommentUpdateInput,
   DeviationBatchResult,
+  DeviationCountersignInput,
   DeviationCrossDeptApproveInput,
   DeviationCrossDeptInvestigationInput,
   DeviationCrossDeptRejectInput,
@@ -966,6 +967,28 @@ export async function fetchReviewDeviationLedger(
     method: 'POST',
     body: JSON.stringify(data),
   })
+}
+
+/** 发起加签：原审核人与加签人全部通过后节点才流转 */
+export async function fetchAddDeviationCountersign(
+  id: string,
+  data: DeviationCountersignInput,
+): Promise<DeviationLedgerDetail> {
+  return apiFetchData<DeviationLedgerDetail>(`/api/v1/quality/deviation/ledger/${id}/countersigns`, {
+    method: 'POST',
+    body: JSON.stringify(data),
+  })
+}
+
+/** 撤回加签（仅发起人、且加签尚未被任何人处理） */
+export async function fetchWithdrawDeviationCountersign(
+  id: string,
+  roundId: string,
+): Promise<DeviationLedgerDetail> {
+  return apiFetchData<DeviationLedgerDetail>(
+    `/api/v1/quality/deviation/ledger/${id}/countersigns/${roundId}/withdraw`,
+    { method: 'POST' },
+  )
 }
 
 /** 退回后重新提交 */

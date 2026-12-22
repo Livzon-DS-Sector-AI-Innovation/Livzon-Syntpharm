@@ -660,3 +660,95 @@ async def test_submit_investigation_uses_submit_content(monkeypatch: pytest.Monk
     )
 
     assert contents == ["请审核附件中的批次数据"]
+
+
+# ── 所属QA审核：偏差来源 ─────────────────────────────────────────────────
+
+
+async def test_qa_review_requires_source(monkeypatch: pytest.MonkeyPatch) -> None:
+    """所属QA审核通过前必须选择来源，未选择拦截。"""
+    qa = _ref("王五")
+    ledger = _row_ledger(
+        status=LedgerStatus.PENDING_QA_REVIEW.value,
+        handler_ids=[],
+        needs_cross_dept_review=False,
+        reason_category="人员",
+    )
+    context = FlowContext(
+        contacts={},
+        directory=_directory(qa),
+        handlers={"qa_review": [qa.id]},
+    )
+    _patch_flow(monkeypatch, ledger, context)
+
+    with pytest.raises(BadRequestException, match="请先选择偏差来源"):
+        await transition(
+            cast(AsyncSession, _FlowDB()),
+            ledger_id=ledger.id,
+            step="qa_review",
+            result="approved",
+            content="同意",
+            actor_id=qa.id,
+            actor_name=qa.name,
+        )
+
+
+async def test_qa_review_rejects_unknown_source(monkeypatch: pytest.MonkeyPatch) -> None:
+    """来源只接受固定枚举，非法值拦截。"""
+    qa = _ref("王五")
+    ledger = _row_ledger(
+        status=LedgerStatus.PENDING_QA_REVIEW.value,
+        handler_ids=[],
+        needs_cross_dept_review=False,
+        reason_category="人员",
+    )
+    context = FlowContext(
+        contacts={},
+        directory=_directory(qa),
+        handlers={"qa_review": [qa.id]},
+    )
+    _patch_flow(monkeypatch, ledger, context)
+
+    with pytest.raises(BadRequestException, match="偏差来源取值不合法"):
+        await transition(
+            cast(AsyncSession, _FlowDB()),
+            ledger_id=ledger.id,
+            step="qa_review",
+            result="approved",
+            content="同意",
+            actor_id=qa.id,
+            actor_name=qa.name,
+            source="自造的来源",
+        )
+
+
+async def test_qa_review_persists_source(monkeypatch: pytest.MonkeyPatch) -> None:
+    """来源合法时写入台账并推进到下一环节。"""
+    qa = _ref("王五")
+    qa_head = _ref("钱六")
+    ledger = _row_ledger(
+        status=LedgerStatus.PENDING_QA_REVIEW.value,
+        handler_ids=[],
+        needs_cross_dept_review=False,
+        reason_category="人员",
+    )
+    context = FlowContext(
+        contacts={},
+        directory=_directory(qa, qa_head),
+        handlers={"qa_review": [qa.id], "qa_head_review": [qa_head.id]},
+    )
+    _patch_flow(monkeypatch, ledger, context)
+
+    outcome = await transition(
+        cast(AsyncSession, _FlowDB()),
+        ledger_id=ledger.id,
+        step="qa_review",
+        result="approved",
+        content="同意",
+        actor_id=qa.id,
+        actor_name=qa.name,
+        source="OOS/OOT",
+    )
+
+    assert outcome.next_status == LedgerStatus.PENDING_QA_HEAD_REVIEW.value
+    assert ledger.source == "OOS/OOT"

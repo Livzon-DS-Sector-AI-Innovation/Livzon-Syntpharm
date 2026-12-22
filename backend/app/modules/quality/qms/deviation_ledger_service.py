@@ -37,6 +37,11 @@ from . import deviation_ledger_constants as constants
 from . import deviation_notify as notify
 from .deviation_ai_models import DeviationAiAnalysisRecord
 from .deviation_flow import (
+    COUNTERSIGN_APPROVER_PENDING,
+    COUNTERSIGN_KIND_ADDED,
+    COUNTERSIGN_KIND_ORIGINAL,
+    COUNTERSIGN_STATE_ACTIVE,
+    COUNTERSIGN_STEPS,
     CROSS_DEPT_ROW_APPROVED,
     CROSS_DEPT_ROW_PENDING,
     CROSS_DEPT_STEP,
@@ -49,13 +54,17 @@ from .deviation_flow import (
     HandlerDirectory,
     HandlerRef,
     TransitionOutcome,
+    add_countersign,
     approve_cross_dept_row,
     build_flow_context,
+    countersign_can_withdraw,
     cross_dept_review_rows,
     cross_dept_row_investigator_ids,
     cross_dept_row_payloads,
     cross_dept_row_requires_investigation,
     cross_dept_row_reviewer_ids,
+    find_active_countersign,
+    find_countersign_approver,
     is_cross_dept_row_approved,
     is_cross_dept_row_investigated,
     load_contacts,
@@ -67,6 +76,7 @@ from .deviation_flow import (
     step_note,
     submit_final_code,
     transition,
+    withdraw_countersign,
 )
 from .deviation_ledger_constants import (
     CROSS_DEPT_INVESTIGATION_PENDING,
@@ -97,6 +107,9 @@ from .deviation_ledger_schemas import (
     BatchStatusRequest,
     CapaProposalItem,
     CompleteAiAnalysisRequest,
+    CountersignApproverItem,
+    CountersignCreateRequest,
+    CountersignRoundItem,
     CrossDeptApproveRequest,
     CrossDeptInvestigationRequest,
     CrossDeptRejectRequest,
@@ -111,6 +124,7 @@ from .deviation_ledger_schemas import (
     InvestigationRecordItem,
     InvestigationRequest,
     InvestigationSubmitRequest,
+    LedgerActivityItem,
     LedgerCreateRequest,
     LedgerDetail,
     LedgerItem,
@@ -1023,8 +1037,15 @@ class DeviationLedgerService:
     ) -> LedgerDetail:
         """审核通过 / 退回。退回必须填写意见，可指定退回到哪个前置环节。"""
         step = payload.step or await self._current_review_step(ledger_id)
-        if step not in _REVIEW_STEPS:
+        if step not in _REVIEW_STEPS and step != "investigation":
             raise BadRequestException("该环节不支持审核操作")
+        if step == "ai_analysis":
+            #: 待 AI 分析阶段的调查加签：加签人可在调查人提交前先通过（流程不推进）
+            row = await self.repo.get_by_id(ledger_id)
+            if row is not None and find_active_countersign(row, "investigation") is not None:
+                step = "investigation"
+        if step == "investigation" and payload.result == REJECTED:
+            raise BadRequestException("该环节不支持退回")
         if payload.result == REJECTED and not payload.content:
             raise BadRequestException("退回时必须填写审核意见")
         outcome = await transition(
@@ -1038,6 +1059,7 @@ class DeviationLedgerService:
             actor_is_superuser=actor_is_superuser,
             target_step=payload.target_step,
             reason_category=payload.reason_category,
+            source=payload.source,
             deviation_level=payload.deviation_level,
             override_reason=payload.override_reason,
         )
@@ -1047,6 +1069,79 @@ class DeviationLedgerService:
             viewer_id=actor_id,
             viewer_is_superuser=actor_is_superuser,
         )
+
+    async def add_countersign_reviewers(
+        self,
+        ledger_id: uuid.UUID,
+        payload: CountersignCreateRequest,
+        *,
+        actor_id: uuid.UUID,
+        actor_name: str,
+        actor_is_superuser: bool = False,
+    ) -> LedgerDetail:
+        """为当前节点（跨部门按部门行）发起加签，新增的加签人需与原审核人一并通过。"""
+        row = await self.repo.get_by_id(ledger_id)
+        if row is None:
+            raise NotFoundException("偏差记录不存在")
+        step = (payload.step or "").strip()
+        if not step:
+            current = _current_step(row) or ""
+            if current == "ai_analysis":
+                current = "investigation"
+            step = current
+        if step not in COUNTERSIGN_STEPS:
+            raise BadRequestException("该环节不支持加签")
+        briefs = await identity_public_api.resolve_user_briefs(self.db, payload.user_ids)
+        missing = [str(user_id) for user_id in payload.user_ids if user_id not in briefs]
+        if missing:
+            raise BadRequestException("存在无效的加签人，请重新选择")
+        added_users = [(user_id, briefs[user_id].name or "-") for user_id in payload.user_ids]
+        ledger = await add_countersign(
+            self.db,
+            ledger_id=ledger_id,
+            step=step,
+            department=payload.department,
+            added_users=added_users,
+            actor_id=actor_id,
+            actor_name=actor_name,
+            actor_is_superuser=actor_is_superuser,
+            override_reason=payload.override_reason,
+        )
+        await self._schedule_countersign_notice(
+            ledger,
+            step=step,
+            department=payload.department,
+            added_ids=[user_id for user_id, _ in added_users],
+            actor_name=actor_name,
+        )
+        return await self._build_detail(ledger, viewer_id=actor_id, viewer_is_superuser=actor_is_superuser)
+
+    async def withdraw_countersign_reviewers(
+        self,
+        ledger_id: uuid.UUID,
+        round_id: uuid.UUID,
+        *,
+        actor_id: uuid.UUID,
+        actor_name: str,
+        actor_is_superuser: bool = False,
+    ) -> LedgerDetail:
+        """发起人撤回尚未处理的加签。"""
+        ledger = await withdraw_countersign(
+            self.db,
+            ledger_id=ledger_id,
+            round_id=round_id,
+            actor_id=actor_id,
+        )
+        logger.info(
+            "deviation countersign withdrawn",
+            extra={
+                "app_module": "quality",
+                "ledger_id": str(ledger_id),
+                "round_id": str(round_id),
+                "actor": actor_name,
+            },
+        )
+        return await self._build_detail(ledger, viewer_id=actor_id, viewer_is_superuser=actor_is_superuser)
 
     async def resubmit(
         self,
@@ -1697,12 +1792,16 @@ class DeviationLedgerService:
     async def statistics(self) -> LedgerStatisticsData:
         row = await self.repo.statistics()
         status_counts = dict(row.status_distribution)
+        #: 审核意见里已有操作人姓名快照；「提交偏差」动态只有 reporter_id，统一补一次用户姓名
+        actor_ids = {item.actor_id for item in row.activities if item.actor_id and not item.actor_name}
+        briefs = await identity_public_api.resolve_user_briefs(self.db, actor_ids) if actor_ids else {}
         return LedgerStatisticsData(
             total=row.total,
             pending=row.pending,
             returned=row.returned,
             closed=row.closed,
             overdue=row.overdue,
+            today_review_count=row.today_review_count,
             department_distribution=[
                 DistributionItem(name=name, count=count) for name, count in row.department_distribution
             ],
@@ -1719,6 +1818,25 @@ class DeviationLedgerService:
                     count=status_counts.get(definition.status, 0),
                 )
                 for definition in STEP_DEFS.values()
+            ],
+            recent_activities=[
+                LedgerActivityItem(
+                    key=f"{item.ledger_id}:{item.action}:{item.occurred_at.isoformat()}",
+                    ledger_id=item.ledger_id,
+                    code=item.code,
+                    final_code=item.final_code,
+                    title=item.title,
+                    department=item.department,
+                    action=item.action,
+                    action_label=constants.activity_action_label(item.action),
+                    step=item.step,
+                    step_label=item.step_label,
+                    actor_name=item.actor_name
+                    or (briefs[item.actor_id].name if item.actor_id is not None and item.actor_id in briefs else None),
+                    content=item.content,
+                    occurred_at=item.occurred_at,
+                )
+                for item in row.activities
             ],
         )
 
@@ -1835,6 +1953,7 @@ class DeviationLedgerService:
             description=row.description,
             needs_cross_dept_review=row.needs_cross_dept_review,
             reason_category=row.reason_category,
+            source=row.source,
             handler_ids=list(row.handler_ids or []),
             cross_dept_reviewers=[
                 self._build_cross_dept_item(entry, flow, names, row, viewer_id, viewer_is_superuser)
@@ -1967,6 +2086,7 @@ class DeviationLedgerService:
                 if isinstance(entry, dict) and viewer_id is not None and _as_uuid(entry.get("author_id")) == viewer_id
             ],
             return_targets=return_targets,
+            countersigns=self._build_countersign_items(row, profiles, names, viewer_id),
         )
 
     @staticmethod
@@ -1992,6 +2112,61 @@ class DeviationLedgerService:
         ]
 
     @staticmethod
+    def _build_countersign_items(
+        row: DeviationLedger,
+        profiles: dict[str, _UserProfile],
+        names: dict[str, str],
+        viewer_id: uuid.UUID | None,
+    ) -> list[CountersignRoundItem]:
+        """仅返回进行中的加签轮次；已完成 / 已退回 / 已撤回的轮次保留在库内用于追溯。"""
+        items: list[CountersignRoundItem] = []
+        for entry in row.countersigns or []:
+            if not isinstance(entry, dict) or entry.get("state") != COUNTERSIGN_STATE_ACTIVE:
+                continue
+            round_id = _as_uuid(entry.get("id"))
+            if round_id is None:
+                continue
+            step = str(entry.get("step") or "")
+            department = str(entry.get("department") or "").strip() or None
+            step_label = _step_label(step) or step
+            if department:
+                step_label = f"{step_label}（{department}）"
+            approvers: list[CountersignApproverItem] = []
+            for approver in entry.get("approvers") or []:
+                if not isinstance(approver, dict):
+                    continue
+                approver_id = _as_uuid(approver.get("user_id"))
+                if approver_id is None:
+                    continue
+                approvers.append(
+                    CountersignApproverItem(
+                        user_id=approver_id,
+                        name=str(approver.get("user_name") or names.get(str(approver_id)) or "-"),
+                        avatar_url=_avatar_of(profiles, approver_id),
+                        kind=str(approver.get("kind") or COUNTERSIGN_KIND_ADDED),
+                        state=str(approver.get("state") or COUNTERSIGN_APPROVER_PENDING),
+                        content=(str(approver.get("content")) if approver.get("content") is not None else None),
+                        acted_at=_as_datetime(approver.get("acted_at")),
+                    )
+                )
+            items.append(
+                CountersignRoundItem(
+                    id=round_id,
+                    step=step,
+                    step_label=step_label,
+                    department=department,
+                    created_by=_as_uuid(entry.get("created_by")),
+                    created_by_name=(
+                        str(entry.get("created_by_name") or "") or names.get(str(entry.get("created_by"))) or None
+                    ),
+                    created_at=_as_datetime(entry.get("created_at")),
+                    approvers=approvers,
+                    can_withdraw=countersign_can_withdraw(entry, viewer_id),
+                )
+            )
+        return items
+
+    @staticmethod
     def _build_cross_dept_item(
         entry: dict[str, Any],
         flow: FlowContext,
@@ -2008,6 +2183,52 @@ class DeviationLedgerService:
         dept_head_id = _as_uuid(entry.get("dept_head_id"))
         in_cross_step = row.status == LedgerStatus.PENDING_CROSS_DEPT_HEAD_REVIEW.value
         is_quality_head = viewer_id is not None and viewer_id in set(flow.handlers.get("quality_head_review", []))
+        department_name = str(entry.get("department") or "").strip()
+        active_round = find_active_countersign(row, CROSS_DEPT_STEP, department_name)
+        round_approver = (
+            find_countersign_approver(active_round, viewer_id)
+            if active_round is not None and viewer_id is not None
+            else None
+        )
+        base_can_approve = bool(
+            not approved
+            and (not cross_dept_row_requires_investigation(entry) or investigated)
+            and in_cross_step
+            and viewer_id is not None
+            and (viewer_is_superuser or is_quality_head or viewer_id in set(reviewer_ids))
+        )
+        base_can_reject = bool(
+            in_cross_step
+            and viewer_id is not None
+            and (viewer_is_superuser or is_quality_head or viewer_id in set(reviewer_ids))
+        )
+        if active_round is not None:
+            if round_approver is not None and round_approver.get("state") == COUNTERSIGN_APPROVER_PENDING:
+                can_approve = bool(
+                    not approved
+                    and (not cross_dept_row_requires_investigation(entry) or investigated)
+                    and in_cross_step
+                )
+                can_reject = bool(in_cross_step)
+                can_add_sign = bool(
+                    in_cross_step
+                    and viewer_id is not None
+                    and str(active_round.get("created_by") or "") == str(viewer_id)
+                    and round_approver.get("kind") == COUNTERSIGN_KIND_ORIGINAL
+                )
+            else:
+                can_approve = False
+                can_reject = False
+                can_add_sign = False
+        else:
+            can_approve = base_can_approve
+            can_reject = base_can_reject
+            can_add_sign = bool(
+                not approved
+                and in_cross_step
+                and viewer_id is not None
+                and (viewer_is_superuser or is_quality_head or viewer_id in set(reviewer_ids))
+            )
         return CrossDeptReviewerItem(
             department=str(entry.get("department") or ""),
             investigator_ids=[uuid.UUID(token) for token in (entry.get("investigator_ids") or []) if _is_uuid(token)],
@@ -2025,24 +2246,15 @@ class DeviationLedgerService:
             approved_name=str(entry.get("approved_name") or "") or None,
             approved_at=_as_datetime(entry.get("approved_at")),
             opinion=str(entry.get("opinion") or "") or None,
-            can_approve=bool(
-                not approved
-                and (not cross_dept_row_requires_investigation(entry) or investigated)
-                and in_cross_step
-                and viewer_id is not None
-                and (viewer_is_superuser or is_quality_head or viewer_id in set(reviewer_ids))
-            ),
-            can_reject=bool(
-                in_cross_step
-                and viewer_id is not None
-                and (viewer_is_superuser or is_quality_head or viewer_id in set(reviewer_ids))
-            ),
+            can_approve=can_approve,
+            can_reject=can_reject,
             can_investigate=bool(
                 not approved
                 and in_cross_step
                 and viewer_id is not None
                 and (viewer_is_superuser or viewer_id in set(investigator_ids_resolved))
             ),
+            can_add_sign=can_add_sign,
         )
 
     async def _load_user_profiles(
@@ -2183,6 +2395,9 @@ class DeviationLedgerService:
         退回通知发给「目标环节」处理人（新语义下状态已落到该环节待办），并抄送上报人。
         质量负责人通过后流程直接关闭，改发「偏差已关闭」通知。
         """
+        if outcome.countersign_pending:
+            #: 会签尚未集齐，流程未离开原节点，不发送下一环节流转通知
+            return
         if outcome.next_status == LedgerStatus.CLOSED.value:
             self._schedule_closed_notice(outcome)
             return
@@ -2219,6 +2434,36 @@ class DeviationLedgerService:
                 return_step_label=_step_label(ledger.returned_step) if outcome.result == REJECTED else None,
                 elapsed_hours=outcome.elapsed_hours,
                 deadline_days=deadline_days,
+            )
+        )
+
+    async def _schedule_countersign_notice(
+        self,
+        ledger: DeviationLedger,
+        *,
+        step: str,
+        department: str | None,
+        added_ids: Sequence[uuid.UUID],
+        actor_name: str,
+    ) -> None:
+        """加签发起后给新增加签人发飞书邀请（失败只记日志，不影响接口）。"""
+        if not added_ids:
+            return
+        flow = await build_flow_context(self.db, ledger)
+        recipients = flow.directory.refs(list(added_ids))
+        if not recipients:
+            return
+        reporter_ref = flow.directory.ref(ledger.reporter_id)
+        notice = notify.to_notice(ledger, reporter_name=reporter_ref.name if reporter_ref else "-")
+        step_label = STEP_DEFS[step].label
+        if step == CROSS_DEPT_STEP and department:
+            step_label = f"{step_label}（{department.strip()}）"
+        notify.spawn(
+            notify.notify_countersign(
+                notice,
+                step_label=step_label,
+                actor_name=actor_name,
+                recipients=recipients,
             )
         )
 
@@ -2671,7 +2916,7 @@ def _allowed_actions(
     viewer_id: uuid.UUID | None,
     viewer_is_superuser: bool,
 ) -> list[str]:
-    """按状态 + 当前处理人计算可执行动作，前端据此显示按钮。"""
+    """按状态 + 当前处理人（含加签轮次）计算可执行动作，前端据此显示按钮。"""
     if viewer_id is None:
         return []
     status = row.status
@@ -2686,29 +2931,90 @@ def _allowed_actions(
     actions: list[str] = []
     if status == LedgerStatus.PENDING_AI_ANALYSIS.value:
         #: 分析只保存不流转，调查报告的提交才是流程推进入口，故此处同时放行调查
-        if can_edit_analysis:
+        active_round = find_active_countersign(row, "investigation")
+        round_approver = find_countersign_approver(active_round, viewer_id) if active_round is not None else None
+        if active_round is not None:
+            if round_approver is not None:
+                if round_approver.get("state") == COUNTERSIGN_APPROVER_PENDING:
+                    if round_approver.get("kind") == COUNTERSIGN_KIND_ORIGINAL:
+                        actions = ["investigate"]
+                        if str(active_round.get("created_by") or "") == str(viewer_id):
+                            actions.append("add_sign")
+                    else:
+                        actions = ["approve"]
+                elif round_approver.get("kind") == COUNTERSIGN_KIND_ADDED:
+                    actions = ["countersign"]
+        elif can_edit_analysis:
             actions = ["investigate"]
+            if is_handler or is_reporter or is_investigator or viewer_is_superuser:
+                actions.append("add_sign")
     elif status == LedgerStatus.RETURNED.value:
         #: 历史 returned 态：重新提交 + 重新分析
         if can_edit_analysis:
             actions = ["resubmit", "edit"]
     elif status == LedgerStatus.PENDING_INVESTIGATION.value:
-        if is_handler or is_investigator:
-            actions = ["investigate"]
+        active_round = find_active_countersign(row, "investigation")
+        round_approver = find_countersign_approver(active_round, viewer_id) if active_round is not None else None
+        if active_round is not None:
+            if round_approver is not None and round_approver.get("state") == COUNTERSIGN_APPROVER_PENDING:
+                if round_approver.get("kind") == COUNTERSIGN_KIND_ORIGINAL:
+                    actions = ["investigate"]
+                    if str(active_round.get("created_by") or "") == str(viewer_id):
+                        actions.append("add_sign")
+                else:
+                    actions = ["approve"]
+        elif is_handler or is_investigator:
+            actions = ["investigate", "add_sign"]
     elif status == LedgerStatus.PENDING_FINAL_CODE.value:
         #: 仅历史遗留单据可能停在该状态；新流程由系统自动确认编号，不再产生人工待办
         if is_handler:
             actions = ["final_code"]
-    elif current_step in _REVIEW_STEPS and (is_handler or is_quality_head):
+    elif current_step in _REVIEW_STEPS:
         definition = STEP_DEFS[current_step]
-        #: 跨部门环节改由逐行审批（cross_dept_reviewers[].can_approve），整环节只保留退回
-        actions = [] if current_step == CROSS_DEPT_STEP else ["approve"]
-        if definition.allow_reject:
-            actions.append("reject")
-        if "deviation_level" in definition.requires:
-            actions.append("grade")
-        if "reason_category" in definition.requires:
-            actions.append("reason_category")
+        active_round = find_active_countersign(row, current_step) if current_step != CROSS_DEPT_STEP else None
+        if active_round is not None:
+            round_approver = find_countersign_approver(active_round, viewer_id)
+            if round_approver is None:
+                actions = []
+            elif round_approver.get("state") == COUNTERSIGN_APPROVER_PENDING:
+                actions = ["approve"]
+                if definition.allow_reject:
+                    actions.append("reject")
+                if "deviation_level" in definition.requires:
+                    actions.append("grade")
+                if "reason_category" in definition.requires:
+                    actions.append("reason_category")
+                if "source" in definition.requires:
+                    actions.append("source")
+                if round_approver.get("kind") == COUNTERSIGN_KIND_ORIGINAL and str(
+                    active_round.get("created_by") or ""
+                ) == str(viewer_id):
+                    actions.append("add_sign")
+            else:
+                #: 已通过，等待其他加签人；保留 markers 让审核卡持续展示等待状态
+                actions = ["countersign"]
+        elif is_handler or is_quality_head:
+            if current_step == CROSS_DEPT_STEP:
+                #: 跨部门环节改由逐行审批（cross_dept_reviewers[].can_approve），整环节只保留退回
+                if definition.allow_reject:
+                    actions.append("reject")
+                if "deviation_level" in definition.requires:
+                    actions.append("grade")
+                if "reason_category" in definition.requires:
+                    actions.append("reason_category")
+                if "source" in definition.requires:
+                    actions.append("source")
+            else:
+                actions = ["approve"]
+                if definition.allow_reject:
+                    actions.append("reject")
+                if "deviation_level" in definition.requires:
+                    actions.append("grade")
+                if "reason_category" in definition.requires:
+                    actions.append("reason_category")
+                if "source" in definition.requires:
+                    actions.append("source")
+                actions.append("add_sign")
 
     #: 新语义退回：状态落在修改责任环节，退回人非空即视为「未消费退回」，允许点对点重提
     if (
@@ -2767,6 +3073,18 @@ def _collect_detail_user_ids(
             entry.get("approved_by"),
         ):
             parsed = _as_uuid(token)
+            if parsed is not None:
+                uploader_ids.add(parsed)
+    for entry in row.countersigns or []:
+        if not isinstance(entry, dict):
+            continue
+        created_by = _as_uuid(entry.get("created_by"))
+        if created_by is not None:
+            uploader_ids.add(created_by)
+        for approver in entry.get("approvers") or []:
+            if not isinstance(approver, dict):
+                continue
+            parsed = _as_uuid(approver.get("user_id"))
             if parsed is not None:
                 uploader_ids.add(parsed)
     return opinion_ids, investigation_ids, uploader_ids, version_ids

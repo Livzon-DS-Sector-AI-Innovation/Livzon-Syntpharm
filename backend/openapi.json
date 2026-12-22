@@ -69755,7 +69755,7 @@
           "\u8d28\u91cf\u7ba1\u7406 - \u504f\u5dee\u53f0\u8d26"
         ],
         "summary": "\u504f\u5dee\u770b\u76d8\u7edf\u8ba1",
-        "description": "\u7edf\u8ba1\u5361 + \u90e8\u95e8\u5206\u5e03 + \u72b6\u6001\u5206\u5e03 + \u73af\u8282\u5206\u5e03\uff08\u4e0d\u542b CAPA \u770b\u76d8\uff09\u3002",
+        "description": "\u7edf\u8ba1\u5361 + \u5f53\u65e5\u5ba1\u6838\u6b21\u6570 + \u90e8\u95e8\u5206\u5e03 + \u72b6\u6001\u5206\u5e03 + \u73af\u8282\u5206\u5e03 + \u6700\u8fd1\u52a8\u6001\uff08\u4e0d\u542b CAPA \u770b\u76d8\uff09\u3002",
         "operationId": "ledger_statistics_api_v1_quality_deviation_ledger_statistics_get",
         "parameters": [
           {
@@ -71180,6 +71180,148 @@
             }
           }
         },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json; charset=utf-8": {
+                "schema": {
+                  "$ref": "#/components/schemas/LedgerDetailApiResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/quality/deviation/ledger/{ledger_id}/countersigns": {
+      "post": {
+        "tags": [
+          "\u8d28\u91cf\u7ba1\u7406 - \u504f\u5dee\u53f0\u8d26",
+          "\u8d28\u91cf\u7ba1\u7406 - \u504f\u5dee\u53f0\u8d26"
+        ],
+        "summary": "\u53d1\u8d77\u52a0\u7b7e",
+        "description": "\u4e3a\u5f53\u524d\u8282\u70b9\uff08\u8c03\u67e5\u6216\u5ba1\u6838\u8282\u70b9\uff0c\u8de8\u90e8\u95e8\u6309\u90e8\u95e8\u884c\uff09\u589e\u52a0\u52a0\u7b7e\u4eba\uff1b\u539f\u5ba1\u6838\u4eba\u4e0e\u52a0\u7b7e\u4eba\u5168\u90e8\u901a\u8fc7\u540e\u8282\u70b9\u624d\u6d41\u8f6c\u3002",
+        "operationId": "add_ledger_countersign_api_v1_quality_deviation_ledger__ledger_id__countersigns_post",
+        "parameters": [
+          {
+            "name": "ledger_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Ledger Id"
+            }
+          },
+          {
+            "name": "auth_token",
+            "in": "cookie",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Auth Token"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CountersignCreateRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json; charset=utf-8": {
+                "schema": {
+                  "$ref": "#/components/schemas/LedgerDetailApiResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/quality/deviation/ledger/{ledger_id}/countersigns/{round_id}/withdraw": {
+      "post": {
+        "tags": [
+          "\u8d28\u91cf\u7ba1\u7406 - \u504f\u5dee\u53f0\u8d26",
+          "\u8d28\u91cf\u7ba1\u7406 - \u504f\u5dee\u53f0\u8d26"
+        ],
+        "summary": "\u64a4\u56de\u52a0\u7b7e",
+        "description": "\u52a0\u7b7e\u53d1\u8d77\u4eba\u64a4\u56de\u5c1a\u672a\u5904\u7406\u7684\u52a0\u7b7e\uff0c\u8282\u70b9\u6062\u590d\u539f\u5ba1\u6838\u6d41\u7a0b\u3002",
+        "operationId": "withdraw_ledger_countersign_api_v1_quality_deviation_ledger__ledger_id__countersigns__round_id__withdraw_post",
+        "parameters": [
+          {
+            "name": "ledger_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Ledger Id"
+            }
+          },
+          {
+            "name": "round_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Round Id"
+            }
+          },
+          {
+            "name": "auth_token",
+            "in": "cookie",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Auth Token"
+            }
+          }
+        ],
         "responses": {
           "200": {
             "description": "Successful Response",
@@ -117157,6 +117299,216 @@
         ],
         "title": "CoppCertificateResponse"
       },
+      "CountersignApproverItem": {
+        "properties": {
+          "user_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "User Id"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name",
+            "description": "\u59d3\u540d",
+            "default": "-"
+          },
+          "avatar_url": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Avatar Url",
+            "description": "\u5934\u50cf\u5730\u5740"
+          },
+          "kind": {
+            "type": "string",
+            "title": "Kind",
+            "description": "original\uff08\u539f\u5ba1\u6838\u4eba\uff09/ added\uff08\u52a0\u7b7e\u4eba\uff09",
+            "default": "added"
+          },
+          "state": {
+            "type": "string",
+            "title": "State",
+            "description": "pending / approved / rejected",
+            "default": "pending"
+          },
+          "content": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Content"
+          },
+          "acted_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Acted At"
+          }
+        },
+        "type": "object",
+        "required": [
+          "user_id"
+        ],
+        "title": "CountersignApproverItem",
+        "description": "\u52a0\u7b7e\u8f6e\u6b21\u4e2d\u7684\u4e00\u4e2a\u5ba1\u6838\u4eba\uff08\u539f\u5ba1\u6838\u4eba\u6216\u52a0\u7b7e\u4eba\uff09\u3002"
+      },
+      "CountersignCreateRequest": {
+        "properties": {
+          "step": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Step",
+            "description": "\u73af\u8282\uff0c\u7f3a\u7701\u6309\u5f53\u524d\u72b6\u6001\u63a8\u5bfc"
+          },
+          "department": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Department",
+            "description": "\u8de8\u90e8\u95e8\u73af\u8282\u5fc5\u586b\uff1a\u90e8\u95e8\u884c\u540d\u79f0"
+          },
+          "user_ids": {
+            "items": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "type": "array",
+            "minItems": 1,
+            "title": "User Ids",
+            "description": "\u52a0\u7b7e\u4eba\u5217\u8868"
+          },
+          "override_reason": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 200
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Override Reason",
+            "description": "\u7ba1\u7406\u5458\u4ee3\u5ba1\u539f\u56e0\uff1a\u8d85\u7ea7\u7ba1\u7406\u5458\u66ff\u4ee3\u672c\u73af\u8282\u5904\u7406\u4eba\u53d1\u8d77\u52a0\u7b7e\u65f6\u5fc5\u586b\uff08\u4e0d\u5c11\u4e8e 4 \u4e2a\u5b57\uff09"
+          }
+        },
+        "type": "object",
+        "required": [
+          "user_ids"
+        ],
+        "title": "CountersignCreateRequest",
+        "description": "\u53d1\u8d77\u52a0\u7b7e\uff1a\u4e3a\u5f53\u524d\u73af\u8282\uff08\u8de8\u90e8\u95e8\u6309\u90e8\u95e8\u884c\uff09\u589e\u52a0\u5e76\u5217\u5ba1\u6838\u4eba\u3002"
+      },
+      "CountersignRoundItem": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "step": {
+            "type": "string",
+            "title": "Step"
+          },
+          "step_label": {
+            "type": "string",
+            "title": "Step Label"
+          },
+          "department": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Department",
+            "description": "\u8de8\u90e8\u95e8\u884c\u90e8\u95e8\u540d\uff1b\u975e\u8de8\u90e8\u95e8\u4e3a null"
+          },
+          "created_by": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Created By"
+          },
+          "created_by_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Created By Name"
+          },
+          "created_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Created At"
+          },
+          "approvers": {
+            "items": {
+              "$ref": "#/components/schemas/CountersignApproverItem"
+            },
+            "type": "array",
+            "title": "Approvers"
+          },
+          "can_withdraw": {
+            "type": "boolean",
+            "title": "Can Withdraw",
+            "description": "\u5f53\u524d\u67e5\u770b\u4eba\uff08\u53d1\u8d77\u4eba\uff09\u53ef\u64a4\u56de\u5c1a\u672a\u5904\u7406\u7684\u52a0\u7b7e",
+            "default": false
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "step",
+          "step_label"
+        ],
+        "title": "CountersignRoundItem",
+        "description": "\u8fdb\u884c\u4e2d\u7684\u52a0\u7b7e\u8f6e\u6b21\uff1a\u539f\u5ba1\u6838\u4eba\u4e0e\u52a0\u7b7e\u4eba\u5168\u90e8\u901a\u8fc7\u540e\u8282\u70b9\u624d\u6d41\u8f6c\u3002"
+      },
       "CpvBatchResponse": {
         "properties": {
           "id": {
@@ -120708,6 +121060,12 @@
             "type": "boolean",
             "title": "Can Investigate",
             "description": "\u5f53\u524d\u67e5\u770b\u4eba\u53ef\u5411\u8be5\u884c\u63d0\u4ea4\u8c03\u67e5\u8bb0\u5f55",
+            "default": false
+          },
+          "can_add_sign": {
+            "type": "boolean",
+            "title": "Can Add Sign",
+            "description": "\u5f53\u524d\u67e5\u770b\u4eba\u53ef\u5bf9\u8be5\u884c\u53d1\u8d77\u52a0\u7b7e",
             "default": false
           }
         },
@@ -160528,6 +160886,112 @@
         "title": "LecRange",
         "description": "LEC \u67d0\u4e00\u9879\u7684\u5408\u6cd5\u95ed\u533a\u95f4\u3002"
       },
+      "LedgerActivityItem": {
+        "properties": {
+          "key": {
+            "type": "string",
+            "title": "Key"
+          },
+          "ledger_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Ledger Id"
+          },
+          "code": {
+            "type": "string",
+            "title": "Code"
+          },
+          "final_code": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Final Code"
+          },
+          "title": {
+            "type": "string",
+            "title": "Title"
+          },
+          "department": {
+            "type": "string",
+            "title": "Department"
+          },
+          "action": {
+            "type": "string",
+            "title": "Action"
+          },
+          "action_label": {
+            "type": "string",
+            "title": "Action Label"
+          },
+          "step": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Step"
+          },
+          "step_label": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Step Label"
+          },
+          "actor_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Actor Name"
+          },
+          "content": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Content"
+          },
+          "occurred_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Occurred At"
+          }
+        },
+        "type": "object",
+        "required": [
+          "key",
+          "ledger_id",
+          "code",
+          "title",
+          "department",
+          "action",
+          "action_label",
+          "occurred_at"
+        ],
+        "title": "LedgerActivityItem",
+        "description": "\u504f\u5dee\u770b\u76d8\u5b9e\u65f6\u52a8\u6001\u4e8b\u4ef6\uff08\u63d0\u4ea4 / \u5ba1\u6838\u901a\u8fc7 / \u9000\u56de / \u91cd\u65b0\u63d0\u4ea4 / \u5173\u95ed\uff09\u3002"
+      },
       "LedgerCreateRequest": {
         "properties": {
           "title": {
@@ -160929,6 +161393,18 @@
             ],
             "title": "Reason Category"
           },
+          "source": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Source",
+            "description": "\u504f\u5dee\u6765\u6e90\uff08\u6240\u5c5eQA\u5ba1\u6838\u901a\u8fc7\u524d\u5fc5\u9009\uff09"
+          },
           "handler_ids": {
             "items": {
               "type": "string",
@@ -161133,6 +161609,14 @@
             "type": "array",
             "title": "Return Targets",
             "description": "\u5f53\u524d\u67e5\u770b\u4eba\u53ef\u9000\u56de\u7684\u524d\u7f6e\u73af\u8282\uff08\u6309\u6d41\u7a0b\u987a\u5e8f\uff0c\u6700\u8fd1\u7684\u5728\u6700\u540e\uff09\uff1b\u65e0\u9000\u56de\u6743\u9650\u65f6\u4e3a\u7a7a"
+          },
+          "countersigns": {
+            "items": {
+              "$ref": "#/components/schemas/CountersignRoundItem"
+            },
+            "type": "array",
+            "title": "Countersigns",
+            "description": "\u5f53\u524d\u8fdb\u884c\u4e2d\u7684\u52a0\u7b7e\u8f6e\u6b21\uff08\u542b\u539f\u5ba1\u6838\u4eba\u4e0e\u52a0\u7b7e\u4eba\u901a\u8fc7\u60c5\u51b5\uff09"
           }
         },
         "type": "object",
@@ -161804,6 +162288,11 @@
             "title": "Overdue",
             "default": 0
           },
+          "today_review_count": {
+            "type": "integer",
+            "title": "Today Review Count",
+            "default": 0
+          },
           "department_distribution": {
             "items": {
               "$ref": "#/components/schemas/DistributionItem"
@@ -161824,6 +162313,13 @@
             },
             "type": "array",
             "title": "Step Breakdown"
+          },
+          "recent_activities": {
+            "items": {
+              "$ref": "#/components/schemas/LedgerActivityItem"
+            },
+            "type": "array",
+            "title": "Recent Activities"
           }
         },
         "type": "object",
@@ -189839,6 +190335,18 @@
             ],
             "title": "Reason Category",
             "description": "\u539f\u56e0\u5206\u7c7b\uff08QA \u5ba1\u6838\u901a\u8fc7\u5fc5\u586b\uff09"
+          },
+          "source": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Source",
+            "description": "\u504f\u5dee\u6765\u6e90\uff08\u6240\u5c5eQA\u5ba1\u6838\u901a\u8fc7\u524d\u5fc5\u9009\uff09"
           },
           "deviation_level": {
             "anyOf": [

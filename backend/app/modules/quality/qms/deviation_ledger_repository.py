@@ -4,19 +4,72 @@ from __future__ import annotations
 
 import uuid
 from dataclasses import dataclass
-from datetime import UTC, date, datetime
+from datetime import UTC, date, datetime, timedelta
 from typing import Any, cast
+from zoneinfo import ZoneInfo
 
-from sqlalchemy import Select, func, select, update
+from sqlalchemy import Select, func, select, text, update
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import load_only
 
 from .deviation_ai_models import DeviationAiAnalysisRecord
-from .deviation_ledger_constants import STEP_OVERDUE_DAYS, LedgerStatus
+from .deviation_ledger_constants import (
+    ACTIVITY_SUBMITTED,
+    STEP_OVERDUE_DAYS,
+    LedgerStatus,
+    activity_action_for,
+)
 from .deviation_ledger_models import DeviationAttachmentComment, DeviationLedger
 
 #: 当日取号的会话级咨询锁 key，保证并发创建不会撞号
 _CODE_LOCK_KEY = "quality.deviation_ledger.code"
+
+#: 事件流取最近条数（与前端「最近动态」展示数量一致）
+_ACTIVITY_LIMIT = 20
+
+#: 「当日」按北京时间自然日划分（业务人员口径）
+_BUSINESS_TZ = ZoneInfo("Asia/Shanghai")
+
+#: review_opinions.create_time 为 ISO 字符串，先做形状校验再转 timestamptz，避免脏数据让整条查询报错
+_OPINION_TIME_PATTERN = r"^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}"
+
+
+def _opt_str(value: object) -> str | None:
+    if value is None:
+        return None
+    cleaned = str(value).strip()
+    return cleaned or None
+
+
+def _parse_uuid(value: str | None) -> uuid.UUID | None:
+    if not value:
+        return None
+    try:
+        return uuid.UUID(value)
+    except ValueError:
+        return None
+
+
+def _ensure_utc(value: datetime) -> datetime:
+    return value if value.tzinfo is not None else value.replace(tzinfo=UTC)
+
+
+@dataclass(slots=True)
+class LedgerActivityRow:
+    """看盘实时动态原始行。"""
+
+    ledger_id: uuid.UUID
+    code: str
+    final_code: str | None
+    title: str
+    department: str
+    action: str
+    step: str | None
+    step_label: str | None
+    actor_id: uuid.UUID | None
+    actor_name: str | None
+    content: str | None
+    occurred_at: datetime
 
 
 @dataclass(slots=True)
@@ -28,8 +81,10 @@ class LedgerStatisticsRow:
     returned: int
     closed: int
     overdue: int
+    today_review_count: int
     department_distribution: list[tuple[str, int]]
     status_distribution: list[tuple[str, int]]
+    activities: list[LedgerActivityRow]
 
 
 class DeviationLedgerRepository:
@@ -163,7 +218,7 @@ class DeviationLedgerRepository:
     # ── 统计 ──────────────────────────────────────────────────────────
 
     async def statistics(self) -> LedgerStatisticsRow:
-        """一次往返取四卡数值，另两次分组取部门 / 状态分布。"""
+        """一次往返取四卡数值，另两次分组取部门 / 状态分布，并附当日审核次数与最近动态。"""
         active = DeviationLedger.is_deleted.is_(False)
         card_stmt = select(
             func.count().label("total"),
@@ -210,15 +265,145 @@ class DeviationLedgerRepository:
             if (now - moment).total_seconds() // 86400 > threshold:
                 overdue += 1
 
+        local_day_start = now.astimezone(_BUSINESS_TZ).replace(hour=0, minute=0, second=0, microsecond=0)
+        day_start = local_day_start.astimezone(UTC)
+        day_end = (local_day_start + timedelta(days=1)).astimezone(UTC)
+        today_review_count = await self._today_review_count(day_start=day_start, day_end=day_end)
+        activities = await self._recent_activities(limit=_ACTIVITY_LIMIT)
+
         return LedgerStatisticsRow(
             total=int(card.total or 0),
             pending=int(card.pending or 0),
             returned=int(card.pending_returned or 0),
             closed=int(card.closed or 0),
             overdue=overdue,
+            today_review_count=today_review_count,
             department_distribution=[(str(row.department), int(row.cnt)) for row in dept_rows],
             status_distribution=[(str(row.status), int(row.cnt)) for row in status_rows],
+            activities=activities,
         )
+
+    async def _today_review_count(self, *, day_start: datetime, day_end: datetime) -> int:
+        """当日审核次数：北京时间当日 review_opinions 中「通过 + 退回」条数（不含重新提交）。"""
+        stmt = text(
+            """
+            SELECT count(*) AS cnt
+            FROM quality.deviation_ledger AS l,
+                 jsonb_array_elements(l.review_opinions) AS e
+            WHERE l.is_deleted = false
+              AND e->>'result' IN ('approved', 'rejected')
+              AND e->>'create_time' ~ :time_pattern
+              AND (e->>'create_time')::timestamptz >= :day_start
+              AND (e->>'create_time')::timestamptz < :day_end
+            """
+        )
+        count = await self.db.scalar(
+            stmt,
+            {
+                "time_pattern": _OPINION_TIME_PATTERN,
+                "day_start": day_start,
+                "day_end": day_end,
+            },
+        )
+        return int(count or 0)
+
+    async def _recent_activities(self, *, limit: int) -> list[LedgerActivityRow]:
+        """最近动态：展平 review_opinions 审核动作 + 单据创建（提交偏差），按时间倒序取前 limit 条。"""
+        opinion_stmt = text(
+            """
+            SELECT
+                l.id AS ledger_id,
+                l.code AS code,
+                l.final_code AS final_code,
+                l.title AS title,
+                l.department AS department,
+                e->>'step' AS step,
+                e->>'step_label' AS step_label,
+                e->>'result' AS result,
+                e->>'author_id' AS author_id,
+                e->>'author_name' AS author_name,
+                e->>'content' AS content,
+                (e->>'create_time')::timestamptz AS occurred_at
+            FROM quality.deviation_ledger AS l,
+                 jsonb_array_elements(l.review_opinions) AS e
+            WHERE l.is_deleted = false
+              AND e->>'create_time' ~ :time_pattern
+            ORDER BY (e->>'create_time')::timestamptz DESC
+            LIMIT :limit
+            """
+        )
+        opinion_rows = (
+            (await self.db.execute(opinion_stmt, {"time_pattern": _OPINION_TIME_PATTERN, "limit": limit}))
+            .mappings()
+            .all()
+        )
+
+        created_stmt = text(
+            """
+            SELECT
+                id AS ledger_id,
+                code AS code,
+                final_code AS final_code,
+                title AS title,
+                department AS department,
+                reporter_id AS reporter_id,
+                created_at AS occurred_at
+            FROM quality.deviation_ledger
+            WHERE is_deleted = false
+              AND status <> 'draft'
+            ORDER BY created_at DESC
+            LIMIT :limit
+            """
+        )
+        created_rows = (await self.db.execute(created_stmt, {"limit": limit})).mappings().all()
+
+        activities: list[LedgerActivityRow] = []
+        for row in opinion_rows:
+            action = activity_action_for(_opt_str(row["result"]), _opt_str(row["step"]))
+            ledger_id = row["ledger_id"]
+            occurred_at = row["occurred_at"]
+            if action is None or not isinstance(ledger_id, uuid.UUID) or not isinstance(occurred_at, datetime):
+                continue
+            activities.append(
+                LedgerActivityRow(
+                    ledger_id=ledger_id,
+                    code=str(row["code"] or ""),
+                    final_code=_opt_str(row["final_code"]),
+                    title=str(row["title"] or ""),
+                    department=str(row["department"] or ""),
+                    action=action,
+                    step=_opt_str(row["step"]),
+                    step_label=_opt_str(row["step_label"]),
+                    actor_id=_parse_uuid(_opt_str(row["author_id"])),
+                    actor_name=_opt_str(row["author_name"]),
+                    content=_opt_str(row["content"]),
+                    occurred_at=_ensure_utc(occurred_at),
+                )
+            )
+        for row in created_rows:
+            ledger_id = row["ledger_id"]
+            occurred_at = row["occurred_at"]
+            if not isinstance(ledger_id, uuid.UUID) or not isinstance(occurred_at, datetime):
+                continue
+            reporter_id = row["reporter_id"]
+            activities.append(
+                LedgerActivityRow(
+                    ledger_id=ledger_id,
+                    code=str(row["code"] or ""),
+                    final_code=_opt_str(row["final_code"]),
+                    title=str(row["title"] or ""),
+                    department=str(row["department"] or ""),
+                    action=ACTIVITY_SUBMITTED,
+                    step=None,
+                    step_label=None,
+                    actor_id=reporter_id if isinstance(reporter_id, uuid.UUID) else None,
+                    actor_name=None,
+                    content=None,
+                    occurred_at=_ensure_utc(occurred_at),
+                )
+            )
+        activities.sort(key=lambda item: item.occurred_at, reverse=True)
+        return activities[:limit]
 
     # ── 写入 ──────────────────────────────────────────────────────────
 

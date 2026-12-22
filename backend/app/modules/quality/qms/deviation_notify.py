@@ -363,6 +363,37 @@ async def notify_transition(
         )
 
 
+async def notify_countersign(
+    notice: LedgerNotice,
+    *,
+    step_label: str,
+    actor_name: str,
+    recipients: Sequence[HandlerRef],
+) -> None:
+    """加签邀请：通知被加签人进入同一节点审核；与原审核人均通过后流程才推进。"""
+    if not recipients:
+        return
+    config = await load_notify_settings()
+    if not config.enabled_for("flow"):
+        return
+    body = "\n".join(
+        [
+            f"**{notice.code}** {notice.title}",
+            f"部门：{notice.department}｜上报人：{notice.reporter_name}",
+            f"加签环节：{step_label}",
+            f"发起人：{actor_name}",
+            "需与原审核人均审核通过后，流程才进入下一环节。",
+        ]
+    )
+    await send_to_users(
+        recipients,
+        title="偏差加签邀请",
+        content=body,
+        url=detail_url(notice.id),
+        action_text="去审核",
+    )
+
+
 async def notify_closed(
     notice: LedgerNotice,
     *,
@@ -405,6 +436,7 @@ __all__ = [
     "detail_url",
     "load_notify_settings",
     "notify_closed",
+    "notify_countersign",
     "notify_transition",
     "send_test_card",
     "send_to_chat",

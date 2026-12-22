@@ -90,6 +90,21 @@ DEVIATION_LEVELS: tuple[str, ...] = tuple(LEVEL_LABELS)
 #: 原因分类候选（AI 分析后写入，本批不在表单里选）
 REASON_CATEGORIES: tuple[str, ...] = ("人员", "设施设备", "产品物料", "文件", "环境", "其它")
 
+#: 偏差来源候选（所属QA审核通过前必选，固定枚举，库内存中文原值）
+DEVIATION_SOURCES: tuple[str, ...] = (
+    "偏差",
+    "OOS/OOT",
+    "风险评估",
+    "自检",
+    "外部审计结果",
+    "拒收",
+    "投诉",
+    "召回",
+    "工艺性能和质量监测趋势分析结果",
+    "质量管理评审",
+    "其他",
+)
+
 
 class AiAnalysisType(StrEnum):
     """AI 分析类型：不同环节默认类型不同，人工可切换。"""
@@ -153,3 +168,33 @@ def level_label(level: str | None) -> str:
     if not level:
         return "-"
     return LEVEL_LABELS.get(level, level)
+
+
+#: 看盘实时动态动作（审核意见 result/step 归并后的动作，另含新建「提交偏差」）
+ACTIVITY_SUBMITTED = "submitted"
+
+#: 看盘实时动态动作中文标签
+ACTIVITY_ACTION_LABELS: dict[str, str] = {
+    ACTIVITY_SUBMITTED: "提交偏差",
+    "approved": "审核通过",
+    "rejected": "退回",
+    "resubmitted": "重新提交",
+    "closed": "关闭偏差",
+}
+
+
+def activity_action_for(result: str | None, step: str | None) -> str | None:
+    """把审核意见的 result/step 归并为看盘动态动作；未知结果返回 None（不进事件流）。"""
+    if result == "rejected":
+        return "rejected"
+    if result == "resubmitted":
+        return "resubmitted"
+    if result == "approved":
+        #: 最终编号确认即关闭偏差，单独成「关闭偏差」动作，避免与普通审核通过混淆
+        return "closed" if step == "final_code_input" else "approved"
+    return None
+
+
+def activity_action_label(action: str) -> str:
+    """看盘动态动作中文标签，未知动作原样返回。"""
+    return ACTIVITY_ACTION_LABELS.get(action, action)

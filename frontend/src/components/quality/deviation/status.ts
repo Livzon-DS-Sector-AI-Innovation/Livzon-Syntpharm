@@ -35,6 +35,22 @@ export function deviationReviewResultMeta(result: string | null | undefined) {
   )
 }
 
+/** 看盘实时动态动作字典（与后端 ACTIVITY_ACTIONS 对齐，文案仍以后端 action_label 为准）。 */
+export const DEVIATION_ACTIVITY_ACTION = defineStatusMap({
+  submitted: { label: '提交偏差', tone: 'info' },
+  approved: { label: '审核通过', tone: 'success' },
+  rejected: { label: '退回', tone: 'error' },
+  resubmitted: { label: '重新提交', tone: 'info' },
+  closed: { label: '关闭偏差', tone: 'success' },
+})
+
+export function deviationActivityActionMeta(action: string | null | undefined) {
+  return resolveStatusMeta(
+    DEVIATION_ACTIVITY_ACTION,
+    action as keyof typeof DEVIATION_ACTIVITY_ACTION | null | undefined,
+  )
+}
+
 /** 偏差分级字典（微小 / 中等 / 严重）。 */
 export const DEVIATION_LEVEL = defineStatusMap({
   minor: { label: '微小', tone: 'info' },

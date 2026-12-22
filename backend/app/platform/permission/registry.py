@@ -2684,6 +2684,12 @@ API_BINDINGS: tuple[ApiBindingDef, ...] = (
         "/api/v1/quality/deviation/ledger/{id}/cross-dept-investigation",
     ),
     ApiBindingDef("quality:deviation:approve", "POST", "/api/v1/quality/deviation/ledger/{id}/review"),
+    ApiBindingDef("quality:deviation:approve", "POST", "/api/v1/quality/deviation/ledger/{id}/countersigns"),
+    ApiBindingDef(
+        "quality:deviation:approve",
+        "POST",
+        "/api/v1/quality/deviation/ledger/{id}/countersigns/{round_id}/withdraw",
+    ),
     ApiBindingDef("quality:deviation:submit", "POST", "/api/v1/quality/deviation/ledger/{id}/resubmit"),
     ApiBindingDef("quality:deviation:update", "POST", "/api/v1/quality/deviation/ledger/{id}/final-code"),
     ApiBindingDef("quality:deviation:update", "PUT", "/api/v1/quality/deviation/ledger/{id}/report"),

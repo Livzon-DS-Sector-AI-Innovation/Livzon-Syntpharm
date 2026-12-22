@@ -17,7 +17,7 @@ from fastapi.responses import StreamingResponse
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.database import async_session_factory, get_db
-from app.core.deps import PermissionContext, RequiredUser, require_permission
+from app.core.deps import PermissionContext, RequiredUser, require_any_permission, require_permission
 from app.core.exceptions import NotFoundException
 from app.core.job_models import JOB_DONE, JOB_FAILED
 from app.core.job_repository import JobRepository
@@ -40,6 +40,7 @@ from .deviation_ledger_schemas import (
     BatchResultData,
     BatchStatusRequest,
     CompleteAiAnalysisRequest,
+    CountersignCreateRequest,
     CrossDeptApproveRequest,
     CrossDeptInvestigationRequest,
     CrossDeptRejectRequest,
@@ -118,7 +119,7 @@ async def ledger_statistics(
     ctx: PermissionContext = Depends(require_permission(_READ)),
     db: AsyncSession = Depends(get_db),
 ) -> ApiResponse:
-    """统计卡 + 部门分布 + 状态分布 + 环节分布（不含 CAPA 看盘）。"""
+    """统计卡 + 当日审核次数 + 部门分布 + 状态分布 + 环节分布 + 最近动态（不含 CAPA 看盘）。"""
     service = DeviationLedgerService(db)
     return build_response(data=await service.statistics())
 
@@ -538,6 +539,50 @@ async def review_ledger(
     )
     message = "已通过" if payload.result == "approved" else "已退回"
     return build_response(data=detail, message=message)
+
+
+@router.post("/{ledger_id}/countersigns", response_model=LedgerDetailApiResponse, summary="发起加签")
+async def add_ledger_countersign(
+    ledger_id: UUID,
+    payload: CountersignCreateRequest,
+    current_user: RequiredUser,
+    ctx: PermissionContext = Depends(require_any_permission(_APPROVE, _SUBMIT)),
+    db: AsyncSession = Depends(get_db),
+) -> ApiResponse:
+    """为当前节点（调查或审核节点，跨部门按部门行）增加加签人；原审核人与加签人全部通过后节点才流转。"""
+    service = DeviationLedgerService(db)
+    detail = await service.add_countersign_reviewers(
+        ledger_id,
+        payload,
+        actor_id=current_user.id,
+        actor_name=current_user.name or "-",
+        actor_is_superuser=_is_superuser(ctx),
+    )
+    return build_response(data=detail, message="已发起加签")
+
+
+@router.post(
+    "/{ledger_id}/countersigns/{round_id}/withdraw",
+    response_model=LedgerDetailApiResponse,
+    summary="撤回加签",
+)
+async def withdraw_ledger_countersign(
+    ledger_id: UUID,
+    round_id: UUID,
+    current_user: RequiredUser,
+    ctx: PermissionContext = Depends(require_any_permission(_APPROVE, _SUBMIT)),
+    db: AsyncSession = Depends(get_db),
+) -> ApiResponse:
+    """加签发起人撤回尚未处理的加签，节点恢复原审核流程。"""
+    service = DeviationLedgerService(db)
+    detail = await service.withdraw_countersign_reviewers(
+        ledger_id,
+        round_id,
+        actor_id=current_user.id,
+        actor_name=current_user.name or "-",
+        actor_is_superuser=_is_superuser(ctx),
+    )
+    return build_response(data=detail, message="已撤回加签")
 
 
 @router.post(

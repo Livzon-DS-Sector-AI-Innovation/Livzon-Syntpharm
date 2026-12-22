@@ -11,6 +11,7 @@ export const queryKeys = {
   // 模块配置 · 部门联系人
   departmentContacts: ['quality-department-contacts'] as QueryKey,
   deviationStatistics: ['quality-deviation-statistics'] as QueryKey,
+  deviationDashboard: ['quality-deviation-dashboard'] as QueryKey,
   deviationNotify: ['quality-deviation-notify'] as QueryKey,
 
   // 模块配置 · 试剂提醒

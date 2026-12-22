@@ -1,7 +1,7 @@
 /**
  * 偏差台账前端展示常量。
  *
- * 只保留**纯展示**内容：路由、原因分类候选、分级候选与超期口径说明。
+ * 只保留**纯展示**内容：路由、原因分类候选与分级候选。
  * 状态/分级的文案与语义色统一放 `status.ts`（defineStatusMap），标签文本仍以后端
  * 随行返回的 status_label / level_label 为准，避免前后端各维护一份 12 态中文。
  */
@@ -17,14 +17,24 @@ export function deviationDetailPath(id: string): string {
 /** 原因分类选项（与后端 REASON_CATEGORIES 对齐） */
 export const DEVIATION_REASON_CATEGORIES = ['人员', '设施设备', '产品物料', '文件', '环境', '其它'] as const
 
+/** 偏差来源选项（与后端 DEVIATION_SOURCES 对齐，所属QA审核通过前必选） */
+export const DEVIATION_SOURCE_OPTIONS = [
+  '偏差',
+  'OOS/OOT',
+  '风险评估',
+  '自检',
+  '外部审计结果',
+  '拒收',
+  '投诉',
+  '召回',
+  '工艺性能和质量监测趋势分析结果',
+  '质量管理评审',
+  '其他',
+] as const
+
 /** 偏差分级选项（与后端 DEVIATION_LEVELS 对齐） */
 export const DEVIATION_LEVEL_OPTIONS = [
   { value: 'minor', label: '微小' },
   { value: 'moderate', label: '中等' },
   { value: 'major', label: '严重' },
 ] as const
-
-
-/** 超期阈值说明文案（看盘页提示条，与后端 STEP_OVERDUE_DAYS 对齐） */
-export const DEVIATION_OVERDUE_HINT =
-  '超期口径：待AI分析 1 天、待调查 7 天、待部门/跨部门负责人 3 天、待所属QA 5 天、待QA负责人与质量负责人 3 天、待输入最终编号 3 天，超过阈值即标记为超期。'

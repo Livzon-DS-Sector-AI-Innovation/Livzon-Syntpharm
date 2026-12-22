@@ -37,6 +37,7 @@ class CrossDeptReviewerItem(BaseModel):
     can_approve: bool = Field(False, description="当前查看人可对该行执行通过操作")
     can_reject: bool = Field(False, description="当前查看人可对该行执行退回操作")
     can_investigate: bool = Field(False, description="当前查看人可向该行提交调查记录")
+    can_add_sign: bool = Field(False, description="当前查看人可对该行发起加签")
 
     @field_validator("department")
     @classmethod
@@ -431,6 +432,7 @@ class LedgerDetail(LedgerItem):
     description: str
     needs_cross_dept_review: bool = False
     reason_category: str | None = None
+    source: str | None = Field(None, description="偏差来源（所属QA审核通过前必选）")
     handler_ids: list[UUID] = Field(default_factory=list, description="调查人")
     cross_dept_reviewers: list[CrossDeptReviewerItem] = Field(default_factory=list)
     attachments: list[AttachmentItem] = Field(default_factory=list)
@@ -476,6 +478,10 @@ class LedgerDetail(LedgerItem):
         default_factory=list,
         description="当前查看人可退回的前置环节（按流程顺序，最近的在最后）；无退回权限时为空",
     )
+    countersigns: list[CountersignRoundItem] = Field(
+        default_factory=list,
+        description="当前进行中的加签轮次（含原审核人与加签人通过情况）",
+    )
 
 
 class LedgerListData(BaseModel):
@@ -512,6 +518,24 @@ class StepBreakdownItem(BaseModel):
     count: int = 0
 
 
+class LedgerActivityItem(BaseModel):
+    """偏差看盘实时动态事件（提交 / 审核通过 / 退回 / 重新提交 / 关闭）。"""
+
+    key: str
+    ledger_id: UUID
+    code: str
+    final_code: str | None = None
+    title: str
+    department: str
+    action: str
+    action_label: str
+    step: str | None = None
+    step_label: str | None = None
+    actor_name: str | None = None
+    content: str | None = None
+    occurred_at: datetime
+
+
 class LedgerStatisticsData(BaseModel):
     """偏差看盘统计。"""
 
@@ -520,9 +544,11 @@ class LedgerStatisticsData(BaseModel):
     returned: int = 0
     closed: int = 0
     overdue: int = 0
+    today_review_count: int = 0
     department_distribution: list[DistributionItem] = Field(default_factory=list)
     status_distribution: list[StatusDistributionItem] = Field(default_factory=list)
     step_breakdown: list[StepBreakdownItem] = Field(default_factory=list)
+    recent_activities: list[LedgerActivityItem] = Field(default_factory=list)
 
 
 class OptionItem(BaseModel):
@@ -779,6 +805,7 @@ class ReviewRequest(BaseModel):
         description="退回目标环节（仅 rejected 生效）：缺省退到上一环节，可选范围见详情 return_targets",
     )
     reason_category: str | None = Field(None, description="原因分类（QA 审核通过必填）")
+    source: str | None = Field(None, description="偏差来源（所属QA审核通过前必选）")
     deviation_level: str | None = Field(None, description="偏差分级（QA 负责人通过前必填）")
     override_reason: str | None = Field(
         None,
@@ -797,6 +824,58 @@ class ReviewRequest(BaseModel):
     @classmethod
     def _strip_content(cls, value: str) -> str:
         return value.strip()
+
+
+class CountersignApproverItem(BaseModel):
+    """加签轮次中的一个审核人（原审核人或加签人）。"""
+
+    user_id: UUID
+    name: str = Field("-", description="姓名")
+    avatar_url: str | None = Field(None, description="头像地址")
+    kind: str = Field("added", description="original（原审核人）/ added（加签人）")
+    state: str = Field("pending", description="pending / approved / rejected")
+    content: str | None = None
+    acted_at: datetime | None = None
+
+
+class CountersignRoundItem(BaseModel):
+    """进行中的加签轮次：原审核人与加签人全部通过后节点才流转。"""
+
+    id: UUID
+    step: str
+    step_label: str
+    department: str | None = Field(None, description="跨部门行部门名；非跨部门为 null")
+    created_by: UUID | None = None
+    created_by_name: str | None = None
+    created_at: datetime | None = None
+    approvers: list[CountersignApproverItem] = Field(default_factory=list)
+    can_withdraw: bool = Field(False, description="当前查看人（发起人）可撤回尚未处理的加签")
+
+
+class CountersignCreateRequest(BaseModel):
+    """发起加签：为当前环节（跨部门按部门行）增加并列审核人。"""
+
+    step: str | None = Field(None, description="环节，缺省按当前状态推导")
+    department: str | None = Field(None, description="跨部门环节必填：部门行名称")
+    user_ids: list[UUID] = Field(..., min_length=1, description="加签人列表")
+    override_reason: str | None = Field(
+        None,
+        max_length=200,
+        description="管理员代审原因：超级管理员替代本环节处理人发起加签时必填（不少于 4 个字）",
+    )
+
+    @field_validator("user_ids")
+    @classmethod
+    def _dedup_users(cls, value: list[UUID]) -> list[UUID]:
+        seen: set[UUID] = set()
+        result: list[UUID] = []
+        for item in value:
+            if item not in seen:
+                seen.add(item)
+                result.append(item)
+        if not result:
+            raise ValueError("请至少选择一名加签人")
+        return result
 
 
 class ResubmitRequest(BaseModel):

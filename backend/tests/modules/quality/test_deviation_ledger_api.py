@@ -16,6 +16,8 @@ PROTECTED_ENDPOINTS: list[tuple[str, str, dict[str, object] | None]] = [
     ("get", "/api/v1/quality/deviation/ledger/status-options", None),
     ("get", "/api/v1/quality/deviation/ledger/jobs/{job_id}", None),
     ("get", "/api/v1/quality/deviation/ledger/{ledger_id}", None),
+    ("post", "/api/v1/quality/deviation/ledger/{ledger_id}/countersigns", {}),
+    ("post", "/api/v1/quality/deviation/ledger/{ledger_id}/countersigns/{round_id}/withdraw", None),
     ("post", "/api/v1/quality/deviation/ledger", {}),
     ("post", "/api/v1/quality/deviation/ledger/{ledger_id}/investigation-submit", {}),
     ("post", "/api/v1/quality/deviation/ledger/{ledger_id}/investigation-drafts", {}),
@@ -37,7 +39,7 @@ async def test_ledger_endpoints_require_auth(
     body: dict[str, object] | None,
 ) -> None:
     """未登录一律 401。"""
-    url = path.format(ledger_id=uuid.uuid4(), job_id=uuid.uuid4())
+    url = path.format(ledger_id=uuid.uuid4(), job_id=uuid.uuid4(), round_id=uuid.uuid4())
     response = await anonymous_client.request(method, url, json=body)
     assert response.status_code == 401, f"{method.upper()} {url} returned {response.status_code}"
 
@@ -73,8 +75,18 @@ async def test_ledger_statistics_shape(auth_client: AsyncClient) -> None:
     response = await auth_client.get("/api/v1/quality/deviation/ledger/statistics")
     assert response.status_code == 200
     data = response.json()["data"]
-    for key in ("total", "pending", "returned", "closed", "department_distribution", "status_distribution"):
+    for key in (
+        "total",
+        "pending",
+        "returned",
+        "closed",
+        "today_review_count",
+        "department_distribution",
+        "status_distribution",
+        "recent_activities",
+    ):
         assert key in data
+    assert isinstance(data["recent_activities"], list)
 
 
 async def test_ledger_detail_not_found(auth_client: AsyncClient) -> None:
