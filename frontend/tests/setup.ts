@@ -69,6 +69,7 @@ vi.mock('next/navigation', () => ({
   usePathname: () => testPathname,
   useSearchParams: () => testSearchParams,
   useParams: () => testParams,
+  useServerInsertedHTML: () => {},
   redirect: (url: string) => {
     throw new Error(`NEXT_REDIRECT:${url}`)
   },
