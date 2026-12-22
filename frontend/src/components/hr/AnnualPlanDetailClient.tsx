@@ -400,7 +400,10 @@ export default function AnnualPlanDetailClient({
                     </td>
                     <td className="border border-gray-300 px-2 py-2 align-top text-center" style={{ lineHeight: '1.6' }}>
                       {(() => {
-                        const s = (item as AnnualTrainingPlanItem & { training_status?: string }).training_status || '—'
+                        const s =
+                          item.tracking_status ||
+                          (item as AnnualTrainingPlanItem & { training_status?: string }).training_status ||
+                          '—'
                         const colors: Record<string, string> = {'已评估': '#52c41a', '已通知': '#1677ff', '未开始': '#999'}
                         return <span style={{ color: colors[s] || '#999', fontWeight: 500, fontSize: 12 }}>{s}</span>
                       })()}

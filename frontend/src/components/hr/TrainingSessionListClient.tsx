@@ -128,27 +128,43 @@ export default function TrainingSessionListClient({
     return { names: Array.from(namesSet), numberMap }
   }
 
-  const handleRefresh = useCallback(async () => {
-    setLoading(true)
-    try {
-      const { fetchTrainingSessionsAction } = await import('@/actions/hr')
-      const res = await fetchTrainingSessionsAction({
-        department: filters.department || undefined,
-        keyword: filters.keyword || undefined,
-        status: filters.status || undefined,
-        date_from: filters.date_from || undefined,
-        date_to: filters.date_to || undefined,
-        page,
-        page_size: pageSize,
-      })
-      setData(res.data || [])
-      setMeta(res.meta)
-    } catch (err: unknown) {
-      message.error(formatError(err, '加载失败'))
-    } finally {
-      setLoading(false)
-    }
-  }, [filters, page, pageSize, message])
+  const handleRefresh = useCallback(
+    async (overrides?: {
+      filters?: {
+        department: string
+        keyword: string
+        status: string
+        date_from: string
+        date_to: string
+      }
+      page?: number
+      pageSize?: number
+    }) => {
+      const nextFilters = overrides?.filters ?? filters
+      const nextPage = overrides?.page ?? page
+      const nextPageSize = overrides?.pageSize ?? pageSize
+      setLoading(true)
+      try {
+        const { fetchTrainingSessionsAction } = await import('@/actions/hr')
+        const res = await fetchTrainingSessionsAction({
+          department: nextFilters.department || undefined,
+          keyword: nextFilters.keyword || undefined,
+          status: nextFilters.status || undefined,
+          date_from: nextFilters.date_from || undefined,
+          date_to: nextFilters.date_to || undefined,
+          page: nextPage,
+          page_size: nextPageSize,
+        })
+        setData(res.data || [])
+        setMeta(res.meta)
+      } catch (err: unknown) {
+        message.error(formatError(err, '加载失败'))
+      } finally {
+        setLoading(false)
+      }
+    },
+    [filters, page, pageSize, message],
+  )
 
   // Keep the job-phase effect dependent only on the job state while still
   // calling the latest refresh handler (no exhaustive-deps suppression).
@@ -753,10 +769,23 @@ export default function TrainingSessionListClient({
           </Form.Item>
           <Form.Item>
             <Space>
-              <Button type="primary" onClick={handleRefresh}>
+              <Button
+                type="primary"
+                onClick={() => {
+                  setPage(1)
+                  void handleRefresh({ page: 1 })
+                }}
+              >
                 查询
               </Button>
-              <Button onClick={() => setFilters({ department: '', keyword: '', status: '', date_from: '', date_to: '' })}>
+              <Button
+                onClick={() => {
+                  const emptyFilters = { department: '', keyword: '', status: '', date_from: '', date_to: '' }
+                  setFilters(emptyFilters)
+                  setPage(1)
+                  void handleRefresh({ filters: emptyFilters, page: 1 })
+                }}
+              >
                 重置
               </Button>
             </Space>
@@ -782,9 +811,10 @@ export default function TrainingSessionListClient({
                   pageSize: pageSize,
                   total: meta.total,
                   onChange: (p, ps) => {
+                    const nextPageSize = ps || 20
                     setPage(p)
-                    setPageSize(ps || 20)
-                    handleRefresh()
+                    setPageSize(nextPageSize)
+                    void handleRefresh({ page: p, pageSize: nextPageSize })
                   },
                 }
               : false

@@ -53,8 +53,8 @@ export default function RecruitmentClient({
     },
   })
 
-  const candidates = data?.candidates || initialCandidates
-  const total = data?.total || initialTotal
+  const candidates = data?.candidates ?? initialCandidates
+  const total = data?.total ?? initialTotal
 
   const handlePageChange = (newPage: number, newPageSize: number) => {
     setPage(newPage)

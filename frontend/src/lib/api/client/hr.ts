@@ -472,8 +472,14 @@ export async function fetchTrainingSessionSelectTasks(sessionId: string): Promis
 
 // ─── Training Team & Specialist APIs ───
 
-export async function fetchTrainingTeams(_factory?: string): Promise<GenericDataListResponse> {
-  return fetchApi<GenericDataListResponse>(`${API_BASE}/hr/training-teams`, { cache: 'no-store' })
+export async function fetchTrainingTeams(factory?: string): Promise<GenericDataListResponse> {
+  const sp = new URLSearchParams()
+  if (factory) sp.set('factory', factory)
+  const qs = sp.toString()
+  return fetchApi<GenericDataListResponse>(
+    `${API_BASE}/hr/training-teams${qs ? `?${qs}` : ''}`,
+    { cache: 'no-store' },
+  )
 }
 
 export async function fetchTrainingSpecialists(_factory?: string): Promise<GenericDataListResponse> {
