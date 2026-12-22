@@ -39,50 +39,8 @@ async def test_delete_batch_api(auth_client, sample_batch_data):
     assert get_resp.status_code == 200
 
 
-# ============ ProductionPlan Routes ============
-
-
-async def test_create_plan_api(auth_client, sample_production_plan_data):
-    resp = await auth_client.post(f"{PREFIX}/plans", json=sample_production_plan_data)
-    assert resp.status_code == 200
-    assert resp.json()["data"]["plan_name"] == "7月生产计划"
-
-
-async def test_list_plans_api(auth_client, sample_production_plan_data):
-    await auth_client.post(f"{PREFIX}/plans", json=sample_production_plan_data)
-    resp = await auth_client.get(f"{PREFIX}/plans")
-    assert resp.status_code == 200
-    assert resp.json()["meta"]["total"] >= 1
-
-
-async def test_get_plan_api(auth_client, sample_production_plan_data):
-    create_resp = await auth_client.post(f"{PREFIX}/plans", json=sample_production_plan_data)
-    plan_id = create_resp.json()["data"]["id"]
-    resp = await auth_client.get(f"{PREFIX}/plans/{plan_id}")
-    assert resp.status_code == 200
-
-
-async def test_delete_plan_api(auth_client, sample_production_plan_data):
-    create_resp = await auth_client.post(f"{PREFIX}/plans", json=sample_production_plan_data)
-    plan_id = create_resp.json()["data"]["id"]
-    resp = await auth_client.delete(f"{PREFIX}/plans/{plan_id}")
-    assert resp.status_code == 200
-
-
-# ============ ProcessSpec Routes ============
-
-
-async def test_create_process_spec_api(auth_client, sample_process_spec_data):
-    resp = await auth_client.post(f"{PREFIX}/process-specs", json=sample_process_spec_data)
-    assert resp.status_code == 200
-    assert resp.json()["data"]["product_code"] == "PROD-001"
-
-
-async def test_delete_process_spec_api(auth_client, sample_process_spec_data):
-    create_resp = await auth_client.post(f"{PREFIX}/process-specs", json=sample_process_spec_data)
-    spec_id = create_resp.json()["data"]["id"]
-    resp = await auth_client.delete(f"{PREFIX}/process-specs/{spec_id}")
-    assert resp.status_code == 200
+# 旧 /plans 与 /tasks 路由已下线（M1 起由 production.plan 子包替换，见 test_plan_api.py），
+# 旧 ProductionService / ProductionRepository 的 plan 方法不再有可用调用方，用例随之移除。
 
 
 # ============ Anonymous access tests ============
