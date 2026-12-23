@@ -3,7 +3,7 @@
 import { DatePicker, Form, Input, Select } from 'antd'
 import dayjs, { type Dayjs } from 'dayjs'
 import type { components } from '@/types/generated/schema'
-import { PLAN_PERIOD_TYPE, statusFilterOptions } from '@/lib/production/status-map'
+import { PLAN_PERIOD_TYPE, statusFilterOptions } from '@/lib/production/statusMap'
 
 type PlanSchemas = components['schemas']
 

@@ -23,7 +23,7 @@ import { queryKeys } from '@/lib/query/keys'
 import { formatError } from '@/lib/errors'
 import { unwrapPaginated, unwrapResponse } from '@/lib/api/envelope'
 import { PERM } from '@/lib/permissions/codes'
-import { SALES_PLAN_STATUS, productionStatusMeta, statusFilterOptions } from '@/lib/production/status-map'
+import { SALES_PLAN_STATUS, productionStatusMeta, statusFilterOptions } from '@/lib/production/statusMap'
 import { formatYearMonth } from '@/lib/production/plan-format'
 import {
   getSalesPlans,

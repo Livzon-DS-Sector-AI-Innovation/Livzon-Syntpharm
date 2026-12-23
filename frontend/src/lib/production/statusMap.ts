@@ -89,7 +89,7 @@ export const PLAN_OUTSOURCE_STATUS = defineStatusMap({
   closed: { label: '已核销', tone: 'success' },
 })
 
-/** 产量记录生产状态（由结束日期派生：无结束日期为生产中，有结束日期为生产完成） */
+/** 产量记录生产状态（由重量派生：重量为 0 为生产中，大于 0 为生产完成） */
 export const PRODUCT_OUTPUT_STATUS = defineStatusMap({
   in_production: { label: '生产中', tone: 'info' },
   completed: { label: '生产完成', tone: 'success' },

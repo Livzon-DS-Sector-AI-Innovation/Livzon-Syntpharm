@@ -11,7 +11,7 @@ import {
   PRODUCT_STANDARD,
   productionStatusMeta,
   statusFilterOptions,
-} from '@/lib/production/status-map'
+} from '@/lib/production/statusMap'
 import { createSalesSummary, updateSalesSummary } from '@/actions/production'
 
 type SalesSchemas = components['schemas']

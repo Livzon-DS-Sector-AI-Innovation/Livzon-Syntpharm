@@ -11,7 +11,7 @@ import { PERM } from '@/lib/permissions/codes'
 import type { components } from '@/types/generated/schema'
 import { queryKeys } from '@/lib/query/keys'
 import { fetchProductCatalog } from '@/lib/api/client/production'
-import { PRODUCT_STANDARD, productionStatusMeta } from '@/lib/production/status-map'
+import { PRODUCT_STANDARD, productionStatusMeta } from '@/lib/production/statusMap'
 import { unwrapResponse } from '@/lib/api/envelope'
 import {
   createStockSnapshot,

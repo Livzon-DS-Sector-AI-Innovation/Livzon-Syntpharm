@@ -145,6 +145,7 @@ export function ProductOutputImportModal({
         <div className="space-y-2 rounded-[var(--radius-panel)] bg-[var(--bg-subtle)] p-4">
           <span className="text-[length:var(--fs-body)] font-semibold">支持格式：CSV 或 XLSX</span>
           <FieldHint>列顺序：车间, 产品名称, 批号, 生产日期, 结束日期, 重量, 单位, 备注</FieldHint>
+          <FieldHint>重量为空按 0 导入</FieldHint>
           <FieldHint>
             示例：{workshop}, {productName}, AM20260601, 2026-06-01, 2026-06-02, 150.5, kg, 第一批
           </FieldHint>

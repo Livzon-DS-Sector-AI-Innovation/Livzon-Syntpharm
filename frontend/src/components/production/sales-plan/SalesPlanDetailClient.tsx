@@ -19,7 +19,7 @@ import {
   SALES_DELIVERY_STATUS,
   SALES_PLAN_STATUS,
   productionStatusMeta,
-} from '@/lib/production/status-map'
+} from '@/lib/production/statusMap'
 import {
   fetchSalesLines,
   fetchSalesPlanHead,

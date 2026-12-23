@@ -10,7 +10,7 @@ import {
   fetchProductCatalog,
   fetchSalespeople,
 } from '@/lib/api/client/production'
-import { CUSTOMER_TYPE, PRODUCT_STANDARD, productionStatusMeta } from '@/lib/production/status-map'
+import { CUSTOMER_TYPE, PRODUCT_STANDARD, productionStatusMeta } from '@/lib/production/statusMap'
 import { createSalesLine, updateSalesLine } from '@/actions/production'
 
 type SalesSchemas = components['schemas']

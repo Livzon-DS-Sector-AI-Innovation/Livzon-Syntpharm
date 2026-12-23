@@ -3,7 +3,7 @@
 import { Button, Typography } from 'antd'
 import { DataTable, EmptyState, StatusBadge, type DataTableColumn } from '@/components/ui'
 import type { components } from '@/types/generated/schema'
-import { SALES_BLANK_STATUS, PRODUCT_STANDARD, productionStatusMeta } from '@/lib/production/status-map'
+import { SALES_BLANK_STATUS, PRODUCT_STANDARD, productionStatusMeta } from '@/lib/production/statusMap'
 
 type SalesSchemas = components['schemas']
 type SummaryRow = SalesSchemas['SalesSummaryRow']

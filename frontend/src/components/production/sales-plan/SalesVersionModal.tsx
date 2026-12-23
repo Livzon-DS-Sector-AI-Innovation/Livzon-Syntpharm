@@ -11,7 +11,7 @@ import { queryKeys } from '@/lib/query/keys'
 import { fetchSalesLines, fetchSalesSummaries, fetchSalesVersions } from '@/lib/api/client/production'
 import { unwrapResponse } from '@/lib/api/envelope'
 import { formatDateTime } from '@/lib/production/plan-format'
-import { PRODUCT_STANDARD, SALES_PLAN_STATUS, productionStatusMeta } from '@/lib/production/status-map'
+import { PRODUCT_STANDARD, SALES_PLAN_STATUS, productionStatusMeta } from '@/lib/production/statusMap'
 import { reviseSalesPlan } from '@/actions/production'
 
 type Schemas = components['schemas']

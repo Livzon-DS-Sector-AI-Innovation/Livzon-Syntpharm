@@ -4,7 +4,6 @@ import { revalidatePath } from 'next/cache'
 import type { components } from '@/types/generated/schema'
 import type { WorkshopProductCreate } from '@/types/workshop-product'
 import { ProductCreateInput, ProductUpdateInput } from '@/types/product'
-import type { Product } from '@/types/product'
 import {
   createProduct as createProductApi,
   updateProduct as updateProductApi,
@@ -45,9 +44,10 @@ export async function getProductsByWorkshop(workshop: string): Promise<component
 
 export async function getProduct(
   productId: string,
-): Promise<{ code: number; data?: Product | null; message?: string }> {
-  // 信封字段由后端契约固定；这里只声明类型，调用点用 unwrapResponse 取 data
-  return getProductApi(productId) as Promise<{ code: number; data?: Product | null; message?: string }>
+): Promise<
+  components['schemas']['ProductApiResponse'] | components['schemas']['app__shared__schemas__MessageApiResponse']
+> {
+  return getProductApi(productId)
 }
 
 export async function createWorkshopProduct(

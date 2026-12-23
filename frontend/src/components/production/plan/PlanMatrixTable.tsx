@@ -28,7 +28,7 @@ import { CheckOutlined, DeleteOutlined, EditOutlined, PlusOutlined } from '@ant-
 import { StatusBadge, FieldHint } from '@/components/ui'
 import { useAppError } from '@/components/common/AppErrorProvider'
 import type { components } from '@/types/generated/schema'
-import { PLAN_EVENT_TYPE, PLAN_NATURE, PLAN_ZERO_STATUS, productionStatusMeta } from '@/lib/production/status-map'
+import { PLAN_EVENT_TYPE, PLAN_NATURE, PLAN_ZERO_STATUS, productionStatusMeta } from '@/lib/production/statusMap'
 import {
   cellKey,
   parseClipboardMatrix,

@@ -8,7 +8,7 @@ import type { components } from '@/types/generated/schema'
 import { queryKeys } from '@/lib/query/keys'
 import { fetchSalesGaps } from '@/lib/api/client/production'
 import { formatDateTime } from '@/lib/production/plan-format'
-import { SALES_GAP_STATUS, productionStatusMeta } from '@/lib/production/status-map'
+import { SALES_GAP_STATUS, productionStatusMeta } from '@/lib/production/statusMap'
 import { pushSalesGap } from '@/actions/production'
 
 type GapItem = components['schemas']['SalesGapItemResponse']
