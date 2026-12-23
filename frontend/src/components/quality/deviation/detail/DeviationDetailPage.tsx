@@ -170,7 +170,11 @@ export function DeviationDetailPage({
           <CrossDeptReviewCard ledger={ledger} onUpdated={setLedgerOverride} />
           <ReviewCard ledger={ledger} onUpdated={setLedgerOverride} />
           <FinalCodeCard ledger={ledger} onUpdated={setLedgerOverride} />
-          <ReviewTimelineCard opinions={ledger.review_opinions ?? []} />
+          <ReviewTimelineCard
+            ledgerId={ledger.id}
+            opinions={ledger.review_opinions ?? []}
+            onUpdated={setLedgerOverride}
+          />
         </div>
 
         <aside className="min-w-0 lg:col-span-1">

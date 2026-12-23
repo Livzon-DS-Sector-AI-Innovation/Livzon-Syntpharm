@@ -55,6 +55,7 @@ import type {
   DeviationNotifyTestResult,
   DeviationResubmitInput,
   DeviationReviewInput,
+  DeviationReviewOpinionUpdateInput,
   WeeklyConfirmationInput,
   WeeklyConfirmationItem,
   WeeklyConfirmationListData,
@@ -970,6 +971,18 @@ export async function fetchReviewDeviationLedger(
     method: 'POST',
     body: JSON.stringify(data),
   })
+}
+
+/** 编辑审核意见正文（仅作者本人或超管） */
+export async function fetchUpdateDeviationReviewOpinion(
+  id: string,
+  opinionIndex: number,
+  data: DeviationReviewOpinionUpdateInput,
+): Promise<DeviationLedgerDetail> {
+  return apiFetchData<DeviationLedgerDetail>(
+    `/api/v1/quality/deviation/ledger/${id}/review-opinions/${opinionIndex}`,
+    { method: 'PATCH', body: JSON.stringify(data) },
+  )
 }
 
 /** 发起加签：原审核人与加签人全部通过后节点才流转 */

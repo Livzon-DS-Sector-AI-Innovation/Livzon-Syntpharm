@@ -440,6 +440,7 @@ export type DeviationInvestigationDraftInput = components['schemas']['Investigat
 export type DeviationInvestigationDraft = components['schemas']['InvestigationDraftItem']
 export type DeviationInvestigationRecord = components['schemas']['InvestigationRecordItem']
 export type DeviationReviewInput = components['schemas']['ReviewRequest']
+export type DeviationReviewOpinionUpdateInput = components['schemas']['ReviewOpinionUpdateRequest']
 export type DeviationReviewOpinion = components['schemas']['ReviewOpinionItem']
 export type DeviationCountersignApprover = components['schemas']['CountersignApproverItem']
 export type DeviationCountersignRound = components['schemas']['CountersignRoundItem']

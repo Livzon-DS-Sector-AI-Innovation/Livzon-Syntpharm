@@ -45,6 +45,7 @@ from .deviation_flow import (
     CROSS_DEPT_ROW_APPROVED,
     CROSS_DEPT_ROW_PENDING,
     CROSS_DEPT_STEP,
+    OPINION_OVERRIDE_PREFIXES,
     REJECTED,
     RESUBMITTED,
     REVIEW_STEPS,
@@ -137,6 +138,7 @@ from .deviation_ledger_schemas import (
     ResubmitRequest,
     ReturnTargetItem,
     ReviewOpinionItem,
+    ReviewOpinionUpdateRequest,
     ReviewRequest,
     StatusDistributionItem,
     StepBreakdownItem,
@@ -1176,6 +1178,89 @@ class DeviationLedgerService:
             viewer_is_superuser=actor_is_superuser,
         )
 
+    async def update_review_opinion(
+        self,
+        ledger_id: uuid.UUID,
+        opinion_index: int,
+        payload: ReviewOpinionUpdateRequest,
+        *,
+        actor_id: uuid.UUID,
+        actor_name: str,
+        actor_is_superuser: bool = False,
+    ) -> LedgerDetail:
+        """编辑审核意见正文：仅作者本人或超管。
+
+        只改 ``content``，环节 / 结论 / 作者 / 创建时间保持不变（看盘统计与退回记录依赖它们）；
+        首次编辑保留原文与编辑痕迹；代审意见必须保留「【管理员代审】/【质量负责人跨节点审核】」前缀。
+        已关闭 / 已取消单据同样允许补齐措辞，仅已删除单据拒绝。
+        """
+        row = await self.repo.get_by_id_for_update(ledger_id)
+        if row is None or row.is_deleted:
+            raise NotFoundException("偏差记录不存在")
+        opinions = list(row.review_opinions or [])
+        if opinion_index < 0 or opinion_index >= len(opinions):
+            raise NotFoundException("审核意见不存在")
+        raw = opinions[opinion_index]
+        if not isinstance(raw, dict):
+            raise NotFoundException("审核意见不存在")
+        statement = dict(raw)
+        author_id = str(statement.get("author_id") or "")
+        if not actor_is_superuser and author_id != str(actor_id):
+            raise ForbiddenException("只能修改自己提交的审核意见")
+        if payload.create_time is not None:
+            stored_time = _as_datetime(statement.get("create_time"))
+            expected_time = payload.create_time
+            if expected_time.tzinfo is None:
+                expected_time = expected_time.replace(tzinfo=UTC)
+            if stored_time is not None:
+                if stored_time.tzinfo is None:
+                    stored_time = stored_time.replace(tzinfo=UTC)
+                if stored_time != expected_time:
+                    raise BadRequestException("审核意见已变化，请刷新页面后重试")
+        if payload.author_id is not None and author_id and author_id != str(payload.author_id):
+            raise BadRequestException("审核意见已变化，请刷新页面后重试")
+
+        old_content = str(statement.get("content") or "")
+        new_content = payload.content.strip()
+        prefix = next((item for item in OPINION_OVERRIDE_PREFIXES if old_content.startswith(item)), None)
+        if prefix and not new_content.startswith(prefix):
+            raise BadRequestException(f"代审意见需保留「{prefix}」前缀")
+        if new_content == old_content:
+            return await self._build_detail(row, viewer_id=actor_id, viewer_is_superuser=actor_is_superuser)
+
+        if statement.get("original_content") is None:
+            statement["original_content"] = old_content
+        statement["content"] = new_content
+        statement["edit_count"] = int(statement.get("edit_count") or 0) + 1
+        statement["edited_at"] = datetime.now(UTC).isoformat()
+        statement["edited_by_id"] = str(actor_id)
+        statement["edited_by_name"] = actor_name
+        opinions[opinion_index] = statement
+        row.review_opinions = opinions
+        row.updated_by = actor_id
+        await record_audit_log(
+            self.db,
+            action="deviation.opinion.update",
+            user_id=actor_id,
+            resource_type="quality.deviation_ledger",
+            resource_id=row.id,
+            old_value={"index": opinion_index, "content": old_content},
+            new_value={"index": opinion_index, "content": new_content},
+            extra={"app_module": "quality"},
+        )
+        await self.db.commit()
+        await self.db.refresh(row)
+        logger.info(
+            "deviation review opinion updated",
+            extra={
+                "app_module": "quality",
+                "ledger_id": str(row.id),
+                "opinion_index": opinion_index,
+                "actor": actor_name,
+            },
+        )
+        return await self._build_detail(row, viewer_id=actor_id, viewer_is_superuser=actor_is_superuser)
+
     async def submit_final_code(
         self,
         ledger_id: uuid.UUID,
@@ -2023,6 +2108,11 @@ class DeviationLedgerService:
                     override_kind=entry.get("override_kind"),
                     override_reason=entry.get("override_reason"),
                     create_time=_as_datetime(entry.get("create_time")),
+                    edited_at=_as_datetime(entry.get("edited_at")),
+                    edited_by_id=_as_uuid(entry.get("edited_by_id")),
+                    edited_by_name=entry.get("edited_by_name"),
+                    edit_count=int(entry.get("edit_count") or 0),
+                    original_content=entry.get("original_content"),
                 )
                 for entry in (row.review_opinions or [])
             ],

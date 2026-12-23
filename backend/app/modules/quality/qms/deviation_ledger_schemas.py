@@ -389,6 +389,11 @@ class ReviewOpinionItem(BaseModel):
     override_kind: str | None = Field(None, description="代审类型 superuser / quality_head")
     override_reason: str | None = Field(None, description="代审原因")
     create_time: datetime | None = None
+    edited_at: datetime | None = Field(None, description="最后编辑时间（未编辑为空）")
+    edited_by_id: UUID | None = Field(None, description="最后编辑人")
+    edited_by_name: str | None = Field(None, description="最后编辑人姓名")
+    edit_count: int = Field(0, description="编辑次数")
+    original_content: str | None = Field(None, description="首次编辑前的原文（未编辑为空）")
 
 
 class ReportVersionItem(BaseModel):
@@ -824,6 +829,25 @@ class ReviewRequest(BaseModel):
     @classmethod
     def _strip_content(cls, value: str) -> str:
         return value.strip()
+
+
+class ReviewOpinionUpdateRequest(BaseModel):
+    """编辑审核意见正文（不改环节 / 结论 / 作者 / 创建时间）。"""
+
+    content: str = Field(..., min_length=1, max_length=2000, description="审核意见正文")
+    create_time: datetime | None = Field(
+        None,
+        description="该条意见原创建时间：并发校验，与当前不一致时提示刷新重试",
+    )
+    author_id: UUID | None = Field(None, description="该条意见原作者：并发校验（可为空）")
+
+    @field_validator("content")
+    @classmethod
+    def _strip_content(cls, value: str) -> str:
+        cleaned = value.strip()
+        if not cleaned:
+            raise ValueError("审核意见不能为空")
+        return cleaned
 
 
 class CountersignApproverItem(BaseModel):

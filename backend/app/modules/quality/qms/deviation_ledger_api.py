@@ -12,7 +12,7 @@ from typing import Any
 from urllib.parse import quote
 from uuid import UUID
 
-from fastapi import APIRouter, Depends, File, Form, Query, UploadFile
+from fastapi import APIRouter, Depends, File, Form, Path, Query, UploadFile
 from fastapi.responses import StreamingResponse
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -60,6 +60,7 @@ from .deviation_ledger_schemas import (
     OptionListData,
     ReportSaveRequest,
     ResubmitRequest,
+    ReviewOpinionUpdateRequest,
     ReviewRequest,
     status_options,
 )
@@ -678,6 +679,33 @@ async def resubmit_ledger(
         actor_is_superuser=_is_superuser(ctx),
     )
     return build_response(data=detail, message="已重新提交")
+
+
+@router.patch(
+    "/{ledger_id}/review-opinions/{opinion_index}",
+    response_model=LedgerDetailApiResponse,
+    summary="编辑审核意见",
+)
+async def update_review_opinion(
+    ledger_id: UUID,
+    opinion_index: int = Path(..., ge=0, description="审核意见在列表中的下标（详情 review_opinions 顺序）"),
+    *,
+    payload: ReviewOpinionUpdateRequest,
+    current_user: RequiredUser,
+    ctx: PermissionContext = Depends(require_permission(_READ)),
+    db: AsyncSession = Depends(get_db),
+) -> ApiResponse:
+    """仅作者本人或超管可编辑正文；环节、结论、作者与时间不变。"""
+    service = DeviationLedgerService(db)
+    detail = await service.update_review_opinion(
+        ledger_id,
+        opinion_index,
+        payload,
+        actor_id=current_user.id,
+        actor_name=current_user.name or "-",
+        actor_is_superuser=_is_superuser(ctx),
+    )
+    return build_response(data=detail, message="审核意见已更新")
 
 
 @router.post("/{ledger_id}/final-code", response_model=LedgerDetailApiResponse, summary="输入最终编号")

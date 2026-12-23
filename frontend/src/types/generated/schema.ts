@@ -14674,6 +14674,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/quality/deviation/ledger/{ledger_id}/review-opinions/{opinion_index}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /**
+         * 编辑审核意见
+         * @description 仅作者本人或超管可编辑正文；环节、结论、作者与时间不变。
+         */
+        patch: operations["update_review_opinion_api_v1_quality_deviation_ledger__ledger_id__review_opinions__opinion_index__patch"];
+        trace?: never;
+    };
     "/api/v1/quality/deviation/ledger/{ledger_id}/final-code": {
         parameters: {
             query?: never;
@@ -60042,6 +60062,53 @@ export interface components {
             override_reason?: string | null;
             /** Create Time */
             create_time?: string | null;
+            /**
+             * Edited At
+             * @description 最后编辑时间（未编辑为空）
+             */
+            edited_at?: string | null;
+            /**
+             * Edited By Id
+             * @description 最后编辑人
+             */
+            edited_by_id?: string | null;
+            /**
+             * Edited By Name
+             * @description 最后编辑人姓名
+             */
+            edited_by_name?: string | null;
+            /**
+             * Edit Count
+             * @description 编辑次数
+             * @default 0
+             */
+            edit_count: number;
+            /**
+             * Original Content
+             * @description 首次编辑前的原文（未编辑为空）
+             */
+            original_content?: string | null;
+        };
+        /**
+         * ReviewOpinionUpdateRequest
+         * @description 编辑审核意见正文（不改环节 / 结论 / 作者 / 创建时间）。
+         */
+        ReviewOpinionUpdateRequest: {
+            /**
+             * Content
+             * @description 审核意见正文
+             */
+            content: string;
+            /**
+             * Create Time
+             * @description 该条意见原创建时间：并发校验，与当前不一致时提示刷新重试
+             */
+            create_time?: string | null;
+            /**
+             * Author Id
+             * @description 该条意见原作者：并发校验（可为空）
+             */
+            author_id?: string | null;
         };
         /**
          * ReviewRequest
@@ -107230,6 +107297,45 @@ export interface operations {
         requestBody: {
             content: {
                 "application/json": components["schemas"]["ResubmitRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json; charset=utf-8": components["schemas"]["LedgerDetailApiResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    update_review_opinion_api_v1_quality_deviation_ledger__ledger_id__review_opinions__opinion_index__patch: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                ledger_id: string;
+                /** @description 审核意见在列表中的下标（详情 review_opinions 顺序） */
+                opinion_index: number;
+            };
+            cookie?: {
+                auth_token?: string | null;
+            };
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ReviewOpinionUpdateRequest"];
             };
         };
         responses: {

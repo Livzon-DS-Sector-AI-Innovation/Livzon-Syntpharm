@@ -2691,6 +2691,12 @@ API_BINDINGS: tuple[ApiBindingDef, ...] = (
         "/api/v1/quality/deviation/ledger/{id}/countersigns/{round_id}/withdraw",
     ),
     ApiBindingDef("quality:deviation:submit", "POST", "/api/v1/quality/deviation/ledger/{id}/resubmit"),
+    # 编辑审核意见：能查看该偏差即可调用（改正文限作者/超管，在 service 层判定）
+    ApiBindingDef(
+        "quality:deviation:read",
+        "PATCH",
+        "/api/v1/quality/deviation/ledger/{id}/review-opinions/{opinion_index}",
+    ),
     ApiBindingDef("quality:deviation:update", "POST", "/api/v1/quality/deviation/ledger/{id}/final-code"),
     ApiBindingDef("quality:deviation:update", "PUT", "/api/v1/quality/deviation/ledger/{id}/report"),
     ApiBindingDef("quality:deviation:read", "GET", "/api/v1/quality/deviation/ledger/{id}/attachments"),

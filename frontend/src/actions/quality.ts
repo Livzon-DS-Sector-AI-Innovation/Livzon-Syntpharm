@@ -44,6 +44,7 @@ import type {
   DeviationNotifyTestResult,
   DeviationResubmitInput,
   DeviationReviewInput,
+  DeviationReviewOpinionUpdateInput,
   WeeklyConfirmationInput,
   WeeklyConfirmationItem,
 } from '@/types/quality'
@@ -938,6 +939,19 @@ export async function resubmitDeviation(
   input: DeviationResubmitInput,
 ): Promise<DeviationLedgerActionResult> {
   return runDeviationAction(id, () => QualityServer.fetchResubmitDeviationLedger(id, input), '重新提交失败')
+}
+
+/** 编辑审核意见正文（仅作者本人或超管） */
+export async function updateDeviationReviewOpinion(
+  id: string,
+  opinionIndex: number,
+  input: DeviationReviewOpinionUpdateInput,
+): Promise<DeviationLedgerActionResult> {
+  return runDeviationAction(
+    id,
+    () => QualityServer.fetchUpdateDeviationReviewOpinion(id, opinionIndex, input),
+    '审核意见更新失败',
+  )
 }
 
 export async function submitDeviationFinalCode(

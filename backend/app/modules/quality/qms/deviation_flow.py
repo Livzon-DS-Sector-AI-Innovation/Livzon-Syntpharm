@@ -1036,6 +1036,10 @@ def ensure_actor_allowed(
     return None
 
 
+#: 代审意见前缀：编辑审核意见时不允许删掉，保留合规标记
+OPINION_OVERRIDE_PREFIXES: tuple[str, str] = ("【质量负责人跨节点审核】", "【管理员代审】")
+
+
 def format_opinion_content(
     content: str,
     override_reason: str | None,
@@ -1044,7 +1048,7 @@ def format_opinion_content(
     """审核意见正文：代审时加前缀（管理员 / 质量负责人），便于人读与事后抽查。"""
     if not override_reason:
         return content
-    prefix = "【质量负责人跨节点审核】" if override_kind == "quality_head" else "【管理员代审】"
+    prefix = OPINION_OVERRIDE_PREFIXES[0] if override_kind == "quality_head" else OPINION_OVERRIDE_PREFIXES[1]
     return f"{prefix}{override_reason}｜{content}".rstrip("｜")
 
 
