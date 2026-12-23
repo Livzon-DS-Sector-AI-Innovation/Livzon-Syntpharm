@@ -3,7 +3,7 @@
 /**
  * 生产计划日期排表自定义宽表（DESIGN.md §13 登记例外）。
  *
- * - 行 = 车间分组下的「工序」，列 = 逐日；格内只显示/录入整数批数，产量与合计由服务端算。
+ * - 行 = 车间分组下的「工序」，列 = 逐日；格内只录入整数批数，下方显示当格产量（批数 × 行批量 KG，草稿实时联动），合计以服务端为准。
  * - 「选择日期编辑」进入选择模式：每格显示圆形勾选，点击单格切换、拖动框选追加选中，工具条批量设置批数 / +1 / -1 / 清空 / 批量填占产事件。
  * - 双击日期格弹出编辑窗（可选填批数或填占产事件）；按 Enter 或直接键入数字进入行内改批数；方向键移动、Tab 跳转。
  * - Ctrl/Cmd+C / V 以 TSV 复制粘贴选择区；Ctrl/Cmd+Z / Shift+Z 撤销重做（由调用方注入）。
@@ -46,7 +46,7 @@ type MatrixEvent = PlanSchemas['PlanEventResponse']
 const WEEKDAYS = ['日', '一', '二', '三', '四', '五', '六']
 const STEP_COL_WIDTH = 240
 const BATCH_COL_WIDTH = 84
-const DAY_COL_WIDTH = 40
+const DAY_COL_WIDTH = 52
 const TOTAL_COL_WIDTH = 72
 const OUTPUT_COL_WIDTH = 104
 const LOCATE_FLASH_MS = 1800
@@ -126,6 +126,14 @@ export function computeMatrixTotals(lines: MatrixLine[], draft: DraftMap): Matri
 
 function weekdayOf(iso: string): number {
   return new Date(`${iso}T00:00:00`).getDay()
+}
+
+/** 格内产量展示：整数不带小数，非整数保留两位 */
+function formatCellOutput(value: number): string {
+  const rounded = Math.round(value * 100) / 100
+  return Number.isInteger(rounded)
+    ? rounded.toLocaleString('zh-CN')
+    : rounded.toLocaleString('zh-CN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })
 }
 
 interface FocusCell {
@@ -899,7 +907,7 @@ export function PlanMatrixTable({
                 车间 / 生产步骤
               </th>
               <th className="sticky left-[240px] z-30 whitespace-nowrap border-b border-r border-[var(--border-default)] bg-[var(--brand-header-tint)] px-2 py-2 text-center font-medium">
-                批量
+                批量 KG
               </th>
               {days.map((day) => {
                 const weekday = weekdayOf(day)
@@ -1094,6 +1102,8 @@ export function PlanMatrixTable({
                       }
                       const isEditing = editing?.lineId === line.line_id && editing.date === day
                       const note = cell?.note ?? null
+                      const outputText =
+                        value !== null && value > 0 ? formatCellOutput(value * Number(line.batch_size_kg)) : null
                       return (
                         <td
                           key={day}
@@ -1138,17 +1148,46 @@ export function PlanMatrixTable({
                               )}
                             </div>
                           ) : (
-                            <div className="flex h-9 w-full flex-col items-center justify-center overflow-hidden">
+                            <div className="flex h-9 w-full flex-col items-center justify-center overflow-hidden leading-none">
                               {value !== null && (
                                 <span
-                                  className={`leading-none ${dirty ? 'font-medium text-[var(--brand-primary)]' : ''} ${
-                                    note ? 'text-[length:var(--fs-caption)]' : ''
-                                  }`}
+                                  className={`tabular-nums leading-none ${
+                                    dirty ? 'font-medium text-[var(--brand-primary)]' : ''
+                                  } ${outputText || note ? 'text-[length:var(--fs-caption)]' : ''}`}
                                 >
                                   {value}
                                 </span>
                               )}
-                              {note && (
+                              {outputText && !note && (
+                                <span className="mt-0.5 w-full overflow-hidden whitespace-nowrap text-center text-[9px] leading-[10px] text-[var(--text-tertiary)] tabular-nums">
+                                  {outputText}
+                                </span>
+                              )}
+                              {outputText && note && (
+                                <Popover
+                                  trigger={['hover', 'click']}
+                                  placement="top"
+                                  mouseEnterDelay={0.15}
+                                  content={
+                                    <div className="max-w-[240px] whitespace-pre-wrap break-words text-[length:var(--fs-caption)]">
+                                      {note}
+                                    </div>
+                                  }
+                                >
+                                  <span
+                                    className="mt-0.5 w-full overflow-hidden whitespace-nowrap text-center text-[9px] leading-[10px] text-[var(--text-tertiary)] tabular-nums"
+                                    onDoubleClick={(mouseEvent) => {
+                                      if (!editable || selectionMode) return
+                                      mouseEvent.stopPropagation()
+                                      onCellEdit(line, day, value)
+                                    }}
+                                  >
+                                    {outputText}
+                                    <span className="ml-0.5 text-[var(--sem-info)]">·</span>
+                                  </span>
+                                </Popover>
+                              )}
+                              {!outputText && note && (
                                 <Popover
                                   trigger={['hover', 'click']}
                                   placement="top"
