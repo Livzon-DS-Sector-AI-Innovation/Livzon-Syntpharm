@@ -438,8 +438,8 @@ async def handler(  # noqa: F811
 ) -> Any:
     """三级复核确认：1=一级(部门负责人), 2=二级(分管领导), 3=三级(隐患发现人)"""
     service = HazardService(db)
-    user_id = current_user.id if current_user else None
-    user_name = current_user.name if current_user else None
+    user_id = current_user.id
+    user_name = current_user.name
     item = await service.verify_level(
         hazard_id,
         level=data.level,
@@ -467,8 +467,8 @@ async def handler(  # noqa: F811
 ) -> Any:
     """复核驳回后重新整改，rejected → replied，重置所有复核级别"""
     service = HazardService(db)
-    user_id = current_user.id if current_user else None
-    user_name = current_user.name if current_user else None
+    user_id = current_user.id
+    user_name = current_user.name
     item = await service.rework_rectification(
         hazard_id,
         reply_content=data.reply_content,

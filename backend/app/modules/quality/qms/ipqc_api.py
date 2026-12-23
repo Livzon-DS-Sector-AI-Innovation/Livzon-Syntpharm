@@ -40,7 +40,7 @@ async def post(
 ) -> Any:  # noqa: F821  # type: ignore[name-defined]
     """创建IPQC检验单"""
     try:
-        user_id = current_user.id if current_user else None
+        user_id = current_user.id
         inspection = await service.create_inspection(data, user_id)
         return IPQCInspectionApiResponse(
             message="创建成功",
@@ -115,7 +115,7 @@ async def put(
 ) -> Any:  # noqa: F821  # type: ignore[name-defined]
     """更新IPQC检验单"""
     try:
-        user_id = current_user.id if current_user else None
+        user_id = current_user.id
         inspection = await service.update_inspection(inspection_id, data, user_id)
         return IPQCInspectionApiResponse(
             message="更新成功",
@@ -134,7 +134,7 @@ async def delete(
 ) -> Any:  # noqa: F821  # type: ignore[name-defined]
     """删除IPQC检验单"""
     try:
-        user_id = current_user.id if current_user else None
+        user_id = current_user.id
         await service.delete_inspection(inspection_id, user_id)
         return IPQCInspectionApiResponse(code=200, message="操作成功", data=None)
     except ValueError as e:
@@ -150,7 +150,7 @@ async def post(  # noqa: F811
 ) -> Any:  # noqa: F821  # type: ignore[name-defined]
     """提交IPQC检验单审批"""
     try:
-        user_id = current_user.id if current_user else None
+        user_id = current_user.id
         inspection = await service.submit_for_approval(inspection_id, user_id)
         return IPQCInspectionApiResponse(
             message="提交成功",
@@ -170,8 +170,8 @@ async def post(  # noqa: F811
 ) -> Any:  # noqa: F821  # type: ignore[name-defined]
     """审批IPQC检验单"""
     try:
-        user_id = current_user.id if current_user else None
-        user_name = current_user.name if current_user else ""
+        user_id = current_user.id
+        user_name = current_user.name
         approver_role = "approver"
         inspection = await service.approve_inspection(inspection_id, data, user_id, user_name, approver_role)
         return IPQCInspectionApiResponse(
@@ -206,7 +206,7 @@ async def post(  # noqa: F811
 ) -> Any:  # noqa: F821  # type: ignore[name-defined]
     """锁定批次"""
     try:
-        user_id = current_user.id if current_user else None
+        user_id = current_user.id
         inspection = await service.lock_batch(inspection_id, reason, user_id)
         return IPQCInspectionApiResponse(
             message="批次已锁定",
@@ -225,7 +225,7 @@ async def post(  # noqa: F811
 ) -> Any:  # noqa: F821  # type: ignore[name-defined]
     """解锁批次"""
     try:
-        user_id = current_user.id if current_user else None
+        user_id = current_user.id
         inspection = await service.unlock_batch(inspection_id, user_id)
         return IPQCInspectionApiResponse(
             message="批次已解锁",

@@ -40,7 +40,7 @@ async def post(
 ) -> Any:  # noqa: F821  # type: ignore[name-defined]
     """创建IQC检验单"""
     try:
-        user_id = current_user.id if current_user else None
+        user_id = current_user.id
         inspection = await service.create_inspection(data, user_id)
         return IQCInspectionApiResponse(
             message="创建成功",
@@ -113,7 +113,7 @@ async def put(
 ) -> Any:  # noqa: F821  # type: ignore[name-defined]
     """更新IQC检验单"""
     try:
-        user_id = current_user.id if current_user else None
+        user_id = current_user.id
         inspection = await service.update_inspection(inspection_id, data, user_id)
         return IQCInspectionApiResponse(
             message="更新成功",
@@ -132,7 +132,7 @@ async def delete(
 ) -> Any:  # noqa: F821  # type: ignore[name-defined]
     """删除IQC检验单"""
     try:
-        user_id = current_user.id if current_user else None
+        user_id = current_user.id
         await service.delete_inspection(inspection_id, user_id)
         return IQCInspectionApiResponse(code=200, message="操作成功", data=None)
     except ValueError as e:
@@ -148,7 +148,7 @@ async def post(  # noqa: F811
 ) -> Any:  # noqa: F821  # type: ignore[name-defined]
     """提交IQC检验单审批"""
     try:
-        user_id = current_user.id if current_user else None
+        user_id = current_user.id
         inspection = await service.submit_for_approval(inspection_id, user_id)
         return IQCInspectionApiResponse(
             message="提交成功",
@@ -168,8 +168,8 @@ async def post(  # noqa: F811
 ) -> Any:  # noqa: F821  # type: ignore[name-defined]
     """审批IQC检验单"""
     try:
-        user_id = current_user.id if current_user else None
-        user_name = current_user.name if current_user else ""
+        user_id = current_user.id
+        user_name = current_user.name
         approver_role = "qa"
         inspection = await service.approve_inspection(inspection_id, data, user_id, user_name, approver_role)
         return IQCInspectionApiResponse(

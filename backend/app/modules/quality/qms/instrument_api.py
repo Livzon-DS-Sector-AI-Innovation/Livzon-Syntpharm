@@ -13,7 +13,7 @@ from sqlalchemy import and_, select
 from sqlalchemy.orm import selectinload
 
 from app.core.database import get_db
-from app.core.deps import PermissionContext, RequiredUser, get_current_user, require_permission
+from app.core.deps import PermissionContext, RequiredUser, require_permission
 from app.core.exceptions import AppException, BadRequestException
 from app.core.secrets import decrypt_secret, mask_secret
 from app.modules.quality.qms.instrument_models import InstrumentCalibrationRecord
@@ -281,14 +281,13 @@ async def get(  # noqa: F811
 @router.post("", response_model=InstrumentApiResponse)  # type: ignore[no-redef]
 async def post(  # noqa: F811
     data: InstrumentCreate,
+    current_user: RequiredUser,
     ctx: PermissionContext = Depends(require_permission("quality:instrument:create")),
     service: InstrumentService = Depends(get_instrument_service),
-    current_user=Depends(get_current_user),
 ) -> Any:
     """创建仪器设备"""
     try:
-        user_id = current_user.id if current_user else None
-        instrument = await service.create_instrument(data, user_id)
+        instrument = await service.create_instrument(data, current_user.id)
         return InstrumentApiResponse(
             message="创建成功",
             data=InstrumentResponse.model_validate(instrument).model_dump(),
@@ -300,14 +299,13 @@ async def post(  # noqa: F811
 @router.post("/{instrument_id}/submit", response_model=InstrumentApiResponse)  # type: ignore[no-redef]
 async def post(  # noqa: F811
     instrument_id: UUID,
+    current_user: RequiredUser,
     ctx: PermissionContext = Depends(require_permission("quality:instrument:submit")),
     service: InstrumentService = Depends(get_instrument_service),
-    current_user=Depends(get_current_user),
 ) -> Any:
     """提交仪器审核"""
     try:
-        user_id = current_user.id if current_user else None
-        instrument = await service.submit_instrument(instrument_id, user_id)
+        instrument = await service.submit_instrument(instrument_id, current_user.id)
         return InstrumentApiResponse(
             message="提交成功",
             data=InstrumentResponse.model_validate(instrument).model_dump(),
@@ -319,19 +317,17 @@ async def post(  # noqa: F811
 @router.post("/{instrument_id}/approve", response_model=InstrumentApiResponse)  # type: ignore[no-redef]
 async def post(  # noqa: F811
     instrument_id: UUID,
+    current_user: RequiredUser,
     ctx: PermissionContext = Depends(require_permission("quality:instrument:approve")),
     approved: bool = Query(..., description="是否批准"),
     comments: str | None = Query(None, description="审批意见"),
     approval_type: str = Query("admin", description="审批类型：admin/qa"),
     service: InstrumentService = Depends(get_instrument_service),
-    current_user=Depends(get_current_user),
 ) -> Any:
     """审批仪器"""
     try:
-        user_id = current_user.id if current_user else None
-        user_name = current_user.username if current_user else None
         instrument = await service.approve_instrument(
-            instrument_id, approved, comments, approval_type, user_id, user_name
+            instrument_id, approved, comments, approval_type, current_user.id, current_user.username
         )
         return InstrumentApiResponse(
             message="审批完成",
@@ -344,14 +340,13 @@ async def post(  # noqa: F811
 @router.post("/{instrument_id}/activate", response_model=InstrumentApiResponse)  # type: ignore[no-redef]
 async def post(  # noqa: F811
     instrument_id: UUID,
+    current_user: RequiredUser,
     ctx: PermissionContext = Depends(require_permission("quality:instrument:create")),
     service: InstrumentService = Depends(get_instrument_service),
-    current_user=Depends(get_current_user),
 ) -> Any:
     """启用仪器"""
     try:
-        user_id = current_user.id if current_user else None
-        instrument = await service.activate_instrument(instrument_id, user_id)
+        instrument = await service.activate_instrument(instrument_id, current_user.id)
         return InstrumentApiResponse(
             message="启用成功",
             data=InstrumentResponse.model_validate(instrument).model_dump(),
@@ -363,15 +358,14 @@ async def post(  # noqa: F811
 @router.post("/{instrument_id}/deactivate", response_model=InstrumentApiResponse)  # type: ignore[no-redef]
 async def post(  # noqa: F811
     instrument_id: UUID,
+    current_user: RequiredUser,
     ctx: PermissionContext = Depends(require_permission("quality:instrument:create")),
     reason: str = Query(..., description="停用原因"),
     service: InstrumentService = Depends(get_instrument_service),
-    current_user=Depends(get_current_user),
 ) -> Any:
     """停用仪器"""
     try:
-        user_id = current_user.id if current_user else None
-        instrument = await service.deactivate_instrument(instrument_id, reason, user_id)
+        instrument = await service.deactivate_instrument(instrument_id, reason, current_user.id)
         return InstrumentApiResponse(
             message="停用成功",
             data=InstrumentResponse.model_validate(instrument).model_dump(),
@@ -420,8 +414,7 @@ async def post(  # noqa: F811  # type: ignore[no-untyped-def]
 ) -> Any:
     """创建校准规则"""
     try:
-        user_id = current_user.id if current_user else None
-        rule = await service.create_rule(data, user_id)
+        rule = await service.create_rule(data, current_user.id)
         return InstrumentRuleApiResponse(
             message="创建成功",
             data=CalibrationRuleResponse.model_validate(rule).model_dump(),
@@ -440,8 +433,7 @@ async def put(  # noqa: F811  # type: ignore[no-untyped-def]
 ) -> Any:
     """更新校准规则"""
     try:
-        user_id = current_user.id if current_user else None
-        rule = await service.update_rule(rule_id, data, user_id)
+        rule = await service.update_rule(rule_id, data, current_user.id)
         return InstrumentRuleApiResponse(
             message="更新成功",
             data=CalibrationRuleResponse.model_validate(rule).model_dump(),
@@ -579,8 +571,7 @@ async def post(  # noqa: F811  # type: ignore[no-untyped-def]
 ) -> Any:
     """创建校准记录"""
     try:
-        user_id = current_user.id if current_user else None
-        record = await service.create_record(data, user_id)
+        record = await service.create_record(data, current_user.id)
         return InstrumentRecordApiResponse(
             message="创建成功",
             data=CalibrationRecordResponse.model_validate(record).model_dump(),
@@ -599,8 +590,7 @@ async def put(  # noqa: F811  # type: ignore[no-untyped-def]
 ) -> Any:
     """更新校准记录"""
     try:
-        user_id = current_user.id if current_user else None
-        record = await service.update_record(record_id, data, user_id)
+        record = await service.update_record(record_id, data, current_user.id)
         return InstrumentRecordApiResponse(
             message="更新成功",
             data=CalibrationRecordResponse.model_validate(record).model_dump(),
@@ -627,14 +617,13 @@ async def delete(  # noqa: F811
 @router.post("/records/{record_id}/submit", response_model=InstrumentRecordApiResponse)  # type: ignore[no-redef]
 async def post(  # noqa: F811
     record_id: UUID,
+    current_user: RequiredUser,
     ctx: PermissionContext = Depends(require_permission("quality:instrument:submit")),
     service: CalibrationRecordService = Depends(get_record_service),
-    current_user=Depends(get_current_user),
 ) -> Any:
     """提交校准记录"""
     try:
-        user_id = current_user.id if current_user else None
-        record = await service.submit_record(record_id, user_id)
+        record = await service.submit_record(record_id, current_user.id)
         return InstrumentRecordApiResponse(
             message="提交成功",
             data=CalibrationRecordResponse.model_validate(record).model_dump(),
@@ -646,18 +635,18 @@ async def post(  # noqa: F811
 @router.post("/records/{record_id}/approve", response_model=InstrumentApprovalApiResponse)  # type: ignore[no-redef]
 async def post(  # noqa: F811
     record_id: UUID,
+    current_user: RequiredUser,
     ctx: PermissionContext = Depends(require_permission("quality:instrument:approve")),
     approved: bool = Query(..., description="是否批准"),
     comments: str | None = Query(None, description="审批意见"),
     approval_type: str = Query("admin", description="审批类型：admin/qa"),
     service: CalibrationRecordService = Depends(get_record_service),
-    current_user=Depends(get_current_user),
 ) -> Any:
     """审批校准记录"""
     try:
-        user_id = current_user.id if current_user else None
-        user_name = current_user.username if current_user else None
-        record = await service.approve_record(record_id, approved, comments, approval_type, user_id, user_name)
+        record = await service.approve_record(
+            record_id, approved, comments, approval_type, current_user.id, current_user.username
+        )
         return InstrumentRecordApiResponse(
             message="审批完成",
             data=CalibrationRecordResponse.model_validate(record).model_dump(),
@@ -694,8 +683,7 @@ async def put(  # noqa: F811  # type: ignore[no-untyped-def]
 ) -> Any:
     """更新仪器设备"""
     try:
-        user_id = current_user.id if current_user else None
-        instrument = await service.update_instrument(instrument_id, data, user_id)
+        instrument = await service.update_instrument(instrument_id, data, current_user.id)
         return InstrumentApiResponse(
             message="更新成功",
             data=InstrumentResponse.model_validate(instrument).model_dump(),

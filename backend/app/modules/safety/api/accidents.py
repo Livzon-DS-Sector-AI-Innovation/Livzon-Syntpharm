@@ -103,8 +103,8 @@ async def handler(  # noqa: F811
 ) -> Any:
     """开始调查事故"""
     service = SafetyService(db)
-    user_id = current_user.id if current_user else None
-    user_name = current_user.name if current_user else None
+    user_id = current_user.id
+    user_name = current_user.name
     item = await service.investigate_accident(accident_id, user_id, user_name)
     if not item:
         raise ValueError("无法开始调查，当前状态不允许")
@@ -180,8 +180,8 @@ async def handler(  # noqa: F811
 ) -> Any:
     """验证CAPA并关闭事故: capa_in_progress → closed"""
     service = SafetyService(db)
-    user_id = current_user.id if current_user else None
-    user_name = current_user.name if current_user else None
+    user_id = current_user.id
+    user_name = current_user.name
     item = await service.verify_capa(accident_id, user_id, user_name)
     if not item:
         raise ValueError("无法验证CAPA，当前状态不允许")
