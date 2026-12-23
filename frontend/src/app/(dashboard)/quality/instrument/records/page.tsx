@@ -195,10 +195,6 @@ export default function CalibrationRecordsPage() {
     }
   }
 
-  const generateCalibrationNo = () => {
-    return `CAL${dayjs().format('YYYYMMDDHHmmss')}`
-  }
-
   const handleCreateSubmit = async () => {
     try {
       const values = await createForm.validateFields()

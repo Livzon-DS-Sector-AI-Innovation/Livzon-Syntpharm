@@ -144,12 +144,6 @@ function ExpandedRow({ record, onRefresh, isMobile }: { record: ExpandedRecord; 
   const rules = calibrationData?.rules || []
   const recordsMap = calibrationData?.recordsMap || new Map()
 
-  const generateCalibrationNo = () => {
-    const now = dayjs()
-    const no = `CAL${now.format('YYYYMMDDHHmmss')}`
-    return no
-  }
-
   const handleOpenCreate = (rule: CalibrationRule) => {
     setSelectedRule(rule)
     createForm.resetFields()

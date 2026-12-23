@@ -8,7 +8,6 @@ import type {
   ChapterAsset,
   ParseResult,
   ExportResult,
-  AIPreviewResult,
   AIConfirmRequest,
   AIFillResult,
   PageSplitPreviewResult,

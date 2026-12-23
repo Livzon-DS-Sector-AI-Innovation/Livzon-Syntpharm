@@ -8,7 +8,6 @@ import type {
   CpvBatch,
   CpvBatchListResponse,
   CpvBatchWide,
-  CpvCqaAiAnalysis,
   CpvCqaAnalysis,
   CpvCqaChipsData,
   CpvImportPreview,

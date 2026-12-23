@@ -1,7 +1,6 @@
 import { apiFetch, getApiBaseUrl, unwrapResponse } from '@/lib/api/server/base'
 import type {
   Instrument,
-  InstrumentListItem,
   InstrumentListResponse,
   InstrumentCreate,
   InstrumentUpdate,
