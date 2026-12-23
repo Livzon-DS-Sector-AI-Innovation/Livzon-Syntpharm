@@ -63,7 +63,9 @@ function NodeTitle({ node }: { node: PermissionTreeNode }) {
         <span className={node.disabled ? 'text-[var(--color-muted)]' : 'font-medium'}>
           {node.title}
           {node.disabled && (
-            <Text className="ml-2 text-[length:var(--fs-caption)] text-[var(--color-muted)]">待接入</Text>
+            <Text className="ml-2 text-[length:var(--fs-caption)] text-[var(--color-muted)]">
+              {node.type === 'menu' ? '无独立权限' : '待接入'}
+            </Text>
           )}
         </span>
       </Tooltip>
@@ -98,8 +100,8 @@ function toTreeData(nodes: PermissionTreeNode[]): DataNode[] {
 }
 
 /**
- * 权限目录树选择面板（模块 → 资源 → 权限码），遵循 antd Form 的 value / onChange 协议。
- * 提交时只取叶子权限码；父节点仅作分组。
+ * 权限目录树选择面板（模块 → 菜单 → 权限码，菜单层级与侧边栏一致），
+ * 遵循 antd Form 的 value / onChange 协议。提交时只取叶子权限码；父节点仅作分组。
  */
 export default function PermissionTreePanel({
   tree,

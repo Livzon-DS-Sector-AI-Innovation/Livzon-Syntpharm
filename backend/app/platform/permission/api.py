@@ -595,7 +595,7 @@ async def get_permission_tree(
     ctx: PermissionContext = Depends(require_role_catalog_read()),
     db: AsyncSession = Depends(get_db),
 ) -> ApiResponse:
-    """权限目录树（模块 → 资源 → 权限码），供角色管理按模块 / 功能勾选权限。
+    """权限目录树（模块 → 菜单 → 权限码，菜单层级对齐侧边栏），供角色管理按模块 / 功能勾选权限。
 
     准入取 `require_role_catalog_read()`：除 `platform:role:read` / `platform:role:manage`
     外，也放行模块负责人与模块管理员（他们只持有本模块业务码 + `{module}:admin:read`，

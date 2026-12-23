@@ -280,7 +280,7 @@ export default function DepartmentOrgClient({ initialTree, initialStatus }: Depa
       <Drawer
         open={Boolean(selected)}
         onClose={() => setSelected(null)}
-        width={430}
+        size={430}
         title={selected ? `${selected.name} · 部门详情` : '部门详情'}
       >
         {selected && (

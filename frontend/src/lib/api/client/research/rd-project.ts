@@ -17,6 +17,7 @@ import {
   RdDeliverableTemplate,
   RdTrackConclusionVersion,
 } from '@/types/research/rd-project'
+import type { SaReportTemplate } from '@/types/research/safety-assessment'
 import { apiGet, apiFetchPaginated } from '@/lib/api/client'
 
 const API_BASE = '/api/v1'
@@ -165,4 +166,19 @@ export async function fetchDeliverableTemplates(params: {
   if (params.is_active !== undefined) qs.set('is_active', String(params.is_active))
   const result = await apiGet<RdDeliverableTemplate[]>(`${API_BASE}/research/deliverable-templates?${qs}`)
   return result || []
+}
+
+/**
+ * 反应安全评估报告母本（无母本时后端自动播种内置母本）。
+ *
+ * 母本记录已并入交付物模板（需求 #255 决策 13），类型值为 `safety_assessment`，
+ * 权限沿用 `research:deliverable-template:*`。
+ */
+export async function fetchSaDeliverableTemplate(): Promise<SaReportTemplate> {
+  return apiGet<SaReportTemplate>(`${API_BASE}/research/deliverable-templates/safety-assessment/template`)
+}
+
+/** 母本文件下载地址（后端直接返回附件，cookie 鉴权经前端代理） */
+export function saDeliverableTemplateFileUrl(templateId: string): string {
+  return `${API_BASE}/research/deliverable-templates/${templateId}/file`
 }

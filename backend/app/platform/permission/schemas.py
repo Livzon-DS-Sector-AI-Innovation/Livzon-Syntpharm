@@ -322,8 +322,8 @@ class GrantAllApiResponse(BaseModel):
 class PermissionTreeNode(BaseModel):
     key: str = Field(..., description="树节点唯一键（前端 Tree 用）")
     title: str = Field(..., description="显示名")
-    type: str = Field(..., description="module / resource / permission")
-    code: str | None = Field(None, description="模块编码或权限码")
+    type: str = Field(..., description="module / menu / permission")
+    code: str | None = Field(None, description="模块编码、菜单 key 或权限码")
     kind: str | None = Field(None, description="模块节点类别：platform / business")
     status: str | None = Field(None, description="权限叶子状态：active / deprecated")
     description: str | None = Field(None, description="权限说明")

@@ -99,7 +99,7 @@ function PersonDrawer({
     <Drawer
       open={Boolean(identifier)}
       onClose={onClose}
-      width={480}
+      size={480}
       title={data ? `${data.name} · 员工详情` : '员工详情'}
     >
       {isFetching && !data ? (

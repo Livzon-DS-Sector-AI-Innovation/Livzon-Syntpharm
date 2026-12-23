@@ -91,7 +91,7 @@ export default function ModuleAdminPanel() {
   return (
     <div className="space-y-4">
       <Card size="small">
-        <Space direction="vertical" size={8} className="w-full">
+        <Space orientation="vertical" size={8} className="w-full">
           <Text strong>指派模块负责人</Text>
           <Text type="secondary">
             模块负责人自动拥有该模块全部业务权限并随新功能自动扩充，可在「模块配置」页维护岗位角色、授权并指派模块代表。
@@ -120,7 +120,7 @@ export default function ModuleAdminPanel() {
               title={group.module_name}
               extra={<Text type="secondary" className="text-[length:var(--fs-caption)]">{group.module_code}</Text>}
             >
-              <Space direction="vertical" size={8} className="w-full">
+              <Space orientation="vertical" size={8} className="w-full">
                 <div>
                   <Text type="secondary" className="text-[length:var(--fs-caption)]">模块负责人</Text>
                   <div className="mt-1 flex flex-wrap gap-2">
