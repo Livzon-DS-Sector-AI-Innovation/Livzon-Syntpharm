@@ -36,6 +36,11 @@ class CustomMenuItem(BaseModel):
 class MenuConfigData(BaseModel):
     items: dict[str, MenuItemOverride] = Field(default_factory=dict)
     custom: list[CustomMenuItem] = Field(default_factory=list)
+    hide_enabled: bool = Field(
+        True,
+        description="是否启用菜单隐藏：true=按各菜单项的显示/隐藏配置执行（对所有人，含超管）；"
+        "false=忽略隐藏配置，所有人（含超管）都看到全部菜单",
+    )
     updated_at: str | None = None
 
 
@@ -48,6 +53,7 @@ class MenuConfigResponse(BaseModel):
 class MenuConfigSaveRequest(BaseModel):
     items: dict[str, MenuItemOverride] = Field(default_factory=dict)
     custom: list[CustomMenuItem] = Field(default_factory=list)
+    hide_enabled: bool = Field(True, description="是否启用菜单隐藏（缺省 true，保持既有行为）")
 
 
 class MenuConfigSaveResponse(BaseModel):

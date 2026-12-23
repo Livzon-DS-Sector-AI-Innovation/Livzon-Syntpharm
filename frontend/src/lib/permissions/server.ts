@@ -22,6 +22,7 @@ const readMenuConfig = cache(async (): Promise<MenuConfigData> => {
         parent: item.parent ?? null,
         perms: item.perms ?? [],
       })),
+      hide_enabled: data.hide_enabled ?? true,
     }
   } catch {
     return EMPTY_MENU_CONFIG

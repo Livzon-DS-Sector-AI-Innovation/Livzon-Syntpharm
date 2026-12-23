@@ -16,9 +16,10 @@ export type CustomMenuItem = components['schemas']['CustomMenuItem']
 
 type GeneratedMenuConfig = components['schemas']['MenuConfigData']
 
-export type MenuConfigData = Omit<GeneratedMenuConfig, 'items' | 'custom'> & {
+export type MenuConfigData = Omit<GeneratedMenuConfig, 'items' | 'custom' | 'hide_enabled'> & {
   items: Record<string, MenuItemOverride>
   custom: CustomMenuItem[]
+  hide_enabled: boolean
 }
 
-export const EMPTY_MENU_CONFIG: MenuConfigData = { items: {}, custom: [] }
+export const EMPTY_MENU_CONFIG: MenuConfigData = { items: {}, custom: [], hide_enabled: true }
