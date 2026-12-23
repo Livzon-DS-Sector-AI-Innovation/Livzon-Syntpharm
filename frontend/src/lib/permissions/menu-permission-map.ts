@@ -188,6 +188,8 @@ export const RESOURCE_TO_MENU: Record<string, string> = {
   'research:registration-filing': 'registration-filing',
   'research:report': 'reports',
   'research:route': 'route-development',
+  'research:sa-regulatory-list': 'safety-assessment',
+  'research:safety-assessment': 'safety-assessment',
   'research:stage-deliverable': 'deliverable-templates',
   'research:track': 'research-tracks',
 
