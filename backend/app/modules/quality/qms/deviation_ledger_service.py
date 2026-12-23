@@ -597,13 +597,12 @@ class DeviationLedgerService:
         row.investigation_records = [*(row.investigation_records or []), record]
         #: 提交成功后清掉本人主调查草稿（与记录写入同一次 commit）
         row.investigation_drafts = _drop_investigation_draft(row.investigation_drafts, actor_id, None)
-        #: 退回目标是调查环节时按「重新提交」处理，点对点回到原退回人环节
-        submit_result = RESUBMITTED if row.returned_by and row.returned_step == "investigation" else "approved"
+        #: 调查环节提交后按正常流程进入部门负责人审核，退回重提同样逐级向上
         outcome = await transition(
             self.db,
             ledger_id=ledger_id,
             step="investigation",
-            result=submit_result,
+            result="approved",
             content=payload.submit_content or record["nonconformity_description"] or _ATTACHMENT_ONLY_CONTENT,
             actor_id=actor_id,
             actor_name=actor_name,
@@ -650,12 +649,11 @@ class DeviationLedgerService:
                 actor_is_superuser=actor_is_superuser,
                 override_reason=payload.override_reason,
             )
-        submit_result = RESUBMITTED if row.returned_by and row.returned_step == "investigation" else "approved"
         outcome = await transition(
             self.db,
             ledger_id=ledger_id,
             step="investigation",
-            result=submit_result,
+            result="approved",
             content=payload.content or _INVESTIGATION_SUBMIT_CONTENT,
             actor_id=actor_id,
             actor_name=actor_name,
@@ -2382,13 +2380,34 @@ class DeviationLedgerService:
         return outcome.directory.name(user_id) or "-"
 
     def _schedule_closed_notice(self, outcome: TransitionOutcome) -> None:
-        """关闭通知：上报人 + 调查人 + 群聊（系统自动确认 / 历史手工录编号共用）。"""
+        """关闭通知：上报人 + 所属 QA + 调查人 + 群聊（系统自动确认 / 历史手工录编号共用）。
+
+        所属 QA 取本部门联系人配置的 ``qa_review`` 处理人；未配置（或该环节被自动跳过）时
+        只通知其余对象并记一条告警，便于排查「没人收到关闭通知」。
+        """
         ledger = outcome.ledger
         notice = notify.to_notice(ledger, reporter_name=self._name_of(outcome, ledger.reporter_id))
-        targets = outcome.directory.refs(list(ledger.handler_ids or []))
-        reporter = outcome.directory.ref(ledger.reporter_id)
-        if reporter is not None and all(ref.id != reporter.id for ref in targets):
-            targets.append(reporter)
+        targets: list[HandlerRef] = []
+
+        def _add(ref: HandlerRef | None) -> None:
+            if ref is not None and all(existing.id != ref.id for existing in targets):
+                targets.append(ref)
+
+        _add(outcome.directory.ref(ledger.reporter_id))
+        own_qa_refs = outcome.refs_for("qa_review")
+        if not own_qa_refs:
+            logger.warning(
+                "deviation closed notice: own QA not configured",
+                extra={
+                    "app_module": "quality",
+                    "ledger_id": str(ledger.id),
+                    "department": ledger.department,
+                },
+            )
+        for ref in own_qa_refs:
+            _add(ref)
+        for ref in outcome.directory.refs(list(ledger.handler_ids or [])):
+            _add(ref)
         notify.spawn(notify.notify_closed(notice, actor_name=outcome.actor_name, recipients=targets))
 
     def _schedule_transition_notice(self, outcome: TransitionOutcome) -> None:
@@ -3018,7 +3037,7 @@ def _allowed_actions(
                     actions.append("source")
                 actions.append("add_sign")
 
-    #: 新语义退回：状态落在修改责任环节，退回人非空即视为「未消费退回」，允许点对点重提
+    #: 新语义退回：状态落在修改责任环节，退回人非空即视为「未消费退回」，允许重新提交
     if (
         status not in _AI_ANALYSIS_FROZEN_STATUSES
         and row.returned_by is not None

@@ -213,9 +213,9 @@ export function ReviewCard({ ledger, onUpdated }: ReviewCardProps) {
 
         {canResubmit && (
           <FieldHint>
-            重新提交将点对点回到
-            「{ledger.returned_from_step ? (ledger.returned_from_step_label ?? ledger.returned_from_step) : (ledger.returned_step_label ?? '退回环节')}
-            」，不重走中间环节。
+            重新提交后将回到
+            「{ledger.returned_step_label ?? ledger.returned_step ?? '退回环节'}」
+            重新审核，并按流程逐级审核。
           </FieldHint>
         )}
 

@@ -1402,12 +1402,8 @@ async def transition(
             raise BadRequestException("退回目标环节不合法，请选择已完成的前置环节")
         next_status = STEP_TO_STATUS[return_target]
     elif result == RESUBMITTED:
-        #: 点对点回流：退回到更早环节时，重提后直接回到原退回人所在环节，跳过中间环节
-        back_to = ledger.returned_from_step
-        if back_to and back_to in STEP_TO_STATUS and STEP_ORDER.index(back_to) > STEP_ORDER.index(step):
-            next_status = STEP_TO_STATUS[back_to]
-        else:
-            next_status = STEP_TO_STATUS[step]
+        #: 逐级审核：被退回环节重新提交后停在原环节待审，由该环节重新审核后按流程逐级向上
+        next_status = STEP_TO_STATUS[step]
     else:
         next_status = _next_status_on_approve(ledger, step)
         next_status, skipped = _apply_auto_skip(next_status, context.handlers)
@@ -1434,7 +1430,7 @@ async def transition(
 
     if return_target is not None:
         ledger.returned_step = return_target
-        #: 退回人 = 当前操作人；重提后直接回到该环节（点对点回流）
+        #: 退回人 = 当前操作人（同时作为「存在未消费退回」的标记）；重提后停在被退回环节逐级重审
         ledger.returned_by = actor_id
         ledger.returned_by_name = actor_name
         ledger.returned_at = now

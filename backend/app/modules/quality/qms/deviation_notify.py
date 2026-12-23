@@ -400,7 +400,10 @@ async def notify_closed(
     actor_name: str,
     recipients: Sequence[HandlerRef],
 ) -> None:
-    """关闭通知：上报人 + 调查人 + 群聊。"""
+    """关闭通知（最终审核通过）：上报人 + 所属 QA + 调查人 + 群聊。
+
+    正文含偏差编号、审核结果，按钮直达详情页（流程已终结，不再定位审批区锚点）。
+    """
     config = await load_notify_settings()
     if not config.enabled_for("flow"):
         return
@@ -408,10 +411,11 @@ async def notify_closed(
         f"**{notice.code}** {notice.title}\n"
         f"部门：{notice.department}｜上报人：{notice.reporter_name}\n"
         f"偏差级别：{notice.level_label}\n"
+        f"审核结果：审核通过，流程已关闭\n"
         f"最终编号：{notice.final_code or '-'}\n"
         f"操作人：{actor_name}"
     )
-    url = detail_url(notice.id)
+    url = detail_url(notice.id, anchor="")
     await send_to_users(recipients, title="偏差已关闭", content=body, url=url, action_text="查看详情")
     await send_to_chat(config.chat_id, title="偏差已关闭", content=body, url=url)
 
