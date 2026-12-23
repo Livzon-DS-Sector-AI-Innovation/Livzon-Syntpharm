@@ -114,6 +114,13 @@ export const queryKeys = {
     version ?? null,
   ],
 
+  // 研发 · 反应安全评估项目总览（按搜索词 + 风险等级缓存）
+  researchSafetyOverview: (keyword: string, grade: string): QueryKey => [
+    'research-safety-assessment-overview',
+    keyword || null,
+    grade,
+  ],
+
   // 系统运维 · 菜单管理 / 权限目录
   menuConfig: ['menu-config'] as QueryKey,
   permissionCatalog: ['permission-catalog'] as QueryKey,
@@ -166,5 +173,4 @@ export const queryKeys = {
   qcStandardDeleteImpact: (standardId: string): QueryKey => ['qc-standard-delete-impact', standardId],
   qcProductDeleteImpact: (productId: string): QueryKey => ['qc-product-delete-impact', productId],
   qcItemAliases: (productId: string): QueryKey => ['qc-item-aliases', productId],
-
 } as const

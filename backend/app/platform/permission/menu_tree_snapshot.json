@@ -1051,6 +1051,17 @@
           "children": []
         },
         {
+          "key": "safety-assessment",
+          "title": "反应安全评估",
+          "disabled": false,
+          "note": null,
+          "resources": [
+            "sa-regulatory-list",
+            "safety-assessment"
+          ],
+          "children": []
+        },
+        {
           "key": "initiations",
           "title": "立项管理",
           "disabled": false,
