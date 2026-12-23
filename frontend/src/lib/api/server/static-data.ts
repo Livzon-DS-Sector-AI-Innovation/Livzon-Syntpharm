@@ -3,26 +3,10 @@ import { apiFetch, getApiBaseUrl } from '@/lib/api/server/base'
 const PREFIX = '/quality/static-data'
 
 async function uploadFetch<T = unknown>(url: string, formData: FormData): Promise<T> {
-  const fullUrl = url.startsWith('http') ? url : `${getApiBaseUrl()}${url}`
-  const response = await fetch(fullUrl, {
+  return apiFetch<T>(url, {
     method: 'POST',
     body: formData,
-    cache: 'no-store',
   })
-  if (!response.ok) {
-    const data = await response.json().catch(() => ({}))
-    throw new Error(data.message || `HTTP ${response.status}`)
-  }
-  return response.json()
-}
-
-async function blobFetch(url: string): Promise<Blob> {
-  const fullUrl = url.startsWith('http') ? url : `${getApiBaseUrl()}${url}`
-  const response = await fetch(fullUrl, {
-    cache: 'no-store',
-  })
-  if (!response.ok) throw new Error(`HTTP ${response.status}`)
-  return response.blob()
 }
 
 // ===== 字典接口 =====
@@ -561,31 +545,8 @@ export async function getWarnings(days: number = 30) {
   return apiFetch(`${getApiBaseUrl()}/api/v1${PREFIX}/warnings?days=${days}`)
 }
 
-// ===== 文件上传下载 =====
+// ===== 文件上传 =====
 
 export async function uploadFile(formData: FormData) {
   return uploadFetch(`${getApiBaseUrl()}/api/v1${PREFIX}/upload`, formData)
-}
-
-export async function getDownloadUrl(filename: string) {
-  return `${getApiBaseUrl()}/api/v1${PREFIX}/download/${encodeURIComponent(filename)}`
-}
-
-// ===== Excel 导入导出 =====
-
-export async function downloadExcelTemplate(moduleType: string) {
-  return blobFetch(`${getApiBaseUrl()}/api/v1${PREFIX}/excel/template/${moduleType}`)
-}
-
-export async function importExcel(moduleType: string, formData: FormData) {
-  return uploadFetch(`${getApiBaseUrl()}/api/v1${PREFIX}/excel/import/${moduleType}`, formData)
-}
-
-export async function exportExcel(params: Record<string, unknown> = {}) {
-  const qs = new URLSearchParams()
-  if (params.keyword) qs.set('keyword', String(params.keyword))
-  if (params.status !== undefined) qs.set('status', String(params.status))
-  if (params.start_date) qs.set('start_date', String(params.start_date))
-  if (params.end_date) qs.set('end_date', String(params.end_date))
-  return blobFetch(`${getApiBaseUrl()}/api/v1${PREFIX}/excel/export/${params.module_type}?${qs}`)
 }

@@ -136,7 +136,7 @@ export async function deleteAnnualPlanItemApi(planId: string, itemId: string) {
 }
 
 export async function batchUpdatePlanItemsApi(planId: string, data: Schemas['AnnualTrainingPlanItemBatchUpdate']) {
-  return apiFetch(`${getApiBaseUrl()}/api/v1/hr/annual-training-plans/${planId}/items`, {
+  return apiFetch(`${getApiBaseUrl()}/api/v1/hr/annual-training-plans/${planId}/items/batch`, {
     method: 'PUT',
     body: JSON.stringify(data),
   })

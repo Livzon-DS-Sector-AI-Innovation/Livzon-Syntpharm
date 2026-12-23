@@ -9,16 +9,7 @@ import {
   OnboardingRecord,
   DepartureRecord,
   SyncStatusResponse,
-  TrainingPlanListResponse,
   TrainingPlanResponse,
-  TrainingPlanSopListResponse,
-  TrainingPlanSopResponse,
-  TrainingRecordListResponse,
-  TrainingRecordResponse,
-  TrainingAssessmentListResponse,
-  TrainingAssessmentResponse,
-  TrainingApprovalListResponse,
-  TrainingApprovalResponse,
   TrainingLedgerListResponse,
   TrainingLedgerPageListResponse,
   AnnualTrainingPlanListResponse,
@@ -143,122 +134,6 @@ export async function fetchDepartureRecords(
 export async function fetchSyncStatus(): Promise<SyncStatusResponse> {
   return fetchApi<SyncStatusResponse>(`${API_BASE}/hr/employees/sync-status`, { cache: 'no-store' })
 }
-
-export async function fetchTrainingPlans(
-  params?: {
-    keyword?: string
-    page?: number
-    page_size?: number
-  }
-): Promise<TrainingPlanListResponse> {
-  const searchParams = new URLSearchParams()
-  if (params?.keyword) searchParams.set('keyword', params.keyword)
-  searchParams.set('page', String(params?.page || 1))
-  searchParams.set('page_size', String(params?.page_size || 20))
-
-  return fetchApi<TrainingPlanListResponse>(`${API_BASE}/hr/training-plans?${searchParams.toString()}`, { cache: 'no-store' })
-}
-
-export async function fetchTrainingPlanById(id: string): Promise<TrainingPlanResponse> {
-  return fetchApi<TrainingPlanResponse>(`${API_BASE}/hr/training-plans/${id}`, { cache: 'no-store' })
-}
-
-export async function fetchTrainingPlanSops(
-  params?: {
-    plan_id?: string
-    keyword?: string
-    page?: number
-    page_size?: number
-  }
-): Promise<TrainingPlanSopListResponse> {
-  const searchParams = new URLSearchParams()
-  if (params?.plan_id) searchParams.set('plan_id', params.plan_id)
-  if (params?.keyword) searchParams.set('keyword', params.keyword)
-  searchParams.set('page', String(params?.page || 1))
-  searchParams.set('page_size', String(params?.page_size || 20))
-
-  return fetchApi<TrainingPlanSopListResponse>(`${API_BASE}/hr/training-plan-sops?${searchParams.toString()}`, { cache: 'no-store' })
-}
-
-export async function fetchTrainingPlanSopById(id: string): Promise<TrainingPlanSopResponse> {
-  return fetchApi<TrainingPlanSopResponse>(`${API_BASE}/hr/training-plan-sops/${id}`, { cache: 'no-store' })
-}
-
-export async function fetchTrainingRecords(
-  params?: {
-    plan_id?: string
-    employee_id?: string
-    keyword?: string
-    page?: number
-    page_size?: number
-  }
-): Promise<TrainingRecordListResponse> {
-  const searchParams = new URLSearchParams()
-  if (params?.plan_id) searchParams.set('plan_id', params.plan_id)
-  if (params?.employee_id) searchParams.set('employee_id', params.employee_id)
-  if (params?.keyword) searchParams.set('keyword', params.keyword)
-  searchParams.set('page', String(params?.page || 1))
-  searchParams.set('page_size', String(params?.page_size || 20))
-
-  return fetchApi<TrainingRecordListResponse>(`${API_BASE}/hr/training-records?${searchParams.toString()}`, { cache: 'no-store' })
-}
-
-export async function fetchTrainingRecordById(id: string): Promise<TrainingRecordResponse> {
-  return fetchApi<TrainingRecordResponse>(`${API_BASE}/hr/training-records/${id}`, { cache: 'no-store' })
-}
-
-export async function fetchTrainingAssessments(
-  params?: {
-    record_id?: string
-    keyword?: string
-    page?: number
-    page_size?: number
-  }
-): Promise<TrainingAssessmentListResponse> {
-  const searchParams = new URLSearchParams()
-  if (params?.record_id) searchParams.set('record_id', params.record_id)
-  if (params?.keyword) searchParams.set('keyword', params.keyword)
-  searchParams.set('page', String(params?.page || 1))
-  searchParams.set('page_size', String(params?.page_size || 20))
-
-  return fetchApi<TrainingAssessmentListResponse>(`${API_BASE}/hr/training-assessments?${searchParams.toString()}`, { cache: 'no-store' })
-}
-
-export async function fetchTrainingAssessmentById(id: string): Promise<TrainingAssessmentResponse> {
-  return fetchApi<TrainingAssessmentResponse>(`${API_BASE}/hr/training-assessments/${id}`, { cache: 'no-store' })
-}
-
-export async function fetchTrainingApprovals(
-  params?: {
-    record_id?: string
-    keyword?: string
-    page?: number
-    page_size?: number
-  }
-): Promise<TrainingApprovalListResponse> {
-  const searchParams = new URLSearchParams()
-  if (params?.record_id) searchParams.set('record_id', params.record_id)
-  if (params?.keyword) searchParams.set('keyword', params.keyword)
-  searchParams.set('page', String(params?.page || 1))
-  searchParams.set('page_size', String(params?.page_size || 20))
-
-  try {
-    return fetchApi<TrainingApprovalListResponse>(`${API_BASE}/hr/training-approvals?${searchParams.toString()}`, { cache: 'no-store' })
-  } catch {
-    return {
-      code: 500,
-      message: '服务暂不可用',
-      data: [],
-      meta: { page: params?.page || 1, page_size: params?.page_size || 20, total: 0 },
-    }
-  }
-}
-
-export async function fetchTrainingApprovalById(id: string): Promise<TrainingApprovalResponse> {
-  return fetchApi<TrainingApprovalResponse>(`${API_BASE}/hr/training-approvals/${id}`, { cache: 'no-store' })
-}
-
-export { fetchTrainingPlanSops as fetchTrainingSops }
 
 export interface HrJobState {
   status: 'running' | 'done' | 'failed'

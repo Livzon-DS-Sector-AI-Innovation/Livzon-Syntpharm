@@ -1,4 +1,4 @@
-import { apiFetch, getApiBaseUrl } from '@/lib/api/server/base'
+import { apiFetch, apiFetchRaw } from '@/lib/api/server/base'
 import {
   ReportCreate,
   ReportUpdate,
@@ -7,22 +7,10 @@ import {
 } from '@/types/material-report'
 
 async function apiFetchFormData<T>(url: string, options?: RequestInit): Promise<T> {
-  const response = await fetch(url.startsWith('http') ? url : `${getApiBaseUrl()}${url}`, {
-    ...options,
-    cache: 'no-store',
-  })
-  if (!response.ok) {
-    const errorBody = await response.text().catch(() => '')
-    let errorMessage = `请求失败: ${response.status} ${response.statusText}`
-    try {
-      const errorJson = JSON.parse(errorBody)
-      if (errorJson.message) errorMessage = errorJson.message
-      else if (errorJson.detail) errorMessage = typeof errorJson.detail === 'string' ? errorJson.detail : JSON.stringify(errorJson.detail)
-    } catch {}
-    throw new Error(errorMessage)
-  }
-  const result = await response.json()
-  return result.data ?? result
+  const result = await apiFetch<{ data?: T } & T>(url, options)
+  return (result && typeof result === 'object' && 'data' in result && result.data !== undefined
+    ? result.data
+    : result) as T
 }
 
 export async function getReports(params?: {
@@ -77,13 +65,9 @@ export async function saveReportItems(id: string, data: ReportItemsBatchSave) {
 }
 
 export async function generateReport(id: string): Promise<Blob> {
-  const response = await fetch(`${getApiBaseUrl()}/api/v1/quality/material-report/${id}/generate`, {
+  const response = await apiFetchRaw(`/api/v1/quality/material-report/${id}/generate`, {
     method: 'POST',
-    cache: 'no-store',
   })
-  if (!response.ok) {
-    throw new Error(`生成报告失败: ${response.status}`)
-  }
   return response.blob()
 }
 

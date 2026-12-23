@@ -7,13 +7,11 @@ import type {
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any -- apiFetchFormData is used by 15 call sites; changing return type from any to unknown would require updating all call sites
 async function apiFetchFormData(url: string, body: FormData): Promise<any> {
-  const res = await fetch(url, {
+  const result = await apiFetch(url, {
     method: 'POST',
     body,
   })
-  const json = await res.json()
-  if (json.code !== 200) throw new Error(json.message || '上传失败')
-  return json.data
+  return unwrapResponse(result)
 }
 
 export async function createProductDossierApi(data: ProductDossierCreate) {

@@ -1,4 +1,4 @@
-import {apiFetch, apiFetchData, apiFetchRaw, safeApiFetch, buildQueryString, getApiBaseUrl} from '@/lib/api/server/base'
+import {apiFetch, apiFetchData, apiFetchRaw, safeApiFetch, buildQueryString} from '@/lib/api/server/base'
 import type { components, paths } from '@/types/generated/schema'
 
 type QueryOf<P extends keyof paths, M extends keyof paths[P]> =
@@ -92,21 +92,11 @@ async function uploadFetch(
   authHeaders?: Record<string, string>
 ): Promise<unknown> {
   const { 'Content-Type': _, ...uploadHeaders } = authHeaders || {}
-  const response = await fetch(`${getApiBaseUrl()}${endpoint}`, {
+  return apiFetch(endpoint, {
     method: 'POST',
     headers: uploadHeaders,
     body: formData,
-    cache: 'no-store',
   })
-  if (!response.ok) {
-    let detail = ''
-    try {
-      const err = await response.json()
-      detail = err.detail || err.message || ''
-    } catch { /* ignore */ }
-    throw new Error(`HTTP ${response.status}${detail ? ': ' + detail : ''}`)
-  }
-  return response.json()
 }
 
 // ============ SafetyCheck ============

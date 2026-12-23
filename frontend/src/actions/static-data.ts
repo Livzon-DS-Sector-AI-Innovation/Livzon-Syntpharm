@@ -89,10 +89,6 @@ import {
   deleteHplcReference as deleteHplcReferenceServer,
   getWarnings as getWarningsServer,
   uploadFile as uploadFileServer,
-  getDownloadUrl as getDownloadUrlServer,
-  downloadExcelTemplate as downloadExcelTemplateServer,
-  importExcel as importExcelServer,
-  exportExcel as exportExcelServer,
 } from '@/lib/api/server/static-data'
 
 // ========== 字典接口 ==========
@@ -385,36 +381,10 @@ export async function getWarnings(days = 30): Promise<ApiResponse<WarningsRespon
   return getWarningsServer(days)
 }
 
-// ========== 文件上传下载 ==========
+// ========== 文件上传 ==========
 
 export async function uploadFile(file: File): Promise<ApiResponse<UploadResponse>> {
   const formData = new FormData()
   formData.append('file', file)
   return (await uploadFileServer(formData)) as ApiResponse<UploadResponse>
-}
-
-export async function getDownloadUrl(filename: string): Promise<string> {
-  return getDownloadUrlServer(filename)
-}
-
-// ========== Excel 导入导出 ==========
-
-export async function downloadExcelTemplate(moduleType: string): Promise<Blob> {
-  return downloadExcelTemplateServer(moduleType)
-}
-
-export async function importExcel(moduleType: string, file: File): Promise<ApiResponse<{ success: number; failed: number; errors: string[] }>> {
-  const formData = new FormData()
-  formData.append('file', file)
-  return (await importExcelServer(moduleType, formData)) as ApiResponse<{ success: number; failed: number; errors: string[] }>
-}
-
-export async function exportExcel(params: {
-  module_type: string
-  keyword?: string
-  status?: number
-  start_date?: string
-  end_date?: string
-}): Promise<Blob> {
-  return exportExcelServer(params as Record<string, unknown>)
 }

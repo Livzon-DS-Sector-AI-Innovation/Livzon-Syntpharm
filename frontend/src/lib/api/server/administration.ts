@@ -81,11 +81,8 @@ export async function deleteVehicleApi(id: string, headers?: Record<string, stri
 
 // TODO: add type to OpenAPI schema
 export async function batchImportVehiclesApi(data: FormData) {
-  const url = `${getApiBaseUrl()}/api/v1/administration/vehicles/batch-import`
-  const res = await fetch(url, { method: 'POST', body: data })
-  if (!res.ok) {
-    const text = await res.text().catch(() => '')
-    throw new Error(`批量导入失败 (HTTP ${res.status}): ${text}`)
-  }
-  return res.json()
+  return apiFetch(`${getApiBaseUrl()}/api/v1/administration/vehicles/batch-import`, {
+    method: 'POST',
+    body: data,
+  })
 }

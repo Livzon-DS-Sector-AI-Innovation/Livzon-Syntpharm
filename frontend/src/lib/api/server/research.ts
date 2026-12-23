@@ -14,23 +14,13 @@ type RdRegistrationFilingCreate = Omit<components['schemas']['RdRegistrationFili
 type RdRegistrationFilingUpdate = components['schemas']['RdRegistrationFilingUpdate']
 
 async function uploadFetch<T>(url: string, formData: FormData): Promise<T> {
-  const fullUrl = url.startsWith('http') ? url : `${getApiBaseUrl()}${url}`
-  const response = await fetch(fullUrl, {
+  const result = await apiFetch<{ data?: T } & T>(url, {
     method: 'POST',
     body: formData,
-    cache: 'no-store',
   })
-  if (!response.ok) {
-    const errorBody = await response.text().catch(() => '')
-    let errorMessage = `上传失败: ${response.status} ${response.statusText}`
-    try {
-      const errorJson = JSON.parse(errorBody)
-      if (errorJson.message) errorMessage = errorJson.message
-    } catch {}
-    throw new Error(errorMessage)
-  }
-  const result = await response.json()
-  return result.data ?? result
+  return (result && typeof result === 'object' && 'data' in result && result.data !== undefined
+    ? result.data
+    : result) as T
 }
 
 // ===== deliverables.ts =====
@@ -63,15 +53,9 @@ export async function updateDeliverable(id: string, data: {
 }
 
 export async function deleteDeliverable(id: string) {
-  const response = await fetch(`${getApiBaseUrl()}/api/v1/research/rd-stage-deliverables/${id}`, {
+  await apiFetch(`${getApiBaseUrl()}/api/v1/research/rd-stage-deliverables/${id}`, {
     method: 'DELETE',
-    headers: { 'Content-Type': 'application/json' },
-    cache: 'no-store',
   })
-  if (!response.ok) {
-    const errorBody = await response.text().catch(() => '')
-    throw new Error(`请求失败: ${response.status} ${response.statusText} - ${errorBody}`)
-  }
 }
 
 export async function uploadDeliverableFile(deliverableId: string, formData: FormData) {
@@ -116,15 +100,9 @@ export async function updatePilotStudyDirect(id: string, data: {
 }
 
 export async function deletePilotStudyDirect(id: string) {
-  const response = await fetch(`${getApiBaseUrl()}/api/v1/research/rd-pilot-studies/${id}`, {
+  await apiFetch(`${getApiBaseUrl()}/api/v1/research/rd-pilot-studies/${id}`, {
     method: 'DELETE',
-    headers: { 'Content-Type': 'application/json' },
-    cache: 'no-store',
   })
-  if (!response.ok) {
-    const errorBody = await response.text().catch(() => '')
-    throw new Error(`请求失败: ${response.status} ${response.statusText} - ${errorBody}`)
-  }
 }
 
 // ===== modules.ts - Process Validations =====
@@ -159,14 +137,9 @@ export async function updateValidationDirect(id: string, data: {
 }
 
 export async function deleteValidationDirect(id: string) {
-  const response = await fetch(`${getApiBaseUrl()}/api/v1/research/rd-process-validations/${id}`, {
+  await apiFetch(`${getApiBaseUrl()}/api/v1/research/rd-process-validations/${id}`, {
     method: 'DELETE',
-    headers: { 'Content-Type': 'application/json' },
-    cache: 'no-store',
   })
-  if (!response.ok) {
-    throw new Error(`请求失败: ${response.status}`)
-  }
 }
 
 // ===== modules.ts - Registration Filings =====
@@ -199,71 +172,41 @@ export async function updateFilingDirect(id: string, data: {
 }
 
 export async function deleteFilingDirect(id: string) {
-  const response = await fetch(`${getApiBaseUrl()}/api/v1/research/rd-registration-filings/${id}`, {
+  await apiFetch(`${getApiBaseUrl()}/api/v1/research/rd-registration-filings/${id}`, {
     method: 'DELETE',
-    headers: { 'Content-Type': 'application/json' },
-    cache: 'no-store',
   })
-  if (!response.ok) {
-    throw new Error(`请求失败: ${response.status}`)
-  }
 }
 
 // ===== modules.ts - Deletes =====
 
 export async function deleteExperimentLog(id: string) {
-  const response = await fetch(`${getApiBaseUrl()}/api/v1/research/experiment-logs/${id}`, {
+  await apiFetch(`${getApiBaseUrl()}/api/v1/research/experiment-logs/${id}`, {
     method: 'DELETE',
-    headers: { 'Content-Type': 'application/json' },
-    cache: 'no-store',
   })
-  if (!response.ok) {
-    throw new Error(`请求失败: ${response.status}`)
-  }
 }
 
 export async function deleteReport(id: string) {
-  const response = await fetch(`${getApiBaseUrl()}/api/v1/research/reports/${id}`, {
+  await apiFetch(`${getApiBaseUrl()}/api/v1/research/reports/${id}`, {
     method: 'DELETE',
-    headers: { 'Content-Type': 'application/json' },
-    cache: 'no-store',
   })
-  if (!response.ok) {
-    throw new Error(`请求失败: ${response.status}`)
-  }
 }
 
 export async function deleteInitiation(id: string) {
-  const response = await fetch(`${getApiBaseUrl()}/api/v1/research/initiations/${id}`, {
+  await apiFetch(`${getApiBaseUrl()}/api/v1/research/initiations/${id}`, {
     method: 'DELETE',
-    headers: { 'Content-Type': 'application/json' },
-    cache: 'no-store',
   })
-  if (!response.ok) {
-    throw new Error(`请求失败: ${response.status}`)
-  }
 }
 
 export async function deleteTrack(id: string) {
-  const response = await fetch(`${getApiBaseUrl()}/api/v1/research/projects/tracks/${id}`, {
+  await apiFetch(`${getApiBaseUrl()}/api/v1/research/projects/tracks/${id}`, {
     method: 'DELETE',
-    headers: { 'Content-Type': 'application/json' },
-    cache: 'no-store',
   })
-  if (!response.ok) {
-    throw new Error(`请求失败: ${response.status}`)
-  }
 }
 
 export async function deleteFinding(id: string) {
-  const response = await fetch(`${getApiBaseUrl()}/api/v1/research/findings/${id}`, {
+  await apiFetch(`${getApiBaseUrl()}/api/v1/research/findings/${id}`, {
     method: 'DELETE',
-    headers: { 'Content-Type': 'application/json' },
-    cache: 'no-store',
   })
-  if (!response.ok) {
-    throw new Error(`请求失败: ${response.status}`)
-  }
 }
 
 // ===== process-optimization.ts =====
@@ -283,14 +226,9 @@ export async function updateOptimization(id: string, data: OptimizationUpdate) {
 }
 
 export async function deleteOptimization(id: string) {
-  const response = await fetch(`${getApiBaseUrl()}/api/v1/research/optimizations/${id}`, {
+  await apiFetch(`${getApiBaseUrl()}/api/v1/research/optimizations/${id}`, {
     method: 'DELETE',
-    headers: { 'Content-Type': 'application/json' },
-    cache: 'no-store',
   })
-  if (!response.ok) {
-    throw new Error(`请求失败: ${response.status}`)
-  }
 }
 
 // ===== route-development.ts =====
@@ -310,14 +248,9 @@ export async function updateRoute(id: string, data: RouteUpdate) {
 }
 
 export async function deleteRoute(id: string) {
-  const response = await fetch(`${getApiBaseUrl()}/api/v1/research/routes/${id}`, {
+  await apiFetch(`${getApiBaseUrl()}/api/v1/research/routes/${id}`, {
     method: 'DELETE',
-    headers: { 'Content-Type': 'application/json' },
-    cache: 'no-store',
   })
-  if (!response.ok) {
-    throw new Error(`请求失败: ${response.status}`)
-  }
 }
 
 // ===== rd-project.ts - Projects =====
@@ -337,14 +270,9 @@ export async function updateRdProject(id: string, data: unknown) {
 }
 
 export async function deleteRdProject(id: string) {
-  const response = await fetch(`${getApiBaseUrl()}/api/v1/research/rd-projects/${id}`, {
+  await apiFetch(`${getApiBaseUrl()}/api/v1/research/rd-projects/${id}`, {
     method: 'DELETE',
-    headers: { 'Content-Type': 'application/json' },
-    cache: 'no-store',
   })
-  if (!response.ok) {
-    throw new Error(`请求失败: ${response.status}`)
-  }
 }
 
 // ===== rd-project.ts - Milestones =====
@@ -533,14 +461,9 @@ export async function updateDeliverableTemplate(id: string, data: unknown) {
 }
 
 export async function deleteDeliverableTemplate(id: string) {
-  const response = await fetch(`${getApiBaseUrl()}/api/v1/research/deliverable-templates/${id}`, {
+  await apiFetch(`${getApiBaseUrl()}/api/v1/research/deliverable-templates/${id}`, {
     method: 'DELETE',
-    headers: { 'Content-Type': 'application/json' },
-    cache: 'no-store',
   })
-  if (!response.ok) {
-    throw new Error(`请求失败: ${response.status}`)
-  }
 }
 
 // ===== rd-project.ts - Stage Deliverables =====
@@ -560,14 +483,9 @@ export async function updateStageDeliverable(id: string, data: unknown) {
 }
 
 export async function deleteStageDeliverable(id: string) {
-  const response = await fetch(`${getApiBaseUrl()}/api/v1/research/stage-deliverables/${id}`, {
+  await apiFetch(`${getApiBaseUrl()}/api/v1/research/stage-deliverables/${id}`, {
     method: 'DELETE',
-    headers: { 'Content-Type': 'application/json' },
-    cache: 'no-store',
   })
-  if (!response.ok) {
-    throw new Error(`请求失败: ${response.status}`)
-  }
 }
 
 // ===== rd-project.ts - Conclusion Versions =====
@@ -617,14 +535,9 @@ export async function updateResearchProject(projectId: string, data: unknown) {
 }
 
 export async function deleteResearchProject(projectId: string) {
-  const response = await fetch(`${getApiBaseUrl()}/api/v1/research/projects/${projectId}`, {
+  await apiFetch(`${getApiBaseUrl()}/api/v1/research/projects/${projectId}`, {
     method: 'DELETE',
-    headers: { 'Content-Type': 'application/json' },
-    cache: 'no-store',
   })
-  if (!response.ok) {
-    throw new Error(`请求失败: ${response.status}`)
-  }
 }
 
 // ===== research.ts - Pilot Workflow =====
@@ -653,14 +566,9 @@ export async function uploadPilotWorkflowDocument(workflowId: string, formData: 
 }
 
 export async function deletePilotWorkflow(workflowId: string) {
-  const response = await fetch(`${getApiBaseUrl()}/api/v1/research/pilot/workflow/${workflowId}`, {
+  await apiFetch(`${getApiBaseUrl()}/api/v1/research/pilot/workflow/${workflowId}`, {
     method: 'DELETE',
-    headers: { 'Content-Type': 'application/json' },
-    cache: 'no-store',
   })
-  if (!response.ok) {
-    throw new Error(`请求失败: ${response.status}`)
-  }
 }
 
 // ===== research.ts - Fetch functions =====
@@ -708,15 +616,9 @@ export async function analyzeICHFile(formData: FormData) {
 }
 
 export async function deleteICHRecord(recordId: string) {
-  const response = await fetch(`${getApiBaseUrl()}/api/v1/research/ich/records/${recordId}`, {
+  return apiFetch(`${getApiBaseUrl()}/api/v1/research/ich/records/${recordId}`, {
     method: 'DELETE',
-    headers: { 'Content-Type': 'application/json' },
-    cache: 'no-store',
   })
-  if (!response.ok) {
-    throw new Error('删除失败')
-  }
-  return response.json()
 }
 
 // ===== research.ts - EDBO =====

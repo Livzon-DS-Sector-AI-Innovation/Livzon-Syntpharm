@@ -15,7 +15,8 @@ import type {
   SupplierListResponse,
 } from '@/types/procurement'
 import type { ContractGenerateActionResult } from '@/types/procurement'
-import { apiFetch, apiFetchRaw, unwrapResponse, getApiBaseUrl } from './base'
+import { apiFetch, apiFetchRaw, unwrapResponse } from './base'
+import { formatError } from '@/lib/errors'
 
 type InvoiceRecognitionRecordQuery =
   operations['list_invoice_records_api_v1_procurement_invoices_recognition_records_get']['parameters']['query']
@@ -149,15 +150,11 @@ export async function recognizeInvoicePdf(
   headers: HeadersInit,
   formData: FormData
 ): Promise<InvoiceRecognitionResponse> {
-  const url = `${getApiBaseUrl().replace(/\/$/, '')}/api/v1/procurement/invoices/recognize`
-  const response = await fetch(url, {
+  const json = await apiFetch('/api/v1/procurement/invoices/recognize', {
     method: 'POST',
     headers,
     body: formData,
-    cache: 'no-store',
   })
-  const json = await response.json()
-  if (!response.ok) throw new Error(json?.message || json?.detail || '发票识别失败')
   return unwrapResponse(json)
 }
 
@@ -244,22 +241,15 @@ export async function generateProcurementContract(
   headers: HeadersInit,
   payload: ContractGenerateRequest
 ): Promise<ContractGenerateActionResult> {
-  const response = await fetch(`${getApiBaseUrl()}/api/v1/procurement/contracts/generate`, {
-    method: 'POST',
-    headers: { ...headers, 'Content-Type': 'application/json' },
-    body: JSON.stringify(payload),
-    cache: 'no-store',
-  })
-
-  if (!response.ok) {
-    let message = '合同生成失败'
-    try {
-      const errorBody = await response.json()
-      message = errorBody.detail || errorBody.message || message
-    } catch {
-      message = `${message}: ${response.status} ${response.statusText}`
-    }
-    return { ok: false, message }
+  let response: Response
+  try {
+    response = await apiFetchRaw('/api/v1/procurement/contracts/generate', {
+      method: 'POST',
+      headers,
+      body: JSON.stringify(payload),
+    })
+  } catch (err: unknown) {
+    return { ok: false, message: formatError(err, '合同生成失败') }
   }
 
   const contentType =
@@ -281,16 +271,9 @@ export async function importSupplierTable(
   headers: HeadersInit,
   formData: FormData
 ): Promise<unknown> {
-  const url = `${getApiBaseUrl().replace(/\/$/, '')}/api/v1/procurement/suppliers/import`
-  const response = await fetch(url, {
+  return apiFetch('/api/v1/procurement/suppliers/import', {
     method: 'POST',
     headers,
     body: formData,
-    cache: 'no-store',
   })
-  const body = await response.json().catch(() => null)
-  if (!response.ok || !body) {
-    throw new Error(body?.message || '供应商清单导入失败')
-  }
-  return body
 }

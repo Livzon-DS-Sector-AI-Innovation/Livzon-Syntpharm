@@ -255,7 +255,7 @@ export async function consumeMaterialsApiTyped(workOrderId: string, data: compon
 
 // Claim Timeout Config
 export async function updateClaimTimeoutConfigApiTyped(data: components['schemas']['ClaimTimeoutUpdateRequest'], headers?: Record<string, string>) {
-  return apiFetch(`${getApiBaseUrl()}/api/v1/equipment/maintenance/claim-timeout-config`, {
+  return apiFetch(`${getApiBaseUrl()}/api/v1/equipment/maintenance/config/claim-timeout`, {
     method: 'PUT',
     body: JSON.stringify(data),
     headers,

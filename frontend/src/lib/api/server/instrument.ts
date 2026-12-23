@@ -1,4 +1,4 @@
-import { apiFetch, getApiBaseUrl, unwrapResponse } from '@/lib/api/server/base'
+import { apiFetch, unwrapResponse } from '@/lib/api/server/base'
 import type {
   Instrument,
   InstrumentListItem,
@@ -203,17 +203,10 @@ export async function approveCalibrationRecord(id: string, data: ApprovalCreate)
 export async function recognizeInstrumentLabel(file: File): Promise<AIRecognizedInstrumentInfo> {
   const formData = new FormData()
   formData.append('file', file)
-  const url = `${getApiBaseUrl()}/api/v1/quality/instrument/recognize`
-  const response = await fetch(url, {
+  const result = await apiFetch('/api/v1/quality/instrument/recognize', {
     method: 'POST',
     body: formData,
-    cache: 'no-store',
   })
-  if (!response.ok) {
-    const errorBody = await response.text().catch(() => '')
-    throw new Error(`请求失败: ${response.status} ${errorBody}`)
-  }
-  const result = await response.json()
   return unwrapResponse(result)
 }
 

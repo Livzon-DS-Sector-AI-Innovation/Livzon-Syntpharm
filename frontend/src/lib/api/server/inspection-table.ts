@@ -1,23 +1,11 @@
-import { apiFetch, getApiBaseUrl } from '@/lib/api/server/base'
+import { apiFetch } from '@/lib/api/server/base'
 import type { CreateTableRequest, UpdateTableRequest, RecognizeResult } from '@/types/inspection-table'
 
 async function apiFetchFormData<T>(url: string, options?: RequestInit): Promise<T> {
-  const response = await fetch(url.startsWith('http') ? url : `${getApiBaseUrl()}${url}`, {
-    ...options,
-    cache: 'no-store',
-  })
-  if (!response.ok) {
-    const errorBody = await response.text().catch(() => '')
-    let errorMessage = `请求失败: ${response.status} ${response.statusText}`
-    try {
-      const errorJson = JSON.parse(errorBody)
-      if (errorJson.message) errorMessage = errorJson.message
-      else if (errorJson.detail) errorMessage = typeof errorJson.detail === 'string' ? errorJson.detail : JSON.stringify(errorJson.detail)
-    } catch {}
-    throw new Error(errorMessage)
-  }
-  const result = await response.json()
-  return result.data ?? result
+  const result = await apiFetch<{ data?: T } & T>(url, options)
+  return (result && typeof result === 'object' && 'data' in result && result.data !== undefined
+    ? result.data
+    : result) as T
 }
 
 export async function getInspectionTables(params?: {
