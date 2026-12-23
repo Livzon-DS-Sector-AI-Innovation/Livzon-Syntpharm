@@ -71880,7 +71880,7 @@
           "\u8d28\u91cf\u7ba1\u7406 - \u504f\u5dee\u53f0\u8d26"
         ],
         "summary": "\u4e0a\u4f20\u9644\u4ef6",
-        "description": "\u5355\u4e2a\u9644\u4ef6\u4e0a\u9650 20MB\uff1b\u8c03\u67e5\u62a5\u544a\u5fc5\u987b\u5148\u6709\u5df2\u4fdd\u5b58\u7684 AI \u5206\u6790\u3002",
+        "description": "\u5355\u4e2a\u9644\u4ef6\u4e0a\u9650 20MB\uff1b\u8c03\u67e5\u62a5\u544a\u5fc5\u987b\u5148\u6709\u5df2\u4fdd\u5b58\u7684 AI \u5206\u6790\uff1b\u504f\u5dee\u63cf\u8ff0\u56fe\u7247\u4ec5\u56fe\u7247\u3001\u6700\u591a 9 \u5f20\u3001\u5355\u5f20 \u226410MB\u3002",
         "operationId": "upload_attachment_api_v1_quality_deviation_ledger__ledger_id__attachments_post",
         "parameters": [
           {
@@ -106172,7 +106172,7 @@
           "kind": {
             "type": "string",
             "title": "Kind",
-            "description": "\u9644\u4ef6\u7c7b\u522b report\uff08\u8c03\u67e5\u62a5\u544a\uff09/ evidence\uff08\u4f50\u8bc1\u6750\u6599\uff09",
+            "description": "\u9644\u4ef6\u7c7b\u522b report\uff08\u8c03\u67e5\u62a5\u544a\uff09/ evidence\uff08\u4f50\u8bc1\u6750\u6599\uff09/ description_image\uff08\u504f\u5dee\u63cf\u8ff0\u56fe\u7247\uff09",
             "default": "report"
           }
         },
@@ -110320,7 +110320,7 @@
           "attachment_kind": {
             "type": "string",
             "title": "Attachment Kind",
-            "description": "\u9644\u4ef6\u7c7b\u522b report\uff08\u8c03\u67e5\u62a5\u544a\uff09/ evidence\uff08\u4f50\u8bc1\u6750\u6599\uff09",
+            "description": "\u9644\u4ef6\u7c7b\u522b report\uff08\u8c03\u67e5\u62a5\u544a\uff09/ evidence\uff08\u4f50\u8bc1\u6750\u6599\uff09/ description_image\uff08\u504f\u5dee\u63cf\u8ff0\u56fe\u7247\uff09",
             "default": "report"
           }
         },

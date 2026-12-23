@@ -755,9 +755,12 @@ async def upload_attachment(
     ctx: PermissionContext = Depends(require_permission(_UPDATE)),
     db: AsyncSession = Depends(get_db),
     file: UploadFile = File(..., description="附件文件"),
-    attachment_kind: str = Form("report", description="附件类别 report（调查报告）/ evidence（佐证材料）"),
+    attachment_kind: str = Form(
+        "report",
+        description="附件类别 report（调查报告）/ evidence（佐证材料）/ description_image（偏差描述图片）",
+    ),
 ) -> ApiResponse:
-    """单个附件上限 20MB；调查报告必须先有已保存的 AI 分析。"""
+    """单个附件上限 20MB；调查报告必须先有已保存的 AI 分析；偏差描述图片仅图片、最多 9 张、单张 ≤10MB。"""
     service = DeviationLedgerService(db)
     detail = await service.add_attachment(
         ledger_id,

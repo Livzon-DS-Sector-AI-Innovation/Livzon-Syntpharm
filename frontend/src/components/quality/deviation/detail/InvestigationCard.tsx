@@ -235,7 +235,8 @@ export function InvestigationCard({ ledger, onUpdated, prefill, onPrefillApplied
             (record.capa_proposals ?? []).length ||
             (record.attachments ?? []).length,
         ),
-    ) || (ledger.attachments ?? []).length > 0
+    ) ||
+    (ledger.attachments ?? []).some((item) => item.kind !== 'description_image')
 
   const handleSubmitForReview = async () => {
     if (ledger.ai_analysis_saved !== true) {

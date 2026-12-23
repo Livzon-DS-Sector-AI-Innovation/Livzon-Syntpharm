@@ -14749,7 +14749,7 @@ export interface paths {
         put?: never;
         /**
          * 上传附件
-         * @description 单个附件上限 20MB；调查报告必须先有已保存的 AI 分析。
+         * @description 单个附件上限 20MB；调查报告必须先有已保存的 AI 分析；偏差描述图片仅图片、最多 9 张、单张 ≤10MB。
          */
         post: operations["upload_attachment_api_v1_quality_deviation_ledger__ledger_id__attachments_post"];
         delete?: never;
@@ -23439,7 +23439,7 @@ export interface components {
             uploaded_at?: string | null;
             /**
              * Kind
-             * @description 附件类别 report（调查报告）/ evidence（佐证材料）
+             * @description 附件类别 report（调查报告）/ evidence（佐证材料）/ description_image（偏差描述图片）
              * @default report
              */
             kind: string;
@@ -25414,7 +25414,7 @@ export interface components {
             file: string;
             /**
              * Attachment Kind
-             * @description 附件类别 report（调查报告）/ evidence（佐证材料）
+             * @description 附件类别 report（调查报告）/ evidence（佐证材料）/ description_image（偏差描述图片）
              * @default report
              */
             attachment_kind: string;

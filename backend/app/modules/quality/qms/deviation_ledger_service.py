@@ -160,6 +160,7 @@ _ALLOWED_ATTACHMENT_TYPES: tuple[str, ...] = (
     "image/jpeg",
     "image/gif",
     "image/webp",
+    "image/bmp",
     "application/msword",
     "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
     "application/vnd.ms-excel",
@@ -182,10 +183,26 @@ _AI_ANALYSIS_FROZEN_STATUSES: tuple[str, ...] = (LedgerStatus.CLOSED.value, Ledg
 _COMMENT_STATUS_OPEN = "open"
 _COMMENT_STATUS_RESOLVED = "resolved"
 
-#: 附件类别：调查报告受 AI 分析前置校验约束，佐证材料不受限
+#: 附件类别：调查报告受 AI 分析前置校验约束，佐证材料不受限，偏差描述图片随基础信息维护
 _ATTACHMENT_KIND_REPORT = "report"
 _ATTACHMENT_KIND_EVIDENCE = "evidence"
-_ATTACHMENT_KINDS: tuple[str, ...] = (_ATTACHMENT_KIND_REPORT, _ATTACHMENT_KIND_EVIDENCE)
+_ATTACHMENT_KIND_DESCRIPTION_IMAGE = "description_image"
+_ATTACHMENT_KINDS: tuple[str, ...] = (
+    _ATTACHMENT_KIND_REPORT,
+    _ATTACHMENT_KIND_EVIDENCE,
+    _ATTACHMENT_KIND_DESCRIPTION_IMAGE,
+)
+
+#: 偏差描述图片限制：仅图片类型、最多 9 张、单张不超过 10MB
+_DESCRIPTION_IMAGE_CONTENT_TYPES: tuple[str, ...] = (
+    "image/png",
+    "image/jpeg",
+    "image/gif",
+    "image/webp",
+    "image/bmp",
+)
+_DESCRIPTION_IMAGE_MAX_COUNT = 9
+_DESCRIPTION_IMAGE_MAX_BYTES = 10 * 1024 * 1024
 
 #: 可直接在线预览的图片类型
 _PREVIEW_IMAGE_TYPES: tuple[str, ...] = ("image/png", "image/jpeg", "image/gif", "image/webp", "image/bmp")
@@ -1379,14 +1396,26 @@ class DeviationLedgerService:
     ) -> LedgerDetail:
         """上传附件：二进制进 MinIO，DB 只存元数据。
 
-        ``kind=report``（调查报告）必须已有保存成功的 AI 分析；``kind=evidence``（佐证材料）不受限。
+        ``kind=report``（调查报告）必须已有保存成功的 AI 分析；``kind=evidence``（佐证材料）不受限；
+        ``kind=description_image``（偏差描述图片）随基础信息维护，仅图片、最多 9 张、单张 ≤10MB。
         """
         if kind not in _ATTACHMENT_KINDS:
             raise BadRequestException("附件类别不合法")
         row = await self.repo.get_by_id_for_update(ledger_id)
         if row is None:
             raise NotFoundException("偏差记录不存在")
-        self._assert_can_edit_investigation(row, actor_id, actor_is_superuser=actor_is_superuser)
+        is_description_image = kind == _ATTACHMENT_KIND_DESCRIPTION_IMAGE
+        if is_description_image:
+            self._assert_can_edit_description_images(row, actor_id, actor_is_superuser=actor_is_superuser)
+            existing_images = [
+                item
+                for item in _live_attachments(row)
+                if str(item.get("kind") or "") == _ATTACHMENT_KIND_DESCRIPTION_IMAGE
+            ]
+            if len(existing_images) >= _DESCRIPTION_IMAGE_MAX_COUNT:
+                raise BadRequestException(f"偏差描述图片最多上传 {_DESCRIPTION_IMAGE_MAX_COUNT} 张")
+        else:
+            self._assert_can_edit_investigation(row, actor_id, actor_is_superuser=actor_is_superuser)
         if kind == _ATTACHMENT_KIND_REPORT and not _has_saved_ai_analysis(row):
             raise BadRequestException("请先完成 AI 分析并保存，再上传调查报告")
 
@@ -1394,10 +1423,16 @@ class DeviationLedgerService:
         content = await upload.read()
         if not content:
             raise BadRequestException("附件内容为空")
-        if len(content) > _MAX_ATTACHMENT_BYTES:
+        max_bytes = _DESCRIPTION_IMAGE_MAX_BYTES if is_description_image else _MAX_ATTACHMENT_BYTES
+        if len(content) > max_bytes:
+            if is_description_image:
+                raise BadRequestException("单张偏差描述图片不能超过 10MB")
             raise BadRequestException("单个附件不能超过 20MB")
         content_type = upload.content_type or "application/octet-stream"
-        if content_type not in _ALLOWED_ATTACHMENT_TYPES:
+        if is_description_image:
+            if content_type not in _DESCRIPTION_IMAGE_CONTENT_TYPES:
+                raise BadRequestException("偏差描述图片仅支持 png / jpg / jpeg / gif / webp / bmp 格式")
+        elif content_type not in _ALLOWED_ATTACHMENT_TYPES:
             raise BadRequestException("不支持该附件类型")
 
         file_id = uuid.uuid4()
@@ -1439,7 +1474,7 @@ class DeviationLedgerService:
         actor_id: uuid.UUID,
         actor_is_superuser: bool = False,
     ) -> LedgerDetail:
-        """软删除附件（仅调查节点、本人提交前开放）。
+        """软删除附件（调查附件仅调查节点、本人提交前开放；偏差描述图片随基础信息可编辑时开放）。
 
         只把 JSONB 元数据标记为 ``is_deleted`` 并留痕，对象存储里的原文件保留，
         供审计追溯与误删恢复；转换缓存沿用同一 ``file_id``，无需清理。
@@ -1447,7 +1482,6 @@ class DeviationLedgerService:
         row = await self.repo.get_by_id_for_update(ledger_id)
         if row is None:
             raise NotFoundException("偏差记录不存在")
-        self._assert_can_delete_attachment(row, actor_id, actor_is_superuser=actor_is_superuser)
 
         items = list(row.attachments or [])
         target = next(
@@ -1459,7 +1493,12 @@ class DeviationLedgerService:
             None,
         )
         if target is None:
+            self._assert_can_delete_attachment(row, actor_id, actor_is_superuser=actor_is_superuser)
             raise NotFoundException("附件不存在")
+        if str(target.get("kind") or "") == _ATTACHMENT_KIND_DESCRIPTION_IMAGE:
+            self._assert_can_edit_description_images(row, actor_id, actor_is_superuser=actor_is_superuser)
+        else:
+            self._assert_can_delete_attachment(row, actor_id, actor_is_superuser=actor_is_superuser)
         referenced = any(
             isinstance(record, dict)
             and any(
@@ -2717,6 +2756,22 @@ class DeviationLedgerService:
             for user_id, brief in briefs.items()
         }
 
+    def _assert_can_edit_description_images(
+        self,
+        row: DeviationLedger,
+        actor_id: uuid.UUID,
+        *,
+        actor_is_superuser: bool = False,
+    ) -> None:
+        """偏差描述图片随基础信息维护：口径与 ``update()`` 的基础信息编辑保持一致。"""
+        is_returned = row.status == LedgerStatus.RETURNED.value or bool(row.returned_step)
+        if row.status not in _EDITABLE_STATUSES and not is_returned:
+            raise BadRequestException("当前状态不允许修改偏差描述图片")
+        if is_returned and not actor_is_superuser:
+            actors = set(row.handler_ids or []) | {row.reporter_id}
+            if actor_id not in actors:
+                raise ForbiddenException("只有上报人或调查人可以修改已退回偏差的描述图片")
+
     def _assert_can_edit_investigation(
         self,
         row: DeviationLedger,
@@ -2943,7 +2998,8 @@ def _has_investigation_material(row: DeviationLedger) -> bool:
             return True
         if record.get("attachments") or record.get("capa_proposals"):
             return True
-    return bool(_live_attachments(row))
+    #: 偏差描述图片不属于调查报告/佐证材料，不能让「二选一」校验通过
+    return any(str(item.get("kind") or "") != _ATTACHMENT_KIND_DESCRIPTION_IMAGE for item in _live_attachments(row))
 
 
 def _capa_executor_ids(row: DeviationLedger) -> set[uuid.UUID]:

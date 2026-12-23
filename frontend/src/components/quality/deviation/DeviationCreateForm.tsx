@@ -9,15 +9,18 @@ import {
   Col,
   DatePicker,
   Form,
+  Image,
   Input,
   Row,
   Select,
   Switch,
   TimePicker,
+  Upload,
 } from 'antd'
+import { DeleteOutlined, PlusOutlined } from '@ant-design/icons'
 import type { Dayjs } from 'dayjs'
 import { FieldHint, PageHeader, SectionCard } from '@/components/ui'
-import { createDeviationLedger } from '@/actions/quality'
+import { createDeviationLedger, uploadDeviationAttachment } from '@/actions/quality'
 import type {
   DeviationLedgerCreateInput,
   DeviationLedgerOption,
@@ -29,7 +32,20 @@ import {
   toCrossDeptRowsPayload,
   type CrossDeptReviewerRowValue,
 } from './CrossDeptReviewerFields'
-import { DEVIATION_LEDGER_PATH } from './constants'
+import {
+  DEVIATION_DESCRIPTION_IMAGE_KIND,
+  DEVIATION_DESCRIPTION_IMAGE_MAX_BYTES,
+  DEVIATION_DESCRIPTION_IMAGE_MAX_COUNT,
+  DEVIATION_DESCRIPTION_IMAGE_TYPES,
+  DEVIATION_LEDGER_PATH,
+} from './constants'
+
+interface PickedImage {
+  uid: string
+  name: string
+  file: File
+  previewUrl: string
+}
 
 interface DeviationCreateFormProps {
   departmentOptions: DeviationLedgerOption[]
@@ -68,6 +84,7 @@ export function DeviationCreateForm({
   const [, startTransition] = useTransition()
   const crossReview = Form.useWatch('needs_cross_dept_review', form)
   const discovererId = Form.useWatch('discoverer_id', form)
+  const [images, setImages] = useState<PickedImage[]>([])
   // 发现人默认是当前登录人：首帧 useWatch 还读不到 initialValues，按「未产生选择即默认本人」处理，
   // 避免姓名快照为空时下拉把账号 UUID 当作姓名渲染；改选他人后交给下拉自身的姓名回显。
   const isSelfDiscoverer = !discovererId || discovererId === currentUserId
@@ -100,7 +117,23 @@ export function DeviationCreateForm({
 
     const result = await createDeviationLedger(payload)
     if (result.code >= 200 && result.code < 300) {
-      message.success(`偏差已创建：${result.data?.display_code ?? ''}`)
+      const ledgerId = result.data?.id
+      let failed = 0
+      if (ledgerId && images.length > 0) {
+        for (const item of images) {
+          const formData = new FormData()
+          formData.append('file', item.file)
+          formData.append('attachment_kind', DEVIATION_DESCRIPTION_IMAGE_KIND)
+          const uploaded = await uploadDeviationAttachment(ledgerId, formData)
+          if (uploaded.code !== 200) failed += 1
+        }
+      }
+      images.forEach((item) => URL.revokeObjectURL(item.previewUrl))
+      if (failed > 0) {
+        message.warning(`偏差已创建，但 ${failed} 张图片上传失败，请到详情页重新上传`)
+      } else {
+        message.success(`偏差已创建：${result.data?.display_code ?? ''}`)
+      }
       startTransition(() => {
         router.push(DEVIATION_LEDGER_PATH)
       })
@@ -113,6 +146,38 @@ export function DeviationCreateForm({
 
   const handleCancel = () => {
     router.push(DEVIATION_LEDGER_PATH)
+  }
+
+  const handlePickImage = (file: File) => {
+    if (!DEVIATION_DESCRIPTION_IMAGE_TYPES.includes(file.type)) {
+      message.error('偏差描述图片仅支持 png / jpg / jpeg / gif / webp / bmp 格式')
+      return
+    }
+    if (file.size > DEVIATION_DESCRIPTION_IMAGE_MAX_BYTES) {
+      message.error('单张偏差描述图片不能超过 10MB')
+      return
+    }
+    if (images.length >= DEVIATION_DESCRIPTION_IMAGE_MAX_COUNT) {
+      message.error(`偏差描述图片最多上传 ${DEVIATION_DESCRIPTION_IMAGE_MAX_COUNT} 张`)
+      return
+    }
+    setImages((prev) => [
+      ...prev,
+      {
+        uid: `${file.name}-${Date.now()}-${prev.length}`,
+        name: file.name,
+        file,
+        previewUrl: URL.createObjectURL(file),
+      },
+    ])
+  }
+
+  const handleRemoveImage = (uid: string) => {
+    setImages((prev) => {
+      const target = prev.find((item) => item.uid === uid)
+      if (target) URL.revokeObjectURL(target.previewUrl)
+      return prev.filter((item) => item.uid !== uid)
+    })
   }
 
   return (
@@ -287,6 +352,62 @@ export function DeviationCreateForm({
                   maxLength={2000}
                   showCount
                 />
+              </Form.Item>
+            </Col>
+
+            <Col span={24}>
+              <Form.Item label={`偏差描述图片（${images.length}/${DEVIATION_DESCRIPTION_IMAGE_MAX_COUNT}）`}>
+                <div className="flex flex-col gap-2">
+                  <div>
+                    <Upload
+                      accept={DEVIATION_DESCRIPTION_IMAGE_TYPES.join(',')}
+                      multiple
+                      showUploadList={false}
+                      beforeUpload={(file) => {
+                        handlePickImage(file)
+                        return false
+                      }}
+                    >
+                      <Button
+                        icon={<PlusOutlined />}
+                        disabled={images.length >= DEVIATION_DESCRIPTION_IMAGE_MAX_COUNT}
+                      >
+                        选择图片
+                      </Button>
+                    </Upload>
+                  </div>
+                  {images.length > 0 && (
+                    <div className="flex flex-wrap gap-2">
+                      {images.map((item) => (
+                        <div
+                          key={item.uid}
+                          className="relative h-20 w-20 overflow-hidden rounded-md border border-[var(--color-hairline)]"
+                        >
+                          <Image
+                            src={item.previewUrl}
+                            alt={item.name}
+                            width={80}
+                            height={80}
+                            style={{ objectFit: 'cover' }}
+                          />
+                          <Button
+                            size="small"
+                            type="text"
+                            danger
+                            icon={<DeleteOutlined />}
+                            className="!absolute right-0 top-0"
+                            aria-label={`移除图片 ${item.name}`}
+                            onClick={() => handleRemoveImage(item.uid)}
+                          />
+                        </div>
+                      ))}
+                    </div>
+                  )}
+                  <FieldHint>
+                    仅支持 png / jpg / jpeg / gif / webp / bmp，最多 {DEVIATION_DESCRIPTION_IMAGE_MAX_COUNT} 张、单张不超过
+                    10MB；创建成功后自动上传到该偏差。
+                  </FieldHint>
+                </div>
               </Form.Item>
             </Col>
           </Row>

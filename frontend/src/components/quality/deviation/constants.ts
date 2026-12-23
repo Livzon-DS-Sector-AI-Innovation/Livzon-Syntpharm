@@ -38,3 +38,11 @@ export const DEVIATION_LEVEL_OPTIONS = [
   { value: 'moderate', label: '中等' },
   { value: 'major', label: '严重' },
 ] as const
+
+/** 偏差描述图片类别（与后端 _ATTACHMENT_KIND_DESCRIPTION_IMAGE 对齐） */
+export const DEVIATION_DESCRIPTION_IMAGE_KIND = 'description_image'
+/** 偏差描述图片限制：仅图片、最多 9 张、单张不超过 10MB（与后端一致） */
+export const DEVIATION_DESCRIPTION_IMAGE_MAX_COUNT = 9
+export const DEVIATION_DESCRIPTION_IMAGE_MAX_BYTES = 10 * 1024 * 1024
+export const DEVIATION_DESCRIPTION_IMAGE_ACCEPT = 'image/png,image/jpeg,image/gif,image/webp,image/bmp'
+export const DEVIATION_DESCRIPTION_IMAGE_TYPES = ['image/png', 'image/jpeg', 'image/gif', 'image/webp', 'image/bmp']

@@ -256,7 +256,10 @@ class AttachmentItem(BaseModel):
     uploaded_by_name: str | None = None
     uploaded_by_avatar: str | None = Field(None, description="上传人头像地址")
     uploaded_at: datetime | None = None
-    kind: str = Field("report", description="附件类别 report（调查报告）/ evidence（佐证材料）")
+    kind: str = Field(
+        "report",
+        description="附件类别 report（调查报告）/ evidence（佐证材料）/ description_image（偏差描述图片）",
+    )
 
 
 class AiIssueItem(BaseModel):
