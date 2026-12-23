@@ -171,7 +171,7 @@ export default function StorageConditionPage() {
     }
   }
 
-  const handleDelete = async (id: number) => {
+  const handleDelete = async (id: string) => {
     try {
       await deleteStorageCondition(id)
       message.success('删除成功')

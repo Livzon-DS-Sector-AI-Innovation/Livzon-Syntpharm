@@ -148,19 +148,19 @@ export async function listStorageCondition(params: PageParams & { cond_code?: st
 export async function getStorageConditionOptions() {
   return getStorageConditionOptionsServer()
 }
-export async function getStorageCondition(id: number) {
+export async function getStorageCondition(id: string | number) {
   return getStorageConditionServer(id)
 }
 export async function createStorageCondition(data: Record<string, unknown>) {
   return createStorageConditionServer(data)
 }
-export async function updateStorageCondition(id: number, data: Record<string, unknown>) {
+export async function updateStorageCondition(id: string | number, data: Record<string, unknown>) {
   return updateStorageConditionServer(id, data)
 }
-export async function deleteStorageCondition(id: number) {
+export async function deleteStorageCondition(id: string | number) {
   return deleteStorageConditionServer(id)
 }
-export async function toggleStorageConditionStatus(id: number) {
+export async function toggleStorageConditionStatus(id: string | number) {
   return toggleStorageConditionStatusServer(id)
 }
 
@@ -172,16 +172,16 @@ export async function listUnit(params: PageParams & { unit_code?: string; unit_n
 export async function getUnitOptions() {
   return getUnitOptionsServer()
 }
-export async function getUnit(id: number) {
+export async function getUnit(id: string | number) {
   return getUnitServer(id)
 }
 export async function createUnit(data: Record<string, unknown>) {
   return createUnitServer(data)
 }
-export async function updateUnit(id: number, data: Record<string, unknown>) {
+export async function updateUnit(id: string | number, data: Record<string, unknown>) {
   return updateUnitServer(id, data)
 }
-export async function deleteUnit(id: number) {
+export async function deleteUnit(id: string | number) {
   return deleteUnitServer(id)
 }
 
@@ -193,16 +193,16 @@ export async function listTestItem(params: PageParams & { item_code?: string; it
 export async function getTestItemOptions() {
   return getTestItemOptionsServer()
 }
-export async function getTestItem(id: number) {
+export async function getTestItem(id: string | number) {
   return getTestItemServer(id)
 }
 export async function createTestItem(data: Record<string, unknown>) {
   return createTestItemServer(data)
 }
-export async function updateTestItem(id: number, data: Record<string, unknown>) {
+export async function updateTestItem(id: string | number, data: Record<string, unknown>) {
   return updateTestItemServer(id, data)
 }
-export async function deleteTestItem(id: number) {
+export async function deleteTestItem(id: string | number) {
   return deleteTestItemServer(id)
 }
 
@@ -211,16 +211,16 @@ export async function deleteTestItem(id: number) {
 export async function listEquipment(params: PageParams & { eq_code?: string; eq_name?: string; eq_category?: string; eq_status?: number; verify_status?: string }) {
   return listEquipmentServer(params as Record<string, unknown>)
 }
-export async function getEquipment(id: number) {
+export async function getEquipment(id: string | number) {
   return getEquipmentServer(id)
 }
 export async function createEquipment(data: Record<string, unknown>) {
   return createEquipmentServer(data)
 }
-export async function updateEquipment(id: number, data: Record<string, unknown>) {
+export async function updateEquipment(id: string | number, data: Record<string, unknown>) {
   return updateEquipmentServer(id, data)
 }
-export async function deleteEquipment(id: number) {
+export async function deleteEquipment(id: string | number) {
   return deleteEquipmentServer(id)
 }
 
@@ -229,19 +229,19 @@ export async function deleteEquipment(id: number) {
 export async function listChromColumn(params: PageParams & { col_code?: string; col_type?: string; col_status?: number }) {
   return listChromColumnServer(params as Record<string, unknown>)
 }
-export async function getChromColumn(id: number) {
+export async function getChromColumn(id: string | number) {
   return getChromColumnServer(id)
 }
 export async function createChromColumn(data: Record<string, unknown>) {
   return createChromColumnServer(data)
 }
-export async function updateChromColumn(id: number, data: Record<string, unknown>) {
+export async function updateChromColumn(id: string | number, data: Record<string, unknown>) {
   return updateChromColumnServer(id, data)
 }
-export async function deleteChromColumn(id: number) {
+export async function deleteChromColumn(id: string | number) {
   return deleteChromColumnServer(id)
 }
-export async function incrementChromColumnUsage(id: number) {
+export async function incrementChromColumnUsage(id: string | number) {
   return incrementChromColumnUsageServer(id)
 }
 
@@ -250,16 +250,16 @@ export async function incrementChromColumnUsage(id: number) {
 export async function listMedium(params: PageParams & { medium_code?: string; medium_name?: string; medium_type?: string; status?: number }) {
   return listMediumServer(params as Record<string, unknown>)
 }
-export async function getMedium(id: number) {
+export async function getMedium(id: string | number) {
   return getMediumServer(id)
 }
 export async function createMedium(data: Record<string, unknown>) {
   return createMediumServer(data)
 }
-export async function updateMedium(id: number, data: Record<string, unknown>) {
+export async function updateMedium(id: string | number, data: Record<string, unknown>) {
   return updateMediumServer(id, data)
 }
-export async function deleteMedium(id: number) {
+export async function deleteMedium(id: string | number) {
   return deleteMediumServer(id)
 }
 
@@ -268,16 +268,16 @@ export async function deleteMedium(id: number) {
 export async function listReagent(params: PageParams & { reagent_code?: string; reagent_name?: string; danger_type?: string; status?: number }) {
   return listReagentServer(params as Record<string, unknown>)
 }
-export async function getReagent(id: number) {
+export async function getReagent(id: string | number) {
   return getReagentServer(id)
 }
 export async function createReagent(data: Record<string, unknown>) {
   return createReagentServer(data)
 }
-export async function updateReagent(id: number, data: Record<string, unknown>) {
+export async function updateReagent(id: string | number, data: Record<string, unknown>) {
   return updateReagentServer(id, data)
 }
-export async function deleteReagent(id: number) {
+export async function deleteReagent(id: string | number) {
   return deleteReagentServer(id)
 }
 
@@ -286,30 +286,30 @@ export async function deleteReagent(id: number) {
 export async function listStandardMaterial(params: PageParams & { std_code?: string; std_name?: string; std_type?: string; status?: number }) {
   return listStandardMaterialServer(params as Record<string, unknown>)
 }
-export async function getStandardMaterial(id: number) {
+export async function getStandardMaterial(id: string | number) {
   return getStandardMaterialServer(id)
 }
 export async function createStandardMaterial(data: Record<string, unknown>) {
   return createStandardMaterialServer(data)
 }
-export async function updateStandardMaterial(id: number, data: Record<string, unknown>) {
+export async function updateStandardMaterial(id: string | number, data: Record<string, unknown>) {
   return updateStandardMaterialServer(id, data)
 }
-export async function deleteStandardMaterial(id: number) {
+export async function deleteStandardMaterial(id: string | number) {
   return deleteStandardMaterialServer(id)
 }
 
 // Adjustments — writes that the browser client used to perform directly.
-export async function adjustMediumStock(id: number, quantity: number) {
+export async function adjustMediumStock(id: string | number, quantity: number) {
   return adjustMediumStockServer(id, quantity)
 }
-export async function adjustStandardQuantity(id: number, quantity: number) {
+export async function adjustStandardQuantity(id: string | number, quantity: number) {
   return adjustStandardQuantityServer(id, quantity)
 }
-export async function adjustHplcReferenceQuantity(id: number, quantity_change: number) {
+export async function adjustHplcReferenceQuantity(id: string | number, quantity_change: number) {
   return adjustHplcReferenceQuantityServer(id, quantity_change)
 }
-export async function consumeHplcReference(id: number, data: Record<string, unknown>) {
+export async function consumeHplcReference(id: string | number, data: Record<string, unknown>) {
   return consumeHplcReferenceServer(id, data)
 }
 
@@ -321,10 +321,10 @@ export async function consumeHplcReference(id: number, data: Record<string, unkn
 export async function createStandard(data: Record<string, unknown>) {
   return createStandardServer(data)
 }
-export async function updateStandard(id: number, data: Record<string, unknown>) {
+export async function updateStandard(id: string | number, data: Record<string, unknown>) {
   return updateStandardServer(id, data)
 }
-export async function deleteStandard(id: number) {
+export async function deleteStandard(id: string | number) {
   return deleteStandardServer(id)
 }
 
@@ -333,16 +333,16 @@ export async function deleteStandard(id: number) {
 export async function listMaterialStandard(params: PageParams & { material_code?: string; material_name?: string; material_type?: string; status?: number }) {
   return listMaterialStandardServer(params as Record<string, unknown>)
 }
-export async function getMaterialStandard(id: number) {
+export async function getMaterialStandard(id: string | number) {
   return getMaterialStandardServer(id)
 }
 export async function createMaterialStandard(data: Record<string, unknown>) {
   return createMaterialStandardServer(data)
 }
-export async function updateMaterialStandard(id: number, data: Record<string, unknown>) {
+export async function updateMaterialStandard(id: string | number, data: Record<string, unknown>) {
   return updateMaterialStandardServer(id, data)
 }
-export async function deleteMaterialStandard(id: number) {
+export async function deleteMaterialStandard(id: string | number) {
   return deleteMaterialStandardServer(id)
 }
 
@@ -351,31 +351,31 @@ export async function deleteMaterialStandard(id: number) {
 export async function listProductStandard(params: PageParams & { product_code?: string; product_name?: string; status?: number }) {
   return listProductStandardServer(params as Record<string, unknown>)
 }
-export async function getProductStandard(id: number) {
+export async function getProductStandard(id: string | number) {
   return getProductStandardServer(id)
 }
 export async function createProductStandard(data: Record<string, unknown>) {
   return createProductStandardServer(data)
 }
-export async function updateProductStandard(id: number, data: Record<string, unknown>) {
+export async function updateProductStandard(id: string | number, data: Record<string, unknown>) {
   return updateProductStandardServer(id, data)
 }
-export async function deleteProductStandard(id: number) {
+export async function deleteProductStandard(id: string | number) {
   return deleteProductStandardServer(id)
 }
 
 // ========== 液相色谱对照品 ==========
 
-export async function getHplcReference(id: number) {
+export async function getHplcReference(id: string | number) {
   return getHplcReferenceServer(id)
 }
 export async function createHplcReference(data: Record<string, unknown>) {
   return createHplcReferenceServer(data)
 }
-export async function updateHplcReference(id: number, data: Record<string, unknown>) {
+export async function updateHplcReference(id: string | number, data: Record<string, unknown>) {
   return updateHplcReferenceServer(id, data)
 }
-export async function deleteHplcReference(id: number) {
+export async function deleteHplcReference(id: string | number) {
   return deleteHplcReferenceServer(id)
 }
 

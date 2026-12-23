@@ -464,6 +464,30 @@ class HplcReferenceListApiResponse(BaseModel):
     meta: dict[str, Any] | None = None
 
 
+class HplcReferenceUseData(BaseModel):
+    """HPLC reference checkout payload"""
+
+    reference: HplcReferenceResponse
+    usage: HplcReferenceUsageResponse
+
+
+class HplcReferenceUseApiResponse(BaseModel):
+    """HPLC reference checkout response wrapper"""
+
+    code: int = 200
+    message: str = "success"
+    data: HplcReferenceUseData
+
+
+class HplcReferenceUsageListApiResponse(BaseModel):
+    """HPLC reference usage history response wrapper"""
+
+    code: int = 200
+    message: str = "success"
+    data: list[HplcReferenceUsageResponse]
+    meta: dict[str, Any] | None = None
+
+
 class BatchImportJobResult(BaseModel):
     """Counts and diagnostics written by a completed batch import job."""
 

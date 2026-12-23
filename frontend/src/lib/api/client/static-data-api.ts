@@ -43,7 +43,7 @@ export async function listStorageCondition(params: {
   return api(`${PREFIX}/storage-condition?${qs}`)
 }
 
-export async function getStorageCondition(id: number) {
+export async function getStorageCondition(id: string | number) {
   return api(`${PREFIX}/storage-condition/${id}`)
 }
 
@@ -174,7 +174,7 @@ export async function batchImportChromColumn(file: File): Promise<ImportJobResul
   return startImport('/chrom-column/batch-import', file)
 }
 
-export async function getHplcReferenceUsageHistory(id: number, page = 1, page_size = 20) {
+export async function getHplcReferenceUsageHistory(id: string | number, page = 1, page_size = 20) {
   const qs = new URLSearchParams()
   qs.set('page', String(page))
   qs.set('page_size', String(page_size))
@@ -226,7 +226,7 @@ export async function listMedium(params: {
   return api(`${PREFIX}/medium?${qs}`)
 }
 
-export async function getMedium(id: number) {
+export async function getMedium(id: string | number) {
   return api(`${PREFIX}/medium/${id}`)
 }
 
@@ -247,7 +247,7 @@ export async function listStandard(params: {
   return api(`${PREFIX}/standard?${qs}`)
 }
 
-export async function getStandard(id: number) {
+export async function getStandard(id: string | number) {
   return api(`${PREFIX}/standard/${id}`)
 }
 

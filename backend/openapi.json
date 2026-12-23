@@ -75619,7 +75619,7 @@
             "content": {
               "application/json; charset=utf-8": {
                 "schema": {
-                  "title": "Response Get Api V1 Quality Static Data Hplc Reference Get"
+                  "$ref": "#/components/schemas/HplcReferenceListApiResponse"
                 }
               }
             }
@@ -75677,7 +75677,7 @@
             "content": {
               "application/json; charset=utf-8": {
                 "schema": {
-                  "title": "Response Post Api V1 Quality Static Data Hplc Reference Post"
+                  "$ref": "#/components/schemas/HplcReferenceApiResponse"
                 }
               }
             }
@@ -75728,7 +75728,7 @@
             "content": {
               "application/json; charset=utf-8": {
                 "schema": {
-                  "title": "Response Get Api V1 Quality Static Data Hplc Reference Need Recal Get"
+                  "$ref": "#/components/schemas/HplcReferenceListApiResponse"
                 }
               }
             }
@@ -75788,7 +75788,7 @@
             "content": {
               "application/json; charset=utf-8": {
                 "schema": {
-                  "title": "Response Get Api V1 Quality Static Data Hplc Reference  Id  Get"
+                  "$ref": "#/components/schemas/HplcReferenceApiResponse"
                 }
               }
             }
@@ -75856,7 +75856,7 @@
             "content": {
               "application/json; charset=utf-8": {
                 "schema": {
-                  "title": "Response Put Api V1 Quality Static Data Hplc Reference  Id  Put"
+                  "$ref": "#/components/schemas/HplcReferenceApiResponse"
                 }
               }
             }
@@ -76055,7 +76055,7 @@
             "content": {
               "application/json; charset=utf-8": {
                 "schema": {
-                  "title": "Response Post Api V1 Quality Static Data Hplc Reference  Id  Use Post"
+                  "$ref": "#/components/schemas/HplcReferenceUseApiResponse"
                 }
               }
             }
@@ -76139,7 +76139,7 @@
             "content": {
               "application/json; charset=utf-8": {
                 "schema": {
-                  "title": "Response Get Api V1 Quality Static Data Hplc Reference  Id  Usage History Get"
+                  "$ref": "#/components/schemas/HplcReferenceUsageListApiResponse"
                 }
               }
             }
@@ -76320,7 +76320,7 @@
             "content": {
               "application/json; charset=utf-8": {
                 "schema": {
-                  "title": "Response Get Api V1 Quality Static Data Chrom Column Get"
+                  "$ref": "#/components/schemas/ChromColumnListApiResponse"
                 }
               }
             }
@@ -76378,7 +76378,7 @@
             "content": {
               "application/json; charset=utf-8": {
                 "schema": {
-                  "title": "Response Post Api V1 Quality Static Data Chrom Column Post"
+                  "$ref": "#/components/schemas/ChromColumnApiResponse"
                 }
               }
             }
@@ -76550,7 +76550,7 @@
             "content": {
               "application/json; charset=utf-8": {
                 "schema": {
-                  "title": "Response Get Api V1 Quality Static Data Chrom Column  Id  Get"
+                  "$ref": "#/components/schemas/ChromColumnApiResponse"
                 }
               }
             }
@@ -76618,7 +76618,7 @@
             "content": {
               "application/json; charset=utf-8": {
                 "schema": {
-                  "title": "Response Put Api V1 Quality Static Data Chrom Column  Id  Put"
+                  "$ref": "#/components/schemas/ChromColumnApiResponse"
                 }
               }
             }
@@ -76986,7 +76986,7 @@
             "content": {
               "application/json; charset=utf-8": {
                 "schema": {
-                  "title": "Response Get Api V1 Quality Static Data Medium Get"
+                  "$ref": "#/components/schemas/MediumListApiResponse"
                 }
               }
             }
@@ -77044,7 +77044,7 @@
             "content": {
               "application/json; charset=utf-8": {
                 "schema": {
-                  "title": "Response Post Api V1 Quality Static Data Medium Post"
+                  "$ref": "#/components/schemas/MediumApiResponse"
                 }
               }
             }
@@ -77104,7 +77104,7 @@
             "content": {
               "application/json; charset=utf-8": {
                 "schema": {
-                  "title": "Response Get Api V1 Quality Static Data Medium  Id  Get"
+                  "$ref": "#/components/schemas/MediumApiResponse"
                 }
               }
             }
@@ -77172,7 +77172,7 @@
             "content": {
               "application/json; charset=utf-8": {
                 "schema": {
-                  "title": "Response Put Api V1 Quality Static Data Medium  Id  Put"
+                  "$ref": "#/components/schemas/MediumApiResponse"
                 }
               }
             }
@@ -77514,7 +77514,7 @@
             "content": {
               "application/json; charset=utf-8": {
                 "schema": {
-                  "title": "Response Get Api V1 Quality Static Data Standard Get"
+                  "$ref": "#/components/schemas/StandardListApiResponse"
                 }
               }
             }
@@ -77572,7 +77572,7 @@
             "content": {
               "application/json; charset=utf-8": {
                 "schema": {
-                  "title": "Response Post Api V1 Quality Static Data Standard Post"
+                  "$ref": "#/components/schemas/StandardApiResponse"
                 }
               }
             }
@@ -77632,7 +77632,7 @@
             "content": {
               "application/json; charset=utf-8": {
                 "schema": {
-                  "title": "Response Get Api V1 Quality Static Data Standard  Id  Get"
+                  "$ref": "#/components/schemas/StandardApiResponse"
                 }
               }
             }
@@ -77700,7 +77700,7 @@
             "content": {
               "application/json; charset=utf-8": {
                 "schema": {
-                  "title": "Response Put Api V1 Quality Static Data Standard  Id  Put"
+                  "$ref": "#/components/schemas/StandardApiResponse"
                 }
               }
             }
@@ -77955,7 +77955,7 @@
             "content": {
               "application/json; charset=utf-8": {
                 "schema": {
-                  "title": "Response Get Api V1 Quality Static Data Storage Condition Get"
+                  "$ref": "#/components/schemas/StorageConditionListApiResponse"
                 }
               }
             }
@@ -78013,7 +78013,7 @@
             "content": {
               "application/json; charset=utf-8": {
                 "schema": {
-                  "title": "Response Post Api V1 Quality Static Data Storage Condition Post"
+                  "$ref": "#/components/schemas/StorageConditionApiResponse"
                 }
               }
             }
@@ -78073,7 +78073,7 @@
             "content": {
               "application/json; charset=utf-8": {
                 "schema": {
-                  "title": "Response Get Api V1 Quality Static Data Storage Condition  Id  Get"
+                  "$ref": "#/components/schemas/StorageConditionApiResponse"
                 }
               }
             }
@@ -78141,7 +78141,7 @@
             "content": {
               "application/json; charset=utf-8": {
                 "schema": {
-                  "title": "Response Put Api V1 Quality Static Data Storage Condition  Id  Put"
+                  "$ref": "#/components/schemas/StorageConditionApiResponse"
                 }
               }
             }
@@ -114077,6 +114077,33 @@
         ],
         "title": "ChoiceQuestion"
       },
+      "ChromColumnApiResponse": {
+        "properties": {
+          "code": {
+            "type": "integer",
+            "title": "Code",
+            "default": 200
+          },
+          "message": {
+            "type": "string",
+            "title": "Message",
+            "default": "success"
+          },
+          "data": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ChromColumnResponse"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "type": "object",
+        "title": "ChromColumnApiResponse",
+        "description": "Chromatography column response wrapper"
+      },
       "ChromColumnCreate": {
         "properties": {
           "col_code": {
@@ -114216,6 +114243,237 @@
         ],
         "title": "ChromColumnCreate",
         "description": "Create Chromatography Column"
+      },
+      "ChromColumnListApiResponse": {
+        "properties": {
+          "code": {
+            "type": "integer",
+            "title": "Code",
+            "default": 200
+          },
+          "message": {
+            "type": "string",
+            "title": "Message",
+            "default": "success"
+          },
+          "data": {
+            "items": {
+              "$ref": "#/components/schemas/ChromColumnResponse"
+            },
+            "type": "array",
+            "title": "Data"
+          },
+          "meta": {
+            "anyOf": [
+              {
+                "additionalProperties": true,
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Meta"
+          }
+        },
+        "type": "object",
+        "required": [
+          "data"
+        ],
+        "title": "ChromColumnListApiResponse",
+        "description": "Chromatography column list response wrapper"
+      },
+      "ChromColumnResponse": {
+        "properties": {
+          "created_by": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Created By",
+            "description": "Creator"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Created At",
+            "description": "Create time"
+          },
+          "updated_by": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Updated By",
+            "description": "Updater"
+          },
+          "updated_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Updated At",
+            "description": "Update time"
+          },
+          "col_code": {
+            "type": "string",
+            "maxLength": 50,
+            "title": "Col Code",
+            "description": "Column code (unique)"
+          },
+          "col_type": {
+            "type": "string",
+            "maxLength": 50,
+            "title": "Col Type",
+            "description": "Stationary phase type"
+          },
+          "spec": {
+            "type": "string",
+            "maxLength": 100,
+            "title": "Spec",
+            "description": "Specification"
+          },
+          "manufacturer": {
+            "type": "string",
+            "maxLength": 100,
+            "title": "Manufacturer",
+            "description": "Manufacturer"
+          },
+          "serial_no": {
+            "type": "string",
+            "maxLength": 100,
+            "title": "Serial No",
+            "description": "Original serial number"
+          },
+          "purchase_date": {
+            "type": "string",
+            "format": "date",
+            "title": "Purchase Date",
+            "description": "Purchase date"
+          },
+          "use_start_date": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Use Start Date",
+            "description": "Start using date"
+          },
+          "max_use_times": {
+            "type": "integer",
+            "title": "Max Use Times",
+            "description": "Max allowed usage times"
+          },
+          "used_times": {
+            "type": "integer",
+            "title": "Used Times",
+            "description": "Used times",
+            "default": 0
+          },
+          "storage_cond_code": {
+            "type": "string",
+            "maxLength": 50,
+            "title": "Storage Cond Code",
+            "description": "Storage condition code"
+          },
+          "location": {
+            "type": "string",
+            "maxLength": 100,
+            "title": "Location",
+            "description": "Storage location"
+          },
+          "col_status": {
+            "type": "integer",
+            "title": "Col Status",
+            "description": "0-active 1-waiting_clean 2-sealed 3-scrapped",
+            "default": 0
+          },
+          "column_category": {
+            "type": "integer",
+            "title": "Column Category",
+            "description": "0-HPLC 1-GC",
+            "default": 0
+          },
+          "apply_method": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 500
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Apply Method",
+            "description": "Applicable test method"
+          },
+          "attach_file": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Attach File",
+            "description": "Attachments"
+          },
+          "remark": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 500
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Remark",
+            "description": "Remark"
+          },
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          }
+        },
+        "type": "object",
+        "required": [
+          "created_at",
+          "col_code",
+          "col_type",
+          "spec",
+          "manufacturer",
+          "serial_no",
+          "purchase_date",
+          "max_use_times",
+          "storage_cond_code",
+          "location",
+          "id"
+        ],
+        "title": "ChromColumnResponse",
+        "description": "Chromatography Column Response"
       },
       "ChromColumnUpdate": {
         "properties": {
@@ -151573,6 +151831,33 @@
         ],
         "title": "HolidayResponse"
       },
+      "HplcReferenceApiResponse": {
+        "properties": {
+          "code": {
+            "type": "integer",
+            "title": "Code",
+            "default": 200
+          },
+          "message": {
+            "type": "string",
+            "title": "Message",
+            "default": "success"
+          },
+          "data": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/HplcReferenceResponse"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "type": "object",
+        "title": "HplcReferenceApiResponse",
+        "description": "HPLC reference response wrapper"
+      },
       "HplcReferenceCreate": {
         "properties": {
           "ref_code": {
@@ -151956,6 +152241,480 @@
         "title": "HplcReferenceCreate",
         "description": "Create HPLC Reference Substance"
       },
+      "HplcReferenceListApiResponse": {
+        "properties": {
+          "code": {
+            "type": "integer",
+            "title": "Code",
+            "default": 200
+          },
+          "message": {
+            "type": "string",
+            "title": "Message",
+            "default": "success"
+          },
+          "data": {
+            "items": {
+              "$ref": "#/components/schemas/HplcReferenceResponse"
+            },
+            "type": "array",
+            "title": "Data"
+          },
+          "meta": {
+            "anyOf": [
+              {
+                "additionalProperties": true,
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Meta"
+          }
+        },
+        "type": "object",
+        "required": [
+          "data"
+        ],
+        "title": "HplcReferenceListApiResponse",
+        "description": "HPLC reference list response wrapper"
+      },
+      "HplcReferenceResponse": {
+        "properties": {
+          "created_by": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Created By",
+            "description": "Creator"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Created At",
+            "description": "Create time"
+          },
+          "updated_by": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Updated By",
+            "description": "Updater"
+          },
+          "updated_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Updated At",
+            "description": "Update time"
+          },
+          "ref_code": {
+            "type": "string",
+            "maxLength": 50,
+            "title": "Ref Code",
+            "description": "Reference code"
+          },
+          "ref_name": {
+            "type": "string",
+            "maxLength": 200,
+            "title": "Ref Name",
+            "description": "Reference name"
+          },
+          "project_name": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 100
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Project Name",
+            "description": "Project"
+          },
+          "internal_batch": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 50
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Internal Batch",
+            "description": "Internal batch"
+          },
+          "cas_no": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 50
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Cas No",
+            "description": "CAS number"
+          },
+          "cat_no": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 50
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Cat No",
+            "description": "Catalog number"
+          },
+          "manufacturer_batch": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 50
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Manufacturer Batch",
+            "description": "Manufacturer batch"
+          },
+          "manufacturer": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 200
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Manufacturer",
+            "description": "Manufacturer"
+          },
+          "spec": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 50
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Spec",
+            "description": "Specification per bottle (e.g., 100mg)"
+          },
+          "spec_unit": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 10
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Spec Unit",
+            "description": "Specification unit (mg/g)"
+          },
+          "quantity": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Quantity",
+            "description": "Quantity (bottle count)"
+          },
+          "total_amount": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Total Amount",
+            "description": "Total amount (mg/g)"
+          },
+          "remaining_amount": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Remaining Amount",
+            "description": "Remaining amount (mg/g)"
+          },
+          "remaining_unit": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 10
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Remaining Unit",
+            "description": "Remaining amount unit",
+            "default": "mg"
+          },
+          "recal_threshold": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Recal Threshold",
+            "description": "Recalibration threshold (mg/g)"
+          },
+          "need_recal": {
+            "type": "boolean",
+            "title": "Need Recal",
+            "description": "Need recalibration flag",
+            "default": false
+          },
+          "purity": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Purity",
+            "description": "Purity %"
+          },
+          "content": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Content",
+            "description": "Content %"
+          },
+          "stock_status": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 100
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Stock Status",
+            "description": "Stock status"
+          },
+          "arrival_date": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Arrival Date",
+            "description": "Arrival date"
+          },
+          "produce_date": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Produce Date",
+            "description": "Production date"
+          },
+          "expire_date": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Expire Date",
+            "description": "Expiry date"
+          },
+          "recal_cycle_days": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Recal Cycle Days",
+            "description": "Recalibration cycle"
+          },
+          "open_date": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Open Date",
+            "description": "Opening date"
+          },
+          "open_expire_days": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Open Expire Days",
+            "description": "Opening validity days"
+          },
+          "storage_cond_code": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 50
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Storage Cond Code",
+            "description": "Storage condition"
+          },
+          "location": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 100
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Location",
+            "description": "Location"
+          },
+          "has_coa": {
+            "type": "boolean",
+            "title": "Has Coa",
+            "description": "Has COA",
+            "default": false
+          },
+          "handover_no": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 100
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Handover No",
+            "description": "Handover number"
+          },
+          "ref_status": {
+            "type": "integer",
+            "title": "Ref Status",
+            "description": "Status: 0-active 1-used 2-expired 3-scrapped",
+            "default": 0
+          },
+          "remark": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Remark",
+            "description": "Remark"
+          },
+          "attach_file": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Attach File",
+            "description": "Attachments"
+          },
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          }
+        },
+        "type": "object",
+        "required": [
+          "created_at",
+          "ref_code",
+          "ref_name",
+          "id"
+        ],
+        "title": "HplcReferenceResponse",
+        "description": "HPLC Reference Substance Response"
+      },
       "HplcReferenceUpdate": {
         "properties": {
           "ref_name": {
@@ -152321,6 +153080,231 @@
         "type": "object",
         "title": "HplcReferenceUpdate",
         "description": "Update HPLC Reference Substance"
+      },
+      "HplcReferenceUsageListApiResponse": {
+        "properties": {
+          "code": {
+            "type": "integer",
+            "title": "Code",
+            "default": 200
+          },
+          "message": {
+            "type": "string",
+            "title": "Message",
+            "default": "success"
+          },
+          "data": {
+            "items": {
+              "$ref": "#/components/schemas/HplcReferenceUsageResponse"
+            },
+            "type": "array",
+            "title": "Data"
+          },
+          "meta": {
+            "anyOf": [
+              {
+                "additionalProperties": true,
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Meta"
+          }
+        },
+        "type": "object",
+        "required": [
+          "data"
+        ],
+        "title": "HplcReferenceUsageListApiResponse",
+        "description": "HPLC reference usage history response wrapper"
+      },
+      "HplcReferenceUsageResponse": {
+        "properties": {
+          "created_by": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Created By",
+            "description": "Creator"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Created At",
+            "description": "Create time"
+          },
+          "updated_by": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Updated By",
+            "description": "Updater"
+          },
+          "updated_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Updated At",
+            "description": "Update time"
+          },
+          "ref_id": {
+            "type": "integer",
+            "title": "Ref Id",
+            "description": "Reference substance ID"
+          },
+          "usage_amount": {
+            "type": "number",
+            "title": "Usage Amount",
+            "description": "Usage amount (mg/g)"
+          },
+          "usage_unit": {
+            "type": "string",
+            "maxLength": 10,
+            "title": "Usage Unit",
+            "description": "Usage unit",
+            "default": "mg"
+          },
+          "usage_person": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 100
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Usage Person",
+            "description": "Person who used"
+          },
+          "usage_purpose": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 200
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Usage Purpose",
+            "description": "Usage purpose"
+          },
+          "usage_date": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Usage Date",
+            "description": "Usage date"
+          },
+          "remark": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Remark",
+            "description": "Remark"
+          },
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "ref_code": {
+            "type": "string",
+            "title": "Ref Code"
+          },
+          "ref_name": {
+            "type": "string",
+            "title": "Ref Name"
+          },
+          "remaining_after": {
+            "type": "number",
+            "title": "Remaining After"
+          }
+        },
+        "type": "object",
+        "required": [
+          "created_at",
+          "ref_id",
+          "usage_amount",
+          "id",
+          "ref_code",
+          "ref_name",
+          "remaining_after"
+        ],
+        "title": "HplcReferenceUsageResponse",
+        "description": "HPLC Reference Usage Response"
+      },
+      "HplcReferenceUseApiResponse": {
+        "properties": {
+          "code": {
+            "type": "integer",
+            "title": "Code",
+            "default": 200
+          },
+          "message": {
+            "type": "string",
+            "title": "Message",
+            "default": "success"
+          },
+          "data": {
+            "$ref": "#/components/schemas/HplcReferenceUseData"
+          }
+        },
+        "type": "object",
+        "required": [
+          "data"
+        ],
+        "title": "HplcReferenceUseApiResponse",
+        "description": "HPLC reference checkout response wrapper"
+      },
+      "HplcReferenceUseData": {
+        "properties": {
+          "reference": {
+            "$ref": "#/components/schemas/HplcReferenceResponse"
+          },
+          "usage": {
+            "$ref": "#/components/schemas/HplcReferenceUsageResponse"
+          }
+        },
+        "type": "object",
+        "required": [
+          "reference",
+          "usage"
+        ],
+        "title": "HplcReferenceUseData",
+        "description": "HPLC reference checkout payload"
       },
       "HrJobState": {
         "properties": {
@@ -167046,6 +168030,33 @@
         "title": "MaterialOcrResultPayload",
         "description": "\u7269\u6599\u6863\u6848 OCR \u9884\u586b\u5b57\u6bb5\uff08\u53ea\u7528\u4e8e\u8868\u5355\u56de\u586b\uff0c\u4e0d\u76f4\u63a5\u843d\u5e93\uff09\u3002"
       },
+      "MediumApiResponse": {
+        "properties": {
+          "code": {
+            "type": "integer",
+            "title": "Code",
+            "default": 200
+          },
+          "message": {
+            "type": "string",
+            "title": "Message",
+            "default": "success"
+          },
+          "data": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/MediumResponse"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "type": "object",
+        "title": "MediumApiResponse",
+        "description": "Medium response wrapper"
+      },
       "MediumCreate": {
         "properties": {
           "medium_code": {
@@ -167180,6 +168191,232 @@
         ],
         "title": "MediumCreate",
         "description": "Create Medium"
+      },
+      "MediumListApiResponse": {
+        "properties": {
+          "code": {
+            "type": "integer",
+            "title": "Code",
+            "default": 200
+          },
+          "message": {
+            "type": "string",
+            "title": "Message",
+            "default": "success"
+          },
+          "data": {
+            "items": {
+              "$ref": "#/components/schemas/MediumResponse"
+            },
+            "type": "array",
+            "title": "Data"
+          },
+          "meta": {
+            "anyOf": [
+              {
+                "additionalProperties": true,
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Meta"
+          }
+        },
+        "type": "object",
+        "required": [
+          "data"
+        ],
+        "title": "MediumListApiResponse",
+        "description": "Medium list response wrapper"
+      },
+      "MediumResponse": {
+        "properties": {
+          "created_by": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Created By",
+            "description": "Creator"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Created At",
+            "description": "Create time"
+          },
+          "updated_by": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Updated By",
+            "description": "Updater"
+          },
+          "updated_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Updated At",
+            "description": "Update time"
+          },
+          "medium_code": {
+            "type": "string",
+            "maxLength": 50,
+            "title": "Medium Code",
+            "description": "Medium code (unique)"
+          },
+          "medium_name": {
+            "type": "string",
+            "maxLength": 100,
+            "title": "Medium Name",
+            "description": "Medium name"
+          },
+          "medium_type": {
+            "type": "string",
+            "maxLength": 50,
+            "title": "Medium Type",
+            "description": "Medium type"
+          },
+          "manufacturer": {
+            "type": "string",
+            "maxLength": 100,
+            "title": "Manufacturer",
+            "description": "Manufacturer"
+          },
+          "batch_no": {
+            "type": "string",
+            "maxLength": 50,
+            "title": "Batch No",
+            "description": "Batch number"
+          },
+          "spec": {
+            "type": "string",
+            "maxLength": 100,
+            "title": "Spec",
+            "description": "Specification"
+          },
+          "storage_cond_code": {
+            "type": "string",
+            "maxLength": 50,
+            "title": "Storage Cond Code",
+            "description": "Storage condition code"
+          },
+          "expire_date": {
+            "type": "string",
+            "format": "date",
+            "title": "Expire Date",
+            "description": "Expiration date"
+          },
+          "verify_status": {
+            "type": "string",
+            "maxLength": 20,
+            "title": "Verify Status",
+            "description": "Verification status"
+          },
+          "config_method": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 500
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Config Method",
+            "description": "Configuration method"
+          },
+          "stock_num": {
+            "type": "integer",
+            "title": "Stock Num",
+            "description": "Stock quantity",
+            "default": 0
+          },
+          "unit_code": {
+            "type": "string",
+            "maxLength": 20,
+            "title": "Unit Code",
+            "description": "Unit code"
+          },
+          "min_stock": {
+            "type": "integer",
+            "title": "Min Stock",
+            "description": "Minimum stock",
+            "default": 0
+          },
+          "status": {
+            "type": "integer",
+            "title": "Status",
+            "description": "0-active 1-inactive",
+            "default": 0
+          },
+          "attach_file": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Attach File",
+            "description": "Attachments"
+          },
+          "remark": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 500
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Remark",
+            "description": "Remark"
+          },
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          }
+        },
+        "type": "object",
+        "required": [
+          "created_at",
+          "medium_code",
+          "medium_name",
+          "medium_type",
+          "manufacturer",
+          "batch_no",
+          "spec",
+          "storage_cond_code",
+          "expire_date",
+          "verify_status",
+          "unit_code",
+          "id"
+        ],
+        "title": "MediumResponse",
+        "description": "Medium Response"
       },
       "MediumStatsData": {
         "properties": {
@@ -206203,6 +207440,33 @@
         "title": "StageTransitionResult",
         "description": "\u9636\u6bb5\u6d41\u8f6c\u6267\u884c\u7ed3\u679c\u3002"
       },
+      "StandardApiResponse": {
+        "properties": {
+          "code": {
+            "type": "integer",
+            "title": "Code",
+            "default": 200
+          },
+          "message": {
+            "type": "string",
+            "title": "Message",
+            "default": "success"
+          },
+          "data": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/StandardResponse"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "type": "object",
+        "title": "StandardApiResponse",
+        "description": "Standard response wrapper"
+      },
       "StandardCreate": {
         "properties": {
           "std_code": {
@@ -206411,6 +207675,306 @@
         ],
         "title": "StandardCreate",
         "description": "Create Standard"
+      },
+      "StandardListApiResponse": {
+        "properties": {
+          "code": {
+            "type": "integer",
+            "title": "Code",
+            "default": 200
+          },
+          "message": {
+            "type": "string",
+            "title": "Message",
+            "default": "success"
+          },
+          "data": {
+            "items": {
+              "$ref": "#/components/schemas/StandardResponse"
+            },
+            "type": "array",
+            "title": "Data"
+          },
+          "meta": {
+            "anyOf": [
+              {
+                "additionalProperties": true,
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Meta"
+          }
+        },
+        "type": "object",
+        "required": [
+          "data"
+        ],
+        "title": "StandardListApiResponse",
+        "description": "Standard list response wrapper"
+      },
+      "StandardResponse": {
+        "properties": {
+          "created_by": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Created By",
+            "description": "Creator"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Created At",
+            "description": "Create time"
+          },
+          "updated_by": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Updated By",
+            "description": "Updater"
+          },
+          "updated_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Updated At",
+            "description": "Update time"
+          },
+          "std_code": {
+            "type": "string",
+            "maxLength": 50,
+            "title": "Std Code",
+            "description": "Standard code (unique)"
+          },
+          "std_name": {
+            "type": "string",
+            "maxLength": 200,
+            "title": "Std Name",
+            "description": "Standard name"
+          },
+          "std_type": {
+            "type": "string",
+            "maxLength": 30,
+            "title": "Std Type",
+            "description": "Type: national/working/international"
+          },
+          "cas_no": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 50
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Cas No",
+            "description": "CAS number"
+          },
+          "manufacturer": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 200
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Manufacturer",
+            "description": "Source/Manufacturer"
+          },
+          "batch_no": {
+            "type": "string",
+            "maxLength": 50,
+            "title": "Batch No",
+            "description": "Batch number"
+          },
+          "spec": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 100
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Spec",
+            "description": "Specification"
+          },
+          "purity": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Purity",
+            "description": "Purity %"
+          },
+          "content": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Content",
+            "description": "Content %"
+          },
+          "quantity": {
+            "type": "integer",
+            "title": "Quantity",
+            "description": "Quantity",
+            "default": 0
+          },
+          "unit_code": {
+            "type": "string",
+            "maxLength": 20,
+            "title": "Unit Code",
+            "description": "Unit code"
+          },
+          "min_stock": {
+            "type": "integer",
+            "title": "Min Stock",
+            "description": "Minimum stock alert",
+            "default": 0
+          },
+          "produce_date": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Produce Date",
+            "description": "Production date"
+          },
+          "expire_date": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Expire Date",
+            "description": "Expiration date"
+          },
+          "storage_cond_code": {
+            "type": "string",
+            "maxLength": 50,
+            "title": "Storage Cond Code",
+            "description": "Storage condition code"
+          },
+          "location": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 100
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Location",
+            "description": "Storage location"
+          },
+          "test_item": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 200
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Test Item",
+            "description": "Associated test item"
+          },
+          "std_status": {
+            "type": "integer",
+            "title": "Std Status",
+            "description": "0-active 1-used_up 2-expired 3-scrapped",
+            "default": 0
+          },
+          "attach_file": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Attach File",
+            "description": "Attachments"
+          },
+          "remark": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 500
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Remark",
+            "description": "Remark"
+          },
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          }
+        },
+        "type": "object",
+        "required": [
+          "created_at",
+          "std_code",
+          "std_name",
+          "std_type",
+          "batch_no",
+          "unit_code",
+          "storage_cond_code",
+          "id"
+        ],
+        "title": "StandardResponse",
+        "description": "Standard Response"
       },
       "StandardStatsData": {
         "properties": {
@@ -206998,6 +208562,33 @@
         "title": "StockInboundRequest",
         "description": "\u5165\u5e93\u8bf7\u6c42"
       },
+      "StorageConditionApiResponse": {
+        "properties": {
+          "code": {
+            "type": "integer",
+            "title": "Code",
+            "default": 200
+          },
+          "message": {
+            "type": "string",
+            "title": "Message",
+            "default": "success"
+          },
+          "data": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/StorageConditionResponse"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "type": "object",
+        "title": "StorageConditionApiResponse",
+        "description": "Storage condition response wrapper"
+      },
       "StorageConditionCreate": {
         "properties": {
           "cond_code": {
@@ -207076,6 +208667,176 @@
         ],
         "title": "StorageConditionCreate",
         "description": "Create Storage Condition"
+      },
+      "StorageConditionListApiResponse": {
+        "properties": {
+          "code": {
+            "type": "integer",
+            "title": "Code",
+            "default": 200
+          },
+          "message": {
+            "type": "string",
+            "title": "Message",
+            "default": "success"
+          },
+          "data": {
+            "items": {
+              "$ref": "#/components/schemas/StorageConditionResponse"
+            },
+            "type": "array",
+            "title": "Data"
+          },
+          "meta": {
+            "anyOf": [
+              {
+                "additionalProperties": true,
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Meta"
+          }
+        },
+        "type": "object",
+        "required": [
+          "data"
+        ],
+        "title": "StorageConditionListApiResponse",
+        "description": "Storage condition list response wrapper"
+      },
+      "StorageConditionResponse": {
+        "properties": {
+          "created_by": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Created By",
+            "description": "Creator"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Created At",
+            "description": "Create time"
+          },
+          "updated_by": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Updated By",
+            "description": "Updater"
+          },
+          "updated_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Updated At",
+            "description": "Update time"
+          },
+          "cond_code": {
+            "type": "string",
+            "maxLength": 50,
+            "title": "Cond Code",
+            "description": "Condition code"
+          },
+          "cond_name": {
+            "type": "string",
+            "maxLength": 100,
+            "title": "Cond Name",
+            "description": "Condition name"
+          },
+          "temp_min": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Temp Min",
+            "description": "Min temperature"
+          },
+          "temp_max": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Temp Max",
+            "description": "Max temperature"
+          },
+          "humidity": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 50
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Humidity",
+            "description": "Humidity"
+          },
+          "remark": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 500
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Remark",
+            "description": "Remark"
+          },
+          "status": {
+            "type": "integer",
+            "title": "Status",
+            "description": "0-enabled 1-disabled",
+            "default": 0
+          },
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          }
+        },
+        "type": "object",
+        "required": [
+          "created_at",
+          "cond_code",
+          "cond_name",
+          "id"
+        ],
+        "title": "StorageConditionResponse",
+        "description": "Storage Condition Response"
       },
       "StorageConditionUpdate": {
         "properties": {

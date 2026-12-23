@@ -136,7 +136,7 @@ export default function StandardPage() {
     setPage(1)
   }
 
-  const handleDelete = async (id: number) => {
+  const handleDelete = async (id: string) => {
     try {
       await deleteStandard(id)
       message.success('删除成功')
@@ -158,7 +158,7 @@ export default function StandardPage() {
   const openDetail = (record: Standard) => {
     setIsNew(false)
     setEditingRecord(record)
-    const toDay = (v: string | null) => (v ? dayjs(v) : undefined)
+    const toDay = (v: string | null | undefined) => (v ? dayjs(v) : undefined)
     form.setFieldsValue({
       ...record,
       produce_date: toDay(record.produce_date),

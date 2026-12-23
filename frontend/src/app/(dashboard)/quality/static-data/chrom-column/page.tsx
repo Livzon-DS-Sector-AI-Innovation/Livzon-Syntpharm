@@ -186,7 +186,7 @@ export default function ChromColumnPage() {
     setPage(1)
   }
 
-  const handleDelete = async (id: number) => {
+  const handleDelete = async (id: string) => {
     try {
       await deleteChromColumn(id)
       message.success('删除成功')
@@ -197,7 +197,7 @@ export default function ChromColumnPage() {
     }
   }
 
-  const handleIncrementUsage = async (id: number) => {
+  const handleIncrementUsage = async (id: string) => {
     try {
       await incrementChromColumnUsage(id)
       message.success('使用次数+1')
@@ -220,7 +220,7 @@ export default function ChromColumnPage() {
   const openDetail = (record: ChromColumn) => {
     setIsNew(false)
     setEditingRecord(record)
-    const toDay = (v: string | null) => v ? dayjs(v) : undefined
+    const toDay = (v: string | null | undefined) => v ? dayjs(v) : undefined
     form.setFieldsValue({
       ...record,
       purchase_date: toDay(record.purchase_date),

@@ -26910,6 +26910,23 @@ export interface components {
             answer: string;
         };
         /**
+         * ChromColumnApiResponse
+         * @description Chromatography column response wrapper
+         */
+        ChromColumnApiResponse: {
+            /**
+             * Code
+             * @default 200
+             */
+            code: number;
+            /**
+             * Message
+             * @default success
+             */
+            message: string;
+            data?: components["schemas"]["ChromColumnResponse"] | null;
+        };
+        /**
          * ChromColumnCreate
          * @description Create Chromatography Column
          */
@@ -26998,6 +27015,144 @@ export interface components {
              * @description Remark
              */
             remark?: string | null;
+        };
+        /**
+         * ChromColumnListApiResponse
+         * @description Chromatography column list response wrapper
+         */
+        ChromColumnListApiResponse: {
+            /**
+             * Code
+             * @default 200
+             */
+            code: number;
+            /**
+             * Message
+             * @default success
+             */
+            message: string;
+            /** Data */
+            data: components["schemas"]["ChromColumnResponse"][];
+            /** Meta */
+            meta?: {
+                [key: string]: unknown;
+            } | null;
+        };
+        /**
+         * ChromColumnResponse
+         * @description Chromatography Column Response
+         */
+        ChromColumnResponse: {
+            /**
+             * Created By
+             * @description Creator
+             */
+            created_by?: string | null;
+            /**
+             * Created At
+             * Format: date-time
+             * @description Create time
+             */
+            created_at: string;
+            /**
+             * Updated By
+             * @description Updater
+             */
+            updated_by?: string | null;
+            /**
+             * Updated At
+             * @description Update time
+             */
+            updated_at?: string | null;
+            /**
+             * Col Code
+             * @description Column code (unique)
+             */
+            col_code: string;
+            /**
+             * Col Type
+             * @description Stationary phase type
+             */
+            col_type: string;
+            /**
+             * Spec
+             * @description Specification
+             */
+            spec: string;
+            /**
+             * Manufacturer
+             * @description Manufacturer
+             */
+            manufacturer: string;
+            /**
+             * Serial No
+             * @description Original serial number
+             */
+            serial_no: string;
+            /**
+             * Purchase Date
+             * Format: date
+             * @description Purchase date
+             */
+            purchase_date: string;
+            /**
+             * Use Start Date
+             * @description Start using date
+             */
+            use_start_date?: string | null;
+            /**
+             * Max Use Times
+             * @description Max allowed usage times
+             */
+            max_use_times: number;
+            /**
+             * Used Times
+             * @description Used times
+             * @default 0
+             */
+            used_times: number;
+            /**
+             * Storage Cond Code
+             * @description Storage condition code
+             */
+            storage_cond_code: string;
+            /**
+             * Location
+             * @description Storage location
+             */
+            location: string;
+            /**
+             * Col Status
+             * @description 0-active 1-waiting_clean 2-sealed 3-scrapped
+             * @default 0
+             */
+            col_status: number;
+            /**
+             * Column Category
+             * @description 0-HPLC 1-GC
+             * @default 0
+             */
+            column_category: number;
+            /**
+             * Apply Method
+             * @description Applicable test method
+             */
+            apply_method?: string | null;
+            /**
+             * Attach File
+             * @description Attachments
+             */
+            attach_file?: string | null;
+            /**
+             * Remark
+             * @description Remark
+             */
+            remark?: string | null;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
         };
         /**
          * ChromColumnUpdate
@@ -43226,6 +43381,23 @@ export interface components {
             updated_at: string;
         };
         /**
+         * HplcReferenceApiResponse
+         * @description HPLC reference response wrapper
+         */
+        HplcReferenceApiResponse: {
+            /**
+             * Code
+             * @default 200
+             */
+            code: number;
+            /**
+             * Message
+             * @default success
+             */
+            message: string;
+            data?: components["schemas"]["HplcReferenceResponse"] | null;
+        };
+        /**
          * HplcReferenceCreate
          * @description Create HPLC Reference Substance
          */
@@ -43396,6 +43568,224 @@ export interface components {
             attach_file?: string | null;
         };
         /**
+         * HplcReferenceListApiResponse
+         * @description HPLC reference list response wrapper
+         */
+        HplcReferenceListApiResponse: {
+            /**
+             * Code
+             * @default 200
+             */
+            code: number;
+            /**
+             * Message
+             * @default success
+             */
+            message: string;
+            /** Data */
+            data: components["schemas"]["HplcReferenceResponse"][];
+            /** Meta */
+            meta?: {
+                [key: string]: unknown;
+            } | null;
+        };
+        /**
+         * HplcReferenceResponse
+         * @description HPLC Reference Substance Response
+         */
+        HplcReferenceResponse: {
+            /**
+             * Created By
+             * @description Creator
+             */
+            created_by?: string | null;
+            /**
+             * Created At
+             * Format: date-time
+             * @description Create time
+             */
+            created_at: string;
+            /**
+             * Updated By
+             * @description Updater
+             */
+            updated_by?: string | null;
+            /**
+             * Updated At
+             * @description Update time
+             */
+            updated_at?: string | null;
+            /**
+             * Ref Code
+             * @description Reference code
+             */
+            ref_code: string;
+            /**
+             * Ref Name
+             * @description Reference name
+             */
+            ref_name: string;
+            /**
+             * Project Name
+             * @description Project
+             */
+            project_name?: string | null;
+            /**
+             * Internal Batch
+             * @description Internal batch
+             */
+            internal_batch?: string | null;
+            /**
+             * Cas No
+             * @description CAS number
+             */
+            cas_no?: string | null;
+            /**
+             * Cat No
+             * @description Catalog number
+             */
+            cat_no?: string | null;
+            /**
+             * Manufacturer Batch
+             * @description Manufacturer batch
+             */
+            manufacturer_batch?: string | null;
+            /**
+             * Manufacturer
+             * @description Manufacturer
+             */
+            manufacturer?: string | null;
+            /**
+             * Spec
+             * @description Specification per bottle (e.g., 100mg)
+             */
+            spec?: string | null;
+            /**
+             * Spec Unit
+             * @description Specification unit (mg/g)
+             */
+            spec_unit?: string | null;
+            /**
+             * Quantity
+             * @description Quantity (bottle count)
+             */
+            quantity?: number | null;
+            /**
+             * Total Amount
+             * @description Total amount (mg/g)
+             */
+            total_amount?: number | null;
+            /**
+             * Remaining Amount
+             * @description Remaining amount (mg/g)
+             */
+            remaining_amount?: number | null;
+            /**
+             * Remaining Unit
+             * @description Remaining amount unit
+             * @default mg
+             */
+            remaining_unit: string | null;
+            /**
+             * Recal Threshold
+             * @description Recalibration threshold (mg/g)
+             */
+            recal_threshold?: number | null;
+            /**
+             * Need Recal
+             * @description Need recalibration flag
+             * @default false
+             */
+            need_recal: boolean;
+            /**
+             * Purity
+             * @description Purity %
+             */
+            purity?: number | null;
+            /**
+             * Content
+             * @description Content %
+             */
+            content?: number | null;
+            /**
+             * Stock Status
+             * @description Stock status
+             */
+            stock_status?: string | null;
+            /**
+             * Arrival Date
+             * @description Arrival date
+             */
+            arrival_date?: string | null;
+            /**
+             * Produce Date
+             * @description Production date
+             */
+            produce_date?: string | null;
+            /**
+             * Expire Date
+             * @description Expiry date
+             */
+            expire_date?: string | null;
+            /**
+             * Recal Cycle Days
+             * @description Recalibration cycle
+             */
+            recal_cycle_days?: number | null;
+            /**
+             * Open Date
+             * @description Opening date
+             */
+            open_date?: string | null;
+            /**
+             * Open Expire Days
+             * @description Opening validity days
+             */
+            open_expire_days?: number | null;
+            /**
+             * Storage Cond Code
+             * @description Storage condition
+             */
+            storage_cond_code?: string | null;
+            /**
+             * Location
+             * @description Location
+             */
+            location?: string | null;
+            /**
+             * Has Coa
+             * @description Has COA
+             * @default false
+             */
+            has_coa: boolean;
+            /**
+             * Handover No
+             * @description Handover number
+             */
+            handover_no?: string | null;
+            /**
+             * Ref Status
+             * @description Status: 0-active 1-used 2-expired 3-scrapped
+             * @default 0
+             */
+            ref_status: number;
+            /**
+             * Remark
+             * @description Remark
+             */
+            remark?: string | null;
+            /**
+             * Attach File
+             * @description Attachments
+             */
+            attach_file?: string | null;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+        };
+        /**
          * HplcReferenceUpdate
          * @description Update HPLC Reference Substance
          */
@@ -43462,6 +43852,127 @@ export interface components {
             remark?: string | null;
             /** Attach File */
             attach_file?: string | null;
+        };
+        /**
+         * HplcReferenceUsageListApiResponse
+         * @description HPLC reference usage history response wrapper
+         */
+        HplcReferenceUsageListApiResponse: {
+            /**
+             * Code
+             * @default 200
+             */
+            code: number;
+            /**
+             * Message
+             * @default success
+             */
+            message: string;
+            /** Data */
+            data: components["schemas"]["HplcReferenceUsageResponse"][];
+            /** Meta */
+            meta?: {
+                [key: string]: unknown;
+            } | null;
+        };
+        /**
+         * HplcReferenceUsageResponse
+         * @description HPLC Reference Usage Response
+         */
+        HplcReferenceUsageResponse: {
+            /**
+             * Created By
+             * @description Creator
+             */
+            created_by?: string | null;
+            /**
+             * Created At
+             * Format: date-time
+             * @description Create time
+             */
+            created_at: string;
+            /**
+             * Updated By
+             * @description Updater
+             */
+            updated_by?: string | null;
+            /**
+             * Updated At
+             * @description Update time
+             */
+            updated_at?: string | null;
+            /**
+             * Ref Id
+             * @description Reference substance ID
+             */
+            ref_id: number;
+            /**
+             * Usage Amount
+             * @description Usage amount (mg/g)
+             */
+            usage_amount: number;
+            /**
+             * Usage Unit
+             * @description Usage unit
+             * @default mg
+             */
+            usage_unit: string;
+            /**
+             * Usage Person
+             * @description Person who used
+             */
+            usage_person?: string | null;
+            /**
+             * Usage Purpose
+             * @description Usage purpose
+             */
+            usage_purpose?: string | null;
+            /**
+             * Usage Date
+             * @description Usage date
+             */
+            usage_date?: string | null;
+            /**
+             * Remark
+             * @description Remark
+             */
+            remark?: string | null;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Ref Code */
+            ref_code: string;
+            /** Ref Name */
+            ref_name: string;
+            /** Remaining After */
+            remaining_after: number;
+        };
+        /**
+         * HplcReferenceUseApiResponse
+         * @description HPLC reference checkout response wrapper
+         */
+        HplcReferenceUseApiResponse: {
+            /**
+             * Code
+             * @default 200
+             */
+            code: number;
+            /**
+             * Message
+             * @default success
+             */
+            message: string;
+            data: components["schemas"]["HplcReferenceUseData"];
+        };
+        /**
+         * HplcReferenceUseData
+         * @description HPLC reference checkout payload
+         */
+        HplcReferenceUseData: {
+            reference: components["schemas"]["HplcReferenceResponse"];
+            usage: components["schemas"]["HplcReferenceUsageResponse"];
         };
         /**
          * HrJobState
@@ -49793,6 +50304,23 @@ export interface components {
             confidence: number;
         };
         /**
+         * MediumApiResponse
+         * @description Medium response wrapper
+         */
+        MediumApiResponse: {
+            /**
+             * Code
+             * @default 200
+             */
+            code: number;
+            /**
+             * Message
+             * @default success
+             */
+            message: string;
+            data?: components["schemas"]["MediumResponse"] | null;
+        };
+        /**
          * MediumCreate
          * @description Create Medium
          */
@@ -49881,6 +50409,144 @@ export interface components {
              * @description Remark
              */
             remark?: string | null;
+        };
+        /**
+         * MediumListApiResponse
+         * @description Medium list response wrapper
+         */
+        MediumListApiResponse: {
+            /**
+             * Code
+             * @default 200
+             */
+            code: number;
+            /**
+             * Message
+             * @default success
+             */
+            message: string;
+            /** Data */
+            data: components["schemas"]["MediumResponse"][];
+            /** Meta */
+            meta?: {
+                [key: string]: unknown;
+            } | null;
+        };
+        /**
+         * MediumResponse
+         * @description Medium Response
+         */
+        MediumResponse: {
+            /**
+             * Created By
+             * @description Creator
+             */
+            created_by?: string | null;
+            /**
+             * Created At
+             * Format: date-time
+             * @description Create time
+             */
+            created_at: string;
+            /**
+             * Updated By
+             * @description Updater
+             */
+            updated_by?: string | null;
+            /**
+             * Updated At
+             * @description Update time
+             */
+            updated_at?: string | null;
+            /**
+             * Medium Code
+             * @description Medium code (unique)
+             */
+            medium_code: string;
+            /**
+             * Medium Name
+             * @description Medium name
+             */
+            medium_name: string;
+            /**
+             * Medium Type
+             * @description Medium type
+             */
+            medium_type: string;
+            /**
+             * Manufacturer
+             * @description Manufacturer
+             */
+            manufacturer: string;
+            /**
+             * Batch No
+             * @description Batch number
+             */
+            batch_no: string;
+            /**
+             * Spec
+             * @description Specification
+             */
+            spec: string;
+            /**
+             * Storage Cond Code
+             * @description Storage condition code
+             */
+            storage_cond_code: string;
+            /**
+             * Expire Date
+             * Format: date
+             * @description Expiration date
+             */
+            expire_date: string;
+            /**
+             * Verify Status
+             * @description Verification status
+             */
+            verify_status: string;
+            /**
+             * Config Method
+             * @description Configuration method
+             */
+            config_method?: string | null;
+            /**
+             * Stock Num
+             * @description Stock quantity
+             * @default 0
+             */
+            stock_num: number;
+            /**
+             * Unit Code
+             * @description Unit code
+             */
+            unit_code: string;
+            /**
+             * Min Stock
+             * @description Minimum stock
+             * @default 0
+             */
+            min_stock: number;
+            /**
+             * Status
+             * @description 0-active 1-inactive
+             * @default 0
+             */
+            status: number;
+            /**
+             * Attach File
+             * @description Attachments
+             */
+            attach_file?: string | null;
+            /**
+             * Remark
+             * @description Remark
+             */
+            remark?: string | null;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
         };
         /**
          * MediumStatsData
@@ -67034,6 +67700,23 @@ export interface components {
             current_stage?: string | null;
         };
         /**
+         * StandardApiResponse
+         * @description Standard response wrapper
+         */
+        StandardApiResponse: {
+            /**
+             * Code
+             * @default 200
+             */
+            code: number;
+            /**
+             * Message
+             * @default success
+             */
+            message: string;
+            data?: components["schemas"]["StandardResponse"] | null;
+        };
+        /**
          * StandardCreate
          * @description Create Standard
          */
@@ -67141,6 +67824,163 @@ export interface components {
              * @description Remark
              */
             remark?: string | null;
+        };
+        /**
+         * StandardListApiResponse
+         * @description Standard list response wrapper
+         */
+        StandardListApiResponse: {
+            /**
+             * Code
+             * @default 200
+             */
+            code: number;
+            /**
+             * Message
+             * @default success
+             */
+            message: string;
+            /** Data */
+            data: components["schemas"]["StandardResponse"][];
+            /** Meta */
+            meta?: {
+                [key: string]: unknown;
+            } | null;
+        };
+        /**
+         * StandardResponse
+         * @description Standard Response
+         */
+        StandardResponse: {
+            /**
+             * Created By
+             * @description Creator
+             */
+            created_by?: string | null;
+            /**
+             * Created At
+             * Format: date-time
+             * @description Create time
+             */
+            created_at: string;
+            /**
+             * Updated By
+             * @description Updater
+             */
+            updated_by?: string | null;
+            /**
+             * Updated At
+             * @description Update time
+             */
+            updated_at?: string | null;
+            /**
+             * Std Code
+             * @description Standard code (unique)
+             */
+            std_code: string;
+            /**
+             * Std Name
+             * @description Standard name
+             */
+            std_name: string;
+            /**
+             * Std Type
+             * @description Type: national/working/international
+             */
+            std_type: string;
+            /**
+             * Cas No
+             * @description CAS number
+             */
+            cas_no?: string | null;
+            /**
+             * Manufacturer
+             * @description Source/Manufacturer
+             */
+            manufacturer?: string | null;
+            /**
+             * Batch No
+             * @description Batch number
+             */
+            batch_no: string;
+            /**
+             * Spec
+             * @description Specification
+             */
+            spec?: string | null;
+            /**
+             * Purity
+             * @description Purity %
+             */
+            purity?: number | null;
+            /**
+             * Content
+             * @description Content %
+             */
+            content?: number | null;
+            /**
+             * Quantity
+             * @description Quantity
+             * @default 0
+             */
+            quantity: number;
+            /**
+             * Unit Code
+             * @description Unit code
+             */
+            unit_code: string;
+            /**
+             * Min Stock
+             * @description Minimum stock alert
+             * @default 0
+             */
+            min_stock: number;
+            /**
+             * Produce Date
+             * @description Production date
+             */
+            produce_date?: string | null;
+            /**
+             * Expire Date
+             * @description Expiration date
+             */
+            expire_date?: string | null;
+            /**
+             * Storage Cond Code
+             * @description Storage condition code
+             */
+            storage_cond_code: string;
+            /**
+             * Location
+             * @description Storage location
+             */
+            location?: string | null;
+            /**
+             * Test Item
+             * @description Associated test item
+             */
+            test_item?: string | null;
+            /**
+             * Std Status
+             * @description 0-active 1-used_up 2-expired 3-scrapped
+             * @default 0
+             */
+            std_status: number;
+            /**
+             * Attach File
+             * @description Attachments
+             */
+            attach_file?: string | null;
+            /**
+             * Remark
+             * @description Remark
+             */
+            remark?: string | null;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
         };
         /**
          * StandardStatsData
@@ -67413,6 +68253,23 @@ export interface components {
             remark?: string | null;
         };
         /**
+         * StorageConditionApiResponse
+         * @description Storage condition response wrapper
+         */
+        StorageConditionApiResponse: {
+            /**
+             * Code
+             * @default 200
+             */
+            code: number;
+            /**
+             * Message
+             * @default success
+             */
+            message: string;
+            data?: components["schemas"]["StorageConditionResponse"] | null;
+        };
+        /**
          * StorageConditionCreate
          * @description Create Storage Condition
          */
@@ -67453,6 +68310,96 @@ export interface components {
              * @default 0
              */
             status: number;
+        };
+        /**
+         * StorageConditionListApiResponse
+         * @description Storage condition list response wrapper
+         */
+        StorageConditionListApiResponse: {
+            /**
+             * Code
+             * @default 200
+             */
+            code: number;
+            /**
+             * Message
+             * @default success
+             */
+            message: string;
+            /** Data */
+            data: components["schemas"]["StorageConditionResponse"][];
+            /** Meta */
+            meta?: {
+                [key: string]: unknown;
+            } | null;
+        };
+        /**
+         * StorageConditionResponse
+         * @description Storage Condition Response
+         */
+        StorageConditionResponse: {
+            /**
+             * Created By
+             * @description Creator
+             */
+            created_by?: string | null;
+            /**
+             * Created At
+             * Format: date-time
+             * @description Create time
+             */
+            created_at: string;
+            /**
+             * Updated By
+             * @description Updater
+             */
+            updated_by?: string | null;
+            /**
+             * Updated At
+             * @description Update time
+             */
+            updated_at?: string | null;
+            /**
+             * Cond Code
+             * @description Condition code
+             */
+            cond_code: string;
+            /**
+             * Cond Name
+             * @description Condition name
+             */
+            cond_name: string;
+            /**
+             * Temp Min
+             * @description Min temperature
+             */
+            temp_min?: number | null;
+            /**
+             * Temp Max
+             * @description Max temperature
+             */
+            temp_max?: number | null;
+            /**
+             * Humidity
+             * @description Humidity
+             */
+            humidity?: string | null;
+            /**
+             * Remark
+             * @description Remark
+             */
+            remark?: string | null;
+            /**
+             * Status
+             * @description 0-enabled 1-disabled
+             * @default 0
+             */
+            status: number;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
         };
         /**
          * StorageConditionUpdate
@@ -111058,7 +112005,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json; charset=utf-8": unknown;
+                    "application/json; charset=utf-8": components["schemas"]["HplcReferenceListApiResponse"];
                 };
             };
             /** @description Validation Error */
@@ -111093,7 +112040,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json; charset=utf-8": unknown;
+                    "application/json; charset=utf-8": components["schemas"]["HplcReferenceApiResponse"];
                 };
             };
             /** @description Validation Error */
@@ -111124,7 +112071,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json; charset=utf-8": unknown;
+                    "application/json; charset=utf-8": components["schemas"]["HplcReferenceListApiResponse"];
                 };
             };
             /** @description Validation Error */
@@ -111157,7 +112104,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json; charset=utf-8": unknown;
+                    "application/json; charset=utf-8": components["schemas"]["HplcReferenceApiResponse"];
                 };
             };
             /** @description Validation Error */
@@ -111194,7 +112141,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json; charset=utf-8": unknown;
+                    "application/json; charset=utf-8": components["schemas"]["HplcReferenceApiResponse"];
                 };
             };
             /** @description Validation Error */
@@ -111301,7 +112248,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json; charset=utf-8": unknown;
+                    "application/json; charset=utf-8": components["schemas"]["HplcReferenceUseApiResponse"];
                 };
             };
             /** @description Validation Error */
@@ -111337,7 +112284,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json; charset=utf-8": unknown;
+                    "application/json; charset=utf-8": components["schemas"]["HplcReferenceUsageListApiResponse"];
                 };
             };
             /** @description Validation Error */
@@ -111383,7 +112330,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json; charset=utf-8": unknown;
+                    "application/json; charset=utf-8": components["schemas"]["ChromColumnListApiResponse"];
                 };
             };
             /** @description Validation Error */
@@ -111418,7 +112365,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json; charset=utf-8": unknown;
+                    "application/json; charset=utf-8": components["schemas"]["ChromColumnApiResponse"];
                 };
             };
             /** @description Validation Error */
@@ -111517,7 +112464,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json; charset=utf-8": unknown;
+                    "application/json; charset=utf-8": components["schemas"]["ChromColumnApiResponse"];
                 };
             };
             /** @description Validation Error */
@@ -111554,7 +112501,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json; charset=utf-8": unknown;
+                    "application/json; charset=utf-8": components["schemas"]["ChromColumnApiResponse"];
                 };
             };
             /** @description Validation Error */
@@ -111700,7 +112647,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json; charset=utf-8": unknown;
+                    "application/json; charset=utf-8": components["schemas"]["MediumListApiResponse"];
                 };
             };
             /** @description Validation Error */
@@ -111735,7 +112682,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json; charset=utf-8": unknown;
+                    "application/json; charset=utf-8": components["schemas"]["MediumApiResponse"];
                 };
             };
             /** @description Validation Error */
@@ -111768,7 +112715,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json; charset=utf-8": unknown;
+                    "application/json; charset=utf-8": components["schemas"]["MediumApiResponse"];
                 };
             };
             /** @description Validation Error */
@@ -111805,7 +112752,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json; charset=utf-8": unknown;
+                    "application/json; charset=utf-8": components["schemas"]["MediumApiResponse"];
                 };
             };
             /** @description Validation Error */
@@ -111950,7 +112897,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json; charset=utf-8": unknown;
+                    "application/json; charset=utf-8": components["schemas"]["StandardListApiResponse"];
                 };
             };
             /** @description Validation Error */
@@ -111985,7 +112932,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json; charset=utf-8": unknown;
+                    "application/json; charset=utf-8": components["schemas"]["StandardApiResponse"];
                 };
             };
             /** @description Validation Error */
@@ -112018,7 +112965,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json; charset=utf-8": unknown;
+                    "application/json; charset=utf-8": components["schemas"]["StandardApiResponse"];
                 };
             };
             /** @description Validation Error */
@@ -112055,7 +113002,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json; charset=utf-8": unknown;
+                    "application/json; charset=utf-8": components["schemas"]["StandardApiResponse"];
                 };
             };
             /** @description Validation Error */
@@ -112165,7 +113112,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json; charset=utf-8": unknown;
+                    "application/json; charset=utf-8": components["schemas"]["StorageConditionListApiResponse"];
                 };
             };
             /** @description Validation Error */
@@ -112200,7 +113147,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json; charset=utf-8": unknown;
+                    "application/json; charset=utf-8": components["schemas"]["StorageConditionApiResponse"];
                 };
             };
             /** @description Validation Error */
@@ -112233,7 +113180,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json; charset=utf-8": unknown;
+                    "application/json; charset=utf-8": components["schemas"]["StorageConditionApiResponse"];
                 };
             };
             /** @description Validation Error */
@@ -112270,7 +113217,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json; charset=utf-8": unknown;
+                    "application/json; charset=utf-8": components["schemas"]["StorageConditionApiResponse"];
                 };
             };
             /** @description Validation Error */

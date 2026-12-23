@@ -156,7 +156,7 @@ export default function MediumPage() {
     setPage(1)
   }
 
-  const handleDelete = async (id: number) => {
+  const handleDelete = async (id: string) => {
     try {
       await deleteMedium(id)
       message.success('删除成功')

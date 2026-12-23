@@ -29,13 +29,14 @@ from app.modules.quality.qms.static_data.schemas import (
     ChromColumnListApiResponse,
     HplcReferenceApiResponse,
     HplcReferenceListApiResponse,
+    HplcReferenceUsageListApiResponse,
+    HplcReferenceUseApiResponse,
     MediumApiResponse,
     MediumListApiResponse,
     StandardApiResponse,
     StandardListApiResponse,
     StorageConditionApiResponse,
     StorageConditionListApiResponse,
-    UnitApiResponse,
     UnitListApiResponse,
 )
 from app.modules.quality.qms.static_data.service import StaticDataService
@@ -494,7 +495,7 @@ async def get_import_job(
 # ========== 11. HPLC Reference Substance ==========
 
 
-@router.get("/hplc-reference", summary="List HPLC reference substances")
+@router.get("/hplc-reference", response_model=HplcReferenceListApiResponse, summary="List HPLC reference substances")
 async def get(
     current_user: RequiredUser,
     ctx: PermissionContext = Depends(require_permission("quality:static-data:read")),
@@ -523,7 +524,11 @@ async def get(
     )
 
 
-@router.get("/hplc-reference/need-recal", summary="查询需要复标的对照品")  # type: ignore[no-redef]
+@router.get(
+    "/hplc-reference/need-recal",
+    response_model=HplcReferenceListApiResponse,
+    summary="查询需要复标的对照品",
+)  # type: ignore[no-redef]
 async def get(  # noqa: F811
     current_user: RequiredUser,
     ctx: PermissionContext = Depends(require_permission("quality:static-data:read")),
@@ -538,7 +543,11 @@ async def get(  # noqa: F811
     )
 
 
-@router.get("/hplc-reference/{id}", summary="Get HPLC reference substance by ID")  # type: ignore[no-redef]
+@router.get(
+    "/hplc-reference/{id}",
+    response_model=HplcReferenceApiResponse,
+    summary="Get HPLC reference substance by ID",
+)  # type: ignore[no-redef]
 async def get(  # noqa: F811
     current_user: RequiredUser,
     id: UUID,
@@ -551,7 +560,7 @@ async def get(  # noqa: F811
     return HplcReferenceApiResponse(data=s.HplcReferenceResponse.model_validate(obj))
 
 
-@router.post("/hplc-reference", summary="Create HPLC reference substance")
+@router.post("/hplc-reference", response_model=HplcReferenceApiResponse, summary="Create HPLC reference substance")
 async def post(
     data: s.HplcReferenceCreate,
     ctx: PermissionContext = Depends(require_permission("quality:static-data:create")),
@@ -568,7 +577,7 @@ async def post(
         raise BadRequestException(message=str(e))
 
 
-@router.put("/hplc-reference/{id}", summary="Update HPLC reference substance")
+@router.put("/hplc-reference/{id}", response_model=HplcReferenceApiResponse, summary="Update HPLC reference substance")
 async def put(
     id: UUID,
     data: s.HplcReferenceUpdate,
@@ -621,7 +630,11 @@ async def handler(  # noqa: F811
         raise BadRequestException(message=str(e))
 
 
-@router.post("/hplc-reference/{id}/use", summary="使用/领用对照品")  # type: ignore[no-redef]
+@router.post(
+    "/hplc-reference/{id}/use",
+    response_model=HplcReferenceUseApiResponse,
+    summary="使用/领用对照品",
+)  # type: ignore[no-redef]
 async def post(  # noqa: F811
     id: UUID,
     current_user: RequiredUser,
@@ -645,7 +658,7 @@ async def post(  # noqa: F811
             remark,
             user_id,
         )
-        return ChromColumnApiResponse(
+        return HplcReferenceUseApiResponse(
             data={
                 "reference": s.HplcReferenceResponse.model_validate(obj),
                 "usage": s.HplcReferenceUsageResponse.model_validate(usage_log),
@@ -656,7 +669,11 @@ async def post(  # noqa: F811
         raise BadRequestException(message=str(e))
 
 
-@router.get("/hplc-reference/{id}/usage-history", summary="查询对照品领用历史")  # type: ignore[no-redef]
+@router.get(
+    "/hplc-reference/{id}/usage-history",
+    response_model=HplcReferenceUsageListApiResponse,
+    summary="查询对照品领用历史",
+)  # type: ignore[no-redef]
 async def get(  # noqa: F811
     current_user: RequiredUser,
     id: UUID,
@@ -668,7 +685,7 @@ async def get(  # noqa: F811
     """查询指定对照品的领用历史记录"""
     skip = (page - 1) * page_size
     items, total = await service.list_hplc_reference_usage(ref_id=id, skip=skip, limit=page_size)
-    return UnitApiResponse(
+    return HplcReferenceUsageListApiResponse(
         data=[s.HplcReferenceUsageResponse.model_validate(x) for x in items],
         meta={"page": page, "page_size": page_size, "total": total},
     )
@@ -677,7 +694,11 @@ async def get(  # noqa: F811
 # ========== 5. Chromatography Column ==========
 
 
-@router.get("/chrom-column", summary="List chromatography columns")  # type: ignore[no-redef]
+@router.get(
+    "/chrom-column",
+    response_model=ChromColumnListApiResponse,
+    summary="List chromatography columns",
+)  # type: ignore[no-redef]
 async def get(  # noqa: F811
     current_user: RequiredUser,
     ctx: PermissionContext = Depends(require_permission("quality:static-data:read")),
@@ -1063,7 +1084,11 @@ async def handler(  # noqa: F811
     }
 
 
-@router.get("/chrom-column/{id}", summary="Get chromatography column by ID")  # type: ignore[no-redef]
+@router.get(
+    "/chrom-column/{id}",
+    response_model=ChromColumnApiResponse,
+    summary="Get chromatography column by ID",
+)  # type: ignore[no-redef]
 async def get(  # noqa: F811
     current_user: RequiredUser,
     id: UUID,
@@ -1076,7 +1101,11 @@ async def get(  # noqa: F811
     return ChromColumnApiResponse(data=s.ChromColumnResponse.model_validate(obj))
 
 
-@router.post("/chrom-column", summary="Create chromatography column")  # type: ignore[no-redef]
+@router.post(
+    "/chrom-column",
+    response_model=ChromColumnApiResponse,
+    summary="Create chromatography column",
+)  # type: ignore[no-redef]
 async def post(  # noqa: F811
     data: s.ChromColumnCreate,
     ctx: PermissionContext = Depends(require_permission("quality:static-data:create")),
@@ -1093,7 +1122,11 @@ async def post(  # noqa: F811
         raise BadRequestException(message=str(e))
 
 
-@router.put("/chrom-column/{id}", summary="Update chromatography column")  # type: ignore[no-redef]
+@router.put(
+    "/chrom-column/{id}",
+    response_model=ChromColumnApiResponse,
+    summary="Update chromatography column",
+)  # type: ignore[no-redef]
 async def put(  # noqa: F811
     id: UUID,
     data: s.ChromColumnUpdate,
@@ -1163,7 +1196,7 @@ async def get_medium_stats(
     return build_response(data=await service.get_medium_stats(medium_type))
 
 
-@router.get("/medium", summary="List medium")  # type: ignore[no-redef]
+@router.get("/medium", response_model=MediumListApiResponse, summary="List medium")  # type: ignore[no-redef]
 async def get(  # noqa: F811
     current_user: RequiredUser,
     ctx: PermissionContext = Depends(require_permission("quality:static-data:read")),
@@ -1194,7 +1227,7 @@ async def get(  # noqa: F811
     )
 
 
-@router.get("/medium/{id}", summary="Get medium by ID")  # type: ignore[no-redef]
+@router.get("/medium/{id}", response_model=MediumApiResponse, summary="Get medium by ID")  # type: ignore[no-redef]
 async def get(  # noqa: F811
     current_user: RequiredUser,
     id: UUID,
@@ -1207,7 +1240,7 @@ async def get(  # noqa: F811
     return MediumApiResponse(data=s.MediumResponse.model_validate(obj))
 
 
-@router.post("/medium", summary="Create medium")  # type: ignore[no-redef]
+@router.post("/medium", response_model=MediumApiResponse, summary="Create medium")  # type: ignore[no-redef]
 async def post(  # noqa: F811
     data: s.MediumCreate,
     ctx: PermissionContext = Depends(require_permission("quality:static-data:create")),
@@ -1221,7 +1254,7 @@ async def post(  # noqa: F811
         raise BadRequestException(message=str(e))
 
 
-@router.put("/medium/{id}", summary="Update medium")  # type: ignore[no-redef]
+@router.put("/medium/{id}", response_model=MediumApiResponse, summary="Update medium")  # type: ignore[no-redef]
 async def put(  # noqa: F811
     id: UUID,
     data: s.MediumUpdate,
@@ -1282,7 +1315,7 @@ async def get_standard_stats(
     return build_response(data=await service.get_standard_stats())
 
 
-@router.get("/standard", summary="List standards")  # type: ignore[no-redef]
+@router.get("/standard", response_model=StandardListApiResponse, summary="List standards")  # type: ignore[no-redef]
 async def get(  # noqa: F811
     current_user: RequiredUser,
     ctx: PermissionContext = Depends(require_permission("quality:static-data:read")),
@@ -1311,7 +1344,7 @@ async def get(  # noqa: F811
     )
 
 
-@router.get("/standard/{id}", summary="Get standard by ID")  # type: ignore[no-redef]
+@router.get("/standard/{id}", response_model=StandardApiResponse, summary="Get standard by ID")  # type: ignore[no-redef]
 async def get(  # noqa: F811
     current_user: RequiredUser,
     id: UUID,
@@ -1324,7 +1357,7 @@ async def get(  # noqa: F811
     return StandardApiResponse(data=s.StandardResponse.model_validate(obj))
 
 
-@router.post("/standard", summary="Create standard")  # type: ignore[no-redef]
+@router.post("/standard", response_model=StandardApiResponse, summary="Create standard")  # type: ignore[no-redef]
 async def post(  # noqa: F811
     data: s.StandardCreate,
     ctx: PermissionContext = Depends(require_permission("quality:static-data:create")),
@@ -1338,7 +1371,7 @@ async def post(  # noqa: F811
         raise BadRequestException(message=str(e))
 
 
-@router.put("/standard/{id}", summary="Update standard")  # type: ignore[no-redef]
+@router.put("/standard/{id}", response_model=StandardApiResponse, summary="Update standard")  # type: ignore[no-redef]
 async def put(  # noqa: F811
     id: UUID,
     data: s.StandardUpdate,
@@ -1385,7 +1418,11 @@ async def post(  # noqa: F811
 # ========== 8. Storage Condition (贮存条件) ==========
 
 
-@router.get("/storage-condition", summary="List storage conditions")  # type: ignore[no-redef]
+@router.get(
+    "/storage-condition",
+    response_model=StorageConditionListApiResponse,
+    summary="List storage conditions",
+)  # type: ignore[no-redef]
 async def get(  # noqa: F811
     current_user: RequiredUser,
     ctx: PermissionContext = Depends(require_permission("quality:static-data:read")),
@@ -1410,7 +1447,11 @@ async def get(  # noqa: F811
     )
 
 
-@router.get("/storage-condition/{id}", summary="Get storage condition by ID")  # type: ignore[no-redef]
+@router.get(
+    "/storage-condition/{id}",
+    response_model=StorageConditionApiResponse,
+    summary="Get storage condition by ID",
+)  # type: ignore[no-redef]
 async def get(  # noqa: F811
     current_user: RequiredUser,
     id: UUID,
@@ -1423,7 +1464,11 @@ async def get(  # noqa: F811
     return StorageConditionApiResponse(data=s.StorageConditionResponse.model_validate(obj))
 
 
-@router.post("/storage-condition", summary="Create storage condition")  # type: ignore[no-redef]
+@router.post(
+    "/storage-condition",
+    response_model=StorageConditionApiResponse,
+    summary="Create storage condition",
+)  # type: ignore[no-redef]
 async def post(  # noqa: F811
     data: s.StorageConditionCreate,
     ctx: PermissionContext = Depends(require_permission("quality:static-data:create")),
@@ -1440,7 +1485,11 @@ async def post(  # noqa: F811
         raise BadRequestException(message=str(e))
 
 
-@router.put("/storage-condition/{id}", summary="Update storage condition")  # type: ignore[no-redef]
+@router.put(
+    "/storage-condition/{id}",
+    response_model=StorageConditionApiResponse,
+    summary="Update storage condition",
+)  # type: ignore[no-redef]
 async def put(  # noqa: F811
     id: UUID,
     data: s.StorageConditionUpdate,

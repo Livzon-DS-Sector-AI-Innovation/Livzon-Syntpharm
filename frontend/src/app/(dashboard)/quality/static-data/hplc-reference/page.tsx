@@ -273,7 +273,7 @@ export default function HplcReferencePage() {
     setPage(1)
   }
 
-  const handleDelete = async (id: number) => {
+  const handleDelete = async (id: string) => {
     try {
       await deleteHplcReference(id)
       message.success('删除成功')
@@ -327,7 +327,7 @@ export default function HplcReferencePage() {
   const openDetail = (record: HplcReference) => {
     setIsNew(false)
     setEditingRecord(record)
-    const toDay = (v: string | null) => v ? dayjs(v) : undefined
+    const toDay = (v: string | null | undefined) => v ? dayjs(v) : undefined
     form.setFieldsValue({
       ...record,
       arrival_date: toDay(record.arrival_date),
@@ -740,7 +740,7 @@ export default function HplcReferencePage() {
           ) : (
             data.map((item, idx) => {
               const meta = STATUS_META[item.ref_status]
-              const days = calcDaysRemaining(item.expire_date)
+              const days = calcDaysRemaining(item.expire_date ?? null)
               const badge = getExpiryBadge(days, item.ref_status)
               const remaining = Number(item.remaining_amount ?? 0)
               const totalAmt = Number(item.total_amount ?? 0)

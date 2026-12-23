@@ -99,7 +99,7 @@ export async function getStorageConditionOptions() {
   return apiFetch(`${getApiBaseUrl()}/api/v1${PREFIX}/storage-condition/options`)
 }
 
-export async function getStorageCondition(id: number) {
+export async function getStorageCondition(id: string | number) {
   return apiFetch(`${getApiBaseUrl()}/api/v1${PREFIX}/storage-condition/${id}`)
 }
 
@@ -110,14 +110,14 @@ export async function createStorageCondition(data: unknown) {
   })
 }
 
-export async function updateStorageCondition(id: number, data: unknown) {
+export async function updateStorageCondition(id: string | number, data: unknown) {
   return apiFetch(`${getApiBaseUrl()}/api/v1${PREFIX}/storage-condition/${id}`, {
     method: 'PUT',
     body: JSON.stringify(data),
   })
 }
 
-export async function deleteStorageCondition(id: number) {
+export async function deleteStorageCondition(id: string | number) {
   return apiFetch(`${getApiBaseUrl()}/api/v1${PREFIX}/storage-condition/${id}`, {
     method: 'DELETE',
   })
@@ -125,35 +125,35 @@ export async function deleteStorageCondition(id: number) {
 
 // Adjustments are writes too, and were also living in `lib/api/client/`. They are not
 // named `create/update/delete`, which is why the first pass missed them.
-export async function adjustMediumStock(id: number, quantity: number) {
+export async function adjustMediumStock(id: string | number, quantity: number) {
   return apiFetch(`${getApiBaseUrl()}/api/v1${PREFIX}/medium/${id}/adjust-stock`, {
     method: 'POST',
     body: JSON.stringify({ quantity }),
   })
 }
 
-export async function adjustStandardQuantity(id: number, quantity: number) {
+export async function adjustStandardQuantity(id: string | number, quantity: number) {
   return apiFetch(`${getApiBaseUrl()}/api/v1${PREFIX}/standard/${id}/adjust-quantity`, {
     method: 'POST',
     body: JSON.stringify({ quantity }),
   })
 }
 
-export async function adjustHplcReferenceQuantity(id: number, quantity_change: number) {
+export async function adjustHplcReferenceQuantity(id: string | number, quantity_change: number) {
   return apiFetch(`${getApiBaseUrl()}/api/v1${PREFIX}/hplc-reference/${id}/adjust-quantity`, {
     method: 'POST',
     body: JSON.stringify({ quantity_change }),
   })
 }
 
-export async function consumeHplcReference(id: number, data: Record<string, unknown>) {
+export async function consumeHplcReference(id: string | number, data: Record<string, unknown>) {
   return apiFetch(`${getApiBaseUrl()}/api/v1${PREFIX}/hplc-reference/${id}/use`, {
     method: 'POST',
     body: JSON.stringify(data),
   })
 }
 
-export async function toggleStorageConditionStatus(id: number) {
+export async function toggleStorageConditionStatus(id: string | number) {
   return apiFetch(`${getApiBaseUrl()}/api/v1${PREFIX}/storage-condition/${id}/toggle-status`, {
     method: 'POST',
   })
@@ -176,7 +176,7 @@ export async function getUnitOptions() {
   return apiFetch(`${getApiBaseUrl()}/api/v1${PREFIX}/unit/options`)
 }
 
-export async function getUnit(id: number) {
+export async function getUnit(id: string | number) {
   return apiFetch(`${getApiBaseUrl()}/api/v1${PREFIX}/unit/${id}`)
 }
 
@@ -187,14 +187,14 @@ export async function createUnit(data: unknown) {
   })
 }
 
-export async function updateUnit(id: number, data: unknown) {
+export async function updateUnit(id: string | number, data: unknown) {
   return apiFetch(`${getApiBaseUrl()}/api/v1${PREFIX}/unit/${id}`, {
     method: 'PUT',
     body: JSON.stringify(data),
   })
 }
 
-export async function deleteUnit(id: number) {
+export async function deleteUnit(id: string | number) {
   return apiFetch(`${getApiBaseUrl()}/api/v1${PREFIX}/unit/${id}`, {
     method: 'DELETE',
   })
@@ -217,7 +217,7 @@ export async function getTestItemOptions() {
   return apiFetch(`${getApiBaseUrl()}/api/v1${PREFIX}/test-item/options`)
 }
 
-export async function getTestItem(id: number) {
+export async function getTestItem(id: string | number) {
   return apiFetch(`${getApiBaseUrl()}/api/v1${PREFIX}/test-item/${id}`)
 }
 
@@ -228,14 +228,14 @@ export async function createTestItem(data: unknown) {
   })
 }
 
-export async function updateTestItem(id: number, data: unknown) {
+export async function updateTestItem(id: string | number, data: unknown) {
   return apiFetch(`${getApiBaseUrl()}/api/v1${PREFIX}/test-item/${id}`, {
     method: 'PUT',
     body: JSON.stringify(data),
   })
 }
 
-export async function deleteTestItem(id: number) {
+export async function deleteTestItem(id: string | number) {
   return apiFetch(`${getApiBaseUrl()}/api/v1${PREFIX}/test-item/${id}`, {
     method: 'DELETE',
   })
@@ -255,7 +255,7 @@ export async function listEquipment(params: Record<string, unknown> = {}) {
   return apiFetch(`${getApiBaseUrl()}/api/v1${PREFIX}/equipment?${qs}`)
 }
 
-export async function getEquipment(id: number) {
+export async function getEquipment(id: string | number) {
   return apiFetch(`${getApiBaseUrl()}/api/v1${PREFIX}/equipment/${id}`)
 }
 
@@ -266,14 +266,14 @@ export async function createEquipment(data: unknown) {
   })
 }
 
-export async function updateEquipment(id: number, data: unknown) {
+export async function updateEquipment(id: string | number, data: unknown) {
   return apiFetch(`${getApiBaseUrl()}/api/v1${PREFIX}/equipment/${id}`, {
     method: 'PUT',
     body: JSON.stringify(data),
   })
 }
 
-export async function deleteEquipment(id: number) {
+export async function deleteEquipment(id: string | number) {
   return apiFetch(`${getApiBaseUrl()}/api/v1${PREFIX}/equipment/${id}`, {
     method: 'DELETE',
   })
@@ -291,7 +291,7 @@ export async function listChromColumn(params: Record<string, unknown> = {}) {
   return apiFetch(`${getApiBaseUrl()}/api/v1${PREFIX}/chrom-column?${qs}`)
 }
 
-export async function getChromColumn(id: number) {
+export async function getChromColumn(id: string | number) {
   return apiFetch(`${getApiBaseUrl()}/api/v1${PREFIX}/chrom-column/${id}`)
 }
 
@@ -302,20 +302,20 @@ export async function createChromColumn(data: unknown) {
   })
 }
 
-export async function updateChromColumn(id: number, data: unknown) {
+export async function updateChromColumn(id: string | number, data: unknown) {
   return apiFetch(`${getApiBaseUrl()}/api/v1${PREFIX}/chrom-column/${id}`, {
     method: 'PUT',
     body: JSON.stringify(data),
   })
 }
 
-export async function deleteChromColumn(id: number) {
+export async function deleteChromColumn(id: string | number) {
   return apiFetch(`${getApiBaseUrl()}/api/v1${PREFIX}/chrom-column/${id}`, {
     method: 'DELETE',
   })
 }
 
-export async function incrementChromColumnUsage(id: number) {
+export async function incrementChromColumnUsage(id: string | number) {
   return apiFetch(`${getApiBaseUrl()}/api/v1${PREFIX}/chrom-column/${id}/increment-usage`, {
     method: 'POST',
   })
@@ -334,7 +334,7 @@ export async function listMedium(params: Record<string, unknown> = {}) {
   return apiFetch(`${getApiBaseUrl()}/api/v1${PREFIX}/medium?${qs}`)
 }
 
-export async function getMedium(id: number) {
+export async function getMedium(id: string | number) {
   return apiFetch(`${getApiBaseUrl()}/api/v1${PREFIX}/medium/${id}`)
 }
 
@@ -345,14 +345,14 @@ export async function createMedium(data: unknown) {
   })
 }
 
-export async function updateMedium(id: number, data: unknown) {
+export async function updateMedium(id: string | number, data: unknown) {
   return apiFetch(`${getApiBaseUrl()}/api/v1${PREFIX}/medium/${id}`, {
     method: 'PUT',
     body: JSON.stringify(data),
   })
 }
 
-export async function deleteMedium(id: number) {
+export async function deleteMedium(id: string | number) {
   return apiFetch(`${getApiBaseUrl()}/api/v1${PREFIX}/medium/${id}`, {
     method: 'DELETE',
   })
@@ -371,7 +371,7 @@ export async function listReagent(params: Record<string, unknown> = {}) {
   return apiFetch(`${getApiBaseUrl()}/api/v1${PREFIX}/reagent?${qs}`)
 }
 
-export async function getReagent(id: number) {
+export async function getReagent(id: string | number) {
   return apiFetch(`${getApiBaseUrl()}/api/v1${PREFIX}/reagent/${id}`)
 }
 
@@ -382,14 +382,14 @@ export async function createReagent(data: unknown) {
   })
 }
 
-export async function updateReagent(id: number, data: unknown) {
+export async function updateReagent(id: string | number, data: unknown) {
   return apiFetch(`${getApiBaseUrl()}/api/v1${PREFIX}/reagent/${id}`, {
     method: 'PUT',
     body: JSON.stringify(data),
   })
 }
 
-export async function deleteReagent(id: number) {
+export async function deleteReagent(id: string | number) {
   return apiFetch(`${getApiBaseUrl()}/api/v1${PREFIX}/reagent/${id}`, {
     method: 'DELETE',
   })
@@ -408,7 +408,7 @@ export async function listStandardMaterial(params: Record<string, unknown> = {})
   return apiFetch(`${getApiBaseUrl()}/api/v1${PREFIX}/standard-material?${qs}`)
 }
 
-export async function getStandardMaterial(id: number) {
+export async function getStandardMaterial(id: string | number) {
   return apiFetch(`${getApiBaseUrl()}/api/v1${PREFIX}/standard-material/${id}`)
 }
 
@@ -419,7 +419,7 @@ export async function createStandardMaterial(data: unknown) {
   })
 }
 
-export async function updateStandardMaterial(id: number, data: unknown) {
+export async function updateStandardMaterial(id: string | number, data: unknown) {
   return apiFetch(`${getApiBaseUrl()}/api/v1${PREFIX}/standard-material/${id}`, {
     method: 'PUT',
     body: JSON.stringify(data),
@@ -437,20 +437,20 @@ export async function createStandard(data: unknown) {
   })
 }
 
-export async function updateStandard(id: number, data: unknown) {
+export async function updateStandard(id: string | number, data: unknown) {
   return apiFetch(`${getApiBaseUrl()}/api/v1${PREFIX}/standard/${id}`, {
     method: 'PUT',
     body: JSON.stringify(data),
   })
 }
 
-export async function deleteStandard(id: number) {
+export async function deleteStandard(id: string | number) {
   return apiFetch(`${getApiBaseUrl()}/api/v1${PREFIX}/standard/${id}`, {
     method: 'DELETE',
   })
 }
 
-export async function deleteStandardMaterial(id: number) {
+export async function deleteStandardMaterial(id: string | number) {
   return apiFetch(`${getApiBaseUrl()}/api/v1${PREFIX}/standard-material/${id}`, {
     method: 'DELETE',
   })
@@ -469,7 +469,7 @@ export async function listMaterialStandard(params: Record<string, unknown> = {})
   return apiFetch(`${getApiBaseUrl()}/api/v1${PREFIX}/material-standard?${qs}`)
 }
 
-export async function getMaterialStandard(id: number) {
+export async function getMaterialStandard(id: string | number) {
   return apiFetch(`${getApiBaseUrl()}/api/v1${PREFIX}/material-standard/${id}`)
 }
 
@@ -480,14 +480,14 @@ export async function createMaterialStandard(data: unknown) {
   })
 }
 
-export async function updateMaterialStandard(id: number, data: unknown) {
+export async function updateMaterialStandard(id: string | number, data: unknown) {
   return apiFetch(`${getApiBaseUrl()}/api/v1${PREFIX}/material-standard/${id}`, {
     method: 'PUT',
     body: JSON.stringify(data),
   })
 }
 
-export async function deleteMaterialStandard(id: number) {
+export async function deleteMaterialStandard(id: string | number) {
   return apiFetch(`${getApiBaseUrl()}/api/v1${PREFIX}/material-standard/${id}`, {
     method: 'DELETE',
   })
@@ -505,7 +505,7 @@ export async function listProductStandard(params: Record<string, unknown> = {}) 
   return apiFetch(`${getApiBaseUrl()}/api/v1${PREFIX}/product-standard?${qs}`)
 }
 
-export async function getProductStandard(id: number) {
+export async function getProductStandard(id: string | number) {
   return apiFetch(`${getApiBaseUrl()}/api/v1${PREFIX}/product-standard/${id}`)
 }
 
@@ -516,14 +516,14 @@ export async function createProductStandard(data: unknown) {
   })
 }
 
-export async function updateProductStandard(id: number, data: unknown) {
+export async function updateProductStandard(id: string | number, data: unknown) {
   return apiFetch(`${getApiBaseUrl()}/api/v1${PREFIX}/product-standard/${id}`, {
     method: 'PUT',
     body: JSON.stringify(data),
   })
 }
 
-export async function deleteProductStandard(id: number) {
+export async function deleteProductStandard(id: string | number) {
   return apiFetch(`${getApiBaseUrl()}/api/v1${PREFIX}/product-standard/${id}`, {
     method: 'DELETE',
   })
@@ -531,7 +531,7 @@ export async function deleteProductStandard(id: number) {
 
 // ===== 液相色谱对照品 =====
 
-export async function getHplcReference(id: number) {
+export async function getHplcReference(id: string | number) {
   return apiFetch(`${getApiBaseUrl()}/api/v1${PREFIX}/hplc-reference/${id}`)
 }
 
@@ -542,14 +542,14 @@ export async function createHplcReference(data: unknown) {
   })
 }
 
-export async function updateHplcReference(id: number, data: unknown) {
+export async function updateHplcReference(id: string | number, data: unknown) {
   return apiFetch(`${getApiBaseUrl()}/api/v1${PREFIX}/hplc-reference/${id}`, {
     method: 'PUT',
     body: JSON.stringify(data),
   })
 }
 
-export async function deleteHplcReference(id: number) {
+export async function deleteHplcReference(id: string | number) {
   return apiFetch(`${getApiBaseUrl()}/api/v1${PREFIX}/hplc-reference/${id}`, {
     method: 'DELETE',
   })
