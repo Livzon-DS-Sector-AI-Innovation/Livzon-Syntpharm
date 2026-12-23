@@ -18,7 +18,7 @@ const INSPECTION_BASE = `${API_BASE}/equipment/inspection`
 // ==================== 巡检路线 ====================
 export async function fetchInspectionRoutes(filters: InspectionRouteFilters = {}): Promise<InspectionRouteListResponse> {
   const params = new URLSearchParams()
-  if (filters.is_active !== undefined) params.append('is_active', filters.is_active.toString())
+  if (filters.is_active != null) params.append('is_active', filters.is_active.toString())
   if (filters.location_id) params.append('location_id', filters.location_id)
   if (filters.keyword) params.append('keyword', filters.keyword)
   if (filters.page) params.append('page', filters.page.toString())

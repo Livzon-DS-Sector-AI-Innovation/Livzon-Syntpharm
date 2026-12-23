@@ -121,7 +121,7 @@ export function InspectionTasksTab({ templates: _templates, equipments: allEquip
     setExecutingTask(
       record.id, record.plan_type, routeDetail, items as unknown as Record<string, InspectionTemplateItem[]>,
       items.length > 0 ? '合并模板' : '检查模板',
-      record.equipment_id, record.equipment_name, record.equipment_name,
+      record.equipment_id, record.equipment_name ?? undefined, record.equipment_name ?? undefined,
       eqIds, eqInfos, completedIds,
     )
   }, [allEquipments, setExecutingTask])

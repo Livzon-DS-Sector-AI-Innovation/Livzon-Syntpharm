@@ -18185,7 +18185,7 @@
             "content": {
               "application/json; charset=utf-8": {
                 "schema": {
-                  "$ref": "#/components/schemas/ApiResponse"
+                  "$ref": "#/components/schemas/DataResponse_InspectionRouteResponse_"
                 }
               }
             }
@@ -18314,7 +18314,7 @@
             "content": {
               "application/json; charset=utf-8": {
                 "schema": {
-                  "$ref": "#/components/schemas/ApiResponse"
+                  "$ref": "#/components/schemas/DataResponse_list_InspectionRouteResponse__"
                 }
               }
             }
@@ -18373,7 +18373,7 @@
             "content": {
               "application/json; charset=utf-8": {
                 "schema": {
-                  "$ref": "#/components/schemas/ApiResponse"
+                  "$ref": "#/components/schemas/DataResponse_InspectionRouteDetailResponse_"
                 }
               }
             }
@@ -18440,7 +18440,7 @@
             "content": {
               "application/json; charset=utf-8": {
                 "schema": {
-                  "$ref": "#/components/schemas/ApiResponse"
+                  "$ref": "#/components/schemas/DataResponse_InspectionRouteResponse_"
                 }
               }
             }
@@ -18566,7 +18566,7 @@
             "content": {
               "application/json; charset=utf-8": {
                 "schema": {
-                  "$ref": "#/components/schemas/ApiResponse"
+                  "$ref": "#/components/schemas/DataResponse_list_RouteLocationResponse__"
                 }
               }
             }
@@ -18625,7 +18625,7 @@
             "content": {
               "application/json; charset=utf-8": {
                 "schema": {
-                  "$ref": "#/components/schemas/ApiResponse"
+                  "$ref": "#/components/schemas/DataResponse_InspectionTaskResponse_"
                 }
               }
             }
@@ -18828,7 +18828,7 @@
             "content": {
               "application/json; charset=utf-8": {
                 "schema": {
-                  "$ref": "#/components/schemas/ApiResponse"
+                  "$ref": "#/components/schemas/DataResponse_list_InspectionTaskResponse__"
                 }
               }
             }
@@ -18887,7 +18887,7 @@
             "content": {
               "application/json; charset=utf-8": {
                 "schema": {
-                  "$ref": "#/components/schemas/ApiResponse"
+                  "$ref": "#/components/schemas/DataResponse_InspectionTaskResponse_"
                 }
               }
             }
@@ -18946,7 +18946,7 @@
             "content": {
               "application/json; charset=utf-8": {
                 "schema": {
-                  "$ref": "#/components/schemas/ApiResponse"
+                  "$ref": "#/components/schemas/DataResponse_InspectionTaskResponse_"
                 }
               }
             }
@@ -19005,7 +19005,7 @@
             "content": {
               "application/json; charset=utf-8": {
                 "schema": {
-                  "$ref": "#/components/schemas/ApiResponse"
+                  "$ref": "#/components/schemas/DataResponse_InspectionTaskResponse_"
                 }
               }
             }
@@ -19074,7 +19074,7 @@
             "content": {
               "application/json; charset=utf-8": {
                 "schema": {
-                  "$ref": "#/components/schemas/ApiResponse"
+                  "$ref": "#/components/schemas/DataResponse_InspectionTaskResponse_"
                 }
               }
             }
@@ -19150,7 +19150,7 @@
             "content": {
               "application/json; charset=utf-8": {
                 "schema": {
-                  "$ref": "#/components/schemas/ApiResponse"
+                  "$ref": "#/components/schemas/DataResponse_InspectionTaskResponse_"
                 }
               }
             }
@@ -19229,7 +19229,7 @@
             "content": {
               "application/json; charset=utf-8": {
                 "schema": {
-                  "$ref": "#/components/schemas/ApiResponse"
+                  "$ref": "#/components/schemas/DataResponse_list_InspectionRecordResponse__"
                 }
               }
             }
@@ -19308,7 +19308,7 @@
             "content": {
               "application/json; charset=utf-8": {
                 "schema": {
-                  "$ref": "#/components/schemas/ApiResponse"
+                  "$ref": "#/components/schemas/DataResponse_InspectionPhotoResponse_"
                 }
               }
             }
@@ -19377,7 +19377,7 @@
             "content": {
               "application/json; charset=utf-8": {
                 "schema": {
-                  "$ref": "#/components/schemas/ApiResponse"
+                  "$ref": "#/components/schemas/DataResponse_InspectionPhotoResponse_"
                 }
               }
             }
@@ -19434,7 +19434,7 @@
             "content": {
               "application/json; charset=utf-8": {
                 "schema": {
-                  "$ref": "#/components/schemas/ApiResponse"
+                  "$ref": "#/components/schemas/DataResponse_list_InspectionPhotoResponse__"
                 }
               }
             }
@@ -19720,7 +19720,7 @@
             "content": {
               "application/json; charset=utf-8": {
                 "schema": {
-                  "$ref": "#/components/schemas/AsyncJobStateResponse"
+                  "$ref": "#/components/schemas/InspectionAIJobStateApiResponse"
                 }
               }
             }
@@ -19888,7 +19888,7 @@
             "content": {
               "application/json; charset=utf-8": {
                 "schema": {
-                  "$ref": "#/components/schemas/ApiResponse"
+                  "$ref": "#/components/schemas/DataResponse_list_InspectionTaskResponse__"
                 }
               }
             }
@@ -19947,7 +19947,7 @@
             "content": {
               "application/json; charset=utf-8": {
                 "schema": {
-                  "$ref": "#/components/schemas/ApiResponse"
+                  "$ref": "#/components/schemas/DataResponse_InspectionTaskDetailResponse_"
                 }
               }
             }
@@ -20006,7 +20006,7 @@
             "content": {
               "application/json; charset=utf-8": {
                 "schema": {
-                  "title": "Response List Schedules Api V1 Equipment Inspection Routes  Route Id  Schedules Get"
+                  "$ref": "#/components/schemas/DataResponse_list_InspectionScheduleResponse__"
                 }
               }
             }
@@ -20073,7 +20073,7 @@
             "content": {
               "application/json; charset=utf-8": {
                 "schema": {
-                  "title": "Response Create Schedule Api V1 Equipment Inspection Routes  Route Id  Schedules Post"
+                  "$ref": "#/components/schemas/DataResponse_InspectionScheduleResponse_"
                 }
               }
             }
@@ -20152,7 +20152,7 @@
             "content": {
               "application/json; charset=utf-8": {
                 "schema": {
-                  "title": "Response Update Schedule Api V1 Equipment Inspection Routes  Route Id  Schedules  Schedule Id  Put"
+                  "$ref": "#/components/schemas/DataResponse_InspectionScheduleResponse_"
                 }
               }
             }
@@ -124287,6 +124287,222 @@
         "type": "object",
         "title": "DataResponse[IdOnlyResult]"
       },
+      "DataResponse_InspectionPhotoResponse_": {
+        "properties": {
+          "code": {
+            "type": "integer",
+            "title": "Code",
+            "default": 200
+          },
+          "message": {
+            "type": "string",
+            "title": "Message",
+            "default": "success"
+          },
+          "data": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/InspectionPhotoResponse"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "meta": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/PaginationMeta"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "type": "object",
+        "title": "DataResponse[InspectionPhotoResponse]"
+      },
+      "DataResponse_InspectionRouteDetailResponse_": {
+        "properties": {
+          "code": {
+            "type": "integer",
+            "title": "Code",
+            "default": 200
+          },
+          "message": {
+            "type": "string",
+            "title": "Message",
+            "default": "success"
+          },
+          "data": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/InspectionRouteDetailResponse"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "meta": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/PaginationMeta"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "type": "object",
+        "title": "DataResponse[InspectionRouteDetailResponse]"
+      },
+      "DataResponse_InspectionRouteResponse_": {
+        "properties": {
+          "code": {
+            "type": "integer",
+            "title": "Code",
+            "default": 200
+          },
+          "message": {
+            "type": "string",
+            "title": "Message",
+            "default": "success"
+          },
+          "data": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/InspectionRouteResponse"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "meta": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/PaginationMeta"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "type": "object",
+        "title": "DataResponse[InspectionRouteResponse]"
+      },
+      "DataResponse_InspectionScheduleResponse_": {
+        "properties": {
+          "code": {
+            "type": "integer",
+            "title": "Code",
+            "default": 200
+          },
+          "message": {
+            "type": "string",
+            "title": "Message",
+            "default": "success"
+          },
+          "data": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/InspectionScheduleResponse"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "meta": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/PaginationMeta"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "type": "object",
+        "title": "DataResponse[InspectionScheduleResponse]"
+      },
+      "DataResponse_InspectionTaskDetailResponse_": {
+        "properties": {
+          "code": {
+            "type": "integer",
+            "title": "Code",
+            "default": 200
+          },
+          "message": {
+            "type": "string",
+            "title": "Message",
+            "default": "success"
+          },
+          "data": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/InspectionTaskDetailResponse"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "meta": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/PaginationMeta"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "type": "object",
+        "title": "DataResponse[InspectionTaskDetailResponse]"
+      },
+      "DataResponse_InspectionTaskResponse_": {
+        "properties": {
+          "code": {
+            "type": "integer",
+            "title": "Code",
+            "default": 200
+          },
+          "message": {
+            "type": "string",
+            "title": "Message",
+            "default": "success"
+          },
+          "data": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/InspectionTaskResponse"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "meta": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/PaginationMeta"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "type": "object",
+        "title": "DataResponse[InspectionTaskResponse]"
+      },
       "DataResponse_JobAccepted_": {
         "properties": {
           "code": {
@@ -127901,6 +128117,206 @@
         "type": "object",
         "title": "DataResponse[list[IchRecordResponse]]"
       },
+      "DataResponse_list_InspectionPhotoResponse__": {
+        "properties": {
+          "code": {
+            "type": "integer",
+            "title": "Code",
+            "default": 200
+          },
+          "message": {
+            "type": "string",
+            "title": "Message",
+            "default": "success"
+          },
+          "data": {
+            "anyOf": [
+              {
+                "items": {
+                  "$ref": "#/components/schemas/InspectionPhotoResponse"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Data"
+          },
+          "meta": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/PaginationMeta"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "type": "object",
+        "title": "DataResponse[list[InspectionPhotoResponse]]"
+      },
+      "DataResponse_list_InspectionRecordResponse__": {
+        "properties": {
+          "code": {
+            "type": "integer",
+            "title": "Code",
+            "default": 200
+          },
+          "message": {
+            "type": "string",
+            "title": "Message",
+            "default": "success"
+          },
+          "data": {
+            "anyOf": [
+              {
+                "items": {
+                  "$ref": "#/components/schemas/InspectionRecordResponse"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Data"
+          },
+          "meta": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/PaginationMeta"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "type": "object",
+        "title": "DataResponse[list[InspectionRecordResponse]]"
+      },
+      "DataResponse_list_InspectionRouteResponse__": {
+        "properties": {
+          "code": {
+            "type": "integer",
+            "title": "Code",
+            "default": 200
+          },
+          "message": {
+            "type": "string",
+            "title": "Message",
+            "default": "success"
+          },
+          "data": {
+            "anyOf": [
+              {
+                "items": {
+                  "$ref": "#/components/schemas/InspectionRouteResponse"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Data"
+          },
+          "meta": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/PaginationMeta"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "type": "object",
+        "title": "DataResponse[list[InspectionRouteResponse]]"
+      },
+      "DataResponse_list_InspectionScheduleResponse__": {
+        "properties": {
+          "code": {
+            "type": "integer",
+            "title": "Code",
+            "default": 200
+          },
+          "message": {
+            "type": "string",
+            "title": "Message",
+            "default": "success"
+          },
+          "data": {
+            "anyOf": [
+              {
+                "items": {
+                  "$ref": "#/components/schemas/InspectionScheduleResponse"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Data"
+          },
+          "meta": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/PaginationMeta"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "type": "object",
+        "title": "DataResponse[list[InspectionScheduleResponse]]"
+      },
+      "DataResponse_list_InspectionTaskResponse__": {
+        "properties": {
+          "code": {
+            "type": "integer",
+            "title": "Code",
+            "default": 200
+          },
+          "message": {
+            "type": "string",
+            "title": "Message",
+            "default": "success"
+          },
+          "data": {
+            "anyOf": [
+              {
+                "items": {
+                  "$ref": "#/components/schemas/InspectionTaskResponse"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Data"
+          },
+          "meta": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/PaginationMeta"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "type": "object",
+        "title": "DataResponse[list[InspectionTaskResponse]]"
+      },
       "DataResponse_list_InternationalReviewResponse__": {
         "properties": {
           "code": {
@@ -129020,6 +129436,46 @@
         },
         "type": "object",
         "title": "DataResponse[list[RoleResponse]]"
+      },
+      "DataResponse_list_RouteLocationResponse__": {
+        "properties": {
+          "code": {
+            "type": "integer",
+            "title": "Code",
+            "default": 200
+          },
+          "message": {
+            "type": "string",
+            "title": "Message",
+            "default": "success"
+          },
+          "data": {
+            "anyOf": [
+              {
+                "items": {
+                  "$ref": "#/components/schemas/RouteLocationResponse"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Data"
+          },
+          "meta": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/PaginationMeta"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "type": "object",
+        "title": "DataResponse[list[RouteLocationResponse]]"
       },
       "DataResponse_list_ScheduledJobListItem__": {
         "properties": {
@@ -156414,6 +156870,153 @@
         "title": "InspectionAIAnalyzeRequest",
         "description": "AI \u5206\u6790\u8bf7\u6c42"
       },
+      "InspectionAIAnalyzeResponse": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/InspectionAIItemResult"
+            },
+            "type": "array",
+            "title": "Items",
+            "description": "\u5206\u6790\u7ed3\u679c\u5217\u8868"
+          }
+        },
+        "type": "object",
+        "title": "InspectionAIAnalyzeResponse",
+        "description": "AI \u5206\u6790\u54cd\u5e94"
+      },
+      "InspectionAIItemResult": {
+        "properties": {
+          "template_item_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Template Item Id",
+            "description": "\u68c0\u67e5\u9879ID"
+          },
+          "item_name": {
+            "type": "string",
+            "title": "Item Name",
+            "description": "\u68c0\u67e5\u9879\u540d\u79f0"
+          },
+          "expected_result": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Expected Result",
+            "description": "\u9884\u671f\u7ed3\u679c"
+          },
+          "result": {
+            "type": "string",
+            "title": "Result",
+            "description": "\u7ed3\u679c\uff1a\u6b63\u5e38/\u5f02\u5e38/\u8df3\u8fc7"
+          },
+          "actual_value": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Actual Value",
+            "description": "\u5b9e\u9645\u503c"
+          },
+          "remark": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Remark",
+            "description": "\u5907\u6ce8"
+          }
+        },
+        "type": "object",
+        "required": [
+          "template_item_id",
+          "item_name",
+          "result"
+        ],
+        "title": "InspectionAIItemResult",
+        "description": "\u5355\u68c0\u67e5\u9879 AI \u5206\u6790\u7ed3\u679c"
+      },
+      "InspectionAIJobState": {
+        "properties": {
+          "job_id": {
+            "type": "string",
+            "title": "Job Id"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "running",
+              "done",
+              "failed"
+            ],
+            "title": "Status"
+          },
+          "result": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/InspectionAIAnalyzeResponse"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "error": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Error"
+          }
+        },
+        "type": "object",
+        "required": [
+          "job_id",
+          "status"
+        ],
+        "title": "InspectionAIJobState",
+        "description": "\u5de1\u68c0\u7167\u7247 AI \u5206\u6790\u540e\u53f0\u4efb\u52a1\u72b6\u6001"
+      },
+      "InspectionAIJobStateApiResponse": {
+        "properties": {
+          "code": {
+            "type": "integer",
+            "title": "Code",
+            "default": 200
+          },
+          "message": {
+            "type": "string",
+            "title": "Message",
+            "default": "success"
+          },
+          "data": {
+            "$ref": "#/components/schemas/InspectionAIJobState"
+          }
+        },
+        "type": "object",
+        "required": [
+          "data"
+        ],
+        "title": "InspectionAIJobStateApiResponse",
+        "description": "\u5de1\u68c0\u7167\u7247 AI \u5206\u6790\u540e\u53f0\u4efb\u52a1\u72b6\u6001\u54cd\u5e94\u5305\u88c5"
+      },
       "InspectionCompleteRequest": {
         "properties": {
           "records": {
@@ -156443,6 +157046,181 @@
         "title": "InspectionConclusion",
         "description": "\u68c0\u9a8c\u7ed3\u8bba"
       },
+      "InspectionPhotoResponse": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "task_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Task Id"
+          },
+          "equipment_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Equipment Id"
+          },
+          "file_name": {
+            "type": "string",
+            "title": "File Name"
+          },
+          "file_size": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "File Size"
+          },
+          "uploaded_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Uploaded At"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "task_id",
+          "file_name",
+          "file_size",
+          "uploaded_at"
+        ],
+        "title": "InspectionPhotoResponse",
+        "description": "\u5de1\u68c0\u7167\u7247\u54cd\u5e94"
+      },
+      "InspectionRecordResponse": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "task_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Task Id"
+          },
+          "equipment_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Equipment Id"
+          },
+          "equipment_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Equipment Name"
+          },
+          "template_item_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Template Item Id"
+          },
+          "result": {
+            "type": "string",
+            "title": "Result"
+          },
+          "actual_value": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Actual Value"
+          },
+          "remark": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Remark"
+          },
+          "item_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Item Name"
+          },
+          "expected_result": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Expected Result"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Created At"
+          },
+          "route_location_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Route Location Id"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "task_id",
+          "template_item_id",
+          "result",
+          "actual_value",
+          "remark",
+          "created_at"
+        ],
+        "title": "InspectionRecordResponse",
+        "description": "\u5de1\u68c0\u8bb0\u5f55\u54cd\u5e94"
+      },
       "InspectionRouteCreate": {
         "properties": {
           "name": {
@@ -156470,6 +157248,183 @@
         ],
         "title": "InspectionRouteCreate",
         "description": "\u521b\u5efa\u5de1\u68c0\u8def\u7ebf\u8bf7\u6c42"
+      },
+      "InspectionRouteDetailResponse": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "description": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Description"
+          },
+          "is_active": {
+            "type": "boolean",
+            "title": "Is Active"
+          },
+          "equipment_count": {
+            "type": "integer",
+            "title": "Equipment Count",
+            "default": 0
+          },
+          "location_count": {
+            "type": "integer",
+            "title": "Location Count",
+            "default": 0
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Created At"
+          },
+          "updated_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Updated At"
+          },
+          "created_by": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Created By"
+          },
+          "updated_by": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Updated By"
+          },
+          "locations": {
+            "items": {
+              "$ref": "#/components/schemas/RouteLocationResponse"
+            },
+            "type": "array",
+            "title": "Locations"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "name",
+          "description",
+          "is_active",
+          "created_at",
+          "updated_at",
+          "created_by",
+          "updated_by"
+        ],
+        "title": "InspectionRouteDetailResponse",
+        "description": "\u5de1\u68c0\u8def\u7ebf\u8be6\u60c5\u54cd\u5e94\uff08\u542b\u5730\u70b9\u8bbe\u5907\u5217\u8868\uff09"
+      },
+      "InspectionRouteResponse": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "description": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Description"
+          },
+          "is_active": {
+            "type": "boolean",
+            "title": "Is Active"
+          },
+          "equipment_count": {
+            "type": "integer",
+            "title": "Equipment Count",
+            "default": 0
+          },
+          "location_count": {
+            "type": "integer",
+            "title": "Location Count",
+            "default": 0
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Created At"
+          },
+          "updated_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Updated At"
+          },
+          "created_by": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Created By"
+          },
+          "updated_by": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Updated By"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "name",
+          "description",
+          "is_active",
+          "created_at",
+          "updated_at",
+          "created_by",
+          "updated_by"
+        ],
+        "title": "InspectionRouteResponse",
+        "description": "\u5de1\u68c0\u8def\u7ebf\u54cd\u5e94"
       },
       "InspectionRouteUpdate": {
         "properties": {
@@ -156540,6 +157495,99 @@
         ],
         "title": "InspectionScheduleCreate",
         "description": "\u521b\u5efa\u5b9a\u65f6\u4efb\u52a1\u8bf7\u6c42"
+      },
+      "InspectionScheduleResponse": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "route_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Route Id"
+          },
+          "cron_expression": {
+            "type": "string",
+            "title": "Cron Expression"
+          },
+          "assigned_to": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Assigned To"
+          },
+          "is_active": {
+            "type": "boolean",
+            "title": "Is Active"
+          },
+          "last_triggered_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Last Triggered At"
+          },
+          "next_trigger_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Next Trigger At"
+          },
+          "assignee_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Assignee Name"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Created At"
+          },
+          "updated_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Updated At"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "route_id",
+          "cron_expression",
+          "assigned_to",
+          "is_active",
+          "last_triggered_at",
+          "next_trigger_at",
+          "created_at",
+          "updated_at"
+        ],
+        "title": "InspectionScheduleResponse",
+        "description": "\u5b9a\u65f6\u4efb\u52a1\u54cd\u5e94"
       },
       "InspectionScheduleUpdate": {
         "properties": {
@@ -157607,6 +158655,602 @@
         ],
         "title": "InspectionTaskCreate",
         "description": "\u521b\u5efa\u5de1\u68c0\u4efb\u52a1\u8bf7\u6c42"
+      },
+      "InspectionTaskDetailResponse": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "task_no": {
+            "type": "string",
+            "title": "Task No"
+          },
+          "route_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Route Id"
+          },
+          "equipment_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Equipment Id"
+          },
+          "equipment_ids": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Equipment Ids"
+          },
+          "template_ids": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Template Ids"
+          },
+          "equipment_templates": {
+            "anyOf": [
+              {
+                "additionalProperties": {
+                  "items": {
+                    "type": "string",
+                    "format": "uuid"
+                  },
+                  "type": "array"
+                },
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Equipment Templates"
+          },
+          "plan_type": {
+            "type": "string",
+            "enum": [
+              "\u7ebf\u8def\u5de1\u68c0",
+              "\u8bbe\u5907\u5de1\u68c0"
+            ],
+            "title": "Plan Type"
+          },
+          "assigned_to": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Assigned To"
+          },
+          "planned_time": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Planned Time"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "\u5f85\u6267\u884c",
+              "\u6267\u884c\u4e2d",
+              "\u5df2\u5b8c\u6210",
+              "\u5df2\u5173\u95ed"
+            ],
+            "title": "Status"
+          },
+          "overall_result": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "\u6b63\u5e38",
+                  "\u5f02\u5e38"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Overall Result"
+          },
+          "started_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Started At"
+          },
+          "completed_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Completed At"
+          },
+          "closed_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Closed At"
+          },
+          "closure_remark": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Closure Remark"
+          },
+          "route_summary": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Route Summary"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Created At"
+          },
+          "updated_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Updated At"
+          },
+          "route_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Route Name"
+          },
+          "equipment_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Equipment Name"
+          },
+          "equipment_no": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Equipment No"
+          },
+          "assignee_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Assignee Name"
+          },
+          "equipment_count": {
+            "type": "integer",
+            "title": "Equipment Count",
+            "default": 0
+          },
+          "completed_count": {
+            "type": "integer",
+            "title": "Completed Count",
+            "default": 0
+          },
+          "completed_equipment_ids": {
+            "items": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "type": "array",
+            "title": "Completed Equipment Ids",
+            "default": []
+          },
+          "photo_count": {
+            "type": "integer",
+            "title": "Photo Count",
+            "default": 0
+          },
+          "records": {
+            "items": {
+              "$ref": "#/components/schemas/InspectionRecordResponse"
+            },
+            "type": "array",
+            "title": "Records"
+          },
+          "photos": {
+            "items": {
+              "$ref": "#/components/schemas/InspectionPhotoResponse"
+            },
+            "type": "array",
+            "title": "Photos"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "task_no",
+          "route_id",
+          "equipment_id",
+          "plan_type",
+          "assigned_to",
+          "planned_time",
+          "status",
+          "overall_result",
+          "started_at",
+          "completed_at",
+          "closed_at",
+          "closure_remark",
+          "created_at",
+          "updated_at"
+        ],
+        "title": "InspectionTaskDetailResponse",
+        "description": "\u5de1\u68c0\u4efb\u52a1\u8be6\u60c5\u54cd\u5e94\uff08\u542b\u8bb0\u5f55\u548c\u7167\u7247\uff09"
+      },
+      "InspectionTaskResponse": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "task_no": {
+            "type": "string",
+            "title": "Task No"
+          },
+          "route_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Route Id"
+          },
+          "equipment_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Equipment Id"
+          },
+          "equipment_ids": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Equipment Ids"
+          },
+          "template_ids": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Template Ids"
+          },
+          "equipment_templates": {
+            "anyOf": [
+              {
+                "additionalProperties": {
+                  "items": {
+                    "type": "string",
+                    "format": "uuid"
+                  },
+                  "type": "array"
+                },
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Equipment Templates"
+          },
+          "plan_type": {
+            "type": "string",
+            "enum": [
+              "\u7ebf\u8def\u5de1\u68c0",
+              "\u8bbe\u5907\u5de1\u68c0"
+            ],
+            "title": "Plan Type"
+          },
+          "assigned_to": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Assigned To"
+          },
+          "planned_time": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Planned Time"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "\u5f85\u6267\u884c",
+              "\u6267\u884c\u4e2d",
+              "\u5df2\u5b8c\u6210",
+              "\u5df2\u5173\u95ed"
+            ],
+            "title": "Status"
+          },
+          "overall_result": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "\u6b63\u5e38",
+                  "\u5f02\u5e38"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Overall Result"
+          },
+          "started_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Started At"
+          },
+          "completed_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Completed At"
+          },
+          "closed_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Closed At"
+          },
+          "closure_remark": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Closure Remark"
+          },
+          "route_summary": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Route Summary"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Created At"
+          },
+          "updated_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Updated At"
+          },
+          "route_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Route Name"
+          },
+          "equipment_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Equipment Name"
+          },
+          "equipment_no": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Equipment No"
+          },
+          "assignee_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Assignee Name"
+          },
+          "equipment_count": {
+            "type": "integer",
+            "title": "Equipment Count",
+            "default": 0
+          },
+          "completed_count": {
+            "type": "integer",
+            "title": "Completed Count",
+            "default": 0
+          },
+          "completed_equipment_ids": {
+            "items": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "type": "array",
+            "title": "Completed Equipment Ids",
+            "default": []
+          },
+          "photo_count": {
+            "type": "integer",
+            "title": "Photo Count",
+            "default": 0
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "task_no",
+          "route_id",
+          "equipment_id",
+          "plan_type",
+          "assigned_to",
+          "planned_time",
+          "status",
+          "overall_result",
+          "started_at",
+          "completed_at",
+          "closed_at",
+          "closure_remark",
+          "created_at",
+          "updated_at"
+        ],
+        "title": "InspectionTaskResponse",
+        "description": "\u5de1\u68c0\u4efb\u52a1\u54cd\u5e94"
       },
       "InspectionTemplateCreate": {
         "properties": {
@@ -192472,6 +194116,38 @@
         "title": "RouteCreateResult",
         "description": "\u65b0\u5efa\u5de5\u827a\u8def\u7ebf\u7684\u8fd4\u56de\u7ed3\u679c\u3002"
       },
+      "RouteEquipmentTemplateResponse": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "template_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Template Id"
+          },
+          "template_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Template Name"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "template_id"
+        ],
+        "title": "RouteEquipmentTemplateResponse",
+        "description": "\u8bbe\u5907-\u6a21\u677f\u7ed1\u5b9a\u54cd\u5e94"
+      },
       "RouteLocationEquipmentItem": {
         "properties": {
           "equipment_id": {
@@ -192503,6 +194179,61 @@
         "title": "RouteLocationEquipmentItem",
         "description": "\u5730\u70b9\u8bbe\u5907\u914d\u7f6e\u8bf7\u6c42\u9879"
       },
+      "RouteLocationEquipmentResponse": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "equipment_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Equipment Id"
+          },
+          "sort_order": {
+            "type": "integer",
+            "title": "Sort Order"
+          },
+          "equipment_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Equipment Name"
+          },
+          "equipment_no": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Equipment No"
+          },
+          "templates": {
+            "items": {
+              "$ref": "#/components/schemas/RouteEquipmentTemplateResponse"
+            },
+            "type": "array",
+            "title": "Templates"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "equipment_id",
+          "sort_order"
+        ],
+        "title": "RouteLocationEquipmentResponse",
+        "description": "\u7ebf\u8def\u5730\u70b9\u8bbe\u5907\u54cd\u5e94"
+      },
       "RouteLocationItem": {
         "properties": {
           "location_id": {
@@ -192532,6 +194263,50 @@
         ],
         "title": "RouteLocationItem",
         "description": "\u7ebf\u8def\u5730\u70b9\u914d\u7f6e\u8bf7\u6c42\u9879"
+      },
+      "RouteLocationResponse": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "location_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Location Id"
+          },
+          "location_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Location Name"
+          },
+          "sort_order": {
+            "type": "integer",
+            "title": "Sort Order"
+          },
+          "equipments": {
+            "items": {
+              "$ref": "#/components/schemas/RouteLocationEquipmentResponse"
+            },
+            "type": "array",
+            "title": "Equipments"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "location_id",
+          "sort_order"
+        ],
+        "title": "RouteLocationResponse",
+        "description": "\u7ebf\u8def\u5730\u70b9\u54cd\u5e94"
       },
       "RouteLocationsBatch": {
         "properties": {

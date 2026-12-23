@@ -4,25 +4,9 @@
 import type { components, operations } from '@/types/generated/schema'
 
 // ============ CAPA Types ============
-export type CapaWorkflowStatus =
-  | 'draft'
-  | 'part_a'
-  | 'part_b'
-  | 'part_c'
-  | 'pending_dept_head_confirm'
-  | 'pending_qa_review'
-  | 'pending_q_head_approval'
-  | 'executing'
-  | 'pending_evaluation'
-  | 'submitted'
-  | 'under_execution'
-  | 'evaluation'
-  | 'closed'
-  | 'returned'
-  | 'cancelled'
-
-export type CapaSource = 'deviation' | 'audit' | 'customer_complaint' | 'internal_inspection'
-export type CapaCategory = 'A' | 'B' | 'C'
+export type CapaWorkflowStatus = components['schemas']['CapaWorkflowStatus']
+export type CapaSource = components['schemas']['CapaSource']
+export type CapaCategory = components['schemas']['CapaCategory']
 
 export type CapaListItem = components['schemas']['CapaResponse']
 
@@ -217,19 +201,7 @@ export type ObsoleteData = components['schemas']['ObsoleteSubmit']
 
 // ============ ApprovalRecord Types ============
 
-export interface ApprovalRecord {
-  id: string
-  standard_id: string
-  approval_level: number
-  approval_status: string
-  approver_role?: string
-  approver_id?: string
-  approver_name?: string
-  approved_at?: string
-  comments?: string
-  created_at: string
-  updated_at: string
-}
+export type ApprovalRecord = components['schemas']['ApprovalRecordResponse']
 
 // ============ Query Parameters ============
 
@@ -239,26 +211,8 @@ export type StandardQueryParams = NonNullable<
 
 // ============ AI 交互日志 ============
 
-export interface AiLogItem {
-  id: string
-  bill_no: string | null
-  operate_type: string
-  operator: string
-  system_prompt: string | null
-  user_input: string | null
-  ai_response: string | null
-  error_message: string | null
-  tokens_used: number | null
-  latency_ms: number | null
-  created_at: string
-}
-
-export interface AiLogListResponse {
-  items: AiLogItem[]
-  total: number
-  page: number
-  page_size: number
-}
+export type AiLogItem = components['schemas']['AiLogItem']
+export type AiLogListResponse = components['schemas']['AiLogPaginatedListResponse']
 
 /** AI 交互日志查询参数：来自 OpenAPI 契约（list_ai_logs），含 page/page_size */
 export type AiLogFilter = NonNullable<

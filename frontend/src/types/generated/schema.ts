@@ -31540,6 +31540,96 @@ export interface components {
             data?: components["schemas"]["IdOnlyResult"] | null;
             meta?: components["schemas"]["PaginationMeta"] | null;
         };
+        /** DataResponse[InspectionPhotoResponse] */
+        DataResponse_InspectionPhotoResponse_: {
+            /**
+             * Code
+             * @default 200
+             */
+            code: number;
+            /**
+             * Message
+             * @default success
+             */
+            message: string;
+            data?: components["schemas"]["InspectionPhotoResponse"] | null;
+            meta?: components["schemas"]["PaginationMeta"] | null;
+        };
+        /** DataResponse[InspectionRouteDetailResponse] */
+        DataResponse_InspectionRouteDetailResponse_: {
+            /**
+             * Code
+             * @default 200
+             */
+            code: number;
+            /**
+             * Message
+             * @default success
+             */
+            message: string;
+            data?: components["schemas"]["InspectionRouteDetailResponse"] | null;
+            meta?: components["schemas"]["PaginationMeta"] | null;
+        };
+        /** DataResponse[InspectionRouteResponse] */
+        DataResponse_InspectionRouteResponse_: {
+            /**
+             * Code
+             * @default 200
+             */
+            code: number;
+            /**
+             * Message
+             * @default success
+             */
+            message: string;
+            data?: components["schemas"]["InspectionRouteResponse"] | null;
+            meta?: components["schemas"]["PaginationMeta"] | null;
+        };
+        /** DataResponse[InspectionScheduleResponse] */
+        DataResponse_InspectionScheduleResponse_: {
+            /**
+             * Code
+             * @default 200
+             */
+            code: number;
+            /**
+             * Message
+             * @default success
+             */
+            message: string;
+            data?: components["schemas"]["InspectionScheduleResponse"] | null;
+            meta?: components["schemas"]["PaginationMeta"] | null;
+        };
+        /** DataResponse[InspectionTaskDetailResponse] */
+        DataResponse_InspectionTaskDetailResponse_: {
+            /**
+             * Code
+             * @default 200
+             */
+            code: number;
+            /**
+             * Message
+             * @default success
+             */
+            message: string;
+            data?: components["schemas"]["InspectionTaskDetailResponse"] | null;
+            meta?: components["schemas"]["PaginationMeta"] | null;
+        };
+        /** DataResponse[InspectionTaskResponse] */
+        DataResponse_InspectionTaskResponse_: {
+            /**
+             * Code
+             * @default 200
+             */
+            code: number;
+            /**
+             * Message
+             * @default success
+             */
+            message: string;
+            data?: components["schemas"]["InspectionTaskResponse"] | null;
+            meta?: components["schemas"]["PaginationMeta"] | null;
+        };
         /** DataResponse[JobAccepted] */
         DataResponse_JobAccepted_: {
             /**
@@ -33034,6 +33124,86 @@ export interface components {
             data?: components["schemas"]["IchRecordResponse"][] | null;
             meta?: components["schemas"]["PaginationMeta"] | null;
         };
+        /** DataResponse[list[InspectionPhotoResponse]] */
+        DataResponse_list_InspectionPhotoResponse__: {
+            /**
+             * Code
+             * @default 200
+             */
+            code: number;
+            /**
+             * Message
+             * @default success
+             */
+            message: string;
+            /** Data */
+            data?: components["schemas"]["InspectionPhotoResponse"][] | null;
+            meta?: components["schemas"]["PaginationMeta"] | null;
+        };
+        /** DataResponse[list[InspectionRecordResponse]] */
+        DataResponse_list_InspectionRecordResponse__: {
+            /**
+             * Code
+             * @default 200
+             */
+            code: number;
+            /**
+             * Message
+             * @default success
+             */
+            message: string;
+            /** Data */
+            data?: components["schemas"]["InspectionRecordResponse"][] | null;
+            meta?: components["schemas"]["PaginationMeta"] | null;
+        };
+        /** DataResponse[list[InspectionRouteResponse]] */
+        DataResponse_list_InspectionRouteResponse__: {
+            /**
+             * Code
+             * @default 200
+             */
+            code: number;
+            /**
+             * Message
+             * @default success
+             */
+            message: string;
+            /** Data */
+            data?: components["schemas"]["InspectionRouteResponse"][] | null;
+            meta?: components["schemas"]["PaginationMeta"] | null;
+        };
+        /** DataResponse[list[InspectionScheduleResponse]] */
+        DataResponse_list_InspectionScheduleResponse__: {
+            /**
+             * Code
+             * @default 200
+             */
+            code: number;
+            /**
+             * Message
+             * @default success
+             */
+            message: string;
+            /** Data */
+            data?: components["schemas"]["InspectionScheduleResponse"][] | null;
+            meta?: components["schemas"]["PaginationMeta"] | null;
+        };
+        /** DataResponse[list[InspectionTaskResponse]] */
+        DataResponse_list_InspectionTaskResponse__: {
+            /**
+             * Code
+             * @default 200
+             */
+            code: number;
+            /**
+             * Message
+             * @default success
+             */
+            message: string;
+            /** Data */
+            data?: components["schemas"]["InspectionTaskResponse"][] | null;
+            meta?: components["schemas"]["PaginationMeta"] | null;
+        };
         /** DataResponse[list[InternationalReviewResponse]] */
         DataResponse_list_InternationalReviewResponse__: {
             /**
@@ -33480,6 +33650,22 @@ export interface components {
             message: string;
             /** Data */
             data?: components["schemas"]["RoleResponse"][] | null;
+            meta?: components["schemas"]["PaginationMeta"] | null;
+        };
+        /** DataResponse[list[RouteLocationResponse]] */
+        DataResponse_list_RouteLocationResponse__: {
+            /**
+             * Code
+             * @default 200
+             */
+            code: number;
+            /**
+             * Message
+             * @default success
+             */
+            message: string;
+            /** Data */
+            data?: components["schemas"]["RouteLocationResponse"][] | null;
             meta?: components["schemas"]["PaginationMeta"] | null;
         };
         /** DataResponse[list[ScheduledJobListItem]] */
@@ -45088,6 +45274,87 @@ export interface components {
             image_mime_type: string;
         };
         /**
+         * InspectionAIAnalyzeResponse
+         * @description AI 分析响应
+         */
+        InspectionAIAnalyzeResponse: {
+            /**
+             * Items
+             * @description 分析结果列表
+             */
+            items?: components["schemas"]["InspectionAIItemResult"][];
+        };
+        /**
+         * InspectionAIItemResult
+         * @description 单检查项 AI 分析结果
+         */
+        InspectionAIItemResult: {
+            /**
+             * Template Item Id
+             * Format: uuid
+             * @description 检查项ID
+             */
+            template_item_id: string;
+            /**
+             * Item Name
+             * @description 检查项名称
+             */
+            item_name: string;
+            /**
+             * Expected Result
+             * @description 预期结果
+             */
+            expected_result?: string | null;
+            /**
+             * Result
+             * @description 结果：正常/异常/跳过
+             */
+            result: string;
+            /**
+             * Actual Value
+             * @description 实际值
+             */
+            actual_value?: string | null;
+            /**
+             * Remark
+             * @description 备注
+             */
+            remark?: string | null;
+        };
+        /**
+         * InspectionAIJobState
+         * @description 巡检照片 AI 分析后台任务状态
+         */
+        InspectionAIJobState: {
+            /** Job Id */
+            job_id: string;
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "running" | "done" | "failed";
+            result?: components["schemas"]["InspectionAIAnalyzeResponse"] | null;
+            /** Error */
+            error?: string | null;
+        };
+        /**
+         * InspectionAIJobStateApiResponse
+         * @description 巡检照片 AI 分析后台任务状态响应包装
+         */
+        InspectionAIJobStateApiResponse: {
+            /**
+             * Code
+             * @default 200
+             */
+            code: number;
+            /**
+             * Message
+             * @default success
+             */
+            message: string;
+            data: components["schemas"]["InspectionAIJobState"];
+        };
+        /**
          * InspectionCompleteRequest
          * @description 巡检完成请求（提交所有检查项结果）
          */
@@ -45105,6 +45372,75 @@ export interface components {
          */
         InspectionConclusion: "qualified" | "unqualified" | "conditional";
         /**
+         * InspectionPhotoResponse
+         * @description 巡检照片响应
+         */
+        InspectionPhotoResponse: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /**
+             * Task Id
+             * Format: uuid
+             */
+            task_id: string;
+            /** Equipment Id */
+            equipment_id?: string | null;
+            /** File Name */
+            file_name: string;
+            /** File Size */
+            file_size: number | null;
+            /**
+             * Uploaded At
+             * Format: date-time
+             */
+            uploaded_at: string;
+        };
+        /**
+         * InspectionRecordResponse
+         * @description 巡检记录响应
+         */
+        InspectionRecordResponse: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /**
+             * Task Id
+             * Format: uuid
+             */
+            task_id: string;
+            /** Equipment Id */
+            equipment_id?: string | null;
+            /** Equipment Name */
+            equipment_name?: string | null;
+            /**
+             * Template Item Id
+             * Format: uuid
+             */
+            template_item_id: string;
+            /** Result */
+            result: string;
+            /** Actual Value */
+            actual_value: string | null;
+            /** Remark */
+            remark: string | null;
+            /** Item Name */
+            item_name?: string | null;
+            /** Expected Result */
+            expected_result?: string | null;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /** Route Location Id */
+            route_location_id?: string | null;
+        };
+        /**
          * InspectionRouteCreate
          * @description 创建巡检路线请求
          */
@@ -45119,6 +45455,90 @@ export interface components {
              * @description 路线描述
              */
             description?: string | null;
+        };
+        /**
+         * InspectionRouteDetailResponse
+         * @description 巡检路线详情响应（含地点设备列表）
+         */
+        InspectionRouteDetailResponse: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Name */
+            name: string;
+            /** Description */
+            description: string | null;
+            /** Is Active */
+            is_active: boolean;
+            /**
+             * Equipment Count
+             * @default 0
+             */
+            equipment_count: number;
+            /**
+             * Location Count
+             * @default 0
+             */
+            location_count: number;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /**
+             * Updated At
+             * Format: date-time
+             */
+            updated_at: string;
+            /** Created By */
+            created_by: string | null;
+            /** Updated By */
+            updated_by: string | null;
+            /** Locations */
+            locations?: components["schemas"]["RouteLocationResponse"][];
+        };
+        /**
+         * InspectionRouteResponse
+         * @description 巡检路线响应
+         */
+        InspectionRouteResponse: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Name */
+            name: string;
+            /** Description */
+            description: string | null;
+            /** Is Active */
+            is_active: boolean;
+            /**
+             * Equipment Count
+             * @default 0
+             */
+            equipment_count: number;
+            /**
+             * Location Count
+             * @default 0
+             */
+            location_count: number;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /**
+             * Updated At
+             * Format: date-time
+             */
+            updated_at: string;
+            /** Created By */
+            created_by: string | null;
+            /** Updated By */
+            updated_by: string | null;
         };
         /**
          * InspectionRouteUpdate
@@ -45154,6 +45574,44 @@ export interface components {
              * @default true
              */
             is_active: boolean;
+        };
+        /**
+         * InspectionScheduleResponse
+         * @description 定时任务响应
+         */
+        InspectionScheduleResponse: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /**
+             * Route Id
+             * Format: uuid
+             */
+            route_id: string;
+            /** Cron Expression */
+            cron_expression: string;
+            /** Assigned To */
+            assigned_to: string | null;
+            /** Is Active */
+            is_active: boolean;
+            /** Last Triggered At */
+            last_triggered_at: string | null;
+            /** Next Trigger At */
+            next_trigger_at: string | null;
+            /** Assignee Name */
+            assignee_name?: string | null;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /**
+             * Updated At
+             * Format: date-time
+             */
+            updated_at: string;
         };
         /**
          * InspectionScheduleUpdate
@@ -45661,6 +46119,194 @@ export interface components {
              * @description 计划巡检时间
              */
             planned_time: string;
+        };
+        /**
+         * InspectionTaskDetailResponse
+         * @description 巡检任务详情响应（含记录和照片）
+         */
+        InspectionTaskDetailResponse: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Task No */
+            task_no: string;
+            /** Route Id */
+            route_id: string | null;
+            /** Equipment Id */
+            equipment_id: string | null;
+            /** Equipment Ids */
+            equipment_ids?: string[] | null;
+            /** Template Ids */
+            template_ids?: string[] | null;
+            /** Equipment Templates */
+            equipment_templates?: {
+                [key: string]: string[];
+            } | null;
+            /**
+             * Plan Type
+             * @enum {string}
+             */
+            plan_type: "线路巡检" | "设备巡检";
+            /** Assigned To */
+            assigned_to: string | null;
+            /**
+             * Planned Time
+             * Format: date-time
+             */
+            planned_time: string;
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "待执行" | "执行中" | "已完成" | "已关闭";
+            /** Overall Result */
+            overall_result: ("正常" | "异常") | null;
+            /** Started At */
+            started_at: string | null;
+            /** Completed At */
+            completed_at: string | null;
+            /** Closed At */
+            closed_at: string | null;
+            /** Closure Remark */
+            closure_remark: string | null;
+            /** Route Summary */
+            route_summary?: string | null;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /**
+             * Updated At
+             * Format: date-time
+             */
+            updated_at: string;
+            /** Route Name */
+            route_name?: string | null;
+            /** Equipment Name */
+            equipment_name?: string | null;
+            /** Equipment No */
+            equipment_no?: string | null;
+            /** Assignee Name */
+            assignee_name?: string | null;
+            /**
+             * Equipment Count
+             * @default 0
+             */
+            equipment_count: number;
+            /**
+             * Completed Count
+             * @default 0
+             */
+            completed_count: number;
+            /**
+             * Completed Equipment Ids
+             * @default []
+             */
+            completed_equipment_ids: string[];
+            /**
+             * Photo Count
+             * @default 0
+             */
+            photo_count: number;
+            /** Records */
+            records?: components["schemas"]["InspectionRecordResponse"][];
+            /** Photos */
+            photos?: components["schemas"]["InspectionPhotoResponse"][];
+        };
+        /**
+         * InspectionTaskResponse
+         * @description 巡检任务响应
+         */
+        InspectionTaskResponse: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Task No */
+            task_no: string;
+            /** Route Id */
+            route_id: string | null;
+            /** Equipment Id */
+            equipment_id: string | null;
+            /** Equipment Ids */
+            equipment_ids?: string[] | null;
+            /** Template Ids */
+            template_ids?: string[] | null;
+            /** Equipment Templates */
+            equipment_templates?: {
+                [key: string]: string[];
+            } | null;
+            /**
+             * Plan Type
+             * @enum {string}
+             */
+            plan_type: "线路巡检" | "设备巡检";
+            /** Assigned To */
+            assigned_to: string | null;
+            /**
+             * Planned Time
+             * Format: date-time
+             */
+            planned_time: string;
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "待执行" | "执行中" | "已完成" | "已关闭";
+            /** Overall Result */
+            overall_result: ("正常" | "异常") | null;
+            /** Started At */
+            started_at: string | null;
+            /** Completed At */
+            completed_at: string | null;
+            /** Closed At */
+            closed_at: string | null;
+            /** Closure Remark */
+            closure_remark: string | null;
+            /** Route Summary */
+            route_summary?: string | null;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /**
+             * Updated At
+             * Format: date-time
+             */
+            updated_at: string;
+            /** Route Name */
+            route_name?: string | null;
+            /** Equipment Name */
+            equipment_name?: string | null;
+            /** Equipment No */
+            equipment_no?: string | null;
+            /** Assignee Name */
+            assignee_name?: string | null;
+            /**
+             * Equipment Count
+             * @default 0
+             */
+            equipment_count: number;
+            /**
+             * Completed Count
+             * @default 0
+             */
+            completed_count: number;
+            /**
+             * Completed Equipment Ids
+             * @default []
+             */
+            completed_equipment_ids: string[];
+            /**
+             * Photo Count
+             * @default 0
+             */
+            photo_count: number;
         };
         /**
          * InspectionTemplateCreate
@@ -60977,6 +61623,24 @@ export interface components {
             route_no?: string | null;
         };
         /**
+         * RouteEquipmentTemplateResponse
+         * @description 设备-模板绑定响应
+         */
+        RouteEquipmentTemplateResponse: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /**
+             * Template Id
+             * Format: uuid
+             */
+            template_id: string;
+            /** Template Name */
+            template_name?: string | null;
+        };
+        /**
          * RouteLocationEquipmentItem
          * @description 地点设备配置请求项
          */
@@ -61000,6 +61664,30 @@ export interface components {
             template_ids?: string[];
         };
         /**
+         * RouteLocationEquipmentResponse
+         * @description 线路地点设备响应
+         */
+        RouteLocationEquipmentResponse: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /**
+             * Equipment Id
+             * Format: uuid
+             */
+            equipment_id: string;
+            /** Sort Order */
+            sort_order: number;
+            /** Equipment Name */
+            equipment_name?: string | null;
+            /** Equipment No */
+            equipment_no?: string | null;
+            /** Templates */
+            templates?: components["schemas"]["RouteEquipmentTemplateResponse"][];
+        };
+        /**
          * RouteLocationItem
          * @description 线路地点配置请求项
          */
@@ -61021,6 +61709,28 @@ export interface components {
              * @description 该地点下的设备列表
              */
             equipments?: components["schemas"]["RouteLocationEquipmentItem"][];
+        };
+        /**
+         * RouteLocationResponse
+         * @description 线路地点响应
+         */
+        RouteLocationResponse: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /**
+             * Location Id
+             * Format: uuid
+             */
+            location_id: string;
+            /** Location Name */
+            location_name?: string | null;
+            /** Sort Order */
+            sort_order: number;
+            /** Equipments */
+            equipments?: components["schemas"]["RouteLocationEquipmentResponse"][];
         };
         /**
          * RouteLocationsBatch
@@ -81824,7 +82534,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json; charset=utf-8": components["schemas"]["ApiResponse"];
+                    "application/json; charset=utf-8": components["schemas"]["DataResponse_list_InspectionRouteResponse__"];
                 };
             };
             /** @description Validation Error */
@@ -81859,7 +82569,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json; charset=utf-8": components["schemas"]["ApiResponse"];
+                    "application/json; charset=utf-8": components["schemas"]["DataResponse_InspectionRouteResponse_"];
                 };
             };
             /** @description Validation Error */
@@ -81892,7 +82602,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json; charset=utf-8": components["schemas"]["ApiResponse"];
+                    "application/json; charset=utf-8": components["schemas"]["DataResponse_InspectionRouteDetailResponse_"];
                 };
             };
             /** @description Validation Error */
@@ -81929,7 +82639,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json; charset=utf-8": components["schemas"]["ApiResponse"];
+                    "application/json; charset=utf-8": components["schemas"]["DataResponse_InspectionRouteResponse_"];
                 };
             };
             /** @description Validation Error */
@@ -81999,7 +82709,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json; charset=utf-8": components["schemas"]["ApiResponse"];
+                    "application/json; charset=utf-8": components["schemas"]["DataResponse_list_RouteLocationResponse__"];
                 };
             };
             /** @description Validation Error */
@@ -82049,7 +82759,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json; charset=utf-8": components["schemas"]["ApiResponse"];
+                    "application/json; charset=utf-8": components["schemas"]["DataResponse_list_InspectionTaskResponse__"];
                 };
             };
             /** @description Validation Error */
@@ -82084,7 +82794,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json; charset=utf-8": components["schemas"]["ApiResponse"];
+                    "application/json; charset=utf-8": components["schemas"]["DataResponse_InspectionTaskResponse_"];
                 };
             };
             /** @description Validation Error */
@@ -82117,7 +82827,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json; charset=utf-8": components["schemas"]["ApiResponse"];
+                    "application/json; charset=utf-8": components["schemas"]["DataResponse_InspectionTaskResponse_"];
                 };
             };
             /** @description Validation Error */
@@ -82150,7 +82860,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json; charset=utf-8": components["schemas"]["ApiResponse"];
+                    "application/json; charset=utf-8": components["schemas"]["DataResponse_InspectionTaskResponse_"];
                 };
             };
             /** @description Validation Error */
@@ -82183,7 +82893,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json; charset=utf-8": components["schemas"]["ApiResponse"];
+                    "application/json; charset=utf-8": components["schemas"]["DataResponse_InspectionTaskResponse_"];
                 };
             };
             /** @description Validation Error */
@@ -82220,7 +82930,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json; charset=utf-8": components["schemas"]["ApiResponse"];
+                    "application/json; charset=utf-8": components["schemas"]["DataResponse_InspectionTaskResponse_"];
                 };
             };
             /** @description Validation Error */
@@ -82257,7 +82967,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json; charset=utf-8": components["schemas"]["ApiResponse"];
+                    "application/json; charset=utf-8": components["schemas"]["DataResponse_InspectionTaskResponse_"];
                 };
             };
             /** @description Validation Error */
@@ -82295,7 +83005,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json; charset=utf-8": components["schemas"]["ApiResponse"];
+                    "application/json; charset=utf-8": components["schemas"]["DataResponse_list_InspectionRecordResponse__"];
                 };
             };
             /** @description Validation Error */
@@ -82333,7 +83043,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json; charset=utf-8": components["schemas"]["ApiResponse"];
+                    "application/json; charset=utf-8": components["schemas"]["DataResponse_InspectionPhotoResponse_"];
                 };
             };
             /** @description Validation Error */
@@ -82366,7 +83076,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json; charset=utf-8": components["schemas"]["ApiResponse"];
+                    "application/json; charset=utf-8": components["schemas"]["DataResponse_list_InspectionPhotoResponse__"];
                 };
             };
             /** @description Validation Error */
@@ -82403,7 +83113,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json; charset=utf-8": components["schemas"]["ApiResponse"];
+                    "application/json; charset=utf-8": components["schemas"]["DataResponse_InspectionPhotoResponse_"];
                 };
             };
             /** @description Validation Error */
@@ -82543,7 +83253,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json; charset=utf-8": components["schemas"]["AsyncJobStateResponse"];
+                    "application/json; charset=utf-8": components["schemas"]["InspectionAIJobStateApiResponse"];
                 };
             };
             /** @description Validation Error */
@@ -82589,7 +83299,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json; charset=utf-8": components["schemas"]["ApiResponse"];
+                    "application/json; charset=utf-8": components["schemas"]["DataResponse_list_InspectionTaskResponse__"];
                 };
             };
             /** @description Validation Error */
@@ -82622,7 +83332,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json; charset=utf-8": components["schemas"]["ApiResponse"];
+                    "application/json; charset=utf-8": components["schemas"]["DataResponse_InspectionTaskDetailResponse_"];
                 };
             };
             /** @description Validation Error */
@@ -82655,7 +83365,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json; charset=utf-8": unknown;
+                    "application/json; charset=utf-8": components["schemas"]["DataResponse_list_InspectionScheduleResponse__"];
                 };
             };
             /** @description Validation Error */
@@ -82692,7 +83402,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json; charset=utf-8": unknown;
+                    "application/json; charset=utf-8": components["schemas"]["DataResponse_InspectionScheduleResponse_"];
                 };
             };
             /** @description Validation Error */
@@ -82730,7 +83440,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json; charset=utf-8": unknown;
+                    "application/json; charset=utf-8": components["schemas"]["DataResponse_InspectionScheduleResponse_"];
                 };
             };
             /** @description Validation Error */
