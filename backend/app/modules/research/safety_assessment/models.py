@@ -20,7 +20,6 @@ from sqlalchemy import (
     Integer,
     String,
     Text,
-    UniqueConstraint,
     text,
 )
 from sqlalchemy.dialects.postgresql import UUID
@@ -48,7 +47,7 @@ class SaReaction(BaseModel):
             postgresql_where=text("is_deleted = false"),
         ),
         Index("ix_sa_reactions_project_id", "project_id"),
-        {"schema": SCHEMA},
+        {"schema": SCHEMA, "comment": "反应安全评估-反应"},
     )
 
     project_id: Mapped[uuid.UUID] = mapped_column(
@@ -71,18 +70,14 @@ class SaReaction(BaseModel):
     process_description: Mapped[str | None] = mapped_column(Text, nullable=True, comment="工艺描述原文")
     #: 免于量热测试：低热风险步骤可不做 RC1/DSC，但必须在报告里说明，不能留空
     thermal_waived: Mapped[bool] = mapped_column(Boolean, default=False, comment="是否免于量热测试")
-    thermal_waive_reason: Mapped[str | None] = mapped_column(
-        String(300), nullable=True, comment="免量热测试的理由"
-    )
+    thermal_waive_reason: Mapped[str | None] = mapped_column(String(300), nullable=True, comment="免量热测试的理由")
     intro_draft: Mapped[str | None] = mapped_column(Text, nullable=True, comment="AI 起草的项目介绍")
     conclusion_draft: Mapped[str | None] = mapped_column(Text, nullable=True, comment="AI 起草的结论")
     draft_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True, comment="草稿生成时间")
     process_object_key: Mapped[str | None] = mapped_column(
         String(500), nullable=True, comment="工艺描述 .docx 的 MinIO 对象键（供下载原文件）"
     )
-    process_file_name: Mapped[str | None] = mapped_column(
-        String(500), nullable=True, comment="工艺描述原文件名"
-    )
+    process_file_name: Mapped[str | None] = mapped_column(String(500), nullable=True, comment="工艺描述原文件名")
     status: Mapped[str] = mapped_column(String(20), default="draft", comment="draft/assessing/assessed/failed")
     latest_grade: Mapped[str | None] = mapped_column(String(10), nullable=True, comment="最近一次评级 low/medium/high")
     latest_run_id: Mapped[uuid.UUID | None] = mapped_column(
@@ -105,7 +100,7 @@ class SaMaterial(BaseModel):
         ),
         Index("ix_sa_materials_reaction_id", "reaction_id"),
         Index("ix_sa_materials_cas", "cas_number"),
-        {"schema": SCHEMA},
+        {"schema": SCHEMA, "comment": "反应安全评估-物料"},
     )
 
     reaction_id: Mapped[uuid.UUID] = mapped_column(
@@ -133,9 +128,10 @@ class SaMaterialHazard(BaseModel):
 
     __tablename__ = "sa_material_hazards"
     __table_args__ = (
-        UniqueConstraint("cas_number", name="uq_sa_material_hazards_cas"),
+        # 软删除后可再录入同一 CAS：唯一性只约束未删除行（与 0276 迁移一致）
+        Index("uq_sa_material_hazards_cas", "cas_number", unique=True, postgresql_where=text("is_deleted = false")),
         Index("ix_sa_material_hazards_name", "name"),
-        {"schema": SCHEMA},
+        {"schema": SCHEMA, "comment": "反应安全评估-物质危害档案"},
     )
 
     cas_number: Mapped[str] = mapped_column(String(50), comment="CAS 号")
@@ -162,7 +158,7 @@ class SaSdsFile(BaseModel):
     __table_args__ = (
         Index("ix_sa_sds_files_hazard_id", "hazard_id"),
         Index("ix_sa_sds_files_cas", "cas_number"),
-        {"schema": SCHEMA},
+        {"schema": SCHEMA, "comment": "反应安全评估-SDS 文件"},
     )
 
     hazard_id: Mapped[uuid.UUID | None] = mapped_column(
@@ -183,7 +179,7 @@ class SaThermalStudy(BaseModel):
     __tablename__ = "sa_thermal_studies"
     __table_args__ = (
         Index("ix_sa_thermal_studies_reaction_id", "reaction_id"),
-        {"schema": SCHEMA},
+        {"schema": SCHEMA, "comment": "反应安全评估-放热研究"},
     )
 
     reaction_id: Mapped[uuid.UUID] = mapped_column(
@@ -212,7 +208,7 @@ class SaAssessmentRun(BaseModel):
         ),
         Index("ix_sa_assessment_runs_reaction_created", "reaction_id", "created_at"),
         Index("ix_sa_assessment_runs_job_id", "job_id"),
-        {"schema": SCHEMA},
+        {"schema": SCHEMA, "comment": "反应安全评估-评估运行"},
     )
 
     reaction_id: Mapped[uuid.UUID] = mapped_column(
@@ -241,7 +237,7 @@ class SaAssessmentFinding(BaseModel):
             name="ck_sa_assessment_findings_category",
         ),
         Index("ix_sa_assessment_findings_run_id", "run_id"),
-        {"schema": SCHEMA},
+        {"schema": SCHEMA, "comment": "反应安全评估-评估发现"},
     )
 
     run_id: Mapped[uuid.UUID] = mapped_column(
@@ -261,7 +257,7 @@ class SaFeedingRisk(BaseModel):
     __table_args__ = (
         Index("ix_sa_feeding_risks_run_id", "run_id"),
         Index("ix_sa_feeding_risks_reaction_id", "reaction_id"),
-        {"schema": SCHEMA},
+        {"schema": SCHEMA, "comment": "反应安全评估-投料风险"},
     )
 
     run_id: Mapped[uuid.UUID] = mapped_column(
@@ -285,7 +281,7 @@ class SaWasteStream(BaseModel):
     __table_args__ = (
         CheckConstraint("waste_type IN ('gas', 'liquid', 'solid')", name="ck_sa_waste_streams_type"),
         Index("ix_sa_waste_streams_run_id", "run_id"),
-        {"schema": SCHEMA},
+        {"schema": SCHEMA, "comment": "反应安全评估-三废"},
     )
 
     run_id: Mapped[uuid.UUID] = mapped_column(
@@ -303,8 +299,9 @@ class SaRegulatoryList(BaseModel):
 
     __tablename__ = "sa_regulatory_lists"
     __table_args__ = (
-        UniqueConstraint("code", name="uq_sa_regulatory_lists_code"),
-        {"schema": SCHEMA},
+        # 软删除后可再录入同一编码：唯一性只约束未删除行（与 0276 迁移一致）
+        Index("uq_sa_regulatory_lists_code", "code", unique=True, postgresql_where=text("is_deleted = false")),
+        {"schema": SCHEMA, "comment": "反应安全评估-法规清单"},
     )
 
     code: Mapped[str] = mapped_column(String(50), comment="清单编码")
@@ -326,7 +323,7 @@ class SaRegulatoryHit(BaseModel):
     __table_args__ = (
         Index("ix_sa_regulatory_hits_list_id", "list_id"),
         Index("ix_sa_regulatory_hits_cas", "cas_number"),
-        {"schema": SCHEMA},
+        {"schema": SCHEMA, "comment": "反应安全评估-法规命中"},
     )
 
     list_id: Mapped[uuid.UUID] = mapped_column(
@@ -348,7 +345,7 @@ class SaHazopNode(BaseModel):
     __table_args__ = (
         Index("ix_sa_hazop_nodes_reaction", "reaction_id"),
         Index("ix_sa_hazop_nodes_run", "run_id"),
-        {"schema": SCHEMA},
+        {"schema": SCHEMA, "comment": "反应安全评估-HAZOP 节点"},
     )
 
     reaction_id: Mapped[uuid.UUID] = mapped_column(
@@ -372,7 +369,7 @@ class SaHazopDeviation(BaseModel):
     __tablename__ = "sa_hazop_deviations"
     __table_args__ = (
         Index("ix_sa_hazop_deviations_node", "node_id"),
-        {"schema": SCHEMA},
+        {"schema": SCHEMA, "comment": "反应安全评估-HAZOP 偏差"},
     )
 
     node_id: Mapped[uuid.UUID] = mapped_column(
@@ -405,7 +402,7 @@ class SaHazopJob(BaseModel):
     __tablename__ = "sa_hazop_jobs"
     __table_args__ = (
         Index("ix_sa_hazop_jobs_reaction", "reaction_id"),
-        {"schema": SCHEMA},
+        {"schema": SCHEMA, "comment": "反应安全评估-HAZOP 生成任务"},
     )
 
     reaction_id: Mapped[uuid.UUID] = mapped_column(
@@ -418,6 +415,7 @@ class SaHazopJob(BaseModel):
     done: Mapped[int] = mapped_column(Integer, default=0, comment="已生成偏差数")
     error: Mapped[str | None] = mapped_column(Text, nullable=True, comment="失败原因")
     finished_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True, comment="完成时间")
+
 
 class SaReportExport(BaseModel):
     """报告导出记录：每导出一次留一条，供页面回看与再次下载。
@@ -436,9 +434,7 @@ class SaReportExport(BaseModel):
     #: reaction=单反应报告 / project=项目汇总报告
     scope: Mapped[str] = mapped_column(String(20), default="reaction", comment="reaction/project")
     project_id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), comment="所属项目")
-    reaction_id: Mapped[uuid.UUID | None] = mapped_column(
-        UUID(as_uuid=True), nullable=True, comment="单反应报告才有"
-    )
+    reaction_id: Mapped[uuid.UUID | None] = mapped_column(UUID(as_uuid=True), nullable=True, comment="单反应报告才有")
     step_name: Mapped[str | None] = mapped_column(String(200), nullable=True, comment="反应步骤名（便于辨认）")
     file_name: Mapped[str] = mapped_column(String(500), comment="下载时使用的文件名")
     object_key: Mapped[str] = mapped_column(String(500), comment="MinIO 对象键")

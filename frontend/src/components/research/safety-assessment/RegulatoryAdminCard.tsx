@@ -12,7 +12,6 @@
 import { useState } from 'react'
 import {
   Alert,
-  App,
   Button,
   Card,
   Form,
@@ -26,6 +25,7 @@ import {
   Typography,
   Upload,
 } from 'antd'
+import { useAppError } from '@/components/common/AppErrorProvider'
 import type { UploadFile } from 'antd'
 import { DeleteOutlined, DownloadOutlined, UploadOutlined } from '@ant-design/icons'
 import { useRouter } from 'next/navigation'
@@ -58,7 +58,7 @@ interface UploadFormValues {
 }
 
 export function RegulatoryAdminCard({ lists, canManage, onChanged }: RegulatoryAdminCardProps) {
-  const { message } = App.useApp()
+  const { message } = useAppError()
   const router = useRouter()
   const [form] = Form.useForm<UploadFormValues>()
   const [open, setOpen] = useState(false)
@@ -93,7 +93,7 @@ export function RegulatoryAdminCard({ lists, canManage, onChanged }: RegulatoryA
     try {
       const result = await importRegulatoryListAction(formData)
       if (!result.ok) {
-        message.error(result.message)
+        message.error(result.message ?? '操作失败')
         return
       }
       setReport(result.report)
@@ -108,7 +108,7 @@ export function RegulatoryAdminCard({ lists, canManage, onChanged }: RegulatoryA
   async function remove(id: string) {
     const result = await deleteRegulatoryListAction(id)
     if (!result.ok) {
-      message.error(result.message)
+      message.error(result.message ?? '操作失败')
       return
     }
     message.success(result.message ?? '已删除')
@@ -119,7 +119,7 @@ export function RegulatoryAdminCard({ lists, canManage, onChanged }: RegulatoryA
   async function toggle(id: string, active: boolean) {
     const result = await toggleRegulatoryListAction(id, active)
     if (!result.ok) {
-      message.error(result.message)
+      message.error(result.message ?? '操作失败')
       return
     }
     message.success(result.message ?? '已更新')

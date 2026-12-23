@@ -36,4 +36,3 @@ def test_partial_clear_deletes_three_tables() -> None:
 
 def test_batch_submit_exists() -> None:
     assert inspect.iscoroutinefunction(assessment.submit_project_assessments)
-

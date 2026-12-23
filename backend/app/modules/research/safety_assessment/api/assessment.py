@@ -82,8 +82,6 @@ async def get_run_api(
     return schemas.SaAssessmentRunApiResponse(data=await assessment_service.get_run_detail(db, run_id))
 
 
-
-
 @router.post(
     "/projects/{project_id}/assess-batch",
     response_model=schemas.SaBatchAssessApiResponse,

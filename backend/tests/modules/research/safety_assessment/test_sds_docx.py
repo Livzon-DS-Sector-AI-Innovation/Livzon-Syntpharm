@@ -70,4 +70,3 @@ def test_empty_docx_reports_no_text() -> None:
         sds_parser.extract_docx_text(buffer.getvalue())
 
     assert "没有可提取的文字" in error.value.message
-

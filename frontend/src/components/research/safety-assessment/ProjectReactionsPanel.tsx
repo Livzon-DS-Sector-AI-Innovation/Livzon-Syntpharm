@@ -1,13 +1,11 @@
 'use client'
 
-import { useEffect, useState, useTransition } from 'react'
+import { useEffect, useRef, useState, useTransition } from 'react'
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
 import {
-  App,
   Button,
   Card,
-  Col,
   Descriptions,
   Dropdown,
   Empty,
@@ -16,14 +14,13 @@ import {
   InputNumber,
   Modal,
   Popconfirm,
-  Row,
-  Select,
   Space,
   Table,
   Tag,
   Tooltip,
   Typography,
 } from 'antd'
+import { useAppError } from '@/components/common/AppErrorProvider'
 import type { ColumnsType } from 'antd/es/table'
 import {
   DeleteOutlined,
@@ -90,7 +87,7 @@ export function ProjectReactionsPanel({ project, reactions, canCreate, canDelete
     try {
       const result = await exportProjectReportAction(project.id, layout)
       if (!result.ok) {
-        message.error(result.message)
+        message.error(result.message ?? '操作失败')
         return
       }
       const query = new URLSearchParams({ object_key: result.objectKey, file_name: result.fileName })
@@ -100,26 +97,27 @@ export function ProjectReactionsPanel({ project, reactions, canCreate, canDelete
     }
   }
 
-  const { message } = App.useApp()
+  const { message } = useAppError()
   const router = useRouter()
   const [rows, setRows] = useState<SaReactionRead[]>(reactions)
   const [open, setOpen] = useState(false)
   const [pending, startTransition] = useTransition()
   const [form] = Form.useForm<ReactionFormValues>()
-  const [pendingValues, setPendingValues] = useState<Partial<ReactionFormValues> | null>(null)
+  // 待填值放 ref：effect 只负责弹窗挂载后填表，不回写 state（避免 react-hooks/set-state-in-effect）
+  const pendingValuesRef = useRef<Partial<ReactionFormValues> | null>(null)
 
   const nextStepNo = rows.length === 0 ? 1 : Math.max(...rows.map((row) => row.step_no)) + 1
 
   useEffect(() => {
-    if (open && pendingValues) {
-      form.setFieldsValue(pendingValues)
-      setPendingValues(null)
-    }
-  }, [open, pendingValues, form])
+    const values = pendingValuesRef.current
+    if (!open || !values) return
+    pendingValuesRef.current = null
+    form.setFieldsValue(values)
+  }, [open, form])
 
   function openCreateDialog() {
     // 先暂存，等弹窗挂载后再填值（否则 antd 报 useForm 未连接；用 forceRender 又会造成 SSR portal 不匹配）
-    setPendingValues({ step_no: nextStepNo, step_name: '', process_description: '' })
+    pendingValuesRef.current = { step_no: nextStepNo, step_name: '', process_description: '' }
     setOpen(true)
   }
 
@@ -132,7 +130,7 @@ export function ProjectReactionsPanel({ project, reactions, canCreate, canDelete
     startTransition(async () => {
       const result = await createReactionAction(project.id, input)
       if (!result.ok) {
-        message.error(result.message)
+        message.error(result.message ?? '操作失败')
         return
       }
       setRows((prev) => [...prev, result.data].sort((a, b) => a.step_no - b.step_no))
@@ -146,7 +144,7 @@ export function ProjectReactionsPanel({ project, reactions, canCreate, canDelete
     startTransition(async () => {
       const result = await deleteReactionAction(reactionId)
       if (!result.ok) {
-        message.error(result.message)
+        message.error(result.message ?? '操作失败')
         return
       }
       setRows((prev) => prev.filter((row) => row.id !== reactionId))
@@ -203,7 +201,7 @@ export function ProjectReactionsPanel({ project, reactions, canCreate, canDelete
       title: '最近评估',
       dataIndex: 'assessed_at',
       width: 160,
-      render: (value: string | null) => <span style={{ fontSize: 12, color: '#86909C' }}>{formatDateTime(value)}</span>,
+      render: (value: string | null) => <span style={{ fontSize: 12, color: 'var(--text-tertiary)' }}>{formatDateTime(value)}</span>,
     },
     {
       title: '操作',
@@ -240,7 +238,7 @@ export function ProjectReactionsPanel({ project, reactions, canCreate, canDelete
           <Typography.Title level={4} style={{ margin: 0 }}>
             {project.name}
           </Typography.Title>
-          <div style={{ color: '#86909C', fontSize: 12, marginTop: 4 }}>
+          <div style={{ color: 'var(--text-tertiary)', fontSize: 12, marginTop: 4 }}>
             {project.api_name || '未登记品种'}
             {project.cas_number ? ` · CAS ${project.cas_number}` : ''}
             {` · ${SA_STAGE_LABELS[project.current_stage ?? ''] ?? project.current_stage ?? '阶段未知'}`}

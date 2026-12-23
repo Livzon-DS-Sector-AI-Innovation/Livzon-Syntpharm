@@ -9,8 +9,9 @@
  */
 
 import { useEffect, useRef, useState } from 'react'
-import { App, Button, Modal, Progress, Space, Table, Tag, Typography } from 'antd'
+import { Button, Modal, Progress, Space, Table, Tag, Typography } from 'antd'
 import { getAssessmentJobAction, runProjectBatchAssessAction } from '@/actions/research/safety-assessment'
+import { useAppError } from '@/components/common/AppErrorProvider'
 import type { SaBatchAssessItem } from '@/types/research/safety-assessment'
 
 interface BatchAssessModalProps {
@@ -38,7 +39,7 @@ const STATUS_TAG: Record<RowState['status'], { color: string; text: string }> = 
 }
 
 export function BatchAssessModal({ open, onClose, projectId, onFinished }: BatchAssessModalProps) {
-  const { message } = App.useApp()
+  const { message } = useAppError()
   const [rows, setRows] = useState<RowState[]>([])
   const [submitting, setSubmitting] = useState(false)
   const [polling, setPolling] = useState(false)
@@ -53,17 +54,17 @@ export function BatchAssessModal({ open, onClose, projectId, onFinished }: Batch
 
   useEffect(() => {
     if (!open) return
-    setRows([])
     void submit()
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [open, projectId])
 
   async function submit() {
+    setRows([])
     setSubmitting(true)
     try {
       const result = await runProjectBatchAssessAction(projectId)
       if (!result.ok) {
-        message.error(result.message)
+        message.error(result.message ?? '批量评估提交失败')
         return
       }
       const initial: RowState[] = result.items.map((item) => ({

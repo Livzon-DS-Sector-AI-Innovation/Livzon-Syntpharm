@@ -110,6 +110,7 @@ def test_grade_thermal_tolerates_dirty_values() -> None:
 
 # ---------------------------------------------------------------- 国标五项评级
 
+
 @pytest.mark.parametrize(
     ("delta_h", "expected"),
     [
@@ -239,8 +240,15 @@ def test_derive_gbt_ratings_full_params() -> None:
 
 def test_derive_gbt_ratings_marks_mtsr_over_mtt() -> None:
     result = derive_gbt_ratings(
-        {"tp": 25.0, "mtt": 78.0, "mtsr": 95.0, "td24": 110.0, "tmrad": 12.5, "delta_tad": 70.0,
-         "decomposition_heat": 120.0}
+        {
+            "tp": 25.0,
+            "mtt": 78.0,
+            "mtsr": 95.0,
+            "td24": 110.0,
+            "tmrad": 12.5,
+            "delta_tad": 70.0,
+            "decomposition_heat": 120.0,
+        }
     )
     assert result.mtsr_over_mtt is True
     # 78 ≤ 95 < 110，中点 (78+110)/2=94，95 ≥ 94 → 3级

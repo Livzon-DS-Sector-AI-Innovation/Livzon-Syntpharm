@@ -274,7 +274,6 @@ class HazopDeviationApiResponse(BaseModel):
     data: HazopDeviationRead
 
 
-
 # ------------------------------------------------------------------ 综合评价
 class OverallRatingRead(BaseModel):
     """反应级综合评价：热释放（风险矩阵）与 HAZOP 取更差。"""
@@ -458,29 +457,6 @@ class FindingRead(BaseModel):
     severity: str
     title: str
     detail: str | None
-    sort_order: int
-
-
-class FeedingRiskRead(BaseModel):
-    model_config = _ORM
-
-    id: uuid.UUID
-    step_desc: str
-    risk_level: str
-    reason: str | None
-    suggestion: str | None
-    source: str
-    sort_order: int
-
-
-class WasteStreamRead(BaseModel):
-    model_config = _ORM
-
-    id: uuid.UUID
-    waste_type: WasteType
-    component: str
-    amount: str | None
-    handling: str | None
     sort_order: int
 
 
@@ -879,6 +855,7 @@ class SaTemplateFileListApiResponse(BaseModel):
     message: str = "success"
     data: list[TemplateFileInfo]
 
+
 # ------------------------------------------------------------------ 法规清单管理
 class RegulatoryImportReportRead(BaseModel):
     """导入结果：成功/跳过条数与逐行原因。"""
@@ -934,6 +911,7 @@ class RegulatoryBatchCheckRequest(BaseModel):
 
     project_id: uuid.UUID | None = None
 
+
 # ------------------------------------------------------------------ 报告导出记录
 class ReportExportItem(BaseModel):
     """一次报告导出的记录。"""
@@ -963,6 +941,7 @@ class SaReportExportPageApiResponse(BaseModel):
     code: int = 200
     message: str = "success"
     data: ReportExportPage
+
 
 # ---------------------------------------------------- 从工艺描述提取投料量/当量
 class QuantityProposalRead(BaseModel):
@@ -999,6 +978,7 @@ class SaQuantityApplyApiResponse(BaseModel):
     message: str = "success"
     data: QuantityApplyResult
 
+
 # ------------------------------------------------------------ 物料重复提示
 class DuplicateMemberRead(BaseModel):
     id: uuid.UUID
@@ -1023,6 +1003,7 @@ class SaDuplicateListApiResponse(BaseModel):
     message: str = "success"
     data: list[DuplicateGroupRead]
 
+
 # ------------------------------------------------------------ 批量评估
 class BatchAssessItem(BaseModel):
     reaction_id: str
@@ -1038,6 +1019,7 @@ class SaBatchAssessApiResponse(BaseModel):
     code: int = 200
     message: str = "success"
     data: list[BatchAssessItem]
+
 
 class ReportExportCleanupRequest(BaseModel):
     """批量清理导出记录的请求。"""
@@ -1062,6 +1044,7 @@ class SaReportExportCleanupApiResponse(BaseModel):
     code: int = 200
     message: str = "success"
     data: ReportExportCleanupResult
+
 
 class ThermalWaiverUpdate(BaseModel):
     """免于量热测试的标记。"""

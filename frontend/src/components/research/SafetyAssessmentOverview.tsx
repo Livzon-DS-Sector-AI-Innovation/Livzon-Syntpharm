@@ -3,7 +3,7 @@
 import { useState, useTransition } from 'react'
 import Link from 'next/link'
 import { useQuery } from '@tanstack/react-query'
-import { Alert, App, Button, Card, Col, Empty, Form, Input, Modal, Row, Select, Spin, Statistic, Tag } from 'antd'
+import { Alert, Button, Card, Col, Empty, Form, Input, Modal, Row, Select, Spin, Statistic, Tag } from 'antd'
 import {
   AlertOutlined,
   ClockCircleOutlined,
@@ -13,6 +13,7 @@ import {
 } from '@ant-design/icons'
 
 import { createSaProjectAction } from '@/actions/research/safety-assessment'
+import { useAppError } from '@/components/common/AppErrorProvider'
 import { fetchSafetyOverview } from '@/lib/api/client/research/safety-assessment'
 import { queryKeys } from '@/lib/query/keys'
 import {
@@ -52,7 +53,7 @@ function ProjectCard({ item }: { item: SaProjectOverviewItem }) {
               style={{
                 fontSize: 16,
                 fontWeight: 600,
-                color: '#1F2329',
+                color: 'var(--text-primary)',
                 whiteSpace: 'nowrap',
                 overflow: 'hidden',
                 textOverflow: 'ellipsis',
@@ -61,7 +62,7 @@ function ProjectCard({ item }: { item: SaProjectOverviewItem }) {
             >
               {item.project_name}
             </div>
-            <div style={{ fontSize: 12, color: '#86909C', marginTop: 2 }}>
+            <div style={{ fontSize: 12, color: 'var(--text-tertiary)', marginTop: 2 }}>
               {item.cas_number ? `CAS ${item.cas_number}` : '未登记 CAS'}
             </div>
           </div>
@@ -71,11 +72,11 @@ function ProjectCard({ item }: { item: SaProjectOverviewItem }) {
         </div>
 
         <div style={{ display: 'flex', alignItems: 'baseline', gap: 6 }}>
-          <span style={{ fontSize: 24, fontWeight: 600, lineHeight: 1, color: '#1F2329' }}>
+          <span style={{ fontSize: 24, fontWeight: 600, lineHeight: 1, color: 'var(--text-primary)' }}>
             {item.reaction_count}
           </span>
-          <span style={{ fontSize: 12, color: '#4E5969' }}>个反应步骤</span>
-          <span style={{ marginLeft: 'auto', fontSize: 12, color: '#86909C' }}>
+          <span style={{ fontSize: 12, color: 'var(--text-secondary)' }}>个反应步骤</span>
+          <span style={{ marginLeft: 'auto', fontSize: 12, color: 'var(--text-tertiary)' }}>
             已评估 {item.assessed_count} / {item.reaction_count}
           </span>
         </div>
@@ -93,26 +94,26 @@ function ProjectCard({ item }: { item: SaProjectOverviewItem }) {
             )
           })}
           {item.reactions.length > 4 && <Tag>+{item.reactions.length - 4}</Tag>}
-          {item.reactions.length === 0 && <span style={{ fontSize: 12, color: '#86909C' }}>尚未建立反应步骤</span>}
+          {item.reactions.length === 0 && <span style={{ fontSize: 12, color: 'var(--text-tertiary)' }}>尚未建立反应步骤</span>}
         </div>
 
         <div
           style={{
             marginTop: 'auto',
             paddingTop: 10,
-            borderTop: '1px solid #F0F1F3',
+            borderTop: '1px solid var(--border-subtle)',
             display: 'flex',
             justifyContent: 'space-between',
             alignItems: 'center',
             fontSize: 12,
-            color: '#86909C',
+            color: 'var(--text-tertiary)',
           }}
         >
           <span>
             <ClockCircleOutlined style={{ marginRight: 4 }} />
             {formatDateTime(item.last_assessed_at)}
           </span>
-          <span style={{ color: '#1677FF' }}>查看项目 →</span>
+          <span style={{ color: 'var(--brand-primary)' }}>查看项目 →</span>
         </div>
       </Card>
     </Link>
@@ -138,7 +139,7 @@ export function SafetyAssessmentOverview({
   canCreateProject = false,
   canViewDeliveryTemplates = false,
 }: SafetyAssessmentOverviewProps) {
-  const { message } = App.useApp()
+  const { message } = useAppError()
   const [searchText, setSearchText] = useState('')
   const [keyword, setKeyword] = useState('')
   const [grade, setGrade] = useState('all')
@@ -159,10 +160,10 @@ export function SafetyAssessmentOverview({
   const errorMessage = error instanceof Error ? error.message : '请稍后重试'
 
   const statCards = [
-    { key: 'projects', title: '研发项目', value: stats.project_total, color: '#1677FF', icon: <ExperimentOutlined /> },
-    { key: 'reactions', title: '反应步骤', value: stats.reaction_total, color: '#13C2C2', icon: <SafetyCertificateOutlined /> },
-    { key: 'high', title: '高风险反应', value: stats.high_risk_total, color: '#F5222D', icon: <AlertOutlined /> },
-    { key: 'pending', title: '待评估反应', value: stats.pending_total, color: '#FAAD14', icon: <ClockCircleOutlined /> },
+    { key: 'projects', title: '研发项目', value: stats.project_total, color: 'var(--brand-primary)', icon: <ExperimentOutlined /> },
+    { key: 'reactions', title: '反应步骤', value: stats.reaction_total, color: 'var(--chart-6)', icon: <SafetyCertificateOutlined /> },
+    { key: 'high', title: '高风险反应', value: stats.high_risk_total, color: 'var(--sem-error)', icon: <AlertOutlined /> },
+    { key: 'pending', title: '待评估反应', value: stats.pending_total, color: 'var(--sem-warning)', icon: <ClockCircleOutlined /> },
   ]
 
   function handleCreateProject(values: CreateProjectFormValues) {
@@ -174,7 +175,7 @@ export function SafetyAssessmentOverview({
     startCreating(async () => {
       const result = await createSaProjectAction(input)
       if (!result.ok) {
-        message.error(result.message)
+        message.error(result.message ?? '项目创建失败')
         return
       }
       message.success('项目已创建')
@@ -199,7 +200,7 @@ export function SafetyAssessmentOverview({
       >
         <div>
           <h1 style={{ fontSize: 22, fontWeight: 600, margin: 0 }}>反应安全评估</h1>
-          <p style={{ color: '#666', margin: '4px 0 0' }}>
+          <p style={{ color: 'var(--text-secondary)', margin: '4px 0 0' }}>
             按研发项目查看合成步骤的热风险评级，红色卡片表示存在高风险反应，优先处理。
           </p>
         </div>
@@ -308,7 +309,7 @@ export function SafetyAssessmentOverview({
         confirmLoading={creating}
         destroyOnHidden
       >
-        <div style={{ fontSize: 12, color: '#86909C', marginBottom: 12 }}>
+        <div style={{ fontSize: 12, color: 'var(--text-tertiary)', marginBottom: 12 }}>
           项目写入研发主数据，会同时出现在「研发管理 → 研发项目」列表里。
         </div>
         <Form form={createForm} layout="vertical" onFinish={handleCreateProject}>

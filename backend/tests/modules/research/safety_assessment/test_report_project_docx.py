@@ -84,8 +84,11 @@ def test_demote_headings_skips_step_divider() -> None:
     rpd._demote_headings(doc)
 
     assert doc.paragraphs[0].text == "第1步 MN-IN1"
-    assert doc.paragraphs[0].style.name == "Heading 1"
-    assert doc.paragraphs[1].style.name == "Heading 2"
+    first_style = doc.paragraphs[0].style
+    second_style = doc.paragraphs[1].style
+    assert first_style is not None and second_style is not None
+    assert first_style.name == "Heading 1"
+    assert second_style.name == "Heading 2"
 
 
 def test_set_update_fields_writes_flag() -> None:
@@ -95,4 +98,3 @@ def test_set_update_fields_writes_flag() -> None:
 
     xml = doc.settings.element.xml
     assert "updateFields" in xml
-

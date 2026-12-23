@@ -346,7 +346,7 @@ def _fill_picture_placeholders(doc: DocxDocument, images: Mapping[str, Any]) -> 
         for run in paragraph.runs:
             run.text = ""
         run = paragraph.add_run()
-        run.add_picture(io.BytesIO(png), width=Inches(_PICTURE_WIDTH_INCH))  # type: ignore[attr-defined]
+        run.add_picture(io.BytesIO(png), width=Inches(_PICTURE_WIDTH_INCH))
 
 
 def append_structure_appendix(content: bytes, context: Mapping[str, Any]) -> bytes:
@@ -366,9 +366,7 @@ def append_structure_appendix(content: bytes, context: Mapping[str, Any]) -> byt
 
     if equation_png:
         doc.add_paragraph("反应方程式")
-        doc.add_paragraph().add_run().add_picture(  # type: ignore[attr-defined]
-            io.BytesIO(equation_png), width=Inches(_PICTURE_WIDTH_INCH)
-        )
+        doc.add_paragraph().add_run().add_picture(io.BytesIO(equation_png), width=Inches(_PICTURE_WIDTH_INCH))
 
     if rows:
         doc.add_paragraph("物料结构式")
@@ -383,9 +381,7 @@ def append_structure_appendix(content: bytes, context: Mapping[str, Any]) -> byt
             cells[2].text = str(row.get("cas") or "")
             png = row.get("png")
             if png:
-                cells[3].paragraphs[0].add_run().add_picture(  # type: ignore[attr-defined]
-                    io.BytesIO(png), width=Inches(1.25)
-                )
+                cells[3].paragraphs[0].add_run().add_picture(io.BytesIO(png), width=Inches(1.25))
         _apply_table_layout(table, _STRUCTURE_COL_WIDTHS)
 
     buffer = io.BytesIO()
@@ -774,7 +770,9 @@ async def build_context(db: AsyncSession, reaction_id: uuid.UUID) -> dict[str, A
 
     grade = (run.grade if run else None) or reaction.latest_grade or GRADE_UNKNOWN
     snapshot = (run.snapshot or {}) if run else {}
-    thermal = snapshot.get("thermal") if isinstance(snapshot.get("thermal"), dict) else {}
+    # 先取一次再判断：直接写 isinstance(snapshot.get("thermal"), dict) 时 mypy 无法收窄同一次表达式
+    _thermal_raw = snapshot.get("thermal")
+    thermal: dict[str, Any] = _thermal_raw if isinstance(_thermal_raw, dict) else {}
 
     assessor_id = (run.created_by if run else None) or reaction.updated_by
     assessor = await repo.get_user_name(db, assessor_id) if assessor_id else None
@@ -941,7 +939,8 @@ async def build_context(db: AsyncSession, reaction_id: uuid.UUID) -> dict[str, A
         "hazop_summary": {},
         "hazop": [],
         "prose_intro": (reaction.intro_draft or "").strip(),
-        "conclusion": (reaction.conclusion_draft or "").strip() or _build_conclusion(
+        "conclusion": (reaction.conclusion_draft or "").strip()
+        or _build_conclusion(
             overall.get("overall_grade") or grade,
             findings,
             overall.get("heat_grade"),
@@ -954,7 +953,7 @@ async def build_context(db: AsyncSession, reaction_id: uuid.UUID) -> dict[str, A
     context["thermal_raw_params"] = params or {}
     # 免于量热测试：报告热评估章节要据此输出说明句，而不是留空
     context["thermal_waived"] = bool(getattr(reaction, "thermal_waived", False))
-    context["thermal_waive_reason"] = (getattr(reaction, "thermal_waive_reason", "") or "")
+    context["thermal_waive_reason"] = getattr(reaction, "thermal_waive_reason", "") or ""
     # 五项等级现算一份：评估运行的快照可能没有 indicators（旧数据），
     # 判据句不能因此写成「工艺危险度 —」
     live_grading = thermal_service.derive_gbt_ratings(params) if params else None
@@ -1247,11 +1246,7 @@ async def cleanup_report_exports(
     - ``before_days``：删除 N 天前的全部记录（给定时忽略 keep_latest）。
     默认只软删记录、不动对象存储里的文件（误删可恢复）；``remove_files=True`` 才真删文件。
     """
-    rows = list(
-        await repo.list_report_exports_for_cleanup(
-            db, project_id=project_id, reaction_id=reaction_id
-        )
-    )
+    rows = list(await repo.list_report_exports_for_cleanup(db, project_id=project_id, reaction_id=reaction_id))
     if before_days is not None:
         cutoff = datetime.now(UTC) - timedelta(days=before_days)
         targets = [row for row in rows if row.created_at and row.created_at < cutoff]

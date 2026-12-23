@@ -91,11 +91,11 @@ def _to_read(deviation: Any) -> schemas.HazopDeviationRead:
 
 def _current_band(deviation: Any) -> str | None:
     """当前生效判断：有削减后就取削减后，否则取原有（与现场的实时风险一致）。"""
-    stages = hazop_service.stage_view(deviation)
+    stages: dict[str, dict[str, Any]] = hazop_service.stage_view(deviation)
     for stage in ("reduced", "original"):
         band = stages[stage]["band"]
         if band:
-            return band
+            return str(band)
     return None
 
 
@@ -249,9 +249,7 @@ async def generate_hazop_content_api(
         "hazop content submitted",
         extra={"biz_module": "research", "reaction_id": str(reaction_id), "job_id": str(job_id)},
     )
-    return schemas.HazopContentApiResponse(
-        data=schemas.HazopContentResult(reaction_id=reaction_id, job_id=job_id)
-    )
+    return schemas.HazopContentApiResponse(data=schemas.HazopContentResult(reaction_id=reaction_id, job_id=job_id))
 
 
 @router.put(

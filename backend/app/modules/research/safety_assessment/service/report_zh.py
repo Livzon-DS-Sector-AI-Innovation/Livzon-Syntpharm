@@ -216,8 +216,8 @@ def _fill_marker_table(table: Table, marker: str, context: Mapping[str, Any]) ->
                 marker_row.cells[offset].text = values.get(field, "")
         return True
 
-    source = ROW_SOURCES.get(marker)
-    rules = COLUMN_RULES.get(source or "", [])
+    source = ROW_SOURCES.get(marker) or ""
+    rules = COLUMN_RULES.get(source, [])
     rows_data = [item for item in (context.get(source) or []) if isinstance(item, Mapping)]
 
     # 按表头算出每列取哪个字段，先把取值定下来，避免逐行重复匹配
@@ -368,9 +368,7 @@ def build_zh_values(context: Mapping[str, Any]) -> dict[str, str]:
         step = str(context.get("step_name") or "本工序")
         items = [
             f"{index}. {row.get('step_desc')}：{row.get('reason')}（{row.get('risk_level_label')}）"
-            for index, row in enumerate(
-                (row for row in feeding if isinstance(row, Mapping)), start=1
-            )
+            for index, row in enumerate((row for row in feeding if isinstance(row, Mapping)), start=1)
         ]
         feeding_text = f"本工序重点投料风险共 {len(items)} 条：\n（1）{step}：\n" + "\n".join(items)
 
@@ -392,18 +390,12 @@ def build_zh_values(context: Mapping[str, Any]) -> dict[str, str]:
         items = [
             f"{index}. {row.get('type_label')}：包含物质 {row.get('component')}；"
             f"产生量 {row.get('amount') or '未估算'}；处置 {row.get('handling')}"
-            for index, row in enumerate(
-                (row for row in wastes if isinstance(row, Mapping)), start=1
-            )
+            for index, row in enumerate((row for row in wastes if isinstance(row, Mapping)), start=1)
         ]
         if items:
             waste_text = f"本项目共产生废料 {len(items)} 项：\n（1）{step}：\n" + "\n".join(items)
 
-    flammable = [
-        str(row.get("name"))
-        for row in hazards
-        if isinstance(row, Mapping) and row.get("name")
-    ]
+    flammable = [str(row.get("name")) for row in hazards if isinstance(row, Mapping) and row.get("name")]
     flammable_text = (
         f"本项目涉及{'、'.join(flammable[:10])}等物料，其危险特性见本节 MSDS 数据，"
         "应远离火源、控制静电并配备相应消防器材。"
@@ -432,8 +424,7 @@ def build_zh_values(context: Mapping[str, Any]) -> dict[str, str]:
         if isinstance(row, Mapping)
     )
     thermal_intro = (
-        "依据 GB/T 42300-2022《精细化工反应安全风险评估规范》，"
-        "根据反应量热与绝热加速量热数据计算工艺危险度。"
+        "依据 GB/T 42300-2022《精细化工反应安全风险评估规范》，根据反应量热与绝热加速量热数据计算工艺危险度。"
     )
     thermal_conclusion = indicator_text or "尚无可用的放热参数，无法给出热风险评估结论。"
 
@@ -445,8 +436,7 @@ def build_zh_values(context: Mapping[str, Any]) -> dict[str, str]:
         # 免量热时不用「各项指标 → 未评估」这种话：没有量热数据本就评不了，
         # 应直接说明为什么没做，以及什么情况下要补做。
         thermal_intro = (
-            "依据 GB/T 42300-2022《精细化工反应安全风险评估规范》，"
-            "本步骤经工艺风险评估判定为低热风险，未开展量热测试。"
+            "依据 GB/T 42300-2022《精细化工反应安全风险评估规范》，本步骤经工艺风险评估判定为低热风险，未开展量热测试。"
         )
         thermal_conclusion = (
             "本步骤未开展量热测试（RC1/DSC），依据如下："
@@ -483,8 +473,7 @@ def build_zh_values(context: Mapping[str, Any]) -> dict[str, str]:
 
     if waived:
         thermal_measures = (
-            "虽未开展量热测试，仍应控制工艺温度与加料速率，保持冷却与搅拌有效，"
-            "落实偏差管理；工艺条件变更后重新评估。"
+            "虽未开展量热测试，仍应控制工艺温度与加料速率，保持冷却与搅拌有效，落实偏差管理；工艺条件变更后重新评估。"
         )
 
     explosive_items = _hit_items(context, "易制爆")

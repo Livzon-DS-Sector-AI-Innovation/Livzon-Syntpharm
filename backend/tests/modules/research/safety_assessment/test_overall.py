@@ -122,4 +122,3 @@ def test_hazop_rollup_uses_reduced_when_available() -> None:
 
     assert rollup["rating"] == GRADE_LOW
     assert rollup["top_band"] == "低"
-

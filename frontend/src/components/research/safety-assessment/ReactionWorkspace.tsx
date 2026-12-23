@@ -5,7 +5,6 @@ import Link from 'next/link'
 import { useRouter } from 'next/navigation'
 import {
   Alert,
-  App,
   Button,
   Card,
   Descriptions,
@@ -17,6 +16,7 @@ import {
   Tooltip,
   Typography,
 } from 'antd'
+import { useAppError } from '@/components/common/AppErrorProvider'
 import {
   ArrowLeftOutlined,
   DownOutlined,
@@ -92,7 +92,7 @@ export function ReactionWorkspace({
   canDelete,
 }: ReactionWorkspaceProps) {
   const router = useRouter()
-  const { message } = App.useApp()
+  const { message } = useAppError()
   const status = normalizeReactionStatus(reaction.status)
   const grade = normalizeGrade(reaction.latest_grade)
 
@@ -108,7 +108,7 @@ export function ReactionWorkspace({
     try {
       const result = await draftReportProseAction(reaction.id)
       if (!result.ok) {
-        message.error(result.message)
+        message.error(result.message ?? '操作失败')
         return
       }
       message.success(result.message ?? '正文已重新起草')
@@ -131,7 +131,7 @@ export function ReactionWorkspace({
     try {
       const submitted = await runAssessmentAction(reaction.id)
       if (!submitted.ok) {
-        message.error(submitted.message)
+        message.error(submitted.message ?? '操作失败')
         return
       }
       if (submitted.reused) {
@@ -167,7 +167,7 @@ export function ReactionWorkspace({
     try {
       const result = await exportReportAction(reaction.id)
       if (!result.ok) {
-        message.error(result.message)
+        message.error(result.message ?? '操作失败')
         return
       }
       const query = new URLSearchParams({ object_key: result.objectKey, file_name: result.fileName })
@@ -222,7 +222,7 @@ export function ReactionWorkspace({
               label: '配平校验',
               children:
                 reaction.is_balanced == null ? (
-                  <span style={{ color: '#86909C' }}>未校验</span>
+                  <span style={{ color: 'var(--text-tertiary)' }}>未校验</span>
                 ) : reaction.is_balanced ? (
                   <Tag color="green">已配平</Tag>
                 ) : (
@@ -244,16 +244,16 @@ export function ReactionWorkspace({
             style={{ width: '100%', maxWidth: 720, display: 'block', marginBottom: 8, cursor: 'zoom-in' }}
           />
         )}
-        <div style={{ fontFamily: 'monospace', fontSize: 13, whiteSpace: 'pre-wrap', color: reaction.equation_text ? '#1F2329' : '#86909C' }}>
+        <div style={{ fontFamily: 'monospace', fontSize: 13, whiteSpace: 'pre-wrap', color: reaction.equation_text ? 'var(--text-primary)' : 'var(--text-tertiary)' }}>
           {reaction.equation_text || '暂无方程式。可在「文件」页签上传 .cdx / .cdxml / InDraw .int 自动解析。'}
         </div>
         {reaction.balance_message && (
-          <div style={{ marginTop: 8, fontSize: 12, color: '#86909C' }}>{reaction.balance_message}</div>
+          <div style={{ marginTop: 8, fontSize: 12, color: 'var(--text-tertiary)' }}>{reaction.balance_message}</div>
         )}
       </Card>
 
       <Card size="small" title="工艺描述" style={{ marginTop: 12 }} styles={{ body: { padding: 12 } }}>
-        <div style={{ fontSize: 13, whiteSpace: 'pre-wrap', color: reaction.process_description ? '#1F2329' : '#86909C' }}>
+        <div style={{ fontSize: 13, whiteSpace: 'pre-wrap', color: reaction.process_description ? 'var(--text-primary)' : 'var(--text-tertiary)' }}>
           {reaction.process_description || '暂无工艺描述'}
         </div>
       </Card>
@@ -287,7 +287,7 @@ export function ReactionWorkspace({
         }
       >
         {regulatoryHits.length === 0 ? (
-          <div style={{ fontSize: 13, color: '#86909C' }}>
+          <div style={{ fontSize: 13, color: 'var(--text-tertiary)' }}>
             该反应的物料未命中任何法规清单（也可能物料还没有登记 CAS 号）。
           </div>
         ) : (
@@ -298,8 +298,8 @@ export function ReactionWorkspace({
                 <span>
                   {hit.material_name}（CAS {hit.cas_number}）
                 </span>
-                {hit.category && <span style={{ color: '#86909C' }}>{hit.category}</span>}
-                {hit.limit_value && <span style={{ color: '#FA8C16' }}>限值 {hit.limit_value}</span>}
+                {hit.category && <span style={{ color: 'var(--text-tertiary)' }}>{hit.category}</span>}
+                {hit.limit_value && <span style={{ color: 'var(--sem-warning)' }}>限值 {hit.limit_value}</span>}
               </div>
             ))}
           </Space>
@@ -319,7 +319,7 @@ export function ReactionWorkspace({
           <Typography.Title level={4} style={{ margin: 0 }}>
             第 {reaction.step_no} 步 · {reaction.step_name}
           </Typography.Title>
-          <div style={{ color: '#86909C', fontSize: 12, marginTop: 4 }}>反应安全评估工作台</div>
+          <div style={{ color: 'var(--text-tertiary)', fontSize: 12, marginTop: 4 }}>反应安全评估工作台</div>
         </div>
         <Space size={8}>
           <Button

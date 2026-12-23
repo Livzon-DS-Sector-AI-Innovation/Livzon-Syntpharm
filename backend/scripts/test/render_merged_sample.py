@@ -40,10 +40,7 @@ async def main(keyword: str | None) -> None:
                 continue
             count = (
                 await db.execute(
-                    text(
-                        "select count(*) from research.sa_reactions "
-                        "where project_id = :pid and is_deleted = false"
-                    ),
+                    text("select count(*) from research.sa_reactions where project_id = :pid and is_deleted = false"),
                     {"pid": str(project.id)},
                 )
             ).scalar_one()

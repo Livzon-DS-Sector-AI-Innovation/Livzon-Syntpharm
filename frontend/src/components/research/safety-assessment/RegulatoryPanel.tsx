@@ -86,17 +86,17 @@ export function RegulatoryPanel({ lists }: RegulatoryPanelProps) {
                 }}
                 style={{
                   cursor: 'pointer',
-                  borderColor: selected ? '#1677FF' : undefined,
-                  boxShadow: selected ? '0 0 0 2px rgba(22,119,255,0.12)' : undefined,
+                  borderColor: selected ? 'var(--brand-primary)' : undefined,
+                  boxShadow: selected ? '0 0 0 2px var(--brand-border-tint)' : undefined,
                 }}
                 styles={{ body: { padding: 12 } }}
               >
                 <Space size={6} wrap>
                   <Tag color={LIST_COLORS[item.code] ?? 'default'}>{item.code}</Tag>
-                  {item.version && <span style={{ fontSize: 12, color: '#86909C' }}>{item.version} 版</span>}
+                  {item.version && <span style={{ fontSize: 12, color: 'var(--text-tertiary)' }}>{item.version} 版</span>}
                 </Space>
                 <div style={{ fontSize: 14, fontWeight: 600, marginTop: 6 }}>{item.name}</div>
-                <div style={{ fontSize: 12, color: '#86909C', marginTop: 4 }}>{item.authority || '—'}</div>
+                <div style={{ fontSize: 12, color: 'var(--text-tertiary)', marginTop: 4 }}>{item.authority || '—'}</div>
               </Card>
             )
           })}

@@ -134,6 +134,7 @@ def _rows_from_matrix(matrix: list[list[Any]], start_line: int = 2) -> list[RawR
     mapping = _column_map([str(cell or "") for cell in matrix[0]])
     rows: list[RawRow] = []
     for offset, line in enumerate(matrix[1:]):
+
         def cell(key: str) -> str:
             index = mapping.get(key)
             if index is None or index >= len(line):
@@ -364,15 +365,14 @@ async def list_with_counts(db: AsyncSession, only_active: bool = False) -> list[
     lists = list(await repo.list_regulatory_lists(db, only_active=only_active))
     if not lists:
         return []
-    counts = dict(
-        (
-            await db.execute(
-                select(SaRegulatoryHit.list_id, func.count())
-                .where(SaRegulatoryHit.is_deleted.is_(False))
-                .group_by(SaRegulatoryHit.list_id)
-            )
-        ).all()
-    )
+    count_rows = (
+        await db.execute(
+            select(SaRegulatoryHit.list_id, func.count())
+            .where(SaRegulatoryHit.is_deleted.is_(False))
+            .group_by(SaRegulatoryHit.list_id)
+        )
+    ).all()
+    counts: dict[uuid.UUID, int] = {row[0]: row[1] for row in count_rows}
     return [
         {
             "id": item.id,
@@ -434,18 +434,22 @@ async def batch_check(db: AsyncSession, project_id: uuid.UUID | None = None) -> 
     materials: dict[uuid.UUID, list[SaMaterial]] = {}
     all_cas: set[str] = set()
     for reaction in reactions:
-        rows = list(await repo.list_materials(db, reaction.id))
-        materials[reaction.id] = rows
-        all_cas.update(m.cas_number.strip() for m in rows if m.cas_number)
+        material_rows = list(await repo.list_materials(db, reaction.id))
+        materials[reaction.id] = material_rows
+        all_cas.update(m.cas_number.strip() for m in material_rows if m.cas_number)
 
     hits: list[SaRegulatoryHit] = []
     if all_cas:
-        hits = list((await db.execute(
-            select(SaRegulatoryHit).where(
-                SaRegulatoryHit.cas_number.in_(sorted(all_cas)),
-                SaRegulatoryHit.is_deleted.is_(False),
-            )
-        )).scalars())
+        hits = list(
+            (
+                await db.execute(
+                    select(SaRegulatoryHit).where(
+                        SaRegulatoryHit.cas_number.in_(sorted(all_cas)),
+                        SaRegulatoryHit.is_deleted.is_(False),
+                    )
+                )
+            ).scalars()
+        )
 
     lists = list(await repo.list_regulatory_lists(db, only_active=True))
     list_names = {item.id: item.name for item in lists}
@@ -509,4 +513,3 @@ async def batch_check(db: AsyncSession, project_id: uuid.UUID | None = None) -> 
 
 
 CSV_TEMPLATE = "\ufeffCAS号,物质名称,类别,限值\n67-56-1,甲醇,第三类易制毒化学品,-\n"
-

@@ -21,6 +21,7 @@ import asyncio
 import logging
 import os
 import re
+import uuid
 from typing import Any
 from urllib.parse import quote, urlparse
 
@@ -120,8 +121,12 @@ def contains_chinese(text: str) -> bool:
 
 def egress_mode() -> str:
     """proxy / direct / blocked —— 与原有实现保持同一套语义。"""
-    has_proxy = bool(os.environ.get("HTTPS_PROXY") or os.environ.get("https_proxy")
-                     or os.environ.get("HTTP_PROXY") or os.environ.get("http_proxy"))
+    has_proxy = bool(
+        os.environ.get("HTTPS_PROXY")
+        or os.environ.get("https_proxy")
+        or os.environ.get("HTTP_PROXY")
+        or os.environ.get("http_proxy")
+    )
     if has_proxy:
         return "proxy"
     if get_settings().CAS_LOOKUP_ALLOW_DIRECT:
@@ -407,7 +412,7 @@ async def fill_missing_cas(db: AsyncSession, reaction: SaReaction, user_id: str 
                 row.smiles = str(info["smiles"])[:1000]
             if not row.iupac_name and info.get("name_en"):
                 row.iupac_name = str(info["name_en"])[:500]
-            row.updated_by = user_id
+            row.updated_by = uuid.UUID(user_id) if user_id else None
             found += 1
         else:
             not_found += 1

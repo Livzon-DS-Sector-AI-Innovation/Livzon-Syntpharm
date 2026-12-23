@@ -261,6 +261,7 @@ async def lookup_cas_api(
         raise AppException(status_code=404, message="反应评估不存在或已删除")
 
     materials = await repo.list_materials(db, reaction_id)
+
     def _needs_lookup(row: Any) -> bool:
         """缺 CAS，或已有 CAS 但缺结构式/IUPAC —— 都算待补全。"""
         if not (row.cas_number or "").strip():
@@ -391,14 +392,11 @@ async def export_project_report_api(
     ctx: PermissionContext = Depends(require_permission(_PERM_READ)),
     layout: str = Query(
         default="template",
-        description="template=按母本合并（默认）/ summary=汇总表（旧版式）/ "
-        "merged=合并版（同类项合并，按维度汇总）",
+        description="template=按母本合并（默认）/ summary=汇总表（旧版式）/ merged=合并版（同类项合并，按维度汇总）",
     ),
     db: AsyncSession = Depends(get_db),
 ) -> schemas.SaProjectReportApiResponse:
-    data = await report_project_service.export_project_report(
-        db, project_id, current_user.id, layout=layout
-    )
+    data = await report_project_service.export_project_report(db, project_id, current_user.id, layout=layout)
     await db.commit()
     return schemas.SaProjectReportApiResponse(data=schemas.ProjectReportResult(**data))
 
@@ -440,6 +438,7 @@ async def get_overall_rating_api(
     data = await overall_service.compute(db, reaction_id)
     return schemas.OverallRatingApiResponse(data=schemas.OverallRatingRead(**data))
 
+
 @router.get(
     "/reactions/{reaction_id}/materials/quantities",
     response_model=schemas.SaQuantityPreviewApiResponse,
@@ -479,6 +478,7 @@ async def apply_material_quantities_api(
     await db.commit()
     return schemas.SaQuantityApplyApiResponse(data=schemas.QuantityApplyResult(**result))
 
+
 @router.get(
     "/reactions/{reaction_id}/materials/duplicates",
     response_model=schemas.SaDuplicateListApiResponse,
@@ -491,9 +491,7 @@ async def list_material_duplicates_api(
     db: AsyncSession = Depends(get_db),
 ) -> schemas.SaDuplicateListApiResponse:
     groups = await material_duplicates.list_duplicates(db, reaction_id)
-    return schemas.SaDuplicateListApiResponse(
-        data=[schemas.DuplicateGroupRead(**group.as_dict()) for group in groups]
-    )
+    return schemas.SaDuplicateListApiResponse(data=[schemas.DuplicateGroupRead(**group.as_dict()) for group in groups])
 
 
 @router.put(

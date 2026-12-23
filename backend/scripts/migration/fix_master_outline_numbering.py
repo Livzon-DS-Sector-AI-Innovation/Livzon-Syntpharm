@@ -76,8 +76,7 @@ async def main(apply: bool) -> None:
             return
 
         # 3 层 dirname = /app（容器内），备份放 /app/logs，便于拷出到宿主机归档
-        backup_dir = os.path.join(os.path.dirname(os.path.dirname(os.path.dirname(
-            os.path.abspath(__file__)))), "logs")
+        backup_dir = os.path.join(os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)))), "logs")
         os.makedirs(backup_dir, exist_ok=True)
         stamp = datetime.now().strftime("%Y%m%d-%H%M%S")
         backup_path = os.path.join(backup_dir, f"母本备份-{stamp}.docx")

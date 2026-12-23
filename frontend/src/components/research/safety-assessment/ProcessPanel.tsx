@@ -2,10 +2,11 @@
 
 import { useEffect, useRef, useState, useTransition } from 'react'
 import { useRouter } from 'next/navigation'
-import { Alert, App, Button, Card, Space, Typography } from 'antd'
+import { Alert, Button, Card, Space, Typography } from 'antd'
 import { ThunderboltOutlined } from '@ant-design/icons'
 
 import { extractProcessAction } from '@/actions/research/safety-assessment'
+import { useAppError } from '@/components/common/AppErrorProvider'
 import { fetchReactionSnapshot } from '@/lib/api/client/research/safety-assessment'
 import type { SaReactionDetail } from '@/types/research/safety-assessment'
 
@@ -28,7 +29,7 @@ interface ProcessPanelProps {
  * 一旦物料条数增加就提示并刷新页面数据。
  */
 export function ProcessPanel({ reaction, canUpdate }: ProcessPanelProps) {
-  const { message } = App.useApp()
+  const { message } = useAppError()
   const router = useRouter()
   const [pending, startTransition] = useTransition()
   const [added, setAdded] = useState<number | null>(null)
@@ -49,7 +50,7 @@ export function ProcessPanel({ reaction, canUpdate }: ProcessPanelProps) {
     startTransition(async () => {
       const result = await extractProcessAction(reaction.id)
       if (!result.ok) {
-        message.error(result.message)
+        message.error(result.message ?? '工艺描述提取失败')
         return
       }
       message.info(result.message ?? '已提交提取')
@@ -106,7 +107,7 @@ export function ProcessPanel({ reaction, canUpdate }: ProcessPanelProps) {
             >
               AI 提取物质
             </Button>
-            <span style={{ fontSize: 12, color: '#86909C' }}>
+            <span style={{ fontSize: 12, color: 'var(--text-tertiary)' }}>
               {description ? `当前物料 ${baseline} 条 · 提取通常需要 1~3 分钟` : '需要先有工艺描述'}
             </span>
           </Space>

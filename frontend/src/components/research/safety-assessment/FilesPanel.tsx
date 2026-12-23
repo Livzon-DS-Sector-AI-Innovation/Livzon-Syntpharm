@@ -3,9 +3,10 @@
 import { useState, useTransition } from 'react'
 import { useRouter } from 'next/navigation'
 import { useQuery } from '@tanstack/react-query'
-import { Alert, App, Button, Card, Col, Empty, Row, Select, Space, Tag, Tooltip, Upload } from 'antd'
+import { Alert, Button, Card, Col, Empty, Row, Select, Space, Tag, Tooltip, Upload } from 'antd'
 import { DownloadOutlined, ReloadOutlined, UploadOutlined } from '@ant-design/icons'
 
+import { useAppError } from '@/components/common/AppErrorProvider'
 import {
   parseSdsAction,
   reparseEquationAction,
@@ -20,7 +21,6 @@ import {
   type SaFileKind,
   type SaReactionDetail,
   type SaSdsFile,
-  type SaUploadResult,
 } from '@/types/research/safety-assessment'
 
 interface FilesPanelProps {
@@ -71,7 +71,7 @@ function UploadRow({ kind, accept, hint, disabled, onPick, extra }: UploadRowPro
           选择文件并上传
         </Button>
       </Upload>
-      <span style={{ fontSize: 12, color: '#86909C' }}>{hint}</span>
+      <span style={{ fontSize: 12, color: 'var(--text-tertiary)' }}>{hint}</span>
     </div>
   )
 }
@@ -83,11 +83,10 @@ function UploadRow({ kind, accept, hint, disabled, onPick, extra }: UploadRowPro
  * 因此上传完刷新页面即可在「概览」看到方程式与校验结果。
  */
 export function FilesPanel({ reaction, initialSds, canUpdate }: FilesPanelProps) {
-  const { message } = App.useApp()
+  const { message } = useAppError()
   const router = useRouter()
   const [pending, startTransition] = useTransition()
   const [sdsCas, setSdsCas] = useState<string | null>(null)
-  const [lastUpload, setLastUpload] = useState<SaUploadResult | null>(null)
   const [parsingId, setParsingId] = useState<string | null>(null)
   const [reparsing, setReparsing] = useState(false)
 
@@ -96,7 +95,7 @@ export function FilesPanel({ reaction, initialSds, canUpdate }: FilesPanelProps)
     try {
       const result = await reparseEquationAction(reaction.id)
       if (!result.ok) {
-        message.error(result.message)
+        message.error(result.message ?? '重新解析失败')
         return
       }
       message.success(result.message ?? '已重新解析')
@@ -120,7 +119,7 @@ export function FilesPanel({ reaction, initialSds, canUpdate }: FilesPanelProps)
     try {
       const result = await parseSdsAction(reaction.id, fileId)
       if (!result.ok) {
-        message.error(result.message)
+        message.error(result.message ?? 'SDS 解析失败')
         return
       }
       message.info(result.message ?? '已提交解析')
@@ -150,10 +149,9 @@ export function FilesPanel({ reaction, initialSds, canUpdate }: FilesPanelProps)
     startTransition(async () => {
       const result = await uploadSaFileAction(reaction.id, kind, formData)
       if (!result.ok) {
-        message.error(result.message)
+        message.error(result.message ?? '上传失败')
         return
       }
-      setLastUpload(result.data)
       message.success(`${SA_FILE_KIND_LABELS[kind]}已上传`)
       router.refresh()
     })
@@ -176,7 +174,7 @@ export function FilesPanel({ reaction, initialSds, canUpdate }: FilesPanelProps)
         <Col xs={24} lg={12}>
           <Card size="small" title="化学方程式文件" styles={{ body: { padding: 16 } }}>
             <Space orientation="vertical" size={10} style={{ width: '100%' }}>
-              <div style={{ fontSize: 12, color: '#4E5969' }}>
+              <div style={{ fontSize: 12, color: 'var(--text-secondary)' }}>
                 当前格式：<Tag>{reaction.equation_format || '未上传'}</Tag>
                 配平校验：
                 {reaction.is_balanced == null ? (
@@ -188,7 +186,7 @@ export function FilesPanel({ reaction, initialSds, canUpdate }: FilesPanelProps)
                 )}
               </div>
               {reaction.balance_message && (
-                <div style={{ fontSize: 12, color: '#86909C' }}>{reaction.balance_message}</div>
+                <div style={{ fontSize: 12, color: 'var(--text-tertiary)' }}>{reaction.balance_message}</div>
               )}
               <UploadRow
                 kind="equation"
@@ -222,7 +220,7 @@ export function FilesPanel({ reaction, initialSds, canUpdate }: FilesPanelProps)
         <Col xs={24} lg={12}>
           <Card size="small" title="放热研究报告" styles={{ body: { padding: 16 } }}>
             <Space orientation="vertical" size={10} style={{ width: '100%' }}>
-              <div style={{ fontSize: 12, color: '#4E5969' }}>
+              <div style={{ fontSize: 12, color: 'var(--text-secondary)' }}>
                 当前报告：
                 {reaction.thermal?.file_name ? (
                   <span>
@@ -253,14 +251,14 @@ export function FilesPanel({ reaction, initialSds, canUpdate }: FilesPanelProps)
         <Col xs={24} lg={12}>
           <Card size="small" title="工艺描述" styles={{ body: { padding: 16 } }}>
             <Space orientation="vertical" size={10} style={{ width: '100%' }}>
-              <div style={{ fontSize: 12, color: '#4E5969' }}>
+              <div style={{ fontSize: 12, color: 'var(--text-secondary)' }}>
                 {reaction.process_description ? '已录入工艺描述' : '尚未录入工艺描述'}
               </div>
               <div
                 style={{
                   fontSize: 12,
-                  color: reaction.process_description ? '#1F2329' : '#86909C',
-                  background: '#FAFAFA',
+                  color: reaction.process_description ? 'var(--text-primary)' : 'var(--text-tertiary)',
+                  background: 'var(--bg-subtle)',
                   borderRadius: 6,
                   padding: 8,
                   maxHeight: 120,
@@ -309,7 +307,7 @@ export function FilesPanel({ reaction, initialSds, canUpdate }: FilesPanelProps)
           styles={{ body: { padding: 16 } }}
         >
           <Space orientation="vertical" size={10} style={{ width: '100%' }}>
-            <div style={{ fontSize: 12, color: '#4E5969' }}>
+            <div style={{ fontSize: 12, color: 'var(--text-secondary)' }}>
               上传后点「解析」，由 AI 提取 GHS 分类、H 码与沸点闪点等，并写入该物质的危害档案
             </div>
             <Select
@@ -342,7 +340,7 @@ export function FilesPanel({ reaction, initialSds, canUpdate }: FilesPanelProps)
                         <div style={{ fontSize: 13, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
                           {item.product_name || item.file_name}
                         </div>
-                        <div style={{ fontSize: 11, color: '#86909C', marginTop: 2 }}>
+                        <div style={{ fontSize: 11, color: 'var(--text-tertiary)', marginTop: 2 }}>
                           CAS {item.cas_number || '未填'} · {formatSize(item.file_size)}
                         </div>
                       </div>
@@ -365,7 +363,7 @@ export function FilesPanel({ reaction, initialSds, canUpdate }: FilesPanelProps)
                     </div>
 
                     {status === 'done' && (
-                      <div style={{ marginTop: 8, fontSize: 12, color: '#4E5969', lineHeight: 1.6 }}>
+                      <div style={{ marginTop: 8, fontSize: 12, color: 'var(--text-secondary)', lineHeight: 1.6 }}>
                         <Space size={4} wrap>
                           {item.signal_word && <Tag color="orange">{item.signal_word}</Tag>}
                           {item.is_flammable && <Tag color="red">易燃</Tag>}
@@ -375,7 +373,7 @@ export function FilesPanel({ reaction, initialSds, canUpdate }: FilesPanelProps)
                           {item.physical_state && <Tag>{item.physical_state}</Tag>}
                         </Space>
                         {(item.flash_point || item.boiling_point) && (
-                          <div style={{ marginTop: 4, color: '#86909C' }}>
+                          <div style={{ marginTop: 4, color: 'var(--text-tertiary)' }}>
                             {item.flash_point && `闪点 ${item.flash_point}`}
                             {item.flash_point && item.boiling_point ? ' · ' : ''}
                             {item.boiling_point && `沸点 ${item.boiling_point}`}
@@ -383,7 +381,7 @@ export function FilesPanel({ reaction, initialSds, canUpdate }: FilesPanelProps)
                         )}
                         {item.hazard_statements.length > 0 && (
                           <Tooltip title={item.hazard_statements.join('；')}>
-                            <div style={{ marginTop: 4, color: '#86909C' }}>
+                            <div style={{ marginTop: 4, color: 'var(--text-tertiary)' }}>
                               {`${item.ghs_codes.length} 个 GHS 代码 · ${item.hazard_statements.length} 条危害说明`}
                             </div>
                           </Tooltip>
@@ -392,7 +390,7 @@ export function FilesPanel({ reaction, initialSds, canUpdate }: FilesPanelProps)
                     )}
 
                     {status === 'failed' && item.error && (
-                      <div style={{ marginTop: 6, fontSize: 12, color: '#F5222D' }}>{item.error}</div>
+                      <div style={{ marginTop: 6, fontSize: 12, color: 'var(--sem-error)' }}>{item.error}</div>
                     )}
                   </Card>
                 )

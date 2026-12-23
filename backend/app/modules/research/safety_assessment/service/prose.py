@@ -113,9 +113,7 @@ async def build_facts(db: AsyncSession, reaction_id: uuid.UUID) -> dict[str, Any
         if material.name not in names:
             names.append(material.name)
     role_text = "、".join(
-        f"{name} {'、'.join(roles.get(name, [])[:8])}"
-        for name in ("solvent", "reagent", "catalyst")
-        if roles.get(name)
+        f"{name} {'、'.join(roles.get(name, [])[:8])}" for name in ("solvent", "reagent", "catalyst") if roles.get(name)
     )
 
     from app.modules.research.safety_assessment.service import overall as overall_service
@@ -188,9 +186,7 @@ async def draft_prose(facts: dict[str, Any]) -> dict[str, str] | None:
     return {"intro": intro, "conclusion": conclusion}
 
 
-async def ensure_prose(
-    db: AsyncSession, reaction_id: uuid.UUID, force: bool = False
-) -> dict[str, str] | None:
+async def ensure_prose(db: AsyncSession, reaction_id: uuid.UUID, force: bool = False) -> dict[str, str] | None:
     """确保该反应有正文草稿：已存在直接返回，否则生成并落库。"""
     reaction = await repo.get_reaction(db, reaction_id)
     if reaction is None:

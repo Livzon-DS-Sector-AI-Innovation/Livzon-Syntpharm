@@ -167,6 +167,7 @@ def looks_like_formula(name: str | None) -> bool:
         "HCl",
     }
 
+
 async def lookup_zh_name(db: AsyncSession, cas_number: str | None) -> str | None:
     """按 CAS 找中文名：先查平台法规清单，再查内置字典。"""
     cas = (cas_number or "").strip()
@@ -193,16 +194,12 @@ async def lookup_zh_name(db: AsyncSession, cas_number: str | None) -> str | None
     return None
 
 
-async def backfill_names(
-    db: AsyncSession, reaction_id: uuid.UUID, user_id: Any = None
-) -> dict[str, Any]:
+async def backfill_names(db: AsyncSession, reaction_id: uuid.UUID, user_id: Any = None) -> dict[str, Any]:
     """把该反应里「分子式形态」的物料名换成中文名；只填空缺，不改已有中文。"""
     materials = list(
         (
             await db.execute(
-                select(SaMaterial).where(
-                    SaMaterial.reaction_id == reaction_id, SaMaterial.is_deleted.is_(False)
-                )
+                select(SaMaterial).where(SaMaterial.reaction_id == reaction_id, SaMaterial.is_deleted.is_(False))
             )
         ).scalars()
     )

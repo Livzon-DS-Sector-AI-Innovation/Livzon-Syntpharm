@@ -136,9 +136,7 @@ async def import_regulatory_list_api(
         user_id=current_user.id,
     )
     await db.commit()
-    return schemas.SaRegulatoryImportApiResponse(
-        data=schemas.RegulatoryImportReportRead(**report.as_dict())
-    )
+    return schemas.SaRegulatoryImportApiResponse(data=schemas.RegulatoryImportReportRead(**report.as_dict()))
 
 
 @router.delete(

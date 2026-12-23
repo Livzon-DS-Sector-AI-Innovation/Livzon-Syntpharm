@@ -1683,6 +1683,102 @@ API_BINDINGS: tuple[ApiBindingDef, ...] = (
         "POST",
         "/api/v1/research/safety-assessment/reactions/{reaction_id}/report/export",
     ),
+    # 补登 #255 反应安全评估新增接口的绑定（此前只写了 require_permission，未在注册表登记）
+    ApiBindingDef(
+        "research:safety-assessment:assess",
+        "POST",
+        "/api/v1/research/safety-assessment/projects/{project_id}/assess-batch",
+    ),
+    ApiBindingDef(
+        "research:safety-assessment:read",
+        "POST",
+        "/api/v1/research/safety-assessment/projects/{project_id}/report/export",
+    ),
+    ApiBindingDef(
+        "research:safety-assessment:read",
+        "GET",
+        "/api/v1/research/safety-assessment/reactions/{reaction_id}/sds",
+    ),
+    ApiBindingDef(
+        "research:safety-assessment:update",
+        "POST",
+        "/api/v1/research/safety-assessment/reactions/{reaction_id}/sds/{file_id}/parse",
+    ),
+    ApiBindingDef(
+        "research:safety-assessment:update",
+        "POST",
+        "/api/v1/research/safety-assessment/reactions/{reaction_id}/sds/parse-pending",
+    ),
+    ApiBindingDef(
+        "research:safety-assessment:read",
+        "GET",
+        "/api/v1/research/safety-assessment/reactions/{reaction_id}/thermal/grading",
+    ),
+    ApiBindingDef(
+        "research:safety-assessment:update",
+        "POST",
+        "/api/v1/research/safety-assessment/reactions/{reaction_id}/thermal/parse-report",
+    ),
+    ApiBindingDef(
+        "research:safety-assessment:update",
+        "PUT",
+        "/api/v1/research/safety-assessment/reactions/{reaction_id}/thermal-waiver",
+    ),
+    ApiBindingDef(
+        "research:safety-assessment:update",
+        "POST",
+        "/api/v1/research/safety-assessment/reactions/{reaction_id}/process/extract",
+    ),
+    ApiBindingDef(
+        "research:safety-assessment:update",
+        "POST",
+        "/api/v1/research/safety-assessment/reactions/{reaction_id}/equation/reparse",
+    ),
+    ApiBindingDef(
+        "research:safety-assessment:update",
+        "POST",
+        "/api/v1/research/safety-assessment/reactions/{reaction_id}/materials/lookup-cas",
+    ),
+    ApiBindingDef(
+        "research:safety-assessment:read",
+        "GET",
+        "/api/v1/research/safety-assessment/reactions/{reaction_id}/materials/quantities",
+    ),
+    ApiBindingDef(
+        "research:safety-assessment:update",
+        "POST",
+        "/api/v1/research/safety-assessment/reactions/{reaction_id}/materials/quantities",
+    ),
+    ApiBindingDef(
+        "research:safety-assessment:read",
+        "GET",
+        "/api/v1/research/safety-assessment/reactions/{reaction_id}/materials/duplicates",
+    ),
+    ApiBindingDef(
+        "research:safety-assessment:read",
+        "GET",
+        "/api/v1/research/safety-assessment/reactions/{reaction_id}/overall-rating",
+    ),
+    ApiBindingDef(
+        "research:safety-assessment:read",
+        "POST",
+        "/api/v1/research/safety-assessment/reactions/{reaction_id}/report/prose",
+    ),
+    ApiBindingDef(
+        "research:safety-assessment:read",
+        "GET",
+        "/api/v1/research/safety-assessment/reports/exports",
+    ),
+    ApiBindingDef(
+        "research:safety-assessment:update",
+        "POST",
+        "/api/v1/research/safety-assessment/reports/exports/cleanup",
+    ),
+    ApiBindingDef(
+        "research:safety-assessment:update",
+        "DELETE",
+        "/api/v1/research/safety-assessment/reports/exports/{export_id}",
+    ),
     # 报告母本已并入交付物模板（需求 #255 决策 13）：接口权限沿用 deliverable-template，
     # 旧的 research:safety-assessment:template 权限码保留定义（标废弃），不再绑定接口。
     ApiBindingDef(
@@ -1697,9 +1793,7 @@ API_BINDINGS: tuple[ApiBindingDef, ...] = (
         "/api/v1/research/deliverable-templates/safety-assessment/template",
     ),
     # ── 法规清单（需求 #255 决策 10）：独立权限码 ──
-    ApiBindingDef(
-        "research:sa-regulatory-list:read", "GET", "/api/v1/research/safety-assessment/regulatory/lists"
-    ),
+    ApiBindingDef("research:sa-regulatory-list:read", "GET", "/api/v1/research/safety-assessment/regulatory/lists"),
     ApiBindingDef(
         "research:sa-regulatory-list:read",
         "GET",
@@ -1711,9 +1805,7 @@ API_BINDINGS: tuple[ApiBindingDef, ...] = (
         "GET",
         "/api/v1/research/safety-assessment/reactions/{reaction_id}/regulatory-hits",
     ),
-    ApiBindingDef(
-        "research:sa-regulatory-list:read", "GET", "/api/v1/research/safety-assessment/regulatory/template"
-    ),
+    ApiBindingDef("research:sa-regulatory-list:read", "GET", "/api/v1/research/safety-assessment/regulatory/template"),
     ApiBindingDef(
         "research:sa-regulatory-list:read", "POST", "/api/v1/research/safety-assessment/regulatory/check-batch"
     ),

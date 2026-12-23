@@ -432,9 +432,7 @@ def _decorate_table(table: Any, left_cols: Sequence[int] = ()) -> None:
             v_align.set(qn("w:val"), "center")
             tc_pr.append(v_align)
             for paragraph in cell.paragraphs:
-                paragraph.alignment = (
-                    WD_ALIGN_PARAGRAPH.LEFT if column in left else WD_ALIGN_PARAGRAPH.CENTER
-                )
+                paragraph.alignment = WD_ALIGN_PARAGRAPH.LEFT if column in left else WD_ALIGN_PARAGRAPH.CENTER
 
 
 def _add_unnumbered_heading(doc: Any, text: str, level: int) -> Any:
@@ -526,7 +524,7 @@ def _add_equation_table(
         cells[1].text = row.reaction_kind
         if row.png:
             paragraph = cells[2].paragraphs[0]
-            paragraph.add_run().add_picture(io.BytesIO(row.png), width=Inches(3.0))  # type: ignore[attr-defined]
+            paragraph.add_run().add_picture(io.BytesIO(row.png), width=Inches(3.0))
         else:
             cells[2].text = row.equation_text[:500] or "未上传方程式文件"
         cells[3].text = row.balance_text + (f"：{row.balance_message[:80]}" if row.balance_message else "")
@@ -687,8 +685,7 @@ def render_merged(
         doc,
         ["序号", "类型", "主要成分", "产生环节", "产生量", "处置方式"],
         [
-            (index + 1, item.type_label, item.component, "、".join(item.steps), item.amount_text,
-             item.handling or "—")
+            (index + 1, item.type_label, item.component, "、".join(item.steps), item.amount_text, item.handling or "—")
             for index, item in enumerate(wastes)
         ],
         _W_WASTE,
@@ -713,8 +710,18 @@ def render_merged(
             "评估报告页码",
         ],
         [
-            (index + 1, item.step_label, item.grade_label, item.hazard_level, item.severity,
-             item.likelihood, item.matrix, item.mtsr, item.td24, item.report_page)
+            (
+                index + 1,
+                item.step_label,
+                item.grade_label,
+                item.hazard_level,
+                item.severity,
+                item.likelihood,
+                item.matrix,
+                item.mtsr,
+                item.td24,
+                item.report_page,
+            )
             for index, item in enumerate(thermal_table)
         ],
         _W_THERMAL,
@@ -733,9 +740,7 @@ def render_merged(
             )
             continue
         levels = dict(context.get("gbt_levels") or {})
-        doc.add_paragraph(
-            thermal_service.build_judgement(str(context.get("step_name") or ""), params, levels)
-        )
+        doc.add_paragraph(thermal_service.build_judgement(str(context.get("step_name") or ""), params, levels))
 
     doc.add_heading("建议措施", level=2)
     _add_table(

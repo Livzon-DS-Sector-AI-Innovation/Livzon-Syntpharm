@@ -69,4 +69,3 @@ def test_role_label_is_chinese() -> None:
 
     labels = {member["role_label"] for member in groups[0].members}
     assert labels == {"溶剂", "产物"}
-

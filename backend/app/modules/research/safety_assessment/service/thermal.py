@@ -139,6 +139,7 @@ def grade_thermal(params: dict[str, Any] | None) -> ThermalGrading:
 # 下面四个判级函数直接对应国标表 2.3 / 2.4 / 2.5 与图 2.2 / 2.3，
 # 与上面的三档判定口径不同（三档是内部综合等级，这里是国标原始等级），不要合并。
 
+
 def gbt_decomposition_level(value: float | None) -> int | None:
     """物质分解热：ΔH <400 → 1级，≤1200 → 2级，<3000 → 3级，其余 4级。"""
     if value is None:
@@ -291,9 +292,7 @@ def derive_gbt_ratings(params: dict[str, Any] | None) -> GbtThermalResult:
             )
         )
 
-    missing_all = [
-        THERMAL_PARAM_LABELS.get(key, key) for key in THERMAL_PARAM_KEYS if values.get(key) is None
-    ]
+    missing_all = [THERMAL_PARAM_LABELS.get(key, key) for key in THERMAL_PARAM_KEYS if values.get(key) is None]
     mtt_value = values["mtt"]
     mtsr_value = values["mtsr"]
 
@@ -333,10 +332,7 @@ def build_judgement(step_name: str, params: dict[str, float], levels: dict[str, 
     if matrix in {"I", "II", "III", "IV"}:
         matrix = f"{matrix}级"
 
-    head = (
-        f"{step_name} 工艺危险度 {hazard}（失控严重度 {severity}、失控可能性 {likelihood}、"
-        f"风险矩阵 {matrix}）"
-    )
+    head = f"{step_name} 工艺危险度 {hazard}（失控严重度 {severity}、失控可能性 {likelihood}、风险矩阵 {matrix}）"
 
     if mtt is None or mtsr is None or td24 is None:
         return head + "；缺少 MTT / MTSR / TD24 数据，无法给出判据。"

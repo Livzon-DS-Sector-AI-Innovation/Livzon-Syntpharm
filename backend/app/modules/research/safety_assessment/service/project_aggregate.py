@@ -261,7 +261,7 @@ def aggregate_equations(contexts: Sequence[Mapping[str, Any]]) -> list[EquationR
             EquationRow(
                 step_label=step_label(context),
                 reaction_kind="主反应",
-                png=png if isinstance(png, (bytes, bytearray)) else None,
+                png=bytes(png) if isinstance(png, (bytes, bytearray)) else None,
                 equation_text=str(context.get("equation_text") or ""),
                 is_balanced=context.get("is_balanced"),
                 balance_message=str(context.get("balance_message") or ""),

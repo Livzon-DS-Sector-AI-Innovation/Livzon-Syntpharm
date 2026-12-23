@@ -94,7 +94,8 @@ def _extract_metadata(text: str) -> dict[str, Any]:
     if start < 0 or end < 0 or end <= start:
         return {}
     try:
-        return json.loads(text[start : end + 1])
+        raw = json.loads(text[start : end + 1])
+        return raw if isinstance(raw, dict) else {}
     except json.JSONDecodeError:
         logger.warning("in_draw metadata is not valid json", extra={"biz_module": "research"})
         return {}

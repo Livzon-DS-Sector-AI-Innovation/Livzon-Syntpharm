@@ -4,6 +4,8 @@
  * 后端字段为 snake_case，前端不做重命名，避免与 OpenAPI 契约漂移。
  */
 
+import { NEUTRAL, SEMANTIC } from '@/lib/design'
+
 export type SaRiskGrade = 'low' | 'medium' | 'high' | 'unknown'
 
 /** 总览卡片里的单个反应步骤摘要 */
@@ -50,12 +52,12 @@ export const SA_GRADE_LABELS: Record<SaRiskGrade, string> = {
   high: '高风险',
 }
 
-/** 等级主色：灰 / 绿 / 黄 / 红，与设计规范的功能色一致 */
+/** 等级主色：灰 / 绿 / 黄 / 红，取自设计系统语义色（不在业务代码里写 hex） */
 export const SA_GRADE_COLORS: Record<SaRiskGrade, string> = {
-  unknown: '#D9D9D9',
-  low: '#52C41A',
-  medium: '#FAAD14',
-  high: '#F5222D',
+  unknown: NEUTRAL.textQuaternary,
+  low: SEMANTIC.success.base,
+  medium: SEMANTIC.warning.base,
+  high: SEMANTIC.error.base,
 }
 
 /** antd Tag 的预设色板名 */
@@ -504,14 +506,20 @@ export interface SaGbtThermalResult {
   note: string
 }
 
-/** 等级 1~5 对应的功能色（1 级最轻 → 5 级最重） */
-export const GBT_LEVEL_COLORS: readonly string[] = ['#52C41A', '#FAAD14', '#FA8C16', '#F5222D', '#A8071A']
+/** 等级 1~5 对应的功能色（1 级最轻 → 5 级最重）；中间档用语义色按比例混出来，保证五档可区分 */
+export const GBT_LEVEL_COLORS: readonly string[] = [
+  SEMANTIC.success.base,
+  `color-mix(in srgb, ${SEMANTIC.warning.base} 55%, ${SEMANTIC.success.base})`,
+  SEMANTIC.warning.base,
+  `color-mix(in srgb, ${SEMANTIC.error.base} 60%, ${SEMANTIC.warning.base})`,
+  SEMANTIC.error.base,
+]
 
 /** 等级 1~5 对应的 antd Tag 色板名 */
 export const GBT_LEVEL_TAG_COLORS: readonly string[] = ['green', 'gold', 'orange', 'red', 'magenta']
 
 /** 参数不足时用中性灰 */
-export const GBT_UNKNOWN_COLOR = '#D9D9D9'
+export const GBT_UNKNOWN_COLOR = NEUTRAL.textQuaternary
 
 /** 按等级取颜色；参数不足返回灰色 */
 export function gbtLevelColor(levelIndex: number | null): string {

@@ -3,7 +3,6 @@
 import { useState, useTransition } from 'react'
 import {
   Alert,
-  App,
   Button,
   Card,
   Col,
@@ -19,6 +18,7 @@ import {
   Typography,
   Upload,
 } from 'antd'
+import { useAppError } from '@/components/common/AppErrorProvider'
 import { ReloadOutlined, SaveOutlined, UploadOutlined } from '@ant-design/icons'
 
 import {
@@ -90,7 +90,7 @@ function RatingCard({ item }: { item: SaGbtRatingItem }) {
       style={{ height: '100%', borderTop: `3px solid ${gbtLevelColor(item.level_index)}`, borderRadius: 8 }}
       styles={{ body: { padding: 12 } }}
     >
-      <div style={{ fontSize: 13, color: '#4E5969', marginBottom: 8 }}>{item.label}</div>
+      <div style={{ fontSize: 13, color: 'var(--text-secondary)', marginBottom: 8 }}>{item.label}</div>
       <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
         {lacking ? (
           <Tag>缺参数</Tag>
@@ -100,19 +100,19 @@ function RatingCard({ item }: { item: SaGbtRatingItem }) {
           </Tag>
         )}
         {item.unit && item.value != null && (
-          <span style={{ fontSize: 12, color: '#86909C' }}>
+          <span style={{ fontSize: 12, color: 'var(--text-tertiary)' }}>
             {item.value}
             {item.unit}
           </span>
         )}
       </div>
-      <div style={{ fontSize: 12, color: '#86909C', marginTop: 8, minHeight: 18 }}>{item.basis}</div>
+      <div style={{ fontSize: 12, color: 'var(--text-tertiary)', marginTop: 8, minHeight: 18 }}>{item.basis}</div>
       {lacking && (
-        <div style={{ fontSize: 12, color: '#FA8C16', marginTop: 4 }}>
+        <div style={{ fontSize: 12, color: 'var(--sem-warning)', marginTop: 4 }}>
           缺少：{item.missing_params.map((key) => PARAM_SHORT_LABELS[key] ?? key).join('、')}
         </div>
       )}
-      <div style={{ fontSize: 11, color: '#C9CDD4', marginTop: 6, lineHeight: 1.5 }}>{item.hint}</div>
+      <div style={{ fontSize: 11, color: 'var(--text-quaternary)', marginTop: 6, lineHeight: 1.5 }}>{item.hint}</div>
     </Card>
   )
 }
@@ -124,7 +124,7 @@ function RatingCard({ item }: { item: SaGbtRatingItem }) {
  * 后续：放热报告 PDF 自动解析、综合评估（含投料与 HAZOP 的合成结论）。
  */
 export function ThermalPanel({ reactionId, thermal, grading, canUpdate, waived, waiveReason }: ThermalPanelProps) {
-  const { message } = App.useApp()
+  const { message } = useAppError()
   const router = useRouter()
   const [saved, setSaved] = useState<SaThermalStudyRead | null>(thermal)
   const [result, setResult] = useState<SaGbtThermalResult | null>(grading)
@@ -150,7 +150,7 @@ export function ThermalPanel({ reactionId, thermal, grading, canUpdate, waived, 
         reason: values.reason ?? null,
       })
       if (!result.ok) {
-        message.error(result.message)
+        message.error(result.message ?? '操作失败')
         return
       }
       message.success(result.message ?? '已保存')
@@ -184,7 +184,7 @@ export function ThermalPanel({ reactionId, thermal, grading, canUpdate, waived, 
         values.report_page?.trim() || null,
       )
       if (!saveResult.ok) {
-        message.error(saveResult.message)
+        message.error(saveResult.message ?? '操作失败')
         return
       }
       setSaved(saveResult.data.study)
@@ -205,7 +205,7 @@ export function ThermalPanel({ reactionId, thermal, grading, canUpdate, waived, 
       formData.append('file', file)
       const submitted = await parseHeatReportAction(reactionId, formData)
       if (!submitted.ok) {
-        message.error(submitted.message)
+        message.error(submitted.message ?? '操作失败')
         return
       }
       message.info(submitted.message ?? '已提交识别')
@@ -233,7 +233,7 @@ export function ThermalPanel({ reactionId, thermal, grading, canUpdate, waived, 
     startTransition(async () => {
       const next = await fetchThermalGradingAction(reactionId)
       if (!next.ok) {
-        message.error(next.message)
+        message.error(next.message ?? '操作失败')
         return
       }
       setResult(next.data)
@@ -268,7 +268,7 @@ export function ThermalPanel({ reactionId, thermal, grading, canUpdate, waived, 
                 上传放热报告 PDF 自动识别
               </Button>
             </Upload>
-            <span style={{ fontSize: 12, color: '#86909C' }}>
+            <span style={{ fontSize: 12, color: 'var(--text-tertiary)' }}>
               {parsing ? '正在识别报告（约 30~60 秒）…' : '识别后自动填充下面 8 个参数，仍可手工修正'}
             </span>
           </Space>
@@ -307,7 +307,7 @@ export function ThermalPanel({ reactionId, thermal, grading, canUpdate, waived, 
       {result && result.has_params ? (
         <>
           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 8 }}>
-            <span style={{ fontSize: 13, color: '#86909C' }}>
+            <span style={{ fontSize: 13, color: 'var(--text-tertiary)' }}>
               风险矩阵结论：
               <Tag color={matrixGrade === 'unknown' ? 'default' : undefined} style={{ marginLeft: 6 }}>
                 {matrixGrade === 'unknown' && result.ratings.find((r) => r.key === 'matrix')?.level == null
@@ -329,7 +329,7 @@ export function ThermalPanel({ reactionId, thermal, grading, canUpdate, waived, 
           </Row>
 
           {result.missing.length > 0 && (
-            <div style={{ fontSize: 12, color: '#86909C', marginBottom: 16 }}>
+            <div style={{ fontSize: 12, color: 'var(--text-tertiary)', marginBottom: 16 }}>
               尚未录入：{result.missing.join('、')}
             </div>
           )}

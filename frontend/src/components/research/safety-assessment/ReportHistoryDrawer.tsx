@@ -10,7 +10,6 @@
 
 import { useEffect, useState } from 'react'
 import {
-  App,
   Button,
   Checkbox,
   Drawer,
@@ -25,6 +24,7 @@ import {
   Tag,
   Typography,
 } from 'antd'
+import { useAppError } from '@/components/common/AppErrorProvider'
 import { ClearOutlined, DeleteOutlined, DownloadOutlined, ReloadOutlined } from '@ant-design/icons'
 import { cleanupReportExportsAction, deleteReportExportAction } from '@/actions/research/safety-assessment'
 import { fetchReportExports } from '@/lib/api/client/research/safety-assessment'
@@ -50,7 +50,7 @@ export function ReportHistoryDrawer({
   title,
   canDelete,
 }: ReportHistoryDrawerProps) {
-  const { message } = App.useApp()
+  const { message } = useAppError()
   const [items, setItems] = useState<SaReportExportItem[]>([])
   const [total, setTotal] = useState(0)
   const [page, setPage] = useState(1)
@@ -84,14 +84,17 @@ export function ReportHistoryDrawer({
   }
 
   useEffect(() => {
-    if (open) void load(1)
+    if (!open) return
+    // 打开抽屉即拉第一页；load 会先把 loading 置真，放到微任务里执行，
+    // 避免在 effect 同步阶段 setState（react-hooks/set-state-in-effect）
+    queueMicrotask(() => void load(1))
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [open, scope, targetId])
 
   async function remove(id: string) {
     const result = await deleteReportExportAction(id)
     if (!result.ok) {
-      message.error(result.message)
+      message.error(result.message ?? '操作失败')
       return
     }
     message.success(result.message ?? '已删除')
@@ -109,7 +112,7 @@ export function ReportHistoryDrawer({
         remove_files: removeFiles,
       })
       if (!result.ok) {
-        message.error(result.message)
+        message.error(result.message ?? '操作失败')
         return
       }
       message.success(result.message)

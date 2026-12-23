@@ -78,9 +78,7 @@ def infer_waste_streams(
     operations = operations_of(step_list)
     solvents = [m for m in materials if m.role == "solvent"]
     text_for_mass = process_description or ""
-    solvent_mass = (
-        sum(m.mass or _mass_from_text(m.name, text_for_mass) or 0 for m in solvents) or None
-    )
+    solvent_mass = sum(m.mass or _mass_from_text(m.name, text_for_mass) or 0 for m in solvents) or None
     solvent_label = _solvent_names(materials)
 
     # ---------------- 工序层
@@ -131,9 +129,7 @@ def infer_waste_streams(
         )
     if "过滤" in operations:
         catalyst = [m for m in materials if m.role == "catalyst" and m.name]
-        component = (
-            f"废滤饼（含{catalyst[0].name}）" if catalyst else "废滤饼 / 废活性炭（含残留溶剂）"
-        )
+        component = f"废滤饼（含{catalyst[0].name}）" if catalyst else "废滤饼 / 废活性炭（含残留溶剂）"
         drafts.append(
             WasteDraft(
                 waste_type="solid",

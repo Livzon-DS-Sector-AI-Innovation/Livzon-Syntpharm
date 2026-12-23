@@ -2,6 +2,9 @@
 
 from __future__ import annotations
 
+from typing import cast
+
+from app.modules.research.safety_assessment.models import SaMaterial
 from app.modules.research.safety_assessment.service import feeding, process_steps, waste
 
 
@@ -13,6 +16,11 @@ class _Material:
         self.role = role
         self.mass = mass
         self.equivalents = equivalents
+
+
+def _material(name: str, role: str, mass: float | None = None, equivalents: float | None = None) -> SaMaterial:
+    """构造轻量物料替身；测试只用到 name/role/mass/equivalents 四个属性。"""
+    return cast(SaMaterial, _Material(name, role, mass, equivalents))
 
 
 # --------------------------------------------------------------- 工序拆分
@@ -70,7 +78,7 @@ def test_operation_priority_quench_before_reaction() -> None:
 def test_feeding_adds_quench_risk() -> None:
     steps = process_steps.split_process_steps("加亚硫酸钠水溶液淬灭")
 
-    drafts = feeding.infer_feeding_risks([_Material("亚硫酸钠", "reagent")], "淬灭", "low", steps)
+    drafts = feeding.infer_feeding_risks([_material("亚硫酸钠", "reagent")], "淬灭", "low", steps)
 
     assert any("淬灭" in item.step_desc for item in drafts)
     quench = next(item for item in drafts if item.step_desc == "淬灭")
@@ -89,7 +97,7 @@ def test_feeding_adds_drying_and_filtration() -> None:
 
 
 def test_feeding_without_steps_keeps_legacy_rules() -> None:
-    drafts = feeding.infer_feeding_risks([_Material("甲醇", "solvent", 100)], "分批滴加", "low")
+    drafts = feeding.infer_feeding_risks([_material("甲醇", "solvent", 100)], "分批滴加", "low")
 
     assert drafts, "无工序时仍需给出兜底结论"
 
@@ -97,7 +105,7 @@ def test_feeding_without_steps_keeps_legacy_rules() -> None:
 # --------------------------------------------------------------- 三废
 def test_waste_per_operation_covers_quench_and_concentration() -> None:
     steps = process_steps.split_process_steps("加亚硫酸钠淬灭\n浓缩\n结晶\n过滤\n干燥")
-    materials = [_Material("甲醇", "solvent", 158.4)]
+    materials = [_material("甲醇", "solvent", 158.4)]
 
     drafts = waste.infer_waste_streams(materials, "淬灭浓缩结晶过滤干燥", steps)
     components = " ".join(item.component for item in drafts)
@@ -111,7 +119,7 @@ def test_waste_per_operation_covers_quench_and_concentration() -> None:
 
 def test_waste_amount_estimated_from_solvent_mass() -> None:
     steps = process_steps.split_process_steps("浓缩")
-    materials = [_Material("甲醇", "solvent", 158.4)]
+    materials = [_material("甲醇", "solvent", 158.4)]
 
     drafts = waste.infer_waste_streams(materials, "浓缩", steps)
     recovery = next(item for item in drafts if "回收溶剂" in item.component)
@@ -123,7 +131,7 @@ def test_waste_amount_estimated_from_solvent_mass() -> None:
 
 def test_waste_amount_none_without_mass() -> None:
     steps = process_steps.split_process_steps("浓缩")
-    materials = [_Material("甲醇", "solvent", None)]
+    materials = [_material("甲醇", "solvent", None)]
 
     drafts = waste.infer_waste_streams(materials, "浓缩", steps)
     recovery = next(item for item in drafts if "回收溶剂" in item.component)
@@ -132,7 +140,7 @@ def test_waste_amount_none_without_mass() -> None:
 
 
 def test_waste_falls_back_without_steps() -> None:
-    drafts = waste.infer_waste_streams([_Material("甲醇", "solvent", 100)], None)
+    drafts = waste.infer_waste_streams([_material("甲醇", "solvent", 100)], None)
 
     assert drafts
     assert any("废溶剂" in item.component for item in drafts)
@@ -172,7 +180,7 @@ def test_mass_from_description() -> None:
 def test_waste_amount_uses_description_mass() -> None:
     """物料表没填质量时，用工艺描述里的投料量估算，而不是留空。"""
     steps = process_steps.split_process_steps("加亚硫酸钠淬灭")
-    materials = [_Material("甲醇", "solvent", None)]
+    materials = [_material("甲醇", "solvent", None)]
 
     drafts = waste.infer_waste_streams(materials, "加入甲醇158.40 g；加亚硫酸钠淬灭", steps)
     quench = next(item for item in drafts if "淬灭废液" in item.component)

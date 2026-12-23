@@ -303,11 +303,10 @@ def _apply_items(chunk: list[SaHazopDeviation], items: list[dict[str, Any]]) -> 
         deviation.existing_safeguards = str(entry.get("existing_safeguards") or "").strip() or None
         deviation.recommendation = str(entry.get("recommendation") or "").strip() or None
 
-        baseline = (
-            (deviation.original_likelihood, deviation.original_severity)
-            if hazop_risk.is_valid_pair(deviation.original_likelihood, deviation.original_severity)
-            else None
-        )
+        # is_valid_pair 只是运行时校验，这里显式构造带类型的基线元组
+        baseline: tuple[int, str] | None = None
+        if hazop_risk.is_valid_pair(deviation.original_likelihood, deviation.original_severity):
+            baseline = (int(deviation.original_likelihood or 0), str(deviation.original_severity or ""))
         reduced = hazop_risk.gate_judgment(entry.get("reduced"), baseline, deviation.existing_safeguards)
         if reduced is not None:
             deviation.reduced_likelihood, deviation.reduced_severity = reduced
@@ -414,27 +413,30 @@ async def update_deviation(
             setattr(deviation, likelihood_key, None)
             setattr(deviation, severity_key, None)
             continue
-        if not hazop_risk.is_valid_pair(likelihood, severity):
+        # TypeGuard 版本的校验：既给出可读提示，也让 mypy 收窄类型供下面的比较使用
+        if not (hazop_risk.is_valid_likelihood(likelihood) and hazop_risk.is_valid_severity(severity)):
             raise AppException(
                 status_code=400,
                 message=f"{hazop_risk.STAGE_LABELS[stage]}阶段判断不合法：可能性须为 1~5 的整数，严重度须为 A~E",
             )
         # 阶段间单调：不得比上一阶段更差
+        likelihood_value = likelihood
+        severity_value = severity
         previous = _previous_stage(deviation, stage)
         if previous is not None:
             prev_likelihood, prev_severity = previous
-            worse_likelihood = likelihood > prev_likelihood
-            worse_severity = hazop_risk.SEVERITY_INDEX[severity] > hazop_risk.SEVERITY_INDEX[prev_severity]
+            worse_likelihood = likelihood_value > prev_likelihood
+            worse_severity = hazop_risk.SEVERITY_INDEX[severity_value] > hazop_risk.SEVERITY_INDEX[prev_severity]
             if worse_likelihood or worse_severity:
                 raise AppException(
                     status_code=400,
                     message=f"{hazop_risk.STAGE_LABELS[stage]}阶段的风险不能高于上一阶段",
                 )
-        setattr(deviation, likelihood_key, likelihood)
-        setattr(deviation, severity_key, severity)
+        setattr(deviation, likelihood_key, likelihood_value)
+        setattr(deviation, severity_key, severity_value)
 
     deviation.edited = True
-    deviation.updated_by = user_id
+    deviation.updated_by = uuid.UUID(user_id) if user_id else None
     await db.flush()
     return deviation
 

@@ -169,9 +169,7 @@ async def _advance(db: AsyncSession, run: SaAssessmentRun, stage: str) -> None:
     await db.commit()
 
 
-async def execute_run(
-    db: AsyncSession, run_id: uuid.UUID, job_id: uuid.UUID, attempt: int = 1
-) -> None:
+async def execute_run(db: AsyncSession, run_id: uuid.UUID, job_id: uuid.UUID, attempt: int = 1) -> None:
     """在独立会话里跑完整流程；每阶段提交一次，供前端轮询看到阶段文案。
 
     attempt 由外层重试循环传入：重试前把上一轮可能写了一半的子表清掉，
@@ -268,14 +266,14 @@ async def _execute_stages(db: AsyncSession, run: SaAssessmentRun) -> None:
                 sort_order=order,
             )
         )
-    for order, draft in enumerate(wastes):
+    for order, waste in enumerate(wastes):
         db.add(
             SaWasteStream(
                 run_id=run.id,
-                waste_type=draft.waste_type,
-                component=draft.component,
-                amount=draft.amount,
-                handling=draft.handling,
+                waste_type=waste.waste_type,
+                component=waste.component,
+                amount=waste.amount,
+                handling=waste.handling,
                 sort_order=order,
             )
         )

@@ -5,6 +5,8 @@ OpenBabel 只能读 cdx、不能写 cdx，无法在测试里构造二进制样�
 真实 .cdx 文件的端到端验收依赖一份 ChemDraw 导出的样本。
 """
 
+from typing import Any
+
 import pytest
 
 from app.modules.research.safety_assessment.service import cdx_parser
@@ -67,7 +69,7 @@ def test_parse_cdx_raises_when_openbabel_missing(monkeypatch: pytest.MonkeyPatch
 
     real_import = builtins.__import__
 
-    def fake_import(name: str, *args: object, **kwargs: object):
+    def fake_import(name: str, *args: Any, **kwargs: Any) -> Any:
         if name == "openbabel":
             raise ImportError("no openbabel")
         return real_import(name, *args, **kwargs)

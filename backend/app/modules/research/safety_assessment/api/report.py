@@ -42,6 +42,7 @@ async def export_report_api(
 
 __all__ = ["router"]
 
+
 @router.get(
     "/reports/exports",
     response_model=schemas.SaReportExportPageApiResponse,

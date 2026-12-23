@@ -3,11 +3,12 @@
 from io import BytesIO
 
 from docx import Document
+from docx.document import Document as DocxDocument
 
 from app.modules.research.safety_assessment.service import report_zh
 
 
-def _doc(paragraphs: list[str], table_marker: str | None = None) -> Document:
+def _doc(paragraphs: list[str], table_marker: str | None = None) -> DocxDocument:
     doc = Document()
     for text in paragraphs:
         doc.add_paragraph(text)
@@ -70,7 +71,7 @@ def test_translate_blanks_manual_keys() -> None:
     assert doc.paragraphs[0].text == "车间："
 
 
-def _doc_with_headers(headers: list[str], marker: str) -> Document:
+def _doc_with_headers(headers: list[str], marker: str) -> DocxDocument:
     doc = Document()
     doc.add_paragraph("表格：")
     table = doc.add_table(rows=2, cols=len(headers))
@@ -107,9 +108,7 @@ def test_material_marker_row_is_removed() -> None:
 
 def test_thermal_marker_fills_single_summary_row() -> None:
     """热评估行是步骤汇总表：一行填完，不按指标条数展开。"""
-    doc = _doc_with_headers(
-        ["反应步骤", "工艺危险度", "失控严重度", "风险矩阵", "MTSR(℃)"], "热评估行"
-    )
+    doc = _doc_with_headers(["反应步骤", "工艺危险度", "失控严重度", "风险矩阵", "MTSR(℃)"], "热评估行")
     context = {
         "step_name": "MN-IN1",
         "indicators": [
@@ -137,9 +136,7 @@ def test_build_zh_values_identify_absent_lists() -> None:
 
 def test_build_zh_values_identify_hits() -> None:
     context = {
-        "regulatory_hits": [
-            {"list_name": "易制毒化学品管理条例", "material_name": "丙酮", "matched_item": "第三类"}
-        ]
+        "regulatory_hits": [{"list_name": "易制毒化学品管理条例", "material_name": "丙酮", "matched_item": "第三类"}]
     }
 
     values = report_zh.build_zh_values(context)

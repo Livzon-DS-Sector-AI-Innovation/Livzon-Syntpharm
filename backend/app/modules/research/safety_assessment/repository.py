@@ -28,6 +28,7 @@ from app.modules.research.safety_assessment.models import (
     SaWasteStream,
 )
 from app.platform.identity.models import User
+from app.shared.base_model import BaseModel
 
 _ALIVE_MODELS = (
     SaReaction,
@@ -44,7 +45,7 @@ _ALIVE_MODELS = (
 )
 
 
-def _alive(model: type) -> ColumnElement[bool]:
+def _alive(model: type[BaseModel]) -> ColumnElement[bool]:
     return model.is_deleted.is_(False)
 
 
@@ -303,11 +304,7 @@ async def page_hits_by_list(
 
     total = (await db.execute(select(func.count()).select_from(stmt.subquery()))).scalar_one()
     rows = (
-        (
-            await db.execute(
-                stmt.order_by(SaRegulatoryHit.material_name).offset((page - 1) * page_size).limit(page_size)
-            )
-        )
+        (await db.execute(stmt.order_by(SaRegulatoryHit.material_name).offset((page - 1) * page_size).limit(page_size)))
         .scalars()
         .all()
     )
@@ -317,9 +314,7 @@ async def page_hits_by_list(
 async def count_hits_by_list(db: AsyncSession) -> dict[uuid.UUID, int]:
     """各清单条目数，供清单列表页展示规模。"""
     stmt = (
-        select(SaRegulatoryHit.list_id, func.count())
-        .where(_alive(SaRegulatoryHit))
-        .group_by(SaRegulatoryHit.list_id)
+        select(SaRegulatoryHit.list_id, func.count()).where(_alive(SaRegulatoryHit)).group_by(SaRegulatoryHit.list_id)
     )
     return {row[0]: int(row[1]) for row in (await db.execute(stmt)).all()}
 
@@ -451,12 +446,14 @@ async def list_report_exports(
         stmt = stmt.where(SaReportExport.project_id == project_id)
     total = (await db.execute(select(func.count()).select_from(stmt.subquery()))).scalar_one()
     rows = (
-        await db.execute(
-            stmt.order_by(SaReportExport.created_at.desc())
-            .offset((page - 1) * page_size)
-            .limit(page_size)
+        (
+            await db.execute(
+                stmt.order_by(SaReportExport.created_at.desc()).offset((page - 1) * page_size).limit(page_size)
+            )
         )
-    ).scalars().all()
+        .scalars()
+        .all()
+    )
     return rows, int(total)
 
 
@@ -482,6 +479,4 @@ async def list_report_exports_for_cleanup(
         stmt = stmt.where(SaReportExport.reaction_id == reaction_id)
     elif project_id is not None:
         stmt = stmt.where(SaReportExport.project_id == project_id)
-    return (
-        await db.execute(stmt.order_by(SaReportExport.created_at.desc()))
-    ).scalars().all()
+    return (await db.execute(stmt.order_by(SaReportExport.created_at.desc()))).scalars().all()

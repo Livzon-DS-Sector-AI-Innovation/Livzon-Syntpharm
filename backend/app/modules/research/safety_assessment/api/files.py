@@ -214,11 +214,7 @@ async def parse_sds_api(
         raise AppException(status_code=404, message="SDS 文件不存在或已删除")
 
     job_id = await _submit_sds_parse(db, row, str(current_user.id))
-    return schemas.SaSdsParseApiResponse(
-        data=schemas.SdsParseResult(file_id=file_id, status="parsing", job_id=job_id)
-    )
-
-
+    return schemas.SaSdsParseApiResponse(data=schemas.SdsParseResult(file_id=file_id, status="parsing", job_id=job_id))
 
 
 @router.post(
@@ -232,11 +228,7 @@ async def parse_pending_sds_api(
     db: AsyncSession = Depends(get_db),
 ) -> dict[str, object]:
     rows = await repo.list_sds_of_reaction(db, reaction_id)
-    pending = [
-        row
-        for row in rows
-        if (row.parsed or {}).get("status") not in ("done", "succeeded", "parsing")
-    ]
+    pending = [row for row in rows if (row.parsed or {}).get("status") not in ("done", "succeeded", "parsing")]
     submitted: list[dict[str, str]] = []
     for row in pending:
         job_id = await _submit_sds_parse(db, row, str(current_user.id))

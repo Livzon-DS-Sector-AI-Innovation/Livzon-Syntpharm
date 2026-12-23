@@ -13,6 +13,7 @@ import base64
 import logging
 from functools import lru_cache
 from io import BytesIO
+from typing import Any
 
 logger = logging.getLogger(__name__)
 
@@ -40,7 +41,8 @@ def render_smiles_data_uri(smiles: str) -> str:
         if mol is None:
             return ""
         drawer = Draw.MolDraw2DCairo(*_IMAGE_SIZE)
-        options = drawer.drawOptions()
+        # rdkit 的绘制参数对象没有随包提供类型存根，按 Any 处理
+        options: Any = drawer.drawOptions()
         options.clearBackground = True
         # 对齐原系统观感：黑白线条图（原系统用 useBWAtomPalette），白底、线条略粗
         options.useBWAtomPalette()
@@ -69,17 +71,17 @@ def render_smiles_data_uri(smiles: str) -> str:
 _EQ_UNIT = (200, 150)
 
 
-def _build_reaction(reactants: list[str], products: list[str]):
+def _build_reaction(reactants: list[str], products: list[str]) -> Any:
     """用 SMILES 列表构造 RDKit 反应对象；任一侧为空或全部无法解析时返回 None。"""
-    from rdkit.Chem import AllChem, rdChemReactions
+    from rdkit import Chem
+    from rdkit.Chem import rdChemReactions
 
-    def to_mol(smiles: str):
-        from rdkit import Chem
+    def to_mol(smiles: str) -> Any:
 
         mol = Chem.MolFromSmiles((smiles or "").strip())
         if mol is None:
             return None
-        AllChem.Compute2DCoords(mol)
+        Chem.rdDepictor.Compute2DCoords(mol)
         return mol
 
     left = [mol for mol in (to_mol(item) for item in reactants) if mol is not None]
@@ -108,7 +110,8 @@ def render_equation_data_uri(reactants: list[str], products: list[str]) -> str:
         reaction = _build_reaction(reactants, products)
         if reaction is None:
             return ""
-        image = Draw.ReactionToImage(reaction, subImgSize=_EQ_UNIT)
+        # rdkit 未提供类型存根，ReactionToImage 在 mypy 眼里是无注解函数
+        image: Any = Draw.ReactionToImage(reaction, subImgSize=_EQ_UNIT)  # type: ignore[no-untyped-call]
         buffer = BytesIO()
         image.save(buffer, format="PNG")
         return "data:image/png;base64," + base64.b64encode(buffer.getvalue()).decode("ascii")

@@ -143,9 +143,7 @@ async def _collect(db: AsyncSession, project_id: uuid.UUID) -> dict[str, Any]:
     }
 
 
-async def _collect_regulations(
-    db: AsyncSession, cas_rows: list[tuple[str, str]]
-) -> dict[str, Any]:
+async def _collect_regulations(db: AsyncSession, cas_rows: list[tuple[str, str]]) -> dict[str, Any]:
     """项目级法规命中：按清单聚合物质，并按物质列出去重后的清单名。"""
     if not cas_rows:
         return {"lists": [], "substances": [], "total_substances": 0}
@@ -279,9 +277,7 @@ def _render(data: dict[str, Any]) -> bytes:
                 "办理备案、专库储存与出入库登记。"
             )
     else:
-        doc.add_paragraph(
-            "本项目物料未命中任何法规清单；如物料尚未登记 CAS 号，请先在物料页签补全后重新导出。"
-        )
+        doc.add_paragraph("本项目物料未命中任何法规清单；如物料尚未登记 CAS 号，请先在物料页签补全后重新导出。")
 
     doc.add_heading("五、结论", level=1)
     high_steps = [r for r in rows if r["overall"] == _label(GRADE_HIGH)]
@@ -305,9 +301,7 @@ def _render(data: dict[str, Any]) -> bytes:
     waste_rows: list[dict[str, Any]] = data["waste_appendix"]
     if waste_rows:
         doc.add_heading("附录 A：三废清单", level=1)
-        doc.add_paragraph(
-            f"共 {len(waste_rows)} 项（按步骤列出，产生量为量级估算，实际以物料衡算为准）。"
-        )
+        doc.add_paragraph(f"共 {len(waste_rows)} 项（按步骤列出，产生量为量级估算，实际以物料衡算为准）。")
         table_waste = doc.add_table(rows=1, cols=5)
         table_waste.style = "Table Grid"
         for index, header in enumerate(["步骤", "类型", "主要成分", "产生量", "处置方式"]):
@@ -408,8 +402,7 @@ async def export_project_report(
 
     suffix = "" if used_layout == "template" else "-汇总版"
     file_name = (
-        f"{_safe_stem(data['project'].name)}-反应安全评估项目报告{suffix}"
-        f"-{datetime.now().strftime('%Y%m%d')}.docx"
+        f"{_safe_stem(data['project'].name)}-反应安全评估项目报告{suffix}-{datetime.now().strftime('%Y%m%d')}.docx"
     )
     # 项目级报告同样留痕，页面按项目维度列出
     await repo.create_report_export(
@@ -438,9 +431,8 @@ async def export_project_report(
     )
     return {"object_key": object_key, "file_name": file_name, "file_size": len(content)}
 
-async def _merge_with_template(
-    db: AsyncSession, project_id: uuid.UUID, summary: bytes
-) -> bytes | None:
+
+async def _merge_with_template(db: AsyncSession, project_id: uuid.UUID, summary: bytes) -> bytes | None:
     """按母本合并各步骤报告；返回 None 表示退回汇总版。"""
     from app.modules.research.safety_assessment.service import prose as prose_service
     from app.modules.research.safety_assessment.service import report as report_service

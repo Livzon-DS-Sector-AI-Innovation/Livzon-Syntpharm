@@ -19,6 +19,7 @@ from typing import Any
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.core.exceptions import AppException
 from app.modules.research.safety_assessment.models import SaRegulatoryHit, SaRegulatoryList
 from app.modules.research.safety_assessment.service import regulatory
 
@@ -32,7 +33,10 @@ _DATA_FILE = Path(__file__).resolve().parent.parent / "data" / "highly_toxic_che
 
 
 def load_highly_toxic_entries() -> dict[str, Any]:
-    return json.loads(_DATA_FILE.read_text(encoding="utf-8"))
+    payload = json.loads(_DATA_FILE.read_text(encoding="utf-8"))
+    if not isinstance(payload, dict):
+        raise AppException(status_code=500, message="剧毒化学品清单数据格式不正确")
+    return payload
 
 
 async def seed_highly_toxic(db: AsyncSession, user_id: Any = None) -> dict[str, Any]:

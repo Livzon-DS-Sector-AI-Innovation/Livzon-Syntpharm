@@ -116,7 +116,8 @@ async def sync_grade(db: AsyncSession, reaction_id: uuid.UUID) -> str | None:
     一变就调用本函数同步一次；算不出结论（unknown）时不动已有等级。
     """
     data = await compute(db, reaction_id)
-    grade = data.get("overall_grade")
+    raw_grade = data.get("overall_grade")
+    grade = str(raw_grade) if raw_grade else None
     if not grade or grade == GRADE_UNKNOWN:
         return None
 

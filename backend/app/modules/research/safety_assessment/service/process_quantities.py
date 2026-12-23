@@ -98,9 +98,7 @@ def _mentions(text: str, names: list[str]) -> dict[str, list[int]]:
     return found
 
 
-def extract_quantities(
-    process_description: str | None, materials: list[SaMaterial]
-) -> list[QuantityProposal]:
+def extract_quantities(process_description: str | None, materials: list[SaMaterial]) -> list[QuantityProposal]:
     """从描述里抽出每个物料的质量/当量（不改数据）。
 
     只认「紧跟在名称后面」的数字：隔了别的文字就不是这个物料的量。
@@ -160,7 +158,7 @@ def extract_quantities(
                         value *= 1000
                     mass = value
                     mass_end = immediate.end()
-                    snippet = (name + window[: mass_end]).strip()
+                    snippet = (name + window[:mass_end]).strip()
                 else:
                     volume_match = _VOLUME_IMMEDIATE.match(window)
                     if volume_match:
@@ -172,7 +170,7 @@ def extract_quantities(
                                 value *= 1000
                             mass = value
                             mass_end = paren.end()
-                            snippet = (name + window[: mass_end]).strip()
+                            snippet = (name + window[:mass_end]).strip()
                         elif not snippet:
                             snippet = (name + window[: volume_match.end()]).strip()
 
@@ -242,9 +240,7 @@ async def apply_quantities(
         str(row.id): row
         for row in (
             await db.execute(
-                select(SaMaterial).where(
-                    SaMaterial.reaction_id == reaction_id, SaMaterial.is_deleted.is_(False)
-                )
+                select(SaMaterial).where(SaMaterial.reaction_id == reaction_id, SaMaterial.is_deleted.is_(False))
             )
         ).scalars()
     }
