@@ -64876,6 +64876,23 @@ export interface components {
          */
         StabilityApprovalStatus: "pending" | "approved" | "rejected";
         /**
+         * StabilityInspectionApiResponse
+         * @description 稳定性检验响应包装
+         */
+        StabilityInspectionApiResponse: {
+            /**
+             * Code
+             * @default 200
+             */
+            code: number;
+            /**
+             * Message
+             * @default success
+             */
+            message: string;
+            data?: components["schemas"]["StabilityInspectionResponse"] | null;
+        };
+        /**
          * StabilityInspectionConclusion
          * @description 稳定性检验结论
          * @enum {string}
@@ -65031,6 +65048,94 @@ export interface components {
             remark?: string | null;
         };
         /**
+         * StabilityInspectionItemResponse
+         * @description 检验明细响应
+         */
+        StabilityInspectionItemResponse: {
+            /**
+             * Item No
+             * @description 项次
+             */
+            item_no: number;
+            /**
+             * Inspection Item
+             * @description 检验项目名称
+             */
+            inspection_item: string;
+            /**
+             * Inspection Method
+             * @description 检验方法
+             */
+            inspection_method?: string | null;
+            /**
+             * Standard Value
+             * @description 标准值/限度
+             */
+            standard_value?: string | null;
+            /**
+             * Unit
+             * @description 单位
+             */
+            unit?: string | null;
+            /**
+             * Measured Value
+             * @description 实测值
+             */
+            measured_value?: string | null;
+            /** @description 单项判定 */
+            result?: components["schemas"]["StabilityItemResult"] | null;
+            /**
+             * Is Oos
+             * @description 是否超标
+             * @default false
+             */
+            is_oos: boolean;
+            /**
+             * Oos Description
+             * @description 超标描述
+             */
+            oos_description?: string | null;
+            /**
+             * Data Point
+             * @description 数据点
+             */
+            data_point?: string | null;
+            /**
+             * Chromatogram Urls
+             * @description 图谱附件JSON
+             */
+            chromatogram_urls?: string | null;
+            /**
+             * Remark
+             * @description 备注
+             */
+            remark?: string | null;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /**
+             * Stability Inspection Id
+             * Format: uuid
+             */
+            stability_inspection_id: string;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /**
+             * Updated At
+             * Format: date-time
+             */
+            updated_at: string;
+            /** Created By */
+            created_by?: string | null;
+            /** Updated By */
+            updated_by?: string | null;
+        };
+        /**
          * StabilityInspectionListResponse
          * @description 检验记录列表响应
          */
@@ -65079,6 +65184,128 @@ export interface components {
             page_size: number;
         };
         /**
+         * StabilityInspectionResponse
+         * @description 检验记录响应
+         */
+        StabilityInspectionResponse: {
+            /**
+             * Inspection Date
+             * @description 检验日期
+             */
+            inspection_date?: string | null;
+            /**
+             * Inspector Id
+             * @description 检验员ID
+             */
+            inspector_id?: string | null;
+            /**
+             * Inspector Name
+             * @description 检验员
+             */
+            inspector_name?: string | null;
+            /**
+             * Sample Quantity
+             * @description 取样数量
+             */
+            sample_quantity?: string | null;
+            /**
+             * Sample No
+             * @description 样品编号
+             */
+            sample_no?: string | null;
+            /**
+             * Sample Condition
+             * @description 样品状态
+             */
+            sample_condition?: string | null;
+            /**
+             * Standard Id
+             * @description 检验标准ID
+             */
+            standard_id?: string | null;
+            /**
+             * Standard Name
+             * @description 质量标准名称
+             */
+            standard_name?: string | null;
+            /** @description 检验结论 */
+            inspection_conclusion?: components["schemas"]["StabilityInspectionConclusion"] | null;
+            /**
+             * Conclusion Reason
+             * @description 结论说明
+             */
+            conclusion_reason?: string | null;
+            /**
+             * Remark
+             * @description 备注
+             */
+            remark?: string | null;
+            /**
+             * Oos Report No
+             * @description OOS报告编号
+             */
+            oos_report_no?: string | null;
+            /**
+             * Attachments
+             * @description 附件JSON
+             */
+            attachments?: string | null;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /**
+             * Study Id
+             * Format: uuid
+             */
+            study_id: string;
+            /** Study No */
+            study_no: string;
+            /**
+             * Sample Node Id
+             * Format: uuid
+             */
+            sample_node_id: string;
+            /** Node Month */
+            node_month: number;
+            /** Inspection No */
+            inspection_no: string;
+            /** Product Code */
+            product_code: string;
+            /** Product Name */
+            product_name?: string | null;
+            /** Batch No */
+            batch_no: string;
+            /** Specification */
+            specification?: string | null;
+            status: components["schemas"]["StabilityInspectionStatus"];
+            /**
+             * Is Oos
+             * @default false
+             */
+            is_oos: boolean;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /**
+             * Updated At
+             * Format: date-time
+             */
+            updated_at: string;
+            /** Created By */
+            created_by?: string | null;
+            /** Updated By */
+            updated_by?: string | null;
+            /**
+             * Items
+             * @default []
+             */
+            items: components["schemas"]["StabilityInspectionItemResponse"][];
+        };
+        /**
          * StabilityInspectionStatus
          * @description 稳定性检验状态
          * @enum {string}
@@ -65124,6 +65351,23 @@ export interface components {
          */
         StabilityItemResult: "pass" | "fail" | "na";
         /**
+         * StabilitySampleNodeApiResponse
+         * @description 稳定性取样节点响应包装
+         */
+        StabilitySampleNodeApiResponse: {
+            /**
+             * Code
+             * @default 200
+             */
+            code: number;
+            /**
+             * Message
+             * @default success
+             */
+            message: string;
+            data?: components["schemas"]["StabilitySampleNodeResponse"] | null;
+        };
+        /**
          * StabilitySampleNodeCreate
          * @description 创建取样节点
          */
@@ -65153,6 +65397,11 @@ export interface components {
              * @description 实际取样日期
              */
             actual_date?: string | null;
+            /**
+             * Sample Quantity
+             * @description 取样数量
+             */
+            sample_quantity?: number | string | null;
             /**
              * @description 状态
              * @default pending
@@ -65194,6 +65443,11 @@ export interface components {
              * @description 实际取样日期
              */
             actual_date?: string | null;
+            /**
+             * Sample Quantity
+             * @description 取样数量
+             */
+            sample_quantity?: string | null;
             /**
              * @description 状态
              * @default pending
@@ -65255,6 +65509,8 @@ export interface components {
             planned_date?: string | null;
             /** Actual Date */
             actual_date?: string | null;
+            /** Sample Quantity */
+            sample_quantity?: number | string | null;
             status?: components["schemas"]["SampleNodeStatus"] | null;
             /** Remark */
             remark?: string | null;
@@ -65413,9 +65669,15 @@ export interface components {
             product_code: string;
             /** Product Name */
             product_name?: string | null;
+            /** Product Category */
+            product_category?: string | null;
             /** Batch No */
             batch_no: string;
             study_type: components["schemas"]["StabilityStudyType"];
+            /** Temperature */
+            temperature?: string | null;
+            /** Humidity */
+            humidity?: string | null;
             status: components["schemas"]["StabilityStudyStatus"];
             /** Start Date */
             start_date?: string | null;
@@ -65624,7 +65886,7 @@ export interface components {
             /** Expiry Date */
             expiry_date?: string | null;
             /** Sample Intervals */
-            sample_intervals?: string | null;
+            sample_intervals?: string | number[] | null;
             /** Standard Id */
             standard_id?: string | null;
             /** Standard Name */
@@ -106275,7 +106537,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json; charset=utf-8": unknown;
+                    "application/json; charset=utf-8": components["schemas"]["StabilityStudyApiResponse"];
                 };
             };
             /** @description Validation Error */
@@ -106415,7 +106677,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json; charset=utf-8": components["schemas"]["StabilityStudyApiResponse"];
+                    "application/json; charset=utf-8": components["schemas"]["StabilitySampleNodeApiResponse"];
                 };
             };
             /** @description Validation Error */
@@ -106500,7 +106762,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json; charset=utf-8": components["schemas"]["StabilityStudyApiResponse"];
+                    "application/json; charset=utf-8": components["schemas"]["StabilityInspectionApiResponse"];
                 };
             };
             /** @description Validation Error */
@@ -106533,7 +106795,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json; charset=utf-8": components["schemas"]["StabilityStudyApiResponse"];
+                    "application/json; charset=utf-8": components["schemas"]["StabilityInspectionApiResponse"];
                 };
             };
             /** @description Validation Error */
@@ -106570,7 +106832,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json; charset=utf-8": components["schemas"]["StabilityStudyApiResponse"];
+                    "application/json; charset=utf-8": components["schemas"]["StabilityInspectionApiResponse"];
                 };
             };
             /** @description Validation Error */
@@ -106603,7 +106865,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json; charset=utf-8": components["schemas"]["StabilityStudyApiResponse"];
+                    "application/json; charset=utf-8": components["schemas"]["StabilityInspectionApiResponse"];
                 };
             };
             /** @description Validation Error */

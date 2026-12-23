@@ -68698,7 +68698,7 @@
             "content": {
               "application/json; charset=utf-8": {
                 "schema": {
-                  "title": "Response Delete Api V1 Quality Stability Studies  Study Id  Delete"
+                  "$ref": "#/components/schemas/StabilityStudyApiResponse"
                 }
               }
             }
@@ -68966,7 +68966,7 @@
             "content": {
               "application/json; charset=utf-8": {
                 "schema": {
-                  "$ref": "#/components/schemas/StabilityStudyApiResponse"
+                  "$ref": "#/components/schemas/StabilitySampleNodeApiResponse"
                 }
               }
             }
@@ -69027,7 +69027,7 @@
             "content": {
               "application/json; charset=utf-8": {
                 "schema": {
-                  "$ref": "#/components/schemas/StabilityStudyApiResponse"
+                  "$ref": "#/components/schemas/StabilityInspectionApiResponse"
                 }
               }
             }
@@ -69291,7 +69291,7 @@
             "content": {
               "application/json; charset=utf-8": {
                 "schema": {
-                  "$ref": "#/components/schemas/StabilityStudyApiResponse"
+                  "$ref": "#/components/schemas/StabilityInspectionApiResponse"
                 }
               }
             }
@@ -69360,7 +69360,7 @@
             "content": {
               "application/json; charset=utf-8": {
                 "schema": {
-                  "$ref": "#/components/schemas/StabilityStudyApiResponse"
+                  "$ref": "#/components/schemas/StabilityInspectionApiResponse"
                 }
               }
             }
@@ -69421,7 +69421,7 @@
             "content": {
               "application/json; charset=utf-8": {
                 "schema": {
-                  "$ref": "#/components/schemas/StabilityStudyApiResponse"
+                  "$ref": "#/components/schemas/StabilityInspectionApiResponse"
                 }
               }
             }
@@ -200826,6 +200826,33 @@
         "title": "StabilityApprovalStatus",
         "description": "\u5ba1\u6279\u72b6\u6001"
       },
+      "StabilityInspectionApiResponse": {
+        "properties": {
+          "code": {
+            "type": "integer",
+            "title": "Code",
+            "default": 200
+          },
+          "message": {
+            "type": "string",
+            "title": "Message",
+            "default": "success"
+          },
+          "data": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/StabilityInspectionResponse"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "type": "object",
+        "title": "StabilityInspectionApiResponse",
+        "description": "\u7a33\u5b9a\u6027\u68c0\u9a8c\u54cd\u5e94\u5305\u88c5"
+      },
       "StabilityInspectionConclusion": {
         "type": "string",
         "enum": [
@@ -201162,6 +201189,188 @@
         "title": "StabilityInspectionItemCreate",
         "description": "\u521b\u5efa\u68c0\u9a8c\u660e\u7ec6"
       },
+      "StabilityInspectionItemResponse": {
+        "properties": {
+          "item_no": {
+            "type": "integer",
+            "title": "Item No",
+            "description": "\u9879\u6b21"
+          },
+          "inspection_item": {
+            "type": "string",
+            "title": "Inspection Item",
+            "description": "\u68c0\u9a8c\u9879\u76ee\u540d\u79f0"
+          },
+          "inspection_method": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Inspection Method",
+            "description": "\u68c0\u9a8c\u65b9\u6cd5"
+          },
+          "standard_value": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Standard Value",
+            "description": "\u6807\u51c6\u503c/\u9650\u5ea6"
+          },
+          "unit": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Unit",
+            "description": "\u5355\u4f4d"
+          },
+          "measured_value": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Measured Value",
+            "description": "\u5b9e\u6d4b\u503c"
+          },
+          "result": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/StabilityItemResult"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "\u5355\u9879\u5224\u5b9a"
+          },
+          "is_oos": {
+            "type": "boolean",
+            "title": "Is Oos",
+            "description": "\u662f\u5426\u8d85\u6807",
+            "default": false
+          },
+          "oos_description": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Oos Description",
+            "description": "\u8d85\u6807\u63cf\u8ff0"
+          },
+          "data_point": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Data Point",
+            "description": "\u6570\u636e\u70b9"
+          },
+          "chromatogram_urls": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Chromatogram Urls",
+            "description": "\u56fe\u8c31\u9644\u4ef6JSON"
+          },
+          "remark": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Remark",
+            "description": "\u5907\u6ce8"
+          },
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "stability_inspection_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Stability Inspection Id"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Created At"
+          },
+          "updated_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Updated At"
+          },
+          "created_by": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Created By"
+          },
+          "updated_by": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Updated By"
+          }
+        },
+        "type": "object",
+        "required": [
+          "item_no",
+          "inspection_item",
+          "id",
+          "stability_inspection_id",
+          "created_at",
+          "updated_at"
+        ],
+        "title": "StabilityInspectionItemResponse",
+        "description": "\u68c0\u9a8c\u660e\u7ec6\u54cd\u5e94"
+      },
       "StabilityInspectionListResponse": {
         "properties": {
           "id": {
@@ -201287,6 +201496,292 @@
         ],
         "title": "StabilityInspectionPageResponse",
         "description": "\u7a33\u5b9a\u6027\u68c0\u9a8c\u8bb0\u5f55\u5217\u8868\u5206\u9875\u54cd\u5e94"
+      },
+      "StabilityInspectionResponse": {
+        "properties": {
+          "inspection_date": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Inspection Date",
+            "description": "\u68c0\u9a8c\u65e5\u671f"
+          },
+          "inspector_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Inspector Id",
+            "description": "\u68c0\u9a8c\u5458ID"
+          },
+          "inspector_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Inspector Name",
+            "description": "\u68c0\u9a8c\u5458"
+          },
+          "sample_quantity": {
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Sample Quantity",
+            "description": "\u53d6\u6837\u6570\u91cf"
+          },
+          "sample_no": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Sample No",
+            "description": "\u6837\u54c1\u7f16\u53f7"
+          },
+          "sample_condition": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Sample Condition",
+            "description": "\u6837\u54c1\u72b6\u6001"
+          },
+          "standard_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Standard Id",
+            "description": "\u68c0\u9a8c\u6807\u51c6ID"
+          },
+          "standard_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Standard Name",
+            "description": "\u8d28\u91cf\u6807\u51c6\u540d\u79f0"
+          },
+          "inspection_conclusion": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/StabilityInspectionConclusion"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "\u68c0\u9a8c\u7ed3\u8bba"
+          },
+          "conclusion_reason": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Conclusion Reason",
+            "description": "\u7ed3\u8bba\u8bf4\u660e"
+          },
+          "remark": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Remark",
+            "description": "\u5907\u6ce8"
+          },
+          "oos_report_no": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Oos Report No",
+            "description": "OOS\u62a5\u544a\u7f16\u53f7"
+          },
+          "attachments": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Attachments",
+            "description": "\u9644\u4ef6JSON"
+          },
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "study_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Study Id"
+          },
+          "study_no": {
+            "type": "string",
+            "title": "Study No"
+          },
+          "sample_node_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Sample Node Id"
+          },
+          "node_month": {
+            "type": "integer",
+            "title": "Node Month"
+          },
+          "inspection_no": {
+            "type": "string",
+            "title": "Inspection No"
+          },
+          "product_code": {
+            "type": "string",
+            "title": "Product Code"
+          },
+          "product_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Product Name"
+          },
+          "batch_no": {
+            "type": "string",
+            "title": "Batch No"
+          },
+          "specification": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Specification"
+          },
+          "status": {
+            "$ref": "#/components/schemas/StabilityInspectionStatus"
+          },
+          "is_oos": {
+            "type": "boolean",
+            "title": "Is Oos",
+            "default": false
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Created At"
+          },
+          "updated_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Updated At"
+          },
+          "created_by": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Created By"
+          },
+          "updated_by": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Updated By"
+          },
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/StabilityInspectionItemResponse"
+            },
+            "type": "array",
+            "title": "Items",
+            "default": []
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "study_id",
+          "study_no",
+          "sample_node_id",
+          "node_month",
+          "inspection_no",
+          "product_code",
+          "batch_no",
+          "status",
+          "created_at",
+          "updated_at"
+        ],
+        "title": "StabilityInspectionResponse",
+        "description": "\u68c0\u9a8c\u8bb0\u5f55\u54cd\u5e94"
       },
       "StabilityInspectionStatus": {
         "type": "string",
@@ -201479,6 +201974,33 @@
         "title": "StabilityItemResult",
         "description": "\u7a33\u5b9a\u6027\u5355\u9879\u5224\u5b9a"
       },
+      "StabilitySampleNodeApiResponse": {
+        "properties": {
+          "code": {
+            "type": "integer",
+            "title": "Code",
+            "default": 200
+          },
+          "message": {
+            "type": "string",
+            "title": "Message",
+            "default": "success"
+          },
+          "data": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/StabilitySampleNodeResponse"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "type": "object",
+        "title": "StabilitySampleNodeApiResponse",
+        "description": "\u7a33\u5b9a\u6027\u53d6\u6837\u8282\u70b9\u54cd\u5e94\u5305\u88c5"
+      },
       "StabilitySampleNodeCreate": {
         "properties": {
           "node_no": {
@@ -201528,6 +202050,22 @@
             ],
             "title": "Actual Date",
             "description": "\u5b9e\u9645\u53d6\u6837\u65e5\u671f"
+          },
+          "sample_quantity": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "string",
+                "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Sample Quantity",
+            "description": "\u53d6\u6837\u6570\u91cf"
           },
           "status": {
             "$ref": "#/components/schemas/SampleNodeStatus",
@@ -201604,6 +202142,19 @@
             ],
             "title": "Actual Date",
             "description": "\u5b9e\u9645\u53d6\u6837\u65e5\u671f"
+          },
+          "sample_quantity": {
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Sample Quantity",
+            "description": "\u53d6\u6837\u6570\u91cf"
           },
           "status": {
             "$ref": "#/components/schemas/SampleNodeStatus",
@@ -201775,6 +202326,21 @@
               }
             ],
             "title": "Actual Date"
+          },
+          "sample_quantity": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "string",
+                "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Sample Quantity"
           },
           "status": {
             "anyOf": [
@@ -202141,12 +202707,45 @@
             ],
             "title": "Product Name"
           },
+          "product_category": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Product Category"
+          },
           "batch_no": {
             "type": "string",
             "title": "Batch No"
           },
           "study_type": {
             "$ref": "#/components/schemas/StabilityStudyType"
+          },
+          "temperature": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Temperature"
+          },
+          "humidity": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Humidity"
           },
           "status": {
             "$ref": "#/components/schemas/StabilityStudyStatus"
@@ -202754,6 +203353,12 @@
             "anyOf": [
               {
                 "type": "string"
+              },
+              {
+                "items": {
+                  "type": "integer"
+                },
+                "type": "array"
               },
               {
                 "type": "null"

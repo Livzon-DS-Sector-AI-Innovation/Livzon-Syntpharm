@@ -20,6 +20,7 @@ from app.modules.quality.qms.stability_schemas import (
     StabilityInspectionPageResponse,
     StabilityInspectionResponse,
     StabilityInspectionUpdate,
+    StabilitySampleNodeApiResponse,
     StabilitySampleNodeResponse,
     StabilitySampleNodeUpdate,
     StabilityStudyApiResponse,
@@ -136,7 +137,7 @@ async def put(
         raise BadRequestException(str(e))
 
 
-@router.delete("/studies/{study_id}")
+@router.delete("/studies/{study_id}", response_model=StabilityStudyApiResponse)
 async def delete(
     study_id: UUID,
     ctx: PermissionContext = Depends(require_permission("quality:stability:delete")),
@@ -163,7 +164,7 @@ async def post(  # noqa: F811
     try:
         user_id = current_user.id if current_user else None
         study = await service.submit_study(study_id, user_id)
-        return StabilityInspectionApiResponse(
+        return StabilityStudyApiResponse(
             message="提交成功",
             data=StabilityStudyResponse.model_validate(study),
         )
@@ -185,7 +186,7 @@ async def post(  # noqa: F811
         user_name = current_user.name if current_user else ""
         role = "approver"
         study = await service.approve_study(study_id, data, user_id, user_name, role)
-        return StabilityInspectionApiResponse(
+        return StabilityStudyApiResponse(
             message="审批完成",
             data=StabilityStudyResponse.model_validate(study),
         )
@@ -208,7 +209,7 @@ async def handler(
     return [StabilitySampleNodeResponse.model_validate(node) for node in nodes]
 
 
-@router.put("/sample-nodes/{node_id}", response_model=StabilityStudyApiResponse)  # type: ignore[no-redef]
+@router.put("/sample-nodes/{node_id}", response_model=StabilitySampleNodeApiResponse)  # type: ignore[no-redef]
 async def put(  # noqa: F811
     node_id: UUID,
     data: StabilitySampleNodeUpdate,
@@ -220,7 +221,7 @@ async def put(  # noqa: F811
     try:
         user_id = current_user.id if current_user else None
         node = await service.update_sample_node(node_id, data, user_id)
-        return StabilityInspectionApiResponse(
+        return StabilitySampleNodeApiResponse(
             message="更新成功",
             data=StabilitySampleNodeResponse.model_validate(node),
         )
@@ -231,7 +232,7 @@ async def put(  # noqa: F811
 # ========== Stability Inspection Routes ==========
 
 
-@router.post("/inspections", response_model=StabilityStudyApiResponse, status_code=201)  # type: ignore[no-redef]
+@router.post("/inspections", response_model=StabilityInspectionApiResponse, status_code=201)  # type: ignore[no-redef]
 async def post(  # noqa: F811
     data: StabilityInspectionCreate,
     ctx: PermissionContext = Depends(require_permission("quality:stability:create")),
@@ -284,7 +285,7 @@ async def get(  # noqa: F811
     }
 
 
-@router.get("/inspections/{inspection_id}", response_model=StabilityStudyApiResponse)  # type: ignore[no-redef]
+@router.get("/inspections/{inspection_id}", response_model=StabilityInspectionApiResponse)  # type: ignore[no-redef]
 async def get(  # noqa: F811
     inspection_id: UUID,
     ctx: PermissionContext = Depends(require_permission("quality:stability:read")),
@@ -299,7 +300,7 @@ async def get(  # noqa: F811
         raise AppException(status_code=404, message=str(e))
 
 
-@router.put("/inspections/{inspection_id}", response_model=StabilityStudyApiResponse)  # type: ignore[no-redef]
+@router.put("/inspections/{inspection_id}", response_model=StabilityInspectionApiResponse)  # type: ignore[no-redef]
 async def put(  # noqa: F811
     inspection_id: UUID,
     data: StabilityInspectionUpdate,
@@ -319,7 +320,7 @@ async def put(  # noqa: F811
         raise BadRequestException(str(e))
 
 
-@router.post("/inspections/{inspection_id}/submit", response_model=StabilityStudyApiResponse)  # type: ignore[no-redef]
+@router.post("/inspections/{inspection_id}/submit", response_model=StabilityInspectionApiResponse)  # type: ignore[no-redef]
 async def post(  # noqa: F811
     inspection_id: UUID,
     ctx: PermissionContext = Depends(require_permission("quality:stability:submit")),
