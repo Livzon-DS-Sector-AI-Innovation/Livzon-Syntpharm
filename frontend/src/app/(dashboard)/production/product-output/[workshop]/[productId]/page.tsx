@@ -342,7 +342,10 @@ export default function ProductOutputRecordsPage() {
     _pagination,
     _filters,
     sorter,
+    extra,
   ) => {
+    // 仅排序变化才更新排序并回第一页；翻页由 onPageChange 处理，避免被这里重置回第 1 页
+    if (extra.action !== 'sort') return
     const s = Array.isArray(sorter) ? sorter[0] : sorter
     if (s && s.order) {
       const fieldMap: Record<string, string> = {

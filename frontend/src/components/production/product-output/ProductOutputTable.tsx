@@ -85,7 +85,10 @@ export function ProductOutputTable({
       key: 'production_status',
       width: 110,
       render: (_, record) => {
-        const meta = productionStatusMeta(PRODUCT_OUTPUT_STATUS, record.end_date ? 'completed' : 'in_production')
+        const meta = productionStatusMeta(
+          PRODUCT_OUTPUT_STATUS,
+          Number(record.weight) > 0 ? 'completed' : 'in_production',
+        )
         return <StatusBadge tone={meta.tone}>{meta.label}</StatusBadge>
       },
     },
