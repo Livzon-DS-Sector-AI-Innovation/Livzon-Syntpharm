@@ -4,12 +4,14 @@
 from __future__ import annotations
 
 import io
+import uuid
 from datetime import datetime
 
 from fastapi import UploadFile
 from openpyxl import Workbook
 from starlette.datastructures import Headers
 
+from app.modules.production.product.models import Product
 from app.modules.production.product.output_api import parse_import_file
 
 HEADERS = ["车间", "产品名称", "批号", "生产日期", "结束日期", "重量", "单位", "备注"]
@@ -89,14 +91,19 @@ async def test_parse_valid_rows(db_session):
     assert records[1]["notes"] == "备注"
 
 
-async def test_preview_import_returns_object_data(auth_client):
+async def test_preview_import_returns_object_data(auth_client, db_session):
     """预览接口的 data 必须是对象（前端按字段读取），不能是键值对数组。"""
+    suffix = uuid.uuid4().hex[:8]
+    product_name = f"导入预览产品-{suffix}"
+    batch_no = f"TDC{suffix}"
+    db_session.add(Product(workshop="201车间", name=product_name))
+    await db_session.flush()
     content = _build_xlsx(
         [
             [
                 "201车间",
-                "头孢他啶盐酸盐",
-                "TDC12611001",
+                product_name,
+                batch_no,
                 datetime(2026, 11, 28),
                 datetime(2026, 11, 29),
                 161,
@@ -115,4 +122,4 @@ async def test_preview_import_returns_object_data(auth_client):
     assert isinstance(body["data"], dict)
     assert body["data"]["total_rows"] == 1
     assert body["data"]["new_records"] == 1
-    assert body["data"]["records"][0]["batch_no"] == "TDC12611001"
+    assert body["data"]["records"][0]["batch_no"] == batch_no
