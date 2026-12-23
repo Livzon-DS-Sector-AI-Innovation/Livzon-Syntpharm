@@ -46,26 +46,9 @@ export function ProductOutputRecordModal({
       form.setFieldsValue({
         production_date: dayjs(),
         unit: 'kg',
-        notes: '生产中',
       })
     }
   }, [open, editingRecord, form])
-
-  // 表单值变化监听：当结束日期被清空时，自动设置备注为"生产中"
-  const handleFormValuesChange = (
-    changedValues: Partial<ProductOutputFormData>,
-    allValues: ProductOutputFormData,
-  ) => {
-    if ('end_date' in changedValues) {
-      if (!changedValues.end_date && allValues.production_date) {
-        form.setFieldsValue({ notes: '生产中' })
-      } else if (changedValues.end_date) {
-        if (allValues.notes === '生产中') {
-          form.setFieldsValue({ notes: undefined })
-        }
-      }
-    }
-  }
 
   const handleSubmit = async () => {
     try {
@@ -93,8 +76,10 @@ export function ProductOutputRecordModal({
       } else {
         message.error(formatError({ message: response.message }, '操作失败'))
       }
-    } catch {
-      message.error('操作失败')
+    } catch (err) {
+      // 表单校验失败：错误已在 Form.Item rules 中给出，这里只提示业务/接口错误
+      const isFieldError = !!err && typeof err === 'object' && 'errorFields' in err
+      if (!isFieldError) message.error(formatError(err, '操作失败'))
     } finally {
       setSubmitting(false)
     }
@@ -108,7 +93,7 @@ export function ProductOutputRecordModal({
       onCancel={onCancel}
       confirmLoading={submitting}
     >
-      <Form form={form} layout="vertical" onValuesChange={handleFormValuesChange}>
+      <Form form={form} layout="vertical">
         <Form.Item
           name="batch_no"
           label="批号"

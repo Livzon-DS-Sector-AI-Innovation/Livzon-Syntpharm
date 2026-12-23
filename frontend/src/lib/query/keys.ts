@@ -121,6 +121,31 @@ export const queryKeys = {
   // 生产 · 产品产量 / 标签复核
   annualReview: (year: number): QueryKey => ['annual-review', year],
   productOutputAllProducts: ['product-output-all-products'] as QueryKey,
+  /** 产品管理 · 车间产品列表（写后失效） */
+  workshopProducts: (...params: unknown[]): QueryKey =>
+    params.length > 0 ? ['workshop-products', ...params] : ['workshop-products'],
+  /** 产品产量 · 车间产品汇总（写后失效） */
+  productSummaries: (...params: unknown[]): QueryKey =>
+    params.length > 0 ? ['product-summaries', ...params] : ['product-summaries'],
+  /** 产品产量 · 记录列表（写后失效） */
+  productOutputs: (...params: unknown[]): QueryKey =>
+    params.length > 0 ? ['product-outputs', ...params] : ['product-outputs'],
+  /** 产品产量 · 汇总统计 */
+  productOutputSummary: (...params: unknown[]): QueryKey =>
+    params.length > 0 ? ['product-output-summary', ...params] : ['product-output-summary'],
+  /** 产品同步配置（前缀保持 sync-config，写后失效） */
+  productSyncConfig: (...params: unknown[]): QueryKey =>
+    params.length > 0 ? ['sync-config', ...params] : ['sync-config'],
+  /** 产品产量 · 飞书同步异步任务轮询 */
+  productOutputSyncJob: (kind: string, jobId: string | null): QueryKey => [
+    'product-output-sync-job',
+    kind,
+    jobId,
+  ],
+  /** 产品产量 · 导出异步任务轮询 */
+  productOutputExportJob: (jobId: string | null): QueryKey => ['product-output-export-job', jobId],
+  /** 产品产量 · 从飞书导入异步任务轮询 */
+  productOutputImportJob: (jobId: string | null): QueryKey => ['product-output-import-job', jobId],
   labelVerifications: (...filters: unknown[]): QueryKey =>
     filters.length > 0 ? ['label-verifications', ...filters] : ['label-verifications'],
   labelVerificationStatistics: ['label-verification-statistics'] as QueryKey,

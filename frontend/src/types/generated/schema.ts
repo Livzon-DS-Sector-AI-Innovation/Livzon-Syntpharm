@@ -1125,7 +1125,7 @@ export interface paths {
         };
         /**
          * Get Permission Tree
-         * @description 权限目录树（模块 → 资源 → 权限码），供角色管理按模块 / 功能勾选权限。
+         * @description 权限目录树（模块 → 菜单 → 权限码，菜单层级对齐侧边栏），供角色管理按模块 / 功能勾选权限。
          *
          *     准入取 `require_role_catalog_read()`：除 `platform:role:read` / `platform:role:manage`
          *     外，也放行模块负责人与模块管理员（他们只持有本模块业务码 + `{module}:admin:read`，
@@ -19510,11 +19510,45 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
+        get?: never;
+        put?: never;
         /**
-         * 导出产量记录
-         * @description 导出产量记录为 XLSX
+         * 提交产量记录导出任务（异步）
+         * @description 导出产量记录为 XLSX（异步任务：轮询 /export-jobs/{job_id}，完成后下载）
          */
-        get: operations["export_product_outputs_api_v1_production_product_output_export_get"];
+        post: operations["export_product_outputs_api_v1_production_product_output_export_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/production/product-output/export-jobs/{job_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** 查询导出任务状态 */
+        get: operations["get_export_job_api_v1_production_product_output_export_jobs__job_id__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/production/product-output/export-jobs/{job_id}/download": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** 下载导出的产量记录 Excel */
+        get: operations["download_export_job_api_v1_production_product_output_export_jobs__job_id__download_get"];
         put?: never;
         post?: never;
         delete?: never;
@@ -19681,10 +19715,27 @@ export interface paths {
         get?: never;
         put?: never;
         /**
-         * 从飞书多维表格导入产量记录
-         * @description 从飞书多维表格批量导入产量记录
+         * 从飞书多维表格导入产量记录（异步）
+         * @description 从飞书多维表格批量导入产量记录（异步任务：轮询 /import-from-bitable/jobs/{job_id}）
          */
         post: operations["import_from_bitable_api_v1_production_product_output_import_from_bitable_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/production/product-output/import-from-bitable/jobs/{job_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** 查询从飞书导入任务状态 */
+        get: operations["get_import_from_bitable_job_api_v1_production_product_output_import_from_bitable_jobs__job_id__get"];
+        put?: never;
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -19752,8 +19803,25 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** 推送到飞书 */
+        /** 推送到飞书（异步） */
         post: operations["push_to_feishu_api_v1_production_product_sync_config__product_id__push_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/production/product-sync-config/{product_id}/push-jobs/{job_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** 查询推送任务状态 */
+        get: operations["get_push_job_api_v1_production_product_sync_config__product_id__push_jobs__job_id__get"];
+        put?: never;
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -19769,8 +19837,25 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** 从飞书拉取 */
+        /** 从飞书拉取（异步） */
         post: operations["pull_from_feishu_api_v1_production_product_sync_config__product_id__pull_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/production/product-sync-config/{product_id}/pull-jobs/{job_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** 查询拉取任务状态 */
+        get: operations["get_pull_job_api_v1_production_product_sync_config__product_id__pull_jobs__job_id__get"];
+        put?: never;
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -19786,8 +19871,25 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** 双向同步 */
+        /** 双向同步（异步） */
         post: operations["bidirectional_sync_api_v1_production_product_sync_config__product_id__sync_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/production/product-sync-config/{product_id}/sync-jobs/{job_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** 查询双向同步任务状态 */
+        get: operations["get_bidirectional_sync_job_api_v1_production_product_sync_config__product_id__sync_jobs__job_id__get"];
+        put?: never;
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -19804,10 +19906,27 @@ export interface paths {
         get?: never;
         put?: never;
         /**
-         * 预览推送操作
+         * 预览推送操作（异步）
          * @description 预览推送到飞书的操作，不实际执行
          */
         post: operations["preview_push_api_v1_production_product_sync_config__product_id__preview_push_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/production/product-sync-config/{product_id}/preview-push-jobs/{job_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** 查询预览推送任务状态 */
+        get: operations["get_preview_push_job_api_v1_production_product_sync_config__product_id__preview_push_jobs__job_id__get"];
+        put?: never;
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -19824,10 +19943,27 @@ export interface paths {
         get?: never;
         put?: never;
         /**
-         * 预览拉取操作
+         * 预览拉取操作（异步）
          * @description 预览从飞书拉取的操作，不实际执行
          */
         post: operations["preview_pull_api_v1_production_product_sync_config__product_id__preview_pull_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/production/product-sync-config/{product_id}/preview-pull-jobs/{job_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** 查询预览拉取任务状态 */
+        get: operations["get_preview_pull_job_api_v1_production_product_sync_config__product_id__preview_pull_jobs__job_id__get"];
+        put?: never;
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -23256,6 +23392,23 @@ export interface components {
             active_products: number;
         };
         /**
+         * AnnualReviewApiResponse
+         * @description Annual review response wrapper
+         */
+        AnnualReviewApiResponse: {
+            /**
+             * Code
+             * @default 200
+             */
+            code: number;
+            /**
+             * Message
+             * @default success
+             */
+            message: string;
+            data?: components["schemas"]["AnnualReviewResponse"] | null;
+        };
+        /**
          * AnnualReviewResponse
          * @description 年度回顾响应
          */
@@ -24803,6 +24956,34 @@ export interface components {
             file_results?: components["schemas"]["BatchFileResult"][];
         };
         /**
+         * BatchCountItem
+         * @description 按产品统计的批次数
+         */
+        BatchCountItem: {
+            /**
+             * Product Id
+             * @description 产品ID
+             */
+            product_id?: string | null;
+            /**
+             * Batch Count
+             * @description 批次数
+             * @default 0
+             */
+            batch_count: number;
+        };
+        /**
+         * BatchCountResponse
+         * @description 批次统计响应
+         */
+        BatchCountResponse: {
+            /**
+             * Batch Counts
+             * @description 各产品批次数
+             */
+            batch_counts?: components["schemas"]["BatchCountItem"][];
+        };
+        /**
          * BatchCreate
          * @description 创建批次
          */
@@ -24868,6 +25049,17 @@ export interface components {
              * @description 设备ID列表
              */
             ids: string[];
+        };
+        /**
+         * BatchDeleteResponse
+         * @description 批量删除响应
+         */
+        BatchDeleteResponse: {
+            /**
+             * Deleted
+             * @description 删除的记录数
+             */
+            deleted: number;
         };
         /** BatchFailure */
         BatchFailure: {
@@ -25399,6 +25591,20 @@ export interface components {
              * @description 备注
              */
             notes?: string | null;
+        };
+        /**
+         * BidirectionalSyncResult
+         * @description 双向同步结果
+         */
+        BidirectionalSyncResult: {
+            push: components["schemas"]["SyncResult"];
+            pull: components["schemas"]["SyncResult"];
+            /**
+             * Message
+             * @description 结果描述
+             * @default
+             */
+            message: string;
         };
         /**
          * BitableCrossImportRequest
@@ -31893,6 +32099,36 @@ export interface components {
             data?: components["schemas"]["BatchCheckResponse"] | null;
             meta?: components["schemas"]["PaginationMeta"] | null;
         };
+        /** DataResponse[BatchCountResponse] */
+        DataResponse_BatchCountResponse_: {
+            /**
+             * Code
+             * @default 200
+             */
+            code: number;
+            /**
+             * Message
+             * @default success
+             */
+            message: string;
+            data?: components["schemas"]["BatchCountResponse"] | null;
+            meta?: components["schemas"]["PaginationMeta"] | null;
+        };
+        /** DataResponse[BatchDeleteResponse] */
+        DataResponse_BatchDeleteResponse_: {
+            /**
+             * Code
+             * @default 200
+             */
+            code: number;
+            /**
+             * Message
+             * @default success
+             */
+            message: string;
+            data?: components["schemas"]["BatchDeleteResponse"] | null;
+            meta?: components["schemas"]["PaginationMeta"] | null;
+        };
         /** DataResponse[CalibrationPlanResponse] */
         DataResponse_CalibrationPlanResponse_: {
             /**
@@ -32536,6 +32772,21 @@ export interface components {
              */
             message: string;
             data?: components["schemas"]["IdOnlyResult"] | null;
+            meta?: components["schemas"]["PaginationMeta"] | null;
+        };
+        /** DataResponse[ImportResponse] */
+        DataResponse_ImportResponse_: {
+            /**
+             * Code
+             * @default 200
+             */
+            code: number;
+            /**
+             * Message
+             * @default success
+             */
+            message: string;
+            data?: components["schemas"]["ImportResponse"] | null;
             meta?: components["schemas"]["PaginationMeta"] | null;
         };
         /** DataResponse[InvoiceImportPreviewResponse] */
@@ -33214,6 +33465,21 @@ export interface components {
             data?: components["schemas"]["PrejobTemplateResponse"] | null;
             meta?: components["schemas"]["PaginationMeta"] | null;
         };
+        /** DataResponse[PreviewImportResponse] */
+        DataResponse_PreviewImportResponse_: {
+            /**
+             * Code
+             * @default 200
+             */
+            code: number;
+            /**
+             * Message
+             * @default success
+             */
+            message: string;
+            data?: components["schemas"]["PreviewImportResponse"] | null;
+            meta?: components["schemas"]["PaginationMeta"] | null;
+        };
         /** DataResponse[ProblemHandleResult] */
         DataResponse_ProblemHandleResult_: {
             /**
@@ -33242,6 +33508,21 @@ export interface components {
              */
             message: string;
             data?: components["schemas"]["ProductCatalogResponse"] | null;
+            meta?: components["schemas"]["PaginationMeta"] | null;
+        };
+        /** DataResponse[ProductSyncConfigResponse] */
+        DataResponse_ProductSyncConfigResponse_: {
+            /**
+             * Code
+             * @default 200
+             */
+            code: number;
+            /**
+             * Message
+             * @default success
+             */
+            message: string;
+            data?: components["schemas"]["ProductSyncConfigResponse"] | null;
             meta?: components["schemas"]["PaginationMeta"] | null;
         };
         /** DataResponse[ProgressLogResponse] */
@@ -34172,6 +34453,36 @@ export interface components {
              */
             message: string;
             data?: components["schemas"]["TrainingTeamUpdateResult"] | null;
+            meta?: components["schemas"]["PaginationMeta"] | null;
+        };
+        /** DataResponse[UndoImportResponse] */
+        DataResponse_UndoImportResponse_: {
+            /**
+             * Code
+             * @default 200
+             */
+            code: number;
+            /**
+             * Message
+             * @default success
+             */
+            message: string;
+            data?: components["schemas"]["UndoImportResponse"] | null;
+            meta?: components["schemas"]["PaginationMeta"] | null;
+        };
+        /** DataResponse[UndoSyncResponse] */
+        DataResponse_UndoSyncResponse_: {
+            /**
+             * Code
+             * @default 200
+             */
+            code: number;
+            /**
+             * Message
+             * @default success
+             */
+            message: string;
+            data?: components["schemas"]["UndoSyncResponse"] | null;
             meta?: components["schemas"]["PaginationMeta"] | null;
         };
         /** DataResponse[Union[JobState, NoneType]] */
@@ -35576,6 +35887,22 @@ export interface components {
             message: string;
             /** Data */
             data?: components["schemas"]["WcCertificateResponse"][] | null;
+            meta?: components["schemas"]["PaginationMeta"] | null;
+        };
+        /** DataResponse[list[str]] */
+        DataResponse_list_str__: {
+            /**
+             * Code
+             * @default 200
+             */
+            code: number;
+            /**
+             * Message
+             * @default success
+             */
+            message: string;
+            /** Data */
+            data?: string[] | null;
             meta?: components["schemas"]["PaginationMeta"] | null;
         };
         /**
@@ -46650,6 +46977,27 @@ export interface components {
                 [key: string]: unknown;
             } | null;
         };
+        /**
+         * ImportResponse
+         * @description 导入响应
+         */
+        ImportResponse: {
+            /**
+             * Imported
+             * @description 导入记录数
+             */
+            imported: number;
+            /**
+             * Skipped
+             * @description 跳过记录数
+             */
+            skipped: number;
+            /**
+             * Batch Id
+             * @description 批次 ID
+             */
+            batch_id: string;
+        };
         /** ImportV4BatchApiResponse */
         ImportV4BatchApiResponse: {
             /**
@@ -53180,6 +53528,37 @@ export interface components {
                 [key: string]: unknown;
             } | null;
         };
+        /** OutputJobStateApiResponse[ImportResponse] */
+        OutputJobStateApiResponse_ImportResponse_: {
+            /**
+             * Code
+             * @default 200
+             */
+            code: number;
+            /**
+             * Message
+             * @default success
+             */
+            message: string;
+            data: components["schemas"]["OutputJobState_ImportResponse_"];
+        };
+        /** OutputJobState[ImportResponse] */
+        OutputJobState_ImportResponse_: {
+            /**
+             * Status
+             * @description 任务状态
+             * @default running
+             * @enum {string}
+             */
+            status: "running" | "done" | "failed";
+            /** @description 任务结果（status=done 时有值） */
+            result?: components["schemas"]["ImportResponse"] | null;
+            /**
+             * Error
+             * @description 失败原因（status=failed 时有值）
+             */
+            error?: string | null;
+        };
         /**
          * OutsourceStatus
          * @description 委外状态：发出 / 部分回货 / 已核销。
@@ -53804,12 +54183,12 @@ export interface components {
             title: string;
             /**
              * Type
-             * @description module / resource / permission
+             * @description module / menu / permission
              */
             type: string;
             /**
              * Code
-             * @description 模块编码或权限码
+             * @description 模块编码、菜单 key 或权限码
              */
             code?: string | null;
             /**
@@ -55881,6 +56260,192 @@ export interface components {
             updated_at?: string | null;
         };
         /**
+         * PreviewImportRecord
+         * @description 预览导入的单条有效记录
+         */
+        PreviewImportRecord: {
+            /**
+             * Row Num
+             * @description Excel/CSV 行号
+             */
+            row_num: number;
+            /**
+             * Workshop
+             * @description 车间名称
+             */
+            workshop: string;
+            /**
+             * Product Name
+             * @description 产品名称
+             */
+            product_name: string;
+            /**
+             * Product Id
+             * @description 匹配到的产品ID
+             */
+            product_id?: string | null;
+            /**
+             * Batch No
+             * @description 批号
+             */
+            batch_no: string;
+            /**
+             * Production Date
+             * Format: date
+             * @description 生产日期
+             */
+            production_date: string;
+            /**
+             * End Date
+             * @description 结束日期
+             */
+            end_date?: string | null;
+            /**
+             * Weight
+             * @description 重量
+             */
+            weight: number;
+            /**
+             * Unit
+             * @description 单位
+             * @default kg
+             */
+            unit: string;
+            /**
+             * Notes
+             * @description 备注
+             */
+            notes?: string | null;
+            /**
+             * Product Found
+             * @description 是否匹配到产品
+             * @default false
+             */
+            product_found: boolean;
+            /**
+             * Is Duplicate
+             * @description 是否与库内记录重复
+             * @default false
+             */
+            is_duplicate: boolean;
+        };
+        /**
+         * PreviewImportResponse
+         * @description 预览导入响应
+         */
+        PreviewImportResponse: {
+            /**
+             * Total Rows
+             * @description 总行数
+             */
+            total_rows: number;
+            /**
+             * Valid Records
+             * @description 有效记录数
+             */
+            valid_records: number;
+            /**
+             * Invalid Records
+             * @description 无效记录数
+             */
+            invalid_records: number;
+            /**
+             * New Records
+             * @description 新增记录数
+             */
+            new_records: number;
+            /**
+             * Duplicate Records
+             * @description 重复记录数
+             */
+            duplicate_records: number;
+            /**
+             * Not Found Product
+             * @description 未找到产品的记录数
+             */
+            not_found_product: number;
+            /**
+             * Records
+             * @description 记录详情
+             */
+            records?: components["schemas"]["PreviewImportRecord"][];
+            /**
+             * Invalid Details
+             * @description 无效记录详情
+             */
+            invalid_details?: components["schemas"]["PreviewInvalidRecord"][];
+        };
+        /**
+         * PreviewInvalidRecord
+         * @description 预览导入的单条无效记录
+         */
+        PreviewInvalidRecord: {
+            /**
+             * Row
+             * @description 行号
+             */
+            row: number;
+            /**
+             * Error
+             * @description 错误原因
+             */
+            error: string;
+            /**
+             * Data
+             * @description 原始行数据
+             */
+            data?: {
+                [key: string]: unknown;
+            };
+        };
+        /**
+         * PreviewPullResponse
+         * @description 预览拉取响应
+         */
+        PreviewPullResponse: {
+            /**
+             * To Create
+             * @description 待新增记录
+             */
+            to_create?: {
+                [key: string]: unknown;
+            }[];
+            /**
+             * To Update
+             * @description 待更新记录
+             */
+            to_update?: {
+                [key: string]: unknown;
+            }[];
+        };
+        /**
+         * PreviewPushResponse
+         * @description 预览推送响应
+         */
+        PreviewPushResponse: {
+            /**
+             * To Create
+             * @description 待新增记录
+             */
+            to_create?: {
+                [key: string]: unknown;
+            }[];
+            /**
+             * To Update
+             * @description 待更新记录
+             */
+            to_update?: {
+                [key: string]: unknown;
+            }[];
+            /**
+             * To Skip
+             * @description 待跳过记录
+             */
+            to_skip?: {
+                [key: string]: unknown;
+            }[];
+        };
+        /**
          * ProblemApiResponse
          * @description 单条问题响应包装
          */
@@ -56130,6 +56695,23 @@ export interface components {
             has_more: boolean;
             /** Groups */
             groups?: components["schemas"]["WorkbenchGroupModel"][];
+        };
+        /**
+         * ProductApiResponse
+         * @description Product response wrapper
+         */
+        ProductApiResponse: {
+            /**
+             * Code
+             * @default 200
+             */
+            code: number;
+            /**
+             * Message
+             * @default success
+             */
+            message: string;
+            data?: components["schemas"]["ProductResponse"] | null;
         };
         /** ProductCatalogResponse */
         ProductCatalogResponse: {
@@ -56459,6 +57041,45 @@ export interface components {
             updated_at?: string | null;
         };
         /**
+         * ProductListApiResponse
+         * @description Product list response wrapper
+         */
+        ProductListApiResponse: {
+            /**
+             * Code
+             * @default 200
+             */
+            code: number;
+            /**
+             * Message
+             * @default success
+             */
+            message: string;
+            /** Data */
+            data: components["schemas"]["ProductResponse"][];
+            /** Meta */
+            meta?: {
+                [key: string]: unknown;
+            } | null;
+        };
+        /**
+         * ProductOutputApiResponse
+         * @description Product output response wrapper
+         */
+        ProductOutputApiResponse: {
+            /**
+             * Code
+             * @default 200
+             */
+            code: number;
+            /**
+             * Message
+             * @default success
+             */
+            message: string;
+            data?: components["schemas"]["ProductOutputResponse"] | null;
+        };
+        /**
          * ProductOutputCreate
          * @description 新建产量记录
          */
@@ -56513,6 +57134,109 @@ export interface components {
             notes?: string | null;
         };
         /**
+         * ProductOutputExportRequest
+         * @description 产量记录导出条件
+         */
+        ProductOutputExportRequest: {
+            /**
+             * Workshop
+             * @description 车间筛选
+             */
+            workshop?: string | null;
+            /**
+             * Product Id
+             * @description 产品筛选
+             */
+            product_id?: string | null;
+            /**
+             * Product Name
+             * @description 产品名称筛选
+             */
+            product_name?: string | null;
+            /**
+             * Batch No
+             * @description 批号筛选
+             */
+            batch_no?: string | null;
+            /**
+             * Start Date
+             * @description 起始日期
+             */
+            start_date?: string | null;
+            /**
+             * End Date
+             * @description 结束日期
+             */
+            end_date?: string | null;
+        };
+        /**
+         * ProductOutputListApiResponse
+         * @description Product output list response wrapper
+         */
+        ProductOutputListApiResponse: {
+            /**
+             * Code
+             * @default 200
+             */
+            code: number;
+            /**
+             * Message
+             * @default success
+             */
+            message: string;
+            /** Data */
+            data: components["schemas"]["ProductOutputResponse"][];
+            /** Meta */
+            meta?: {
+                [key: string]: unknown;
+            } | null;
+        };
+        /**
+         * ProductOutputResponse
+         * @description 产量记录响应
+         */
+        ProductOutputResponse: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /**
+             * Product Id
+             * Format: uuid
+             */
+            product_id: string;
+            /** Workshop */
+            workshop: string;
+            /** Product Name */
+            product_name: string;
+            /** Batch No */
+            batch_no: string;
+            /**
+             * Production Date
+             * Format: date
+             */
+            production_date: string;
+            /** End Date */
+            end_date?: string | null;
+            /** Weight */
+            weight: number;
+            /** Unit */
+            unit: string;
+            /** Notes */
+            notes?: string | null;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /**
+             * Updated At
+             * Format: date-time
+             */
+            updated_at: string;
+        };
+        /**
          * ProductOutputUpdate
          * @description 更新产量记录
          */
@@ -56563,6 +57287,30 @@ export interface components {
              */
             notes?: string | null;
         };
+        /** ProductResponse */
+        ProductResponse: {
+            /** Workshop */
+            workshop: string;
+            /** Name */
+            name: string;
+            /** Description */
+            description?: string | null;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /**
+             * Updated At
+             * Format: date-time
+             */
+            updated_at: string;
+        };
         /**
          * ProductStandard
          * @description 产品标准（销售计划按「品名 + 标准」小计）。
@@ -56609,6 +57357,46 @@ export interface components {
              * @default bidirectional
              */
             sync_direction: string;
+        };
+        /**
+         * ProductSyncConfigResponse
+         * @description 同步配置响应
+         */
+        ProductSyncConfigResponse: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /**
+             * Product Id
+             * Format: uuid
+             */
+            product_id: string;
+            /** App Token */
+            app_token: string;
+            /** Table Id */
+            table_id: string;
+            /** Field Mapping */
+            field_mapping?: {
+                [key: string]: unknown;
+            } | null;
+            /** Auto Sync */
+            auto_sync: boolean;
+            /** Sync Direction */
+            sync_direction: string;
+            /** Last Sync At */
+            last_sync_at?: string | null;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /**
+             * Updated At
+             * Format: date-time
+             */
+            updated_at: string;
         };
         /**
          * ProductSyncConfigUpdate
@@ -69644,6 +70432,52 @@ export interface components {
              */
             accepted_by?: string | null;
         };
+        /**
+         * SummaryApiResponse
+         * @description Summary response wrapper
+         */
+        SummaryApiResponse: {
+            /**
+             * Code
+             * @default 200
+             */
+            code: number;
+            /**
+             * Message
+             * @default success
+             */
+            message: string;
+            data?: components["schemas"]["SummaryResponse"] | null;
+        };
+        /**
+         * SummaryResponse
+         * @description 汇总统计响应
+         */
+        SummaryResponse: {
+            /**
+             * Target Date
+             * @description 查询日期
+             */
+            target_date?: string | null;
+            /**
+             * Month
+             * @description 查询月份 YYYY-MM
+             */
+            month?: string | null;
+            /**
+             * Year
+             * @description 查询年份
+             */
+            year?: number | null;
+            /** Workshops */
+            workshops?: components["schemas"]["WorkshopSummary"][];
+            /**
+             * Grand Total
+             * @description 所有车间合计
+             * @default 0
+             */
+            grand_total: number;
+        };
         /** SupplierImportResponse */
         SupplierImportResponse: {
             /**
@@ -69957,6 +70791,130 @@ export interface components {
             /** Total */
             total?: number | null;
         };
+        /** SyncJobStateApiResponse[BidirectionalSyncResult] */
+        SyncJobStateApiResponse_BidirectionalSyncResult_: {
+            /**
+             * Code
+             * @default 200
+             */
+            code: number;
+            /**
+             * Message
+             * @default success
+             */
+            message: string;
+            data: components["schemas"]["SyncJobState_BidirectionalSyncResult_"];
+        };
+        /** SyncJobStateApiResponse[PreviewPullResponse] */
+        SyncJobStateApiResponse_PreviewPullResponse_: {
+            /**
+             * Code
+             * @default 200
+             */
+            code: number;
+            /**
+             * Message
+             * @default success
+             */
+            message: string;
+            data: components["schemas"]["SyncJobState_PreviewPullResponse_"];
+        };
+        /** SyncJobStateApiResponse[PreviewPushResponse] */
+        SyncJobStateApiResponse_PreviewPushResponse_: {
+            /**
+             * Code
+             * @default 200
+             */
+            code: number;
+            /**
+             * Message
+             * @default success
+             */
+            message: string;
+            data: components["schemas"]["SyncJobState_PreviewPushResponse_"];
+        };
+        /** SyncJobStateApiResponse[SyncResult] */
+        SyncJobStateApiResponse_SyncResult_: {
+            /**
+             * Code
+             * @default 200
+             */
+            code: number;
+            /**
+             * Message
+             * @default success
+             */
+            message: string;
+            data: components["schemas"]["SyncJobState_SyncResult_"];
+        };
+        /** SyncJobState[BidirectionalSyncResult] */
+        SyncJobState_BidirectionalSyncResult_: {
+            /**
+             * Status
+             * @description 任务状态
+             * @default running
+             * @enum {string}
+             */
+            status: "running" | "done" | "failed";
+            /** @description 同步结果（status=done 时有值） */
+            result?: components["schemas"]["BidirectionalSyncResult"] | null;
+            /**
+             * Error
+             * @description 失败原因（status=failed 时有值）
+             */
+            error?: string | null;
+        };
+        /** SyncJobState[PreviewPullResponse] */
+        SyncJobState_PreviewPullResponse_: {
+            /**
+             * Status
+             * @description 任务状态
+             * @default running
+             * @enum {string}
+             */
+            status: "running" | "done" | "failed";
+            /** @description 同步结果（status=done 时有值） */
+            result?: components["schemas"]["PreviewPullResponse"] | null;
+            /**
+             * Error
+             * @description 失败原因（status=failed 时有值）
+             */
+            error?: string | null;
+        };
+        /** SyncJobState[PreviewPushResponse] */
+        SyncJobState_PreviewPushResponse_: {
+            /**
+             * Status
+             * @description 任务状态
+             * @default running
+             * @enum {string}
+             */
+            status: "running" | "done" | "failed";
+            /** @description 同步结果（status=done 时有值） */
+            result?: components["schemas"]["PreviewPushResponse"] | null;
+            /**
+             * Error
+             * @description 失败原因（status=failed 时有值）
+             */
+            error?: string | null;
+        };
+        /** SyncJobState[SyncResult] */
+        SyncJobState_SyncResult_: {
+            /**
+             * Status
+             * @description 任务状态
+             * @default running
+             * @enum {string}
+             */
+            status: "running" | "done" | "failed";
+            /** @description 同步结果（status=done 时有值） */
+            result?: components["schemas"]["SyncResult"] | null;
+            /**
+             * Error
+             * @description 失败原因（status=failed 时有值）
+             */
+            error?: string | null;
+        };
         /**
          * SyncJobStatus
          * @description 异步导入任务的状态句柄。
@@ -69996,6 +70954,41 @@ export interface components {
             message: string;
             /** Target Dept Id */
             target_dept_id: string;
+        };
+        /**
+         * SyncResult
+         * @description 同步结果
+         */
+        SyncResult: {
+            /**
+             * Imported
+             * @description 导入/推送数量
+             * @default 0
+             */
+            imported: number;
+            /**
+             * Updated
+             * @description 更新数量
+             * @default 0
+             */
+            updated: number;
+            /**
+             * Skipped
+             * @description 跳过数量（重复）
+             * @default 0
+             */
+            skipped: number;
+            /**
+             * Errors
+             * @description 错误信息
+             */
+            errors?: string[];
+            /**
+             * Message
+             * @description 结果描述
+             * @default
+             */
+            message: string;
         };
         /** SyncStatusResponse */
         SyncStatusResponse: {
@@ -72019,6 +73012,33 @@ export interface components {
              * @default
              */
             answer: string;
+        };
+        /**
+         * UndoImportResponse
+         * @description 撤销导入响应
+         */
+        UndoImportResponse: {
+            /**
+             * Deleted
+             * @description 删除的记录数
+             */
+            deleted: number;
+            /**
+             * Batch Id
+             * @description 批次 ID
+             */
+            batch_id: string;
+        };
+        /**
+         * UndoSyncResponse
+         * @description 撤销同步响应
+         */
+        UndoSyncResponse: {
+            /**
+             * Deleted
+             * @description 删除的记录数
+             */
+            deleted: number;
         };
         /** UnitConsumptionTargetApiResponse */
         UnitConsumptionTargetApiResponse: {
@@ -74406,6 +75426,32 @@ export interface components {
              * @default 0
              */
             batch_count: number;
+        };
+        /**
+         * WorkshopSummary
+         * @description 车间汇总
+         */
+        WorkshopSummary: {
+            /** Workshop */
+            workshop: string;
+            /**
+             * Daily Total
+             * @description 当日总重量
+             * @default 0
+             */
+            daily_total: number;
+            /**
+             * Monthly Total
+             * @description 当月总重量
+             * @default 0
+             */
+            monthly_total: number;
+            /**
+             * Yearly Total
+             * @description 当年总重量
+             * @default 0
+             */
+            yearly_total: number;
         };
         /**
          * ZeroStatus
@@ -122868,7 +123914,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json; charset=utf-8": unknown;
+                    "application/json; charset=utf-8": components["schemas"]["ProductListApiResponse"];
                 };
             };
             /** @description Validation Error */
@@ -122903,7 +123949,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json; charset=utf-8": unknown;
+                    "application/json; charset=utf-8": components["schemas"]["ProductApiResponse"] | components["schemas"]["app__shared__schemas__MessageApiResponse"];
                 };
             };
             /** @description Validation Error */
@@ -122936,7 +123982,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json; charset=utf-8": unknown;
+                    "application/json; charset=utf-8": components["schemas"]["ProductListApiResponse"];
                 };
             };
             /** @description Validation Error */
@@ -122969,7 +124015,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json; charset=utf-8": unknown;
+                    "application/json; charset=utf-8": components["schemas"]["ProductApiResponse"] | components["schemas"]["app__shared__schemas__MessageApiResponse"];
                 };
             };
             /** @description Validation Error */
@@ -123006,7 +124052,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json; charset=utf-8": unknown;
+                    "application/json; charset=utf-8": components["schemas"]["ProductApiResponse"] | components["schemas"]["app__shared__schemas__MessageApiResponse"];
                 };
             };
             /** @description Validation Error */
@@ -123039,7 +124085,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json; charset=utf-8": unknown;
+                    "application/json; charset=utf-8": components["schemas"]["app__shared__schemas__MessageApiResponse"];
                 };
             };
             /** @description Validation Error */
@@ -123070,7 +124116,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json; charset=utf-8": unknown;
+                    "application/json; charset=utf-8": components["schemas"]["DataResponse_list_str__"];
                 };
             };
             /** @description Validation Error */
@@ -123114,7 +124160,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json; charset=utf-8": unknown;
+                    "application/json; charset=utf-8": components["schemas"]["ProductOutputListApiResponse"];
                 };
             };
             /** @description Validation Error */
@@ -123149,7 +124195,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json; charset=utf-8": unknown;
+                    "application/json; charset=utf-8": components["schemas"]["ProductOutputApiResponse"];
                 };
             };
             /** @description Validation Error */
@@ -123193,7 +124239,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json; charset=utf-8": unknown;
+                    "application/json; charset=utf-8": components["schemas"]["SummaryApiResponse"];
                 };
             };
             /** @description Validation Error */
@@ -123237,7 +124283,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json; charset=utf-8": unknown;
+                    "application/json; charset=utf-8": components["schemas"]["DataResponse_BatchCountResponse_"];
                 };
             };
             /** @description Validation Error */
@@ -123251,18 +124297,48 @@ export interface operations {
             };
         };
     };
-    export_product_outputs_api_v1_production_product_output_export_get: {
+    export_product_outputs_api_v1_production_product_output_export_post: {
         parameters: {
-            query?: {
-                workshop?: string | null;
-                product_id?: string | null;
-                product_name?: string | null;
-                batch_no?: string | null;
-                start_date?: string | null;
-                end_date?: string | null;
-            };
+            query?: never;
             header?: never;
             path?: never;
+            cookie?: {
+                auth_token?: string | null;
+            };
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ProductOutputExportRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json; charset=utf-8": components["schemas"]["AsyncJobAcceptedResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_export_job_api_v1_production_product_output_export_jobs__job_id__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                job_id: string;
+            };
             cookie?: {
                 auth_token?: string | null;
             };
@@ -123275,8 +124351,39 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json; charset=utf-8": unknown;
+                    "application/json; charset=utf-8": components["schemas"]["AsyncJobStateResponse"];
                 };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    download_export_job_api_v1_production_product_output_export_jobs__job_id__download_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                job_id: string;
+            };
+            cookie?: {
+                auth_token?: string | null;
+            };
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
             /** @description Validation Error */
             422: {
@@ -123309,7 +124416,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json; charset=utf-8": components["schemas"]["AnnualReviewResponse"];
+                    "application/json; charset=utf-8": components["schemas"]["AnnualReviewApiResponse"];
                 };
             };
             /** @description Validation Error */
@@ -123376,7 +124483,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json; charset=utf-8": unknown;
+                    "application/json; charset=utf-8": components["schemas"]["ProductOutputApiResponse"];
                 };
             };
             /** @description Validation Error */
@@ -123413,7 +124520,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json; charset=utf-8": unknown;
+                    "application/json; charset=utf-8": components["schemas"]["ProductOutputApiResponse"];
                 };
             };
             /** @description Validation Error */
@@ -123446,7 +124553,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json; charset=utf-8": unknown;
+                    "application/json; charset=utf-8": components["schemas"]["app__shared__schemas__MessageApiResponse"];
                 };
             };
             /** @description Validation Error */
@@ -123480,7 +124587,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json; charset=utf-8": unknown;
+                    "application/json; charset=utf-8": components["schemas"]["DataResponse_BatchDeleteResponse_"];
                 };
             };
             /** @description Validation Error */
@@ -123515,7 +124622,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json; charset=utf-8": unknown;
+                    "application/json; charset=utf-8": components["schemas"]["DataResponse_PreviewImportResponse_"];
                 };
             };
             /** @description Validation Error */
@@ -123550,7 +124657,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json; charset=utf-8": unknown;
+                    "application/json; charset=utf-8": components["schemas"]["DataResponse_ImportResponse_"];
                 };
             };
             /** @description Validation Error */
@@ -123583,7 +124690,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json; charset=utf-8": unknown;
+                    "application/json; charset=utf-8": components["schemas"]["DataResponse_UndoImportResponse_"];
                 };
             };
             /** @description Validation Error */
@@ -123614,12 +124721,45 @@ export interface operations {
         requestBody?: never;
         responses: {
             /** @description Successful Response */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json; charset=utf-8": components["schemas"]["AsyncJobAcceptedResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_import_from_bitable_job_api_v1_production_product_output_import_from_bitable_jobs__job_id__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                job_id: string;
+            };
+            cookie?: {
+                auth_token?: string | null;
+            };
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
             200: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json; charset=utf-8": unknown;
+                    "application/json; charset=utf-8": components["schemas"]["OutputJobStateApiResponse_ImportResponse_"];
                 };
             };
             /** @description Validation Error */
@@ -123652,7 +124792,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json; charset=utf-8": unknown;
+                    "application/json; charset=utf-8": components["schemas"]["DataResponse_ProductSyncConfigResponse_"];
                 };
             };
             /** @description Validation Error */
@@ -123687,7 +124827,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json; charset=utf-8": unknown;
+                    "application/json; charset=utf-8": components["schemas"]["DataResponse_ProductSyncConfigResponse_"];
                 };
             };
             /** @description Validation Error */
@@ -123724,7 +124864,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json; charset=utf-8": unknown;
+                    "application/json; charset=utf-8": components["schemas"]["DataResponse_ProductSyncConfigResponse_"];
                 };
             };
             /** @description Validation Error */
@@ -123757,7 +124897,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json; charset=utf-8": unknown;
+                    "application/json; charset=utf-8": components["schemas"]["app__shared__schemas__MessageApiResponse"];
                 };
             };
             /** @description Validation Error */
@@ -123785,12 +124925,46 @@ export interface operations {
         requestBody?: never;
         responses: {
             /** @description Successful Response */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json; charset=utf-8": components["schemas"]["AsyncJobAcceptedResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_push_job_api_v1_production_product_sync_config__product_id__push_jobs__job_id__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                product_id: string;
+                job_id: string;
+            };
+            cookie?: {
+                auth_token?: string | null;
+            };
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
             200: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json; charset=utf-8": unknown;
+                    "application/json; charset=utf-8": components["schemas"]["SyncJobStateApiResponse_SyncResult_"];
                 };
             };
             /** @description Validation Error */
@@ -123818,12 +124992,46 @@ export interface operations {
         requestBody?: never;
         responses: {
             /** @description Successful Response */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json; charset=utf-8": components["schemas"]["AsyncJobAcceptedResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_pull_job_api_v1_production_product_sync_config__product_id__pull_jobs__job_id__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                product_id: string;
+                job_id: string;
+            };
+            cookie?: {
+                auth_token?: string | null;
+            };
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
             200: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json; charset=utf-8": unknown;
+                    "application/json; charset=utf-8": components["schemas"]["SyncJobStateApiResponse_SyncResult_"];
                 };
             };
             /** @description Validation Error */
@@ -123851,12 +125059,46 @@ export interface operations {
         requestBody?: never;
         responses: {
             /** @description Successful Response */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json; charset=utf-8": components["schemas"]["AsyncJobAcceptedResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_bidirectional_sync_job_api_v1_production_product_sync_config__product_id__sync_jobs__job_id__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                product_id: string;
+                job_id: string;
+            };
+            cookie?: {
+                auth_token?: string | null;
+            };
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
             200: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json; charset=utf-8": unknown;
+                    "application/json; charset=utf-8": components["schemas"]["SyncJobStateApiResponse_BidirectionalSyncResult_"];
                 };
             };
             /** @description Validation Error */
@@ -123884,12 +125126,46 @@ export interface operations {
         requestBody?: never;
         responses: {
             /** @description Successful Response */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json; charset=utf-8": components["schemas"]["AsyncJobAcceptedResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_preview_push_job_api_v1_production_product_sync_config__product_id__preview_push_jobs__job_id__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                product_id: string;
+                job_id: string;
+            };
+            cookie?: {
+                auth_token?: string | null;
+            };
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
             200: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json; charset=utf-8": unknown;
+                    "application/json; charset=utf-8": components["schemas"]["SyncJobStateApiResponse_PreviewPushResponse_"];
                 };
             };
             /** @description Validation Error */
@@ -123917,12 +125193,46 @@ export interface operations {
         requestBody?: never;
         responses: {
             /** @description Successful Response */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json; charset=utf-8": components["schemas"]["AsyncJobAcceptedResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_preview_pull_job_api_v1_production_product_sync_config__product_id__preview_pull_jobs__job_id__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                product_id: string;
+                job_id: string;
+            };
+            cookie?: {
+                auth_token?: string | null;
+            };
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
             200: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json; charset=utf-8": unknown;
+                    "application/json; charset=utf-8": components["schemas"]["SyncJobStateApiResponse_PreviewPullResponse_"];
                 };
             };
             /** @description Validation Error */
@@ -123955,7 +125265,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json; charset=utf-8": unknown;
+                    "application/json; charset=utf-8": components["schemas"]["DataResponse_UndoSyncResponse_"];
                 };
             };
             /** @description Validation Error */

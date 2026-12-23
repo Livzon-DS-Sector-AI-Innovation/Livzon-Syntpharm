@@ -1,6 +1,7 @@
 'use server'
 
 import { revalidatePath } from 'next/cache'
+import type { components } from '@/types/generated/schema'
 import type { WorkshopProductCreate } from '@/types/workshop-product'
 import { ProductCreateInput, ProductUpdateInput } from '@/types/product'
 import type { Product } from '@/types/product'
@@ -28,18 +29,18 @@ export async function updateProduct(id: string, data: ProductUpdateInput): Promi
   return result as Record<string, unknown>
 }
 
-export async function deleteProduct(id: string): Promise<Record<string, unknown>> {
+export async function deleteProduct(id: string): Promise<components['schemas']['app__shared__schemas__MessageApiResponse']> {
   const result = await deleteProductApi(id)
   revalidatePath('/production/products')
-  return result as Record<string, unknown>
+  return result
 }
 
-export async function getProducts(): Promise<Record<string, unknown>> {
-  return getProductsApi() as Promise<Record<string, unknown>>
+export async function getProducts(): Promise<components['schemas']['ProductListApiResponse']> {
+  return getProductsApi()
 }
 
-export async function getProductsByWorkshop(workshop: string): Promise<Record<string, unknown>> {
-  return getProductsByWorkshopApi(workshop) as Promise<Record<string, unknown>>
+export async function getProductsByWorkshop(workshop: string): Promise<components['schemas']['ProductListApiResponse']> {
+  return getProductsByWorkshopApi(workshop)
 }
 
 export async function getProduct(
@@ -49,8 +50,10 @@ export async function getProduct(
   return getProductApi(productId) as Promise<{ code: number; data?: Product | null; message?: string }>
 }
 
-export async function createWorkshopProduct(data: WorkshopProductCreate): Promise<Record<string, unknown>> {
-  return createWorkshopProductApi(data) as Promise<Record<string, unknown>>
+export async function createWorkshopProduct(
+  data: WorkshopProductCreate,
+): Promise<components['schemas']['ProductApiResponse'] | components['schemas']['app__shared__schemas__MessageApiResponse']> {
+  return createWorkshopProductApi(data)
 }
 
 export async function syncProductsFromFeishu(): Promise<{

@@ -1,12 +1,10 @@
-import type { components } from '@/types/generated/schema'
+import type { components, paths } from '@/types/generated/schema'
 import type { ApiResponse } from '@/types/common'
 
 /**
  * Domain model types (ViewModels) — not in OpenAPI spec.
- * API input types (Create/Update) use @/types/generated/schema.
+ * API 输入/输出类型统一从 @/types/generated/schema 派生，不在本文件手写。
  */
-
-// product-output module TypeScript types
 
 // Annual Review types (from generated schema)
 export type MonthlyTrend = components["schemas"]["MonthlyTrend"]
@@ -21,6 +19,7 @@ export const WORKSHOPS = [
   '101车间',
   '102车间',
   '103车间',
+  '105车间',
   '106车间',
   '201车间',
   '202车间',
@@ -33,59 +32,25 @@ export const WORKSHOPS = [
 
 export type Workshop = (typeof WORKSHOPS)[number]
 
-export interface ProductOutput {
-  id: string
-  product_id: string | null
-  workshop: string
-  product_name: string
-  batch_no: string
-  production_date: string
-  end_date?: string
-  weight: number
-  unit: string
-  notes?: string
-  created_at: string
-  updated_at: string
-}
+/** 产量记录（响应）— 取自 OpenAPI `ProductOutputResponse` */
+export type ProductOutput = components['schemas']['ProductOutputResponse']
 
-export interface ProductOutputFormData {
-  product_id: string | null
-  workshop: string
-  product_name: string
-  batch_no: string
-  production_date: string
-  end_date?: string
-  weight: number
-  unit?: string
-  notes?: string
-}
+/** 产量记录新建/更新请求体 — 取自 OpenAPI `ProductOutputCreate` */
+export type ProductOutputFormData = components['schemas']['ProductOutputCreate']
 
-export interface ProductOutputQueryParams {
-  page?: number
-  page_size?: number
-  workshop?: string
-  product_id?: string
-  product_name?: string
-  batch_no?: string
-  start_date?: string
-  end_date?: string
-  sort_by?: string
-  sort_order?: string
-}
+/** 产量记录更新请求体 — 取自 OpenAPI `ProductOutputUpdate` */
+export type ProductOutputUpdateData = components['schemas']['ProductOutputUpdate']
 
-export interface WorkshopSummary {
-  workshop: string
-  daily_total: number
-  monthly_total: number
-  yearly_total: number
-}
+/** 列表查询参数 — 取自 OpenAPI GET /product-output 的 query 参数 */
+export type ProductOutputQueryParams = NonNullable<
+  paths['/api/v1/production/product-output']['get']['parameters']['query']
+>
 
-export interface SummaryData {
-  target_date?: string
-  month?: string
-  year?: number
-  workshops: WorkshopSummary[]
-  grand_total: number
-}
+/** 车间汇总 — 取自 OpenAPI `WorkshopSummary` */
+export type WorkshopSummary = components['schemas']['WorkshopSummary']
 
+/** 汇总统计响应 — 取自 OpenAPI `SummaryResponse` */
+export type SummaryData = components['schemas']['SummaryResponse']
 
+/** 批次统计项 — 取自 OpenAPI `BatchCountItem` */
+export type BatchCountItem = components['schemas']['BatchCountItem']

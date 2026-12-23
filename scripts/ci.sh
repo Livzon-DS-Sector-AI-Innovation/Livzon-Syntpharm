@@ -88,6 +88,32 @@ run_openapi() {
     cd "$REPO_ROOT"
 }
 
+# ── menu-tree ────────────────────────────────────────────────────────────────
+
+run_menu_tree() {
+    log_section "Permission Menu Tree Snapshot Drift Check"
+
+    cd "$REPO_ROOT/frontend"
+    check_command node || return 1
+
+    if ! node --experimental-strip-types --disable-warning=MODULE_TYPELESS_PACKAGE_JSON scripts/export-menu-tree.mjs; then
+        log_error "Failed to export permission menu tree snapshot (新增菜单未对齐权限树？)"
+        FAILED=1
+        cd "$REPO_ROOT"
+        return 1
+    fi
+
+    cd "$REPO_ROOT"
+    if ! git diff --exit-code backend/app/platform/permission/menu_tree_snapshot.json > /dev/null 2>&1; then
+        log_error "Permission menu tree snapshot is out of date."
+        log_error "Fix: cd frontend && node --experimental-strip-types scripts/export-menu-tree.mjs"
+        git --no-pager diff --stat backend/app/platform/permission/menu_tree_snapshot.json
+        FAILED=1
+    else
+        log_info "Permission menu tree snapshot is up to date"
+    fi
+}
+
 # ── e2e ──────────────────────────────────────────────────────────────────────
 
 run_e2e() {
@@ -273,11 +299,12 @@ run_e2e() {
 # ── Help ─────────────────────────────────────────────────────────────────────
 
 show_help() {
-    echo "Usage: $0 [openapi|e2e]"
+    echo "Usage: $0 [openapi|menu-tree|e2e]"
     echo ""
     echo "Cross-project CI checks:"
-    echo "  openapi  — Backend spec export + frontend type generation + drift check"
-    echo "  e2e      — Start services + run Playwright end-to-end tests"
+    echo "  openapi    — Backend spec export + frontend type generation + drift check"
+    echo "  menu-tree  — Export permission menu tree snapshot + drift check"
+    echo "  e2e        — Start services + run Playwright end-to-end tests"
     echo ""
     echo "Domain checks:"
     echo "  cd backend && bash scripts/ci/ci.sh lint|typecheck|alembic|test|migration-scope"
@@ -302,8 +329,9 @@ fi
 
 for cmd in "${SUBCOMMANDS[@]}"; do
     case "${cmd}" in
-        openapi) run_openapi ;;
-        e2e)     run_e2e ;;
+        openapi)   run_openapi ;;
+        menu-tree) run_menu_tree ;;
+        e2e)       run_e2e ;;
         *)
             echo "Unknown subcommand: ${cmd}"
             show_help

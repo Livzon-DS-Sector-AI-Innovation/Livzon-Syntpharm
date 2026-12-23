@@ -3,6 +3,7 @@
 规则：
 - 模块角色：`{module}:role-001`，模块内递增；
 - 平台 / 全局角色：`platform:role-001`；
+- 序号包含已软删角色（唯一约束不区分 is_deleted）；
 - 三位补零，超过 999 继续递增不截断。
 """
 
@@ -28,11 +29,24 @@ class _Result:
 
 
 class _FakeSession:
-    def __init__(self, values: list[str]) -> None:
-        self._values = values
+    """记录收到的语句，并按语句是否过滤 is_deleted 模拟数据库返回。
 
-    async def execute(self, *_args: Any, **_kwargs: Any) -> _Result:
-        return _Result(self._values)
+    行用 `code` 或 `(code, is_deleted)` 表示；语句里带 is_deleted 过滤时排除软删行，
+    不带时全部返回——这样「过滤口径」本身也能被单测验证。
+    """
+
+    def __init__(self, rows: list[str | tuple[str, bool]]) -> None:
+        self._rows = [(row, False) if isinstance(row, str) else row for row in rows]
+        self.statements: list[Any] = []
+
+    async def execute(self, stmt: Any) -> _Result:
+        self.statements.append(stmt)
+        sql = str(stmt.compile(compile_kwargs={"literal_binds": True}))
+        if "is_deleted" in sql:
+            values = [code for code, is_deleted in self._rows if not is_deleted]
+        else:
+            values = [code for code, _ in self._rows]
+        return _Result(values)
 
 
 def test_prefix_uses_module_code_or_platform() -> None:
@@ -57,3 +71,34 @@ async def test_platform_scope_is_independent() -> None:
 async def test_padding_keeps_three_digits() -> None:
     db = _FakeSession(["quality:role-099"])
     assert await next_role_code(cast(Any, db), "quality") == "quality:role-100"
+
+
+async def test_non_numeric_suffix_is_ignored() -> None:
+    db = _FakeSession(["quality:role-002", "quality:role-deleted-"])
+    assert await next_role_code(cast(Any, db), "quality") == "quality:role-003"
+
+
+async def test_continues_past_999() -> None:
+    db = _FakeSession(["quality:role-999"])
+    assert await next_role_code(cast(Any, db), "quality") == "quality:role-1000"
+
+
+async def test_query_does_not_filter_soft_deleted() -> None:
+    db = _FakeSession(["quality:role-001"])
+    await next_role_code(cast(Any, db), "quality")
+    assert len(db.statements) == 1
+    sql = str(db.statements[0].compile(compile_kwargs={"literal_binds": True}))
+    assert "is_deleted" not in sql
+    assert "quality:role-" in sql
+
+
+async def test_soft_deleted_max_code_is_not_reused() -> None:
+    """活跃 role-001 + 软删 role-002：不得再产出被唯一约束占住的 role-002。"""
+    db = _FakeSession([("quality:role-001", False), ("quality:role-002", True)])
+    assert await next_role_code(cast(Any, db), "quality") == "quality:role-003"
+
+
+async def test_soft_deleted_code_is_counted() -> None:
+    """软删的 role-001 必须计入，否则会再次生成 role-001 撞唯一约束。"""
+    db = _FakeSession([("quality:role-001", True)])
+    assert await next_role_code(cast(Any, db), "quality") == "quality:role-002"
