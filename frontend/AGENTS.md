@@ -217,6 +217,8 @@ export const dynamic = 'force-dynamic'
 
 **判断标准**：如果类型用在 `fetch()`、`apiGet()`、`apiPost()`、`apiFetch()` 或任何 API 调用中，就是 API 契约类型，必须使用生成类型。UI 类型（表单状态、组件 props、本地状态）可以手写。
 
+> [已审批澄清 · 见 `docs/adr/0014-frontend-api-type-alias-layer.md`] 在 `frontend/src/types/` 中以一行类型别名（`export type X = components['schemas']['Y']` 或 `operations[...]`）绑定生成类型属于合规用法；同时用于 API 传输与 UI 状态的混合类型一律计为 API 契约类型，禁止手写。
+
 ### API 调用层级
 
 ```

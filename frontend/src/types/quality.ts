@@ -3,68 +3,6 @@
 
 import type { components, operations } from '@/types/generated/schema'
 
-// ============ Deviation Types ============
-export type DeviationLevel = 'minor' | 'moderate' | 'major';
-export type DeviationStatus =
-  | 'draft'
-  | 'pending_ai_analysis'
-  | 'pending_investigation'
-  | 'pending_dept_head_review'
-  | 'pending_cross_dept_head_review'
-  | 'pending_qa_review'
-  | 'pending_qa_head_review'
-  | 'pending_quality_head_review'
-  | 'pending_final_code'
-  | 'returned'
-  | 'closed'
-  | 'cancelled';
-
-export type ApprovalStep =
-  | 'ai_analysis'
-  | 'investigation'
-  | 'dept_head_review'
-  | 'cross_dept_head_review'
-  | 'qa_review'
-  | 'qa_head_review'
-  | 'quality_head_review'
-  | 'final_code_input';
-
-export type ReasonCategory = '人员' | '设施/设备' | '产品/物料' | '文件' | '环境' | '其它';
-
-export interface CrossDeptReviewer {
-  department: string;
-  investigators: string[];
-}
-
-export interface CapaProposal {
-  summary: string;
-  executor: string;
-  expectedCompletionDate: string;
-}
-
-export interface InvestigationRecord {
-  content?: string;
-  nonconformityDescription?: string;
-  rootCauseAnalysis?: string;
-  riskAssessment?: string;
-  urgentMeasures?: string;
-  author: string;
-  department?: string;
-  createTime: string;
-  attachments?: string[];
-  isModified?: boolean;
-  modifyTime?: string;
-  capaProposals?: CapaProposal[];
-}
-
-export interface ReviewOpinion {
-  content: string;
-  author: string;
-  step: ApprovalStep | string;
-  result: 'approved' | 'rejected' | 'resubmitted';
-  createTime: string;
-}
-
 // ============ CAPA Types ============
 export type CapaWorkflowStatus =
   | 'draft'
@@ -81,39 +19,10 @@ export type CapaWorkflowStatus =
   | 'evaluation'
   | 'closed'
   | 'returned'
-  | 'cancelled';
+  | 'cancelled'
 
-export type CapaSource = 'deviation' | 'audit' | 'customer_complaint' | 'internal_inspection';
-export type CapaCategory = 'A' | 'B' | 'C';
-
-export interface CapaItem {
-  id: string;
-  description: string;
-  content?: string;
-  responsible_user_id: string;
-  responsible_person?: string;
-  due_date: string;
-  deadline?: string;
-  status: string;
-  [key: string]: unknown;
-}
-
-export interface DeptHeadConfirmation {
-  department: string;
-  deptHeadUserId: string;
-  result: string;
-  opinion: string;
-  confirmTime: string;
-}
-
-export interface ExecutionTrack {
-  id: string;
-  executionStatus: string;
-  execution_date?: string;
-  execution_notes?: string;
-  qaConfirmer?: string;
-  qaConfirmDate?: string;
-}
+export type CapaSource = 'deviation' | 'audit' | 'customer_complaint' | 'internal_inspection'
+export type CapaCategory = 'A' | 'B' | 'C'
 
 export type CapaListItem = components['schemas']['CapaResponse']
 
@@ -128,9 +37,6 @@ export type UpdateDepartmentContactRequest = components['schemas']['DepartmentCo
 export type DepartmentMemberOption = components['schemas']['MemberOption']
 
 // ============ Department Weekly Confirmation Types ============
-export type ProductionStatus = 'production' | 'stopped'
-export type DeviationConfirmationStatus = 'submitted' | 'unsubmitted'
-
 export type WeeklyConfirmationItem = components['schemas']['WeeklyConfirmationItem']
 export type WeeklyConfirmationListData = components['schemas']['WeeklyConfirmationListData']
 export type WeeklyConfirmationInput = components['schemas']['WeeklyConfirmationUpsertRequest']
@@ -141,41 +47,6 @@ export type DeviationNotifyEvents = components['schemas']['NotifyEvents']
 export type DeviationNotifySettingsUpdate = components['schemas']['NotifySettingsUpdateRequest']
 export type DeviationNotifyTarget = components['schemas']['NotifyTargetItem']
 export type DeviationNotifyTestResult = components['schemas']['NotifyTestResultData']
-
-// ============ Filter Types ============
-export interface CapaFilters {
-  status?: CapaWorkflowStatus | '';
-  source?: CapaSource | '';
-  category?: CapaCategory | '';
-  keyword?: string;
-  page?: number;
-  page_size?: number;
-}
-
-
-
-
-// ============ File Attachment Types ============
-export interface FileAttachmentInfo {
-  bucketId?: string;
-  fileName?: string;
-  filePath?: string;
-  downloadUrl?: string;
-}
-
-// ============ Attachment Review Types ============
-export interface AttachmentReview {
-  id: string;
-  deviation_id?: string;
-  capa_id?: string;
-  attachment_url: string;
-  reviewer_id: string;
-  review_time?: string;
-  content: string;
-  status: string;
-  created_at: string;
-  updated_at: string;
-}
 
 // ============ LC Report Types ============
 export interface ImpurityResult {
