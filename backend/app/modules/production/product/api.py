@@ -1,7 +1,6 @@
 """Product API routes."""
 
 import uuid
-from typing import Any
 
 from fastapi import APIRouter, Depends
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -26,7 +25,7 @@ async def get(
     current_user: RequiredUser,
     ctx: PermissionContext = Depends(require_permission("production:products:read")),
     db: AsyncSession = Depends(get_db),
-) -> Any:
+) -> ProductListApiResponse:
     """获取所有产品，按车间分组"""
     service = ProductService(db)
     products = await service.get_all_products()
@@ -39,7 +38,7 @@ async def get(  # noqa: F811
     current_user: RequiredUser,
     ctx: PermissionContext = Depends(require_permission("production:products:read")),
     db: AsyncSession = Depends(get_db),
-) -> Any:
+) -> ProductListApiResponse:
     """获取指定车间的所有产品"""
     service = ProductService(db)
     products = await service.get_products_by_workshop(workshop)
@@ -52,7 +51,7 @@ async def get(  # noqa: F811
     current_user: RequiredUser,
     ctx: PermissionContext = Depends(require_permission("production:products:read")),
     db: AsyncSession = Depends(get_db),
-) -> Any:
+) -> ProductApiResponse | MessageApiResponse:
     """获取产品详情"""
     service = ProductService(db)
     product = await service.get_product(product_id)
@@ -67,7 +66,7 @@ async def post(
     current_user: RequiredUser,
     ctx: PermissionContext = Depends(require_permission("production:products:create")),
     db: AsyncSession = Depends(get_db),
-) -> Any:
+) -> ProductApiResponse | MessageApiResponse:
     """创建新产品"""
     service = ProductService(db)
     product, error = await service.create_product(data)
@@ -83,7 +82,7 @@ async def put(
     current_user: RequiredUser,
     ctx: PermissionContext = Depends(require_permission("production:products:update")),
     db: AsyncSession = Depends(get_db),
-) -> Any:
+) -> ProductApiResponse | MessageApiResponse:
     """更新产品信息"""
     service = ProductService(db)
     product = await service.update_product(product_id, data)
@@ -98,7 +97,7 @@ async def delete(
     current_user: RequiredUser,
     ctx: PermissionContext = Depends(require_permission("production:products:delete")),
     db: AsyncSession = Depends(get_db),
-) -> Any:
+) -> MessageApiResponse:
     """删除产品"""
     service = ProductService(db)
     result = await service.delete_product(product_id)

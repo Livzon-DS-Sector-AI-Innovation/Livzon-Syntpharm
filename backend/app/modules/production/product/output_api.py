@@ -1,26 +1,40 @@
 """Product output API routes."""
 
+import asyncio
 import csv
 import io
+import logging
 import uuid
 from datetime import UTC, date, datetime, timedelta, timezone
-from typing import Any
+from typing import Any, Literal, cast
+from urllib.parse import quote
 
-from fastapi import APIRouter, Depends, File, Query, UploadFile
+from fastapi import APIRouter, Depends, File, Query, Response, UploadFile
 from fastapi.responses import StreamingResponse
 from sqlalchemy import and_, not_, or_, select, text
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.core.database import get_db
+from app.core.database import async_session_factory, get_db
 from app.core.deps import PermissionContext, RequiredUser, require_permission
+from app.core.exceptions import BadRequestException, NotFoundException
+from app.core.job_models import JOB_DONE, JOB_FAILED
+from app.core.job_repository import JobRepository
+from app.core.jobs import submit_job
+from app.core.storage import get_object, upload_object
 from app.modules.production.product.models import Product
 from app.modules.production.product.output_models import WORKSHOP_CHOICES, ProductOutput
 from app.modules.production.product.output_schemas import (
-    AnnualReviewResponse,
+    AnnualReviewApiResponse,
+    BatchCountItem,
+    BatchCountResponse,
+    BatchDeleteResponse,
     ImportResponse,
+    OutputJobState,
+    OutputJobStateApiResponse,
     PreviewImportResponse,
     ProductOutputApiResponse,
     ProductOutputCreate,
+    ProductOutputExportRequest,
     ProductOutputListApiResponse,
     ProductOutputResponse,
     ProductOutputUpdate,
@@ -29,15 +43,40 @@ from app.modules.production.product.output_schemas import (
 )
 from app.modules.production.product.output_service import ProductOutputService
 from app.platform.integrations.feishu.bitable import BitableClient
-from app.shared.schemas import DataApiResponse, MessageApiResponse
+from app.shared.schemas import (
+    AsyncJobAccepted,
+    AsyncJobAcceptedResponse,
+    AsyncJobState,
+    AsyncJobStateResponse,
+    DataResponse,
+    MessageApiResponse,
+)
+
+logger = logging.getLogger(__name__)
 
 router = APIRouter()
 
+_EXCEL_MEDIA_TYPE = "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
+_EXPORT_OBJECT_PREFIX = "production-exports"
+_STORAGE_MODULE = "production"
+_EXPORT_JOB_NAME = "production.product-output-export"
+_IMPORT_BITABLE_JOB_NAME = "production.import-from-bitable"
+
+_JobStatus = Literal["running", "done", "failed"]
+
+
+def _job_status(value: str) -> _JobStatus:
+    if value in ("running", "done", "failed"):
+        return cast(_JobStatus, value)
+    return "running"
+
 
 @router.get("/product-output/workshops", summary="获取车间列表")
-async def get_workshops(ctx: PermissionContext = Depends(require_permission("production:product-output:read"))) -> Any:
+async def get_workshops(
+    ctx: PermissionContext = Depends(require_permission("production:product-output:read")),
+) -> DataResponse[list[str]]:
     """获取所有车间列表"""
-    return DataApiResponse(data=WORKSHOP_CHOICES)
+    return DataResponse(data=WORKSHOP_CHOICES)
 
 
 @router.get("/product-output", response_model=ProductOutputListApiResponse, summary="获取产量记录列表")
@@ -55,7 +94,7 @@ async def get_product_outputs(
     sort_by: str | None = Query(None, description="排序字段: batch_no, production_date, end_date, weight"),
     sort_order: str = Query("desc", description="排序方向: asc 或 desc"),
     db: AsyncSession = Depends(get_db),
-) -> Any:
+) -> ProductOutputListApiResponse:
     """获取产量记录列表"""
     service = ProductOutputService(db)
     skip = (page - 1) * page_size
@@ -88,7 +127,7 @@ async def get_product_outputs_summary(
     start_date: date | None = Query(None, description="开始日期"),
     end_date: date | None = Query(None, description="结束日期"),
     db: AsyncSession = Depends(get_db),
-) -> Any:
+) -> SummaryApiResponse:
     """获取每日/月/年汇总统计"""
     service = ProductOutputService(db)
     summary = await service.get_summary(
@@ -113,7 +152,7 @@ async def get_product_outputs_batch_count(
     start_date: date | None = Query(None, description="开始日期"),
     end_date: date | None = Query(None, description="结束日期"),
     db: AsyncSession = Depends(get_db),
-) -> Any:
+) -> DataResponse[BatchCountResponse]:
     """获取批次统计"""
     service = ProductOutputService(db)
     batch_counts = await service.get_batch_count(
@@ -124,36 +163,14 @@ async def get_product_outputs_batch_count(
         start_date=start_date,
         end_date=end_date,
     )
-    return DataApiResponse(data={"batch_counts": batch_counts})
+    items = [BatchCountItem.model_validate(item) for item in batch_counts]
+    return DataResponse(data=BatchCountResponse(batch_counts=items))
 
 
-@router.get("/product-output/export", summary="导出产量记录")
-async def export_product_outputs(
-    current_user: RequiredUser,
-    ctx: PermissionContext = Depends(require_permission("production:product-output:export")),
-    workshop: str | None = None,
-    product_id: uuid.UUID | None = None,
-    product_name: str | None = None,
-    batch_no: str | None = None,
-    start_date: date | None = None,
-    end_date: date | None = None,
-    db: AsyncSession = Depends(get_db),
-) -> Any:
-    """导出产量记录为 XLSX"""
+def _build_export_workbook(records: list[Any]) -> bytes:
+    """按产量记录构建导出的 XLSX 字节内容。"""
     from openpyxl import Workbook
     from openpyxl.styles import Alignment, Border, Font, PatternFill, Side
-
-    service = ProductOutputService(db)
-    records, _ = await service.get_list(
-        skip=0,
-        limit=10000,
-        workshop=workshop,
-        product_id=product_id,
-        product_name=product_name,
-        batch_no=batch_no,
-        start_date=start_date,
-        end_date=end_date,
-    )
 
     wb = Workbook()
     ws = wb.active
@@ -194,11 +211,102 @@ async def export_product_outputs(
 
     output = io.BytesIO()
     wb.save(output)
-    output.seek(0)
-    return StreamingResponse(
-        output,
-        media_type="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
-        headers={"Content-Disposition": "attachment; filename=product_outputs.xlsx"},
+    return output.getvalue()
+
+
+async def _store_export_artifact(content: bytes) -> dict[str, Any]:
+    """把导出的 XLSX 存入对象存储，返回可供下载端点使用的描述。"""
+    timestamp = datetime.now(UTC).strftime("%Y%m%d_%H%M%S")
+    object_key = f"{_EXPORT_OBJECT_PREFIX}/{uuid.uuid4()}.xlsx"
+    await asyncio.to_thread(upload_object, _STORAGE_MODULE, object_key, content, len(content), _EXCEL_MEDIA_TYPE)
+    return {
+        "object_key": object_key,
+        "filename": f"产量记录_{timestamp}.xlsx",
+        "ascii_filename": f"product_outputs_{timestamp}.xlsx",
+        "media_type": _EXCEL_MEDIA_TYPE,
+    }
+
+
+@router.post(
+    "/product-output/export",
+    summary="提交产量记录导出任务（异步）",
+    response_model=AsyncJobAcceptedResponse,
+    status_code=202,
+)
+async def export_product_outputs(
+    current_user: RequiredUser,
+    data: ProductOutputExportRequest,
+    ctx: PermissionContext = Depends(require_permission("production:product-output:export")),
+) -> AsyncJobAcceptedResponse:
+    """导出产量记录为 XLSX（异步任务：轮询 /export-jobs/{job_id}，完成后下载）"""
+    filters = data.model_dump()
+
+    async def _run(_job_id: uuid.UUID) -> dict[str, Any]:
+        try:
+            async with async_session_factory() as job_db:
+                service = ProductOutputService(job_db)
+                records, _ = await service.get_list(skip=0, limit=10000, **filters)
+                content = _build_export_workbook(records)
+            return await _store_export_artifact(content)
+        except Exception as exc:
+            logger.exception("产量记录导出失败", extra={"biz_module": "production"})
+            raise RuntimeError("导出失败，请稍后重试") from exc
+
+    job_id = await submit_job(_EXPORT_JOB_NAME, _run)
+    return AsyncJobAcceptedResponse(data=AsyncJobAccepted(job_id=str(job_id)))
+
+
+@router.get(
+    "/product-output/export-jobs/{job_id}",
+    summary="查询导出任务状态",
+    response_model=AsyncJobStateResponse,
+)
+async def get_export_job(
+    job_id: uuid.UUID,
+    current_user: RequiredUser,
+    ctx: PermissionContext = Depends(require_permission("production:product-output:export")),
+    db: AsyncSession = Depends(get_db),
+) -> AsyncJobStateResponse:
+    job = await JobRepository(db).get(job_id)
+    if job is None or job.name != _EXPORT_JOB_NAME:
+        raise NotFoundException("导出任务", str(job_id))
+    state = AsyncJobState(
+        job_id=str(job.id),
+        status=_job_status(job.state),
+        result=job.result if job.state == JOB_DONE and isinstance(job.result, dict) else None,
+        error=job.error if job.state == JOB_FAILED else None,
+    )
+    return AsyncJobStateResponse(data=state)
+
+
+@router.get(
+    "/product-output/export-jobs/{job_id}/download",
+    response_class=Response,
+    summary="下载导出的产量记录 Excel",
+)
+async def download_export_job(
+    job_id: uuid.UUID,
+    current_user: RequiredUser,
+    ctx: PermissionContext = Depends(require_permission("production:product-output:export")),
+    db: AsyncSession = Depends(get_db),
+) -> Response:
+    job = await JobRepository(db).get(job_id)
+    if job is None or job.name != _EXPORT_JOB_NAME or job.state != JOB_DONE or not isinstance(job.result, dict):
+        raise NotFoundException("导出文件", str(job_id))
+    object_key = job.result.get("object_key")
+    filename = job.result.get("filename")
+    ascii_filename = job.result.get("ascii_filename")
+    if not (isinstance(object_key, str) and isinstance(filename, str) and isinstance(ascii_filename, str)):
+        raise NotFoundException("导出文件", str(job_id))
+    artifact = await asyncio.to_thread(get_object, _STORAGE_MODULE, object_key)
+    if artifact is None:
+        raise NotFoundException("导出文件", str(job_id))
+    content, content_type = artifact
+    disposition = f"attachment; filename=\"{ascii_filename}\"; filename*=UTF-8''{quote(filename)}"
+    return Response(
+        content=content,
+        media_type=content_type or _EXCEL_MEDIA_TYPE,
+        headers={"Content-Disposition": disposition},
     )
 
 
@@ -208,10 +316,11 @@ async def get_annual_review(
     ctx: PermissionContext = Depends(require_permission("production:product-output:read")),
     year: int = Query(..., description="年份"),
     db: AsyncSession = Depends(get_db),
-) -> AnnualReviewResponse:
+) -> AnnualReviewApiResponse:
     """获取年度回顾数据"""
     service = ProductOutputService(db)
-    return await service.get_annual_review(year)
+    data = await service.get_annual_review(year)
+    return AnnualReviewApiResponse(data=data)
 
 
 @router.get("/product-output/annual-review/export", summary="导出年度回顾Excel")
@@ -220,11 +329,10 @@ async def export_annual_review(
     ctx: PermissionContext = Depends(require_permission("production:product-output:export")),
     year: int = Query(..., description="年份"),
     db: AsyncSession = Depends(get_db),
-) -> Any:
+) -> StreamingResponse:
     """导出年度回顾Excel"""
     from io import BytesIO
 
-    from fastapi.responses import StreamingResponse
     from openpyxl import Workbook
 
     service = ProductOutputService(db)
@@ -270,7 +378,7 @@ async def export_annual_review(
 
     return StreamingResponse(
         output,
-        media_type="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+        media_type=_EXCEL_MEDIA_TYPE,
         headers={"Content-Disposition": f"attachment; filename*=UTF-8''annual_review_{year}.xlsx"},
     )
 
@@ -281,12 +389,12 @@ async def get_product_output(
     current_user: RequiredUser,
     ctx: PermissionContext = Depends(require_permission("production:product-output:read")),
     db: AsyncSession = Depends(get_db),
-) -> Any:
+) -> ProductOutputApiResponse:
     """获取单条产量记录"""
     service = ProductOutputService(db)
     record = await service.get_by_id(record_id)
     if not record:
-        return MessageApiResponse(code=404, message="记录不存在", data=None)
+        raise NotFoundException("产量记录", str(record_id))
     return ProductOutputApiResponse(data=ProductOutputResponse.model_validate(record))
 
 
@@ -296,7 +404,7 @@ async def create_product_output(
     current_user: RequiredUser,
     ctx: PermissionContext = Depends(require_permission("production:product-output:create")),
     db: AsyncSession = Depends(get_db),
-) -> Any:
+) -> ProductOutputApiResponse:
     """新建产量记录"""
     service = ProductOutputService(db)
     record = await service.create(data)
@@ -313,12 +421,12 @@ async def update_product_output(
     current_user: RequiredUser,
     ctx: PermissionContext = Depends(require_permission("production:product-output:update")),
     db: AsyncSession = Depends(get_db),
-) -> Any:
+) -> ProductOutputApiResponse:
     """更新产量记录"""
     service = ProductOutputService(db)
     existing = await service.get_by_id(record_id)
     if not existing:
-        return MessageApiResponse(code=404, message="记录不存在", data=None)
+        raise NotFoundException("产量记录", str(record_id))
     record = await service.update(record_id, data)
     return ProductOutputApiResponse(
         data=ProductOutputResponse.model_validate(record),
@@ -332,18 +440,21 @@ async def batch_delete_product_outputs(
     ctx: PermissionContext = Depends(require_permission("production:product-output:delete")),
     ids: str = Query(..., description="逗号分隔的记录 ID 列表"),
     db: AsyncSession = Depends(get_db),
-) -> Any:
+) -> DataResponse[BatchDeleteResponse]:
     """批量软删除产量记录"""
-    id_list = [uuid.UUID(id_str.strip()) for id_str in ids.split(",") if id_str.strip()]
+    try:
+        id_list = [uuid.UUID(id_str.strip()) for id_str in ids.split(",") if id_str.strip()]
+    except ValueError as exc:
+        raise BadRequestException("记录 ID 格式不正确") from exc
     if not id_list:
-        return MessageApiResponse(code=400, message="未提供有效的记录 ID", data=None)
+        raise BadRequestException("未提供有效的记录 ID")
     service = ProductOutputService(db)
     count = 0
     for record_id in id_list:
         success = await service.delete(record_id)
         if success:
             count += 1
-    return DataApiResponse(data={"deleted": count}, message=f"成功删除 {count} 条记录")
+    return DataResponse(data=BatchDeleteResponse(deleted=count), message=f"成功删除 {count} 条记录")
 
 
 @router.delete("/product-output/{record_id}", summary="删除产量记录")
@@ -352,13 +463,13 @@ async def delete_product_output(
     current_user: RequiredUser,
     ctx: PermissionContext = Depends(require_permission("production:product-output:delete")),
     db: AsyncSession = Depends(get_db),
-) -> Any:
+) -> MessageApiResponse:
     """软删除产量记录"""
     service = ProductOutputService(db)
     success = await service.delete(record_id)
     if not success:
-        return MessageApiResponse(code=404, message="记录不存在", data=None)
-    return MessageApiResponse(message="删除成功", data=None)
+        raise NotFoundException("产量记录", str(record_id))
+    return MessageApiResponse(message="删除成功")
 
 
 async def parse_import_file(file: UploadFile, db: AsyncSession) -> tuple[list[dict[str, Any]], list[dict[str, Any]]]:
@@ -399,7 +510,8 @@ async def parse_import_file(file: UploadFile, db: AsyncSession) -> tuple[list[di
         else:
             end_date_str = str(end_date_val or "").strip()
 
-        weight_str = str(row_dict.get("重量", "0") or "0").strip()
+        weight_val = row_dict.get("重量")
+        weight_str = str(weight_val).strip() if weight_val is not None else ""
         unit = str(row_dict.get("单位", "kg") or "kg").strip() or "kg"
         notes = str(row_dict.get("备注", "") or "").strip() or None
 
@@ -408,7 +520,11 @@ async def parse_import_file(file: UploadFile, db: AsyncSession) -> tuple[list[di
             invalid_records.append({"row": row_num, "error": "缺少必填字段", "data": row_dict})
             return
 
-        # 检查重量
+        # 检查重量（空重量不得当 0 导入）
+        if not weight_str:
+            invalid_records.append({"row": row_num, "error": "重量不能为空", "data": row_dict})
+            return
+
         try:
             weight = float(weight_str)
         except ValueError:
@@ -446,7 +562,8 @@ async def parse_import_file(file: UploadFile, db: AsyncSession) -> tuple[list[di
     if file_ext == "xlsx":
         from openpyxl import load_workbook
 
-        wb = load_workbook(filename=io.BytesIO(content))
+        # data_only=True：单元格存的是公式时读取缓存的计算结果，而不是公式文本（如 =D2+1）
+        wb = load_workbook(filename=io.BytesIO(content), data_only=True)
         ws = wb.active
         headers_row = [cell.value for cell in ws[1]]
         for i, row in enumerate(ws.iter_rows(min_row=2, values_only=True), start=2):
@@ -455,8 +572,8 @@ async def parse_import_file(file: UploadFile, db: AsyncSession) -> tuple[list[di
             row_dict = dict(zip(headers_row, row))
             parse_row(row_dict, i)
     else:
-        text = content.decode("utf-8-sig")
-        reader = csv.DictReader(io.StringIO(text))
+        text_content = content.decode("utf-8-sig")
+        reader = csv.DictReader(io.StringIO(text_content))
         for i, row in enumerate(reader, start=2):
             parse_row(row, i)
 
@@ -469,7 +586,7 @@ async def preview_import(
     ctx: PermissionContext = Depends(require_permission("production:product-output:import")),
     file: UploadFile = File(...),
     db: AsyncSession = Depends(get_db),
-) -> Any:
+) -> DataResponse[PreviewImportResponse]:
     """预览导入文件，返回解析结果（不写入数据库）"""
     records_data, invalid_records = await parse_import_file(file, db)
 
@@ -488,18 +605,17 @@ async def preview_import(
     duplicate_count = sum(1 for r in records_data if r["is_duplicate"])
     not_found_count = sum(1 for r in records_data if not r["product_found"])
 
-    return DataApiResponse(
-        data=PreviewImportResponse(
-            total_rows=len(records_data) + len(invalid_records),
-            valid_records=len(records_data),
-            invalid_records=len(invalid_records),
-            new_records=new_count,
-            duplicate_records=duplicate_count,
-            not_found_product=not_found_count,
-            records=records_data,
-            invalid_details=invalid_records,
-        )
-    )
+    payload = {
+        "total_rows": len(records_data) + len(invalid_records),
+        "valid_records": len(records_data),
+        "invalid_records": len(invalid_records),
+        "new_records": new_count,
+        "duplicate_records": duplicate_count,
+        "not_found_product": not_found_count,
+        "records": records_data,
+        "invalid_details": invalid_records,
+    }
+    return DataResponse(data=PreviewImportResponse.model_validate(payload))
 
 
 @router.post("/product-output/import", summary="导入产量记录")
@@ -508,7 +624,7 @@ async def import_product_outputs(
     ctx: PermissionContext = Depends(require_permission("production:product-output:import")),
     file: UploadFile = File(...),
     db: AsyncSession = Depends(get_db),
-) -> Any:
+) -> DataResponse[ImportResponse]:
     """通过 CSV 或 XLSX 文件批量导入产量记录"""
     import time
 
@@ -517,7 +633,7 @@ async def import_product_outputs(
     records_data, invalid_records = await parse_import_file(file, db)
 
     if not records_data:
-        return MessageApiResponse(code=400, message="未找到有效数据，请检查文件格式", data=None)
+        raise BadRequestException("未找到有效数据，请检查文件格式")
 
     # 按 (批号 + 产品ID) 组合检查重复
     existing_result = await db.execute(
@@ -531,7 +647,7 @@ async def import_product_outputs(
     skipped_count = len(records_data) - len(new_records)
 
     if not new_records:
-        return MessageApiResponse(code=400, message=f"所有 {skipped_count} 条记录的批号已存在，跳过导入", data=None)
+        raise BadRequestException(f"所有 {skipped_count} 条记录的批号已存在，跳过导入")
 
     # 添加批次ID
     for record in new_records:
@@ -547,7 +663,7 @@ async def import_product_outputs(
     if skipped_count > 0:
         message += f"，跳过 {skipped_count} 条重复批号"
 
-    return DataApiResponse(
+    return DataResponse(
         data=ImportResponse(imported=count, skipped=skipped_count, batch_id=batch_id),
         message=message,
     )
@@ -559,7 +675,7 @@ async def undo_import(
     batch_id: str,
     ctx: PermissionContext = Depends(require_permission("production:product-output:import")),
     db: AsyncSession = Depends(get_db),
-) -> Any:
+) -> DataResponse[UndoImportResponse]:
     """撤销指定批次的导入记录"""
     result = await db.execute(
         select(ProductOutput).where(
@@ -570,7 +686,7 @@ async def undo_import(
     records = result.scalars().all()
 
     if not records:
-        return MessageApiResponse(code=404, message=f"未找到批次 {batch_id} 的记录", data=None)
+        raise NotFoundException("导入批次", batch_id)
 
     count = len(records)
     for record in records:
@@ -578,231 +694,307 @@ async def undo_import(
 
     await db.commit()
 
-    return ProductOutputApiResponse(data=UndoImportResponse(deleted=count, batch_id=batch_id))
+    return DataResponse(data=UndoImportResponse(deleted=count, batch_id=batch_id))
 
 
-@router.post("/product-output/import-from-bitable", summary="从飞书多维表格导入产量记录")
+async def _resolve_bitable_table_id(app_token: str, table_id: str) -> str:
+    """未指定 table_id 时自动取多维表格的第一张表。"""
+    if table_id:
+        return table_id
+    try:
+        bitable_temp = BitableClient(app_token=app_token)
+        tables = await bitable_temp.get_tables()
+    except Exception as exc:
+        logger.exception(
+            "获取飞书多维表格列表失败",
+            extra={"biz_module": "production", "table_id": table_id},
+        )
+        raise RuntimeError("获取飞书表格列表失败，请稍后重试") from exc
+    if not tables:
+        raise RuntimeError("该多维表格中没有数据表")
+    resolved = str(tables[0].get("table_id", ""))
+    if not resolved:
+        raise RuntimeError("无法自动获取表格 ID，请在链接中指定 table 参数")
+    return resolved
+
+
+async def _import_outputs_from_bitable(db: AsyncSession, app_token: str, table_id: str) -> ImportResponse:
+    """从飞书多维表格读取记录并批量导入产量记录（在后台任务会话中执行）。"""
+    from app.modules.production.product.feishu.bitable import ProductBitableClient
+
+    resolved_table_id = await _resolve_bitable_table_id(app_token, table_id)
+    bitable = ProductBitableClient(app_token=app_token, table_id=resolved_table_id)
+    records = await bitable.search_records(page_size=500)
+
+    if not records:
+        raise RuntimeError("多维表格中没有数据")
+
+    def _extract_text(value: Any) -> str:
+        if value is None:
+            return ""
+        if isinstance(value, list):
+            if value and isinstance(value[0], dict):
+                return str(value[0].get("text", ""))
+            return ""
+        if isinstance(value, dict):
+            return str(value.get("text", value.get("link", "")))
+        return str(value)
+
+    def _extract_number(value: Any) -> float:
+        if value is None:
+            return 0.0
+        if isinstance(value, (int, float)):
+            return float(value)
+        if isinstance(value, list) and value:
+            return float(value[0]) if value[0] else 0.0
+        try:
+            return float(str(value))
+        except (ValueError, TypeError):
+            return 0.0
+
+    def _extract_date(value: Any) -> str:
+        if value is None:
+            return ""
+        if isinstance(value, (int, float)):
+            beijing_tz = timezone(timedelta(hours=8))
+            dt = datetime.fromtimestamp(value / 1000, tz=UTC).astimezone(beijing_tz)
+            return dt.strftime("%Y-%m-%d")
+        if isinstance(value, list) and value:
+            return _extract_date(value[0])
+        return str(value)
+
+    field_mapping = {
+        "车间": "workshop",
+        "生产车间": "workshop",
+        "车间（生产车间）": "workshop",
+        "产品名称": "product_name",
+        "产品": "product_name",
+        "产品名称（产品）": "product_name",
+        "批号": "batch_no",
+        "批次编号": "batch_no",
+        "批号（批次编号）": "batch_no",
+        "生产日期": "production_date",
+        "生产开始日": "production_date",
+        "生产日期（生产开始日）": "production_date",
+        "结束日期": "end_date",
+        "完工日": "end_date",
+        "结束日期（完工日）": "end_date",
+        "重量": "weight",
+        "产出量": "weight",
+        "重量（产出量）": "weight",
+        "单位": "unit",
+        "计量单位": "unit",
+        "单位（计量单位）": "unit",
+        "备注": "notes",
+        "说明": "notes",
+        "备注（说明）": "notes",
+    }
+
+    text_fields = {"workshop", "product_name", "batch_no", "unit", "notes"}
+    number_fields = {"weight"}
+    date_fields = {"production_date", "end_date"}
+
+    records_data: list[dict[str, Any]] = []
+    invalid_skipped = 0
+    for record in records:
+        fields = record.get("fields", {})
+        if not fields:
+            continue
+
+        mapped: dict[str, Any] = {}
+        for feishu_field, system_field in field_mapping.items():
+            if feishu_field in fields:
+                raw_value = fields[feishu_field]
+                if system_field in text_fields:
+                    mapped[system_field] = _extract_text(raw_value)
+                elif system_field in number_fields:
+                    mapped[system_field] = _extract_number(raw_value)
+                elif system_field in date_fields:
+                    mapped[system_field] = _extract_date(raw_value)
+
+        workshop = str(mapped.get("workshop", "")).strip()
+        product_name = str(mapped.get("product_name", "")).strip()
+        batch_no = str(mapped.get("batch_no", "")).strip()
+        production_date_str = str(mapped.get("production_date", "")).strip()
+        end_date_str = str(mapped.get("end_date", "")).strip()
+        weight = float(mapped.get("weight", 0))
+        unit = str(mapped.get("unit", "kg")).strip() or "kg"
+        notes = str(mapped.get("notes", "")).strip() or None
+
+        if not workshop or not product_name or not batch_no or not production_date_str:
+            invalid_skipped += 1
+            logger.warning(
+                "飞书记录缺少必填字段，已跳过",
+                extra={
+                    "biz_module": "production",
+                    "table_id": resolved_table_id,
+                    "batch_no": batch_no,
+                    "workshop": workshop,
+                },
+            )
+            continue
+
+        try:
+            records_data.append(
+                {
+                    "workshop": workshop,
+                    "product_name": product_name,
+                    "batch_no": batch_no,
+                    "production_date": date.fromisoformat(production_date_str),
+                    "end_date": date.fromisoformat(end_date_str) if end_date_str else None,
+                    "weight": weight,
+                    "unit": unit,
+                    "notes": notes,
+                }
+            )
+        except ValueError:
+            invalid_skipped += 1
+            logger.warning(
+                "飞书记录日期格式非法，已跳过",
+                extra={
+                    "biz_module": "production",
+                    "table_id": resolved_table_id,
+                    "batch_no": batch_no,
+                    "production_date": production_date_str,
+                    "end_date": end_date_str,
+                },
+            )
+            continue
+
+    if not records_data:
+        raise RuntimeError("未找到有效数据，请检查多维表格字段")
+
+    existing_keys = set()
+    for record_data in records_data:
+        existing_keys.add(
+            f"{record_data['product_name']}|{record_data['workshop']}|"
+            f"{record_data['batch_no']}|{record_data['production_date']}"
+        )
+
+    # Check existing records in DB using parameterized queries
+    existing_in_db: set[str] = set()
+    if existing_keys:
+        conditions = []
+        for k in existing_keys:
+            parts = k.split("|")
+            conditions.append(
+                and_(
+                    ProductOutput.product_name == parts[0],
+                    ProductOutput.workshop == parts[1],
+                    ProductOutput.batch_no == parts[2],
+                    ProductOutput.production_date == parts[3],
+                )
+            )
+        result = await db.execute(
+            select(
+                ProductOutput.product_name,
+                ProductOutput.workshop,
+                ProductOutput.batch_no,
+                ProductOutput.production_date,
+            ).where(
+                not_(ProductOutput.is_deleted),
+                or_(*conditions),
+            )
+        )
+        for row in result.fetchall():
+            existing_in_db.add(f"{row[0]}|{row[1]}|{row[2]}|{row[3]}")
+
+    filtered_records = []
+    skipped_count = invalid_skipped
+    for record_data in records_data:
+        batch_key = (
+            f"{record_data['product_name']}|{record_data['workshop']}|"
+            f"{record_data['batch_no']}|{record_data['production_date']}"
+        )
+        if batch_key in existing_in_db:
+            skipped_count += 1
+            continue
+        filtered_records.append(record_data)
+
+    if not filtered_records:
+        return ImportResponse(imported=0, skipped=skipped_count, batch_id="")
+
+    # Match product_id
+    product_cache: dict[str, uuid.UUID | None] = {}
+    for record_data in filtered_records:
+        cache_key = f"{record_data['product_name']}|{record_data['workshop']}"
+        if cache_key not in product_cache:
+            result = await db.execute(
+                text(
+                    "SELECT id FROM production.products WHERE name = :name "
+                    "AND workshop = :workshop AND is_deleted = false LIMIT 1"
+                ),
+                {"name": record_data["product_name"], "workshop": record_data["workshop"]},
+            )
+            result_row = result.first()
+            product_cache[cache_key] = result_row[0] if result_row else None
+        record_data["product_id"] = product_cache[cache_key]
+
+    service = ProductOutputService(db)
+    count = await service.batch_import(filtered_records)
+    return ImportResponse(imported=count, skipped=skipped_count, batch_id="")
+
+
+@router.post(
+    "/product-output/import-from-bitable",
+    summary="从飞书多维表格导入产量记录（异步）",
+    response_model=AsyncJobAcceptedResponse,
+    status_code=202,
+)
 async def import_from_bitable(
     current_user: RequiredUser,
     ctx: PermissionContext = Depends(require_permission("production:product-output:import")),
     app_token: str = Query(..., description="飞书多维表格 app_token"),
     table_id: str = Query("", description="飞书多维表格 table_id（不填则自动获取第一个表）"),
-    db: AsyncSession = Depends(get_db),
-) -> Any:
-    """从飞书多维表格批量导入产量记录"""
-    from app.modules.production.product.feishu.bitable import ProductBitableClient
-
+) -> AsyncJobAcceptedResponse:
+    """从飞书多维表格批量导入产量记录（异步任务：轮询 /import-from-bitable/jobs/{job_id}）"""
     if not app_token:
-        return MessageApiResponse(code=400, message="请提供 app_token", data=None)
+        raise BadRequestException("请提供 app_token")
 
-    resolved_table_id = table_id
-    if not resolved_table_id:
+    async def _run(_job_id: uuid.UUID) -> dict[str, Any]:
         try:
-            bitable_temp = BitableClient(app_token=app_token)
-            tables = await bitable_temp.get_tables()
-            if not tables:
-                return MessageApiResponse(code=400, message="该多维表格中没有数据表", data=None)
-            resolved_table_id = tables[0].get("table_id", "")
-            if not resolved_table_id:
-                return MessageApiResponse(code=400, message="无法自动获取表格 ID，请在链接中指定 table 参数", data=None)
-        except Exception as e:
-            return MessageApiResponse(code=500, message=f"获取表格列表失败：{str(e)}", data=None)
-
-    try:
-        bitable = ProductBitableClient(app_token=app_token, table_id=resolved_table_id)
-        records = await bitable.search_records(page_size=500)
-
-        if not records:
-            return MessageApiResponse(code=400, message="多维表格中没有数据", data=None)
-
-        def _extract_text(value: Any) -> str:
-            if value is None:
-                return ""
-            if isinstance(value, list):
-                if value and isinstance(value[0], dict):
-                    return str(value[0].get("text", ""))
-                return ""
-            if isinstance(value, dict):
-                return str(value.get("text", value.get("link", "")))
-            return str(value)
-
-        def _extract_number(value: Any) -> float:
-            if value is None:
-                return 0.0
-            if isinstance(value, (int, float)):
-                return float(value)
-            if isinstance(value, list) and value:
-                return float(value[0]) if value[0] else 0.0
-            try:
-                return float(str(value))
-            except (ValueError, TypeError):
-                return 0.0
-
-        def _extract_date(value: Any) -> str:
-            if value is None:
-                return ""
-            if isinstance(value, (int, float)):
-                beijing_tz = timezone(timedelta(hours=8))
-                dt = datetime.fromtimestamp(value / 1000, tz=UTC).astimezone(beijing_tz)
-                return dt.strftime("%Y-%m-%d")
-            if isinstance(value, list) and value:
-                return _extract_date(value[0])
-            return str(value)
-
-        field_mapping = {
-            "车间": "workshop",
-            "生产车间": "workshop",
-            "车间（生产车间）": "workshop",
-            "产品名称": "product_name",
-            "产品": "product_name",
-            "产品名称（产品）": "product_name",
-            "批号": "batch_no",
-            "批次编号": "batch_no",
-            "批号（批次编号）": "batch_no",
-            "生产日期": "production_date",
-            "生产开始日": "production_date",
-            "生产日期（生产开始日）": "production_date",
-            "结束日期": "end_date",
-            "完工日": "end_date",
-            "结束日期（完工日）": "end_date",
-            "重量": "weight",
-            "产出量": "weight",
-            "重量（产出量）": "weight",
-            "单位": "unit",
-            "计量单位": "unit",
-            "单位（计量单位）": "unit",
-            "备注": "notes",
-            "说明": "notes",
-            "备注（说明）": "notes",
-        }
-
-        text_fields = {"workshop", "product_name", "batch_no", "unit", "notes"}
-        number_fields = {"weight"}
-        date_fields = {"production_date", "end_date"}
-
-        records_data: list[dict[str, Any]] = []
-        for record in records:
-            fields = record.get("fields", {})
-            if not fields:
-                continue
-
-            mapped: dict[str, Any] = {}
-            for feishu_field, system_field in field_mapping.items():
-                if feishu_field in fields:
-                    raw_value = fields[feishu_field]
-                    if system_field in text_fields:
-                        mapped[system_field] = _extract_text(raw_value)
-                    elif system_field in number_fields:
-                        mapped[system_field] = _extract_number(raw_value)
-                    elif system_field in date_fields:
-                        mapped[system_field] = _extract_date(raw_value)
-
-            workshop = str(mapped.get("workshop", "")).strip()
-            product_name = str(mapped.get("product_name", "")).strip()
-            batch_no = str(mapped.get("batch_no", "")).strip()
-            production_date_str = str(mapped.get("production_date", "")).strip()
-            end_date_str = str(mapped.get("end_date", "")).strip()
-            weight = float(mapped.get("weight", 0))
-            unit = str(mapped.get("unit", "kg")).strip() or "kg"
-            notes = str(mapped.get("notes", "")).strip() or None
-
-            if not workshop or not product_name or not batch_no or not production_date_str:
-                continue
-
-            try:
-                records_data.append(
-                    {
-                        "workshop": workshop,
-                        "product_name": product_name,
-                        "batch_no": batch_no,
-                        "production_date": date.fromisoformat(production_date_str),
-                        "end_date": date.fromisoformat(end_date_str) if end_date_str else None,
-                        "weight": weight,
-                        "unit": unit,
-                        "notes": notes,
-                    }
-                )
-            except ValueError:
-                continue
-
-        if not records_data:
-            return MessageApiResponse(code=400, message="未找到有效数据，请检查多维表格字段", data=None)
-
-        existing_keys = set()
-        for record_data in records_data:
-            existing_keys.add(
-                f"{record_data['product_name']}|{record_data['workshop']}|"
-                f"{record_data['batch_no']}|{record_data['production_date']}"
+            async with async_session_factory() as job_db:
+                result = await _import_outputs_from_bitable(job_db, app_token, table_id)
+            return {"result": result.model_dump(mode="json")}
+        except RuntimeError:
+            logger.exception(
+                "从飞书多维表格导入失败",
+                extra={"biz_module": "production", "table_id": table_id},
             )
-
-        # Check existing records in DB using parameterized queries
-        existing_in_db: set[str] = set()
-        if existing_keys:
-            conditions = []
-            for k in existing_keys:
-                parts = k.split("|")
-                conditions.append(
-                    and_(
-                        ProductOutput.product_name == parts[0],
-                        ProductOutput.workshop == parts[1],
-                        ProductOutput.batch_no == parts[2],
-                        ProductOutput.production_date == parts[3],
-                    )
-                )
-            result = await db.execute(
-                select(
-                    ProductOutput.product_name,
-                    ProductOutput.workshop,
-                    ProductOutput.batch_no,
-                    ProductOutput.production_date,
-                ).where(
-                    not_(ProductOutput.is_deleted),
-                    or_(*conditions),
-                )
+            raise
+        except Exception as exc:
+            logger.exception(
+                "从飞书多维表格导入异常",
+                extra={"biz_module": "production", "table_id": table_id},
             )
-            for row in result.fetchall():
-                existing_in_db.add(f"{row[0]}|{row[1]}|{row[2]}|{row[3]}")
+            raise RuntimeError("从飞书多维表格导入失败，请稍后重试") from exc
 
-        filtered_records = []
-        skipped_count = 0
-        for record_data in records_data:
-            batch_key = (
-                f"{record_data['product_name']}|{record_data['workshop']}|"
-                f"{record_data['batch_no']}|{record_data['production_date']}"
-            )
-            if batch_key in existing_in_db:
-                skipped_count += 1
-                continue
-            filtered_records.append(record_data)
+    job_id = await submit_job(_IMPORT_BITABLE_JOB_NAME, _run)
+    return AsyncJobAcceptedResponse(data=AsyncJobAccepted(job_id=str(job_id)))
 
-        if not filtered_records:
-            return DataApiResponse(
-                code=200,
-                message=f"所有 {skipped_count} 条记录已存在，无需导入",
-                data=ImportResponse(imported=0, skipped=skipped_count, batch_id=""),
-            )
 
-        # Match product_id
-        product_cache: dict[str, uuid.UUID | None] = {}
-        for record_data in filtered_records:
-            cache_key = f"{record_data['product_name']}|{record_data['workshop']}"
-            if cache_key not in product_cache:
-                result = await db.execute(
-                    text(
-                        "SELECT id FROM production.products WHERE name = :name "
-                        "AND workshop = :workshop AND is_deleted = false LIMIT 1"
-                    ),
-                    {"name": record_data["product_name"], "workshop": record_data["workshop"]},
-                )
-                result_row = result.first()
-                product_cache[cache_key] = result_row[0] if result_row else None
-            record_data["product_id"] = product_cache[cache_key]
-
-        service = ProductOutputService(db)
-        count = await service.batch_import(filtered_records)
-        return DataApiResponse(
-            data=ImportResponse(imported=count, skipped=skipped_count, batch_id=""),
-            message=f"成功导入 {count} 条记录，跳过 {skipped_count} 条重复记录",
-        )
-    except Exception as e:
-        return MessageApiResponse(code=500, message=f"导入失败：{str(e)}", data=None)
+@router.get(
+    "/product-output/import-from-bitable/jobs/{job_id}",
+    summary="查询从飞书导入任务状态",
+    response_model=OutputJobStateApiResponse[ImportResponse],
+)
+async def get_import_from_bitable_job(
+    job_id: uuid.UUID,
+    current_user: RequiredUser,
+    ctx: PermissionContext = Depends(require_permission("production:product-output:import")),
+    db: AsyncSession = Depends(get_db),
+) -> OutputJobStateApiResponse[ImportResponse]:
+    job = await JobRepository(db).get(job_id)
+    if job is None or job.name != _IMPORT_BITABLE_JOB_NAME:
+        raise NotFoundException("导入任务", str(job_id))
+    result: ImportResponse | None = None
+    if job.state == JOB_DONE and isinstance(job.result, dict):
+        raw = job.result.get("result")
+        if isinstance(raw, dict):
+            result = ImportResponse.model_validate(raw)
+    state = OutputJobState[ImportResponse](
+        status=_job_status(job.state),
+        result=result,
+        error=job.error if job.state == JOB_FAILED else None,
+    )
+    return OutputJobStateApiResponse[ImportResponse](data=state)
