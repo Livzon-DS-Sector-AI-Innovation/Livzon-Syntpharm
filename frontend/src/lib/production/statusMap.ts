@@ -46,6 +46,12 @@ export const PROCESS_SPEC_STATUS = defineStatusMap({
   archived: { label: '已归档', tone: 'neutral' },
 })
 
+/** 产量记录生产状态（由重量派生：重量为 0 为生产中，大于 0 为生产完成） */
+export const PRODUCT_OUTPUT_STATUS = defineStatusMap({
+  in_production: { label: '生产中', tone: 'info' },
+  completed: { label: '生产完成', tone: 'success' },
+})
+
 /** 计划任务状态（原 `TASK_STATUS_OPTIONS`） */
 export const TASK_STATUS = defineStatusMap({
   pending: { label: '待执行', tone: 'warning' },

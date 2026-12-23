@@ -556,7 +556,11 @@ export function createProductionHandlers(
     ),
     mockTypedGet(
       '/api/v1/production/product-output/annual-review',
-      () => annualReview,
+      () => ({
+        code: 200,
+        message: 'success',
+        data: annualReview,
+      }),
       recorder,
     ),
     mockTypedGet(

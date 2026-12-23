@@ -16,7 +16,7 @@ import {
   PROCESS_SPEC_STATUS,
   productionStatusMeta,
   statusFilterOptions,
-} from '@/lib/production/status-map'
+} from '@/lib/production/statusMap'
 import { getProcessSpecs, createProcessSpec, updateProcessSpec, deleteProcessSpec } from '@/actions/production'
 import type { ProcessSpec, ProcessSpecFormData, ProcessSpecStatus } from '@/types/production'
 

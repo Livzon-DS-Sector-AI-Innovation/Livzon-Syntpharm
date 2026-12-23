@@ -19,9 +19,11 @@ v1 曾静态扫描模块目录并手工拼接前缀，把「文件里存在但�
 导入失败时退回静态扫描并在 stderr 告警。
 """
 
+import json
 import re
 import sys
 from pathlib import Path
+from typing import Any
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
 
@@ -103,6 +105,137 @@ def _scan_module_files_static(
                 errors.append(
                     f"模块 {module_code} 路由未登记绑定: {method.upper()} {full}（{py.relative_to(_BACKEND_ROOT)}）"
                 )
+
+
+def _check_menu_snapshot(errors: list[str]) -> None:
+    """校验权限树菜单快照：菜单与权限资源一一归类、无遗漏无重复。
+
+    快照由前端 `menu-config.ts` + `menu-permission-map.ts` 生成（见
+    `frontend/scripts/export-menu-tree.mjs`）。这里从后端侧兜底：
+    - 快照模块集合必须与 registry 的权限模块集合一致；
+    - 每个权限资源（module:resource）必须且只能在快照中出现一次；
+    - 叶子菜单要么绑定资源、要么带 note 说明无独立权限码；
+    - 组装出的权限树叶子码集合必须与 registry 完全一致（无丢码/重码）。
+    """
+    snapshot_path = _BACKEND_ROOT / "app" / "platform" / "permission" / "menu_tree_snapshot.json"
+    if not snapshot_path.exists():
+        errors.append(f"缺少权限树菜单快照: {snapshot_path}")
+        return
+
+    try:
+        snapshot: dict[str, Any] = json.loads(snapshot_path.read_text(encoding="utf-8"))
+    except json.JSONDecodeError as exc:
+        errors.append(f"权限树菜单快照 JSON 解析失败: {exc}")
+        return
+
+    registry_resources: dict[str, set[str]] = {}
+    for permission in ALL_PERMISSIONS:
+        registry_resources.setdefault(permission.module, set()).add(permission.resource)
+
+    modules = snapshot.get("modules")
+    if not isinstance(modules, list) or not modules:
+        errors.append("权限树菜单快照缺少 modules 列表")
+        return
+
+    seen_modules: set[str] = set()
+    referenced_resources: dict[str, set[str]] = {}
+
+    for module_entry in modules:
+        module_code = str(module_entry.get("module") or "")
+        if not module_code:
+            errors.append("权限树菜单快照存在缺少 module 的条目")
+            continue
+        if module_code in seen_modules:
+            errors.append(f"权限树菜单快照模块重复: {module_code}")
+            continue
+        seen_modules.add(module_code)
+        if module_code not in registry_resources:
+            errors.append(f"权限树菜单快照包含未登记的权限模块: {module_code}")
+            continue
+
+        module_refs = referenced_resources.setdefault(module_code, set())
+        known_resources = registry_resources[module_code]
+
+        def _collect_resources(resources: Any, where: str) -> list[str]:
+            collected: list[str] = []
+            if resources is None:
+                return collected
+            if not isinstance(resources, list):
+                errors.append(f"权限树菜单快照 {where} 的 resources 必须是数组")
+                return collected
+            for resource in resources:
+                resource_code = str(resource)
+                if resource_code not in known_resources:
+                    errors.append(f"权限树菜单快照 {where} 引用了模块 {module_code} 不存在的资源: {resource_code}")
+                    continue
+                if resource_code in module_refs:
+                    errors.append(f"权限树菜单快照资源重复归类: {module_code}:{resource_code}（{where}）")
+                    continue
+                module_refs.add(resource_code)
+                collected.append(resource_code)
+            return collected
+
+        _collect_resources(module_entry.get("resources"), f"模块 {module_code} 模块级")
+        _collect_resources(module_entry.get("other_resources"), f"模块 {module_code} other_resources")
+
+        def _walk_menus(menus: Any, parent_path: str) -> None:
+            if not isinstance(menus, list):
+                errors.append(f"权限树菜单快照 {parent_path} 的 menus 必须是数组")
+                return
+            seen_keys: set[str] = set()
+            for menu in menus:
+                if not isinstance(menu, dict):
+                    errors.append(f"权限树菜单快照 {parent_path} 存在非对象菜单条目")
+                    continue
+                menu_key = str(menu.get("key") or "")
+                title = str(menu.get("title") or "")
+                where = f"{parent_path}/{menu_key or '<无key>'}"
+                if not menu_key:
+                    errors.append(f"权限树菜单快照 {parent_path} 存在缺少 key 的菜单")
+                    continue
+                if not title:
+                    errors.append(f"权限树菜单快照菜单缺少 title: {where}")
+                if menu_key in seen_keys:
+                    errors.append(f"权限树菜单快照同级菜单 key 重复: {where}")
+                seen_keys.add(menu_key)
+
+                resources = _collect_resources(menu.get("resources"), f"菜单 {where}")
+                children = menu.get("children")
+                child_count = len(children) if isinstance(children, list) else 0
+                if child_count == 0 and not resources and not str(menu.get("note") or "").strip():
+                    errors.append(f"权限树菜单快照叶子菜单未绑定权限资源且缺少 note 说明: {where}")
+                _walk_menus(children or [], where)
+
+        _walk_menus(module_entry.get("menus"), module_code)
+
+    for module_code, resources in registry_resources.items():
+        if module_code not in seen_modules:
+            errors.append(f"权限树菜单快照缺少权限模块: {module_code}")
+            continue
+        missing = sorted(resources - referenced_resources.get(module_code, set()))
+        if missing:
+            errors.append(f"权限树菜单快照未归类的权限资源（模块 {module_code}）: {missing}")
+
+    # 用实际组装的树再验证一次：每个权限码恰好出现一次
+    from app.platform.permission.service.catalog import build_permission_tree  # noqa: PLC0415
+
+    def _walk_leaves(nodes: list[dict[str, Any]]) -> list[str]:
+        codes: list[str] = []
+        for node in nodes:
+            if node.get("type") == "permission":
+                codes.append(str(node.get("code")))
+            codes.extend(_walk_leaves(node.get("children") or []))
+        return codes
+
+    tree, _ = build_permission_tree()
+    leaf_codes = _walk_leaves(tree)
+    expected_codes = {permission.code for permission in ALL_PERMISSIONS}
+    if len(leaf_codes) != len(expected_codes) or set(leaf_codes) != expected_codes:
+        errors.append(
+            "权限目录树叶子与 registry 权限码不一致"
+            f"（树 {len(leaf_codes)} 个 / registry {len(expected_codes)} 个，"
+            f"缺失 {sorted(expected_codes - set(leaf_codes))}）"
+        )
 
 
 def _check() -> list[str]:
@@ -208,6 +341,7 @@ def _check() -> list[str]:
                 if code not in seen_codes:
                     errors.append(f"模块 {module_code} require_permission 引用未定义权限码: {code}（{py.name}）")
 
+    _check_menu_snapshot(errors)
     return errors
 
 

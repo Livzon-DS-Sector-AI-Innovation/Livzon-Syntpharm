@@ -20,7 +20,7 @@ import { renderWithProviders } from '../../utils/render'
 import { createRequestRecorder, mockHttpError } from '../../utils/typed-msw'
 
 describe('production/product-output/page.tsx（产品管理与年度回顾）数据接线测试', () => {
-  it('默认车间产量页签拉取年度产量数据，切换年度回顾页签正确解包裸 AnnualReviewResponse 并渲染指标与排行', async () => {
+  it('默认车间产量页签拉取年度产量数据，切换年度回顾页签正确解包 AnnualReviewApiResponse 并渲染指标与排行', async () => {
     const user = userEvent.setup()
     const recorder = createRequestRecorder()
     const currentYear = new Date().getFullYear()
@@ -64,7 +64,7 @@ describe('production/product-output/page.tsx（产品管理与年度回顾）数
       }),
     )
 
-    // Function Entry：验证 fetchAnnualReview 正确消费后端裸 AnnualReviewResponse
+    // Function Entry：验证 fetchAnnualReview 正确解包后端 AnnualReviewApiResponse 信封
     const reviewData = await fetchAnnualReview(currentYear)
     expect(reviewData.overview?.total_weight).toBe(18600)
     expect(reviewData.top_products?.[0]?.product_name).toBe('美罗培南母核')
@@ -125,7 +125,10 @@ describe('production/product-output/[workshop]/page.tsx（车间产品列表）�
       }),
     )
 
-    renderWithProviders(<WorkshopProductsPage />)
+    const pageElement = await WorkshopProductsPage({
+      params: Promise.resolve({ workshop: encodeURIComponent('101车间') }),
+    })
+    renderWithProviders(pageElement)
 
     expect(await screen.findByText('7-ACA精制品')).toBeInTheDocument()
     expect(screen.getByText('无菌车间主力品种')).toBeInTheDocument()
@@ -145,10 +148,12 @@ describe('production/product-output/[workshop]/page.tsx（车间产品列表）�
 
   it('车间无产品时展示空态引导', async () => {
     const recorder = createRequestRecorder()
-    setTestNavigation({ params: { workshop: encodeURIComponent('102车间') } })
     server.use(...createProductionHandlers(recorder, { workshopProducts: [] }))
 
-    renderWithProviders(<WorkshopProductsPage />)
+    const pageElement = await WorkshopProductsPage({
+      params: Promise.resolve({ workshop: encodeURIComponent('102车间') }),
+    })
+    renderWithProviders(pageElement)
 
     expect(await screen.findByText('暂无产品，请点击新增产品')).toBeInTheDocument()
   })

@@ -75,6 +75,14 @@ jobs:
         cache-dependency-path: frontend/pnpm-lock.yaml
     - run: cd frontend && pnpm install --frozen-lockfile
     - run: bash scripts/ci.sh openapi
+  menu-tree:
+    runs-on: ubuntu-latest
+    steps:
+    - uses: actions/checkout@v5
+    - uses: actions/setup-node@v5
+      with:
+        node-version: '22'
+    - run: bash scripts/ci.sh menu-tree
   backend-migration-scope:
     runs-on: ubuntu-latest
     defaults:

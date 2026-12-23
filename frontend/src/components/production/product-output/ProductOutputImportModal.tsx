@@ -11,33 +11,14 @@ import {
 } from '@/components/ui'
 import { useAppError } from '@/components/common/AppErrorProvider'
 import { formatError } from '@/lib/errors'
+import { unwrapResponse } from '@/lib/api/envelope'
 import { importProductOutputs, fetchPreviewImport } from '@/actions/product-output'
+import type { components } from '@/types/generated/schema'
 
-interface PreviewRecord {
-  row_num: number
-  workshop: string
-  product_name: string
-  batch_no: string
-  production_date: string
-  weight: number
-  unit?: string
-  is_duplicate: boolean
-  product_found: boolean
-}
-
-interface InvalidDetail {
-  row: number
-  error: string
-}
-
-interface PreviewImportData {
-  total_rows: number
-  new_records: number
-  duplicate_records: number
-  not_found_product: number
-  records: PreviewRecord[]
-  invalid_details?: InvalidDetail[]
-}
+type S = components['schemas']
+type PreviewRecord = S['PreviewImportRecord']
+type InvalidDetail = S['PreviewInvalidRecord']
+type PreviewImportData = S['PreviewImportResponse']
 
 interface Props {
   open: boolean
@@ -70,15 +51,15 @@ export function ProductOutputImportModal({
     formData.append('file', file)
     try {
       const response = await fetchPreviewImport(formData)
-      if (response.code === 200) {
-        const respData = response.data as unknown as PreviewImportData
+      const respData = unwrapResponse<PreviewImportData | null>(response)
+      if (respData) {
         setPreviewData(respData)
         message.info(`预览完成：共 ${respData.total_rows} 行，可导入 ${respData.new_records} 行`)
       } else {
-        message.error(formatError({ message: response.message }, '预览失败'))
+        message.error('预览失败')
       }
-    } catch {
-      message.error('预览失败')
+    } catch (err) {
+      message.error(formatError(err, '预览失败'))
     }
     return false
   }
@@ -90,17 +71,14 @@ export function ProductOutputImportModal({
       const formData = new FormData()
       formData.append('file', importFile)
       const response = await importProductOutputs(formData)
-      if (response.code === 200) {
-        message.success(response.message || '导入成功')
-        onImported(response.data?.batch_id ?? '')
-        onSuccess()
-        setPreviewData(null)
-        setImportFile(null)
-      } else {
-        message.error(formatError({ message: response.message }, '导入失败'))
-      }
-    } catch {
-      message.error('导入失败')
+      const imported = unwrapResponse<S['ImportResponse'] | null>(response)
+      message.success(response.message || `成功导入 ${imported?.imported ?? 0} 条记录`)
+      onImported(imported?.batch_id ?? '')
+      onSuccess()
+      setPreviewData(null)
+      setImportFile(null)
+    } catch (err) {
+      message.error(formatError(err, '导入失败'))
     } finally {
       setImporting(false)
     }
@@ -167,6 +145,7 @@ export function ProductOutputImportModal({
         <div className="space-y-2 rounded-[var(--radius-panel)] bg-[var(--bg-subtle)] p-4">
           <span className="text-[length:var(--fs-body)] font-semibold">支持格式：CSV 或 XLSX</span>
           <FieldHint>列顺序：车间, 产品名称, 批号, 生产日期, 结束日期, 重量, 单位, 备注</FieldHint>
+          <FieldHint>重量为空按 0 导入</FieldHint>
           <FieldHint>
             示例：{workshop}, {productName}, AM20260601, 2026-06-01, 2026-06-02, 150.5, kg, 第一批
           </FieldHint>

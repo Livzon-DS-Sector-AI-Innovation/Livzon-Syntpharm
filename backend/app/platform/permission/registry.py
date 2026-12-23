@@ -3078,7 +3078,17 @@ API_BINDINGS: tuple[ApiBindingDef, ...] = (
     ApiBindingDef("production:product-output:read", "GET", "/api/v1/production/product-output"),
     ApiBindingDef("production:product-output:read", "GET", "/api/v1/production/product-output/summary"),
     ApiBindingDef("production:product-output:read", "GET", "/api/v1/production/product-output/batch-count"),
-    ApiBindingDef("production:product-output:export", "GET", "/api/v1/production/product-output/export"),
+    ApiBindingDef("production:product-output:export", "POST", "/api/v1/production/product-output/export"),
+    ApiBindingDef(
+        "production:product-output:export",
+        "GET",
+        "/api/v1/production/product-output/export-jobs/{job_id}",
+    ),
+    ApiBindingDef(
+        "production:product-output:export",
+        "GET",
+        "/api/v1/production/product-output/export-jobs/{job_id}/download",
+    ),
     ApiBindingDef("production:product-output:read", "GET", "/api/v1/production/product-output/annual-review"),
     ApiBindingDef("production:product-output:export", "GET", "/api/v1/production/product-output/annual-review/export"),
     ApiBindingDef("production:product-output:read", "GET", "/api/v1/production/product-output/{record_id}"),
@@ -3090,6 +3100,11 @@ API_BINDINGS: tuple[ApiBindingDef, ...] = (
     ApiBindingDef("production:product-output:import", "POST", "/api/v1/production/product-output/import"),
     ApiBindingDef("production:product-output:import", "DELETE", "/api/v1/production/product-output/import/{batch_id}"),
     ApiBindingDef("production:product-output:import", "POST", "/api/v1/production/product-output/import-from-bitable"),
+    ApiBindingDef(
+        "production:product-output:import",
+        "GET",
+        "/api/v1/production/product-output/import-from-bitable/jobs/{job_id}",
+    ),
     ApiBindingDef("production:product-sync-config:read", "GET", "/api/v1/production/product-sync-config/{product_id}"),
     ApiBindingDef("production:product-sync-config:create", "POST", "/api/v1/production/product-sync-config"),
     ApiBindingDef("production:product-sync-config:update", "PUT", "/api/v1/production/product-sync-config/{config_id}"),
@@ -3114,6 +3129,31 @@ API_BINDINGS: tuple[ApiBindingDef, ...] = (
         "production:product-sync-config:read",
         "POST",
         "/api/v1/production/product-sync-config/{product_id}/preview-pull",
+    ),
+    ApiBindingDef(
+        "production:product-sync-config:read",
+        "GET",
+        "/api/v1/production/product-sync-config/{product_id}/push-jobs/{job_id}",
+    ),
+    ApiBindingDef(
+        "production:product-sync-config:read",
+        "GET",
+        "/api/v1/production/product-sync-config/{product_id}/pull-jobs/{job_id}",
+    ),
+    ApiBindingDef(
+        "production:product-sync-config:read",
+        "GET",
+        "/api/v1/production/product-sync-config/{product_id}/sync-jobs/{job_id}",
+    ),
+    ApiBindingDef(
+        "production:product-sync-config:read",
+        "GET",
+        "/api/v1/production/product-sync-config/{product_id}/preview-push-jobs/{job_id}",
+    ),
+    ApiBindingDef(
+        "production:product-sync-config:read",
+        "GET",
+        "/api/v1/production/product-sync-config/{product_id}/preview-pull-jobs/{job_id}",
     ),
     ApiBindingDef(
         "production:product-sync-config:update",

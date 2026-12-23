@@ -3675,7 +3675,7 @@
           "\u6743\u9650\u7ba1\u7406"
         ],
         "summary": "Get Permission Tree",
-        "description": "\u6743\u9650\u76ee\u5f55\u6811\uff08\u6a21\u5757 \u2192 \u8d44\u6e90 \u2192 \u6743\u9650\u7801\uff09\uff0c\u4f9b\u89d2\u8272\u7ba1\u7406\u6309\u6a21\u5757 / \u529f\u80fd\u52fe\u9009\u6743\u9650\u3002\n\n\u51c6\u5165\u53d6 `require_role_catalog_read()`\uff1a\u9664 `platform:role:read` / `platform:role:manage`\n\u5916\uff0c\u4e5f\u653e\u884c\u6a21\u5757\u8d1f\u8d23\u4eba\u4e0e\u6a21\u5757\u7ba1\u7406\u5458\uff08\u4ed6\u4eec\u53ea\u6301\u6709\u672c\u6a21\u5757\u4e1a\u52a1\u7801 + `{module}:admin:read`\uff0c\n\u7f3a\u5c11 `platform:role:read`\uff1b\u5426\u5219\u6a21\u5757\u914d\u7f6e\u9875\u300c\u65b0\u5efa\u89d2\u8272\u300d\u7684\u6743\u9650\u6811\u4f1a 403 \u6210\u7a7a\u6811\uff09\u3002\n\n\u6309\u6a21\u5757\u7ba1\u7406\u5165\u53e3\u8fdb\u5165\u7684\u64cd\u4f5c\u8005\u53ea\u8fd4\u56de\u5176\u53ef\u7ba1\u7406\u6a21\u5757\u7684\u5b50\u6811\uff1b\u5e73\u53f0\u7ea7\u89d2\u8272\u7ba1\u7406\u5458\u8fd4\u56de\u5168\u91cf\u3002\n\u7eaf\u6ce8\u518c\u8868\u6570\u636e\u3001\u4e0d\u67e5\u5e93\uff0c\u56e0\u6b64\u6743\u9650\u8868\u672a\u8fc1\u79fb\u65f6\u4e5f\u53ef\u6b63\u5e38\u8fd4\u56de\u3002",
+        "description": "\u6743\u9650\u76ee\u5f55\u6811\uff08\u6a21\u5757 \u2192 \u83dc\u5355 \u2192 \u6743\u9650\u7801\uff0c\u83dc\u5355\u5c42\u7ea7\u5bf9\u9f50\u4fa7\u8fb9\u680f\uff09\uff0c\u4f9b\u89d2\u8272\u7ba1\u7406\u6309\u6a21\u5757 / \u529f\u80fd\u52fe\u9009\u6743\u9650\u3002\n\n\u51c6\u5165\u53d6 `require_role_catalog_read()`\uff1a\u9664 `platform:role:read` / `platform:role:manage`\n\u5916\uff0c\u4e5f\u653e\u884c\u6a21\u5757\u8d1f\u8d23\u4eba\u4e0e\u6a21\u5757\u7ba1\u7406\u5458\uff08\u4ed6\u4eec\u53ea\u6301\u6709\u672c\u6a21\u5757\u4e1a\u52a1\u7801 + `{module}:admin:read`\uff0c\n\u7f3a\u5c11 `platform:role:read`\uff1b\u5426\u5219\u6a21\u5757\u914d\u7f6e\u9875\u300c\u65b0\u5efa\u89d2\u8272\u300d\u7684\u6743\u9650\u6811\u4f1a 403 \u6210\u7a7a\u6811\uff09\u3002\n\n\u6309\u6a21\u5757\u7ba1\u7406\u5165\u53e3\u8fdb\u5165\u7684\u64cd\u4f5c\u8005\u53ea\u8fd4\u56de\u5176\u53ef\u7ba1\u7406\u6a21\u5757\u7684\u5b50\u6811\uff1b\u5e73\u53f0\u7ea7\u89d2\u8272\u7ba1\u7406\u5458\u8fd4\u56de\u5168\u91cf\u3002\n\u7eaf\u6ce8\u518c\u8868\u6570\u636e\u3001\u4e0d\u67e5\u5e93\uff0c\u56e0\u6b64\u6743\u9650\u8868\u672a\u8fc1\u79fb\u65f6\u4e5f\u53ef\u6b63\u5e38\u8fd4\u56de\u3002",
         "operationId": "get_permission_tree_api_v1_permission_tree_get",
         "parameters": [
           {
@@ -90209,7 +90209,7 @@
             "content": {
               "application/json; charset=utf-8": {
                 "schema": {
-                  "title": "Response Get Api V1 Production Products Get"
+                  "$ref": "#/components/schemas/ProductListApiResponse"
                 }
               }
             }
@@ -90267,6 +90267,14 @@
             "content": {
               "application/json; charset=utf-8": {
                 "schema": {
+                  "anyOf": [
+                    {
+                      "$ref": "#/components/schemas/ProductApiResponse"
+                    },
+                    {
+                      "$ref": "#/components/schemas/app__shared__schemas__MessageApiResponse"
+                    }
+                  ],
                   "title": "Response Post Api V1 Production Products Post"
                 }
               }
@@ -90326,7 +90334,7 @@
             "content": {
               "application/json; charset=utf-8": {
                 "schema": {
-                  "title": "Response Get Api V1 Production Products Workshop  Workshop  Get"
+                  "$ref": "#/components/schemas/ProductListApiResponse"
                 }
               }
             }
@@ -90386,6 +90394,14 @@
             "content": {
               "application/json; charset=utf-8": {
                 "schema": {
+                  "anyOf": [
+                    {
+                      "$ref": "#/components/schemas/ProductApiResponse"
+                    },
+                    {
+                      "$ref": "#/components/schemas/app__shared__schemas__MessageApiResponse"
+                    }
+                  ],
                   "title": "Response Get Api V1 Production Products  Product Id  Get"
                 }
               }
@@ -90454,6 +90470,14 @@
             "content": {
               "application/json; charset=utf-8": {
                 "schema": {
+                  "anyOf": [
+                    {
+                      "$ref": "#/components/schemas/ProductApiResponse"
+                    },
+                    {
+                      "$ref": "#/components/schemas/app__shared__schemas__MessageApiResponse"
+                    }
+                  ],
                   "title": "Response Put Api V1 Production Products  Product Id  Put"
                 }
               }
@@ -90512,7 +90536,7 @@
             "content": {
               "application/json; charset=utf-8": {
                 "schema": {
-                  "title": "Response Delete Api V1 Production Products  Product Id  Delete"
+                  "$ref": "#/components/schemas/app__shared__schemas__MessageApiResponse"
                 }
               }
             }
@@ -90562,7 +90586,7 @@
             "content": {
               "application/json; charset=utf-8": {
                 "schema": {
-                  "title": "Response Get Workshops Api V1 Production Product Output Workshops Get"
+                  "$ref": "#/components/schemas/DataResponse_list_str__"
                 }
               }
             }
@@ -90764,7 +90788,7 @@
             "content": {
               "application/json; charset=utf-8": {
                 "schema": {
-                  "title": "Response Get Product Outputs Api V1 Production Product Output Get"
+                  "$ref": "#/components/schemas/ProductOutputListApiResponse"
                 }
               }
             }
@@ -90822,7 +90846,7 @@
             "content": {
               "application/json; charset=utf-8": {
                 "schema": {
-                  "title": "Response Create Product Output Api V1 Production Product Output Post"
+                  "$ref": "#/components/schemas/ProductOutputApiResponse"
                 }
               }
             }
@@ -90984,7 +91008,7 @@
             "content": {
               "application/json; charset=utf-8": {
                 "schema": {
-                  "title": "Response Get Product Outputs Summary Api V1 Production Product Output Summary Get"
+                  "$ref": "#/components/schemas/SummaryApiResponse"
                 }
               }
             }
@@ -91146,7 +91170,7 @@
             "content": {
               "application/json; charset=utf-8": {
                 "schema": {
-                  "title": "Response Get Product Outputs Batch Count Api V1 Production Product Output Batch Count Get"
+                  "$ref": "#/components/schemas/DataResponse_BatchCountResponse_"
                 }
               }
             }
@@ -91165,111 +91189,81 @@
       }
     },
     "/api/v1/production/product-output/export": {
+      "post": {
+        "tags": [
+          "\u751f\u4ea7\u7ba1\u7406 - \u4ea7\u91cf\u8bb0\u5f55"
+        ],
+        "summary": "\u63d0\u4ea4\u4ea7\u91cf\u8bb0\u5f55\u5bfc\u51fa\u4efb\u52a1\uff08\u5f02\u6b65\uff09",
+        "description": "\u5bfc\u51fa\u4ea7\u91cf\u8bb0\u5f55\u4e3a XLSX\uff08\u5f02\u6b65\u4efb\u52a1\uff1a\u8f6e\u8be2 /export-jobs/{job_id}\uff0c\u5b8c\u6210\u540e\u4e0b\u8f7d\uff09",
+        "operationId": "export_product_outputs_api_v1_production_product_output_export_post",
+        "parameters": [
+          {
+            "name": "auth_token",
+            "in": "cookie",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Auth Token"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ProductOutputExportRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "202": {
+            "description": "Successful Response",
+            "content": {
+              "application/json; charset=utf-8": {
+                "schema": {
+                  "$ref": "#/components/schemas/AsyncJobAcceptedResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/production/product-output/export-jobs/{job_id}": {
       "get": {
         "tags": [
           "\u751f\u4ea7\u7ba1\u7406 - \u4ea7\u91cf\u8bb0\u5f55"
         ],
-        "summary": "\u5bfc\u51fa\u4ea7\u91cf\u8bb0\u5f55",
-        "description": "\u5bfc\u51fa\u4ea7\u91cf\u8bb0\u5f55\u4e3a XLSX",
-        "operationId": "export_product_outputs_api_v1_production_product_output_export_get",
+        "summary": "\u67e5\u8be2\u5bfc\u51fa\u4efb\u52a1\u72b6\u6001",
+        "operationId": "get_export_job_api_v1_production_product_output_export_jobs__job_id__get",
         "parameters": [
           {
-            "name": "workshop",
-            "in": "query",
-            "required": false,
+            "name": "job_id",
+            "in": "path",
+            "required": true,
             "schema": {
-              "anyOf": [
-                {
-                  "type": "string"
-                },
-                {
-                  "type": "null"
-                }
-              ],
-              "title": "Workshop"
-            }
-          },
-          {
-            "name": "product_id",
-            "in": "query",
-            "required": false,
-            "schema": {
-              "anyOf": [
-                {
-                  "type": "string",
-                  "format": "uuid"
-                },
-                {
-                  "type": "null"
-                }
-              ],
-              "title": "Product Id"
-            }
-          },
-          {
-            "name": "product_name",
-            "in": "query",
-            "required": false,
-            "schema": {
-              "anyOf": [
-                {
-                  "type": "string"
-                },
-                {
-                  "type": "null"
-                }
-              ],
-              "title": "Product Name"
-            }
-          },
-          {
-            "name": "batch_no",
-            "in": "query",
-            "required": false,
-            "schema": {
-              "anyOf": [
-                {
-                  "type": "string"
-                },
-                {
-                  "type": "null"
-                }
-              ],
-              "title": "Batch No"
-            }
-          },
-          {
-            "name": "start_date",
-            "in": "query",
-            "required": false,
-            "schema": {
-              "anyOf": [
-                {
-                  "type": "string",
-                  "format": "date"
-                },
-                {
-                  "type": "null"
-                }
-              ],
-              "title": "Start Date"
-            }
-          },
-          {
-            "name": "end_date",
-            "in": "query",
-            "required": false,
-            "schema": {
-              "anyOf": [
-                {
-                  "type": "string",
-                  "format": "date"
-                },
-                {
-                  "type": "null"
-                }
-              ],
-              "title": "End Date"
+              "type": "string",
+              "format": "uuid",
+              "title": "Job Id"
             }
           },
           {
@@ -91295,10 +91289,62 @@
             "content": {
               "application/json; charset=utf-8": {
                 "schema": {
-                  "title": "Response Export Product Outputs Api V1 Production Product Output Export Get"
+                  "$ref": "#/components/schemas/AsyncJobStateResponse"
                 }
               }
             }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/production/product-output/export-jobs/{job_id}/download": {
+      "get": {
+        "tags": [
+          "\u751f\u4ea7\u7ba1\u7406 - \u4ea7\u91cf\u8bb0\u5f55"
+        ],
+        "summary": "\u4e0b\u8f7d\u5bfc\u51fa\u7684\u4ea7\u91cf\u8bb0\u5f55 Excel",
+        "operationId": "download_export_job_api_v1_production_product_output_export_jobs__job_id__download_get",
+        "parameters": [
+          {
+            "name": "job_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Job Id"
+            }
+          },
+          {
+            "name": "auth_token",
+            "in": "cookie",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Auth Token"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response"
           },
           "422": {
             "description": "Validation Error",
@@ -91356,7 +91402,7 @@
             "content": {
               "application/json; charset=utf-8": {
                 "schema": {
-                  "$ref": "#/components/schemas/AnnualReviewResponse"
+                  "$ref": "#/components/schemas/AnnualReviewApiResponse"
                 }
               }
             }
@@ -91416,9 +91462,7 @@
             "description": "Successful Response",
             "content": {
               "application/json; charset=utf-8": {
-                "schema": {
-                  "title": "Response Export Annual Review Api V1 Production Product Output Annual Review Export Get"
-                }
+                "schema": {}
               }
             }
           },
@@ -91477,7 +91521,7 @@
             "content": {
               "application/json; charset=utf-8": {
                 "schema": {
-                  "title": "Response Get Product Output Api V1 Production Product Output  Record Id  Get"
+                  "$ref": "#/components/schemas/ProductOutputApiResponse"
                 }
               }
             }
@@ -91545,7 +91589,7 @@
             "content": {
               "application/json; charset=utf-8": {
                 "schema": {
-                  "title": "Response Update Product Output Api V1 Production Product Output  Record Id  Put"
+                  "$ref": "#/components/schemas/ProductOutputApiResponse"
                 }
               }
             }
@@ -91603,7 +91647,7 @@
             "content": {
               "application/json; charset=utf-8": {
                 "schema": {
-                  "title": "Response Delete Product Output Api V1 Production Product Output  Record Id  Delete"
+                  "$ref": "#/components/schemas/app__shared__schemas__MessageApiResponse"
                 }
               }
             }
@@ -91664,7 +91708,7 @@
             "content": {
               "application/json; charset=utf-8": {
                 "schema": {
-                  "title": "Response Batch Delete Product Outputs Api V1 Production Product Output Batch Delete"
+                  "$ref": "#/components/schemas/DataResponse_BatchDeleteResponse_"
                 }
               }
             }
@@ -91724,7 +91768,7 @@
             "content": {
               "application/json; charset=utf-8": {
                 "schema": {
-                  "title": "Response Preview Import Api V1 Production Product Output Import Preview Post"
+                  "$ref": "#/components/schemas/DataResponse_PreviewImportResponse_"
                 }
               }
             }
@@ -91784,7 +91828,7 @@
             "content": {
               "application/json; charset=utf-8": {
                 "schema": {
-                  "title": "Response Import Product Outputs Api V1 Production Product Output Import Post"
+                  "$ref": "#/components/schemas/DataResponse_ImportResponse_"
                 }
               }
             }
@@ -91843,7 +91887,7 @@
             "content": {
               "application/json; charset=utf-8": {
                 "schema": {
-                  "title": "Response Undo Import Api V1 Production Product Output Import  Batch Id  Delete"
+                  "$ref": "#/components/schemas/DataResponse_UndoImportResponse_"
                 }
               }
             }
@@ -91866,8 +91910,8 @@
         "tags": [
           "\u751f\u4ea7\u7ba1\u7406 - \u4ea7\u91cf\u8bb0\u5f55"
         ],
-        "summary": "\u4ece\u98de\u4e66\u591a\u7ef4\u8868\u683c\u5bfc\u5165\u4ea7\u91cf\u8bb0\u5f55",
-        "description": "\u4ece\u98de\u4e66\u591a\u7ef4\u8868\u683c\u6279\u91cf\u5bfc\u5165\u4ea7\u91cf\u8bb0\u5f55",
+        "summary": "\u4ece\u98de\u4e66\u591a\u7ef4\u8868\u683c\u5bfc\u5165\u4ea7\u91cf\u8bb0\u5f55\uff08\u5f02\u6b65\uff09",
+        "description": "\u4ece\u98de\u4e66\u591a\u7ef4\u8868\u683c\u6279\u91cf\u5bfc\u5165\u4ea7\u91cf\u8bb0\u5f55\uff08\u5f02\u6b65\u4efb\u52a1\uff1a\u8f6e\u8be2 /import-from-bitable/jobs/{job_id}\uff09",
         "operationId": "import_from_bitable_api_v1_production_product_output_import_from_bitable_post",
         "parameters": [
           {
@@ -91911,12 +91955,71 @@
           }
         ],
         "responses": {
+          "202": {
+            "description": "Successful Response",
+            "content": {
+              "application/json; charset=utf-8": {
+                "schema": {
+                  "$ref": "#/components/schemas/AsyncJobAcceptedResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/production/product-output/import-from-bitable/jobs/{job_id}": {
+      "get": {
+        "tags": [
+          "\u751f\u4ea7\u7ba1\u7406 - \u4ea7\u91cf\u8bb0\u5f55"
+        ],
+        "summary": "\u67e5\u8be2\u4ece\u98de\u4e66\u5bfc\u5165\u4efb\u52a1\u72b6\u6001",
+        "operationId": "get_import_from_bitable_job_api_v1_production_product_output_import_from_bitable_jobs__job_id__get",
+        "parameters": [
+          {
+            "name": "job_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Job Id"
+            }
+          },
+          {
+            "name": "auth_token",
+            "in": "cookie",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Auth Token"
+            }
+          }
+        ],
+        "responses": {
           "200": {
             "description": "Successful Response",
             "content": {
               "application/json; charset=utf-8": {
                 "schema": {
-                  "title": "Response Import From Bitable Api V1 Production Product Output Import From Bitable Post"
+                  "$ref": "#/components/schemas/OutputJobStateApiResponse_ImportResponse_"
                 }
               }
             }
@@ -91975,7 +92078,7 @@
             "content": {
               "application/json; charset=utf-8": {
                 "schema": {
-                  "title": "Response Get Sync Config Api V1 Production Product Sync Config  Product Id  Get"
+                  "$ref": "#/components/schemas/DataResponse_ProductSyncConfigResponse_"
                 }
               }
             }
@@ -92034,7 +92137,7 @@
             "content": {
               "application/json; charset=utf-8": {
                 "schema": {
-                  "title": "Response Create Sync Config Api V1 Production Product Sync Config Post"
+                  "$ref": "#/components/schemas/DataResponse_ProductSyncConfigResponse_"
                 }
               }
             }
@@ -92103,7 +92206,7 @@
             "content": {
               "application/json; charset=utf-8": {
                 "schema": {
-                  "title": "Response Update Sync Config Api V1 Production Product Sync Config  Config Id  Put"
+                  "$ref": "#/components/schemas/DataResponse_ProductSyncConfigResponse_"
                 }
               }
             }
@@ -92160,7 +92263,7 @@
             "content": {
               "application/json; charset=utf-8": {
                 "schema": {
-                  "title": "Response Delete Sync Config Api V1 Production Product Sync Config  Config Id  Delete"
+                  "$ref": "#/components/schemas/app__shared__schemas__MessageApiResponse"
                 }
               }
             }
@@ -92183,7 +92286,7 @@
         "tags": [
           "\u751f\u4ea7\u7ba1\u7406 - \u540c\u6b65\u914d\u7f6e"
         ],
-        "summary": "\u63a8\u9001\u5230\u98de\u4e66",
+        "summary": "\u63a8\u9001\u5230\u98de\u4e66\uff08\u5f02\u6b65\uff09",
         "operationId": "push_to_feishu_api_v1_production_product_sync_config__product_id__push_post",
         "parameters": [
           {
@@ -92214,12 +92317,81 @@
           }
         ],
         "responses": {
+          "202": {
+            "description": "Successful Response",
+            "content": {
+              "application/json; charset=utf-8": {
+                "schema": {
+                  "$ref": "#/components/schemas/AsyncJobAcceptedResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/production/product-sync-config/{product_id}/push-jobs/{job_id}": {
+      "get": {
+        "tags": [
+          "\u751f\u4ea7\u7ba1\u7406 - \u540c\u6b65\u914d\u7f6e"
+        ],
+        "summary": "\u67e5\u8be2\u63a8\u9001\u4efb\u52a1\u72b6\u6001",
+        "operationId": "get_push_job_api_v1_production_product_sync_config__product_id__push_jobs__job_id__get",
+        "parameters": [
+          {
+            "name": "product_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Product Id"
+            }
+          },
+          {
+            "name": "job_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Job Id"
+            }
+          },
+          {
+            "name": "auth_token",
+            "in": "cookie",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Auth Token"
+            }
+          }
+        ],
+        "responses": {
           "200": {
             "description": "Successful Response",
             "content": {
               "application/json; charset=utf-8": {
                 "schema": {
-                  "title": "Response Push To Feishu Api V1 Production Product Sync Config  Product Id  Push Post"
+                  "$ref": "#/components/schemas/SyncJobStateApiResponse_SyncResult_"
                 }
               }
             }
@@ -92242,7 +92414,7 @@
         "tags": [
           "\u751f\u4ea7\u7ba1\u7406 - \u540c\u6b65\u914d\u7f6e"
         ],
-        "summary": "\u4ece\u98de\u4e66\u62c9\u53d6",
+        "summary": "\u4ece\u98de\u4e66\u62c9\u53d6\uff08\u5f02\u6b65\uff09",
         "operationId": "pull_from_feishu_api_v1_production_product_sync_config__product_id__pull_post",
         "parameters": [
           {
@@ -92273,12 +92445,81 @@
           }
         ],
         "responses": {
+          "202": {
+            "description": "Successful Response",
+            "content": {
+              "application/json; charset=utf-8": {
+                "schema": {
+                  "$ref": "#/components/schemas/AsyncJobAcceptedResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/production/product-sync-config/{product_id}/pull-jobs/{job_id}": {
+      "get": {
+        "tags": [
+          "\u751f\u4ea7\u7ba1\u7406 - \u540c\u6b65\u914d\u7f6e"
+        ],
+        "summary": "\u67e5\u8be2\u62c9\u53d6\u4efb\u52a1\u72b6\u6001",
+        "operationId": "get_pull_job_api_v1_production_product_sync_config__product_id__pull_jobs__job_id__get",
+        "parameters": [
+          {
+            "name": "product_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Product Id"
+            }
+          },
+          {
+            "name": "job_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Job Id"
+            }
+          },
+          {
+            "name": "auth_token",
+            "in": "cookie",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Auth Token"
+            }
+          }
+        ],
+        "responses": {
           "200": {
             "description": "Successful Response",
             "content": {
               "application/json; charset=utf-8": {
                 "schema": {
-                  "title": "Response Pull From Feishu Api V1 Production Product Sync Config  Product Id  Pull Post"
+                  "$ref": "#/components/schemas/SyncJobStateApiResponse_SyncResult_"
                 }
               }
             }
@@ -92301,7 +92542,7 @@
         "tags": [
           "\u751f\u4ea7\u7ba1\u7406 - \u540c\u6b65\u914d\u7f6e"
         ],
-        "summary": "\u53cc\u5411\u540c\u6b65",
+        "summary": "\u53cc\u5411\u540c\u6b65\uff08\u5f02\u6b65\uff09",
         "operationId": "bidirectional_sync_api_v1_production_product_sync_config__product_id__sync_post",
         "parameters": [
           {
@@ -92332,12 +92573,81 @@
           }
         ],
         "responses": {
+          "202": {
+            "description": "Successful Response",
+            "content": {
+              "application/json; charset=utf-8": {
+                "schema": {
+                  "$ref": "#/components/schemas/AsyncJobAcceptedResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/production/product-sync-config/{product_id}/sync-jobs/{job_id}": {
+      "get": {
+        "tags": [
+          "\u751f\u4ea7\u7ba1\u7406 - \u540c\u6b65\u914d\u7f6e"
+        ],
+        "summary": "\u67e5\u8be2\u53cc\u5411\u540c\u6b65\u4efb\u52a1\u72b6\u6001",
+        "operationId": "get_bidirectional_sync_job_api_v1_production_product_sync_config__product_id__sync_jobs__job_id__get",
+        "parameters": [
+          {
+            "name": "product_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Product Id"
+            }
+          },
+          {
+            "name": "job_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Job Id"
+            }
+          },
+          {
+            "name": "auth_token",
+            "in": "cookie",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Auth Token"
+            }
+          }
+        ],
+        "responses": {
           "200": {
             "description": "Successful Response",
             "content": {
               "application/json; charset=utf-8": {
                 "schema": {
-                  "title": "Response Bidirectional Sync Api V1 Production Product Sync Config  Product Id  Sync Post"
+                  "$ref": "#/components/schemas/SyncJobStateApiResponse_BidirectionalSyncResult_"
                 }
               }
             }
@@ -92360,7 +92670,7 @@
         "tags": [
           "\u751f\u4ea7\u7ba1\u7406 - \u540c\u6b65\u914d\u7f6e"
         ],
-        "summary": "\u9884\u89c8\u63a8\u9001\u64cd\u4f5c",
+        "summary": "\u9884\u89c8\u63a8\u9001\u64cd\u4f5c\uff08\u5f02\u6b65\uff09",
         "description": "\u9884\u89c8\u63a8\u9001\u5230\u98de\u4e66\u7684\u64cd\u4f5c\uff0c\u4e0d\u5b9e\u9645\u6267\u884c",
         "operationId": "preview_push_api_v1_production_product_sync_config__product_id__preview_push_post",
         "parameters": [
@@ -92392,12 +92702,81 @@
           }
         ],
         "responses": {
+          "202": {
+            "description": "Successful Response",
+            "content": {
+              "application/json; charset=utf-8": {
+                "schema": {
+                  "$ref": "#/components/schemas/AsyncJobAcceptedResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/production/product-sync-config/{product_id}/preview-push-jobs/{job_id}": {
+      "get": {
+        "tags": [
+          "\u751f\u4ea7\u7ba1\u7406 - \u540c\u6b65\u914d\u7f6e"
+        ],
+        "summary": "\u67e5\u8be2\u9884\u89c8\u63a8\u9001\u4efb\u52a1\u72b6\u6001",
+        "operationId": "get_preview_push_job_api_v1_production_product_sync_config__product_id__preview_push_jobs__job_id__get",
+        "parameters": [
+          {
+            "name": "product_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Product Id"
+            }
+          },
+          {
+            "name": "job_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Job Id"
+            }
+          },
+          {
+            "name": "auth_token",
+            "in": "cookie",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Auth Token"
+            }
+          }
+        ],
+        "responses": {
           "200": {
             "description": "Successful Response",
             "content": {
               "application/json; charset=utf-8": {
                 "schema": {
-                  "title": "Response Preview Push Api V1 Production Product Sync Config  Product Id  Preview Push Post"
+                  "$ref": "#/components/schemas/SyncJobStateApiResponse_PreviewPushResponse_"
                 }
               }
             }
@@ -92420,7 +92799,7 @@
         "tags": [
           "\u751f\u4ea7\u7ba1\u7406 - \u540c\u6b65\u914d\u7f6e"
         ],
-        "summary": "\u9884\u89c8\u62c9\u53d6\u64cd\u4f5c",
+        "summary": "\u9884\u89c8\u62c9\u53d6\u64cd\u4f5c\uff08\u5f02\u6b65\uff09",
         "description": "\u9884\u89c8\u4ece\u98de\u4e66\u62c9\u53d6\u7684\u64cd\u4f5c\uff0c\u4e0d\u5b9e\u9645\u6267\u884c",
         "operationId": "preview_pull_api_v1_production_product_sync_config__product_id__preview_pull_post",
         "parameters": [
@@ -92452,12 +92831,81 @@
           }
         ],
         "responses": {
+          "202": {
+            "description": "Successful Response",
+            "content": {
+              "application/json; charset=utf-8": {
+                "schema": {
+                  "$ref": "#/components/schemas/AsyncJobAcceptedResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/production/product-sync-config/{product_id}/preview-pull-jobs/{job_id}": {
+      "get": {
+        "tags": [
+          "\u751f\u4ea7\u7ba1\u7406 - \u540c\u6b65\u914d\u7f6e"
+        ],
+        "summary": "\u67e5\u8be2\u9884\u89c8\u62c9\u53d6\u4efb\u52a1\u72b6\u6001",
+        "operationId": "get_preview_pull_job_api_v1_production_product_sync_config__product_id__preview_pull_jobs__job_id__get",
+        "parameters": [
+          {
+            "name": "product_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Product Id"
+            }
+          },
+          {
+            "name": "job_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Job Id"
+            }
+          },
+          {
+            "name": "auth_token",
+            "in": "cookie",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Auth Token"
+            }
+          }
+        ],
+        "responses": {
           "200": {
             "description": "Successful Response",
             "content": {
               "application/json; charset=utf-8": {
                 "schema": {
-                  "title": "Response Preview Pull Api V1 Production Product Sync Config  Product Id  Preview Pull Post"
+                  "$ref": "#/components/schemas/SyncJobStateApiResponse_PreviewPullResponse_"
                 }
               }
             }
@@ -92517,7 +92965,7 @@
             "content": {
               "application/json; charset=utf-8": {
                 "schema": {
-                  "title": "Response Undo Last Sync Api V1 Production Product Sync Config  Product Id  Undo Last Sync Post"
+                  "$ref": "#/components/schemas/DataResponse_UndoSyncResponse_"
                 }
               }
             }
@@ -103564,6 +104012,33 @@
         "title": "AnnualOverview",
         "description": "\u5e74\u5ea6\u6982\u89c8"
       },
+      "AnnualReviewApiResponse": {
+        "properties": {
+          "code": {
+            "type": "integer",
+            "title": "Code",
+            "default": 200
+          },
+          "message": {
+            "type": "string",
+            "title": "Message",
+            "default": "success"
+          },
+          "data": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/AnnualReviewResponse"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "type": "object",
+        "title": "AnnualReviewApiResponse",
+        "description": "Annual review response wrapper"
+      },
       "AnnualReviewResponse": {
         "properties": {
           "year": {
@@ -106896,6 +107371,47 @@
         "title": "BatchCheckResult",
         "description": "\u6279\u91cf\u5de1\u68c0\u7684\u6c47\u603b\u7ed3\u679c"
       },
+      "BatchCountItem": {
+        "properties": {
+          "product_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Product Id",
+            "description": "\u4ea7\u54c1ID"
+          },
+          "batch_count": {
+            "type": "integer",
+            "title": "Batch Count",
+            "description": "\u6279\u6b21\u6570",
+            "default": 0
+          }
+        },
+        "type": "object",
+        "title": "BatchCountItem",
+        "description": "\u6309\u4ea7\u54c1\u7edf\u8ba1\u7684\u6279\u6b21\u6570"
+      },
+      "BatchCountResponse": {
+        "properties": {
+          "batch_counts": {
+            "items": {
+              "$ref": "#/components/schemas/BatchCountItem"
+            },
+            "type": "array",
+            "title": "Batch Counts",
+            "description": "\u5404\u4ea7\u54c1\u6279\u6b21\u6570"
+          }
+        },
+        "type": "object",
+        "title": "BatchCountResponse",
+        "description": "\u6279\u6b21\u7edf\u8ba1\u54cd\u5e94"
+      },
       "BatchCreate": {
         "properties": {
           "batch_no": {
@@ -107054,6 +107570,21 @@
         ],
         "title": "BatchDeleteRequest",
         "description": "\u6279\u91cf\u5220\u9664\u8bf7\u6c42"
+      },
+      "BatchDeleteResponse": {
+        "properties": {
+          "deleted": {
+            "type": "integer",
+            "title": "Deleted",
+            "description": "\u5220\u9664\u7684\u8bb0\u5f55\u6570"
+          }
+        },
+        "type": "object",
+        "required": [
+          "deleted"
+        ],
+        "title": "BatchDeleteResponse",
+        "description": "\u6279\u91cf\u5220\u9664\u54cd\u5e94"
       },
       "BatchFailure": {
         "properties": {
@@ -108218,6 +108749,29 @@
         "type": "object",
         "title": "BatchUpdate",
         "description": "\u66f4\u65b0\u6279\u6b21"
+      },
+      "BidirectionalSyncResult": {
+        "properties": {
+          "push": {
+            "$ref": "#/components/schemas/SyncResult"
+          },
+          "pull": {
+            "$ref": "#/components/schemas/SyncResult"
+          },
+          "message": {
+            "type": "string",
+            "title": "Message",
+            "description": "\u7ed3\u679c\u63cf\u8ff0",
+            "default": ""
+          }
+        },
+        "type": "object",
+        "required": [
+          "push",
+          "pull"
+        ],
+        "title": "BidirectionalSyncResult",
+        "description": "\u53cc\u5411\u540c\u6b65\u7ed3\u679c"
       },
       "BitableCrossImportRequest": {
         "properties": {
@@ -122298,6 +122852,78 @@
         "type": "object",
         "title": "DataResponse[BatchCheckResponse]"
       },
+      "DataResponse_BatchCountResponse_": {
+        "properties": {
+          "code": {
+            "type": "integer",
+            "title": "Code",
+            "default": 200
+          },
+          "message": {
+            "type": "string",
+            "title": "Message",
+            "default": "success"
+          },
+          "data": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/BatchCountResponse"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "meta": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/PaginationMeta"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "type": "object",
+        "title": "DataResponse[BatchCountResponse]"
+      },
+      "DataResponse_BatchDeleteResponse_": {
+        "properties": {
+          "code": {
+            "type": "integer",
+            "title": "Code",
+            "default": 200
+          },
+          "message": {
+            "type": "string",
+            "title": "Message",
+            "default": "success"
+          },
+          "data": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/BatchDeleteResponse"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "meta": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/PaginationMeta"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "type": "object",
+        "title": "DataResponse[BatchDeleteResponse]"
+      },
       "DataResponse_CalibrationPlanResponse_": {
         "properties": {
           "code": {
@@ -123702,6 +124328,42 @@
         "type": "object",
         "title": "DataResponse[IdOnlyResult]"
       },
+      "DataResponse_ImportResponse_": {
+        "properties": {
+          "code": {
+            "type": "integer",
+            "title": "Code",
+            "default": 200
+          },
+          "message": {
+            "type": "string",
+            "title": "Message",
+            "default": "success"
+          },
+          "data": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ImportResponse"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "meta": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/PaginationMeta"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "type": "object",
+        "title": "DataResponse[ImportResponse]"
+      },
       "DataResponse_JobAccepted_": {
         "properties": {
           "code": {
@@ -124632,6 +125294,42 @@
         "type": "object",
         "title": "DataResponse[PrejobTemplateResponse]"
       },
+      "DataResponse_PreviewImportResponse_": {
+        "properties": {
+          "code": {
+            "type": "integer",
+            "title": "Code",
+            "default": 200
+          },
+          "message": {
+            "type": "string",
+            "title": "Message",
+            "default": "success"
+          },
+          "data": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/PreviewImportResponse"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "meta": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/PaginationMeta"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "type": "object",
+        "title": "DataResponse[PreviewImportResponse]"
+      },
       "DataResponse_ProblemHandleResult_": {
         "properties": {
           "code": {
@@ -124667,6 +125365,42 @@
         },
         "type": "object",
         "title": "DataResponse[ProblemHandleResult]"
+      },
+      "DataResponse_ProductSyncConfigResponse_": {
+        "properties": {
+          "code": {
+            "type": "integer",
+            "title": "Code",
+            "default": 200
+          },
+          "message": {
+            "type": "string",
+            "title": "Message",
+            "default": "success"
+          },
+          "data": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ProductSyncConfigResponse"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "meta": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/PaginationMeta"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "type": "object",
+        "title": "DataResponse[ProductSyncConfigResponse]"
       },
       "DataResponse_ProgressLogResponse_": {
         "properties": {
@@ -126287,6 +127021,78 @@
         },
         "type": "object",
         "title": "DataResponse[TrainingTeamUpdateResult]"
+      },
+      "DataResponse_UndoImportResponse_": {
+        "properties": {
+          "code": {
+            "type": "integer",
+            "title": "Code",
+            "default": 200
+          },
+          "message": {
+            "type": "string",
+            "title": "Message",
+            "default": "success"
+          },
+          "data": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/UndoImportResponse"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "meta": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/PaginationMeta"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "type": "object",
+        "title": "DataResponse[UndoImportResponse]"
+      },
+      "DataResponse_UndoSyncResponse_": {
+        "properties": {
+          "code": {
+            "type": "integer",
+            "title": "Code",
+            "default": 200
+          },
+          "message": {
+            "type": "string",
+            "title": "Message",
+            "default": "success"
+          },
+          "data": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/UndoSyncResponse"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "meta": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/PaginationMeta"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "type": "object",
+        "title": "DataResponse[UndoSyncResponse]"
       },
       "DataResponse_Union_JobState__NoneType__": {
         "properties": {
@@ -128915,6 +129721,46 @@
         },
         "type": "object",
         "title": "DataResponse[list[WcCertificateResponse]]"
+      },
+      "DataResponse_list_str__": {
+        "properties": {
+          "code": {
+            "type": "integer",
+            "title": "Code",
+            "default": 200
+          },
+          "message": {
+            "type": "string",
+            "title": "Message",
+            "default": "success"
+          },
+          "data": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "string"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Data"
+          },
+          "meta": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/PaginationMeta"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "type": "object",
+        "title": "DataResponse[list[str]]"
       },
       "DataSourceItem": {
         "properties": {
@@ -154752,6 +155598,33 @@
         ],
         "title": "ImportErrorItem"
       },
+      "ImportResponse": {
+        "properties": {
+          "imported": {
+            "type": "integer",
+            "title": "Imported",
+            "description": "\u5bfc\u5165\u8bb0\u5f55\u6570"
+          },
+          "skipped": {
+            "type": "integer",
+            "title": "Skipped",
+            "description": "\u8df3\u8fc7\u8bb0\u5f55\u6570"
+          },
+          "batch_id": {
+            "type": "string",
+            "title": "Batch Id",
+            "description": "\u6279\u6b21 ID"
+          }
+        },
+        "type": "object",
+        "required": [
+          "imported",
+          "skipped",
+          "batch_id"
+        ],
+        "title": "ImportResponse",
+        "description": "\u5bfc\u5165\u54cd\u5e94"
+      },
       "ImportV4BatchApiResponse": {
         "properties": {
           "code": {
@@ -169135,6 +170008,68 @@
         ],
         "title": "OrgSyncTriggerApiResponse"
       },
+      "OutputJobStateApiResponse_ImportResponse_": {
+        "properties": {
+          "code": {
+            "type": "integer",
+            "title": "Code",
+            "default": 200
+          },
+          "message": {
+            "type": "string",
+            "title": "Message",
+            "default": "success"
+          },
+          "data": {
+            "$ref": "#/components/schemas/OutputJobState_ImportResponse_"
+          }
+        },
+        "type": "object",
+        "required": [
+          "data"
+        ],
+        "title": "OutputJobStateApiResponse[ImportResponse]"
+      },
+      "OutputJobState_ImportResponse_": {
+        "properties": {
+          "status": {
+            "type": "string",
+            "enum": [
+              "running",
+              "done",
+              "failed"
+            ],
+            "title": "Status",
+            "description": "\u4efb\u52a1\u72b6\u6001",
+            "default": "running"
+          },
+          "result": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ImportResponse"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "\u4efb\u52a1\u7ed3\u679c\uff08status=done \u65f6\u6709\u503c\uff09"
+          },
+          "error": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Error",
+            "description": "\u5931\u8d25\u539f\u56e0\uff08status=failed \u65f6\u6709\u503c\uff09"
+          }
+        },
+        "type": "object",
+        "title": "OutputJobState[ImportResponse]"
+      },
       "OverseasApprovalCreate": {
         "properties": {
           "product_name": {
@@ -170311,7 +171246,7 @@
           "type": {
             "type": "string",
             "title": "Type",
-            "description": "module / resource / permission"
+            "description": "module / menu / permission"
           },
           "code": {
             "anyOf": [
@@ -170323,7 +171258,7 @@
               }
             ],
             "title": "Code",
-            "description": "\u6a21\u5757\u7f16\u7801\u6216\u6743\u9650\u7801"
+            "description": "\u6a21\u5757\u7f16\u7801\u3001\u83dc\u5355 key \u6216\u6743\u9650\u7801"
           },
           "kind": {
             "anyOf": [
@@ -172130,6 +173065,255 @@
         ],
         "title": "PrejobTemplateResponse"
       },
+      "PreviewImportRecord": {
+        "properties": {
+          "row_num": {
+            "type": "integer",
+            "title": "Row Num",
+            "description": "Excel/CSV \u884c\u53f7"
+          },
+          "workshop": {
+            "type": "string",
+            "title": "Workshop",
+            "description": "\u8f66\u95f4\u540d\u79f0"
+          },
+          "product_name": {
+            "type": "string",
+            "title": "Product Name",
+            "description": "\u4ea7\u54c1\u540d\u79f0"
+          },
+          "product_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Product Id",
+            "description": "\u5339\u914d\u5230\u7684\u4ea7\u54c1ID"
+          },
+          "batch_no": {
+            "type": "string",
+            "title": "Batch No",
+            "description": "\u6279\u53f7"
+          },
+          "production_date": {
+            "type": "string",
+            "format": "date",
+            "title": "Production Date",
+            "description": "\u751f\u4ea7\u65e5\u671f"
+          },
+          "end_date": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "End Date",
+            "description": "\u7ed3\u675f\u65e5\u671f"
+          },
+          "weight": {
+            "type": "number",
+            "title": "Weight",
+            "description": "\u91cd\u91cf"
+          },
+          "unit": {
+            "type": "string",
+            "title": "Unit",
+            "description": "\u5355\u4f4d",
+            "default": "kg"
+          },
+          "notes": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Notes",
+            "description": "\u5907\u6ce8"
+          },
+          "product_found": {
+            "type": "boolean",
+            "title": "Product Found",
+            "description": "\u662f\u5426\u5339\u914d\u5230\u4ea7\u54c1",
+            "default": false
+          },
+          "is_duplicate": {
+            "type": "boolean",
+            "title": "Is Duplicate",
+            "description": "\u662f\u5426\u4e0e\u5e93\u5185\u8bb0\u5f55\u91cd\u590d",
+            "default": false
+          }
+        },
+        "type": "object",
+        "required": [
+          "row_num",
+          "workshop",
+          "product_name",
+          "batch_no",
+          "production_date",
+          "weight"
+        ],
+        "title": "PreviewImportRecord",
+        "description": "\u9884\u89c8\u5bfc\u5165\u7684\u5355\u6761\u6709\u6548\u8bb0\u5f55"
+      },
+      "PreviewImportResponse": {
+        "properties": {
+          "total_rows": {
+            "type": "integer",
+            "title": "Total Rows",
+            "description": "\u603b\u884c\u6570"
+          },
+          "valid_records": {
+            "type": "integer",
+            "title": "Valid Records",
+            "description": "\u6709\u6548\u8bb0\u5f55\u6570"
+          },
+          "invalid_records": {
+            "type": "integer",
+            "title": "Invalid Records",
+            "description": "\u65e0\u6548\u8bb0\u5f55\u6570"
+          },
+          "new_records": {
+            "type": "integer",
+            "title": "New Records",
+            "description": "\u65b0\u589e\u8bb0\u5f55\u6570"
+          },
+          "duplicate_records": {
+            "type": "integer",
+            "title": "Duplicate Records",
+            "description": "\u91cd\u590d\u8bb0\u5f55\u6570"
+          },
+          "not_found_product": {
+            "type": "integer",
+            "title": "Not Found Product",
+            "description": "\u672a\u627e\u5230\u4ea7\u54c1\u7684\u8bb0\u5f55\u6570"
+          },
+          "records": {
+            "items": {
+              "$ref": "#/components/schemas/PreviewImportRecord"
+            },
+            "type": "array",
+            "title": "Records",
+            "description": "\u8bb0\u5f55\u8be6\u60c5"
+          },
+          "invalid_details": {
+            "items": {
+              "$ref": "#/components/schemas/PreviewInvalidRecord"
+            },
+            "type": "array",
+            "title": "Invalid Details",
+            "description": "\u65e0\u6548\u8bb0\u5f55\u8be6\u60c5"
+          }
+        },
+        "type": "object",
+        "required": [
+          "total_rows",
+          "valid_records",
+          "invalid_records",
+          "new_records",
+          "duplicate_records",
+          "not_found_product"
+        ],
+        "title": "PreviewImportResponse",
+        "description": "\u9884\u89c8\u5bfc\u5165\u54cd\u5e94"
+      },
+      "PreviewInvalidRecord": {
+        "properties": {
+          "row": {
+            "type": "integer",
+            "title": "Row",
+            "description": "\u884c\u53f7"
+          },
+          "error": {
+            "type": "string",
+            "title": "Error",
+            "description": "\u9519\u8bef\u539f\u56e0"
+          },
+          "data": {
+            "additionalProperties": true,
+            "type": "object",
+            "title": "Data",
+            "description": "\u539f\u59cb\u884c\u6570\u636e"
+          }
+        },
+        "type": "object",
+        "required": [
+          "row",
+          "error"
+        ],
+        "title": "PreviewInvalidRecord",
+        "description": "\u9884\u89c8\u5bfc\u5165\u7684\u5355\u6761\u65e0\u6548\u8bb0\u5f55"
+      },
+      "PreviewPullResponse": {
+        "properties": {
+          "to_create": {
+            "items": {
+              "additionalProperties": true,
+              "type": "object"
+            },
+            "type": "array",
+            "title": "To Create",
+            "description": "\u5f85\u65b0\u589e\u8bb0\u5f55"
+          },
+          "to_update": {
+            "items": {
+              "additionalProperties": true,
+              "type": "object"
+            },
+            "type": "array",
+            "title": "To Update",
+            "description": "\u5f85\u66f4\u65b0\u8bb0\u5f55"
+          }
+        },
+        "type": "object",
+        "title": "PreviewPullResponse",
+        "description": "\u9884\u89c8\u62c9\u53d6\u54cd\u5e94"
+      },
+      "PreviewPushResponse": {
+        "properties": {
+          "to_create": {
+            "items": {
+              "additionalProperties": true,
+              "type": "object"
+            },
+            "type": "array",
+            "title": "To Create",
+            "description": "\u5f85\u65b0\u589e\u8bb0\u5f55"
+          },
+          "to_update": {
+            "items": {
+              "additionalProperties": true,
+              "type": "object"
+            },
+            "type": "array",
+            "title": "To Update",
+            "description": "\u5f85\u66f4\u65b0\u8bb0\u5f55"
+          },
+          "to_skip": {
+            "items": {
+              "additionalProperties": true,
+              "type": "object"
+            },
+            "type": "array",
+            "title": "To Skip",
+            "description": "\u5f85\u8df3\u8fc7\u8bb0\u5f55"
+          }
+        },
+        "type": "object",
+        "title": "PreviewPushResponse",
+        "description": "\u9884\u89c8\u63a8\u9001\u54cd\u5e94"
+      },
       "ProblemApiResponse": {
         "properties": {
           "code": {
@@ -173831,6 +175015,33 @@
         "title": "ProcessStepUpdate",
         "description": "\u66f4\u65b0\u5de5\u827a\u6b65\u9aa4"
       },
+      "ProductApiResponse": {
+        "properties": {
+          "code": {
+            "type": "integer",
+            "title": "Code",
+            "default": 200
+          },
+          "message": {
+            "type": "string",
+            "title": "Message",
+            "default": "success"
+          },
+          "data": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ProductResponse"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "type": "object",
+        "title": "ProductApiResponse",
+        "description": "Product response wrapper"
+      },
       "ProductCreate": {
         "properties": {
           "workshop": {
@@ -174468,6 +175679,72 @@
         ],
         "title": "ProductInventoryResponse"
       },
+      "ProductListApiResponse": {
+        "properties": {
+          "code": {
+            "type": "integer",
+            "title": "Code",
+            "default": 200
+          },
+          "message": {
+            "type": "string",
+            "title": "Message",
+            "default": "success"
+          },
+          "data": {
+            "items": {
+              "$ref": "#/components/schemas/ProductResponse"
+            },
+            "type": "array",
+            "title": "Data"
+          },
+          "meta": {
+            "anyOf": [
+              {
+                "additionalProperties": true,
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Meta"
+          }
+        },
+        "type": "object",
+        "required": [
+          "data"
+        ],
+        "title": "ProductListApiResponse",
+        "description": "Product list response wrapper"
+      },
+      "ProductOutputApiResponse": {
+        "properties": {
+          "code": {
+            "type": "integer",
+            "title": "Code",
+            "default": 200
+          },
+          "message": {
+            "type": "string",
+            "title": "Message",
+            "default": "success"
+          },
+          "data": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ProductOutputResponse"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "type": "object",
+        "title": "ProductOutputApiResponse",
+        "description": "Product output response wrapper"
+      },
       "ProductOutputCreate": {
         "properties": {
           "product_id": {
@@ -174550,6 +175827,214 @@
         ],
         "title": "ProductOutputCreate",
         "description": "\u65b0\u5efa\u4ea7\u91cf\u8bb0\u5f55"
+      },
+      "ProductOutputExportRequest": {
+        "properties": {
+          "workshop": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Workshop",
+            "description": "\u8f66\u95f4\u7b5b\u9009"
+          },
+          "product_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Product Id",
+            "description": "\u4ea7\u54c1\u7b5b\u9009"
+          },
+          "product_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Product Name",
+            "description": "\u4ea7\u54c1\u540d\u79f0\u7b5b\u9009"
+          },
+          "batch_no": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Batch No",
+            "description": "\u6279\u53f7\u7b5b\u9009"
+          },
+          "start_date": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Start Date",
+            "description": "\u8d77\u59cb\u65e5\u671f"
+          },
+          "end_date": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "End Date",
+            "description": "\u7ed3\u675f\u65e5\u671f"
+          }
+        },
+        "type": "object",
+        "title": "ProductOutputExportRequest",
+        "description": "\u4ea7\u91cf\u8bb0\u5f55\u5bfc\u51fa\u6761\u4ef6"
+      },
+      "ProductOutputListApiResponse": {
+        "properties": {
+          "code": {
+            "type": "integer",
+            "title": "Code",
+            "default": 200
+          },
+          "message": {
+            "type": "string",
+            "title": "Message",
+            "default": "success"
+          },
+          "data": {
+            "items": {
+              "$ref": "#/components/schemas/ProductOutputResponse"
+            },
+            "type": "array",
+            "title": "Data"
+          },
+          "meta": {
+            "anyOf": [
+              {
+                "additionalProperties": true,
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Meta"
+          }
+        },
+        "type": "object",
+        "required": [
+          "data"
+        ],
+        "title": "ProductOutputListApiResponse",
+        "description": "Product output list response wrapper"
+      },
+      "ProductOutputResponse": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "product_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Product Id"
+          },
+          "workshop": {
+            "type": "string",
+            "title": "Workshop"
+          },
+          "product_name": {
+            "type": "string",
+            "title": "Product Name"
+          },
+          "batch_no": {
+            "type": "string",
+            "title": "Batch No"
+          },
+          "production_date": {
+            "type": "string",
+            "format": "date",
+            "title": "Production Date"
+          },
+          "end_date": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "End Date"
+          },
+          "weight": {
+            "type": "number",
+            "title": "Weight"
+          },
+          "unit": {
+            "type": "string",
+            "title": "Unit"
+          },
+          "notes": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Notes"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Created At"
+          },
+          "updated_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Updated At"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "product_id",
+          "workshop",
+          "product_name",
+          "batch_no",
+          "production_date",
+          "weight",
+          "unit",
+          "created_at",
+          "updated_at"
+        ],
+        "title": "ProductOutputResponse",
+        "description": "\u4ea7\u91cf\u8bb0\u5f55\u54cd\u5e94"
       },
       "ProductOutputUpdate": {
         "properties": {
@@ -174674,6 +176159,53 @@
         "title": "ProductOutputUpdate",
         "description": "\u66f4\u65b0\u4ea7\u91cf\u8bb0\u5f55"
       },
+      "ProductResponse": {
+        "properties": {
+          "workshop": {
+            "type": "string",
+            "title": "Workshop"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "description": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Description"
+          },
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Created At"
+          },
+          "updated_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Updated At"
+          }
+        },
+        "type": "object",
+        "required": [
+          "workshop",
+          "name",
+          "id",
+          "created_at",
+          "updated_at"
+        ],
+        "title": "ProductResponse"
+      },
       "ProductSyncConfigCreate": {
         "properties": {
           "product_id": {
@@ -174728,6 +176260,82 @@
         ],
         "title": "ProductSyncConfigCreate",
         "description": "\u521b\u5efa\u540c\u6b65\u914d\u7f6e"
+      },
+      "ProductSyncConfigResponse": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "product_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Product Id"
+          },
+          "app_token": {
+            "type": "string",
+            "title": "App Token"
+          },
+          "table_id": {
+            "type": "string",
+            "title": "Table Id"
+          },
+          "field_mapping": {
+            "anyOf": [
+              {
+                "additionalProperties": true,
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Field Mapping"
+          },
+          "auto_sync": {
+            "type": "boolean",
+            "title": "Auto Sync"
+          },
+          "sync_direction": {
+            "type": "string",
+            "title": "Sync Direction"
+          },
+          "last_sync_at": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Last Sync At"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Created At"
+          },
+          "updated_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Updated At"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "product_id",
+          "app_token",
+          "table_id",
+          "auto_sync",
+          "sync_direction",
+          "created_at",
+          "updated_at"
+        ],
+        "title": "ProductSyncConfigResponse",
+        "description": "\u540c\u6b65\u914d\u7f6e\u54cd\u5e94"
       },
       "ProductSyncConfigUpdate": {
         "properties": {
@@ -203146,6 +204754,90 @@
         "title": "SubmitVerificationRequest",
         "description": "\u63d0\u4ea4\u9a8c\u8bc1\u6570\u636e\u8bf7\u6c42"
       },
+      "SummaryApiResponse": {
+        "properties": {
+          "code": {
+            "type": "integer",
+            "title": "Code",
+            "default": 200
+          },
+          "message": {
+            "type": "string",
+            "title": "Message",
+            "default": "success"
+          },
+          "data": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/SummaryResponse"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "type": "object",
+        "title": "SummaryApiResponse",
+        "description": "Summary response wrapper"
+      },
+      "SummaryResponse": {
+        "properties": {
+          "target_date": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Target Date",
+            "description": "\u67e5\u8be2\u65e5\u671f"
+          },
+          "month": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Month",
+            "description": "\u67e5\u8be2\u6708\u4efd YYYY-MM"
+          },
+          "year": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Year",
+            "description": "\u67e5\u8be2\u5e74\u4efd"
+          },
+          "workshops": {
+            "items": {
+              "$ref": "#/components/schemas/WorkshopSummary"
+            },
+            "type": "array",
+            "title": "Workshops"
+          },
+          "grand_total": {
+            "type": "number",
+            "title": "Grand Total",
+            "description": "\u6240\u6709\u8f66\u95f4\u5408\u8ba1",
+            "default": 0
+          }
+        },
+        "type": "object",
+        "title": "SummaryResponse",
+        "description": "\u6c47\u603b\u7edf\u8ba1\u54cd\u5e94"
+      },
       "SupplierImportResponse": {
         "properties": {
           "code": {
@@ -203887,6 +205579,254 @@
         "title": "SyncJobSection",
         "description": "`/sync/bitable` \u7684\u5206\u9879\u7ed3\u679c\uff08\u8f66\u95f4\u3001\u6708\u5ea6\u8bb0\u5f55\u5404\u81ea\u8ba1\u6570\uff09\u3002"
       },
+      "SyncJobStateApiResponse_BidirectionalSyncResult_": {
+        "properties": {
+          "code": {
+            "type": "integer",
+            "title": "Code",
+            "default": 200
+          },
+          "message": {
+            "type": "string",
+            "title": "Message",
+            "default": "success"
+          },
+          "data": {
+            "$ref": "#/components/schemas/SyncJobState_BidirectionalSyncResult_"
+          }
+        },
+        "type": "object",
+        "required": [
+          "data"
+        ],
+        "title": "SyncJobStateApiResponse[BidirectionalSyncResult]"
+      },
+      "SyncJobStateApiResponse_PreviewPullResponse_": {
+        "properties": {
+          "code": {
+            "type": "integer",
+            "title": "Code",
+            "default": 200
+          },
+          "message": {
+            "type": "string",
+            "title": "Message",
+            "default": "success"
+          },
+          "data": {
+            "$ref": "#/components/schemas/SyncJobState_PreviewPullResponse_"
+          }
+        },
+        "type": "object",
+        "required": [
+          "data"
+        ],
+        "title": "SyncJobStateApiResponse[PreviewPullResponse]"
+      },
+      "SyncJobStateApiResponse_PreviewPushResponse_": {
+        "properties": {
+          "code": {
+            "type": "integer",
+            "title": "Code",
+            "default": 200
+          },
+          "message": {
+            "type": "string",
+            "title": "Message",
+            "default": "success"
+          },
+          "data": {
+            "$ref": "#/components/schemas/SyncJobState_PreviewPushResponse_"
+          }
+        },
+        "type": "object",
+        "required": [
+          "data"
+        ],
+        "title": "SyncJobStateApiResponse[PreviewPushResponse]"
+      },
+      "SyncJobStateApiResponse_SyncResult_": {
+        "properties": {
+          "code": {
+            "type": "integer",
+            "title": "Code",
+            "default": 200
+          },
+          "message": {
+            "type": "string",
+            "title": "Message",
+            "default": "success"
+          },
+          "data": {
+            "$ref": "#/components/schemas/SyncJobState_SyncResult_"
+          }
+        },
+        "type": "object",
+        "required": [
+          "data"
+        ],
+        "title": "SyncJobStateApiResponse[SyncResult]"
+      },
+      "SyncJobState_BidirectionalSyncResult_": {
+        "properties": {
+          "status": {
+            "type": "string",
+            "enum": [
+              "running",
+              "done",
+              "failed"
+            ],
+            "title": "Status",
+            "description": "\u4efb\u52a1\u72b6\u6001",
+            "default": "running"
+          },
+          "result": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/BidirectionalSyncResult"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "\u540c\u6b65\u7ed3\u679c\uff08status=done \u65f6\u6709\u503c\uff09"
+          },
+          "error": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Error",
+            "description": "\u5931\u8d25\u539f\u56e0\uff08status=failed \u65f6\u6709\u503c\uff09"
+          }
+        },
+        "type": "object",
+        "title": "SyncJobState[BidirectionalSyncResult]"
+      },
+      "SyncJobState_PreviewPullResponse_": {
+        "properties": {
+          "status": {
+            "type": "string",
+            "enum": [
+              "running",
+              "done",
+              "failed"
+            ],
+            "title": "Status",
+            "description": "\u4efb\u52a1\u72b6\u6001",
+            "default": "running"
+          },
+          "result": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/PreviewPullResponse"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "\u540c\u6b65\u7ed3\u679c\uff08status=done \u65f6\u6709\u503c\uff09"
+          },
+          "error": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Error",
+            "description": "\u5931\u8d25\u539f\u56e0\uff08status=failed \u65f6\u6709\u503c\uff09"
+          }
+        },
+        "type": "object",
+        "title": "SyncJobState[PreviewPullResponse]"
+      },
+      "SyncJobState_PreviewPushResponse_": {
+        "properties": {
+          "status": {
+            "type": "string",
+            "enum": [
+              "running",
+              "done",
+              "failed"
+            ],
+            "title": "Status",
+            "description": "\u4efb\u52a1\u72b6\u6001",
+            "default": "running"
+          },
+          "result": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/PreviewPushResponse"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "\u540c\u6b65\u7ed3\u679c\uff08status=done \u65f6\u6709\u503c\uff09"
+          },
+          "error": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Error",
+            "description": "\u5931\u8d25\u539f\u56e0\uff08status=failed \u65f6\u6709\u503c\uff09"
+          }
+        },
+        "type": "object",
+        "title": "SyncJobState[PreviewPushResponse]"
+      },
+      "SyncJobState_SyncResult_": {
+        "properties": {
+          "status": {
+            "type": "string",
+            "enum": [
+              "running",
+              "done",
+              "failed"
+            ],
+            "title": "Status",
+            "description": "\u4efb\u52a1\u72b6\u6001",
+            "default": "running"
+          },
+          "result": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/SyncResult"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "\u540c\u6b65\u7ed3\u679c\uff08status=done \u65f6\u6709\u503c\uff09"
+          },
+          "error": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Error",
+            "description": "\u5931\u8d25\u539f\u56e0\uff08status=failed \u65f6\u6709\u503c\uff09"
+          }
+        },
+        "type": "object",
+        "title": "SyncJobState[SyncResult]"
+      },
       "SyncJobStatus": {
         "properties": {
           "job_id": {
@@ -203971,6 +205911,45 @@
           "target_dept_id"
         ],
         "title": "SyncMembersTriggerData"
+      },
+      "SyncResult": {
+        "properties": {
+          "imported": {
+            "type": "integer",
+            "title": "Imported",
+            "description": "\u5bfc\u5165/\u63a8\u9001\u6570\u91cf",
+            "default": 0
+          },
+          "updated": {
+            "type": "integer",
+            "title": "Updated",
+            "description": "\u66f4\u65b0\u6570\u91cf",
+            "default": 0
+          },
+          "skipped": {
+            "type": "integer",
+            "title": "Skipped",
+            "description": "\u8df3\u8fc7\u6570\u91cf\uff08\u91cd\u590d\uff09",
+            "default": 0
+          },
+          "errors": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Errors",
+            "description": "\u9519\u8bef\u4fe1\u606f"
+          },
+          "message": {
+            "type": "string",
+            "title": "Message",
+            "description": "\u7ed3\u679c\u63cf\u8ff0",
+            "default": ""
+          }
+        },
+        "type": "object",
+        "title": "SyncResult",
+        "description": "\u540c\u6b65\u7ed3\u679c"
       },
       "SyncStatusResponse": {
         "properties": {
@@ -208966,6 +210945,42 @@
           "question"
         ],
         "title": "TrueFalseQuestion"
+      },
+      "UndoImportResponse": {
+        "properties": {
+          "deleted": {
+            "type": "integer",
+            "title": "Deleted",
+            "description": "\u5220\u9664\u7684\u8bb0\u5f55\u6570"
+          },
+          "batch_id": {
+            "type": "string",
+            "title": "Batch Id",
+            "description": "\u6279\u6b21 ID"
+          }
+        },
+        "type": "object",
+        "required": [
+          "deleted",
+          "batch_id"
+        ],
+        "title": "UndoImportResponse",
+        "description": "\u64a4\u9500\u5bfc\u5165\u54cd\u5e94"
+      },
+      "UndoSyncResponse": {
+        "properties": {
+          "deleted": {
+            "type": "integer",
+            "title": "Deleted",
+            "description": "\u5220\u9664\u7684\u8bb0\u5f55\u6570"
+          }
+        },
+        "type": "object",
+        "required": [
+          "deleted"
+        ],
+        "title": "UndoSyncResponse",
+        "description": "\u64a4\u9500\u540c\u6b65\u54cd\u5e94"
       },
       "UnitConsumptionTargetApiResponse": {
         "properties": {
@@ -214936,6 +216951,38 @@
         ],
         "title": "WorkshopRanking",
         "description": "\u8f66\u95f4\u6392\u540d"
+      },
+      "WorkshopSummary": {
+        "properties": {
+          "workshop": {
+            "type": "string",
+            "title": "Workshop"
+          },
+          "daily_total": {
+            "type": "number",
+            "title": "Daily Total",
+            "description": "\u5f53\u65e5\u603b\u91cd\u91cf",
+            "default": 0
+          },
+          "monthly_total": {
+            "type": "number",
+            "title": "Monthly Total",
+            "description": "\u5f53\u6708\u603b\u91cd\u91cf",
+            "default": 0
+          },
+          "yearly_total": {
+            "type": "number",
+            "title": "Yearly Total",
+            "description": "\u5f53\u5e74\u603b\u91cd\u91cf",
+            "default": 0
+          }
+        },
+        "type": "object",
+        "required": [
+          "workshop"
+        ],
+        "title": "WorkshopSummary",
+        "description": "\u8f66\u95f4\u6c47\u603b"
       },
       "app__modules__equipment__schemas__calibration__CalibrationRecordCreate": {
         "properties": {
