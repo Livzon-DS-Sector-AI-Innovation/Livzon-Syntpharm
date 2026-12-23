@@ -133,13 +133,8 @@ export async function downloadChromColumnTemplate() {
 // a free-form `result` and a nullable `error`.
 export type ImportJobHandle = components['schemas']['BatchImportJobData']
 
-/** The counts the import writes, which `BatchImportJobData.result` carries opaquely. */
-export interface ImportJobResult {
-  success: number
-  failed: number
-  errors?: string[]
-  message?: string
-}
+/** The counts the import writes, bound to the generated BatchImportJobResult contract. */
+export type ImportJobResult = components['schemas']['BatchImportJobResult']
 
 /** Poll a job until it leaves `running`, then return its result. */
 async function waitForImportJob(jobId: string, timeoutMs = 300_000): Promise<ImportJobResult> {

@@ -1,10 +1,7 @@
 import { apiFetch, apiFetchRaw, getApiBaseUrl, unwrapResponse } from '@/lib/api/server/base'
+import type { components } from '@/types/generated/schema'
 
-export interface ExamJobState {
-  status: 'running' | 'done' | 'failed'
-  result: Record<string, unknown> | null
-  error: string | null
-}
+export type ExamJobState = components['schemas']['AsyncJobState']
 
 /** 提交 AI 出题后台任务，返回 job_id（结果轮询 fetchExamJob）。 */
 export async function submitExamJob(formData: FormData): Promise<string> {

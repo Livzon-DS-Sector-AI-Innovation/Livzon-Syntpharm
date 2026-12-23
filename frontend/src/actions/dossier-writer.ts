@@ -131,11 +131,7 @@ export async function fillChapterFields(chapterId: string): Promise<FieldFillRes
 }
 
 // ====== AI Fill ======
-export interface DossierJobState {
-  status: 'running' | 'done' | 'failed'
-  result: AIPreviewResult | null
-  error: string | null
-}
+export type DossierJobState = components['schemas']['DossierAiPreviewJobState']
 
 /** 提交 AI 智能解析预览后台任务，返回 job_id（结果轮询 aiPreviewJob）。 */
 export async function aiPreviewSubmit(chapterId: string): Promise<string> {

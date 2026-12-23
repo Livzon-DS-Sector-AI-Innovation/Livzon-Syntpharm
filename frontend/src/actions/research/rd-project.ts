@@ -273,11 +273,7 @@ export async function publishConclusionVersion(
 }
 
 // AI Report Generation
-export interface ResearchJobState {
-  status: 'running' | 'done' | 'failed'
-  result: { content: string; structure: Record<string, unknown> | null; data_sources: string[] } | null
-  error: string | null
-}
+export type ResearchJobState = components['schemas']['ResearchReportJobState']
 
 /** 提交 AI 报告生成后台任务，返回 job_id（结果轮询 fetchResearchReportJob）。 */
 export async function submitReportJob(data: {

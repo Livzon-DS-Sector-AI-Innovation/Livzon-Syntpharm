@@ -215,7 +215,11 @@ export function CpvCqaAnalysisClient({
         await new Promise((resolve) => setTimeout(resolve, 1500))
         const state = await fetchCqaAiAnalysisJobServer(productId, job_id)
         if (state.status === 'done' && state.result) {
-          setAiResult(state.result)
+          setAiResult({
+            ...state.result,
+            reason: state.result.reason ?? null,
+            paragraphs: state.result.paragraphs ?? [],
+          })
           return
         }
         if (state.status === 'failed') {

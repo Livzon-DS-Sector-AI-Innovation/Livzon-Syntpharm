@@ -72,19 +72,24 @@ export function StatsPage() {
   if (!stats) return null
 
   // Stage distribution table data
-  const stageData = Object.entries(stats.projects.by_stage).map(([stage, count]) => ({
-    key: stage,
-    stage: STAGE_LABELS[stage as keyof typeof STAGE_LABELS] || stage,
-    count,
-    percentage: stats.projects.total > 0 ? Math.round((count / stats.projects.total) * 100) : 0,
-  }))
+  const totalProjects = Number(stats.projects?.total ?? 0)
+  const stageData = Object.entries((stats.projects?.by_stage as Record<string, number> | undefined) ?? {}).map(
+    ([stage, count]) => ({
+      key: stage,
+      stage: STAGE_LABELS[stage as keyof typeof STAGE_LABELS] || stage,
+      count,
+      percentage: totalProjects > 0 ? Math.round((count / totalProjects) * 100) : 0,
+    }),
+  )
 
   // Track type distribution
-  const trackTypeData = Object.entries(stats.tracks.by_type).map(([type, count]) => ({
-    key: type,
-    type: TRACK_TYPE_LABELS[type as keyof typeof TRACK_TYPE_LABELS] || type,
-    count,
-  }))
+  const trackTypeData = Object.entries((stats.tracks?.by_type as Record<string, number> | undefined) ?? {}).map(
+    ([type, count]) => ({
+      key: type,
+      type: TRACK_TYPE_LABELS[type as keyof typeof TRACK_TYPE_LABELS] || type,
+      count,
+    }),
+  )
 
   // Project progress columns
   const progressColumns = [

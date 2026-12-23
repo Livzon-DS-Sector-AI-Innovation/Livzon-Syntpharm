@@ -1,3 +1,4 @@
+import type { components } from '@/types/generated/schema'
 import type { 
   EnergyOverviewData, 
   CollectLogDetail,
@@ -107,20 +108,11 @@ export async function fetchSyncJobClient(jobId: string): Promise<SyncJobStatus> 
 //  单耗目标管理
 // ═══════════════════════════════════════════════════════════
 
-export interface UnitConsumptionTarget {
-  id: string
-  workshop_id: string
-  workshop_name?: string
-  target_month: string
-  target_unit_consumption: number
-  created_at: string
-}
+export type UnitConsumptionTarget = components['schemas']['UnitConsumptionTargetResponse']
 
-export async function createTarget(data: {
-  workshop_id: string
-  target_month: string
-  target_unit_consumption: number
-}): Promise<UnitConsumptionTarget> {
+export async function createTarget(
+  data: components['schemas']['UnitConsumptionTargetCreate'],
+): Promise<UnitConsumptionTarget> {
   const result = await fetchApi<{ code: number; data: UnitConsumptionTarget; message?: string }>(`${API_BASE}/energy/targets`, {
     method: 'POST',
     body: JSON.stringify(data),
@@ -130,7 +122,7 @@ export async function createTarget(data: {
 
 export async function updateTarget(
   targetId: string,
-  data: { target_unit_consumption: number }
+  data: components['schemas']['UnitConsumptionTargetUpdate'],
 ): Promise<UnitConsumptionTarget> {
   const result = await fetchApi<{ code: number; data: UnitConsumptionTarget; message?: string }>(`${API_BASE}/energy/targets/${targetId}`, {
     method: 'PUT',
@@ -155,34 +147,13 @@ export async function getTarget(
 //  AI 分析（V2 - 支持单耗）
 // ═══════════════════════════════════════════════════════════
 
-export interface AISuggestion {
-  status: string
-  summary: string
-  detailed_analysis: string
-  recommendations: string[]
-  confidence_level: 'high' | 'medium' | 'low'
-}
-
-export interface AIAnalysisResult {
-  workshop_id: string
-  workshop_name: string
-  analysis_month: string
-  total_energy_kwh: number
-  production_items: { product_name: string; quantity: number; unit: string }[]
-  actual_unit_consumption: number
-  target_unit_consumption: number | null
-  deviation_rate: number | null
-  deviation_status: 'normal' | 'warning' | 'critical' | 'unknown'
-  ai_suggestion: AISuggestion | null
-}
+export type AISuggestion = components['schemas']['AISuggestion']
+export type AIAnalysisResult = components['schemas']['AIAnalysisResponse']
 
 /** 提交 AI 能耗分析后台任务，返回 job_id（结果轮询 fetchEnergyAiJob）。 */
-export async function submitEnergyAnalysisJob(data: {
-  workshop_id: string
-  analysis_month: string
-  production_items: { product_name: string; quantity: number; unit: string }[]
-  include_ai_suggestion?: boolean
-}): Promise<string> {
+export async function submitEnergyAnalysisJob(
+  data: components['schemas']['AIAnalysisRequest'],
+): Promise<string> {
   const result = await fetchApi<{ code: number; data: { job_id: string }; message?: string }>(
     `${API_BASE}/energy/ai-analysis-v2`,
     {
@@ -193,11 +164,7 @@ export async function submitEnergyAnalysisJob(data: {
   return result.data.job_id
 }
 
-export interface EnergyAiJobState {
-  status: 'running' | 'done' | 'failed'
-  result: AIAnalysisResult | null
-  error: string | null
-}
+export type EnergyAiJobState = components['schemas']['EnergyAiJobState']
 
 /** 轮询 AI 能耗分析任务状态。 */
 export async function fetchEnergyAiJob(jobId: string): Promise<EnergyAiJobState> {

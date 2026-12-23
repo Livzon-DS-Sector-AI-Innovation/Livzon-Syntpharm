@@ -153,7 +153,7 @@ export function AiFillPanel({ chapterId, chapterCode, assets: _assets, refreshKe
           return
         }
         if (state.status === 'done') {
-          result = state.result
+          result = (state.result ?? null) as AIPreviewResult | null
           break
         }
       }

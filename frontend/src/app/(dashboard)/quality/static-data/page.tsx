@@ -107,7 +107,7 @@ interface ListPageProps {
   searchForm?: React.ReactNode
   // Import/Template download
   onTemplateDownload?(): Promise<void>
-  onBatchImport?(file: File): Promise<{ message?: string }>
+  onBatchImport?(file: File): Promise<{ message?: string | null }>
   importModule?: string
 }
 

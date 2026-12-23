@@ -1,5 +1,6 @@
 
 
+import type { components } from '@/types/generated/schema'
 import {
   RdProject,
   RdMilestone,
@@ -117,34 +118,8 @@ export async function fetchConclusionVersions(trackId: string): Promise<RdTrackC
   return result || []
 }
 
-export interface RdStatsOverview {
-  projects: {
-    total: number
-    by_stage: Record<string, number>
-    by_status: Record<string, number>
-  }
-  tracks: {
-    total: number
-    by_type: Record<string, number>
-  }
-  experiments: {
-    total: number
-  }
-  deliverables: {
-    total: number
-    by_status: Record<string, number>
-  }
-}
-
-export interface RdProjectProgress {
-  id: string
-  name: string
-  current_stage: string | null
-  status: string
-  progress: number
-  start_date: string | null
-  target_filing_date: string | null
-}
+export type RdStatsOverview = components['schemas']['StatsOverviewResponse']
+export type RdProjectProgress = components['schemas']['ProjectProgressItem']
 
 export async function fetchStatsOverview(): Promise<RdStatsOverview> {
   return apiGet<RdStatsOverview>(`${API_BASE}/research/stats/overview`)

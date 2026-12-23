@@ -41686,7 +41686,7 @@
             "content": {
               "application/json; charset=utf-8": {
                 "schema": {
-                  "$ref": "#/components/schemas/AsyncJobStateResponse"
+                  "$ref": "#/components/schemas/EnergyAiJobStateApiResponse"
                 }
               }
             }
@@ -59545,7 +59545,7 @@
             "content": {
               "application/json; charset=utf-8": {
                 "schema": {
-                  "$ref": "#/components/schemas/AsyncJobStateResponse"
+                  "$ref": "#/components/schemas/ResearchReportJobStateApiResponse"
                 }
               }
             }
@@ -94986,7 +94986,7 @@
             "content": {
               "application/json; charset=utf-8": {
                 "schema": {
-                  "$ref": "#/components/schemas/AsyncJobStateResponse"
+                  "$ref": "#/components/schemas/DossierAiPreviewJobStateApiResponse"
                 }
               }
             }
@@ -100246,6 +100246,96 @@
         "title": "AIAnalysisRequest",
         "description": "AI \u80fd\u8017\u5206\u6790\u8bf7\u6c42\uff08V2 - \u652f\u6301\u5355\u8017\u5206\u6790\uff09"
       },
+      "AIAnalysisResponse": {
+        "properties": {
+          "workshop_id": {
+            "type": "string",
+            "title": "Workshop Id"
+          },
+          "workshop_name": {
+            "type": "string",
+            "title": "Workshop Name"
+          },
+          "analysis_month": {
+            "type": "string",
+            "title": "Analysis Month"
+          },
+          "total_energy_kwh": {
+            "type": "number",
+            "title": "Total Energy Kwh"
+          },
+          "production_items": {
+            "items": {
+              "$ref": "#/components/schemas/ProductionItemDetail"
+            },
+            "type": "array",
+            "title": "Production Items"
+          },
+          "converted_production": {
+            "type": "number",
+            "title": "Converted Production"
+          },
+          "actual_unit_consumption": {
+            "type": "number",
+            "title": "Actual Unit Consumption"
+          },
+          "target_unit_consumption": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Target Unit Consumption"
+          },
+          "deviation_rate": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Deviation Rate"
+          },
+          "deviation_status": {
+            "type": "string",
+            "enum": [
+              "normal",
+              "warning",
+              "critical",
+              "unknown"
+            ],
+            "title": "Deviation Status"
+          },
+          "ai_suggestion": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/AISuggestion"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "type": "object",
+        "required": [
+          "workshop_id",
+          "workshop_name",
+          "analysis_month",
+          "total_energy_kwh",
+          "production_items",
+          "converted_production",
+          "actual_unit_consumption",
+          "deviation_status"
+        ],
+        "title": "AIAnalysisResponse",
+        "description": "AI \u80fd\u8017\u5206\u6790\u54cd\u5e94\uff08\u652f\u6301\u591a\u4ea7\u54c1\uff09"
+      },
       "AIConfirmData": {
         "properties": {
           "success": {
@@ -100337,6 +100427,53 @@
         ],
         "title": "AIFillResultItem",
         "description": "AI \u586b\u5145\u5b57\u6bb5\u7ed3\u679c"
+      },
+      "AISuggestion": {
+        "properties": {
+          "status": {
+            "type": "string",
+            "title": "Status",
+            "description": "\u72b6\u6001\uff1anormal/warning/critical/info/unknown"
+          },
+          "summary": {
+            "type": "string",
+            "title": "Summary",
+            "description": "\u4e00\u53e5\u8bdd\u603b\u7ed3"
+          },
+          "detailed_analysis": {
+            "type": "string",
+            "title": "Detailed Analysis",
+            "description": "\u8be6\u7ec6\u5206\u6790"
+          },
+          "recommendations": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Recommendations",
+            "description": "\u5efa\u8bae\u5217\u8868"
+          },
+          "confidence_level": {
+            "type": "string",
+            "enum": [
+              "high",
+              "medium",
+              "low"
+            ],
+            "title": "Confidence Level",
+            "description": "\u7f6e\u4fe1\u5ea6"
+          }
+        },
+        "type": "object",
+        "required": [
+          "status",
+          "summary",
+          "detailed_analysis",
+          "recommendations",
+          "confidence_level"
+        ],
+        "title": "AISuggestion",
+        "description": "AI \u5efa\u8bae\u5bf9\u8c61"
       },
       "AIWorkflowConfigApiResponse": {
         "properties": {
@@ -103477,6 +103614,114 @@
           "message"
         ],
         "title": "AiModelsDiscoverResponse"
+      },
+      "AiPreviewData": {
+        "properties": {
+          "success": {
+            "type": "boolean",
+            "title": "Success"
+          },
+          "message": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Message"
+          },
+          "fields": {
+            "items": {
+              "$ref": "#/components/schemas/AiPreviewFieldItem"
+            },
+            "type": "array",
+            "title": "Fields"
+          },
+          "partial_success": {
+            "type": "boolean",
+            "title": "Partial Success",
+            "default": false
+          },
+          "failed_count": {
+            "type": "integer",
+            "title": "Failed Count",
+            "default": 0
+          },
+          "llm_error": {
+            "type": "boolean",
+            "title": "Llm Error",
+            "default": false
+          }
+        },
+        "type": "object",
+        "required": [
+          "success"
+        ],
+        "title": "AiPreviewData"
+      },
+      "AiPreviewFieldItem": {
+        "properties": {
+          "field_name": {
+            "type": "string",
+            "title": "Field Name"
+          },
+          "field_type": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Field Type"
+          },
+          "value": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Value"
+          },
+          "confidence": {
+            "type": "number",
+            "title": "Confidence",
+            "default": 0.0
+          },
+          "source": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Source"
+          },
+          "field_mapping_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Field Mapping Id"
+          }
+        },
+        "type": "object",
+        "required": [
+          "field_name"
+        ],
+        "title": "AiPreviewFieldItem"
       },
       "AlertRecordProcessRequest": {
         "properties": {
@@ -107260,14 +107505,12 @@
           "result": {
             "anyOf": [
               {
-                "additionalProperties": true,
-                "type": "object"
+                "$ref": "#/components/schemas/BatchImportJobResult"
               },
               {
                 "type": "null"
               }
-            ],
-            "title": "Result"
+            ]
           },
           "error": {
             "anyOf": [
@@ -107288,6 +107531,50 @@
         ],
         "title": "BatchImportJobData",
         "description": "Handle for a running batch import.\n\n`result` is populated only once `status` is `done`; `error` only once it is\n`failed`. Typed deliberately rather than `dict[str, Any]` \u2014 an untyped payload\nis what let an earlier caller read fields the response never contained."
+      },
+      "BatchImportJobResult": {
+        "properties": {
+          "success": {
+            "type": "integer",
+            "title": "Success"
+          },
+          "failed": {
+            "type": "integer",
+            "title": "Failed"
+          },
+          "errors": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "string"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Errors"
+          },
+          "message": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Message"
+          }
+        },
+        "type": "object",
+        "required": [
+          "success",
+          "failed"
+        ],
+        "title": "BatchImportJobResult",
+        "description": "Counts and diagnostics written by a completed batch import job."
       },
       "BatchListApiResponse": {
         "properties": {
@@ -133795,6 +134082,67 @@
         ],
         "title": "DomesticApprovalResponse"
       },
+      "DossierAiPreviewJobState": {
+        "properties": {
+          "status": {
+            "type": "string",
+            "enum": [
+              "running",
+              "done",
+              "failed"
+            ],
+            "title": "Status"
+          },
+          "result": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/AiPreviewData"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "error": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Error"
+          }
+        },
+        "type": "object",
+        "required": [
+          "status"
+        ],
+        "title": "DossierAiPreviewJobState"
+      },
+      "DossierAiPreviewJobStateApiResponse": {
+        "properties": {
+          "code": {
+            "type": "integer",
+            "title": "Code",
+            "default": 200
+          },
+          "message": {
+            "type": "string",
+            "title": "Message",
+            "default": "success"
+          },
+          "data": {
+            "$ref": "#/components/schemas/DossierAiPreviewJobState"
+          }
+        },
+        "type": "object",
+        "required": [
+          "data"
+        ],
+        "title": "DossierAiPreviewJobStateApiResponse"
+      },
       "DownloadUrlResponse": {
         "properties": {
           "url": {
@@ -138376,6 +138724,69 @@
         "additionalProperties": true,
         "type": "object",
         "title": "EmployeeUpdate"
+      },
+      "EnergyAiJobState": {
+        "properties": {
+          "status": {
+            "type": "string",
+            "enum": [
+              "running",
+              "done",
+              "failed"
+            ],
+            "title": "Status"
+          },
+          "result": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/AIAnalysisResponse"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "error": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Error"
+          }
+        },
+        "type": "object",
+        "required": [
+          "status"
+        ],
+        "title": "EnergyAiJobState",
+        "description": "AI \u80fd\u8017\u5206\u6790\u540e\u53f0\u4efb\u52a1\u72b6\u6001"
+      },
+      "EnergyAiJobStateApiResponse": {
+        "properties": {
+          "code": {
+            "type": "integer",
+            "title": "Code",
+            "default": 200
+          },
+          "message": {
+            "type": "string",
+            "title": "Message",
+            "default": "success"
+          },
+          "data": {
+            "$ref": "#/components/schemas/EnergyAiJobState"
+          }
+        },
+        "type": "object",
+        "required": [
+          "data"
+        ],
+        "title": "EnergyAiJobStateApiResponse",
+        "description": "AI \u80fd\u8017\u5206\u6790\u540e\u53f0\u4efb\u52a1\u72b6\u6001\u54cd\u5e94\u5305\u88c5"
       },
       "EnergyAlertRecordApiResponse": {
         "properties": {
@@ -175550,6 +175961,40 @@
         "type": "object",
         "title": "ProductUpdate"
       },
+      "ProductionItemDetail": {
+        "properties": {
+          "product_name": {
+            "type": "string",
+            "title": "Product Name"
+          },
+          "quantity": {
+            "type": "number",
+            "title": "Quantity"
+          },
+          "unit": {
+            "type": "string",
+            "title": "Unit",
+            "default": "kg"
+          },
+          "conversion_factor": {
+            "type": "number",
+            "title": "Conversion Factor"
+          },
+          "converted_quantity": {
+            "type": "number",
+            "title": "Converted Quantity"
+          }
+        },
+        "type": "object",
+        "required": [
+          "product_name",
+          "quantity",
+          "conversion_factor",
+          "converted_quantity"
+        ],
+        "title": "ProductionItemDetail",
+        "description": "\u4ea7\u54c1\u4ea7\u91cf\u660e\u7ec6"
+      },
       "ProductionPlanApiResponse": {
         "properties": {
           "code": {
@@ -190208,6 +190653,102 @@
         "type": "object",
         "title": "ResearchProjectUpdate",
         "description": "\u66f4\u65b0\u7814\u53d1\u9879\u76ee\u8bf7\u6c42"
+      },
+      "ResearchReportJobResult": {
+        "properties": {
+          "content": {
+            "type": "string",
+            "title": "Content"
+          },
+          "structure": {
+            "anyOf": [
+              {
+                "additionalProperties": true,
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Structure"
+          },
+          "data_sources": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Data Sources"
+          }
+        },
+        "type": "object",
+        "required": [
+          "content"
+        ],
+        "title": "ResearchReportJobResult",
+        "description": "AI \u62a5\u544a\u751f\u6210\u4efb\u52a1\u5b8c\u6210\u7ed3\u679c\u3002"
+      },
+      "ResearchReportJobState": {
+        "properties": {
+          "status": {
+            "type": "string",
+            "enum": [
+              "running",
+              "done",
+              "failed"
+            ],
+            "title": "Status"
+          },
+          "result": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ResearchReportJobResult"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "error": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Error"
+          }
+        },
+        "type": "object",
+        "required": [
+          "status"
+        ],
+        "title": "ResearchReportJobState",
+        "description": "AI \u62a5\u544a\u751f\u6210\u540e\u53f0\u4efb\u52a1\u72b6\u6001\u3002"
+      },
+      "ResearchReportJobStateApiResponse": {
+        "properties": {
+          "code": {
+            "type": "integer",
+            "title": "Code",
+            "default": 200
+          },
+          "message": {
+            "type": "string",
+            "title": "Message",
+            "default": "success"
+          },
+          "data": {
+            "$ref": "#/components/schemas/ResearchReportJobState"
+          }
+        },
+        "type": "object",
+        "required": [
+          "data"
+        ],
+        "title": "ResearchReportJobStateApiResponse",
+        "description": "AI \u62a5\u544a\u751f\u6210\u540e\u53f0\u4efb\u52a1\u72b6\u6001\u54cd\u5e94\u5305\u88c5\u3002"
       },
       "ResearchRouteResponse": {
         "properties": {

@@ -1,7 +1,7 @@
 """Dossier Writer request and response schemas."""
 
 from datetime import datetime
-from typing import Any
+from typing import Any, Literal
 from uuid import UUID
 
 from pydantic import BaseModel, Field
@@ -611,6 +611,18 @@ class AiPreviewApiResponse(BaseModel):
     code: int = 200
     message: str = "success"
     data: AiPreviewData | None = None
+
+
+class DossierAiPreviewJobState(BaseModel):
+    status: Literal["running", "done", "failed"]
+    result: AiPreviewData | None = None
+    error: str | None = None
+
+
+class DossierAiPreviewJobStateApiResponse(BaseModel):
+    code: int = 200
+    message: str = "success"
+    data: DossierAiPreviewJobState
 
 
 # ── 可用素材列表（GET /chapters/{id}/available-assets）──────────────

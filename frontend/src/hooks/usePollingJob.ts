@@ -12,8 +12,8 @@ export type JobPhase = 'idle' | 'running' | 'done' | 'failed' | 'timeout' | 'una
 export interface JobState<T = unknown> {
   job_id: string
   status: 'running' | 'done' | 'failed'
-  result: T | null
-  error: string | null
+  result?: T | null
+  error?: string | null
 }
 
 interface UsePollingJobOptions<T> {

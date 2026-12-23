@@ -464,6 +464,15 @@ class HplcReferenceListApiResponse(BaseModel):
     meta: dict[str, Any] | None = None
 
 
+class BatchImportJobResult(BaseModel):
+    """Counts and diagnostics written by a completed batch import job."""
+
+    success: int
+    failed: int
+    errors: list[str] | None = None
+    message: str | None = None
+
+
 class BatchImportJobData(BaseModel):
     """Handle for a running batch import.
 
@@ -474,7 +483,7 @@ class BatchImportJobData(BaseModel):
 
     job_id: str
     status: str  # running | done | failed
-    result: dict[str, Any] | None = None
+    result: BatchImportJobResult | None = None
     error: str | None = None
 
 

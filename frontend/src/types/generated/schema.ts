@@ -20726,6 +20726,36 @@ export interface components {
             include_ai_suggestion: boolean;
         };
         /**
+         * AIAnalysisResponse
+         * @description AI 能耗分析响应（支持多产品）
+         */
+        AIAnalysisResponse: {
+            /** Workshop Id */
+            workshop_id: string;
+            /** Workshop Name */
+            workshop_name: string;
+            /** Analysis Month */
+            analysis_month: string;
+            /** Total Energy Kwh */
+            total_energy_kwh: number;
+            /** Production Items */
+            production_items: components["schemas"]["ProductionItemDetail"][];
+            /** Converted Production */
+            converted_production: number;
+            /** Actual Unit Consumption */
+            actual_unit_consumption: number;
+            /** Target Unit Consumption */
+            target_unit_consumption?: number | null;
+            /** Deviation Rate */
+            deviation_rate?: number | null;
+            /**
+             * Deviation Status
+             * @enum {string}
+             */
+            deviation_status: "normal" | "warning" | "critical" | "unknown";
+            ai_suggestion?: components["schemas"]["AISuggestion"] | null;
+        };
+        /**
          * AIConfirmData
          * @description AI 填充确认响应数据
          */
@@ -20769,6 +20799,38 @@ export interface components {
             status: string;
             /** Message */
             message: string;
+        };
+        /**
+         * AISuggestion
+         * @description AI 建议对象
+         */
+        AISuggestion: {
+            /**
+             * Status
+             * @description 状态：normal/warning/critical/info/unknown
+             */
+            status: string;
+            /**
+             * Summary
+             * @description 一句话总结
+             */
+            summary: string;
+            /**
+             * Detailed Analysis
+             * @description 详细分析
+             */
+            detailed_analysis: string;
+            /**
+             * Recommendations
+             * @description 建议列表
+             */
+            recommendations: string[];
+            /**
+             * Confidence Level
+             * @description 置信度
+             * @enum {string}
+             */
+            confidence_level: "high" | "medium" | "low";
         };
         /**
          * AIWorkflowConfigApiResponse
@@ -22205,6 +22267,48 @@ export interface components {
             message: string;
             /** Models */
             models?: string[];
+        };
+        /** AiPreviewData */
+        AiPreviewData: {
+            /** Success */
+            success: boolean;
+            /** Message */
+            message?: string | null;
+            /** Fields */
+            fields?: components["schemas"]["AiPreviewFieldItem"][];
+            /**
+             * Partial Success
+             * @default false
+             */
+            partial_success: boolean;
+            /**
+             * Failed Count
+             * @default 0
+             */
+            failed_count: number;
+            /**
+             * Llm Error
+             * @default false
+             */
+            llm_error: boolean;
+        };
+        /** AiPreviewFieldItem */
+        AiPreviewFieldItem: {
+            /** Field Name */
+            field_name: string;
+            /** Field Type */
+            field_type?: string | null;
+            /** Value */
+            value?: string | null;
+            /**
+             * Confidence
+             * @default 0
+             */
+            confidence: number;
+            /** Source */
+            source?: string | null;
+            /** Field Mapping Id */
+            field_mapping_id?: string | null;
         };
         /** AlertRecordProcessRequest */
         AlertRecordProcessRequest: {
@@ -23998,12 +24102,23 @@ export interface components {
             job_id: string;
             /** Status */
             status: string;
-            /** Result */
-            result?: {
-                [key: string]: unknown;
-            } | null;
+            result?: components["schemas"]["BatchImportJobResult"] | null;
             /** Error */
             error?: string | null;
+        };
+        /**
+         * BatchImportJobResult
+         * @description Counts and diagnostics written by a completed batch import job.
+         */
+        BatchImportJobResult: {
+            /** Success */
+            success: number;
+            /** Failed */
+            failed: number;
+            /** Errors */
+            errors?: string[] | null;
+            /** Message */
+            message?: string | null;
         };
         /**
          * BatchListApiResponse
@@ -35680,6 +35795,31 @@ export interface components {
              */
             updated_at: string;
         };
+        /** DossierAiPreviewJobState */
+        DossierAiPreviewJobState: {
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "running" | "done" | "failed";
+            result?: components["schemas"]["AiPreviewData"] | null;
+            /** Error */
+            error?: string | null;
+        };
+        /** DossierAiPreviewJobStateApiResponse */
+        DossierAiPreviewJobStateApiResponse: {
+            /**
+             * Code
+             * @default 200
+             */
+            code: number;
+            /**
+             * Message
+             * @default success
+             */
+            message: string;
+            data: components["schemas"]["DossierAiPreviewJobState"];
+        };
         /**
          * DownloadUrlResponse
          * @description 文件下载地址
@@ -37517,6 +37657,37 @@ export interface components {
             status?: string | null;
         } & {
             [key: string]: unknown;
+        };
+        /**
+         * EnergyAiJobState
+         * @description AI 能耗分析后台任务状态
+         */
+        EnergyAiJobState: {
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "running" | "done" | "failed";
+            result?: components["schemas"]["AIAnalysisResponse"] | null;
+            /** Error */
+            error?: string | null;
+        };
+        /**
+         * EnergyAiJobStateApiResponse
+         * @description AI 能耗分析后台任务状态响应包装
+         */
+        EnergyAiJobStateApiResponse: {
+            /**
+             * Code
+             * @default 200
+             */
+            code: number;
+            /**
+             * Message
+             * @default success
+             */
+            message: string;
+            data: components["schemas"]["EnergyAiJobState"];
         };
         /** EnergyAlertRecordApiResponse */
         EnergyAlertRecordApiResponse: {
@@ -53937,6 +54108,25 @@ export interface components {
             description?: string | null;
         };
         /**
+         * ProductionItemDetail
+         * @description 产品产量明细
+         */
+        ProductionItemDetail: {
+            /** Product Name */
+            product_name: string;
+            /** Quantity */
+            quantity: number;
+            /**
+             * Unit
+             * @default kg
+             */
+            unit: string;
+            /** Conversion Factor */
+            conversion_factor: number;
+            /** Converted Quantity */
+            converted_quantity: number;
+        };
+        /**
          * ProductionPlanApiResponse
          * @description 生产计划响应包装
          */
@@ -59910,6 +60100,51 @@ export interface components {
             end_date?: string | null;
             /** Description */
             description?: string | null;
+        };
+        /**
+         * ResearchReportJobResult
+         * @description AI 报告生成任务完成结果。
+         */
+        ResearchReportJobResult: {
+            /** Content */
+            content: string;
+            /** Structure */
+            structure?: {
+                [key: string]: unknown;
+            } | null;
+            /** Data Sources */
+            data_sources?: string[];
+        };
+        /**
+         * ResearchReportJobState
+         * @description AI 报告生成后台任务状态。
+         */
+        ResearchReportJobState: {
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "running" | "done" | "failed";
+            result?: components["schemas"]["ResearchReportJobResult"] | null;
+            /** Error */
+            error?: string | null;
+        };
+        /**
+         * ResearchReportJobStateApiResponse
+         * @description AI 报告生成后台任务状态响应包装。
+         */
+        ResearchReportJobStateApiResponse: {
+            /**
+             * Code
+             * @default 200
+             */
+            code: number;
+            /**
+             * Message
+             * @default success
+             */
+            message: string;
+            data: components["schemas"]["ResearchReportJobState"];
         };
         /**
          * ResearchRouteResponse
@@ -92855,7 +93090,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json; charset=utf-8": components["schemas"]["AsyncJobStateResponse"];
+                    "application/json; charset=utf-8": components["schemas"]["EnergyAiJobStateApiResponse"];
                 };
             };
             /** @description Validation Error */
@@ -102054,7 +102289,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json; charset=utf-8": components["schemas"]["AsyncJobStateResponse"];
+                    "application/json; charset=utf-8": components["schemas"]["ResearchReportJobStateApiResponse"];
                 };
             };
             /** @description Validation Error */
@@ -119154,7 +119389,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json; charset=utf-8": components["schemas"]["AsyncJobStateResponse"];
+                    "application/json; charset=utf-8": components["schemas"]["DossierAiPreviewJobStateApiResponse"];
                 };
             };
             /** @description Validation Error */

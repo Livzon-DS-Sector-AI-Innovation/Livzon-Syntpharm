@@ -82,6 +82,8 @@ from app.modules.research.schemas import (
     ResearchProjectCreate,
     ResearchProjectResponse,
     ResearchProjectUpdate,
+    ResearchReportJobState,
+    ResearchReportJobStateApiResponse,
     ResearchRouteResponse,
     ResearchTrackDetailResponse,
     ResearchTrackListItem,
@@ -94,7 +96,7 @@ from app.modules.research.schemas import (
 )
 from app.shared.module_api import create_module_router
 from app.shared.module_registry import MODULES_BY_CODE
-from app.shared.schemas import AsyncJobAccepted, AsyncJobAcceptedResponse, AsyncJobStateResponse, PaginationMeta
+from app.shared.schemas import AsyncJobAccepted, AsyncJobAcceptedResponse, PaginationMeta
 
 logger = logging.getLogger(__name__)
 
@@ -3545,12 +3547,13 @@ async def generate_report(
 
 @router.get(
     "/jobs/{job_id}",
-    response_model=AsyncJobStateResponse,
+    response_model=ResearchReportJobStateApiResponse,
     summary="查询 AI 报告生成任务状态",
 )
 async def get_research_job_status(
     job_id: str,
     current_user: RequiredUser,
     ctx: PermissionContext = Depends(require_permission("research:report:read")),
-) -> AsyncJobStateResponse:
-    return AsyncJobStateResponse(data=get_job_state_or_404(_research_job_store, job_id))
+) -> ResearchReportJobStateApiResponse:
+    state = get_job_state_or_404(_research_job_store, job_id)
+    return ResearchReportJobStateApiResponse(data=ResearchReportJobState.model_validate(state.model_dump()))

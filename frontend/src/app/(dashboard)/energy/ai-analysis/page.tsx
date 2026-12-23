@@ -351,7 +351,7 @@ const handleAnalyze = async () => {
                   marginTop: 8,
                   color: getStatusColor(result.deviation_status)
                 }}>
-                  {result.deviation_rate !== null ? `${result.deviation_rate > 0 ? '+' : ''}${result.deviation_rate}%` : '—'}
+                  {result.deviation_rate != null ? `${result.deviation_rate > 0 ? '+' : ''}${result.deviation_rate}%` : '—'}
                 </div>
               </div>
             </div>

@@ -16,7 +16,7 @@ from app.core.deps import RequiredUser, require_route_permission
 from app.core.exceptions import AppException, BadRequestException, NotFoundException
 from app.core.job_store import JobStore, get_job_state_or_404, start_job
 from app.core.response import build_response, error_response
-from app.shared.schemas import AsyncJobAccepted, AsyncJobAcceptedResponse, AsyncJobStateResponse
+from app.shared.schemas import AsyncJobAccepted, AsyncJobAcceptedResponse
 
 from .field_models import FieldFillResult, FieldMapping
 from .models import ChapterAsset, DossierChapter, ProductDossier
@@ -40,6 +40,8 @@ from .schemas import (
     ChapterDetailApiResponse,
     ChapterPreviewApiResponse,
     ChapterTreeApiResponse,
+    DossierAiPreviewJobState,
+    DossierAiPreviewJobStateApiResponse,
     ExportApiResponse,
     ExportRequest,
     FieldFillApiResponse,
@@ -750,13 +752,14 @@ async def ai_preview_extraction(
     return AsyncJobAcceptedResponse(data=AsyncJobAccepted(job_id=job_id))
 
 
-@router.get("/jobs/{job_id}", response_model=AsyncJobStateResponse)
+@router.get("/jobs/{job_id}", response_model=DossierAiPreviewJobStateApiResponse)
 async def get_dossier_job_status(
     current_user: RequiredUser,
     job_id: str,
-) -> AsyncJobStateResponse:
+) -> DossierAiPreviewJobStateApiResponse:
     """查询 AI 预览后台任务状态（404 = 查不到，前端按兜底态处理）。"""
-    return AsyncJobStateResponse(data=get_job_state_or_404(_dossier_job_store, job_id))
+    state = get_job_state_or_404(_dossier_job_store, job_id)
+    return DossierAiPreviewJobStateApiResponse(data=DossierAiPreviewJobState.model_validate(state.model_dump()))
 
 
 @router.post("/chapters/{chapter_id}/ai-confirm", response_model=AIConfirmResponse)

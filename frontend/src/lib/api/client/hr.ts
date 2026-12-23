@@ -260,11 +260,7 @@ export async function fetchTrainingApprovalById(id: string): Promise<TrainingApp
 
 export { fetchTrainingPlanSops as fetchTrainingSops }
 
-export interface HrJobState {
-  status: 'running' | 'done' | 'failed'
-  result: Record<string, unknown> | null
-  error: string | null
-}
+export type HrJobState = components['schemas']['AsyncJobState']
 
 /** 轮询 HR 后台任务状态（简历解析/出题/流动分析共用 GET /hr/jobs/{job_id}）。 */
 export async function fetchHrJob(jobId: string): Promise<HrJobState> {

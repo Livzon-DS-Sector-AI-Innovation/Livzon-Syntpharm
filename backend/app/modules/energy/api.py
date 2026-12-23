@@ -26,6 +26,8 @@ from app.modules.energy.schemas import (
     CollectLogResponse,
     CollectTriggerApiResponse,
     CollectTriggerRequest,
+    EnergyAiJobState,
+    EnergyAiJobStateApiResponse,
     EnergyAlertRecordApiResponse,
     EnergyAlertRecordListApiResponse,
     EnergyAlertRecordResponse,
@@ -73,7 +75,7 @@ from app.modules.energy.schemas import (
 )
 from app.shared.module_api import create_module_router
 from app.shared.module_registry import MODULES_BY_CODE
-from app.shared.schemas import AsyncJobAccepted, AsyncJobAcceptedResponse, AsyncJobStateResponse
+from app.shared.schemas import AsyncJobAccepted, AsyncJobAcceptedResponse
 
 logger = logging.getLogger(__name__)
 
@@ -1280,10 +1282,15 @@ async def ai_analysis_v2(
     return AsyncJobAcceptedResponse(data=AsyncJobAccepted(job_id=job_id))
 
 
-@router.get("/ai-analysis-v2/jobs/{job_id}", response_model=AsyncJobStateResponse, summary="查询 AI 能耗分析任务状态")
+@router.get(
+    "/ai-analysis-v2/jobs/{job_id}",
+    response_model=EnergyAiJobStateApiResponse,
+    summary="查询 AI 能耗分析任务状态",
+)
 async def get_ai_analysis_job_status(
     job_id: str,
     current_user: RequiredUser,
     ctx: PermissionContext = Depends(require_permission("energy:job:read")),
-) -> AsyncJobStateResponse:
-    return AsyncJobStateResponse(data=get_job_state_or_404(_energy_ai_job_store, job_id))
+) -> EnergyAiJobStateApiResponse:
+    state = get_job_state_or_404(_energy_ai_job_store, job_id)
+    return EnergyAiJobStateApiResponse(data=EnergyAiJobState.model_validate(state.model_dump()))

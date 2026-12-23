@@ -2,6 +2,7 @@
 
 import { revalidatePath } from 'next/cache'
 import { getServerToken } from '@/lib/auth'
+import type { components } from '@/types/generated/schema'
 import type {
   CreateInspectionRouteInput, UpdateInspectionRouteInput,
   CreateInspectionTaskInput, EquipmentCheckResult,
@@ -114,11 +115,7 @@ export async function uploadTaskPhoto(taskId: string, formData: FormData) {
 const AI_ANALYZE_POLL_INTERVAL_MS = 1500
 const AI_ANALYZE_TIMEOUT_MS = 180_000
 
-interface AIJobState {
-  status?: 'running' | 'done' | 'failed'
-  result?: { items?: InspectionAIItemResult[] } | null
-  error?: string | null
-}
+type AIJobState = components['schemas']['AsyncJobState']
 
 /**
  * 提交巡检照片 AI 分析任务并等待结果。
@@ -142,7 +139,10 @@ export async function analyzeInspectionPhoto(
     await new Promise((resolve) => setTimeout(resolve, AI_ANALYZE_POLL_INTERVAL_MS))
     const state = await getInspectionAIJobApi(taskId, equipmentId, jobId, headers)
     const job = (state as { data?: AIJobState } | null)?.data
-    if (job?.status === 'done') return job.result?.items ?? []
+    if (job?.status === 'done') {
+      const items = (job.result as { items?: InspectionAIItemResult[] } | null)?.items
+      return items ?? []
+    }
     if (job?.status === 'failed') throw new Error(job.error || 'AI 分析失败')
   }
   throw new Error('AI 分析超时，请稍后重试')

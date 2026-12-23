@@ -1,4 +1,5 @@
 import { apiFetchData, apiFetchPaginated, getApiBaseUrl } from '@/lib/api/server/base'
+import type { components } from '@/types/generated/schema'
 import type {
   CqaGroupRule,
   CqaGroupRulePayload,
@@ -240,11 +241,7 @@ export async function fetchCqaAnalysis(
   )
 }
 
-export interface CqaAiJobState {
-  status: 'running' | 'done' | 'failed'
-  result: CpvCqaAiAnalysis | null
-  error: string | null
-}
+export type CqaAiJobState = components['schemas']['CpvCqaAiJobState']
 
 /**
  * 提交 CQA AI 分析任务，立刻返回 job_id（大模型调用最长 60 秒，不能占住 HTTP 请求）。

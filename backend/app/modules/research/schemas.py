@@ -1102,3 +1102,27 @@ class ResearchTrackDetailResponse(BaseModel):
     id: Any = Field(None, description="研究项 ID")
     findings: list[Any] = Field(default_factory=list, description="研究发现")
     conclusion_history: list[Any] = Field(default_factory=list, description="结论版本历史")
+
+
+class ResearchReportJobResult(BaseModel):
+    """AI 报告生成任务完成结果。"""
+
+    content: str
+    structure: dict[str, Any] | None = None
+    data_sources: list[str] = Field(default_factory=list)
+
+
+class ResearchReportJobState(BaseModel):
+    """AI 报告生成后台任务状态。"""
+
+    status: Literal["running", "done", "failed"]
+    result: ResearchReportJobResult | None = None
+    error: str | None = None
+
+
+class ResearchReportJobStateApiResponse(BaseModel):
+    """AI 报告生成后台任务状态响应包装。"""
+
+    code: int = 200
+    message: str = "success"
+    data: ResearchReportJobState
