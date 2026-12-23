@@ -13,9 +13,15 @@ from app.core.exceptions import AppException, NotFoundException
 from app.core.storage import save_upload_file
 from app.modules.quality.qms.material_report_schemas import (
     ReportCreate,
+    ReportDetailResponse,
     ReportItemsBatchSave,
+    ReportListData,
+    ReportResponse,
+    ReportStatistics,
     ReportUpdate,
     TemplateCreate,
+    TemplateListData,
+    TemplateResponse,
     TemplateUpdate,
 )
 from app.modules.quality.qms.material_report_service import (
@@ -23,6 +29,7 @@ from app.modules.quality.qms.material_report_service import (
     ReportTemplateService,
 )
 from app.modules.quality.qms.schemas import InspectionStandardApiResponse
+from app.shared.schemas import DataResponse
 
 logger = logging.getLogger(__name__)
 
@@ -32,7 +39,7 @@ router = APIRouter(prefix="/quality/material-report", tags=["原料报告单"])
 # ============ 报告单 API ============
 
 
-@router.get("/", summary="获取报告单列表")
+@router.get("/", response_model=DataResponse[ReportListData], summary="获取报告单列表")
 async def get(
     current_user: RequiredUser,
     ctx: PermissionContext = Depends(require_permission("quality:material-report:read")),
@@ -89,7 +96,7 @@ async def post(
     return InspectionStandardApiResponse(data={"id": str(report.id), "report_no": report.report_no})  # type: ignore[attr-defined]
 
 
-@router.get("/statistics", summary="获取统计数据")  # type: ignore[no-redef]
+@router.get("/statistics", response_model=DataResponse[ReportStatistics], summary="获取统计数据")  # type: ignore[no-redef]
 async def get(  # noqa: F811
     current_user: RequiredUser,
     ctx: PermissionContext = Depends(require_permission("quality:material-report:read")),
@@ -101,7 +108,7 @@ async def get(  # noqa: F811
     return InspectionStandardApiResponse(data=stats)
 
 
-@router.get("/template", summary="获取模板列表")  # type: ignore[no-redef]
+@router.get("/template", response_model=DataResponse[TemplateListData], summary="获取模板列表")  # type: ignore[no-redef]
 async def get(  # noqa: F811
     current_user: RequiredUser,
     ctx: PermissionContext = Depends(require_permission("quality:material-report:read")),
@@ -180,7 +187,7 @@ async def post(  # noqa: F811
     return InspectionStandardApiResponse(data=template)
 
 
-@router.get("/template/{template_id}", summary="获取模板详情")  # type: ignore[no-redef]
+@router.get("/template/{template_id}", response_model=DataResponse[TemplateResponse], summary="获取模板详情")  # type: ignore[no-redef]
 async def get(  # noqa: F811
     template_id: UUID,
     current_user: RequiredUser,
@@ -197,7 +204,7 @@ async def get(  # noqa: F811
     return InspectionStandardApiResponse(data=template)
 
 
-@router.put("/template/{template_id}", summary="更新模板")
+@router.put("/template/{template_id}", response_model=DataResponse[TemplateResponse], summary="更新模板")
 async def put(  # noqa: F811
     template_id: UUID,
     data: TemplateUpdate,
@@ -252,7 +259,7 @@ async def get(  # noqa: F811
 # ============ 图片上传与AI识别 API ============
 
 
-@router.get("/{report_id}", summary="获取报告单详情")  # type: ignore[no-redef]
+@router.get("/{report_id}", response_model=DataResponse[ReportDetailResponse], summary="获取报告单详情")  # type: ignore[no-redef]
 async def get(  # noqa: F811
     report_id: UUID,
     current_user: RequiredUser,
@@ -269,7 +276,7 @@ async def get(  # noqa: F811
     return InspectionStandardApiResponse(data=report)
 
 
-@router.put("/{report_id}", summary="更新报告单")  # type: ignore[no-redef]
+@router.put("/{report_id}", response_model=DataResponse[ReportResponse], summary="更新报告单")  # type: ignore[no-redef]
 async def put(  # noqa: F811
     report_id: UUID,
     data: ReportUpdate,

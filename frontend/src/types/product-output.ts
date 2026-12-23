@@ -1,19 +1,13 @@
-import type { components } from '@/types/generated/schema'
+import type { components, operations } from '@/types/generated/schema'
 import type { ApiResponse } from '@/types/common'
 
-/**
- * Domain model types (ViewModels) — not in OpenAPI spec.
- * API input types (Create/Update) use @/types/generated/schema.
- */
+// product-output module TypeScript types (bound to OpenAPI Generated Types)
 
-// product-output module TypeScript types
-
-// Annual Review types (from generated schema)
-export type MonthlyTrend = components["schemas"]["MonthlyTrend"]
-export type WorkshopRanking = components["schemas"]["WorkshopRanking"]
-export type TopProduct = components["schemas"]["TopProduct"]
-export type AnnualOverview = components["schemas"]["AnnualOverview"]
-export type AnnualReviewData = components["schemas"]["AnnualReviewResponse"]
+export type MonthlyTrend = components['schemas']['MonthlyTrend']
+export type WorkshopRanking = components['schemas']['WorkshopRanking']
+export type TopProduct = components['schemas']['TopProduct']
+export type AnnualOverview = components['schemas']['AnnualOverview']
+export type AnnualReviewData = components['schemas']['AnnualReviewResponse']
 
 export type { ApiResponse }
 
@@ -33,59 +27,10 @@ export const WORKSHOPS = [
 
 export type Workshop = (typeof WORKSHOPS)[number]
 
-export interface ProductOutput {
-  id: string
-  product_id: string | null
-  workshop: string
-  product_name: string
-  batch_no: string
-  production_date: string
-  end_date?: string
-  weight: number
-  unit: string
-  notes?: string
-  created_at: string
-  updated_at: string
-}
-
-export interface ProductOutputFormData {
-  product_id: string | null
-  workshop: string
-  product_name: string
-  batch_no: string
-  production_date: string
-  end_date?: string
-  weight: number
-  unit?: string
-  notes?: string
-}
-
-export interface ProductOutputQueryParams {
-  page?: number
-  page_size?: number
-  workshop?: string
-  product_id?: string
-  product_name?: string
-  batch_no?: string
-  start_date?: string
-  end_date?: string
-  sort_by?: string
-  sort_order?: string
-}
-
-export interface WorkshopSummary {
-  workshop: string
-  daily_total: number
-  monthly_total: number
-  yearly_total: number
-}
-
-export interface SummaryData {
-  target_date?: string
-  month?: string
-  year?: number
-  workshops: WorkshopSummary[]
-  grand_total: number
-}
-
-
+export type ProductOutput = components['schemas']['ProductOutputResponse']
+export type ProductOutputFormData = components['schemas']['ProductOutputCreate']
+export type ProductOutputQueryParams = NonNullable<
+  operations['get_product_outputs_api_v1_production_product_output_get']['parameters']['query']
+>
+export type WorkshopSummary = components['schemas']['WorkshopSummary']
+export type SummaryData = components['schemas']['SummaryResponse']

@@ -15,21 +15,6 @@ export type RiskLevel = 'high' | 'medium' | 'low'
 export type HandleStatus = 'pending' | 'confirmed' | 'ignored' | 'fixed'
 export type CheckItemType = 'duplicate' | 'conflict' | 'regulation' | 'internal_control'
 
-// ============ 文件类型 ============
-
-export interface DocFile {
-  id?: string
-  file_name: string
-  file_path?: string
-  file_no?: string
-  file_version?: string
-  file_type?: FileType
-  preparer?: string
-  prepare_date?: string
-  file_size?: number
-  file_ext?: string
-}
-
 // ============ 校验配置类型 ============
 
 export interface CheckConfig {
@@ -41,16 +26,6 @@ export interface CheckConfig {
   // 后台参数
   severe_duplicate_threshold: number // 严重重复阈值（默认85%）
   suspected_duplicate_threshold: number // 疑似重复阈值（默认70%）
-}
-
-// ============ 校验进度类型 ============
-
-export interface CheckProgress {
-  status: CheckStatus
-  progress: number // 0-100
-  current_step: string
-  message?: string
-  error?: string
 }
 
 // 校验步骤
@@ -125,12 +100,6 @@ export interface UploadFileRequest {
 export interface StartCheckRequest {
   file_id: string
   file_name?: string
-  check_config: CheckConfig
-  operator?: string
-}
-
-export interface BatchCheckRequest {
-  file_ids: string[]
   check_config: CheckConfig
   operator?: string
 }

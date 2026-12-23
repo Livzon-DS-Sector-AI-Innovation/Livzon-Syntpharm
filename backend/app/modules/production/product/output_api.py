@@ -40,7 +40,7 @@ async def get_workshops(ctx: PermissionContext = Depends(require_permission("pro
     return DataApiResponse(data=WORKSHOP_CHOICES)
 
 
-@router.get("/product-output", summary="获取产量记录列表")
+@router.get("/product-output", response_model=ProductOutputListApiResponse, summary="获取产量记录列表")
 async def get_product_outputs(
     current_user: RequiredUser,
     ctx: PermissionContext = Depends(require_permission("production:product-output:read")),
@@ -77,7 +77,7 @@ async def get_product_outputs(
     )
 
 
-@router.get("/product-output/summary", summary="获取汇总统计")
+@router.get("/product-output/summary", response_model=SummaryApiResponse, summary="获取汇总统计")
 async def get_product_outputs_summary(
     current_user: RequiredUser,
     ctx: PermissionContext = Depends(require_permission("production:product-output:read")),
@@ -275,7 +275,7 @@ async def export_annual_review(
     )
 
 
-@router.get("/product-output/{record_id}", summary="获取产量记录详情")
+@router.get("/product-output/{record_id}", response_model=ProductOutputApiResponse, summary="获取产量记录详情")
 async def get_product_output(
     record_id: uuid.UUID,
     current_user: RequiredUser,
@@ -290,7 +290,7 @@ async def get_product_output(
     return ProductOutputApiResponse(data=ProductOutputResponse.model_validate(record))
 
 
-@router.post("/product-output", summary="新建产量记录")
+@router.post("/product-output", response_model=ProductOutputApiResponse, summary="新建产量记录")
 async def create_product_output(
     data: ProductOutputCreate,
     current_user: RequiredUser,
@@ -306,7 +306,7 @@ async def create_product_output(
     )
 
 
-@router.put("/product-output/{record_id}", summary="更新产量记录")
+@router.put("/product-output/{record_id}", response_model=ProductOutputApiResponse, summary="更新产量记录")
 async def update_product_output(
     record_id: uuid.UUID,
     data: ProductOutputUpdate,

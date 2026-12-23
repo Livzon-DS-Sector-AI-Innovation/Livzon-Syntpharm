@@ -1,85 +1,14 @@
 /**
- * 质量检验试剂/标准品管理类型定义
+ * 质量检验试剂/标准品管理类型定义（绑定 OpenAPI Generated Types）
  */
 
-/** 试剂/标准品记录 */
-export interface Reagent {
-  id: string
-  reagent_label_urls: string[] | null
-  reagent_name: string
-  arrival_date: string
-  production_date: string | null
-  lot_no: string
-  incoming_lot_no: string | null
-  expiration_date: string
-  specification: string | null
-  category: string
-  reagent_no: string | null
-  content: string | null
-  manufacturer: string | null
-  quantity: number
-  unit: string
-  status: string
-  created_by: string | null
-  created_at: string
-  updated_at: string | null
-}
+import type { components } from '@/types/generated/schema'
 
-/** 试剂列表响应 */
-export interface ReagentListResponse {
-  items: Reagent[]
-  total: number
-  page: number
-  page_size: number
-}
-
-/** 创建试剂请求 */
-export interface CreateReagentRequest {
-  reagent_label_urls: string[]
-  reagent_name: string
-  arrival_date: string
-  production_date?: string
-  lot_no: string
-  incoming_lot_no?: string
-  expiration_date: string
-  specification?: string
-  category: string
-  reagent_no?: string
-  content?: string
-  manufacturer?: string
-  unit: string
-}
-
-/** 更新试剂请求 */
-export interface UpdateReagentRequest {
-  reagent_label_urls?: string[]
-  reagent_name?: string
-  arrival_date?: string
-  production_date?: string
-  lot_no?: string
-  incoming_lot_no?: string
-  expiration_date?: string
-  specification?: string
-  category?: string
-  reagent_no?: string
-  content?: string
-  manufacturer?: string
-  unit?: string
-  status?: string
-}
-
-/** AI识别响应 */
-export interface AiRecognizeResponse {
-  reagent_name: string | null
-  lot_no: string | null
-  manufacturer: string | null
-  production_date: string | null
-  expiration_date: string | null
-  category: string | null
-  content: string | null
-  specification: string | null
-  confidence: number
-}
+export type Reagent = components['schemas']['ReagentResponse']
+export type ReagentListResponse = components['schemas']['ReagentListResponse']
+export type CreateReagentRequest = components['schemas']['CreateReagentRequest']
+export type UpdateReagentRequest = components['schemas']['UpdateReagentRequest']
+export type AiRecognizeResponse = components['schemas']['ReagentRecognizeData']
 
 /** 试剂状态选项 */
 export const REAGENT_STATUS_OPTIONS = [

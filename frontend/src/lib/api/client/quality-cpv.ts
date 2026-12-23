@@ -7,7 +7,7 @@ import {
   CpvStatistics,
   CpvTrendResponse,
   CpvImportTask,
-  CpvProductListResponse,
+  CpvProductPageResponse,
   CpvBatchListResponse,
   CpvBatchWideListResponse,
   CpvImportTaskListResponse,
@@ -19,7 +19,7 @@ export async function fetchCpvProducts(params?: {
   status?: string
   page?: number
   page_size?: number
-}): Promise<CpvProductListResponse> {
+}): Promise<CpvProductPageResponse> {
   const searchParams = new URLSearchParams()
   if (params?.keyword) searchParams.set("keyword", params.keyword)
   if (params?.status) searchParams.set("status", params.status)

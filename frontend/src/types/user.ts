@@ -25,29 +25,32 @@ export interface User {
   must_change_password?: boolean
 }
 
-// Impersonation types
-export interface ImpersonateUserInfo {
-  id: string
-  name: string
-  employee_no?: string
-  department?: string
-}
-
-// Extend ImpersonateUserInfo with position
-export interface ImpersonateUserInfoExtended extends ImpersonateUserInfo {
-  position?: string
-}
-
-// Impersonation status type
-export interface ImpersonationStatus {
+// Impersonation UI status type
+export interface ImpersonationStatusExtended {
   is_impersonating: boolean
-  original_user?: ImpersonateUserInfo
-  impersonated_user?: ImpersonateUserInfo
-}
-
-// Extend ImpersonationStatus with real_user
-export interface ImpersonationStatusExtended extends ImpersonationStatus {
-  target_user?: ImpersonateUserInfo
+  original_user?: {
+    id: string
+    name: string
+    employee_no?: string
+    department?: string
+  }
+  impersonated_user?: {
+    id: string
+    name: string
+    employee_no?: string
+    department?: string
+  }
+  target_user?: {
+    id: string
+    name: string
+    employee_no?: string
+    department?: string
+  }
   expires_at?: string
-  real_user?: ImpersonateUserInfo
+  real_user?: {
+    id: string
+    name: string
+    employee_no?: string
+    department?: string
+  }
 }

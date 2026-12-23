@@ -1,5 +1,5 @@
 import type {
-  EquipmentRole, Personnel, PersonnelListResponse, Candidate,
+  EquipmentRole, Personnel, EquipmentPersonnelListResponse, Candidate,
 } from '@/types/equipment-personnel'
 import { apiGet, apiFetchPaginated } from '@/lib/api/client'
 
@@ -23,7 +23,7 @@ export async function fetchPersonnelList(params?: {
   keyword?: string
   page?: number
   page_size?: number
-}): Promise<PersonnelListResponse> {
+}): Promise<EquipmentPersonnelListResponse> {
   const searchParams = new URLSearchParams()
   if (params?.role_id?.length) {
     params.role_id.forEach(rid => searchParams.append('role_id', rid))

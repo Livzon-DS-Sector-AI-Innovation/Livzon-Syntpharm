@@ -404,6 +404,8 @@ export default function IPQCPage() {
     const newItem: IPQCInspectionItemCreate = {
       item_no: items.length + 1,
       inspection_item: '',
+      is_repeat_test: false,
+      repeat_times: 0,
     }
     setItems([...items, newItem])
   }

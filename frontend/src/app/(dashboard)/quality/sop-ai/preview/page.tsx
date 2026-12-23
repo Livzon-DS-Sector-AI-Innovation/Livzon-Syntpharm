@@ -30,7 +30,7 @@ import {
   RobotOutlined,
 } from '@ant-design/icons'
 import { singleCheck } from '@/actions/sop-ai'
-import { CheckTaskResponse, CheckProblem, RiskLevel } from '@/types/sop-ai'
+import { CheckTaskResponse, RiskLevel } from '@/types/sop-ai'
 
 const { Title, Text, Paragraph } = Typography
 
@@ -203,7 +203,7 @@ export default function SopAiPreviewPage(_props: SopAiPreviewPageProps) {
                 <List
                   bordered
                   dataSource={result.result.problems}
-                  renderItem={(item: CheckProblem) => (
+                  renderItem={(item) => (
                     <List.Item>
                       <List.Item.Meta
                         avatar={
@@ -218,7 +218,7 @@ export default function SopAiPreviewPage(_props: SopAiPreviewPageProps) {
                         title={
                           <Space>
                             <Text strong>{item.problem_type}</Text>
-                            <Tag color={getRiskTagColor(item.risk_level)}>
+                            <Tag color={getRiskTagColor((item.risk_level ?? undefined) as RiskLevel | undefined)}>
                               {item.risk_level}
                             </Tag>
                           </Space>

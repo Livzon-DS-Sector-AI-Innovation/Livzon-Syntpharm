@@ -21,7 +21,7 @@ from app.shared.schemas import MessageApiResponse
 router = APIRouter()
 
 
-@router.get("/products", summary="获取所有产品列表")
+@router.get("/products", response_model=ProductListApiResponse, summary="获取所有产品列表")
 async def get(
     current_user: RequiredUser,
     ctx: PermissionContext = Depends(require_permission("production:products:read")),
@@ -33,7 +33,7 @@ async def get(
     return ProductListApiResponse(data=[ProductResponse.model_validate(p) for p in products])
 
 
-@router.get("/products/workshop/{workshop}", summary="获取指定车间的产品列表")  # type: ignore[no-redef]
+@router.get("/products/workshop/{workshop}", response_model=ProductListApiResponse, summary="获取指定车间的产品列表")  # type: ignore[no-redef]
 async def get(  # noqa: F811
     workshop: str,
     current_user: RequiredUser,
@@ -46,7 +46,7 @@ async def get(  # noqa: F811
     return ProductListApiResponse(data=[ProductResponse.model_validate(p) for p in products])
 
 
-@router.get("/products/{product_id}", summary="获取产品详情")  # type: ignore[no-redef]
+@router.get("/products/{product_id}", response_model=ProductApiResponse, summary="获取产品详情")  # type: ignore[no-redef]
 async def get(  # noqa: F811
     product_id: uuid.UUID,
     current_user: RequiredUser,
@@ -61,7 +61,7 @@ async def get(  # noqa: F811
     return ProductApiResponse(data=ProductResponse.model_validate(product))
 
 
-@router.post("/products", summary="创建产品")
+@router.post("/products", response_model=ProductApiResponse, summary="创建产品")
 async def post(
     data: ProductCreate,
     current_user: RequiredUser,
@@ -76,7 +76,7 @@ async def post(
     return ProductApiResponse(data=ProductResponse.model_validate(product))
 
 
-@router.put("/products/{product_id}", summary="更新产品")
+@router.put("/products/{product_id}", response_model=ProductApiResponse, summary="更新产品")
 async def put(
     product_id: uuid.UUID,
     data: ProductUpdate,
@@ -92,7 +92,7 @@ async def put(
     return ProductApiResponse(data=ProductResponse.model_validate(product))
 
 
-@router.delete("/products/{product_id}", summary="删除产品")
+@router.delete("/products/{product_id}", response_model=MessageApiResponse, summary="删除产品")
 async def delete(
     product_id: uuid.UUID,
     current_user: RequiredUser,

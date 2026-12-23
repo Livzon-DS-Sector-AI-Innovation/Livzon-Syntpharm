@@ -445,6 +445,9 @@ export default function FQCPage() {
     const newItem: FQCInspectionItemCreate = {
       item_no: items.length + 1,
       inspection_item: '',
+      is_oos: false,
+      is_repeat_test: false,
+      repeat_times: 0,
     }
     setItems([...items, newItem])
   }

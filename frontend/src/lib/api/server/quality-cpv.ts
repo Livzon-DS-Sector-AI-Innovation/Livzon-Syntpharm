@@ -16,7 +16,7 @@ import type {
   CpvOverview,
   CpvParameter,
   CpvProduct,
-  CpvProductListResponse,
+  CpvProductPageResponse,
   CpvProductWithStats,
   CpvQcProductCandidate,
   QcProductItemOption,
@@ -141,7 +141,7 @@ export async function confirmCpvImport(
 export async function fetchCpvProducts(params?: {
   page?: number
   page_size?: number
-}): Promise<CpvProductListResponse> {
+}): Promise<CpvProductPageResponse> {
   const searchParams = new URLSearchParams()
   if (params?.page) searchParams.set('page', params.page.toString())
   if (params?.page_size) searchParams.set('page_size', params.page_size.toString())

@@ -357,6 +357,7 @@ export default function IQCPage() {
     const newItem: IQCInspectionItemCreate = {
       item_no: createItems.length + 1,
       inspection_item: '',
+      is_repeat_test: false,
     }
     setCreateItems([...createItems, newItem])
   }
@@ -379,6 +380,7 @@ export default function IQCPage() {
     const newItem: IQCInspectionItemCreate = {
       item_no: editItems.length + 1,
       inspection_item: '',
+      is_repeat_test: false,
     }
     setEditItems([...editItems, newItem])
   }

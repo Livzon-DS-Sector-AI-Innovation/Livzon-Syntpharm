@@ -54,7 +54,8 @@ export type AiSuggestion = components['schemas']['AiSuggestion']
 export type TurnoverRawData = components['schemas']['TurnoverRawData']
 export type TurnoverMetrics = components['schemas']['TurnoverMetrics']
 export type TurnoverAnalysisData = components['schemas']['TurnoverAnalysisResponse']
-export type TurnoverAnalysisResponse = {
+export type TurnoverAnalysisResponse = components['schemas']['TurnoverAnalysisResponse']
+export type TurnoverAnalysisEnvelope = {
   code: number
   message: string
   data: TurnoverAnalysisData

@@ -1,6 +1,6 @@
 import {
   ProductListResponse,
-  ProductResponse,
+  ProductDetailResponse,
   SyncStatusResponse,
 } from '@/types/product'
 
@@ -34,7 +34,7 @@ export async function fetchProducts(
   return res.json()
 }
 
-export async function fetchProductById(id: string): Promise<ProductResponse> {
+export async function fetchProductById(id: string): Promise<ProductDetailResponse> {
   const res = await fetch(`/api/v1/product/products/${id}`, {
     cache: 'no-store',
   })

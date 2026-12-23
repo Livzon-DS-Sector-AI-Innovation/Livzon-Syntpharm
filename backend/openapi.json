@@ -88394,7 +88394,7 @@
             "content": {
               "application/json; charset=utf-8": {
                 "schema": {
-                  "title": "Response Get Api V1 Quality Label Verifications Get"
+                  "$ref": "#/components/schemas/DataResponse_list_LabelVerificationResponse__"
                 }
               }
             }
@@ -88451,7 +88451,7 @@
             "content": {
               "application/json; charset=utf-8": {
                 "schema": {
-                  "title": "Response Post Api V1 Quality Label Verifications Post"
+                  "$ref": "#/components/schemas/DataResponse_LabelVerificationResponse_"
                 }
               }
             }
@@ -88500,7 +88500,7 @@
             "content": {
               "application/json; charset=utf-8": {
                 "schema": {
-                  "title": "Response Get Api V1 Quality Label Verifications Statistics Get"
+                  "$ref": "#/components/schemas/DataResponse_LabelVerificationStatistics_"
                 }
               }
             }
@@ -88617,7 +88617,7 @@
             "content": {
               "application/json; charset=utf-8": {
                 "schema": {
-                  "title": "Response Handler Api V1 Quality Label Verifications  Verification Id  Get"
+                  "$ref": "#/components/schemas/DataResponse_LabelVerificationResponse_"
                 }
               }
             }
@@ -88684,7 +88684,7 @@
             "content": {
               "application/json; charset=utf-8": {
                 "schema": {
-                  "title": "Response Handler Api V1 Quality Label Verifications  Verification Id  Put"
+                  "$ref": "#/components/schemas/DataResponse_LabelVerificationResponse_"
                 }
               }
             }
@@ -89139,7 +89139,7 @@
             "content": {
               "application/json; charset=utf-8": {
                 "schema": {
-                  "title": "Response Get Api V1 Quality Material Report  Get"
+                  "$ref": "#/components/schemas/DataResponse_ReportListData_"
                 }
               }
             }
@@ -89249,7 +89249,7 @@
             "content": {
               "application/json; charset=utf-8": {
                 "schema": {
-                  "title": "Response Get Api V1 Quality Material Report Statistics Get"
+                  "$ref": "#/components/schemas/DataResponse_ReportStatistics_"
                 }
               }
             }
@@ -89336,7 +89336,7 @@
             "content": {
               "application/json; charset=utf-8": {
                 "schema": {
-                  "title": "Response Get Api V1 Quality Material Report Template Get"
+                  "$ref": "#/components/schemas/DataResponse_TemplateListData_"
                 }
               }
             }
@@ -89458,7 +89458,7 @@
             "content": {
               "application/json; charset=utf-8": {
                 "schema": {
-                  "title": "Response Get Api V1 Quality Material Report Template  Template Id  Get"
+                  "$ref": "#/components/schemas/DataResponse_TemplateResponse_"
                 }
               }
             }
@@ -89527,7 +89527,7 @@
             "content": {
               "application/json; charset=utf-8": {
                 "schema": {
-                  "title": "Response Put Api V1 Quality Material Report Template  Template Id  Put"
+                  "$ref": "#/components/schemas/DataResponse_TemplateResponse_"
                 }
               }
             }
@@ -89708,7 +89708,7 @@
             "content": {
               "application/json; charset=utf-8": {
                 "schema": {
-                  "title": "Response Get Api V1 Quality Material Report  Report Id  Get"
+                  "$ref": "#/components/schemas/DataResponse_ReportDetailResponse_"
                 }
               }
             }
@@ -89777,7 +89777,7 @@
             "content": {
               "application/json; charset=utf-8": {
                 "schema": {
-                  "title": "Response Put Api V1 Quality Material Report  Report Id  Put"
+                  "$ref": "#/components/schemas/DataResponse_ReportResponse_"
                 }
               }
             }
@@ -90209,7 +90209,7 @@
             "content": {
               "application/json; charset=utf-8": {
                 "schema": {
-                  "title": "Response Get Api V1 Production Products Get"
+                  "$ref": "#/components/schemas/ProductListApiResponse"
                 }
               }
             }
@@ -90267,7 +90267,7 @@
             "content": {
               "application/json; charset=utf-8": {
                 "schema": {
-                  "title": "Response Post Api V1 Production Products Post"
+                  "$ref": "#/components/schemas/ProductApiResponse"
                 }
               }
             }
@@ -90326,7 +90326,7 @@
             "content": {
               "application/json; charset=utf-8": {
                 "schema": {
-                  "title": "Response Get Api V1 Production Products Workshop  Workshop  Get"
+                  "$ref": "#/components/schemas/ProductListApiResponse"
                 }
               }
             }
@@ -90386,7 +90386,7 @@
             "content": {
               "application/json; charset=utf-8": {
                 "schema": {
-                  "title": "Response Get Api V1 Production Products  Product Id  Get"
+                  "$ref": "#/components/schemas/ProductApiResponse"
                 }
               }
             }
@@ -90454,7 +90454,7 @@
             "content": {
               "application/json; charset=utf-8": {
                 "schema": {
-                  "title": "Response Put Api V1 Production Products  Product Id  Put"
+                  "$ref": "#/components/schemas/ProductApiResponse"
                 }
               }
             }
@@ -90512,7 +90512,7 @@
             "content": {
               "application/json; charset=utf-8": {
                 "schema": {
-                  "title": "Response Delete Api V1 Production Products  Product Id  Delete"
+                  "$ref": "#/components/schemas/app__shared__schemas__MessageApiResponse"
                 }
               }
             }
@@ -90764,7 +90764,7 @@
             "content": {
               "application/json; charset=utf-8": {
                 "schema": {
-                  "title": "Response Get Product Outputs Api V1 Production Product Output Get"
+                  "$ref": "#/components/schemas/ProductOutputListApiResponse"
                 }
               }
             }
@@ -90822,7 +90822,7 @@
             "content": {
               "application/json; charset=utf-8": {
                 "schema": {
-                  "title": "Response Create Product Output Api V1 Production Product Output Post"
+                  "$ref": "#/components/schemas/ProductOutputApiResponse"
                 }
               }
             }
@@ -90984,7 +90984,7 @@
             "content": {
               "application/json; charset=utf-8": {
                 "schema": {
-                  "title": "Response Get Product Outputs Summary Api V1 Production Product Output Summary Get"
+                  "$ref": "#/components/schemas/SummaryApiResponse"
                 }
               }
             }
@@ -91477,7 +91477,7 @@
             "content": {
               "application/json; charset=utf-8": {
                 "schema": {
-                  "title": "Response Get Product Output Api V1 Production Product Output  Record Id  Get"
+                  "$ref": "#/components/schemas/ProductOutputApiResponse"
                 }
               }
             }
@@ -91545,7 +91545,7 @@
             "content": {
               "application/json; charset=utf-8": {
                 "schema": {
-                  "title": "Response Update Product Output Api V1 Production Product Output  Record Id  Put"
+                  "$ref": "#/components/schemas/ProductOutputApiResponse"
                 }
               }
             }
@@ -124941,6 +124941,78 @@
         "type": "object",
         "title": "DataResponse[LLMHealthResult]"
       },
+      "DataResponse_LabelVerificationResponse_": {
+        "properties": {
+          "code": {
+            "type": "integer",
+            "title": "Code",
+            "default": 200
+          },
+          "message": {
+            "type": "string",
+            "title": "Message",
+            "default": "success"
+          },
+          "data": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/LabelVerificationResponse"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "meta": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/PaginationMeta"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "type": "object",
+        "title": "DataResponse[LabelVerificationResponse]"
+      },
+      "DataResponse_LabelVerificationStatistics_": {
+        "properties": {
+          "code": {
+            "type": "integer",
+            "title": "Code",
+            "default": 200
+          },
+          "message": {
+            "type": "string",
+            "title": "Message",
+            "default": "success"
+          },
+          "data": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/LabelVerificationStatistics"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "meta": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/PaginationMeta"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "type": "object",
+        "title": "DataResponse[LabelVerificationStatistics]"
+      },
       "DataResponse_LedgerImportResult_": {
         "properties": {
           "code": {
@@ -126267,6 +126339,150 @@
         "type": "object",
         "title": "DataResponse[RenderAccepted]"
       },
+      "DataResponse_ReportDetailResponse_": {
+        "properties": {
+          "code": {
+            "type": "integer",
+            "title": "Code",
+            "default": 200
+          },
+          "message": {
+            "type": "string",
+            "title": "Message",
+            "default": "success"
+          },
+          "data": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ReportDetailResponse"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "meta": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/PaginationMeta"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "type": "object",
+        "title": "DataResponse[ReportDetailResponse]"
+      },
+      "DataResponse_ReportListData_": {
+        "properties": {
+          "code": {
+            "type": "integer",
+            "title": "Code",
+            "default": 200
+          },
+          "message": {
+            "type": "string",
+            "title": "Message",
+            "default": "success"
+          },
+          "data": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ReportListData"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "meta": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/PaginationMeta"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "type": "object",
+        "title": "DataResponse[ReportListData]"
+      },
+      "DataResponse_ReportResponse_": {
+        "properties": {
+          "code": {
+            "type": "integer",
+            "title": "Code",
+            "default": 200
+          },
+          "message": {
+            "type": "string",
+            "title": "Message",
+            "default": "success"
+          },
+          "data": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ReportResponse"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "meta": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/PaginationMeta"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "type": "object",
+        "title": "DataResponse[ReportResponse]"
+      },
+      "DataResponse_ReportStatistics_": {
+        "properties": {
+          "code": {
+            "type": "integer",
+            "title": "Code",
+            "default": 200
+          },
+          "message": {
+            "type": "string",
+            "title": "Message",
+            "default": "success"
+          },
+          "data": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ReportStatistics"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "meta": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/PaginationMeta"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "type": "object",
+        "title": "DataResponse[ReportStatistics]"
+      },
       "DataResponse_ResearchProjectResponse_": {
         "properties": {
           "code": {
@@ -127022,6 +127238,78 @@
         },
         "type": "object",
         "title": "DataResponse[SyncStatusResponse]"
+      },
+      "DataResponse_TemplateListData_": {
+        "properties": {
+          "code": {
+            "type": "integer",
+            "title": "Code",
+            "default": 200
+          },
+          "message": {
+            "type": "string",
+            "title": "Message",
+            "default": "success"
+          },
+          "data": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/TemplateListData"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "meta": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/PaginationMeta"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "type": "object",
+        "title": "DataResponse[TemplateListData]"
+      },
+      "DataResponse_TemplateResponse_": {
+        "properties": {
+          "code": {
+            "type": "integer",
+            "title": "Code",
+            "default": 200
+          },
+          "message": {
+            "type": "string",
+            "title": "Message",
+            "default": "success"
+          },
+          "data": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/TemplateResponse"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "meta": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/PaginationMeta"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "type": "object",
+        "title": "DataResponse[TemplateResponse]"
       },
       "DataResponse_TrainingLedgerPageResponse_": {
         "properties": {
@@ -128654,6 +128942,46 @@
         },
         "type": "object",
         "title": "DataResponse[list[LLMConfigResponse]]"
+      },
+      "DataResponse_list_LabelVerificationResponse__": {
+        "properties": {
+          "code": {
+            "type": "integer",
+            "title": "Code",
+            "default": 200
+          },
+          "message": {
+            "type": "string",
+            "title": "Message",
+            "default": "success"
+          },
+          "data": {
+            "anyOf": [
+              {
+                "items": {
+                  "$ref": "#/components/schemas/LabelVerificationResponse"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Data"
+          },
+          "meta": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/PaginationMeta"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "type": "object",
+        "title": "DataResponse[list[LabelVerificationResponse]]"
       },
       "DataResponse_list_MaintainerBrief__": {
         "properties": {
@@ -164132,6 +164460,307 @@
         "title": "LabelVerificationCreate",
         "description": "\u521b\u5efa\u6807\u7b7e\u590d\u6838\u8bb0\u5f55"
       },
+      "LabelVerificationResponse": {
+        "properties": {
+          "batch_number": {
+            "type": "string",
+            "maxLength": 32,
+            "title": "Batch Number",
+            "description": "\u6279\u53f7"
+          },
+          "product_name": {
+            "type": "string",
+            "maxLength": 128,
+            "title": "Product Name",
+            "description": "\u4ea7\u54c1\u540d\u79f0"
+          },
+          "production_date": {
+            "type": "string",
+            "format": "date",
+            "title": "Production Date",
+            "description": "\u751f\u4ea7\u65e5\u671f"
+          },
+          "expiry_date": {
+            "type": "string",
+            "format": "date",
+            "title": "Expiry Date",
+            "description": "\u6709\u6548\u671f\u81f3"
+          },
+          "total_barrels": {
+            "type": "integer",
+            "minimum": 1.0,
+            "title": "Total Barrels",
+            "description": "\u603b\u6876\u6570"
+          },
+          "standard_barrels": {
+            "type": "integer",
+            "minimum": 0.0,
+            "title": "Standard Barrels",
+            "description": "\u6574\u6876\u6570"
+          },
+          "remainder_barrel": {
+            "type": "integer",
+            "maximum": 1.0,
+            "minimum": 0.0,
+            "title": "Remainder Barrel",
+            "description": "\u96f6\u5934\u6876\u6570\uff080\u62161\uff09"
+          },
+          "standard_weight": {
+            "type": "number",
+            "minimum": 0.0,
+            "title": "Standard Weight",
+            "description": "\u6574\u6876\u91cd\u91cf\uff08kg\uff09"
+          },
+          "remainder_weight": {
+            "type": "number",
+            "minimum": 0.0,
+            "title": "Remainder Weight",
+            "description": "\u96f6\u5934\u91cd\u91cf\uff08kg\uff09"
+          },
+          "total_weight": {
+            "type": "number",
+            "minimum": 0.0,
+            "title": "Total Weight",
+            "description": "\u603b\u91cd\u91cf\uff08kg\uff09"
+          },
+          "check_batch_number": {
+            "type": "boolean",
+            "title": "Check Batch Number",
+            "description": "\u6279\u53f7\u5bf9\u6bd4\u7ed3\u679c"
+          },
+          "check_production_date": {
+            "type": "boolean",
+            "title": "Check Production Date",
+            "description": "\u751f\u4ea7\u65e5\u671f\u5bf9\u6bd4\u7ed3\u679c"
+          },
+          "check_expiry_date": {
+            "type": "boolean",
+            "title": "Check Expiry Date",
+            "description": "\u6709\u6548\u671f\u81f3\u5bf9\u6bd4\u7ed3\u679c"
+          },
+          "check_standard_barrels": {
+            "type": "boolean",
+            "title": "Check Standard Barrels",
+            "description": "\u6574\u6876\u4fe1\u606f\u5bf9\u6bd4\u7ed3\u679c"
+          },
+          "check_remainder_barrel": {
+            "type": "boolean",
+            "title": "Check Remainder Barrel",
+            "description": "\u96f6\u5934\u4fe1\u606f\u5bf9\u6bd4\u7ed3\u679c"
+          },
+          "check_total_weight": {
+            "type": "boolean",
+            "title": "Check Total Weight",
+            "description": "\u603b\u91cd\u91cf\u5bf9\u6bd4\u7ed3\u679c"
+          },
+          "check_all_barrels_identified": {
+            "type": "boolean",
+            "title": "Check All Barrels Identified",
+            "description": "\u662f\u5426\u8bc6\u522b\u5230\u6bcf\u4e00\u6876"
+          },
+          "check_exception_handled": {
+            "type": "boolean",
+            "title": "Check Exception Handled",
+            "description": "\u5f02\u5e38\u5904\u7406\u7ed3\u679c"
+          },
+          "result_status": {
+            "type": "string",
+            "maxLength": 16,
+            "title": "Result Status",
+            "description": "\u603b\u4f53\u7ed3\u8bba\uff1a\u5168\u90e8\u4e00\u81f4/\u5b58\u5728\u5dee\u5f02",
+            "default": "\u5168\u90e8\u4e00\u81f4"
+          },
+          "result_summary": {
+            "type": "string",
+            "title": "Result Summary",
+            "description": "\u7ed3\u8bba\u6458\u8981"
+          },
+          "video_file_key": {
+            "type": "string",
+            "maxLength": 256,
+            "title": "Video File Key",
+            "description": "\u89c6\u9891\u6587\u4ef6 key"
+          },
+          "video_file_name": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 256
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Video File Name",
+            "description": "\u89c6\u9891\u6587\u4ef6\u540d"
+          },
+          "video_frame_count": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "minimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Video Frame Count",
+            "description": "\u63d0\u53d6\u5e27\u6570"
+          },
+          "video_fps": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Video Fps",
+            "description": "\u5e27\u7387"
+          },
+          "verification_date": {
+            "type": "string",
+            "format": "date",
+            "title": "Verification Date",
+            "description": "\u590d\u6838\u65e5\u671f"
+          },
+          "verification_time": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Verification Time",
+            "description": "\u590d\u6838\u65f6\u95f4"
+          },
+          "remarks": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Remarks",
+            "description": "\u5907\u6ce8"
+          },
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "created_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Created At"
+          },
+          "updated_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Updated At"
+          }
+        },
+        "type": "object",
+        "required": [
+          "batch_number",
+          "product_name",
+          "production_date",
+          "expiry_date",
+          "total_barrels",
+          "standard_barrels",
+          "remainder_barrel",
+          "standard_weight",
+          "remainder_weight",
+          "total_weight",
+          "check_batch_number",
+          "check_production_date",
+          "check_expiry_date",
+          "check_standard_barrels",
+          "check_remainder_barrel",
+          "check_total_weight",
+          "check_all_barrels_identified",
+          "check_exception_handled",
+          "result_summary",
+          "video_file_key",
+          "verification_date",
+          "verification_time",
+          "id"
+        ],
+        "title": "LabelVerificationResponse",
+        "description": "\u6807\u7b7e\u590d\u6838\u8bb0\u5f55\u54cd\u5e94"
+      },
+      "LabelVerificationStatistics": {
+        "properties": {
+          "total": {
+            "type": "integer",
+            "title": "Total",
+            "description": "\u603b\u590d\u6838\u6b21\u6570"
+          },
+          "all_match": {
+            "type": "integer",
+            "title": "All Match",
+            "description": "\u5168\u90e8\u4e00\u81f4\u6b21\u6570"
+          },
+          "has_difference": {
+            "type": "integer",
+            "title": "Has Difference",
+            "description": "\u5b58\u5728\u5dee\u5f02\u6b21\u6570"
+          },
+          "match_rate": {
+            "type": "number",
+            "title": "Match Rate",
+            "description": "\u4e00\u81f4\u7387\uff08%\uff09"
+          },
+          "today_count": {
+            "type": "integer",
+            "title": "Today Count",
+            "description": "\u4eca\u65e5\u590d\u6838\u6b21\u6570"
+          },
+          "this_week_count": {
+            "type": "integer",
+            "title": "This Week Count",
+            "description": "\u672c\u5468\u590d\u6838\u6b21\u6570"
+          },
+          "this_month_count": {
+            "type": "integer",
+            "title": "This Month Count",
+            "description": "\u672c\u6708\u590d\u6838\u6b21\u6570"
+          },
+          "by_batch": {
+            "additionalProperties": {
+              "type": "integer"
+            },
+            "type": "object",
+            "title": "By Batch",
+            "description": "\u6309\u6279\u53f7\u7edf\u8ba1"
+          }
+        },
+        "type": "object",
+        "required": [
+          "total",
+          "all_match",
+          "has_difference",
+          "match_rate",
+          "today_count",
+          "this_week_count",
+          "this_month_count"
+        ],
+        "title": "LabelVerificationStatistics",
+        "description": "\u6807\u7b7e\u590d\u6838\u7edf\u8ba1"
+      },
       "LabelVerificationUpdate": {
         "properties": {
           "product_name": {
@@ -177982,6 +178611,33 @@
         "title": "ProcessStepUpdate",
         "description": "\u66f4\u65b0\u5de5\u827a\u6b65\u9aa4"
       },
+      "ProductApiResponse": {
+        "properties": {
+          "code": {
+            "type": "integer",
+            "title": "Code",
+            "default": 200
+          },
+          "message": {
+            "type": "string",
+            "title": "Message",
+            "default": "success"
+          },
+          "data": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ProductResponse"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "type": "object",
+        "title": "ProductApiResponse",
+        "description": "Product response wrapper"
+      },
       "ProductCreate": {
         "properties": {
           "workshop": {
@@ -178619,6 +179275,72 @@
         ],
         "title": "ProductInventoryResponse"
       },
+      "ProductListApiResponse": {
+        "properties": {
+          "code": {
+            "type": "integer",
+            "title": "Code",
+            "default": 200
+          },
+          "message": {
+            "type": "string",
+            "title": "Message",
+            "default": "success"
+          },
+          "data": {
+            "items": {
+              "$ref": "#/components/schemas/ProductResponse"
+            },
+            "type": "array",
+            "title": "Data"
+          },
+          "meta": {
+            "anyOf": [
+              {
+                "additionalProperties": true,
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Meta"
+          }
+        },
+        "type": "object",
+        "required": [
+          "data"
+        ],
+        "title": "ProductListApiResponse",
+        "description": "Product list response wrapper"
+      },
+      "ProductOutputApiResponse": {
+        "properties": {
+          "code": {
+            "type": "integer",
+            "title": "Code",
+            "default": 200
+          },
+          "message": {
+            "type": "string",
+            "title": "Message",
+            "default": "success"
+          },
+          "data": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ProductOutputResponse"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "type": "object",
+        "title": "ProductOutputApiResponse",
+        "description": "Product output response wrapper"
+      },
       "ProductOutputCreate": {
         "properties": {
           "product_id": {
@@ -178701,6 +179423,132 @@
         ],
         "title": "ProductOutputCreate",
         "description": "\u65b0\u5efa\u4ea7\u91cf\u8bb0\u5f55"
+      },
+      "ProductOutputListApiResponse": {
+        "properties": {
+          "code": {
+            "type": "integer",
+            "title": "Code",
+            "default": 200
+          },
+          "message": {
+            "type": "string",
+            "title": "Message",
+            "default": "success"
+          },
+          "data": {
+            "items": {
+              "$ref": "#/components/schemas/ProductOutputResponse"
+            },
+            "type": "array",
+            "title": "Data"
+          },
+          "meta": {
+            "anyOf": [
+              {
+                "additionalProperties": true,
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Meta"
+          }
+        },
+        "type": "object",
+        "required": [
+          "data"
+        ],
+        "title": "ProductOutputListApiResponse",
+        "description": "Product output list response wrapper"
+      },
+      "ProductOutputResponse": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "product_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Product Id"
+          },
+          "workshop": {
+            "type": "string",
+            "title": "Workshop"
+          },
+          "product_name": {
+            "type": "string",
+            "title": "Product Name"
+          },
+          "batch_no": {
+            "type": "string",
+            "title": "Batch No"
+          },
+          "production_date": {
+            "type": "string",
+            "format": "date",
+            "title": "Production Date"
+          },
+          "end_date": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "End Date"
+          },
+          "weight": {
+            "type": "number",
+            "title": "Weight"
+          },
+          "unit": {
+            "type": "string",
+            "title": "Unit"
+          },
+          "notes": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Notes"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Created At"
+          },
+          "updated_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Updated At"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "product_id",
+          "workshop",
+          "product_name",
+          "batch_no",
+          "production_date",
+          "weight",
+          "unit",
+          "created_at",
+          "updated_at"
+        ],
+        "title": "ProductOutputResponse",
+        "description": "\u4ea7\u91cf\u8bb0\u5f55\u54cd\u5e94"
       },
       "ProductOutputUpdate": {
         "properties": {
@@ -178824,6 +179672,53 @@
         "type": "object",
         "title": "ProductOutputUpdate",
         "description": "\u66f4\u65b0\u4ea7\u91cf\u8bb0\u5f55"
+      },
+      "ProductResponse": {
+        "properties": {
+          "workshop": {
+            "type": "string",
+            "title": "Workshop"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "description": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Description"
+          },
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Created At"
+          },
+          "updated_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Updated At"
+          }
+        },
+        "type": "object",
+        "required": [
+          "workshop",
+          "name",
+          "id",
+          "created_at",
+          "updated_at"
+        ],
+        "title": "ProductResponse"
       },
       "ProductSyncConfigCreate": {
         "properties": {
@@ -193061,6 +193956,111 @@
         "title": "ReportCreate",
         "description": "\u62a5\u544a\u5355\u521b\u5efa"
       },
+      "ReportDetailResponse": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "report_no": {
+            "type": "string",
+            "title": "Report No"
+          },
+          "template_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Template Id"
+          },
+          "template": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/TemplateResponse"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "report_title": {
+            "type": "string",
+            "title": "Report Title"
+          },
+          "report_date": {
+            "type": "string",
+            "format": "date",
+            "title": "Report Date"
+          },
+          "static_data": {
+            "anyOf": [
+              {
+                "additionalProperties": true,
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Static Data"
+          },
+          "status": {
+            "type": "string",
+            "title": "Status"
+          },
+          "generated_file_url": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Generated File Url"
+          },
+          "items": {
+            "items": {},
+            "type": "array",
+            "title": "Items",
+            "default": []
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Created At"
+          },
+          "updated_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Updated At"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "report_no",
+          "report_title",
+          "report_date",
+          "status",
+          "created_at"
+        ],
+        "title": "ReportDetailResponse",
+        "description": "\u62a5\u544a\u5355\u8be6\u60c5\u54cd\u5e94"
+      },
       "ReportItemData": {
         "properties": {
           "row_index": {
@@ -193108,6 +194108,192 @@
         "title": "ReportItemsBatchSave",
         "description": "\u6279\u91cf\u4fdd\u5b58\u660e\u7ec6\u6570\u636e"
       },
+      "ReportListData": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/ReportListItem"
+            },
+            "type": "array",
+            "title": "Items"
+          },
+          "total": {
+            "type": "integer",
+            "title": "Total"
+          },
+          "page": {
+            "type": "integer",
+            "title": "Page"
+          },
+          "page_size": {
+            "type": "integer",
+            "title": "Page Size"
+          }
+        },
+        "type": "object",
+        "required": [
+          "items",
+          "total",
+          "page",
+          "page_size"
+        ],
+        "title": "ReportListData",
+        "description": "\u62a5\u544a\u5355\u5206\u9875\u5217\u8868"
+      },
+      "ReportListItem": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "report_no": {
+            "type": "string",
+            "title": "Report No"
+          },
+          "template_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Template Id"
+          },
+          "template_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Template Name"
+          },
+          "report_title": {
+            "type": "string",
+            "title": "Report Title"
+          },
+          "report_date": {
+            "type": "string",
+            "format": "date",
+            "title": "Report Date"
+          },
+          "status": {
+            "type": "string",
+            "title": "Status"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Created At"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "report_no",
+          "report_title",
+          "report_date",
+          "status",
+          "created_at"
+        ],
+        "title": "ReportListItem",
+        "description": "\u62a5\u544a\u5355\u5217\u8868\u9879"
+      },
+      "ReportResponse": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "report_no": {
+            "type": "string",
+            "title": "Report No"
+          },
+          "template_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Template Id"
+          },
+          "report_title": {
+            "type": "string",
+            "title": "Report Title"
+          },
+          "report_date": {
+            "type": "string",
+            "format": "date",
+            "title": "Report Date"
+          },
+          "static_data": {
+            "anyOf": [
+              {
+                "additionalProperties": true,
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Static Data"
+          },
+          "status": {
+            "type": "string",
+            "title": "Status"
+          },
+          "generated_file_url": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Generated File Url"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Created At"
+          },
+          "updated_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Updated At"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "report_no",
+          "report_title",
+          "report_date",
+          "status",
+          "created_at"
+        ],
+        "title": "ReportResponse",
+        "description": "\u62a5\u544a\u5355\u54cd\u5e94"
+      },
       "ReportSaveRequest": {
         "properties": {
           "content": {
@@ -193141,6 +194327,39 @@
         ],
         "title": "ReportSaveRequest",
         "description": "\u4fdd\u5b58\u8c03\u67e5\u62a5\u544a\u6b63\u6587\u5e76\u8ffd\u52a0\u7248\u672c\u3002"
+      },
+      "ReportStatistics": {
+        "properties": {
+          "total_count": {
+            "type": "integer",
+            "title": "Total Count",
+            "default": 0
+          },
+          "draft_count": {
+            "type": "integer",
+            "title": "Draft Count",
+            "default": 0
+          },
+          "completed_count": {
+            "type": "integer",
+            "title": "Completed Count",
+            "default": 0
+          },
+          "approved_count": {
+            "type": "integer",
+            "title": "Approved Count",
+            "default": 0
+          },
+          "by_template": {
+            "additionalProperties": true,
+            "type": "object",
+            "title": "By Template",
+            "default": {}
+          }
+        },
+        "type": "object",
+        "title": "ReportStatistics",
+        "description": "\u62a5\u544a\u5355\u7edf\u8ba1"
       },
       "ReportStatus": {
         "type": "string",
@@ -209026,6 +210245,90 @@
         "title": "SubmitVerificationRequest",
         "description": "\u63d0\u4ea4\u9a8c\u8bc1\u6570\u636e\u8bf7\u6c42"
       },
+      "SummaryApiResponse": {
+        "properties": {
+          "code": {
+            "type": "integer",
+            "title": "Code",
+            "default": 200
+          },
+          "message": {
+            "type": "string",
+            "title": "Message",
+            "default": "success"
+          },
+          "data": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/SummaryResponse"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "type": "object",
+        "title": "SummaryApiResponse",
+        "description": "Summary response wrapper"
+      },
+      "SummaryResponse": {
+        "properties": {
+          "target_date": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Target Date",
+            "description": "\u67e5\u8be2\u65e5\u671f"
+          },
+          "month": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Month",
+            "description": "\u67e5\u8be2\u6708\u4efd YYYY-MM"
+          },
+          "year": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Year",
+            "description": "\u67e5\u8be2\u5e74\u4efd"
+          },
+          "workshops": {
+            "items": {
+              "$ref": "#/components/schemas/WorkshopSummary"
+            },
+            "type": "array",
+            "title": "Workshops"
+          },
+          "grand_total": {
+            "type": "number",
+            "title": "Grand Total",
+            "description": "\u6240\u6709\u8f66\u95f4\u5408\u8ba1",
+            "default": 0
+          }
+        },
+        "type": "object",
+        "title": "SummaryResponse",
+        "description": "\u6c47\u603b\u7edf\u8ba1\u54cd\u5e94"
+      },
       "SupplierImportResponse": {
         "properties": {
           "code": {
@@ -210693,6 +211996,151 @@
           "enabled"
         ],
         "title": "TaskToggleResult"
+      },
+      "TemplateListData": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/TemplateListItem"
+            },
+            "type": "array",
+            "title": "Items"
+          },
+          "total": {
+            "type": "integer",
+            "title": "Total"
+          },
+          "page": {
+            "type": "integer",
+            "title": "Page"
+          },
+          "page_size": {
+            "type": "integer",
+            "title": "Page Size"
+          }
+        },
+        "type": "object",
+        "required": [
+          "items",
+          "total",
+          "page",
+          "page_size"
+        ],
+        "title": "TemplateListData",
+        "description": "\u6a21\u677f\u5206\u9875\u5217\u8868"
+      },
+      "TemplateListItem": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "template_name": {
+            "type": "string",
+            "title": "Template Name"
+          },
+          "template_description": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Template Description"
+          },
+          "is_active": {
+            "type": "boolean",
+            "title": "Is Active",
+            "default": true
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Created At"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "template_name",
+          "created_at"
+        ],
+        "title": "TemplateListItem",
+        "description": "\u6a21\u677f\u5217\u8868\u9879"
+      },
+      "TemplateResponse": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "template_name": {
+            "type": "string",
+            "title": "Template Name"
+          },
+          "template_file_url": {
+            "type": "string",
+            "title": "Template File Url"
+          },
+          "template_description": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Template Description"
+          },
+          "field_mapping": {
+            "additionalProperties": true,
+            "type": "object",
+            "title": "Field Mapping",
+            "default": {}
+          },
+          "table_fields": {
+            "additionalProperties": true,
+            "type": "object",
+            "title": "Table Fields",
+            "default": {}
+          },
+          "is_active": {
+            "type": "boolean",
+            "title": "Is Active",
+            "default": true
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Created At"
+          },
+          "updated_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Updated At"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "template_name",
+          "template_file_url",
+          "created_at"
+        ],
+        "title": "TemplateResponse",
+        "description": "\u6a21\u677f\u54cd\u5e94"
       },
       "TemplateUpdate": {
         "properties": {
@@ -221138,6 +222586,38 @@
         ],
         "title": "WorkshopRanking",
         "description": "\u8f66\u95f4\u6392\u540d"
+      },
+      "WorkshopSummary": {
+        "properties": {
+          "workshop": {
+            "type": "string",
+            "title": "Workshop"
+          },
+          "daily_total": {
+            "type": "number",
+            "title": "Daily Total",
+            "description": "\u5f53\u65e5\u603b\u91cd\u91cf",
+            "default": 0
+          },
+          "monthly_total": {
+            "type": "number",
+            "title": "Monthly Total",
+            "description": "\u5f53\u6708\u603b\u91cd\u91cf",
+            "default": 0
+          },
+          "yearly_total": {
+            "type": "number",
+            "title": "Yearly Total",
+            "description": "\u5f53\u5e74\u603b\u91cd\u91cf",
+            "default": 0
+          }
+        },
+        "type": "object",
+        "required": [
+          "workshop"
+        ],
+        "title": "WorkshopSummary",
+        "description": "\u8f66\u95f4\u6c47\u603b"
       },
       "app__modules__equipment__schemas__calibration__CalibrationRecordCreate": {
         "properties": {

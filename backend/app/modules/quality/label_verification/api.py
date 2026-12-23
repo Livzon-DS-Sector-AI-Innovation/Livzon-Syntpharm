@@ -21,11 +21,14 @@ from app.shared.schemas import (  # noqa: E402
     AsyncJobAccepted,
     AsyncJobAcceptedResponse,
     AsyncJobStateResponse,
+    DataResponse,
     PageParams,
 )
 
 from .schemas import (  # noqa: E402
     LabelVerificationCreate,
+    LabelVerificationResponse,
+    LabelVerificationStatistics,
     LabelVerificationUpdate,
 )
 from .service import LabelVerificationService  # noqa: E402
@@ -42,7 +45,11 @@ def get_label_verification_service(
 # ─── LabelVerification Routes ───
 
 
-@router.get("/label-verifications", summary="标签复核记录列表")
+@router.get(
+    "/label-verifications",
+    response_model=DataResponse[list[LabelVerificationResponse]],
+    summary="标签复核记录列表",
+)
 async def get(
     current_user: RequiredUser,
     ctx: PermissionContext = Depends(require_permission("quality:label-verification:read")),
@@ -74,7 +81,11 @@ async def get(
     )
 
 
-@router.post("/label-verifications", summary="创建标签复核记录")
+@router.post(
+    "/label-verifications",
+    response_model=DataResponse[LabelVerificationResponse],
+    summary="创建标签复核记录",
+)
 async def post(
     current_user: RequiredUser,
     payload: LabelVerificationCreate,
@@ -90,7 +101,11 @@ async def post(
     )
 
 
-@router.get("/label-verifications/statistics", summary="标签复核统计")  # type: ignore[no-redef]
+@router.get(
+    "/label-verifications/statistics",
+    response_model=DataResponse[LabelVerificationStatistics],
+    summary="标签复核统计",
+)  # type: ignore[no-redef]
 async def get(  # noqa: F811
     current_user: RequiredUser,
     ctx: PermissionContext = Depends(require_permission("quality:label-verification:read")),
@@ -120,6 +135,7 @@ async def handler(
 
 @router.get(  # type: ignore[no-redef]
     "/label-verifications/{verification_id}",
+    response_model=DataResponse[LabelVerificationResponse],
     summary="标签复核记录详情",
 )
 async def handler(  # noqa: F811
@@ -137,6 +153,7 @@ async def handler(  # noqa: F811
 
 @router.put(  # type: ignore[no-redef]
     "/label-verifications/{verification_id}",
+    response_model=DataResponse[LabelVerificationResponse],
     summary="更新标签复核记录",
 )
 async def handler(  # noqa: F811

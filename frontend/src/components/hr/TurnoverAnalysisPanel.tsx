@@ -7,7 +7,7 @@ import { BulbOutlined, ReloadOutlined } from '@ant-design/icons'
 import ReactMarkdown from 'react-markdown'
 import { fetchHrJob } from '@/lib/api/client/hr'
 import { submitTurnoverAnalysisJob } from '@/actions/hr'
-import type { TurnoverAnalysisResponse } from '@/types/hr'
+import type { TurnoverAnalysisEnvelope } from '@/types/hr'
 
 type Stage = 'idle' | 'extracting' | 'thinking' | 'streaming' | 'done' | 'error'
 
@@ -21,7 +21,7 @@ const THINKING_STEPS = [
 export default function TurnoverAnalysisPanel() {
   const [stage, setStage] = useState<Stage>('idle')
   const [errorMsg, setErrorMsg] = useState('')
-  const [result, setResult] = useState<TurnoverAnalysisResponse | null>(null)
+  const [result, setResult] = useState<TurnoverAnalysisEnvelope | null>(null)
   const [displayedText, setDisplayedText] = useState('')
   const [stepIndex, setStepIndex] = useState(0)
   const [noTransition, setNoTransition] = useState(false)
@@ -124,8 +124,8 @@ export default function TurnoverAnalysisPanel() {
           const data = {
             code: 200,
             message: 'success',
-            data: (state.result ?? {}) as TurnoverAnalysisResponse['data'],
-          } as TurnoverAnalysisResponse
+            data: (state.result ?? {}) as TurnoverAnalysisEnvelope['data'],
+          } as TurnoverAnalysisEnvelope
           setResult(data)
 
           setStage('thinking')

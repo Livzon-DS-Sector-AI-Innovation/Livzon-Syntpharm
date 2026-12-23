@@ -78,7 +78,7 @@ export interface QcProductItemOption {
 }
 
 // ── 分页外壳（后端未导出为 OpenAPI schema） ──
-export interface CpvProductListResponse {
+export interface CpvProductPageResponse {
   items: CpvProductWithStats[]
   total: number
   page: number

@@ -181,3 +181,21 @@ class ReportStatistics(BaseModel):
     completed_count: int = 0
     approved_count: int = 0
     by_template: dict[str, Any] = {}
+
+
+class ReportListData(BaseModel):
+    """报告单分页列表"""
+
+    items: list[ReportListItem]
+    total: int
+    page: int
+    page_size: int
+
+
+class TemplateListData(BaseModel):
+    """模板分页列表"""
+
+    items: list[TemplateListItem]
+    total: int
+    page: int
+    page_size: int
