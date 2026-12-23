@@ -79,8 +79,8 @@ const _M3_STRUCTURE = [
 
 interface ChapterWithAssets extends Chapter {
   assets: ChapterAsset[]
-  working_file?: string
-  source_file?: string
+  working_file?: string | null
+  source_file?: string | null
 }
 
 export function DossierWriterDetailPageClient() {

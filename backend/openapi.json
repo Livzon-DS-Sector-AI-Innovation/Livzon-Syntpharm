@@ -103653,6 +103653,22 @@
             "type": "boolean",
             "title": "Llm Error",
             "default": false
+          },
+          "error_details": {
+            "anyOf": [
+              {
+                "additionalProperties": true,
+                "type": "object"
+              },
+              {
+                "items": {},
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Error Details"
           }
         },
         "type": "object",
@@ -103682,6 +103698,21 @@
             "anyOf": [
               {
                 "type": "string"
+              },
+              {
+                "type": "integer"
+              },
+              {
+                "type": "number"
+              },
+              {
+                "items": {
+                  "items": {
+                    "type": "string"
+                  },
+                  "type": "array"
+                },
+                "type": "array"
               },
               {
                 "type": "null"
@@ -103715,6 +103746,17 @@
               }
             ],
             "title": "Field Mapping Id"
+          },
+          "source_category": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Source Category"
           }
         },
         "type": "object",

@@ -164,18 +164,19 @@ export function AiFillPanel({ chapterId, chapterCode, assets: _assets, refreshKe
       }
 
       if (result.success) {
+        const resultFields = result.fields ?? []
         setPreviewResult(result)
-        setEditedFields(result.fields)
+        setEditedFields(resultFields)
         
         // 检查是否部分成功
         if (result.partial_success) {
           if (result.llm_error) {
-            message.error(`LLM 服务未配置，文本字段提取失败。${result.fields.length - (result.failed_count ?? 0)}/${result.fields.length} 个非文本字段已完成。`)
+            message.error(`LLM 服务未配置，文本字段提取失败。${resultFields.length - (result.failed_count ?? 0)}/${resultFields.length} 个非文本字段已完成。`)
           } else {
-            message.warning(`部分提取成功: ${result.fields.length - (result.failed_count ?? 0)}/${result.fields.length} 个字段，其余字段提取失败`)
+            message.warning(`部分提取成功: ${resultFields.length - (result.failed_count ?? 0)}/${resultFields.length} 个字段，其余字段提取失败`)
           }
         } else {
-          message.success(`提取完成: ${result.fields.length} 个字段`)
+          message.success(`提取完成: ${resultFields.length} 个字段`)
         }
       } else {
         // 提取失败，显示详细错误信息
@@ -189,9 +190,10 @@ export function AiFillPanel({ chapterId, chapterCode, assets: _assets, refreshKe
         } else {
           // 如果有详细错误信息，构建更详细的提示
           if (result.error_details && Array.isArray(result.error_details)) {
-            const details = result.error_details.slice(0, 3).map((err: { filename?: string; reason?: string } | string) => {
-              if (typeof err === "object" && err !== null && "filename" in err && "reason" in err && err.filename && err.reason) {
-                return `${err.filename}: ${err.reason}`
+            const details = result.error_details.slice(0, 3).map((err: unknown) => {
+              if (typeof err === 'object' && err !== null && 'filename' in err && 'reason' in err) {
+                const { filename, reason } = err as { filename?: string; reason?: string }
+                if (filename && reason) return `${filename}: ${reason}`
               }
               return typeof err === 'string' ? err : JSON.stringify(err)
             }).join('; ')

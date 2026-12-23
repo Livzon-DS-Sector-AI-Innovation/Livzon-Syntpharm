@@ -22291,6 +22291,10 @@ export interface components {
              * @default false
              */
             llm_error: boolean;
+            /** Error Details */
+            error_details?: {
+                [key: string]: unknown;
+            } | unknown[] | null;
         };
         /** AiPreviewFieldItem */
         AiPreviewFieldItem: {
@@ -22299,7 +22303,7 @@ export interface components {
             /** Field Type */
             field_type?: string | null;
             /** Value */
-            value?: string | null;
+            value?: string | number | string[][] | null;
             /**
              * Confidence
              * @default 0
@@ -22309,6 +22313,8 @@ export interface components {
             source?: string | null;
             /** Field Mapping Id */
             field_mapping_id?: string | null;
+            /** Source Category */
+            source_category?: string | null;
         };
         /** AiSuggestion */
         AiSuggestion: {
