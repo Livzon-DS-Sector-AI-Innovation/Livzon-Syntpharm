@@ -84,24 +84,57 @@ def test_resource_label_falls_back_to_code_when_nothing_derived() -> None:
     assert build_resource_label("x", "zzz", (definition,)) == "zzz"
 
 
-def test_tree_resource_nodes_have_chinese_titles() -> None:
+def test_tree_menu_nodes_have_chinese_titles() -> None:
     tree, _ = build_permission_tree()
-    resources = [node for node in _walk(tree) if node["type"] == "resource"]
+    menus = [node for node in _walk(tree) if node["type"] == "menu"]
 
-    assert resources, "权限树应包含资源节点"
-    for node in resources:
-        assert any("\u4e00" <= char <= "\u9fff" for char in node["title"]), f"{node['code']} 资源标题无中文"
-        assert node["title"] != node["code"], f"{node['code']} 资源标题仍是英文资源码"
+    assert menus, "权限树应包含菜单分组节点"
+    for node in menus:
+        assert any("\u4e00" <= char <= "\u9fff" for char in node["title"]), f"{node['code']} 菜单标题无中文"
+        assert node["title"] != node["code"], f"{node['code']} 菜单标题仍是英文 key"
 
 
-def test_resource_title_matches_summary_segment() -> None:
-    # 资源节点标题与叶子说明里的资源段共用 build_resource_label，两处不能漂移
+def test_tree_structure_aligns_with_sidebar_menu() -> None:
     tree, _ = build_permission_tree()
-    for node in _walk(tree):
-        if node["type"] != "resource":
-            continue
-        _, module, resource = node["key"].split(":", 2)
-        assert node["title"] == build_resource_label(module, resource)
+    by_code = {node["code"]: node for node in tree}
+
+    # 平台权限域挂在侧边栏「系统管理」模块下，标题取菜单树标题
+    assert by_code["platform"]["title"] == "系统管理"
+    assert by_code["platform"]["type"] == "module"
+
+    quality = by_code["quality"]
+    deviation_menu = next(node for node in quality["children"] if node["code"] == "deviation-mgmt")
+    assert deviation_menu["type"] == "menu"
+    assert deviation_menu["title"] == "偏差管理"
+    child_keys = [node["code"] for node in deviation_menu["children"]]
+    assert "deviation-ledger" in child_keys
+    assert "deviation-new" in child_keys
+
+    # 权限叶子挂在对应菜单下
+    ledger_menu = next(node for node in deviation_menu["children"] if node["code"] == "deviation-ledger")
+    leaf_codes = {node["code"] for node in ledger_menu["children"] if node["type"] == "permission"}
+    assert "quality:deviation:read" in leaf_codes
+
+
+def test_menu_without_permission_is_disabled_with_reason() -> None:
+    tree, _ = build_permission_tree()
+    quality = next(node for node in tree if node["code"] == "quality")
+    calculator = next(node for node in quality["children"] if node["code"] == "calculator")
+
+    assert calculator["type"] == "menu"
+    assert calculator["disabled"] is True
+    assert calculator["children"] == []
+    assert calculator["description"] == "计算器页面无需独立权限码"
+
+
+def test_unmapped_resources_fall_into_other_group() -> None:
+    tree, _ = build_permission_tree()
+    quality = next(node for node in tree if node["code"] == "quality")
+    other = next(node for node in quality["children"] if node["code"] == "__other__")
+
+    assert other["title"] == "其他权限"
+    leaf_codes = {node["code"] for node in _walk(other["children"]) if node["type"] == "permission"}
+    assert "quality:export:read" in leaf_codes
 
 
 def test_summary_uses_module_label_for_platform() -> None:
