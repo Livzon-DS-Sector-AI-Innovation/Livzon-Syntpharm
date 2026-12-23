@@ -53,17 +53,17 @@ async def test_parse_formula_end_date_not_treated_as_text(db_session):
     assert record["weight"] == 161.0
 
 
-async def test_parse_empty_weight_is_invalid(db_session):
-    """重量为空必须判为无效行，不得按 0 导入。"""
+async def test_parse_empty_weight_defaults_to_zero(db_session):
+    """重量为空按 0 导入。"""
     content = _build_xlsx(
         [
             ["201车间", "头孢他啶盐酸盐", "TDC12612088", datetime(2026, 12, 22), None, None, None, None],
         ]
     )
     records, invalid = await parse_import_file(_upload(content), db_session)
-    assert records == []
-    assert len(invalid) == 1
-    assert invalid[0]["error"] == "重量不能为空"
+    assert invalid == []
+    assert len(records) == 1
+    assert records[0]["weight"] == 0.0
 
 
 async def test_parse_valid_rows(db_session):

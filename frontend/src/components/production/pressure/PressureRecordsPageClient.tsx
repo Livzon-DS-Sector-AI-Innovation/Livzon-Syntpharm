@@ -25,7 +25,7 @@ import {
   PRESSURE_INPUT_TYPE,
   PRESSURE_VALUE_STATE,
   productionStatusMeta,
-} from '@/lib/production/status-map'
+} from '@/lib/production/statusMap'
 import dayjs from 'dayjs'
 import { unwrapPaginated } from '@/lib/api/envelope'
 import { queryKeys } from '@/lib/query/keys'
