@@ -40,8 +40,11 @@ export default async function DeviationLedgerPage({ searchParams }: PageProps) {
   const filters: DeviationLedgerFilters = {
     title: pickString(params.title),
     reason_category: pickString(params.reason_category),
+    source: pickString(params.source),
     status: pickString(params.status),
     department: pickString(params.department),
+    start_date: pickString(params.start_date),
+    end_date: pickString(params.end_date),
   }
   const page = pickPositiveInt(pickString(params.page), 1)
   const pageSize = pickPositiveInt(pickString(params.page_size), DEFAULT_PAGE_SIZE, MAX_PAGE_SIZE)

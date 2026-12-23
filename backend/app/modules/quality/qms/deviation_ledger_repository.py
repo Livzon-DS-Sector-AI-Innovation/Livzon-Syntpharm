@@ -103,6 +103,7 @@ class DeviationLedgerRepository:
         department: str | None,
         title: str | None = None,
         reason_category: str | None = None,
+        source: str | None = None,
         start_date: date | None = None,
         end_date: date | None = None,
     ) -> Select[Any]:
@@ -123,6 +124,8 @@ class DeviationLedgerRepository:
             stmt = stmt.where(DeviationLedger.title.ilike(f"%{escaped}%", escape="\\"))
         if reason_category:
             stmt = stmt.where(DeviationLedger.reason_category == reason_category)
+        if source:
+            stmt = stmt.where(DeviationLedger.source == source)
         if start_date:
             stmt = stmt.where(DeviationLedger.discovery_date >= start_date)
         if end_date:
@@ -136,6 +139,7 @@ class DeviationLedgerRepository:
         department: str | None = None,
         title: str | None = None,
         reason_category: str | None = None,
+        source: str | None = None,
         start_date: date | None = None,
         end_date: date | None = None,
         page: int = 1,
@@ -148,6 +152,7 @@ class DeviationLedgerRepository:
             department=department,
             title=title,
             reason_category=reason_category,
+            source=source,
             start_date=start_date,
             end_date=end_date,
         )
@@ -158,6 +163,7 @@ class DeviationLedgerRepository:
                 department=department,
                 title=title,
                 reason_category=reason_category,
+                source=source,
                 start_date=start_date,
                 end_date=end_date,
             )

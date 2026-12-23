@@ -14164,7 +14164,7 @@ export interface paths {
         };
         /**
          * 偏差台账列表
-         * @description 按偏差名称 / 原因分类 / 状态 / 发生部门筛选，按发现日期倒序。
+         * @description 按偏差名称 / 原因分类 / 来源 / 状态 / 发生部门 / 发现日期区间组合筛选，按发现日期倒序。
          */
         get: operations["list_ledger_api_v1_quality_deviation_ledger_get"];
         put?: never;
@@ -106222,6 +106222,8 @@ export interface operations {
                 title?: string | null;
                 /** @description 原因分类 */
                 reason_category?: string | null;
+                /** @description 偏差来源 */
+                source?: string | null;
                 /** @description 发现日期起 */
                 start_date?: string | null;
                 /** @description 发现日期止 */

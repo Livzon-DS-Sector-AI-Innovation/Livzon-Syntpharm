@@ -739,15 +739,18 @@ export async function confirmDeptHead(capaId: string, data: unknown): Promise<Ca
 
 // ============ 偏差台账 ============
 
-/** 台账列表：偏差名称 / 状态 / 发生部门 / 发现日期区间筛选，按发现日期倒序 */
+/** 台账列表：偏差名称 / 原因分类 / 来源 / 状态 / 发生部门 / 发现日期区间筛选，按发现日期倒序 */
 export async function fetchDeviationLedgerList(
   params: DeviationLedgerFilters = {},
 ): Promise<DeviationLedgerListResult> {
   const searchParams = new URLSearchParams()
   if (params.title) searchParams.set('title', params.title)
   if (params.reason_category) searchParams.set('reason_category', params.reason_category)
+  if (params.source) searchParams.set('source', params.source)
   if (params.status) searchParams.set('status', params.status)
   if (params.department) searchParams.set('department', params.department)
+  if (params.start_date) searchParams.set('start_date', params.start_date)
+  if (params.end_date) searchParams.set('end_date', params.end_date)
   if (params.page) searchParams.set('page', String(params.page))
   if (params.page_size) searchParams.set('page_size', String(params.page_size))
   const queryString = searchParams.toString()

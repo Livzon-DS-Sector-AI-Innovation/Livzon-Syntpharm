@@ -105,3 +105,22 @@ async def test_ledger_status_options(auth_client: AsyncClient) -> None:
 async def test_ledger_create_requires_fields(auth_client: AsyncClient) -> None:
     response = await auth_client.post("/api/v1/quality/deviation/ledger", json={})
     assert response.status_code == 422
+
+
+async def test_ledger_list_accepts_source_and_date_range_filters(auth_client: AsyncClient) -> None:
+    """列表接口支持来源与发现日期区间组合筛选参数。"""
+    response = await auth_client.get(
+        "/api/v1/quality/deviation/ledger",
+        params={
+            "page": 1,
+            "page_size": 10,
+            "status": "pending_qa_review",
+            "source": "OOS/OOT",
+            "start_date": "2026-12-01",
+            "end_date": "2026-12-31",
+        },
+    )
+    assert response.status_code == 200
+    payload = response.json()
+    assert payload["code"] == 200
+    assert isinstance(payload["data"]["items"], list)
