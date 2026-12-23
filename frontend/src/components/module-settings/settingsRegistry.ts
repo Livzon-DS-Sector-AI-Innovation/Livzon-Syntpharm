@@ -23,6 +23,7 @@ export type ModuleSettingsCustomComponent =
   | 'equipment-personnel'
   | 'hr-system'
   | 'warehouse-feishu'
+  | 'production-master-data'
 
 export interface ModuleSettingsTab {
   key: string
@@ -87,8 +88,17 @@ export const MODULE_SETTINGS: Record<string, ModuleSettingsDefinition> = {
   production: {
     moduleCode: 'production',
     moduleLabel: '生产管理',
-    description: '本模块的岗位角色与授权，以及生产相关的运行时参数。',
-    tabs: [PERMISSION_TAB, RUNTIME()],
+    description: '本模块的岗位角色与授权、生产计划主数据，以及生产相关的运行时参数。',
+    tabs: [
+      PERMISSION_TAB,
+      {
+        key: 'master-data',
+        label: '计划主数据',
+        kind: 'custom',
+        component: 'production-master-data',
+      },
+      RUNTIME(),
+    ],
   },
   safety: {
     moduleCode: 'safety',

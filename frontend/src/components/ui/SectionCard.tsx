@@ -93,7 +93,8 @@ export function SectionCard({
             )}
             <div className="min-w-0">
               <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
-                <h2 className="m-0 text-[length:var(--fs-title)] font-semibold leading-5 text-[var(--color-ink)]">
+                {/* 用 unlayered 类 .io-text-title：globals.css 的 h2 默认 24px 是非分层规则，会覆盖 Tailwind 的 text-[length:*] */}
+                <h2 className="io-text-title m-0 text-[var(--color-ink)]">
                   {title}
                 </h2>
                 {meta && <Typography.Text type="secondary">{meta}</Typography.Text>}

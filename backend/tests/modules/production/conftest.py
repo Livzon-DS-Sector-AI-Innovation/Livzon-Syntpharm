@@ -9,7 +9,6 @@ import pytest
 
 from app.modules.production.schemas import (
     BatchCreate,
-    ProcessSpecCreate,
     ProductionPlanCreate,
 )
 
@@ -52,41 +51,8 @@ def sample_plan_create(sample_production_plan_data) -> ProductionPlanCreate:
 
 
 @pytest.fixture
-def sample_process_spec_data():
-    uid = uuid.uuid4().hex[:8]
-    return {
-        "spec_code": f"SPEC-{uid}",
-        "product_code": "PROD-001",
-        "spec_name": "阿莫西林生产工艺规程",
-        "version": "V1.0",
-    }
-
-
-@pytest.fixture
-def sample_process_spec_create(sample_process_spec_data) -> ProcessSpecCreate:
-    return ProcessSpecCreate(**sample_process_spec_data)
-
-
-@pytest.fixture
-def sample_process_step_data():
-    return {
-        "step_no": 1,
-        "step_name": "发酵",
-        "sequence_order": 1,
-    }
-
-
-@pytest.fixture
 def sample_plan_task_data():
     return {
         "product_code": "PROD-001",
         "batch_qty": 10,
-    }
-
-
-@pytest.fixture
-def sample_production_record_data():
-    return {
-        "record_no": "REC-001",
-        "operation_type": "material_add",
     }
