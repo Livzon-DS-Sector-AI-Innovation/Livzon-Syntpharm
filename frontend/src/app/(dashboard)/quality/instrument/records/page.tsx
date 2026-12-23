@@ -207,7 +207,6 @@ export default function CalibrationRecordsPage() {
 
       const submitData: CalibrationRecordCreate = {
         instrument_id: values.instrument_id,
-        calibration_no: values.calibration_no || generateCalibrationNo(),
         calibration_date: values.calibration_date.format('YYYY-MM-DD'),
         calibration_end_date: values.calibration_end_date?.format('YYYY-MM-DD'),
         calibration_method: values.calibration_method,
@@ -255,7 +254,6 @@ export default function CalibrationRecordsPage() {
         is_scheduled: values.is_scheduled,
         scheduled_date: values.scheduled_date?.format('YYYY-MM-DD'),
         remark: values.remark,
-        is_active: values.is_active,
       }
       setSubmitLoading(true)
       await updateCalibrationRecord(editRecord.id, submitData)
@@ -536,7 +534,7 @@ export default function CalibrationRecordsPage() {
         <Form form={editForm} layout="vertical">
           <div style={{ display: 'grid', gridTemplateColumns: isMobile ? '1fr' : '1fr 1fr', gap: 12 }}>
             <Form.Item label="关联仪器">
-              <Input value={editRecord?.instrument_name} disabled />
+              <Input value={editRecord?.instrument_name ?? ''} disabled />
             </Form.Item>
             <Form.Item label="校准单据编号">
               <Input value={editRecord?.calibration_no} disabled />

@@ -23683,6 +23683,26 @@ export interface components {
              */
             total_weight?: number | null;
         };
+        /**
+         * AutoTriggerConfigResult
+         * @description 单条配置的自动提醒执行结果
+         */
+        AutoTriggerConfigResult: {
+            /** Config Name */
+            config_name: string;
+            /** Sent */
+            sent: string[];
+            /** Errors */
+            errors: string[];
+        };
+        /**
+         * AutoTriggerResponse
+         * @description 自动提醒执行汇总
+         */
+        AutoTriggerResponse: {
+            /** Results */
+            results: components["schemas"]["AutoTriggerConfigResult"][];
+        };
         /** AvailableAssetItem */
         AvailableAssetItem: {
             /** Id */
@@ -25550,65 +25570,62 @@ export interface components {
             remark?: string | null;
         };
         /**
-         * CalibrationRecordResponse
-         * @description 校准记录响应
+         * CalibrationRecordListItem
+         * @description 校准记录列表项
          */
-        CalibrationRecordResponse: {
+        CalibrationRecordListItem: {
             /**
              * Id
              * Format: uuid
              */
             id: string;
+            /** Calibration No */
+            calibration_no: string;
             /**
-             * Calibration Plan Id
+             * Instrument Id
              * Format: uuid
              */
-            calibration_plan_id: string;
-            /**
-             * Equipment Id
-             * Format: uuid
-             */
-            equipment_id: string;
+            instrument_id: string;
+            /** Rule Id */
+            rule_id?: string | null;
+            /** Instrument No */
+            instrument_no?: string | null;
+            /** Instrument Name */
+            instrument_name?: string | null;
             /**
              * Calibration Date
-             * Format: date
+             * Format: date-time
              */
             calibration_date: string;
-            /**
-             * Calibration Type
-             * @enum {string}
-             */
-            calibration_type: "内部校准" | "外部检定";
-            /**
-             * Result
-             * @enum {string}
-             */
-            result: "合格" | "不合格";
+            /** Valid Until */
+            valid_until?: string | null;
+            /** Calibration Method */
+            calibration_method: string;
+            calibration_result: components["schemas"]["CalibrationResult"];
+            status: components["schemas"]["RecordStatus"];
+            /** Calibrator Name */
+            calibrator_name?: string | null;
             /** Certificate No */
-            certificate_no: string | null;
-            /** Calibrated By */
-            calibrated_by: string | null;
-            /**
-             * Next Due Date
-             * Format: date
-             */
-            next_due_date: string;
-            /** Remark */
-            remark: string | null;
+            certificate_no?: string | null;
             /**
              * Created At
              * Format: date-time
              */
             created_at: string;
-            /**
-             * Updated At
-             * Format: date-time
-             */
-            updated_at: string;
-            /** Created By */
-            created_by: string | null;
-            /** Updated By */
-            updated_by: string | null;
+        };
+        /**
+         * CalibrationRecordListResponse
+         * @description 校准记录列表响应
+         */
+        CalibrationRecordListResponse: {
+            /** Items */
+            items: components["schemas"]["CalibrationRecordListItem"][];
+            /** Total */
+            total: number;
+            /** Page */
+            page: number;
+            /** Page Size */
+            page_size: number;
         };
         /**
          * CalibrationRecordUpdate
@@ -25711,6 +25728,86 @@ export interface components {
              * @description 关联仪器ID
              */
             instrument_id: string;
+        };
+        /**
+         * CalibrationRuleResponse
+         * @description 校准规则响应
+         */
+        CalibrationRuleResponse: {
+            calibration_method: components["schemas"]["CalibrationMethod"];
+            /**
+             * Calibration Cycle
+             * @description 校准周期
+             */
+            calibration_cycle?: number | null;
+            /** @description 周期单位 */
+            calibration_unit?: components["schemas"]["CalibrationCycleUnit"] | null;
+            /**
+             * Last Calibration Date
+             * @description 最近校准日期
+             */
+            last_calibration_date?: string | null;
+            /**
+             * Next Calibration Date
+             * @description 下次校准日期
+             */
+            next_calibration_date?: string | null;
+            /**
+             * Calibration Agency
+             * @description 校准机构名称
+             */
+            calibration_agency?: string | null;
+            /**
+             * Agency Contact
+             * @description 机构联系方式
+             */
+            agency_contact?: string | null;
+            /**
+             * Internal Calibrator Id
+             * @description 内校人员ID
+             */
+            internal_calibrator_id?: string | null;
+            /**
+             * Internal Calibrator Name
+             * @description 内校人员
+             */
+            internal_calibrator_name?: string | null;
+            /**
+             * Warning Days
+             * @description 提前预警天数
+             * @default 7
+             */
+            warning_days: number;
+            /**
+             * Is Active
+             * @description 是否启用
+             * @default true
+             */
+            is_active: boolean;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /**
+             * Instrument Id
+             * Format: uuid
+             */
+            instrument_id: string;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /**
+             * Updated At
+             * Format: date-time
+             */
+            updated_at: string;
+            /** Created By */
+            created_by?: string | null;
+            /** Updated By */
+            updated_by?: string | null;
         };
         /**
          * CalibrationRuleUpdate
@@ -30757,7 +30854,7 @@ export interface components {
              * @default success
              */
             message: string;
-            data?: components["schemas"]["CalibrationRecordResponse"] | null;
+            data?: components["schemas"]["app__modules__equipment__schemas__calibration__CalibrationRecordResponse"] | null;
             meta?: components["schemas"]["PaginationMeta"] | null;
         };
         /** DataResponse[CandidateResponse] */
@@ -32534,7 +32631,7 @@ export interface components {
              */
             message: string;
             /** Data */
-            data?: components["schemas"]["CalibrationRecordResponse"][] | null;
+            data?: components["schemas"]["app__modules__equipment__schemas__calibration__CalibrationRecordResponse"][] | null;
             meta?: components["schemas"]["PaginationMeta"] | null;
         };
         /** DataResponse[list[CertificateResponse]] */
@@ -40479,6 +40576,14 @@ export interface components {
             }[];
         };
         /**
+         * FeishuResolveUserData
+         * @description 飞书用户解析结果
+         */
+        FeishuResolveUserData: {
+            /** Open Id */
+            open_id?: string | null;
+        };
+        /**
          * FeishuWsRestartApiResponse
          * @description Feishu WebSocket restart response wrapper
          */
@@ -45467,16 +45572,13 @@ export interface components {
              * @default success
              */
             message: string;
-            /** Data */
-            data?: {
-                [key: string]: unknown;
-            } | null;
+            data?: components["schemas"]["InstrumentResponse"] | null;
         };
         /**
-         * InstrumentApprovalApiResponse
-         * @description 审批响应包装
+         * InstrumentAutoTriggerApiResponse
+         * @description 自动提醒执行响应包装
          */
-        InstrumentApprovalApiResponse: {
+        InstrumentAutoTriggerApiResponse: {
             /**
              * Code
              * @default 200
@@ -45487,10 +45589,7 @@ export interface components {
              * @default success
              */
             message: string;
-            /** Data */
-            data?: {
-                [key: string]: unknown;
-            } | null;
+            data?: components["schemas"]["AutoTriggerResponse"] | null;
         };
         /**
          * InstrumentCategory
@@ -45601,10 +45700,7 @@ export interface components {
              * @default success
              */
             message: string;
-            /** Data */
-            data?: {
-                [key: string]: unknown;
-            } | null;
+            data?: components["schemas"]["FeishuResolveUserData"] | null;
         };
         /**
          * InstrumentListApiResponse
@@ -45658,6 +45754,8 @@ export interface components {
             serial_no?: string | null;
             /** Location */
             location?: string | null;
+            /** Responsible Name */
+            responsible_name?: string | null;
             /**
              * Is Active
              * @default true
@@ -45665,6 +45763,8 @@ export interface components {
             is_active: boolean;
             /** Status */
             status?: string | null;
+            /** Next Calibration Date */
+            next_calibration_date?: string | null;
             /** Created At */
             created_at?: string | null;
             /** Updated At */
@@ -45696,6 +45796,45 @@ export interface components {
             data?: null;
         };
         /**
+         * InstrumentRecognizeApiResponse
+         * @description AI 识别仪器标签响应包装
+         */
+        InstrumentRecognizeApiResponse: {
+            /**
+             * Code
+             * @default 200
+             */
+            code: number;
+            /**
+             * Message
+             * @default success
+             */
+            message: string;
+            data?: components["schemas"]["InstrumentRecognizeData"] | null;
+        };
+        /**
+         * InstrumentRecognizeData
+         * @description AI 识别的仪器标签信息
+         */
+        InstrumentRecognizeData: {
+            /** Instrument Name */
+            instrument_name: string;
+            /** Model */
+            model: string;
+            /** Serial No */
+            serial_no: string;
+            /** Manufacturer */
+            manufacturer: string;
+            /** Last Calibration Date */
+            last_calibration_date: string;
+            /** Next Calibration Date */
+            next_calibration_date: string;
+            /** Calibration Agency */
+            calibration_agency: string;
+            /** Raw Result */
+            raw_result?: string | null;
+        };
+        /**
          * InstrumentRecordApiResponse
          * @description 校准记录响应包装
          */
@@ -45710,10 +45849,7 @@ export interface components {
              * @default success
              */
             message: string;
-            /** Data */
-            data?: {
-                [key: string]: unknown;
-            } | null;
+            data?: components["schemas"]["app__modules__quality__qms__instrument_schemas__CalibrationRecordResponse"] | null;
         };
         /**
          * InstrumentRecordListApiResponse
@@ -45730,10 +45866,24 @@ export interface components {
              * @default success
              */
             message: string;
-            /** Data */
-            data?: {
-                [key: string]: unknown;
-            } | null;
+            data?: components["schemas"]["CalibrationRecordListResponse"] | null;
+        };
+        /**
+         * InstrumentRecordsForReminderApiResponse
+         * @description 到期提醒校准记录响应包装
+         */
+        InstrumentRecordsForReminderApiResponse: {
+            /**
+             * Code
+             * @default 200
+             */
+            code: number;
+            /**
+             * Message
+             * @default success
+             */
+            message: string;
+            data?: components["schemas"]["RecordsForReminderResponse"] | null;
         };
         /**
          * InstrumentReminderConfigApiResponse
@@ -45750,10 +45900,7 @@ export interface components {
              * @default success
              */
             message: string;
-            /** Data */
-            data?: {
-                [key: string]: unknown;
-            } | null;
+            data?: components["schemas"]["ReminderConfigResponse"] | null;
         };
         /**
          * InstrumentReminderConfigListApiResponse
@@ -45770,10 +45917,132 @@ export interface components {
              * @default success
              */
             message: string;
-            /** Data */
-            data?: {
-                [key: string]: unknown;
-            } | null;
+            data?: components["schemas"]["ReminderConfigListResponse"] | null;
+        };
+        /**
+         * InstrumentReminderSendApiResponse
+         * @description 发送校准提醒响应包装
+         */
+        InstrumentReminderSendApiResponse: {
+            /**
+             * Code
+             * @default 200
+             */
+            code: number;
+            /**
+             * Message
+             * @default success
+             */
+            message: string;
+            data?: components["schemas"]["ReminderResponse"] | null;
+        };
+        /**
+         * InstrumentResponse
+         * @description 仪器响应
+         */
+        InstrumentResponse: {
+            /**
+             * Instrument No
+             * @description 仪器编号
+             */
+            instrument_no: string;
+            /**
+             * Instrument Name
+             * @description 仪器名称
+             */
+            instrument_name: string;
+            /**
+             * Model
+             * @description 型号
+             */
+            model?: string | null;
+            /**
+             * Serial No
+             * @description 出厂编号
+             */
+            serial_no?: string | null;
+            /**
+             * Manufacturer
+             * @description 制造商
+             */
+            manufacturer?: string | null;
+            /**
+             * Location
+             * @description 存放地点
+             */
+            location?: string | null;
+            /** @description 仪器分类 */
+            category?: components["schemas"]["InstrumentCategory"] | null;
+            /**
+             * Manufacture Date
+             * @description 出厂日期
+             */
+            manufacture_date?: string | null;
+            /** @description IQ确认状态 */
+            iq_status?: components["schemas"]["IQStatus"] | null;
+            /** @description OQ确认状态 */
+            oq_status?: components["schemas"]["OQStatus"] | null;
+            /**
+             * Iq Confirm Date
+             * @description IQ确认日期
+             */
+            iq_confirm_date?: string | null;
+            /**
+             * Oq Confirm Date
+             * @description OQ确认日期
+             */
+            oq_confirm_date?: string | null;
+            /**
+             * Responsible Id
+             * @description 使用负责人ID
+             */
+            responsible_id?: string | null;
+            /**
+             * Responsible Name
+             * @description 使用负责人
+             */
+            responsible_name?: string | null;
+            /**
+             * Is Active
+             * @description 是否启用
+             * @default true
+             */
+            is_active: boolean;
+            /**
+             * Deactivate Date
+             * @description 停用日期
+             */
+            deactivate_date?: string | null;
+            /**
+             * Deactivate Reason
+             * @description 停用原因
+             */
+            deactivate_reason?: string | null;
+            /**
+             * Remark
+             * @description 备注
+             */
+            remark?: string | null;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            status: components["schemas"]["InstrumentStatus"];
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /**
+             * Updated At
+             * Format: date-time
+             */
+            updated_at: string;
+            /** Created By */
+            created_by?: string | null;
+            /** Updated By */
+            updated_by?: string | null;
         };
         /**
          * InstrumentRuleApiResponse
@@ -45790,10 +46059,7 @@ export interface components {
              * @default success
              */
             message: string;
-            /** Data */
-            data?: {
-                [key: string]: unknown;
-            } | null;
+            data?: components["schemas"]["CalibrationRuleResponse"] | null;
         };
         /**
          * InstrumentRuleListApiResponse
@@ -45811,9 +46077,48 @@ export interface components {
              */
             message: string;
             /** Data */
-            data?: {
-                [key: string]: unknown;
-            }[] | null;
+            data?: components["schemas"]["CalibrationRuleResponse"][] | null;
+        };
+        /**
+         * InstrumentStatus
+         * @description 仪器状态
+         * @enum {string}
+         */
+        InstrumentStatus: "draft" | "submitted" | "admin_approved" | "qa_approved" | "active" | "inactive";
+        /**
+         * InstrumentUpcomingPlanApiResponse
+         * @description 即将到期校准计划列表响应包装
+         */
+        InstrumentUpcomingPlanApiResponse: {
+            /**
+             * Code
+             * @default 200
+             */
+            code: number;
+            /**
+             * Message
+             * @default success
+             */
+            message: string;
+            /** Data */
+            data?: components["schemas"]["UpcomingCalibrationPlanItem"][] | null;
+        };
+        /**
+         * InstrumentUpcomingRecordsApiResponse
+         * @description 即将到期校准记录响应包装
+         */
+        InstrumentUpcomingRecordsApiResponse: {
+            /**
+             * Code
+             * @default 200
+             */
+            code: number;
+            /**
+             * Message
+             * @default success
+             */
+            message: string;
+            data?: components["schemas"]["UpcomingCalibrationResponse"] | null;
         };
         /**
          * InstrumentUpdate
@@ -58427,6 +58732,26 @@ export interface components {
             updated_at?: string | null;
         };
         /**
+         * RecordStatus
+         * @description 校准记录状态
+         * @enum {string}
+         */
+        RecordStatus: "active" | "draft" | "submitted" | "admin_approved" | "qa_approved" | "completed";
+        /**
+         * RecordsForReminderResponse
+         * @description 需要提醒的校准记录汇总
+         */
+        RecordsForReminderResponse: {
+            /** Overdue */
+            overdue: components["schemas"]["ReminderRecordItem"][];
+            /** Upcoming */
+            upcoming: components["schemas"]["ReminderRecordItem"][];
+            /** Total Overdue */
+            total_overdue: number;
+            /** Total Upcoming */
+            total_upcoming: number;
+        };
+        /**
          * RectificationReplyRequest
          * @description 整改回复请求（合并了原 complete_rectification 步骤）
          */
@@ -59191,6 +59516,16 @@ export interface components {
             is_active: boolean;
         };
         /**
+         * ReminderConfigListResponse
+         * @description 提醒配置列表响应
+         */
+        ReminderConfigListResponse: {
+            /** Items */
+            items: components["schemas"]["ReminderConfigResponse"][];
+            /** Total */
+            total: number;
+        };
+        /**
          * ReminderConfigRequest
          * @description 提醒配置请求
          */
@@ -59224,6 +59559,55 @@ export interface components {
             is_enabled: boolean;
         };
         /**
+         * ReminderConfigResponse
+         * @description 提醒配置响应
+         */
+        ReminderConfigResponse: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Name */
+            name: string;
+            /** Feishu App Id */
+            feishu_app_id?: string | null;
+            /** Feishu App Secret */
+            feishu_app_secret?: string | null;
+            /** Chat Id */
+            chat_id?: string | null;
+            /** Receive Id Type */
+            receive_id_type: string;
+            /** Remind 30 Days */
+            remind_30_days: boolean;
+            /** Remind 14 Days */
+            remind_14_days: boolean;
+            /** Remind 7 Days */
+            remind_7_days: boolean;
+            /** Remind Overdue */
+            remind_overdue: boolean;
+            /** Is Active */
+            is_active: boolean;
+            /** Last Remind 30 Days */
+            last_remind_30_days?: string | null;
+            /** Last Remind 14 Days */
+            last_remind_14_days?: string | null;
+            /** Last Remind 7 Days */
+            last_remind_7_days?: string | null;
+            /** Last Remind Overdue */
+            last_remind_overdue?: string | null;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /**
+             * Updated At
+             * Format: date-time
+             */
+            updated_at: string;
+        };
+        /**
          * ReminderConfigUpdate
          * @description 更新提醒配置
          */
@@ -59248,6 +59632,42 @@ export interface components {
             remind_overdue?: boolean | null;
             /** Is Active */
             is_active?: boolean | null;
+        };
+        /**
+         * ReminderRecordItem
+         * @description 到期/超期校准提醒记录项
+         */
+        ReminderRecordItem: {
+            /** Id */
+            id: string;
+            /** Instrument Id */
+            instrument_id?: string | null;
+            /** Instrument Name */
+            instrument_name?: string | null;
+            /** Instrument No */
+            instrument_no?: string | null;
+            /** Valid Until */
+            valid_until?: string | null;
+            /** Days Until Expiry */
+            days_until_expiry: number;
+        };
+        /**
+         * ReminderResponse
+         * @description 发送校准提醒响应
+         */
+        ReminderResponse: {
+            /** Sent */
+            sent: boolean;
+            /** Count */
+            count: number;
+            /** Overdue Count */
+            overdue_count?: number | null;
+            /** Upcoming Count */
+            upcoming_count?: number | null;
+            /** Chat Id */
+            chat_id?: string | null;
+            /** Receive Id Type */
+            receive_id_type?: string | null;
         };
         /** RenderAccepted */
         RenderAccepted: {
@@ -68299,6 +68719,60 @@ export interface components {
             target_unit_consumption: number;
         };
         /**
+         * UpcomingCalibrationPlanItem
+         * @description 即将到期的校准计划项
+         */
+        UpcomingCalibrationPlanItem: {
+            /** Id */
+            id: string;
+            /** Instrument Id */
+            instrument_id: string;
+            /** Instrument Name */
+            instrument_name?: string | null;
+            /** Calibration Method */
+            calibration_method: string;
+            /** Next Calibration Date */
+            next_calibration_date?: string | null;
+            /** Warning Days */
+            warning_days: number;
+        };
+        /**
+         * UpcomingCalibrationRecord
+         * @description 即将到期的校准记录项
+         */
+        UpcomingCalibrationRecord: {
+            /** Id */
+            id: string;
+            /** Calibration No */
+            calibration_no: string;
+            /** Instrument Id */
+            instrument_id?: string | null;
+            /** Instrument No */
+            instrument_no?: string | null;
+            /** Instrument Name */
+            instrument_name?: string | null;
+            /** Calibration Date */
+            calibration_date?: string | null;
+            /** Valid Until */
+            valid_until?: string | null;
+            /** Calibration Result */
+            calibration_result: string;
+            /** Days Until Expiry */
+            days_until_expiry?: number | null;
+        };
+        /**
+         * UpcomingCalibrationResponse
+         * @description 即将到期校准记录响应
+         */
+        UpcomingCalibrationResponse: {
+            /** Items */
+            items: components["schemas"]["UpcomingCalibrationRecord"][];
+            /** Total */
+            total: number;
+            /** Days */
+            days: number;
+        };
+        /**
          * UpdateAbnormalityStatusRequest
          * @description 更新异常处置记录状态请求
          */
@@ -70664,6 +71138,67 @@ export interface components {
             remark?: string | null;
         };
         /**
+         * CalibrationRecordResponse
+         * @description 校准记录响应
+         */
+        app__modules__equipment__schemas__calibration__CalibrationRecordResponse: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /**
+             * Calibration Plan Id
+             * Format: uuid
+             */
+            calibration_plan_id: string;
+            /**
+             * Equipment Id
+             * Format: uuid
+             */
+            equipment_id: string;
+            /**
+             * Calibration Date
+             * Format: date
+             */
+            calibration_date: string;
+            /**
+             * Calibration Type
+             * @enum {string}
+             */
+            calibration_type: "内部校准" | "外部检定";
+            /**
+             * Result
+             * @enum {string}
+             */
+            result: "合格" | "不合格";
+            /** Certificate No */
+            certificate_no: string | null;
+            /** Calibrated By */
+            calibrated_by: string | null;
+            /**
+             * Next Due Date
+             * Format: date
+             */
+            next_due_date: string;
+            /** Remark */
+            remark: string | null;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /**
+             * Updated At
+             * Format: date-time
+             */
+            updated_at: string;
+            /** Created By */
+            created_by: string | null;
+            /** Updated By */
+            updated_by: string | null;
+        };
+        /**
          * InspectionRecordItem
          * @description 单条检查项结果
          */
@@ -71045,6 +71580,114 @@ export interface components {
              * @description 关联校准规则ID
              */
             rule_id?: string | null;
+        };
+        /**
+         * CalibrationRecordResponse
+         * @description 校准记录响应
+         */
+        app__modules__quality__qms__instrument_schemas__CalibrationRecordResponse: {
+            /**
+             * Calibration Date
+             * Format: date-time
+             * @description 校准日期
+             */
+            calibration_date: string;
+            /**
+             * Calibration End Date
+             * @description 校准完成日期
+             */
+            calibration_end_date?: string | null;
+            calibration_method: components["schemas"]["CalibrationMethod"];
+            /**
+             * Calibration Agency
+             * @description 校准机构
+             */
+            calibration_agency?: string | null;
+            /**
+             * Calibrator Id
+             * @description 校准人员ID
+             */
+            calibrator_id?: string | null;
+            /**
+             * Calibrator Name
+             * @description 校准人员
+             */
+            calibrator_name?: string | null;
+            /**
+             * Certificate No
+             * @description 校准证书编号
+             */
+            certificate_no?: string | null;
+            /**
+             * Certificate Url
+             * @description 校准证书附件URL
+             */
+            certificate_url?: string | null;
+            calibration_result: components["schemas"]["CalibrationResult"];
+            /**
+             * Result Reason
+             * @description 结论说明
+             */
+            result_reason?: string | null;
+            /**
+             * Valid From
+             * @description 有效期起
+             */
+            valid_from?: string | null;
+            /**
+             * Valid Until
+             * @description 有效期至
+             */
+            valid_until?: string | null;
+            /**
+             * Is Scheduled
+             * @description 是否计划校准
+             * @default false
+             */
+            is_scheduled: boolean;
+            /**
+             * Scheduled Date
+             * @description 计划校准日期
+             */
+            scheduled_date?: string | null;
+            /**
+             * Remark
+             * @description 备注
+             */
+            remark?: string | null;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /**
+             * Instrument Id
+             * Format: uuid
+             */
+            instrument_id: string;
+            /** Rule Id */
+            rule_id?: string | null;
+            /** Calibration No */
+            calibration_no: string;
+            status: components["schemas"]["RecordStatus"];
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /**
+             * Updated At
+             * Format: date-time
+             */
+            updated_at: string;
+            /** Created By */
+            created_by?: string | null;
+            /** Updated By */
+            updated_by?: string | null;
+            /** Instrument No */
+            instrument_no?: string | null;
+            /** Instrument Name */
+            instrument_name?: string | null;
         };
         /**
          * MaterialCategory
@@ -111029,7 +111672,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json; charset=utf-8": components["schemas"]["InstrumentRuleListApiResponse"];
+                    "application/json; charset=utf-8": components["schemas"]["InstrumentRuleApiResponse"];
                 };
             };
             /** @description Validation Error */
@@ -111133,7 +111776,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json; charset=utf-8": components["schemas"]["InstrumentRecordListApiResponse"];
+                    "application/json; charset=utf-8": components["schemas"]["InstrumentUpcomingPlanApiResponse"];
                 };
             };
             /** @description Validation Error */
@@ -111396,7 +112039,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json; charset=utf-8": components["schemas"]["InstrumentApprovalApiResponse"];
+                    "application/json; charset=utf-8": components["schemas"]["InstrumentRecordApiResponse"];
                 };
             };
             /** @description Validation Error */
@@ -111534,7 +112177,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json; charset=utf-8": components["schemas"]["InstrumentApiResponse"];
+                    "application/json; charset=utf-8": components["schemas"]["InstrumentRecognizeApiResponse"];
                 };
             };
             /** @description Validation Error */
@@ -111568,7 +112211,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json; charset=utf-8": components["schemas"]["InstrumentRecordListApiResponse"];
+                    "application/json; charset=utf-8": components["schemas"]["InstrumentUpcomingRecordsApiResponse"];
                 };
             };
             /** @description Validation Error */
@@ -111602,7 +112245,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json; charset=utf-8": components["schemas"]["InstrumentRecordListApiResponse"];
+                    "application/json; charset=utf-8": components["schemas"]["InstrumentRecordsForReminderApiResponse"];
                 };
             };
             /** @description Validation Error */
@@ -111640,7 +112283,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json; charset=utf-8": components["schemas"]["InstrumentMessageApiResponse"];
+                    "application/json; charset=utf-8": components["schemas"]["InstrumentReminderSendApiResponse"];
                 };
             };
             /** @description Validation Error */
@@ -111671,7 +112314,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json; charset=utf-8": components["schemas"]["InstrumentMessageApiResponse"];
+                    "application/json; charset=utf-8": components["schemas"]["InstrumentAutoTriggerApiResponse"];
                 };
             };
             /** @description Validation Error */

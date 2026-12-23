@@ -79572,7 +79572,7 @@
             "content": {
               "application/json; charset=utf-8": {
                 "schema": {
-                  "$ref": "#/components/schemas/InstrumentRuleListApiResponse"
+                  "$ref": "#/components/schemas/InstrumentRuleApiResponse"
                 }
               }
             }
@@ -79765,7 +79765,7 @@
             "content": {
               "application/json; charset=utf-8": {
                 "schema": {
-                  "$ref": "#/components/schemas/InstrumentRecordListApiResponse"
+                  "$ref": "#/components/schemas/InstrumentUpcomingPlanApiResponse"
                 }
               }
             }
@@ -80398,7 +80398,7 @@
             "content": {
               "application/json; charset=utf-8": {
                 "schema": {
-                  "$ref": "#/components/schemas/InstrumentApprovalApiResponse"
+                  "$ref": "#/components/schemas/InstrumentRecordApiResponse"
                 }
               }
             }
@@ -80648,7 +80648,7 @@
             "content": {
               "application/json; charset=utf-8": {
                 "schema": {
-                  "$ref": "#/components/schemas/InstrumentApiResponse"
+                  "$ref": "#/components/schemas/InstrumentRecognizeApiResponse"
                 }
               }
             }
@@ -80713,7 +80713,7 @@
             "content": {
               "application/json; charset=utf-8": {
                 "schema": {
-                  "$ref": "#/components/schemas/InstrumentRecordListApiResponse"
+                  "$ref": "#/components/schemas/InstrumentUpcomingRecordsApiResponse"
                 }
               }
             }
@@ -80778,7 +80778,7 @@
             "content": {
               "application/json; charset=utf-8": {
                 "schema": {
-                  "$ref": "#/components/schemas/InstrumentRecordListApiResponse"
+                  "$ref": "#/components/schemas/InstrumentRecordsForReminderApiResponse"
                 }
               }
             }
@@ -80867,7 +80867,7 @@
             "content": {
               "application/json; charset=utf-8": {
                 "schema": {
-                  "$ref": "#/components/schemas/InstrumentMessageApiResponse"
+                  "$ref": "#/components/schemas/InstrumentReminderSendApiResponse"
                 }
               }
             }
@@ -80918,7 +80918,7 @@
             "content": {
               "application/json; charset=utf-8": {
                 "schema": {
-                  "$ref": "#/components/schemas/InstrumentMessageApiResponse"
+                  "$ref": "#/components/schemas/InstrumentAutoTriggerApiResponse"
                 }
               }
             }
@@ -106618,6 +106618,53 @@
         "title": "AutoCompareRequest",
         "description": "\u81ea\u52a8\u5bf9\u6bd4\u8bf7\u6c42\u4f53"
       },
+      "AutoTriggerConfigResult": {
+        "properties": {
+          "config_name": {
+            "type": "string",
+            "title": "Config Name"
+          },
+          "sent": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Sent"
+          },
+          "errors": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Errors"
+          }
+        },
+        "type": "object",
+        "required": [
+          "config_name",
+          "sent",
+          "errors"
+        ],
+        "title": "AutoTriggerConfigResult",
+        "description": "\u5355\u6761\u914d\u7f6e\u7684\u81ea\u52a8\u63d0\u9192\u6267\u884c\u7ed3\u679c"
+      },
+      "AutoTriggerResponse": {
+        "properties": {
+          "results": {
+            "items": {
+              "$ref": "#/components/schemas/AutoTriggerConfigResult"
+            },
+            "type": "array",
+            "title": "Results"
+          }
+        },
+        "type": "object",
+        "required": [
+          "results"
+        ],
+        "title": "AutoTriggerResponse",
+        "description": "\u81ea\u52a8\u63d0\u9192\u6267\u884c\u6c47\u603b"
+      },
       "AvailableAssetItem": {
         "properties": {
           "id": {
@@ -110532,43 +110579,93 @@
         "title": "CalibrationPlanUpdate",
         "description": "\u66f4\u65b0\u6821\u51c6\u8ba1\u5212\u8bf7\u6c42"
       },
-      "CalibrationRecordResponse": {
+      "CalibrationRecordListItem": {
         "properties": {
           "id": {
             "type": "string",
             "format": "uuid",
             "title": "Id"
           },
-          "calibration_plan_id": {
+          "calibration_no": {
             "type": "string",
-            "format": "uuid",
-            "title": "Calibration Plan Id"
+            "title": "Calibration No"
           },
-          "equipment_id": {
+          "instrument_id": {
             "type": "string",
             "format": "uuid",
-            "title": "Equipment Id"
+            "title": "Instrument Id"
+          },
+          "rule_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Rule Id"
+          },
+          "instrument_no": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Instrument No"
+          },
+          "instrument_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Instrument Name"
           },
           "calibration_date": {
             "type": "string",
-            "format": "date",
+            "format": "date-time",
             "title": "Calibration Date"
           },
-          "calibration_type": {
-            "type": "string",
-            "enum": [
-              "\u5185\u90e8\u6821\u51c6",
-              "\u5916\u90e8\u68c0\u5b9a"
+          "valid_until": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
             ],
-            "title": "Calibration Type"
+            "title": "Valid Until"
           },
-          "result": {
+          "calibration_method": {
             "type": "string",
-            "enum": [
-              "\u5408\u683c",
-              "\u4e0d\u5408\u683c"
+            "title": "Calibration Method"
+          },
+          "calibration_result": {
+            "$ref": "#/components/schemas/CalibrationResult"
+          },
+          "status": {
+            "$ref": "#/components/schemas/RecordStatus"
+          },
+          "calibrator_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
             ],
-            "title": "Result"
+            "title": "Calibrator Name"
           },
           "certificate_no": {
             "anyOf": [
@@ -110581,87 +110678,57 @@
             ],
             "title": "Certificate No"
           },
-          "calibrated_by": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Calibrated By"
-          },
-          "next_due_date": {
-            "type": "string",
-            "format": "date",
-            "title": "Next Due Date"
-          },
-          "remark": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Remark"
-          },
           "created_at": {
             "type": "string",
             "format": "date-time",
             "title": "Created At"
-          },
-          "updated_at": {
-            "type": "string",
-            "format": "date-time",
-            "title": "Updated At"
-          },
-          "created_by": {
-            "anyOf": [
-              {
-                "type": "string",
-                "format": "uuid"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Created By"
-          },
-          "updated_by": {
-            "anyOf": [
-              {
-                "type": "string",
-                "format": "uuid"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Updated By"
           }
         },
         "type": "object",
         "required": [
           "id",
-          "calibration_plan_id",
-          "equipment_id",
+          "calibration_no",
+          "instrument_id",
           "calibration_date",
-          "calibration_type",
-          "result",
-          "certificate_no",
-          "calibrated_by",
-          "next_due_date",
-          "remark",
-          "created_at",
-          "updated_at",
-          "created_by",
-          "updated_by"
+          "calibration_method",
+          "calibration_result",
+          "status",
+          "created_at"
         ],
-        "title": "CalibrationRecordResponse",
-        "description": "\u6821\u51c6\u8bb0\u5f55\u54cd\u5e94"
+        "title": "CalibrationRecordListItem",
+        "description": "\u6821\u51c6\u8bb0\u5f55\u5217\u8868\u9879"
+      },
+      "CalibrationRecordListResponse": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/CalibrationRecordListItem"
+            },
+            "type": "array",
+            "title": "Items"
+          },
+          "total": {
+            "type": "integer",
+            "title": "Total"
+          },
+          "page": {
+            "type": "integer",
+            "title": "Page"
+          },
+          "page_size": {
+            "type": "integer",
+            "title": "Page Size"
+          }
+        },
+        "type": "object",
+        "required": [
+          "items",
+          "total",
+          "page",
+          "page_size"
+        ],
+        "title": "CalibrationRecordListResponse",
+        "description": "\u6821\u51c6\u8bb0\u5f55\u5217\u8868\u54cd\u5e94"
       },
       "CalibrationRecordUpdate": {
         "properties": {
@@ -110978,6 +111045,177 @@
         ],
         "title": "CalibrationRuleCreate",
         "description": "\u521b\u5efa\u6821\u51c6\u89c4\u5219"
+      },
+      "CalibrationRuleResponse": {
+        "properties": {
+          "calibration_method": {
+            "$ref": "#/components/schemas/CalibrationMethod"
+          },
+          "calibration_cycle": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Calibration Cycle",
+            "description": "\u6821\u51c6\u5468\u671f"
+          },
+          "calibration_unit": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/CalibrationCycleUnit"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "\u5468\u671f\u5355\u4f4d"
+          },
+          "last_calibration_date": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Last Calibration Date",
+            "description": "\u6700\u8fd1\u6821\u51c6\u65e5\u671f"
+          },
+          "next_calibration_date": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Next Calibration Date",
+            "description": "\u4e0b\u6b21\u6821\u51c6\u65e5\u671f"
+          },
+          "calibration_agency": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Calibration Agency",
+            "description": "\u6821\u51c6\u673a\u6784\u540d\u79f0"
+          },
+          "agency_contact": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Agency Contact",
+            "description": "\u673a\u6784\u8054\u7cfb\u65b9\u5f0f"
+          },
+          "internal_calibrator_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Internal Calibrator Id",
+            "description": "\u5185\u6821\u4eba\u5458ID"
+          },
+          "internal_calibrator_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Internal Calibrator Name",
+            "description": "\u5185\u6821\u4eba\u5458"
+          },
+          "warning_days": {
+            "type": "integer",
+            "title": "Warning Days",
+            "description": "\u63d0\u524d\u9884\u8b66\u5929\u6570",
+            "default": 7
+          },
+          "is_active": {
+            "type": "boolean",
+            "title": "Is Active",
+            "description": "\u662f\u5426\u542f\u7528",
+            "default": true
+          },
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "instrument_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Instrument Id"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Created At"
+          },
+          "updated_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Updated At"
+          },
+          "created_by": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Created By"
+          },
+          "updated_by": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Updated By"
+          }
+        },
+        "type": "object",
+        "required": [
+          "calibration_method",
+          "id",
+          "instrument_id",
+          "created_at",
+          "updated_at"
+        ],
+        "title": "CalibrationRuleResponse",
+        "description": "\u6821\u51c6\u89c4\u5219\u54cd\u5e94"
       },
       "CalibrationRuleUpdate": {
         "properties": {
@@ -122349,7 +122587,7 @@
           "data": {
             "anyOf": [
               {
-                "$ref": "#/components/schemas/CalibrationRecordResponse"
+                "$ref": "#/components/schemas/app__modules__equipment__schemas__calibration__CalibrationRecordResponse"
               },
               {
                 "type": "null"
@@ -126612,7 +126850,7 @@
             "anyOf": [
               {
                 "items": {
-                  "$ref": "#/components/schemas/CalibrationRecordResponse"
+                  "$ref": "#/components/schemas/app__modules__equipment__schemas__calibration__CalibrationRecordResponse"
                 },
                 "type": "array"
               },
@@ -144874,6 +145112,24 @@
         "title": "FeishuRefreshResult",
         "description": "\u98de\u4e66\u5237\u65b0\u7ed3\u679c"
       },
+      "FeishuResolveUserData": {
+        "properties": {
+          "open_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Open Id"
+          }
+        },
+        "type": "object",
+        "title": "FeishuResolveUserData",
+        "description": "\u98de\u4e66\u7528\u6237\u89e3\u6790\u7ed3\u679c"
+      },
       "FeishuWsRestartApiResponse": {
         "properties": {
           "code": {
@@ -157058,21 +157314,19 @@
           "data": {
             "anyOf": [
               {
-                "additionalProperties": true,
-                "type": "object"
+                "$ref": "#/components/schemas/InstrumentResponse"
               },
               {
                 "type": "null"
               }
-            ],
-            "title": "Data"
+            ]
           }
         },
         "type": "object",
         "title": "InstrumentApiResponse",
         "description": "\u4eea\u5668\u54cd\u5e94\u5305\u88c5"
       },
-      "InstrumentApprovalApiResponse": {
+      "InstrumentAutoTriggerApiResponse": {
         "properties": {
           "code": {
             "type": "integer",
@@ -157087,19 +157341,17 @@
           "data": {
             "anyOf": [
               {
-                "additionalProperties": true,
-                "type": "object"
+                "$ref": "#/components/schemas/AutoTriggerResponse"
               },
               {
                 "type": "null"
               }
-            ],
-            "title": "Data"
+            ]
           }
         },
         "type": "object",
-        "title": "InstrumentApprovalApiResponse",
-        "description": "\u5ba1\u6279\u54cd\u5e94\u5305\u88c5"
+        "title": "InstrumentAutoTriggerApiResponse",
+        "description": "\u81ea\u52a8\u63d0\u9192\u6267\u884c\u54cd\u5e94\u5305\u88c5"
       },
       "InstrumentCategory": {
         "type": "string",
@@ -157338,14 +157590,12 @@
           "data": {
             "anyOf": [
               {
-                "additionalProperties": true,
-                "type": "object"
+                "$ref": "#/components/schemas/FeishuResolveUserData"
               },
               {
                 "type": "null"
               }
-            ],
-            "title": "Data"
+            ]
           }
         },
         "type": "object",
@@ -157480,6 +157730,17 @@
             ],
             "title": "Location"
           },
+          "responsible_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Responsible Name"
+          },
           "is_active": {
             "type": "boolean",
             "title": "Is Active",
@@ -157495,6 +157756,17 @@
               }
             ],
             "title": "Status"
+          },
+          "next_calibration_date": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Next Calibration Date"
           },
           "created_at": {
             "anyOf": [
@@ -157565,6 +157837,88 @@
         "title": "InstrumentMessageApiResponse",
         "description": "\u6d88\u606f\u54cd\u5e94\u5305\u88c5"
       },
+      "InstrumentRecognizeApiResponse": {
+        "properties": {
+          "code": {
+            "type": "integer",
+            "title": "Code",
+            "default": 200
+          },
+          "message": {
+            "type": "string",
+            "title": "Message",
+            "default": "success"
+          },
+          "data": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/InstrumentRecognizeData"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "type": "object",
+        "title": "InstrumentRecognizeApiResponse",
+        "description": "AI \u8bc6\u522b\u4eea\u5668\u6807\u7b7e\u54cd\u5e94\u5305\u88c5"
+      },
+      "InstrumentRecognizeData": {
+        "properties": {
+          "instrument_name": {
+            "type": "string",
+            "title": "Instrument Name"
+          },
+          "model": {
+            "type": "string",
+            "title": "Model"
+          },
+          "serial_no": {
+            "type": "string",
+            "title": "Serial No"
+          },
+          "manufacturer": {
+            "type": "string",
+            "title": "Manufacturer"
+          },
+          "last_calibration_date": {
+            "type": "string",
+            "title": "Last Calibration Date"
+          },
+          "next_calibration_date": {
+            "type": "string",
+            "title": "Next Calibration Date"
+          },
+          "calibration_agency": {
+            "type": "string",
+            "title": "Calibration Agency"
+          },
+          "raw_result": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Raw Result"
+          }
+        },
+        "type": "object",
+        "required": [
+          "instrument_name",
+          "model",
+          "serial_no",
+          "manufacturer",
+          "last_calibration_date",
+          "next_calibration_date",
+          "calibration_agency"
+        ],
+        "title": "InstrumentRecognizeData",
+        "description": "AI \u8bc6\u522b\u7684\u4eea\u5668\u6807\u7b7e\u4fe1\u606f"
+      },
       "InstrumentRecordApiResponse": {
         "properties": {
           "code": {
@@ -157580,14 +157934,12 @@
           "data": {
             "anyOf": [
               {
-                "additionalProperties": true,
-                "type": "object"
+                "$ref": "#/components/schemas/app__modules__quality__qms__instrument_schemas__CalibrationRecordResponse"
               },
               {
                 "type": "null"
               }
-            ],
-            "title": "Data"
+            ]
           }
         },
         "type": "object",
@@ -157609,19 +157961,44 @@
           "data": {
             "anyOf": [
               {
-                "additionalProperties": true,
-                "type": "object"
+                "$ref": "#/components/schemas/CalibrationRecordListResponse"
               },
               {
                 "type": "null"
               }
-            ],
-            "title": "Data"
+            ]
           }
         },
         "type": "object",
         "title": "InstrumentRecordListApiResponse",
         "description": "\u6821\u51c6\u8bb0\u5f55\u5217\u8868\u54cd\u5e94\u5305\u88c5"
+      },
+      "InstrumentRecordsForReminderApiResponse": {
+        "properties": {
+          "code": {
+            "type": "integer",
+            "title": "Code",
+            "default": 200
+          },
+          "message": {
+            "type": "string",
+            "title": "Message",
+            "default": "success"
+          },
+          "data": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/RecordsForReminderResponse"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "type": "object",
+        "title": "InstrumentRecordsForReminderApiResponse",
+        "description": "\u5230\u671f\u63d0\u9192\u6821\u51c6\u8bb0\u5f55\u54cd\u5e94\u5305\u88c5"
       },
       "InstrumentReminderConfigApiResponse": {
         "properties": {
@@ -157638,14 +158015,12 @@
           "data": {
             "anyOf": [
               {
-                "additionalProperties": true,
-                "type": "object"
+                "$ref": "#/components/schemas/ReminderConfigResponse"
               },
               {
                 "type": "null"
               }
-            ],
-            "title": "Data"
+            ]
           }
         },
         "type": "object",
@@ -157667,19 +158042,299 @@
           "data": {
             "anyOf": [
               {
-                "additionalProperties": true,
-                "type": "object"
+                "$ref": "#/components/schemas/ReminderConfigListResponse"
               },
               {
                 "type": "null"
               }
-            ],
-            "title": "Data"
+            ]
           }
         },
         "type": "object",
         "title": "InstrumentReminderConfigListApiResponse",
         "description": "\u63d0\u9192\u914d\u7f6e\u5217\u8868\u54cd\u5e94\u5305\u88c5"
+      },
+      "InstrumentReminderSendApiResponse": {
+        "properties": {
+          "code": {
+            "type": "integer",
+            "title": "Code",
+            "default": 200
+          },
+          "message": {
+            "type": "string",
+            "title": "Message",
+            "default": "success"
+          },
+          "data": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ReminderResponse"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "type": "object",
+        "title": "InstrumentReminderSendApiResponse",
+        "description": "\u53d1\u9001\u6821\u51c6\u63d0\u9192\u54cd\u5e94\u5305\u88c5"
+      },
+      "InstrumentResponse": {
+        "properties": {
+          "instrument_no": {
+            "type": "string",
+            "title": "Instrument No",
+            "description": "\u4eea\u5668\u7f16\u53f7"
+          },
+          "instrument_name": {
+            "type": "string",
+            "title": "Instrument Name",
+            "description": "\u4eea\u5668\u540d\u79f0"
+          },
+          "model": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Model",
+            "description": "\u578b\u53f7"
+          },
+          "serial_no": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Serial No",
+            "description": "\u51fa\u5382\u7f16\u53f7"
+          },
+          "manufacturer": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Manufacturer",
+            "description": "\u5236\u9020\u5546"
+          },
+          "location": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Location",
+            "description": "\u5b58\u653e\u5730\u70b9"
+          },
+          "category": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/InstrumentCategory"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "\u4eea\u5668\u5206\u7c7b"
+          },
+          "manufacture_date": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Manufacture Date",
+            "description": "\u51fa\u5382\u65e5\u671f"
+          },
+          "iq_status": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/IQStatus"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "IQ\u786e\u8ba4\u72b6\u6001"
+          },
+          "oq_status": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/OQStatus"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "OQ\u786e\u8ba4\u72b6\u6001"
+          },
+          "iq_confirm_date": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Iq Confirm Date",
+            "description": "IQ\u786e\u8ba4\u65e5\u671f"
+          },
+          "oq_confirm_date": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Oq Confirm Date",
+            "description": "OQ\u786e\u8ba4\u65e5\u671f"
+          },
+          "responsible_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Responsible Id",
+            "description": "\u4f7f\u7528\u8d1f\u8d23\u4ebaID"
+          },
+          "responsible_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Responsible Name",
+            "description": "\u4f7f\u7528\u8d1f\u8d23\u4eba"
+          },
+          "is_active": {
+            "type": "boolean",
+            "title": "Is Active",
+            "description": "\u662f\u5426\u542f\u7528",
+            "default": true
+          },
+          "deactivate_date": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Deactivate Date",
+            "description": "\u505c\u7528\u65e5\u671f"
+          },
+          "deactivate_reason": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Deactivate Reason",
+            "description": "\u505c\u7528\u539f\u56e0"
+          },
+          "remark": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Remark",
+            "description": "\u5907\u6ce8"
+          },
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "status": {
+            "$ref": "#/components/schemas/InstrumentStatus"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Created At"
+          },
+          "updated_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Updated At"
+          },
+          "created_by": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Created By"
+          },
+          "updated_by": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Updated By"
+          }
+        },
+        "type": "object",
+        "required": [
+          "instrument_no",
+          "instrument_name",
+          "id",
+          "status",
+          "created_at",
+          "updated_at"
+        ],
+        "title": "InstrumentResponse",
+        "description": "\u4eea\u5668\u54cd\u5e94"
       },
       "InstrumentRuleApiResponse": {
         "properties": {
@@ -157696,14 +158351,12 @@
           "data": {
             "anyOf": [
               {
-                "additionalProperties": true,
-                "type": "object"
+                "$ref": "#/components/schemas/CalibrationRuleResponse"
               },
               {
                 "type": "null"
               }
-            ],
-            "title": "Data"
+            ]
           }
         },
         "type": "object",
@@ -157726,8 +158379,7 @@
             "anyOf": [
               {
                 "items": {
-                  "additionalProperties": true,
-                  "type": "object"
+                  "$ref": "#/components/schemas/CalibrationRuleResponse"
                 },
                 "type": "array"
               },
@@ -157741,6 +158393,77 @@
         "type": "object",
         "title": "InstrumentRuleListApiResponse",
         "description": "\u6821\u51c6\u89c4\u5219\u5217\u8868\u54cd\u5e94\u5305\u88c5"
+      },
+      "InstrumentStatus": {
+        "type": "string",
+        "enum": [
+          "draft",
+          "submitted",
+          "admin_approved",
+          "qa_approved",
+          "active",
+          "inactive"
+        ],
+        "title": "InstrumentStatus",
+        "description": "\u4eea\u5668\u72b6\u6001"
+      },
+      "InstrumentUpcomingPlanApiResponse": {
+        "properties": {
+          "code": {
+            "type": "integer",
+            "title": "Code",
+            "default": 200
+          },
+          "message": {
+            "type": "string",
+            "title": "Message",
+            "default": "success"
+          },
+          "data": {
+            "anyOf": [
+              {
+                "items": {
+                  "$ref": "#/components/schemas/UpcomingCalibrationPlanItem"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Data"
+          }
+        },
+        "type": "object",
+        "title": "InstrumentUpcomingPlanApiResponse",
+        "description": "\u5373\u5c06\u5230\u671f\u6821\u51c6\u8ba1\u5212\u5217\u8868\u54cd\u5e94\u5305\u88c5"
+      },
+      "InstrumentUpcomingRecordsApiResponse": {
+        "properties": {
+          "code": {
+            "type": "integer",
+            "title": "Code",
+            "default": 200
+          },
+          "message": {
+            "type": "string",
+            "title": "Message",
+            "default": "success"
+          },
+          "data": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/UpcomingCalibrationResponse"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "type": "object",
+        "title": "InstrumentUpcomingRecordsApiResponse",
+        "description": "\u5373\u5c06\u5230\u671f\u6821\u51c6\u8bb0\u5f55\u54cd\u5e94\u5305\u88c5"
       },
       "InstrumentUpdate": {
         "properties": {
@@ -186667,6 +187390,54 @@
         "title": "ReagentResponse",
         "description": "\u8bd5\u5242\u8bb0\u5f55\u54cd\u5e94"
       },
+      "RecordStatus": {
+        "type": "string",
+        "enum": [
+          "active",
+          "draft",
+          "submitted",
+          "admin_approved",
+          "qa_approved",
+          "completed"
+        ],
+        "title": "RecordStatus",
+        "description": "\u6821\u51c6\u8bb0\u5f55\u72b6\u6001"
+      },
+      "RecordsForReminderResponse": {
+        "properties": {
+          "overdue": {
+            "items": {
+              "$ref": "#/components/schemas/ReminderRecordItem"
+            },
+            "type": "array",
+            "title": "Overdue"
+          },
+          "upcoming": {
+            "items": {
+              "$ref": "#/components/schemas/ReminderRecordItem"
+            },
+            "type": "array",
+            "title": "Upcoming"
+          },
+          "total_overdue": {
+            "type": "integer",
+            "title": "Total Overdue"
+          },
+          "total_upcoming": {
+            "type": "integer",
+            "title": "Total Upcoming"
+          }
+        },
+        "type": "object",
+        "required": [
+          "overdue",
+          "upcoming",
+          "total_overdue",
+          "total_upcoming"
+        ],
+        "title": "RecordsForReminderResponse",
+        "description": "\u9700\u8981\u63d0\u9192\u7684\u6821\u51c6\u8bb0\u5f55\u6c47\u603b"
+      },
       "RectificationReplyRequest": {
         "properties": {
           "reply_content": {
@@ -188314,6 +189085,28 @@
         "title": "ReminderConfigCreate",
         "description": "\u521b\u5efa\u63d0\u9192\u914d\u7f6e"
       },
+      "ReminderConfigListResponse": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/ReminderConfigResponse"
+            },
+            "type": "array",
+            "title": "Items"
+          },
+          "total": {
+            "type": "integer",
+            "title": "Total"
+          }
+        },
+        "type": "object",
+        "required": [
+          "items",
+          "total"
+        ],
+        "title": "ReminderConfigListResponse",
+        "description": "\u63d0\u9192\u914d\u7f6e\u5217\u8868\u54cd\u5e94"
+      },
       "ReminderConfigRequest": {
         "properties": {
           "feishu_app_id": {
@@ -188352,6 +189145,149 @@
         ],
         "title": "ReminderConfigRequest",
         "description": "\u63d0\u9192\u914d\u7f6e\u8bf7\u6c42"
+      },
+      "ReminderConfigResponse": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "feishu_app_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Feishu App Id"
+          },
+          "feishu_app_secret": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Feishu App Secret"
+          },
+          "chat_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Chat Id"
+          },
+          "receive_id_type": {
+            "type": "string",
+            "title": "Receive Id Type"
+          },
+          "remind_30_days": {
+            "type": "boolean",
+            "title": "Remind 30 Days"
+          },
+          "remind_14_days": {
+            "type": "boolean",
+            "title": "Remind 14 Days"
+          },
+          "remind_7_days": {
+            "type": "boolean",
+            "title": "Remind 7 Days"
+          },
+          "remind_overdue": {
+            "type": "boolean",
+            "title": "Remind Overdue"
+          },
+          "is_active": {
+            "type": "boolean",
+            "title": "Is Active"
+          },
+          "last_remind_30_days": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Last Remind 30 Days"
+          },
+          "last_remind_14_days": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Last Remind 14 Days"
+          },
+          "last_remind_7_days": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Last Remind 7 Days"
+          },
+          "last_remind_overdue": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Last Remind Overdue"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Created At"
+          },
+          "updated_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Updated At"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "name",
+          "receive_id_type",
+          "remind_30_days",
+          "remind_14_days",
+          "remind_7_days",
+          "remind_overdue",
+          "is_active",
+          "created_at",
+          "updated_at"
+        ],
+        "title": "ReminderConfigResponse",
+        "description": "\u63d0\u9192\u914d\u7f6e\u54cd\u5e94"
       },
       "ReminderConfigUpdate": {
         "properties": {
@@ -188469,6 +189405,132 @@
         "type": "object",
         "title": "ReminderConfigUpdate",
         "description": "\u66f4\u65b0\u63d0\u9192\u914d\u7f6e"
+      },
+      "ReminderRecordItem": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "title": "Id"
+          },
+          "instrument_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Instrument Id"
+          },
+          "instrument_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Instrument Name"
+          },
+          "instrument_no": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Instrument No"
+          },
+          "valid_until": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Valid Until"
+          },
+          "days_until_expiry": {
+            "type": "integer",
+            "title": "Days Until Expiry"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "days_until_expiry"
+        ],
+        "title": "ReminderRecordItem",
+        "description": "\u5230\u671f/\u8d85\u671f\u6821\u51c6\u63d0\u9192\u8bb0\u5f55\u9879"
+      },
+      "ReminderResponse": {
+        "properties": {
+          "sent": {
+            "type": "boolean",
+            "title": "Sent"
+          },
+          "count": {
+            "type": "integer",
+            "title": "Count"
+          },
+          "overdue_count": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Overdue Count"
+          },
+          "upcoming_count": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Upcoming Count"
+          },
+          "chat_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Chat Id"
+          },
+          "receive_id_type": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Receive Id Type"
+          }
+        },
+        "type": "object",
+        "required": [
+          "sent",
+          "count"
+        ],
+        "title": "ReminderResponse",
+        "description": "\u53d1\u9001\u6821\u51c6\u63d0\u9192\u54cd\u5e94"
       },
       "RenderAccepted": {
         "properties": {
@@ -209082,6 +210144,174 @@
         "title": "UnitConsumptionTargetUpdate",
         "description": "\u66f4\u65b0\u5355\u8017\u76ee\u6807\u8bf7\u6c42"
       },
+      "UpcomingCalibrationPlanItem": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "title": "Id"
+          },
+          "instrument_id": {
+            "type": "string",
+            "title": "Instrument Id"
+          },
+          "instrument_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Instrument Name"
+          },
+          "calibration_method": {
+            "type": "string",
+            "title": "Calibration Method"
+          },
+          "next_calibration_date": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Next Calibration Date"
+          },
+          "warning_days": {
+            "type": "integer",
+            "title": "Warning Days"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "instrument_id",
+          "calibration_method",
+          "warning_days"
+        ],
+        "title": "UpcomingCalibrationPlanItem",
+        "description": "\u5373\u5c06\u5230\u671f\u7684\u6821\u51c6\u8ba1\u5212\u9879"
+      },
+      "UpcomingCalibrationRecord": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "title": "Id"
+          },
+          "calibration_no": {
+            "type": "string",
+            "title": "Calibration No"
+          },
+          "instrument_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Instrument Id"
+          },
+          "instrument_no": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Instrument No"
+          },
+          "instrument_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Instrument Name"
+          },
+          "calibration_date": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Calibration Date"
+          },
+          "valid_until": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Valid Until"
+          },
+          "calibration_result": {
+            "type": "string",
+            "title": "Calibration Result"
+          },
+          "days_until_expiry": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Days Until Expiry"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "calibration_no",
+          "calibration_result"
+        ],
+        "title": "UpcomingCalibrationRecord",
+        "description": "\u5373\u5c06\u5230\u671f\u7684\u6821\u51c6\u8bb0\u5f55\u9879"
+      },
+      "UpcomingCalibrationResponse": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/UpcomingCalibrationRecord"
+            },
+            "type": "array",
+            "title": "Items"
+          },
+          "total": {
+            "type": "integer",
+            "title": "Total"
+          },
+          "days": {
+            "type": "integer",
+            "title": "Days"
+          }
+        },
+        "type": "object",
+        "required": [
+          "items",
+          "total",
+          "days"
+        ],
+        "title": "UpcomingCalibrationResponse",
+        "description": "\u5373\u5c06\u5230\u671f\u6821\u51c6\u8bb0\u5f55\u54cd\u5e94"
+      },
       "UpdateAbnormalityStatusRequest": {
         "properties": {
           "status": {
@@ -215018,6 +216248,137 @@
         "title": "CalibrationRecordCreate",
         "description": "\u521b\u5efa\u6821\u51c6\u8bb0\u5f55\u8bf7\u6c42"
       },
+      "app__modules__equipment__schemas__calibration__CalibrationRecordResponse": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "calibration_plan_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Calibration Plan Id"
+          },
+          "equipment_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Equipment Id"
+          },
+          "calibration_date": {
+            "type": "string",
+            "format": "date",
+            "title": "Calibration Date"
+          },
+          "calibration_type": {
+            "type": "string",
+            "enum": [
+              "\u5185\u90e8\u6821\u51c6",
+              "\u5916\u90e8\u68c0\u5b9a"
+            ],
+            "title": "Calibration Type"
+          },
+          "result": {
+            "type": "string",
+            "enum": [
+              "\u5408\u683c",
+              "\u4e0d\u5408\u683c"
+            ],
+            "title": "Result"
+          },
+          "certificate_no": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Certificate No"
+          },
+          "calibrated_by": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Calibrated By"
+          },
+          "next_due_date": {
+            "type": "string",
+            "format": "date",
+            "title": "Next Due Date"
+          },
+          "remark": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Remark"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Created At"
+          },
+          "updated_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Updated At"
+          },
+          "created_by": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Created By"
+          },
+          "updated_by": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Updated By"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "calibration_plan_id",
+          "equipment_id",
+          "calibration_date",
+          "calibration_type",
+          "result",
+          "certificate_no",
+          "calibrated_by",
+          "next_due_date",
+          "remark",
+          "created_at",
+          "updated_at",
+          "created_by",
+          "updated_by"
+        ],
+        "title": "CalibrationRecordResponse",
+        "description": "\u6821\u51c6\u8bb0\u5f55\u54cd\u5e94"
+      },
       "app__modules__equipment__schemas__inspection__InspectionRecordItem": {
         "properties": {
           "template_item_id": {
@@ -215827,6 +217188,264 @@
         ],
         "title": "CalibrationRecordCreate",
         "description": "\u521b\u5efa\u6821\u51c6\u8bb0\u5f55"
+      },
+      "app__modules__quality__qms__instrument_schemas__CalibrationRecordResponse": {
+        "properties": {
+          "calibration_date": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Calibration Date",
+            "description": "\u6821\u51c6\u65e5\u671f"
+          },
+          "calibration_end_date": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Calibration End Date",
+            "description": "\u6821\u51c6\u5b8c\u6210\u65e5\u671f"
+          },
+          "calibration_method": {
+            "$ref": "#/components/schemas/CalibrationMethod"
+          },
+          "calibration_agency": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Calibration Agency",
+            "description": "\u6821\u51c6\u673a\u6784"
+          },
+          "calibrator_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Calibrator Id",
+            "description": "\u6821\u51c6\u4eba\u5458ID"
+          },
+          "calibrator_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Calibrator Name",
+            "description": "\u6821\u51c6\u4eba\u5458"
+          },
+          "certificate_no": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Certificate No",
+            "description": "\u6821\u51c6\u8bc1\u4e66\u7f16\u53f7"
+          },
+          "certificate_url": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Certificate Url",
+            "description": "\u6821\u51c6\u8bc1\u4e66\u9644\u4ef6URL"
+          },
+          "calibration_result": {
+            "$ref": "#/components/schemas/CalibrationResult"
+          },
+          "result_reason": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Result Reason",
+            "description": "\u7ed3\u8bba\u8bf4\u660e"
+          },
+          "valid_from": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Valid From",
+            "description": "\u6709\u6548\u671f\u8d77"
+          },
+          "valid_until": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Valid Until",
+            "description": "\u6709\u6548\u671f\u81f3"
+          },
+          "is_scheduled": {
+            "type": "boolean",
+            "title": "Is Scheduled",
+            "description": "\u662f\u5426\u8ba1\u5212\u6821\u51c6",
+            "default": false
+          },
+          "scheduled_date": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Scheduled Date",
+            "description": "\u8ba1\u5212\u6821\u51c6\u65e5\u671f"
+          },
+          "remark": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Remark",
+            "description": "\u5907\u6ce8"
+          },
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "instrument_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Instrument Id"
+          },
+          "rule_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Rule Id"
+          },
+          "calibration_no": {
+            "type": "string",
+            "title": "Calibration No"
+          },
+          "status": {
+            "$ref": "#/components/schemas/RecordStatus"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Created At"
+          },
+          "updated_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Updated At"
+          },
+          "created_by": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Created By"
+          },
+          "updated_by": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Updated By"
+          },
+          "instrument_no": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Instrument No"
+          },
+          "instrument_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Instrument Name"
+          }
+        },
+        "type": "object",
+        "required": [
+          "calibration_date",
+          "calibration_method",
+          "calibration_result",
+          "id",
+          "instrument_id",
+          "calibration_no",
+          "status",
+          "created_at",
+          "updated_at"
+        ],
+        "title": "CalibrationRecordResponse",
+        "description": "\u6821\u51c6\u8bb0\u5f55\u54cd\u5e94"
       },
       "app__modules__quality__qms__iqc_schemas__MaterialCategory": {
         "type": "string",

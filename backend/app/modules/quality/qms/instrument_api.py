@@ -28,19 +28,24 @@ from app.modules.quality.qms.instrument_schemas import (
     CalibrationRuleUpdate,
     # API Response Wrappers
     InstrumentApiResponse,
-    InstrumentApprovalApiResponse,
+    InstrumentAutoTriggerApiResponse,
     # Instrument
     InstrumentCreate,
     InstrumentFeishuUserApiResponse,
     InstrumentListApiResponse,
     InstrumentMessageApiResponse,
+    InstrumentRecognizeApiResponse,
     InstrumentRecordApiResponse,
     InstrumentRecordListApiResponse,
+    InstrumentRecordsForReminderApiResponse,
     InstrumentReminderConfigApiResponse,
     InstrumentReminderConfigListApiResponse,
+    InstrumentReminderSendApiResponse,
     InstrumentResponse,
     InstrumentRuleApiResponse,
     InstrumentRuleListApiResponse,
+    InstrumentUpcomingPlanApiResponse,
+    InstrumentUpcomingRecordsApiResponse,
     InstrumentUpdate,
     # ReminderConfig
     ReminderConfigCreate,
@@ -189,6 +194,12 @@ async def post(  # noqa: F811
             "remind_7_days": config.remind_7_days,
             "remind_overdue": config.remind_overdue,
             "is_active": config.is_active,
+            "last_remind_30_days": config.last_remind_30_days.isoformat() if config.last_remind_30_days else None,
+            "last_remind_14_days": config.last_remind_14_days.isoformat() if config.last_remind_14_days else None,
+            "last_remind_7_days": config.last_remind_7_days.isoformat() if config.last_remind_7_days else None,
+            "last_remind_overdue": config.last_remind_overdue.isoformat() if config.last_remind_overdue else None,
+            "created_at": config.created_at.isoformat(),
+            "updated_at": config.updated_at.isoformat(),
         },
     )
 
@@ -221,6 +232,12 @@ async def put(
             "remind_7_days": config.remind_7_days,
             "remind_overdue": config.remind_overdue,
             "is_active": config.is_active,
+            "last_remind_30_days": config.last_remind_30_days.isoformat() if config.last_remind_30_days else None,
+            "last_remind_14_days": config.last_remind_14_days.isoformat() if config.last_remind_14_days else None,
+            "last_remind_7_days": config.last_remind_7_days.isoformat() if config.last_remind_7_days else None,
+            "last_remind_overdue": config.last_remind_overdue.isoformat() if config.last_remind_overdue else None,
+            "created_at": config.created_at.isoformat(),
+            "updated_at": config.updated_at.isoformat(),
         },
     )
 
@@ -397,7 +414,7 @@ async def get(  # noqa: F811
     )
 
 
-@router.get("/rules/{instrument_id}", response_model=InstrumentRuleListApiResponse)  # type: ignore[no-redef]
+@router.get("/rules/{instrument_id}", response_model=InstrumentRuleApiResponse)  # type: ignore[no-redef]
 async def get(  # noqa: F811
     current_user: RequiredUser,
     instrument_id: UUID,
@@ -465,7 +482,7 @@ async def delete(  # noqa: F811
         raise BadRequestException(str(e))
 
 
-@router.get("/upcoming", response_model=InstrumentRecordListApiResponse)  # type: ignore[no-redef]
+@router.get("/upcoming", response_model=InstrumentUpcomingPlanApiResponse)  # type: ignore[no-redef]
 async def get(  # noqa: F811
     current_user: RequiredUser,
     ctx: PermissionContext = Depends(require_permission("quality:instrument:read")),
@@ -474,7 +491,7 @@ async def get(  # noqa: F811
 ) -> Any:
     """获取即将到期的校准计划"""
     rules = await service.get_upcoming_calibrations(days)
-    return InstrumentRuleListApiResponse(
+    return InstrumentUpcomingPlanApiResponse(
         data=[
             {
                 "id": str(rule.id),
@@ -643,7 +660,7 @@ async def post(  # noqa: F811
         raise BadRequestException(str(e))
 
 
-@router.post("/records/{record_id}/approve", response_model=InstrumentApprovalApiResponse)  # type: ignore[no-redef]
+@router.post("/records/{record_id}/approve", response_model=InstrumentRecordApiResponse)  # type: ignore[no-redef]
 async def post(  # noqa: F811
     record_id: UUID,
     ctx: PermissionContext = Depends(require_permission("quality:instrument:approve")),
@@ -722,7 +739,7 @@ async def delete(  # noqa: F811
 # ========== AI 识别 API ==========
 
 
-@router.post("/recognize", response_model=InstrumentApiResponse)  # type: ignore[no-redef]
+@router.post("/recognize", response_model=InstrumentRecognizeApiResponse)  # type: ignore[no-redef]
 async def post(  # noqa: F811
     current_user: RequiredUser,
     ctx: PermissionContext = Depends(require_permission("quality:instrument:create")),
@@ -794,7 +811,7 @@ async def post(  # noqa: F811
             recognized_data = json.loads(json_str.strip())
 
             # 映射字段名到我们的格式
-            return InstrumentApiResponse(
+            return InstrumentRecognizeApiResponse(
                 message="识别成功",
                 data={
                     "instrument_name": recognized_data.get("instrument_name", ""),
@@ -808,7 +825,7 @@ async def post(  # noqa: F811
             )
         except json.JSONDecodeError:
             # AI返回的不是有效JSON，直接返回原始结果
-            return InstrumentApiResponse(
+            return InstrumentRecognizeApiResponse(
                 message="识别完成，请核对结果",
                 data={
                     "raw_result": result,
@@ -839,7 +856,7 @@ async def post(  # noqa: F811
 # ========== 校准记录到期提醒 API ==========
 
 
-@router.get("/record/upcoming", response_model=InstrumentRecordListApiResponse)  # type: ignore[no-redef]
+@router.get("/record/upcoming", response_model=InstrumentUpcomingRecordsApiResponse)  # type: ignore[no-redef]
 async def get(  # noqa: F811
     current_user: RequiredUser,
     ctx: PermissionContext = Depends(require_permission("quality:instrument:read")),
@@ -873,7 +890,7 @@ async def get(  # noqa: F811
             }
         )
 
-    return InstrumentRecordListApiResponse(
+    return InstrumentUpcomingRecordsApiResponse(
         message="获取成功",
         data={
             "items": items,
@@ -883,7 +900,7 @@ async def get(  # noqa: F811
     )
 
 
-@router.get("/record/for-reminder", response_model=InstrumentRecordListApiResponse)  # type: ignore[no-redef]
+@router.get("/record/for-reminder", response_model=InstrumentRecordsForReminderApiResponse)  # type: ignore[no-redef]
 async def get(  # noqa: F811
     current_user: RequiredUser,
     ctx: PermissionContext = Depends(require_permission("quality:instrument:read")),
@@ -892,10 +909,10 @@ async def get(  # noqa: F811
 ) -> Any:
     """获取需要提醒的记录（超期 + 即将到期）"""
     result = await service.get_records_for_reminder(days=days)
-    return InstrumentRecordListApiResponse(message="获取成功", data=result)
+    return InstrumentRecordsForReminderApiResponse(message="获取成功", data=result)
 
 
-@router.post("/record/remind", response_model=InstrumentMessageApiResponse)  # type: ignore[no-redef]
+@router.post("/record/remind", response_model=InstrumentReminderSendApiResponse)  # type: ignore[no-redef]
 async def post(  # noqa: F811
     current_user: RequiredUser,
     config_id: UUID = Query(..., description="提醒配置ID"),
@@ -945,7 +962,7 @@ async def post(  # noqa: F811
         raise AppException(status_code=500, message=f"获取提醒记录失败: {str(e)}")
 
     if not records and not overdue_records:
-        return InstrumentMessageApiResponse(message="没有需要提醒的校准记录", data={"sent": False, "count": 0})
+        return InstrumentReminderSendApiResponse(message="没有需要提醒的校准记录", data={"sent": False, "count": 0})
 
     # 构建消息内容
     now_utc = datetime.now(UTC)
@@ -1023,7 +1040,7 @@ async def post(  # noqa: F811
                 f"共 {total_count} 条记录（超期{overdue_count}条，即将到期{upcoming_count}条）"
             )
 
-            return InstrumentMessageApiResponse(
+            return InstrumentReminderSendApiResponse(
                 message="发送成功",
                 data={
                     "sent": True,
@@ -1045,7 +1062,7 @@ async def post(  # noqa: F811
 # ========== 自动提醒触发 API ==========
 
 
-@router.post("/reminder/auto-trigger", response_model=InstrumentMessageApiResponse)  # type: ignore[no-redef]
+@router.post("/reminder/auto-trigger", response_model=InstrumentAutoTriggerApiResponse)  # type: ignore[no-redef]
 async def post(  # noqa: F811
     current_user: RequiredUser,
     ctx: PermissionContext = Depends(require_permission("quality:instrument:create")),
@@ -1155,7 +1172,7 @@ async def post(  # noqa: F811
 
         results.append(config_results)
 
-    return InstrumentMessageApiResponse(message="自动提醒执行完成", data={"results": results})
+    return InstrumentAutoTriggerApiResponse(message="自动提醒执行完成", data={"results": results})
 
 
 async def _send_reminder(records, config, reminder_type, is_overdue=False) -> Any:  # type: ignore[no-untyped-def]

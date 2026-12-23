@@ -166,6 +166,7 @@ class InstrumentService:
                 "category": inst.category,
                 "serial_no": inst.serial_no,
                 "location": inst.location,
+                "responsible_name": inst.responsible_name,
                 "is_active": inst.is_active,
                 "status": inst.status,
                 "created_at": inst.created_at.isoformat() if inst.created_at else None,

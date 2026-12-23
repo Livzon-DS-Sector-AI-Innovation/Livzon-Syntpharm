@@ -303,9 +303,11 @@ class CalibrationRecordListItem(BaseModel):
     id: UUID
     calibration_no: str
     instrument_id: UUID
-    instrument_no: str
-    instrument_name: str
+    rule_id: UUID | None = None
+    instrument_no: str | None = None
+    instrument_name: str | None = None
     calibration_date: datetime
+    valid_until: datetime | None = None
     calibration_method: str
     calibration_result: CalibrationResult
     status: RecordStatus
@@ -448,12 +450,109 @@ class ReminderConfigListResponse(BaseModel):
     total: int
 
 
+class FeishuResolveUserData(BaseModel):
+    """飞书用户解析结果"""
+
+    open_id: str | None = None
+
+
+class InstrumentRecognizeData(BaseModel):
+    """AI 识别的仪器标签信息"""
+
+    instrument_name: str
+    model: str
+    serial_no: str
+    manufacturer: str
+    last_calibration_date: str
+    next_calibration_date: str
+    calibration_agency: str
+    raw_result: str | None = None
+
+
+class UpcomingCalibrationPlanItem(BaseModel):
+    """即将到期的校准计划项"""
+
+    id: str
+    instrument_id: str
+    instrument_name: str | None = None
+    calibration_method: str
+    next_calibration_date: str | None = None
+    warning_days: int
+
+
+class UpcomingCalibrationRecord(BaseModel):
+    """即将到期的校准记录项"""
+
+    id: str
+    calibration_no: str
+    instrument_id: str | None = None
+    instrument_no: str | None = None
+    instrument_name: str | None = None
+    calibration_date: str | None = None
+    valid_until: str | None = None
+    calibration_result: str
+    days_until_expiry: int | None = None
+
+
+class UpcomingCalibrationResponse(BaseModel):
+    """即将到期校准记录响应"""
+
+    items: list[UpcomingCalibrationRecord]
+    total: int
+    days: int
+
+
+class ReminderRecordItem(BaseModel):
+    """到期/超期校准提醒记录项"""
+
+    id: str
+    instrument_id: str | None = None
+    instrument_name: str | None = None
+    instrument_no: str | None = None
+    valid_until: str | None = None
+    days_until_expiry: int
+
+
+class RecordsForReminderResponse(BaseModel):
+    """需要提醒的校准记录汇总"""
+
+    overdue: list[ReminderRecordItem]
+    upcoming: list[ReminderRecordItem]
+    total_overdue: int
+    total_upcoming: int
+
+
+class ReminderResponse(BaseModel):
+    """发送校准提醒响应"""
+
+    sent: bool
+    count: int
+    overdue_count: int | None = None
+    upcoming_count: int | None = None
+    chat_id: str | None = None
+    receive_id_type: str | None = None
+
+
+class AutoTriggerConfigResult(BaseModel):
+    """单条配置的自动提醒执行结果"""
+
+    config_name: str
+    sent: list[str]
+    errors: list[str]
+
+
+class AutoTriggerResponse(BaseModel):
+    """自动提醒执行汇总"""
+
+    results: list[AutoTriggerConfigResult]
+
+
 class InstrumentFeishuUserApiResponse(BaseModel):
     """飞书用户查询响应包装"""
 
     code: int = 200
     message: str = "success"
-    data: dict[str, Any] | None = None
+    data: FeishuResolveUserData | None = None
 
 
 class InstrumentReminderConfigListApiResponse(BaseModel):
@@ -461,7 +560,7 @@ class InstrumentReminderConfigListApiResponse(BaseModel):
 
     code: int = 200
     message: str = "success"
-    data: dict[str, Any] | None = None
+    data: ReminderConfigListResponse | None = None
 
 
 class InstrumentReminderConfigApiResponse(BaseModel):
@@ -469,7 +568,7 @@ class InstrumentReminderConfigApiResponse(BaseModel):
 
     code: int = 200
     message: str = "success"
-    data: dict[str, Any] | None = None
+    data: ReminderConfigResponse | None = None
 
 
 class InstrumentMessageApiResponse(BaseModel):
@@ -491,8 +590,10 @@ class InstrumentListRow(BaseModel):
     category: str | None = None
     serial_no: str | None = None
     location: str | None = None
+    responsible_name: str | None = None
     is_active: bool = True
     status: str | None = None
+    next_calibration_date: str | None = None
     created_at: str | None = None
     updated_at: str | None = None
     valid_until: str | None = None
@@ -521,7 +622,15 @@ class InstrumentApiResponse(BaseModel):
 
     code: int = 200
     message: str = "success"
-    data: dict[str, Any] | None = None
+    data: InstrumentResponse | None = None
+
+
+class InstrumentRecognizeApiResponse(BaseModel):
+    """AI 识别仪器标签响应包装"""
+
+    code: int = 200
+    message: str = "success"
+    data: InstrumentRecognizeData | None = None
 
 
 class InstrumentRuleListApiResponse(BaseModel):
@@ -529,8 +638,7 @@ class InstrumentRuleListApiResponse(BaseModel):
 
     code: int = 200
     message: str = "success"
-    # 列表接口返回的是数组，声明为 dict 会触发 ResponseValidationError（500）
-    data: list[dict[str, Any]] | None = None
+    data: list[CalibrationRuleResponse] | None = None
 
 
 class InstrumentRuleApiResponse(BaseModel):
@@ -538,7 +646,15 @@ class InstrumentRuleApiResponse(BaseModel):
 
     code: int = 200
     message: str = "success"
-    data: dict[str, Any] | None = None
+    data: CalibrationRuleResponse | None = None
+
+
+class InstrumentUpcomingPlanApiResponse(BaseModel):
+    """即将到期校准计划列表响应包装"""
+
+    code: int = 200
+    message: str = "success"
+    data: list[UpcomingCalibrationPlanItem] | None = None
 
 
 class InstrumentRecordListApiResponse(BaseModel):
@@ -546,7 +662,7 @@ class InstrumentRecordListApiResponse(BaseModel):
 
     code: int = 200
     message: str = "success"
-    data: dict[str, Any] | None = None
+    data: CalibrationRecordListResponse | None = None
 
 
 class InstrumentRecordApiResponse(BaseModel):
@@ -554,7 +670,39 @@ class InstrumentRecordApiResponse(BaseModel):
 
     code: int = 200
     message: str = "success"
-    data: dict[str, Any] | None = None
+    data: CalibrationRecordResponse | None = None
+
+
+class InstrumentUpcomingRecordsApiResponse(BaseModel):
+    """即将到期校准记录响应包装"""
+
+    code: int = 200
+    message: str = "success"
+    data: UpcomingCalibrationResponse | None = None
+
+
+class InstrumentRecordsForReminderApiResponse(BaseModel):
+    """到期提醒校准记录响应包装"""
+
+    code: int = 200
+    message: str = "success"
+    data: RecordsForReminderResponse | None = None
+
+
+class InstrumentReminderSendApiResponse(BaseModel):
+    """发送校准提醒响应包装"""
+
+    code: int = 200
+    message: str = "success"
+    data: ReminderResponse | None = None
+
+
+class InstrumentAutoTriggerApiResponse(BaseModel):
+    """自动提醒执行响应包装"""
+
+    code: int = 200
+    message: str = "success"
+    data: AutoTriggerResponse | None = None
 
 
 class InstrumentApprovalApiResponse(BaseModel):
@@ -562,7 +710,7 @@ class InstrumentApprovalApiResponse(BaseModel):
 
     code: int = 200
     message: str = "success"
-    data: dict[str, Any] | None = None
+    data: ApprovalResponse | None = None
 
 
 class InstrumentExportApiResponse(BaseModel):

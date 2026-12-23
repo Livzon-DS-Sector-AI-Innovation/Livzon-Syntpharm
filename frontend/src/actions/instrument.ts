@@ -10,7 +10,6 @@ import type {
   CalibrationRecordCreate,
   CalibrationRecordUpdate,
   CalibrationRecordFilter,
-  ApprovalCreate,
   ReminderConfigCreate,
   ReminderConfigUpdate,
 } from '@/types/instrument'
@@ -21,7 +20,6 @@ import {
   updateInstrument as apiUpdateInstrument,
   deleteInstrument as apiDeleteInstrument,
   deactivateInstrument as apiDeactivateInstrument,
-  getOverdueInstruments as apiGetOverdueInstruments,
   getUpcomingCalibrations as apiGetUpcomingCalibrations,
   getCalibrationRules as apiGetCalibrationRules,
   getCalibrationRule as apiGetCalibrationRule,
@@ -37,10 +35,6 @@ import {
   approveCalibrationRecordByAdmin as apiApproveCalibrationRecordByAdmin,
   approveCalibrationRecordByQA as apiApproveCalibrationRecordByQA,
   rejectCalibrationRecord as apiRejectCalibrationRecord,
-  getInstrumentApprovals as apiGetInstrumentApprovals,
-  getCalibrationRecordApprovals as apiGetCalibrationRecordApprovals,
-  approveInstrument as apiApproveInstrument,
-  approveCalibrationRecord as apiApproveCalibrationRecord,
   recognizeInstrumentLabel as apiRecognizeInstrumentLabel,
   getUpcomingCalibrationRecords as apiGetUpcomingCalibrationRecords,
   getRecordsForReminder as apiGetRecordsForReminder,
@@ -51,8 +45,6 @@ import {
   deleteReminderConfig as apiDeleteReminderConfig,
   autoTriggerReminders as apiAutoTriggerReminders,
   resolveFeishuUser as apiResolveFeishuUser,
-  getFeishuContactUsers as apiGetFeishuContactUsers,
-  getFeishuContactDepartments as apiGetFeishuContactDepartments,
 } from '@/lib/api/server/instrument'
 
 export async function getInstruments(params: InstrumentFilter = {}) {
@@ -86,10 +78,6 @@ export async function deactivateInstrument(id: string, reason: string) {
   const response = await apiDeactivateInstrument(id, reason)
   revalidatePath('/quality/settings')
   return response
-}
-
-export async function getOverdueInstruments() {
-  return apiGetOverdueInstruments()
 }
 
 export async function getUpcomingCalibrations(days: number = 30) {
@@ -172,26 +160,6 @@ export async function rejectCalibrationRecord(id: string, comments: string) {
   return response
 }
 
-export async function getInstrumentApprovals(instrumentId: string) {
-  return apiGetInstrumentApprovals(instrumentId)
-}
-
-export async function getCalibrationRecordApprovals(recordId: string) {
-  return apiGetCalibrationRecordApprovals(recordId)
-}
-
-export async function approveInstrument(id: string, data: ApprovalCreate) {
-  const response = await apiApproveInstrument(id, data)
-  revalidatePath('/quality/settings')
-  return response
-}
-
-export async function approveCalibrationRecord(id: string, data: ApprovalCreate) {
-  const response = await apiApproveCalibrationRecord(id, data)
-  revalidatePath('/quality/settings')
-  return response
-}
-
 export async function recognizeInstrumentLabel(file: File) {
   return apiRecognizeInstrumentLabel(file)
 }
@@ -230,12 +198,4 @@ export async function autoTriggerReminders() {
 
 export async function resolveFeishuUser(mobile?: string, email?: string) {
   return apiResolveFeishuUser(mobile, email)
-}
-
-export async function getFeishuContactUsers(departmentId: string = '0') {
-  return apiGetFeishuContactUsers(departmentId)
-}
-
-export async function getFeishuContactDepartments(parentDepartmentId: string = '0') {
-  return apiGetFeishuContactDepartments(parentDepartmentId)
 }

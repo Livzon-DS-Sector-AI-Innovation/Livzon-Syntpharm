@@ -172,7 +172,6 @@ function ExpandedRow({ record, onRefresh, isMobile }: { record: ExpandedRecord; 
       const submitData: CalibrationRecordCreate = {
         instrument_id: record.instrument.id,
         rule_id: selectedRule.id,
-        calibration_no: values.calibration_no || generateCalibrationNo(),
         calibration_date: values.calibration_date.format('YYYY-MM-DD'),
         calibration_end_date: values.calibration_end_date?.format('YYYY-MM-DD'),
         calibration_method: values.calibration_method,
@@ -183,6 +182,7 @@ function ExpandedRow({ record, onRefresh, isMobile }: { record: ExpandedRecord; 
         result_reason: values.result_reason,
         valid_from: validFrom,
         valid_until: validUntil,
+        is_scheduled: false,
         remark: values.remark,
       }
       setSubmitLoading(true)
