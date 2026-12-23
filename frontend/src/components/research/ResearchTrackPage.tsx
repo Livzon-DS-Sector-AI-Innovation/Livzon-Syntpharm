@@ -484,7 +484,7 @@ export function ResearchTrackPage({ projectId, trackTypeFilter }: Props) {
       title={
         <Space>
           <span>{selectedTrack.name}</span>
-          <Tag color={typeColorMap[selectedTrack.type]}>{TRACK_TYPE_LABELS[selectedTrack.type] || selectedTrack.type}</Tag>
+          <Tag color={typeColorMap[selectedTrack.type]}>{TRACK_TYPE_LABELS[selectedTrack.type as keyof typeof TRACK_TYPE_LABELS] || selectedTrack.type}</Tag>
           <Tag color={statusColorMap[selectedTrack.status]}>{selectedTrack.status === 'active' ? '进行中' : selectedTrack.status === 'paused' ? '已暂停' : selectedTrack.status === 'completed' ? '已完成' : '已归档'}</Tag>
         </Space>
       }
@@ -507,7 +507,7 @@ export function ResearchTrackPage({ projectId, trackTypeFilter }: Props) {
           children: (
             <>
               <Descriptions column={2} bordered size="small">
-                <Descriptions.Item label="研究项类型">{TRACK_TYPE_LABELS[selectedTrack.type] || selectedTrack.type}</Descriptions.Item>
+                <Descriptions.Item label="研究项类型">{TRACK_TYPE_LABELS[selectedTrack.type as keyof typeof TRACK_TYPE_LABELS] || selectedTrack.type}</Descriptions.Item>
                 <Descriptions.Item label="优先级">{selectedTrack.priority}</Descriptions.Item>
                 <Descriptions.Item label="状态">{selectedTrack.status}</Descriptions.Item>
                 <Descriptions.Item label="结论版本">{selectedTrack.conclusion_version > 0 ? `v${selectedTrack.conclusion_version}` : '-'}</Descriptions.Item>
@@ -558,7 +558,7 @@ export function ResearchTrackPage({ projectId, trackTypeFilter }: Props) {
                   children: (
                     <div>
                       <div style={{ fontWeight: 500 }}>
-                        v{v.version} <Tag color={confidenceColorMap[v.confidence]}>{v.confidence === 'preliminary' ? '初步' : v.confidence === 'confirmed' ? '已确认' : '最终'}</Tag>
+                        v{v.version} <Tag color={confidenceColorMap[v.confidence ?? 'preliminary']}>{v.confidence === 'preliminary' ? '初步' : v.confidence === 'confirmed' ? '已确认' : '最终'}</Tag>
                         <span style={{ color: '#999', fontSize: 12, marginLeft: 8 }}>{v.created_at ? dayjs(v.created_at).format('YYYY-MM-DD HH:mm') : ''}</span>
                       </div>
                       <div style={{ margin: '4px 0' }}>{v.conclusion || '无结论'}</div>

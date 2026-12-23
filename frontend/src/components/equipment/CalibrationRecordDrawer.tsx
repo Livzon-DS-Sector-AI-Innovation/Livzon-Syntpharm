@@ -105,7 +105,7 @@ export function CalibrationRecordDrawer({ calibrationPlans, onRefresh }: Calibra
             placeholder="选择校准计划" showSearch optionFilterProp="label"
             onChange={handlePlanChange}
             options={calibrationPlans.map((plan) => ({
-              label: `${plan.equipment_name || plan.equipment_id} - ${plan.calibration_type}`,
+              label: `${plan.equipment_id} - ${plan.calibration_type}`,
               value: plan.id,
             }))}
           />

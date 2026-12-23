@@ -400,7 +400,7 @@ export function StageDeliverablesTab({ projectId, currentStage }: Props) {
                         <DownloadOutlined /> {row.record.file_name}
                       </a>
                       <span style={{ fontSize: 11, color: '#999' }}>
-                        {formatFileSize(row.record.file_size)}
+                        {formatFileSize(row.record.file_size ?? null)}
                       </span>
                     </Space>
                   )

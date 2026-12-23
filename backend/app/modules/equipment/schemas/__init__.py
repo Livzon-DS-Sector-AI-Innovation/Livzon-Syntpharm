@@ -17,6 +17,7 @@ from app.modules.equipment.schemas.equipment import (
     EquipmentCategoryTree,
     EquipmentCategoryUpdate,
     EquipmentCreate,
+    EquipmentDepartmentOption,
     EquipmentImportance,
     EquipmentResponse,
     EquipmentSortBy,
@@ -152,6 +153,7 @@ __all__ = [
     "EquipmentUpdate",
     "EquipmentResponse",
     "EquipmentStatistics",
+    "EquipmentDepartmentOption",
     "BatchDeleteRequest",
     "EquipmentSyncResult",
     # failure code

@@ -20,6 +20,7 @@ from app.modules.equipment.schemas import (  # type: ignore[attr-defined]  # typ
     EquipmentCategoryTree,
     EquipmentCategoryUpdate,
     EquipmentCreate,
+    EquipmentDepartmentOption,
     EquipmentResponse,
     EquipmentSortBy,
     EquipmentSortOrder,
@@ -31,7 +32,7 @@ from app.modules.equipment.schemas import (  # type: ignore[attr-defined]  # typ
     LocationTree,
     LocationUpdate,
 )
-from app.shared.schemas import ApiResponse
+from app.shared.schemas import ApiResponse, DataResponse
 
 # 文件上传限制
 MAX_FILE_SIZE = 10 * 1024 * 1024  # 10MB
@@ -110,7 +111,11 @@ async def _equipment_to_response(equipment: Equipment, db: AsyncSession | None =
 
 
 # ==================== 设备分类 ====================
-@router.post("/categories", summary="创建设备分类")
+@router.post(
+    "/categories",
+    summary="创建设备分类",
+    response_model=DataResponse[EquipmentCategoryResponse],
+)
 async def create_equipment_category(
     data: EquipmentCategoryCreate,
     current_user: RequiredUser,
@@ -122,7 +127,11 @@ async def create_equipment_category(
     return build_response(data=EquipmentCategoryResponse.model_validate(category))
 
 
-@router.get("/categories", summary="获取设备分类列表")
+@router.get(
+    "/categories",
+    summary="获取设备分类列表",
+    response_model=DataResponse[list[EquipmentCategoryTree] | list[EquipmentCategoryResponse]],
+)
 async def get_equipment_categories(
     parent_id: uuid.UUID | None = Query(None, description="父分类ID"),
     tree: bool = Query(False, description="是否返回树形结构"),
@@ -137,7 +146,11 @@ async def get_equipment_categories(
     return build_response(data=[EquipmentCategoryResponse.model_validate(c) for c in categories])
 
 
-@router.get("/categories/{category_id}", summary="获取设备分类详情")
+@router.get(
+    "/categories/{category_id}",
+    summary="获取设备分类详情",
+    response_model=DataResponse[EquipmentCategoryResponse],
+)
 async def get_equipment_category(
     category_id: uuid.UUID,
     ctx: PermissionContext = Depends(require_permission("equipment:equipment:read")),
@@ -148,7 +161,11 @@ async def get_equipment_category(
     return build_response(data=EquipmentCategoryResponse.model_validate(category))
 
 
-@router.put("/categories/{category_id}", summary="更新设备分类")
+@router.put(
+    "/categories/{category_id}",
+    summary="更新设备分类",
+    response_model=DataResponse[EquipmentCategoryResponse],
+)
 async def update_equipment_category(
     category_id: uuid.UUID,
     data: EquipmentCategoryUpdate,
@@ -174,7 +191,11 @@ async def delete_equipment_category(
 
 
 # ==================== 位置管理 ====================
-@router.post("/locations", summary="创建位置")
+@router.post(
+    "/locations",
+    summary="创建位置",
+    response_model=DataResponse[LocationResponse],
+)
 async def create_location(
     data: LocationCreate,
     current_user: RequiredUser,
@@ -186,7 +207,11 @@ async def create_location(
     return build_response(data=LocationResponse.model_validate(location))
 
 
-@router.get("/locations", summary="获取位置列表")
+@router.get(
+    "/locations",
+    summary="获取位置列表",
+    response_model=DataResponse[list[LocationTree] | list[LocationResponse]],
+)
 async def get_locations(
     ctx: PermissionContext = Depends(require_permission("equipment:equipment:read")),
     parent_id: uuid.UUID | None = Query(None, description="父位置ID"),
@@ -201,7 +226,11 @@ async def get_locations(
     return build_response(data=[LocationResponse.model_validate(loc) for loc in locations])
 
 
-@router.get("/locations/{location_id}", summary="获取位置详情")
+@router.get(
+    "/locations/{location_id}",
+    summary="获取位置详情",
+    response_model=DataResponse[LocationResponse],
+)
 async def get_location(
     location_id: uuid.UUID,
     current_user: RequiredUser,
@@ -213,7 +242,11 @@ async def get_location(
     return build_response(data=LocationResponse.model_validate(location))
 
 
-@router.put("/locations/{location_id}", summary="更新位置")
+@router.put(
+    "/locations/{location_id}",
+    summary="更新位置",
+    response_model=DataResponse[LocationResponse],
+)
 async def update_location(
     location_id: uuid.UUID,
     data: LocationUpdate,
@@ -239,7 +272,11 @@ async def delete_location(
 
 
 # ==================== 部门列表（供设备表单下拉使用） ====================
-@router.get("/departments", summary="获取部门列表（供设备表单下拉使用）")
+@router.get(
+    "/departments",
+    summary="获取部门列表（供设备表单下拉使用）",
+    response_model=DataResponse[list[EquipmentDepartmentOption]],
+)
 async def get_departments_list(
     ctx: PermissionContext = Depends(require_permission("equipment:equipment:read")),
     db: AsyncSession = Depends(get_db),
@@ -250,7 +287,11 @@ async def get_departments_list(
 
 
 # ==================== 设备管理 ====================
-@router.post("/equipments", summary="创建设备")
+@router.post(
+    "/equipments",
+    summary="创建设备",
+    response_model=DataResponse[EquipmentResponse],
+)
 async def create_equipment(
     data: EquipmentCreate,
     current_user: RequiredUser,
@@ -262,7 +303,11 @@ async def create_equipment(
     return build_response(data=await _equipment_to_response(equipment, db))
 
 
-@router.get("/equipments", summary="获取设备列表")
+@router.get(
+    "/equipments",
+    summary="获取设备列表",
+    response_model=DataResponse[list[EquipmentResponse]],
+)
 async def get_equipments(
     ctx: PermissionContext = Depends(require_permission("equipment:equipment:read")),
     category_id: uuid.UUID | None = Query(None, description="设备分类ID"),
@@ -300,7 +345,11 @@ async def get_equipments(
     )
 
 
-@router.get("/equipments/statistics", summary="获取设备统计")
+@router.get(
+    "/equipments/statistics",
+    summary="获取设备统计",
+    response_model=DataResponse[EquipmentStatistics],
+)
 async def get_equipment_statistics(
     ctx: PermissionContext = Depends(require_permission("equipment:equipment:read")),
     category_id: uuid.UUID | None = Query(None, description="设备分类ID"),
@@ -314,7 +363,11 @@ async def get_equipment_statistics(
     return build_response(data=EquipmentStatistics(**stats))
 
 
-@router.get("/equipments/{equipment_id}", summary="获取设备详情")
+@router.get(
+    "/equipments/{equipment_id}",
+    summary="获取设备详情",
+    response_model=DataResponse[EquipmentResponse],
+)
 async def get_equipment(
     equipment_id: uuid.UUID,
     current_user: RequiredUser,
@@ -326,7 +379,11 @@ async def get_equipment(
     return build_response(data=await _equipment_to_response(equipment, db))
 
 
-@router.put("/equipments/{equipment_id}", summary="更新设备")
+@router.put(
+    "/equipments/{equipment_id}",
+    summary="更新设备",
+    response_model=DataResponse[EquipmentResponse],
+)
 async def update_equipment(
     equipment_id: uuid.UUID,
     data: EquipmentUpdate,

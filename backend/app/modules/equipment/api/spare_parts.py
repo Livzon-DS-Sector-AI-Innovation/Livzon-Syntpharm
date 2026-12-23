@@ -18,12 +18,12 @@ from app.modules.equipment.schemas import (
     StockResponse,
     StockWarningResponse,
 )
-from app.shared.schemas import ApiResponse
+from app.shared.schemas import ApiResponse, DataResponse
 
 router = APIRouter()
 
 
-@router.post("/", summary="创建备件")
+@router.post("/", summary="创建备件", response_model=DataResponse[SparePartResponse])
 async def create_spare_part(
     data: SparePartCreate,
     current_user: RequiredUser,
@@ -34,7 +34,7 @@ async def create_spare_part(
     return build_response(data=SparePartResponse.model_validate(spare_part))
 
 
-@router.get("/", summary="备件列表")
+@router.get("/", summary="备件列表", response_model=DataResponse[list[SparePartResponse]])
 async def list_spare_parts(
     current_user: RequiredUser,
     ctx: PermissionContext = Depends(require_permission("equipment:spare-part:read")),
@@ -61,7 +61,7 @@ async def list_spare_parts(
     )
 
 
-@router.get("/stock/warnings", summary="库存预警列表")
+@router.get("/stock/warnings", summary="库存预警列表", response_model=DataResponse[list[StockWarningResponse]])
 async def get_stock_warnings(
     current_user: RequiredUser,
     ctx: PermissionContext = Depends(require_permission("equipment:spare-part:read")),
@@ -80,7 +80,7 @@ async def get_stock_warnings(
     )
 
 
-@router.get("/{spare_part_id}", summary="备件详情")
+@router.get("/{spare_part_id}", summary="备件详情", response_model=DataResponse[SparePartResponse])
 async def get_spare_part(
     spare_part_id: uuid.UUID,
     current_user: RequiredUser,
@@ -90,7 +90,7 @@ async def get_spare_part(
     return build_response(data=SparePartResponse.model_validate(spare_part))
 
 
-@router.put("/{spare_part_id}", summary="更新备件")
+@router.put("/{spare_part_id}", summary="更新备件", response_model=DataResponse[SparePartResponse])
 async def update_spare_part(
     spare_part_id: uuid.UUID,
     data: SparePartUpdate,
@@ -112,7 +112,7 @@ async def delete_spare_part(
     return build_response(message="删除成功")
 
 
-@router.get("/{spare_part_id}/stock", summary="查看库存")
+@router.get("/{spare_part_id}/stock", summary="查看库存", response_model=DataResponse[StockResponse])
 async def get_stock(
     spare_part_id: uuid.UUID,
     current_user: RequiredUser,
@@ -123,7 +123,7 @@ async def get_stock(
     return build_response(data=StockResponse.model_validate(stock))
 
 
-@router.post("/{spare_part_id}/stock/inbound", summary="入库")
+@router.post("/{spare_part_id}/stock/inbound", summary="入库", response_model=DataResponse[StockResponse])
 async def inbound_stock(
     spare_part_id: uuid.UUID,
     data: StockInboundRequest,
@@ -134,7 +134,7 @@ async def inbound_stock(
     return build_response(data=StockResponse.model_validate(stock))
 
 
-@router.post("/{spare_part_id}/stock/adjust", summary="盘点调整")
+@router.post("/{spare_part_id}/stock/adjust", summary="盘点调整", response_model=DataResponse[StockResponse])
 async def adjust_stock(
     spare_part_id: uuid.UUID,
     data: StockAdjustRequest,

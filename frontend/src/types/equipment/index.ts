@@ -94,7 +94,7 @@ export type {
 
 // Export list response types from individual files
 export type { WorkOrderListResponse } from './work-order'
-export type { CalibrationPlanListResponse, CalibrationRecord, CalibrationRecordFilters, CalibrationRecordListResponse } from './calibration'
+export type { CalibrationPlanListResponse, CalibrationRecord, CalibrationRecordFilters, EquipmentCalibrationRecordListResponse } from './calibration'
 export type { SparePartListResponse, StockWarning, SparePartStockResponse } from './spare-part'
 export type { InspectionTemplateListResponse, InspectionRecordItem, InspectionCompleteInput } from './inspection-template'
 export type { MaintenancePlanListResponse } from './maintenance'

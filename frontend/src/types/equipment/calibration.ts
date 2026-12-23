@@ -1,78 +1,28 @@
 import type { components } from '@/types/generated/schema'
+import type {
+  CalibrationPlan as GeneratedCalibrationPlan,
+  CalibrationPlanFilters as GeneratedCalibrationPlanFilters,
+  CalibrationPlanListResponse as GeneratedCalibrationPlanListResponse,
+  CalibrationRecord as GeneratedCalibrationRecord,
+  CalibrationRecordFilters as GeneratedCalibrationRecordFilters,
+  EquipmentCalibrationRecordListResponse as GeneratedCalibrationRecordListResponse,
+} from './generated-bridge'
+
 export type CreateCalibrationPlanInput = components['schemas']['CalibrationPlanCreate']
 export type UpdateCalibrationPlanInput = components['schemas']['CalibrationPlanUpdate']
-export type CreateCalibrationRecordInput = components['schemas']['app__modules__equipment__schemas__calibration__CalibrationRecordCreate']
+export type CreateCalibrationRecordInput =
+  components['schemas']['app__modules__equipment__schemas__calibration__CalibrationRecordCreate']
 
 // ==================== 校准管理 ====================
-export type CalibrationType = '内部校准' | '外部检定'
-export type CalibrationResult = '合格' | '不合格'
-export type CalibrationPlanStatus = '启用' | '停用'
+export type CalibrationType = components['schemas']['CalibrationPlanResponse']['calibration_type']
+export type CalibrationResult =
+  components['schemas']['app__modules__equipment__schemas__calibration__CalibrationRecordResponse']['result']
+export type CalibrationPlanStatus = components['schemas']['CalibrationPlanResponse']['status']
 
-export interface CalibrationPlan {
-  id: string
-  equipment_id: string
-  calibration_type: CalibrationType
-  cycle_months: number
-  last_calibration_date: string | null
-  next_calibration_date: string | null
-  responsible_person_id: string | null
-  status: CalibrationPlanStatus
-  remark: string | null
-  created_at: string
-  updated_at: string
-  created_by: string | null
-  updated_by: string | null
-  equipment_name?: string
-  asset_no?: string
-  responsible_person_name?: string
-}
+export type CalibrationPlan = GeneratedCalibrationPlan
+export type CalibrationPlanFilters = GeneratedCalibrationPlanFilters
+export type CalibrationPlanListResponse = GeneratedCalibrationPlanListResponse
 
-
-
-export interface CalibrationPlanFilters {
-  equipment_id?: string
-  status?: CalibrationPlanStatus
-  page?: number
-  page_size?: number
-}
-
-export interface CalibrationPlanListResponse {
-  items: CalibrationPlan[]
-  total: number
-  page: number
-  page_size: number
-}
-
-export interface CalibrationRecord {
-  id: string
-  calibration_plan_id: string
-  equipment_id: string
-  calibration_date: string
-  calibration_type: CalibrationType
-  result: CalibrationResult
-  certificate_no: string | null
-  calibrated_by: string | null
-  next_due_date: string
-  remark: string | null
-  created_at: string
-  updated_at: string
-  created_by: string | null
-  updated_by: string | null
-  equipment_name?: string
-  asset_no?: string
-}
-
-
-export interface CalibrationRecordFilters {
-  equipment_id?: string
-  plan_id?: string
-  page?: number
-  page_size?: number
-}
-
-export interface CalibrationRecordListResponse {
-  items: CalibrationRecord[]
-  total: number
-  page: number
-  page_size: number
-}
+export type CalibrationRecord = GeneratedCalibrationRecord
+export type CalibrationRecordFilters = GeneratedCalibrationRecordFilters
+export type EquipmentCalibrationRecordListResponse = GeneratedCalibrationRecordListResponse

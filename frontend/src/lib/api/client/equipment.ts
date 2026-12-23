@@ -5,7 +5,7 @@ import {
   EquipmentCategory, Location, EquipmentListResponse, EquipmentStatistics,
   FailureCode, WorkOrderFilters, WorkOrderListResponse, WorkOrderStatistics, WorkOrder,
   CalibrationPlanFilters, CalibrationPlanListResponse, CalibrationPlan,
-  CalibrationRecordFilters, CalibrationRecordListResponse,
+  CalibrationRecordFilters, EquipmentCalibrationRecordListResponse,
   SparePartFilters, SparePartListResponse, SparePart, StockWarning, SparePartStockResponse,
   MaintenancePlanFilters, MaintenancePlanListResponse, MaintenancePlan,
   InspectionTemplateFilters, InspectionTemplateListResponse, InspectionTemplate, InspectionTemplateItem,
@@ -137,7 +137,7 @@ export async function fetchCalibrationPlanById(id: string): Promise<CalibrationP
 // ═══════════════════════════════════════════════════════════
 //  校准记录
 // ═══════════════════════════════════════════════════════════
-export async function fetchCalibrationRecords(filters: CalibrationRecordFilters = {}): Promise<CalibrationRecordListResponse> {
+export async function fetchCalibrationRecords(filters: CalibrationRecordFilters = {}): Promise<EquipmentCalibrationRecordListResponse> {
   const params = new URLSearchParams()
   if (filters.equipment_id) params.append('equipment_id', filters.equipment_id)
   if (filters.plan_id) params.append('plan_id', filters.plan_id)
