@@ -26,7 +26,7 @@ import { getBatches } from '@/actions/production'
 import { unwrapPaginated } from '@/lib/api/envelope'
 import { queryKeys } from '@/lib/query/keys'
 import { DataUnavailable } from '@/components/common/DataUnavailable'
-import { BATCH_STATUS, productionStatusMeta } from '@/lib/production/status-map'
+import { BATCH_STATUS, productionStatusMeta } from '@/lib/production/statusMap'
 import { BatchStatus } from '@/types/production'
 
 interface DashboardStats {
