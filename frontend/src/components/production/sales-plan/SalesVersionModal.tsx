@@ -9,6 +9,7 @@ import { UserLabel } from '@/components/common/UserAvatar'
 import type { components } from '@/types/generated/schema'
 import { queryKeys } from '@/lib/query/keys'
 import { fetchSalesLines, fetchSalesSummaries, fetchSalesVersions } from '@/lib/api/client/production'
+import { unwrapResponse } from '@/lib/api/envelope'
 import { formatDateTime } from '@/lib/production/plan-format'
 import { PRODUCT_STANDARD, SALES_PLAN_STATUS, productionStatusMeta } from '@/lib/production/status-map'
 import { reviseSalesPlan } from '@/actions/production'
@@ -212,7 +213,7 @@ export function SalesVersionModal({ open, planId, onCancel, onRevised, onError }
     try {
       const response = await reviseSalesPlan(latest.id)
       if (response.code === 200) {
-        const created = response.data as unknown as Head
+        const created = unwrapResponse<Head>(response)
         onRevised(created.id)
       } else {
         onError(response.message || '滚动更新失败')

@@ -9,6 +9,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.database import get_db
 from app.core.deps import PermissionContext, RequiredUser, require_permission
+from app.core.exceptions import NotFoundException
 from app.modules.production.schemas import (
     BatchApiResponse,
     BatchCreate,
@@ -75,7 +76,7 @@ async def get(  # noqa: F811
     batch = await service.get_batch(batch_id)
 
     if not batch:
-        return BatchApiResponse(code=404, message="批次不存在")
+        raise NotFoundException("批次", str(batch_id))
 
     return BatchApiResponse(data=BatchResponse.model_validate(batch))
 
@@ -113,7 +114,7 @@ async def put(
     batch = await service.update_batch(batch_id, data)
 
     if not batch:
-        return BatchApiResponse(code=404, message="批次不存在")
+        raise NotFoundException("批次", str(batch_id))
 
     await db.commit()
 
@@ -132,18 +133,14 @@ async def handler(
 
     service = ProductionService(db)
 
-    try:
-        batch = await service.update_batch_status(batch_id, data)
+    batch = await service.update_batch_status(batch_id, data)
 
-        if not batch:
-            return BatchApiResponse(code=404, message="批次不存在")
+    if not batch:
+        raise NotFoundException("批次", str(batch_id))
 
-        await db.commit()
+    await db.commit()
 
-        return BatchApiResponse(data=BatchResponse.model_validate(batch))
-
-    except ValueError as e:
-        return BatchApiResponse(code=400, message=str(e))
+    return BatchApiResponse(data=BatchResponse.model_validate(batch))
 
 
 @router.delete("/batches/{batch_id}", response_model=MessageApiResponse, summary="删除批次")
@@ -160,7 +157,7 @@ async def delete(
     result = await service.delete_batch(batch_id)
 
     if not result:
-        return BatchApiResponse(code=404, message="批次不存在")
+        raise NotFoundException("批次", str(batch_id))
 
     await db.commit()
 
@@ -230,7 +227,7 @@ async def handler(  # noqa: F811
     material = await service.update_batch_material(material_id, update_data)
 
     if not material:
-        return BatchMaterialApiResponse(code=404, message="物料不存在")
+        raise NotFoundException("物料", str(material_id))
 
     await db.commit()
 
@@ -253,7 +250,7 @@ async def handler(  # noqa: F811
     result = await service.delete_batch_material(material_id)
 
     if not result:
-        return BatchMaterialApiResponse(code=404, message="物料不存在")
+        raise NotFoundException("物料", str(material_id))
 
     await db.commit()
 

@@ -1,10 +1,12 @@
 'use client'
 
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useRef } from 'react'
 import { Alert, Form, Modal } from 'antd'
 import dayjs, { type Dayjs } from 'dayjs'
+import { useQuery } from '@tanstack/react-query'
 import type { components } from '@/types/generated/schema'
 import { getNextPlanNo, getPreviousLockedPlan } from '@/actions/production'
+import { unwrapResponse } from '@/lib/api/envelope'
 import { PlanHeadFormFields, planHeadFormValuesToPayload, planHeadToFormValues, type PlanHeadFormValues } from './PlanHeadFormFields'
 
 type PlanSchemas = components['schemas']
@@ -42,62 +44,29 @@ export function PlanListModal({
   onSubmit,
 }: PlanListModalProps) {
   const [form] = Form.useForm<PlanHeadFormValues>()
-  const [loadingNo, setLoadingNo] = useState(false)
   const autoRef = useRef<AutoValues>({})
-  const [referenceInfo, setReferenceInfo] = useState<{ month: string; plan: PlanReference | null } | null>(null)
   const isImport = !!inspect
   const isEdit = !!plan
   const showPlanMonth = !isEdit
   const watchedMonth = Form.useWatch('plan_month', form) as Dayjs | undefined
   const selectedMonth = watchedMonth ? watchedMonth.format('YYYY-MM') : dayjs().format('YYYY-MM')
-  const referencePlan =
-    !isEdit && !isImport && referenceInfo?.month === selectedMonth ? referenceInfo.plan : null
+  const autoFillEnabled = open && !isEdit && !isImport
 
-  const loadReference = (month: string) => {
-    void getPreviousLockedPlan(month).then((response) => {
-      const data = response.code === 200 ? (response.data as unknown as PlanReference | null) : null
-      setReferenceInfo({ month, plan: data })
-    })
-  }
+  const { data: nextNo, isFetching: loadingNextNo } = useQuery({
+    queryKey: ['production-plan-next-no', selectedMonth],
+    queryFn: async () => unwrapResponse<PlanSchemas['NextPlanNoResponse']>(await getNextPlanNo(selectedMonth)),
+    enabled: autoFillEnabled,
+    staleTime: 0,
+    gcTime: 0,
+  })
 
-  const fillNextNo = async (month: string, force: boolean) => {
-    const response = await getNextPlanNo(month)
-    if (response.code !== 200) return
-    const data = response.data as unknown as { plan_no: string; plan_name: string }
-    const current = form.getFieldsValue()
-    const prev = autoRef.current
-    const bounds = monthBounds(month)
-    const start = bounds.start.format('YYYY-MM-DD')
-    const end = bounds.end.format('YYYY-MM-DD')
-    const keepPlanNo = !force && current.plan_no && current.plan_no !== prev.plan_no
-    const keepPlanName = !force && current.plan_name && current.plan_name !== prev.plan_name
-    const keepPeriodStart =
-      !force && current.period_start && current.period_start.format('YYYY-MM-DD') !== prev.period_start
-    const keepPeriodEnd = !force && current.period_end && current.period_end.format('YYYY-MM-DD') !== prev.period_end
-    form.setFieldsValue({
-      plan_month: dayjs(`${month}-01`),
-      plan_no: keepPlanNo ? current.plan_no : data.plan_no,
-      plan_name: keepPlanName ? current.plan_name : data.plan_name,
-      period_start: keepPeriodStart ? current.period_start : bounds.start,
-      period_end: keepPeriodEnd ? current.period_end : bounds.end,
-      period_type: 'natural_month',
-    })
-    autoRef.current = {
-      plan_no: data.plan_no,
-      plan_name: data.plan_name,
-      period_start: start,
-      period_end: end,
-    }
-  }
-
-  const applyNextNo = async (month: string, force: boolean) => {
-    setLoadingNo(true)
-    try {
-      await fillNextNo(month, force)
-    } finally {
-      setLoadingNo(false)
-    }
-  }
+  const { data: referencePlan = null } = useQuery({
+    queryKey: ['production-plan-previous-locked', selectedMonth],
+    queryFn: async () => unwrapResponse<PlanReference | null>(await getPreviousLockedPlan(selectedMonth)),
+    enabled: autoFillEnabled,
+    staleTime: 0,
+    gcTime: 0,
+  })
 
   useEffect(() => {
     if (!open) return
@@ -122,13 +91,39 @@ export function PlanListModal({
       return
     }
     form.setFieldsValue(planHeadToFormValues(plan))
-    if (!plan) {
-      const month = dayjs().format('YYYY-MM')
-      void fillNextNo(month, true)
-      void loadReference(month)
-    }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [open, plan, inspect, form])
+
+  useEffect(() => {
+    if (!autoFillEnabled || !nextNo) return
+    const month = selectedMonth
+    const current = form.getFieldsValue()
+    const prev = autoRef.current
+    const bounds = monthBounds(month)
+    const start = bounds.start.format('YYYY-MM-DD')
+    const end = bounds.end.format('YYYY-MM-DD')
+    const keepPlanNo = current.plan_no && current.plan_no !== prev.plan_no ? current.plan_no : null
+    const keepPlanName = current.plan_name && current.plan_name !== prev.plan_name ? current.plan_name : null
+    const keepPeriodStart =
+      current.period_start && current.period_start.format('YYYY-MM-DD') !== prev.period_start
+        ? current.period_start
+        : null
+    const keepPeriodEnd =
+      current.period_end && current.period_end.format('YYYY-MM-DD') !== prev.period_end ? current.period_end : null
+    form.setFieldsValue({
+      plan_month: dayjs(`${month}-01`),
+      plan_no: keepPlanNo ?? nextNo.plan_no,
+      plan_name: keepPlanName ?? nextNo.plan_name,
+      period_start: keepPeriodStart ?? bounds.start,
+      period_end: keepPeriodEnd ?? bounds.end,
+      period_type: 'natural_month',
+    })
+    autoRef.current = {
+      plan_no: nextNo.plan_no,
+      plan_name: nextNo.plan_name,
+      period_start: start,
+      period_end: end,
+    }
+  }, [autoFillEnabled, nextNo, selectedMonth, form])
 
   const handleOk = async () => {
     const values = await form.validateFields()
@@ -136,13 +131,6 @@ export function PlanListModal({
       ...planHeadFormValuesToPayload(values),
       copy_from_previous: !isEdit && !isImport,
     })
-  }
-
-  const handleValuesChange = (changed: Partial<PlanHeadFormValues>) => {
-    if (isEdit || !changed.plan_month) return
-    const month = (changed.plan_month as Dayjs).format('YYYY-MM')
-    void applyNextNo(month, false)
-    void loadReference(month)
   }
 
   const importableRows = inspect ? (inspect.new_rows ?? 0) + (inspect.matched_rows ?? 0) : 0
@@ -159,7 +147,7 @@ export function PlanListModal({
       open={open}
       onOk={handleOk}
       onCancel={onCancel}
-      confirmLoading={submitting || loadingNo}
+      confirmLoading={submitting || loadingNextNo}
       width={560}
       okText={isImport ? '创建并导入' : '确认'}
       cancelText="取消"
@@ -228,7 +216,7 @@ export function PlanListModal({
           }
         />
       )}
-      <Form form={form} layout="vertical" onValuesChange={handleValuesChange}>
+      <Form form={form} layout="vertical">
         <PlanHeadFormFields plan={plan} showPlanMonth={showPlanMonth} />
       </Form>
     </Modal>

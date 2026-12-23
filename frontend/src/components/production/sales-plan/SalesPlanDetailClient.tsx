@@ -1,6 +1,6 @@
 'use client'
 
-import { useMemo, useState } from 'react'
+import { useCallback, useMemo, useState } from 'react'
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
 import { Alert, Button, Space, Tabs } from 'antd'
@@ -91,8 +91,9 @@ export function SalesPlanDetailClient({ planId }: { planId: string }) {
   const editable = EDITABLE_STATUSES.has(status)
   const approved = status === 'approved'
   const notSuperseded = status !== 'superseded'
+  const planMonth = head?.plan_month
 
-  const refreshAll = async () => {
+  const refreshAll = useCallback(async () => {
     const keys = [
       queryKeys.salesPlanHead(planId),
       queryKeys.salesLines(planId),
@@ -102,13 +103,13 @@ export function SalesPlanDetailClient({ planId }: { planId: string }) {
       queryKeys.salesOverdueDeliveries(planId),
       queryKeys.salesGaps(planId),
       queryKeys.salesVersions(planId),
-      queryKeys.salesStockSnapshots(head?.plan_month),
+      queryKeys.salesStockSnapshots(planMonth),
     ]
-    if (head?.plan_month) {
-      keys.push(queryKeys.salesAnalytics(head.plan_month))
+    if (planMonth) {
+      keys.push(queryKeys.salesAnalytics(planMonth))
     }
     await invalidateKeys(keys)
-  }
+  }, [invalidateKeys, planId, planMonth])
 
   const handleTransition = (action: 'submit' | 'approve') => {
     const label = action === 'submit' ? '提交' : '批准'
@@ -149,7 +150,7 @@ export function SalesPlanDetailClient({ planId }: { planId: string }) {
     }
   }
 
-  const handleDeleteLine = (line: SalesLine) => {
+  const handleDeleteLine = useCallback((line: SalesLine) => {
     modal.confirm({
       title: '确认删除明细',
       content: `将删除「${line.product_name} / ${line.standard} / ${line.customer_name}」明细，并自动重算汇总。`,
@@ -169,9 +170,10 @@ export function SalesPlanDetailClient({ planId }: { planId: string }) {
         }
       },
     })
-  }
+  }, [modal, message, refreshAll])
 
-  const lineColumns: DataTableColumn<SalesLine>[] = [
+  const lineColumns = useMemo<DataTableColumn<SalesLine>[]>(
+    () => [
     {
       title: '品名 / 标准',
       key: 'product',
@@ -265,7 +267,9 @@ export function SalesPlanDetailClient({ planId }: { planId: string }) {
         </Space>
       ),
     },
-  ]
+    ],
+    [notSuperseded, editable, can, handleDeleteLine],
+  )
 
   const statusMeta = productionStatusMeta(SALES_PLAN_STATUS, status)
 
@@ -355,8 +359,19 @@ export function SalesPlanDetailClient({ planId }: { planId: string }) {
         ),
       },
     ],
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-    [lines, summary, summaryLoading, linesLoading, editable, notSuperseded, planId, can],
+    [
+      lines,
+      summary,
+      summaryLoading,
+      linesLoading,
+      editable,
+      notSuperseded,
+      planId,
+      can,
+      lineColumns,
+      refreshAll,
+      message,
+    ],
   )
 
   return (

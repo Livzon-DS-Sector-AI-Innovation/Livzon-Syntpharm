@@ -12,18 +12,18 @@ import type {
   SalesPlanQueryParams,
 } from '@/types/production'
 import {
-  getBatches as getBatchesApi,
-  getBatch as getBatchApi,
+  fetchBatches as getBatchesApi,
+  fetchBatch as getBatchApi,
   createBatch as createBatchApi,
   updateBatch as updateBatchApi,
   updateBatchStatus as updateBatchStatusApi,
   deleteBatch as deleteBatchApi,
-  getBatchMaterials as getBatchMaterialsApi,
+  fetchBatchMaterials as getBatchMaterialsApi,
   addBatchMaterial as addBatchMaterialApi,
   updateBatchMaterial as updateBatchMaterialApi,
   deleteBatchMaterial as deleteBatchMaterialApi,
-  getPlans as getPlansApi,
-  getPlan as getPlanApi,
+  fetchPlans as getPlansApi,
+  fetchPlan as getPlanApi,
   createPlan as createPlanApi,
   updatePlan as updatePlanApi,
   deletePlan as deletePlanApi,
@@ -59,8 +59,8 @@ import {
   updatePlanOutsource as updatePlanOutsourceServer,
   createPlanChange as createPlanChangeServer,
   approvePlanChange as approvePlanChangeServer,
-  getSalesPlans as getSalesPlansServer,
-  getNextSalesPlanNo as getNextSalesPlanNoServer,
+  fetchSalesPlans as getSalesPlansServer,
+  fetchNextSalesPlanNo as getNextSalesPlanNoServer,
   createSalesPlan as createSalesPlanServer,
   updateSalesPlan as updateSalesPlanServer,
   deleteSalesPlan as deleteSalesPlanServer,
@@ -73,7 +73,7 @@ import {
   deleteSalesLine as deleteSalesLineServer,
   createSalesSummary as createSalesSummaryServer,
   updateSalesSummary as updateSalesSummaryServer,
-  firstScheduleSalesDelivery as firstScheduleSalesDeliveryServer,
+  scheduleFirstSalesDelivery as scheduleFirstSalesDeliveryServer,
   changeSalesDelivery as changeSalesDeliveryServer,
   pushSalesGap as pushSalesGapServer,
   createStockSnapshot as createStockSnapshotServer,
@@ -87,8 +87,8 @@ import {
   importSalesPlan as importSalesPlanServer,
   previewPlanImport as previewPlanImportServer,
   commitPlanImport as commitPlanImportServer,
-  getNextPlanNo as getNextPlanNoServer,
-  getPreviousLockedPlan as getPreviousLockedPlanServer,
+  fetchNextPlanNo as getNextPlanNoServer,
+  fetchPreviousLockedPlan as getPreviousLockedPlanServer,
   inspectPlanImport as inspectPlanImportServer,
   type SalesImportKind,
 } from '@/lib/api/server/production'
@@ -507,9 +507,9 @@ export async function updateSalesSummary(summaryId: string, data: Schemas['Sales
   return response
 }
 
-export async function firstScheduleSalesDelivery(lineId: string, data: Schemas['SalesDeliveryCreate']) {
+export async function scheduleFirstSalesDelivery(lineId: string, data: Schemas['SalesDeliveryCreate']) {
   const authHeaders = await getAuthHeaders()
-  const response = await firstScheduleSalesDeliveryServer(lineId, data, authHeaders)
+  const response = await scheduleFirstSalesDeliveryServer(lineId, data, authHeaders)
   revalidateSalesPlan()
   return response
 }

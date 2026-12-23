@@ -8,15 +8,15 @@ Create Date: 2026-12-16
 
 本迁移删除以下 independent/关联表（均属 production schema），并移除批次表上的工艺规程外键列：
 
+- 先 DROP production.batches.process_spec_id（外键指向 process_specs），再删表：
 - process_parameters（先删，引用 process_steps）
 - process_steps（引用 process_specs）
 - process_specs
 - production_records（引用 batches）
 - material_balances（引用 batches）
-- production_records / material_balances / process_* 全部删除后，再 DROP production.batches.process_spec_id
 
-同时把 registry 中已移除的 13 个权限码及其接口绑定在 DB 镜像表中置为 deprecated（按 registry 约定
-权限码不物理删除，保留档案行以便历史授权与操作日志追溯）。
+权限镜像表中被移除的 13 个权限码及其接口绑定置 deprecated 的更新在 0276 迁移中执行，
+本迁移仅动 production schema（单模块原则）。
 
 Orphan Table 处置留痕（backend/AGENTS.md「Orphan Table 处理规则」）：
 
@@ -28,7 +28,7 @@ Orphan Table 处置留痕（backend/AGENTS.md「Orphan Table 处理规则」）�
 
        pg_dump -t 'production.process_specs' -t 'production.process_steps' \\
                -t 'production.process_parameters' -t 'production.production_records' \\
-               -t 'production.material_balances' <db> > before_0248.sql
+               -t 'production.material_balances' <db> > before_0273.sql
 
 downgrade() 仅重建空表结构与权限码状态，历史数据不可恢复。
 """
@@ -56,34 +56,6 @@ _DROP_ORDER: tuple[str, ...] = (
     "production_records",
     "material_balances",
 )
-
-_REMOVED_PERMISSION_CODES: tuple[str, ...] = (
-    "production:parameters:create",
-    "production:parameters:delete",
-    "production:process-specs:create",
-    "production:process-specs:delete",
-    "production:process-specs:read",
-    "production:process-specs:update",
-    "production:records:create",
-    "production:records:delete",
-    "production:records:update",
-    "production:steps:create",
-    "production:steps:delete",
-    "production:steps:read",
-    "production:steps:update",
-)
-
-_UPDATE_PERMISSIONS = sa.text("UPDATE permission.permissions SET status = :status WHERE code IN :codes").bindparams(
-    sa.bindparam("codes", value=[], expanding=True)
-)
-_UPDATE_API_BINDINGS = sa.text(
-    "UPDATE permission.api_bindings SET status = :status WHERE permission_code IN :codes"
-).bindparams(sa.bindparam("codes", value=[], expanding=True))
-
-
-def _set_status(statement: sa.TextClause, status: str) -> None:
-    """按权限码批量更新状态（参数化，禁止字符串拼接）。"""
-    op.execute(statement.bindparams(status=status, codes=list(_REMOVED_PERMISSION_CODES)))
 
 
 def _base_columns() -> list[sa.Column]:
@@ -120,7 +92,7 @@ def upgrade() -> None:
     bind = op.get_bind()
     counts = _existing_row_counts(bind)
     nonempty = {name: n for name, n in counts.items() if n > 0}
-    logger.info("0248 drop production tables row counts: %s", counts)
+    logger.info("0273 drop production tables row counts: %s", counts)
 
     # alembic 1.20 的 MigrationContext 没有 get_x_argument()，-x 参数挂在 config.cmd_opts.x 上
     x_opts = getattr(op.get_context().config.cmd_opts, "x", None) or []
@@ -137,14 +109,8 @@ def upgrade() -> None:
     for table in _DROP_ORDER:
         op.drop_table(table, schema=_SCHEMA)
 
-    _set_status(_UPDATE_PERMISSIONS, "deprecated")
-    _set_status(_UPDATE_API_BINDINGS, "deprecated")
-
 
 def downgrade() -> None:
-    _set_status(_UPDATE_PERMISSIONS, "active")
-    _set_status(_UPDATE_API_BINDINGS, "active")
-
     op.create_table(
         "process_specs",
         sa.Column("spec_code", sa.String(length=64), nullable=False, comment="规程编号"),
