@@ -1125,7 +1125,7 @@ export interface paths {
         };
         /**
          * Get Permission Tree
-         * @description 权限目录树（模块 → 资源 → 权限码），供角色管理按模块 / 功能勾选权限。
+         * @description 权限目录树（模块 → 菜单 → 权限码，菜单层级对齐侧边栏），供角色管理按模块 / 功能勾选权限。
          *
          *     准入取 `require_role_catalog_read()`：除 `platform:role:read` / `platform:role:manage`
          *     外，也放行模块负责人与模块管理员（他们只持有本模块业务码 + `{module}:admin:read`，
@@ -51500,12 +51500,12 @@ export interface components {
             title: string;
             /**
              * Type
-             * @description module / resource / permission
+             * @description module / menu / permission
              */
             type: string;
             /**
              * Code
-             * @description 模块编码或权限码
+             * @description 模块编码、菜单 key 或权限码
              */
             code?: string | null;
             /**
