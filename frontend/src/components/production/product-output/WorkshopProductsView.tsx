@@ -257,7 +257,8 @@ export function WorkshopProductsView({ workshop }: Props) {
     <Col span={span} className="text-center">
       <div className="text-xs text-[var(--text-tertiary)]">{label}</div>
       <div className="text-base font-semibold text-[var(--text-primary)]">
-        {weight} <span className="text-xs font-normal text-[var(--text-tertiary)]">kg</span>
+        {Number(weight).toFixed(2)}{' '}
+        <span className="text-xs font-normal text-[var(--text-tertiary)]">kg</span>
       </div>
       <div className="text-xs text-[var(--text-tertiary)]">{batches} 批</div>
     </Col>
