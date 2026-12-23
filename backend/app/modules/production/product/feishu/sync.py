@@ -1,7 +1,7 @@
 """Bidirectional sync service for product outputs and Feishu Bitable."""
 
 import logging
-from datetime import UTC, date
+from datetime import date
 from typing import Any
 
 from sqlalchemy import text
@@ -21,16 +21,28 @@ logger = logging.getLogger(__name__)
 
 __all__ = ["ProductSyncService", "SyncOperationLog"]
 
+# 与「产品管理」多维表格列名一一对应（字段名含全角括号，勿随手改）。
 DEFAULT_FIELD_MAPPING = {
-    "workshop": "车间",
-    "product_name": "产品名称",
-    "batch_no": "批号",
-    "production_date": "生产日期",
-    "end_date": "结束日期",
-    "weight": "重量",
-    "unit": "单位",
-    "notes": "备注",
+    "workshop": "车间（生产车间）",
+    "product_name": "产品名称（产品）",
+    "batch_no": "批号（批次编号）",
+    "production_date": "生产日期（生产开始日）",
+    "end_date": "结束日期（完工日）",
+    "weight": "重量（产出量）",
+    "unit": "单位（计量单位）",
+    "notes": "备注（说明）",
 }
+
+
+def _lookup_field(fields: dict[str, Any], name: str) -> Any:
+    """按配置的列名取值；找不到时用全角括号前的短名兜底（兼容旧版映射/简写列名）。"""
+    if name in fields:
+        return fields[name]
+    short = name.split("（")[0]
+    for key, value in fields.items():
+        if key.split("（")[0] == short:
+            return value
+    return None
 
 
 class ProductSyncService:
@@ -50,10 +62,10 @@ class ProductSyncService:
         all_feishu_records = await self.bitable.list_records(page_size=500)
         feishu_record_map = {}
         for record in all_feishu_records:
-            fields = record.get("fields", {})
-            batch_no = str(fields.get("批号（批次编号）", ""))
-            product_name = str(fields.get("产品名称（产品）", ""))
-            workshop = str(fields.get("车间（生产车间）", ""))
+            data = self._extract_record_data(record.get("fields", {}))
+            batch_no = str(data.get("batch_no", "")).strip()
+            product_name = str(data.get("product_name", "")).strip()
+            workshop = str(data.get("workshop", "")).strip()
             if batch_no and product_name and workshop:
                 key = (batch_no, product_name, workshop)
                 feishu_record_map[key] = record.get("record_id")
@@ -128,26 +140,17 @@ class ProductSyncService:
         to_update = []
 
         for record in all_feishu_records:
-            fields = record.get("fields", {})
-            batch_no = str(fields.get("批号（批次编号）", ""))
-            product_name = str(fields.get("产品名称（产品）", ""))
-            workshop = str(fields.get("车间（生产车间）", ""))
-            production_date_raw = fields.get("生产日期（生产开始日）")
+            data = self._extract_record_data(record.get("fields", {}))
+            batch_no = str(data.get("batch_no", "")).strip()
+            product_name = str(data.get("product_name", "")).strip()
+            workshop = str(data.get("workshop", "")).strip()
+            production_date = str(data.get("production_date", "")).strip()
 
             if not batch_no or not product_name or not workshop:
                 continue
 
-            # 解析日期
-            if isinstance(production_date_raw, int):
-                from datetime import datetime
-
-                dt = datetime.fromtimestamp(production_date_raw / 1000, tz=UTC)
-                production_date = dt.strftime("%Y-%m-%d")
-            else:
-                production_date = str(production_date_raw) if production_date_raw else ""
-
             key = (batch_no, product_name, workshop, production_date)
-            weight = fields.get("重量（产出量）", 0)
+            weight = data.get("weight", 0.0)
 
             if key in existing_records:
                 to_update.append(
@@ -185,10 +188,10 @@ class ProductSyncService:
         all_feishu_records = await self.bitable.list_records(page_size=500)
         feishu_record_map = {}  # (batch_no, product_name, workshop) -> record_id
         for record in all_feishu_records:
-            fields = record.get("fields", {})
-            batch_no = str(fields.get("批号（批次编号）", ""))
-            product_name = str(fields.get("产品名称（产品）", ""))
-            workshop = str(fields.get("车间（生产车间）", ""))
+            data = self._extract_record_data(record.get("fields", {}))
+            batch_no = str(data.get("batch_no", "")).strip()
+            product_name = str(data.get("product_name", "")).strip()
+            workshop = str(data.get("workshop", "")).strip()
             if batch_no and product_name and workshop:
                 key = (batch_no, product_name, workshop)
                 feishu_record_map[key] = record.get("record_id")
@@ -441,9 +444,9 @@ class ProductSyncService:
         date_fields = ("production_date", "end_date")
 
         for feishu_field, system_field in self.reverse_mapping.items():
-            if feishu_field not in fields:
+            raw_value = _lookup_field(fields, feishu_field)
+            if raw_value is None:
                 continue
-            raw_value = fields[feishu_field]
             if system_field in text_fields:
                 data[system_field] = _extract_text(raw_value)
             elif system_field in number_fields:
@@ -458,10 +461,10 @@ class ProductSyncService:
         # 飞书 filter API 不支持带括号的字段名，改用获取所有记录后在代码中匹配
         all_records = await self.bitable.list_records(page_size=500)
         for record in all_records:
-            fields = record.get("fields", {})
-            record_batch = str(fields.get("批号（批次编号）", ""))
-            record_product = str(fields.get("产品名称（产品）", ""))
-            record_workshop = str(fields.get("车间（生产车间）", ""))
+            data = self._extract_record_data(record.get("fields", {}))
+            record_batch = str(data.get("batch_no", "")).strip()
+            record_product = str(data.get("product_name", "")).strip()
+            record_workshop = str(data.get("workshop", "")).strip()
             if record_batch == batch_no and record_product == product_name and record_workshop == workshop:
                 return record.get("record_id")
         return None

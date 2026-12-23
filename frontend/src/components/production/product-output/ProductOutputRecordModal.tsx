@@ -46,26 +46,9 @@ export function ProductOutputRecordModal({
       form.setFieldsValue({
         production_date: dayjs(),
         unit: 'kg',
-        notes: '生产中',
       })
     }
   }, [open, editingRecord, form])
-
-  // 表单值变化监听：当结束日期被清空时，自动设置备注为"生产中"
-  const handleFormValuesChange = (
-    changedValues: Partial<ProductOutputFormData>,
-    allValues: ProductOutputFormData,
-  ) => {
-    if ('end_date' in changedValues) {
-      if (!changedValues.end_date && allValues.production_date) {
-        form.setFieldsValue({ notes: '生产中' })
-      } else if (changedValues.end_date) {
-        if (allValues.notes === '生产中') {
-          form.setFieldsValue({ notes: undefined })
-        }
-      }
-    }
-  }
 
   const handleSubmit = async () => {
     try {
@@ -108,7 +91,7 @@ export function ProductOutputRecordModal({
       onCancel={onCancel}
       confirmLoading={submitting}
     >
-      <Form form={form} layout="vertical" onValuesChange={handleFormValuesChange}>
+      <Form form={form} layout="vertical">
         <Form.Item
           name="batch_no"
           label="批号"

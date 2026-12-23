@@ -130,10 +130,15 @@ export default function WorkshopProductsPage() {
           return 0
         }
 
+        // 非按日视图不会请求 daily/monthly/yearly 对应的汇总，未请求的维度按 0 处理
+        const extractGrandTotal = (
+          res: { code: number; data?: { grand_total?: number } | null } | undefined,
+        ) => (res ? unwrapResponse<{ grand_total?: number } | null>(res) : null)?.grand_total || 0
+
         newSummaries[product.id] = {
-          daily: unwrapResponse<{ grand_total?: number } | null>(dailyRes)?.grand_total || 0,
-          monthly: unwrapResponse<{ grand_total?: number } | null>(monthlyRes)?.grand_total || 0,
-          yearly: unwrapResponse<{ grand_total?: number } | null>(yearlyRes)?.grand_total || 0,
+          daily: extractGrandTotal(dailyRes),
+          monthly: extractGrandTotal(monthlyRes),
+          yearly: extractGrandTotal(yearlyRes),
           dailyBatches: dailyBatchRes ? extractBatchCount(dailyBatchRes) : 0,
           monthlyBatches: monthlyBatchRes ? extractBatchCount(monthlyBatchRes) : 0,
           yearlyBatches: yearlyBatchRes ? extractBatchCount(yearlyBatchRes) : 0,

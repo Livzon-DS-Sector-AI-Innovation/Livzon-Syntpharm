@@ -24429,6 +24429,20 @@ export interface components {
             notes?: string | null;
         };
         /**
+         * BidirectionalSyncResult
+         * @description 双向同步结果
+         */
+        BidirectionalSyncResult: {
+            push: components["schemas"]["SyncResult"];
+            pull: components["schemas"]["SyncResult"];
+            /**
+             * Message
+             * @description 结果描述
+             * @default
+             */
+            message: string;
+        };
+        /**
          * BitableCrossImportRequest
          * @description 飞书多维表格交叉表导入请求
          */
@@ -30730,6 +30744,21 @@ export interface components {
             data?: components["schemas"]["BatchCheckResponse"] | null;
             meta?: components["schemas"]["PaginationMeta"] | null;
         };
+        /** DataResponse[BidirectionalSyncResult] */
+        DataResponse_BidirectionalSyncResult_: {
+            /**
+             * Code
+             * @default 200
+             */
+            code: number;
+            /**
+             * Message
+             * @default success
+             */
+            message: string;
+            data?: components["schemas"]["BidirectionalSyncResult"] | null;
+            meta?: components["schemas"]["PaginationMeta"] | null;
+        };
         /** DataResponse[CalibrationPlanResponse] */
         DataResponse_CalibrationPlanResponse_: {
             /**
@@ -31706,6 +31735,36 @@ export interface components {
             data?: components["schemas"]["PrejobTemplateResponse"] | null;
             meta?: components["schemas"]["PaginationMeta"] | null;
         };
+        /** DataResponse[PreviewPullResponse] */
+        DataResponse_PreviewPullResponse_: {
+            /**
+             * Code
+             * @default 200
+             */
+            code: number;
+            /**
+             * Message
+             * @default success
+             */
+            message: string;
+            data?: components["schemas"]["PreviewPullResponse"] | null;
+            meta?: components["schemas"]["PaginationMeta"] | null;
+        };
+        /** DataResponse[PreviewPushResponse] */
+        DataResponse_PreviewPushResponse_: {
+            /**
+             * Code
+             * @default 200
+             */
+            code: number;
+            /**
+             * Message
+             * @default success
+             */
+            message: string;
+            data?: components["schemas"]["PreviewPushResponse"] | null;
+            meta?: components["schemas"]["PaginationMeta"] | null;
+        };
         /** DataResponse[ProblemHandleResult] */
         DataResponse_ProblemHandleResult_: {
             /**
@@ -32244,6 +32303,21 @@ export interface components {
              */
             message: string;
             data?: components["schemas"]["StatsOverviewResponse"] | null;
+            meta?: components["schemas"]["PaginationMeta"] | null;
+        };
+        /** DataResponse[SyncResult] */
+        DataResponse_SyncResult_: {
+            /**
+             * Code
+             * @default 200
+             */
+            code: number;
+            /**
+             * Message
+             * @default success
+             */
+            message: string;
+            data?: components["schemas"]["SyncResult"] | null;
             meta?: components["schemas"]["PaginationMeta"] | null;
         };
         /** DataResponse[SyncStatusResponse] */
@@ -52345,6 +52419,53 @@ export interface components {
             updated_at?: string | null;
         };
         /**
+         * PreviewPullResponse
+         * @description 预览拉取响应
+         */
+        PreviewPullResponse: {
+            /**
+             * To Create
+             * @description 待新增记录
+             */
+            to_create?: {
+                [key: string]: unknown;
+            }[];
+            /**
+             * To Update
+             * @description 待更新记录
+             */
+            to_update?: {
+                [key: string]: unknown;
+            }[];
+        };
+        /**
+         * PreviewPushResponse
+         * @description 预览推送响应
+         */
+        PreviewPushResponse: {
+            /**
+             * To Create
+             * @description 待新增记录
+             */
+            to_create?: {
+                [key: string]: unknown;
+            }[];
+            /**
+             * To Update
+             * @description 待更新记录
+             */
+            to_update?: {
+                [key: string]: unknown;
+            }[];
+            /**
+             * To Skip
+             * @description 待跳过记录
+             */
+            to_skip?: {
+                [key: string]: unknown;
+            }[];
+        };
+        /**
          * ProblemApiResponse
          * @description 单条问题响应包装
          */
@@ -66201,6 +66322,41 @@ export interface components {
             message: string;
             /** Target Dept Id */
             target_dept_id: string;
+        };
+        /**
+         * SyncResult
+         * @description 同步结果
+         */
+        SyncResult: {
+            /**
+             * Imported
+             * @description 导入/推送数量
+             * @default 0
+             */
+            imported: number;
+            /**
+             * Updated
+             * @description 更新数量
+             * @default 0
+             */
+            updated: number;
+            /**
+             * Skipped
+             * @description 跳过数量（重复）
+             * @default 0
+             */
+            skipped: number;
+            /**
+             * Errors
+             * @description 错误信息
+             */
+            errors?: string[];
+            /**
+             * Message
+             * @description 结果描述
+             * @default
+             */
+            message: string;
         };
         /** SyncStatusResponse */
         SyncStatusResponse: {
@@ -116897,7 +117053,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json; charset=utf-8": unknown;
+                    "application/json; charset=utf-8": components["schemas"]["DataResponse_SyncResult_"];
                 };
             };
             /** @description Validation Error */
@@ -116930,7 +117086,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json; charset=utf-8": unknown;
+                    "application/json; charset=utf-8": components["schemas"]["DataResponse_SyncResult_"];
                 };
             };
             /** @description Validation Error */
@@ -116963,7 +117119,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json; charset=utf-8": unknown;
+                    "application/json; charset=utf-8": components["schemas"]["DataResponse_BidirectionalSyncResult_"];
                 };
             };
             /** @description Validation Error */
@@ -116996,7 +117152,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json; charset=utf-8": unknown;
+                    "application/json; charset=utf-8": components["schemas"]["DataResponse_PreviewPushResponse_"];
                 };
             };
             /** @description Validation Error */
@@ -117029,7 +117185,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json; charset=utf-8": unknown;
+                    "application/json; charset=utf-8": components["schemas"]["DataResponse_PreviewPullResponse_"];
                 };
             };
             /** @description Validation Error */

@@ -153,8 +153,8 @@ export default function ProductSyncConfig({ productId, onSynced }: ProductSyncCo
                 } else {
                   message.error(formatError({ message: res.message }, '拉取失败'))
                 }
-              } catch {
-                message.error('拉取失败')
+              } catch (err) {
+                message.error(formatError(err, '拉取失败'))
               } finally {
                 setSyncing(false)
               }

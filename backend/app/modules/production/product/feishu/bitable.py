@@ -1,7 +1,7 @@
 """Feishu Bitable operations for product output sync."""
 
 import logging
-from datetime import UTC, date, datetime
+from datetime import UTC, date, datetime, timedelta, timezone
 from typing import Any
 
 import httpx
@@ -12,9 +12,20 @@ logger = logging.getLogger(__name__)
 
 BITABLE_BASE = "https://open.feishu.cn/open-apis/bitable/v1"
 
+# 多维表格时区为 Asia/Shanghai；日期单元格存的是本地零点对应的毫秒时间戳，
+# 按 UTC 换算会早一天（如 2026-12-02 00:00 CST 会变成 2026-12-01）。
+BEIJING_TZ = timezone(timedelta(hours=8))
+
+
+def _describe_bitable_error(code: Any, msg: Any) -> str:
+    """把飞书多维表格错误码翻译成可操作的提示，避免只看到 Forbidden。"""
+    if code == 91403 or msg == "Forbidden":
+        return "飞书多维表格访问被拒绝（Forbidden）：请确认飞书应用已被添加为该多维表格的协作者，并拥有可编辑权限"
+    return f"飞书多维表格接口调用失败：{msg}（code={code}）"
+
 
 def _to_ms_timestamp(value: date | datetime | str | None) -> int | str:
-    """Convert date/datetime to Feishu Bitable millisecond timestamp (UTC)."""
+    """Convert date/datetime to Feishu Bitable millisecond timestamp (Asia/Shanghai)."""
     if value is None:
         return ""
     if isinstance(value, str):
@@ -24,9 +35,9 @@ def _to_ms_timestamp(value: date | datetime | str | None) -> int | str:
             return value  # type: ignore[return-value]
     if isinstance(value, (date, datetime)):
         if isinstance(value, date) and not isinstance(value, datetime):
-            dt = datetime(value.year, value.month, value.day, tzinfo=UTC)
+            dt = datetime(value.year, value.month, value.day, tzinfo=BEIJING_TZ)
         else:
-            dt = value if value.tzinfo else value.replace(tzinfo=UTC)
+            dt = value if value.tzinfo else value.replace(tzinfo=BEIJING_TZ)
         return int(dt.timestamp() * 1000)
     return value
 
@@ -57,12 +68,12 @@ def _extract_number(raw_value: Any) -> float:
 
 
 def _extract_date(raw_value: Any) -> str:
-    """Extract date string from Feishu Bitable field value."""
+    """Extract date string from Feishu Bitable field value (Asia/Shanghai)."""
     if raw_value is None:
         return ""
     if isinstance(raw_value, int):
         try:
-            dt = datetime.fromtimestamp(raw_value / 1000, tz=UTC)
+            dt = datetime.fromtimestamp(raw_value / 1000, tz=UTC).astimezone(BEIJING_TZ)
             return dt.strftime("%Y-%m-%d")
         except (ValueError, OSError):
             return ""
@@ -176,8 +187,10 @@ class ProductBitableClient:
                 )
                 data: dict[str, Any] = resp.json()
                 if data.get("code") != 0:
-                    logger.error("Bitable list_records failed: %s", data.get("msg"))
-                    break
+                    code = data.get("code")
+                    msg = data.get("msg")
+                    logger.error("Bitable list_records failed: %s (code=%s)", msg, code)
+                    raise RuntimeError(_describe_bitable_error(code, msg))
             items = data.get("data", {}).get("items", [])
             all_records.extend(items)
             page_token = data.get("data", {}).get("page_token")

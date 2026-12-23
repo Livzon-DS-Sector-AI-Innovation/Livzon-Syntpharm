@@ -399,7 +399,8 @@ async def parse_import_file(file: UploadFile, db: AsyncSession) -> tuple[list[di
         else:
             end_date_str = str(end_date_val or "").strip()
 
-        weight_str = str(row_dict.get("重量", "0") or "0").strip()
+        weight_val = row_dict.get("重量")
+        weight_str = str(weight_val).strip() if weight_val is not None else ""
         unit = str(row_dict.get("单位", "kg") or "kg").strip() or "kg"
         notes = str(row_dict.get("备注", "") or "").strip() or None
 
@@ -408,7 +409,11 @@ async def parse_import_file(file: UploadFile, db: AsyncSession) -> tuple[list[di
             invalid_records.append({"row": row_num, "error": "缺少必填字段", "data": row_dict})
             return
 
-        # 检查重量
+        # 检查重量（空重量不得当 0 导入）
+        if not weight_str:
+            invalid_records.append({"row": row_num, "error": "重量不能为空", "data": row_dict})
+            return
+
         try:
             weight = float(weight_str)
         except ValueError:
@@ -446,7 +451,8 @@ async def parse_import_file(file: UploadFile, db: AsyncSession) -> tuple[list[di
     if file_ext == "xlsx":
         from openpyxl import load_workbook
 
-        wb = load_workbook(filename=io.BytesIO(content))
+        # data_only=True：单元格存的是公式时读取缓存的计算结果，而不是公式文本（如 =D2+1）
+        wb = load_workbook(filename=io.BytesIO(content), data_only=True)
         ws = wb.active
         headers_row = [cell.value for cell in ws[1]]
         for i, row in enumerate(ws.iter_rows(min_row=2, values_only=True), start=2):
@@ -498,7 +504,7 @@ async def preview_import(
             not_found_product=not_found_count,
             records=records_data,
             invalid_details=invalid_records,
-        )
+        ).model_dump(mode="json")
     )
 
 
@@ -548,7 +554,7 @@ async def import_product_outputs(
         message += f"，跳过 {skipped_count} 条重复批号"
 
     return DataApiResponse(
-        data=ImportResponse(imported=count, skipped=skipped_count, batch_id=batch_id),
+        data=ImportResponse(imported=count, skipped=skipped_count, batch_id=batch_id).model_dump(mode="json"),
         message=message,
     )
 
@@ -578,7 +584,7 @@ async def undo_import(
 
     await db.commit()
 
-    return ProductOutputApiResponse(data=UndoImportResponse(deleted=count, batch_id=batch_id))
+    return DataApiResponse(data=UndoImportResponse(deleted=count, batch_id=batch_id).model_dump(mode="json"))
 
 
 @router.post("/product-output/import-from-bitable", summary="从飞书多维表格导入产量记录")
@@ -779,7 +785,7 @@ async def import_from_bitable(
             return DataApiResponse(
                 code=200,
                 message=f"所有 {skipped_count} 条记录已存在，无需导入",
-                data=ImportResponse(imported=0, skipped=skipped_count, batch_id=""),
+                data=ImportResponse(imported=0, skipped=skipped_count, batch_id="").model_dump(mode="json"),
             )
 
         # Match product_id
@@ -801,7 +807,7 @@ async def import_from_bitable(
         service = ProductOutputService(db)
         count = await service.batch_import(filtered_records)
         return DataApiResponse(
-            data=ImportResponse(imported=count, skipped=skipped_count, batch_id=""),
+            data=ImportResponse(imported=count, skipped=skipped_count, batch_id="").model_dump(mode="json"),
             message=f"成功导入 {count} 条记录，跳过 {skipped_count} 条重复记录",
         )
     except Exception as e:

@@ -55,6 +55,14 @@ class SyncResult(BaseModel):
     message: str = Field("", description="结果描述")
 
 
+class BidirectionalSyncResult(BaseModel):
+    """双向同步结果"""
+
+    push: SyncResult
+    pull: SyncResult
+    message: str = Field("", description="结果描述")
+
+
 # ========== API Response Wrappers ==========
 
 

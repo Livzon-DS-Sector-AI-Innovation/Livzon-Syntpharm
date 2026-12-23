@@ -92219,7 +92219,7 @@
             "content": {
               "application/json; charset=utf-8": {
                 "schema": {
-                  "title": "Response Push To Feishu Api V1 Production Product Sync Config  Product Id  Push Post"
+                  "$ref": "#/components/schemas/DataResponse_SyncResult_"
                 }
               }
             }
@@ -92278,7 +92278,7 @@
             "content": {
               "application/json; charset=utf-8": {
                 "schema": {
-                  "title": "Response Pull From Feishu Api V1 Production Product Sync Config  Product Id  Pull Post"
+                  "$ref": "#/components/schemas/DataResponse_SyncResult_"
                 }
               }
             }
@@ -92337,7 +92337,7 @@
             "content": {
               "application/json; charset=utf-8": {
                 "schema": {
-                  "title": "Response Bidirectional Sync Api V1 Production Product Sync Config  Product Id  Sync Post"
+                  "$ref": "#/components/schemas/DataResponse_BidirectionalSyncResult_"
                 }
               }
             }
@@ -92397,7 +92397,7 @@
             "content": {
               "application/json; charset=utf-8": {
                 "schema": {
-                  "title": "Response Preview Push Api V1 Production Product Sync Config  Product Id  Preview Push Post"
+                  "$ref": "#/components/schemas/DataResponse_PreviewPushResponse_"
                 }
               }
             }
@@ -92457,7 +92457,7 @@
             "content": {
               "application/json; charset=utf-8": {
                 "schema": {
-                  "title": "Response Preview Pull Api V1 Production Product Sync Config  Product Id  Preview Pull Post"
+                  "$ref": "#/components/schemas/DataResponse_PreviewPullResponse_"
                 }
               }
             }
@@ -108219,6 +108219,29 @@
         "title": "BatchUpdate",
         "description": "\u66f4\u65b0\u6279\u6b21"
       },
+      "BidirectionalSyncResult": {
+        "properties": {
+          "push": {
+            "$ref": "#/components/schemas/SyncResult"
+          },
+          "pull": {
+            "$ref": "#/components/schemas/SyncResult"
+          },
+          "message": {
+            "type": "string",
+            "title": "Message",
+            "description": "\u7ed3\u679c\u63cf\u8ff0",
+            "default": ""
+          }
+        },
+        "type": "object",
+        "required": [
+          "push",
+          "pull"
+        ],
+        "title": "BidirectionalSyncResult",
+        "description": "\u53cc\u5411\u540c\u6b65\u7ed3\u679c"
+      },
       "BitableCrossImportRequest": {
         "properties": {
           "year": {
@@ -122298,6 +122321,42 @@
         "type": "object",
         "title": "DataResponse[BatchCheckResponse]"
       },
+      "DataResponse_BidirectionalSyncResult_": {
+        "properties": {
+          "code": {
+            "type": "integer",
+            "title": "Code",
+            "default": 200
+          },
+          "message": {
+            "type": "string",
+            "title": "Message",
+            "default": "success"
+          },
+          "data": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/BidirectionalSyncResult"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "meta": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/PaginationMeta"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "type": "object",
+        "title": "DataResponse[BidirectionalSyncResult]"
+      },
       "DataResponse_CalibrationPlanResponse_": {
         "properties": {
           "code": {
@@ -124632,6 +124691,78 @@
         "type": "object",
         "title": "DataResponse[PrejobTemplateResponse]"
       },
+      "DataResponse_PreviewPullResponse_": {
+        "properties": {
+          "code": {
+            "type": "integer",
+            "title": "Code",
+            "default": 200
+          },
+          "message": {
+            "type": "string",
+            "title": "Message",
+            "default": "success"
+          },
+          "data": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/PreviewPullResponse"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "meta": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/PaginationMeta"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "type": "object",
+        "title": "DataResponse[PreviewPullResponse]"
+      },
+      "DataResponse_PreviewPushResponse_": {
+        "properties": {
+          "code": {
+            "type": "integer",
+            "title": "Code",
+            "default": 200
+          },
+          "message": {
+            "type": "string",
+            "title": "Message",
+            "default": "success"
+          },
+          "data": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/PreviewPushResponse"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "meta": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/PaginationMeta"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "type": "object",
+        "title": "DataResponse[PreviewPushResponse]"
+      },
       "DataResponse_ProblemHandleResult_": {
         "properties": {
           "code": {
@@ -125927,6 +126058,42 @@
         },
         "type": "object",
         "title": "DataResponse[StatsOverviewResponse]"
+      },
+      "DataResponse_SyncResult_": {
+        "properties": {
+          "code": {
+            "type": "integer",
+            "title": "Code",
+            "default": 200
+          },
+          "message": {
+            "type": "string",
+            "title": "Message",
+            "default": "success"
+          },
+          "data": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/SyncResult"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "meta": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/PaginationMeta"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "type": "object",
+        "title": "DataResponse[SyncResult]"
       },
       "DataResponse_SyncStatusResponse_": {
         "properties": {
@@ -172130,6 +172297,65 @@
         ],
         "title": "PrejobTemplateResponse"
       },
+      "PreviewPullResponse": {
+        "properties": {
+          "to_create": {
+            "items": {
+              "additionalProperties": true,
+              "type": "object"
+            },
+            "type": "array",
+            "title": "To Create",
+            "description": "\u5f85\u65b0\u589e\u8bb0\u5f55"
+          },
+          "to_update": {
+            "items": {
+              "additionalProperties": true,
+              "type": "object"
+            },
+            "type": "array",
+            "title": "To Update",
+            "description": "\u5f85\u66f4\u65b0\u8bb0\u5f55"
+          }
+        },
+        "type": "object",
+        "title": "PreviewPullResponse",
+        "description": "\u9884\u89c8\u62c9\u53d6\u54cd\u5e94"
+      },
+      "PreviewPushResponse": {
+        "properties": {
+          "to_create": {
+            "items": {
+              "additionalProperties": true,
+              "type": "object"
+            },
+            "type": "array",
+            "title": "To Create",
+            "description": "\u5f85\u65b0\u589e\u8bb0\u5f55"
+          },
+          "to_update": {
+            "items": {
+              "additionalProperties": true,
+              "type": "object"
+            },
+            "type": "array",
+            "title": "To Update",
+            "description": "\u5f85\u66f4\u65b0\u8bb0\u5f55"
+          },
+          "to_skip": {
+            "items": {
+              "additionalProperties": true,
+              "type": "object"
+            },
+            "type": "array",
+            "title": "To Skip",
+            "description": "\u5f85\u8df3\u8fc7\u8bb0\u5f55"
+          }
+        },
+        "type": "object",
+        "title": "PreviewPushResponse",
+        "description": "\u9884\u89c8\u63a8\u9001\u54cd\u5e94"
+      },
       "ProblemApiResponse": {
         "properties": {
           "code": {
@@ -203971,6 +204197,45 @@
           "target_dept_id"
         ],
         "title": "SyncMembersTriggerData"
+      },
+      "SyncResult": {
+        "properties": {
+          "imported": {
+            "type": "integer",
+            "title": "Imported",
+            "description": "\u5bfc\u5165/\u63a8\u9001\u6570\u91cf",
+            "default": 0
+          },
+          "updated": {
+            "type": "integer",
+            "title": "Updated",
+            "description": "\u66f4\u65b0\u6570\u91cf",
+            "default": 0
+          },
+          "skipped": {
+            "type": "integer",
+            "title": "Skipped",
+            "description": "\u8df3\u8fc7\u6570\u91cf\uff08\u91cd\u590d\uff09",
+            "default": 0
+          },
+          "errors": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Errors",
+            "description": "\u9519\u8bef\u4fe1\u606f"
+          },
+          "message": {
+            "type": "string",
+            "title": "Message",
+            "description": "\u7ed3\u679c\u63cf\u8ff0",
+            "default": ""
+          }
+        },
+        "type": "object",
+        "title": "SyncResult",
+        "description": "\u540c\u6b65\u7ed3\u679c"
       },
       "SyncStatusResponse": {
         "properties": {

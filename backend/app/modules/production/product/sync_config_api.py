@@ -9,15 +9,22 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.database import get_db
 from app.core.deps import PermissionContext, RequiredUser, require_permission
-from app.modules.production.product.output_schemas import UndoSyncResponse
+from app.core.exceptions import AppException
+from app.modules.production.product.output_schemas import (
+    PreviewPullResponse,
+    PreviewPushResponse,
+    UndoSyncResponse,
+)
 from app.modules.production.product.sync_config_schemas import (
+    BidirectionalSyncResult,
     ProductSyncConfigApiResponse,
     ProductSyncConfigCreate,
     ProductSyncConfigResponse,
     ProductSyncConfigUpdate,
+    SyncResult,
 )
 from app.modules.production.product.sync_config_service import ProductSyncConfigService
-from app.shared.schemas import DataApiResponse
+from app.shared.schemas import DataApiResponse, DataResponse
 
 router = APIRouter()
 
@@ -86,10 +93,13 @@ async def push_to_feishu(
     current_user: RequiredUser,
     ctx: PermissionContext = Depends(require_permission("production:product-sync-config:sync")),
     db: AsyncSession = Depends(get_db),
-) -> Any:
+) -> DataResponse[SyncResult]:
     service = ProductSyncConfigService(db)
-    result = await service.sync_push(product_id)
-    return ProductSyncConfigApiResponse(data=result)
+    try:
+        result = await service.sync_push(product_id)
+    except RuntimeError as exc:
+        raise AppException(status_code=400, message=str(exc)) from exc
+    return DataResponse(data=result)
 
 
 @router.post("/product-sync-config/{product_id}/pull", summary="从飞书拉取")
@@ -98,10 +108,13 @@ async def pull_from_feishu(
     current_user: RequiredUser,
     ctx: PermissionContext = Depends(require_permission("production:product-sync-config:sync")),
     db: AsyncSession = Depends(get_db),
-) -> Any:
+) -> DataResponse[SyncResult]:
     service = ProductSyncConfigService(db)
-    result = await service.sync_pull(product_id)
-    return ProductSyncConfigApiResponse(data=result)
+    try:
+        result = await service.sync_pull(product_id)
+    except RuntimeError as exc:
+        raise AppException(status_code=400, message=str(exc)) from exc
+    return DataResponse(data=result)
 
 
 @router.post("/product-sync-config/{product_id}/sync", summary="双向同步")
@@ -110,10 +123,15 @@ async def bidirectional_sync(
     current_user: RequiredUser,
     ctx: PermissionContext = Depends(require_permission("production:product-sync-config:sync")),
     db: AsyncSession = Depends(get_db),
-) -> Any:
+) -> DataResponse[BidirectionalSyncResult]:
     service = ProductSyncConfigService(db)
-    result = await service.sync_bidirectional(product_id)
-    return ProductSyncConfigApiResponse(data=result)
+    try:
+        result = await service.sync_bidirectional(product_id)
+    except RuntimeError as exc:
+        raise AppException(status_code=400, message=str(exc)) from exc
+    if "error" in result:
+        return DataResponse(code=400, message=str(result["error"]), data=None)
+    return DataResponse(data=BidirectionalSyncResult(**result))
 
 
 @router.post("/product-sync-config/{product_id}/preview-push", summary="预览推送操作")
@@ -122,12 +140,12 @@ async def preview_push(
     product_id: uuid.UUID,
     ctx: PermissionContext = Depends(require_permission("production:product-sync-config:read")),
     db: AsyncSession = Depends(get_db),
-) -> Any:
+) -> DataResponse[PreviewPushResponse]:
     """预览推送到飞书的操作，不实际执行"""
     service = ProductSyncConfigService(db)
     config = await service.get_config(product_id)
     if not config:
-        return DataApiResponse(code=404, message="未找到同步配置", data=None)
+        return DataResponse(code=404, message="未找到同步配置", data=None)
 
     import json
 
@@ -135,9 +153,12 @@ async def preview_push(
 
     field_mapping = json.loads(config.field_mapping) if config.field_mapping else None
     sync_service = ProductSyncService(db, config.app_token, config.table_id, field_mapping)
-    result = await sync_service.preview_push(str(product_id))
+    try:
+        result = await sync_service.preview_push(str(product_id))
+    except RuntimeError as exc:
+        raise AppException(status_code=400, message=str(exc)) from exc
 
-    return ProductSyncConfigApiResponse(data=result)
+    return DataResponse(data=result)
 
 
 @router.post("/product-sync-config/{product_id}/preview-pull", summary="预览拉取操作")
@@ -146,12 +167,12 @@ async def preview_pull(
     product_id: uuid.UUID,
     ctx: PermissionContext = Depends(require_permission("production:product-sync-config:read")),
     db: AsyncSession = Depends(get_db),
-) -> Any:
+) -> DataResponse[PreviewPullResponse]:
     """预览从飞书拉取的操作，不实际执行"""
     service = ProductSyncConfigService(db)
     config = await service.get_config(product_id)
     if not config:
-        return DataApiResponse(code=404, message="未找到同步配置", data=None)
+        return DataResponse(code=404, message="未找到同步配置", data=None)
 
     import json
 
@@ -159,9 +180,12 @@ async def preview_pull(
 
     field_mapping = json.loads(config.field_mapping) if config.field_mapping else None
     sync_service = ProductSyncService(db, config.app_token, config.table_id, field_mapping)
-    result = await sync_service.preview_pull(str(product_id))
+    try:
+        result = await sync_service.preview_pull(str(product_id))
+    except RuntimeError as exc:
+        raise AppException(status_code=400, message=str(exc)) from exc
 
-    return ProductSyncConfigApiResponse(data=result)
+    return DataResponse(data=result)
 
 
 @router.post("/product-sync-config/{product_id}/undo-last-sync", summary="撤销上次同步")
