@@ -54,6 +54,8 @@ from app.modules.hr.schemas import (
     EmployeeFeishuSyncResult,
     EmployeeResponse,
     EmployeeUpdate,
+    HrJobState,
+    HrJobStateApiResponse,
     HrSystemSettingsApiResponse,
     HrSystemSettingsData,
     HrSystemSettingsSaveResponse,
@@ -120,7 +122,6 @@ from app.shared.module_registry import MODULES_BY_CODE
 from app.shared.schemas import (
     AsyncJobAccepted,
     AsyncJobAcceptedResponse,
-    AsyncJobStateResponse,
     DataResponse,
     MessageApiResponse,
     PageParams,
@@ -1840,13 +1841,14 @@ async def list_candidates(  # type: ignore[no-untyped-def]
     )
 
 
-@router.get("/jobs/{job_id}", response_model=AsyncJobStateResponse, summary="查询 HR 后台任务状态")
+@router.get("/jobs/{job_id}", response_model=HrJobStateApiResponse, summary="查询 HR 后台任务状态")
 async def get_hr_job_status(
     job_id: str,
     current_user: RequiredUser,
     ctx: PermissionContext = Depends(require_permission("hr:candidates:read")),
-) -> AsyncJobStateResponse:
-    return AsyncJobStateResponse(data=get_job_state_or_404(hr_job_store, job_id))
+) -> HrJobStateApiResponse:
+    state = get_job_state_or_404(hr_job_store, job_id)
+    return HrJobStateApiResponse(data=HrJobState.model_validate(state.model_dump()))
 
 
 @router.post("/candidates/parse-preview", response_model=AsyncJobAcceptedResponse, summary="预览简历AI解析结果")

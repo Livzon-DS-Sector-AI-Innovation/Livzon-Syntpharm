@@ -50174,7 +50174,7 @@
             "content": {
               "application/json; charset=utf-8": {
                 "schema": {
-                  "$ref": "#/components/schemas/AsyncJobStateResponse"
+                  "$ref": "#/components/schemas/HrJobStateApiResponse"
                 }
               }
             }
@@ -103723,6 +103723,24 @@
         ],
         "title": "AiPreviewFieldItem"
       },
+      "AiSuggestion": {
+        "properties": {
+          "suggestion": {
+            "type": "string",
+            "title": "Suggestion"
+          },
+          "evidence": {
+            "type": "string",
+            "title": "Evidence"
+          }
+        },
+        "type": "object",
+        "required": [
+          "suggestion",
+          "evidence"
+        ],
+        "title": "AiSuggestion"
+      },
       "AlertRecordProcessRequest": {
         "properties": {
           "status": {
@@ -151805,6 +151823,82 @@
         "type": "object",
         "title": "HplcReferenceUpdate",
         "description": "Update HPLC Reference Substance"
+      },
+      "HrJobState": {
+        "properties": {
+          "job_id": {
+            "type": "string",
+            "title": "Job Id"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "running",
+              "done",
+              "failed"
+            ],
+            "title": "Status"
+          },
+          "result": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/TurnoverAnalysisResponse"
+              },
+              {
+                "$ref": "#/components/schemas/TrainingOpenIdsSyncResult"
+              },
+              {
+                "additionalProperties": true,
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Result"
+          },
+          "error": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Error"
+          }
+        },
+        "type": "object",
+        "required": [
+          "job_id",
+          "status"
+        ],
+        "title": "HrJobState",
+        "description": "HR \u540e\u53f0\u4efb\u52a1\u72b6\u6001\uff08\u6d41\u52a8\u5206\u6790 / \u7b80\u5386\u89e3\u6790 / \u98de\u4e66\u540c\u6b65\u5171\u7528\uff09\u3002"
+      },
+      "HrJobStateApiResponse": {
+        "properties": {
+          "code": {
+            "type": "integer",
+            "title": "Code",
+            "default": 200
+          },
+          "message": {
+            "type": "string",
+            "title": "Message",
+            "default": "success"
+          },
+          "data": {
+            "$ref": "#/components/schemas/HrJobState"
+          }
+        },
+        "type": "object",
+        "required": [
+          "data"
+        ],
+        "title": "HrJobStateApiResponse",
+        "description": "HR \u540e\u53f0\u4efb\u52a1\u72b6\u6001\u54cd\u5e94\u5305\u88c5\u3002"
       },
       "HrSystemSettingsApiResponse": {
         "properties": {
@@ -208777,6 +208871,25 @@
         "type": "object",
         "title": "TrainingNotifyResult"
       },
+      "TrainingOpenIdsSyncResult": {
+        "properties": {
+          "synced": {
+            "type": "integer",
+            "title": "Synced"
+          },
+          "failed": {
+            "type": "integer",
+            "title": "Failed"
+          }
+        },
+        "type": "object",
+        "required": [
+          "synced",
+          "failed"
+        ],
+        "title": "TrainingOpenIdsSyncResult",
+        "description": "\u57f9\u8bad\u4e13\u5458\u98de\u4e66 open_id \u540c\u6b65\u7ed3\u679c\u3002"
+      },
       "TrainingRecordApiResponse": {
         "properties": {
           "code": {
@@ -211174,6 +211287,141 @@
           "question"
         ],
         "title": "TrueFalseQuestion"
+      },
+      "TurnoverAnalysisResponse": {
+        "properties": {
+          "raw_data": {
+            "$ref": "#/components/schemas/TurnoverRawData"
+          },
+          "metrics": {
+            "$ref": "#/components/schemas/TurnoverMetrics"
+          },
+          "ai_summary": {
+            "type": "string",
+            "title": "Ai Summary"
+          },
+          "ai_suggestions": {
+            "items": {
+              "$ref": "#/components/schemas/AiSuggestion"
+            },
+            "type": "array",
+            "title": "Ai Suggestions"
+          }
+        },
+        "type": "object",
+        "required": [
+          "raw_data",
+          "metrics",
+          "ai_summary",
+          "ai_suggestions"
+        ],
+        "title": "TurnoverAnalysisResponse"
+      },
+      "TurnoverMetrics": {
+        "properties": {
+          "net_change": {
+            "type": "integer",
+            "title": "Net Change"
+          },
+          "initial_headcount": {
+            "type": "integer",
+            "title": "Initial Headcount"
+          },
+          "turnover_rate": {
+            "type": "number",
+            "title": "Turnover Rate"
+          }
+        },
+        "type": "object",
+        "required": [
+          "net_change",
+          "initial_headcount",
+          "turnover_rate"
+        ],
+        "title": "TurnoverMetrics"
+      },
+      "TurnoverRawData": {
+        "properties": {
+          "period_start": {
+            "type": "string",
+            "format": "date",
+            "title": "Period Start"
+          },
+          "period_end": {
+            "type": "string",
+            "format": "date",
+            "title": "Period End"
+          },
+          "onboarding_count": {
+            "type": "integer",
+            "title": "Onboarding Count"
+          },
+          "onboarding_by_department": {
+            "additionalProperties": {
+              "type": "integer"
+            },
+            "type": "object",
+            "title": "Onboarding By Department"
+          },
+          "onboarding_by_job_category": {
+            "additionalProperties": {
+              "type": "integer"
+            },
+            "type": "object",
+            "title": "Onboarding By Job Category"
+          },
+          "onboarding_by_education": {
+            "additionalProperties": {
+              "type": "integer"
+            },
+            "type": "object",
+            "title": "Onboarding By Education"
+          },
+          "departure_count": {
+            "type": "integer",
+            "title": "Departure Count"
+          },
+          "departure_by_reason": {
+            "additionalProperties": {
+              "type": "integer"
+            },
+            "type": "object",
+            "title": "Departure By Reason"
+          },
+          "departure_by_department": {
+            "additionalProperties": {
+              "type": "integer"
+            },
+            "type": "object",
+            "title": "Departure By Department"
+          },
+          "departure_by_job_category": {
+            "additionalProperties": {
+              "type": "integer"
+            },
+            "type": "object",
+            "title": "Departure By Job Category"
+          },
+          "current_headcount": {
+            "type": "integer",
+            "title": "Current Headcount"
+          }
+        },
+        "type": "object",
+        "required": [
+          "period_start",
+          "period_end",
+          "onboarding_count",
+          "onboarding_by_department",
+          "onboarding_by_job_category",
+          "onboarding_by_education",
+          "departure_count",
+          "departure_by_reason",
+          "departure_by_department",
+          "departure_by_job_category",
+          "current_headcount"
+        ],
+        "title": "TurnoverRawData"
       },
       "UnitConsumptionTargetApiResponse": {
         "properties": {

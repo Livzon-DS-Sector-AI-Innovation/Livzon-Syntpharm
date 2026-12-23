@@ -36,6 +36,11 @@ export default function FeishuSyncPanel({ onSynced }: { onSynced?: () => void })
     queryFn: async () => {
       const res = await fetchSyncStatus()
       return res.data
+        ? {
+            ...res.data,
+            last_sync_at: res.data.last_sync_at ?? null,
+          }
+        : null
     },
   })
 

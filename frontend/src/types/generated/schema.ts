@@ -22310,6 +22310,13 @@ export interface components {
             /** Field Mapping Id */
             field_mapping_id?: string | null;
         };
+        /** AiSuggestion */
+        AiSuggestion: {
+            /** Suggestion */
+            suggestion: string;
+            /** Evidence */
+            evidence: string;
+        };
         /** AlertRecordProcessRequest */
         AlertRecordProcessRequest: {
             /**
@@ -43263,6 +43270,42 @@ export interface components {
             remark?: string | null;
             /** Attach File */
             attach_file?: string | null;
+        };
+        /**
+         * HrJobState
+         * @description HR 后台任务状态（流动分析 / 简历解析 / 飞书同步共用）。
+         */
+        HrJobState: {
+            /** Job Id */
+            job_id: string;
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "running" | "done" | "failed";
+            /** Result */
+            result?: components["schemas"]["TurnoverAnalysisResponse"] | components["schemas"]["TrainingOpenIdsSyncResult"] | {
+                [key: string]: unknown;
+            } | null;
+            /** Error */
+            error?: string | null;
+        };
+        /**
+         * HrJobStateApiResponse
+         * @description HR 后台任务状态响应包装。
+         */
+        HrJobStateApiResponse: {
+            /**
+             * Code
+             * @default 200
+             */
+            code: number;
+            /**
+             * Message
+             * @default success
+             */
+            message: string;
+            data: components["schemas"]["HrJobState"];
         };
         /**
          * HrSystemSettingsApiResponse
@@ -68213,6 +68256,16 @@ export interface components {
             failed: number;
         };
         /**
+         * TrainingOpenIdsSyncResult
+         * @description 培训专员飞书 open_id 同步结果。
+         */
+        TrainingOpenIdsSyncResult: {
+            /** Synced */
+            synced: number;
+            /** Failed */
+            failed: number;
+        };
+        /**
          * TrainingRecordApiResponse
          * @description Single training record response wrapper
          */
@@ -69147,6 +69200,67 @@ export interface components {
              * @default
              */
             answer: string;
+        };
+        /** TurnoverAnalysisResponse */
+        TurnoverAnalysisResponse: {
+            raw_data: components["schemas"]["TurnoverRawData"];
+            metrics: components["schemas"]["TurnoverMetrics"];
+            /** Ai Summary */
+            ai_summary: string;
+            /** Ai Suggestions */
+            ai_suggestions: components["schemas"]["AiSuggestion"][];
+        };
+        /** TurnoverMetrics */
+        TurnoverMetrics: {
+            /** Net Change */
+            net_change: number;
+            /** Initial Headcount */
+            initial_headcount: number;
+            /** Turnover Rate */
+            turnover_rate: number;
+        };
+        /** TurnoverRawData */
+        TurnoverRawData: {
+            /**
+             * Period Start
+             * Format: date
+             */
+            period_start: string;
+            /**
+             * Period End
+             * Format: date
+             */
+            period_end: string;
+            /** Onboarding Count */
+            onboarding_count: number;
+            /** Onboarding By Department */
+            onboarding_by_department: {
+                [key: string]: number;
+            };
+            /** Onboarding By Job Category */
+            onboarding_by_job_category: {
+                [key: string]: number;
+            };
+            /** Onboarding By Education */
+            onboarding_by_education: {
+                [key: string]: number;
+            };
+            /** Departure Count */
+            departure_count: number;
+            /** Departure By Reason */
+            departure_by_reason: {
+                [key: string]: number;
+            };
+            /** Departure By Department */
+            departure_by_department: {
+                [key: string]: number;
+            };
+            /** Departure By Job Category */
+            departure_by_job_category: {
+                [key: string]: number;
+            };
+            /** Current Headcount */
+            current_headcount: number;
         };
         /** UnitConsumptionTargetApiResponse */
         UnitConsumptionTargetApiResponse: {
@@ -97259,7 +97373,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json; charset=utf-8": components["schemas"]["AsyncJobStateResponse"];
+                    "application/json; charset=utf-8": components["schemas"]["HrJobStateApiResponse"];
                 };
             };
             /** @description Validation Error */

@@ -20,7 +20,7 @@ export default async function TrainingRecordsPage() {
 
       <TrainingSessionListClient
         initialData={unwrapResponse(res) || []}
-        initialMeta={res.meta}
+        initialMeta={res.meta ?? undefined}
       />
     </div>
   )

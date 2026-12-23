@@ -142,7 +142,7 @@ export default function TrainingSessionListClient({
         page_size: pageSize,
       })
       setData(res.data || [])
-      setMeta(res.meta)
+      setMeta(res.meta ?? undefined)
     } catch (err: unknown) {
       message.error(formatError(err, '加载失败'))
     } finally {
@@ -343,7 +343,7 @@ export default function TrainingSessionListClient({
     let selectedNumbers = record.employee_numbers || []
 
     if (selectedNames.length === 0 && record.select_tasks?.length) {
-      for (const t of record.select_tasks) {
+      for (const t of record.select_tasks as unknown as SelectTask[]) {
         if (t.status === 'submitted') {
           if (t.employee_names) selectedNames.push(...t.employee_names)
           if (t.employee_numbers) selectedNumbers.push(...t.employee_numbers)
@@ -524,7 +524,7 @@ export default function TrainingSessionListClient({
   }
 
   const handleCopySelectLinks = async (record: TrainingSession) => {
-    let tasks: SelectTask[] = record.select_tasks || []
+    let tasks: SelectTask[] = (record.select_tasks as unknown as SelectTask[]) || []
     if (tasks.length === 0) {
       try {
         const res = await fetchTrainingSessionSelectTasks(record.id)
@@ -667,7 +667,7 @@ export default function TrainingSessionListClient({
       title: '受训人数',
       width: 110,
       render: (_: unknown, record: TrainingSession) => {
-        const tasks = record.select_tasks
+        const tasks = record.select_tasks as unknown as SelectTask[] | null | undefined
         if (!tasks || tasks.length === 0) {
           // 旧记录或未发送选择任务：显示已确认的人数
           return record.employee_names?.length || 0

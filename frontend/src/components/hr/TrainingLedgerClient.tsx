@@ -119,6 +119,7 @@ export default function TrainingLedgerClient({
       trainer: '',
       assessment_result: '',
       source_type: 'manual',
+      ledger_type: 'event',
       remarks: ''
     }
     queryClient.setQueryData<TrainingLedgerRecord[]>(['hr-training-ledgers', { employeeNumber, dateFrom, dateTo }], (old) => [newRecord, ...(old || [])])

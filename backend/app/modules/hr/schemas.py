@@ -1,10 +1,12 @@
 """HR business request and response schemas live here."""
 
 from datetime import date, datetime
-from typing import Any
+from typing import Any, Literal
 from uuid import UUID
 
 from pydantic import BaseModel, ConfigDict, Field
+
+from app.modules.hr.analysis_schemas import TurnoverAnalysisResponse
 
 # ─── Department Schemas ───
 
@@ -876,3 +878,27 @@ class TrainingTeamUpdateResult(BaseModel):
 
     id: UUID
     name: str
+
+
+class TrainingOpenIdsSyncResult(BaseModel):
+    """培训专员飞书 open_id 同步结果。"""
+
+    synced: int
+    failed: int
+
+
+class HrJobState(BaseModel):
+    """HR 后台任务状态（流动分析 / 简历解析 / 飞书同步共用）。"""
+
+    job_id: str
+    status: Literal["running", "done", "failed"]
+    result: TurnoverAnalysisResponse | TrainingOpenIdsSyncResult | dict[str, Any] | None = None
+    error: str | None = None
+
+
+class HrJobStateApiResponse(BaseModel):
+    """HR 后台任务状态响应包装。"""
+
+    code: int = 200
+    message: str = "success"
+    data: HrJobState

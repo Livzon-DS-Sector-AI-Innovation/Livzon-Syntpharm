@@ -35,7 +35,7 @@ export default function EmployeeForm({ open, employee, onClose, onSuccess }: Emp
   useEffect(() => {
     if (open) {
       fetchDepartments({ page_size: 100 })
-        .then((res) => setDepartments(res.data))
+        .then((res) => setDepartments(res.data ?? []))
         .catch(() => setDepartments([]))
 
       if (employee) {

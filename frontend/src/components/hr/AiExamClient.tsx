@@ -146,7 +146,9 @@ export default function AiExamClient() {
         exam_date: examDate,
         assessment_date: assessmentDate,
         choice_questions: choiceQuestions,
-        true_false_questions: trueFalseQuestions
+        true_false_questions: trueFalseQuestions,
+        multi_choice_questions: [],
+        fill_blank_questions: [],
       }
       const blob = await exportExam(data)
       const url = window.URL.createObjectURL(blob)
