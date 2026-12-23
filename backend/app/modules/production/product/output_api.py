@@ -520,16 +520,15 @@ async def parse_import_file(file: UploadFile, db: AsyncSession) -> tuple[list[di
             invalid_records.append({"row": row_num, "error": "缺少必填字段", "data": row_dict})
             return
 
-        # 检查重量（空重量不得当 0 导入）
+        # 重量为空按 0 导入（与飞书导入口径一致）
         if not weight_str:
-            invalid_records.append({"row": row_num, "error": "重量不能为空", "data": row_dict})
-            return
-
-        try:
-            weight = float(weight_str)
-        except ValueError:
-            invalid_records.append({"row": row_num, "error": f"重量格式错误：{weight_str}", "data": row_dict})
-            return
+            weight = 0.0
+        else:
+            try:
+                weight = float(weight_str)
+            except ValueError:
+                invalid_records.append({"row": row_num, "error": f"重量格式错误：{weight_str}", "data": row_dict})
+                return
 
         # 匹配产品
         product_id = product_map.get((workshop, product_name))
