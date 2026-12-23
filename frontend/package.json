@@ -9,6 +9,7 @@
     "lint": "eslint --cache",
     "lint:design": "node scripts/design-gate.mjs",
     "lint:design-tokens": "node scripts/check-design-token-sync.mjs",
+    "lint:api-types": "node scripts/check-api-type-collisions.mjs",
     "generate:api": "node scripts/generate-api.mjs",
     "typecheck": "tsc --noEmit",
     "clean": "rm -rf .next node_modules/.cache",
