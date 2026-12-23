@@ -1,4 +1,4 @@
-"""产品产量飞书同步：接口响应契约与错误透出。
+"""产品产量飞书同步：异步任务受理、错误透出与重试语义。
 
 修复前的问题：
 1. pull/push/sync/preview-* 端点用 ``ProductSyncConfigApiResponse``（data 要求同步配置
@@ -6,18 +6,22 @@
    → HTTP 500，前端只看到「拉取失败」。
 2. ``ProductBitableClient.list_records`` 遇到飞书返回非 0 只打日志并返回空列表，
    权限不足（91403 Forbidden）被伪装成「新增 0 条、失败 0 条」。
+3. 同步动作超过 HTTP 5 秒预算，改为 ``app/core/jobs.py`` 异步任务 + 轮询端点。
 """
 
 from __future__ import annotations
 
+import asyncio
 import uuid
+from types import SimpleNamespace
 from typing import Any
 from unittest.mock import AsyncMock
 
 import httpx
 import pytest
 
-from app.core.exceptions import AppException
+from app.core.exceptions import NotFoundException
+from app.core.job_models import BackgroundJob
 from app.modules.production.product import sync_config_api
 from app.modules.production.product.feishu import bitable as bitable_module
 from app.modules.production.product.feishu.bitable import ProductBitableClient, _extract_date, _to_ms_timestamp
@@ -34,20 +38,21 @@ def _feishu_response(payload: dict[str, Any]) -> httpx.Response:
     )
 
 
-async def test_pull_returns_sync_result_envelope(monkeypatch: pytest.MonkeyPatch) -> None:
-    """拉取接口按 SyncResult 形状返回，而不是同步配置模型。"""
-    result = SyncResult(
-        imported=2,
-        updated=1,
-        skipped=0,
-        errors=[],
-        message="拉取完成：新增 2 条，更新 1 条，失败 0 条",
-    )
-    monkeypatch.setattr(
-        ProductSyncConfigService,
-        "sync_pull",
-        AsyncMock(return_value=result),
-    )
+def _sync_config() -> SimpleNamespace:
+    return SimpleNamespace(id=uuid.uuid4(), app_token="app", table_id="tbl", field_mapping=None)
+
+
+async def test_pull_submits_async_job(monkeypatch: pytest.MonkeyPatch) -> None:
+    """拉取接口改为异步任务：校验配置后提交任务并返回 job_id。"""
+    monkeypatch.setattr(ProductSyncConfigService, "get_config", AsyncMock(return_value=_sync_config()))
+    fake_job_id = uuid.uuid4()
+    submitted: dict[str, Any] = {}
+
+    async def fake_submit_job(name: str, runner: Any) -> uuid.UUID:
+        submitted["name"] = name
+        return fake_job_id
+
+    monkeypatch.setattr(sync_config_api, "submit_job", fake_submit_job)
 
     response = await sync_config_api.pull_from_feishu(
         product_id=uuid.uuid4(),
@@ -58,20 +63,15 @@ async def test_pull_returns_sync_result_envelope(monkeypatch: pytest.MonkeyPatch
 
     assert response.code == 200
     assert response.data is not None
-    assert response.data.imported == 2
-    assert response.data.message == result.message
+    assert response.data.job_id == str(fake_job_id)
+    assert submitted["name"] == "production.product-sync.pull"
 
 
-async def test_pull_surfaces_feishu_error_as_400(monkeypatch: pytest.MonkeyPatch) -> None:
-    """飞书侧错误转成可上屏的 400 提示，而不是 500 服务内部错误。"""
-    error_message = "飞书多维表格访问被拒绝（Forbidden）：请确认飞书应用已被添加为该多维表格的协作者，并拥有可编辑权限"
+async def test_pull_without_config_raises_404(monkeypatch: pytest.MonkeyPatch) -> None:
+    """未配置同步时抛 404（业务异常走 app/core/exceptions.py，不再 HTTP 200 + 业务 code）。"""
+    monkeypatch.setattr(ProductSyncConfigService, "get_config", AsyncMock(return_value=None))
 
-    async def _boom(self: Any, product_id: Any) -> SyncResult:
-        raise RuntimeError(error_message)
-
-    monkeypatch.setattr(ProductSyncConfigService, "sync_pull", _boom)
-
-    with pytest.raises(AppException) as exc_info:
+    with pytest.raises(NotFoundException):
         await sync_config_api.pull_from_feishu(
             product_id=uuid.uuid4(),
             current_user=object(),  # type: ignore[arg-type]
@@ -79,8 +79,40 @@ async def test_pull_surfaces_feishu_error_as_400(monkeypatch: pytest.MonkeyPatch
             db=None,  # type: ignore[arg-type]
         )
 
-    assert exc_info.value.status_code == 400
-    assert exc_info.value.message == error_message
+
+async def test_guarded_surfaces_runtime_error_message() -> None:
+    """后台任务失败时把可读原因原样抛给任务记录（轮询方能看到）。"""
+
+    async def _action(_session: Any) -> dict[str, Any]:
+        raise RuntimeError("飞书多维表格访问被拒绝（Forbidden）")
+
+    with pytest.raises(RuntimeError, match="Forbidden"):
+        await sync_config_api._guarded("拉取", uuid.uuid4(), _action)
+
+
+def test_build_job_state_parses_done_result() -> None:
+    """轮询状态从持久化任务行解析出类型化同步结果。"""
+    job = BackgroundJob(
+        name="production.product-sync.pull",
+        state="done",
+        result={
+            "result": {
+                "imported": 2,
+                "updated": 1,
+                "skipped": 0,
+                "errors": [],
+                "message": "拉取完成：新增 2 条，更新 1 条，失败 0 条",
+            }
+        },
+        error=None,
+    )
+
+    state = sync_config_api._build_job_state(job, SyncResult)
+
+    assert state.status == "done"
+    assert state.result is not None
+    assert state.result.imported == 2
+    assert state.result.message == "拉取完成：新增 2 条，更新 1 条，失败 0 条"
 
 
 async def test_list_records_raises_on_forbidden(monkeypatch: pytest.MonkeyPatch) -> None:
@@ -89,16 +121,62 @@ async def test_list_records_raises_on_forbidden(monkeypatch: pytest.MonkeyPatch)
     async def fake_token() -> str:
         return "tenant-token"
 
-    async def fake_get(self: Any, url: str, **kwargs: Any) -> httpx.Response:
+    async def fake_request(self: Any, method: str, url: str, **kwargs: Any) -> httpx.Response:
         return _feishu_response({"code": 91403, "msg": "Forbidden", "data": {}})
 
     monkeypatch.setattr(bitable_module, "get_production_tenant_token", fake_token)
-    monkeypatch.setattr(httpx.AsyncClient, "get", fake_get)
+    monkeypatch.setattr(httpx.AsyncClient, "request", fake_request)
 
     client = ProductBitableClient("app_token", "table_id")
 
     with pytest.raises(RuntimeError, match="Forbidden"):
         await client.list_records()
+
+
+async def test_idempotent_request_retries_with_backoff(monkeypatch: pytest.MonkeyPatch) -> None:
+    """幂等请求（PUT）传输失败按 3 次重试，随后原样抛出带原因的错误。"""
+    calls: list[int] = []
+
+    async def fake_token() -> str:
+        return "tenant-token"
+
+    async def fake_request(self: Any, method: str, url: str, **kwargs: Any) -> httpx.Response:
+        calls.append(1)
+        raise httpx.ConnectError("boom")
+
+    async def fake_sleep(_seconds: float) -> None:
+        return None
+
+    monkeypatch.setattr(bitable_module, "get_production_tenant_token", fake_token)
+    monkeypatch.setattr(httpx.AsyncClient, "request", fake_request)
+    monkeypatch.setattr(asyncio, "sleep", fake_sleep)
+
+    client = ProductBitableClient("app_token", "table_id")
+
+    with pytest.raises(RuntimeError, match="飞书多维表格请求失败"):
+        await client.update_record("rec1", {"字段": "值"})
+    assert len(calls) == 3
+
+
+async def test_create_record_does_not_retry_after_send(monkeypatch: pytest.MonkeyPatch) -> None:
+    """创建记录非幂等：请求可能已送达服务端（ReadTimeout）时不重试，避免重复写入。"""
+    calls: list[int] = []
+
+    async def fake_token() -> str:
+        return "tenant-token"
+
+    async def fake_request(self: Any, method: str, url: str, **kwargs: Any) -> httpx.Response:
+        calls.append(1)
+        raise httpx.ReadTimeout("slow")
+
+    monkeypatch.setattr(bitable_module, "get_production_tenant_token", fake_token)
+    monkeypatch.setattr(httpx.AsyncClient, "request", fake_request)
+
+    client = ProductBitableClient("app_token", "table_id")
+
+    with pytest.raises(RuntimeError, match="飞书多维表格请求失败"):
+        await client.create_record({"字段": "值"})
+    assert len(calls) == 1
 
 
 def test_default_field_mapping_parses_real_bitable_record() -> None:

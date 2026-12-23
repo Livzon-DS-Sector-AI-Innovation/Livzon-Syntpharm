@@ -76,8 +76,10 @@ export function ProductOutputRecordModal({
       } else {
         message.error(formatError({ message: response.message }, '操作失败'))
       }
-    } catch {
-      message.error('操作失败')
+    } catch (err) {
+      // 表单校验失败：错误已在 Form.Item rules 中给出，这里只提示业务/接口错误
+      const isFieldError = !!err && typeof err === 'object' && 'errorFields' in err
+      if (!isFieldError) message.error(formatError(err, '操作失败'))
     } finally {
       setSubmitting(false)
     }

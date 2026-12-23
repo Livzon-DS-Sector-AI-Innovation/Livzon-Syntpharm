@@ -251,6 +251,8 @@ class ProductSyncService:
                 else:
                     create_result = await self.bitable.create_record(fields)
                     feishu_record_id = create_result.get("record_id")
+                    if not feishu_record_id:
+                        raise RuntimeError("飞书创建记录未返回 record_id")
                     imported += 1
                     to_create.append({"batch_no": batch_no, "action": "create"})
                     await self.db.execute(
@@ -263,7 +265,31 @@ class ProductSyncService:
                     )
             except Exception as e:
                 errors.append(f"批号 {batch_no}: {str(e)}")
-                logger.exception("Failed to push record %s to Feishu", batch_no)
+                logger.exception(
+                    "推送产量记录到飞书失败",
+                    extra={
+                        "biz_module": "production",
+                        "product_id": product_id,
+                        "batch_no": batch_no,
+                        "record_id": str(record_id),
+                    },
+                )
+                # 降级留痕（backend/AGENTS.md「降级策略」）：失败记录标 failed，
+                # 下次推送会整体重推未同步（非 synced）记录，避免失败被伪装成成功。
+                try:
+                    await self.db.execute(
+                        text("""
+                        UPDATE production.product_outputs
+                        SET sync_status = 'failed'
+                        WHERE id = :record_id
+                    """),
+                        {"record_id": record_id},
+                    )
+                except Exception:
+                    logger.exception(
+                        "标记同步失败状态出错",
+                        extra={"biz_module": "production", "batch_no": batch_no, "record_id": str(record_id)},
+                    )
 
         await self.db.commit()
 
@@ -308,33 +334,53 @@ class ProductSyncService:
             notes = str(data.get("notes", "")).strip() or None
 
             if not workshop or not product_name or not batch_no or not production_date_str:
+                logger.warning(
+                    "飞书记录缺少必填字段，已跳过",
+                    extra={
+                        "biz_module": "production",
+                        "product_id": product_id,
+                        "feishu_record_id": record_id,
+                        "batch_no": batch_no,
+                    },
+                )
                 continue
 
             try:
                 production_date = date.fromisoformat(production_date_str)
                 end_date = date.fromisoformat(end_date_str) if end_date_str else None
             except ValueError:
+                logger.warning(
+                    "飞书记录日期格式非法，已跳过",
+                    extra={
+                        "biz_module": "production",
+                        "product_id": product_id,
+                        "feishu_record_id": record_id,
+                        "batch_no": batch_no,
+                        "production_date": production_date_str,
+                        "end_date": end_date_str,
+                    },
+                )
                 continue
 
-            result = await self.db.execute(
-                text("""
-                SELECT id, feishu_record_id, sync_status FROM production.product_outputs
-                WHERE is_deleted = false
-                AND workshop = :workshop
-                AND product_name = :product_name
-                AND batch_no = :batch_no
-                AND production_date = :production_date
-            """),
-                {
-                    "workshop": workshop,
-                    "product_name": product_name,
-                    "batch_no": batch_no,
-                    "production_date": production_date,
-                },
-            )
-            existing = result.first()
-
             try:
+                result = await self.db.execute(
+                    text("""
+                    SELECT id, feishu_record_id, sync_status FROM production.product_outputs
+                    WHERE is_deleted = false
+                    AND workshop = :workshop
+                    AND product_name = :product_name
+                    AND batch_no = :batch_no
+                    AND production_date = :production_date
+                """),
+                    {
+                        "workshop": workshop,
+                        "product_name": product_name,
+                        "batch_no": batch_no,
+                        "production_date": production_date,
+                    },
+                )
+                existing = result.first()
+
                 if existing:
                     local_id = existing[0]
                     await self.db.execute(
@@ -395,7 +441,15 @@ class ProductSyncService:
                     to_create.append({"batch_no": batch_no, "action": "create"})
             except Exception as e:
                 errors.append(f"批号 {batch_no}: {str(e)}")
-                logger.exception("Failed to pull record %s from Feishu", batch_no)
+                logger.exception(
+                    "从飞书拉取产量记录失败",
+                    extra={
+                        "biz_module": "production",
+                        "product_id": product_id,
+                        "feishu_record_id": record_id,
+                        "batch_no": batch_no,
+                    },
+                )
 
         await self.db.commit()
 

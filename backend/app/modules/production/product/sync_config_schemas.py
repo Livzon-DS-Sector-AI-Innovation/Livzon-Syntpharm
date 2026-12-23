@@ -2,7 +2,7 @@
 
 import uuid
 from datetime import datetime
-from typing import Any
+from typing import Any, Literal
 
 from pydantic import BaseModel, Field
 
@@ -81,3 +81,19 @@ class ProductSyncConfigListApiResponse(BaseModel):
     message: str = "success"
     data: list[ProductSyncConfigResponse]
     meta: dict[str, Any] | None = None
+
+
+class SyncJobState[T](BaseModel):
+    """同步类异步任务状态（轮询端点 data 载荷）"""
+
+    status: Literal["running", "done", "failed"] = Field("running", description="任务状态")
+    result: T | None = Field(None, description="同步结果（status=done 时有值）")
+    error: str | None = Field(None, description="失败原因（status=failed 时有值）")
+
+
+class SyncJobStateApiResponse[T](BaseModel):
+    """同步类异步任务状态响应信封"""
+
+    code: int = 200
+    message: str = "success"
+    data: SyncJobState[T]
