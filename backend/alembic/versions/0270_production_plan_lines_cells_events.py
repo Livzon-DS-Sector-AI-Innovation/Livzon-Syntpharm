@@ -1,7 +1,7 @@
 """production: 生产计划矩阵（M1）
 
-Revision ID: 0269_production_plan_lines_cells_events
-Revises: 0268_production_plan_master_data
+Revision ID: 0270_production_plan_lines_cells_events
+Revises: 0269_production_plan_master_data
 Create Date: 2026-12-15
 
 需求：飞书《需求文档-生产计划》。行 = 车间 + 生产步骤，列 = 逐日，格内只填整数批数，
@@ -23,8 +23,8 @@ from sqlalchemy.dialects.postgresql import UUID
 
 from alembic import op
 
-revision: str = "0269_production_plan_lines_cells_events"
-down_revision: str | None = "0268_production_plan_master_data"
+revision: str = "0270_production_plan_lines_cells_events"
+down_revision: str | None = "0269_production_plan_master_data"
 branch_labels: str | Sequence[str] | None = None
 depends_on: str | Sequence[str] | None = None
 

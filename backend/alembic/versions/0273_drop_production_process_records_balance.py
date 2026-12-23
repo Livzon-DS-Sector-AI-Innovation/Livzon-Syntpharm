@@ -1,7 +1,7 @@
 """drop production process spec / records / material balance tables
 
-Revision ID: 0272_drop_production_process_records_balance
-Revises: 0271_production_plan_sales_linkage
+Revision ID: 0273_drop_production_process_records_balance
+Revises: 0272_production_plan_sales_linkage
 Create Date: 2026-12-16
 
 业务决定彻底下线生产管理下的「工艺规程」「生产记录」「物料平衡」三个板块，代码与入口已一并删除。
@@ -42,8 +42,8 @@ from alembic import op
 
 logger = logging.getLogger(__name__)
 
-revision: str = "0272_drop_production_process_records_balance"
-down_revision: str | None = "0271_production_plan_sales_linkage"
+revision: str = "0273_drop_production_process_records_balance"
+down_revision: str | None = "0272_production_plan_sales_linkage"
 branch_labels: str | Sequence[str] | None = None
 depends_on: str | Sequence[str] | None = None
 
