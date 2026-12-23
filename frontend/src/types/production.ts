@@ -42,7 +42,7 @@ export enum OperationType {
   PACKAGING = 'packaging',
 }
 
-// 状态文案与颜色统一在 `@/lib/production/status-map`（BATCH / PLAN / PROCESS_SPEC / TASK 四张字典，
+// 状态文案与颜色统一在 `@/lib/production/statusMap`（BATCH / PLAN / PROCESS_SPEC / TASK 四张字典，
 // 需要下拉选项时用 `statusFilterOptions(map)`），此处不再重复定义 `*_STATUS_OPTIONS`，
 // 避免同一份业务文案出现两处来源。
 export const OPERATION_TYPE_OPTIONS = [

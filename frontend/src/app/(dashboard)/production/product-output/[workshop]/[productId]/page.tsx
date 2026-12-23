@@ -30,7 +30,6 @@ import {
 } from '@/lib/api/client/product-output'
 import type { components } from '@/types/generated/schema'
 import type { ProductOutput, ProductOutputQueryParams } from '@/types/product-output'
-import type { Product } from '@/types/product'
 import {
   ProductOutputImportModal,
   ProductOutputKpiCards,
@@ -91,7 +90,7 @@ export default function ProductOutputRecordsPage() {
     queryKey: ['product', productId],
     queryFn: async () => {
       try {
-        return unwrapResponse<Product>(await getProduct(productId))
+        return unwrapResponse<components['schemas']['ProductResponse']>(await getProduct(productId))
       } catch {
         message.error('加载产品信息失败')
         return null

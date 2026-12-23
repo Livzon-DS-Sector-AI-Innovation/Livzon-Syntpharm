@@ -6,7 +6,7 @@ import type { TableProps } from 'antd'
 import { DeleteOutlined, EditOutlined } from '@ant-design/icons'
 import { DataTable, StatusBadge, type DataTableColumn } from '@/components/ui'
 import dayjs from 'dayjs'
-import { PRODUCT_OUTPUT_STATUS, productionStatusMeta } from '@/lib/production/status-map'
+import { PRODUCT_OUTPUT_STATUS, productionStatusMeta } from '@/lib/production/statusMap'
 import type { ProductOutput } from '@/types/product-output'
 
 interface Props {
