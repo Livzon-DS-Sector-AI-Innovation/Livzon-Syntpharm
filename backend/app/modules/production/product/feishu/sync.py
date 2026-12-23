@@ -19,7 +19,10 @@ from app.modules.production.product.sync_operation_log_model import SyncOperatio
 
 logger = logging.getLogger(__name__)
 
-__all__ = ["ProductSyncService", "SyncOperationLog"]
+__all__ = ["MAX_SYNC_RETRIES", "ProductSyncService", "SyncOperationLog"]
+
+# 推送失败记录自动重试上限（product_sync_scheduler 周期任务据此筛选，避免无限重试）
+MAX_SYNC_RETRIES = 3
 
 # 与「产品管理」多维表格列名一一对应（字段名含全角括号，勿随手改）。
 DEFAULT_FIELD_MAPPING = {
@@ -180,8 +183,43 @@ class ProductSyncService:
             to_update=to_update,
         )
 
-    async def push_to_feishu(self, product_id: str | None = None) -> dict[str, Any]:
-        logger.info("开始推送到飞书", extra={"product_id": product_id})
+    async def push_to_feishu(self, product_id: str | None = None, only_failed: bool = False) -> dict[str, Any]:
+        """推送产量记录到飞书。
+
+        only_failed=False 为手动全量推送：所有未删除记录都会对齐一次飞书；
+        only_failed=True 供周期重试任务使用：只推 sync_status='failed' 且
+        sync_retry_count 未达上限（MAX_SYNC_RETRIES）的记录。
+        """
+        logger.info("开始推送到飞书", extra={"product_id": product_id, "only_failed": only_failed})
+
+        if only_failed:
+            query = text("""
+                SELECT id, workshop, product_name, batch_no, production_date, end_date, weight, unit, notes
+                FROM production.product_outputs
+                WHERE is_deleted = false
+                AND sync_status = 'failed'
+                AND sync_retry_count < :max_retries
+                AND (product_id = :product_id OR :product_id IS NULL)
+            """)
+            result = await self.db.execute(query, {"product_id": product_id, "max_retries": MAX_SYNC_RETRIES})
+        else:
+            query = text("""
+                SELECT id, workshop, product_name, batch_no, production_date, end_date, weight, unit, notes
+                FROM production.product_outputs
+                WHERE is_deleted = false
+                AND (product_id = :product_id OR :product_id IS NULL)
+            """)
+            result = await self.db.execute(query, {"product_id": product_id})
+        rows = result.fetchall()
+        logger.info("待推送记录统计", extra={"count": len(rows), "only_failed": only_failed})
+        if not rows:
+            return {
+                "imported": 0,
+                "updated": 0,
+                "skipped": 0,
+                "errors": [],
+                "message": "推送完成：新增 0 条，更新 0 条，失败 0 条",
+            }
 
         # 一次性获取飞书所有记录，建立批号→record_id 映射
         logger.info("获取飞书所有记录", extra={"page_size": 500})
@@ -196,16 +234,6 @@ class ProductSyncService:
                 key = (batch_no, product_name, workshop)
                 feishu_record_map[key] = record.get("record_id")
         logger.info("飞书记录统计", extra={"count": len(feishu_record_map)})
-
-        query = text("""
-            SELECT id, workshop, product_name, batch_no, production_date, end_date, weight, unit, notes
-            FROM production.product_outputs
-            WHERE is_deleted = false
-            AND (product_id = :product_id OR :product_id IS NULL)
-        """)
-        result = await self.db.execute(query, {"product_id": product_id})
-        rows = result.fetchall()
-        logger.info("待推送记录统计", extra={"count": len(rows)})
 
         imported = 0
         updated = 0
@@ -243,7 +271,8 @@ class ProductSyncService:
                     await self.db.execute(
                         text("""
                         UPDATE production.product_outputs
-                        SET feishu_record_id = :feishu_record_id, sync_status = 'synced'
+                        SET feishu_record_id = :feishu_record_id, sync_status = 'synced',
+                            sync_retry_count = 0
                         WHERE id = :record_id
                     """),
                         {"feishu_record_id": feishu_record_id, "record_id": record_id},
@@ -258,7 +287,8 @@ class ProductSyncService:
                     await self.db.execute(
                         text("""
                         UPDATE production.product_outputs
-                        SET feishu_record_id = :feishu_record_id, sync_status = 'synced'
+                        SET feishu_record_id = :feishu_record_id, sync_status = 'synced',
+                            sync_retry_count = 0
                         WHERE id = :record_id
                     """),
                         {"feishu_record_id": feishu_record_id, "record_id": record_id},
@@ -274,13 +304,14 @@ class ProductSyncService:
                         "record_id": str(record_id),
                     },
                 )
-                # 降级留痕（backend/AGENTS.md「降级策略」）：失败记录标 failed，
-                # 下次推送会整体重推未同步（非 synced）记录，避免失败被伪装成成功。
+                # 降级留痕（backend/AGENTS.md「降级策略」）：失败记录标 failed 并累计重试次数；
+                # product_sync_scheduler 的周期任务会按 MAX_SYNC_RETRIES 上限自动重推开 failed 记录，
+                # 手动推送（only_failed=False）则全量对齐所有未删除记录。
                 try:
                     await self.db.execute(
                         text("""
                         UPDATE production.product_outputs
-                        SET sync_status = 'failed'
+                        SET sync_status = 'failed', sync_retry_count = sync_retry_count + 1
                         WHERE id = :record_id
                     """),
                         {"record_id": record_id},
@@ -293,9 +324,10 @@ class ProductSyncService:
 
         await self.db.commit()
 
-        # 记录操作日志
-        operation_records = [{"batch_no": r["batch_no"], "action": r["action"]} for r in (to_create + to_update)]
-        await SyncOperationLog.log_operation(self.db, product_id or "", "push", operation_records)
+        # 记录操作日志（无实际变更时不写，避免周期重试任务产生空日志）
+        if to_create or to_update or errors:
+            operation_records = [{"batch_no": r["batch_no"], "action": r["action"]} for r in (to_create + to_update)]
+            await SyncOperationLog.log_operation(self.db, product_id or "", "push", operation_records)
 
         return {
             "imported": imported,

@@ -3,7 +3,7 @@
 import uuid
 from datetime import date
 
-from sqlalchemy import Date, Float, ForeignKey, String, Text
+from sqlalchemy import Date, Float, ForeignKey, Integer, String, Text
 from sqlalchemy.orm import Mapped, mapped_column
 
 from app.shared.base_model import BaseModel
@@ -48,5 +48,12 @@ class ProductOutput(BaseModel):
     import_batch_id: Mapped[str | None] = mapped_column(String(64), nullable=True, index=True, comment="导入批次ID")
     feishu_record_id: Mapped[str | None] = mapped_column(String(128), nullable=True, comment="飞书多维表格记录ID")
     sync_status: Mapped[str] = mapped_column(
-        String(20), nullable=False, default="local_only", comment="同步状态: local_only/synced/conflict"
+        String(20), nullable=False, default="local_only", comment="同步状态: local_only/synced/conflict/failed"
+    )
+    sync_retry_count: Mapped[int] = mapped_column(
+        Integer,
+        nullable=False,
+        default=0,
+        server_default="0",
+        comment="同步失败自动重试次数（上限 3）",
     )

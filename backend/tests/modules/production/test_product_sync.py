@@ -13,19 +13,23 @@ from __future__ import annotations
 
 import asyncio
 import uuid
+from datetime import date
 from types import SimpleNamespace
 from typing import Any
 from unittest.mock import AsyncMock
 
 import httpx
 import pytest
+from sqlalchemy import text
 
 from app.core.exceptions import NotFoundException
 from app.core.job_models import BackgroundJob
 from app.modules.production.product import sync_config_api
 from app.modules.production.product.feishu import bitable as bitable_module
 from app.modules.production.product.feishu.bitable import ProductBitableClient, _extract_date, _to_ms_timestamp
-from app.modules.production.product.feishu.sync import ProductSyncService
+from app.modules.production.product.feishu.sync import MAX_SYNC_RETRIES, ProductSyncService
+from app.modules.production.product.models import Product
+from app.modules.production.product.output_models import ProductOutput
 from app.modules.production.product.sync_config_schemas import SyncResult
 from app.modules.production.product.sync_config_service import ProductSyncConfigService
 
@@ -230,3 +234,122 @@ def test_date_timestamp_roundtrip_uses_shanghai_timezone() -> None:
     """飞书日期单元格是东八区零点毫秒值，按 UTC 读数会早一天。"""
     assert _extract_date(1796140800000) == "2026-12-02"
     assert _to_ms_timestamp("2026-12-02") == 1796140800000
+
+
+# ─── 推送失败降级：failed 标记 + 自动重试计数（backend/AGENTS.md「降级策略」） ───
+
+
+async def _seed_output(db_session: Any, sync_status: str, retry_count: int) -> tuple[uuid.UUID, uuid.UUID]:
+    product = Product(workshop="201车间", name=f"重试产品-{uuid.uuid4().hex[:8]}")
+    db_session.add(product)
+    await db_session.flush()
+    record = ProductOutput(
+        product_id=product.id,
+        workshop="201车间",
+        product_name=product.name,
+        batch_no=f"B{uuid.uuid4().hex[:8]}",
+        production_date=date(2026, 12, 1),
+        weight=10.0,
+        unit="kg",
+        sync_status=sync_status,
+        sync_retry_count=retry_count,
+    )
+    db_session.add(record)
+    await db_session.flush()
+    return product.id, record.id
+
+
+async def _read_sync_state(db_session: Any, record_id: uuid.UUID) -> tuple[Any, int]:
+    result = await db_session.execute(
+        text("SELECT sync_status, sync_retry_count FROM production.product_outputs WHERE id = :record_id"),
+        {"record_id": record_id},
+    )
+    row = result.first()
+    assert row is not None
+    return row[0], int(row[1])
+
+
+def _patch_bitable(monkeypatch: pytest.MonkeyPatch, *, create_error: str | None = None) -> dict[str, int]:
+    """Mock 飞书调用；返回 list_calls 计数以便断言是否真的访问了飞书。"""
+    counters = {"list_calls": 0}
+
+    async def fake_token() -> str:
+        return "tenant-token"
+
+    async def fake_list(self: Any, page_size: int = 500) -> list[dict[str, Any]]:
+        counters["list_calls"] += 1
+        return []
+
+    async def fake_create(self: Any, fields: dict[str, Any]) -> dict[str, Any]:
+        if create_error is not None:
+            raise RuntimeError(create_error)
+        return {"record_id": "rec-new"}
+
+    monkeypatch.setattr(bitable_module, "get_production_tenant_token", fake_token)
+    monkeypatch.setattr(ProductBitableClient, "list_records", fake_list)
+    monkeypatch.setattr(ProductBitableClient, "create_record", fake_create)
+    return counters
+
+
+async def test_push_only_failed_retries_and_marks_synced(db_session: Any, monkeypatch: pytest.MonkeyPatch) -> None:
+    """自动重试模式：失败记录推送成功后置 synced 并清零重试次数。"""
+    product_id, record_id = await _seed_output(db_session, "failed", 1)
+    _patch_bitable(monkeypatch)
+
+    service = ProductSyncService(db_session, "app", "tbl")
+    result = await service.push_to_feishu(str(product_id), only_failed=True)
+
+    assert result["imported"] == 1
+    assert result["errors"] == []
+    assert await _read_sync_state(db_session, record_id) == ("synced", 0)
+
+
+async def test_push_only_failed_increments_retry_count_on_error(
+    db_session: Any, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """自动重试失败：保持 failed 且重试次数加一。"""
+    product_id, record_id = await _seed_output(db_session, "failed", 0)
+    _patch_bitable(monkeypatch, create_error="飞书不可用")
+
+    service = ProductSyncService(db_session, "app", "tbl")
+    result = await service.push_to_feishu(str(product_id), only_failed=True)
+
+    assert result["imported"] == 0
+    assert len(result["errors"]) == 1
+    assert await _read_sync_state(db_session, record_id) == ("failed", 1)
+
+
+async def test_push_only_failed_skips_exhausted_records(db_session: Any, monkeypatch: pytest.MonkeyPatch) -> None:
+    """重试次数达到上限后不再自动重试，也不访问飞书。"""
+    product_id, record_id = await _seed_output(db_session, "failed", MAX_SYNC_RETRIES)
+    counters = _patch_bitable(monkeypatch)
+
+    service = ProductSyncService(db_session, "app", "tbl")
+    result = await service.push_to_feishu(str(product_id), only_failed=True)
+
+    assert result["imported"] == 0
+    assert result["updated"] == 0
+    assert counters["list_calls"] == 0
+    assert await _read_sync_state(db_session, record_id) == ("failed", MAX_SYNC_RETRIES)
+
+
+async def test_manual_push_still_full_sync(db_session: Any, monkeypatch: pytest.MonkeyPatch) -> None:
+    """手动推送（only_failed=False）保持全量对齐语义，已 synced 记录也会重推。"""
+    product_id, record_id = await _seed_output(db_session, "synced", 0)
+    _patch_bitable(monkeypatch)
+
+    service = ProductSyncService(db_session, "app", "tbl")
+    result = await service.push_to_feishu(str(product_id))
+
+    assert result["imported"] == 1
+    assert await _read_sync_state(db_session, record_id) == ("synced", 0)
+
+
+def test_retry_scheduler_register_is_idempotent() -> None:
+    """重试任务注册幂等，任务名登记进 scheduler_registry。"""
+    from app.modules.production.product import product_sync_scheduler
+    from app.platform.scheduler.registry import scheduler_registry
+
+    product_sync_scheduler.register()
+    product_sync_scheduler.register()
+    assert product_sync_scheduler.RETRY_TASK in scheduler_registry.tasks
