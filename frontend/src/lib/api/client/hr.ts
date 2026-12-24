@@ -406,6 +406,24 @@ export async function fetchPlanItems(id: string): Promise<AnnualTrainingPlanItem
   return fetchApi<AnnualTrainingPlanItemListResponse>(`${API_BASE}/hr/annual-training-plans/${id}/items`, { cache: 'no-store' })
 }
 
+export async function exportAnnualTrainingPlan(planId: string): Promise<void> {
+  const res = await fetch(`${API_BASE}/hr/annual-training-plans/${planId}/export`, { cache: 'no-store' })
+  if (!res.ok) throw new Error('导出失败')
+  const blob = await res.blob()
+  const url = window.URL.createObjectURL(blob)
+  const a = document.createElement('a')
+  a.href = url
+  const contentDisposition = res.headers.get('content-disposition')
+  const rawName =
+    contentDisposition?.match(/filename\*=utf-8''(.+)/i)?.[1] ||
+    contentDisposition?.match(/filename="(.+)"/)?.[1]
+  a.download = rawName ? decodeURIComponent(rawName) : '年度培训计划.xlsx'
+  document.body.appendChild(a)
+  a.click()
+  document.body.removeChild(a)
+  window.URL.revokeObjectURL(url)
+}
+
 // ─── 招聘候选人 ───
 
 export async function fetchCandidates(params?: CandidateListParams): Promise<CandidateListResponse> {

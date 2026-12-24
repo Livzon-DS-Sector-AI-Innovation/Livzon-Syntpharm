@@ -70,6 +70,7 @@ import type {
   EhsChange,
   EhsChangeFormData,
 } from '@/types/safety'
+import { unwrapPaginated, unwrapResponse } from '@/lib/api/envelope'
 
 const { Title, Text, Paragraph } = Typography
 const { TextArea } = Input
@@ -128,11 +129,12 @@ export default function EhsChangePage() {
         page_size: pagination.page_size,
         ...filters,
       })
-      return { data: res.data || [], total: res.meta?.total || 0 }
+      const { items, total } = unwrapPaginated<EhsChange>(res)
+      return { items, total }
     },
   })
 
-  const changes = changesData?.data || []
+  const changes = changesData?.items || []
   const changesTotal = changesData?.total || 0
   const loading = isLoading
 
@@ -196,7 +198,7 @@ export default function EhsChangePage() {
       message.success('变更已提交')
       refetch()
       if (selectedChange?.id === id) {
-        setSelectedChange(res.data || null)
+        setSelectedChange(unwrapResponse<EhsChange | null>(res) ?? null)
       }
     } else {
       message.error(formatError({ message: res.message }, '提交失败'))
@@ -209,7 +211,7 @@ export default function EhsChangePage() {
       message.success(decision === 'approved' ? '变更已批准' : '变更已驳回')
       refetch()
       if (selectedChange?.id === id) {
-        setSelectedChange(res.data || null)
+        setSelectedChange(unwrapResponse<EhsChange | null>(res) ?? null)
       }
     } else {
       message.error(formatError({ message: res.message }, '操作失败'))
@@ -222,7 +224,7 @@ export default function EhsChangePage() {
       message.success('变更已驳回')
       refetch()
       if (selectedChange?.id === id) {
-        setSelectedChange(res.data || null)
+        setSelectedChange(unwrapResponse<EhsChange | null>(res) ?? null)
       }
     } else {
       message.error(formatError({ message: res.message }, '驳回失败'))
@@ -235,7 +237,7 @@ export default function EhsChangePage() {
       message.success('变更已开始实施')
       refetch()
       if (selectedChange?.id === id) {
-        setSelectedChange(res.data || null)
+        setSelectedChange(unwrapResponse<EhsChange | null>(res) ?? null)
       }
     } else {
       message.error(formatError({ message: res.message }, '操作失败'))
@@ -248,7 +250,7 @@ export default function EhsChangePage() {
       message.success('变更已投用')
       refetch()
       if (selectedChange?.id === id) {
-        setSelectedChange(res.data || null)
+        setSelectedChange(unwrapResponse<EhsChange | null>(res) ?? null)
       }
     } else {
       message.error(formatError({ message: res.message }, '操作失败'))
@@ -261,7 +263,7 @@ export default function EhsChangePage() {
       message.success('变更已关闭')
       refetch()
       if (selectedChange?.id === id) {
-        setSelectedChange(res.data || null)
+        setSelectedChange(unwrapResponse<EhsChange | null>(res) ?? null)
       }
     } else {
       message.error(formatError({ message: res.message }, '关闭失败'))
@@ -274,7 +276,7 @@ export default function EhsChangePage() {
       message.success('变更已取消')
       refetch()
       if (selectedChange?.id === id) {
-        setSelectedChange(res.data || null)
+        setSelectedChange(unwrapResponse<EhsChange | null>(res) ?? null)
       }
     } else {
       message.error(formatError({ message: res.message }, '取消失败'))
@@ -865,9 +867,6 @@ function ActionItemsTab({ change, onRefresh }: { change: EhsChange; onRefresh: (
     const res = await updateActionItem(change.id, index, nextStatus)
     if (res.code === 200) {
       message.success('行动项状态已更新')
-      if (res.data) {
-        // Trigger refresh by reloading
-      }
       onRefresh()
     } else {
       message.error(formatError({ message: res.message }, '更新失败'))

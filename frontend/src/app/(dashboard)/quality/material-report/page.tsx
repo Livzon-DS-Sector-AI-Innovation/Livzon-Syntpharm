@@ -33,6 +33,7 @@ import {
 import Link from 'next/link'
 import dayjs from 'dayjs'
 import { PageHeader } from '@/components/ui'
+import { unwrapResponse } from '@/lib/api/envelope'
 import {
   getReports,
   deleteReport,
@@ -68,11 +69,23 @@ export default function MaterialReportPage() {
         getReportStatistics(),
         getTemplates({ page: 1, page_size: 100 }),
       ])
+      const reportPayload = unwrapResponse<{ items?: ReportListItem[]; total?: number } | null>(
+        result as { code: number; data?: { items?: ReportListItem[]; total?: number } | null },
+      )
+      const statsPayload = unwrapResponse<{
+        total_count: number
+        draft_count: number
+        completed_count: number
+        approved_count: number
+      } | null>(stats)
+      const templatePayload = unwrapResponse<{ items?: Array<{ id: string; template_name: string }> } | null>(
+        templateResult,
+      )
       return {
-        items: ((result.data as Record<string, unknown>)?.items as ReportListItem[] | undefined) || [],
-        total: ((result.data as Record<string, unknown>)?.total as number) || 0,
-        statistics: stats.data || { total_count: 0, draft_count: 0, completed_count: 0, approved_count: 0 },
-        templates: templateResult.data?.items || [],
+        items: reportPayload?.items || [],
+        total: reportPayload?.total || 0,
+        statistics: statsPayload || { total_count: 0, draft_count: 0, completed_count: 0, approved_count: 0 },
+        templates: templatePayload?.items || [],
       }
     },
   })

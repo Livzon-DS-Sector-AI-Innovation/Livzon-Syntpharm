@@ -38,6 +38,7 @@ import {
   fetchEmployees,
   fetchHrJob,
 } from '@/lib/api/client/hr'
+import { unwrapPaginated, unwrapResponse } from '@/lib/api/envelope'
 import { usePollingJob } from '@/hooks/usePollingJob'
 import type { TrainingSession, SelectTask, TrainingLedgerPageRecord } from '@/types/hr'
 
@@ -108,7 +109,7 @@ export default function TrainingSessionListClient({
         let page = 1
         while (true) {
           const res = await fetchEmployees({ department: dept, page_size: 200, page })
-          const data = res.data || []
+          const data = unwrapResponse(res) ?? []
           if (data.length === 0) break
           for (const e of data) {
             if (e.name) {
@@ -155,8 +156,9 @@ export default function TrainingSessionListClient({
           page: nextPage,
           page_size: nextPageSize,
         })
-        setData(res.data || [])
-        setMeta(res.meta)
+        const { items, total, page: metaPage, page_size: metaPageSize } = unwrapPaginated<TrainingSession>(res)
+        setData(items)
+        setMeta({ page: metaPage, page_size: metaPageSize, total })
       } catch (err: unknown) {
         message.error(formatError(err, '加载失败'))
       } finally {
@@ -269,7 +271,7 @@ export default function TrainingSessionListClient({
       if (employeeNames.length === 0) {
         try {
           const tasksRes = await fetchTrainingSessionSelectTasks(record.id)
-          const tasks: SelectTask[] = (tasksRes.data as SelectTask[]) || []
+          const tasks: SelectTask[] = (unwrapResponse<unknown[]>(tasksRes) as SelectTask[] | undefined) ?? []
           for (const t of tasks) {
             if (t.status === 'submitted' && t.employee_names) {
               employeeNames.push(...t.employee_names)
@@ -312,7 +314,7 @@ export default function TrainingSessionListClient({
       if (employeeNames.length === 0) {
         try {
           const tasksRes = await fetchTrainingSessionSelectTasks(record.id)
-          const tasks: SelectTask[] = (tasksRes.data as SelectTask[]) || []
+          const tasks: SelectTask[] = (unwrapResponse<unknown[]>(tasksRes) as SelectTask[] | undefined) ?? []
           for (const t of tasks) {
             if (t.status === 'submitted' && t.employee_names) {
               employeeNames.push(...t.employee_names)
@@ -371,7 +373,7 @@ export default function TrainingSessionListClient({
     if (selectedNames.length === 0) {
       try {
         const tasksRes = await fetchTrainingSessionSelectTasks(record.id)
-        const tasks: SelectTask[] = (tasksRes.data as SelectTask[]) || []
+        const tasks: SelectTask[] = (unwrapResponse<unknown[]>(tasksRes) as SelectTask[] | undefined) ?? []
         for (const t of tasks) {
           if (t.status === 'submitted') {
             if (t.employee_names) selectedNames.push(...t.employee_names)
@@ -432,7 +434,7 @@ export default function TrainingSessionListClient({
     try {
       const existingRes = await fetchTrainingLedgerPages()
       const existingNumbers = new Set(
-        (existingRes.data || [])
+        (unwrapResponse<TrainingLedgerPageRecord[]>(existingRes) ?? [])
           .filter((p: TrainingLedgerPageRecord) => (p as TrainingLedgerPageRecord & { ledger_type?: string }).ledger_type === ledgerType)
           .map((p: TrainingLedgerPageRecord) => p.employee_number)
       )
@@ -488,7 +490,7 @@ export default function TrainingSessionListClient({
   const handleRefreshSelectStatus = async (record: TrainingSession) => {
     try {
       const res = await fetchTrainingSessionSelectTasks(record.id)
-      const tasks: SelectTask[] = (res.data as SelectTask[]) || []
+      const tasks: SelectTask[] = (unwrapResponse<unknown[]>(res) as SelectTask[] | undefined) ?? []
       if (tasks.length === 0) {
         message.info('暂无选择任务')
         handleRefresh()
@@ -529,7 +531,7 @@ export default function TrainingSessionListClient({
       onOk: async () => {
         try {
           const job = await sendTrainingSessionSelectTasksAction(record.id)
-          setSelectJobId(job.data.job_id)
+          setSelectJobId(unwrapResponse<{ job_id: string }>(job).job_id)
           setSelectStartedAt(Date.now())
           message.info('选人任务已提交，正在后台发送…')
         } catch (err: unknown) {
@@ -544,7 +546,7 @@ export default function TrainingSessionListClient({
     if (tasks.length === 0) {
       try {
         const res = await fetchTrainingSessionSelectTasks(record.id)
-        tasks = (res.data as SelectTask[]) || []
+        tasks = (unwrapResponse<unknown[]>(res) as SelectTask[] | undefined) ?? []
       } catch { /* ignore */ }
     }
     if (tasks.length === 0) {

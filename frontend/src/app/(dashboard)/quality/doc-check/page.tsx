@@ -61,6 +61,7 @@ import {
 import {
 } from '@/actions/doc-check'
 import { apiGet } from '@/lib/api/client'
+import { unwrapResponse } from '@/lib/api/envelope'
 import type { components } from '@/types/generated/schema'
 import { uploadDocCheckFile } from '@/lib/api/client/quality-doc-check'
 import { confirmDocCheckRecord, startDocCheck, updateDocCheckProblem } from '@/actions/quality'
@@ -222,7 +223,7 @@ export default function DocCheckPage() {
 
       if (data.code === 200) {
         message.success({ content: '文件上传成功', key: 'upload' })
-        setUploadedFile(data.data)
+        setUploadedFile(unwrapResponse(data))
       } else {
         message.error({ content: data.message || '文件上传失败', key: 'upload' })
       }
@@ -253,7 +254,7 @@ export default function DocCheckPage() {
       const data = await startDocCheck(uploadedFile.file_id, checkConfig)
 
       if (data.code === 200) {
-        const taskId = data.data.task_id
+        const taskId = unwrapResponse<{ task_id: string }>(data).task_id
         setTaskId(taskId)
         message.success({ content: 'AI预审已启动', key: 'check' })
 

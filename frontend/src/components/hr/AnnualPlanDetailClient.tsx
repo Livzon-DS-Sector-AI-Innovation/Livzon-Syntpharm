@@ -27,8 +27,9 @@ import dayjs from 'dayjs'
 import Link from 'next/link'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { AnnualTrainingPlan, AnnualTrainingPlanItem } from '@/types/hr'
-import { fetchPlanItems } from '@/lib/api/client/hr'
+import { exportAnnualTrainingPlan, fetchPlanItems } from '@/lib/api/client/hr'
 import { apiGet } from '@/lib/api/client'
+import { unwrapResponse } from '@/lib/api/envelope'
 import { batchUpdatePlanItems, deleteAnnualPlanItem } from '@/actions/hr'
 
 interface AnnualPlanDetailClientProps {
@@ -52,7 +53,7 @@ export default function AnnualPlanDetailClient({
     queryKey: ['hr-plan-items', planId],
     queryFn: async () => {
       const res = await fetchPlanItems(planId)
-      return res.data || []
+      return unwrapResponse<AnnualTrainingPlanItem[]>(res) ?? []
     },
   })
 
@@ -74,19 +75,7 @@ export default function AnnualPlanDetailClient({
 
   const handleExport = async () => {
     try {
-      const res = await fetch(`/api/v1/hr/annual-training-plans/${planId}/export`)
-      if (!res.ok) throw new Error('导出失败')
-      const blob = await res.blob()
-      const url = window.URL.createObjectURL(blob)
-      const a = document.createElement('a')
-      a.href = url
-      const contentDisposition = res.headers.get('content-disposition')
-      const filename = contentDisposition?.match(/filename\*?=utf-8''(.+)/)?.[1] || contentDisposition?.match(/filename="(.+)"/)?.[1] || '年度培训计划.xlsx'
-      a.download = filename
-      document.body.appendChild(a)
-      a.click()
-      document.body.removeChild(a)
-      window.URL.revokeObjectURL(url)
+      await exportAnnualTrainingPlan(planId)
       message.success('导出成功')
     } catch (err: unknown) {
       message.error(formatError(err, '导出失败'))

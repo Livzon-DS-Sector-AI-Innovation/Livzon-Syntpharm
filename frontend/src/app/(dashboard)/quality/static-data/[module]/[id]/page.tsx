@@ -30,6 +30,7 @@ import { useRouter } from 'next/navigation'
 import { ArrowLeftOutlined, SaveOutlined, PlusOutlined, DeleteOutlined, PaperClipOutlined, DownloadOutlined } from '@ant-design/icons'
 import {uploadFile as uploadFileApi} from '@/actions/static-data'
 import { apiGet } from '@/lib/api/client'
+import { unwrapResponse } from '@/lib/api/envelope'
 import dayjs from 'dayjs'
 import {
   STANDARD_STATUS_OPTIONS,
@@ -175,7 +176,7 @@ async function fetchDictData() {
 
 async function fetchTestItemOptions() {
   const res = await listTestItem({ page: 1, page_size: 200 } as Record<string, unknown>)
-  return (res.data ?? []).map((t: DictItem) => ({
+  return (unwrapResponse<DictItem[]>(res) ?? []).map((t: DictItem) => ({
     label: `${t.item_code || ''} - ${t.item_name || ''}`,
     value: t.item_code || '',
   }))
@@ -240,7 +241,7 @@ function StaticDataDetailPage({ moduleType, id }: DetailPageProps) {
     queryKey: ['static-data-record', moduleType, id],
     queryFn: async () => {
       if (!id) return null
-      let res: { data?: Record<string, unknown> } | null = null
+      let res: { code: number; data?: Record<string, unknown> } | null = null
       switch (moduleType) {
         case 'storage-condition': res = await getStorageCondition(Number(id)); break
         case 'unit': res = await getUnit(Number(id)); break
@@ -254,7 +255,7 @@ function StaticDataDetailPage({ moduleType, id }: DetailPageProps) {
         case 'hplc-reference': res = await getHplcReference(Number(id)); break
         default: return null
       }
-      return res?.data ?? {}
+      return (res ? unwrapResponse<Record<string, unknown>>(res) : null) ?? {}
     },
     enabled: !!id && !isNew,
   })
@@ -374,16 +375,15 @@ function StaticDataDetailPage({ moduleType, id }: DetailPageProps) {
 
     // 只在上传完成时处理
     if (file.status === 'done') {
-      const res = file.response as { code?: number; data?: { stored_name?: string }; message?: string }
-      if (res && (res.code === 200 || res.code === 0)) {
-        const uploaded = res?.data
+      const uploaded = file.response as { stored_name?: string } | undefined
+      if (uploaded?.stored_name) {
         // 将文件名追加到 attach_file 字段
         const currentVal = form.getFieldValue('attach_file') || ''
-        const newVal = currentVal ? `${currentVal},${uploaded?.stored_name}` : uploaded?.stored_name
+        const newVal = currentVal ? `${currentVal},${uploaded.stored_name}` : uploaded.stored_name
         form.setFieldValue('attach_file', newVal)
         message.success(`${file.name} 上传成功`)
       } else {
-        message.error((file.response as { message?: string })?.message || '上传失败')
+        message.error('上传失败')
       }
     } else if (file.status === 'error') {
       message.error(`${file.name} 上传失败`)
@@ -393,7 +393,7 @@ function StaticDataDetailPage({ moduleType, id }: DetailPageProps) {
   const handleRemoveFile = (file: UploadFile) => {
     // 从 attach_file 字段移除
     const currentVal = form.getFieldValue('attach_file') || ''
-    const storedName = file.response?.data?.stored_name || file.name
+    const storedName = (file.response as { stored_name?: string } | undefined)?.stored_name || file.name
     const newVal = currentVal.split(',').filter((n: string) => n !== storedName).join(',')
     form.setFieldValue('attach_file', newVal)
     return true
@@ -412,7 +412,7 @@ function StaticDataDetailPage({ moduleType, id }: DetailPageProps) {
       try {
         const res = await uploadFileApi(file as File)
         if (res.code === 200 || res.code === 0) {
-          onSuccess?.(res)
+          onSuccess?.(unwrapResponse<{ stored_name?: string }>(res))
         } else {
           onError?.(new Error(res.message || `上传失败(code: ${res.code})`))
         }
@@ -851,7 +851,7 @@ function StaticDataDetailPage({ moduleType, id }: DetailPageProps) {
                         <PaperClipOutlined />
                         <Text>{file.name}</Text>
                         {file.status === 'done' && (
-                          <Link href={`${API}/download/${encodeURIComponent(file.response?.data?.stored_name || file.name)}`} target="_blank">
+                          <Link href={`${API}/download/${encodeURIComponent((file.response as { stored_name?: string } | undefined)?.stored_name || file.name)}`} target="_blank">
                             <DownloadOutlined /> 下载
                           </Link>
                         )}
