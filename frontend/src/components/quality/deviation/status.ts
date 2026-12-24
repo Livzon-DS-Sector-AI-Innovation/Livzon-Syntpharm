@@ -14,6 +14,7 @@ export const DEVIATION_STATUS = defineStatusMap({
   pending_cross_dept_head_review: { label: '待跨部门负责人审核', tone: 'warning' },
   pending_qa_review: { label: '待所属 QA 审核', tone: 'warning' },
   pending_qa_head_review: { label: '待 QA 负责人审核', tone: 'warning' },
+  pending_production_head_review: { label: '待生产负责人审核', tone: 'warning' },
   pending_quality_head_review: { label: '待质量负责人审核', tone: 'warning' },
   pending_final_code: { label: '待确认最终编号', tone: 'info' },
   returned: { label: '已退回', tone: 'error' },
@@ -32,6 +33,22 @@ export function deviationReviewResultMeta(result: string | null | undefined) {
   return resolveStatusMeta(
     DEVIATION_REVIEW_RESULT,
     result as keyof typeof DEVIATION_REVIEW_RESULT | null | undefined,
+  )
+}
+
+/** 看盘实时动态动作字典（与后端 ACTIVITY_ACTIONS 对齐，文案仍以后端 action_label 为准）。 */
+export const DEVIATION_ACTIVITY_ACTION = defineStatusMap({
+  submitted: { label: '提交偏差', tone: 'info' },
+  approved: { label: '审核通过', tone: 'success' },
+  rejected: { label: '退回', tone: 'error' },
+  resubmitted: { label: '重新提交', tone: 'info' },
+  closed: { label: '关闭偏差', tone: 'success' },
+})
+
+export function deviationActivityActionMeta(action: string | null | undefined) {
+  return resolveStatusMeta(
+    DEVIATION_ACTIVITY_ACTION,
+    action as keyof typeof DEVIATION_ACTIVITY_ACTION | null | undefined,
   )
 }
 

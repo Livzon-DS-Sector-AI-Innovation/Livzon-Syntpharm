@@ -4,7 +4,7 @@ import { useState } from 'react'
 import { Button, Form, Space } from 'antd'
 import { EditOutlined } from '@ant-design/icons'
 import type { components } from '@/types/generated/schema'
-import { PLAN_PERIOD_TYPE, productionStatusMeta } from '@/lib/production/status-map'
+import { PLAN_PERIOD_TYPE, productionStatusMeta } from '@/lib/production/statusMap'
 import { formatPeriodZh } from '@/lib/production/plan-format'
 import {
   PlanHeadFormFields,

@@ -22,9 +22,9 @@ import { useListRefresh } from '@/hooks/useListRefresh'
 import { useUrlFilterState } from '@/hooks/useUrlFilterState'
 import { queryKeys } from '@/lib/query/keys'
 import { formatError } from '@/lib/errors'
-import { unwrapPaginated } from '@/lib/api/envelope'
+import { unwrapPaginated, unwrapResponse } from '@/lib/api/envelope'
 import { PERM } from '@/lib/permissions/codes'
-import { PLAN_STATUS, productionStatusMeta, statusFilterOptions } from '@/lib/production/status-map'
+import { PLAN_STATUS, productionStatusMeta, statusFilterOptions } from '@/lib/production/statusMap'
 import type { PlanStatus as PlanQueryStatus } from '@/types/production'
 import { formatPeriod, formatYearMonth } from '@/lib/production/plan-format'
 import { getPlans, createPlan, updatePlan, deletePlan } from '@/actions/production'
@@ -110,7 +110,7 @@ export function PlanListClient() {
         return
       }
       if (!editingPlan && importFile) {
-        const created = response.data as unknown as PlanHead
+        const created = unwrapResponse<PlanHead>(response)
         const formData = new FormData()
         formData.append('file', importFile)
         formData.append('replace', 'false')
@@ -123,16 +123,7 @@ export function PlanListClient() {
           setImportInspect(null)
           return
         }
-        const result = importResponse.data as unknown as {
-          written_cells?: number
-          written_notes?: number
-          written_events?: number
-          created_lines?: number
-          created_workshops?: number
-          created_steps?: number
-          created_batch_sizes?: number
-          created_products?: number
-        }
+        const result = unwrapResponse<components['schemas']['PlanImportResultResponse']>(importResponse)
         const createdMaster = [
           result.created_workshops ? `车间 ${result.created_workshops}` : '',
           result.created_steps ? `工序 ${result.created_steps}` : '',
@@ -176,7 +167,7 @@ export function PlanListClient() {
         message.error(formatError({ message: response.message }, '解析失败'))
         return
       }
-      const inspect = response.data as unknown as PlanImportInspect
+      const inspect = unwrapResponse<PlanImportInspect>(response)
       setEditingPlan(null)
       setImportFile(file)
       setImportInspect(inspect)

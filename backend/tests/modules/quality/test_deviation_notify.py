@@ -9,7 +9,7 @@ from __future__ import annotations
 
 import logging
 import uuid
-from typing import Any
+from typing import Any, cast
 
 import pytest
 
@@ -236,3 +236,113 @@ async def test_notify_transition_skips_when_flow_disabled(monkeypatch: pytest.Mo
     )
 
     assert capture.calls == []
+
+
+# ── 最终审核通过（关闭通知） ────────────────────────────────────────────
+
+
+async def test_notify_closed_has_result_and_detail_link(monkeypatch: pytest.MonkeyPatch) -> None:
+    """关闭通知正文含编号与审核结果，按钮直达详情页（不带审批区锚点）。"""
+    capture = _Capture()
+    monkeypatch.setattr(notify, "send_feishu_card", capture)
+
+    async def _settings() -> NotifySettings:
+        return NotifySettings(enabled=True, events={"flow": True})
+
+    monkeypatch.setattr(notify, "load_notify_settings", _settings)
+
+    notice = _notice()
+    reporter = _ref("上报人", open_id="ou_reporter")
+    qa = _ref("所属QA", open_id="ou_qa")
+
+    await notify.notify_closed(notice, actor_name="质量负责人", recipients=[reporter, qa])
+
+    assert {call["receive_id"] for call in capture.calls} == {"ou_reporter", "ou_qa"}
+    for call in capture.calls:
+        assert call["title"] == "偏差已关闭"
+        assert notice.code in call["content"]
+        assert "审核结果：审核通过" in call["content"]
+        assert call["actions"][0]["text"] == "查看详情"
+        assert call["actions"][0]["url"].endswith(f"/quality/deviation/{notice.id}")
+        assert "#review" not in call["actions"][0]["url"]
+
+
+def _closed_outcome(reporter: HandlerRef, qa: HandlerRef | None, investigator: HandlerRef) -> Any:
+    from app.modules.quality.qms.deviation_flow import TransitionOutcome
+    from tests.modules.quality.test_deviation_cross_dept_records import _row_ledger
+
+    handler_ids = [investigator.id]
+    ledger = _row_ledger(reporter_id=reporter.id, handler_ids=handler_ids)
+    members = [reporter, investigator] + ([qa] if qa is not None else [])
+    directory = HandlerDirectory({ref.id: ref for ref in members})
+    handlers = {"qa_review": [qa.id] if qa else []}
+    return TransitionOutcome(
+        ledger=ledger,
+        step="quality_head_review",
+        result="approved",
+        previous_status="pending_quality_head_review",
+        next_status="closed",
+        skipped_steps=[],
+        next_handlers=[],
+        actor_name="质量负责人",
+        directory=directory,
+        handlers=handlers,
+    )
+
+
+async def test_closed_notice_includes_own_qa(monkeypatch: pytest.MonkeyPatch) -> None:
+    """最终审核通过后，上报人、所属 QA、调查人都在接收人之列且不重复。"""
+    from app.modules.quality.qms.deviation_ledger_service import DeviationLedgerService
+    from tests.modules.quality.test_deviation_cross_dept_records import _FlowDB
+
+    reporter = _ref("上报人", open_id="ou_reporter")
+    qa = _ref("所属QA", open_id="ou_qa")
+    investigator = _ref("调查人", open_id="ou_investigator")
+    outcome = _closed_outcome(reporter, qa, investigator)
+
+    sent: list[dict[str, Any]] = []
+
+    async def _fake_closed(notice: LedgerNotice, *, actor_name: str, recipients: Any) -> None:
+        sent.append({"actor_name": actor_name, "recipient_ids": [ref.id for ref in recipients]})
+
+    pending: list[Any] = []
+    monkeypatch.setattr(notify, "notify_closed", _fake_closed)
+    monkeypatch.setattr(notify, "spawn", pending.append)
+
+    service = DeviationLedgerService(cast(Any, _FlowDB()))
+    service._schedule_closed_notice(outcome)
+    assert len(pending) == 1
+    await pending[0]
+
+    assert len(sent) == 1
+    assert sent[0]["recipient_ids"] == [reporter.id, qa.id, investigator.id]
+
+
+async def test_closed_notice_warns_when_own_qa_missing(
+    monkeypatch: pytest.MonkeyPatch, caplog: pytest.LogCaptureFixture
+) -> None:
+    """部门未配置所属 QA（或 QA 环节被跳过）时仍通知上报人，并留告警便于排查。"""
+    from app.modules.quality.qms import deviation_ledger_service as service_mod
+    from app.modules.quality.qms.deviation_ledger_service import DeviationLedgerService
+    from tests.modules.quality.test_deviation_cross_dept_records import _FlowDB
+
+    reporter = _ref("上报人", open_id="ou_reporter")
+    investigator = _ref("调查人", open_id="ou_investigator")
+    outcome = _closed_outcome(reporter, None, investigator)
+
+    sent: list[list[uuid.UUID]] = []
+
+    async def _fake_closed(notice: LedgerNotice, *, actor_name: str, recipients: Any) -> None:
+        sent.append([ref.id for ref in recipients])
+
+    pending: list[Any] = []
+    monkeypatch.setattr(notify, "notify_closed", _fake_closed)
+    monkeypatch.setattr(notify, "spawn", pending.append)
+
+    with caplog.at_level(logging.WARNING, logger=service_mod.__name__):
+        service = DeviationLedgerService(cast(Any, _FlowDB()))
+        service._schedule_closed_notice(outcome)
+        await pending[0]
+
+    assert sent == [[reporter.id, investigator.id]]
+    assert "own QA not configured" in caplog.text

@@ -28,7 +28,7 @@ import { useListRefresh } from '@/hooks/useListRefresh'
 import { formatError } from '@/lib/errors'
 import { queryKeys } from '@/lib/query/keys'
 import { PERM } from '@/lib/permissions/codes'
-import { PLAN_STATUS, productionStatusMeta } from '@/lib/production/status-map'
+import { PLAN_STATUS, productionStatusMeta } from '@/lib/production/statusMap'
 import { formatLineLabel, formatPeriodZh, formatYearMonth } from '@/lib/production/plan-format'
 import {
   cellKey,

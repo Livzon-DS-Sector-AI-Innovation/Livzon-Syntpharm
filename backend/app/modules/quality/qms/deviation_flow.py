@@ -22,6 +22,7 @@
 
 from __future__ import annotations
 
+import copy
 import uuid
 from collections.abc import Iterable, Mapping, Sequence
 from dataclasses import dataclass
@@ -53,11 +54,28 @@ APPROVED = "approved"
 REJECTED = "rejected"
 RESUBMITTED = "resubmitted"
 
-#: 无处理人时允许自动跳过的环节（与妙搭一致：QA / QA 负责人）
+#: 无处理人时允许自动跳过的环节（与妙搭一致：QA / QA 负责人 / 生产负责人）
 _AUTO_SKIP_STATUSES: tuple[str, ...] = (
     LedgerStatus.PENDING_QA_REVIEW.value,
     LedgerStatus.PENDING_QA_HEAD_REVIEW.value,
+    LedgerStatus.PENDING_PRODUCTION_HEAD_REVIEW.value,
 )
+
+#: 生产负责人审核环节（位于 QA 负责人审核之后、质量负责人审核之前）：
+#: 仅这些发生部门触发，其余部门步骤条标注「不适用」并自动跳过
+PRODUCTION_HEAD_STEP = "production_head_review"
+PRODUCTION_HEAD_REVIEW_DEPARTMENTS: tuple[str, ...] = (
+    "201车间",
+    "202车间",
+    "301车间",
+    "302车间",
+    "303车间",
+    "溶剂回收车间",
+    "头孢合成制造部",
+    "头孢无菌制造部",
+)
+PRODUCTION_HEAD_INAPPLICABLE_REASON = "发生部门不在生产负责人审核范围，本环节不适用"
+#: 名单内部门未在部门联系人中配置生产负责人时自动跳过（与 _AUTO_SKIP_STATUSES 一致）
 
 #: 跨部门审核环节（未开启跨部门审核时步骤条标注为不适用，但不隐藏）
 CROSS_DEPT_STEP = "cross_dept_head_review"
@@ -73,6 +91,25 @@ OVERRIDE_REASON_MAX_LEN = 200
 OVERRIDE_AUDIT_ACTION = "deviation.superuser_override"
 #: 质量负责人跨节点审核的审计动作名
 QUALITY_HEAD_OVERRIDE_AUDIT_ACTION = "deviation.quality_head_override"
+#: 提前关闭（模块负责人/代表/超管强制终结未结束流程）的审计动作名
+EARLY_CLOSE_AUDIT_ACTION = "deviation.early_close"
+#: 提前关闭原因长度限制
+EARLY_CLOSE_REASON_MIN_LEN = 4
+EARLY_CLOSE_REASON_MAX_LEN = 200
+#: 提前关闭在审核意见里的环节名（step 仍用 final_code_input，便于看盘归并为「关闭偏差」）
+EARLY_CLOSE_STEP_LABEL = "提前关闭"
+#: 管理编辑（模块负责人/代表/超管修改状态、原因分类、分级、来源）的审计动作名与意见口径
+MANAGE_AUDIT_ACTION = "deviation.manage_update"
+MANAGE_OPINION_RESULT = "managed"
+MANAGE_STEP_LABEL = "管理调整"
+MANAGE_REASON_MIN_LEN = 4
+MANAGE_REASON_MAX_LEN = 200
+#: 管理编辑不允许直接设置的目标状态（关闭走「提前关闭」、作废走批量作废、退回走审核退回）
+MANAGE_FORBIDDEN_TARGET_STATUSES: tuple[str, ...] = (
+    LedgerStatus.CLOSED.value,
+    LedgerStatus.CANCELLED.value,
+    LedgerStatus.RETURNED.value,
+)
 
 #: 可审核环节（质量负责人可跨节点直接处理这些环节）
 REVIEW_STEPS: tuple[str, ...] = (
@@ -80,6 +117,7 @@ REVIEW_STEPS: tuple[str, ...] = (
     "cross_dept_head_review",
     "qa_review",
     "qa_head_review",
+    "production_head_review",
     "quality_head_review",
 )
 
@@ -140,7 +178,7 @@ STEP_DEFS: dict[str, StepDef] = {
         label="所属QA审核",
         role_label="所属QA",
         permission="quality:deviation:approve",
-        requires=("reason_category",),
+        requires=("reason_category", "source"),
         role_fallback=True,
     ),
     "qa_head_review": StepDef(
@@ -151,6 +189,14 @@ STEP_DEFS: dict[str, StepDef] = {
         permission="quality:deviation:approve",
         requires=("deviation_level",),
         role_fallback=True,
+    ),
+    "production_head_review": StepDef(
+        step="production_head_review",
+        status=LedgerStatus.PENDING_PRODUCTION_HEAD_REVIEW.value,
+        label="生产负责人审核",
+        role_label="生产负责人",
+        permission="quality:deviation:approve",
+        role_fallback=False,
     ),
     "quality_head_review": StepDef(
         step="quality_head_review",
@@ -369,6 +415,8 @@ class TransitionOutcome:
     content: str = ""
     #: 上一环节已停留小时数（流转前的 ``status_updated_at`` 至今），用于提示处理时效
     elapsed_hours: float | None = None
+    #: 加签会签尚未集齐（当前审核人已通过/记录结论，流程仍停留在原节点）
+    countersign_pending: bool = False
 
     def refs_for(self, step: str) -> list[HandlerRef]:
         """指定环节的处理人（通知退回 / 跨部门指派时使用）。"""
@@ -386,7 +434,7 @@ async def load_contacts(db: AsyncSession) -> dict[str, DepartmentContact]:
 async def build_flow_context(db: AsyncSession, ledger: DeviationLedger) -> FlowContext:
     """组装流程上下文（详情页、流转、通知共用）。"""
     contacts = await load_contacts(db)
-    directory = await HandlerDirectory.load(db, ledger, contacts)
+    directory = await HandlerDirectory.load(db, ledger, contacts, extra_ids=_countersign_user_ids(ledger))
     handlers = resolve_step_handlers(ledger, contacts, directory)
     return FlowContext(contacts=contacts, directory=directory, handlers=handlers)
 
@@ -457,6 +505,9 @@ def resolve_step_handlers(
     handlers["cross_dept_head_review"] = cross_ids
 
     handlers["qa_head_review"] = _qa_head_ids(own, qa_dept, directory)
+    #: 生产负责人审核环节：仅名单部门触发，处理人取本部门联系人配置的生产负责人
+    if own is not None and own.production_head_id is not None and needs_production_head_review(ledger):
+        handlers["production_head_review"] = [own.production_head_id]
     handlers["quality_head_review"] = _quality_head_ids(own, qa_dept)
 
     #: 第 8 环由系统自动确认最终编号，不解析人工处理人（步骤条按 system 标记展示）
@@ -474,6 +525,11 @@ def resolve_step_handlers(
 def needs_cross_dept_review(ledger: DeviationLedger) -> bool:
     """本单是否真的会经过跨部门负责人审核（开关开启且填了跨部门部门）。"""
     return bool(ledger.needs_cross_dept_review and ledger.cross_dept_reviewers)
+
+
+def needs_production_head_review(ledger: DeviationLedger) -> bool:
+    """本单是否需要「生产负责人审核」环节：按发生部门精确匹配名单。"""
+    return (ledger.department or "").strip() in PRODUCTION_HEAD_REVIEW_DEPARTMENTS
 
 
 def cross_dept_review_rows(ledger: DeviationLedger) -> list[dict[str, Any]]:
@@ -544,6 +600,372 @@ def reset_cross_dept_rows(rows: Iterable[Any]) -> list[dict[str, Any]]:
     ]
 
 
+# ── 加签（会签） ──────────────────────────────────────────────────────────
+
+COUNTERSIGN_STATE_ACTIVE = "active"
+COUNTERSIGN_STATE_APPROVED = "approved"
+COUNTERSIGN_STATE_REJECTED = "rejected"
+COUNTERSIGN_STATE_CANCELLED = "cancelled"
+
+COUNTERSIGN_APPROVER_PENDING = "pending"
+COUNTERSIGN_APPROVER_APPROVED = "approved"
+COUNTERSIGN_APPROVER_REJECTED = "rejected"
+
+COUNTERSIGN_KIND_ORIGINAL = "original"
+COUNTERSIGN_KIND_ADDED = "added"
+
+#: 支持加签的环节：调查节点 + 5 个审核节点
+COUNTERSIGN_STEPS: tuple[str, ...] = ("investigation", *REVIEW_STEPS)
+
+
+def _to_uuid(value: Any) -> uuid.UUID | None:
+    if isinstance(value, uuid.UUID):
+        return value
+    if not value:
+        return None
+    try:
+        return uuid.UUID(str(value))
+    except ValueError:
+        return None
+
+
+def _countersign_user_ids(ledger: DeviationLedger) -> set[uuid.UUID]:
+    """进行中的加签轮次涉及的用户（原审核人 + 加签人），供目录解析姓名/飞书标识。"""
+    ids: set[uuid.UUID] = set()
+    for entry in ledger.countersigns or []:
+        if not isinstance(entry, dict) or entry.get("state") != COUNTERSIGN_STATE_ACTIVE:
+            continue
+        created_by = _to_uuid(entry.get("created_by"))
+        if created_by is not None:
+            ids.add(created_by)
+        for approver in entry.get("approvers") or []:
+            if isinstance(approver, dict):
+                user_id = _to_uuid(approver.get("user_id"))
+                if user_id is not None:
+                    ids.add(user_id)
+    return ids
+
+
+def countersign_rounds(ledger: DeviationLedger) -> list[dict[str, Any]]:
+    """台账全部加签轮次（过滤 JSONB 脏数据，深拷贝避免原地改 JSONB 不被 ORM 感知）。"""
+    return [copy.deepcopy(entry) for entry in (ledger.countersigns or []) if isinstance(entry, dict)]
+
+
+def find_active_countersign(ledger: DeviationLedger, step: str, department: str | None = None) -> dict[str, Any] | None:
+    """查当前环节（跨部门按部门行）进行中的加签轮次。"""
+    target_department = (department or "").strip() or None
+    for entry in ledger.countersigns or []:
+        if not isinstance(entry, dict):
+            continue
+        if entry.get("state") != COUNTERSIGN_STATE_ACTIVE or entry.get("step") != step:
+            continue
+        entry_department = str(entry.get("department") or "").strip() or None
+        if entry_department == target_department:
+            return entry
+    return None
+
+
+def find_countersign_approver(round_data: Mapping[str, Any], user_id: uuid.UUID) -> dict[str, Any] | None:
+    """轮次里指定用户的审核人行（原审核人或加签人）。"""
+    target = str(user_id)
+    for entry in round_data.get("approvers") or []:
+        if isinstance(entry, dict) and str(entry.get("user_id") or "") == target:
+            return entry
+    return None
+
+
+def countersign_all_approved(round_data: Mapping[str, Any]) -> bool:
+    approvers = [entry for entry in (round_data.get("approvers") or []) if isinstance(entry, dict)]
+    return bool(approvers) and all(entry.get("state") == COUNTERSIGN_APPROVER_APPROVED for entry in approvers)
+
+
+def countersign_all_pending(round_data: Mapping[str, Any]) -> bool:
+    approvers = [entry for entry in (round_data.get("approvers") or []) if isinstance(entry, dict)]
+    return bool(approvers) and all(entry.get("state") == COUNTERSIGN_APPROVER_PENDING for entry in approvers)
+
+
+def countersign_can_withdraw(round_data: Mapping[str, Any], viewer_id: uuid.UUID | None) -> bool:
+    """发起人可撤回未完成的加签：仅当所有审核人尚未处理且存在加签人。"""
+    if viewer_id is None:
+        return False
+    if str(round_data.get("created_by") or "") != str(viewer_id):
+        return False
+    approvers = [entry for entry in (round_data.get("approvers") or []) if isinstance(entry, dict)]
+    has_added = any(entry.get("kind") == COUNTERSIGN_KIND_ADDED for entry in approvers)
+    return has_added and countersign_all_pending(round_data)
+
+
+def _mutate_active_round(
+    ledger: DeviationLedger,
+    *,
+    step: str,
+    department: str | None,
+    round_id: str,
+    actor_id: uuid.UUID,
+    approved: bool,
+    content: str,
+    now: datetime,
+) -> tuple[dict[str, Any], bool]:
+    """把当前审核人的结论写入加签轮次（JSONB 整体重新赋值）。
+
+    返回 ``(approver_entry, pending)``：``pending=True`` 表示还有审核人未通过，
+    流程需停留在原节点等待；否则（全部通过或有人退回）由调用方继续原流转逻辑。
+    """
+    rounds = countersign_rounds(ledger)
+    target: dict[str, Any] | None = None
+    for entry in rounds:
+        if str(entry.get("id") or "") == round_id:
+            target = entry
+            break
+    if target is None:
+        raise BadRequestException("加签轮次不存在或已结束")
+    target_department = str(target.get("department") or "").strip() or None
+    expected_department = (department or "").strip() or None
+    if target.get("step") != step or target_department != expected_department:
+        raise BadRequestException("加签轮次与当前环节不匹配")
+    approver = find_countersign_approver(target, actor_id)
+    if approver is None:
+        raise BadRequestException("当前节点已加签，仅指定审核人可操作")
+    if approver.get("state") != COUNTERSIGN_APPROVER_PENDING:
+        raise BadRequestException("你已完成本次加签审核，等待其他审核人处理")
+    approver["state"] = COUNTERSIGN_APPROVER_APPROVED if approved else COUNTERSIGN_APPROVER_REJECTED
+    approver["content"] = content
+    approver["acted_at"] = now.isoformat()
+    pending = False
+    if not approved:
+        target["state"] = COUNTERSIGN_STATE_REJECTED
+        target["finished_at"] = now.isoformat()
+    elif countersign_all_approved(target):
+        target["state"] = COUNTERSIGN_STATE_APPROVED
+        target["finished_at"] = now.isoformat()
+    else:
+        pending = True
+    ledger.countersigns = rounds
+    return approver, pending
+
+
+def cancel_active_countersigns(ledger: DeviationLedger, *, step: str, department: str | None = None) -> None:
+    """状态离开某环节（或跨部门行被重置）时，取消该环节尚未结束的加签轮次。"""
+    target_department = (department or "").strip() or None
+    rounds = countersign_rounds(ledger)
+    changed = False
+    now_iso = datetime.now(UTC).isoformat()
+    for entry in rounds:
+        if entry.get("state") != COUNTERSIGN_STATE_ACTIVE or entry.get("step") != step:
+            continue
+        entry_department = str(entry.get("department") or "").strip() or None
+        if target_department is not None and entry_department != target_department:
+            continue
+        entry["state"] = COUNTERSIGN_STATE_CANCELLED
+        entry["finished_at"] = now_iso
+        changed = True
+    if changed:
+        ledger.countersigns = rounds
+
+
+async def add_countersign(
+    db: AsyncSession,
+    *,
+    ledger_id: uuid.UUID,
+    step: str,
+    department: str | None,
+    added_users: Sequence[tuple[uuid.UUID, str]],
+    actor_id: uuid.UUID,
+    actor_name: str,
+    actor_is_superuser: bool = False,
+    override_reason: str | None = None,
+) -> DeviationLedger:
+    """发起加签：把指定用户追加为当前节点（跨部门按部门行）的并列审核人。
+
+    原审核人与全部加签人需分别通过，节点才进入下一环节；期间原审核人不能绕过加签直接推进。
+    """
+    if step not in COUNTERSIGN_STEPS:
+        raise BadRequestException("该环节不支持加签")
+    target_department = (department or "").strip() or None
+    if step == CROSS_DEPT_STEP:
+        if not target_department:
+            raise BadRequestException("跨部门加签必须指定部门行")
+    elif target_department:
+        raise BadRequestException("非跨部门环节不支持按部门加签")
+    if not added_users:
+        raise BadRequestException("请选择至少一名加签人")
+
+    repo = DeviationLedgerRepository(db)
+    ledger = await repo.get_by_id_for_update(ledger_id)
+    if ledger is None:
+        raise NotFoundException("偏差记录不存在")
+
+    allowed_statuses = (
+        (LedgerStatus.PENDING_AI_ANALYSIS.value, LedgerStatus.PENDING_INVESTIGATION.value)
+        if step == "investigation"
+        else (STEP_DEFS[step].status,)
+    )
+    if ledger.status not in allowed_statuses:
+        raise BadRequestException(f"当前状态为「{constants.status_label(ledger.status)}」，不能在此节点加签")
+
+    context = await build_flow_context(db, ledger)
+    active_round = find_active_countersign(ledger, step, target_department)
+    if active_round is not None and str(active_round.get("created_by") or "") != str(actor_id):
+        raise BadRequestException("当前节点已加签，仅发起人可继续加签或撤回")
+
+    #: 权限：沿用各节点审核权限（跨部门按行审核人、质量负责人跨节点、超管代审）
+    if step == CROSS_DEPT_STEP:
+        rows = cross_dept_review_rows(ledger)
+        entry = next((item for item in rows if str(item.get("department") or "").strip() == target_department), None)
+        if entry is None:
+            raise NotFoundException("该跨部门行不存在")
+        if is_cross_dept_row_approved(entry):
+            raise BadRequestException("该部门已审核通过，不能再加签")
+        reviewer_ids = cross_dept_row_reviewer_ids(entry, context.contacts, context.directory)
+        if not reviewer_ids:
+            raise BadRequestException("该跨部门行没有审核人，无法加签")
+        quality_heads = set(context.handlers.get("quality_head_review", []))
+        if not actor_is_superuser and actor_id in quality_heads and actor_id not in reviewer_ids:
+            pass
+        else:
+            ensure_actor_allowed(
+                step,
+                set(reviewer_ids),
+                actor_id,
+                actor_is_superuser=actor_is_superuser,
+                override_reason=override_reason,
+            )
+        blocked_ids = set(reviewer_ids)
+    else:
+        allowed = allowed_actors(ledger, step, context.handlers)
+        quality_heads = set(context.handlers.get("quality_head_review", []))
+        if not (
+            not actor_is_superuser
+            and actor_id in quality_heads
+            and step in REVIEW_STEPS
+            and step != "quality_head_review"
+            and actor_id not in allowed
+        ):
+            ensure_actor_allowed(
+                step,
+                allowed,
+                actor_id,
+                actor_is_superuser=actor_is_superuser,
+                override_reason=override_reason,
+            )
+        blocked_ids = set(context.handlers.get(step, []))
+
+    existing_approvers = {
+        str(entry.get("user_id") or "")
+        for entry in ((active_round or {}).get("approvers") or [])
+        if isinstance(entry, dict)
+    }
+    candidates: list[tuple[uuid.UUID, str]] = []
+    for user_id, name in added_users:
+        if user_id == actor_id:
+            raise BadRequestException("不能加签给自己")
+        if user_id in blocked_ids:
+            raise BadRequestException(f"「{name}」已是当前节点处理人，无需重复加签")
+        if str(user_id) in existing_approvers:
+            raise BadRequestException(f"「{name}」已在本轮加签中")
+        if any(candidate_id == user_id for candidate_id, _ in candidates):
+            continue
+        candidates.append((user_id, name))
+    if not candidates:
+        raise BadRequestException("请选择至少一名有效的加签人")
+
+    now = datetime.now(UTC)
+    rounds = countersign_rounds(ledger)
+    if active_round is not None:
+        target: dict[str, Any] | None = None
+        for item in rounds:
+            if str(item.get("id") or "") == str(active_round.get("id") or ""):
+                target = item
+                break
+        if target is None:
+            raise BadRequestException("加签轮次不存在或已结束")
+        approvers = [entry for entry in (target.get("approvers") or []) if isinstance(entry, dict)]
+        approvers.extend(
+            {
+                "user_id": str(user_id),
+                "user_name": name,
+                "kind": COUNTERSIGN_KIND_ADDED,
+                "state": COUNTERSIGN_APPROVER_PENDING,
+                "content": None,
+                "acted_at": None,
+            }
+            for user_id, name in candidates
+        )
+        target["approvers"] = approvers
+    else:
+        rounds.append(
+            {
+                "id": str(uuid.uuid4()),
+                "step": step,
+                "department": target_department,
+                "state": COUNTERSIGN_STATE_ACTIVE,
+                "created_by": str(actor_id),
+                "created_by_name": actor_name,
+                "created_at": now.isoformat(),
+                "finished_at": None,
+                "approvers": [
+                    {
+                        "user_id": str(actor_id),
+                        "user_name": actor_name,
+                        "kind": COUNTERSIGN_KIND_ORIGINAL,
+                        "state": COUNTERSIGN_APPROVER_PENDING,
+                        "content": None,
+                        "acted_at": None,
+                    },
+                    *[
+                        {
+                            "user_id": str(user_id),
+                            "user_name": name,
+                            "kind": COUNTERSIGN_KIND_ADDED,
+                            "state": COUNTERSIGN_APPROVER_PENDING,
+                            "content": None,
+                            "acted_at": None,
+                        }
+                        for user_id, name in candidates
+                    ],
+                ],
+            }
+        )
+    ledger.countersigns = rounds
+    ledger.updated_by = actor_id
+    await db.commit()
+    await db.refresh(ledger)
+    return ledger
+
+
+async def withdraw_countersign(
+    db: AsyncSession,
+    *,
+    ledger_id: uuid.UUID,
+    round_id: uuid.UUID,
+    actor_id: uuid.UUID,
+) -> DeviationLedger:
+    """发起人撤回尚未处理的全部加签人：本轮加签作废，节点恢复原有审核流程。"""
+    repo = DeviationLedgerRepository(db)
+    ledger = await repo.get_by_id_for_update(ledger_id)
+    if ledger is None:
+        raise NotFoundException("偏差记录不存在")
+    rounds = countersign_rounds(ledger)
+    target: dict[str, Any] | None = None
+    for item in rounds:
+        if str(item.get("id") or "") == str(round_id):
+            target = item
+            break
+    if target is None or target.get("state") != COUNTERSIGN_STATE_ACTIVE:
+        raise BadRequestException("加签轮次不存在或已结束")
+    if str(target.get("created_by") or "") != str(actor_id):
+        raise ForbiddenException("只有加签发起人可以撤回")
+    if not countersign_all_pending(target):
+        raise BadRequestException("已有审核人处理，无法撤回加签")
+    target["state"] = COUNTERSIGN_STATE_CANCELLED
+    target["finished_at"] = datetime.now(UTC).isoformat()
+    ledger.countersigns = rounds
+    ledger.updated_by = actor_id
+    await db.commit()
+    await db.refresh(ledger)
+    return ledger
+
+
 #: 不能作为退回目标的环节：AI 分析由系统完成，最终编号是收尾动作，均非人工重做点
 _NON_RETURNABLE_STEPS: frozenset[str] = frozenset({"ai_analysis", "final_code_input"})
 
@@ -607,6 +1029,8 @@ def step_note(ledger: DeviationLedger, step: str) -> tuple[bool, str | None, boo
     """
     if step == CROSS_DEPT_STEP and not needs_cross_dept_review(ledger):
         return False, CROSS_DEPT_INAPPLICABLE_REASON, False
+    if step == PRODUCTION_HEAD_STEP and not needs_production_head_review(ledger):
+        return False, PRODUCTION_HEAD_INAPPLICABLE_REASON, False
     return True, None, STEP_DEFS[step].status in _AUTO_SKIP_STATUSES
 
 
@@ -667,6 +1091,10 @@ def ensure_actor_allowed(
     return None
 
 
+#: 代审意见前缀：编辑审核意见时不允许删掉，保留合规标记
+OPINION_OVERRIDE_PREFIXES: tuple[str, str] = ("【质量负责人跨节点审核】", "【管理员代审】")
+
+
 def format_opinion_content(
     content: str,
     override_reason: str | None,
@@ -675,7 +1103,7 @@ def format_opinion_content(
     """审核意见正文：代审时加前缀（管理员 / 质量负责人），便于人读与事后抽查。"""
     if not override_reason:
         return content
-    prefix = "【质量负责人跨节点审核】" if override_kind == "quality_head" else "【管理员代审】"
+    prefix = OPINION_OVERRIDE_PREFIXES[0] if override_kind == "quality_head" else OPINION_OVERRIDE_PREFIXES[1]
     return f"{prefix}{override_reason}｜{content}".rstrip("｜")
 
 
@@ -761,6 +1189,10 @@ def _next_status_on_approve(ledger: DeviationLedger, step: str) -> str:
     if step == "qa_review":
         return LedgerStatus.PENDING_QA_HEAD_REVIEW.value
     if step == "qa_head_review":
+        if needs_production_head_review(ledger):
+            return LedgerStatus.PENDING_PRODUCTION_HEAD_REVIEW.value
+        return LedgerStatus.PENDING_QUALITY_HEAD_REVIEW.value
+    if step == "production_head_review":
         return LedgerStatus.PENDING_QUALITY_HEAD_REVIEW.value
     if step == "quality_head_review":
         return LedgerStatus.PENDING_FINAL_CODE.value
@@ -795,24 +1227,29 @@ def _auto_confirm_final_code(
 
 
 def _apply_auto_skip(
+    ledger: DeviationLedger,
     next_status: str,
     handlers: Mapping[str, list[uuid.UUID]],
 ) -> tuple[str, list[str]]:
-    """无处理人的 QA / QA 负责人环节自动跳过，避免流程卡死。"""
+    """无处理人的 QA / QA 负责人 / 生产负责人环节自动跳过，避免流程卡死。"""
     skipped: list[str] = []
     while next_status in _AUTO_SKIP_STATUSES:
         step = STATUS_TO_STEP[next_status]
         if handlers.get(step):
             break
         skipped.append(step)
-        next_status = _next_status_on_approve_status(next_status)
+        next_status = _next_status_on_approve_status(ledger, next_status)
     return next_status, skipped
 
 
-def _next_status_on_approve_status(status: str) -> str:
+def _next_status_on_approve_status(ledger: DeviationLedger, status: str) -> str:
     if status == LedgerStatus.PENDING_QA_REVIEW.value:
         return LedgerStatus.PENDING_QA_HEAD_REVIEW.value
     if status == LedgerStatus.PENDING_QA_HEAD_REVIEW.value:
+        if needs_production_head_review(ledger):
+            return LedgerStatus.PENDING_PRODUCTION_HEAD_REVIEW.value
+        return LedgerStatus.PENDING_QUALITY_HEAD_REVIEW.value
+    if status == LedgerStatus.PENDING_PRODUCTION_HEAD_REVIEW.value:
         return LedgerStatus.PENDING_QUALITY_HEAD_REVIEW.value
     return status
 
@@ -830,7 +1267,7 @@ def _advance_if_cross_dept_complete(
         return next_status, []
     if not all_cross_dept_rows_approved(ledger):
         return next_status, []
-    following, auto_skipped = _apply_auto_skip(_next_status_on_approve(ledger, CROSS_DEPT_STEP), handlers)
+    following, auto_skipped = _apply_auto_skip(ledger, _next_status_on_approve(ledger, CROSS_DEPT_STEP), handlers)
     return following, [CROSS_DEPT_STEP, *auto_skipped]
 
 
@@ -855,6 +1292,7 @@ async def transition(
     actor_is_superuser: bool = False,
     target_step: str | None = None,
     reason_category: str | None = None,
+    source: str | None = None,
     deviation_level: str | None = None,
     override_reason: str | None = None,
 ) -> TransitionOutcome:
@@ -875,6 +1313,12 @@ async def transition(
 
     previous_status = ledger.status
     current_step = STATUS_TO_STEP.get(previous_status)
+    active_round = find_active_countersign(ledger, step)
+    investigation_waiting = (
+        step == "investigation"
+        and active_round is not None
+        and previous_status == LedgerStatus.PENDING_AI_ANALYSIS.value
+    )
     if result == RESUBMITTED:
         if previous_status == LedgerStatus.RETURNED.value:
             #: 历史数据：状态仍为 returned，按 returned_step 校验
@@ -883,7 +1327,7 @@ async def transition(
         elif not ledger.returned_by or ledger.returned_step != step:
             #: 新语义：退回后状态落在目标环节，以 returned_by 作为「存在未消费退回」的标记
             raise BadRequestException("当前状态不允许重新提交")
-    elif current_step != step:
+    elif current_step != step and not investigation_waiting:
         raise BadRequestException(f"当前状态为「{constants.status_label(previous_status)}」，不能执行该操作")
 
     if result == REJECTED and not STEP_DEFS[step].allow_reject:
@@ -892,6 +1336,9 @@ async def transition(
         raise BadRequestException("跨部门审核请按部门逐行通过")
 
     context = await build_flow_context(db, ledger)
+    round_approver = find_countersign_approver(active_round, actor_id) if active_round is not None else None
+    if active_round is not None and round_approver is None:
+        raise BadRequestException("当前节点已加签，仅指定审核人可操作")
 
     quality_heads = set(context.handlers.get("quality_head_review", []))
     override_kind: str | None = None
@@ -899,11 +1346,15 @@ async def transition(
         # 退回后的重新提交由上报人 / 调查人发起（也可由被退回环节的处理人代提交）
         allowed = set(ledger.handler_ids or []) | {ledger.reporter_id}
         allowed.update(context.handlers.get(step, []))
+        if round_approver is not None:
+            allowed.add(actor_id)
         override = ensure_actor_allowed(
             step, allowed, actor_id, actor_is_superuser=actor_is_superuser, override_reason=override_reason
         )
     else:
         allowed = allowed_actors(ledger, step, context.handlers)
+        if round_approver is not None:
+            allowed.add(actor_id)
         cross_node_quality_head = (
             not actor_is_superuser
             and actor_id in quality_heads
@@ -928,6 +1379,13 @@ async def transition(
             if not category:
                 raise BadRequestException("请先选择原因分类")
             ledger.reason_category = category
+        if "source" in STEP_DEFS[step].requires:
+            source_value = (source or ledger.source or "").strip()
+            if not source_value:
+                raise BadRequestException("请先选择偏差来源")
+            if source_value not in constants.DEVIATION_SOURCES:
+                raise BadRequestException("偏差来源取值不合法")
+            ledger.source = source_value
         if "deviation_level" in STEP_DEFS[step].requires:
             level = (deviation_level or ledger.deviation_level or "").strip()
             if not level:
@@ -941,6 +1399,68 @@ async def transition(
     return_target: str | None = None
     #: 质量负责人通过后不再停留「待输入最终编号」，由系统确认编号并终结流程
     auto_close = False
+    now = datetime.now(UTC)
+    countersign_opinion_label: str | None = None
+    if active_round is not None:
+        round_approver = find_countersign_approver(active_round, actor_id)
+        if round_approver is None:
+            raise BadRequestException("当前节点已加签，仅指定审核人可操作")
+        approved = result in (APPROVED, RESUBMITTED)
+        _, still_pending = _mutate_active_round(
+            ledger,
+            step=step,
+            department=None,
+            round_id=str(active_round.get("id") or ""),
+            actor_id=actor_id,
+            approved=approved,
+            content=content.strip(),
+            now=now,
+        )
+        if round_approver.get("kind") == COUNTERSIGN_KIND_ADDED:
+            countersign_opinion_label = f"{STEP_DEFS[step].label}（加签）"
+        if approved and still_pending:
+            _append_opinion(
+                ledger,
+                step=step,
+                result=result,
+                actor_id=actor_id,
+                actor_name=actor_name,
+                content=content.strip(),
+                step_label=countersign_opinion_label,
+                override_reason=override,
+                override_kind=override_kind,
+            )
+            ledger.updated_by = actor_id
+            if override:
+                await record_override_audit(
+                    db,
+                    ledger=ledger,
+                    step=step,
+                    result=result,
+                    actor_id=actor_id,
+                    reason=override,
+                    override_kind=override_kind or "superuser",
+                )
+            await db.commit()
+            await db.refresh(ledger)
+            return TransitionOutcome(
+                ledger=ledger,
+                step=step,
+                result=result,
+                previous_status=previous_status,
+                next_status=previous_status,
+                skipped_steps=[],
+                next_handlers=[],
+                actor_name=actor_name,
+                directory=context.directory,
+                handlers=context.handlers,
+                content=content.strip(),
+                countersign_pending=True,
+            )
+        if approved and investigation_waiting:
+            #: 调查人尚未提交调查报告，加签人无法单独把节点推进到下一环节
+            raise BadRequestException("调查人尚未提交调查报告，暂不能推进流程")
+
     if result == REJECTED:
         candidates = returnable_steps(ledger, step, context.handlers)
         if not candidates:
@@ -950,15 +1470,11 @@ async def transition(
             raise BadRequestException("退回目标环节不合法，请选择已完成的前置环节")
         next_status = STEP_TO_STATUS[return_target]
     elif result == RESUBMITTED:
-        #: 点对点回流：退回到更早环节时，重提后直接回到原退回人所在环节，跳过中间环节
-        back_to = ledger.returned_from_step
-        if back_to and back_to in STEP_TO_STATUS and STEP_ORDER.index(back_to) > STEP_ORDER.index(step):
-            next_status = STEP_TO_STATUS[back_to]
-        else:
-            next_status = STEP_TO_STATUS[step]
+        #: 逐级审核：被退回环节重新提交后停在原环节待审，由该环节重新审核后按流程逐级向上
+        next_status = STEP_TO_STATUS[step]
     else:
         next_status = _next_status_on_approve(ledger, step)
-        next_status, skipped = _apply_auto_skip(next_status, context.handlers)
+        next_status, skipped = _apply_auto_skip(ledger, next_status, context.handlers)
         next_status, cross_skipped = _advance_if_cross_dept_complete(ledger, next_status, context.handlers)
         skipped.extend(cross_skipped)
         if next_status == LedgerStatus.PENDING_FINAL_CODE.value:
@@ -972,6 +1488,7 @@ async def transition(
         actor_id=actor_id,
         actor_name=actor_name,
         content=content.strip(),
+        step_label=countersign_opinion_label,
         override_reason=override,
         override_kind=override_kind,
     )
@@ -979,10 +1496,9 @@ async def transition(
         #: 意见顺序保持「质量负责人通过」在前、「系统确认关闭」在后，便于时间线阅读
         _auto_confirm_final_code(ledger, actor_id=actor_id, actor_name=actor_name)
 
-    now = datetime.now(UTC)
     if return_target is not None:
         ledger.returned_step = return_target
-        #: 退回人 = 当前操作人；重提后直接回到该环节（点对点回流）
+        #: 退回人 = 当前操作人（同时作为「存在未消费退回」的标记）；重提后停在被退回环节逐级重审
         ledger.returned_by = actor_id
         ledger.returned_by_name = actor_name
         ledger.returned_at = now
@@ -990,6 +1506,7 @@ async def transition(
         #: 退回到跨部门环节及其之前时，所有部门行重置为待审核，避免「全部已通过却无人可操作」
         if needs_cross_dept_review(ledger) and STEP_ORDER.index(return_target) <= STEP_ORDER.index(CROSS_DEPT_STEP):
             ledger.cross_dept_reviewers = reset_cross_dept_rows(ledger.cross_dept_reviewers or [])
+            cancel_active_countersigns(ledger, step=CROSS_DEPT_STEP)
     elif result in (APPROVED, RESUBMITTED):
         #: 退回已消费：目标环节重新通过（或历史数据重新提交）后清空标记，列表不再展示「已退回」
         ledger.returned_step = None
@@ -1071,21 +1588,89 @@ async def approve_cross_dept_row(
     reviewer_ids = cross_dept_row_reviewer_ids(entry, context.contacts, context.directory)
     if not reviewer_ids:
         raise BadRequestException("该跨部门行没有审核人，请在基础信息中补充该部门调查人或维护部门负责人")
+    active_round = find_active_countersign(ledger, CROSS_DEPT_STEP, target_department)
+    round_approver = find_countersign_approver(active_round, actor_id) if active_round is not None else None
+    if active_round is not None and round_approver is None:
+        raise BadRequestException("该部门已加签，仅指定审核人可操作")
     quality_heads = set(context.handlers.get("quality_head_review", []))
-    quality_head_override = not actor_is_superuser and actor_id in quality_heads and actor_id not in reviewer_ids
-    override: str | None
-    if quality_head_override:
-        override = f"质量负责人跨节点代行「{STEP_DEFS[CROSS_DEPT_STEP].label}（{target_department}）」"
+    quality_head_override = False
+    override: str | None = None
+    if round_approver is not None and round_approver.get("kind") == COUNTERSIGN_KIND_ADDED:
+        #: 加签人凭轮次审核人行通过，无需再校验经办人身份
+        pass
     else:
-        override = resolve_override_reason(
-            actor_id, set(reviewer_ids), actor_is_superuser=actor_is_superuser, override_reason=override_reason
-        )
-        if not actor_is_superuser and actor_id not in reviewer_ids:
-            raise ForbiddenException("只有该跨部门行的审核人可以审批")
+        quality_head_override = not actor_is_superuser and actor_id in quality_heads and actor_id not in reviewer_ids
+        if quality_head_override:
+            override = f"质量负责人跨节点代行「{STEP_DEFS[CROSS_DEPT_STEP].label}（{target_department}）」"
+        else:
+            override = resolve_override_reason(
+                actor_id, set(reviewer_ids), actor_is_superuser=actor_is_superuser, override_reason=override_reason
+            )
+            if not actor_is_superuser and actor_id not in reviewer_ids:
+                raise ForbiddenException("只有该跨部门行的审核人可以审批")
 
     previous_status = ledger.status
     now = datetime.now(UTC)
     elapsed_hours = _elapsed_hours(ledger.status_updated_at, now)
+    normal_label = f"{STEP_DEFS[CROSS_DEPT_STEP].label}（{target_department}）"
+    opinion_step_label = normal_label
+    if active_round is not None:
+        round_approver = find_countersign_approver(active_round, actor_id)
+        if round_approver is None:
+            raise BadRequestException("该部门已加签，仅指定审核人可操作")
+        if round_approver.get("kind") == COUNTERSIGN_KIND_ADDED:
+            opinion_step_label = f"{normal_label}（加签）"
+        _, still_pending = _mutate_active_round(
+            ledger,
+            step=CROSS_DEPT_STEP,
+            department=target_department,
+            round_id=str(active_round.get("id") or ""),
+            actor_id=actor_id,
+            approved=True,
+            content=content.strip(),
+            now=now,
+        )
+        if still_pending:
+            _append_opinion(
+                ledger,
+                step=CROSS_DEPT_STEP,
+                result=APPROVED,
+                actor_id=actor_id,
+                actor_name=actor_name,
+                content=content.strip(),
+                step_label=opinion_step_label,
+                override_reason=override,
+                override_kind="quality_head" if quality_head_override else None,
+            )
+            ledger.updated_by = actor_id
+            if override:
+                await record_override_audit(
+                    db,
+                    ledger=ledger,
+                    step=CROSS_DEPT_STEP,
+                    result=APPROVED,
+                    actor_id=actor_id,
+                    reason=override,
+                    department=target_department,
+                    override_kind="quality_head" if quality_head_override else "superuser",
+                )
+            await db.commit()
+            await db.refresh(ledger)
+            return TransitionOutcome(
+                ledger=ledger,
+                step=CROSS_DEPT_STEP,
+                result=APPROVED,
+                previous_status=previous_status,
+                next_status=previous_status,
+                skipped_steps=[],
+                next_handlers=[],
+                actor_name=actor_name,
+                directory=context.directory,
+                handlers=context.handlers,
+                content=content.strip(),
+                countersign_pending=True,
+            )
+
     updated_rows: list[dict[str, Any]] = []
     for item in rows:
         if item is entry:
@@ -1111,7 +1696,7 @@ async def approve_cross_dept_row(
         actor_id=actor_id,
         actor_name=actor_name,
         content=content.strip(),
-        step_label=f"{STEP_DEFS[CROSS_DEPT_STEP].label}（{target_department}）",
+        step_label=opinion_step_label,
         override_reason=override,
         override_kind="quality_head" if quality_head_override else None,
     )
@@ -1131,7 +1716,7 @@ async def approve_cross_dept_row(
     skipped: list[str] = []
     if all(is_cross_dept_row_approved(item) for item in updated_rows):
         next_status = _next_status_on_approve(ledger, CROSS_DEPT_STEP)
-        next_status, skipped = _apply_auto_skip(next_status, context.handlers)
+        next_status, skipped = _apply_auto_skip(ledger, next_status, context.handlers)
         ledger.status = next_status
         ledger.status_updated_at = now
         #: 整环节退回后重新逐行通过：跨部门环节完成即视为退回已消费
@@ -1197,21 +1782,48 @@ async def reject_cross_dept_row(
     reviewer_ids = cross_dept_row_reviewer_ids(entry, context.contacts, context.directory)
     if not reviewer_ids:
         raise BadRequestException("该跨部门行没有审核人，请在基础信息中补充该部门调查人或维护部门负责人")
+    active_round = find_active_countersign(ledger, CROSS_DEPT_STEP, target_department)
+    round_approver = find_countersign_approver(active_round, actor_id) if active_round is not None else None
+    if active_round is not None and round_approver is None:
+        raise BadRequestException("该部门已加签，仅指定审核人可操作")
     quality_heads = set(context.handlers.get("quality_head_review", []))
-    quality_head_override = not actor_is_superuser and actor_id in quality_heads and actor_id not in reviewer_ids
-    override: str | None
-    if quality_head_override:
-        override = f"质量负责人跨节点代行「{STEP_DEFS[CROSS_DEPT_STEP].label}（{target_department}）」"
+    quality_head_override = False
+    override: str | None = None
+    if round_approver is not None and round_approver.get("kind") == COUNTERSIGN_KIND_ADDED:
+        #: 加签人凭轮次审核人行通过，无需再校验经办人身份
+        pass
     else:
-        override = resolve_override_reason(
-            actor_id, set(reviewer_ids), actor_is_superuser=actor_is_superuser, override_reason=override_reason
-        )
-        if not actor_is_superuser and actor_id not in reviewer_ids:
-            raise ForbiddenException("只有该跨部门行的审核人可以退回")
+        quality_head_override = not actor_is_superuser and actor_id in quality_heads and actor_id not in reviewer_ids
+        if quality_head_override:
+            override = f"质量负责人跨节点代行「{STEP_DEFS[CROSS_DEPT_STEP].label}（{target_department}）」"
+        else:
+            override = resolve_override_reason(
+                actor_id, set(reviewer_ids), actor_is_superuser=actor_is_superuser, override_reason=override_reason
+            )
+            if not actor_is_superuser and actor_id not in reviewer_ids:
+                raise ForbiddenException("只有该跨部门行的审核人可以退回")
 
     previous_status = ledger.status
     now = datetime.now(UTC)
     elapsed_hours = _elapsed_hours(ledger.status_updated_at, now)
+    normal_label = f"{STEP_DEFS[CROSS_DEPT_STEP].label}（{target_department}）"
+    opinion_step_label = normal_label
+    if active_round is not None:
+        round_approver = find_countersign_approver(active_round, actor_id)
+        if round_approver is None:
+            raise BadRequestException("该部门已加签，仅指定审核人可操作")
+        if round_approver.get("kind") == COUNTERSIGN_KIND_ADDED:
+            opinion_step_label = f"{normal_label}（加签）"
+        _mutate_active_round(
+            ledger,
+            step=CROSS_DEPT_STEP,
+            department=target_department,
+            round_id=str(active_round.get("id") or ""),
+            actor_id=actor_id,
+            approved=False,
+            content=reason,
+            now=now,
+        )
     requires_investigation = cross_dept_row_requires_investigation(entry)
     updated_rows: list[dict[str, Any]] = []
     for item in rows:
@@ -1247,7 +1859,7 @@ async def reject_cross_dept_row(
         actor_id=actor_id,
         actor_name=actor_name,
         content=reason,
-        step_label=f"{STEP_DEFS[CROSS_DEPT_STEP].label}（{target_department}）",
+        step_label=opinion_step_label,
         override_reason=override,
         override_kind="quality_head" if quality_head_override else None,
     )
@@ -1280,6 +1892,234 @@ async def reject_cross_dept_row(
         content=reason,
         elapsed_hours=elapsed_hours,
     )
+
+
+async def early_close_ledger(
+    db: AsyncSession,
+    *,
+    ledger_id: uuid.UUID,
+    reason: str,
+    actor_id: uuid.UUID,
+    actor_name: str,
+    actor_is_superuser: bool = False,
+    actor_is_module_admin: bool = False,
+) -> TransitionOutcome:
+    """提前关闭偏差：未结束的流程由模块负责人/代表或超管强制终结为「已关闭」。
+
+    口径与正常关闭一致：最终编号沿用系统编号，追加一条审核意见（step 仍用
+    ``final_code_input``，看盘动态据此归并为「关闭偏差」），发送关闭通知；
+    同时清理退回标记与各环节进行中的加签轮次。
+    """
+    cleaned = (reason or "").strip()
+    if len(cleaned) < EARLY_CLOSE_REASON_MIN_LEN:
+        raise BadRequestException(f"提前关闭必须填写原因（不少于 {EARLY_CLOSE_REASON_MIN_LEN} 个字）")
+    if len(cleaned) > EARLY_CLOSE_REASON_MAX_LEN:
+        raise BadRequestException(f"提前关闭原因不能超过 {EARLY_CLOSE_REASON_MAX_LEN} 个字")
+    if not (actor_is_superuser or actor_is_module_admin):
+        raise ForbiddenException("仅质量模块负责人/模块代表或超级管理员可提前关闭偏差")
+
+    repo = DeviationLedgerRepository(db)
+    ledger = await repo.get_by_id_for_update(ledger_id)
+    if ledger is None:
+        raise NotFoundException("偏差记录不存在")
+    if ledger.status in (LedgerStatus.CLOSED.value, LedgerStatus.CANCELLED.value):
+        raise BadRequestException(f"当前状态为「{constants.status_label(ledger.status)}」，不能提前关闭")
+
+    previous_status = ledger.status
+    context = await build_flow_context(db, ledger)
+    now = datetime.now(UTC)
+
+    for step in COUNTERSIGN_STEPS:
+        cancel_active_countersigns(ledger, step=step)
+    ledger.returned_step = None
+    ledger.returned_by = None
+    ledger.returned_by_name = None
+    ledger.returned_at = None
+    ledger.returned_from_step = None
+
+    final_code = (ledger.code or "").strip()
+    if final_code:
+        ledger.final_code = final_code
+    _append_opinion(
+        ledger,
+        step="final_code_input",
+        result=APPROVED,
+        actor_id=actor_id,
+        actor_name=actor_name,
+        content=f"提前关闭：{cleaned}",
+        step_label=EARLY_CLOSE_STEP_LABEL,
+    )
+    ledger.status = LedgerStatus.CLOSED.value
+    ledger.status_updated_at = now
+    ledger.updated_by = actor_id
+    await record_audit_log(
+        db,
+        action=EARLY_CLOSE_AUDIT_ACTION,
+        user_id=actor_id,
+        resource_type="quality.deviation_ledger",
+        resource_id=ledger.id,
+        old_value={"status": previous_status, "code": ledger.code},
+        new_value={
+            "status": LedgerStatus.CLOSED.value,
+            "final_code": ledger.final_code,
+            "reason": cleaned,
+            "actor_is_superuser": actor_is_superuser,
+            "actor_is_module_admin": actor_is_module_admin,
+        },
+        extra={"app_module": "quality"},
+    )
+    await db.commit()
+    await db.refresh(ledger)
+
+    return TransitionOutcome(
+        ledger=ledger,
+        step="final_code_input",
+        result=APPROVED,
+        previous_status=previous_status,
+        next_status=ledger.status,
+        skipped_steps=[],
+        next_handlers=[],
+        actor_name=actor_name,
+        directory=context.directory,
+        handlers=context.handlers,
+        content=cleaned,
+    )
+
+
+async def manage_update_ledger(
+    db: AsyncSession,
+    *,
+    ledger_id: uuid.UUID,
+    changes: Mapping[str, Any],
+    reason: str,
+    actor_id: uuid.UUID,
+    actor_name: str,
+    actor_is_superuser: bool = False,
+    actor_is_module_admin: bool = False,
+) -> DeviationLedger:
+    """管理编辑：模块负责人/代表或超管修改状态、原因分类、偏差分级、偏差来源。
+
+    ``changes`` 仅包含本次提交的字段（未提交的字段不动；显式传 ``None`` 表示清空）。
+    状态改动仅限未结束状态之间，且会取消进行中的加签、清理退回标记；关闭仍走
+    「提前关闭」，作废走批量作废，退回走审核退回。每次修改都追加一条「管理调整」
+    审核意见并写审计日志，不发流转通知。
+    """
+    cleaned = (reason or "").strip()
+    if len(cleaned) < MANAGE_REASON_MIN_LEN:
+        raise BadRequestException(f"管理编辑必须填写修改原因（不少于 {MANAGE_REASON_MIN_LEN} 个字）")
+    if len(cleaned) > MANAGE_REASON_MAX_LEN:
+        raise BadRequestException(f"修改原因不能超过 {MANAGE_REASON_MAX_LEN} 个字")
+    if not (actor_is_superuser or actor_is_module_admin):
+        raise ForbiddenException("仅质量模块负责人/模块代表或超级管理员可管理编辑偏差")
+
+    repo = DeviationLedgerRepository(db)
+    ledger = await repo.get_by_id_for_update(ledger_id)
+    if ledger is None:
+        raise NotFoundException("偏差记录不存在")
+
+    old_snapshot = {
+        "status": ledger.status,
+        "reason_category": ledger.reason_category,
+        "deviation_level": ledger.deviation_level,
+        "source": ledger.source,
+    }
+    descriptions: list[str] = []
+
+    requested_status = changes.get("status") if "status" in changes else None
+    status_changed = requested_status is not None and str(requested_status) != ledger.status
+    target_status = str(requested_status) if status_changed else ledger.status
+    if status_changed:
+        if target_status not in constants.LEDGER_STATUSES:
+            raise BadRequestException("非法状态")
+        if target_status in MANAGE_FORBIDDEN_TARGET_STATUSES:
+            raise BadRequestException(
+                f"管理编辑不能把状态改为「{constants.status_label(target_status)}」，请使用对应流程操作"
+            )
+        if ledger.status in MANAGE_FORBIDDEN_TARGET_STATUSES:
+            raise BadRequestException(
+                f"当前状态为「{constants.status_label(ledger.status)}」，不能通过管理编辑修改状态"
+            )
+        descriptions.append(f"状态：{constants.status_label(ledger.status)} → {constants.status_label(target_status)}")
+
+    field_specs: tuple[tuple[str, str], ...] = (
+        ("reason_category", "原因分类"),
+        ("deviation_level", "偏差分级"),
+        ("source", "偏差来源"),
+    )
+    pending_assignments: dict[str, str | None] = {}
+    for field_name, label in field_specs:
+        if field_name not in changes:
+            continue
+        raw = changes[field_name]
+        new_value = None if raw is None else str(raw).strip()
+        if field_name == "reason_category" and new_value == "":
+            new_value = None
+        if new_value is not None:
+            if field_name == "reason_category" and len(new_value) > 50:
+                raise BadRequestException("原因分类不能超过 50 个字")
+            if field_name == "deviation_level" and new_value not in constants.DEVIATION_LEVELS:
+                raise BadRequestException("偏差分级取值不合法")
+            if field_name == "source" and new_value not in constants.DEVIATION_SOURCES:
+                raise BadRequestException("偏差来源取值不合法")
+        current_value = getattr(ledger, field_name)
+        if (current_value or None) == (new_value or None):
+            continue
+        pending_assignments[field_name] = new_value
+        old_display = (
+            constants.level_label(current_value) if field_name == "deviation_level" else (current_value or "-")
+        )
+        new_display = constants.level_label(new_value) if field_name == "deviation_level" else (new_value or "-")
+        descriptions.append(f"{label}：{old_display} → {new_display}")
+
+    if not descriptions:
+        raise BadRequestException("未修改任何字段")
+
+    now = datetime.now(UTC)
+    for field_name, new_value in pending_assignments.items():
+        setattr(ledger, field_name, new_value)
+    if status_changed:
+        for step in COUNTERSIGN_STEPS:
+            cancel_active_countersigns(ledger, step=step)
+        ledger.returned_step = None
+        ledger.returned_by = None
+        ledger.returned_by_name = None
+        ledger.returned_at = None
+        ledger.returned_from_step = None
+        ledger.status = target_status
+        ledger.status_updated_at = now
+    step = STATUS_TO_STEP.get(ledger.status) or STATUS_TO_STEP.get(old_snapshot["status"] or "") or "final_code_input"
+    _append_opinion(
+        ledger,
+        step=step,
+        result=MANAGE_OPINION_RESULT,
+        actor_id=actor_id,
+        actor_name=actor_name,
+        content=f"管理编辑：{cleaned}；修改项：{'；'.join(descriptions)}",
+        step_label=MANAGE_STEP_LABEL,
+    )
+    ledger.updated_by = actor_id
+    await record_audit_log(
+        db,
+        action=MANAGE_AUDIT_ACTION,
+        user_id=actor_id,
+        resource_type="quality.deviation_ledger",
+        resource_id=ledger.id,
+        old_value=old_snapshot,
+        new_value={
+            "status": ledger.status,
+            "reason_category": ledger.reason_category,
+            "deviation_level": ledger.deviation_level,
+            "source": ledger.source,
+            "reason": cleaned,
+            "changes": descriptions,
+            "actor_is_superuser": actor_is_superuser,
+            "actor_is_module_admin": actor_is_module_admin,
+        },
+        extra={"app_module": "quality"},
+    )
+    await db.commit()
+    await db.refresh(ledger)
+    return ledger
 
 
 async def submit_final_code(

@@ -78,22 +78,58 @@ def validate_naming_convention(file_path: str) -> tuple[bool, list[str]]:
 def extract_schemas_from_migration(file_path: str) -> set[str]:
     """Extract all schema names referenced in a migration file.
 
-    Only considers source_schema and schema parameters (tables being modified).
+    Considers schema arguments (literal or module-level string constant, e.g.
+    ``schema=_SCHEMA``), CREATE SCHEMA statements, and schema-qualified SQL
+    references (``UPDATE permission.permissions`` / ``"production"."batches"``).
     Ignores referent_schema (foreign key targets) since cross-module FKs are allowed.
     """
     content = Path(file_path).read_text()
 
-    # Patterns to match schema references
+    # Module-level string constants that may be passed as schema values.
+    constants: dict[str, str] = {}
+    for name, value in re.findall(
+        r"^\s*([A-Za-z_]\w*)(?:\s*:\s*[^=\n]+)?\s*=\s*[\"'](\w+)[\"']", content, re.MULTILINE
+    ):
+        constants[name] = value
+
+    # Literal schema references
     patterns = [
         r'source_schema=["\'](\w+)["\']',  # source_schema="safety" (FK source)
         r'(?<!referent_)schema=["\'](\w+)["\']',  # schema='safety' but NOT referent_schema
         r"CREATE SCHEMA IF NOT EXISTS (\w+)",  # CREATE SCHEMA IF NOT EXISTS safety
     ]
 
-    schemas = set()
+    schemas: set[str] = set()
     for pattern in patterns:
         matches = re.findall(pattern, content, re.IGNORECASE)
         schemas.update(matches)
+
+    # schema=<CONSTANT> / source_schema=<CONSTANT>
+    for name in re.findall(r"\bsource_schema\s*=\s*([A-Za-z_]\w*)", content):
+        if name in constants:
+            schemas.add(constants[name])
+    for name in re.findall(r"(?<!referent_)\bschema\s*=\s*([A-Za-z_]\w*)", content):
+        if name in constants:
+            schemas.add(constants[name])
+
+    # Schema-qualified SQL writes: UPDATE permission.permissions,
+    # INSERT INTO schema.table, DELETE FROM schema.table, ALTER/DROP TABLE "s".t.
+    # Reads (SELECT ... FROM other_schema.t) are not treated as touching that schema.
+    # Keywords are matched case-sensitively to avoid Python imports such as
+    # ``from collections.abc import ...``.
+    for quoted, bare in re.findall(
+        r"\b(?:UPDATE|INSERT\s+INTO|DELETE\s+FROM|TRUNCATE|ALTER\s+TABLE|DROP\s+TABLE)\s+"
+        r"(?:\"(\w+)\"\.|(\w+)\.)",
+        content,
+    ):
+        schemas.add(quoted or bare)
+
+    # f-string SQL interpolation of a schema constant: f'... {_SCHEMA}."{table}" ...'
+    # Only constants named like a schema (e.g. _SCHEMA) are considered; other
+    # constants (e.g. _ROLES used as ``{_SCHEMA}.{_ROLES}.col``) are table names.
+    for name in re.findall(r"[\"']?\{([A-Za-z_]\w*)\}[\"']?\s*\.", content):
+        if name in constants and "SCHEMA" in name.upper():
+            schemas.add(constants[name])
 
     # Filter out system schemas
     system_schemas = {"public", "pg_catalog", "information_schema"}

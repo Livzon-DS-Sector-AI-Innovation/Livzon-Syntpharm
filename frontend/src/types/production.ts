@@ -1,6 +1,6 @@
 // production module TypeScript types
 
-import type { components } from '@/types/generated/schema'
+import type { components, operations } from '@/types/generated/schema'
 
 // ============ Enums ============
 
@@ -37,8 +37,8 @@ export enum TaskStatus {
   COMPLETED = 'completed',
 }
 
-// 状态文案与颜色统一在 `@/lib/production/status-map`（BATCH / PLAN / TASK 三张字典，
-// 需要下拉选项时用 `statusFilterOptions(map)`），此处不再重复定义 `*_STATUS_OPTIONS`，
+// 状态文案与颜色统一在 `@/lib/production/statusMap`，
+// 需要下拉选项时用 `statusFilterOptions(map)`，此处不再重复定义 `*_STATUS_OPTIONS`，
 // 避免同一份业务文案出现两处来源。
 
 // ============ Batch Types ============
@@ -59,24 +59,15 @@ export type ProductionPlan = components['schemas']['PlanHeadResponse']
 export type ProductionPlanFormData = components['schemas']['PlanHeadCreate']
 
 // ============ Query Parameters ============
-// 后端把列表筛选参数声明为 FastAPI Query 参数，OpenAPI 不生成对应的请求模型，
-// 因此这三组查询参数没有可引用的生成类型，保留手写并在 PR 说明中登记。
+// 列表接口的查询参数直接从生成的 OpenAPI operation 类型派生，禁止手写。
 
-export interface BatchQueryParams {
-  page?: number
-  page_size?: number
-  status?: BatchStatus
-  product_code?: string
-  batch_no?: string
-  exclude_cancelled?: boolean
-}
+export type BatchQueryParams = NonNullable<
+  operations['get_api_v1_production_batches_get']['parameters']['query']
+>
 
-export interface PlanQueryParams {
-  page?: number
-  page_size?: number
-  status?: PlanStatus
-  plan_month?: string
-}
+export type PlanQueryParams = NonNullable<
+  operations['list_plans_api_v1_production_plans_get']['parameters']['query']
+>
 
 // ============ Sales Plan Types（M2） ============
 
@@ -84,10 +75,6 @@ export type SalesPlan = components['schemas']['SalesPlanHeadResponse']
 
 export type SalesPlanFormData = components['schemas']['SalesPlanHeadCreate']
 
-export interface SalesPlanQueryParams {
-  page?: number
-  page_size?: number
-  status?: SalesPlanStatus
-  plan_month?: string
-  keyword?: string
-}
+export type SalesPlanQueryParams = NonNullable<
+  operations['list_sales_plans_api_v1_production_sales_plans_get']['parameters']['query']
+>

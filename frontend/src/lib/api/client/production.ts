@@ -1,8 +1,33 @@
-import type { components } from '@/types/generated/schema'
+import type { components, operations } from '@/types/generated/schema'
 import type { ModuleInfo } from '@/types'
 import { apiGet, apiGetWithMeta } from '@/lib/api/client'
 
 type Schemas = components['schemas']
+
+type PlanWorkshopListQuery = NonNullable<
+  operations['list_plan_workshops_api_v1_production_plan_workshops_get']['parameters']['query']
+>
+type PlanStepListQuery = NonNullable<
+  operations['list_plan_steps_api_v1_production_plan_steps_get']['parameters']['query']
+>
+type PlanWorkshopStepListQuery = NonNullable<
+  operations['list_plan_workshop_steps_api_v1_production_plan_workshop_steps_get']['parameters']['query']
+>
+type PlanStepLinkListQuery = NonNullable<
+  operations['list_plan_step_links_api_v1_production_plan_step_links_get']['parameters']['query']
+>
+type ProductCatalogListQuery = NonNullable<
+  operations['list_product_catalog_api_v1_production_product_catalog_get']['parameters']['query']
+>
+type CustomerListQuery = NonNullable<
+  operations['list_customers_api_v1_production_customers_get']['parameters']['query']
+>
+type SalespersonListQuery = NonNullable<
+  operations['list_salespeople_api_v1_production_salespeople_get']['parameters']['query']
+>
+type StepBatchSizeListQuery = NonNullable<
+  operations['list_batch_sizes_api_v1_production_batch_sizes_get']['parameters']['query']
+>
 
 /** 生产计划主数据（M0）接口前缀 */
 const MASTER_BASE = '/api/v1/production'
@@ -33,38 +58,38 @@ async function fetchMasterList<T>(
   return { items: data ?? [], total: Number(meta?.total ?? 0) }
 }
 
-export function fetchPlanWorkshops(params?: { keyword?: string; block?: string }) {
+export function fetchPlanWorkshops(params?: PlanWorkshopListQuery) {
   return fetchMasterList<Schemas['PlanWorkshopResponse']>('/plan-workshops', { ...params, page_size: 200 })
 }
 
-export function fetchPlanSteps(params?: { keyword?: string; product_id?: string }) {
+export function fetchPlanSteps(params?: PlanStepListQuery) {
   return fetchMasterList<Schemas['PlanStepResponse']>('/plan-steps', { ...params, page_size: 200 })
 }
 
-export function fetchPlanWorkshopSteps(params?: { workshop_id?: string }) {
+export function fetchPlanWorkshopSteps(params?: PlanWorkshopStepListQuery) {
   return fetchMasterList<Schemas['PlanWorkshopStepResponse']>('/plan-workshop-steps', {
     ...params,
     page_size: 200,
   })
 }
 
-export function fetchPlanStepLinks(params?: { upstream_step_id?: string }) {
+export function fetchPlanStepLinks(params?: PlanStepLinkListQuery) {
   return fetchMasterList<Schemas['PlanStepLinkResponse']>('/plan-step-links', { ...params, page_size: 200 })
 }
 
-export function fetchProductCatalog(params?: { keyword?: string; standard?: string }) {
+export function fetchProductCatalog(params?: ProductCatalogListQuery) {
   return fetchMasterList<Schemas['ProductCatalogResponse']>('/product-catalog', { ...params, page_size: 200 })
 }
 
-export function fetchCustomers(params?: { keyword?: string; customer_type?: string }) {
+export function fetchCustomers(params?: CustomerListQuery) {
   return fetchMasterList<Schemas['CustomerCatalogResponse']>('/customers', { ...params, page_size: 200 })
 }
 
-export function fetchSalespeople(params?: { keyword?: string }) {
+export function fetchSalespeople(params?: SalespersonListQuery) {
   return fetchMasterList<Schemas['SalespersonResponse']>('/salespeople', { ...params, page_size: 200 })
 }
 
-export function fetchStepBatchSizes(params?: { workshop_id?: string; step_id?: string }) {
+export function fetchStepBatchSizes(params?: StepBatchSizeListQuery) {
   return fetchMasterList<Schemas['StepBatchSizeResponse']>('/batch-sizes', { ...params, page_size: 200 })
 }
 

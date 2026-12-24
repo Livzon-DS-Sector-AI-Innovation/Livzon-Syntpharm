@@ -492,7 +492,7 @@ export function DepartmentContactPage({
             name="department"
             label="部门名称"
             rules={[{ required: true, message: '请选择部门' }]}
-            extra="部门名称是唯一键，创建后不可修改；必须与偏差台账里的部门名完全一致，否则节点负责人无法自动指派。从组织树选择，历史部门名保留原值、不做迁移。"
+            extra="部门名称是唯一键，创建后不可修改；必须与质量事件台账里的部门名完全一致，否则节点负责人无法自动指派。从组织树选择，历史部门名保留原值、不做迁移。"
           >
             <DepartmentTreeSelect
               valueField="name"

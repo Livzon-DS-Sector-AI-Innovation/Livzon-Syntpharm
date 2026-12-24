@@ -13,6 +13,7 @@ export type DeviationStatus =
   | 'pending_cross_dept_head_review'
   | 'pending_qa_review'
   | 'pending_qa_head_review'
+  | 'pending_production_head_review'
   | 'pending_quality_head_review'
   | 'pending_final_code'
   | 'returned'
@@ -26,6 +27,7 @@ export type ApprovalStep =
   | 'cross_dept_head_review'
   | 'qa_review'
   | 'qa_head_review'
+  | 'production_head_review'
   | 'quality_head_review'
   | 'final_code_input';
 
@@ -407,10 +409,12 @@ export type DeviationLedgerListResult = components['schemas']['LedgerListData']
 export type DeviationLedgerStatistics = components['schemas']['LedgerStatisticsData']
 export type DeviationLedgerDistributionItem = components['schemas']['DistributionItem']
 export type DeviationLedgerStatusDistributionItem = components['schemas']['StatusDistributionItem']
+export type DeviationActivityItem = components['schemas']['LedgerActivityItem']
 export type DeviationLedgerOption = components['schemas']['OptionItem']
 export type DeviationLedgerCreateInput = components['schemas']['LedgerCreateRequest']
 export type DeviationLedgerUpdateInput = components['schemas']['LedgerUpdateRequest']
 export type DeviationLedgerBatchStatusInput = components['schemas']['BatchStatusRequest']
+export type DeviationManageUpdateInput = components['schemas']['LedgerManageUpdateRequest']
 export type DeviationAiAnalysisInput = components['schemas']['CompleteAiAnalysisRequest']
 export type DeviationAiAnalysisData = components['schemas']['AiAnalysisData']
 export type DeviationAiAnalysisRecord = components['schemas']['AiAnalysisRecordItem']
@@ -439,9 +443,14 @@ export type DeviationInvestigationDraftInput = components['schemas']['Investigat
 export type DeviationInvestigationDraft = components['schemas']['InvestigationDraftItem']
 export type DeviationInvestigationRecord = components['schemas']['InvestigationRecordItem']
 export type DeviationReviewInput = components['schemas']['ReviewRequest']
+export type DeviationReviewOpinionUpdateInput = components['schemas']['ReviewOpinionUpdateRequest']
 export type DeviationReviewOpinion = components['schemas']['ReviewOpinionItem']
+export type DeviationCountersignApprover = components['schemas']['CountersignApproverItem']
+export type DeviationCountersignRound = components['schemas']['CountersignRoundItem']
+export type DeviationCountersignInput = components['schemas']['CountersignCreateRequest']
 export type DeviationResubmitInput = components['schemas']['ResubmitRequest']
 export type DeviationFinalCodeInput = components['schemas']['FinalCodeRequest']
+export type DeviationEarlyCloseInput = components['schemas']['EarlyCloseRequest']
 export type DeviationAttachment = components['schemas']['AttachmentItem']
 export type DeviationAttachmentComment = components['schemas']['AttachmentCommentItem']
 export type DeviationAttachmentCommentList = components['schemas']['AttachmentCommentListData']

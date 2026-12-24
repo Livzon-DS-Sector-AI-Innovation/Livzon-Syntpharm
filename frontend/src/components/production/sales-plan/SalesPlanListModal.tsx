@@ -6,6 +6,7 @@ import dayjs, { type Dayjs } from 'dayjs'
 import { useQuery } from '@tanstack/react-query'
 import type { components } from '@/types/generated/schema'
 import { getNextSalesPlanNo } from '@/actions/production'
+import { unwrapResponse } from '@/lib/api/envelope'
 
 type SalesSchemas = components['schemas']
 
@@ -37,7 +38,7 @@ export function SalesPlanListModal({
     queryKey: ['sales-plan-next-no', monthKey],
     queryFn: async () => {
       const response = await getNextSalesPlanNo(monthKey ?? '')
-      return response.code === 200 ? (response.data as unknown as { plan_no: string }).plan_no : null
+      return response.code === 200 ? unwrapResponse<SalesSchemas['NextSalesPlanNoResponse']>(response).plan_no : null
     },
     enabled: Boolean(monthKey),
     staleTime: 0,

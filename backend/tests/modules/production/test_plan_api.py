@@ -766,6 +766,21 @@ async def test_locked_change_writeback_validates(auth_client: AsyncClient) -> No
         approved = await auth_client.post(f"{PREFIX}/plan-changes/{created.json()['data']['id']}/approve")
         return approved.status_code
 
+    # 非整数批数变更直接拒绝（不得被 except ValueError: pass 绕过）
+    invalid = await auth_client.post(
+        f"{PREFIX}/plan-changes",
+        json={
+            "plan_id": plan["id"],
+            "line_id": line["id"],
+            "field": "cell.2026-12-01.batch_count",
+            "old_value": "1",
+            "new_value": "abc",
+            "reason": "设备故障",
+            "affected_batches": "1 批",
+        },
+    )
+    assert invalid.status_code == 400, invalid.text
+
     # 超过日批上限 2 批 → 拦截
     assert await _change_and_approve("cell.2026-12-01.batch_count", "1", "3") == 400
     # 落在占产事件区间内 → 拦截

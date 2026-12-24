@@ -3,11 +3,14 @@
 import { revalidatePath } from 'next/cache'
 import { getAuthHeaders } from '@/lib/auth'
 import { unwrapResponse } from '@/lib/api/envelope'
+import type { components } from '@/types/generated/schema'
 import type {
   AnnualReviewData,
   ProductOutputFormData,
   ProductOutputQueryParams,
+  ProductOutputUpdateData,
 } from '@/types/product-output'
+import type { ProductOutputStatsQuery } from '@/lib/api/server/product-output'
 import {
   getProductOutputs as getProductOutputsApi,
   getProductOutput as getProductOutputApi,
@@ -20,6 +23,19 @@ import {
   fetchPreviewImport as fetchPreviewImportApi,
   fetchUndoImport as fetchUndoImportApi,
   getBatchCount as getBatchCountApi,
+  getSyncConfig as getSyncConfigApi,
+  createSyncConfig as createSyncConfigApi,
+  updateSyncConfig as updateSyncConfigApi,
+  deleteSyncConfig as deleteSyncConfigApi,
+  pushToFeishu as pushToFeishuApi,
+  pullFromFeishu as pullFromFeishuApi,
+  bidirectionalSync as bidirectionalSyncApi,
+  importFromBitable as importFromBitableApi,
+  batchDeleteProductOutputs as batchDeleteApi,
+  fetchAnnualReview as fetchAnnualReviewApi,
+  fetchExportAnnualReview as fetchExportAnnualReviewApi,
+  submitProductOutputExport as submitProductOutputExportApi,
+  downloadProductOutputExportJob as downloadProductOutputExportJobApi,
 } from '@/lib/api/server/product-output'
 
 export async function getProductOutputs(params: ProductOutputQueryParams = {}) {
@@ -39,7 +55,7 @@ export async function createProductOutput(data: ProductOutputFormData) {
   return response
 }
 
-export async function updateProductOutput(id: string, data: Partial<ProductOutputFormData>) {
+export async function updateProductOutput(id: string, data: ProductOutputUpdateData) {
   const authHeaders = await getAuthHeaders()
   const response = await updateProductOutputApi(id, data, authHeaders)
   revalidatePath('/production/product-output')
@@ -58,14 +74,7 @@ export async function getWorkshops() {
   return getWorkshopsApi(authHeaders)
 }
 
-export async function getSummary(params: {
-  target_date?: string
-  month?: string
-  year?: number
-  product_id?: string
-  start_date?: string
-  end_date?: string
-} = {}) {
+export async function getSummary(params: ProductOutputStatsQuery = {}) {
   const authHeaders = await getAuthHeaders()
   return getSummaryApi(params, authHeaders)
 }
@@ -77,43 +86,27 @@ export async function importProductOutputs(formData: FormData) {
   return response
 }
 
-export async function getBatchCount(params: {
-  target_date?: string
-  month?: string
-  year?: number
-  product_id?: string
-  start_date?: string
-  end_date?: string
-} = {}) {
+export async function getBatchCount(params: ProductOutputStatsQuery = {}) {
   const authHeaders = await getAuthHeaders()
   return getBatchCountApi(params, authHeaders)
 }
-// ─── Sync Config Actions ───
 
-import type { components } from '@/types/generated/schema'
-import {
-  getSyncConfig as getSyncConfigApi,
-  createSyncConfig as createSyncConfigApi,
-  updateSyncConfig as updateSyncConfigApi,
-  deleteSyncConfig as deleteSyncConfigApi,
-  pushToFeishu as pushToFeishuApi,
-  pullFromFeishu as pullFromFeishuApi,
-  bidirectionalSync as bidirectionalSyncApi,
-  importFromBitable as importFromBitableApi,
-  batchDeleteProductOutputs as batchDeleteApi,
-} from '@/lib/api/server/product-output'
+// ─── Sync Config Actions ───
 
 export async function getSyncConfig(productId: string) {
   const authHeaders = await getAuthHeaders()
   return getSyncConfigApi(productId, authHeaders)
 }
 
-export async function createSyncConfig(data: components["schemas"]["ProductSyncConfigCreate"]) {
+export async function createSyncConfig(data: components['schemas']['ProductSyncConfigCreate']) {
   const authHeaders = await getAuthHeaders()
   return createSyncConfigApi(data as unknown as Record<string, unknown>, authHeaders)
 }
 
-export async function updateSyncConfig(configId: string, data: components["schemas"]["ProductSyncConfigUpdate"]) {
+export async function updateSyncConfig(
+  configId: string,
+  data: components['schemas']['ProductSyncConfigUpdate'],
+) {
   const authHeaders = await getAuthHeaders()
   return updateSyncConfigApi(configId, data as unknown as Record<string, unknown>, authHeaders)
 }
@@ -123,24 +116,32 @@ export async function deleteSyncConfig(configId: string) {
   return deleteSyncConfigApi(configId, authHeaders)
 }
 
-export async function pushToFeishu(productId: string) {
+/** 提交推送任务（异步），返回 job_id，轮询见 lib/api/client/product-output.ts */
+export async function pushToFeishu(productId: string): Promise<string> {
   const authHeaders = await getAuthHeaders()
-  return pushToFeishuApi(productId, authHeaders)
+  const response = await pushToFeishuApi(productId, authHeaders)
+  return unwrapResponse(response).job_id
 }
 
-export async function pullFromFeishu(productId: string) {
+/** 提交拉取任务（异步），返回 job_id */
+export async function pullFromFeishu(productId: string): Promise<string> {
   const authHeaders = await getAuthHeaders()
-  return pullFromFeishuApi(productId, authHeaders)
+  const response = await pullFromFeishuApi(productId, authHeaders)
+  return unwrapResponse(response).job_id
 }
 
-export async function bidirectionalSync(productId: string) {
+/** 提交双向同步任务（异步），返回 job_id */
+export async function bidirectionalSync(productId: string): Promise<string> {
   const authHeaders = await getAuthHeaders()
-  return bidirectionalSyncApi(productId, authHeaders)
+  const response = await bidirectionalSyncApi(productId, authHeaders)
+  return unwrapResponse(response).job_id
 }
 
-export async function importFromBitable(appToken: string, tableId: string = '') {
+/** 提交从飞书多维表格导入任务（异步），返回 job_id */
+export async function importFromBitable(appToken: string, tableId: string = ''): Promise<string> {
   const authHeaders = await getAuthHeaders()
-  return importFromBitableApi(appToken, tableId, authHeaders)
+  const response = await importFromBitableApi(appToken, tableId, authHeaders)
+  return unwrapResponse(response).job_id
 }
 
 export async function batchDeleteProductOutputs(ids: string[]) {
@@ -148,12 +149,24 @@ export async function batchDeleteProductOutputs(ids: string[]) {
   return batchDeleteApi(ids, authHeaders)
 }
 
-// ─── Annual Review Actions ───
+// ─── Export Actions ───
 
-import {
-  fetchAnnualReview as fetchAnnualReviewApi,
-  fetchExportAnnualReview as fetchExportAnnualReviewApi,
-} from '@/lib/api/server/product-output'
+/** 提交产量记录导出任务（异步），返回 job_id */
+export async function submitProductOutputExport(
+  data: components['schemas']['ProductOutputExportRequest'],
+): Promise<string> {
+  const authHeaders = await getAuthHeaders()
+  const response = await submitProductOutputExportApi(data, authHeaders)
+  return unwrapResponse(response).job_id
+}
+
+/** 下载已完成的导出文件（后端代理对象存储产物） */
+export async function downloadProductOutputExport(jobId: string) {
+  const authHeaders = await getAuthHeaders()
+  return downloadProductOutputExportJobApi(jobId, authHeaders)
+}
+
+// ─── Annual Review Actions ───
 
 export async function fetchAnnualReview(year: number): Promise<AnnualReviewData> {
   const authHeaders = await getAuthHeaders()

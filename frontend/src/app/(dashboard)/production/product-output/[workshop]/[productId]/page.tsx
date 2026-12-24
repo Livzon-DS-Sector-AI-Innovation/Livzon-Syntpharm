@@ -1,11 +1,11 @@
 'use client'
 
-import { useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import { Alert, Button, DatePicker, Input, Modal, Space } from 'antd'
 import type { TableProps } from 'antd'
 import { CheckCircleOutlined, SearchOutlined, UndoOutlined } from '@ant-design/icons'
 import { useParams } from 'next/navigation'
-import { useQuery, useQueryClient } from '@tanstack/react-query'
+import { useQuery } from '@tanstack/react-query'
 import { PageContainer, PageHeader } from '@/components/ui'
 import { useAppError } from '@/components/common/AppErrorProvider'
 import { formatError } from '@/lib/errors'
@@ -16,11 +16,20 @@ import {
   getSummary,
   importFromBitable,
   fetchUndoImport,
+  submitProductOutputExport,
+  downloadProductOutputExport,
 } from '@/actions/product-output'
 import { getProduct } from '@/actions/product'
 import { unwrapPaginated, unwrapResponse } from '@/lib/api/envelope'
+import { usePollingJob } from '@/hooks/usePollingJob'
+import { useListRefresh } from '@/hooks/useListRefresh'
+import { queryKeys } from '@/lib/query/keys'
+import {
+  fetchImportFromBitableJobState,
+  fetchProductOutputExportJobState,
+} from '@/lib/api/client/product-output'
+import type { components } from '@/types/generated/schema'
 import type { ProductOutput, ProductOutputQueryParams } from '@/types/product-output'
-import type { Product } from '@/types/product'
 import {
   ProductOutputImportModal,
   ProductOutputKpiCards,
@@ -32,12 +41,24 @@ import dayjs from 'dayjs'
 
 const { RangePicker } = DatePicker
 
+type S = components['schemas']
+
+function downloadBlob(blob: Blob, filename: string): void {
+  const url = window.URL.createObjectURL(blob)
+  const link = document.createElement('a')
+  link.href = url
+  link.download = filename
+  document.body.appendChild(link)
+  link.click()
+  document.body.removeChild(link)
+  window.URL.revokeObjectURL(url)
+}
+
 export default function ProductOutputRecordsPage() {
   const params = useParams()
   const workshop = decodeURIComponent(params.workshop as string)
   const productId = params.productId as string
   const { message } = useAppError()
-  const queryClient = useQueryClient()
 
   const [page, setPage] = useState(1)
   const [pageSize, setPageSize] = useState(20)
@@ -57,13 +78,19 @@ export default function ProductOutputRecordsPage() {
   // 飞书多维表格导入弹窗为历史死代码（无入口可打开），按 D11 保留原样，B7 登记删除建议
   const [bitableModalVisible, setBitableModalVisible] = useState(false)
   const [bitableUrl, setBitableUrl] = useState('')
-  const [bitableImporting, setBitableImporting] = useState(false)
+
+  // 导出 / 飞书导入改为异步任务（轮询状态）
+  const [exportJobId, setExportJobId] = useState<string | null>(null)
+  const [exportStartedAt, setExportStartedAt] = useState<number | null>(null)
+  const [importJobId, setImportJobId] = useState<string | null>(null)
+  const [importStartedAt, setImportStartedAt] = useState<number | null>(null)
+  const downloadAttemptedRef = useRef(false)
 
   const { data: product = null } = useQuery({
     queryKey: ['product', productId],
     queryFn: async () => {
       try {
-        return unwrapResponse<Product>(await getProduct(productId))
+        return unwrapResponse<components['schemas']['ProductResponse']>(await getProduct(productId))
       } catch {
         message.error('加载产品信息失败')
         return null
@@ -108,10 +135,13 @@ export default function ProductOutputRecordsPage() {
           getSummary({ year, product_id: productId }),
         ])
 
+        const totalOf = (res: Awaited<ReturnType<typeof getSummary>>) =>
+          unwrapResponse<S['SummaryResponse'] | null>(res)?.grand_total || 0
+
         return {
-          daily: dailyRes.data?.grand_total || 0,
-          monthly: monthlyRes.data?.grand_total || 0,
-          yearly: yearlyRes.data?.grand_total || 0,
+          daily: totalOf(dailyRes),
+          monthly: totalOf(monthlyRes),
+          yearly: totalOf(yearlyRes),
         }
       } catch {
         return { daily: 0, monthly: 0, yearly: 0 }
@@ -119,14 +149,90 @@ export default function ProductOutputRecordsPage() {
     },
   })
 
-  const refreshList = () => {
-    queryClient.invalidateQueries({ queryKey: ['product-outputs'] })
-    queryClient.invalidateQueries({ queryKey: ['product-output-summary'] })
-  }
+  const refresh = useListRefresh()
+  const refreshList = useCallback(() => {
+    void refresh([queryKeys.productOutputs(), queryKeys.productOutputSummary()])
+  }, [refresh])
+
+  const exportJob = usePollingJob<Record<string, unknown>>({
+    jobId: exportJobId,
+    startedAt: exportStartedAt,
+    queryKey: queryKeys.productOutputExportJob(exportJobId),
+    fetchJob: fetchProductOutputExportJobState,
+  })
+
+  const importJob = usePollingJob<S['ImportResponse']>({
+    jobId: importJobId,
+    startedAt: importStartedAt,
+    queryKey: queryKeys.productOutputImportJob(importJobId),
+    fetchJob: fetchImportFromBitableJobState,
+  })
+
+  useEffect(() => {
+    if (!exportJobId) return
+    const finish = () => {
+      setExportJobId(null)
+      setExportStartedAt(null)
+    }
+    if (exportJob.phase === 'done') {
+      if (downloadAttemptedRef.current) return
+      downloadAttemptedRef.current = true
+      const jobId = exportJobId
+      finish()
+      void (async () => {
+        try {
+          const { blob, filename } = await downloadProductOutputExport(jobId)
+          downloadBlob(blob, filename)
+          message.success('导出成功')
+        } catch (err) {
+          message.error(formatError(err, '导出失败'))
+        }
+      })()
+    } else if (exportJob.phase === 'failed') {
+      finish()
+      message.error(exportJob.errorMessage || '导出失败')
+    } else if (exportJob.phase === 'timeout') {
+      finish()
+      message.warning('导出任务执行超时，请稍后重试')
+    } else if (exportJob.phase === 'unavailable') {
+      finish()
+      message.warning('查不到导出任务状态（服务可能已重启），请重试')
+    }
+  }, [exportJobId, exportJob.phase, exportJob.errorMessage, message])
+
+  useEffect(() => {
+    if (!importJobId) return
+    const finish = () => {
+      setImportJobId(null)
+      setImportStartedAt(null)
+    }
+    const closeBitableModal = () => {
+      setBitableModalVisible(false)
+      setBitableUrl('')
+    }
+    if (importJob.phase === 'done') {
+      finish()
+      const result = importJob.result
+      message.success(
+        result ? `导入完成：新增 ${result.imported} 条，跳过 ${result.skipped} 条` : '从飞书导入成功',
+      )
+      closeBitableModal()
+      refreshList()
+    } else if (importJob.phase === 'failed') {
+      finish()
+      message.error(importJob.errorMessage || '从飞书导入失败')
+    } else if (importJob.phase === 'timeout') {
+      finish()
+      message.warning('导入任务执行超时，请稍后重试')
+    } else if (importJob.phase === 'unavailable') {
+      finish()
+      message.warning('查不到导入任务状态（服务可能已重启），请重试')
+    }
+  }, [importJobId, importJob.phase, importJob.result, importJob.errorMessage, message, refreshList])
 
   const handleSearch = () => {
     setPage(1)
-    queryClient.invalidateQueries({ queryKey: ['product-outputs'] })
+    void refresh([queryKeys.productOutputs()])
   }
 
   const handleAdd = () => {
@@ -152,8 +258,8 @@ export default function ProductOutputRecordsPage() {
           } else {
             message.error(formatError({ message: response.message }, '删除失败'))
           }
-        } catch {
-          message.error('删除失败')
+        } catch (err) {
+          message.error(formatError(err, '删除失败'))
         }
       },
     })
@@ -180,8 +286,8 @@ export default function ProductOutputRecordsPage() {
           } else {
             message.error(formatError({ message: response.message }, '撤销失败'))
           }
-        } catch {
-          message.error('撤销失败')
+        } catch (err) {
+          message.error(formatError(err, '撤销失败'))
         }
       },
     })
@@ -208,27 +314,37 @@ export default function ProductOutputRecordsPage() {
           } else {
             message.error(formatError({ message: response.message }, '批量删除失败'))
           }
-        } catch {
-          message.error('批量删除失败')
+        } catch (err) {
+          message.error(formatError(err, '批量删除失败'))
         }
       },
     })
   }
 
-  const handleExport = () => {
-    const searchParams = new URLSearchParams()
-    searchParams.set('product_id', productId)
-    if (searchText) searchParams.set('batch_no', searchText)
-    if (dateRange?.[0]) searchParams.set('start_date', dateRange[0].format('YYYY-MM-DD'))
-    if (dateRange?.[1]) searchParams.set('end_date', dateRange[1].format('YYYY-MM-DD'))
-    window.open(`/api/v1/production/product-output/export?${searchParams.toString()}`)
+  const handleExport = async () => {
+    const payload: S['ProductOutputExportRequest'] = { product_id: productId }
+    if (searchText) payload.batch_no = searchText
+    if (dateRange?.[0]) payload.start_date = dateRange[0].format('YYYY-MM-DD')
+    if (dateRange?.[1]) payload.end_date = dateRange[1].format('YYYY-MM-DD')
+    try {
+      downloadAttemptedRef.current = false
+      const jobId = await submitProductOutputExport(payload)
+      setExportStartedAt(Date.now())
+      setExportJobId(jobId)
+      message.info('已提交导出任务，完成后会自动下载')
+    } catch (err) {
+      message.error(formatError(err, '导出失败'))
+    }
   }
 
   const handleTableChange: NonNullable<TableProps<ProductOutput>['onChange']> = (
     _pagination,
     _filters,
     sorter,
+    extra,
   ) => {
+    // 仅排序变化才更新排序并回第一页；翻页由 onPageChange 处理，避免被这里重置回第 1 页
+    if (extra.action !== 'sort') return
     const s = Array.isArray(sorter) ? sorter[0] : sorter
     if (s && s.order) {
       const fieldMap: Record<string, string> = {
@@ -283,21 +399,12 @@ export default function ProductOutputRecordsPage() {
       return
     }
 
-    setBitableImporting(true)
     try {
-      const response = await importFromBitable(appToken, tableId)
-      if (response.code === 200) {
-        message.success(response.message || '从飞书导入成功')
-        setBitableModalVisible(false)
-        setBitableUrl('')
-        refreshList()
-      } else {
-        message.error(formatError({ message: response.message }, '从飞书导入失败'))
-      }
-    } catch {
-      message.error('从飞书导入失败')
-    } finally {
-      setBitableImporting(false)
+      const jobId = await importFromBitable(appToken, tableId)
+      setImportStartedAt(Date.now())
+      setImportJobId(jobId)
+    } catch (err) {
+      message.error(formatError(err, '从飞书导入失败'))
     }
   }
 
@@ -382,7 +489,7 @@ export default function ProductOutputRecordsPage() {
             onUndoImport={handleUndoImport}
             undoImportDisabled={!lastBatchId}
             productId={productId}
-            onSynced={() => queryClient.invalidateQueries({ queryKey: ['product-outputs'] })}
+            onSynced={refreshList}
             selectedCount={selectedRowKeys.length}
             onBatchDelete={handleBatchDelete}
           />
@@ -422,7 +529,7 @@ export default function ProductOutputRecordsPage() {
         onOk={async () => {
           await handleImportFromBitable()
         }}
-        confirmLoading={bitableImporting}
+        confirmLoading={importJobId !== null}
         okText="导入"
         cancelText="取消"
       >
