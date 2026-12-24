@@ -3,8 +3,8 @@
 偏差来源：``quality.deviation_ledger.source`` 记录所属QA审核环节选择的来源
 （固定枚举中文原值）。列可空，历史单据无来源。
 
-Revision ID: 0269_add_deviation_ledger_source
-Revises: 0268_add_deviation_ledger_countersigns
+Revision ID: 0278_add_deviation_ledger_source
+Revises: 0277_add_deviation_ledger_countersigns
 Create Date: 2026-12-22
 """
 
@@ -15,8 +15,8 @@ import sqlalchemy as sa
 from alembic import op
 
 # revision identifiers, used by Alembic.
-revision: str = "0269_add_deviation_ledger_source"
-down_revision: str | None = "0268_add_deviation_ledger_countersigns"
+revision: str = "0278_add_deviation_ledger_source"
+down_revision: str | None = "0277_add_deviation_ledger_countersigns"
 branch_labels: str | Sequence[str] | None = None
 depends_on: str | Sequence[str] | None = None
 

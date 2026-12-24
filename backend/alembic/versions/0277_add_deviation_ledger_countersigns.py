@@ -4,8 +4,8 @@
 （跨部门按部门行）的加签轮次与各审核人结论。原审核人与加签人全部通过后节点才推进；
 列默认空数组，历史数据即「未加签」。
 
-Revision ID: 0268_add_deviation_ledger_countersigns
-Revises: 0267_drugs_registration_number_partial_unique
+Revision ID: 0277_add_deviation_ledger_countersigns
+Revises: 0276_deprecate_production_retired_permissions
 Create Date: 2026-12-22
 """
 
@@ -17,8 +17,8 @@ from sqlalchemy.dialects.postgresql import JSONB
 from alembic import op
 
 # revision identifiers, used by Alembic.
-revision: str = "0268_add_deviation_ledger_countersigns"
-down_revision: str | None = "0267_drugs_registration_number_partial_unique"
+revision: str = "0277_add_deviation_ledger_countersigns"
+down_revision: str | None = "0276_deprecate_production_retired_permissions"
 branch_labels: str | Sequence[str] | None = None
 depends_on: str | Sequence[str] | None = None
 

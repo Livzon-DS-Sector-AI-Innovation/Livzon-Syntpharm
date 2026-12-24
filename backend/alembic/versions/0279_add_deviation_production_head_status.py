@@ -4,8 +4,8 @@
 位于 QA 负责人审核之后、质量负责人审核之前，仅指定发生部门触发。
 扩展 ``quality.deviation_ledger`` 的 ``ck_deviation_ledger_status`` CHECK 约束。
 
-Revision ID: 0270_add_deviation_production_head_status
-Revises: 0269_add_deviation_ledger_source
+Revision ID: 0279_add_deviation_production_head_status
+Revises: 0278_add_deviation_ledger_source
 Create Date: 2026-12-24
 """
 
@@ -16,8 +16,8 @@ import sqlalchemy as sa
 from alembic import op
 
 # revision identifiers, used by Alembic.
-revision: str = "0270_add_deviation_production_head_status"
-down_revision: str | None = "0269_add_deviation_ledger_source"
+revision: str = "0279_add_deviation_production_head_status"
+down_revision: str | None = "0278_add_deviation_ledger_source"
 branch_labels: str | Sequence[str] | None = None
 depends_on: str | Sequence[str] | None = None
 
