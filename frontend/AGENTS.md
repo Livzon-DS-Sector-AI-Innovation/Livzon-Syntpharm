@@ -260,3 +260,33 @@ React Compiler 已启用（`reactCompiler: true`），编写代码时必须遵�
 
 详细示例和说明参见 [`examples/react-hooks-pattern.md`](../examples/react-hooks-pattern.md)。
 
+## 前端测试（数据接线测试）
+
+> 本节涉及受保护治理文档更新，需架构负责人审批（决策依据见 `docs/adr/0013-frontend-data-wiring-tests.md`）。
+
+前端使用 **Vitest 3 + jsdom + React Testing Library + MSW** 运行数据接线测试，校验页面数据通路（接口路径、query 参数、API Response Envelope 解包与用户可见渲染结果）。React Compiler 不进入测试管线。
+
+### 覆盖规则
+
+- **每个新增或变更的渲染路径取数页面**必须同步提供数据接线测试。
+- **无取数页面**（静态壳、重定向页、登录页等渲染路径不触发数据请求的页面）按定义排除，不维护例外清单，也不为其编写空洞测试。
+- 测试文件按模块组织在 `frontend/tests/modules/<模块>/`（镜像 `backend/tests/modules/<模块>/`）。
+
+### 唯一 Mock 接缝（MSW-only）
+
+- **唯一网络 Mock 接缝**：使用 MSW（`tests/mocks/server.ts`）拦截全局 `fetch`，未命中请求按 `onUnhandledRequest: 'error'` 直接失败。
+- **禁止** `vi.mock` 自有 API 模块（`@/lib/api/*`）或 Server Actions 模块（`@/actions/*`）；模块级 mock 无法捕获接口路径写错、query 参数被忽略或信封解包回归。
+- MSW handler 按模块归属在 `tests/mocks/handlers/<模块>.ts`，**必须**基于 `@/types/generated/schema`（Generated Types）类型化并构造完整的 API Response Envelope（`{ code, message, data, meta? }`），确保后端契约变更时测试随之失败。
+
+### 双入口与断言纪律
+
+- **客户端路径（Render Entry）**：通过 `tests/utils/render.tsx` 的 `renderWithProviders` 渲染页面或客户端组件，同时断言发出的 HTTP 请求（URL、query 参数）与用户可见渲染结果（数据行、合计、空态、错误态）。
+- **服务端 / 薄服务端路径（Function Entry + 子组件 Render Entry）**：不引入实验性 RSC 渲染；通过直接调用 `lib/api/server/*` 或只读 Server Action 断言请求形状与信封解包，受委托取数的子组件另附 Render Entry 测试。
+- **断言纪律**：只断言外部行为（离开页面的 HTTP 请求与用户可见 DOM），不断言组件内部状态或自有模块内部调用。
+
+### 运行方式
+
+```bash
+cd frontend && bash scripts/ci.sh test   # 与 CI frontend-test 门禁完全一致
+```
+

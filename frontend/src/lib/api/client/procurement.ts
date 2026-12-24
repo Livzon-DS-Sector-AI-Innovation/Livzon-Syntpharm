@@ -5,7 +5,7 @@ import type {
   PurchaseRequestApiResponse,
   PurchaseRequestListResponse,
 } from '@/types/procurement'
-import { apiGet } from '@/lib/api/client'
+import { apiGet, fetchApi } from '@/lib/api/client'
 
 type InvoiceRecognitionRecordQuery =
   operations['list_invoice_records_api_v1_procurement_invoices_recognition_records_get']['parameters']['query']
@@ -30,22 +30,22 @@ export async function fetchInvoiceRecognitionRecords(
   const path = `/api/v1/procurement/invoices/recognition-records${
     params.size ? `?${params.toString()}` : ''
   }`
-  
-  return apiGet(path)
+
+  return fetchApi<InvoiceRecognitionRecordListResponse>(path, { method: 'GET' })
 }
 
 export async function fetchPurchaseRequests(
   query: PurchaseRequestQuery = {}
 ): Promise<PurchaseRequestListResponse> {
   const path = `/api/v1/procurement/purchase-requests${buildQueryString(query)}`
-  return apiGet(path)
+  return fetchApi<PurchaseRequestListResponse>(path, { method: 'GET' })
 }
 
 export async function fetchPurchaseOrders(
   query: PurchaseOrderQuery
 ): Promise<PurchaseOrderListResponse> {
   const path = `/api/v1/procurement/purchase-orders${buildQueryString(query)}`
-  return apiGet(path)
+  return fetchApi<PurchaseOrderListResponse>(path, { method: 'GET' })
 }
 
 export async function exportPurchaseOrdersExcel(
@@ -71,7 +71,9 @@ export async function exportPurchaseOrdersExcel(
 export async function fetchPurchaseRequest(
   requestId: string
 ): Promise<PurchaseRequestApiResponse> {
-  return apiGet(`/api/v1/procurement/purchase-requests/${requestId}`)
+  return fetchApi<PurchaseRequestApiResponse>(`/api/v1/procurement/purchase-requests/${requestId}`, {
+    method: 'GET',
+  })
 }
 
 function buildQueryString(query: Record<string, unknown>) {
@@ -106,7 +108,10 @@ export async function fetchSuppliers(
   if (params.page) searchParams.set('page', String(params.page))
   if (params.page_size) searchParams.set('page_size', String(params.page_size))
   const qs = searchParams.toString()
-  return apiGet(`/api/v1/procurement/suppliers${qs ? `?${qs}` : ''}`)
+  return fetchApi<import('@/types/procurement').SupplierListResponse>(
+    `/api/v1/procurement/suppliers${qs ? `?${qs}` : ''}`,
+    { method: 'GET' },
+  )
 }
 
 export async function fetchContractRecords(
@@ -120,7 +125,10 @@ export async function fetchContractRecords(
   if (params.page) searchParams.set('page', String(params.page))
   if (params.page_size) searchParams.set('page_size', String(params.page_size))
   const qs = searchParams.toString()
-  return apiGet(`/api/v1/procurement/contracts${qs ? `?${qs}` : ''}`)
+  return fetchApi<import('@/types/procurement').ContractRecordListResponse>(
+    `/api/v1/procurement/contracts${qs ? `?${qs}` : ''}`,
+    { method: 'GET' },
+  )
 }
 
 export async function fetchContractRecord(id: string): Promise<{ data: import('@/types/procurement').ContractRecordResponse }> {
