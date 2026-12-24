@@ -185,6 +185,8 @@ class DeviationLedgerRepository:
                     DeviationLedger.returned_at,
                     DeviationLedger.returned_from_step,
                     DeviationLedger.deviation_level,
+                    DeviationLedger.reason_category,
+                    DeviationLedger.source,
                     DeviationLedger.discoverer_id,
                     DeviationLedger.reporter_id,
                     DeviationLedger.handler_ids,
