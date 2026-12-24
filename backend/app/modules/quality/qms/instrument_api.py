@@ -3,18 +3,23 @@
 仪器设备台账、校准规则配置、校准记录的API接口
 """
 
+import base64
 import logging
-from datetime import UTC
+from datetime import UTC, datetime
 from typing import Any
 from uuid import UUID
 
 from fastapi import APIRouter, Body, Depends, File, Query, UploadFile
 from sqlalchemy import and_, select
+from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import selectinload
 
-from app.core.database import get_db
+from app.core.database import async_session_factory, get_db
 from app.core.deps import PermissionContext, RequiredUser, require_permission
 from app.core.exceptions import AppException, BadRequestException, NotFoundException
+from app.core.job_repository import JobRepository
+from app.core.jobs import submit_job
+from app.core.llm import llm_client
 from app.core.secrets import decrypt_secret, mask_secret
 from app.modules.quality.qms.instrument_models import InstrumentCalibrationRecord
 from app.modules.quality.qms.instrument_schemas import (
@@ -28,7 +33,6 @@ from app.modules.quality.qms.instrument_schemas import (
     CalibrationRuleUpdate,
     # API Response Wrappers
     InstrumentApiResponse,
-    InstrumentAutoTriggerApiResponse,
     # Instrument
     InstrumentCreate,
     InstrumentFeishuUserApiResponse,
@@ -56,6 +60,12 @@ from app.modules.quality.qms.instrument_service import (
     CalibrationRuleService,
     InstrumentService,
     ReminderConfigService,
+)
+from app.shared.schemas import (
+    AsyncJobAccepted,
+    AsyncJobAcceptedResponse,
+    AsyncJobState,
+    AsyncJobStateResponse,
 )
 
 logger = logging.getLogger(__name__)
@@ -733,33 +743,20 @@ async def post(  # noqa: F811
     ctx: PermissionContext = Depends(require_permission("quality:instrument:create")),
     file: UploadFile = File(..., description="仪器标签图片"),
 ) -> Any:
-    """AI识别仪器标签图片，提取设备信息"""
+    """AI识别仪器标签图片，提取设备信息（内存 Base64 直传全局 llm_client 视觉模型，不落盘）"""
     import json
-    import os
-    from pathlib import Path
 
     # 检查文件类型
     if not file.content_type or not file.content_type.startswith("image/"):
         raise BadRequestException("请上传图片文件")
 
-    # 保存上传的文件到临时目录
-    backend_dir = Path(__file__).resolve().parent.parent.parent.parent
-    uploads_dir = backend_dir / "uploads" / "instrument_labels"
-    uploads_dir.mkdir(parents=True, exist_ok=True)
-
-    # 生成唯一文件名
-    suffix = Path(file.filename).suffix if file.filename else ".jpg"
-    temp_path = uploads_dir / f"temp_{os.urandom(8).hex()}{suffix}"
-
     try:
         content = await file.read()
-        with open(temp_path, "wb") as f:
-            f.write(content)
+        if not content:
+            raise BadRequestException("上传图片内容为空")
 
-        # 调用 AI 识别
-        from app.modules.quality.ai.minimax_util import get_vision_util
-
-        vision_util = get_vision_util()
+        b64_image = base64.b64encode(content).decode("ascii")
+        image_data_url = f"data:{file.content_type};base64,{b64_image}"
 
         # 设备标签识别提示词
         prompt = """你是专业的设备标签信息识别专家，服务于制药行业GMP合规的实验室设备管理系统。\
@@ -781,9 +778,7 @@ async def post(  # noqa: F811
 4. 确保提取的信息准确无误，符合制药行业GMP管理的严谨要求
 5. 只返回JSON格式，不要有其他文字"""
 
-        # 使用相对路径（相对于后端根目录的uploads目录）
-        relative_path = f"/uploads/instrument_labels/{temp_path.name}"
-        result = await vision_util.recognize_image([relative_path], prompt)
+        result = await llm_client.chat_vision(prompt, [image_data_url])
 
         # 解析AI返回的JSON结果
         try:
@@ -827,19 +822,13 @@ async def post(  # noqa: F811
                 },
             )
 
+    except BadRequestException:
+        raise
     except ValueError as e:
         raise BadRequestException(str(e))
     except Exception as e:
         logger.exception("仪器标签识别失败", extra={"biz_module": "quality", "user_id": str(current_user.id)})
         raise AppException(status_code=500, message="识别失败，请稍后重试") from e
-    finally:
-        # 清理临时文件
-        if temp_path.exists():
-            try:
-                os.remove(temp_path)
-            except Exception:
-                logger.exception("Failed to remove temporary instrument label file at %s", temp_path)
-                pass
 
 
 # ========== 校准记录到期提醒 API ==========
@@ -1058,131 +1047,178 @@ async def post(  # noqa: F811
 # ========== 自动提醒触发 API ==========
 
 
-@router.post("/reminder/auto-trigger", response_model=InstrumentAutoTriggerApiResponse)  # type: ignore[no-redef]
+async def _run_auto_trigger_reminders(job_id: UUID) -> dict[str, Any]:
+    """后台执行仪器校准自动提醒任务（使用独立数据库会话，避免阻塞 HTTP 请求）。"""
+    async with async_session_factory() as session:
+        service = ReminderConfigService(session)
+        record_service = CalibrationRecordService(session)
+        configs = await service.list_active_configs()
+
+        results = []
+        now = datetime.now()
+
+        for config in configs:
+            if not config.chat_id:
+                continue
+
+            config_results: dict[str, Any] = {"config_name": config.name, "sent": [], "errors": []}
+
+            # 30天提醒
+            if config.remind_30_days:
+                if not config.last_remind_30_days or (now - config.last_remind_30_days).days >= 1:
+                    try:
+                        records = await record_service.get_upcoming_records(days=30)
+                        records_30 = [
+                            r
+                            for r in records
+                            if r.valid_until and 28 <= (r.valid_until.replace(tzinfo=None) - now).days <= 32
+                        ]
+                        if records_30:
+                            await _send_reminder(records_30, config, "30天")
+                            await service.repository.update(config.id, {"last_remind_30_days": now})
+                            config_results["sent"].append(f"30天提醒: {len(records_30)}条")
+                    except Exception as e:
+                        logger.exception(
+                            "自动校准提醒发送失败",
+                            extra={
+                                "biz_module": "quality",
+                                "job_id": str(job_id),
+                                "config_id": str(config.id),
+                                "reminder_type": "30天",
+                            },
+                        )
+                        config_results["errors"].append(f"30天提醒失败: {str(e)}")
+
+            # 14天提醒
+            if config.remind_14_days:
+                if not config.last_remind_14_days or (now - config.last_remind_14_days).days >= 1:
+                    try:
+                        records = await record_service.get_upcoming_records(days=14)
+                        records_14 = [
+                            r
+                            for r in records
+                            if r.valid_until and 12 <= (r.valid_until.replace(tzinfo=None) - now).days <= 16
+                        ]
+                        if records_14:
+                            await _send_reminder(records_14, config, "14天")
+                            await service.repository.update(config.id, {"last_remind_14_days": now})
+                            config_results["sent"].append(f"14天提醒: {len(records_14)}条")
+                    except Exception as e:
+                        logger.exception(
+                            "自动校准提醒发送失败",
+                            extra={
+                                "biz_module": "quality",
+                                "job_id": str(job_id),
+                                "config_id": str(config.id),
+                                "reminder_type": "14天",
+                            },
+                        )
+                        config_results["errors"].append(f"14天提醒失败: {str(e)}")
+
+            # 7天提醒
+            if config.remind_7_days:
+                if not config.last_remind_7_days or (now - config.last_remind_7_days).days >= 1:
+                    try:
+                        records = await record_service.get_upcoming_records(days=7)
+                        records_7 = [
+                            r
+                            for r in records
+                            if r.valid_until and 5 <= (r.valid_until.replace(tzinfo=None) - now).days <= 9
+                        ]
+                        if records_7:
+                            await _send_reminder(records_7, config, "7天")
+                            await service.repository.update(config.id, {"last_remind_7_days": now})
+                            config_results["sent"].append(f"7天提醒: {len(records_7)}条")
+                    except Exception as e:
+                        logger.exception(
+                            "自动校准提醒发送失败",
+                            extra={
+                                "biz_module": "quality",
+                                "job_id": str(job_id),
+                                "config_id": str(config.id),
+                                "reminder_type": "7天",
+                            },
+                        )
+                        config_results["errors"].append(f"7天提醒失败: {str(e)}")
+
+            # 超期提醒
+            if config.remind_overdue:
+                if not config.last_remind_overdue or (now - config.last_remind_overdue).days >= 1:
+                    try:
+                        result = await record_service.session.execute(
+                            select(InstrumentCalibrationRecord)
+                            .options(selectinload(InstrumentCalibrationRecord.instrument))
+                            .where(
+                                and_(
+                                    ~InstrumentCalibrationRecord.is_deleted,
+                                    InstrumentCalibrationRecord.status == "active",
+                                    InstrumentCalibrationRecord.valid_until.isnot(None),
+                                    InstrumentCalibrationRecord.valid_until < now,
+                                )
+                            )
+                            .order_by(InstrumentCalibrationRecord.valid_until)
+                        )
+                        overdue_records = list(result.scalars().all())
+                        if overdue_records:
+                            await _send_reminder(overdue_records, config, "已超期", is_overdue=True)
+                            await service.repository.update(config.id, {"last_remind_overdue": now})
+                            config_results["sent"].append(f"超期提醒: {len(overdue_records)}条")
+                    except Exception as e:
+                        logger.exception(
+                            "自动校准提醒发送失败",
+                            extra={
+                                "biz_module": "quality",
+                                "job_id": str(job_id),
+                                "config_id": str(config.id),
+                                "reminder_type": "已超期",
+                            },
+                        )
+                        config_results["errors"].append(f"超期提醒失败: {str(e)}")
+
+            results.append(config_results)
+
+        await session.commit()
+        return {"results": results}
+
+
+@router.post("/reminder/auto-trigger", status_code=202, response_model=AsyncJobAcceptedResponse)  # type: ignore[no-redef]
 async def post(  # noqa: F811
     current_user: RequiredUser,
     ctx: PermissionContext = Depends(require_permission("quality:instrument:create")),
-    service: ReminderConfigService = Depends(get_reminder_config_service),
-    record_service: CalibrationRecordService = Depends(get_record_service),
-) -> Any:
-    """触发自动提醒（可由定时任务调用）"""
-    from datetime import datetime
+) -> AsyncJobAcceptedResponse:
+    """触发自动提醒后台任务（返回 job_id，通过 GET /instrument/jobs/{job_id} 轮询结果）"""
+    job_id = await submit_job("quality.instrument-auto-reminder", _run_auto_trigger_reminders)
+    return AsyncJobAcceptedResponse(
+        message="自动提醒任务已提交",
+        data=AsyncJobAccepted(job_id=str(job_id)),
+    )
 
-    # 获取所有启用的配置
-    configs = await service.list_active_configs()
 
-    results = []
-    now = datetime.now()
+@router.get("/jobs/{job_id}", response_model=AsyncJobStateResponse, summary="查询仪器模块后台任务状态")  # type: ignore[no-redef]
+async def get(  # noqa: F811
+    job_id: str,
+    current_user: RequiredUser,
+    ctx: PermissionContext = Depends(require_permission("quality:instrument:read")),
+    db: AsyncSession = Depends(get_db),
+) -> AsyncJobStateResponse:
+    """查询仪器模块异步任务状态（running / done / failed）"""
+    try:
+        parsed_id = UUID(job_id)
+    except ValueError as exc:
+        raise NotFoundException("任务") from exc
 
-    for config in configs:
-        if not config.chat_id:
-            continue
+    job = await JobRepository(db).get(parsed_id)
+    if job is None:
+        raise NotFoundException("任务")
 
-        config_results = {"config_name": config.name, "sent": [], "errors": []}
-
-        # 30天提醒
-        if config.remind_30_days:
-            if not config.last_remind_30_days or (now - config.last_remind_30_days).days >= 1:
-                try:
-                    records = await record_service.get_upcoming_records(days=30)
-                    # 只取刚好30天左右的记录
-                    records_30 = [
-                        r
-                        for r in records
-                        if r.valid_until and 28 <= (r.valid_until.replace(tzinfo=None) - now).days <= 32
-                    ]
-                    if records_30:
-                        await _send_reminder(records_30, config, "30天")
-                        await service.repository.update(config.id, {"last_remind_30_days": now})
-                        config_results["sent"].append(f"30天提醒: {len(records_30)}条")
-                except Exception as e:
-                    logger.exception(
-                        "自动校准提醒发送失败",
-                        extra={"biz_module": "quality", "config_id": str(config.id), "reminder_type": "30天"},
-                    )
-                    config_results["errors"].append(f"30天提醒失败: {str(e)}")
-
-        # 14天提醒
-        if config.remind_14_days:
-            if not config.last_remind_14_days or (now - config.last_remind_14_days).days >= 1:
-                try:
-                    records = await record_service.get_upcoming_records(days=14)
-                    records_14 = [
-                        r
-                        for r in records
-                        if r.valid_until and 12 <= (r.valid_until.replace(tzinfo=None) - now).days <= 16
-                    ]
-                    if records_14:
-                        await _send_reminder(records_14, config, "14天")
-                        await service.repository.update(config.id, {"last_remind_14_days": now})
-                        config_results["sent"].append(f"14天提醒: {len(records_14)}条")
-                except Exception as e:
-                    logger.exception(
-                        "自动校准提醒发送失败",
-                        extra={"biz_module": "quality", "config_id": str(config.id), "reminder_type": "14天"},
-                    )
-                    config_results["errors"].append(f"14天提醒失败: {str(e)}")
-
-        # 7天提醒
-        if config.remind_7_days:
-            if not config.last_remind_7_days or (now - config.last_remind_7_days).days >= 1:
-                try:
-                    records = await record_service.get_upcoming_records(days=7)
-                    records_7 = [
-                        r
-                        for r in records
-                        if r.valid_until and 5 <= (r.valid_until.replace(tzinfo=None) - now).days <= 9
-                    ]
-                    if records_7:
-                        await _send_reminder(records_7, config, "7天")
-                        await service.repository.update(config.id, {"last_remind_7_days": now})
-                        config_results["sent"].append(f"7天提醒: {len(records_7)}条")
-                except Exception as e:
-                    logger.exception(
-                        "自动校准提醒发送失败",
-                        extra={"biz_module": "quality", "config_id": str(config.id), "reminder_type": "7天"},
-                    )
-                    config_results["errors"].append(f"7天提醒失败: {str(e)}")
-
-        # 超期提醒
-        if config.remind_overdue:
-            if not config.last_remind_overdue or (now - config.last_remind_overdue).days >= 1:
-                try:
-                    from app.modules.quality.qms.instrument_repository import (
-                        CalibrationRecordRepository,
-                    )
-
-                    CalibrationRecordRepository(record_service.session)
-                    # 查询已超期的记录
-                    overdue_records = []
-                    result = await record_service.session.execute(
-                        select(InstrumentCalibrationRecord)
-                        .options(selectinload(InstrumentCalibrationRecord.instrument))
-                        .where(
-                            and_(
-                                ~InstrumentCalibrationRecord.is_deleted,
-                                InstrumentCalibrationRecord.status == "active",
-                                InstrumentCalibrationRecord.valid_until.isnot(None),
-                                InstrumentCalibrationRecord.valid_until < now,
-                            )
-                        )
-                        .order_by(InstrumentCalibrationRecord.valid_until)
-                    )
-                    overdue_records = list(result.scalars().all())
-                    if overdue_records:
-                        await _send_reminder(overdue_records, config, "已超期", is_overdue=True)
-                        await service.repository.update(config.id, {"last_remind_overdue": now})
-                        config_results["sent"].append(f"超期提醒: {len(overdue_records)}条")
-                except Exception as e:
-                    logger.exception(
-                        "自动校准提醒发送失败",
-                        extra={"biz_module": "quality", "config_id": str(config.id), "reminder_type": "已超期"},
-                    )
-                    config_results["errors"].append(f"超期提醒失败: {str(e)}")
-
-        results.append(config_results)
-
-    return InstrumentAutoTriggerApiResponse(message="自动提醒执行完成", data={"results": results})
+    return AsyncJobStateResponse(
+        data=AsyncJobState(
+            job_id=str(job.id),
+            status=job.state,
+            result=job.result,
+            error=job.error,
+        )
+    )
 
 
 async def _send_reminder(records, config, reminder_type, is_overdue=False) -> Any:  # type: ignore[no-untyped-def]

@@ -44,6 +44,7 @@ import {
   updateReminderConfig as apiUpdateReminderConfig,
   deleteReminderConfig as apiDeleteReminderConfig,
   autoTriggerReminders as apiAutoTriggerReminders,
+  fetchInstrumentJob as apiFetchInstrumentJob,
   resolveFeishuUser as apiResolveFeishuUser,
 } from '@/lib/api/server/instrument'
 
@@ -194,6 +195,10 @@ export async function deleteReminderConfig(id: string) {
 
 export async function autoTriggerReminders() {
   return apiAutoTriggerReminders()
+}
+
+export async function fetchInstrumentJob(jobId: string) {
+  return apiFetchInstrumentJob(jobId)
 }
 
 export async function resolveFeishuUser(mobile?: string, email?: string) {

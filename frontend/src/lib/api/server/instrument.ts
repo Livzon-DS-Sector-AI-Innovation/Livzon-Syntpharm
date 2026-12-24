@@ -1,3 +1,4 @@
+import type { components } from '@/types/generated/schema'
 import { apiFetch, apiFetchData } from '@/lib/api/server/base'
 import type {
   Instrument,
@@ -22,7 +23,6 @@ import type {
   ReminderConfigListResponse,
   ReminderConfigCreate,
   ReminderConfigUpdate,
-  AutoTriggerResponse,
   FeishuResolveUserData,
 } from '@/types/instrument'
 
@@ -229,10 +229,21 @@ export async function deleteReminderConfig(id: string): Promise<void> {
   })
 }
 
-export async function autoTriggerReminders(): Promise<AutoTriggerResponse> {
-  return apiFetchData<AutoTriggerResponse>('/api/v1/quality/instrument/reminder/auto-trigger', {
-    method: 'POST',
-  })
+export async function autoTriggerReminders(): Promise<components['schemas']['AsyncJobAccepted']> {
+  return apiFetchData<components['schemas']['AsyncJobAccepted']>(
+    '/api/v1/quality/instrument/reminder/auto-trigger',
+    {
+      method: 'POST',
+    },
+  )
+}
+
+export async function fetchInstrumentJob(
+  jobId: string,
+): Promise<components['schemas']['AsyncJobState']> {
+  return apiFetchData<components['schemas']['AsyncJobState']>(
+    `/api/v1/quality/instrument/jobs/${encodeURIComponent(jobId)}`,
+  )
 }
 
 export async function resolveFeishuUser(mobile?: string, email?: string): Promise<string | null> {

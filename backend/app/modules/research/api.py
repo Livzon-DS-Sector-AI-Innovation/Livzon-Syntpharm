@@ -1,16 +1,20 @@
 """研发项目 API 路由."""
 
+import asyncio
 import logging
 import os
 import uuid
+from pathlib import Path
 from typing import Any
+from urllib.parse import quote
 from uuid import UUID
 
 from fastapi import Body, Depends, File, Query, UploadFile
-from fastapi.responses import FileResponse, StreamingResponse
+from fastapi.responses import FileResponse, Response, StreamingResponse
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.core import storage
 from app.core.config import get_settings
 from app.core.database import async_session_factory, get_db
 from app.core.deps import PermissionContext, RequiredUser, require_permission
@@ -834,29 +838,28 @@ async def upload_pilot_document(
     if workflow.status != "pending":
         raise BadRequestException("只有 pending 状态的工作流可以上传文档")
 
-    # 保存文件
+    if not storage.is_enabled():
+        raise AppException(status_code=503, message="对象存储服务未启用，无法上传文档")
 
-    upload_dir = "storage/pilot_workflow"
-
-    os.makedirs(upload_dir, exist_ok=True)
-
-    file_path = os.path.join(upload_dir, f"{workflow_id}_{file.filename}")
-
+    safe_name = Path(file.filename or "document").name
+    object_key = f"pilot_workflow/{workflow_id}_{safe_name}"
     content = await file.read()
+    await asyncio.to_thread(
+        storage.upload_object,
+        "research",
+        object_key,
+        content,
+        len(content),
+        file.content_type or "application/octet-stream",
+    )
 
-    with open(file_path, "wb") as f:
-        f.write(content)
-
-    # 更新工作流
-
-    workflow.input_document_path = file_path
-
+    workflow.input_document_path = object_key
     await db.flush()
 
     return DataResponse[PilotDocumentUploadResult](
         data={
-            "file_path": file_path,
-            "filename": file.filename,
+            "file_path": object_key,
+            "filename": safe_name,
             "file_size": len(content),
         }
     )
@@ -2376,26 +2379,23 @@ async def upload_deliverable_file(
     file: UploadFile = File(...),
     db: AsyncSession = Depends(get_db),
 ) -> DataResponse[DeliverableUploadResult]:
-    """上传交付物附件文件（本地存储）"""
-
-    UPLOAD_DIR = _deliverable_upload_dir()  # noqa: N806
-
-    os.makedirs(UPLOAD_DIR, exist_ok=True)
+    """上传交付物附件文件至对象存储"""
+    if not storage.is_enabled():
+        raise AppException(status_code=503, message="对象存储服务未启用，无法上传附件")
 
     content = await file.read()
-
     file_size = len(content)
+    filename = Path(file.filename or "unknown").name
+    object_key = f"deliverables/{deliverable_id}_{filename}"
 
-    filename = file.filename or "unknown"
-
-    # 保存文件到本地
-
-    file_path = os.path.join(UPLOAD_DIR, f"{deliverable_id}_{filename}")
-
-    with open(file_path, "wb") as f:
-        f.write(content)
-
-    # 更新交付物记录
+    await asyncio.to_thread(
+        storage.upload_object,
+        "research",
+        object_key,
+        content,
+        file_size,
+        file.content_type or "application/octet-stream",
+    )
 
     file_url = f"/api/v1/research/rd-stage-deliverables/{deliverable_id}/download"
 
@@ -2420,16 +2420,26 @@ async def download_deliverable_file(
     current_user: RequiredUser,
     ctx: PermissionContext = Depends(require_permission("research:stage-deliverable:read")),
     db: AsyncSession = Depends(get_db),
-) -> FileResponse:
-    """下载交付物附件文件（本地存储）"""
-
+) -> Response:
+    """下载交付物附件文件（优先对象存储，兼容历史本地附件只读回退）"""
     deliverable = await service.get_rd_stage_deliverable(db, deliverable_id)
 
     if not deliverable.file_name:
-        raise AppException(status_code=404, message="未找到附件文件")
+        raise NotFoundException("附件文件")
 
-    file_name = f"{deliverable_id}_{deliverable.file_name}"
+    safe_name = Path(deliverable.file_name).name
+    object_key = f"deliverables/{deliverable_id}_{safe_name}"
+    stored = await asyncio.to_thread(storage.get_object, "research", object_key)
+    if stored is not None:
+        data_bytes, content_type = stored
+        encoded = quote(safe_name)
+        return Response(
+            content=data_bytes,
+            media_type=content_type or "application/octet-stream",
+            headers={"Content-Disposition": f"attachment; filename*=UTF-8''{encoded}"},
+        )
 
+    file_name = f"{deliverable_id}_{safe_name}"
     file_path = os.path.join(_deliverable_upload_dir(), file_name)
 
     if not os.path.exists(file_path):
@@ -2443,7 +2453,7 @@ async def download_deliverable_file(
     if not os.path.exists(file_path):
         raise NotFoundException("文件")
 
-    return FileResponse(file_path, filename=deliverable.file_name, media_type="application/octet-stream")
+    return FileResponse(file_path, filename=safe_name, media_type="application/octet-stream")
 
 
 # ===== 中试研究 API =====
