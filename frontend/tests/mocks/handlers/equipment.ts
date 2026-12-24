@@ -121,6 +121,100 @@ export function buildMaintenancePlan(
   }
 }
 
+export function buildWorkOrder(
+  overrides?: Partial<WorkOrderSchema>,
+): WorkOrderSchema {
+  return {
+    id: 'wo-1',
+    work_order_no: 'WO-2026-001',
+    equipment_id: 'eq-101',
+    equipment_name: '101反应釜',
+    order_type: '故障维修',
+    priority: '高',
+    status: '待处理',
+    fault_symptom_id: null,
+    fault_cause_id: null,
+    fault_action_id: null,
+    fault_description: '机械密封渗漏处理',
+    reporter_id: null,
+    assignee_id: null,
+    verified_by: null,
+    reported_at: '2026-12-20T08:00:00Z',
+    assigned_at: null,
+    started_at: null,
+    completed_at: null,
+    verified_at: null,
+    verification_result: null,
+    verification_remark: null,
+    repair_detail: null,
+    actual_duration: null,
+    original_equipment_status: null,
+    maintenance_plan_id: null,
+    planned_start_date: null,
+    checklist_template_id: null,
+    check_result: null,
+    spare_parts_cost: 0,
+    created_at: '2026-12-20T08:00:00Z',
+    updated_at: '2026-12-20T08:00:00Z',
+    created_by: null,
+    updated_by: null,
+    ...overrides,
+  }
+}
+
+export function buildInspectionTask(
+  overrides?: Partial<InspectionTaskSchema>,
+): InspectionTaskSchema {
+  return {
+    id: 'insp-task-1',
+    task_no: 'IT-20261224-001',
+    route_id: null,
+    equipment_id: 'eq-101',
+    equipment_ids: ['eq-101'],
+    template_ids: ['tpl-1'],
+    equipment_templates: { 'eq-101': ['tpl-1'] },
+    plan_type: '设备巡检',
+    assigned_to: null,
+    planned_time: '2026-12-24T09:00:00Z',
+    status: '待执行',
+    overall_result: null,
+    started_at: null,
+    completed_at: null,
+    closed_at: null,
+    closure_remark: null,
+    route_summary: null,
+    created_at: '2026-12-24T08:00:00Z',
+    updated_at: '2026-12-24T08:00:00Z',
+    route_name: null,
+    equipment_name: '101反应釜',
+    equipment_no: 'EQ-101-001',
+    assignee_name: '王巡检',
+    equipment_count: 1,
+    completed_count: 0,
+    completed_equipment_ids: [],
+    photo_count: 0,
+    ...overrides,
+  }
+}
+
+export function buildInspectionRoute(
+  overrides?: Partial<InspectionRouteSchema>,
+): InspectionRouteSchema {
+  return {
+    id: 'insp-route-1',
+    name: '101合成车间日常巡检路线',
+    description: '覆盖二层反应釜区域',
+    is_active: true,
+    location_count: 1,
+    equipment_count: 1,
+    created_at: '2026-01-01T00:00:00Z',
+    updated_at: '2026-12-01T00:00:00Z',
+    created_by: null,
+    updated_by: null,
+    ...overrides,
+  }
+}
+
 export interface EquipmentMockFixtures {
   categories?: EquipmentCategorySchema[]
   locations?: LocationSchema[]
@@ -198,50 +292,23 @@ export function createEquipmentHandlers(
       updated_by: null,
     },
   ]
-  const inspectionTasks: InspectionTaskSchema[] = fixtures.inspectionTasks ?? []
-  const inspectionRoutes: InspectionRouteSchema[] = fixtures.inspectionRoutes ?? []
-  const workOrders: WorkOrderSchema[] = fixtures.workOrders ?? [
-    {
-      id: 'wo-1',
-      work_order_no: 'WO-2026-001',
-      equipment_id: 'eq-101',
-      equipment_name: '101反应釜',
-      order_type: '故障维修',
-      priority: '高',
-      status: '待处理',
-      fault_symptom_id: null,
-      fault_cause_id: null,
-      fault_action_id: null,
-      fault_description: '机械密封渗漏处理',
-      reporter_id: null,
-      assignee_id: null,
-      verified_by: null,
-      reported_at: '2026-12-20T08:00:00Z',
-      assigned_at: null,
-      started_at: null,
-      completed_at: null,
-      verified_at: null,
-      verification_result: null,
-      verification_remark: null,
-      repair_detail: null,
-      actual_duration: null,
-      original_equipment_status: null,
-      maintenance_plan_id: null,
-      planned_start_date: null,
-      checklist_template_id: null,
-      check_result: null,
-      spare_parts_cost: 0,
-      created_at: '2026-12-20T08:00:00Z',
-      updated_at: '2026-12-20T08:00:00Z',
-      created_by: null,
-      updated_by: null,
-    },
-  ]
+  const inspectionTasks: InspectionTaskSchema[] = fixtures.inspectionTasks ?? [buildInspectionTask()]
+  const inspectionRoutes: InspectionRouteSchema[] = fixtures.inspectionRoutes ?? [buildInspectionRoute()]
+  const workOrders: WorkOrderSchema[] = fixtures.workOrders ?? [buildWorkOrder()]
   const workOrderStats: WorkOrderStatistics = fixtures.workOrderStats ?? {
     total: workOrders.length,
-    by_status: { '待处理': 1 },
-    by_priority: { '高': 1 },
-    by_type: { '故障维修': 1 },
+    by_status: workOrders.reduce<Record<string, number>>((acc, item) => {
+      acc[item.status] = (acc[item.status] ?? 0) + 1
+      return acc
+    }, {}),
+    by_priority: workOrders.reduce<Record<string, number>>((acc, item) => {
+      acc[item.priority] = (acc[item.priority] ?? 0) + 1
+      return acc
+    }, {}),
+    by_type: workOrders.reduce<Record<string, number>>((acc, item) => {
+      acc[item.order_type] = (acc[item.order_type] ?? 0) + 1
+      return acc
+    }, {}),
   }
   const failureCodes: FailureCodeSchema[] = fixtures.failureCodes ?? [
     {
@@ -293,7 +360,6 @@ export function createEquipmentHandlers(
   ]
 
   return [
-    // 待 #93 补全后端 response_model 后，ApiResponse 类端点将自动收口为具体 DTO 约束
     mockTypedGet('/api/v1/equipment/categories', () => ({ code: 200, message: 'success', data: categories }), recorder),
     mockTypedGet('/api/v1/equipment/locations', () => ({ code: 200, message: 'success', data: locations }), recorder),
     mockTypedGet('/api/v1/equipment/departments', () => ({ code: 200, message: 'success', data: departments }), recorder),

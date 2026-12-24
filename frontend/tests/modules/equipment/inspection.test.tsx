@@ -43,7 +43,7 @@ describe('equipment/inspection/page.tsx（设备巡检）数据接线测试', ()
     expect(tplCall.searchParams.get('page_size')).toBe('200')
   })
 
-  it('Render Entry：InspectionPage 切换至巡检模板页签后请求接口并渲染模板行', async () => {
+  it('Render Entry：InspectionPage 默认加载巡检任务，切换巡检路线与巡检模板页签均正确请求并渲染', async () => {
     const user = userEvent.setup()
     const recorder = createRequestRecorder()
     server.use(...createEquipmentHandlers(recorder))
@@ -56,6 +56,17 @@ describe('equipment/inspection/page.tsx（设备巡检）数据接线测试', ()
         initialLocations={[]}
       />,
     )
+
+    expect(await screen.findByText('IT-20261224-001')).toBeInTheDocument()
+    await waitFor(() => {
+      expect(recorder.byPath('/api/v1/equipment/inspection/tasks').length).toBeGreaterThanOrEqual(1)
+    })
+
+    await user.click(screen.getByRole('tab', { name: /巡检线路/ }))
+    expect(await screen.findByText('101合成车间日常巡检路线')).toBeInTheDocument()
+    await waitFor(() => {
+      expect(recorder.byPath('/api/v1/equipment/inspection/routes').length).toBeGreaterThanOrEqual(1)
+    })
 
     await user.click(screen.getByRole('tab', { name: /巡检模板/ }))
 

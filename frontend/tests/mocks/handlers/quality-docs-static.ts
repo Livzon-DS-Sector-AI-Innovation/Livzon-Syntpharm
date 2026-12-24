@@ -277,17 +277,31 @@ export function createQualityDocsStaticHandlers(
     // 原料检验报告单（静态路由先于 /{report_id}）
     mockTypedGet(
       '/api/v1/quality/material-report/statistics',
-      () => ({
-        code: 200,
-        message: 'success',
-        data: {
-          total_count: overrides.materialReportsTotal ?? reports.length,
-          draft_count: 1,
-          completed_count: 0,
-          approved_count: 0,
-          by_template: {},
-        },
-      }),
+      () => {
+        const byTemplate: Record<string, number> = {}
+        let draftCount = 0
+        let completedCount = 0
+        let approvedCount = 0
+        for (const r of reports) {
+          if (r.status === 'draft') draftCount += 1
+          else if (r.status === 'completed') completedCount += 1
+          else if (r.status === 'approved') approvedCount += 1
+          if (r.template_name) {
+            byTemplate[r.template_name] = (byTemplate[r.template_name] ?? 0) + 1
+          }
+        }
+        return {
+          code: 200,
+          message: 'success',
+          data: {
+            total_count: overrides.materialReportsTotal ?? reports.length,
+            draft_count: draftCount,
+            completed_count: completedCount,
+            approved_count: approvedCount,
+            by_template: byTemplate,
+          },
+        }
+      },
       recorder,
     ),
     mockTypedGet(
@@ -477,11 +491,22 @@ export function createQualityDocsStaticHandlers(
     ),
     mockTypedGet(
       '/api/v1/quality/static-data/medium/stats',
-      () => ({
-        code: 200,
-        message: 'success',
-        data: { all: mediums.length, verified: 1, pending: 0, expired: 0, lowStock: 0 },
-      }),
+      () => {
+        const now = Date.now()
+        const verified = mediums.filter((m) => m.verify_status === '已验证').length
+        const pending = mediums.filter((m) => m.verify_status === '待验证').length
+        const expired = mediums.filter(
+          (m) => Boolean(m.expire_date) && new Date(m.expire_date as string).getTime() < now,
+        ).length
+        const lowStock = mediums.filter(
+          (m) => (m.stock_num ?? 0) <= (m.min_stock ?? 0),
+        ).length
+        return {
+          code: 200,
+          message: 'success',
+          data: { all: mediums.length, verified, pending, expired, lowStock },
+        }
+      },
       recorder,
     ),
     mockTypedGet(
@@ -505,11 +530,24 @@ export function createQualityDocsStaticHandlers(
     ),
     mockTypedGet(
       '/api/v1/quality/static-data/standard/stats',
-      () => ({
-        code: 200,
-        message: 'success',
-        data: { all: staticStds.length, active: 1, expired: 0, lowStock: 0, national: 0 },
-      }),
+      () => {
+        const now = Date.now()
+        const active = staticStds.filter((s) => s.std_status === 0).length
+        const expired = staticStds.filter(
+          (s) =>
+            s.std_status === 2 ||
+            (Boolean(s.expire_date) && new Date(s.expire_date as string).getTime() < now),
+        ).length
+        const lowStock = staticStds.filter(
+          (s) => (s.quantity ?? 0) <= (s.min_stock ?? 0),
+        ).length
+        const national = staticStds.filter((s) => s.std_type === 'national').length
+        return {
+          code: 200,
+          message: 'success',
+          data: { all: staticStds.length, active, expired, lowStock, national },
+        }
+      },
       recorder,
     ),
     mockTypedGet(

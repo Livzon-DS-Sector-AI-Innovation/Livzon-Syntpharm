@@ -3,9 +3,10 @@ import { beforeEach, describe, expect, it } from 'vitest'
 import { SparePartsPage } from '@/components/equipment'
 import { unwrapPaginated, unwrapResponse } from '@/lib/api/server/base'
 import { fetchSpareParts, fetchStockWarnings } from '@/lib/api/server/equipment'
+import type { StockWarningResponse } from '@/types/equipment/generated-bridge'
 import { useEquipmentStore } from '@/stores/equipment'
 import { server } from '../../mocks/server'
-import { createEquipmentHandlers } from '../../mocks/handlers/equipment'
+import { createEquipmentHandlers, type SparePartSchema } from '../../mocks/handlers/equipment'
 import { renderWithProviders } from '../../utils/render'
 import { createRequestRecorder, mockHttpError } from '../../utils/typed-msw'
 
@@ -30,12 +31,12 @@ describe('equipment/spare-parts/page.tsx（备件管理）数据接线测试', (
       fetchStockWarnings(),
     ])
 
-    const paged = unwrapPaginated<{ code: string; name: string }>(partsRaw)
+    const paged = unwrapPaginated<SparePartSchema>(partsRaw)
     expect(paged.items).toHaveLength(1)
     expect(paged.items[0].code).toBe('SP-SEAL-001')
     expect(paged.total).toBe(1)
 
-    const warnings = unwrapResponse<{ spare_part: { code: string }; shortage: number }[]>(warningsRaw)
+    const warnings = unwrapResponse<StockWarningResponse[]>(warningsRaw)
     expect(warnings).toHaveLength(1)
     expect(warnings[0].spare_part.code).toBe('SP-SEAL-001')
 

@@ -1,5 +1,6 @@
 import { http, HttpResponse, type HttpHandler } from 'msw'
 import type { components } from '@/types/generated/schema'
+import type { InspectionTableDetail, TableListItem } from '@/types/inspection-table'
 import { mockTypedGet, type RequestRecorder } from '../../utils/typed-msw'
 
 type Schemas = components['schemas']
@@ -327,32 +328,16 @@ export const DEFAULT_REAGENTS: Schemas['ReagentResponse'][] = [
   },
 ]
 
-// ── 原料检验数据表（后端 inspection_table_api.py 尚未挂载至 OpenAPI router 的遗留接口）──
+// ── 原料检验数据表（后端 inspection_table_api.py 尚未挂载至 OpenAPI router，故无法通过 mockTypedGet 绑定 schema；类型复用业务层定义）──
 
-export interface LegacyInspectionTableItem {
-  id: string
-  table_name: string
-  table_description?: string | null
-  columns_config: Array<{ key: string; label: string; type: string }>
-  row_count: number
-  is_active: boolean
-  created_at: string
-}
-
-export interface LegacyInspectionTableDetail extends LegacyInspectionTableItem {
-  template_file_name?: string | null
-  rows: Array<{ id: number; row_data: Record<string, unknown> }>
-}
+export type LegacyInspectionTableItem = TableListItem
+export type LegacyInspectionTableDetail = InspectionTableDetail
 
 export const DEFAULT_INSPECTION_TABLES: LegacyInspectionTableItem[] = [
   {
     id: 'tbl-1',
     table_name: '枸橼酸铋钾入厂检验记录表',
     table_description: '按药典方法记录外观与含量',
-    columns_config: [
-      { key: 'batch_no', label: '批号', type: 'text' },
-      { key: 'result', label: '检测结果', type: 'text' },
-    ],
     row_count: 1,
     is_active: true,
     created_at: '2026-03-01T08:00:00Z',
@@ -361,11 +346,18 @@ export const DEFAULT_INSPECTION_TABLES: LegacyInspectionTableItem[] = [
 
 export const DEFAULT_INSPECTION_TABLE_DETAIL: LegacyInspectionTableDetail = {
   ...DEFAULT_INSPECTION_TABLES[0],
-  template_file_name: '枸橼酸铋钾模板.docx',
+  columns_config: [
+    { key: 'batch_no', label: '批号', type: 'text' },
+    { key: 'result', label: '检测结果', type: 'text' },
+  ],
+  template_name: '枸橼酸铋钾模板.docx',
   rows: [
     {
       id: 101,
+      table_id: 'tbl-1',
       row_data: { batch_no: 'RM260301', result: '99.7%（合格）' },
+      sort_order: 0,
+      created_at: '2026-03-01T08:00:00Z',
     },
   ],
 }
