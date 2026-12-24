@@ -14,7 +14,7 @@ import type {
 // 台账随数据变化，禁用静态预渲染
 export const dynamic = 'force-dynamic'
 
-export const metadata: Metadata = { title: '偏差台账' }
+export const metadata: Metadata = { title: '质量事件台账' }
 
 const DEFAULT_PAGE_SIZE = 10
 const MAX_PAGE_SIZE = 100
@@ -40,8 +40,11 @@ export default async function DeviationLedgerPage({ searchParams }: PageProps) {
   const filters: DeviationLedgerFilters = {
     title: pickString(params.title),
     reason_category: pickString(params.reason_category),
+    source: pickString(params.source),
     status: pickString(params.status),
     department: pickString(params.department),
+    start_date: pickString(params.start_date),
+    end_date: pickString(params.end_date),
   }
   const page = pickPositiveInt(pickString(params.page), 1)
   const pageSize = pickPositiveInt(pickString(params.page_size), DEFAULT_PAGE_SIZE, MAX_PAGE_SIZE)

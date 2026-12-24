@@ -67658,11 +67658,11 @@
     "/api/v1/quality/deviation/ledger": {
       "get": {
         "tags": [
-          "\u8d28\u91cf\u7ba1\u7406 - \u504f\u5dee\u53f0\u8d26",
-          "\u8d28\u91cf\u7ba1\u7406 - \u504f\u5dee\u53f0\u8d26"
+          "\u8d28\u91cf\u7ba1\u7406 - \u8d28\u91cf\u4e8b\u4ef6\u53f0\u8d26",
+          "\u8d28\u91cf\u7ba1\u7406 - \u8d28\u91cf\u4e8b\u4ef6\u53f0\u8d26"
         ],
         "summary": "\u504f\u5dee\u53f0\u8d26\u5217\u8868",
-        "description": "\u6309\u504f\u5dee\u540d\u79f0 / \u539f\u56e0\u5206\u7c7b / \u72b6\u6001 / \u53d1\u751f\u90e8\u95e8\u7b5b\u9009\uff0c\u6309\u53d1\u73b0\u65e5\u671f\u5012\u5e8f\u3002",
+        "description": "\u6309\u504f\u5dee\u540d\u79f0 / \u539f\u56e0\u5206\u7c7b / \u6765\u6e90 / \u72b6\u6001 / \u53d1\u751f\u90e8\u95e8 / \u53d1\u73b0\u65e5\u671f\u533a\u95f4\u7ec4\u5408\u7b5b\u9009\uff0c\u6309\u53d1\u73b0\u65e5\u671f\u5012\u5e8f\u3002",
         "operationId": "list_ledger_api_v1_quality_deviation_ledger_get",
         "parameters": [
           {
@@ -67737,6 +67737,24 @@
               "title": "Reason Category"
             },
             "description": "\u539f\u56e0\u5206\u7c7b"
+          },
+          {
+            "name": "source",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "\u504f\u5dee\u6765\u6e90",
+              "title": "Source"
+            },
+            "description": "\u504f\u5dee\u6765\u6e90"
           },
           {
             "name": "start_date",
@@ -67845,8 +67863,8 @@
       },
       "post": {
         "tags": [
-          "\u8d28\u91cf\u7ba1\u7406 - \u504f\u5dee\u53f0\u8d26",
-          "\u8d28\u91cf\u7ba1\u7406 - \u504f\u5dee\u53f0\u8d26"
+          "\u8d28\u91cf\u7ba1\u7406 - \u8d28\u91cf\u4e8b\u4ef6\u53f0\u8d26",
+          "\u8d28\u91cf\u7ba1\u7406 - \u8d28\u91cf\u4e8b\u4ef6\u53f0\u8d26"
         ],
         "summary": "\u65b0\u5efa\u504f\u5dee",
         "description": "\u65b0\u5efa\u504f\u5dee\uff1a\u53d1\u73b0\u4eba / \u4e0a\u62a5\u4eba\u53d6\u5f53\u524d\u767b\u5f55\u4eba\uff0c\u521d\u59cb\u72b6\u6001\u4e3a\u5f85 AI \u5206\u6790\u3002",
@@ -67906,11 +67924,11 @@
     "/api/v1/quality/deviation/ledger/statistics": {
       "get": {
         "tags": [
-          "\u8d28\u91cf\u7ba1\u7406 - \u504f\u5dee\u53f0\u8d26",
-          "\u8d28\u91cf\u7ba1\u7406 - \u504f\u5dee\u53f0\u8d26"
+          "\u8d28\u91cf\u7ba1\u7406 - \u8d28\u91cf\u4e8b\u4ef6\u53f0\u8d26",
+          "\u8d28\u91cf\u7ba1\u7406 - \u8d28\u91cf\u4e8b\u4ef6\u53f0\u8d26"
         ],
         "summary": "\u504f\u5dee\u770b\u76d8\u7edf\u8ba1",
-        "description": "\u7edf\u8ba1\u5361 + \u90e8\u95e8\u5206\u5e03 + \u72b6\u6001\u5206\u5e03 + \u73af\u8282\u5206\u5e03\uff08\u4e0d\u542b CAPA \u770b\u76d8\uff09\u3002",
+        "description": "\u7edf\u8ba1\u5361 + \u5f53\u65e5\u5ba1\u6838\u6b21\u6570 + \u90e8\u95e8\u5206\u5e03 + \u72b6\u6001\u5206\u5e03 + \u73af\u8282\u5206\u5e03 + \u6700\u8fd1\u52a8\u6001\uff08\u4e0d\u542b CAPA \u770b\u76d8\uff09\u3002",
         "operationId": "ledger_statistics_api_v1_quality_deviation_ledger_statistics_get",
         "parameters": [
           {
@@ -67957,8 +67975,8 @@
     "/api/v1/quality/deviation/ledger/department-options": {
       "get": {
         "tags": [
-          "\u8d28\u91cf\u7ba1\u7406 - \u504f\u5dee\u53f0\u8d26",
-          "\u8d28\u91cf\u7ba1\u7406 - \u504f\u5dee\u53f0\u8d26"
+          "\u8d28\u91cf\u7ba1\u7406 - \u8d28\u91cf\u4e8b\u4ef6\u53f0\u8d26",
+          "\u8d28\u91cf\u7ba1\u7406 - \u8d28\u91cf\u4e8b\u4ef6\u53f0\u8d26"
         ],
         "summary": "\u53d1\u751f\u90e8\u95e8\u5019\u9009",
         "description": "\u7b5b\u9009\u680f\u90e8\u95e8\u4e0b\u62c9\uff08\u8986\u76d6\u53f0\u8d26\u5df2\u6709\u90e8\u95e8\uff0c\u542b\u672a\u914d\u7f6e\u8054\u7cfb\u4eba\u7684\u5386\u53f2\u90e8\u95e8\uff09\u3002",
@@ -68008,8 +68026,8 @@
     "/api/v1/quality/deviation/ledger/department-contact-options": {
       "get": {
         "tags": [
-          "\u8d28\u91cf\u7ba1\u7406 - \u504f\u5dee\u53f0\u8d26",
-          "\u8d28\u91cf\u7ba1\u7406 - \u504f\u5dee\u53f0\u8d26"
+          "\u8d28\u91cf\u7ba1\u7406 - \u8d28\u91cf\u4e8b\u4ef6\u53f0\u8d26",
+          "\u8d28\u91cf\u7ba1\u7406 - \u8d28\u91cf\u4e8b\u4ef6\u53f0\u8d26"
         ],
         "summary": "\u65b0\u5efa/\u7f16\u8f91\u53ef\u7528\u90e8\u95e8\uff08\u90e8\u95e8\u8054\u7cfb\u4eba\u914d\u7f6e\uff09",
         "description": "\u65b0\u5efa\u4e0e\u7f16\u8f91\u8868\u5355\u7684\u90e8\u95e8\u4e0b\u62c9\uff1a\u53ea\u5217\u5df2\u914d\u7f6e\u8054\u7cfb\u4eba\u7684\u90e8\u95e8\uff0c\u4fdd\u8bc1\u8282\u70b9\u8d1f\u8d23\u4eba\u53ef\u89e3\u6790\u3002",
@@ -68059,8 +68077,8 @@
     "/api/v1/quality/deviation/ledger/investigator-options": {
       "get": {
         "tags": [
-          "\u8d28\u91cf\u7ba1\u7406 - \u504f\u5dee\u53f0\u8d26",
-          "\u8d28\u91cf\u7ba1\u7406 - \u504f\u5dee\u53f0\u8d26"
+          "\u8d28\u91cf\u7ba1\u7406 - \u8d28\u91cf\u4e8b\u4ef6\u53f0\u8d26",
+          "\u8d28\u91cf\u7ba1\u7406 - \u8d28\u91cf\u4e8b\u4ef6\u53f0\u8d26"
         ],
         "summary": "\u8c03\u67e5\u4eba\u5019\u9009",
         "description": "\u65b0\u5efa\u4e0e\u7f16\u8f91\u8868\u5355\u7684\u8c03\u67e5\u4eba\u9009\u62e9\u5668\u5019\u9009\u3002",
@@ -68128,8 +68146,8 @@
     "/api/v1/quality/deviation/ledger/status-options": {
       "get": {
         "tags": [
-          "\u8d28\u91cf\u7ba1\u7406 - \u504f\u5dee\u53f0\u8d26",
-          "\u8d28\u91cf\u7ba1\u7406 - \u504f\u5dee\u53f0\u8d26"
+          "\u8d28\u91cf\u7ba1\u7406 - \u8d28\u91cf\u4e8b\u4ef6\u53f0\u8d26",
+          "\u8d28\u91cf\u7ba1\u7406 - \u8d28\u91cf\u4e8b\u4ef6\u53f0\u8d26"
         ],
         "summary": "\u72b6\u6001\u5019\u9009",
         "description": "\u7b5b\u9009\u680f\u4e0e\u6279\u91cf\u64cd\u4f5c\u7684\u72b6\u6001\u4e0b\u62c9\uff0c\u907f\u514d\u524d\u7aef\u786c\u7f16\u7801 12 \u6001\u3002",
@@ -68179,8 +68197,8 @@
     "/api/v1/quality/deviation/ledger/batch-status": {
       "patch": {
         "tags": [
-          "\u8d28\u91cf\u7ba1\u7406 - \u504f\u5dee\u53f0\u8d26",
-          "\u8d28\u91cf\u7ba1\u7406 - \u504f\u5dee\u53f0\u8d26"
+          "\u8d28\u91cf\u7ba1\u7406 - \u8d28\u91cf\u4e8b\u4ef6\u53f0\u8d26",
+          "\u8d28\u91cf\u7ba1\u7406 - \u8d28\u91cf\u4e8b\u4ef6\u53f0\u8d26"
         ],
         "summary": "\u6279\u91cf\u66f4\u65b0\u72b6\u6001",
         "description": "\u52fe\u9009\u591a\u884c\u6279\u91cf\u6539\u72b6\u6001\uff08\u7ba1\u7406\u52a8\u4f5c\uff0c\u9700\u4e8c\u6b21\u786e\u8ba4\uff09\u3002",
@@ -68240,8 +68258,8 @@
     "/api/v1/quality/deviation/ledger/{ledger_id}": {
       "get": {
         "tags": [
-          "\u8d28\u91cf\u7ba1\u7406 - \u504f\u5dee\u53f0\u8d26",
-          "\u8d28\u91cf\u7ba1\u7406 - \u504f\u5dee\u53f0\u8d26"
+          "\u8d28\u91cf\u7ba1\u7406 - \u8d28\u91cf\u4e8b\u4ef6\u53f0\u8d26",
+          "\u8d28\u91cf\u7ba1\u7406 - \u8d28\u91cf\u4e8b\u4ef6\u53f0\u8d26"
         ],
         "summary": "\u504f\u5dee\u8be6\u60c5",
         "description": "\u6574\u9875\u8be6\u60c5\uff1a\u4e3b\u8868 + AI \u5206\u6790 + \u8c03\u67e5\u62a5\u544a + \u8c03\u67e5\u8bb0\u5f55 + \u5ba1\u6838\u5168\u8fc7\u7a0b + \u9644\u4ef6 + \u6b65\u9aa4\u6761\u3002",
@@ -68299,8 +68317,8 @@
       },
       "put": {
         "tags": [
-          "\u8d28\u91cf\u7ba1\u7406 - \u504f\u5dee\u53f0\u8d26",
-          "\u8d28\u91cf\u7ba1\u7406 - \u504f\u5dee\u53f0\u8d26"
+          "\u8d28\u91cf\u7ba1\u7406 - \u8d28\u91cf\u4e8b\u4ef6\u53f0\u8d26",
+          "\u8d28\u91cf\u7ba1\u7406 - \u8d28\u91cf\u4e8b\u4ef6\u53f0\u8d26"
         ],
         "summary": "\u4fee\u6539\u57fa\u7840\u4fe1\u606f",
         "description": "\u4ec5\u5728\u5f85 AI \u5206\u6790 / \u5df2\u9000\u56de\u72b6\u6001\u53ef\u4fee\u6539\uff0c\u542b\u8c03\u67e5\u4eba\u4e0e\u8de8\u90e8\u95e8\u914d\u7f6e\u3002",
@@ -68368,8 +68386,8 @@
       },
       "delete": {
         "tags": [
-          "\u8d28\u91cf\u7ba1\u7406 - \u504f\u5dee\u53f0\u8d26",
-          "\u8d28\u91cf\u7ba1\u7406 - \u504f\u5dee\u53f0\u8d26"
+          "\u8d28\u91cf\u7ba1\u7406 - \u8d28\u91cf\u4e8b\u4ef6\u53f0\u8d26",
+          "\u8d28\u91cf\u7ba1\u7406 - \u8d28\u91cf\u4e8b\u4ef6\u53f0\u8d26"
         ],
         "summary": "\u5220\u9664\u504f\u5dee",
         "description": "\u8f6f\u5220\u9664\uff1a\u6309\u72b6\u6001 + \u4eba\u5458\u77e9\u9635\u5224\u5b9a\uff0c\u5fc5\u987b\u586b\u5199\u539f\u56e0\u5e76\u8bb0\u5165\u5ba1\u8ba1\u3002",
@@ -68442,8 +68460,8 @@
     "/api/v1/quality/deviation/ledger/jobs/{job_id}": {
       "get": {
         "tags": [
-          "\u8d28\u91cf\u7ba1\u7406 - \u504f\u5dee\u53f0\u8d26",
-          "\u8d28\u91cf\u7ba1\u7406 - \u504f\u5dee\u53f0\u8d26"
+          "\u8d28\u91cf\u7ba1\u7406 - \u8d28\u91cf\u4e8b\u4ef6\u53f0\u8d26",
+          "\u8d28\u91cf\u7ba1\u7406 - \u8d28\u91cf\u4e8b\u4ef6\u53f0\u8d26"
         ],
         "summary": "\u67e5\u8be2\u5f02\u6b65\u4efb\u52a1\u72b6\u6001",
         "description": "\u8f6e\u8be2\u540e\u53f0\u4efb\u52a1\u72b6\u6001\uff1a`running`/`done`/`failed`\uff0c`done` \u65f6 `result` \u4e3a\u4efb\u52a1\u8fd4\u56de\u503c\u3002",
@@ -68503,8 +68521,8 @@
     "/api/v1/quality/deviation/ledger/{ledger_id}/ai-analysis": {
       "post": {
         "tags": [
-          "\u8d28\u91cf\u7ba1\u7406 - \u504f\u5dee\u53f0\u8d26",
-          "\u8d28\u91cf\u7ba1\u7406 - \u504f\u5dee\u53f0\u8d26"
+          "\u8d28\u91cf\u7ba1\u7406 - \u8d28\u91cf\u4e8b\u4ef6\u53f0\u8d26",
+          "\u8d28\u91cf\u7ba1\u7406 - \u8d28\u91cf\u4e8b\u4ef6\u53f0\u8d26"
         ],
         "summary": "\u63d0\u4ea4 AI \u5206\u6790\u751f\u6210\u4efb\u52a1",
         "description": "\u5927\u6a21\u578b\u8017\u65f6\u4e0d\u53ef\u63a7\uff0c\u63d0\u4ea4\u5230\u4efb\u52a1\u961f\u5217\u5f02\u6b65\u6267\u884c\uff08AGENTS.md\uff1a\u8bf7\u6c42\u5185\u4e0d\u5f97\u6267\u884c\u8d85\u8fc7 5s \u7684\u64cd\u4f5c\uff09\u3002\n\n\u524d\u7aef\u62ff\u5230 `job_id` \u540e\u8f6e\u8be2 `/deviation/ledger/jobs/{job_id}`\uff0c`done` \u65f6 `result`\n\u4e3a\u542b `ai_analysis` \u7684\u53f0\u8d26\u8be6\u60c5\uff1b\u7ed3\u679c\u4ecd\u53ea\u8fd4\u56de\u4e0d\u843d\u5e93\uff0c\u7531\u4eba\u5de5\u6821\u5bf9\u540e\u4fdd\u5b58\u3002",
@@ -68582,8 +68600,8 @@
     "/api/v1/quality/deviation/ledger/{ledger_id}/complete-ai-analysis": {
       "post": {
         "tags": [
-          "\u8d28\u91cf\u7ba1\u7406 - \u504f\u5dee\u53f0\u8d26",
-          "\u8d28\u91cf\u7ba1\u7406 - \u504f\u5dee\u53f0\u8d26"
+          "\u8d28\u91cf\u7ba1\u7406 - \u8d28\u91cf\u4e8b\u4ef6\u53f0\u8d26",
+          "\u8d28\u91cf\u7ba1\u7406 - \u8d28\u91cf\u4e8b\u4ef6\u53f0\u8d26"
         ],
         "summary": "\u4fdd\u5b58 AI \u5206\u6790\u7ed3\u679c",
         "description": "\u4fdd\u5b58\u5206\u6790\u7ed3\u679c\uff1a\u53ea\u5199\u5e93\u3001\u4e0d\u63a8\u8fdb\u6d41\u7a0b\uff0c\u6d41\u7a0b\u7531\u300c\u63d0\u4ea4\u8c03\u67e5\u62a5\u544a\u300d\u9a71\u52a8\u3002",
@@ -68653,8 +68671,8 @@
     "/api/v1/quality/deviation/ledger/{ledger_id}/ai-analysis-records": {
       "get": {
         "tags": [
-          "\u8d28\u91cf\u7ba1\u7406 - \u504f\u5dee\u53f0\u8d26",
-          "\u8d28\u91cf\u7ba1\u7406 - \u504f\u5dee\u53f0\u8d26"
+          "\u8d28\u91cf\u7ba1\u7406 - \u8d28\u91cf\u4e8b\u4ef6\u53f0\u8d26",
+          "\u8d28\u91cf\u7ba1\u7406 - \u8d28\u91cf\u4e8b\u4ef6\u53f0\u8d26"
         ],
         "summary": "AI \u5206\u6790\u8bb0\u5f55\u5217\u8868",
         "description": "\u6309\u65f6\u95f4\u5012\u5e8f\u8fd4\u56de\u5206\u6790\u8bb0\u5f55\uff08\u6c38\u4e45\u4fdd\u7559\uff09\uff0c\u5e76\u7ed9\u51fa\u7248\u672c\u5217\u8868\u4f9b\u524d\u7aef\u5207\u6362\u3002",
@@ -68774,8 +68792,8 @@
     "/api/v1/quality/deviation/ledger/{ledger_id}/ai-analysis-records/compare": {
       "get": {
         "tags": [
-          "\u8d28\u91cf\u7ba1\u7406 - \u504f\u5dee\u53f0\u8d26",
-          "\u8d28\u91cf\u7ba1\u7406 - \u504f\u5dee\u53f0\u8d26"
+          "\u8d28\u91cf\u7ba1\u7406 - \u8d28\u91cf\u4e8b\u4ef6\u53f0\u8d26",
+          "\u8d28\u91cf\u7ba1\u7406 - \u8d28\u91cf\u4e8b\u4ef6\u53f0\u8d26"
         ],
         "summary": "AI \u5206\u6790\u8bb0\u5f55\u5bf9\u6bd4",
         "description": "\u6309\u95ee\u9898\u6e05\u5355\u505a\u5dee\u96c6\uff1a\u65b0\u589e / \u5df2\u6574\u6539 / \u4ecd\u5b58\u5728\uff0c\u5e76\u7ed9\u56db\u6bb5\u6587\u672c\u5dee\u5f02\u3002",
@@ -68859,8 +68877,8 @@
     "/api/v1/quality/deviation/ledger/{ledger_id}/ai-analysis-records/{record_id}": {
       "get": {
         "tags": [
-          "\u8d28\u91cf\u7ba1\u7406 - \u504f\u5dee\u53f0\u8d26",
-          "\u8d28\u91cf\u7ba1\u7406 - \u504f\u5dee\u53f0\u8d26"
+          "\u8d28\u91cf\u7ba1\u7406 - \u8d28\u91cf\u4e8b\u4ef6\u53f0\u8d26",
+          "\u8d28\u91cf\u7ba1\u7406 - \u8d28\u91cf\u4e8b\u4ef6\u53f0\u8d26"
         ],
         "summary": "AI \u5206\u6790\u8bb0\u5f55\u8be6\u60c5",
         "description": "\u5355\u6761\u5206\u6790\u8bb0\u5f55\u8be6\u60c5\uff08\u542b\u95ee\u9898\u6e05\u5355\u4e0e\u6587\u6863\u7248\u672c\uff09\u3002",
@@ -68930,8 +68948,8 @@
     "/api/v1/quality/deviation/ledger/{ledger_id}/investigation": {
       "post": {
         "tags": [
-          "\u8d28\u91cf\u7ba1\u7406 - \u504f\u5dee\u53f0\u8d26",
-          "\u8d28\u91cf\u7ba1\u7406 - \u504f\u5dee\u53f0\u8d26"
+          "\u8d28\u91cf\u7ba1\u7406 - \u8d28\u91cf\u4e8b\u4ef6\u53f0\u8d26",
+          "\u8d28\u91cf\u7ba1\u7406 - \u8d28\u91cf\u4e8b\u4ef6\u53f0\u8d26"
         ],
         "summary": "\u63d0\u4ea4\u8c03\u67e5",
         "description": "\u8ffd\u52a0\u4e00\u6761\u8c03\u67e5\u8bb0\u5f55\u5e76\u63d0\u4ea4\u90e8\u95e8\u8d1f\u8d23\u4eba\u5ba1\u6838\u3002",
@@ -69001,8 +69019,8 @@
     "/api/v1/quality/deviation/ledger/{ledger_id}/investigation-submit": {
       "post": {
         "tags": [
-          "\u8d28\u91cf\u7ba1\u7406 - \u504f\u5dee\u53f0\u8d26",
-          "\u8d28\u91cf\u7ba1\u7406 - \u504f\u5dee\u53f0\u8d26"
+          "\u8d28\u91cf\u7ba1\u7406 - \u8d28\u91cf\u4e8b\u4ef6\u53f0\u8d26",
+          "\u8d28\u91cf\u7ba1\u7406 - \u8d28\u91cf\u4e8b\u4ef6\u53f0\u8d26"
         ],
         "summary": "\u8c03\u67e5\u8bb0\u5f55\u5df2\u586b\u5199\uff0c\u63d0\u4ea4\u5ba1\u6838\uff08\u4e0d\u65b0\u5efa\u8bb0\u5f55\uff09",
         "description": "\u5361\u7247\u5feb\u6377\u5165\u53e3\uff1a\u4e8c\u9009\u4e00\u6750\u6599\u6821\u9a8c\u901a\u8fc7\u540e\u76f4\u63a5\u6d41\u8f6c\u5230\u90e8\u95e8\u8d1f\u8d23\u4eba\u5ba1\u6838\u3002",
@@ -69072,8 +69090,8 @@
     "/api/v1/quality/deviation/ledger/{ledger_id}/investigation-records": {
       "post": {
         "tags": [
-          "\u8d28\u91cf\u7ba1\u7406 - \u504f\u5dee\u53f0\u8d26",
-          "\u8d28\u91cf\u7ba1\u7406 - \u504f\u5dee\u53f0\u8d26"
+          "\u8d28\u91cf\u7ba1\u7406 - \u8d28\u91cf\u4e8b\u4ef6\u53f0\u8d26",
+          "\u8d28\u91cf\u7ba1\u7406 - \u8d28\u91cf\u4e8b\u4ef6\u53f0\u8d26"
         ],
         "summary": "\u8ffd\u52a0\u8c03\u67e5\u8bb0\u5f55\uff08\u4e0d\u6d41\u8f6c\uff09",
         "description": "\u5ba1\u6838\u9636\u6bb5\u8865\u5145\u8c03\u67e5\uff1a\u53ea\u8ffd\u52a0\u8c03\u67e5\u8bb0\u5f55\uff0c\u4e0d\u6539\u53d8\u6d41\u7a0b\u72b6\u6001\u3002",
@@ -69143,8 +69161,8 @@
     "/api/v1/quality/deviation/ledger/{ledger_id}/investigation-drafts": {
       "post": {
         "tags": [
-          "\u8d28\u91cf\u7ba1\u7406 - \u504f\u5dee\u53f0\u8d26",
-          "\u8d28\u91cf\u7ba1\u7406 - \u504f\u5dee\u53f0\u8d26"
+          "\u8d28\u91cf\u7ba1\u7406 - \u8d28\u91cf\u4e8b\u4ef6\u53f0\u8d26",
+          "\u8d28\u91cf\u7ba1\u7406 - \u8d28\u91cf\u4e8b\u4ef6\u53f0\u8d26"
         ],
         "summary": "\u6682\u5b58\u8c03\u67e5\u8bb0\u5f55\u8349\u7a3f",
         "description": "\u6309\uff08\u672c\u4eba, \u90e8\u95e8\uff09\u8986\u76d6\u6682\u5b58\uff0c\u4e0d\u63a8\u8fdb\u6d41\u7a0b\uff1b\u63d0\u4ea4\u8c03\u67e5\u540e\u8349\u7a3f\u7531\u670d\u52a1\u7aef\u6e05\u9664\u3002",
@@ -69212,8 +69230,8 @@
       },
       "delete": {
         "tags": [
-          "\u8d28\u91cf\u7ba1\u7406 - \u504f\u5dee\u53f0\u8d26",
-          "\u8d28\u91cf\u7ba1\u7406 - \u504f\u5dee\u53f0\u8d26"
+          "\u8d28\u91cf\u7ba1\u7406 - \u8d28\u91cf\u4e8b\u4ef6\u53f0\u8d26",
+          "\u8d28\u91cf\u7ba1\u7406 - \u8d28\u91cf\u4e8b\u4ef6\u53f0\u8d26"
         ],
         "summary": "\u6e05\u9664\u672c\u4eba\u7684\u8c03\u67e5\u8bb0\u5f55\u8349\u7a3f",
         "description": "\u53ea\u6e05\u9664\u672c\u4eba\u8be5\u8303\u56f4\u8349\u7a3f\uff0c\u4e0d\u5f71\u54cd\u4ed6\u4eba\u7684\u8349\u7a3f\u3002",
@@ -69291,8 +69309,8 @@
     "/api/v1/quality/deviation/ledger/{ledger_id}/review": {
       "post": {
         "tags": [
-          "\u8d28\u91cf\u7ba1\u7406 - \u504f\u5dee\u53f0\u8d26",
-          "\u8d28\u91cf\u7ba1\u7406 - \u504f\u5dee\u53f0\u8d26"
+          "\u8d28\u91cf\u7ba1\u7406 - \u8d28\u91cf\u4e8b\u4ef6\u53f0\u8d26",
+          "\u8d28\u91cf\u7ba1\u7406 - \u8d28\u91cf\u4e8b\u4ef6\u53f0\u8d26"
         ],
         "summary": "\u5ba1\u6838\u901a\u8fc7 / \u9000\u56de",
         "description": "\u6309\u5f53\u524d\u73af\u8282\u5ba1\u6838\uff1a\u901a\u8fc7\u63a8\u8fdb\u4e0b\u4e00\u73af\u8282\uff0c\u9000\u56de\u843d\u5230\u76ee\u6807\u524d\u7f6e\u73af\u8282\u5f85\u529e\u5e76\u901a\u77e5\u8be5\u73af\u8282\u5904\u7406\u4eba\u3002",
@@ -69359,11 +69377,153 @@
         }
       }
     },
+    "/api/v1/quality/deviation/ledger/{ledger_id}/countersigns": {
+      "post": {
+        "tags": [
+          "\u8d28\u91cf\u7ba1\u7406 - \u8d28\u91cf\u4e8b\u4ef6\u53f0\u8d26",
+          "\u8d28\u91cf\u7ba1\u7406 - \u8d28\u91cf\u4e8b\u4ef6\u53f0\u8d26"
+        ],
+        "summary": "\u53d1\u8d77\u52a0\u7b7e",
+        "description": "\u4e3a\u5f53\u524d\u8282\u70b9\uff08\u8c03\u67e5\u6216\u5ba1\u6838\u8282\u70b9\uff0c\u8de8\u90e8\u95e8\u6309\u90e8\u95e8\u884c\uff09\u589e\u52a0\u52a0\u7b7e\u4eba\uff1b\u539f\u5ba1\u6838\u4eba\u4e0e\u52a0\u7b7e\u4eba\u5168\u90e8\u901a\u8fc7\u540e\u8282\u70b9\u624d\u6d41\u8f6c\u3002",
+        "operationId": "add_ledger_countersign_api_v1_quality_deviation_ledger__ledger_id__countersigns_post",
+        "parameters": [
+          {
+            "name": "ledger_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Ledger Id"
+            }
+          },
+          {
+            "name": "auth_token",
+            "in": "cookie",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Auth Token"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CountersignCreateRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json; charset=utf-8": {
+                "schema": {
+                  "$ref": "#/components/schemas/LedgerDetailApiResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/quality/deviation/ledger/{ledger_id}/countersigns/{round_id}/withdraw": {
+      "post": {
+        "tags": [
+          "\u8d28\u91cf\u7ba1\u7406 - \u8d28\u91cf\u4e8b\u4ef6\u53f0\u8d26",
+          "\u8d28\u91cf\u7ba1\u7406 - \u8d28\u91cf\u4e8b\u4ef6\u53f0\u8d26"
+        ],
+        "summary": "\u64a4\u56de\u52a0\u7b7e",
+        "description": "\u52a0\u7b7e\u53d1\u8d77\u4eba\u64a4\u56de\u5c1a\u672a\u5904\u7406\u7684\u52a0\u7b7e\uff0c\u8282\u70b9\u6062\u590d\u539f\u5ba1\u6838\u6d41\u7a0b\u3002",
+        "operationId": "withdraw_ledger_countersign_api_v1_quality_deviation_ledger__ledger_id__countersigns__round_id__withdraw_post",
+        "parameters": [
+          {
+            "name": "ledger_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Ledger Id"
+            }
+          },
+          {
+            "name": "round_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Round Id"
+            }
+          },
+          {
+            "name": "auth_token",
+            "in": "cookie",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Auth Token"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json; charset=utf-8": {
+                "schema": {
+                  "$ref": "#/components/schemas/LedgerDetailApiResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/quality/deviation/ledger/{ledger_id}/cross-dept-review": {
       "post": {
         "tags": [
-          "\u8d28\u91cf\u7ba1\u7406 - \u504f\u5dee\u53f0\u8d26",
-          "\u8d28\u91cf\u7ba1\u7406 - \u504f\u5dee\u53f0\u8d26"
+          "\u8d28\u91cf\u7ba1\u7406 - \u8d28\u91cf\u4e8b\u4ef6\u53f0\u8d26",
+          "\u8d28\u91cf\u7ba1\u7406 - \u8d28\u91cf\u4e8b\u4ef6\u53f0\u8d26"
         ],
         "summary": "\u8de8\u90e8\u95e8\u9010\u884c\u5ba1\u6279\u901a\u8fc7",
         "description": "\u8be5\u884c\u5ba1\u6838\u4eba\u901a\u8fc7\u540e\u4ec5\u5b8c\u6210\u8be5\u90e8\u95e8\u8282\u70b9\uff1b\u5168\u90e8\u8de8\u90e8\u95e8\u884c\u901a\u8fc7\u540e\u8fdb\u5165\u6240\u5c5e QA \u5ba1\u6838\u3002",
@@ -69433,8 +69593,8 @@
     "/api/v1/quality/deviation/ledger/{ledger_id}/cross-dept-review/reject": {
       "post": {
         "tags": [
-          "\u8d28\u91cf\u7ba1\u7406 - \u504f\u5dee\u53f0\u8d26",
-          "\u8d28\u91cf\u7ba1\u7406 - \u504f\u5dee\u53f0\u8d26"
+          "\u8d28\u91cf\u7ba1\u7406 - \u8d28\u91cf\u4e8b\u4ef6\u53f0\u8d26",
+          "\u8d28\u91cf\u7ba1\u7406 - \u8d28\u91cf\u4e8b\u4ef6\u53f0\u8d26"
         ],
         "summary": "\u8de8\u90e8\u95e8\u9010\u884c\u9000\u56de",
         "description": "\u53ea\u91cd\u7f6e\u8be5\u90e8\u95e8\u7684\u8c03\u67e5\u4e0e\u5ba1\u6838\u8282\u70b9\uff0c\u6d41\u7a0b\u4ecd\u505c\u7559\u5728\u8de8\u90e8\u95e8\u5ba1\u6838\u73af\u8282\u3002",
@@ -69504,8 +69664,8 @@
     "/api/v1/quality/deviation/ledger/{ledger_id}/cross-dept-investigation": {
       "post": {
         "tags": [
-          "\u8d28\u91cf\u7ba1\u7406 - \u504f\u5dee\u53f0\u8d26",
-          "\u8d28\u91cf\u7ba1\u7406 - \u504f\u5dee\u53f0\u8d26"
+          "\u8d28\u91cf\u7ba1\u7406 - \u8d28\u91cf\u4e8b\u4ef6\u53f0\u8d26",
+          "\u8d28\u91cf\u7ba1\u7406 - \u8d28\u91cf\u4e8b\u4ef6\u53f0\u8d26"
         ],
         "summary": "\u8de8\u90e8\u95e8\u8c03\u67e5\u4eba\u63d0\u4ea4\u672c\u90e8\u95e8\u8c03\u67e5\u8bb0\u5f55",
         "description": "\u884c\u5185\u8c03\u67e5\u4eba\u63d0\u4ea4\u8c03\u67e5\u8bb0\u5f55\u5e76\u5b8c\u6210\u8be5\u90e8\u95e8\u300c\u8c03\u67e5\u300d\u8282\u70b9\uff0c\u968f\u540e\u7531\u8be5\u90e8\u95e8\u8d1f\u8d23\u4eba\u5ba1\u6838\u3002",
@@ -69575,8 +69735,8 @@
     "/api/v1/quality/deviation/ledger/{ledger_id}/resubmit": {
       "post": {
         "tags": [
-          "\u8d28\u91cf\u7ba1\u7406 - \u504f\u5dee\u53f0\u8d26",
-          "\u8d28\u91cf\u7ba1\u7406 - \u504f\u5dee\u53f0\u8d26"
+          "\u8d28\u91cf\u7ba1\u7406 - \u8d28\u91cf\u4e8b\u4ef6\u53f0\u8d26",
+          "\u8d28\u91cf\u7ba1\u7406 - \u8d28\u91cf\u4e8b\u4ef6\u53f0\u8d26"
         ],
         "summary": "\u9000\u56de\u540e\u91cd\u65b0\u63d0\u4ea4",
         "description": "\u56de\u5230\u88ab\u9000\u56de\u7684\u73af\u8282\uff0c\u5ba1\u6838\u4eba\u4e0d\u53d8\u3002",
@@ -69643,11 +69803,94 @@
         }
       }
     },
+    "/api/v1/quality/deviation/ledger/{ledger_id}/review-opinions/{opinion_index}": {
+      "patch": {
+        "tags": [
+          "\u8d28\u91cf\u7ba1\u7406 - \u8d28\u91cf\u4e8b\u4ef6\u53f0\u8d26",
+          "\u8d28\u91cf\u7ba1\u7406 - \u8d28\u91cf\u4e8b\u4ef6\u53f0\u8d26"
+        ],
+        "summary": "\u7f16\u8f91\u5ba1\u6838\u610f\u89c1",
+        "description": "\u4ec5\u4f5c\u8005\u672c\u4eba\u6216\u8d85\u7ba1\u53ef\u7f16\u8f91\u6b63\u6587\uff1b\u73af\u8282\u3001\u7ed3\u8bba\u3001\u4f5c\u8005\u4e0e\u65f6\u95f4\u4e0d\u53d8\u3002",
+        "operationId": "update_review_opinion_api_v1_quality_deviation_ledger__ledger_id__review_opinions__opinion_index__patch",
+        "parameters": [
+          {
+            "name": "ledger_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Ledger Id"
+            }
+          },
+          {
+            "name": "opinion_index",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "minimum": 0,
+              "description": "\u5ba1\u6838\u610f\u89c1\u5728\u5217\u8868\u4e2d\u7684\u4e0b\u6807\uff08\u8be6\u60c5 review_opinions \u987a\u5e8f\uff09",
+              "title": "Opinion Index"
+            },
+            "description": "\u5ba1\u6838\u610f\u89c1\u5728\u5217\u8868\u4e2d\u7684\u4e0b\u6807\uff08\u8be6\u60c5 review_opinions \u987a\u5e8f\uff09"
+          },
+          {
+            "name": "auth_token",
+            "in": "cookie",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Auth Token"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ReviewOpinionUpdateRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json; charset=utf-8": {
+                "schema": {
+                  "$ref": "#/components/schemas/LedgerDetailApiResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/quality/deviation/ledger/{ledger_id}/final-code": {
       "post": {
         "tags": [
-          "\u8d28\u91cf\u7ba1\u7406 - \u504f\u5dee\u53f0\u8d26",
-          "\u8d28\u91cf\u7ba1\u7406 - \u504f\u5dee\u53f0\u8d26"
+          "\u8d28\u91cf\u7ba1\u7406 - \u8d28\u91cf\u4e8b\u4ef6\u53f0\u8d26",
+          "\u8d28\u91cf\u7ba1\u7406 - \u8d28\u91cf\u4e8b\u4ef6\u53f0\u8d26"
         ],
         "summary": "\u8f93\u5165\u6700\u7ec8\u7f16\u53f7",
         "description": "\u5f55\u5165\u6700\u7ec8\u7f16\u53f7\uff0c\u504f\u5dee\u5173\u95ed\u3002",
@@ -69714,11 +69957,153 @@
         }
       }
     },
+    "/api/v1/quality/deviation/ledger/{ledger_id}/early-close": {
+      "post": {
+        "tags": [
+          "\u8d28\u91cf\u7ba1\u7406 - \u8d28\u91cf\u4e8b\u4ef6\u53f0\u8d26",
+          "\u8d28\u91cf\u7ba1\u7406 - \u8d28\u91cf\u4e8b\u4ef6\u53f0\u8d26"
+        ],
+        "summary": "\u63d0\u524d\u5173\u95ed\u504f\u5dee",
+        "description": "\u63d0\u524d\u5173\u95ed\u672a\u7ed3\u675f\u7684\u504f\u5dee\uff1a\u4ec5\u8d28\u91cf\u6a21\u5757\u8d1f\u8d23\u4eba/\u6a21\u5757\u4ee3\u8868\u6216\u8d85\u7ea7\u7ba1\u7406\u5458\uff0c\u539f\u56e0\u5fc5\u586b\u3002",
+        "operationId": "early_close_ledger_api_v1_quality_deviation_ledger__ledger_id__early_close_post",
+        "parameters": [
+          {
+            "name": "ledger_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Ledger Id"
+            }
+          },
+          {
+            "name": "auth_token",
+            "in": "cookie",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Auth Token"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/EarlyCloseRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json; charset=utf-8": {
+                "schema": {
+                  "$ref": "#/components/schemas/LedgerDetailApiResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/quality/deviation/ledger/{ledger_id}/manage": {
+      "patch": {
+        "tags": [
+          "\u8d28\u91cf\u7ba1\u7406 - \u8d28\u91cf\u4e8b\u4ef6\u53f0\u8d26",
+          "\u8d28\u91cf\u7ba1\u7406 - \u8d28\u91cf\u4e8b\u4ef6\u53f0\u8d26"
+        ],
+        "summary": "\u7ba1\u7406\u7f16\u8f91\u504f\u5dee",
+        "description": "\u7ba1\u7406\u7f16\u8f91\uff1a\u4ec5\u8d28\u91cf\u6a21\u5757\u8d1f\u8d23\u4eba/\u6a21\u5757\u4ee3\u8868\u6216\u8d85\u7ea7\u7ba1\u7406\u5458\uff0c\u53ef\u6539\u72b6\u6001\u3001\u539f\u56e0\u5206\u7c7b\u3001\u504f\u5dee\u5206\u7ea7\u4e0e\u6765\u6e90\u3002",
+        "operationId": "manage_update_ledger_api_v1_quality_deviation_ledger__ledger_id__manage_patch",
+        "parameters": [
+          {
+            "name": "ledger_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Ledger Id"
+            }
+          },
+          {
+            "name": "auth_token",
+            "in": "cookie",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Auth Token"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/LedgerManageUpdateRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json; charset=utf-8": {
+                "schema": {
+                  "$ref": "#/components/schemas/LedgerDetailApiResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/quality/deviation/ledger/{ledger_id}/report": {
       "put": {
         "tags": [
-          "\u8d28\u91cf\u7ba1\u7406 - \u504f\u5dee\u53f0\u8d26",
-          "\u8d28\u91cf\u7ba1\u7406 - \u504f\u5dee\u53f0\u8d26"
+          "\u8d28\u91cf\u7ba1\u7406 - \u8d28\u91cf\u4e8b\u4ef6\u53f0\u8d26",
+          "\u8d28\u91cf\u7ba1\u7406 - \u8d28\u91cf\u4e8b\u4ef6\u53f0\u8d26"
         ],
         "summary": "\u4fdd\u5b58\u8c03\u67e5\u62a5\u544a",
         "description": "\u4fdd\u5b58\u62a5\u544a\u6b63\u6587\u5e76\u6309\u9700\u8ffd\u52a0\u7248\u672c\u8bb0\u5f55\u3002",
@@ -69788,11 +70173,11 @@
     "/api/v1/quality/deviation/ledger/{ledger_id}/attachments": {
       "post": {
         "tags": [
-          "\u8d28\u91cf\u7ba1\u7406 - \u504f\u5dee\u53f0\u8d26",
-          "\u8d28\u91cf\u7ba1\u7406 - \u504f\u5dee\u53f0\u8d26"
+          "\u8d28\u91cf\u7ba1\u7406 - \u8d28\u91cf\u4e8b\u4ef6\u53f0\u8d26",
+          "\u8d28\u91cf\u7ba1\u7406 - \u8d28\u91cf\u4e8b\u4ef6\u53f0\u8d26"
         ],
         "summary": "\u4e0a\u4f20\u9644\u4ef6",
-        "description": "\u5355\u4e2a\u9644\u4ef6\u4e0a\u9650 20MB\uff1b\u8c03\u67e5\u62a5\u544a\u5fc5\u987b\u5148\u6709\u5df2\u4fdd\u5b58\u7684 AI \u5206\u6790\u3002",
+        "description": "\u5355\u4e2a\u9644\u4ef6\u4e0a\u9650 20MB\uff1b\u8c03\u67e5\u62a5\u544a\u5fc5\u987b\u5148\u6709\u5df2\u4fdd\u5b58\u7684 AI \u5206\u6790\uff1b\u504f\u5dee\u63cf\u8ff0\u56fe\u7247\u4ec5\u56fe\u7247\u3001\u6700\u591a 9 \u5f20\u3001\u5355\u5f20 \u226410MB\u3002",
         "operationId": "upload_attachment_api_v1_quality_deviation_ledger__ledger_id__attachments_post",
         "parameters": [
           {
@@ -69857,8 +70242,8 @@
       },
       "get": {
         "tags": [
-          "\u8d28\u91cf\u7ba1\u7406 - \u504f\u5dee\u53f0\u8d26",
-          "\u8d28\u91cf\u7ba1\u7406 - \u504f\u5dee\u53f0\u8d26"
+          "\u8d28\u91cf\u7ba1\u7406 - \u8d28\u91cf\u4e8b\u4ef6\u53f0\u8d26",
+          "\u8d28\u91cf\u7ba1\u7406 - \u8d28\u91cf\u4e8b\u4ef6\u53f0\u8d26"
         ],
         "summary": "\u9644\u4ef6\u5217\u8868",
         "description": "\u8be6\u60c5\u9875\u9644\u4ef6\u5361\u7247\u4f7f\u7528\uff08\u8be6\u60c5\u63a5\u53e3\u5df2\u5185\u8054\uff0c\u6b64\u7aef\u70b9\u4f9b\u5c40\u90e8\u5237\u65b0\uff09\u3002",
@@ -69918,8 +70303,8 @@
     "/api/v1/quality/deviation/ledger/{ledger_id}/attachments/{file_id}": {
       "delete": {
         "tags": [
-          "\u8d28\u91cf\u7ba1\u7406 - \u504f\u5dee\u53f0\u8d26",
-          "\u8d28\u91cf\u7ba1\u7406 - \u504f\u5dee\u53f0\u8d26"
+          "\u8d28\u91cf\u7ba1\u7406 - \u8d28\u91cf\u4e8b\u4ef6\u53f0\u8d26",
+          "\u8d28\u91cf\u7ba1\u7406 - \u8d28\u91cf\u4e8b\u4ef6\u53f0\u8d26"
         ],
         "summary": "\u5220\u9664\u9644\u4ef6",
         "description": "\u5220\u9664\u9644\u4ef6\u5143\u6570\u636e\u5e76\u6e05\u7406\u5bf9\u8c61\u5b58\u50a8\u3002",
@@ -69989,8 +70374,8 @@
     "/api/v1/quality/deviation/ledger/{ledger_id}/attachments/{file_id}/download": {
       "get": {
         "tags": [
-          "\u8d28\u91cf\u7ba1\u7406 - \u504f\u5dee\u53f0\u8d26",
-          "\u8d28\u91cf\u7ba1\u7406 - \u504f\u5dee\u53f0\u8d26"
+          "\u8d28\u91cf\u7ba1\u7406 - \u8d28\u91cf\u4e8b\u4ef6\u53f0\u8d26",
+          "\u8d28\u91cf\u7ba1\u7406 - \u8d28\u91cf\u4e8b\u4ef6\u53f0\u8d26"
         ],
         "summary": "\u4e0b\u8f7d\u9644\u4ef6",
         "description": "\u4e0b\u8f7d\u524d\u6821\u9a8c\u9644\u4ef6\u5f52\u5c5e\u8be5\u504f\u5dee\uff1b\u4e2d\u6587\u6587\u4ef6\u540d\u6309 RFC 5987 \u7f16\u7801\u3002",
@@ -70058,8 +70443,8 @@
     "/api/v1/quality/deviation/ledger/{ledger_id}/attachments/{file_id}/preview": {
       "get": {
         "tags": [
-          "\u8d28\u91cf\u7ba1\u7406 - \u504f\u5dee\u53f0\u8d26",
-          "\u8d28\u91cf\u7ba1\u7406 - \u504f\u5dee\u53f0\u8d26"
+          "\u8d28\u91cf\u7ba1\u7406 - \u8d28\u91cf\u4e8b\u4ef6\u53f0\u8d26",
+          "\u8d28\u91cf\u7ba1\u7406 - \u8d28\u91cf\u4e8b\u4ef6\u53f0\u8d26"
         ],
         "summary": "\u5728\u7ebf\u9884\u89c8\u9644\u4ef6",
         "description": "pdf / docx / \u56fe\u7247\u76f4\u51fa\uff1b``.doc`` \u670d\u52a1\u7aef\u8f6c docx \u540e\u8fd4\u56de\uff08\u7ed3\u679c\u7f13\u5b58\u5230\u5bf9\u8c61\u5b58\u50a8\uff09\u3002",
@@ -70127,8 +70512,8 @@
     "/api/v1/quality/deviation/ledger/{ledger_id}/attachments/{file_id}/comments": {
       "get": {
         "tags": [
-          "\u8d28\u91cf\u7ba1\u7406 - \u504f\u5dee\u53f0\u8d26",
-          "\u8d28\u91cf\u7ba1\u7406 - \u504f\u5dee\u53f0\u8d26"
+          "\u8d28\u91cf\u7ba1\u7406 - \u8d28\u91cf\u4e8b\u4ef6\u53f0\u8d26",
+          "\u8d28\u91cf\u7ba1\u7406 - \u8d28\u91cf\u4e8b\u4ef6\u53f0\u8d26"
         ],
         "summary": "\u9644\u4ef6\u6279\u6ce8\u5217\u8868",
         "description": "\u6309\u65f6\u95f4\u6b63\u5e8f\u8fd4\u56de\u8be5\u9644\u4ef6\u5168\u90e8\u6709\u6548\u6279\u6ce8\uff0c\u5e76\u7ed9\u51fa\u672a\u5904\u7406\u6761\u6570\u3002",
@@ -70196,8 +70581,8 @@
       },
       "post": {
         "tags": [
-          "\u8d28\u91cf\u7ba1\u7406 - \u504f\u5dee\u53f0\u8d26",
-          "\u8d28\u91cf\u7ba1\u7406 - \u504f\u5dee\u53f0\u8d26"
+          "\u8d28\u91cf\u7ba1\u7406 - \u8d28\u91cf\u4e8b\u4ef6\u53f0\u8d26",
+          "\u8d28\u91cf\u7ba1\u7406 - \u8d28\u91cf\u4e8b\u4ef6\u53f0\u8d26"
         ],
         "summary": "\u65b0\u589e\u9644\u4ef6\u6279\u6ce8",
         "description": "\u80fd\u67e5\u770b\u8be5\u504f\u5dee\u5373\u53ef\u7559\u6279\u6ce8\uff1b\u5df2\u5173\u95ed / \u5df2\u53d6\u6d88\u7684\u504f\u5dee\u62d2\u7edd\u5199\u5165\u3002",
@@ -70277,8 +70662,8 @@
     "/api/v1/quality/deviation/ledger/{ledger_id}/attachments/{file_id}/comments/{comment_id}": {
       "patch": {
         "tags": [
-          "\u8d28\u91cf\u7ba1\u7406 - \u504f\u5dee\u53f0\u8d26",
-          "\u8d28\u91cf\u7ba1\u7406 - \u504f\u5dee\u53f0\u8d26"
+          "\u8d28\u91cf\u7ba1\u7406 - \u8d28\u91cf\u4e8b\u4ef6\u53f0\u8d26",
+          "\u8d28\u91cf\u7ba1\u7406 - \u8d28\u91cf\u4e8b\u4ef6\u53f0\u8d26"
         ],
         "summary": "\u4fee\u6539\u9644\u4ef6\u6279\u6ce8",
         "description": "\u6539\u5185\u5bb9\u4ec5\u9650\u4f5c\u8005\u6216\u8d85\u7ba1\uff1b\u6807\u8bb0\u5df2\u89e3\u51b3 / \u91cd\u65b0\u6253\u5f00\u5bf9\u6240\u6709\u8bfb\u8005\u5f00\u653e\u3002",
@@ -70366,8 +70751,8 @@
       },
       "delete": {
         "tags": [
-          "\u8d28\u91cf\u7ba1\u7406 - \u504f\u5dee\u53f0\u8d26",
-          "\u8d28\u91cf\u7ba1\u7406 - \u504f\u5dee\u53f0\u8d26"
+          "\u8d28\u91cf\u7ba1\u7406 - \u8d28\u91cf\u4e8b\u4ef6\u53f0\u8d26",
+          "\u8d28\u91cf\u7ba1\u7406 - \u8d28\u91cf\u4e8b\u4ef6\u53f0\u8d26"
         ],
         "summary": "\u5220\u9664\u9644\u4ef6\u6279\u6ce8",
         "description": "\u8f6f\u5220\u9664\uff0c\u4ec5\u4f5c\u8005\u672c\u4eba\u6216\u8d85\u7ba1\u3002",
@@ -70447,8 +70832,8 @@
     "/api/v1/quality/deviation/ledger/{ledger_id}/attachment-comments/summary": {
       "get": {
         "tags": [
-          "\u8d28\u91cf\u7ba1\u7406 - \u504f\u5dee\u53f0\u8d26",
-          "\u8d28\u91cf\u7ba1\u7406 - \u504f\u5dee\u53f0\u8d26"
+          "\u8d28\u91cf\u7ba1\u7406 - \u8d28\u91cf\u4e8b\u4ef6\u53f0\u8d26",
+          "\u8d28\u91cf\u7ba1\u7406 - \u8d28\u91cf\u4e8b\u4ef6\u53f0\u8d26"
         ],
         "summary": "\u9644\u4ef6\u6279\u6ce8\u6c47\u603b",
         "description": "\u8be6\u60c5\u9875\u9644\u4ef6\u89d2\u6807\uff1a\u6309\u9644\u4ef6\u805a\u5408\u672a\u5904\u7406 / \u5168\u90e8\u6279\u6ce8\u6570\u3002",
@@ -112477,7 +112862,7 @@
           "kind": {
             "type": "string",
             "title": "Kind",
-            "description": "\u9644\u4ef6\u7c7b\u522b report\uff08\u8c03\u67e5\u62a5\u544a\uff09/ evidence\uff08\u4f50\u8bc1\u6750\u6599\uff09",
+            "description": "\u9644\u4ef6\u7c7b\u522b report\uff08\u8c03\u67e5\u62a5\u544a\uff09/ evidence\uff08\u4f50\u8bc1\u6750\u6599\uff09/ description_image\uff08\u504f\u5dee\u63cf\u8ff0\u56fe\u7247\uff09",
             "default": "report"
           }
         },
@@ -116874,7 +117259,7 @@
           "attachment_kind": {
             "type": "string",
             "title": "Attachment Kind",
-            "description": "\u9644\u4ef6\u7c7b\u522b report\uff08\u8c03\u67e5\u62a5\u544a\uff09/ evidence\uff08\u4f50\u8bc1\u6750\u6599\uff09",
+            "description": "\u9644\u4ef6\u7c7b\u522b report\uff08\u8c03\u67e5\u62a5\u544a\uff09/ evidence\uff08\u4f50\u8bc1\u6750\u6599\uff09/ description_image\uff08\u504f\u5dee\u63cf\u8ff0\u56fe\u7247\uff09",
             "default": "report"
           }
         },
@@ -124041,6 +124426,216 @@
         ],
         "title": "CoppCertificateResponse"
       },
+      "CountersignApproverItem": {
+        "properties": {
+          "user_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "User Id"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name",
+            "description": "\u59d3\u540d",
+            "default": "-"
+          },
+          "avatar_url": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Avatar Url",
+            "description": "\u5934\u50cf\u5730\u5740"
+          },
+          "kind": {
+            "type": "string",
+            "title": "Kind",
+            "description": "original\uff08\u539f\u5ba1\u6838\u4eba\uff09/ added\uff08\u52a0\u7b7e\u4eba\uff09",
+            "default": "added"
+          },
+          "state": {
+            "type": "string",
+            "title": "State",
+            "description": "pending / approved / rejected",
+            "default": "pending"
+          },
+          "content": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Content"
+          },
+          "acted_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Acted At"
+          }
+        },
+        "type": "object",
+        "required": [
+          "user_id"
+        ],
+        "title": "CountersignApproverItem",
+        "description": "\u52a0\u7b7e\u8f6e\u6b21\u4e2d\u7684\u4e00\u4e2a\u5ba1\u6838\u4eba\uff08\u539f\u5ba1\u6838\u4eba\u6216\u52a0\u7b7e\u4eba\uff09\u3002"
+      },
+      "CountersignCreateRequest": {
+        "properties": {
+          "step": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Step",
+            "description": "\u73af\u8282\uff0c\u7f3a\u7701\u6309\u5f53\u524d\u72b6\u6001\u63a8\u5bfc"
+          },
+          "department": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Department",
+            "description": "\u8de8\u90e8\u95e8\u73af\u8282\u5fc5\u586b\uff1a\u90e8\u95e8\u884c\u540d\u79f0"
+          },
+          "user_ids": {
+            "items": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "type": "array",
+            "minItems": 1,
+            "title": "User Ids",
+            "description": "\u52a0\u7b7e\u4eba\u5217\u8868"
+          },
+          "override_reason": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 200
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Override Reason",
+            "description": "\u7ba1\u7406\u5458\u4ee3\u5ba1\u539f\u56e0\uff1a\u8d85\u7ea7\u7ba1\u7406\u5458\u66ff\u4ee3\u672c\u73af\u8282\u5904\u7406\u4eba\u53d1\u8d77\u52a0\u7b7e\u65f6\u5fc5\u586b\uff08\u4e0d\u5c11\u4e8e 4 \u4e2a\u5b57\uff09"
+          }
+        },
+        "type": "object",
+        "required": [
+          "user_ids"
+        ],
+        "title": "CountersignCreateRequest",
+        "description": "\u53d1\u8d77\u52a0\u7b7e\uff1a\u4e3a\u5f53\u524d\u73af\u8282\uff08\u8de8\u90e8\u95e8\u6309\u90e8\u95e8\u884c\uff09\u589e\u52a0\u5e76\u5217\u5ba1\u6838\u4eba\u3002"
+      },
+      "CountersignRoundItem": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "step": {
+            "type": "string",
+            "title": "Step"
+          },
+          "step_label": {
+            "type": "string",
+            "title": "Step Label"
+          },
+          "department": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Department",
+            "description": "\u8de8\u90e8\u95e8\u884c\u90e8\u95e8\u540d\uff1b\u975e\u8de8\u90e8\u95e8\u4e3a null"
+          },
+          "created_by": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Created By"
+          },
+          "created_by_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Created By Name"
+          },
+          "created_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Created At"
+          },
+          "approvers": {
+            "items": {
+              "$ref": "#/components/schemas/CountersignApproverItem"
+            },
+            "type": "array",
+            "title": "Approvers"
+          },
+          "can_withdraw": {
+            "type": "boolean",
+            "title": "Can Withdraw",
+            "description": "\u5f53\u524d\u67e5\u770b\u4eba\uff08\u53d1\u8d77\u4eba\uff09\u53ef\u64a4\u56de\u5c1a\u672a\u5904\u7406\u7684\u52a0\u7b7e",
+            "default": false
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "step",
+          "step_label"
+        ],
+        "title": "CountersignRoundItem",
+        "description": "\u8fdb\u884c\u4e2d\u7684\u52a0\u7b7e\u8f6e\u6b21\uff1a\u539f\u5ba1\u6838\u4eba\u4e0e\u52a0\u7b7e\u4eba\u5168\u90e8\u901a\u8fc7\u540e\u8282\u70b9\u624d\u6d41\u8f6c\u3002"
+      },
       "CpvBatchResponse": {
         "properties": {
           "id": {
@@ -127592,6 +128187,12 @@
             "type": "boolean",
             "title": "Can Investigate",
             "description": "\u5f53\u524d\u67e5\u770b\u4eba\u53ef\u5411\u8be5\u884c\u63d0\u4ea4\u8c03\u67e5\u8bb0\u5f55",
+            "default": false
+          },
+          "can_add_sign": {
+            "type": "boolean",
+            "title": "Can Add Sign",
+            "description": "\u5f53\u524d\u67e5\u770b\u4eba\u53ef\u5bf9\u8be5\u884c\u53d1\u8d77\u52a0\u7b7e",
             "default": false
           }
         },
@@ -144165,6 +144766,23 @@
         ],
         "title": "EDBOOptimizeResponse",
         "description": "EDBO+ \u8d1d\u53f6\u65af\u4f18\u5316\u54cd\u5e94"
+      },
+      "EarlyCloseRequest": {
+        "properties": {
+          "reason": {
+            "type": "string",
+            "maxLength": 200,
+            "minLength": 4,
+            "title": "Reason",
+            "description": "\u63d0\u524d\u5173\u95ed\u539f\u56e0\uff08\u5fc5\u586b\uff0c\u8bb0\u5165\u5ba1\u6838\u610f\u89c1\u4e0e\u5ba1\u8ba1\uff09"
+          }
+        },
+        "type": "object",
+        "required": [
+          "reason"
+        ],
+        "title": "EarlyCloseRequest",
+        "description": "\u63d0\u524d\u5173\u95ed\u504f\u5dee\uff08\u672a\u7ed3\u675f\u6d41\u7a0b\u7531\u6a21\u5757\u8d1f\u8d23\u4eba/\u4ee3\u8868\u6216\u8d85\u7ba1\u5f3a\u5236\u5173\u95ed\uff09\u3002"
       },
       "EditableShapeItem": {
         "properties": {
@@ -170640,6 +171258,112 @@
         "title": "LecRange",
         "description": "LEC \u67d0\u4e00\u9879\u7684\u5408\u6cd5\u95ed\u533a\u95f4\u3002"
       },
+      "LedgerActivityItem": {
+        "properties": {
+          "key": {
+            "type": "string",
+            "title": "Key"
+          },
+          "ledger_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Ledger Id"
+          },
+          "code": {
+            "type": "string",
+            "title": "Code"
+          },
+          "final_code": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Final Code"
+          },
+          "title": {
+            "type": "string",
+            "title": "Title"
+          },
+          "department": {
+            "type": "string",
+            "title": "Department"
+          },
+          "action": {
+            "type": "string",
+            "title": "Action"
+          },
+          "action_label": {
+            "type": "string",
+            "title": "Action Label"
+          },
+          "step": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Step"
+          },
+          "step_label": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Step Label"
+          },
+          "actor_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Actor Name"
+          },
+          "content": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Content"
+          },
+          "occurred_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Occurred At"
+          }
+        },
+        "type": "object",
+        "required": [
+          "key",
+          "ledger_id",
+          "code",
+          "title",
+          "department",
+          "action",
+          "action_label",
+          "occurred_at"
+        ],
+        "title": "LedgerActivityItem",
+        "description": "\u504f\u5dee\u770b\u76d8\u5b9e\u65f6\u52a8\u6001\u4e8b\u4ef6\uff08\u63d0\u4ea4 / \u5ba1\u6838\u901a\u8fc7 / \u9000\u56de / \u91cd\u65b0\u63d0\u4ea4 / \u5173\u95ed\uff09\u3002"
+      },
       "LedgerCreateRequest": {
         "properties": {
           "title": {
@@ -170846,6 +171570,29 @@
             "description": "\u5206\u7ea7\u4e2d\u6587\u6807\u7b7e",
             "default": "-"
           },
+          "reason_category": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reason Category"
+          },
+          "source": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Source",
+            "description": "\u504f\u5dee\u6765\u6e90\uff08\u6240\u5c5eQA\u5ba1\u6838\u901a\u8fc7\u524d\u5fc5\u9009\uff09"
+          },
           "reporter_name": {
             "anyOf": [
               {
@@ -170971,6 +171718,12 @@
             "description": "\u5f53\u524d\u767b\u5f55\u4eba\u662f\u5426\u53ef\u5220\u9664\u672c\u6761\uff08\u524d\u7aef\u636e\u6b64\u663e\u793a\u5220\u9664\u5165\u53e3\uff09",
             "default": false
           },
+          "can_manage_edit": {
+            "type": "boolean",
+            "title": "Can Manage Edit",
+            "description": "\u5f53\u524d\u767b\u5f55\u4eba\u662f\u5426\u53ef\u7ba1\u7406\u7f16\u8f91\u672c\u6761\uff08\u6a21\u5757\u8d1f\u8d23\u4eba/\u4ee3\u8868\u6216\u8d85\u7ea7\u7ba1\u7406\u5458\uff0c\u53ef\u6539\u72b6\u6001\u3001\u539f\u56e0\u5206\u7c7b\u3001\u5206\u7ea7\u4e0e\u6765\u6e90\uff09",
+            "default": false
+          },
           "created_at": {
             "type": "string",
             "format": "date-time",
@@ -171029,17 +171782,6 @@
             "type": "boolean",
             "title": "Needs Cross Dept Review",
             "default": false
-          },
-          "reason_category": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Reason Category"
           },
           "handler_ids": {
             "items": {
@@ -171199,6 +171941,12 @@
             "description": "\u662f\u5426\u53ef\u5220\u9664\u53f0\u8d26\u9644\u4ef6\uff08\u4ec5\u8c03\u67e5\u8282\u70b9\u3001\u672c\u4eba\u63d0\u4ea4\u524d\u5f00\u653e\uff1b\u63d0\u4ea4\u540e\u9644\u4ef6\u53ea\u80fd\u9884\u89c8\u4e0e\u4e0b\u8f7d\uff09",
             "default": false
           },
+          "can_early_close": {
+            "type": "boolean",
+            "title": "Can Early Close",
+            "description": "\u5f53\u524d\u767b\u5f55\u4eba\u662f\u5426\u53ef\u63d0\u524d\u5173\u95ed\u672c\u6761\uff08\u6a21\u5757\u8d1f\u8d23\u4eba/\u4ee3\u8868\u6216\u8d85\u7ba1\uff0c\u4e14\u6d41\u7a0b\u672a\u7ed3\u675f\uff09",
+            "default": false
+          },
           "ai_analysis_saved": {
             "type": "boolean",
             "title": "Ai Analysis Saved",
@@ -171245,6 +171993,14 @@
             "type": "array",
             "title": "Return Targets",
             "description": "\u5f53\u524d\u67e5\u770b\u4eba\u53ef\u9000\u56de\u7684\u524d\u7f6e\u73af\u8282\uff08\u6309\u6d41\u7a0b\u987a\u5e8f\uff0c\u6700\u8fd1\u7684\u5728\u6700\u540e\uff09\uff1b\u65e0\u9000\u56de\u6743\u9650\u65f6\u4e3a\u7a7a"
+          },
+          "countersigns": {
+            "items": {
+              "$ref": "#/components/schemas/CountersignRoundItem"
+            },
+            "type": "array",
+            "title": "Countersigns",
+            "description": "\u5f53\u524d\u8fdb\u884c\u4e2d\u7684\u52a0\u7b7e\u8f6e\u6b21\uff08\u542b\u539f\u5ba1\u6838\u4eba\u4e0e\u52a0\u7b7e\u4eba\u901a\u8fc7\u60c5\u51b5\uff09"
           }
         },
         "type": "object",
@@ -171559,6 +172315,29 @@
             "description": "\u5206\u7ea7\u4e2d\u6587\u6807\u7b7e",
             "default": "-"
           },
+          "reason_category": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reason Category"
+          },
+          "source": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Source",
+            "description": "\u504f\u5dee\u6765\u6e90"
+          },
           "reporter_name": {
             "anyOf": [
               {
@@ -171684,6 +172463,12 @@
             "description": "\u5f53\u524d\u767b\u5f55\u4eba\u662f\u5426\u53ef\u5220\u9664\u672c\u6761\uff08\u6309\u72b6\u6001 + \u89d2\u8272\u77e9\u9635\u8ba1\u7b97\uff09",
             "default": false
           },
+          "can_manage_edit": {
+            "type": "boolean",
+            "title": "Can Manage Edit",
+            "description": "\u5f53\u524d\u767b\u5f55\u4eba\u662f\u5426\u53ef\u7ba1\u7406\u7f16\u8f91\u672c\u6761\uff08\u6a21\u5757\u8d1f\u8d23\u4eba/\u4ee3\u8868\u6216\u8d85\u7ea7\u7ba1\u7406\u5458\uff0c\u53ef\u6539\u72b6\u6001\u3001\u539f\u56e0\u5206\u7c7b\u3001\u5206\u7ea7\u4e0e\u6765\u6e90\uff09",
+            "default": false
+          },
           "created_at": {
             "type": "string",
             "format": "date-time",
@@ -171770,6 +172555,73 @@
         ],
         "title": "LedgerListData",
         "description": "\u53f0\u8d26\u5217\u8868\u6570\u636e\u4f53\u3002"
+      },
+      "LedgerManageUpdateRequest": {
+        "properties": {
+          "status": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Status",
+            "description": "\u76ee\u6807\u72b6\u6001\uff08\u4ec5\u672a\u7ed3\u675f\u72b6\u6001\u4e4b\u95f4\u53ef\u6539\uff0c\u4e0d\u80fd\u8bbe\u4e3a\u5df2\u5173\u95ed/\u5df2\u53d6\u6d88/\u5df2\u9000\u56de\uff09"
+          },
+          "reason_category": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 50
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reason Category",
+            "description": "\u539f\u56e0\u5206\u7c7b\uff08\u4f20 null \u8868\u793a\u6e05\u7a7a\uff09"
+          },
+          "deviation_level": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Deviation Level",
+            "description": "\u504f\u5dee\u5206\u7ea7 minor / moderate / major\uff08\u4f20 null \u8868\u793a\u6e05\u7a7a\uff09"
+          },
+          "source": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 50
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Source",
+            "description": "\u504f\u5dee\u6765\u6e90\uff08\u4f20 null \u8868\u793a\u6e05\u7a7a\uff09"
+          },
+          "reason": {
+            "type": "string",
+            "maxLength": 200,
+            "minLength": 4,
+            "title": "Reason",
+            "description": "\u4fee\u6539\u539f\u56e0\uff08\u5fc5\u586b\uff0c\u8bb0\u5165\u5ba1\u6838\u610f\u89c1\u4e0e\u5ba1\u8ba1\uff09"
+          }
+        },
+        "type": "object",
+        "required": [
+          "reason"
+        ],
+        "title": "LedgerManageUpdateRequest",
+        "description": "\u7ba1\u7406\u7f16\u8f91\uff1a\u6a21\u5757\u8d1f\u8d23\u4eba/\u4ee3\u8868\u6216\u8d85\u7ba1\u4fee\u6539\u72b6\u6001\u3001\u539f\u56e0\u5206\u7c7b\u3001\u504f\u5dee\u5206\u7ea7\u4e0e\u6765\u6e90\u3002"
       },
       "LedgerOptionsApiResponse": {
         "properties": {
@@ -171916,6 +172768,11 @@
             "title": "Overdue",
             "default": 0
           },
+          "today_review_count": {
+            "type": "integer",
+            "title": "Today Review Count",
+            "default": 0
+          },
           "department_distribution": {
             "items": {
               "$ref": "#/components/schemas/DistributionItem"
@@ -171936,6 +172793,13 @@
             },
             "type": "array",
             "title": "Step Breakdown"
+          },
+          "recent_activities": {
+            "items": {
+              "$ref": "#/components/schemas/LedgerActivityItem"
+            },
+            "type": "array",
+            "title": "Recent Activities"
           }
         },
         "type": "object",
@@ -202005,6 +202869,62 @@
               }
             ],
             "title": "Create Time"
+          },
+          "edited_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Edited At",
+            "description": "\u6700\u540e\u7f16\u8f91\u65f6\u95f4\uff08\u672a\u7f16\u8f91\u4e3a\u7a7a\uff09"
+          },
+          "edited_by_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Edited By Id",
+            "description": "\u6700\u540e\u7f16\u8f91\u4eba"
+          },
+          "edited_by_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Edited By Name",
+            "description": "\u6700\u540e\u7f16\u8f91\u4eba\u59d3\u540d"
+          },
+          "edit_count": {
+            "type": "integer",
+            "title": "Edit Count",
+            "description": "\u7f16\u8f91\u6b21\u6570",
+            "default": 0
+          },
+          "original_content": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Original Content",
+            "description": "\u9996\u6b21\u7f16\u8f91\u524d\u7684\u539f\u6587\uff08\u672a\u7f16\u8f91\u4e3a\u7a7a\uff09"
           }
         },
         "type": "object",
@@ -202014,6 +202934,49 @@
         ],
         "title": "ReviewOpinionItem",
         "description": "\u4e00\u6761\u5ba1\u6838\u610f\u89c1\uff08\u901a\u8fc7 / \u9000\u56de / \u91cd\u63d0\uff09\u3002"
+      },
+      "ReviewOpinionUpdateRequest": {
+        "properties": {
+          "content": {
+            "type": "string",
+            "maxLength": 2000,
+            "minLength": 1,
+            "title": "Content",
+            "description": "\u5ba1\u6838\u610f\u89c1\u6b63\u6587"
+          },
+          "create_time": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Create Time",
+            "description": "\u8be5\u6761\u610f\u89c1\u539f\u521b\u5efa\u65f6\u95f4\uff1a\u5e76\u53d1\u6821\u9a8c\uff0c\u4e0e\u5f53\u524d\u4e0d\u4e00\u81f4\u65f6\u63d0\u793a\u5237\u65b0\u91cd\u8bd5"
+          },
+          "author_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Author Id",
+            "description": "\u8be5\u6761\u610f\u89c1\u539f\u4f5c\u8005\uff1a\u5e76\u53d1\u6821\u9a8c\uff08\u53ef\u4e3a\u7a7a\uff09"
+          }
+        },
+        "type": "object",
+        "required": [
+          "content"
+        ],
+        "title": "ReviewOpinionUpdateRequest",
+        "description": "\u7f16\u8f91\u5ba1\u6838\u610f\u89c1\u6b63\u6587\uff08\u4e0d\u6539\u73af\u8282 / \u7ed3\u8bba / \u4f5c\u8005 / \u521b\u5efa\u65f6\u95f4\uff09\u3002"
       },
       "ReviewRequest": {
         "properties": {
@@ -202063,6 +203026,18 @@
             ],
             "title": "Reason Category",
             "description": "\u539f\u56e0\u5206\u7c7b\uff08QA \u5ba1\u6838\u901a\u8fc7\u5fc5\u586b\uff09"
+          },
+          "source": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Source",
+            "description": "\u504f\u5dee\u6765\u6e90\uff08\u6240\u5c5eQA\u5ba1\u6838\u901a\u8fc7\u524d\u5fc5\u9009\uff09"
           },
           "deviation_level": {
             "anyOf": [
