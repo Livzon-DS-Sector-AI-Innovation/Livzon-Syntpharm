@@ -29,7 +29,7 @@ import { RegistrationFilingPage } from './RegistrationFilingPage'
 import { StageDeliverablesTab } from './StageDeliverablesTab'
 import dayjs from 'dayjs'
 import {createMilestone, doTransition} from '@/actions/research/rd-project'
-import { PermissionGate } from '@/components/auth/PermissionGate'
+import { PermissionGate } from '@/components/auth'
 import { PERM } from '@/lib/permissions/codes'
 
 interface Props { project: RdProject }

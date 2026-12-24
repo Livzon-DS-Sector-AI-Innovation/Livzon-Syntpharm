@@ -35,6 +35,7 @@ import {
   LineChartOutlined,
 } from '@ant-design/icons'
 import dayjs from 'dayjs'
+import { PageHeader } from '@/components/ui'
 import {
   StabilityStudy,
   StabilityStudyListItem,
@@ -538,7 +539,7 @@ export default function StabilityStudyPage() {
 
   return (
     <div style={{ padding: 24 }}>
-      <h1 className="text-[22px] font-semibold text-[var(--color-charcoal)] mb-4">稳定性</h1>
+      <PageHeader title="稳定性" className="mb-4" />
       <Card>
         <div style={{ marginBottom: 16 }}>
           <Row gutter={16}>

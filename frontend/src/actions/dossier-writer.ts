@@ -5,7 +5,6 @@ import type {
   ProductDossier,
   ProductDossierCreate,
   ProductDossierUpdate,
-  ChapterAsset,
   ParseResult,
   ExportResult,
   AIConfirmRequest,

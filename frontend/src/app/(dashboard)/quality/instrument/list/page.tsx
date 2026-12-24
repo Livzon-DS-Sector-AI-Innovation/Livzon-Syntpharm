@@ -6,6 +6,7 @@ import Image from 'next/image'
 import { useState, useRef } from 'react'
 import { useIsMobile } from '@/hooks/useMediaQuery'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
+import { PageHeader } from '@/components/ui'
 import {
   Table,
   Button,
@@ -874,54 +875,51 @@ export default function InstrumentListPage() {
 
   return (
     <div className="instrument-page">
-      <div className="instrument-toolbar">
-        <div>
-          <h1 style={{ fontSize: isMobile ? '18px' : '24px', fontWeight: 700, margin: 0, color: '#1f2937' }}>
-            仪器设备台账
-          </h1>
-          <p style={{ fontSize: isMobile ? '12px' : '14px', color: '#6b7280', margin: '4px 0 0 0' }}>
-            管理仪器设备信息，追踪校准周期与状态
-          </p>
-        </div>
-        <Space wrap size={8}>
-          {!isMobile && (
-            <Space>
-              <Button
-                type={viewMode === 'table' ? 'primary' : 'default'}
-                icon={<TableOutlined />}
-                onClick={() => setViewModeOverride('table')}
-                size="small"
-              >
-                表格
-              </Button>
-              <Button
-                type={viewMode === 'card' ? 'primary' : 'default'}
-                icon={<AppstoreOutlined />}
-                onClick={() => setViewModeOverride('card')}
-                size="small"
-              >
-                卡片
-              </Button>
-            </Space>
-          )}
-          <Button
-            icon={<ReloadOutlined />}
-            onClick={() => loadData()}
-            loading={loading}
-            size={isMobile ? 'small' : 'middle'}
-          >
-            刷新
-          </Button>
-          <Button
-            type="primary"
-            icon={<PlusOutlined />}
-            onClick={handleCreate}
-            size={isMobile ? 'small' : 'middle'}
-          >
-            新增仪器
-          </Button>
-        </Space>
-      </div>
+      <PageHeader
+        title="仪器设备台账"
+        subtitle="管理仪器设备信息，追踪校准周期与状态"
+        className="mb-4"
+        actions={
+          <Space wrap size={8}>
+            {!isMobile && (
+              <Space>
+                <Button
+                  type={viewMode === 'table' ? 'primary' : 'default'}
+                  icon={<TableOutlined />}
+                  onClick={() => setViewModeOverride('table')}
+                  size="small"
+                >
+                  表格
+                </Button>
+                <Button
+                  type={viewMode === 'card' ? 'primary' : 'default'}
+                  icon={<AppstoreOutlined />}
+                  onClick={() => setViewModeOverride('card')}
+                  size="small"
+                >
+                  卡片
+                </Button>
+              </Space>
+            )}
+            <Button
+              icon={<ReloadOutlined />}
+              onClick={() => loadData()}
+              loading={loading}
+              size={isMobile ? 'small' : 'middle'}
+            >
+              刷新
+            </Button>
+            <Button
+              type="primary"
+              icon={<PlusOutlined />}
+              onClick={handleCreate}
+              size={isMobile ? 'small' : 'middle'}
+            >
+              新增仪器
+            </Button>
+          </Space>
+        }
+      />
 
       <div className="ins-card" style={{ padding: 16, marginBottom: 16 }}>
         <div className="records-search-area">

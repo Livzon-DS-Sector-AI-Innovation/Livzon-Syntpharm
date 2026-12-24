@@ -154,9 +154,6 @@ type ChromColumnListQuery = NonNullable<
 type MediumListQuery = NonNullable<
   operations['get_api_v1_quality_static_data_medium_get']['parameters']['query']
 >
-type StandardListQuery = NonNullable<
-  operations['get_api_v1_quality_static_data_standard_get']['parameters']['query']
->
 
 type StaticDataPayload<T> = T | Record<string, unknown>
 

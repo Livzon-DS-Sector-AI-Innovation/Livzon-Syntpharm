@@ -2,8 +2,7 @@
 
 import { useAppError } from '@/components/common/AppErrorProvider'
 import { formatError } from '@/lib/errors'
-import { useEffect,
-  useState } from 'react'
+import { useEffect } from 'react'
 import {
   Modal,
   Form,
@@ -13,10 +12,9 @@ import {
   Tabs,
 } from 'antd'
 import dayjs from 'dayjs'
-import { Employee, EmployeeCreateInput, EmployeeUpdateInput, Department } from '@/types/hr'
+import { Employee, EmployeeCreateInput, EmployeeUpdateInput } from '@/types/hr'
 import { createEmployee, updateEmployee } from '@/actions/hr'
-import { fetchDepartments } from '@/lib/api/client/hr'
-import { unwrapResponse } from '@/lib/api/envelope'
+import DepartmentTreeSelect from '@/components/common/DepartmentTreeSelect'
 
 interface EmployeeFormProps {
   open: boolean
@@ -31,14 +29,9 @@ export default function EmployeeForm({ open, employee, onClose, onSuccess }: Emp
   const { message } = useAppError()
   const [form] = Form.useForm()
   const isEdit = !!employee
-  const [departments, setDepartments] = useState<Department[]>([])
 
   useEffect(() => {
     if (open) {
-      fetchDepartments({ page_size: 100 })
-        .then((res) => setDepartments(unwrapResponse(res) ?? []))
-        .catch(() => setDepartments([]))
-
       if (employee) {
         const dateFields = [
           'hire_date', 'work_start_date', 'factory_entry_date', 'livo_entry_date',
@@ -93,8 +86,6 @@ export default function EmployeeForm({ open, employee, onClose, onSuccess }: Emp
     }
   }
 
-  const departmentOptions = departments.map((d) => ({ value: d.name, label: d.name }))
-
   const commonInput = (name: string, label: string, required?: boolean, rest?: Record<string, unknown>) => (
     <Form.Item name={name} label={label} rules={required ? [{ required: true, message: `请输入${label}` }] : undefined} {...rest}>
       <Input placeholder={`请输入${label}`} />
@@ -130,7 +121,9 @@ export default function EmployeeForm({ open, employee, onClose, onSuccess }: Emp
               {commonInput('employee_number', '工号', true)}
               {commonInput('name', '姓名', true)}
               {commonInput('domain_account', '域账号')}
-              {commonSelect('department', '部门', departmentOptions, true)}
+              <Form.Item name="department" label="部门" rules={[{ required: true, message: '请选择部门' }]}>
+                <DepartmentTreeSelect valueField="name" placeholder="请选择部门" />
+              </Form.Item>
               {commonInput('team', '班组')}
               {commonInput('position', '职位', true)}
               {commonSelect('job_category', '职类', [

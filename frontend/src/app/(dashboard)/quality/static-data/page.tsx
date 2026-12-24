@@ -3,7 +3,10 @@ import { useAppError } from '@/components/common/AppErrorProvider'
 
 import { formatError } from '@/lib/errors'
 import { useState, useEffect, useRef } from 'react'
-import { useQuery, useQueryClient } from '@tanstack/react-query'
+import { useQuery } from '@tanstack/react-query'
+import { PageHeader } from '@/components/ui'
+import { queryKeys } from '@/lib/query/keys'
+import { useListRefresh } from '@/hooks/useListRefresh'
 import {
   Card,
   Tabs,
@@ -121,10 +124,10 @@ function ListPanel({ tabKey, columns, rowKey, deleteFn, clientListFn, searchForm
   const [importModalOpen, setImportModalOpen] = useState(false)
   const [importLoading, setImportLoading] = useState(false)
   const router = useRouter()
-  const queryClient = useQueryClient()
+  const refreshList = useListRefresh()
 
   const { data: queryResult, isLoading: loading, refetch: _refetch } = useQuery({
-    queryKey: ['static-data-list', tabKey, page, pageSize, searchValues],
+    queryKey: queryKeys.staticDataList(tabKey, page, pageSize, searchValues),
     queryFn: async () => {
       const params = { page, page_size: pageSize, ...searchValues }
       const res = (await clientListFn(params)) as {
@@ -144,9 +147,9 @@ function ListPanel({ tabKey, columns, rowKey, deleteFn, clientListFn, searchForm
   const fetchDataRef = useRef<() => void>(() => {})
   useEffect(() => {
     fetchDataRef.current = () => {
-      queryClient.invalidateQueries({ queryKey: ['static-data-list', tabKey] })
+      void refreshList([queryKeys.staticDataList(tabKey)])
     }
-  }, [queryClient, tabKey])
+  }, [refreshList, tabKey])
 
   // 暴露表单和搜索值给 RangePicker 回调
   useEffect(() => {
@@ -171,7 +174,7 @@ function ListPanel({ tabKey, columns, rowKey, deleteFn, clientListFn, searchForm
     try {
       await deleteFn(id)
       message.success('删除成功')
-      queryClient.invalidateQueries({ queryKey: ['static-data-list', tabKey] })
+      await refreshList([queryKeys.staticDataList(tabKey)])
     } catch (e: unknown) {
       message.error((formatError(e, '删除失败')))
     }
@@ -217,7 +220,7 @@ function ListPanel({ tabKey, columns, rowKey, deleteFn, clientListFn, searchForm
       const res = await onBatchImport(file)
       message.success(res.message || '导入成功')
       setImportModalOpen(false)
-      queryClient.invalidateQueries({ queryKey: ['static-data-list', tabKey] })
+      await refreshList([queryKeys.staticDataList(tabKey)])
     } catch (e: unknown) {
       message.error((formatError(e, '导入失败')))
     } finally {
@@ -690,9 +693,7 @@ export default function StaticDataPage() {
 
   return (
     <div style={{ padding: '0 24px' }}>
-      <div style={{ marginBottom: 16 }}>
-        <h1 style={{ margin: 0 }}>业务静态数据</h1>
-      </div>
+      <PageHeader title="业务静态数据" className="mb-4" />
       <Card styles={{ body: { padding: 0 } }}>
         <Tabs
           activeKey={activeTab}

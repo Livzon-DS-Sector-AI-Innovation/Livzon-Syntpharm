@@ -436,9 +436,8 @@ export async function updateStandardMaterial(id: string | number, data: unknown)
 }
 
 // The plain `standard` resource — distinct from `standard-material` and
-// `material-standard` above. The client had these writes in
-// `lib/api/client/static-data-api.ts`; they belong here (`AGENTS.md:413` reserves
-// `lib/api/client/` for reads).
+// `material-standard` above. Writes belong on the server layer
+// (frontend/AGENTS.md「API 调用分层」).
 export async function createStandard(data: unknown) {
   return apiFetch(`${getApiBaseUrl()}/api/v1${PREFIX}/standard`, {
     method: 'POST',

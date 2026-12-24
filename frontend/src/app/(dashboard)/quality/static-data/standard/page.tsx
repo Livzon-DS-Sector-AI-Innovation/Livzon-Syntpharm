@@ -3,7 +3,10 @@ import { useAppError } from '@/components/common/AppErrorProvider'
 
 import { formatError } from '@/lib/errors'
 import { useState } from 'react'
-import { useQuery, useQueryClient } from '@tanstack/react-query'
+import { useQuery } from '@tanstack/react-query'
+import { PageHeader } from '@/components/ui'
+import { queryKeys } from '@/lib/query/keys'
+import { useListRefresh } from '@/hooks/useListRefresh'
 import {
   Table,
   Button,
@@ -38,8 +41,7 @@ import {
 } from '@ant-design/icons'
 import dayjs from 'dayjs'
 import { Standard, STANDARD_STATUS_OPTIONS, STANDARD_TYPE_OPTIONS } from '@/types/static-data'
-// Reads stay on the browser client (`AGENTS.md:413`); writes go through the action
-// (`:443`), where the function names match.
+// 读请求走 lib/api/client，写操作走 Server Actions（frontend/AGENTS.md「API 调用分层」）
 import { listStandard, getStandardStats } from '@/lib/api/client/static-data-api'
 import {
   createStandard,
@@ -82,10 +84,10 @@ export default function StandardPage() {
   const [stockDrawerOpen, setStockDrawerOpen] = useState(false)
   const [stockAdjustRecord, setStockAdjustRecord] = useState<Standard | null>(null)
   const [stockForm] = Form.useForm()
-  const queryClient = useQueryClient()
+  const refreshList = useListRefresh()
 
-  const { data: queryResult, isLoading: loading, refetch } = useQuery({
-    queryKey: ['standard-list', page, pageSize, searchText, typeFilter, statusFilter],
+  const { data: queryResult, isLoading: loading } = useQuery({
+    queryKey: queryKeys.standardList(page, pageSize, searchText, typeFilter, statusFilter),
     queryFn: async () => {
       const params: Record<string, unknown> = { page, page_size: pageSize }
       if (searchText) {
@@ -107,7 +109,7 @@ export default function StandardPage() {
   const total = queryResult?.total || 0
 
   const { data: statsData = { all: 0, active: 0, expired: 0, lowStock: 0, national: 0 } } = useQuery({
-    queryKey: ['standard-stats'],
+    queryKey: queryKeys.standardStats,
     queryFn: async () => {
       // One request. The previous version paged the whole table and counted here.
       return await getStandardStats()
@@ -140,8 +142,7 @@ export default function StandardPage() {
     try {
       await deleteStandard(id)
       message.success('删除成功')
-      queryClient.invalidateQueries({ queryKey: ['standard-list'] })
-      queryClient.invalidateQueries({ queryKey: ['standard-stats'] })
+      await refreshList([queryKeys.standardList(), queryKeys.standardStats])
     } catch (e: unknown) {
       message.error((formatError(e, '删除失败')))
     }
@@ -187,8 +188,7 @@ export default function StandardPage() {
         message.success('更新成功')
       }
       setDrawerOpen(false)
-      queryClient.invalidateQueries({ queryKey: ['standard-list'] })
-      queryClient.invalidateQueries({ queryKey: ['standard-stats'] })
+      await refreshList([queryKeys.standardList(), queryKeys.standardStats])
     } catch (e: unknown) {
       if (e && typeof e === "object" && "errorFields" in e) return
       message.error((formatError(e, '保存失败')))
@@ -211,8 +211,7 @@ export default function StandardPage() {
         await adjustStandardQuantity(stockAdjustRecord.id, values.quantity)
         message.success('数量调整成功')
         setStockDrawerOpen(false)
-        queryClient.invalidateQueries({ queryKey: ['standard-list'] })
-        queryClient.invalidateQueries({ queryKey: ['standard-stats'] })
+        await refreshList([queryKeys.standardList(), queryKeys.standardStats])
       }
     } catch (e: unknown) {
       if (e && typeof e === "object" && "errorFields" in e) return
@@ -310,22 +309,16 @@ export default function StandardPage() {
 
   return (
     <div className="std-page">
-      <div className="std-header">
-        <div className="std-header-left">
-          <div className="std-title">
-            <span className="std-title-icon">🏆</span>
-            <div>
-              <h1>标准品管理</h1>
-              <p>管理国家标准品、工作标准品与国际标准品的库存与有效期</p>
-            </div>
-          </div>
-        </div>
-        <div className="std-header-right">
+      <PageHeader
+        title="标准品管理"
+        subtitle="管理国家标准品、工作标准品与国际标准品的库存与有效期"
+        className="mb-4"
+        actions={
           <Button type="primary" size="large" icon={<PlusOutlined />} onClick={openCreate} className="std-add-btn">
             新建标准品
           </Button>
-        </div>
-      </div>
+        }
+      />
 
       <div className="std-stats">
         <div className="stat-card stat-all" onClick={() => handleStatusFilter('all')}>
@@ -391,7 +384,7 @@ export default function StandardPage() {
         <div className="std-toolbar-right">
           <Button icon={<FilterOutlined />} onClick={() => setShowAdvanced(!showAdvanced)} className={showAdvanced ? 'std-filter-active' : ''}>
             高级筛选
-          </Button>          <Button icon={<ReloadOutlined />} onClick={() => { refetch(); queryClient.invalidateQueries({ queryKey: ['standard-stats'] }) }}>
+          </Button>          <Button icon={<ReloadOutlined />} onClick={() => { void refreshList([queryKeys.standardList(), queryKeys.standardStats]) }}>
             刷新
           </Button>
           <Segmented

@@ -3,8 +3,9 @@
 import { useAppError } from '@/components/common/AppErrorProvider'
 import { formatError } from '@/lib/errors'
 import { useState } from 'react'
-import { useQuery,
-  useQueryClient } from '@tanstack/react-query'
+import { useQuery } from '@tanstack/react-query'
+import { queryKeys } from '@/lib/query/keys'
+import { useListRefresh } from '@/hooks/useListRefresh'
 import {
   Card,
   Table,
@@ -35,7 +36,7 @@ import {
 } from '@/types/research/rd-project'
 import dayjs from 'dayjs'
 import { createTrack, updateTrack, createFinding, updateFinding } from '@/actions/research/rd-project'
-import { PermissionGate } from '@/components/auth/PermissionGate'
+import { PermissionGate } from '@/components/auth'
 import { PERM } from '@/lib/permissions/codes'
 
 
@@ -119,7 +120,7 @@ const typeColorMap: Record<string, string> = {
 
 export function ResearchTrackPage({ projectId, trackTypeFilter }: Props) {
   const { message: msgApi, modal: _modal } = useAppError()
-  const queryClient = useQueryClient()
+  const refreshList = useListRefresh()
   
   // Track detail
   const [selectedTrackId, setSelectedTrackId] = useState<string | null>(null)
@@ -139,7 +140,7 @@ export function ResearchTrackPage({ projectId, trackTypeFilter }: Props) {
   const [conclusionForm] = Form.useForm()
 
   const { data: tracks = [], isLoading: loading } = useQuery({
-    queryKey: ['research-tracks', projectId, trackTypeFilter],
+    queryKey: queryKeys.researchTracks(projectId, trackTypeFilter),
     queryFn: async () => {
       const data = await fetchTracks(projectId)
       const filtered = trackTypeFilter ? data.filter(t => t.type === trackTypeFilter) : data
@@ -149,7 +150,7 @@ export function ResearchTrackPage({ projectId, trackTypeFilter }: Props) {
   })
 
   const { data: selectedTrack = null } = useQuery({
-    queryKey: ['track-detail', selectedTrackId],
+    queryKey: queryKeys.researchTrackDetail(selectedTrackId),
     queryFn: async () => {
       if (!selectedTrackId) return null
       return await fetchTrackDetail(selectedTrackId)
@@ -195,10 +196,11 @@ export function ResearchTrackPage({ projectId, trackTypeFilter }: Props) {
         msgApi.success('创建成功')
       }
       setTrackDrawerOpen(false)
-      queryClient.invalidateQueries({ queryKey: ['research-tracks', projectId] })
+      const keysToRefresh = [queryKeys.researchTracks(projectId)]
       if (selectedTrack && editingTrack?.id === selectedTrack.id) {
-        loadTrackDetail(selectedTrack.id)
+        keysToRefresh.push(queryKeys.researchTrackDetail(selectedTrack.id))
       }
+      await refreshList(keysToRefresh)
     } catch (e: unknown) {
       if (e && typeof e === "object" && "errorFields" in e) return
       msgApi.error(formatError(e, '保存失败'))
@@ -210,7 +212,7 @@ export function ResearchTrackPage({ projectId, trackTypeFilter }: Props) {
       await deleteTrack(id)
       msgApi.success('删除成功')
       if (selectedTrack?.id === id) setSelectedTrackId(null)
-      queryClient.invalidateQueries({ queryKey: ['research-tracks', projectId] })
+      await refreshList([queryKeys.researchTracks(projectId)])
     } catch (e: unknown) {
       msgApi.error(formatError(e, '删除失败'))
     }
@@ -303,7 +305,9 @@ export function ResearchTrackPage({ projectId, trackTypeFilter }: Props) {
         msgApi.success('创建成功')
       }
       setFindingDrawerOpen(false)
-      if (selectedTrack) loadTrackDetail(selectedTrack.id)
+      if (selectedTrack) {
+        await refreshList([queryKeys.researchTrackDetail(selectedTrack.id)])
+      }
     } catch (e: unknown) {
       if (e && typeof e === "object" && "errorFields" in e) return
       msgApi.error(formatError(e, '保存失败'))
@@ -314,7 +318,9 @@ export function ResearchTrackPage({ projectId, trackTypeFilter }: Props) {
     try {
       await deleteFinding(id)
       msgApi.success('删除成功')
-      if (selectedTrack) loadTrackDetail(selectedTrack.id)
+      if (selectedTrack) {
+        await refreshList([queryKeys.researchTrackDetail(selectedTrack.id)])
+      }
     } catch (e: unknown) {
       msgApi.error(formatError(e, '删除失败'))
     }
@@ -341,8 +347,10 @@ export function ResearchTrackPage({ projectId, trackTypeFilter }: Props) {
       })
       msgApi.success('结论版本发布成功')
       setConclusionModalOpen(false)
-      queryClient.invalidateQueries({ queryKey: ['track-detail', selectedTrack.id] })
-      queryClient.invalidateQueries({ queryKey: ['research-tracks', projectId] })
+      await refreshList([
+        queryKeys.researchTrackDetail(selectedTrack.id),
+        queryKeys.researchTracks(projectId),
+      ])
     } catch (e: unknown) {
       if (e && typeof e === "object" && "errorFields" in e) return
       msgApi.error(formatError(e, '发布失败'))

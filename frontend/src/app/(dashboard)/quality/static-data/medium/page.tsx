@@ -2,8 +2,11 @@
 import { useAppError } from '@/components/common/AppErrorProvider'
 
 import { formatError } from '@/lib/errors'
-import { useState, useCallback } from 'react'
-import { useQuery, useQueryClient } from '@tanstack/react-query'
+import { useState } from 'react'
+import { useQuery } from '@tanstack/react-query'
+import { PageHeader } from '@/components/ui'
+import { queryKeys } from '@/lib/query/keys'
+import { useListRefresh } from '@/hooks/useListRefresh'
 import {
   Table,
   Button,
@@ -38,8 +41,7 @@ import {
 } from '@ant-design/icons'
 import dayjs from 'dayjs'
 import { Medium, MEDIUM_TYPE_OPTIONS, MEDIUM_VERIFY_STATUS_OPTIONS } from '@/types/static-data'
-// Reads stay on the browser client (`AGENTS.md:413`); writes go through the action
-// (`:443`), where the function names match.
+// 读请求走 lib/api/client，写操作走 Server Actions（frontend/AGENTS.md「API 调用分层」）
 import { listMedium, getMediumStats } from '@/lib/api/client/static-data-api'
 import {
   createMedium,
@@ -84,34 +86,26 @@ export default function MediumPage() {
   const [stockDrawerOpen, setStockDrawerOpen] = useState(false)
   const [stockAdjustRecord, setStockAdjustRecord] = useState<Medium | null>(null)
   const [stockForm] = Form.useForm()
-  const _queryClient = useQueryClient()
+  const [advancedFilters, setAdvancedFilters] = useState<{ manufacturer?: string }>({})
+  const refreshList = useListRefresh()
 
-  const queryParams = useCallback((): Record<string, unknown> => {
-    const params: Record<string, unknown> = { page, page_size: pageSize }
-    if (searchText) {
-      params.medium_code = searchText
-      params.medium_name = searchText
-    }
-    if (typeFilter !== 'all') {
-      params.medium_type = typeFilter
-    }
-    if (statusFilter !== 'all') {
-      params.status = statusFilter
-    }
-    // Only read the instance while its <Form> is mounted — see chrom-column for
-    // the full explanation. advancedForm lives behind {showAdvanced && ...},
-    // and this useCallback runs on mount, which trips antd's "not connected" warning.
-    if (showAdvanced) {
-      const adv = advancedForm.getFieldsValue()
-      if (adv.manufacturer) params.manufacturer = adv.manufacturer
-    }
-    return params
-  }, [page, pageSize, searchText, typeFilter, statusFilter, advancedForm, showAdvanced])
-
-  const { data: queryResult, isLoading: loading, refetch: fetchData } = useQuery({
-    queryKey: ['medium-list', page, pageSize, searchText, typeFilter, statusFilter],
+  const { data: queryResult, isLoading: loading } = useQuery({
+    queryKey: queryKeys.mediumList(page, pageSize, searchText, typeFilter, statusFilter, advancedFilters),
     queryFn: async () => {
-      const params = queryParams()
+      const params: Record<string, unknown> = { page, page_size: pageSize }
+      if (searchText) {
+        params.medium_code = searchText
+        params.medium_name = searchText
+      }
+      if (typeFilter !== 'all') {
+        params.medium_type = typeFilter
+      }
+      if (statusFilter !== 'all') {
+        params.status = statusFilter
+      }
+      if (advancedFilters.manufacturer) {
+        params.manufacturer = advancedFilters.manufacturer
+      }
       const res = await listMedium(params)
       return { items: (res?.data ?? []) as Medium[], total: res?.meta?.total ?? 0 }
     },
@@ -120,8 +114,8 @@ export default function MediumPage() {
   const data = queryResult?.items || []
   const total = queryResult?.total || 0
 
-  const { data: statsData = { all: 0, verified: 0, pending: 0, expired: 0, lowStock: 0 }, refetch: fetchStats } = useQuery({
-    queryKey: ['medium-stats', typeFilter],
+  const { data: statsData = { all: 0, verified: 0, pending: 0, expired: 0, lowStock: 0 } } = useQuery({
+    queryKey: [...queryKeys.mediumStats, typeFilter],
     queryFn: async () => {
       // One request. The previous version paged the whole table and counted here.
       return await getMediumStats(typeFilter !== 'all' ? typeFilter : undefined)
@@ -144,15 +138,21 @@ export default function MediumPage() {
   }
 
   const handleAdvancedSearch = () => {
+    const adv = showAdvanced ? (advancedForm.getFieldsValue() as { manufacturer?: string }) : {}
+    setAdvancedFilters({
+      manufacturer: adv.manufacturer?.trim() || undefined,
+    })
     setPage(1)
-    fetchData()
   }
 
   const handleReset = () => {
     setSearchText('')
     setTypeFilter('all')
     setStatusFilter('all')
-    advancedForm.resetFields()
+    setAdvancedFilters({})
+    if (showAdvanced) {
+      advancedForm.resetFields()
+    }
     setPage(1)
   }
 
@@ -160,8 +160,7 @@ export default function MediumPage() {
     try {
       await deleteMedium(id)
       message.success('删除成功')
-      fetchData()
-      fetchStats()
+      await refreshList([queryKeys.mediumList(), queryKeys.mediumStats])
     } catch (e: unknown) {
       message.error((formatError(e, '删除失败')))
     }
@@ -206,8 +205,7 @@ export default function MediumPage() {
         message.success('更新成功')
       }
       setDrawerOpen(false)
-      fetchData()
-      fetchStats()
+      await refreshList([queryKeys.mediumList(), queryKeys.mediumStats])
     } catch (e: unknown) {
       if (e && typeof e === "object" && "errorFields" in e) return
       message.error((formatError(e, '保存失败')))
@@ -230,8 +228,7 @@ export default function MediumPage() {
         await adjustMediumStock(stockAdjustRecord.id, values.quantity)
         message.success('库存调整成功')
         setStockDrawerOpen(false)
-        fetchData()
-        fetchStats()
+        await refreshList([queryKeys.mediumList(), queryKeys.mediumStats])
       }
     } catch (e: unknown) {
       if (e && typeof e === "object" && "errorFields" in e) return
@@ -337,22 +334,16 @@ export default function MediumPage() {
 
   return (
     <div className="medium-page">
-      <div className="medium-header">
-        <div className="medium-header-left">
-          <div className="medium-title">
-            <span className="medium-title-icon">🧫</span>
-            <div>
-              <h1>培养基管理</h1>
-              <p>管理微生物培养基库存、有效期与验证状态</p>
-            </div>
-          </div>
-        </div>
-        <div className="medium-header-right">
+      <PageHeader
+        title="培养基管理"
+        subtitle="管理微生物培养基库存、有效期与验证状态"
+        className="mb-4"
+        actions={
           <Button type="primary" size="large" icon={<PlusOutlined />} onClick={openCreate} className="medium-add-btn">
             新建培养基
           </Button>
-        </div>
-      </div>
+        }
+      />
 
       <div className="medium-stats">
         <div className="stat-card stat-all" onClick={() => handleStatusFilter('all')}>
@@ -423,7 +414,7 @@ export default function MediumPage() {
           >
             高级筛选
           </Button>
-          <Button icon={<ReloadOutlined />} onClick={() => { fetchData(); fetchStats() }}>
+          <Button icon={<ReloadOutlined />} onClick={() => { void refreshList([queryKeys.mediumList(), queryKeys.mediumStats]) }}>
             刷新
           </Button>
           <Segmented

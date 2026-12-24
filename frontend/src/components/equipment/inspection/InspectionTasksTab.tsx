@@ -2,10 +2,8 @@
 import { formatError } from '@/lib/errors'
 
 import { useAppError } from '@/components/common/AppErrorProvider'
-import {
-  useEffect,
-  useCallback,
-  useState } from 'react'
+import { useCallback, useState } from 'react'
+import { useQuery } from '@tanstack/react-query'
 import {
   Button,
   Space,
@@ -14,6 +12,8 @@ import {
 import { PlayCircleOutlined, CloseCircleOutlined, PlusOutlined } from '@ant-design/icons'
 import type { ColumnsType } from 'antd/es/table'
 import { useInspectionStore } from '@/stores/inspection'
+import { queryKeys } from '@/lib/query/keys'
+import { useListRefresh } from '@/hooks/useListRefresh'
 import { startInspectionTask, closeInspectionTask } from '@/actions/inspection'
 import {
   fetchInspectionTasks, fetchInspectionRouteById,
@@ -39,33 +39,40 @@ const ALL_STATUSES: InspectionTaskStatus[] = ['待执行', '执行中', '已完�
 
 export function InspectionTasksTab({ templates: _templates, equipments: allEquipments }: Props) {
   const { message, modal } = useAppError()
+  const refreshList = useListRefresh()
   const {
-    tasks, tasksTotal, tasksPage, tasksPageSize, tasksLoading, tasksStatusFilter, tasksRefreshKey: _tasksRefreshKey,
-    setTasks, setTasksTotal, setTasksLoading, setTasksPage, setTasksPageSize, setTasksStatusFilter,
+    tasksPage, tasksPageSize, tasksStatusFilter, tasksRefreshKey,
+    setTasksPage, setTasksPageSize, setTasksStatusFilter,
     openTaskDrawer, setExecutingTask, triggerTasksRefresh,
   } = useInspectionStore()
 
   const [startingIds, setStartingIds] = useState<Set<string>>(new Set())
 
-  const loadTasks = useCallback(async () => {
-    setTasksLoading(true)
-    try {
-      // 默认排除已关闭任务（在历史记录中查看），指定 status 时不过滤
-      const result = await fetchInspectionTasks({
-        status: tasksStatusFilter || undefined,
-        exclude_status: tasksStatusFilter ? undefined : '已关闭',
-        page: tasksPage, page_size: tasksPageSize,
-      })
-      setTasks(result.items)
-      setTasksTotal(result.total)
-    } catch (err: unknown) {
-      message.error(formatError(err, '加载任务失败'))
-    } finally {
-      setTasksLoading(false)
-    }
-  }, [tasksStatusFilter, tasksPage, tasksPageSize, setTasks, setTasksTotal, setTasksLoading, message])
+  const { data: tasksResult, isLoading: tasksLoading } = useQuery({
+    queryKey: queryKeys.equipmentInspectionTasks(
+      tasksStatusFilter,
+      tasksPage,
+      tasksPageSize,
+      tasksRefreshKey,
+    ),
+    queryFn: async () => {
+      try {
+        // 默认排除已关闭任务（在历史记录中查看），指定 status 时不过滤
+        return await fetchInspectionTasks({
+          status: tasksStatusFilter || undefined,
+          exclude_status: tasksStatusFilter ? undefined : '已关闭',
+          page: tasksPage,
+          page_size: tasksPageSize,
+        })
+      } catch (err: unknown) {
+        message.error(formatError(err, '加载任务失败'))
+        throw err
+      }
+    },
+  })
 
-  useEffect(() => { loadTasks() }, [loadTasks])
+  const tasks = tasksResult?.items ?? []
+  const tasksTotal = tasksResult?.total ?? 0
 
   const enterExecuteView = useCallback(async (record: InspectionTask) => {
     let routeDetail = null
@@ -157,13 +164,13 @@ export function InspectionTasksTab({ templates: _templates, equipments: allEquip
         try {
           await closeInspectionTask(record.id)
           message.success(isCancelling ? '任务已取消' : '任务已关闭')
-          loadTasks()
+          await refreshList([queryKeys.equipmentInspectionTasks()])
         } catch (err: unknown) {
           message.error(formatError(err, '操作失败'))
         }
       },
     })
-  }, [modal, message, loadTasks])
+  }, [modal, message, refreshList])
 
   const columns: ColumnsType<InspectionTask> = [
     {

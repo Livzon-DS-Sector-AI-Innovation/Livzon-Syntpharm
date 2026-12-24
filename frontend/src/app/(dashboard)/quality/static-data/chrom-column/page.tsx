@@ -2,8 +2,11 @@
 import { useAppError } from '@/components/common/AppErrorProvider'
 
 import { formatError } from '@/lib/errors'
-import { useState, useCallback } from 'react'
-import { useQuery, useQueryClient } from '@tanstack/react-query'
+import { useState } from 'react'
+import { useQuery } from '@tanstack/react-query'
+import { PageHeader } from '@/components/ui'
+import { queryKeys } from '@/lib/query/keys'
+import { useListRefresh } from '@/hooks/useListRefresh'
 import {
   Table,
   Button,
@@ -93,37 +96,35 @@ export default function ChromColumnPage() {
   const [isNew, setIsNew] = useState(false)
   const [form] = Form.useForm()
   const [advancedForm] = Form.useForm()
-  const queryClient = useQueryClient()
+  const [advancedFilters, setAdvancedFilters] = useState<{
+    manufacturer?: string
+    spec?: string
+  }>({})
+  const refreshList = useListRefresh()
 
-  const queryParams = useCallback((): Record<string, unknown> => {
-    const params: Record<string, unknown> = { page, page_size: pageSize }
-    if (searchText) {
-      params.col_code = searchText
-      params.col_type = searchText
-    }
-    if (statusFilter !== 'all') {
-      params.col_status = statusFilter
-    }
-    if (categoryFilter !== 'all') {
-      params.column_category = categoryFilter
-    }
-    // Only read the instance while its <Form> is mounted. advancedForm is behind
-    // {showAdvanced && ...}, which starts false; calling getFieldsValue() on an
-    // unmounted form returns {} anyway, but it makes antd's useForm warn
-    // ("Instance created by `useForm` is not connected to any Form element"),
-    // because this useCallback runs on mount via react-query, before any Form exists.
-    if (showAdvanced) {
-      const adv = advancedForm.getFieldsValue()
-      if (adv.manufacturer) params.manufacturer = adv.manufacturer
-      if (adv.spec) params.spec = adv.spec
-    }
-    return params
-  }, [page, pageSize, searchText, statusFilter, categoryFilter, advancedForm, showAdvanced])
-
-  const { data: queryResult, isLoading: loading, refetch } = useQuery({
-    queryKey: ['chrom-column-list', page, pageSize, searchText, statusFilter, categoryFilter],
+  const { data: queryResult, isLoading: loading } = useQuery({
+    queryKey: queryKeys.chromColumnList(
+      page,
+      pageSize,
+      searchText,
+      statusFilter,
+      categoryFilter,
+      advancedFilters,
+    ),
     queryFn: async () => {
-      const params = queryParams()
+      const params: Record<string, unknown> = { page, page_size: pageSize }
+      if (searchText) {
+        params.col_code = searchText
+        params.col_type = searchText
+      }
+      if (statusFilter !== 'all') {
+        params.col_status = statusFilter
+      }
+      if (categoryFilter !== 'all') {
+        params.column_category = categoryFilter
+      }
+      if (advancedFilters.manufacturer) params.manufacturer = advancedFilters.manufacturer
+      if (advancedFilters.spec) params.spec = advancedFilters.spec
       const res = await listChromColumn(params)
       return { items: (res?.data ?? []) as ChromColumn[], total: res?.meta?.total ?? 0 }
     },
@@ -133,7 +134,7 @@ export default function ChromColumnPage() {
   const total = queryResult?.total || 0
 
   const { data: statsData = { all: 0, active: 0, cleaning: 0, sealed: 0, scrapped: 0 } } = useQuery({
-    queryKey: ['chrom-column-stats', categoryFilter],
+    queryKey: queryKeys.chromColumnStats(categoryFilter),
     queryFn: async () => {
       let allData: ChromColumn[] = []
       let curPage = 1
@@ -175,6 +176,13 @@ export default function ChromColumnPage() {
   }
 
   const handleAdvancedSearch = () => {
+    const adv = showAdvanced
+      ? (advancedForm.getFieldsValue() as { manufacturer?: string; spec?: string })
+      : {}
+    setAdvancedFilters({
+      manufacturer: adv.manufacturer?.trim() || undefined,
+      spec: adv.spec?.trim() || undefined,
+    })
     setPage(1)
   }
 
@@ -182,7 +190,10 @@ export default function ChromColumnPage() {
     setSearchText('')
     setStatusFilter('all')
     setCategoryFilter('all')
-    advancedForm.resetFields()
+    setAdvancedFilters({})
+    if (showAdvanced) {
+      advancedForm.resetFields()
+    }
     setPage(1)
   }
 
@@ -190,8 +201,7 @@ export default function ChromColumnPage() {
     try {
       await deleteChromColumn(id)
       message.success('删除成功')
-      queryClient.invalidateQueries({ queryKey: ['chrom-column-list'] })
-      queryClient.invalidateQueries({ queryKey: ['chrom-column-stats'] })
+      await refreshList([queryKeys.chromColumnList(), queryKeys.chromColumnStats()])
     } catch (e: unknown) {
       message.error((formatError(e, '删除失败')))
     }
@@ -201,8 +211,7 @@ export default function ChromColumnPage() {
     try {
       await incrementChromColumnUsage(id)
       message.success('使用次数+1')
-      queryClient.invalidateQueries({ queryKey: ['chrom-column-list'] })
-      queryClient.invalidateQueries({ queryKey: ['chrom-column-stats'] })
+      await refreshList([queryKeys.chromColumnList(), queryKeys.chromColumnStats()])
     } catch (e: unknown) {
       message.error(formatError(e, '操作失败'))
     }
@@ -249,8 +258,7 @@ export default function ChromColumnPage() {
         message.success('更新成功')
       }
       setDrawerOpen(false)
-      queryClient.invalidateQueries({ queryKey: ['chrom-column-list'] })
-      queryClient.invalidateQueries({ queryKey: ['chrom-column-stats'] })
+      await refreshList([queryKeys.chromColumnList(), queryKeys.chromColumnStats()])
     } catch (e: unknown) {
       if (e && typeof e === "object" && "errorFields" in e) return
       message.error((formatError(e, '保存失败')))
@@ -272,8 +280,7 @@ export default function ChromColumnPage() {
     try {
       const res = await batchImportChromColumn(file)
       message.success(res.message || '导入成功')
-      queryClient.invalidateQueries({ queryKey: ['chrom-column-list'] })
-      queryClient.invalidateQueries({ queryKey: ['chrom-column-stats'] })
+      await refreshList([queryKeys.chromColumnList(), queryKeys.chromColumnStats()])
     } catch (e: unknown) {
       message.error((formatError(e, '导入失败')))
     }
@@ -399,25 +406,21 @@ export default function ChromColumnPage() {
 
   return (
     <div className="cc-page">
-      <div className="cc-header">
-        <div className="cc-header-left">
-          <div className="cc-title">
-            <span className="cc-title-icon">🧪</span>
-            <div>
-              <h1>色谱柱管理</h1>
-              <p>管理 HPLC/GC 色谱柱库存、使用次数与状态</p>
-            </div>
-          </div>
-        </div>
-        <div className="cc-header-right">
-          <Button type="primary" size="large" icon={<PlusOutlined />} onClick={openCreate} className="cc-add-btn">
-            新建色谱柱
-          </Button>
-          <Dropdown menu={{ items: moreMenu }} placement="bottomRight">
-            <Button size="large" icon={<MoreOutlined />} />
-          </Dropdown>
-        </div>
-      </div>
+      <PageHeader
+        title="色谱柱管理"
+        subtitle="管理 HPLC/GC 色谱柱库存、使用次数与状态"
+        className="mb-4"
+        actions={
+          <>
+            <Button type="primary" size="large" icon={<PlusOutlined />} onClick={openCreate} className="cc-add-btn">
+              新建色谱柱
+            </Button>
+            <Dropdown menu={{ items: moreMenu }} placement="bottomRight">
+              <Button size="large" icon={<MoreOutlined />} />
+            </Dropdown>
+          </>
+        }
+      />
 
       <div className="cc-stats">
         <div className="stat-card stat-all" onClick={() => handleStatusFilter('all')}>
@@ -490,7 +493,7 @@ export default function ChromColumnPage() {
           >
             高级筛选
           </Button>
-          <Button icon={<ReloadOutlined />} onClick={() => { refetch(); queryClient.invalidateQueries({ queryKey: ['chrom-column-stats'] }) }}>
+          <Button icon={<ReloadOutlined />} onClick={() => { void refreshList([queryKeys.chromColumnList(), queryKeys.chromColumnStats()]) }}>
             刷新
           </Button>
           <Segmented

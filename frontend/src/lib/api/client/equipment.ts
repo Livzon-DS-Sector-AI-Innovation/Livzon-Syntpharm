@@ -1,4 +1,3 @@
-import type { components } from '@/types/generated/schema'
 import type { DepartmentOption } from '@/types/equipment/generated-bridge'
 export type { DepartmentOption } from '@/types/equipment/generated-bridge'
 import {
@@ -11,8 +10,7 @@ import {
   InspectionTemplateFilters, InspectionTemplateListResponse, InspectionTemplate, InspectionTemplateItem,
   MaterialRecord, ClaimTimeoutConfig, Maintainer, WorkOrderImage,
 } from '@/types/equipment/generated-bridge'
-import { apiGet, apiFetchPaginated, fetchApi } from '@/lib/api/client'
-import { unwrapResponse } from '@/lib/api/envelope'
+import { apiGet, apiFetchPaginated } from '@/lib/api/client'
 
 const API_BASE = '/api/v1'
 

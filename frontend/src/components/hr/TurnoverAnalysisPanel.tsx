@@ -60,22 +60,22 @@ export default function TurnoverAnalysisPanel() {
     return () => clearInterval(timer)
   }, [stage, fullMarkdown])
 
-  /* eslint-disable react-hooks/set-state-in-effect -- Animation timer (setInterval + setStepIndex), not data fetching */
   useEffect(() => {
     if (stage !== 'extracting' && stage !== 'thinking') {
-      setStepIndex(0)
-      setNoTransition(false)
       return
     }
+    let resetTimer: ReturnType<typeof setTimeout> | null = null
+    let raf1 = 0
+    let raf2 = 0
     const timer = setInterval(() => {
       setStepIndex((prev) => {
         const next = prev + 1
         if (next >= THINKING_STEPS.length) {
-          setTimeout(() => {
+          resetTimer = setTimeout(() => {
             setNoTransition(true)
             setStepIndex(0)
-            requestAnimationFrame(() => {
-              requestAnimationFrame(() => {
+            raf1 = requestAnimationFrame(() => {
+              raf2 = requestAnimationFrame(() => {
                 setNoTransition(false)
               })
             })
@@ -84,11 +84,17 @@ export default function TurnoverAnalysisPanel() {
         return next
       })
     }, 3000)
-    return () => clearInterval(timer)
+    return () => {
+      clearInterval(timer)
+      if (resetTimer) clearTimeout(resetTimer)
+      if (raf1) cancelAnimationFrame(raf1)
+      if (raf2) cancelAnimationFrame(raf2)
+    }
   }, [stage])
-  /* eslint-enable react-hooks/set-state-in-effect */
 
   const handleAnalyze = useCallback(async () => {
+    setStepIndex(0)
+    setNoTransition(false)
     setStage('extracting')
     setDisplayedText('')
     setErrorMsg('')

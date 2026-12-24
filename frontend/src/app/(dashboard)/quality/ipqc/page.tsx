@@ -38,6 +38,7 @@ import {
   UnlockOutlined,
 } from '@ant-design/icons'
 import dayjs from 'dayjs'
+import { PageHeader } from '@/components/ui'
 import {
   IPQCInspection,
   IPQCInspectionListItem,
@@ -596,7 +597,7 @@ export default function IPQCPage() {
 
   return (
     <div style={{ padding: 24 }}>
-      <h1 className="text-[22px] font-semibold text-[var(--color-charcoal)] mb-4">IPQC</h1>
+      <PageHeader title="IPQC" className="mb-4" />
       <Card>
         <div style={{ marginBottom: 16 }}>
           <Row gutter={16}>

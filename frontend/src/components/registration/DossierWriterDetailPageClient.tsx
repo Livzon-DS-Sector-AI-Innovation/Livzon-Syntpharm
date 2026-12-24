@@ -41,6 +41,7 @@ import type { Chapter, ChapterAsset, AssetCategory, AvailableAsset } from '@/typ
 import type { UploadResponse } from '@/types/dossier-writer'
 import { AiFillPanel } from './AiFillPanel'
 import { DocxPreview } from './DocxPreview'
+import { PageHeader } from '@/components/ui'
 import ui from './registration-ui.module.css'
 
 const { Text: _Text, Title: _Title, Paragraph: _Paragraph } = Typography
@@ -437,53 +438,57 @@ export function DossierWriterDetailPageClient() {
     <div className={`${ui.tokenScope} h-full flex flex-col`} style={{ height: 'calc(100vh - 64px)' }}>
       {/* Top bar */}
       <div
-        className="flex items-center justify-between px-5 py-2.5 bg-white flex-shrink-0"
+        className="px-5 py-2.5 bg-white flex-shrink-0"
         style={{ borderBottom: '1px solid var(--line)' }}
       >
-        <div className="flex items-center gap-3 min-w-0">
-          <button
-            type="button"
-            className={ui.btn}
-            onClick={() => router.push('/registration/dossier-writer')}
-          >
-            <ArrowLeftOutlined />
-            返回列表
-          </button>
-          <div className="min-w-0">
-            <h1 className="text-lg font-semibold truncate m-0">
-              {currentDossier?.product_name || '加载中...'}
-            </h1>
-            <div className="text-xs" style={{ color: 'var(--ink-3)' }}>
-              {currentDossier?.sterile_type && <span>{currentDossier.sterile_type}</span>}
-              {currentDossier?.manufacturer && <span className="ml-2">{currentDossier.manufacturer}</span>}
-            </div>
-          </div>
-          {currentDossier?.status && (
-            <span className={`${currentDossier.status === 'active' ? ui.tagOk : ui.tagPlain} ml-2`}>
-              {currentDossier.status}
-            </span>
-          )}
-        </div>
-
-        <Space size={8} wrap>
-          <button type="button" className={ui.btn} onClick={handleMatchAssets} disabled={!currentDossier || matching}>
-            {matching ? '匹配中…' : '智能匹配素材'}
-          </button>
-          <button type="button" className={ui.btn} onClick={handleFillFields} disabled={!selectedChapterId || filling}>
-            <ThunderboltOutlined />
-            {filling ? '填充中…' : '提取并填充'}
-          </button>
-          <button type="button" className={ui.btn} onClick={handleExportChapter} disabled={!selectedChapterId || exporting}>
-            导出当前章节
-          </button>
-          <button type="button" className={ui.btnPrimary} onClick={handleExportAll} disabled={!currentDossier || exporting}>
-            {exporting ? '导出中…' : '导出全部'}
-          </button>
-          <button type="button" className={ui.btn} onClick={() => setUploadTemplateOpen(true)}>
-            <UploadOutlined />
-            上传模板
-          </button>
-        </Space>
+        <PageHeader
+          variant="plain"
+          title={currentDossier?.product_name || '加载中...'}
+          badge={
+            currentDossier?.status ? (
+              <span className={currentDossier.status === 'active' ? ui.tagOk : ui.tagPlain}>
+                {currentDossier.status}
+              </span>
+            ) : undefined
+          }
+          subtitle={
+            currentDossier?.sterile_type || currentDossier?.manufacturer ? (
+              <span>
+                {currentDossier?.sterile_type && <span>{currentDossier.sterile_type}</span>}
+                {currentDossier?.manufacturer && <span className="ml-2">{currentDossier.manufacturer}</span>}
+              </span>
+            ) : undefined
+          }
+          actions={
+            <Space size={8} wrap>
+              <button
+                type="button"
+                className={ui.btn}
+                onClick={() => router.push('/registration/dossier-writer')}
+              >
+                <ArrowLeftOutlined />
+                返回列表
+              </button>
+              <button type="button" className={ui.btn} onClick={handleMatchAssets} disabled={!currentDossier || matching}>
+                {matching ? '匹配中…' : '智能匹配素材'}
+              </button>
+              <button type="button" className={ui.btn} onClick={handleFillFields} disabled={!selectedChapterId || filling}>
+                <ThunderboltOutlined />
+                {filling ? '填充中…' : '提取并填充'}
+              </button>
+              <button type="button" className={ui.btn} onClick={handleExportChapter} disabled={!selectedChapterId || exporting}>
+                导出当前章节
+              </button>
+              <button type="button" className={ui.btnPrimary} onClick={handleExportAll} disabled={!currentDossier || exporting}>
+                {exporting ? '导出中…' : '导出全部'}
+              </button>
+              <button type="button" className={ui.btn} onClick={() => setUploadTemplateOpen(true)}>
+                <UploadOutlined />
+                上传模板
+              </button>
+            </Space>
+          }
+        />
       </div>
 
       {/* Main content: left-right split */}

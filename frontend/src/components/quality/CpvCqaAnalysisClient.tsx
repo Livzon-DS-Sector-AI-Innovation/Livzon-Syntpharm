@@ -61,18 +61,20 @@ export function CpvCqaAnalysisClient({
   const [filters, setFilters] = useState({ bf: '', bt: '', df: '', dt: '' })
   // 生效态：请求参数与摘要都以它为准，点「确认筛选」才同步
   const [applied, setApplied] = useState({ bf: '', bt: '', df: '', dt: '' })
-  const [aiResult, setAiResult] = useState<CpvCqaAiAnalysis | null>(null)
+  const aiScopeKey = useMemo(
+    () => JSON.stringify([chipName, itemId, standard, applied.bf, applied.bt, applied.df, applied.dt]),
+    [chipName, itemId, standard, applied.bf, applied.bt, applied.df, applied.dt],
+  )
+  const [aiState, setAiState] = useState<{
+    scopeKey: string
+    result: CpvCqaAiAnalysis | null
+    error: string | null
+  }>({ scopeKey: '', result: null, error: null })
   const [aiBusy, setAiBusy] = useState(false)
-  const [aiError, setAiError] = useState<string | null>(null)
 
-  // 切换考察项或筛选后，旧的 AI 文本不再适用。
-  // 这里是在重置派生状态（清掉上一个考察项的 AI 结果），不是同步外部系统，
-  // 因此允许在 effect 内同步 setState。
-  useEffect(() => {
-    // eslint-disable-next-line react-hooks/set-state-in-effect
-    setAiResult(null)
-    setAiError(null)
-  }, [chipName, itemId, standard, applied])
+  // 切换考察项或筛选后，aiScopeKey 变化，自动失效旧作用域下的 AI 文本与错误，无需 useEffect + setState
+  const aiResult = aiState.scopeKey === aiScopeKey ? aiState.result : null
+  const aiError = aiState.scopeKey === aiScopeKey ? aiState.error : null
 
   // 导出与页面筛选完全一致；不填筛选即导出该考察项全部批次
   const exportHref = useMemo(() => {
@@ -197,8 +199,13 @@ export function CpvCqaAnalysisClient({
 
   async function handleGenerateAi() {
     if (aiBusy) return
+    const targetScopeKey = aiScopeKey
     setAiBusy(true)
-    setAiError(null)
+    setAiState((prev) => ({
+      scopeKey: targetScopeKey,
+      result: prev.scopeKey === targetScopeKey ? prev.result : null,
+      error: null,
+    }))
     try {
       // 大模型调用最长 60 秒，后端已改成后台任务：这里提交 job_id 后每 1.5 秒轮询一次结果
       const { job_id } = await generateCqaAiAnalysisServer(productId, {
@@ -215,10 +222,14 @@ export function CpvCqaAnalysisClient({
         await new Promise((resolve) => setTimeout(resolve, 1500))
         const state = await fetchCqaAiAnalysisJobServer(productId, job_id)
         if (state.status === 'done' && state.result) {
-          setAiResult({
-            ...state.result,
-            reason: state.result.reason ?? null,
-            paragraphs: state.result.paragraphs ?? [],
+          setAiState({
+            scopeKey: targetScopeKey,
+            result: {
+              ...state.result,
+              reason: state.result.reason ?? null,
+              paragraphs: state.result.paragraphs ?? [],
+            },
+            error: null,
           })
           return
         }
@@ -229,7 +240,11 @@ export function CpvCqaAnalysisClient({
       throw new Error('AI 分析超时')
     } catch (err) {
       console.error(err)
-      setAiError('AI 分析生成失败，已显示规则分析结果')
+      setAiState({
+        scopeKey: targetScopeKey,
+        result: null,
+        error: 'AI 分析生成失败，已显示规则分析结果',
+      })
     } finally {
       setAiBusy(false)
     }
