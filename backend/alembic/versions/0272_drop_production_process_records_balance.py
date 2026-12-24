@@ -15,8 +15,8 @@ Create Date: 2026-12-16
 - material_balances（引用 batches）
 - production_records / material_balances / process_* 全部删除后，再 DROP production.batches.process_spec_id
 
-同时把 registry 中已移除的 13 个权限码及其接口绑定在 DB 镜像表中置为 deprecated（按 registry 约定
-权限码不物理删除，保留档案行以便历史授权与操作日志追溯）。
+registry 中已移除的 13 个权限码及其接口绑定的 deprecated 置状态由 0293_deprecate_production_retired_permissions
+执行（按单模块原则，本迁移只动 production schema）。
 
 Orphan Table 处置留痕（backend/AGENTS.md「Orphan Table 处理规则」）：
 
@@ -30,7 +30,7 @@ Orphan Table 处置留痕（backend/AGENTS.md「Orphan Table 处理规则」）�
                -t 'production.process_parameters' -t 'production.production_records' \\
                -t 'production.material_balances' <db> > before_0248.sql
 
-downgrade() 仅重建空表结构与权限码状态，历史数据不可恢复。
+downgrade() 仅重建空表结构，历史数据不可恢复；权限码状态由 0293 的 downgrade 恢复。
 """
 
 import logging
@@ -56,35 +56,6 @@ _DROP_ORDER: tuple[str, ...] = (
     "production_records",
     "material_balances",
 )
-
-_REMOVED_PERMISSION_CODES: tuple[str, ...] = (
-    "production:parameters:create",
-    "production:parameters:delete",
-    "production:process-specs:create",
-    "production:process-specs:delete",
-    "production:process-specs:read",
-    "production:process-specs:update",
-    "production:records:create",
-    "production:records:delete",
-    "production:records:update",
-    "production:steps:create",
-    "production:steps:delete",
-    "production:steps:read",
-    "production:steps:update",
-)
-
-_UPDATE_PERMISSIONS = sa.text("UPDATE permission.permissions SET status = :status WHERE code IN :codes").bindparams(
-    sa.bindparam("codes", value=[], expanding=True)
-)
-_UPDATE_API_BINDINGS = sa.text(
-    "UPDATE permission.api_bindings SET status = :status WHERE permission_code IN :codes"
-).bindparams(sa.bindparam("codes", value=[], expanding=True))
-
-
-def _set_status(statement: sa.TextClause, status: str) -> None:
-    """按权限码批量更新状态（参数化，禁止字符串拼接）。"""
-    op.execute(statement.bindparams(status=status, codes=list(_REMOVED_PERMISSION_CODES)))
-
 
 def _base_columns() -> list[sa.Column]:
     """BaseModel 公共列（与 baseline 保持一致）。"""
@@ -137,14 +108,7 @@ def upgrade() -> None:
     for table in _DROP_ORDER:
         op.drop_table(table, schema=_SCHEMA)
 
-    _set_status(_UPDATE_PERMISSIONS, "deprecated")
-    _set_status(_UPDATE_API_BINDINGS, "deprecated")
-
-
 def downgrade() -> None:
-    _set_status(_UPDATE_PERMISSIONS, "active")
-    _set_status(_UPDATE_API_BINDINGS, "active")
-
     op.create_table(
         "process_specs",
         sa.Column("spec_code", sa.String(length=64), nullable=False, comment="规程编号"),

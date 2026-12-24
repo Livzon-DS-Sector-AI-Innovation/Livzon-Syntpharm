@@ -4,7 +4,7 @@ Revision ID: 0293_deprecate_production_retired_permissions
 Revises: 0292_production_product_output_sync_retry_count
 Create Date: 2026-12-23
 
-工艺规程 / 生产记录 / 物料平衡板块下线（0273 删除 production 表）后，registry 中移除的
+工艺规程 / 生产记录 / 物料平衡板块下线（0272 删除 production 表）后，registry 中移除的
 13 个权限码及其接口绑定在权限镜像表中置为 deprecated（按 registry 约定权限码不物理删除，
 保留档案行以便历史授权与操作日志追溯）。
 
