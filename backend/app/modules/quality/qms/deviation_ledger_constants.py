@@ -180,6 +180,7 @@ ACTIVITY_ACTION_LABELS: dict[str, str] = {
     "rejected": "退回",
     "resubmitted": "重新提交",
     "closed": "关闭偏差",
+    "managed": "管理调整",
 }
 
 
@@ -189,6 +190,8 @@ def activity_action_for(result: str | None, step: str | None) -> str | None:
         return "rejected"
     if result == "resubmitted":
         return "resubmitted"
+    if result == "managed":
+        return "managed"
     if result == "approved":
         #: 最终编号确认即关闭偏差，单独成「关闭偏差」动作，避免与普通审核通过混淆
         return "closed" if step == "final_code_input" else "approved"

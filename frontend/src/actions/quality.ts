@@ -32,6 +32,7 @@ import type {
   DeviationCrossDeptRejectInput,
   DeviationEarlyCloseInput,
   DeviationFinalCodeInput,
+  DeviationManageUpdateInput,
   DeviationInvestigationDraftInput,
   DeviationInvestigationInput,
   DeviationInvestigationSubmitInput,
@@ -967,6 +968,13 @@ export async function earlyCloseDeviation(
   input: DeviationEarlyCloseInput,
 ): Promise<DeviationLedgerActionResult> {
   return runDeviationAction(id, () => QualityServer.fetchEarlyCloseDeviationLedger(id, input), '提前关闭失败')
+}
+
+export async function manageDeviation(
+  id: string,
+  input: DeviationManageUpdateInput,
+): Promise<DeviationLedgerActionResult> {
+  return runDeviationAction(id, () => QualityServer.fetchManageDeviationLedger(id, input), '管理编辑保存失败')
 }
 
 export async function uploadDeviationAttachment(

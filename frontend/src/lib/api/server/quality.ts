@@ -37,6 +37,7 @@ import type {
   DeviationDeleteResult,
   DeviationEarlyCloseInput,
   DeviationFinalCodeInput,
+  DeviationManageUpdateInput,
   DeviationInvestigationDraftInput,
   DeviationInvestigationInput,
   DeviationInvestigationSubmitInput,
@@ -1037,6 +1038,17 @@ export async function fetchEarlyCloseDeviationLedger(
 ): Promise<DeviationLedgerDetail> {
   return apiFetchData<DeviationLedgerDetail>(`/api/v1/quality/deviation/ledger/${id}/early-close`, {
     method: 'POST',
+    body: JSON.stringify(data),
+  })
+}
+
+/** 管理编辑偏差（仅模块负责人/代表或超管：状态、原因分类、分级、来源） */
+export async function fetchManageDeviationLedger(
+  id: string,
+  data: DeviationManageUpdateInput,
+): Promise<DeviationLedgerDetail> {
+  return apiFetchData<DeviationLedgerDetail>(`/api/v1/quality/deviation/ledger/${id}/manage`, {
+    method: 'PATCH',
     body: JSON.stringify(data),
   })
 }

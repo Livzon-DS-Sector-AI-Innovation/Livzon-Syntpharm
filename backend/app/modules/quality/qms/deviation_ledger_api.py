@@ -55,6 +55,7 @@ from .deviation_ledger_schemas import (
     LedgerDetailApiResponse,
     LedgerListApiResponse,
     LedgerListData,
+    LedgerManageUpdateRequest,
     LedgerOptionsApiResponse,
     LedgerStatisticsApiResponse,
     LedgerUpdateRequest,
@@ -747,6 +748,26 @@ async def early_close_ledger(
         actor_is_superuser=_is_superuser(ctx),
     )
     return build_response(data=detail, message="偏差已提前关闭")
+
+
+@router.patch("/{ledger_id}/manage", response_model=LedgerDetailApiResponse, summary="管理编辑偏差")
+async def manage_update_ledger(
+    ledger_id: UUID,
+    payload: LedgerManageUpdateRequest,
+    current_user: RequiredUser,
+    ctx: PermissionContext = Depends(require_permission(_UPDATE)),
+    db: AsyncSession = Depends(get_db),
+) -> ApiResponse:
+    """管理编辑：仅质量模块负责人/模块代表或超级管理员，可改状态、原因分类、偏差分级与来源。"""
+    service = DeviationLedgerService(db)
+    detail = await service.manage_update(
+        ledger_id,
+        payload,
+        actor_id=current_user.id,
+        actor_name=current_user.name or "-",
+        actor_is_superuser=_is_superuser(ctx),
+    )
+    return build_response(data=detail, message="管理编辑已保存")
 
 
 @router.put("/{ledger_id}/report", response_model=LedgerDetailApiResponse, summary="保存调查报告")

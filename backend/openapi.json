@@ -71873,6 +71873,77 @@
         }
       }
     },
+    "/api/v1/quality/deviation/ledger/{ledger_id}/manage": {
+      "patch": {
+        "tags": [
+          "\u8d28\u91cf\u7ba1\u7406 - \u8d28\u91cf\u4e8b\u4ef6\u53f0\u8d26",
+          "\u8d28\u91cf\u7ba1\u7406 - \u8d28\u91cf\u4e8b\u4ef6\u53f0\u8d26"
+        ],
+        "summary": "\u7ba1\u7406\u7f16\u8f91\u504f\u5dee",
+        "description": "\u7ba1\u7406\u7f16\u8f91\uff1a\u4ec5\u8d28\u91cf\u6a21\u5757\u8d1f\u8d23\u4eba/\u6a21\u5757\u4ee3\u8868\u6216\u8d85\u7ea7\u7ba1\u7406\u5458\uff0c\u53ef\u6539\u72b6\u6001\u3001\u539f\u56e0\u5206\u7c7b\u3001\u504f\u5dee\u5206\u7ea7\u4e0e\u6765\u6e90\u3002",
+        "operationId": "manage_update_ledger_api_v1_quality_deviation_ledger__ledger_id__manage_patch",
+        "parameters": [
+          {
+            "name": "ledger_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Ledger Id"
+            }
+          },
+          {
+            "name": "auth_token",
+            "in": "cookie",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Auth Token"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/LedgerManageUpdateRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json; charset=utf-8": {
+                "schema": {
+                  "$ref": "#/components/schemas/LedgerDetailApiResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/quality/deviation/ledger/{ledger_id}/report": {
       "put": {
         "tags": [
@@ -161387,6 +161458,29 @@
             "description": "\u5206\u7ea7\u4e2d\u6587\u6807\u7b7e",
             "default": "-"
           },
+          "reason_category": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reason Category"
+          },
+          "source": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Source",
+            "description": "\u504f\u5dee\u6765\u6e90\uff08\u6240\u5c5eQA\u5ba1\u6838\u901a\u8fc7\u524d\u5fc5\u9009\uff09"
+          },
           "reporter_name": {
             "anyOf": [
               {
@@ -161512,6 +161606,12 @@
             "description": "\u5f53\u524d\u767b\u5f55\u4eba\u662f\u5426\u53ef\u5220\u9664\u672c\u6761\uff08\u524d\u7aef\u636e\u6b64\u663e\u793a\u5220\u9664\u5165\u53e3\uff09",
             "default": false
           },
+          "can_manage_edit": {
+            "type": "boolean",
+            "title": "Can Manage Edit",
+            "description": "\u5f53\u524d\u767b\u5f55\u4eba\u662f\u5426\u53ef\u7ba1\u7406\u7f16\u8f91\u672c\u6761\uff08\u6a21\u5757\u8d1f\u8d23\u4eba/\u4ee3\u8868\u6216\u8d85\u7ea7\u7ba1\u7406\u5458\uff0c\u53ef\u6539\u72b6\u6001\u3001\u539f\u56e0\u5206\u7c7b\u3001\u5206\u7ea7\u4e0e\u6765\u6e90\uff09",
+            "default": false
+          },
           "created_at": {
             "type": "string",
             "format": "date-time",
@@ -161570,29 +161670,6 @@
             "type": "boolean",
             "title": "Needs Cross Dept Review",
             "default": false
-          },
-          "reason_category": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Reason Category"
-          },
-          "source": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Source",
-            "description": "\u504f\u5dee\u6765\u6e90\uff08\u6240\u5c5eQA\u5ba1\u6838\u901a\u8fc7\u524d\u5fc5\u9009\uff09"
           },
           "handler_ids": {
             "items": {
@@ -162126,6 +162203,29 @@
             "description": "\u5206\u7ea7\u4e2d\u6587\u6807\u7b7e",
             "default": "-"
           },
+          "reason_category": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reason Category"
+          },
+          "source": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Source",
+            "description": "\u504f\u5dee\u6765\u6e90"
+          },
           "reporter_name": {
             "anyOf": [
               {
@@ -162251,6 +162351,12 @@
             "description": "\u5f53\u524d\u767b\u5f55\u4eba\u662f\u5426\u53ef\u5220\u9664\u672c\u6761\uff08\u6309\u72b6\u6001 + \u89d2\u8272\u77e9\u9635\u8ba1\u7b97\uff09",
             "default": false
           },
+          "can_manage_edit": {
+            "type": "boolean",
+            "title": "Can Manage Edit",
+            "description": "\u5f53\u524d\u767b\u5f55\u4eba\u662f\u5426\u53ef\u7ba1\u7406\u7f16\u8f91\u672c\u6761\uff08\u6a21\u5757\u8d1f\u8d23\u4eba/\u4ee3\u8868\u6216\u8d85\u7ea7\u7ba1\u7406\u5458\uff0c\u53ef\u6539\u72b6\u6001\u3001\u539f\u56e0\u5206\u7c7b\u3001\u5206\u7ea7\u4e0e\u6765\u6e90\uff09",
+            "default": false
+          },
           "created_at": {
             "type": "string",
             "format": "date-time",
@@ -162337,6 +162443,73 @@
         ],
         "title": "LedgerListData",
         "description": "\u53f0\u8d26\u5217\u8868\u6570\u636e\u4f53\u3002"
+      },
+      "LedgerManageUpdateRequest": {
+        "properties": {
+          "status": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Status",
+            "description": "\u76ee\u6807\u72b6\u6001\uff08\u4ec5\u672a\u7ed3\u675f\u72b6\u6001\u4e4b\u95f4\u53ef\u6539\uff0c\u4e0d\u80fd\u8bbe\u4e3a\u5df2\u5173\u95ed/\u5df2\u53d6\u6d88/\u5df2\u9000\u56de\uff09"
+          },
+          "reason_category": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 50
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reason Category",
+            "description": "\u539f\u56e0\u5206\u7c7b\uff08\u4f20 null \u8868\u793a\u6e05\u7a7a\uff09"
+          },
+          "deviation_level": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Deviation Level",
+            "description": "\u504f\u5dee\u5206\u7ea7 minor / moderate / major\uff08\u4f20 null \u8868\u793a\u6e05\u7a7a\uff09"
+          },
+          "source": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 50
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Source",
+            "description": "\u504f\u5dee\u6765\u6e90\uff08\u4f20 null \u8868\u793a\u6e05\u7a7a\uff09"
+          },
+          "reason": {
+            "type": "string",
+            "maxLength": 200,
+            "minLength": 4,
+            "title": "Reason",
+            "description": "\u4fee\u6539\u539f\u56e0\uff08\u5fc5\u586b\uff0c\u8bb0\u5165\u5ba1\u6838\u610f\u89c1\u4e0e\u5ba1\u8ba1\uff09"
+          }
+        },
+        "type": "object",
+        "required": [
+          "reason"
+        ],
+        "title": "LedgerManageUpdateRequest",
+        "description": "\u7ba1\u7406\u7f16\u8f91\uff1a\u6a21\u5757\u8d1f\u8d23\u4eba/\u4ee3\u8868\u6216\u8d85\u7ba1\u4fee\u6539\u72b6\u6001\u3001\u539f\u56e0\u5206\u7c7b\u3001\u504f\u5dee\u5206\u7ea7\u4e0e\u6765\u6e90\u3002"
       },
       "LedgerOptionsApiResponse": {
         "properties": {

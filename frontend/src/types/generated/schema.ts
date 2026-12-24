@@ -14734,6 +14734,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/quality/deviation/ledger/{ledger_id}/manage": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /**
+         * 管理编辑偏差
+         * @description 管理编辑：仅质量模块负责人/模块代表或超级管理员，可改状态、原因分类、偏差分级与来源。
+         */
+        patch: operations["manage_update_ledger_api_v1_quality_deviation_ledger__ledger_id__manage_patch"];
+        trace?: never;
+    };
     "/api/v1/quality/deviation/ledger/{ledger_id}/report": {
         parameters: {
             query?: never;
@@ -47379,6 +47399,13 @@ export interface components {
              * @default -
              */
             level_label: string;
+            /** Reason Category */
+            reason_category?: string | null;
+            /**
+             * Source
+             * @description 偏差来源（所属QA审核通过前必选）
+             */
+            source?: string | null;
             /** Reporter Name */
             reporter_name?: string | null;
             /** @description 上报人（含头像） */
@@ -47420,6 +47447,12 @@ export interface components {
              */
             can_delete: boolean;
             /**
+             * Can Manage Edit
+             * @description 当前登录人是否可管理编辑本条（模块负责人/代表或超级管理员，可改状态、原因分类、分级与来源）
+             * @default false
+             */
+            can_manage_edit: boolean;
+            /**
              * Created At
              * Format: date-time
              */
@@ -47443,13 +47476,6 @@ export interface components {
              * @default false
              */
             needs_cross_dept_review: boolean;
-            /** Reason Category */
-            reason_category?: string | null;
-            /**
-             * Source
-             * @description 偏差来源（所属QA审核通过前必选）
-             */
-            source?: string | null;
             /**
              * Handler Ids
              * @description 调查人
@@ -47752,6 +47778,13 @@ export interface components {
              * @default -
              */
             level_label: string;
+            /** Reason Category */
+            reason_category?: string | null;
+            /**
+             * Source
+             * @description 偏差来源
+             */
+            source?: string | null;
             /** Reporter Name */
             reporter_name?: string | null;
             /** @description 上报人（含头像） */
@@ -47793,6 +47826,12 @@ export interface components {
              */
             can_delete: boolean;
             /**
+             * Can Manage Edit
+             * @description 当前登录人是否可管理编辑本条（模块负责人/代表或超级管理员，可改状态、原因分类、分级与来源）
+             * @default false
+             */
+            can_manage_edit: boolean;
+            /**
              * Created At
              * Format: date-time
              */
@@ -47829,6 +47868,37 @@ export interface components {
             page: number;
             /** Page Size */
             page_size: number;
+        };
+        /**
+         * LedgerManageUpdateRequest
+         * @description 管理编辑：模块负责人/代表或超管修改状态、原因分类、偏差分级与来源。
+         */
+        LedgerManageUpdateRequest: {
+            /**
+             * Status
+             * @description 目标状态（仅未结束状态之间可改，不能设为已关闭/已取消/已退回）
+             */
+            status?: string | null;
+            /**
+             * Reason Category
+             * @description 原因分类（传 null 表示清空）
+             */
+            reason_category?: string | null;
+            /**
+             * Deviation Level
+             * @description 偏差分级 minor / moderate / major（传 null 表示清空）
+             */
+            deviation_level?: string | null;
+            /**
+             * Source
+             * @description 偏差来源（传 null 表示清空）
+             */
+            source?: string | null;
+            /**
+             * Reason
+             * @description 修改原因（必填，记入审核意见与审计）
+             */
+            reason: string;
         };
         /** LedgerOptionsApiResponse */
         LedgerOptionsApiResponse: {
@@ -107447,6 +107517,43 @@ export interface operations {
         requestBody: {
             content: {
                 "application/json": components["schemas"]["EarlyCloseRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json; charset=utf-8": components["schemas"]["LedgerDetailApiResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    manage_update_ledger_api_v1_quality_deviation_ledger__ledger_id__manage_patch: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                ledger_id: string;
+            };
+            cookie?: {
+                auth_token?: string | null;
+            };
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["LedgerManageUpdateRequest"];
             };
         };
         responses: {

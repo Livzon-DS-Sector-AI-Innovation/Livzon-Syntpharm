@@ -17,7 +17,7 @@ import { AutoComplete,
   Space,
   Tooltip,
 } from 'antd'
-import { DeleteOutlined, PlusOutlined, SearchOutlined } from '@ant-design/icons'
+import { DeleteOutlined, EditOutlined, PlusOutlined, SearchOutlined } from '@ant-design/icons'
 import {
   DataTable,
   FilterBar,
@@ -40,6 +40,7 @@ import {
   deviationDetailPath,
 } from './constants'
 import { deviationLevelMeta, deviationStatusMeta } from './status'
+import { DeviationManageModal } from './DeviationManageModal'
 import { PeopleNamesInline, PersonInline } from './PersonInline'
 import { UserLabel } from '@/components/common/UserAvatar'
 
@@ -206,6 +207,7 @@ export function DeviationLedgerTable({
   const [deleteTarget, setDeleteTarget] = useState<DeviationLedgerItem | null>(null)
   const [deleteReason, setDeleteReason] = useState('')
   const [deleting, setDeleting] = useState(false)
+  const [manageTarget, setManageTarget] = useState<DeviationLedgerItem | null>(null)
 
   const handleDelete = async () => {
     if (!deleteTarget) return
@@ -391,24 +393,38 @@ export function DeviationLedgerTable({
       title: '操作',
       key: 'action',
       // 不固定右侧：fixed 列在 390 宽下会盖住紧邻的状态列；删除入口详情页同样有
-      width: 88,
+      width: 168,
       align: 'center',
       onCell: nowrapCell,
       render: (_: unknown, row) =>
-        // 「查看」与偏差名称链接重复，操作列只保留删除
-        row.can_delete ? (
-          <Button
-            type="link"
-            size="small"
-            danger
-            icon={<DeleteOutlined />}
-            onClick={() => {
-              setDeleteTarget(row)
-              setDeleteReason('')
-            }}
-          >
-            删除
-          </Button>
+        // 「查看」与偏差名称链接重复，操作列只保留管理动作
+        row.can_manage_edit || row.can_delete ? (
+          <Space size={4}>
+            {row.can_manage_edit && (
+              <Button
+                type="link"
+                size="small"
+                icon={<EditOutlined />}
+                onClick={() => setManageTarget(row)}
+              >
+                管理编辑
+              </Button>
+            )}
+            {row.can_delete && (
+              <Button
+                type="link"
+                size="small"
+                danger
+                icon={<DeleteOutlined />}
+                onClick={() => {
+                  setDeleteTarget(row)
+                  setDeleteReason('')
+                }}
+              >
+                删除
+              </Button>
+            )}
+          </Space>
         ) : (
           <span className="text-[var(--color-stone)]">-</span>
         ),
@@ -613,6 +629,15 @@ export function DeviationLedgerTable({
                     >
                       {item.title}
                     </Link>
+                    {item.can_manage_edit && (
+                      <Button
+                        type="text"
+                        size="small"
+                        icon={<EditOutlined />}
+                        aria-label="管理编辑"
+                        onClick={() => setManageTarget(item)}
+                      />
+                    )}
                     {item.can_delete && (
                       <Button
                         type="text"
@@ -694,6 +719,15 @@ export function DeviationLedgerTable({
           />
         </div>
       </Modal>
+      <DeviationManageModal
+        open={manageTarget !== null}
+        ledger={manageTarget}
+        onCancel={() => setManageTarget(null)}
+        onUpdated={() => {
+          setSelectedKeys([])
+          router.refresh()
+        }}
+      />
     </div>
   )
 }

@@ -70,6 +70,7 @@ from .deviation_flow import (
     is_cross_dept_row_approved,
     is_cross_dept_row_investigated,
     load_contacts,
+    manage_update_ledger,
     record_override_audit,
     reject_cross_dept_row,
     resolve_override_reason,
@@ -131,6 +132,7 @@ from .deviation_ledger_schemas import (
     LedgerCreateRequest,
     LedgerDetail,
     LedgerItem,
+    LedgerManageUpdateRequest,
     LedgerStatisticsData,
     LedgerStep,
     LedgerUpdateRequest,
@@ -1325,6 +1327,30 @@ class DeviationLedgerService:
         self._schedule_closed_notice(outcome)
         return await self._build_detail(outcome.ledger, viewer_id=actor_id, viewer_is_superuser=actor_is_superuser)
 
+    async def manage_update(
+        self,
+        ledger_id: uuid.UUID,
+        payload: LedgerManageUpdateRequest,
+        *,
+        actor_id: uuid.UUID,
+        actor_name: str,
+        actor_is_superuser: bool = False,
+    ) -> LedgerDetail:
+        """管理编辑：模块负责人/代表或超管修改状态、原因分类、偏差分级与来源。"""
+        actor_is_module_admin = await self._viewer_is_module_admin(actor_id)
+        changes = payload.model_dump(exclude_unset=True, exclude={"reason"})
+        ledger = await manage_update_ledger(
+            self.db,
+            ledger_id=ledger_id,
+            changes=changes,
+            reason=payload.reason,
+            actor_id=actor_id,
+            actor_name=actor_name,
+            actor_is_superuser=actor_is_superuser,
+            actor_is_module_admin=actor_is_module_admin,
+        )
+        return await self._build_detail(ledger, viewer_id=actor_id, viewer_is_superuser=actor_is_superuser)
+
     # ── AI 分析 ──────────────────────────────────────────────────────
 
     async def generate_ai_analysis(
@@ -2091,6 +2117,7 @@ class DeviationLedgerService:
 
         item_fields = item.model_dump()
         item_fields.pop("can_delete", None)
+        item_fields.pop("can_manage_edit", None)
         return LedgerDetail(
             **item_fields,
             discovery_time=row.discovery_time,
@@ -2217,6 +2244,7 @@ class DeviationLedgerService:
                 viewer_is_superuser=viewer_is_superuser,
                 viewer_is_module_admin=viewer_is_module_admin,
             ),
+            can_manage_edit=viewer_is_superuser or viewer_is_module_admin,
             ai_analysis_saved=_has_saved_ai_analysis(row),
             can_upload_report=can_edit_investigation and _has_saved_ai_analysis(row),
             default_analysis_type=constants.default_analysis_type(current_step),
@@ -2495,6 +2523,8 @@ class DeviationLedgerService:
             current_handlers=self._current_handler_people(row, contacts, directory),
             deviation_level=row.deviation_level,
             level_label=constants.level_label(row.deviation_level),
+            reason_category=row.reason_category,
+            source=row.source,
             reporter_name=names.get(str(row.reporter_id)),
             reporter=_person(profiles, row.reporter_id),
             handler_names=handler_names,
@@ -2517,6 +2547,7 @@ class DeviationLedgerService:
                 set(handlers.get("quality_head_review", [])),
                 viewer_is_module_admin=viewer_is_module_admin,
             ),
+            can_manage_edit=viewer_is_superuser or viewer_is_module_admin,
             created_at=row.created_at,
         )
 

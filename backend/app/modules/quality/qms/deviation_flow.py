@@ -81,6 +81,18 @@ EARLY_CLOSE_REASON_MIN_LEN = 4
 EARLY_CLOSE_REASON_MAX_LEN = 200
 #: 提前关闭在审核意见里的环节名（step 仍用 final_code_input，便于看盘归并为「关闭偏差」）
 EARLY_CLOSE_STEP_LABEL = "提前关闭"
+#: 管理编辑（模块负责人/代表/超管修改状态、原因分类、分级、来源）的审计动作名与意见口径
+MANAGE_AUDIT_ACTION = "deviation.manage_update"
+MANAGE_OPINION_RESULT = "managed"
+MANAGE_STEP_LABEL = "管理调整"
+MANAGE_REASON_MIN_LEN = 4
+MANAGE_REASON_MAX_LEN = 200
+#: 管理编辑不允许直接设置的目标状态（关闭走「提前关闭」、作废走批量作废、退回走审核退回）
+MANAGE_FORBIDDEN_TARGET_STATUSES: tuple[str, ...] = (
+    LedgerStatus.CLOSED.value,
+    LedgerStatus.CANCELLED.value,
+    LedgerStatus.RETURNED.value,
+)
 
 #: 可审核环节（质量负责人可跨节点直接处理这些环节）
 REVIEW_STEPS: tuple[str, ...] = (
@@ -1927,6 +1939,142 @@ async def early_close_ledger(
         handlers=context.handlers,
         content=cleaned,
     )
+
+
+async def manage_update_ledger(
+    db: AsyncSession,
+    *,
+    ledger_id: uuid.UUID,
+    changes: Mapping[str, Any],
+    reason: str,
+    actor_id: uuid.UUID,
+    actor_name: str,
+    actor_is_superuser: bool = False,
+    actor_is_module_admin: bool = False,
+) -> DeviationLedger:
+    """管理编辑：模块负责人/代表或超管修改状态、原因分类、偏差分级、偏差来源。
+
+    ``changes`` 仅包含本次提交的字段（未提交的字段不动；显式传 ``None`` 表示清空）。
+    状态改动仅限未结束状态之间，且会取消进行中的加签、清理退回标记；关闭仍走
+    「提前关闭」，作废走批量作废，退回走审核退回。每次修改都追加一条「管理调整」
+    审核意见并写审计日志，不发流转通知。
+    """
+    cleaned = (reason or "").strip()
+    if len(cleaned) < MANAGE_REASON_MIN_LEN:
+        raise BadRequestException(f"管理编辑必须填写修改原因（不少于 {MANAGE_REASON_MIN_LEN} 个字）")
+    if len(cleaned) > MANAGE_REASON_MAX_LEN:
+        raise BadRequestException(f"修改原因不能超过 {MANAGE_REASON_MAX_LEN} 个字")
+    if not (actor_is_superuser or actor_is_module_admin):
+        raise ForbiddenException("仅质量模块负责人/模块代表或超级管理员可管理编辑偏差")
+
+    repo = DeviationLedgerRepository(db)
+    ledger = await repo.get_by_id_for_update(ledger_id)
+    if ledger is None:
+        raise NotFoundException("偏差记录不存在")
+
+    old_snapshot = {
+        "status": ledger.status,
+        "reason_category": ledger.reason_category,
+        "deviation_level": ledger.deviation_level,
+        "source": ledger.source,
+    }
+    descriptions: list[str] = []
+
+    requested_status = changes.get("status") if "status" in changes else None
+    status_changed = requested_status is not None and str(requested_status) != ledger.status
+    target_status = str(requested_status) if status_changed else ledger.status
+    if status_changed:
+        if target_status not in constants.LEDGER_STATUSES:
+            raise BadRequestException("非法状态")
+        if target_status in MANAGE_FORBIDDEN_TARGET_STATUSES:
+            raise BadRequestException(
+                f"管理编辑不能把状态改为「{constants.status_label(target_status)}」，请使用对应流程操作"
+            )
+        if ledger.status in MANAGE_FORBIDDEN_TARGET_STATUSES:
+            raise BadRequestException(
+                f"当前状态为「{constants.status_label(ledger.status)}」，不能通过管理编辑修改状态"
+            )
+        descriptions.append(f"状态：{constants.status_label(ledger.status)} → {constants.status_label(target_status)}")
+
+    field_specs: tuple[tuple[str, str], ...] = (
+        ("reason_category", "原因分类"),
+        ("deviation_level", "偏差分级"),
+        ("source", "偏差来源"),
+    )
+    pending_assignments: dict[str, str | None] = {}
+    for field_name, label in field_specs:
+        if field_name not in changes:
+            continue
+        raw = changes[field_name]
+        new_value = None if raw is None else str(raw).strip()
+        if field_name == "reason_category" and new_value == "":
+            new_value = None
+        if new_value is not None:
+            if field_name == "reason_category" and len(new_value) > 50:
+                raise BadRequestException("原因分类不能超过 50 个字")
+            if field_name == "deviation_level" and new_value not in constants.DEVIATION_LEVELS:
+                raise BadRequestException("偏差分级取值不合法")
+            if field_name == "source" and new_value not in constants.DEVIATION_SOURCES:
+                raise BadRequestException("偏差来源取值不合法")
+        current_value = getattr(ledger, field_name)
+        if (current_value or None) == (new_value or None):
+            continue
+        pending_assignments[field_name] = new_value
+        old_display = (
+            constants.level_label(current_value) if field_name == "deviation_level" else (current_value or "-")
+        )
+        new_display = constants.level_label(new_value) if field_name == "deviation_level" else (new_value or "-")
+        descriptions.append(f"{label}：{old_display} → {new_display}")
+
+    if not descriptions:
+        raise BadRequestException("未修改任何字段")
+
+    now = datetime.now(UTC)
+    for field_name, new_value in pending_assignments.items():
+        setattr(ledger, field_name, new_value)
+    if status_changed:
+        for step in COUNTERSIGN_STEPS:
+            cancel_active_countersigns(ledger, step=step)
+        ledger.returned_step = None
+        ledger.returned_by = None
+        ledger.returned_by_name = None
+        ledger.returned_at = None
+        ledger.returned_from_step = None
+        ledger.status = target_status
+        ledger.status_updated_at = now
+    step = STATUS_TO_STEP.get(ledger.status) or STATUS_TO_STEP.get(old_snapshot["status"] or "") or "final_code_input"
+    _append_opinion(
+        ledger,
+        step=step,
+        result=MANAGE_OPINION_RESULT,
+        actor_id=actor_id,
+        actor_name=actor_name,
+        content=f"管理编辑：{cleaned}；修改项：{'；'.join(descriptions)}",
+        step_label=MANAGE_STEP_LABEL,
+    )
+    ledger.updated_by = actor_id
+    await record_audit_log(
+        db,
+        action=MANAGE_AUDIT_ACTION,
+        user_id=actor_id,
+        resource_type="quality.deviation_ledger",
+        resource_id=ledger.id,
+        old_value=old_snapshot,
+        new_value={
+            "status": ledger.status,
+            "reason_category": ledger.reason_category,
+            "deviation_level": ledger.deviation_level,
+            "source": ledger.source,
+            "reason": cleaned,
+            "changes": descriptions,
+            "actor_is_superuser": actor_is_superuser,
+            "actor_is_module_admin": actor_is_module_admin,
+        },
+        extra={"app_module": "quality"},
+    )
+    await db.commit()
+    await db.refresh(ledger)
+    return ledger
 
 
 async def submit_final_code(

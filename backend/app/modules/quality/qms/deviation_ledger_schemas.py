@@ -8,7 +8,13 @@ from uuid import UUID
 
 from pydantic import BaseModel, Field, ValidationInfo, field_validator, model_validator
 
-from .deviation_ledger_constants import AI_ANALYSIS_TYPES, CROSS_DEPT_INVESTIGATION_PENDING, LEDGER_STATUSES
+from .deviation_ledger_constants import (
+    AI_ANALYSIS_TYPES,
+    CROSS_DEPT_INVESTIGATION_PENDING,
+    DEVIATION_LEVELS,
+    DEVIATION_SOURCES,
+    LEDGER_STATUSES,
+)
 
 
 class CrossDeptReviewerItem(BaseModel):
@@ -230,6 +236,8 @@ class LedgerItem(BaseModel):
     current_handlers: list[StepHandlerPerson] = Field(default_factory=list, description="当前处理人（含头像）")
     deviation_level: str | None = None
     level_label: str = Field("-", description="分级中文标签")
+    reason_category: str | None = None
+    source: str | None = Field(None, description="偏差来源")
     reporter_name: str | None = None
     reporter: StepHandlerPerson | None = Field(None, description="上报人（含头像）")
     handler_names: list[str] = Field(default_factory=list, description="调查人姓名")
@@ -242,6 +250,10 @@ class LedgerItem(BaseModel):
     returned_from_step: str | None = Field(None, description="退回人所在环节（重提后回到该环节）")
     returned_from_step_label: str | None = None
     can_delete: bool = Field(False, description="当前登录人是否可删除本条（按状态 + 角色矩阵计算）")
+    can_manage_edit: bool = Field(
+        False,
+        description="当前登录人是否可管理编辑本条（模块负责人/代表或超级管理员，可改状态、原因分类、分级与来源）",
+    )
     created_at: datetime
 
 
@@ -973,6 +985,60 @@ class EarlyCloseRequest(BaseModel):
         cleaned = value.strip()
         if len(cleaned) < 4:
             raise ValueError("提前关闭必须填写原因（不少于 4 个字）")
+        return cleaned
+
+
+class LedgerManageUpdateRequest(BaseModel):
+    """管理编辑：模块负责人/代表或超管修改状态、原因分类、偏差分级与来源。"""
+
+    status: str | None = Field(
+        None,
+        description="目标状态（仅未结束状态之间可改，不能设为已关闭/已取消/已退回）",
+    )
+    reason_category: str | None = Field(None, max_length=50, description="原因分类（传 null 表示清空）")
+    deviation_level: str | None = Field(None, description="偏差分级 minor / moderate / major（传 null 表示清空）")
+    source: str | None = Field(None, max_length=50, description="偏差来源（传 null 表示清空）")
+    reason: str = Field(..., min_length=4, max_length=200, description="修改原因（必填，记入审核意见与审计）")
+
+    @field_validator("status")
+    @classmethod
+    def _check_status(cls, value: str | None) -> str | None:
+        if value is None:
+            return None
+        if value not in LEDGER_STATUSES:
+            raise ValueError("非法状态")
+        return value
+
+    @field_validator("reason_category")
+    @classmethod
+    def _strip_reason_category(cls, value: str | None) -> str | None:
+        if value is None:
+            return None
+        cleaned = value.strip()
+        if not cleaned:
+            raise ValueError("原因分类不能为空")
+        return cleaned
+
+    @field_validator("deviation_level")
+    @classmethod
+    def _check_level(cls, value: str | None) -> str | None:
+        if value is not None and value not in DEVIATION_LEVELS:
+            raise ValueError("偏差分级取值不合法")
+        return value
+
+    @field_validator("source")
+    @classmethod
+    def _check_source(cls, value: str | None) -> str | None:
+        if value is not None and value not in DEVIATION_SOURCES:
+            raise ValueError("偏差来源取值不合法")
+        return value
+
+    @field_validator("reason")
+    @classmethod
+    def _strip_manage_reason(cls, value: str) -> str:
+        cleaned = value.strip()
+        if len(cleaned) < 4:
+            raise ValueError("管理编辑必须填写修改原因（不少于 4 个字）")
         return cleaned
 
 
