@@ -16,10 +16,13 @@ import { createSharedAuthHandlers, type SharedAuthOptions } from './shared'
 type Schemas = components['schemas']
 
 export type BatchSchema = Schemas['BatchResponse']
-export type ProductionPlanSchema = Schemas['ProductionPlanResponse']
-export type ProcessSpecSchema = Schemas['ProcessSpecResponse']
-export type ProductionRecordSchema = Schemas['ProductionRecordResponse']
-export type MaterialBalanceSchema = Schemas['MaterialBalanceResponse']
+export type ProductionPlanSchema = Schemas['PlanHeadResponse']
+export type PlanMatrixSchema = Schemas['PlanMatrixResponse']
+export type PlanValidationSchema = Schemas['PlanValidationResponse']
+export type SalesPlanSchema = Schemas['SalesPlanHeadResponse']
+export type SalesLineSchema = Schemas['SalesLineResponse']
+export type SalesSummarySchema = Schemas['SalesSummaryResponse']
+export type SalesValidationSchema = Schemas['SalesValidationResponse']
 export type AnnualReviewSchema = Schemas['AnnualReviewResponse']
 
 export function buildBatch(overrides?: Partial<BatchSchema>): BatchSchema {
@@ -35,7 +38,6 @@ export function buildBatch(overrides?: Partial<BatchSchema>): BatchSchema {
     input_qty: 510,
     status: 'in_progress',
     production_line: '101车间',
-    process_spec_id: 'spec-1',
     notes: '正常生产批次',
     start_time: '2026-12-01T08:00:00Z',
     end_time: null,
@@ -52,9 +54,22 @@ export function buildProductionPlan(overrides?: Partial<ProductionPlanSchema>): 
     plan_name: '2026年12月原料药主生产计划',
     plan_type: 'monthly',
     plan_month: '2026-12',
-    status: 'executing',
-    total_batches: 12,
-    completed_batches: 5,
+    status: 'draft',
+    period_start: '2026-12-01',
+    period_end: '2026-12-31',
+    period_type: 'natural_month',
+    version: 1,
+    parent_version_id: null,
+    prepared_by: 'user-plan-1',
+    prepared_by_name: '张计划员',
+    prepared_at: '2026-11-28T08:00:00Z',
+    reviewed_by: null,
+    reviewed_by_name: null,
+    reviewed_at: null,
+    approved_by: null,
+    approved_by_name: null,
+    approved_at: null,
+    is_locked: false,
     notes: '重点保障出口订单',
     created_at: '2026-11-28T08:00:00Z',
     updated_at: '2026-12-05T10:00:00Z',
@@ -62,62 +77,121 @@ export function buildProductionPlan(overrides?: Partial<ProductionPlanSchema>): 
   }
 }
 
-export function buildProcessSpec(overrides?: Partial<ProcessSpecSchema>): ProcessSpecSchema {
+export function buildPlanMatrix(overrides?: Partial<PlanMatrixSchema>): PlanMatrixSchema {
   return {
-    id: 'spec-1',
-    spec_code: 'SOP-PRO-001',
-    spec_name: '阿莫西林合成工艺规程',
+    plan_id: 'plan-1',
+    plan_no: 'PLAN-2026-12',
+    plan_name: '2026年12月原料药主生产计划',
+    plan_month: '2026-12',
+    status: 'draft',
+    is_locked: false,
+    period: {
+      view: 'rolling_window',
+      start: '2026-12-01',
+      end: '2026-12-03',
+      days: 3,
+    },
+    prepared_by_name: '张计划员',
+    prepared_at: '2026-11-28T08:00:00Z',
+    approved_by_name: null,
+    lines: [
+      {
+        line_id: 'line-1',
+        workshop_id: 'ws-1',
+        workshop_code: 'WS-101',
+        workshop_name: '101头孢车间',
+        workshop_block: 'cephalosporin',
+        step_id: 'step-1',
+        step_code: 'ST-01',
+        step_name: '精制结晶',
+        product_id: 'prod-cat-1',
+        product_code: 'API-001',
+        product_name: '头孢曲松钠',
+        batch_size_kg: '250.00',
+        unit: 'kg',
+        plan_nature: 'mass_production',
+        zero_status: null,
+        row_note: null,
+        sort_order: 1,
+        cells: [
+          {
+            plan_date: '2026-12-01',
+            batch_count: 2,
+            output_kg: '500.00',
+            actual_batch_count: 2,
+            actual_output_kg: '500.00',
+            shortage_reason: null,
+            note: null,
+            in_event: false,
+          },
+        ],
+        events: [],
+        total_batches: 2,
+        total_output_kg: '500.00',
+        actual_batches: 2,
+        actual_output_kg: '500.00',
+      },
+    ],
+    total_batches: 2,
+    total_output_kg: '500.00',
+    actual_batches: 2,
+    actual_output_kg: '500.00',
+    ...overrides,
+  }
+}
+
+export function buildSalesPlan(overrides?: Partial<SalesPlanSchema>): SalesPlanSchema {
+  return {
+    id: 'sp-1',
+    plan_no: 'SP-2026-12',
+    plan_month: '2026-12',
+    status: 'draft',
+    version: 1,
+    parent_version_id: null,
+    prepared_by: 'user-sales-1',
+    prepared_by_name: '王销售经理',
+    prepared_at: '2026-11-29T09:00:00Z',
+    approved_by: null,
+    approved_by_name: null,
+    approved_at: null,
+    remark: '四季度重点客户销售计划',
+    created_at: '2026-11-29T09:00:00Z',
+    updated_at: '2026-12-01T10:00:00Z',
+    ...overrides,
+  }
+}
+
+export function buildSalesLine(overrides?: Partial<SalesLineSchema>): SalesLineSchema {
+  return {
+    id: 'sl-1',
+    plan_id: 'sp-1',
+    product_id: 'prod-cat-1',
     product_code: 'API-001',
-    product_name: '阿莫西林原料药',
-    version: 'V2.1',
-    status: 'effective',
-    effective_date: '2026-01-01',
-    supersedes_version: 'V2.0',
-    approved_by: 'user-qa-1',
-    approved_by_name: '王总工',
-    approved_at: '2025-12-20T09:00:00Z',
-    notes: '现行有效版本',
-    created_at: '2025-12-10T08:00:00Z',
-    updated_at: '2025-12-20T09:00:00Z',
+    product_name: '头孢曲松钠',
+    standard: 'CP',
+    customer_id: 'cust-1',
+    customer_code: 'CUST-001',
+    customer_name: '华南制药有限公司',
+    customer_type: 'external',
+    planned_qty_kg: '1200.00',
+    salesperson_id: 'sp-user-1',
+    salesperson_name: '陈业务',
+    delivery_date: '2026-12-20',
+    delivery_status: 'pending',
+    batch_ref: null,
+    delivered_qty_kg: '0.00',
+    remark: null,
+    created_at: '2026-11-29T09:30:00Z',
+    updated_at: '2026-11-29T09:30:00Z',
     ...overrides,
   }
 }
 
-export function buildProductionRecord(overrides?: Partial<ProductionRecordSchema>): ProductionRecordSchema {
+export function buildSalesSummary(overrides?: Partial<SalesSummarySchema>): SalesSummarySchema {
   return {
-    id: 'rec-1',
-    batch_id: 'batch-1',
-    record_no: 'EBR-20261201-01',
-    step_no: 1,
-    step_name: '原料称量与投料',
-    operation_type: 'material_add',
-    parameters: JSON.stringify({ quantity: 250, temperature: 25 }),
-    result: '符合工艺范围',
-    remarks: '双人复核无误',
-    operator: 'user-op-1',
-    operator_name: '赵操作员',
-    operation_time: '2026-12-01T09:30:00Z',
-    created_at: '2026-12-01T09:35:00Z',
-    updated_at: '2026-12-01T09:35:00Z',
-    ...overrides,
-  }
-}
-
-export function buildMaterialBalance(overrides?: Partial<MaterialBalanceSchema>): MaterialBalanceSchema {
-  return {
-    id: 'bal-1',
-    batch_id: 'batch-1',
-    input_qty: 500,
-    output_qty: 488,
-    loss_qty: 12,
-    balance_rate: 97.6,
-    min_balance_rate: 95.0,
-    is_balanced: true,
-    deviation_rate: -2.4,
-    notes: '平衡率在合格区间内',
-    calculated_at: '2026-12-05T16:00:00Z',
-    created_at: '2026-12-05T16:00:00Z',
-    updated_at: '2026-12-05T16:00:00Z',
+    plan_id: 'sp-1',
+    groups: [],
+    rows: [],
     ...overrides,
   }
 }
@@ -314,9 +388,12 @@ export function buildAnnualReview(overrides?: Partial<AnnualReviewSchema>): Annu
 export interface ProductionHandlersOptions {
   batches?: BatchSchema[]
   plans?: ProductionPlanSchema[]
-  processSpecs?: ProcessSpecSchema[]
-  productionRecords?: ProductionRecordSchema[]
-  materialBalance?: MaterialBalanceSchema | null
+  planMatrix?: PlanMatrixSchema
+  planValidation?: PlanValidationSchema
+  salesPlans?: SalesPlanSchema[]
+  salesLines?: SalesLineSchema[]
+  salesSummary?: SalesSummarySchema
+  salesValidation?: SalesValidationSchema
   labelVerifications?: LabelVerification[]
   labelStatistics?: LabelVerificationStatistics
   pressureDashboard?: PressureDashboardStats
@@ -344,9 +421,20 @@ export function createProductionHandlers(
 ): HttpHandler[] {
   const batches = options.batches ?? [buildBatch()]
   const plans = options.plans ?? [buildProductionPlan()]
-  const processSpecs = options.processSpecs ?? [buildProcessSpec()]
-  const productionRecords = options.productionRecords ?? [buildProductionRecord()]
-  const materialBalance = options.materialBalance === undefined ? buildMaterialBalance() : options.materialBalance
+  const planMatrix = options.planMatrix ?? buildPlanMatrix({ plan_id: plans[0]?.id ?? 'plan-1' })
+  const planValidation: PlanValidationSchema = options.planValidation ?? {
+    plan_id: plans[0]?.id ?? 'plan-1',
+    blocked: false,
+    issues: [],
+  }
+  const salesPlans = options.salesPlans ?? [buildSalesPlan()]
+  const salesLines = options.salesLines ?? [buildSalesLine({ plan_id: salesPlans[0]?.id ?? 'sp-1' })]
+  const salesSummary = options.salesSummary ?? buildSalesSummary({ plan_id: salesPlans[0]?.id ?? 'sp-1' })
+  const salesValidation: SalesValidationSchema = options.salesValidation ?? {
+    plan_id: salesPlans[0]?.id ?? 'sp-1',
+    blocked: false,
+    issues: [],
+  }
   const labelVerifications = options.labelVerifications ?? [buildLabelVerification()]
   const labelStatistics = options.labelStatistics ?? buildLabelVerificationStatistics()
   const pressureDashboard = options.pressureDashboard ?? buildPressureDashboard()
@@ -362,7 +450,12 @@ export function createProductionHandlers(
 
   return [
     ...createSharedAuthHandlers(recorder, {
-      permissions: ['production:admin:read', 'platform:module-setting:manage'],
+      permissions: [
+        'production:admin:read',
+        'production:plans:read',
+        'production:sales-plans:read',
+        'platform:module-setting:manage',
+      ],
       moduleContacts: {
         module_code: 'production',
         module_name: '生产管理',
@@ -372,7 +465,7 @@ export function createProductionHandlers(
       ...options.auth,
     }),
 
-    // ── 核心生产（批次 / 计划 / 工艺规程 / 生产记录 / 物料平衡） ──
+    // ── 核心生产（批次） ──
     mockTypedGet(
       '/api/v1/production/batches',
       ({ url }) => ({
@@ -388,29 +481,6 @@ export function createProductionHandlers(
       recorder,
     ),
     mockTypedGet(
-      '/api/v1/production/batches/{batch_id}/records',
-      ({ url }) => ({
-        code: 200,
-        message: 'success',
-        data: productionRecords,
-        meta: {
-          page: Number(url.searchParams.get('page') ?? 1),
-          page_size: Number(url.searchParams.get('page_size') ?? 100),
-          total: productionRecords.length,
-        },
-      }),
-      recorder,
-    ),
-    mockTypedGet(
-      '/api/v1/production/batches/{batch_id}/balance',
-      () => ({
-        code: 200,
-        message: 'success',
-        data: materialBalance ?? buildMaterialBalance(),
-      }),
-      recorder,
-    ),
-    mockTypedGet(
       '/api/v1/production/batches/{batch_id}',
       () => ({
         code: 200,
@@ -419,6 +489,8 @@ export function createProductionHandlers(
       }),
       recorder,
     ),
+
+    // ── 生产计划（列表 / 计划头 / 矩阵 / 校验） ──
     mockTypedGet(
       '/api/v1/production/plans',
       ({ url }) => ({
@@ -434,17 +506,99 @@ export function createProductionHandlers(
       recorder,
     ),
     mockTypedGet(
-      '/api/v1/production/process-specs',
+      '/api/v1/production/plans/{plan_id}/matrix',
+      () => ({
+        code: 200,
+        message: 'success',
+        data: planMatrix,
+      }),
+      recorder,
+    ),
+    mockTypedGet(
+      '/api/v1/production/plans/{plan_id}/validation',
+      () => ({
+        code: 200,
+        message: 'success',
+        data: planValidation,
+      }),
+      recorder,
+    ),
+    mockTypedGet(
+      '/api/v1/production/plans/{plan_id}',
+      () => ({
+        code: 200,
+        message: 'success',
+        data: plans[0] ?? buildProductionPlan(),
+      }),
+      recorder,
+    ),
+
+    // ── 销售计划（列表 / 计划头 / 明细 / 汇总 / 校验） ──
+    mockTypedGet(
+      '/api/v1/production/sales-plans',
       ({ url }) => ({
         code: 200,
         message: 'success',
-        data: processSpecs,
+        data: salesPlans,
         meta: {
           page: Number(url.searchParams.get('page') ?? 1),
           page_size: Number(url.searchParams.get('page_size') ?? 20),
-          total: processSpecs.length,
+          total: salesPlans.length,
         },
       }),
+      recorder,
+    ),
+    mockTypedGet(
+      '/api/v1/production/sales-plans/{plan_id}/lines',
+      () => ({
+        code: 200,
+        message: 'success',
+        data: salesLines,
+      }),
+      recorder,
+    ),
+    mockTypedGet(
+      '/api/v1/production/sales-plans/{plan_id}/summaries',
+      () => ({
+        code: 200,
+        message: 'success',
+        data: salesSummary,
+      }),
+      recorder,
+    ),
+    mockTypedGet(
+      '/api/v1/production/sales-plans/{plan_id}/validation',
+      () => ({
+        code: 200,
+        message: 'success',
+        data: salesValidation,
+      }),
+      recorder,
+    ),
+    mockTypedGet(
+      '/api/v1/production/sales-plans/{plan_id}',
+      () => ({
+        code: 200,
+        message: 'success',
+        data: salesPlans[0] ?? buildSalesPlan(),
+      }),
+      recorder,
+    ),
+
+    // ── 生产计划主数据（模块配置页签） ──
+    mockTypedGet(
+      '/api/v1/production/plan-workshops',
+      () => ({ code: 200, message: 'success', data: [], meta: { page: 1, page_size: 200, total: 0 } }),
+      recorder,
+    ),
+    mockTypedGet(
+      '/api/v1/production/plan-steps',
+      () => ({ code: 200, message: 'success', data: [], meta: { page: 1, page_size: 200, total: 0 } }),
+      recorder,
+    ),
+    mockTypedGet(
+      '/api/v1/production/product-catalog',
+      () => ({ code: 200, message: 'success', data: [], meta: { page: 1, page_size: 200, total: 0 } }),
       recorder,
     ),
 
