@@ -64,6 +64,7 @@ from .deviation_flow import (
     cross_dept_row_payloads,
     cross_dept_row_requires_investigation,
     cross_dept_row_reviewer_ids,
+    early_close_ledger,
     find_active_countersign,
     find_countersign_approver,
     is_cross_dept_row_approved,
@@ -119,6 +120,7 @@ from .deviation_ledger_schemas import (
     DeleteResultData,
     DistributionItem,
     DraftCapaItem,
+    EarlyCloseRequest,
     FinalCodeRequest,
     InvestigationDraftItem,
     InvestigationDraftRequest,
@@ -1300,6 +1302,29 @@ class DeviationLedgerService:
         self._schedule_closed_notice(outcome)
         return await self._build_detail(outcome.ledger, viewer_id=actor_id, viewer_is_superuser=actor_is_superuser)
 
+    async def early_close(
+        self,
+        ledger_id: uuid.UUID,
+        payload: EarlyCloseRequest,
+        *,
+        actor_id: uuid.UUID,
+        actor_name: str,
+        actor_is_superuser: bool = False,
+    ) -> LedgerDetail:
+        """提前关闭未结束的偏差：仅质量模块负责人/代表或超级管理员。"""
+        actor_is_module_admin = await self._viewer_is_module_admin(actor_id)
+        outcome = await early_close_ledger(
+            self.db,
+            ledger_id=ledger_id,
+            reason=payload.reason,
+            actor_id=actor_id,
+            actor_name=actor_name,
+            actor_is_superuser=actor_is_superuser,
+            actor_is_module_admin=actor_is_module_admin,
+        )
+        self._schedule_closed_notice(outcome)
+        return await self._build_detail(outcome.ledger, viewer_id=actor_id, viewer_is_superuser=actor_is_superuser)
+
     # ── AI 分析 ──────────────────────────────────────────────────────
 
     async def generate_ai_analysis(
@@ -2187,6 +2212,11 @@ class DeviationLedgerService:
                 set(flow.handlers.get("quality_head_review", [])),
                 viewer_is_module_admin=viewer_is_module_admin,
             ),
+            can_early_close=_can_early_close_ledger(
+                row,
+                viewer_is_superuser=viewer_is_superuser,
+                viewer_is_module_admin=viewer_is_module_admin,
+            ),
             ai_analysis_saved=_has_saved_ai_analysis(row),
             can_upload_report=can_edit_investigation and _has_saved_ai_analysis(row),
             default_analysis_type=constants.default_analysis_type(current_step),
@@ -2974,6 +3004,18 @@ def _can_delete_ledger(
     if row.status == LedgerStatus.DRAFT.value and viewer_id in {row.reporter_id, row.created_by}:
         return True
     return viewer_id in quality_head_ids
+
+
+def _can_early_close_ledger(
+    row: DeviationLedger,
+    *,
+    viewer_is_superuser: bool,
+    viewer_is_module_admin: bool,
+) -> bool:
+    """提前关闭准入：未结束（非已关闭/已取消）+ 模块负责人/代表或超级管理员。"""
+    if row.status in (LedgerStatus.CLOSED.value, LedgerStatus.CANCELLED.value):
+        return False
+    return viewer_is_superuser or viewer_is_module_admin
 
 
 def _investigation_stage(row: DeviationLedger) -> str:

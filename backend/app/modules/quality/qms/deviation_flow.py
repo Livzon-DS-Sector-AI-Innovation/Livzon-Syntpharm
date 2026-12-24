@@ -74,6 +74,13 @@ OVERRIDE_REASON_MAX_LEN = 200
 OVERRIDE_AUDIT_ACTION = "deviation.superuser_override"
 #: 质量负责人跨节点审核的审计动作名
 QUALITY_HEAD_OVERRIDE_AUDIT_ACTION = "deviation.quality_head_override"
+#: 提前关闭（模块负责人/代表/超管强制终结未结束流程）的审计动作名
+EARLY_CLOSE_AUDIT_ACTION = "deviation.early_close"
+#: 提前关闭原因长度限制
+EARLY_CLOSE_REASON_MIN_LEN = 4
+EARLY_CLOSE_REASON_MAX_LEN = 200
+#: 提前关闭在审核意见里的环节名（step 仍用 final_code_input，便于看盘归并为「关闭偏差」）
+EARLY_CLOSE_STEP_LABEL = "提前关闭"
 
 #: 可审核环节（质量负责人可跨节点直接处理这些环节）
 REVIEW_STEPS: tuple[str, ...] = (
@@ -1827,6 +1834,98 @@ async def reject_cross_dept_row(
         handlers=context.handlers,
         content=reason,
         elapsed_hours=elapsed_hours,
+    )
+
+
+async def early_close_ledger(
+    db: AsyncSession,
+    *,
+    ledger_id: uuid.UUID,
+    reason: str,
+    actor_id: uuid.UUID,
+    actor_name: str,
+    actor_is_superuser: bool = False,
+    actor_is_module_admin: bool = False,
+) -> TransitionOutcome:
+    """提前关闭偏差：未结束的流程由模块负责人/代表或超管强制终结为「已关闭」。
+
+    口径与正常关闭一致：最终编号沿用系统编号，追加一条审核意见（step 仍用
+    ``final_code_input``，看盘动态据此归并为「关闭偏差」），发送关闭通知；
+    同时清理退回标记与各环节进行中的加签轮次。
+    """
+    cleaned = (reason or "").strip()
+    if len(cleaned) < EARLY_CLOSE_REASON_MIN_LEN:
+        raise BadRequestException(f"提前关闭必须填写原因（不少于 {EARLY_CLOSE_REASON_MIN_LEN} 个字）")
+    if len(cleaned) > EARLY_CLOSE_REASON_MAX_LEN:
+        raise BadRequestException(f"提前关闭原因不能超过 {EARLY_CLOSE_REASON_MAX_LEN} 个字")
+    if not (actor_is_superuser or actor_is_module_admin):
+        raise ForbiddenException("仅质量模块负责人/模块代表或超级管理员可提前关闭偏差")
+
+    repo = DeviationLedgerRepository(db)
+    ledger = await repo.get_by_id_for_update(ledger_id)
+    if ledger is None:
+        raise NotFoundException("偏差记录不存在")
+    if ledger.status in (LedgerStatus.CLOSED.value, LedgerStatus.CANCELLED.value):
+        raise BadRequestException(f"当前状态为「{constants.status_label(ledger.status)}」，不能提前关闭")
+
+    previous_status = ledger.status
+    context = await build_flow_context(db, ledger)
+    now = datetime.now(UTC)
+
+    for step in COUNTERSIGN_STEPS:
+        cancel_active_countersigns(ledger, step=step)
+    ledger.returned_step = None
+    ledger.returned_by = None
+    ledger.returned_by_name = None
+    ledger.returned_at = None
+    ledger.returned_from_step = None
+
+    final_code = (ledger.code or "").strip()
+    if final_code:
+        ledger.final_code = final_code
+    _append_opinion(
+        ledger,
+        step="final_code_input",
+        result=APPROVED,
+        actor_id=actor_id,
+        actor_name=actor_name,
+        content=f"提前关闭：{cleaned}",
+        step_label=EARLY_CLOSE_STEP_LABEL,
+    )
+    ledger.status = LedgerStatus.CLOSED.value
+    ledger.status_updated_at = now
+    ledger.updated_by = actor_id
+    await record_audit_log(
+        db,
+        action=EARLY_CLOSE_AUDIT_ACTION,
+        user_id=actor_id,
+        resource_type="quality.deviation_ledger",
+        resource_id=ledger.id,
+        old_value={"status": previous_status, "code": ledger.code},
+        new_value={
+            "status": LedgerStatus.CLOSED.value,
+            "final_code": ledger.final_code,
+            "reason": cleaned,
+            "actor_is_superuser": actor_is_superuser,
+            "actor_is_module_admin": actor_is_module_admin,
+        },
+        extra={"app_module": "quality"},
+    )
+    await db.commit()
+    await db.refresh(ledger)
+
+    return TransitionOutcome(
+        ledger=ledger,
+        step="final_code_input",
+        result=APPROVED,
+        previous_status=previous_status,
+        next_status=ledger.status,
+        skipped_steps=[],
+        next_handlers=[],
+        actor_name=actor_name,
+        directory=context.directory,
+        handlers=context.handlers,
+        content=cleaned,
     )
 
 

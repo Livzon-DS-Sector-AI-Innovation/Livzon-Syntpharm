@@ -71802,6 +71802,77 @@
         }
       }
     },
+    "/api/v1/quality/deviation/ledger/{ledger_id}/early-close": {
+      "post": {
+        "tags": [
+          "\u8d28\u91cf\u7ba1\u7406 - \u504f\u5dee\u53f0\u8d26",
+          "\u8d28\u91cf\u7ba1\u7406 - \u504f\u5dee\u53f0\u8d26"
+        ],
+        "summary": "\u63d0\u524d\u5173\u95ed\u504f\u5dee",
+        "description": "\u63d0\u524d\u5173\u95ed\u672a\u7ed3\u675f\u7684\u504f\u5dee\uff1a\u4ec5\u8d28\u91cf\u6a21\u5757\u8d1f\u8d23\u4eba/\u6a21\u5757\u4ee3\u8868\u6216\u8d85\u7ea7\u7ba1\u7406\u5458\uff0c\u539f\u56e0\u5fc5\u586b\u3002",
+        "operationId": "early_close_ledger_api_v1_quality_deviation_ledger__ledger_id__early_close_post",
+        "parameters": [
+          {
+            "name": "ledger_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Ledger Id"
+            }
+          },
+          {
+            "name": "auth_token",
+            "in": "cookie",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Auth Token"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/EarlyCloseRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json; charset=utf-8": {
+                "schema": {
+                  "$ref": "#/components/schemas/LedgerDetailApiResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/quality/deviation/ledger/{ledger_id}/report": {
       "put": {
         "tags": [
@@ -134711,6 +134782,23 @@
         "title": "EDBOOptimizeResponse",
         "description": "EDBO+ \u8d1d\u53f6\u65af\u4f18\u5316\u54cd\u5e94"
       },
+      "EarlyCloseRequest": {
+        "properties": {
+          "reason": {
+            "type": "string",
+            "maxLength": 200,
+            "minLength": 4,
+            "title": "Reason",
+            "description": "\u63d0\u524d\u5173\u95ed\u539f\u56e0\uff08\u5fc5\u586b\uff0c\u8bb0\u5165\u5ba1\u6838\u610f\u89c1\u4e0e\u5ba1\u8ba1\uff09"
+          }
+        },
+        "type": "object",
+        "required": [
+          "reason"
+        ],
+        "title": "EarlyCloseRequest",
+        "description": "\u63d0\u524d\u5173\u95ed\u504f\u5dee\uff08\u672a\u7ed3\u675f\u6d41\u7a0b\u7531\u6a21\u5757\u8d1f\u8d23\u4eba/\u4ee3\u8868\u6216\u8d85\u7ba1\u5f3a\u5236\u5173\u95ed\uff09\u3002"
+      },
       "EditableShapeItem": {
         "properties": {
           "index": {
@@ -161662,6 +161750,12 @@
             "type": "boolean",
             "title": "Can Delete Attachment",
             "description": "\u662f\u5426\u53ef\u5220\u9664\u53f0\u8d26\u9644\u4ef6\uff08\u4ec5\u8c03\u67e5\u8282\u70b9\u3001\u672c\u4eba\u63d0\u4ea4\u524d\u5f00\u653e\uff1b\u63d0\u4ea4\u540e\u9644\u4ef6\u53ea\u80fd\u9884\u89c8\u4e0e\u4e0b\u8f7d\uff09",
+            "default": false
+          },
+          "can_early_close": {
+            "type": "boolean",
+            "title": "Can Early Close",
+            "description": "\u5f53\u524d\u767b\u5f55\u4eba\u662f\u5426\u53ef\u63d0\u524d\u5173\u95ed\u672c\u6761\uff08\u6a21\u5757\u8d1f\u8d23\u4eba/\u4ee3\u8868\u6216\u8d85\u7ba1\uff0c\u4e14\u6d41\u7a0b\u672a\u7ed3\u675f\uff09",
             "default": false
           },
           "ai_analysis_saved": {

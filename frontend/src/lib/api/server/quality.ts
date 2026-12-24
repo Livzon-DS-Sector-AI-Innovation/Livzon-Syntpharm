@@ -35,6 +35,7 @@ import type {
   DeviationCrossDeptInvestigationInput,
   DeviationCrossDeptRejectInput,
   DeviationDeleteResult,
+  DeviationEarlyCloseInput,
   DeviationFinalCodeInput,
   DeviationInvestigationDraftInput,
   DeviationInvestigationInput,
@@ -1024,6 +1025,17 @@ export async function fetchSubmitDeviationFinalCode(
   data: DeviationFinalCodeInput,
 ): Promise<DeviationLedgerDetail> {
   return apiFetchData<DeviationLedgerDetail>(`/api/v1/quality/deviation/ledger/${id}/final-code`, {
+    method: 'POST',
+    body: JSON.stringify(data),
+  })
+}
+
+/** 提前关闭未结束的偏差（仅模块负责人/代表或超管） */
+export async function fetchEarlyCloseDeviationLedger(
+  id: string,
+  data: DeviationEarlyCloseInput,
+): Promise<DeviationLedgerDetail> {
+  return apiFetchData<DeviationLedgerDetail>(`/api/v1/quality/deviation/ledger/${id}/early-close`, {
     method: 'POST',
     body: JSON.stringify(data),
   })

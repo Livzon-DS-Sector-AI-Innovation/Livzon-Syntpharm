@@ -46,6 +46,7 @@ from .deviation_ledger_schemas import (
     CrossDeptRejectRequest,
     DeleteResultApiResponse,
     DeleteResultData,
+    EarlyCloseRequest,
     FinalCodeRequest,
     InvestigationDraftRequest,
     InvestigationRequest,
@@ -726,6 +727,26 @@ async def submit_final_code(
         actor_is_superuser=_is_superuser(ctx),
     )
     return build_response(data=detail, message="偏差已关闭")
+
+
+@router.post("/{ledger_id}/early-close", response_model=LedgerDetailApiResponse, summary="提前关闭偏差")
+async def early_close_ledger(
+    ledger_id: UUID,
+    payload: EarlyCloseRequest,
+    current_user: RequiredUser,
+    ctx: PermissionContext = Depends(require_permission(_UPDATE)),
+    db: AsyncSession = Depends(get_db),
+) -> ApiResponse:
+    """提前关闭未结束的偏差：仅质量模块负责人/模块代表或超级管理员，原因必填。"""
+    service = DeviationLedgerService(db)
+    detail = await service.early_close(
+        ledger_id,
+        payload,
+        actor_id=current_user.id,
+        actor_name=current_user.name or "-",
+        actor_is_superuser=_is_superuser(ctx),
+    )
+    return build_response(data=detail, message="偏差已提前关闭")
 
 
 @router.put("/{ledger_id}/report", response_model=LedgerDetailApiResponse, summary="保存调查报告")

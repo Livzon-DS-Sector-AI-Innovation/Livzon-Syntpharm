@@ -14714,6 +14714,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/quality/deviation/ledger/{ledger_id}/early-close": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * 提前关闭偏差
+         * @description 提前关闭未结束的偏差：仅质量模块负责人/模块代表或超级管理员，原因必填。
+         */
+        post: operations["early_close_ledger_api_v1_quality_deviation_ledger__ledger_id__early_close_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/quality/deviation/ledger/{ledger_id}/report": {
         parameters: {
             query?: never;
@@ -36040,6 +36060,17 @@ export interface components {
              */
             prediction_filename?: string | null;
         };
+        /**
+         * EarlyCloseRequest
+         * @description 提前关闭偏差（未结束流程由模块负责人/代表或超管强制关闭）。
+         */
+        EarlyCloseRequest: {
+            /**
+             * Reason
+             * @description 提前关闭原因（必填，记入审核意见与审计）
+             */
+            reason: string;
+        };
         /** EditableShapeItem */
         EditableShapeItem: {
             /** Index */
@@ -47498,6 +47529,12 @@ export interface components {
              * @default false
              */
             can_delete_attachment: boolean;
+            /**
+             * Can Early Close
+             * @description 当前登录人是否可提前关闭本条（模块负责人/代表或超管，且流程未结束）
+             * @default false
+             */
+            can_early_close: boolean;
             /**
              * Ai Analysis Saved
              * @description 是否已有保存成功的 AI 分析（上传/提交前置校验）
@@ -107373,6 +107410,43 @@ export interface operations {
         requestBody: {
             content: {
                 "application/json": components["schemas"]["FinalCodeRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json; charset=utf-8": components["schemas"]["LedgerDetailApiResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    early_close_ledger_api_v1_quality_deviation_ledger__ledger_id__early_close_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                ledger_id: string;
+            };
+            cookie?: {
+                auth_token?: string | null;
+            };
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["EarlyCloseRequest"];
             };
         };
         responses: {

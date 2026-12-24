@@ -14,10 +14,10 @@ import { Alert,
   Modal,
   Space,
 } from 'antd'
-import { ArrowLeftOutlined, DeleteOutlined, ReloadOutlined, VerticalAlignTopOutlined } from '@ant-design/icons'
+import { ArrowLeftOutlined, DeleteOutlined, ReloadOutlined, StopOutlined, VerticalAlignTopOutlined } from '@ant-design/icons'
 import { useBreadcrumbItems } from '@/lib/menu/breadcrumb-context'
 import { FieldHint, PageContainer, PageHeader } from '@/components/ui'
-import { deleteDeviationLedger } from '@/actions/quality'
+import { deleteDeviationLedger, earlyCloseDeviation } from '@/actions/quality'
 import type {
   DeviationInvestigationPrefill,
   DeviationLedgerDetail,
@@ -63,6 +63,9 @@ export function DeviationDetailPage({
   const [deleting, setDeleting] = useState(false)
   const [deleteOpen, setDeleteOpen] = useState(false)
   const [deleteReason, setDeleteReason] = useState('')
+  const [earlyClosing, setEarlyClosing] = useState(false)
+  const [earlyCloseOpen, setEarlyCloseOpen] = useState(false)
+  const [earlyCloseReason, setEarlyCloseReason] = useState('')
   // AI 分析 → 调查表单的一次性填充载荷：由 AI 卡片写入、调查卡片消费后清空
   const [investigationPrefill, setInvestigationPrefill] = useState<DeviationInvestigationPrefill | null>(null)
   // 调查卡片的命令式入口：AI 卡片发出「一键填写」时展开表单（依赖稳定化，避免子组件重复渲染）
@@ -114,6 +117,28 @@ export function DeviationDetailPage({
     }
   }
 
+  const handleEarlyClose = async () => {
+    const reason = earlyCloseReason.trim()
+    if (reason.length < 4) {
+      message.warning('请填写提前关闭原因（不少于 4 个字）')
+      return
+    }
+    setEarlyClosing(true)
+    const result = await earlyCloseDeviation(ledger.id, { reason })
+    setEarlyClosing(false)
+    if (result.code === 200) {
+      message.success('偏差已提前关闭')
+      setEarlyCloseOpen(false)
+      setEarlyCloseReason('')
+      if (result.data) {
+        setLedgerOverride(result.data)
+      }
+      router.refresh()
+    } else {
+      message.error(formatError(result))
+    }
+  }
+
   return (
     <div ref={pageRef}>
       <PageContainer variant="detail">
@@ -126,6 +151,11 @@ export function DeviationDetailPage({
             <Link href={DEVIATION_LEDGER_PATH}>
               <Button icon={<ArrowLeftOutlined />}>返回台账</Button>
             </Link>
+            {ledger.can_early_close && (
+              <Button icon={<StopOutlined />} onClick={() => setEarlyCloseOpen(true)}>
+                提前关闭
+              </Button>
+            )}
             {ledger.can_delete && (
               <Button danger icon={<DeleteOutlined />} loading={deleting} onClick={() => setDeleteOpen(true)}>
                 删除
@@ -213,6 +243,29 @@ export function DeviationDetailPage({
           onChange={(event) => setDeleteReason(event.target.value)}
         />
         <FieldHint className="mt-1">不少于 4 个字</FieldHint>
+      </Modal>
+      <Modal
+        open={earlyCloseOpen}
+        title="提前关闭偏差"
+        okText="确认关闭"
+        cancelText="取消"
+        okButtonProps={{ danger: true, loading: earlyClosing }}
+        onOk={handleEarlyClose}
+        onCancel={() => setEarlyCloseOpen(false)}
+      >
+        <FieldHint className="mb-2">
+          该操作会跳过剩余环节，把偏差直接置为「已关闭」；关闭原因会记入审核意见与审计日志，关闭后批注与
+          AI 分析不可再修改。
+        </FieldHint>
+        <Input.TextArea
+          rows={3}
+          maxLength={200}
+          showCount
+          value={earlyCloseReason}
+          placeholder="例：现场整改已完成，无需继续走流程"
+          onChange={(event) => setEarlyCloseReason(event.target.value)}
+        />
+        <FieldHint className="mt-1">必填，不少于 4 个字</FieldHint>
       </Modal>
       </PageContainer>
     </div>

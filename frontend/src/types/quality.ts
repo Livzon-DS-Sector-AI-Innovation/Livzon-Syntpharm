@@ -447,6 +447,7 @@ export type DeviationCountersignRound = components['schemas']['CountersignRoundI
 export type DeviationCountersignInput = components['schemas']['CountersignCreateRequest']
 export type DeviationResubmitInput = components['schemas']['ResubmitRequest']
 export type DeviationFinalCodeInput = components['schemas']['FinalCodeRequest']
+export type DeviationEarlyCloseInput = components['schemas']['EarlyCloseRequest']
 export type DeviationAttachment = components['schemas']['AttachmentItem']
 export type DeviationAttachmentComment = components['schemas']['AttachmentCommentItem']
 export type DeviationAttachmentCommentList = components['schemas']['AttachmentCommentListData']

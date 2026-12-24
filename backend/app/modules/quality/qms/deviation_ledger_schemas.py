@@ -474,6 +474,10 @@ class LedgerDetail(LedgerItem):
         description="是否可删除台账附件（仅调查节点、本人提交前开放；提交后附件只能预览与下载）",
     )
     can_delete: bool = Field(False, description="当前登录人是否可删除本条（前端据此显示删除入口）")
+    can_early_close: bool = Field(
+        False,
+        description="当前登录人是否可提前关闭本条（模块负责人/代表或超管，且流程未结束）",
+    )
     ai_analysis_saved: bool = Field(False, description="是否已有保存成功的 AI 分析（上传/提交前置校验）")
     can_upload_report: bool = Field(False, description="当前登录人此刻是否能上传调查报告（受 AI 前置校验约束）")
     default_analysis_type: str = Field("logic", description="当前环节默认 AI 分析类型")
@@ -956,6 +960,20 @@ class BatchStatusRequest(BaseModel):
         if value not in LEDGER_STATUSES:
             raise ValueError("非法状态")
         return value
+
+
+class EarlyCloseRequest(BaseModel):
+    """提前关闭偏差（未结束流程由模块负责人/代表或超管强制关闭）。"""
+
+    reason: str = Field(..., min_length=4, max_length=200, description="提前关闭原因（必填，记入审核意见与审计）")
+
+    @field_validator("reason")
+    @classmethod
+    def _strip_reason(cls, value: str) -> str:
+        cleaned = value.strip()
+        if len(cleaned) < 4:
+            raise ValueError("提前关闭必须填写原因（不少于 4 个字）")
+        return cleaned
 
 
 class AttachmentListData(BaseModel):
