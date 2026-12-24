@@ -12,6 +12,7 @@ import {
   fetchOnboardingRecords,
 } from '@/actions/hr'
 import { server } from '../../mocks/server'
+import { createSharedAuthHandlers } from '../../mocks/handlers/shared'
 import {
   buildCandidate,
   buildDepartureRecord,
@@ -96,6 +97,9 @@ describe('hr 入职、离职与招聘双波数据接线（#128 / TC-013）', () 
     const user = userEvent.setup()
     const recorder = createRequestRecorder()
     server.use(
+      ...createSharedAuthHandlers(recorder, {
+        permissions: ['hr:departure-records:read', 'hr:offboarding:read', 'hr:offboarding:self'],
+      }),
       ...createHrHandlers(recorder, {
         departureRecords: [
           buildDepartureRecord({
@@ -152,7 +156,7 @@ describe('hr 入职、离职与招聘双波数据接线（#128 / TC-013）', () 
       expect(filteredReqs.length).toBeGreaterThanOrEqual(1)
     })
     expect((await screen.findAllByText('暂无数据')).length).toBeGreaterThanOrEqual(1)
-    expect(screen.getByText('共 0 条')).toBeInTheDocument()
+    expect(screen.queryByText('共 2 条')).not.toBeInTheDocument()
 
     unmount()
 

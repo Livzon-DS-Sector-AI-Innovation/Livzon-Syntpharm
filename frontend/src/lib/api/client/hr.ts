@@ -589,3 +589,149 @@ export async function fetchDirectoryDepartments(): Promise<DirectoryDepartmentNo
   )
   return data.items ?? []
 }
+
+// ── 离职流程接入平台（浏览器只读 API）──
+
+export type OffboardingFlowListQuery = NonNullable<
+  operations['list_offboarding_flows_api_v1_hr_offboarding_flows_get']['parameters']['query']
+>
+export type OffboardingReconciliationQuery = NonNullable<
+  operations['list_offboarding_reconciliation_api_v1_hr_offboarding_reconciliation_get']['parameters']['query']
+>
+
+export async function fetchOffboardingFlows(params?: OffboardingFlowListQuery): Promise<{
+  items: components['schemas']['OffboardingFlowSummaryResponse'][]
+  total: number
+  page: number
+  page_size: number
+}> {
+  const qs = new URLSearchParams()
+  if (params?.status) qs.set('status', params.status)
+  if (params?.keyword) qs.set('keyword', params.keyword)
+  if (params?.department_level1) qs.set('department_level1', params.department_level1)
+  if (params?.leave_category) qs.set('leave_category', params.leave_category)
+  if (params?.only_stuck !== undefined) qs.set('only_stuck', String(params.only_stuck))
+  if (params?.include_archived !== undefined) qs.set('include_archived', String(params.include_archived))
+  qs.set('page', String(params?.page ?? 1))
+  qs.set('page_size', String(params?.page_size ?? 20))
+
+  const res = await apiGetWithMeta<
+    components['schemas']['OffboardingFlowSummaryResponse'][],
+    { page?: number; page_size?: number; total?: number }
+  >(`${API_BASE}/hr/offboarding/flows?${qs.toString()}`, { cache: 'no-store' })
+  return {
+    items: res.data ?? [],
+    total: res.meta?.total ?? 0,
+    page: res.meta?.page ?? (params?.page ?? 1),
+    page_size: res.meta?.page_size ?? (params?.page_size ?? 20),
+  }
+}
+
+export async function fetchOffboardingFlowDetail(
+  flowId: string,
+): Promise<components['schemas']['OffboardingFlowDetailResponse']> {
+  return apiGet<components['schemas']['OffboardingFlowDetailResponse']>(
+    `${API_BASE}/hr/offboarding/flows/${encodeURIComponent(flowId)}`,
+    { cache: 'no-store' },
+  )
+}
+
+export async function fetchMyOffboardingFlows(params?: { page?: number; page_size?: number }): Promise<{
+  items: components['schemas']['OffboardingFlowSummaryResponse'][]
+  total: number
+}> {
+  const qs = new URLSearchParams()
+  qs.set('page', String(params?.page ?? 1))
+  qs.set('page_size', String(params?.page_size ?? 20))
+  const res = await apiGetWithMeta<
+    components['schemas']['OffboardingFlowSummaryResponse'][],
+    { total?: number }
+  >(`${API_BASE}/hr/offboarding/my-flows?${qs.toString()}`, { cache: 'no-store' })
+  return { items: res.data ?? [], total: res.meta?.total ?? 0 }
+}
+
+export async function fetchMyOffboardingFlowDetail(
+  flowId: string,
+): Promise<components['schemas']['OffboardingFlowDetailResponse']> {
+  return apiGet<components['schemas']['OffboardingFlowDetailResponse']>(
+    `${API_BASE}/hr/offboarding/my-flows/${encodeURIComponent(flowId)}`,
+    { cache: 'no-store' },
+  )
+}
+
+export async function fetchOffboardingBoard(params?: {
+  department_level1?: string
+}): Promise<components['schemas']['OffboardingBoardData']> {
+  const qs = new URLSearchParams()
+  if (params?.department_level1) qs.set('department_level1', params.department_level1)
+  const suffix = qs.toString() ? `?${qs.toString()}` : ''
+  return apiGet<components['schemas']['OffboardingBoardData']>(
+    `${API_BASE}/hr/offboarding/board${suffix}`,
+    { cache: 'no-store' },
+  )
+}
+
+export async function fetchOffboardingReconciliation(params?: OffboardingReconciliationQuery): Promise<{
+  items: components['schemas']['OffboardingReconciliationItemResponse'][]
+  total: number
+}> {
+  const qs = new URLSearchParams()
+  if (params?.status) qs.set('status', params.status)
+  if (params?.anomaly_type) qs.set('anomaly_type', params.anomaly_type)
+  qs.set('page', String(params?.page ?? 1))
+  qs.set('page_size', String(params?.page_size ?? 20))
+  const res = await apiGetWithMeta<
+    components['schemas']['OffboardingReconciliationItemResponse'][],
+    { total?: number }
+  >(`${API_BASE}/hr/offboarding/reconciliation?${qs.toString()}`, { cache: 'no-store' })
+  return { items: res.data ?? [], total: res.meta?.total ?? 0 }
+}
+
+export async function fetchOffboardingTodos(): Promise<components['schemas']['OffboardingTodoGroupData']> {
+  return apiGet<components['schemas']['OffboardingTodoGroupData']>(
+    `${API_BASE}/hr/offboarding/todos`,
+    { cache: 'no-store' },
+  )
+}
+
+export async function fetchOffboardingFeishuHealth(): Promise<components['schemas']['OffboardingFeishuHealthData']> {
+  return apiGet<components['schemas']['OffboardingFeishuHealthData']>(
+    `${API_BASE}/hr/offboarding/feishu-health`,
+    { cache: 'no-store' },
+  )
+}
+
+export async function fetchOffboardingJob(jobId: string): Promise<{
+  job_id: string
+  status: 'running' | 'done' | 'failed'
+  result: Record<string, unknown> | null
+  error: string | null
+}> {
+  const data = await fetchHrJob(jobId)
+  return {
+    job_id: jobId,
+    status: data.status,
+    result: data.result,
+    error: data.error,
+  }
+}
+
+export async function downloadOffboardingCertificate(certId: string, fileName: string): Promise<void> {
+  const res = await fetch(`${API_BASE}/hr/offboarding/certificates/${encodeURIComponent(certId)}/download`, {
+    method: 'GET',
+    credentials: 'include',
+    cache: 'no-store',
+  })
+  if (!res.ok) {
+    throw new Error(`下载离职证明失败（HTTP ${res.status}）`)
+  }
+  const blob = await res.blob()
+  const url = URL.createObjectURL(blob)
+  const link = document.createElement('a')
+  link.href = url
+  link.download = fileName
+  document.body.appendChild(link)
+  link.click()
+  link.remove()
+  URL.revokeObjectURL(url)
+}

@@ -541,3 +541,218 @@ export async function fetchEmployeeProfileDetailApi(identifier: string): Promise
 export async function fetchEmployeeDepartmentsApi(): Promise<OrgDepartmentTreeResponse> {
   return apiFetch(`${getApiBaseUrl()}/api/v1/hr/people/departments`)
 }
+
+// ── 离职流程接入平台 ──
+
+type OffboardingFlowListQuery = NonNullable<
+  operations['list_offboarding_flows_api_v1_hr_offboarding_flows_get']['parameters']['query']
+>
+type OffboardingReconciliationQuery = NonNullable<
+  operations['list_offboarding_reconciliation_api_v1_hr_offboarding_reconciliation_get']['parameters']['query']
+>
+
+export async function fetchOffboardingFlowsApi(
+  params?: OffboardingFlowListQuery,
+): Promise<Schemas['OffboardingFlowListApiResponse']> {
+  const qs = new URLSearchParams()
+  if (params?.status) qs.set('status', params.status)
+  if (params?.keyword) qs.set('keyword', params.keyword)
+  if (params?.department_level1) qs.set('department_level1', params.department_level1)
+  if (params?.leave_category) qs.set('leave_category', params.leave_category)
+  if (params?.only_stuck !== undefined) qs.set('only_stuck', String(params.only_stuck))
+  if (params?.include_archived !== undefined) qs.set('include_archived', String(params.include_archived))
+  qs.set('page', String(params?.page ?? 1))
+  qs.set('page_size', String(params?.page_size ?? 20))
+  return apiFetch(`${getApiBaseUrl()}/api/v1/hr/offboarding/flows?${qs.toString()}`)
+}
+
+export async function fetchOffboardingFlowDetailApi(
+  flowId: string,
+): Promise<Schemas['OffboardingFlowDetailApiResponse']> {
+  return apiFetch(`${getApiBaseUrl()}/api/v1/hr/offboarding/flows/${encodeURIComponent(flowId)}`)
+}
+
+export async function fetchMyOffboardingFlowsApi(params?: {
+  page?: number
+  page_size?: number
+}): Promise<Schemas['OffboardingFlowListApiResponse']> {
+  const qs = new URLSearchParams()
+  qs.set('page', String(params?.page ?? 1))
+  qs.set('page_size', String(params?.page_size ?? 20))
+  return apiFetch(`${getApiBaseUrl()}/api/v1/hr/offboarding/my-flows?${qs.toString()}`)
+}
+
+export async function fetchMyOffboardingFlowDetailApi(
+  flowId: string,
+): Promise<Schemas['OffboardingFlowDetailApiResponse']> {
+  return apiFetch(`${getApiBaseUrl()}/api/v1/hr/offboarding/my-flows/${encodeURIComponent(flowId)}`)
+}
+
+export async function createOffboardingDraftApi(
+  data: Schemas['OffboardingDraftCreate'],
+): Promise<Schemas['OffboardingFlowDetailApiResponse']> {
+  return apiFetch(`${getApiBaseUrl()}/api/v1/hr/offboarding/flows/draft`, {
+    method: 'POST',
+    body: JSON.stringify(data),
+  })
+}
+
+export async function syncSingleOffboardingFlowApi(
+  flowId: string,
+): Promise<Schemas['OffboardingFlowDetailApiResponse']> {
+  return apiFetch(`${getApiBaseUrl()}/api/v1/hr/offboarding/flows/${encodeURIComponent(flowId)}/sync`, {
+    method: 'POST',
+  })
+}
+
+export async function triggerOffboardingSyncApi(): Promise<Schemas['AsyncJobAcceptedResponse']> {
+  return apiFetch(`${getApiBaseUrl()}/api/v1/hr/offboarding/sync`, {
+    method: 'POST',
+  })
+}
+
+export async function updateOffboardingPersonInfoApi(
+  flowId: string,
+  data: Schemas['OffboardingPersonInfoUpdate'],
+): Promise<Schemas['OffboardingFlowDetailApiResponse']> {
+  return apiFetch(`${getApiBaseUrl()}/api/v1/hr/offboarding/flows/${encodeURIComponent(flowId)}/person-info`, {
+    method: 'PATCH',
+    body: JSON.stringify(data),
+  })
+}
+
+export async function patchOffboardingClearanceApi(
+  itemId: string,
+  data: Schemas['OffboardingClearancePatch'],
+): Promise<Schemas['OffboardingFlowDetailApiResponse']> {
+  return apiFetch(`${getApiBaseUrl()}/api/v1/hr/offboarding/clearance/${encodeURIComponent(itemId)}`, {
+    method: 'PATCH',
+    body: JSON.stringify(data),
+  })
+}
+
+export async function disableOffboardingErpAccountApi(
+  itemId: string,
+): Promise<Schemas['OffboardingFlowDetailApiResponse']> {
+  return apiFetch(
+    `${getApiBaseUrl()}/api/v1/hr/offboarding/clearance/${encodeURIComponent(itemId)}/disable-erp-account`,
+    { method: 'POST' },
+  )
+}
+
+export async function closeOffboardingFlowApi(
+  flowId: string,
+  data: Schemas['OffboardingCloseRequest'],
+): Promise<Schemas['OffboardingFlowDetailApiResponse']> {
+  return apiFetch(`${getApiBaseUrl()}/api/v1/hr/offboarding/flows/${encodeURIComponent(flowId)}/close`, {
+    method: 'POST',
+    body: JSON.stringify(data),
+  })
+}
+
+export async function archiveOffboardingFlowApi(
+  flowId: string,
+): Promise<Schemas['OffboardingFlowDetailApiResponse']> {
+  return apiFetch(`${getApiBaseUrl()}/api/v1/hr/offboarding/flows/${encodeURIComponent(flowId)}/archive`, {
+    method: 'POST',
+  })
+}
+
+export async function generateOffboardingCertificateApi(
+  flowId: string,
+  data: Schemas['OffboardingCertificateGenerateRequest'],
+): Promise<Schemas['OffboardingCertificateListApiResponse']> {
+  return apiFetch(`${getApiBaseUrl()}/api/v1/hr/offboarding/flows/${encodeURIComponent(flowId)}/certificate`, {
+    method: 'POST',
+    body: JSON.stringify(data),
+  })
+}
+
+export async function voidOffboardingCertificateApi(
+  certId: string,
+  data: Schemas['OffboardingCertificateVoidRequest'],
+): Promise<Schemas['OffboardingCertificateApiResponse']> {
+  return apiFetch(`${getApiBaseUrl()}/api/v1/hr/offboarding/certificates/${encodeURIComponent(certId)}/void`, {
+    method: 'POST',
+    body: JSON.stringify(data),
+  })
+}
+
+export async function updateOffboardingAfterActionApi(
+  actionId: string,
+  data: Schemas['OffboardingAfterActionUpdate'],
+): Promise<Schemas['OffboardingAfterActionApiResponse']> {
+  return apiFetch(`${getApiBaseUrl()}/api/v1/hr/offboarding/after-actions/${encodeURIComponent(actionId)}`, {
+    method: 'PATCH',
+    body: JSON.stringify(data),
+  })
+}
+
+export async function fetchOffboardingBoardApi(params?: {
+  department_level1?: string
+}): Promise<Schemas['OffboardingBoardApiResponse']> {
+  const qs = new URLSearchParams()
+  if (params?.department_level1) qs.set('department_level1', params.department_level1)
+  const suffix = qs.toString() ? `?${qs.toString()}` : ''
+  return apiFetch(`${getApiBaseUrl()}/api/v1/hr/offboarding/board${suffix}`)
+}
+
+export async function fetchOffboardingReconciliationApi(
+  params?: OffboardingReconciliationQuery,
+): Promise<Schemas['OffboardingReconciliationListApiResponse']> {
+  const qs = new URLSearchParams()
+  if (params?.status) qs.set('status', params.status)
+  if (params?.anomaly_type) qs.set('anomaly_type', params.anomaly_type)
+  qs.set('page', String(params?.page ?? 1))
+  qs.set('page_size', String(params?.page_size ?? 20))
+  return apiFetch(`${getApiBaseUrl()}/api/v1/hr/offboarding/reconciliation?${qs.toString()}`)
+}
+
+export async function triggerOffboardingReconciliationApi(): Promise<Schemas['AsyncJobAcceptedResponse']> {
+  return apiFetch(`${getApiBaseUrl()}/api/v1/hr/offboarding/reconciliation/run`, {
+    method: 'POST',
+  })
+}
+
+export async function backfillOffboardingReconciliationApi(
+  itemId: string,
+  data: Schemas['OffboardingReconciliationBackfillRequest'],
+): Promise<Schemas['OffboardingReconciliationActionApiResponse']> {
+  return apiFetch(
+    `${getApiBaseUrl()}/api/v1/hr/offboarding/reconciliation/${encodeURIComponent(itemId)}/backfill`,
+    {
+      method: 'POST',
+      body: JSON.stringify(data),
+    },
+  )
+}
+
+export async function ignoreOffboardingReconciliationApi(
+  itemId: string,
+  data: Schemas['OffboardingReconciliationIgnoreRequest'],
+): Promise<Schemas['OffboardingReconciliationActionApiResponse']> {
+  return apiFetch(
+    `${getApiBaseUrl()}/api/v1/hr/offboarding/reconciliation/${encodeURIComponent(itemId)}/ignore`,
+    {
+      method: 'POST',
+      body: JSON.stringify(data),
+    },
+  )
+}
+
+export async function fetchOffboardingTodosApi(): Promise<Schemas['OffboardingTodoListApiResponse']> {
+  return apiFetch(`${getApiBaseUrl()}/api/v1/hr/offboarding/todos`)
+}
+
+export async function sendOffboardingRemindApi(
+  data: Schemas['OffboardingRemindRequest'],
+): Promise<Schemas['OffboardingRemindApiResponse']> {
+  return apiFetch(`${getApiBaseUrl()}/api/v1/hr/offboarding/alerts/remind`, {
+    method: 'POST',
+    body: JSON.stringify(data),
+  })
+}
+
+export async function fetchOffboardingFeishuHealthApi(): Promise<Schemas['OffboardingFeishuHealthApiResponse']> {
+  return apiFetch(`${getApiBaseUrl()}/api/v1/hr/offboarding/feishu-health`)
+}

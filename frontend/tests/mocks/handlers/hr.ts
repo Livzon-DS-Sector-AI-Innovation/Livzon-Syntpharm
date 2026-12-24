@@ -197,6 +197,8 @@ export function buildOnboardingRecord(
     age: 28,
     mobile: '13900139001',
     group_classification: '专业技术',
+    id_card_masked: null,
+    has_id_card: false,
     ...overrides,
   }
 }
@@ -222,6 +224,8 @@ export function buildDepartureRecord(
     age: 29,
     tenure_years: 4.8,
     group_classification: '生产操作',
+    source: 'manual',
+    offboarding_flow_id: null,
     ...overrides,
   }
 }
@@ -1064,4 +1068,272 @@ export function mockHrLegacyHttpError(
       { status, headers: { 'Content-Type': 'application/json; charset=utf-8' } },
     )
   })
+}
+
+// ── 离职流程接入平台（类型化 MSW handlers）──
+
+export type OffboardingFlowSummarySchema = components['schemas']['OffboardingFlowSummaryResponse']
+export type OffboardingFlowDetailSchema = components['schemas']['OffboardingFlowDetailResponse']
+export type OffboardingBoardDataSchema = components['schemas']['OffboardingBoardData']
+export type OffboardingReconciliationItemSchema = components['schemas']['OffboardingReconciliationItemResponse']
+export type OffboardingTodoGroupDataSchema = components['schemas']['OffboardingTodoGroupData']
+
+export function buildOffboardingFlowSummary(
+  overrides?: Partial<OffboardingFlowSummarySchema>,
+): OffboardingFlowSummarySchema {
+  return {
+    id: 'flow-101',
+    flow_no: 'LZ-20261224-0001',
+    flow_type: 'resignation',
+    source: 'feishu_approval',
+    feishu_instance_code: 'INST-001',
+    feishu_serial_number: 'SN-001',
+    parent_flow_id: null,
+    departure_record_id: null,
+    applicant_open_id: 'ou_emp_101',
+    name: '陈离职',
+    gender: '男',
+    position: '工艺工程师',
+    department_level1: '生产部',
+    department_level2: '201车间',
+    hire_date: '2023-05-01',
+    leave_category: '主动离职',
+    expect_leave_date: '2026-12-31',
+    leave_date: '2026-12-31',
+    status: 'approving',
+    raw_status: 'PENDING',
+    current_round: 1,
+    current_node_scope: 'approval',
+    current_node_code: 'dept_leader',
+    current_node_name: '部门负责人',
+    current_node_entered_at: '2026-12-20T02:00:00Z',
+    current_node_deadline_at: '2026-12-21T02:00:00Z',
+    sla_paused_reason: null,
+    next_owner_open_ids: ['ou_leader_01'],
+    next_owner_names: ['王总监'],
+    missing_fields: [],
+    is_stuck: false,
+    stuck_workdays: 1,
+    submitted_at: '2026-12-20T02:00:00Z',
+    last_synced_at: '2026-12-24T08:00:00Z',
+    sync_error: null,
+    closed_at: null,
+    archived_at: null,
+    created_at: '2026-12-20T02:00:00Z',
+    ...overrides,
+  }
+}
+
+export function buildOffboardingFlowDetail(
+  overrides?: Partial<OffboardingFlowDetailSchema>,
+): OffboardingFlowDetailSchema {
+  return {
+    ...buildOffboardingFlowSummary(),
+    feishu_approval_code: 'APPR-OFF',
+    employee_profile_id: 'person-101',
+    onboarding_record_id: null,
+    position_level: '员工级',
+    personnel_identity: '正式工',
+    group_classification: '生产一线',
+    education: '本科',
+    age: 28,
+    has_id_card: false,
+    id_card_masked: null,
+    org_snapshot: {
+      department_level1: '生产部',
+      department_level2: '201车间',
+      department_path: [],
+      leader_open_ids: ['ou_leader_01'],
+      leader_names: ['王总监'],
+      captured_at: '2026-12-20T02:00:00Z',
+    },
+    department_changed_since_submit: false,
+    leave_reason: '个人发展',
+    resignation_file_key: null,
+    social_insurance_end_month: '2026-12',
+    housing_fund_end_month: '2026-12',
+    notice_days_hint: 30,
+    feishu_apply_url: '',
+    nodes: [],
+    clearance_items: [],
+    certificates: [],
+    after_actions: [],
+    alerts: [],
+    previous_rejected_rounds: [],
+    ...overrides,
+  }
+}
+
+export function buildOffboardingBoard(
+  overrides?: Partial<OffboardingBoardDataSchema>,
+): OffboardingBoardDataSchema {
+  return {
+    stats: {
+      in_progress_count: 3,
+      stuck_count: 1,
+      approving_count: 1,
+      clearance_count: 2,
+      closing_count: 0,
+      threshold_workdays: 2,
+    },
+    by_department: [{ department_level1: '生产部', in_progress_count: 3, stuck_count: 1 }],
+    stuck_flows: [buildOffboardingFlowSummary({ is_stuck: true, stuck_workdays: 4 })],
+    ...overrides,
+  }
+}
+
+export function buildOffboardingReconciliationItem(
+  overrides?: Partial<OffboardingReconciliationItemSchema>,
+): OffboardingReconciliationItemSchema {
+  return {
+    id: 'rec-101',
+    feishu_instance_code: 'MISS-2026-001',
+    feishu_approval_code: 'APPR-OFF',
+    anomaly_type: 'missing_in_platform',
+    applicant_name: '郑漏单',
+    applicant_open_id: 'ou_miss_01',
+    department_name: '设备动力部',
+    leave_category: '主动离职',
+    feishu_status: 'APPROVED',
+    feishu_approved_at: '2026-12-18T10:00:00Z',
+    detail_summary: '飞书已通过但平台无流程记录',
+    status: 'pending',
+    flow_id: null,
+    departure_record_id: null,
+    detected_at: '2026-12-24T01:00:00Z',
+    resolved_at: null,
+    resolved_by: null,
+    resolution_note: null,
+    ...overrides,
+  }
+}
+
+export function buildOffboardingTodos(
+  overrides?: Partial<OffboardingTodoGroupDataSchema>,
+): OffboardingTodoGroupDataSchema {
+  return {
+    approval: [
+      {
+        kind: 'approval',
+        flow_id: 'flow-101',
+        flow_no: 'LZ-20261224-0001',
+        employee_name: '陈离职',
+        department_level1: '生产部',
+        node_code: 'dept_leader',
+        node_name: '部门负责人',
+        due_at: '2026-12-25T10:00:00Z',
+        is_overdue: false,
+        target_id: 'node-1',
+      },
+    ],
+    clearance: [],
+    after_action: [],
+    total: 1,
+    ...overrides,
+  }
+}
+
+export interface OffboardingHandlerOptions {
+  flows?: OffboardingFlowSummarySchema[]
+  flowsTotal?: number
+  flowDetail?: OffboardingFlowDetailSchema
+  myFlows?: OffboardingFlowSummarySchema[]
+  myFlowsTotal?: number
+  board?: OffboardingBoardDataSchema
+  reconciliation?: OffboardingReconciliationItemSchema[]
+  reconciliationTotal?: number
+  todos?: OffboardingTodoGroupDataSchema
+}
+
+export function createOffboardingHandlers(
+  recorder?: RequestRecorder,
+  options: OffboardingHandlerOptions = {},
+): HttpHandler[] {
+  const flows = options.flows ?? [buildOffboardingFlowSummary()]
+  const flowsTotal = options.flowsTotal ?? flows.length
+  const flowDetail = options.flowDetail ?? buildOffboardingFlowDetail()
+  const myFlows = options.myFlows ?? [buildOffboardingFlowSummary()]
+  const myFlowsTotal = options.myFlowsTotal ?? myFlows.length
+  const board = options.board ?? buildOffboardingBoard()
+  const reconciliation = options.reconciliation ?? [buildOffboardingReconciliationItem()]
+  const reconciliationTotal = options.reconciliationTotal ?? reconciliation.length
+  const todos = options.todos ?? buildOffboardingTodos()
+
+  return [
+    mockTypedGet(
+      '/api/v1/hr/offboarding/flows',
+      ({ request }) => {
+        const url = new URL(request.url)
+        return {
+          code: 200,
+          message: 'success',
+          data: flows,
+          meta: {
+            page: Number(url.searchParams.get('page') ?? 1),
+            page_size: Number(url.searchParams.get('page_size') ?? 20),
+            total: flowsTotal,
+          },
+        }
+      },
+      recorder,
+    ),
+    mockTypedGet(
+      '/api/v1/hr/offboarding/flows/{flow_id}',
+      () => ({ code: 200, message: 'success', data: flowDetail }),
+      recorder,
+    ),
+    mockTypedGet(
+      '/api/v1/hr/offboarding/my-flows',
+      ({ request }) => {
+        const url = new URL(request.url)
+        return {
+          code: 200,
+          message: 'success',
+          data: myFlows,
+          meta: {
+            page: Number(url.searchParams.get('page') ?? 1),
+            page_size: Number(url.searchParams.get('page_size') ?? 20),
+            total: myFlowsTotal,
+          },
+        }
+      },
+      recorder,
+    ),
+    mockTypedGet(
+      '/api/v1/hr/offboarding/board',
+      () => ({ code: 200, message: 'success', data: board }),
+      recorder,
+    ),
+    mockTypedGet(
+      '/api/v1/hr/offboarding/reconciliation',
+      ({ request }) => {
+        const url = new URL(request.url)
+        return {
+          code: 200,
+          message: 'success',
+          data: reconciliation,
+          meta: {
+            page: Number(url.searchParams.get('page') ?? 1),
+            page_size: Number(url.searchParams.get('page_size') ?? 20),
+            total: reconciliationTotal,
+          },
+        }
+      },
+      recorder,
+    ),
+    mockTypedGet(
+      '/api/v1/hr/offboarding/todos',
+      () => ({ code: 200, message: 'success', data: todos }),
+      recorder,
+    ),
+    mockTypedGet(
+      '/api/v1/hr/jobs/{job_id}',
+      ({ params }) => ({
+        code: 200,
+        message: 'success',
+        data: { job_id: String(params.job_id), status: 'done' as const, result: { synced: 1 }, error: null },
+      }),
+      recorder,
+    ),
+  ]
 }

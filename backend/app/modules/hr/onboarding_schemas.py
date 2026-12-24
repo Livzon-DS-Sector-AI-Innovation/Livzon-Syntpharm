@@ -43,6 +43,7 @@ class OnboardingRecordCreate(BaseModel):
     age: Age = Field(..., description="年龄")
     mobile: Mobile = Field(..., description="手机号码")
     group_classification: GroupClassification = Field(..., description="集团月报表人员分类")
+    id_card_no: str | None = Field(None, max_length=32, description="身份证号（加密存储，响应仅返回脱敏值）")
 
 
 class OnboardingRecordUpdate(BaseModel):
@@ -62,6 +63,7 @@ class OnboardingRecordUpdate(BaseModel):
     age: Age | None = None
     mobile: Mobile | None = None
     group_classification: GroupClassification | None = None
+    id_card_no: str | None = Field(None, max_length=32, description="身份证号（加密存储）")
 
 
 class OnboardingRecordResponse(BaseModel):
@@ -82,6 +84,8 @@ class OnboardingRecordResponse(BaseModel):
     age: int
     mobile: str
     group_classification: str
+    id_card_masked: str | None = None
+    has_id_card: bool = False
     created_at: datetime | None = None
     updated_at: datetime | None = None
 

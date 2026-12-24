@@ -1,16 +1,25 @@
 'use client'
 
 import { useMemo, useState } from 'react'
-import { Button } from 'antd'
-import type { ColumnsType } from 'antd/es/table'
-import { EyeOutlined } from '@ant-design/icons'
+import Link from 'next/link'
+import { Button, Input } from 'antd'
+import { EyeOutlined, PlusOutlined, SearchOutlined } from '@ant-design/icons'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 
+import {
+  DataTable,
+  FilterBar,
+  PageContainer,
+  PageHeader,
+  StatusBadge,
+  type DataTableColumn,
+} from '@/components/ui'
 import { fetchDepartureRecords } from '@/lib/api/client/hr'
+import { DEPARTURE_SOURCE_STATUS, getStatusMeta } from '@/lib/hr/offboarding-status'
 import type { DepartureRecord } from '@/types/hr'
 import DepartureRecordDetailDrawer from './DepartureRecordDetailDrawer'
 import DepartureRecordFormDrawer from './DepartureRecordFormDrawer'
-import LedgerTableShell from './LedgerTableShell'
+import { OffboardingTabs } from './offboarding'
 
 interface DepartureClientProps {
   initialRecords: DepartureRecord[]
@@ -65,7 +74,7 @@ export default function DepartureClient({ initialRecords, initialTotal }: Depart
     setFormOpen(true)
   }
 
-  const columns: ColumnsType<DepartureRecord> = [
+  const columns: DataTableColumn<DepartureRecord>[] = [
     {
       title: '姓名',
       dataIndex: 'name',
@@ -110,6 +119,23 @@ export default function DepartureClient({ initialRecords, initialTotal }: Depart
       width: 120,
     },
     {
+      title: '来源',
+      dataIndex: 'source',
+      key: 'source',
+      width: 120,
+      render: (source: string | undefined, record: DepartureRecord) => {
+        const meta = getStatusMeta(DEPARTURE_SOURCE_STATUS, source || 'manual')
+        if (record.offboarding_flow_id) {
+          return (
+            <Link href={`/hr/offboarding/flows/${record.offboarding_flow_id}`}>
+              <StatusBadge tone={meta.tone}>{meta.label}</StatusBadge>
+            </Link>
+          )
+        }
+        return <StatusBadge tone={meta.tone}>{meta.label}</StatusBadge>
+      },
+    },
+    {
       title: '操作',
       key: 'action',
       width: 130,
@@ -128,31 +154,71 @@ export default function DepartureClient({ initialRecords, initialTotal }: Depart
   ]
 
   return (
-    <LedgerTableShell<DepartureRecord>
-      title="离职管理"
-      total={total}
-      department={department}
-      keywordPlaceholder="搜索姓名、部门、岗位"
-      departmentPlaceholder="一级或二级部门筛选"
-      onKeywordChange={(value) => {
-        setKeyword(value.trim())
-        setPage(1)
-      }}
-      onDepartmentChange={(value) => {
-        setDepartment(value)
-        setPage(1)
-      }}
-      columns={columns}
-      records={records}
-      loading={isFetching}
-      page={page}
-      pageSize={pageSize}
-      onPageChange={(nextPage, nextPageSize) => {
-        setPage(nextPage)
-        setPageSize(nextPageSize)
-      }}
-      onCreate={openCreate}
-    >
+    <PageContainer variant="list">
+      <PageHeader
+        title="离职台账"
+        subtitle="承接离职流程办结回流，并支持被动离职、退休返聘到期手工录入"
+        breadcrumbs={[
+          { label: '人事管理', href: '/hr' },
+          { label: '离职管理', href: '/hr/offboarding' },
+          { label: '离职台账' },
+        ]}
+      />
+      <OffboardingTabs />
+
+      <FilterBar
+        search={{
+          value: keyword,
+          placeholder: '搜索姓名、部门、岗位',
+          onChange: (value) => {
+            setKeyword(value.trim())
+            setPage(1)
+          },
+        }}
+        extraFilters={
+          <Input
+            placeholder="一级或二级部门筛选"
+            allowClear
+            prefix={<SearchOutlined />}
+            value={department}
+            onChange={(event) => {
+              setDepartment(event.target.value)
+              setPage(1)
+            }}
+            className="w-56"
+          />
+        }
+        onReset={() => {
+          setKeyword('')
+          setDepartment('')
+          setPage(1)
+        }}
+      />
+
+      <DataTable<DepartureRecord>
+        rowKey="id"
+        columns={columns}
+        dataSource={records}
+        loading={isFetching}
+        scroll={{ x: 1270 }}
+        toolbarExtra={
+          <Button type="primary" icon={<PlusOutlined />} onClick={openCreate}>
+            新建
+          </Button>
+        }
+        pagination={{
+          current: page,
+          pageSize,
+          total,
+          showSizeChanger: true,
+          showTotal: (count) => `共 ${count} 条`,
+          onChange: (nextPage, nextPageSize) => {
+            setPage(nextPage)
+            setPageSize(nextPageSize)
+          },
+        }}
+      />
+
       <DepartureRecordDetailDrawer
         open={Boolean(detailRecord)}
         record={detailRecord}
@@ -167,6 +233,6 @@ export default function DepartureClient({ initialRecords, initialTotal }: Depart
         onClose={() => setFormOpen(false)}
         onSaved={refresh}
       />
-    </LedgerTableShell>
+    </PageContainer>
   )
 }
