@@ -19,9 +19,7 @@ import {
 import {
   apiGet,
   fetchApi,
-  getAuthToken,
-  getClientContextHeaders,
-  redirectToLogin,
+  fetchBlob,
 } from '@/lib/api/client'
 import { saveBlob } from '@/lib/utils/download'
 import type { components, operations } from '@/types/generated/schema'
@@ -92,20 +90,8 @@ export async function listChromColumn(params: ChromColumnListQuery) {
 }
 
 async function downloadTemplateFile(path: string, filename: string): Promise<void> {
-  const authToken = getAuthToken()
-  const res = await fetch(`${API_BASE}${PREFIX}${path}`, {
-    credentials: 'include',
-    headers: {
-      ...(authToken ? { Authorization: `Bearer ${authToken}` } : {}),
-      ...getClientContextHeaders(),
-    },
-  })
-  if (res.status === 401) {
-    redirectToLogin()
-    throw new Error('登录状态已过期，请重新登录')
-  }
-  if (!res.ok) throw new Error(`下载模板失败 (HTTP ${res.status})`)
-  saveBlob(await res.blob(), filename)
+  const blob = await fetchBlob(`${API_BASE}${PREFIX}${path}`)
+  saveBlob(blob, filename)
 }
 
 export async function downloadChromColumnTemplate() {

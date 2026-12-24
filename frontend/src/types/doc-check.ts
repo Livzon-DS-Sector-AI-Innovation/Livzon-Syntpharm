@@ -1,6 +1,9 @@
 /**
- * 文档AI校验模块类型定义
- * 文件合规校验模块的类型声明
+ * 文档AI校验模块 UI 视图模型与表单入参类型
+ *
+ * 说明：本文件仅用于前端页面与 Server Action 组装后的 UI ViewModel / 表单输入，
+ * 不直接用于 `apiFetch` 请求或响应契约；底层 `/api/v1/quality/sop-ai/*` 契约统一在
+ * `lib/api/server/doc-check.ts` 中直接绑定 `@/types/generated/schema`。
  */
 
 import type { ApiResponse } from './common'

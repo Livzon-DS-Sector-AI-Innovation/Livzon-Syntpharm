@@ -2,9 +2,10 @@
 /**
  * API 类型重名碰撞检查（CI 门禁）
  *
- * 扫描 `src/types/` 下全部 `.ts` / `.tsx` 文件（顶层 + 所有子目录，仅跳过
- * `src/types/generated/` 生成目录本身），比对其中声明的类型名与
- * `src/types/generated/schema.ts` 中 `components["schemas"]` 的生成 schema 名：
+ * 扫描 `src/` 下全部 `.ts` / `.tsx` 文件（涵盖 `types` / `hooks` / `lib` / `actions` /
+ * `components` / `app` 等全部目录，仅跳过 `src/types/generated/` 生成目录本身），
+ * 比对其中声明的类型名与 `src/types/generated/schema.ts` 中 `components["schemas"]`
+ * 的生成 schema 名：
  *
  *   1. 禁止任何与生成 schema 同名的 `interface` 声明（手写复制生成形状）
  *   2. 禁止任何与生成 schema 同名的非生成 `type` 声明（如手写 `{ ... }` 对象字面量
@@ -21,15 +22,11 @@ import { dirname, join, relative } from 'node:path'
 import { fileURLToPath } from 'node:url'
 
 const PROJECT_ROOT = dirname(dirname(fileURLToPath(import.meta.url)))
-const TYPES_DIR = join(PROJECT_ROOT, 'src/types')
+const SRC_DIR = join(PROJECT_ROOT, 'src')
+const TYPES_DIR = join(SRC_DIR, 'types')
 const GENERATED_DIR = join(TYPES_DIR, 'generated')
 const SCHEMA_FILE = join(GENERATED_DIR, 'schema.ts')
-const SCAN_DIRS = [
-  TYPES_DIR,
-  join(PROJECT_ROOT, 'src/hooks'),
-  join(PROJECT_ROOT, 'src/lib/api'),
-  join(PROJECT_ROOT, 'src/actions'),
-]
+const SCAN_DIRS = [SRC_DIR]
 
 /**
  * 从 `src/types/generated/schema.ts` 解析 `components["schemas"]` 下的所有顶层 schema 名称。
@@ -239,17 +236,110 @@ function isValidOmitNarrowing(rhs, generatedBindings) {
   return foundProp
 }
 
+const ALLOWED_UTILITY_WRAPPERS = new Set([
+  'Partial',
+  'Required',
+  'Readonly',
+  'Pick',
+  'Omit',
+  'NonNullable',
+  'Awaited',
+  'Array',
+  'Exclude',
+  'Extract',
+  'ReturnType',
+  'Parameters',
+  'Record',
+  'Req',
+  'PaginatedResponse',
+])
+
+function stripOuterParens(expr) {
+  let s = expr.trim().replace(/;$/, '').trim()
+  while (s.startsWith('(') && s.endsWith(')')) {
+    let depth = 0
+    let wrapsWhole = true
+    for (let i = 0; i < s.length - 1; i++) {
+      if (s[i] === '(') depth++
+      else if (s[i] === ')') depth--
+      if (depth === 0) {
+        wrapsWhole = false
+        break
+      }
+    }
+    if (!wrapsWhole) break
+    s = s.slice(1, -1).trim()
+  }
+  return s
+}
+
+/**
+ * 校验表达式是否为纯生成类型表达式（不含手写交叉字段、不含非白名单自定义包装）：
+ * - 直接索引：`components['schemas']['X']` / `operations[...]` / `paths[...]` / `Schemas['X']`（可带后缀索引 `[...]` 或 `[]`）
+ * - 已登记为生成别名的本地标识符（可带后缀索引或 `[]`）
+ * - 白名单工具泛型包裹：`Partial<G>` / `Pick<G, ...>` / `Omit<G, ...>` / `NonNullable<G>` / `Req<G>` 等（首参必须是纯生成表达式）
+ */
+function isPureGeneratedExpr(rawExpr, generatedBindings) {
+  const expr = stripOuterParens(rawExpr)
+  if (!expr || expr.startsWith('{')) return false
+
+  // 禁止顶层交叉类型 `&`（Omit 收窄已在 isGeneratedTypeAlias 单独放行）
+  let depth = 0
+  for (let i = 0; i < expr.length; i++) {
+    const ch = expr[i]
+    if (ch === '<' || ch === '(' || ch === '[' || ch === '{') depth++
+    else if (ch === '>' || ch === ')' || ch === ']' || ch === '}') depth = Math.max(0, depth - 1)
+    else if (ch === '&' && depth === 0) return false
+  }
+
+  // 直接生成索引表达式（如 components['schemas']['X']、operations[...]['parameters']['query']、Schemas['X']['field']）
+  if (/^(?:components\s*\[\s*['"]schemas['"]\s*\]|operations\s*\[|paths\s*\[|Schemas\s*\[)/.test(expr)) {
+    return true
+  }
+
+  // 纯标识符（可带索引/数组后缀，如 FooResponse['items'][number]）
+  const identMatch = expr.match(/^([A-Za-z_][A-Za-z0-9_]*)(?:\s*\[[\s\S]*\])*$/)
+  if (identMatch) {
+    const ident = identMatch[1]
+    return ident !== 'components' && ident !== 'operations' && ident !== 'paths' && generatedBindings.has(ident)
+  }
+
+  // 白名单工具泛型：Wrapper<FirstArg, ...>
+  const wrapperMatch = expr.match(/^([A-Za-z_][A-Za-z0-9_]*)\s*<([\s\S]+)>\s*(?:\[\s*\])*$/)
+  if (wrapperMatch) {
+    const [, wrapperName, inner] = wrapperMatch
+    if (!ALLOWED_UTILITY_WRAPPERS.has(wrapperName)) return false
+    // 提取第一个顶层类型参数
+    let argDepth = 0
+    let firstArg = inner
+    for (let i = 0; i < inner.length; i++) {
+      const ch = inner[i]
+      if (ch === '<' || ch === '(' || ch === '[' || ch === '{') argDepth++
+      else if (ch === '>' || ch === ')' || ch === ']' || ch === '}') argDepth = Math.max(0, argDepth - 1)
+      else if (ch === ',' && argDepth === 0) {
+        firstArg = inner.slice(0, i)
+        break
+      }
+    }
+    return isPureGeneratedExpr(firstArg, generatedBindings)
+  }
+
+  return false
+}
+
 function isGeneratedTypeAlias(rhs, generatedBindings) {
+  const expr = stripOuterParens(rhs)
   // 直接手写对象字面量 `{ ... }` 绝不允许冒充生成 schema 别名
-  if (rhs.startsWith('{')) return false
+  if (expr.startsWith('{')) return false
 
   // 含 `& { ... }` 时，仅允许对生成类型的显式 `Omit<Generated, K> & { ... }` 且覆写键必须 ⊆ K；
   // 禁止 `Generated & { extra }` 或 `Other<Generated> & { handmade }` 夹带契约外字段
-  if (/&\s*\{/.test(rhs)) {
-    return isValidOmitNarrowing(rhs, generatedBindings)
+  if (/&\s*\{/.test(expr)) {
+    return isValidOmitNarrowing(expr, generatedBindings)
   }
 
-  return referencesGenerated(rhs, generatedBindings)
+  // 其余情况只允许纯生成引用或白名单工具泛型包装，禁止 `Generated & HandType` 或 `Other<Generated>`
+  return isPureGeneratedExpr(expr, generatedBindings)
 }
 
 function checkFile(filePath, allSchemas, objectSchemas) {
