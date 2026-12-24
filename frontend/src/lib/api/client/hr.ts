@@ -476,6 +476,16 @@ export async function fetchTrainingSelectTask(token: string): Promise<TrainingSe
   return fetchApi<TrainingSelectTaskResponse>(`${API_BASE}/hr/training-select-tasks/${token}`, { cache: 'no-store' })
 }
 
+/** 轮询飞书培训通知批量发送后台任务状态。 */
+export async function fetchTrainingNotifyJobClient(
+  jobId: string,
+): Promise<components['schemas']['TrainingNotifyJobState']> {
+  return apiGet<components['schemas']['TrainingNotifyJobState']>(
+    `${API_BASE}/hr/training-notifications/jobs/${jobId}`,
+    { cache: 'no-store' },
+  )
+}
+
 export async function fetchTrainingSessionSelectTasks(sessionId: string): Promise<TrainingSessionSelectTaskListResponse> {
   return fetchApi<TrainingSessionSelectTaskListResponse>(`${API_BASE}/hr/training-sessions/${sessionId}/select-tasks`, { cache: 'no-store' })
 }

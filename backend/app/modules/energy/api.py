@@ -11,6 +11,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.core.database import async_session_factory, get_db
 from app.core.deps import PermissionContext, RequiredUser, require_permission
 from app.core.exceptions import NotFoundException
+from app.core.job_repository import JobRepository
 from app.core.job_store import JobStore, get_job_state_or_404, start_job
 from app.core.jobs import submit_job
 from app.modules.energy import service
@@ -62,7 +63,8 @@ from app.modules.energy.schemas import (
     EnergyWorkshopUpdate,
     FeishuEnergyImportRequest,
     FeishuEnergyImportResponse,
-    FeishuImportApiResponse,
+    FeishuImportJobState,
+    FeishuImportJobStateApiResponse,
     MonthlySummaryApiResponse,
     MonthlySummaryItem,
     SyncJobApiResponse,
@@ -988,31 +990,76 @@ router.include_router(workshop_router, prefix="/workshops", tags=["车间管理"
 # ── 飞书导入 ──
 
 
-@monthly_router.post("/import/feishu", summary="从飞书表格导入能耗数据")
+_MONTHLY_FEISHU_IMPORT_JOB = "energy.monthly-import-feishu"
+
+
+@monthly_router.post(
+    "/import/feishu",
+    status_code=202,
+    response_model=AsyncJobAcceptedResponse,
+    summary="从飞书表格导入能耗数据（异步任务）",
+)
 async def import_from_feishu(
     data: FeishuEnergyImportRequest,
     current_user: RequiredUser,
     ctx: PermissionContext = Depends(require_permission("energy:monthly-record:create")),
-    db: AsyncSession = Depends(get_db),
-) -> FeishuImportApiResponse:
-    from app.modules.energy.feishu_import import FeishuEnergyImporter
+) -> AsyncJobAcceptedResponse:
+    """提交飞书表格月度能耗导入后台任务（轮询 GET /monthly/import-jobs/{job_id}）"""
+    req_data = data.model_copy()
 
-    importer = FeishuEnergyImporter()
-    result = await importer.import_from_spreadsheet(
-        db,
-        spreadsheet_token=data.spreadsheet_token,
-        sheet_id=data.sheet_id,
-        source=data.source,
-        dry_run=data.dry_run,
-    )
-    return FeishuImportApiResponse(
-        data=FeishuEnergyImportResponse(
-            workshops_created=result.workshops_created,
-            workshops_existing=result.workshops_existing,
-            records_created=result.records_created,
-            records_updated=result.records_updated,
-            records_skipped=result.records_skipped,
-            errors=result.errors,
+    async def _run(_job_id: UUID) -> dict[str, Any]:
+        from app.modules.energy.feishu_import import FeishuEnergyImporter
+
+        async with async_session_factory() as job_db:
+            importer = FeishuEnergyImporter()
+            result = await importer.import_from_spreadsheet(
+                job_db,
+                spreadsheet_token=req_data.spreadsheet_token,
+                sheet_id=req_data.sheet_id,
+                source=req_data.source,
+                dry_run=req_data.dry_run,
+            )
+            return FeishuEnergyImportResponse(
+                workshops_created=result.workshops_created,
+                workshops_existing=result.workshops_existing,
+                records_created=result.records_created,
+                records_updated=result.records_updated,
+                records_skipped=result.records_skipped,
+                errors=result.errors,
+            ).model_dump()
+
+    job_id = await submit_job(_MONTHLY_FEISHU_IMPORT_JOB, _run)
+    return AsyncJobAcceptedResponse(data=AsyncJobAccepted(job_id=str(job_id)))
+
+
+@monthly_router.get(
+    "/import-jobs/{job_id}",
+    response_model=FeishuImportJobStateApiResponse,
+    summary="查询飞书表格月度能耗导入任务状态",
+)
+async def get_monthly_feishu_import_job(
+    job_id: str,
+    current_user: RequiredUser,
+    ctx: PermissionContext = Depends(require_permission("energy:monthly-record:create")),
+    db: AsyncSession = Depends(get_db),
+) -> FeishuImportJobStateApiResponse:
+    try:
+        parsed_id = UUID(job_id)
+    except ValueError as exc:
+        raise NotFoundException("导入任务") from exc
+
+    job = await JobRepository(db).get(parsed_id)
+    if job is None or job.name != _MONTHLY_FEISHU_IMPORT_JOB:
+        raise NotFoundException("导入任务")
+
+    return FeishuImportJobStateApiResponse(
+        data=FeishuImportJobState.model_validate(
+            {
+                "job_id": str(job.id),
+                "status": job.state,
+                "result": job.result,
+                "error": job.error,
+            }
         )
     )
 

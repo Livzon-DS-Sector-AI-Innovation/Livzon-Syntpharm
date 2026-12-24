@@ -8095,8 +8095,28 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** 从飞书表格导入能耗数据 */
+        /**
+         * 从飞书表格导入能耗数据（异步任务）
+         * @description 提交飞书表格月度能耗导入后台任务（轮询 GET /monthly/import-jobs/{job_id}）
+         */
         post: operations["import_from_feishu_api_v1_energy_monthly_import_feishu_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/energy/monthly/import-jobs/{job_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** 查询飞书表格月度能耗导入任务状态 */
+        get: operations["get_monthly_feishu_import_job_api_v1_energy_monthly_import_jobs__job_id__get"];
+        put?: never;
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -9400,10 +9420,27 @@ export interface paths {
         get?: never;
         put?: never;
         /**
-         * 发送培训通知到飞书
-         * @description 根据填写的培训信息，向受训人员发送飞书单聊消息。
+         * 发送培训通知到飞书（异步任务）
+         * @description 提交飞书培训通知批量发送后台任务（轮询 GET /training-notifications/jobs/{job_id}）。
          */
         post: operations["send_training_notification_api_v1_hr_training_notifications_send_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/hr/training-notifications/jobs/{job_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** 查询培训通知发送任务状态 */
+        get: operations["get_training_notification_job_api_v1_hr_training_notifications_jobs__job_id__get"];
+        put?: never;
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -16106,7 +16143,7 @@ export interface paths {
         put?: never;
         /**
          * Post
-         * @description AI识别仪器标签图片，提取设备信息（内存 Base64 直传全局 llm_client 视觉模型，不落盘）
+         * @description 提交 AI 识别仪器标签后台任务（内存 Base64 直传 llm_client，轮询 GET /instrument/jobs/{job_id}）
          */
         post: operations["post_api_v1_quality_instrument_recognize_post"];
         delete?: never;
@@ -19662,13 +19699,13 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /**
-         * 导出年度回顾Excel
-         * @description 导出年度回顾Excel
-         */
-        get: operations["export_annual_review_api_v1_production_product_output_annual_review_export_get"];
+        get?: never;
         put?: never;
-        post?: never;
+        /**
+         * 提交年度回顾Excel导出任务（异步）
+         * @description 导出年度回顾 Excel（异步任务：轮询 /export-jobs/{job_id}，完成后经 /download 下载）
+         */
+        post: operations["export_annual_review_api_v1_production_product_output_annual_review_export_post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -35490,21 +35527,6 @@ export interface components {
             data?: components["schemas"]["TrainingLedgerResponse"] | null;
             meta?: components["schemas"]["PaginationMeta"] | null;
         };
-        /** DataResponse[TrainingNotifyResult] */
-        DataResponse_TrainingNotifyResult_: {
-            /**
-             * Code
-             * @default 200
-             */
-            code: number;
-            /**
-             * Message
-             * @default success
-             */
-            message: string;
-            data?: components["schemas"]["TrainingNotifyResult"] | null;
-            meta?: components["schemas"]["PaginationMeta"] | null;
-        };
         /** DataResponse[TrainingSelectTaskSendResult] */
         DataResponse_TrainingSelectTaskSendResult_: {
             /**
@@ -44792,8 +44814,24 @@ export interface components {
             /** Code */
             code: string;
         };
-        /** FeishuImportApiResponse */
-        FeishuImportApiResponse: {
+        /**
+         * FeishuImportJobState
+         * @description 飞书表格月度能耗导入后台任务状态。
+         */
+        FeishuImportJobState: {
+            /** Job Id */
+            job_id: string;
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "running" | "done" | "failed";
+            result?: components["schemas"]["FeishuEnergyImportResponse"] | null;
+            /** Error */
+            error?: string | null;
+        };
+        /** FeishuImportJobStateApiResponse */
+        FeishuImportJobStateApiResponse: {
             /**
              * Code
              * @default 200
@@ -44804,7 +44842,7 @@ export interface components {
              * @default success
              */
             message: string;
-            data: components["schemas"]["FeishuEnergyImportResponse"];
+            data: components["schemas"]["FeishuImportJobState"];
         };
         /**
          * FeishuRefreshResult
@@ -50815,7 +50853,7 @@ export interface components {
              */
             status: "running" | "done" | "failed";
             /** Result */
-            result?: components["schemas"]["AutoTriggerResponse"] | {
+            result?: components["schemas"]["AutoTriggerResponse"] | components["schemas"]["InstrumentRecognizeData"] | {
                 [key: string]: unknown;
             } | null;
             /** Error */
@@ -51041,23 +51079,6 @@ export interface components {
             message: string;
             /** Data */
             data?: null;
-        };
-        /**
-         * InstrumentRecognizeApiResponse
-         * @description AI 识别仪器标签响应包装
-         */
-        InstrumentRecognizeApiResponse: {
-            /**
-             * Code
-             * @default 200
-             */
-            code: number;
-            /**
-             * Message
-             * @default success
-             */
-            message: string;
-            data?: components["schemas"]["InstrumentRecognizeData"] | null;
         };
         /**
          * InstrumentRecognizeData
@@ -77158,6 +77179,36 @@ export interface components {
              */
             factory?: string | null;
         };
+        /**
+         * TrainingNotifyJobState
+         * @description 培训通知发送后台任务状态
+         */
+        TrainingNotifyJobState: {
+            /** Job Id */
+            job_id: string;
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "running" | "done" | "failed";
+            result?: components["schemas"]["TrainingNotifyResult"] | null;
+            /** Error */
+            error?: string | null;
+        };
+        /** TrainingNotifyJobStateApiResponse */
+        TrainingNotifyJobStateApiResponse: {
+            /**
+             * Code
+             * @default 200
+             */
+            code: number;
+            /**
+             * Message
+             * @default success
+             */
+            message: string;
+            data: components["schemas"]["TrainingNotifyJobState"];
+        };
         /** TrainingNotifyResult */
         TrainingNotifyResult: {
             /**
@@ -100866,12 +100917,45 @@ export interface operations {
         };
         responses: {
             /** @description Successful Response */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json; charset=utf-8": components["schemas"]["AsyncJobAcceptedResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_monthly_feishu_import_job_api_v1_energy_monthly_import_jobs__job_id__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                job_id: string;
+            };
+            cookie?: {
+                auth_token?: string | null;
+            };
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
             200: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json; charset=utf-8": components["schemas"]["FeishuImportApiResponse"];
+                    "application/json; charset=utf-8": components["schemas"]["FeishuImportJobStateApiResponse"];
                 };
             };
             /** @description Validation Error */
@@ -103727,12 +103811,45 @@ export interface operations {
         };
         responses: {
             /** @description Successful Response */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json; charset=utf-8": components["schemas"]["AsyncJobAcceptedResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_training_notification_job_api_v1_hr_training_notifications_jobs__job_id__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                job_id: string;
+            };
+            cookie?: {
+                auth_token?: string | null;
+            };
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
             200: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json; charset=utf-8": components["schemas"]["DataResponse_TrainingNotifyResult_"];
+                    "application/json; charset=utf-8": components["schemas"]["TrainingNotifyJobStateApiResponse"];
                 };
             };
             /** @description Validation Error */
@@ -120986,12 +121103,12 @@ export interface operations {
         };
         responses: {
             /** @description Successful Response */
-            200: {
+            202: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json; charset=utf-8": components["schemas"]["InstrumentRecognizeApiResponse"];
+                    "application/json; charset=utf-8": components["schemas"]["AsyncJobAcceptedResponse"];
                 };
             };
             /** @description Validation Error */
@@ -130062,7 +130179,7 @@ export interface operations {
             };
         };
     };
-    export_annual_review_api_v1_production_product_output_annual_review_export_get: {
+    export_annual_review_api_v1_production_product_output_annual_review_export_post: {
         parameters: {
             query: {
                 /** @description 年份 */
@@ -130077,12 +130194,12 @@ export interface operations {
         requestBody?: never;
         responses: {
             /** @description Successful Response */
-            200: {
+            202: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json; charset=utf-8": unknown;
+                    "application/json; charset=utf-8": components["schemas"]["AsyncJobAcceptedResponse"];
                 };
             };
             /** @description Validation Error */

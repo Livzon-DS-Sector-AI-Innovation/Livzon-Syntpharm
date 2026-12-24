@@ -1,3 +1,4 @@
+import type { components } from '@/types/generated/schema'
 import type {
   EnergyData,
   EnergyDeviceConfig,
@@ -7,7 +8,7 @@ import type {
   EnergyWorkshop,
   EnergyMonthlyRecord,
   EnergyOverviewData,
-  FeishuImportResult,
+  FeishuImportRequest,
   CreateDeviceInput,
   UpdateDeviceInput,
   CreateRuleInput,
@@ -272,11 +273,16 @@ export async function deleteMonthlyRecord(id: string): Promise<void> {
 
 // ─── Feishu Import ───
 
-export async function importFromFeishu(data: Record<string, unknown>): Promise<FeishuImportResult> {
-  return apiFetchData(`${getApiBaseUrl()}/api/v1/energy/monthly/import/feishu`, {
-    method: 'POST',
-    body: JSON.stringify(data),
-  })
+export async function importFromFeishu(
+  data: FeishuImportRequest,
+): Promise<components['schemas']['AsyncJobAccepted']> {
+  return apiFetchData<components['schemas']['AsyncJobAccepted']>(
+    `${getApiBaseUrl()}/api/v1/energy/monthly/import/feishu`,
+    {
+      method: 'POST',
+      body: JSON.stringify(data),
+    },
+  )
 }
 
 export async function crossImportFromBitable(

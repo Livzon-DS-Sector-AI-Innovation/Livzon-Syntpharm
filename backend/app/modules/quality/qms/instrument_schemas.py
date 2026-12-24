@@ -710,7 +710,7 @@ class InstrumentAsyncJobState(BaseModel):
 
     job_id: str
     status: Literal["running", "done", "failed"]
-    result: AutoTriggerResponse | dict[str, Any] | None = None
+    result: AutoTriggerResponse | InstrumentRecognizeData | dict[str, Any] | None = None
     error: str | None = None
 
 

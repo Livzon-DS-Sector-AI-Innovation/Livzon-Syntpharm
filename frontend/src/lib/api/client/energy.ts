@@ -105,6 +105,16 @@ export async function fetchSyncJobClient(jobId: string): Promise<SyncJobStatus> 
   return apiGet<SyncJobStatus>(`${API_BASE}/energy/jobs/${jobId}`)
 }
 
+/** 轮询飞书表格月度能耗导入后台任务状态。 */
+export async function fetchMonthlyFeishuImportJobClient(
+  jobId: string,
+): Promise<components['schemas']['FeishuImportJobState']> {
+  return apiGet<components['schemas']['FeishuImportJobState']>(
+    `${API_BASE}/energy/monthly/import-jobs/${jobId}`,
+    { cache: 'no-store' },
+  )
+}
+
 // ═══════════════════════════════════════════════════════════
 //  单耗目标管理
 // ═══════════════════════════════════════════════════════════

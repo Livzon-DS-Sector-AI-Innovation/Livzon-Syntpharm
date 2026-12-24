@@ -40,7 +40,6 @@ from app.modules.quality.qms.instrument_schemas import (
     InstrumentFeishuUserApiResponse,
     InstrumentListApiResponse,
     InstrumentMessageApiResponse,
-    InstrumentRecognizeApiResponse,
     InstrumentRecordApiResponse,
     InstrumentRecordListApiResponse,
     InstrumentRecordsForReminderApiResponse,
@@ -737,28 +736,28 @@ async def delete(  # noqa: F811
 # ========== AI 识别 API ==========
 
 
-@router.post("/recognize", response_model=InstrumentRecognizeApiResponse)  # type: ignore[no-redef]
+@router.post("/recognize", status_code=202, response_model=AsyncJobAcceptedResponse)  # type: ignore[no-redef]
 async def post(  # noqa: F811
     current_user: RequiredUser,
     ctx: PermissionContext = Depends(require_permission("quality:instrument:create")),
     file: UploadFile = File(..., description="仪器标签图片"),
-) -> Any:
-    """AI识别仪器标签图片，提取设备信息（内存 Base64 直传全局 llm_client 视觉模型，不落盘）"""
+) -> AsyncJobAcceptedResponse:
+    """提交 AI 识别仪器标签后台任务（内存 Base64 直传 llm_client，轮询 GET /instrument/jobs/{job_id}）"""
     import json
 
-    # 检查文件类型
+    # 同步前置校验文件类型与内容
     if not file.content_type or not file.content_type.startswith("image/"):
         raise BadRequestException("请上传图片文件")
 
-    try:
-        content = await file.read()
-        if not content:
-            raise BadRequestException("上传图片内容为空")
+    content = await file.read()
+    if not content:
+        raise BadRequestException("上传图片内容为空")
 
-        b64_image = base64.b64encode(content).decode("ascii")
-        image_data_url = f"data:{file.content_type};base64,{b64_image}"
+    b64_image = base64.b64encode(content).decode("ascii")
+    image_data_url = f"data:{file.content_type};base64,{b64_image}"
+    uid = str(current_user.id)
 
-        # 设备标签识别提示词
+    async def _run(_job_id: UUID) -> dict[str, Any]:
         prompt = """你是专业的设备标签信息识别专家，服务于制药行业GMP合规的实验室设备管理系统。\
 请从提供的设备标签图片中准确提取指定字段的信息。
 
@@ -778,11 +777,13 @@ async def post(  # noqa: F811
 4. 确保提取的信息准确无误，符合制药行业GMP管理的严谨要求
 5. 只返回JSON格式，不要有其他文字"""
 
-        result = await llm_client.chat_vision(prompt, [image_data_url])
-
-        # 解析AI返回的JSON结果
         try:
-            # 尝试提取JSON部分
+            result = await llm_client.chat_vision(prompt, [image_data_url])
+        except Exception as exc:
+            logger.exception("仪器标签识别失败", extra={"biz_module": "quality", "user_id": uid})
+            raise RuntimeError("识别失败，请稍后重试") from exc
+
+        try:
             json_str = result.strip()
             if json_str.startswith("```json"):
                 json_str = json_str[7:]
@@ -790,45 +791,33 @@ async def post(  # noqa: F811
                 json_str = json_str[3:]
             if json_str.endswith("```"):
                 json_str = json_str[:-3]
-
             recognized_data = json.loads(json_str.strip())
-
-            # 映射字段名到我们的格式
-            return InstrumentRecognizeApiResponse(
-                message="识别成功",
-                data={
-                    "instrument_name": recognized_data.get("instrument_name", ""),
-                    "model": recognized_data.get("model", ""),
-                    "serial_no": recognized_data.get("serial_no", ""),
-                    "manufacturer": recognized_data.get("manufacturer", ""),
-                    "last_calibration_date": recognized_data.get("last_calibration_date", ""),
-                    "next_calibration_date": recognized_data.get("next_calibration_date", ""),
-                    "calibration_agency": recognized_data.get("calibration_agency", ""),
-                },
-            )
+            return {
+                "instrument_name": recognized_data.get("instrument_name", ""),
+                "model": recognized_data.get("model", ""),
+                "serial_no": recognized_data.get("serial_no", ""),
+                "manufacturer": recognized_data.get("manufacturer", ""),
+                "last_calibration_date": recognized_data.get("last_calibration_date", ""),
+                "next_calibration_date": recognized_data.get("next_calibration_date", ""),
+                "calibration_agency": recognized_data.get("calibration_agency", ""),
+            }
         except json.JSONDecodeError:
-            # AI返回的不是有效JSON，直接返回原始结果
-            return InstrumentRecognizeApiResponse(
-                message="识别完成，请核对结果",
-                data={
-                    "raw_result": result,
-                    "instrument_name": "",
-                    "model": "",
-                    "serial_no": "",
-                    "manufacturer": "",
-                    "last_calibration_date": "",
-                    "next_calibration_date": "",
-                    "calibration_agency": "",
-                },
-            )
+            return {
+                "raw_result": result,
+                "instrument_name": "",
+                "model": "",
+                "serial_no": "",
+                "manufacturer": "",
+                "last_calibration_date": "",
+                "next_calibration_date": "",
+                "calibration_agency": "",
+            }
 
-    except BadRequestException:
-        raise
-    except ValueError as e:
-        raise BadRequestException(str(e))
-    except Exception as e:
-        logger.exception("仪器标签识别失败", extra={"biz_module": "quality", "user_id": str(current_user.id)})
-        raise AppException(status_code=500, message="识别失败，请稍后重试") from e
+    job_id = await submit_job("quality.instrument-recognize", _run)
+    return AsyncJobAcceptedResponse(
+        message="标签识别任务已提交",
+        data=AsyncJobAccepted(job_id=str(job_id)),
+    )
 
 
 # ========== 校准记录到期提醒 API ==========

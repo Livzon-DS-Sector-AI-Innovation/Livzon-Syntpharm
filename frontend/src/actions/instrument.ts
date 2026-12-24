@@ -10,6 +10,7 @@ import type {
   CalibrationRecordCreate,
   CalibrationRecordUpdate,
   CalibrationRecordFilter,
+  AIRecognizedInstrumentInfo,
   ReminderConfigCreate,
   ReminderConfigUpdate,
 } from '@/types/instrument'
@@ -35,7 +36,7 @@ import {
   approveCalibrationRecordByAdmin as apiApproveCalibrationRecordByAdmin,
   approveCalibrationRecordByQA as apiApproveCalibrationRecordByQA,
   rejectCalibrationRecord as apiRejectCalibrationRecord,
-  recognizeInstrumentLabel as apiRecognizeInstrumentLabel,
+  submitRecognizeInstrumentLabel as apiSubmitRecognizeInstrumentLabel,
   getUpcomingCalibrationRecords as apiGetUpcomingCalibrationRecords,
   getRecordsForReminder as apiGetRecordsForReminder,
   sendCalibrationReminder as apiSendCalibrationReminder,
@@ -161,8 +162,26 @@ export async function rejectCalibrationRecord(id: string, comments: string) {
   return response
 }
 
-export async function recognizeInstrumentLabel(file: File) {
-  return apiRecognizeInstrumentLabel(file)
+export async function submitRecognizeInstrumentLabel(file: File) {
+  return apiSubmitRecognizeInstrumentLabel(file)
+}
+
+export async function recognizeInstrumentLabel(file: File): Promise<AIRecognizedInstrumentInfo> {
+  const accepted = await apiSubmitRecognizeInstrumentLabel(file)
+  const deadline = Date.now() + 120_000
+  for (;;) {
+    const state = await apiFetchInstrumentJob(accepted.job_id)
+    if (state.status === 'done') {
+      return (state.result ?? {}) as AIRecognizedInstrumentInfo
+    }
+    if (state.status === 'failed') {
+      throw new Error(state.error || '仪器标签识别失败')
+    }
+    if (Date.now() > deadline) {
+      throw new Error('识别任务超时，请稍后重试')
+    }
+    await new Promise((resolve) => setTimeout(resolve, 1000))
+  }
 }
 
 export async function getUpcomingCalibrationRecords(days: number = 30) {

@@ -592,6 +592,21 @@ class FeishuImportApiResponse(BaseModel):
     data: FeishuEnergyImportResponse
 
 
+class FeishuImportJobState(BaseModel):
+    """飞书表格月度能耗导入后台任务状态。"""
+
+    job_id: str
+    status: Literal["running", "done", "failed"]
+    result: FeishuEnergyImportResponse | None = None
+    error: str | None = None
+
+
+class FeishuImportJobStateApiResponse(BaseModel):
+    code: int = 200
+    message: str = "success"
+    data: FeishuImportJobState
+
+
 class SyncJobResultDetail(BaseModel):
     """按年导入时 `details` 的单月条目。"""
 

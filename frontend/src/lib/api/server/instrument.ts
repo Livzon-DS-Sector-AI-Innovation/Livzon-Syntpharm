@@ -14,7 +14,6 @@ import type {
   CalibrationRecordCreate,
   CalibrationRecordUpdate,
   CalibrationRecordFilter,
-  AIRecognizedInstrumentInfo,
   UpcomingCalibrationPlanItem,
   UpcomingCalibrationResponse,
   ReminderResponse,
@@ -172,10 +171,12 @@ export async function rejectCalibrationRecord(id: string, comments: string) {
 }
 
 
-export async function recognizeInstrumentLabel(file: File): Promise<AIRecognizedInstrumentInfo> {
+export async function submitRecognizeInstrumentLabel(
+  file: File,
+): Promise<components['schemas']['AsyncJobAccepted']> {
   const formData = new FormData()
   formData.append('file', file)
-  return apiFetchData<AIRecognizedInstrumentInfo>('/api/v1/quality/instrument/recognize', {
+  return apiFetchData<components['schemas']['AsyncJobAccepted']>('/api/v1/quality/instrument/recognize', {
     method: 'POST',
     body: formData,
   })

@@ -204,12 +204,14 @@ export async function deleteMonthlyRecordAction(id: string) {
 
 // ── 飞书导入 Server Action ──
 
-export async function importFromFeishuAction(data: FeishuImportRequest) {
-  const result = await apiImportFromFeishu(data)
+export async function importFromFeishuAction(
+  data: FeishuImportRequest,
+): Promise<components['schemas']['AsyncJobAccepted']> {
+  const accepted = await apiImportFromFeishu(data)
   if (!data.dry_run) {
     revalidatePath('/energy/monthly')
   }
-  return result
+  return accepted
 }
 
 // ── 飞书多维表格交叉表导入 Server Action ──

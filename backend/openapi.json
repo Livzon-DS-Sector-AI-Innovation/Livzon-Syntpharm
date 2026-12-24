@@ -39178,7 +39178,8 @@
           "\u80fd\u6e90\u7ba1\u7406",
           "\u6708\u5ea6\u8bb0\u5f55"
         ],
-        "summary": "\u4ece\u98de\u4e66\u8868\u683c\u5bfc\u5165\u80fd\u8017\u6570\u636e",
+        "summary": "\u4ece\u98de\u4e66\u8868\u683c\u5bfc\u5165\u80fd\u8017\u6570\u636e\uff08\u5f02\u6b65\u4efb\u52a1\uff09",
+        "description": "\u63d0\u4ea4\u98de\u4e66\u8868\u683c\u6708\u5ea6\u80fd\u8017\u5bfc\u5165\u540e\u53f0\u4efb\u52a1\uff08\u8f6e\u8be2 GET /monthly/import-jobs/{job_id}\uff09",
         "operationId": "import_from_feishu_api_v1_energy_monthly_import_feishu_post",
         "parameters": [
           {
@@ -39209,12 +39210,71 @@
           }
         },
         "responses": {
+          "202": {
+            "description": "Successful Response",
+            "content": {
+              "application/json; charset=utf-8": {
+                "schema": {
+                  "$ref": "#/components/schemas/AsyncJobAcceptedResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/energy/monthly/import-jobs/{job_id}": {
+      "get": {
+        "tags": [
+          "\u80fd\u6e90\u7ba1\u7406",
+          "\u6708\u5ea6\u8bb0\u5f55"
+        ],
+        "summary": "\u67e5\u8be2\u98de\u4e66\u8868\u683c\u6708\u5ea6\u80fd\u8017\u5bfc\u5165\u4efb\u52a1\u72b6\u6001",
+        "operationId": "get_monthly_feishu_import_job_api_v1_energy_monthly_import_jobs__job_id__get",
+        "parameters": [
+          {
+            "name": "job_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Job Id"
+            }
+          },
+          {
+            "name": "auth_token",
+            "in": "cookie",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Auth Token"
+            }
+          }
+        ],
+        "responses": {
           "200": {
             "description": "Successful Response",
             "content": {
               "application/json; charset=utf-8": {
                 "schema": {
-                  "$ref": "#/components/schemas/FeishuImportApiResponse"
+                  "$ref": "#/components/schemas/FeishuImportJobStateApiResponse"
                 }
               }
             }
@@ -44958,8 +45018,8 @@
         "tags": [
           "\u4eba\u4e8b\u7ba1\u7406"
         ],
-        "summary": "\u53d1\u9001\u57f9\u8bad\u901a\u77e5\u5230\u98de\u4e66",
-        "description": "\u6839\u636e\u586b\u5199\u7684\u57f9\u8bad\u4fe1\u606f\uff0c\u5411\u53d7\u8bad\u4eba\u5458\u53d1\u9001\u98de\u4e66\u5355\u804a\u6d88\u606f\u3002",
+        "summary": "\u53d1\u9001\u57f9\u8bad\u901a\u77e5\u5230\u98de\u4e66\uff08\u5f02\u6b65\u4efb\u52a1\uff09",
+        "description": "\u63d0\u4ea4\u98de\u4e66\u57f9\u8bad\u901a\u77e5\u6279\u91cf\u53d1\u9001\u540e\u53f0\u4efb\u52a1\uff08\u8f6e\u8be2 GET /training-notifications/jobs/{job_id}\uff09\u3002",
         "operationId": "send_training_notification_api_v1_hr_training_notifications_send_post",
         "parameters": [
           {
@@ -44990,12 +45050,70 @@
           }
         },
         "responses": {
+          "202": {
+            "description": "Successful Response",
+            "content": {
+              "application/json; charset=utf-8": {
+                "schema": {
+                  "$ref": "#/components/schemas/AsyncJobAcceptedResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/hr/training-notifications/jobs/{job_id}": {
+      "get": {
+        "tags": [
+          "\u4eba\u4e8b\u7ba1\u7406"
+        ],
+        "summary": "\u67e5\u8be2\u57f9\u8bad\u901a\u77e5\u53d1\u9001\u4efb\u52a1\u72b6\u6001",
+        "operationId": "get_training_notification_job_api_v1_hr_training_notifications_jobs__job_id__get",
+        "parameters": [
+          {
+            "name": "job_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Job Id"
+            }
+          },
+          {
+            "name": "auth_token",
+            "in": "cookie",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Auth Token"
+            }
+          }
+        ],
+        "responses": {
           "200": {
             "description": "Successful Response",
             "content": {
               "application/json; charset=utf-8": {
                 "schema": {
-                  "$ref": "#/components/schemas/DataResponse_TrainingNotifyResult_"
+                  "$ref": "#/components/schemas/TrainingNotifyJobStateApiResponse"
                 }
               }
             }
@@ -79116,7 +79234,7 @@
           "\u4eea\u5668\u6821\u51c6\u7ba1\u7406"
         ],
         "summary": "Post",
-        "description": "AI\u8bc6\u522b\u4eea\u5668\u6807\u7b7e\u56fe\u7247\uff0c\u63d0\u53d6\u8bbe\u5907\u4fe1\u606f\uff08\u5185\u5b58 Base64 \u76f4\u4f20\u5168\u5c40 llm_client \u89c6\u89c9\u6a21\u578b\uff0c\u4e0d\u843d\u76d8\uff09",
+        "description": "\u63d0\u4ea4 AI \u8bc6\u522b\u4eea\u5668\u6807\u7b7e\u540e\u53f0\u4efb\u52a1\uff08\u5185\u5b58 Base64 \u76f4\u4f20 llm_client\uff0c\u8f6e\u8be2 GET /instrument/jobs/{job_id}\uff09",
         "operationId": "post_api_v1_quality_instrument_recognize_post",
         "parameters": [
           {
@@ -79147,12 +79265,12 @@
           }
         },
         "responses": {
-          "200": {
+          "202": {
             "description": "Successful Response",
             "content": {
               "application/json; charset=utf-8": {
                 "schema": {
-                  "$ref": "#/components/schemas/InstrumentRecognizeApiResponse"
+                  "$ref": "#/components/schemas/AsyncJobAcceptedResponse"
                 }
               }
             }
@@ -97879,13 +97997,13 @@
       }
     },
     "/api/v1/production/product-output/annual-review/export": {
-      "get": {
+      "post": {
         "tags": [
           "\u751f\u4ea7\u7ba1\u7406 - \u4ea7\u91cf\u8bb0\u5f55"
         ],
-        "summary": "\u5bfc\u51fa\u5e74\u5ea6\u56de\u987eExcel",
-        "description": "\u5bfc\u51fa\u5e74\u5ea6\u56de\u987eExcel",
-        "operationId": "export_annual_review_api_v1_production_product_output_annual_review_export_get",
+        "summary": "\u63d0\u4ea4\u5e74\u5ea6\u56de\u987eExcel\u5bfc\u51fa\u4efb\u52a1\uff08\u5f02\u6b65\uff09",
+        "description": "\u5bfc\u51fa\u5e74\u5ea6\u56de\u987e Excel\uff08\u5f02\u6b65\u4efb\u52a1\uff1a\u8f6e\u8be2 /export-jobs/{job_id}\uff0c\u5b8c\u6210\u540e\u7ecf /download \u4e0b\u8f7d\uff09",
+        "operationId": "export_annual_review_api_v1_production_product_output_annual_review_export_post",
         "parameters": [
           {
             "name": "year",
@@ -97916,11 +98034,13 @@
           }
         ],
         "responses": {
-          "200": {
+          "202": {
             "description": "Successful Response",
             "content": {
               "application/json; charset=utf-8": {
-                "schema": {}
+                "schema": {
+                  "$ref": "#/components/schemas/AsyncJobAcceptedResponse"
+                }
               }
             }
           },
@@ -137673,42 +137793,6 @@
         "type": "object",
         "title": "DataResponse[TrainingLedgerResponse]"
       },
-      "DataResponse_TrainingNotifyResult_": {
-        "properties": {
-          "code": {
-            "type": "integer",
-            "title": "Code",
-            "default": 200
-          },
-          "message": {
-            "type": "string",
-            "title": "Message",
-            "default": "success"
-          },
-          "data": {
-            "anyOf": [
-              {
-                "$ref": "#/components/schemas/TrainingNotifyResult"
-              },
-              {
-                "type": "null"
-              }
-            ]
-          },
-          "meta": {
-            "anyOf": [
-              {
-                "$ref": "#/components/schemas/PaginationMeta"
-              },
-              {
-                "type": "null"
-              }
-            ]
-          }
-        },
-        "type": "object",
-        "title": "DataResponse[TrainingNotifyResult]"
-      },
       "DataResponse_TrainingSelectTaskSendResult_": {
         "properties": {
           "code": {
@@ -159429,7 +159513,52 @@
         "title": "FeishuH5LoginRequest",
         "description": "\u98de\u4e66\u7f51\u9875\u5e94\u7528\u514d\u767b\uff1a\u524d\u7aef\u901a\u8fc7 H5 JSSDK \u53d6\u5230\u7684\u767b\u5f55\u9884\u6388\u6743\u7801\uff085 \u5206\u949f\u3001\u4e00\u6b21\u6027\uff09\u3002"
       },
-      "FeishuImportApiResponse": {
+      "FeishuImportJobState": {
+        "properties": {
+          "job_id": {
+            "type": "string",
+            "title": "Job Id"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "running",
+              "done",
+              "failed"
+            ],
+            "title": "Status"
+          },
+          "result": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/FeishuEnergyImportResponse"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "error": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Error"
+          }
+        },
+        "type": "object",
+        "required": [
+          "job_id",
+          "status"
+        ],
+        "title": "FeishuImportJobState",
+        "description": "\u98de\u4e66\u8868\u683c\u6708\u5ea6\u80fd\u8017\u5bfc\u5165\u540e\u53f0\u4efb\u52a1\u72b6\u6001\u3002"
+      },
+      "FeishuImportJobStateApiResponse": {
         "properties": {
           "code": {
             "type": "integer",
@@ -159442,14 +159571,14 @@
             "default": "success"
           },
           "data": {
-            "$ref": "#/components/schemas/FeishuEnergyImportResponse"
+            "$ref": "#/components/schemas/FeishuImportJobState"
           }
         },
         "type": "object",
         "required": [
           "data"
         ],
-        "title": "FeishuImportApiResponse"
+        "title": "FeishuImportJobStateApiResponse"
       },
       "FeishuRefreshResult": {
         "properties": {
@@ -173988,6 +174117,9 @@
                 "$ref": "#/components/schemas/AutoTriggerResponse"
               },
               {
+                "$ref": "#/components/schemas/InstrumentRecognizeData"
+              },
+              {
                 "additionalProperties": true,
                 "type": "object"
               },
@@ -174523,33 +174655,6 @@
         "type": "object",
         "title": "InstrumentMessageApiResponse",
         "description": "\u6d88\u606f\u54cd\u5e94\u5305\u88c5"
-      },
-      "InstrumentRecognizeApiResponse": {
-        "properties": {
-          "code": {
-            "type": "integer",
-            "title": "Code",
-            "default": 200
-          },
-          "message": {
-            "type": "string",
-            "title": "Message",
-            "default": "success"
-          },
-          "data": {
-            "anyOf": [
-              {
-                "$ref": "#/components/schemas/InstrumentRecognizeData"
-              },
-              {
-                "type": "null"
-              }
-            ]
-          }
-        },
-        "type": "object",
-        "title": "InstrumentRecognizeApiResponse",
-        "description": "AI \u8bc6\u522b\u4eea\u5668\u6807\u7b7e\u54cd\u5e94\u5305\u88c5"
       },
       "InstrumentRecognizeData": {
         "properties": {
@@ -233808,6 +233913,73 @@
         ],
         "title": "TrainingNotifyInput",
         "description": "Send training notification via Feishu IM."
+      },
+      "TrainingNotifyJobState": {
+        "properties": {
+          "job_id": {
+            "type": "string",
+            "title": "Job Id"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "running",
+              "done",
+              "failed"
+            ],
+            "title": "Status"
+          },
+          "result": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/TrainingNotifyResult"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "error": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Error"
+          }
+        },
+        "type": "object",
+        "required": [
+          "job_id",
+          "status"
+        ],
+        "title": "TrainingNotifyJobState",
+        "description": "\u57f9\u8bad\u901a\u77e5\u53d1\u9001\u540e\u53f0\u4efb\u52a1\u72b6\u6001"
+      },
+      "TrainingNotifyJobStateApiResponse": {
+        "properties": {
+          "code": {
+            "type": "integer",
+            "title": "Code",
+            "default": 200
+          },
+          "message": {
+            "type": "string",
+            "title": "Message",
+            "default": "success"
+          },
+          "data": {
+            "$ref": "#/components/schemas/TrainingNotifyJobState"
+          }
+        },
+        "type": "object",
+        "required": [
+          "data"
+        ],
+        "title": "TrainingNotifyJobStateApiResponse"
       },
       "TrainingNotifyResult": {
         "properties": {

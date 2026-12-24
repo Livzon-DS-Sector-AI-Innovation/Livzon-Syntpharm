@@ -811,6 +811,21 @@ class TrainingNotifyResult(BaseModel):
     failed: int = Field(0, description="发送失败人数")
 
 
+class TrainingNotifyJobState(BaseModel):
+    """培训通知发送后台任务状态"""
+
+    job_id: str
+    status: Literal["running", "done", "failed"]
+    result: TrainingNotifyResult | None = None
+    error: str | None = None
+
+
+class TrainingNotifyJobStateApiResponse(BaseModel):
+    code: int = 200
+    message: str = "success"
+    data: TrainingNotifyJobState
+
+
 class TrainingSelectTaskSendResult(BaseModel):
     token: str
     url: str

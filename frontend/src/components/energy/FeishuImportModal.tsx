@@ -1,9 +1,8 @@
 'use client'
 
 import { useAppError } from '@/components/common/AppErrorProvider'
-import {
-  useState } from 'react'
-import {Modal,
+import { useEffect, useRef, useState } from 'react'
+import { Modal,
   Form,
   Input,
   Button,
@@ -14,6 +13,7 @@ import {Modal,
   Typography,
 } from 'antd'
 import { importFromFeishuAction } from '@/actions/energy'
+import { fetchMonthlyFeishuImportJobClient } from '@/lib/api/client/energy'
 import type { FeishuImportResult } from '@/types/energy'
 
 const { Text } = Typography
@@ -33,6 +33,34 @@ export function FeishuImportModal({ open, onClose, onSuccess }: FeishuImportModa
   const [loading, setLoading] = useState(false)
   const [dryRunResult, setDryRunResult] = useState<FeishuImportResult | null>(null)
   const [finalResult, setFinalResult] = useState<FeishuImportResult | null>(null)
+  const mountedRef = useRef(true)
+
+  useEffect(() => {
+    mountedRef.current = true
+    return () => {
+      mountedRef.current = false
+    }
+  }, [])
+
+  const pollImportJob = async (jobId: string): Promise<FeishuImportResult | null> => {
+    const deadline = Date.now() + 180_000
+    while (mountedRef.current) {
+      const state = await fetchMonthlyFeishuImportJobClient(jobId)
+      if (!mountedRef.current) return null
+      if (state.status === 'done') {
+        if (!state.result) throw new Error('导入任务完成但未返回结果')
+        return state.result
+      }
+      if (state.status === 'failed') {
+        throw new Error(state.error || '导入任务执行失败')
+      }
+      if (Date.now() > deadline) {
+        throw new Error('导入任务超时，请稍后在列表确认结果')
+      }
+      await new Promise((resolve) => setTimeout(resolve, 1500))
+    }
+    return null
+  }
 
   const handleClose = () => {
     setStep('input')
@@ -43,41 +71,51 @@ export function FeishuImportModal({ open, onClose, onSuccess }: FeishuImportModa
   }
 
   const handleDryRun = async () => {
+    if (loading) return
     try {
       const values = await form.validateFields()
       setLoading(true)
-      const result = await importFromFeishuAction({
+      const accepted = await importFromFeishuAction({
         spreadsheet_token: values.spreadsheet_token,
         sheet_id: values.sheet_id || undefined,
         source: 'feishu_bitable',
         dry_run: true,
       })
+      const result = await pollImportJob(accepted.job_id)
+      if (!result) return
       setDryRunResult(result)
       setStep('preview')
     } catch (error: unknown) {
-      if (error && typeof error === "object" && "errorFields" in error) return
-      message.error('预览失败：' + ((error instanceof Error ? error.message : null) || '未知错误'))
+      if (error && typeof error === 'object' && 'errorFields' in error) return
+      if (mountedRef.current) {
+        message.error('预览失败：' + ((error instanceof Error ? error.message : null) || '未知错误'))
+      }
     } finally {
-      setLoading(false)
+      if (mountedRef.current) setLoading(false)
     }
   }
 
   const handleImport = async () => {
+    if (loading) return
     try {
       const values = form.getFieldsValue()
       setLoading(true)
-      const result = await importFromFeishuAction({
+      const accepted = await importFromFeishuAction({
         spreadsheet_token: values.spreadsheet_token,
         sheet_id: values.sheet_id || undefined,
         source: 'feishu',
         dry_run: false,
       })
+      const result = await pollImportJob(accepted.job_id)
+      if (!result) return
       setFinalResult(result)
       setStep('result')
     } catch (error: unknown) {
-      message.error('导入失败：' + ((error instanceof Error ? error.message : null) || '未知错误'))
+      if (mountedRef.current) {
+        message.error('导入失败：' + ((error instanceof Error ? error.message : null) || '未知错误'))
+      }
     } finally {
-      setLoading(false)
+      if (mountedRef.current) setLoading(false)
     }
   }
 
