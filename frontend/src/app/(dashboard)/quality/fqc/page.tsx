@@ -75,6 +75,8 @@ import {
   unlockFQCBatch,
 } from '@/actions/quality'
 import { DataUnavailable } from '@/components/common/DataUnavailable'
+import PersonSelect from '@/components/common/PersonSelect'
+import { UserLabel } from '@/components/common/UserAvatar'
 
 const { RangePicker } = DatePicker
 const { Text: _Text } = Typography
@@ -112,6 +114,8 @@ export default function FQCPage() {
 
   // 表单 - 只有一个 form 实例用于新建
   const [createForm] = Form.useForm()
+  const [inspectorId, setInspectorId] = useState<string | null>(null)
+  const [inspectorName, setInspectorName] = useState<string | null>(null)
   const [items, setItems] = useState<FQCInspectionItemCreate[]>([])
   const [submitLoading, setSubmitLoading] = useState(false)
 
@@ -149,6 +153,8 @@ export default function FQCPage() {
   // 新建
   const handleCreate = () => {
     setEditingRecord(null)
+    setInspectorId(null)
+    setInspectorName(null)
     setModalTitle('新建FQC检验单')
     createForm.resetFields()
     setItems([])
@@ -162,6 +168,8 @@ export default function FQCPage() {
       const detail = unwrapResponse<FQCInspection | undefined>(response)
       if ((response.code === 200 || response.code === 0) && detail) {
         setEditingRecord(detail)
+        setInspectorId(detail.inspector_id ?? null)
+        setInspectorName(detail.inspector_name ?? null)
         setModalTitle('编辑FQC检验单')
         createForm.setFieldsValue({
           ...detail,
@@ -334,6 +342,8 @@ export default function FQCPage() {
 
       const submitData: FQCInspectionCreate = {
         ...values,
+        inspector_id: inspectorId ?? undefined,
+        inspector_name: inspectorName ?? undefined,
         manufacturing_date: values.manufacturing_date?.format('YYYY-MM-DDTHH:mm:ss'),
         expiry_date: values.expiry_date?.format('YYYY-MM-DDTHH:mm:ss'),
         inspection_date: values.inspection_date?.format('YYYY-MM-DDTHH:mm:ss'),
@@ -532,7 +542,8 @@ export default function FQCPage() {
       title: '检验员',
       dataIndex: 'inspector_name',
       key: 'inspector_name',
-      width: 80,
+      width: 110,
+      render: (value: string | null | undefined) => (value ? <UserLabel name={value} /> : '-'),
     },
     {
       title: '状态',
@@ -895,8 +906,28 @@ export default function FQCPage() {
 
           <Row gutter={16}>
             <Col span={8}>
-              <Form.Item name="inspector_name" label="检验员">
-                <Input placeholder="检验员" />
+              <Form.Item
+                label="检验员"
+                extra={
+                  !inspectorId && inspectorName
+                    ? `当前历史姓名：${inspectorName}（未重选将保留原记录）`
+                    : undefined
+                }
+              >
+                <PersonSelect
+                  value={inspectorId}
+                  label={inspectorName}
+                  allowClear
+                  placeholder={
+                    !inspectorId && inspectorName
+                      ? `原记录：${inspectorName}（如需变更请重选）`
+                      : '搜索姓名选择检验员'
+                  }
+                  onChange={(person) => {
+                    setInspectorId(person?.id ?? null)
+                    setInspectorName(person?.name ?? null)
+                  }}
+                />
               </Form.Item>
             </Col>
             <Col span={8}>
@@ -1136,7 +1167,9 @@ export default function FQCPage() {
               <Descriptions.Item label="检验日期" span={1}>
                 {viewRecord.inspection_date ? dayjs(viewRecord.inspection_date).format('YYYY-MM-DD') : '-'}
               </Descriptions.Item>
-              <Descriptions.Item label="检验员" span={1}>{viewRecord.inspector_name || '-'}</Descriptions.Item>
+              <Descriptions.Item label="检验员" span={1}>
+                {viewRecord.inspector_name ? <UserLabel name={viewRecord.inspector_name} /> : '-'}
+              </Descriptions.Item>
               <Descriptions.Item label="质量标准" span={1}>{viewRecord.standard_name || '-'}</Descriptions.Item>
               {/* 第6行 */}
               <Descriptions.Item label="OOS报告编号" span={1}>{viewRecord.oos_report_no || '-'}</Descriptions.Item>

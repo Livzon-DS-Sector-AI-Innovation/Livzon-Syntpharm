@@ -64,6 +64,8 @@ import {
   approveIQCInspection,
 } from '@/actions/quality'
 import { DataUnavailable } from '@/components/common/DataUnavailable'
+import PersonSelect from '@/components/common/PersonSelect'
+import { UserLabel } from '@/components/common/UserAvatar'
 
 const { RangePicker } = DatePicker
 const { Text: _Text } = Typography
@@ -93,6 +95,10 @@ export default function IQCPage() {
   // 表单 - 两个 form 实例必须放在一起
   const [createForm] = Form.useForm()
   const [editForm] = Form.useForm()
+  const [createInspectorId, setCreateInspectorId] = useState<string | null>(null)
+  const [createInspectorName, setCreateInspectorName] = useState<string | null>(null)
+  const [editInspectorId, setEditInspectorId] = useState<string | null>(null)
+  const [editInspectorName, setEditInspectorName] = useState<string | null>(null)
 
   // 弹窗状态
   const [createModalVisible, setCreateModalVisible] = useState(false)
@@ -138,6 +144,8 @@ export default function IQCPage() {
   // 新建
   const handleCreate = () => {
     createForm.resetFields()
+    setCreateInspectorId(null)
+    setCreateInspectorName(null)
     setCreateItems([])
     setCreateModalVisible(true)
   }
@@ -149,6 +157,8 @@ export default function IQCPage() {
       const detail = unwrapResponse<IQCInspection | undefined>(response)
       if ((response.code === 200 || response.code === 0) && detail) {
         setEditRecord(detail)
+        setEditInspectorId(detail.inspector_id ?? null)
+        setEditInspectorName(detail.inspector_name ?? null)
         editForm.setFieldsValue({
           ...detail,
           manufacturing_date: detail.manufacturing_date ? dayjs(detail.manufacturing_date) : null,
@@ -248,6 +258,8 @@ export default function IQCPage() {
 
       const submitData: IQCInspectionCreate = {
         ...values,
+        inspector_id: createInspectorId ?? undefined,
+        inspector_name: createInspectorName ?? undefined,
         manufacturing_date: values.manufacturing_date?.format('YYYY-MM-DDTHH:mm:ss'),
         expiry_date: values.expiry_date?.format('YYYY-MM-DDTHH:mm:ss'),
         inspection_date: values.inspection_date?.format('YYYY-MM-DDTHH:mm:ss'),
@@ -285,6 +297,8 @@ export default function IQCPage() {
 
       const submitData: IQCInspectionCreate = {
         ...values,
+        inspector_id: editInspectorId ?? undefined,
+        inspector_name: editInspectorName ?? undefined,
         manufacturing_date: values.manufacturing_date?.format('YYYY-MM-DDTHH:mm:ss'),
         expiry_date: values.expiry_date?.format('YYYY-MM-DDTHH:mm:ss'),
         inspection_date: values.inspection_date?.format('YYYY-MM-DDTHH:mm:ss'),
@@ -321,6 +335,8 @@ export default function IQCPage() {
 
       const submitData: IQCInspectionCreate = {
         ...values,
+        inspector_id: editInspectorId ?? undefined,
+        inspector_name: editInspectorName ?? undefined,
         manufacturing_date: values.manufacturing_date?.format('YYYY-MM-DDTHH:mm:ss'),
         expiry_date: values.expiry_date?.format('YYYY-MM-DDTHH:mm:ss'),
         inspection_date: values.inspection_date?.format('YYYY-MM-DDTHH:mm:ss'),
@@ -450,7 +466,8 @@ export default function IQCPage() {
       title: '检验员',
       dataIndex: 'inspector_name',
       key: 'inspector_name',
-      width: 80,
+      width: 110,
+      render: (value: string | null | undefined) => (value ? <UserLabel name={value} /> : '-'),
     },
     {
       title: '状态',
@@ -772,8 +789,17 @@ export default function IQCPage() {
 
             <Row gutter={16}>
               <Col span={8}>
-                <Form.Item name="inspector_name" label="检验员">
-                  <Input placeholder="检验员姓名" />
+                <Form.Item label="检验员">
+                  <PersonSelect
+                    value={createInspectorId}
+                    label={createInspectorName}
+                    allowClear
+                    placeholder="搜索姓名选择检验员"
+                    onChange={(person) => {
+                      setCreateInspectorId(person?.id ?? null)
+                      setCreateInspectorName(person?.name ?? null)
+                    }}
+                  />
                 </Form.Item>
               </Col>
               <Col span={8}>
@@ -1027,8 +1053,28 @@ export default function IQCPage() {
 
             <Row gutter={16}>
               <Col span={8}>
-                <Form.Item name="inspector_name" label="检验员">
-                  <Input placeholder="检验员姓名" />
+                <Form.Item
+                  label="检验员"
+                  extra={
+                    !editInspectorId && editInspectorName
+                      ? `当前历史姓名：${editInspectorName}（未重选将保留原记录）`
+                      : undefined
+                  }
+                >
+                  <PersonSelect
+                    value={editInspectorId}
+                    label={editInspectorName}
+                    allowClear
+                    placeholder={
+                      !editInspectorId && editInspectorName
+                        ? `原记录：${editInspectorName}（如需变更请重选）`
+                        : '搜索姓名选择检验员'
+                    }
+                    onChange={(person) => {
+                      setEditInspectorId(person?.id ?? null)
+                      setEditInspectorName(person?.name ?? null)
+                    }}
+                  />
                 </Form.Item>
               </Col>
               <Col span={8}>
@@ -1196,7 +1242,9 @@ export default function IQCPage() {
               <Descriptions.Item label="检验日期" span={1}>
                 {viewRecord.inspection_date ? dayjs(viewRecord.inspection_date).format('YYYY-MM-DD') : '-'}
               </Descriptions.Item>
-              <Descriptions.Item label="检验员" span={1}>{viewRecord.inspector_name || '-'}</Descriptions.Item>
+              <Descriptions.Item label="检验员" span={1}>
+                {viewRecord.inspector_name ? <UserLabel name={viewRecord.inspector_name} /> : '-'}
+              </Descriptions.Item>
               <Descriptions.Item label="检验标准" span={1}>{viewRecord.standard_name || '-'}</Descriptions.Item>
               {/* 第六行 */}
               <Descriptions.Item label="状态" span={1}>

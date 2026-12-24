@@ -26566,6 +26566,11 @@ export interface components {
              */
             usage_unit: string;
             /**
+             * Usage Person Id
+             * @description 领用人用户UUID
+             */
+            usage_person_id?: string | null;
+            /**
              * Usage Person
              * @description 领用人
              */
@@ -47649,6 +47654,11 @@ export interface components {
              */
             usage_unit: string;
             /**
+             * Usage Person Id
+             * @description 领用人用户UUID
+             */
+            usage_person_id?: string | null;
+            /**
              * Usage Person
              * @description Person who used
              */
@@ -64708,6 +64718,8 @@ export interface components {
             confidence: string;
             /** Experiment Date */
             experiment_date?: string | null;
+            /** Operator Id */
+            operator_id?: string | null;
             /** Operator */
             operator?: string | null;
             /** Experiment Conditions */
@@ -64771,6 +64783,8 @@ export interface components {
             confidence: string;
             /** Experiment Date */
             experiment_date?: string | null;
+            /** Operator Id */
+            operator_id?: string | null;
             /** Operator */
             operator?: string | null;
             /** Experiment Conditions */
@@ -64844,6 +64858,8 @@ export interface components {
             confidence?: string | null;
             /** Experiment Date */
             experiment_date?: string | null;
+            /** Operator Id */
+            operator_id?: string | null;
             /** Operator */
             operator?: string | null;
             /** Experiment Conditions */

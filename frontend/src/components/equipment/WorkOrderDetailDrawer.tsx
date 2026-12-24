@@ -2,8 +2,6 @@
 
 import { useAppError } from '@/components/common/AppErrorProvider'
 import {
-  useQuery } from '@tanstack/react-query'
-import {
   Drawer,
   Descriptions,
   Tag,
@@ -22,7 +20,7 @@ import {
 import { useEquipmentStore } from '@/stores/equipment'
 import { assignWorkOrder, startWorkOrder, completeWorkOrder, verifyWorkOrder, closeWorkOrder, claimWorkOrder } from '@/actions/equipment'
 import { WorkOrderStatus, WorkOrderPriority, Maintainer } from '@/types/equipment/generated-bridge'
-import { fetchMaintainersClient, fetchWorkOrderByIdClient } from '@/lib/api/client/equipment'
+import { fetchWorkOrderByIdClient } from '@/lib/api/client/equipment'
 
 const { TextArea } = Input
 
@@ -56,19 +54,12 @@ function formatTime(time: string | null): string {
 
 interface WorkOrderDetailDrawerProps {
   onRefresh?: () => void
+  maintainers?: Maintainer[]
 }
 
-export function WorkOrderDetailDrawer({ onRefresh }: WorkOrderDetailDrawerProps) {
+export function WorkOrderDetailDrawer({ onRefresh, maintainers = [] }: WorkOrderDetailDrawerProps) {
   const { message, modal } = useAppError()
   const { workOrderDetailOpen, viewingWorkOrder, closeWorkOrderDetail, setViewingWorkOrder } = useEquipmentStore()
-
-  // 维修人候选：详情抽屉打开时才拉
-  const { data: maintainersData } = useQuery({
-    queryKey: ['equipment-maintainers'],
-    queryFn: () => fetchMaintainersClient(),
-    enabled: workOrderDetailOpen,
-  })
-  const maintainers: Maintainer[] = maintainersData ?? []
 
   const refreshDetail = async (id: string) => {
     try {

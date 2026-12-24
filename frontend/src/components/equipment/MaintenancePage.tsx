@@ -17,7 +17,7 @@ import {App,
 import { PlusOutlined } from '@ant-design/icons'
 import {
   Equipment, FailureCode, WorkOrder, WorkOrderStatistics, CalibrationPlan, CalibrationRecord,
-  MaintenancePlan,
+  MaintenancePlan, Maintainer,
 } from '@/types/equipment/generated-bridge'
 import { useEquipmentStore } from '@/stores/equipment'
 import { queryKeys } from '@/lib/query/keys'
@@ -57,6 +57,7 @@ interface MaintenancePageProps {
   initialCalibrationRecordTotal: number
   initialMaintenancePlans: MaintenancePlan[]
   initialMaintenancePlanTotal: number
+  initialMaintainers?: Maintainer[]
 }
 
 export function MaintenancePage({
@@ -66,6 +67,7 @@ export function MaintenancePage({
   initialCalibrationPlans, initialCalibrationPlanTotal,
   initialCalibrationRecords, initialCalibrationRecordTotal,
   initialMaintenancePlans, initialMaintenancePlanTotal,
+  initialMaintainers = [],
 }: MaintenancePageProps) {
   const {
     maintenanceTab, setMaintenanceTab,
@@ -391,7 +393,7 @@ export function MaintenancePage({
         </div>
 
         <WorkOrderDrawer equipments={equipments} symptoms={initialFailureCodes.symptoms} onRefresh={fetchWorkOrderData} />
-        <WorkOrderDetailDrawer onRefresh={fetchWorkOrderData} />
+        <WorkOrderDetailDrawer onRefresh={fetchWorkOrderData} maintainers={initialMaintainers} />
         <FailureCodeDrawer onRefresh={fetchFailureCodeData} />
         <CalibrationPlanDrawer equipments={equipments} onRefresh={fetchCalibrationPlanData} />
         <CalibrationRecordDrawer calibrationPlans={calibrationPlans} onRefresh={fetchCalibrationRecordData} />

@@ -37,6 +37,7 @@ import {
 import dayjs from 'dayjs'
 import { createTrack, updateTrack, createFinding, updateFinding } from '@/actions/research/rd-project'
 import { PermissionGate } from '@/components/auth'
+import PersonSelect from '@/components/common/PersonSelect'
 import { PERM } from '@/lib/permissions/codes'
 
 
@@ -134,6 +135,8 @@ export function ResearchTrackPage({ projectId, trackTypeFilter }: Props) {
   const [findingDrawerOpen, setFindingDrawerOpen] = useState(false)
   const [editingFinding, setEditingFinding] = useState<RdResearchFinding | null>(null)
   const [findingForm] = Form.useForm()
+  const [findingOperatorId, setFindingOperatorId] = useState<string | null>(null)
+  const [findingOperatorName, setFindingOperatorName] = useState<string | null>(null)
   
   // Conclusion version modal
   const [conclusionModalOpen, setConclusionModalOpen] = useState(false)
@@ -221,6 +224,8 @@ export function ResearchTrackPage({ projectId, trackTypeFilter }: Props) {
   // Finding operations
   const openCreateFinding = () => {
     setEditingFinding(null)
+    setFindingOperatorId(null)
+    setFindingOperatorName(null)
     findingForm.resetFields()
     findingForm.setFieldsValue({ confidence: 'preliminary', finding_type: 'identification' })
     setFindingDrawerOpen(true)
@@ -228,12 +233,13 @@ export function ResearchTrackPage({ projectId, trackTypeFilter }: Props) {
 
   const openEditFinding = (finding: RdResearchFinding) => {
     setEditingFinding(finding)
+    setFindingOperatorId(finding.operator_id ?? null)
+    setFindingOperatorName(finding.operator ?? null)
     findingForm.setFieldsValue({
       finding_type: finding.finding_type,
       conclusion: finding.conclusion,
       confidence: finding.confidence,
       experiment_date: finding.experiment_date ? dayjs(finding.experiment_date) : undefined,
-      operator: finding.operator,
       observations: finding.observations,
       notes: finding.notes,
       // JSON fields
@@ -266,7 +272,8 @@ export function ResearchTrackPage({ projectId, trackTypeFilter }: Props) {
         conclusion: values.conclusion,
         confidence: values.confidence,
         experiment_date: values.experiment_date?.format('YYYY-MM-DD') || null,
-        operator: values.operator,
+        operator_id: findingOperatorId,
+        operator: findingOperatorName,
         observations: values.observations,
         notes: values.notes,
         experiment_conditions: {
@@ -599,8 +606,28 @@ export function ResearchTrackPage({ projectId, trackTypeFilter }: Props) {
               </Form.Item>
             </Col>
             <Col span={12}>
-              <Form.Item name="operator" label="操作人">
-                <Input placeholder="实验操作人" />
+              <Form.Item
+                label="操作人"
+                extra={
+                  !findingOperatorId && findingOperatorName
+                    ? `当前历史姓名：${findingOperatorName}（未重选将保留原记录）`
+                    : undefined
+                }
+              >
+                <PersonSelect
+                  value={findingOperatorId}
+                  label={findingOperatorName}
+                  allowClear
+                  placeholder={
+                    !findingOperatorId && findingOperatorName
+                      ? `原记录：${findingOperatorName}（如需变更请重选）`
+                      : '搜索姓名选择实验操作人'
+                  }
+                  onChange={(person) => {
+                    setFindingOperatorId(person?.id ?? null)
+                    setFindingOperatorName(person?.name ?? null)
+                  }}
+                />
               </Form.Item>
             </Col>
           </Row>

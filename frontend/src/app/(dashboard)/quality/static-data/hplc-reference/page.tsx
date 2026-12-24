@@ -57,6 +57,7 @@ import {
 } from '@ant-design/icons'
 import dayjs from 'dayjs'
 import { HplcReference, HplcReferenceUsage, HPLC_REF_STATUS_OPTIONS, HPLC_REF_SPEC_UNIT_OPTIONS } from '@/types/static-data'
+import PersonSelect from '@/components/common/PersonSelect'
 import {
   createHplcReference,
   updateHplcReference,
@@ -190,15 +191,20 @@ export default function HplcReferencePage() {
   const recalAlertCount = recalList.length
   const recalAlertVisible = recalAlertCount > 0
 
+  // 领用人选择状态（PersonSelect 存储 identity.users.id + 姓名快照）
+  const [usagePersonId, setUsagePersonId] = useState<string | null>(null)
+  const [usagePersonName, setUsagePersonName] = useState<string | null>(null)
+
   // 打开领用 Drawer
   const openUsage = (record: HplcReference) => {
     setUsageRecord(record)
+    setUsagePersonId(null)
+    setUsagePersonName(null)
     usageForm.resetFields()
     const unit = record.remaining_unit || 'mg'
     usageForm.setFieldsValue({
       usage_amount: 0,
       usage_unit: unit,
-      usage_person: '',
       usage_purpose: '',
       remark: '',
     })
@@ -213,7 +219,8 @@ export default function HplcReferencePage() {
       await consumeHplcReference(usageRecord.id, {
         usage_amount: Number(values.usage_amount),
         usage_unit: values.usage_unit || 'mg',
-        usage_person: values.usage_person || undefined,
+        usage_person_id: usagePersonId ?? undefined,
+        usage_person: usagePersonName || undefined,
         usage_purpose: values.usage_purpose || undefined,
         remark: values.remark || undefined,
       })
@@ -1331,8 +1338,17 @@ export default function HplcReferencePage() {
                   </Form.Item>
                 </Col>
               </Row>
-              <Form.Item name="usage_person" label="领用人">
-                <Input placeholder="请输入领用人姓名" />
+              <Form.Item label="领用人">
+                <PersonSelect
+                  value={usagePersonId}
+                  label={usagePersonName}
+                  allowClear
+                  placeholder="搜索姓名选择领用人"
+                  onChange={(person) => {
+                    setUsagePersonId(person?.id ?? null)
+                    setUsagePersonName(person?.name ?? null)
+                  }}
+                />
               </Form.Item>
               <Form.Item name="usage_purpose" label="领用用途/项目">
                 <Input placeholder="如：XX产品含量测定、方法验证等" />

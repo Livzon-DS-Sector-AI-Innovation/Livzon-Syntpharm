@@ -359,6 +359,7 @@ class RdResearchFindingBase(BaseModel):
     conclusion: str | None = Field(None, description="结论")
     confidence: str = Field("preliminary", max_length=50, description="preliminary/confirmed/final")
     experiment_date: date | None = None
+    operator_id: UUID | None = None
     operator: str | None = None
     experiment_conditions: dict[str, Any] | None = None
     materials_used: dict[str, Any] | None = None
@@ -380,6 +381,7 @@ class RdResearchFindingUpdate(BaseModel):
     conclusion: str | None = None
     confidence: str | None = Field(None, max_length=50)
     experiment_date: date | None = None
+    operator_id: UUID | None = None
     operator: str | None = None
     experiment_conditions: dict[str, Any] | None = None
     materials_used: dict[str, Any] | None = None

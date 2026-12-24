@@ -659,6 +659,7 @@ async def post(  # noqa: F811
     ctx: PermissionContext = Depends(require_permission("quality:static-data:update")),
     usage_amount: float = Body(..., embed=True, description="领用量 (mg/g)"),
     usage_unit: str = Body("mg", embed=True, description="领用单位"),
+    usage_person_id: UUID | None = Body(None, embed=True, description="领用人用户UUID"),
     usage_person: str | None = Body(None, embed=True, description="领用人"),
     usage_purpose: str | None = Body(None, embed=True, description="领用用途/项目"),
     remark: str | None = Body(None, embed=True, description="备注"),
@@ -675,6 +676,7 @@ async def post(  # noqa: F811
             usage_purpose,
             remark,
             user_id,
+            usage_person_id=usage_person_id,
         )
         return HplcReferenceUseApiResponse(
             data={

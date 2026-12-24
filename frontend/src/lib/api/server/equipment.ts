@@ -6,6 +6,7 @@ import type {
   DepartmentOption,
   InspectionTemplate,
   InspectionTemplateFilters,
+  Maintainer,
   MaintenancePlanFilters,
   SparePartFilters,
   WorkOrderFilters,
@@ -647,6 +648,13 @@ export async function fetchEquipmentStatistics(filters: EquipmentStatsQuery = {}
 
 export async function fetchDepartments(): Promise<DepartmentOption[]> {
   const data = await apiFetchData<DepartmentOption[]>(`${getApiBaseUrl()}/api/v1/equipment/departments`)
+  return data || []
+}
+
+export async function fetchMaintainers(): Promise<Maintainer[]> {
+  const data = await apiFetchData<Maintainer[]>(
+    `${getApiBaseUrl()}/api/v1/equipment/maintenance/staff/maintainers`,
+  )
   return data || []
 }
 

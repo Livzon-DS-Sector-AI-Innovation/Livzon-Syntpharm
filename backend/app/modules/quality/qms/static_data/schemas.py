@@ -202,6 +202,7 @@ class HplcReferenceUsageBase(BaseModel):
     ref_id: int = Field(..., description="Reference substance ID")
     usage_amount: float = Field(..., description="Usage amount (mg/g)")
     usage_unit: str = Field("mg", max_length=10, description="Usage unit")
+    usage_person_id: UUID | None = Field(None, description="领用人用户UUID")
     usage_person: str | None = Field(None, max_length=100, description="Person who used")
     usage_purpose: str | None = Field(None, max_length=200, description="Usage purpose")
     usage_date: date | None = Field(None, description="Usage date")

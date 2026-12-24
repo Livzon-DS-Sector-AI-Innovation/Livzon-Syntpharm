@@ -117110,6 +117110,19 @@
             "description": "\u9886\u7528\u5355\u4f4d",
             "default": "mg"
           },
+          "usage_person_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Usage Person Id",
+            "description": "\u9886\u7528\u4eba\u7528\u6237UUID"
+          },
           "usage_person": {
             "anyOf": [
               {
@@ -166377,6 +166390,19 @@
             "description": "Usage unit",
             "default": "mg"
           },
+          "usage_person_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Usage Person Id",
+            "description": "\u9886\u7528\u4eba\u7528\u6237UUID"
+          },
           "usage_person": {
             "anyOf": [
               {
@@ -205317,6 +205343,18 @@
             ],
             "title": "Experiment Date"
           },
+          "operator_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Operator Id"
+          },
           "operator": {
             "anyOf": [
               {
@@ -205497,6 +205535,18 @@
               }
             ],
             "title": "Experiment Date"
+          },
+          "operator_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Operator Id"
           },
           "operator": {
             "anyOf": [
@@ -205737,6 +205787,18 @@
               }
             ],
             "title": "Experiment Date"
+          },
+          "operator_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Operator Id"
           },
           "operator": {
             "anyOf": [
