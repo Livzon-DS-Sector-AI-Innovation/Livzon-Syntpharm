@@ -21,9 +21,9 @@ import { useListRefresh } from '@/hooks/useListRefresh'
 import { useUrlFilterState } from '@/hooks/useUrlFilterState'
 import { queryKeys } from '@/lib/query/keys'
 import { formatError } from '@/lib/errors'
-import { unwrapPaginated } from '@/lib/api/envelope'
+import { unwrapPaginated, unwrapResponse } from '@/lib/api/envelope'
 import { PERM } from '@/lib/permissions/codes'
-import { SALES_PLAN_STATUS, productionStatusMeta, statusFilterOptions } from '@/lib/production/status-map'
+import { SALES_PLAN_STATUS, productionStatusMeta, statusFilterOptions } from '@/lib/production/statusMap'
 import { formatYearMonth } from '@/lib/production/plan-format'
 import {
   getSalesPlans,
@@ -107,7 +107,7 @@ export function SalesPlanListClient() {
         return
       }
       if (importFile) {
-        const created = response.data as unknown as SalesHead
+        const created = unwrapResponse<SalesHead>(response)
         const formData = new FormData()
         formData.append('file', importFile)
         const importResponse = await commitSalesPlanImport(created.id, formData)
@@ -119,14 +119,7 @@ export function SalesPlanListClient() {
           setImportInspect(null)
           return
         }
-        const result = importResponse.data as unknown as {
-          imported_lines?: number
-          imported_summaries?: number
-          created_customers?: number
-          created_salespeople?: number
-          created_products?: number
-          created_snapshots?: number
-        }
+        const result = unwrapResponse<components['schemas']['SalesPlanImportResultResponse']>(importResponse)
         const createdMaster = [
           result.created_customers ? `客户 ${result.created_customers}` : '',
           result.created_salespeople ? `业务员 ${result.created_salespeople}` : '',
@@ -168,7 +161,7 @@ export function SalesPlanListClient() {
         message.error(formatError({ message: response.message }, '解析失败'))
         return
       }
-      const inspect = response.data as unknown as SalesPlanImportInspect
+      const inspect = unwrapResponse<SalesPlanImportInspect>(response)
       setImportFile(file)
       setImportInspect(inspect)
       setModalOpen(true)

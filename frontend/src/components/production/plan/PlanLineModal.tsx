@@ -16,6 +16,7 @@ import type { components } from '@/types/generated/schema'
 import { useAppError } from '@/components/common/AppErrorProvider'
 import { FieldHint } from '@/components/ui'
 import { formatError } from '@/lib/errors'
+import { unwrapResponse } from '@/lib/api/envelope'
 import {
   fetchPlanSteps,
   fetchPlanWorkshopSteps,
@@ -30,7 +31,7 @@ import {
   PRODUCT_STANDARD,
   PRODUCT_TYPE,
   statusFilterOptions,
-} from '@/lib/production/status-map'
+} from '@/lib/production/statusMap'
 import {
   createPlanLine,
   createPlanWorkshopStepMaster,
@@ -206,7 +207,7 @@ export function PlanLineModal({ open, planId, line, editable, onCancel, onSaved 
       })
       if (response.code === 200) {
         await queryClient.invalidateQueries({ queryKey: ['plan-master-workshops-options'] })
-        const created = response.data as PlanSchemas['PlanWorkshopResponse']
+        const created = unwrapResponse<PlanSchemas['PlanWorkshopResponse']>(response)
         form.setFieldValue('workshop_id', created.id)
         form.setFieldValue('step_id', undefined)
         form.setFieldValue('batch_size_id', undefined)
@@ -243,7 +244,7 @@ export function PlanLineModal({ open, planId, line, editable, onCancel, onSaved 
       if (response.code === 200) {
         await queryClient.invalidateQueries({ queryKey: ['plan-master-products-options'] })
         await queryClient.invalidateQueries({ queryKey: ['plan-master-steps-options'] })
-        const created = response.data as PlanSchemas['ProductCatalogResponse']
+        const created = unwrapResponse<PlanSchemas['ProductCatalogResponse']>(response)
         form.setFieldValue('product_id', created.id)
         form.setFieldValue('step_id', undefined)
         form.setFieldValue('batch_size_id', undefined)
@@ -280,7 +281,7 @@ export function PlanLineModal({ open, planId, line, editable, onCancel, onSaved 
         message.error(response.message || '新建工序失败')
         return
       }
-      const created = response.data as PlanSchemas['PlanStepResponse']
+      const created = unwrapResponse<PlanSchemas['PlanStepResponse']>(response)
       const bindResponse = await createPlanWorkshopStepMaster({
         workshop_id: workshopId,
         step_id: created.id,

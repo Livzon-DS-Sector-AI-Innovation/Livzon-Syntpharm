@@ -17,7 +17,7 @@ import {
   STEP_BATCH_SIZE_STATUS,
   productionStatusMeta,
   statusFilterOptions,
-} from '@/lib/production/status-map'
+} from '@/lib/production/statusMap'
 import {
   fetchCustomers,
   fetchPlanSteps,

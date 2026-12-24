@@ -215,6 +215,16 @@ async def lifespan(app: FastAPI) -> AsyncGenerator[None, None]:
     except Exception:
         logger.exception("仓储原料入库定时任务注册失败")
 
+    # ── 生产产量记录飞书推送失败自动重试（每 5 分钟，上限 MAX_SYNC_RETRIES 次）──
+    try:
+        from app.modules.production.product.product_sync_scheduler import (
+            register as register_product_sync_retry,
+        )
+
+        register_product_sync_retry()
+    except Exception:
+        logger.exception("产量记录飞书推送重试定时任务注册失败")
+
     # ── 设备模块飞书 WebSocket 长连接（独立交互机器人，原生 WebSocket） ──
     equipment_ws_task: asyncio.Task | None = None
     if settings.feishu.equipment.credentials.app_id and settings.feishu.equipment.credentials.app_secret:

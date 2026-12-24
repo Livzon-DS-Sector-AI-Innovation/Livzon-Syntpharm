@@ -39,7 +39,7 @@ export enum DataSource {
   OCR = 'ocr',
 }
 
-// 审核状态的唯一来源是 `@/lib/production/status-map` 的 `PRESSURE_AUDIT_STATUS`，
+// 审核状态的唯一来源是 `@/lib/production/statusMap` 的 `PRESSURE_AUDIT_STATUS`，
 // 本文件不再承载颜色（DESIGN §9.2：字典只有一处定义）。
 
 // ============ Interfaces ============

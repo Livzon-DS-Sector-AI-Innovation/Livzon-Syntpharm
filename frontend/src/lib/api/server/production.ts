@@ -1,5 +1,5 @@
 import {apiFetch, getApiBaseUrl} from '@/lib/api/server/base'
-import type { components } from '@/types/generated/schema'
+import type { components, operations } from '@/types/generated/schema'
 import type {
   BatchFormData,
   BatchMaterialFormData,
@@ -11,7 +11,7 @@ import type {
 
 // ============ Batch Actions ============
 
-export async function getBatches(
+export async function fetchBatches(
   params: BatchQueryParams,
   headers: Record<string, string>,
 ) {
@@ -26,7 +26,7 @@ export async function getBatches(
   return apiFetch(`${getApiBaseUrl()}${endpoint}`, { headers })
 }
 
-export async function getBatch(id: string, headers: Record<string, string>) {
+export async function fetchBatch(id: string, headers: Record<string, string>) {
   return apiFetch(`${getApiBaseUrl()}/api/v1/production/batches/${id}`, { headers })
 }
 
@@ -63,7 +63,7 @@ export async function deleteBatch(id: string, headers: Record<string, string>) {
 
 // ============ Batch Material Actions ============
 
-export async function getBatchMaterials(batchId: string, headers: Record<string, string>) {
+export async function fetchBatchMaterials(batchId: string, headers: Record<string, string>) {
   return apiFetch(`${getApiBaseUrl()}/api/v1/production/batches/${batchId}/materials`, { headers })
 }
 
@@ -92,7 +92,7 @@ export async function deleteBatchMaterial(id: string, headers: Record<string, st
 
 // ============ Production Plan Actions ============
 
-export async function getPlans(
+export async function fetchPlans(
   params: PlanQueryParams,
   headers: Record<string, string>,
 ) {
@@ -106,7 +106,7 @@ export async function getPlans(
   return apiFetch(`${getApiBaseUrl()}${endpoint}`, { headers })
 }
 
-export async function getPlan(id: string, headers: Record<string, string>) {
+export async function fetchPlan(id: string, headers: Record<string, string>) {
   return apiFetch(`${getApiBaseUrl()}/api/v1/production/plans/${id}`, { headers })
 }
 
@@ -147,11 +147,18 @@ type Schemas = components['schemas']
 
 const MASTER_BASE = '/api/v1/production'
 
-interface MasterEnvelope<T> {
-  code: number
-  message?: string
-  data?: T | null
-}
+/** 通用数据信封：字段派生自生成的 DataResponse，仅 data 按调用方泛型收窄。 */
+type MasterEnvelope<T> = Omit<Schemas['DataResponse_PlanWorkshopResponse_'], 'data'> & { data?: T | null }
+
+type SalesGapsQuery = NonNullable<
+  operations['list_sales_gaps_api_v1_production_sales_gaps_get']['parameters']['query']
+>
+type StockSnapshotListQuery = NonNullable<
+  operations['list_stock_snapshots_api_v1_production_stock_snapshots_get']['parameters']['query']
+>
+type AnalyticsQuery = NonNullable<
+  operations['get_plan_accuracy_api_v1_production_analytics_plan_accuracy_get']['parameters']['query']
+>
 
 /** 主数据写操作统一入口：新增（id 为空）/ 修改 / 软删除。 */
 async function writeMaster<T>(
@@ -411,12 +418,12 @@ export async function approvePlanChange(changeId: string, headers: Record<string
 
 type SalesSchemas = components['schemas']
 
-export async function getNextSalesPlanNo(planMonth: string, headers: Record<string, string>) {
+export async function fetchNextSalesPlanNo(planMonth: string, headers: Record<string, string>) {
   const searchParams = new URLSearchParams({ plan_month: planMonth })
   return apiFetch(`${getApiBaseUrl()}/api/v1/production/sales-plans/next-no?${searchParams.toString()}`, { headers })
 }
 
-export async function getSalesPlans(params: SalesPlanQueryParams, headers: Record<string, string>) {
+export async function fetchSalesPlans(params: SalesPlanQueryParams, headers: Record<string, string>) {
   const searchParams = new URLSearchParams()
   if (params.page) searchParams.set('page', String(params.page))
   if (params.page_size) searchParams.set('page_size', String(params.page_size))
@@ -537,7 +544,7 @@ export async function updateSalesSummary(
   })
 }
 
-export async function firstScheduleSalesDelivery(
+export async function scheduleFirstSalesDelivery(
   lineId: string,
   data: SalesSchemas['SalesDeliveryCreate'],
   headers: Record<string, string>,
@@ -565,8 +572,8 @@ export async function changeSalesDelivery(
 
 export type SalesImportKind = 'shipments' | 'invoices' | 'stock-snapshots'
 
-export async function getSalesGaps(
-  params: { plan_id?: string; plan_month?: string; status?: string },
+export async function fetchSalesGaps(
+  params: SalesGapsQuery,
   headers: Record<string, string>,
 ) {
   const searchParams = new URLSearchParams()
@@ -585,8 +592,8 @@ export async function pushSalesGap(gapId: string, headers: Record<string, string
   })
 }
 
-export async function listStockSnapshots(
-  params: { plan_month?: string; product_id?: string; page?: number; page_size?: number },
+export async function fetchStockSnapshots(
+  params: StockSnapshotListQuery,
   headers: Record<string, string>,
 ) {
   const searchParams = new URLSearchParams()
@@ -644,12 +651,12 @@ export async function importSalesLines(
   })
 }
 
-export async function getNextPlanNo(planMonth: string, headers: Record<string, string>) {
+export async function fetchNextPlanNo(planMonth: string, headers: Record<string, string>) {
   const searchParams = new URLSearchParams({ plan_month: planMonth })
   return apiFetch(`${getApiBaseUrl()}${PLAN_BASE}/plans/next-no?${searchParams.toString()}`, { headers })
 }
 
-export async function getPreviousLockedPlan(planMonth: string, headers: Record<string, string>) {
+export async function fetchPreviousLockedPlan(planMonth: string, headers: Record<string, string>) {
   const searchParams = new URLSearchParams({ plan_month: planMonth })
   return apiFetch(`${getApiBaseUrl()}${PLAN_BASE}/plans/previous-locked?${searchParams.toString()}`, { headers })
 }
@@ -744,8 +751,8 @@ export async function commitPlanImport(
   })
 }
 
-export async function getPlanAccuracy(
-  params: { plan_month?: string },
+export async function fetchPlanAccuracy(
+  params: AnalyticsQuery,
   headers: Record<string, string>,
 ) {
   const searchParams = new URLSearchParams()
@@ -755,8 +762,8 @@ export async function getPlanAccuracy(
   return apiFetch(`${getApiBaseUrl()}${endpoint}`, { headers })
 }
 
-export async function getCustomerStructure(
-  params: { plan_month?: string },
+export async function fetchCustomerStructure(
+  params: AnalyticsQuery,
   headers: Record<string, string>,
 ) {
   const searchParams = new URLSearchParams()
@@ -766,8 +773,8 @@ export async function getCustomerStructure(
   return apiFetch(`${getApiBaseUrl()}${endpoint}`, { headers })
 }
 
-export async function getCapacityUtilization(
-  params: { plan_month?: string },
+export async function fetchCapacityUtilization(
+  params: AnalyticsQuery,
   headers: Record<string, string>,
 ) {
   const searchParams = new URLSearchParams()

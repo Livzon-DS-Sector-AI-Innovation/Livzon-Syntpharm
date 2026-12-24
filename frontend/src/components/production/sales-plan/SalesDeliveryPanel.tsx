@@ -10,10 +10,10 @@ import type { components } from '@/types/generated/schema'
 import { queryKeys } from '@/lib/query/keys'
 import { fetchSalesDeliveryChanges } from '@/lib/api/client/production'
 import { formatDateTime } from '@/lib/production/plan-format'
-import { SALES_DELIVERY_STATUS, productionStatusMeta } from '@/lib/production/status-map'
+import { SALES_DELIVERY_STATUS, productionStatusMeta } from '@/lib/production/statusMap'
 import { usePermission } from '@/hooks/usePermission'
 import { PERM } from '@/lib/permissions/codes'
-import { cancelSalesDelivery, changeSalesDelivery, firstScheduleSalesDelivery } from '@/actions/production'
+import { cancelSalesDelivery, changeSalesDelivery, scheduleFirstSalesDelivery } from '@/actions/production'
 
 type SalesSchemas = components['schemas']
 type SalesLine = SalesSchemas['SalesLineResponse']
@@ -75,7 +75,7 @@ export function SalesDeliveryPanel({
               batch_ref: values.batch_ref || null,
             })
           : modal.mode === 'first'
-            ? await firstScheduleSalesDelivery(modal.line.id, {
+            ? await scheduleFirstSalesDelivery(modal.line.id, {
                 delivery_date: values.delivery_date.format('YYYY-MM-DD'),
                 reason: values.reason || null,
                 batch_ref: values.batch_ref || null,

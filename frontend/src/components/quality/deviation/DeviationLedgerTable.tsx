@@ -6,6 +6,7 @@ import { useState,
   useTransition } from 'react'
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
+import dayjs, { type Dayjs } from 'dayjs'
 import { AutoComplete,
   Button,
   Empty,
@@ -16,7 +17,7 @@ import { AutoComplete,
   Space,
   Tooltip,
 } from 'antd'
-import { DeleteOutlined, PlusOutlined, SearchOutlined } from '@ant-design/icons'
+import { DeleteOutlined, EditOutlined, PlusOutlined, SearchOutlined } from '@ant-design/icons'
 import {
   DataTable,
   FilterBar,
@@ -35,9 +36,11 @@ import type {
 import {
   DEVIATION_LEDGER_PATH,
   DEVIATION_REASON_CATEGORIES,
+  DEVIATION_SOURCE_OPTIONS,
   deviationDetailPath,
 } from './constants'
 import { deviationLevelMeta, deviationStatusMeta } from './status'
+import { DeviationManageModal } from './DeviationManageModal'
 import { PeopleNamesInline, PersonInline } from './PersonInline'
 import { UserLabel } from '@/components/common/UserAvatar'
 
@@ -68,16 +71,23 @@ interface DeviationLedgerTableProps {
 interface FilterDraft {
   title?: string
   reasonCategory?: string
+  source?: string
   status?: string
   department?: string
+  dateRange?: [Dayjs | null, Dayjs | null] | null
 }
 
 function draftFromFilters(filters: DeviationLedgerFilters): FilterDraft {
   return {
     title: filters.title ?? undefined,
     reasonCategory: filters.reason_category ?? undefined,
+    source: filters.source ?? undefined,
     status: filters.status ?? undefined,
     department: filters.department ?? undefined,
+    dateRange:
+      filters.start_date || filters.end_date
+        ? [filters.start_date ? dayjs(filters.start_date) : null, filters.end_date ? dayjs(filters.end_date) : null]
+        : null,
   }
 }
 
@@ -115,8 +125,11 @@ export function DeviationLedgerTable({
     const merged: Record<string, string | number | undefined> = {
       title: filters.title ?? undefined,
       reason_category: filters.reason_category ?? undefined,
+      source: filters.source ?? undefined,
       status: filters.status ?? undefined,
       department: filters.department ?? undefined,
+      start_date: filters.start_date ?? undefined,
+      end_date: filters.end_date ?? undefined,
       page: 1,
       page_size: pageSize,
       ...patch,
@@ -140,8 +153,11 @@ export function DeviationLedgerTable({
       buildQuery({
         title: draft.title,
         reason_category: draft.reasonCategory,
+        source: draft.source,
         status: draft.status,
         department: draft.department,
+        start_date: draft.dateRange?.[0]?.format('YYYY-MM-DD'),
+        end_date: draft.dateRange?.[1]?.format('YYYY-MM-DD'),
         page: 1,
       }),
     )
@@ -191,6 +207,7 @@ export function DeviationLedgerTable({
   const [deleteTarget, setDeleteTarget] = useState<DeviationLedgerItem | null>(null)
   const [deleteReason, setDeleteReason] = useState('')
   const [deleting, setDeleting] = useState(false)
+  const [manageTarget, setManageTarget] = useState<DeviationLedgerItem | null>(null)
 
   const handleDelete = async () => {
     if (!deleteTarget) return
@@ -376,24 +393,38 @@ export function DeviationLedgerTable({
       title: '操作',
       key: 'action',
       // 不固定右侧：fixed 列在 390 宽下会盖住紧邻的状态列；删除入口详情页同样有
-      width: 88,
+      width: 168,
       align: 'center',
       onCell: nowrapCell,
       render: (_: unknown, row) =>
-        // 「查看」与偏差名称链接重复，操作列只保留删除
-        row.can_delete ? (
-          <Button
-            type="link"
-            size="small"
-            danger
-            icon={<DeleteOutlined />}
-            onClick={() => {
-              setDeleteTarget(row)
-              setDeleteReason('')
-            }}
-          >
-            删除
-          </Button>
+        // 「查看」与偏差名称链接重复，操作列只保留管理动作
+        row.can_manage_edit || row.can_delete ? (
+          <Space size={4}>
+            {row.can_manage_edit && (
+              <Button
+                type="link"
+                size="small"
+                icon={<EditOutlined />}
+                onClick={() => setManageTarget(row)}
+              >
+                管理编辑
+              </Button>
+            )}
+            {row.can_delete && (
+              <Button
+                type="link"
+                size="small"
+                danger
+                icon={<DeleteOutlined />}
+                onClick={() => {
+                  setDeleteTarget(row)
+                  setDeleteReason('')
+                }}
+              >
+                删除
+              </Button>
+            )}
+          </Space>
         ) : (
           <span className="text-[var(--color-stone)]">-</span>
         ),
@@ -423,11 +454,33 @@ export function DeviationLedgerTable({
       options: departmentOptions.map((item) => ({ value: item.value, label: item.label })),
       width: 180,
     },
+    {
+      key: 'source',
+      label: '来源',
+      type: 'select',
+      options: DEVIATION_SOURCE_OPTIONS.map((value) => ({ value, label: value })),
+      width: 220,
+    },
+    {
+      key: 'dateRange',
+      label: '发现日期',
+      type: 'dateRange',
+      width: 240,
+    },
   ]
-  const filterValues = { status: draft.status, department: draft.department }
+  const filterValues = {
+    status: draft.status,
+    department: draft.department,
+    source: draft.source,
+    dateRange: draft.dateRange,
+  }
   // 筛选控件只回填草稿，点「查询」才跳转，保持与后端分页一致的提交语义
   const handleFilterChange = (key: string, value: unknown) =>
-    setDraft((prev) => ({ ...prev, [key]: (value as string) || undefined }))
+    setDraft((prev) =>
+      key === 'dateRange'
+        ? { ...prev, dateRange: (value as [Dayjs | null, Dayjs | null] | null) ?? null }
+        : { ...prev, [key]: (value as string) || undefined },
+    )
   const reasonFilter = (
     <div className="w-full shrink-0 sm:w-[180px]">
       <AutoComplete
@@ -466,12 +519,12 @@ export function DeviationLedgerTable({
     <div className="flex flex-col gap-4">
       {/* 面包屑由 PageHeader 提升到 AppShell 的统一面包屑，页面内不再单独渲染 */}
       <PageHeader
-        title="偏差台账"
-        subtitle="全部偏差的登记与流转状态，可按偏差名称、原因分类、状态与发生部门筛选"
+        title="质量事件台账"
+        subtitle="全部质量事件的登记、流转和审核状态，可按名称、原因分类、状态与发生部门筛选"
         breadcrumbs={[
           { label: '质量管理', href: '/quality' },
-          { label: '偏差管理', href: '/quality/deviation' },
-          { label: '偏差台账' },
+          { label: '质量事件平台', href: '/quality/deviation' },
+          { label: '质量事件台账' },
         ]}
       />
 
@@ -576,6 +629,15 @@ export function DeviationLedgerTable({
                     >
                       {item.title}
                     </Link>
+                    {item.can_manage_edit && (
+                      <Button
+                        type="text"
+                        size="small"
+                        icon={<EditOutlined />}
+                        aria-label="管理编辑"
+                        onClick={() => setManageTarget(item)}
+                      />
+                    )}
                     {item.can_delete && (
                       <Button
                         type="text"
@@ -657,6 +719,15 @@ export function DeviationLedgerTable({
           />
         </div>
       </Modal>
+      <DeviationManageModal
+        open={manageTarget !== null}
+        ledger={manageTarget}
+        onCancel={() => setManageTarget(null)}
+        onUpdated={() => {
+          setSelectedKeys([])
+          router.refresh()
+        }}
+      />
     </div>
   )
 }

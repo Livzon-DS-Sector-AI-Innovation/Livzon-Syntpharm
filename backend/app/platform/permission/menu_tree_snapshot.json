@@ -10,13 +10,7 @@
       "resources": [
         "module"
       ],
-      "other_resources": [
-        "batch-sizes",
-        "customers",
-        "salespeople",
-        "workshop-steps",
-        "workshops"
-      ],
+      "other_resources": [],
       "menus": [
         {
           "key": "batches",
@@ -35,15 +29,12 @@
           "disabled": false,
           "note": null,
           "resources": [
-            "plan-analytics",
             "plan-cells",
             "plan-changes",
             "plan-events",
             "plan-lines",
             "plan-outsource",
-            "plan-steps",
-            "plans",
-            "step-links"
+            "plans"
           ],
           "children": []
         },
@@ -53,6 +44,7 @@
           "disabled": false,
           "note": null,
           "resources": [
+            "plan-analytics",
             "sales-deliveries",
             "sales-gaps",
             "sales-imports",
@@ -151,7 +143,14 @@
           "disabled": false,
           "note": null,
           "resources": [
-            "admin"
+            "admin",
+            "batch-sizes",
+            "customers",
+            "plan-steps",
+            "salespeople",
+            "step-links",
+            "workshop-steps",
+            "workshops"
           ],
           "children": []
         }
@@ -640,14 +639,14 @@
         },
         {
           "key": "deviation-mgmt",
-          "title": "偏差管理",
+          "title": "质量事件平台",
           "disabled": false,
           "note": null,
           "resources": [],
           "children": [
             {
               "key": "deviation-ledger",
-              "title": "偏差台账",
+              "title": "质量事件台账",
               "disabled": false,
               "note": null,
               "resources": [

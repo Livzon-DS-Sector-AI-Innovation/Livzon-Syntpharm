@@ -6,7 +6,7 @@ import { DataTable, SectionCard, type DataTableColumn } from '@/components/ui'
 import type { components } from '@/types/generated/schema'
 import { queryKeys } from '@/lib/query/keys'
 import { fetchSalesAnalytics } from '@/lib/api/client/production'
-import { CUSTOMER_TYPE, PRODUCT_STANDARD, productionStatusMeta } from '@/lib/production/status-map'
+import { CUSTOMER_TYPE, PRODUCT_STANDARD, productionStatusMeta } from '@/lib/production/statusMap'
 
 type Schemas = components['schemas']
 type AccuracyRow = Schemas['PlanAccuracyRow']

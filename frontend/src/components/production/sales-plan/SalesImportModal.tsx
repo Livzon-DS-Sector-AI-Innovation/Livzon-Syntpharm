@@ -11,7 +11,8 @@ import { PERM } from '@/lib/permissions/codes'
 import type { components } from '@/types/generated/schema'
 import { queryKeys } from '@/lib/query/keys'
 import { fetchProductCatalog } from '@/lib/api/client/production'
-import { PRODUCT_STANDARD, productionStatusMeta } from '@/lib/production/status-map'
+import { PRODUCT_STANDARD, productionStatusMeta } from '@/lib/production/statusMap'
+import { unwrapResponse } from '@/lib/api/envelope'
 import {
   createStockSnapshot,
   importSalesImport,
@@ -23,6 +24,11 @@ import {
 import type { SalesImportKind } from '@/lib/api/server/production'
 
 type Schemas = components['schemas']
+type SalesImportPreview =
+  | Schemas['SalesLineImportPreviewResponse']
+  | Schemas['ShipmentImportPreviewResponse']
+  | Schemas['InvoiceImportPreviewResponse']
+  | Schemas['StockSnapshotImportPreviewResponse']
 type PreviewRow = Record<string, unknown>
 type ImportTabKind = SalesImportKind | 'sales-lines'
 
@@ -167,12 +173,7 @@ export function SalesImportModal({
       const response =
         kind === 'sales-lines' ? await previewSalesLinesImport(formData) : await previewSalesImport(kind, formData)
       if (response.code === 200) {
-        const data = response.data as unknown as {
-          total_count: number
-          valid_count: number
-          errors: Schemas['ImportErrorRow'][]
-          records: PreviewRow[]
-        }
+        const data = unwrapResponse<SalesImportPreview>(response)
         setPreview({
           total: data.total_count,
           valid: data.valid_count,
@@ -199,7 +200,7 @@ export function SalesImportModal({
       const response =
         kind === 'sales-lines' ? await importSalesLines(planId, formData) : await importSalesImport(planId, kind, formData)
       if (response.code === 200) {
-        const data = response.data as unknown as Schemas['SalesImportResultResponse']
+        const data = unwrapResponse<Schemas['SalesImportResultResponse']>(response)
         message.success(`成功导入 ${data?.imported ?? 0} 条`)
         setUndoBatchId(data?.import_batch_id ?? null)
         setPreview(null)

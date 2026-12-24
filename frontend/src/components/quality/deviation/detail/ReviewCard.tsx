@@ -15,7 +15,8 @@ import { CheckOutlined, RollbackOutlined, SendOutlined } from '@ant-design/icons
 import { FieldHint, OverrideReasonField, StatusBadge } from '@/components/ui'
 import { resubmitDeviation, reviewDeviation } from '@/actions/quality'
 import type { DeviationLedgerDetail } from '@/types/quality'
-import { DEVIATION_LEVEL_OPTIONS } from '../constants'
+import { DEVIATION_LEVEL_OPTIONS, DEVIATION_SOURCE_OPTIONS } from '../constants'
+import { CountersignControls } from './CountersignControls'
 import { SectionCard } from './SectionCard'
 import { isSectionVisible } from './detailSections'
 
@@ -30,6 +31,7 @@ export function ReviewCard({ ledger, onUpdated }: ReviewCardProps) {
   const [content, setContent] = useState('')
   const [overrideReason, setOverrideReason] = useState('')
   const [reasonCategory, setReasonCategory] = useState<string | undefined>(ledger.reason_category ?? undefined)
+  const [source, setSource] = useState<string | undefined>(ledger.source ?? undefined)
   const [deviationLevel, setDeviationLevel] = useState<string | undefined>(ledger.deviation_level ?? undefined)
   const [pending, setPending] = useState<'approved' | 'rejected' | 'resubmit' | null>(null)
   const [rejectOpen, setRejectOpen] = useState(false)
@@ -39,9 +41,16 @@ export function ReviewCard({ ledger, onUpdated }: ReviewCardProps) {
   const canApprove = actions.includes('approve')
   const canReject = actions.includes('reject')
   const canResubmit = actions.includes('resubmit')
+  const canAddSign = actions.includes('add_sign')
   const needReason = actions.includes('reason_category')
+  const needSource = actions.includes('source')
   const needLevel = actions.includes('grade')
   const returnTargets = ledger.return_targets ?? []
+  //: 调查环节（含待 AI 分析阶段）的加签轮次挂在 investigation 上，不按 ai_analysis 环节查询
+  const countersignStep =
+    ledger.status === 'pending_ai_analysis' || ledger.status === 'pending_investigation'
+      ? 'investigation'
+      : (ledger.current_step ?? '')
 
   const lastReject = useMemo(() => {
     const rejected = (ledger.review_opinions ?? []).filter((item) => item.result === 'rejected')
@@ -69,6 +78,10 @@ export function ReviewCard({ ledger, onUpdated }: ReviewCardProps) {
       message.warning('QA 审核通过前必须填写原因分类')
       return
     }
+    if (result === 'approved' && needSource && !source) {
+      message.warning('QA 审核通过前必须选择来源')
+      return
+    }
     if (result === 'approved' && needLevel && !deviationLevel) {
       message.warning('QA 负责人通过前必须选择偏差分级')
       return
@@ -80,6 +93,7 @@ export function ReviewCard({ ledger, onUpdated }: ReviewCardProps) {
       content: opinion,
       target_step: result === 'rejected' ? (targetStep ?? null) : undefined,
       reason_category: needReason ? (reasonCategory?.trim() || null) : undefined,
+      source: needSource ? (source ?? null) : undefined,
       deviation_level: needLevel ? (deviationLevel ?? null) : undefined,
       override_reason: overrideReason.trim() || undefined,
     })
@@ -88,7 +102,12 @@ export function ReviewCard({ ledger, onUpdated }: ReviewCardProps) {
       setContent('')
       onUpdated(response.data)
       if (result === 'approved') {
-        message.success('已通过并流转至下一环节')
+        const stillCountersigning = (response.data.countersigns ?? []).some(
+          (round) => round.step === countersignStep,
+        )
+        message.success(
+          stillCountersigning ? '已通过，等待其他加签人审核通过后进入下一环节' : '已通过并流转至下一环节',
+        )
       } else {
         const label = returnTargets.find((item) => item.step === targetStep)?.label
         message.success(label ? `已退回到「${label}」` : '已退回')
@@ -194,14 +213,31 @@ export function ReviewCard({ ledger, onUpdated }: ReviewCardProps) {
 
         {canResubmit && (
           <FieldHint>
-            重新提交将点对点回到
-            「{ledger.returned_from_step ? (ledger.returned_from_step_label ?? ledger.returned_from_step) : (ledger.returned_step_label ?? '退回环节')}
-            」，不重走中间环节。
+            重新提交后将回到
+            「{ledger.returned_step_label ?? ledger.returned_step ?? '退回环节'}」
+            重新审核，并按流程逐级审核。
           </FieldHint>
         )}
 
-        {(needReason || needLevel) && (
-          <div className={`grid gap-3 ${needReason && needLevel ? 'sm:grid-cols-2' : ''}`}>
+        {(needReason || needSource || needLevel) && (
+          <div className={`grid gap-3 ${needReason && needSource ? 'sm:grid-cols-2' : ''}`}>
+            {needSource && (
+              <div>
+                <label className="mb-1 block text-[length:var(--fs-body)] font-medium text-[var(--color-ink)]">
+                  来源
+                </label>
+                <Select
+                  value={source}
+                  placeholder="选择偏差来源"
+                  className="w-full"
+                  allowClear
+                  options={DEVIATION_SOURCE_OPTIONS.map((value) => ({ value, label: value }))}
+                  onChange={(value) => setSource(value)}
+                />
+                <FieldHint className="mt-1">通过前必选</FieldHint>
+              </div>
+            )}
+
             {needReason && (
               <div>
                 <label className="mb-1 block text-[length:var(--fs-body)] font-medium text-[var(--color-ink)]">
@@ -252,6 +288,15 @@ export function ReviewCard({ ledger, onUpdated }: ReviewCardProps) {
             value={overrideReason}
             onChange={setOverrideReason}
             roleLabel="本环节处理人"
+          />
+        )}
+
+        {countersignStep && countersignStep !== 'cross_dept_head_review' && (
+          <CountersignControls
+            ledger={ledger}
+            onUpdated={onUpdated}
+            step={countersignStep}
+            canAddSign={canAddSign}
           />
         )}
 

@@ -911,10 +911,12 @@ class PlanService:
         lowered = payload.field.startswith("cell.") and payload.field.endswith(".batch_count")
         if lowered and payload.old_value and payload.new_value:
             try:
-                if int(payload.new_value) < int(payload.old_value) and not is_valid_shortage_reason(reason):
-                    raise BadRequestException("下调计划批数必须选择原因：设备故障/物料未到/人员不足/验证占产")
+                old_count = int(payload.old_value)
+                new_count = int(payload.new_value)
             except ValueError:
-                pass
+                raise BadRequestException("计划批数的原值与新值必须为整数") from None
+            if new_count < old_count and not is_valid_shortage_reason(reason):
+                raise BadRequestException("下调计划批数必须选择原因：设备故障/物料未到/人员不足/验证占产")
 
         change = PlanChangeLog(
             plan_id=payload.plan_id,

@@ -366,3 +366,29 @@ async def test_handler_directory_falls_back_to_legacy_feishu_user_id() -> None:
     assert ref is not None
     assert ref.feishu_id == "ou_legacy"
     assert ref.feishu_id_type == "user_id"
+
+
+def test_list_filters_combine_source_and_date_range() -> None:
+    """来源与发现日期区间可与状态/部门等条件组合过滤。"""
+    from sqlalchemy import select
+
+    from app.modules.quality.qms.deviation_ledger_repository import DeviationLedgerRepository
+
+    repo = DeviationLedgerRepository(cast(AsyncSession, _FakeDB()))
+    stmt = repo._apply_filters(
+        select(DeviationLedger),
+        status="pending_qa_review",
+        department="101车间",
+        reason_category="人员",
+        source="OOS/OOT",
+        start_date=date(2026, 12, 1),
+        end_date=date(2026, 12, 31),
+    )
+    sql = str(stmt.compile(compile_kwargs={"literal_binds": True}))
+
+    assert "deviation_ledger.status = 'pending_qa_review'" in sql
+    assert "deviation_ledger.department = '101车间'" in sql
+    assert "deviation_ledger.reason_category = '人员'" in sql
+    assert "deviation_ledger.source = 'OOS/OOT'" in sql
+    assert "deviation_ledger.discovery_date >= '2026-12-01'" in sql
+    assert "deviation_ledger.discovery_date <= '2026-12-31'" in sql
