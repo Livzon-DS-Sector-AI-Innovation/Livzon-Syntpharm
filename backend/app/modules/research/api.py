@@ -1675,50 +1675,52 @@ async def delete_optimization(
 
 @router.post(
     "/projects/{project_id}/milestones",
-    response_model=RdMilestoneResponse,
     summary="创建里程碑",
 )
-async def create_milestone(  # type: ignore[no-untyped-def]
+async def create_milestone(
     project_id: UUID,
     data: RdMilestoneCreate,
     current_user: RequiredUser,
     ctx: PermissionContext = Depends(require_permission("research:project:create")),
     db: AsyncSession = Depends(get_db),
-):
+) -> DataResponse[RdMilestoneResponse]:
     user_id = current_user.id
 
-    return await service.create_milestone(db, project_id, data, user_id)
+    item = await service.create_milestone(db, project_id, data, user_id)
+    return DataResponse[RdMilestoneResponse](data=RdMilestoneResponse.model_validate(item, from_attributes=True))
 
 
 @router.get(
     "/projects/{project_id}/milestones",
-    response_model=list[RdMilestoneResponse],
     summary="获取里程碑列表",
 )
-async def get_milestones(  # type: ignore[no-untyped-def]
+async def get_milestones(
     current_user: RequiredUser,
     project_id: UUID,
     db: AsyncSession = Depends(get_db),
     ctx: PermissionContext = Depends(require_permission("research:project:read")),
-):
-    return await service.get_milestones(db, project_id)
+) -> DataResponse[list[RdMilestoneResponse]]:
+    items = await service.get_milestones(db, project_id)
+    return DataResponse[list[RdMilestoneResponse]](
+        data=[RdMilestoneResponse.model_validate(item, from_attributes=True) for item in items]
+    )
 
 
 @router.put(
     "/projects/milestones/{milestone_id}",
-    response_model=RdMilestoneResponse,
     summary="更新里程碑",
 )
-async def update_milestone(  # type: ignore[no-untyped-def]
+async def update_milestone(
     milestone_id: UUID,
     data: RdMilestoneUpdate,
     current_user: RequiredUser,
     ctx: PermissionContext = Depends(require_permission("research:project:update")),
     db: AsyncSession = Depends(get_db),
-):
+) -> DataResponse[RdMilestoneResponse]:
     user_id = current_user.id
 
-    return await service.update_milestone(db, milestone_id, data, user_id)
+    item = await service.update_milestone(db, milestone_id, data, user_id)
+    return DataResponse[RdMilestoneResponse](data=RdMilestoneResponse.model_validate(item, from_attributes=True))
 
 
 # ===== Stage Record Endpoints =====
@@ -1726,50 +1728,52 @@ async def update_milestone(  # type: ignore[no-untyped-def]
 
 @router.post(
     "/projects/{project_id}/stages",
-    response_model=RdStageRecordResponse,
     summary="创建阶段记录",
 )
-async def create_stage_record(  # type: ignore[no-untyped-def]
+async def create_stage_record(
     project_id: UUID,
     data: RdStageRecordCreate,
     current_user: RequiredUser,
     ctx: PermissionContext = Depends(require_permission("research:project:create")),
     db: AsyncSession = Depends(get_db),
-):
+) -> DataResponse[RdStageRecordResponse]:
     user_id = current_user.id
 
-    return await service.create_stage_record(db, project_id, data, user_id)
+    item = await service.create_stage_record(db, project_id, data, user_id)
+    return DataResponse[RdStageRecordResponse](data=RdStageRecordResponse.model_validate(item, from_attributes=True))
 
 
 @router.get(
     "/projects/{project_id}/stages",
-    response_model=list[RdStageRecordResponse],
     summary="获取阶段记录列表",
 )
-async def get_stage_records(  # type: ignore[no-untyped-def]
+async def get_stage_records(
     current_user: RequiredUser,
     project_id: UUID,
     db: AsyncSession = Depends(get_db),
     ctx: PermissionContext = Depends(require_permission("research:project:read")),
-):
-    return await service.get_stage_records(db, project_id)
+) -> DataResponse[list[RdStageRecordResponse]]:
+    items = await service.get_stage_records(db, project_id)
+    return DataResponse[list[RdStageRecordResponse]](
+        data=[RdStageRecordResponse.model_validate(item, from_attributes=True) for item in items]
+    )
 
 
 @router.put(
     "/projects/stages/{record_id}",
-    response_model=RdStageRecordResponse,
     summary="更新阶段记录",
 )
-async def update_stage_record(  # type: ignore[no-untyped-def]
+async def update_stage_record(
     record_id: UUID,
     data: RdStageRecordUpdate,
     current_user: RequiredUser,
     ctx: PermissionContext = Depends(require_permission("research:project:update")),
     db: AsyncSession = Depends(get_db),
-):
+) -> DataResponse[RdStageRecordResponse]:
     user_id = current_user.id
 
-    return await service.update_stage_record(db, record_id, data, user_id)
+    item = await service.update_stage_record(db, record_id, data, user_id)
+    return DataResponse[RdStageRecordResponse](data=RdStageRecordResponse.model_validate(item, from_attributes=True))
 
 
 # ===== Research Track Endpoints =====
@@ -1777,19 +1781,21 @@ async def update_stage_record(  # type: ignore[no-untyped-def]
 
 @router.post(
     "/projects/{project_id}/tracks",
-    response_model=RdResearchTrackResponse,
     summary="创建研究项",
 )
-async def create_research_track(  # type: ignore[no-untyped-def]
+async def create_research_track(
     project_id: UUID,
     data: RdResearchTrackCreate,
     current_user: RequiredUser,
     ctx: PermissionContext = Depends(require_permission("research:project:create")),
     db: AsyncSession = Depends(get_db),
-):
+) -> DataResponse[RdResearchTrackResponse]:
     user_id = current_user.id
 
-    return await service.create_research_track(db, project_id, data, user_id)
+    item = await service.create_research_track(db, project_id, data, user_id)
+    return DataResponse[RdResearchTrackResponse](
+        data=RdResearchTrackResponse.model_validate(item, from_attributes=True)
+    )
 
 
 @router.get("/tracks", summary="获取所有研究项列表")
@@ -1855,33 +1861,37 @@ async def get_all_research_tracks(
 
 @router.get(
     "/projects/{project_id}/tracks",
-    response_model=list[RdResearchTrackResponse],
     summary="获取研究项列表",
 )
-async def get_research_tracks(  # type: ignore[no-untyped-def]
+async def get_research_tracks(
     current_user: RequiredUser,
     project_id: UUID,
     db: AsyncSession = Depends(get_db),
     ctx: PermissionContext = Depends(require_permission("research:project:read")),
-):
-    return await service.get_research_tracks(db, project_id)
+) -> DataResponse[list[RdResearchTrackResponse]]:
+    items = await service.get_research_tracks(db, project_id)
+    return DataResponse[list[RdResearchTrackResponse]](
+        data=[RdResearchTrackResponse.model_validate(item, from_attributes=True) for item in items]
+    )
 
 
 @router.put(
     "/projects/tracks/{track_id}",
-    response_model=RdResearchTrackResponse,
     summary="更新研究项",
 )
-async def update_research_track(  # type: ignore[no-untyped-def]
+async def update_research_track(
     track_id: UUID,
     data: RdResearchTrackUpdate,
     current_user: RequiredUser,
     ctx: PermissionContext = Depends(require_permission("research:track:update")),
     db: AsyncSession = Depends(get_db),
-):
+) -> DataResponse[RdResearchTrackResponse]:
     user_id = current_user.id
 
-    return await service.update_research_track(db, track_id, data, user_id)
+    item = await service.update_research_track(db, track_id, data, user_id)
+    return DataResponse[RdResearchTrackResponse](
+        data=RdResearchTrackResponse.model_validate(item, from_attributes=True)
+    )
 
 
 # ===== Research Finding Endpoints =====
@@ -1889,50 +1899,56 @@ async def update_research_track(  # type: ignore[no-untyped-def]
 
 @router.post(
     "/tracks/{track_id}/findings",
-    response_model=RdResearchFindingResponse,
     summary="创建研究发现",
 )
-async def create_research_finding(  # type: ignore[no-untyped-def]
+async def create_research_finding(
     track_id: UUID,
     data: RdResearchFindingCreate,
     current_user: RequiredUser,
     ctx: PermissionContext = Depends(require_permission("research:track:create")),
     db: AsyncSession = Depends(get_db),
-):
+) -> DataResponse[RdResearchFindingResponse]:
     user_id = current_user.id
 
-    return await service.create_research_finding(db, track_id, data, user_id)
+    item = await service.create_research_finding(db, track_id, data, user_id)
+    return DataResponse[RdResearchFindingResponse](
+        data=RdResearchFindingResponse.model_validate(item, from_attributes=True)
+    )
 
 
 @router.get(
     "/tracks/{track_id}/findings",
-    response_model=list[RdResearchFindingResponse],
     summary="获取研究发现列表",
 )
-async def get_research_findings(  # type: ignore[no-untyped-def]
+async def get_research_findings(
     current_user: RequiredUser,
     track_id: UUID,
     db: AsyncSession = Depends(get_db),
     ctx: PermissionContext = Depends(require_permission("research:track:read")),
-):
-    return await service.get_research_findings(db, track_id)
+) -> DataResponse[list[RdResearchFindingResponse]]:
+    items = await service.get_research_findings(db, track_id)
+    return DataResponse[list[RdResearchFindingResponse]](
+        data=[RdResearchFindingResponse.model_validate(item, from_attributes=True) for item in items]
+    )
 
 
 @router.put(
     "/findings/{finding_id}",
-    response_model=RdResearchFindingResponse,
     summary="更新研究发现",
 )
-async def update_research_finding(  # type: ignore[no-untyped-def]
+async def update_research_finding(
     finding_id: UUID,
     data: RdResearchFindingUpdate,
     current_user: RequiredUser,
     ctx: PermissionContext = Depends(require_permission("research:track:update")),
     db: AsyncSession = Depends(get_db),
-):
+) -> DataResponse[RdResearchFindingResponse]:
     user_id = current_user.id
 
-    return await service.update_research_finding(db, finding_id, data, user_id)
+    item = await service.update_research_finding(db, finding_id, data, user_id)
+    return DataResponse[RdResearchFindingResponse](
+        data=RdResearchFindingResponse.model_validate(item, from_attributes=True)
+    )
 
 
 # ===== Conclusion Version Endpoints =====
@@ -2253,7 +2269,6 @@ async def update_filing(
 
 @router.post(
     "/rd-stage-deliverables",
-    response_model=RdStageDeliverableResponse,
     summary="创建阶段交付物",
 )
 async def create_rd_stage_deliverable_api(
@@ -2261,17 +2276,18 @@ async def create_rd_stage_deliverable_api(
     current_user: RequiredUser,
     ctx: PermissionContext = Depends(require_permission("research:stage-deliverable:create")),
     db: AsyncSession = Depends(get_db),
-) -> RdStageDeliverableResponse:
+) -> DataResponse[RdStageDeliverableResponse]:
     user_id = current_user.id
 
     deliverable = await service.create_rd_stage_deliverable(db, data, user_id)
 
-    return RdStageDeliverableResponse.model_validate(deliverable.__dict__)
+    return DataResponse[RdStageDeliverableResponse](
+        data=RdStageDeliverableResponse.model_validate(deliverable.__dict__)
+    )
 
 
 @router.get(
     "/rd-stage-deliverables/{deliverable_id}",
-    response_model=RdStageDeliverableResponse,
     summary="获取阶段交付物",
 )
 async def get_rd_stage_deliverable_api(
@@ -2279,10 +2295,12 @@ async def get_rd_stage_deliverable_api(
     current_user: RequiredUser,
     ctx: PermissionContext = Depends(require_permission("research:stage-deliverable:read")),
     db: AsyncSession = Depends(get_db),
-) -> RdStageDeliverableResponse:
+) -> DataResponse[RdStageDeliverableResponse]:
     deliverable = await service.get_rd_stage_deliverable(db, deliverable_id)
 
-    return RdStageDeliverableResponse.model_validate(deliverable.__dict__)
+    return DataResponse[RdStageDeliverableResponse](
+        data=RdStageDeliverableResponse.model_validate(deliverable.__dict__)
+    )
 
 
 @router.get(
@@ -2312,7 +2330,6 @@ async def list_rd_stage_deliverables_api(
 
 @router.put(
     "/rd-stage-deliverables/{deliverable_id}",
-    response_model=RdStageDeliverableResponse,
     summary="更新阶段交付物",
 )
 async def update_rd_stage_deliverable_api(
@@ -2321,12 +2338,14 @@ async def update_rd_stage_deliverable_api(
     current_user: RequiredUser,
     ctx: PermissionContext = Depends(require_permission("research:stage-deliverable:update")),
     db: AsyncSession = Depends(get_db),
-) -> RdStageDeliverableResponse:
+) -> DataResponse[RdStageDeliverableResponse]:
     user_id = current_user.id
 
     deliverable = await service.update_rd_stage_deliverable(db, deliverable_id, data, user_id)
 
-    return RdStageDeliverableResponse.model_validate(deliverable.__dict__)
+    return DataResponse[RdStageDeliverableResponse](
+        data=RdStageDeliverableResponse.model_validate(deliverable.__dict__)
+    )
 
 
 @router.delete(

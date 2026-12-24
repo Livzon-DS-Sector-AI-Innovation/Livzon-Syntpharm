@@ -52723,7 +52723,7 @@
             "content": {
               "application/json; charset=utf-8": {
                 "schema": {
-                  "$ref": "#/components/schemas/RdMilestoneResponse"
+                  "$ref": "#/components/schemas/DataResponse_RdMilestoneResponse_"
                 }
               }
             }
@@ -52780,11 +52780,7 @@
             "content": {
               "application/json; charset=utf-8": {
                 "schema": {
-                  "type": "array",
-                  "items": {
-                    "$ref": "#/components/schemas/RdMilestoneResponse"
-                  },
-                  "title": "Response Get Milestones Api V1 Research Projects  Project Id  Milestones Get"
+                  "$ref": "#/components/schemas/DataResponse_list_RdMilestoneResponse__"
                 }
               }
             }
@@ -52853,7 +52849,7 @@
             "content": {
               "application/json; charset=utf-8": {
                 "schema": {
-                  "$ref": "#/components/schemas/RdMilestoneResponse"
+                  "$ref": "#/components/schemas/DataResponse_RdMilestoneResponse_"
                 }
               }
             }
@@ -52922,7 +52918,7 @@
             "content": {
               "application/json; charset=utf-8": {
                 "schema": {
-                  "$ref": "#/components/schemas/RdStageRecordResponse"
+                  "$ref": "#/components/schemas/DataResponse_RdStageRecordResponse_"
                 }
               }
             }
@@ -52979,11 +52975,7 @@
             "content": {
               "application/json; charset=utf-8": {
                 "schema": {
-                  "type": "array",
-                  "items": {
-                    "$ref": "#/components/schemas/RdStageRecordResponse"
-                  },
-                  "title": "Response Get Stage Records Api V1 Research Projects  Project Id  Stages Get"
+                  "$ref": "#/components/schemas/DataResponse_list_RdStageRecordResponse__"
                 }
               }
             }
@@ -53052,7 +53044,7 @@
             "content": {
               "application/json; charset=utf-8": {
                 "schema": {
-                  "$ref": "#/components/schemas/RdStageRecordResponse"
+                  "$ref": "#/components/schemas/DataResponse_RdStageRecordResponse_"
                 }
               }
             }
@@ -53121,7 +53113,7 @@
             "content": {
               "application/json; charset=utf-8": {
                 "schema": {
-                  "$ref": "#/components/schemas/RdResearchTrackResponse"
+                  "$ref": "#/components/schemas/DataResponse_RdResearchTrackResponse_"
                 }
               }
             }
@@ -53178,11 +53170,7 @@
             "content": {
               "application/json; charset=utf-8": {
                 "schema": {
-                  "type": "array",
-                  "items": {
-                    "$ref": "#/components/schemas/RdResearchTrackResponse"
-                  },
-                  "title": "Response Get Research Tracks Api V1 Research Projects  Project Id  Tracks Get"
+                  "$ref": "#/components/schemas/DataResponse_list_RdResearchTrackResponse__"
                 }
               }
             }
@@ -53337,7 +53325,7 @@
             "content": {
               "application/json; charset=utf-8": {
                 "schema": {
-                  "$ref": "#/components/schemas/RdResearchTrackResponse"
+                  "$ref": "#/components/schemas/DataResponse_RdResearchTrackResponse_"
                 }
               }
             }
@@ -53464,7 +53452,7 @@
             "content": {
               "application/json; charset=utf-8": {
                 "schema": {
-                  "$ref": "#/components/schemas/RdResearchFindingResponse"
+                  "$ref": "#/components/schemas/DataResponse_RdResearchFindingResponse_"
                 }
               }
             }
@@ -53521,11 +53509,7 @@
             "content": {
               "application/json; charset=utf-8": {
                 "schema": {
-                  "type": "array",
-                  "items": {
-                    "$ref": "#/components/schemas/RdResearchFindingResponse"
-                  },
-                  "title": "Response Get Research Findings Api V1 Research Tracks  Track Id  Findings Get"
+                  "$ref": "#/components/schemas/DataResponse_list_RdResearchFindingResponse__"
                 }
               }
             }
@@ -53594,7 +53578,7 @@
             "content": {
               "application/json; charset=utf-8": {
                 "schema": {
-                  "$ref": "#/components/schemas/RdResearchFindingResponse"
+                  "$ref": "#/components/schemas/DataResponse_RdResearchFindingResponse_"
                 }
               }
             }
@@ -54923,7 +54907,7 @@
             "content": {
               "application/json; charset=utf-8": {
                 "schema": {
-                  "$ref": "#/components/schemas/RdStageDeliverableResponse"
+                  "$ref": "#/components/schemas/DataResponse_RdStageDeliverableResponse_"
                 }
               }
             }
@@ -55114,7 +55098,7 @@
             "content": {
               "application/json; charset=utf-8": {
                 "schema": {
-                  "$ref": "#/components/schemas/RdStageDeliverableResponse"
+                  "$ref": "#/components/schemas/DataResponse_RdStageDeliverableResponse_"
                 }
               }
             }
@@ -55181,7 +55165,7 @@
             "content": {
               "application/json; charset=utf-8": {
                 "schema": {
-                  "$ref": "#/components/schemas/RdStageDeliverableResponse"
+                  "$ref": "#/components/schemas/DataResponse_RdStageDeliverableResponse_"
                 }
               }
             }
@@ -66648,7 +66632,7 @@
             "content": {
               "application/json; charset=utf-8": {
                 "schema": {
-                  "$ref": "#/components/schemas/StabilityStudyPageResponse"
+                  "$ref": "#/components/schemas/DataResponse_StabilityStudyPageResponse_"
                 }
               }
             }
@@ -67030,11 +67014,7 @@
             "content": {
               "application/json; charset=utf-8": {
                 "schema": {
-                  "type": "array",
-                  "items": {
-                    "$ref": "#/components/schemas/StabilitySampleNodeResponse"
-                  },
-                  "title": "Response Handler Api V1 Quality Stability Studies  Study Id  Sample Nodes Get"
+                  "$ref": "#/components/schemas/DataResponse_list_StabilitySampleNodeResponse__"
                 }
               }
             }
@@ -67369,7 +67349,7 @@
             "content": {
               "application/json; charset=utf-8": {
                 "schema": {
-                  "$ref": "#/components/schemas/StabilityInspectionPageResponse"
+                  "$ref": "#/components/schemas/DataResponse_StabilityInspectionPageResponse_"
                 }
               }
             }
@@ -135208,6 +135188,42 @@
         "type": "object",
         "title": "DataResponse[RdInitiationResponse]"
       },
+      "DataResponse_RdMilestoneResponse_": {
+        "properties": {
+          "code": {
+            "type": "integer",
+            "title": "Code",
+            "default": 200
+          },
+          "message": {
+            "type": "string",
+            "title": "Message",
+            "default": "success"
+          },
+          "data": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/RdMilestoneResponse"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "meta": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/PaginationMeta"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "type": "object",
+        "title": "DataResponse[RdMilestoneResponse]"
+      },
       "DataResponse_RdPilotStudyResponse_": {
         "properties": {
           "code": {
@@ -135387,6 +135403,150 @@
         },
         "type": "object",
         "title": "DataResponse[RdReportResponse]"
+      },
+      "DataResponse_RdResearchFindingResponse_": {
+        "properties": {
+          "code": {
+            "type": "integer",
+            "title": "Code",
+            "default": 200
+          },
+          "message": {
+            "type": "string",
+            "title": "Message",
+            "default": "success"
+          },
+          "data": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/RdResearchFindingResponse"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "meta": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/PaginationMeta"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "type": "object",
+        "title": "DataResponse[RdResearchFindingResponse]"
+      },
+      "DataResponse_RdResearchTrackResponse_": {
+        "properties": {
+          "code": {
+            "type": "integer",
+            "title": "Code",
+            "default": 200
+          },
+          "message": {
+            "type": "string",
+            "title": "Message",
+            "default": "success"
+          },
+          "data": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/RdResearchTrackResponse"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "meta": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/PaginationMeta"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "type": "object",
+        "title": "DataResponse[RdResearchTrackResponse]"
+      },
+      "DataResponse_RdStageDeliverableResponse_": {
+        "properties": {
+          "code": {
+            "type": "integer",
+            "title": "Code",
+            "default": 200
+          },
+          "message": {
+            "type": "string",
+            "title": "Message",
+            "default": "success"
+          },
+          "data": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/RdStageDeliverableResponse"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "meta": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/PaginationMeta"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "type": "object",
+        "title": "DataResponse[RdStageDeliverableResponse]"
+      },
+      "DataResponse_RdStageRecordResponse_": {
+        "properties": {
+          "code": {
+            "type": "integer",
+            "title": "Code",
+            "default": 200
+          },
+          "message": {
+            "type": "string",
+            "title": "Message",
+            "default": "success"
+          },
+          "data": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/RdStageRecordResponse"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "meta": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/PaginationMeta"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "type": "object",
+        "title": "DataResponse[RdStageRecordResponse]"
       },
       "DataResponse_ReferenceStandardResponse_": {
         "properties": {
@@ -136827,6 +136987,78 @@
         },
         "type": "object",
         "title": "DataResponse[SparePartResponse]"
+      },
+      "DataResponse_StabilityInspectionPageResponse_": {
+        "properties": {
+          "code": {
+            "type": "integer",
+            "title": "Code",
+            "default": 200
+          },
+          "message": {
+            "type": "string",
+            "title": "Message",
+            "default": "success"
+          },
+          "data": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/StabilityInspectionPageResponse"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "meta": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/PaginationMeta"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "type": "object",
+        "title": "DataResponse[StabilityInspectionPageResponse]"
+      },
+      "DataResponse_StabilityStudyPageResponse_": {
+        "properties": {
+          "code": {
+            "type": "integer",
+            "title": "Code",
+            "default": 200
+          },
+          "message": {
+            "type": "string",
+            "title": "Message",
+            "default": "success"
+          },
+          "data": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/StabilityStudyPageResponse"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "meta": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/PaginationMeta"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "type": "object",
+        "title": "DataResponse[StabilityStudyPageResponse]"
       },
       "DataResponse_StageTransitionCheckResult_": {
         "properties": {
@@ -140444,6 +140676,46 @@
         "type": "object",
         "title": "DataResponse[list[RdInitiationResponse]]"
       },
+      "DataResponse_list_RdMilestoneResponse__": {
+        "properties": {
+          "code": {
+            "type": "integer",
+            "title": "Code",
+            "default": 200
+          },
+          "message": {
+            "type": "string",
+            "title": "Message",
+            "default": "success"
+          },
+          "data": {
+            "anyOf": [
+              {
+                "items": {
+                  "$ref": "#/components/schemas/RdMilestoneResponse"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Data"
+          },
+          "meta": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/PaginationMeta"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "type": "object",
+        "title": "DataResponse[list[RdMilestoneResponse]]"
+      },
       "DataResponse_list_RdPilotStudyResponse__": {
         "properties": {
           "code": {
@@ -140644,6 +140916,86 @@
         "type": "object",
         "title": "DataResponse[list[RdReportResponse]]"
       },
+      "DataResponse_list_RdResearchFindingResponse__": {
+        "properties": {
+          "code": {
+            "type": "integer",
+            "title": "Code",
+            "default": 200
+          },
+          "message": {
+            "type": "string",
+            "title": "Message",
+            "default": "success"
+          },
+          "data": {
+            "anyOf": [
+              {
+                "items": {
+                  "$ref": "#/components/schemas/RdResearchFindingResponse"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Data"
+          },
+          "meta": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/PaginationMeta"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "type": "object",
+        "title": "DataResponse[list[RdResearchFindingResponse]]"
+      },
+      "DataResponse_list_RdResearchTrackResponse__": {
+        "properties": {
+          "code": {
+            "type": "integer",
+            "title": "Code",
+            "default": 200
+          },
+          "message": {
+            "type": "string",
+            "title": "Message",
+            "default": "success"
+          },
+          "data": {
+            "anyOf": [
+              {
+                "items": {
+                  "$ref": "#/components/schemas/RdResearchTrackResponse"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Data"
+          },
+          "meta": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/PaginationMeta"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "type": "object",
+        "title": "DataResponse[list[RdResearchTrackResponse]]"
+      },
       "DataResponse_list_RdStageDeliverableResponse__": {
         "properties": {
           "code": {
@@ -140683,6 +141035,46 @@
         },
         "type": "object",
         "title": "DataResponse[list[RdStageDeliverableResponse]]"
+      },
+      "DataResponse_list_RdStageRecordResponse__": {
+        "properties": {
+          "code": {
+            "type": "integer",
+            "title": "Code",
+            "default": 200
+          },
+          "message": {
+            "type": "string",
+            "title": "Message",
+            "default": "success"
+          },
+          "data": {
+            "anyOf": [
+              {
+                "items": {
+                  "$ref": "#/components/schemas/RdStageRecordResponse"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Data"
+          },
+          "meta": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/PaginationMeta"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "type": "object",
+        "title": "DataResponse[list[RdStageRecordResponse]]"
       },
       "DataResponse_list_ReferenceStandardListItem__": {
         "properties": {
@@ -141363,6 +141755,46 @@
         },
         "type": "object",
         "title": "DataResponse[list[SparePartResponse]]"
+      },
+      "DataResponse_list_StabilitySampleNodeResponse__": {
+        "properties": {
+          "code": {
+            "type": "integer",
+            "title": "Code",
+            "default": 200
+          },
+          "message": {
+            "type": "string",
+            "title": "Message",
+            "default": "success"
+          },
+          "data": {
+            "anyOf": [
+              {
+                "items": {
+                  "$ref": "#/components/schemas/StabilitySampleNodeResponse"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Data"
+          },
+          "meta": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/PaginationMeta"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "type": "object",
+        "title": "DataResponse[list[StabilitySampleNodeResponse]]"
       },
       "DataResponse_list_StepBatchSizeResponse__": {
         "properties": {

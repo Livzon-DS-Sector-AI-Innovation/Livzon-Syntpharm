@@ -88,52 +88,52 @@ export async function deleteRdProject(id: string) {
 export async function createMilestone(projectId: string, data: Partial<RdMilestone>) {
   const result = await createMilestoneApi(projectId, data)
   revalidatePath('/research')
-  return result
+  return unwrapResponse<RdMilestone>(result)
 }
 
 export async function updateMilestone(id: string, data: Partial<RdMilestone>) {
   const result = await updateMilestoneApi(id, data)
   revalidatePath('/research')
-  return result
+  return unwrapResponse<RdMilestone>(result)
 }
 
 // Stages
 export async function createStage(projectId: string, data: Partial<RdStageRecord>) {
   const result = await createStageApi(projectId, data)
   revalidatePath('/research')
-  return result
+  return unwrapResponse<RdStageRecord>(result)
 }
 
 export async function updateStage(id: string, data: Partial<RdStageRecord>) {
   const result = await updateStageApi(id, data)
   revalidatePath('/research')
-  return result
+  return unwrapResponse<RdStageRecord>(result)
 }
 
 // Tracks
 export async function createTrack(projectId: string, data: Partial<RdResearchTrack>) {
   const result = await createTrackApi(projectId, data)
   revalidatePath('/research')
-  return result
+  return unwrapResponse<RdResearchTrack>(result)
 }
 
 export async function updateTrack(id: string, data: Partial<RdResearchTrack>) {
   const result = await updateTrackApi(id, data)
   revalidatePath('/research')
-  return result
+  return unwrapResponse<RdResearchTrack>(result)
 }
 
 // Findings
 export async function createFinding(trackId: string, data: Partial<RdResearchFinding>) {
   const result = await createFindingApi(trackId, data)
   revalidatePath('/research')
-  return result
+  return unwrapResponse<RdResearchFinding>(result)
 }
 
 export async function updateFinding(id: string, data: Partial<RdResearchFinding>) {
   const result = await updateFindingApi(id, data)
   revalidatePath('/research')
-  return result
+  return unwrapResponse<RdResearchFinding>(result)
 }
 
 // Stage Transitions

@@ -11,6 +11,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.core.database import get_db
 from app.core.deps import PermissionContext, RequiredUser, require_permission
 from app.core.exceptions import BadRequestException, NotFoundException
+from app.core.response import DataResponse, build_response
 from app.modules.quality.qms.stability_schemas import (
     StabilityApprovalCreate,
     StabilityInspectionApiResponse,
@@ -74,7 +75,7 @@ async def post(
         raise BadRequestException(str(e))
 
 
-@router.get("/studies", response_model=StabilityStudyPageResponse)
+@router.get("/studies", response_model=DataResponse[StabilityStudyPageResponse])
 async def get(
     current_user: RequiredUser,
     ctx: PermissionContext = Depends(require_permission("quality:stability:read")),
@@ -102,12 +103,14 @@ async def get(
         end_date=_parse_iso_datetime(end_date, "end_date"),
     )
     items, total = await service.get_study_list(filters, (page - 1) * page_size, page_size)
-    return {
-        "items": [StabilityStudyListResponse.model_validate(item) for item in items],
-        "total": total,
-        "page": page,
-        "page_size": page_size,
-    }
+    return build_response(
+        data=StabilityStudyPageResponse(
+            items=[StabilityStudyListResponse.model_validate(item) for item in items],
+            total=total,
+            page=page,
+            page_size=page_size,
+        )
+    )
 
 
 @router.get("/studies/{study_id}", response_model=StabilityStudyApiResponse)  # type: ignore[no-redef]
@@ -200,7 +203,7 @@ async def post(  # noqa: F811
 # ========== Sample Node Routes ==========
 
 
-@router.get("/studies/{study_id}/sample-nodes", response_model=list[StabilitySampleNodeResponse])
+@router.get("/studies/{study_id}/sample-nodes", response_model=DataResponse[list[StabilitySampleNodeResponse]])
 async def handler(
     current_user: RequiredUser,
     study_id: UUID,
@@ -209,7 +212,7 @@ async def handler(
 ) -> Any:  # noqa: F821  # type: ignore[name-defined]
     """获取取样节点列表"""
     nodes = await service.get_sample_nodes(study_id)
-    return [StabilitySampleNodeResponse.model_validate(node) for node in nodes]
+    return build_response(data=[StabilitySampleNodeResponse.model_validate(node) for node in nodes])
 
 
 @router.put("/sample-nodes/{node_id}", response_model=StabilitySampleNodeApiResponse)  # type: ignore[no-redef]
@@ -252,7 +255,7 @@ async def post(  # noqa: F811
         raise BadRequestException(str(e))
 
 
-@router.get("/inspections", response_model=StabilityInspectionPageResponse)  # type: ignore[no-redef]
+@router.get("/inspections", response_model=DataResponse[StabilityInspectionPageResponse])  # type: ignore[no-redef]
 async def get(  # noqa: F811
     current_user: RequiredUser,
     ctx: PermissionContext = Depends(require_permission("quality:stability:read")),
@@ -278,12 +281,14 @@ async def get(  # noqa: F811
         end_date=_parse_iso_datetime(end_date, "end_date"),
     )
     items, total = await service.get_inspection_list(study_id, (page - 1) * page_size, page_size)
-    return {
-        "items": [StabilityInspectionListResponse.model_validate(item) for item in items],
-        "total": total,
-        "page": page,
-        "page_size": page_size,
-    }
+    return build_response(
+        data=StabilityInspectionPageResponse(
+            items=[StabilityInspectionListResponse.model_validate(item) for item in items],
+            total=total,
+            page=page,
+            page_size=page_size,
+        )
+    )
 
 
 @router.get("/inspections/{inspection_id}", response_model=StabilityInspectionApiResponse)  # type: ignore[no-redef]

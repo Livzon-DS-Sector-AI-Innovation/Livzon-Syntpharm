@@ -7,6 +7,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.database import get_db
 from app.core.deps import PermissionContext, RequiredUser, require_permission
+from app.core.exceptions import BadRequestException, NotFoundException
 from app.modules.production.product.schemas import (
     ProductApiResponse,
     ProductCreate,
@@ -51,12 +52,12 @@ async def get(  # noqa: F811
     current_user: RequiredUser,
     ctx: PermissionContext = Depends(require_permission("production:products:read")),
     db: AsyncSession = Depends(get_db),
-) -> ProductApiResponse | MessageApiResponse:
+) -> ProductApiResponse:
     """获取产品详情"""
     service = ProductService(db)
     product = await service.get_product(product_id)
     if not product:
-        return MessageApiResponse(code=404, message="产品不存在", data=None)
+        raise NotFoundException(resource="产品", resource_id=str(product_id))
     return ProductApiResponse(data=ProductResponse.model_validate(product))
 
 
@@ -66,12 +67,12 @@ async def post(
     current_user: RequiredUser,
     ctx: PermissionContext = Depends(require_permission("production:products:create")),
     db: AsyncSession = Depends(get_db),
-) -> ProductApiResponse | MessageApiResponse:
+) -> ProductApiResponse:
     """创建新产品"""
     service = ProductService(db)
     product, error = await service.create_product(data)
     if error:
-        return MessageApiResponse(code=400, message=error, data=None)
+        raise BadRequestException(error)
     return ProductApiResponse(data=ProductResponse.model_validate(product))
 
 
@@ -82,12 +83,12 @@ async def put(
     current_user: RequiredUser,
     ctx: PermissionContext = Depends(require_permission("production:products:update")),
     db: AsyncSession = Depends(get_db),
-) -> ProductApiResponse | MessageApiResponse:
+) -> ProductApiResponse:
     """更新产品信息"""
     service = ProductService(db)
     product = await service.update_product(product_id, data)
     if not product:
-        return MessageApiResponse(code=404, message="产品不存在", data=None)
+        raise NotFoundException(resource="产品", resource_id=str(product_id))
     return ProductApiResponse(data=ProductResponse.model_validate(product))
 
 
@@ -102,5 +103,5 @@ async def delete(
     service = ProductService(db)
     result = await service.delete_product(product_id)
     if not result:
-        return MessageApiResponse(code=404, message="产品不存在", data=None)
+        raise NotFoundException(resource="产品", resource_id=str(product_id))
     return MessageApiResponse(message="删除成功", data=None)

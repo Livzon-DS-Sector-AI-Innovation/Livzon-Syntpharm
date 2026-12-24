@@ -34466,6 +34466,21 @@ export interface components {
             data?: components["schemas"]["RdInitiationResponse"] | null;
             meta?: components["schemas"]["PaginationMeta"] | null;
         };
+        /** DataResponse[RdMilestoneResponse] */
+        DataResponse_RdMilestoneResponse_: {
+            /**
+             * Code
+             * @default 200
+             */
+            code: number;
+            /**
+             * Message
+             * @default success
+             */
+            message: string;
+            data?: components["schemas"]["RdMilestoneResponse"] | null;
+            meta?: components["schemas"]["PaginationMeta"] | null;
+        };
         /** DataResponse[RdPilotStudyResponse] */
         DataResponse_RdPilotStudyResponse_: {
             /**
@@ -34539,6 +34554,66 @@ export interface components {
              */
             message: string;
             data?: components["schemas"]["RdReportResponse"] | null;
+            meta?: components["schemas"]["PaginationMeta"] | null;
+        };
+        /** DataResponse[RdResearchFindingResponse] */
+        DataResponse_RdResearchFindingResponse_: {
+            /**
+             * Code
+             * @default 200
+             */
+            code: number;
+            /**
+             * Message
+             * @default success
+             */
+            message: string;
+            data?: components["schemas"]["RdResearchFindingResponse"] | null;
+            meta?: components["schemas"]["PaginationMeta"] | null;
+        };
+        /** DataResponse[RdResearchTrackResponse] */
+        DataResponse_RdResearchTrackResponse_: {
+            /**
+             * Code
+             * @default 200
+             */
+            code: number;
+            /**
+             * Message
+             * @default success
+             */
+            message: string;
+            data?: components["schemas"]["RdResearchTrackResponse"] | null;
+            meta?: components["schemas"]["PaginationMeta"] | null;
+        };
+        /** DataResponse[RdStageDeliverableResponse] */
+        DataResponse_RdStageDeliverableResponse_: {
+            /**
+             * Code
+             * @default 200
+             */
+            code: number;
+            /**
+             * Message
+             * @default success
+             */
+            message: string;
+            data?: components["schemas"]["RdStageDeliverableResponse"] | null;
+            meta?: components["schemas"]["PaginationMeta"] | null;
+        };
+        /** DataResponse[RdStageRecordResponse] */
+        DataResponse_RdStageRecordResponse_: {
+            /**
+             * Code
+             * @default 200
+             */
+            code: number;
+            /**
+             * Message
+             * @default success
+             */
+            message: string;
+            data?: components["schemas"]["RdStageRecordResponse"] | null;
             meta?: components["schemas"]["PaginationMeta"] | null;
         };
         /** DataResponse[ReferenceStandardResponse] */
@@ -35139,6 +35214,36 @@ export interface components {
              */
             message: string;
             data?: components["schemas"]["SparePartResponse"] | null;
+            meta?: components["schemas"]["PaginationMeta"] | null;
+        };
+        /** DataResponse[StabilityInspectionPageResponse] */
+        DataResponse_StabilityInspectionPageResponse_: {
+            /**
+             * Code
+             * @default 200
+             */
+            code: number;
+            /**
+             * Message
+             * @default success
+             */
+            message: string;
+            data?: components["schemas"]["StabilityInspectionPageResponse"] | null;
+            meta?: components["schemas"]["PaginationMeta"] | null;
+        };
+        /** DataResponse[StabilityStudyPageResponse] */
+        DataResponse_StabilityStudyPageResponse_: {
+            /**
+             * Code
+             * @default 200
+             */
+            code: number;
+            /**
+             * Message
+             * @default success
+             */
+            message: string;
+            data?: components["schemas"]["StabilityStudyPageResponse"] | null;
             meta?: components["schemas"]["PaginationMeta"] | null;
         };
         /** DataResponse[StageTransitionCheckResult] */
@@ -36600,6 +36705,22 @@ export interface components {
             data?: components["schemas"]["RdInitiationResponse"][] | null;
             meta?: components["schemas"]["PaginationMeta"] | null;
         };
+        /** DataResponse[list[RdMilestoneResponse]] */
+        DataResponse_list_RdMilestoneResponse__: {
+            /**
+             * Code
+             * @default 200
+             */
+            code: number;
+            /**
+             * Message
+             * @default success
+             */
+            message: string;
+            /** Data */
+            data?: components["schemas"]["RdMilestoneResponse"][] | null;
+            meta?: components["schemas"]["PaginationMeta"] | null;
+        };
         /** DataResponse[list[RdPilotStudyResponse]] */
         DataResponse_list_RdPilotStudyResponse__: {
             /**
@@ -36680,6 +36801,38 @@ export interface components {
             data?: components["schemas"]["RdReportResponse"][] | null;
             meta?: components["schemas"]["PaginationMeta"] | null;
         };
+        /** DataResponse[list[RdResearchFindingResponse]] */
+        DataResponse_list_RdResearchFindingResponse__: {
+            /**
+             * Code
+             * @default 200
+             */
+            code: number;
+            /**
+             * Message
+             * @default success
+             */
+            message: string;
+            /** Data */
+            data?: components["schemas"]["RdResearchFindingResponse"][] | null;
+            meta?: components["schemas"]["PaginationMeta"] | null;
+        };
+        /** DataResponse[list[RdResearchTrackResponse]] */
+        DataResponse_list_RdResearchTrackResponse__: {
+            /**
+             * Code
+             * @default 200
+             */
+            code: number;
+            /**
+             * Message
+             * @default success
+             */
+            message: string;
+            /** Data */
+            data?: components["schemas"]["RdResearchTrackResponse"][] | null;
+            meta?: components["schemas"]["PaginationMeta"] | null;
+        };
         /** DataResponse[list[RdStageDeliverableResponse]] */
         DataResponse_list_RdStageDeliverableResponse__: {
             /**
@@ -36694,6 +36847,22 @@ export interface components {
             message: string;
             /** Data */
             data?: components["schemas"]["RdStageDeliverableResponse"][] | null;
+            meta?: components["schemas"]["PaginationMeta"] | null;
+        };
+        /** DataResponse[list[RdStageRecordResponse]] */
+        DataResponse_list_RdStageRecordResponse__: {
+            /**
+             * Code
+             * @default 200
+             */
+            code: number;
+            /**
+             * Message
+             * @default success
+             */
+            message: string;
+            /** Data */
+            data?: components["schemas"]["RdStageRecordResponse"][] | null;
             meta?: components["schemas"]["PaginationMeta"] | null;
         };
         /** DataResponse[list[ReferenceStandardListItem]] */
@@ -36966,6 +37135,22 @@ export interface components {
             message: string;
             /** Data */
             data?: components["schemas"]["SparePartResponse"][] | null;
+            meta?: components["schemas"]["PaginationMeta"] | null;
+        };
+        /** DataResponse[list[StabilitySampleNodeResponse]] */
+        DataResponse_list_StabilitySampleNodeResponse__: {
+            /**
+             * Code
+             * @default 200
+             */
+            code: number;
+            /**
+             * Message
+             * @default success
+             */
+            message: string;
+            /** Data */
+            data?: components["schemas"]["StabilitySampleNodeResponse"][] | null;
             meta?: components["schemas"]["PaginationMeta"] | null;
         };
         /** DataResponse[list[StepBatchSizeResponse]] */
@@ -107476,7 +107661,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json; charset=utf-8": components["schemas"]["RdMilestoneResponse"][];
+                    "application/json; charset=utf-8": components["schemas"]["DataResponse_list_RdMilestoneResponse__"];
                 };
             };
             /** @description Validation Error */
@@ -107513,7 +107698,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json; charset=utf-8": components["schemas"]["RdMilestoneResponse"];
+                    "application/json; charset=utf-8": components["schemas"]["DataResponse_RdMilestoneResponse_"];
                 };
             };
             /** @description Validation Error */
@@ -107550,7 +107735,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json; charset=utf-8": components["schemas"]["RdMilestoneResponse"];
+                    "application/json; charset=utf-8": components["schemas"]["DataResponse_RdMilestoneResponse_"];
                 };
             };
             /** @description Validation Error */
@@ -107583,7 +107768,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json; charset=utf-8": components["schemas"]["RdStageRecordResponse"][];
+                    "application/json; charset=utf-8": components["schemas"]["DataResponse_list_RdStageRecordResponse__"];
                 };
             };
             /** @description Validation Error */
@@ -107620,7 +107805,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json; charset=utf-8": components["schemas"]["RdStageRecordResponse"];
+                    "application/json; charset=utf-8": components["schemas"]["DataResponse_RdStageRecordResponse_"];
                 };
             };
             /** @description Validation Error */
@@ -107657,7 +107842,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json; charset=utf-8": components["schemas"]["RdStageRecordResponse"];
+                    "application/json; charset=utf-8": components["schemas"]["DataResponse_RdStageRecordResponse_"];
                 };
             };
             /** @description Validation Error */
@@ -107690,7 +107875,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json; charset=utf-8": components["schemas"]["RdResearchTrackResponse"][];
+                    "application/json; charset=utf-8": components["schemas"]["DataResponse_list_RdResearchTrackResponse__"];
                 };
             };
             /** @description Validation Error */
@@ -107727,7 +107912,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json; charset=utf-8": components["schemas"]["RdResearchTrackResponse"];
+                    "application/json; charset=utf-8": components["schemas"]["DataResponse_RdResearchTrackResponse_"];
                 };
             };
             /** @description Validation Error */
@@ -107800,7 +107985,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json; charset=utf-8": components["schemas"]["RdResearchTrackResponse"];
+                    "application/json; charset=utf-8": components["schemas"]["DataResponse_RdResearchTrackResponse_"];
                 };
             };
             /** @description Validation Error */
@@ -107866,7 +108051,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json; charset=utf-8": components["schemas"]["RdResearchFindingResponse"][];
+                    "application/json; charset=utf-8": components["schemas"]["DataResponse_list_RdResearchFindingResponse__"];
                 };
             };
             /** @description Validation Error */
@@ -107903,7 +108088,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json; charset=utf-8": components["schemas"]["RdResearchFindingResponse"];
+                    "application/json; charset=utf-8": components["schemas"]["DataResponse_RdResearchFindingResponse_"];
                 };
             };
             /** @description Validation Error */
@@ -107940,7 +108125,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json; charset=utf-8": components["schemas"]["RdResearchFindingResponse"];
+                    "application/json; charset=utf-8": components["schemas"]["DataResponse_RdResearchFindingResponse_"];
                 };
             };
             /** @description Validation Error */
@@ -108687,7 +108872,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json; charset=utf-8": components["schemas"]["RdStageDeliverableResponse"];
+                    "application/json; charset=utf-8": components["schemas"]["DataResponse_RdStageDeliverableResponse_"];
                 };
             };
             /** @description Validation Error */
@@ -108720,7 +108905,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json; charset=utf-8": components["schemas"]["RdStageDeliverableResponse"];
+                    "application/json; charset=utf-8": components["schemas"]["DataResponse_RdStageDeliverableResponse_"];
                 };
             };
             /** @description Validation Error */
@@ -108757,7 +108942,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json; charset=utf-8": components["schemas"]["RdStageDeliverableResponse"];
+                    "application/json; charset=utf-8": components["schemas"]["DataResponse_RdStageDeliverableResponse_"];
                 };
             };
             /** @description Validation Error */
@@ -114511,7 +114696,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json; charset=utf-8": components["schemas"]["StabilityStudyPageResponse"];
+                    "application/json; charset=utf-8": components["schemas"]["DataResponse_StabilityStudyPageResponse_"];
                 };
             };
             /** @description Validation Error */
@@ -114752,7 +114937,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json; charset=utf-8": components["schemas"]["StabilitySampleNodeResponse"][];
+                    "application/json; charset=utf-8": components["schemas"]["DataResponse_list_StabilitySampleNodeResponse__"];
                 };
             };
             /** @description Validation Error */
@@ -114839,7 +115024,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json; charset=utf-8": components["schemas"]["StabilityInspectionPageResponse"];
+                    "application/json; charset=utf-8": components["schemas"]["DataResponse_StabilityInspectionPageResponse_"];
                 };
             };
             /** @description Validation Error */

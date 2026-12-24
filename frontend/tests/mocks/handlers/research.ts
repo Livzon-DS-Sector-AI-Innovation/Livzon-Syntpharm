@@ -580,11 +580,26 @@ export function createResearchHandlers(
       () => ({ code: 200, message: 'success', data: rdProjectDetail }),
       recorder,
     ),
-    // 以下 4 个子接口在后端 OpenAPI 契约中直接返回裸数组（非 DataResponse 信封）
-    mockTypedGet('/api/v1/research/projects/{project_id}/milestones', () => milestones, recorder),
-    mockTypedGet('/api/v1/research/projects/{project_id}/stages', () => stages, recorder),
-    mockTypedGet('/api/v1/research/projects/{project_id}/tracks', () => projectTracks, recorder),
-    mockTypedGet('/api/v1/research/tracks/{track_id}/findings', () => findings, recorder),
+    mockTypedGet(
+      '/api/v1/research/projects/{project_id}/milestones',
+      () => ({ code: 200, message: 'success', data: milestones }),
+      recorder,
+    ),
+    mockTypedGet(
+      '/api/v1/research/projects/{project_id}/stages',
+      () => ({ code: 200, message: 'success', data: stages }),
+      recorder,
+    ),
+    mockTypedGet(
+      '/api/v1/research/projects/{project_id}/tracks',
+      () => ({ code: 200, message: 'success', data: projectTracks }),
+      recorder,
+    ),
+    mockTypedGet(
+      '/api/v1/research/tracks/{track_id}/findings',
+      () => ({ code: 200, message: 'success', data: findings }),
+      recorder,
+    ),
     mockTypedGet(
       '/api/v1/research/tracks',
       () => ({ code: 200, message: 'success', data: allTracks }),

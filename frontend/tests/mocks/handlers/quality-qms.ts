@@ -466,7 +466,11 @@ export function createQualityQmsHandlers(
     ),
     mockTypedGet(
       '/api/v1/quality/stability/studies/{study_id}/sample-nodes',
-      () => overrides.stabilityNodes ?? DEFAULT_STABILITY_SAMPLE_NODES,
+      () => ({
+        code: 200,
+        message: 'success',
+        data: overrides.stabilityNodes ?? DEFAULT_STABILITY_SAMPLE_NODES,
+      }),
       recorder,
     ),
     mockTypedGet(
@@ -481,10 +485,14 @@ export function createQualityQmsHandlers(
     mockTypedGet(
       '/api/v1/quality/stability/studies',
       ({ url }) => ({
-        items: stabilityStudies,
-        total: overrides.stabilityTotal ?? stabilityStudies.length,
-        page: Number(url.searchParams.get('page') ?? '1'),
-        page_size: Number(url.searchParams.get('page_size') ?? '20'),
+        code: 200,
+        message: 'success',
+        data: {
+          items: stabilityStudies,
+          total: overrides.stabilityTotal ?? stabilityStudies.length,
+          page: Number(url.searchParams.get('page') ?? '1'),
+          page_size: Number(url.searchParams.get('page_size') ?? '20'),
+        },
       }),
       recorder,
     ),
