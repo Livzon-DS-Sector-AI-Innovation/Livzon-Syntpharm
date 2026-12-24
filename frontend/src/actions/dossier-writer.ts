@@ -8,13 +8,10 @@ import type {
   ParseResult,
   ExportResult,
   AIConfirmRequest,
-  AIFillResult,
-  PageSplitPreviewResult,
 } from '@/types/dossier-writer'
 import type {
   UploadResponse,
   MatchResult,
-  FieldFillResult,
 } from '@/types/dossier-writer'
 import type { ApiResponse } from '@/types/common'
 import type { components } from '@/types/generated/schema'
@@ -123,13 +120,27 @@ export async function matchAssetsToChapters(dossierId: string): Promise<MatchRes
   return result
 }
 
-// ====== Field Filling ======
-export async function fillChapterFields(chapterId: string): Promise<FieldFillResult> {
-  const result = unwrapResponse(await apiFetch<ApiResponse<FieldFillResult>>(`/api/v1/registration/dossier-writer/chapters/${chapterId}/fill-fields`, {
-    method: 'POST',
-  }))
+// ====== Field Filling & Async Jobs ======
+type DossierAsyncJobState = components['schemas']['AsyncJobState']
+
+export async function fetchDossierAsyncJob(jobId: string): Promise<DossierAsyncJobState> {
+  return unwrapResponse(
+    await apiFetch<ApiResponse<DossierAsyncJobState>>(
+      `/api/v1/registration/dossier-writer/async-jobs/${encodeURIComponent(jobId)}`,
+    ),
+  )
+}
+
+/** 提交章节字段填充后台任务，返回 job_id（轮询 fetchDossierAsyncJob 获取结果）。 */
+export async function fillChapterFields(chapterId: string): Promise<string> {
+  const data = unwrapResponse(
+    await apiFetch<ApiResponse<AsyncJobAccepted>>(
+      `/api/v1/registration/dossier-writer/chapters/${chapterId}/fill-fields`,
+      { method: 'POST' },
+    ),
+  )
   revalidatePath('/registration/dossier-writer')
-  return result
+  return data.job_id
 }
 
 // ====== AI Fill ======
@@ -155,25 +166,36 @@ export async function aiPreviewJob(jobId: string): Promise<DossierJobState> {
   )
 }
 
-export async function aiConfirmAndFill(chapterId: string, data: AIConfirmRequest): Promise<AIFillResult> {
-  const result = unwrapResponse(await apiFetch<ApiResponse<AIFillResult>>(`/api/v1/registration/dossier-writer/chapters/${chapterId}/ai-confirm`, {
-    method: 'POST',
-    body: JSON.stringify(data),
-    signal: AbortSignal.timeout(600000),
-  }))
+/** 提交 AI 填充确认后台任务，返回 job_id（轮询 fetchDossierAsyncJob 获取结果）。 */
+export async function aiConfirmAndFill(chapterId: string, data: AIConfirmRequest): Promise<string> {
+  const accepted = unwrapResponse(
+    await apiFetch<ApiResponse<AsyncJobAccepted>>(
+      `/api/v1/registration/dossier-writer/chapters/${chapterId}/ai-confirm`,
+      {
+        method: 'POST',
+        body: JSON.stringify(data),
+      },
+    ),
+  )
   revalidatePath('/registration/dossier-writer')
-  return result
+  return accepted.job_id
 }
 
+/** 提交多页 PDF 拆分预览后台任务，返回 job_id（轮询 fetchDossierAsyncJob 获取结果）。 */
 export async function splitPreview(
   assetId: string,
-  availableAppendixSlots: string[]
-): Promise<PageSplitPreviewResult> {
-  const result = unwrapResponse(await apiFetch<ApiResponse<PageSplitPreviewResult>>(`/api/v1/registration/dossier-writer/assets/${assetId}/split-preview`, {
-    method: 'POST',
-    body: JSON.stringify({ available_appendix_slots: availableAppendixSlots }),
-  }))
-  return result
+  availableAppendixSlots: string[],
+): Promise<string> {
+  const accepted = unwrapResponse(
+    await apiFetch<ApiResponse<AsyncJobAccepted>>(
+      `/api/v1/registration/dossier-writer/assets/${assetId}/split-preview`,
+      {
+        method: 'POST',
+        body: JSON.stringify({ available_appendix_slots: availableAppendixSlots }),
+      },
+    ),
+  )
+  return accepted.job_id
 }
 
 export async function splitConfirmAndInsert(

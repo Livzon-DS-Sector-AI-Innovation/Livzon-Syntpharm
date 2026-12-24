@@ -11310,7 +11310,7 @@ export interface paths {
         put?: never;
         /**
          * 上传交付物附件
-         * @description 上传交付物附件文件（本地存储）
+         * @description 上传交付物附件文件至对象存储
          */
         post: operations["upload_deliverable_file_api_v1_research_rd_stage_deliverables__deliverable_id__upload_post"];
         delete?: never;
@@ -11328,7 +11328,7 @@ export interface paths {
         };
         /**
          * 下载交付物附件
-         * @description 下载交付物附件文件（本地存储）
+         * @description 下载交付物附件文件（优先对象存储，兼容历史本地附件只读回退）
          */
         get: operations["download_deliverable_file_api_v1_research_rd_stage_deliverables__deliverable_id__download_get"];
         put?: never;
@@ -16106,7 +16106,7 @@ export interface paths {
         put?: never;
         /**
          * Post
-         * @description AI识别仪器标签图片，提取设备信息
+         * @description AI识别仪器标签图片，提取设备信息（内存 Base64 直传全局 llm_client 视觉模型，不落盘）
          */
         post: operations["post_api_v1_quality_instrument_recognize_post"];
         delete?: never;
@@ -16190,9 +16190,29 @@ export interface paths {
         put?: never;
         /**
          * Post
-         * @description 触发自动提醒（可由定时任务调用）
+         * @description 触发自动提醒后台任务（返回 job_id，通过 GET /instrument/jobs/{job_id} 轮询结果）
          */
         post: operations["post_api_v1_quality_instrument_reminder_auto_trigger_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/quality/instrument/jobs/{job_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * 查询仪器模块后台任务状态
+         * @description 查询仪器模块异步任务状态（running / done / failed）
+         */
+        get: operations["get_api_v1_quality_instrument_jobs__job_id__get"];
+        put?: never;
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -17714,7 +17734,7 @@ export interface paths {
         put?: never;
         /**
          * 上传标签复核视频
-         * @description 上传视频文件，返回文件 key 和文件名
+         * @description 上传视频文件至对象存储，返回文件 key 和文件名
          */
         post: operations["handler_api_v1_quality_label_verifications_upload_video_post"];
         delete?: never;
@@ -20525,7 +20545,7 @@ export interface paths {
         put?: never;
         /**
          * Fill Chapter Fields
-         * @description 执行字段填充 - 从素材提取内容并填充到章节
+         * @description 提交章节字段填充后台任务（OCR/Word 转换耗时 >5s，通过 GET /async-jobs/{job_id} 轮询结果）
          */
         post: operations["fill_chapter_fields_api_v1_registration_dossier_writer_chapters__chapter_id__fill_fields_post"];
         delete?: never;
@@ -20660,6 +20680,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/registration/dossier-writer/async-jobs/{job_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Dossier Async Job Status
+         * @description 查询申报资料编写异步任务状态（fill-fields / ai-confirm / split-preview 共用持久化任务表）。
+         */
+        get: operations["get_dossier_async_job_status_api_v1_registration_dossier_writer_async_jobs__job_id__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/registration/dossier-writer/chapters/{chapter_id}/ai-confirm": {
         parameters: {
             query?: never;
@@ -20671,7 +20711,7 @@ export interface paths {
         put?: never;
         /**
          * Ai Confirm And Fill
-         * @description AI 填充确认：用户确认后写入文档
+         * @description 提交 AI 填充确认后台任务（含 LLM 定位与 docx 写入 >5s，轮询 GET /async-jobs/{job_id}）
          */
         post: operations["ai_confirm_and_fill_api_v1_registration_dossier_writer_chapters__chapter_id__ai_confirm_post"];
         delete?: never;
@@ -20711,7 +20751,7 @@ export interface paths {
         put?: never;
         /**
          * Split Preview
-         * @description AI 拆分预览：识别多页 PDF 每页的类型
+         * @description 提交多页 PDF AI 拆分预览后台任务（含 OCR+LLM >5s，轮询 GET /async-jobs/{job_id}）
          */
         post: operations["split_preview_api_v1_registration_dossier_writer_assets__asset_id__split_preview_post"];
         delete?: never;
@@ -21951,17 +21991,6 @@ export interface components {
             fields: {
                 [key: string]: unknown;
             }[];
-        };
-        /**
-         * AIConfirmResponse
-         * @description AI 填充确认响应
-         */
-        AIConfirmResponse: {
-            /** Code */
-            code: number;
-            data: components["schemas"]["AIConfirmData"];
-            /** Message */
-            message: string;
         };
         /**
          * AIFillResultItem
@@ -39632,6 +39661,36 @@ export interface components {
             message: string;
             data: components["schemas"]["DossierAiPreviewJobState"];
         };
+        /** DossierAsyncJobState */
+        DossierAsyncJobState: {
+            /** Job Id */
+            job_id: string;
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "running" | "done" | "failed";
+            /** Result */
+            result?: components["schemas"]["FieldFillData"] | components["schemas"]["AIConfirmData"] | components["schemas"]["SplitPreviewData"] | {
+                [key: string]: unknown;
+            } | null;
+            /** Error */
+            error?: string | null;
+        };
+        /** DossierAsyncJobStateApiResponse */
+        DossierAsyncJobStateApiResponse: {
+            /**
+             * Code
+             * @default 200
+             */
+            code: number;
+            /**
+             * Message
+             * @default success
+             */
+            message: string;
+            data: components["schemas"]["DossierAsyncJobState"];
+        };
         /**
          * DownloadUrlResponse
          * @description 文件下载地址
@@ -44867,20 +44926,6 @@ export interface components {
              * @description PONG 看门狗是否健康
              */
             pong_watchdog_healthy?: boolean | null;
-        };
-        /** FieldFillApiResponse */
-        FieldFillApiResponse: {
-            /**
-             * Code
-             * @default 200
-             */
-            code: number;
-            /**
-             * Message
-             * @default success
-             */
-            message: string;
-            data?: components["schemas"]["FieldFillData"] | null;
         };
         /** FieldFillData */
         FieldFillData: {
@@ -50748,10 +50793,29 @@ export interface components {
             data?: components["schemas"]["InstrumentResponse"] | null;
         };
         /**
-         * InstrumentAutoTriggerApiResponse
-         * @description 自动提醒执行响应包装
+         * InstrumentAsyncJobState
+         * @description 仪器模块后台任务状态
          */
-        InstrumentAutoTriggerApiResponse: {
+        InstrumentAsyncJobState: {
+            /** Job Id */
+            job_id: string;
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "running" | "done" | "failed";
+            /** Result */
+            result?: components["schemas"]["AutoTriggerResponse"] | {
+                [key: string]: unknown;
+            } | null;
+            /** Error */
+            error?: string | null;
+        };
+        /**
+         * InstrumentAsyncJobStateApiResponse
+         * @description 仪器模块后台任务状态响应包装
+         */
+        InstrumentAsyncJobStateApiResponse: {
             /**
              * Code
              * @default 200
@@ -50762,7 +50826,7 @@ export interface components {
              * @default success
              */
             message: string;
-            data?: components["schemas"]["AutoTriggerResponse"] | null;
+            data: components["schemas"]["InstrumentAsyncJobState"];
         };
         /**
          * InstrumentCategory
@@ -73067,17 +73131,6 @@ export interface components {
              * @default []
              */
             available_appendix_slots: string[];
-        };
-        /**
-         * SplitPreviewResponse
-         * @description AI 拆分预览响应
-         */
-        SplitPreviewResponse: {
-            /** Code */
-            code: number;
-            data: components["schemas"]["SplitPreviewData"];
-            /** Message */
-            message: string;
         };
         /**
          * StabilityApprovalCreate
@@ -121054,12 +121107,45 @@ export interface operations {
         requestBody?: never;
         responses: {
             /** @description Successful Response */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json; charset=utf-8": components["schemas"]["AsyncJobAcceptedResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_api_v1_quality_instrument_jobs__job_id__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                job_id: string;
+            };
+            cookie?: {
+                auth_token?: string | null;
+            };
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
             200: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json; charset=utf-8": components["schemas"]["InstrumentAutoTriggerApiResponse"];
+                    "application/json; charset=utf-8": components["schemas"]["InstrumentAsyncJobStateApiResponse"];
                 };
             };
             /** @description Validation Error */
@@ -131783,12 +131869,12 @@ export interface operations {
         requestBody?: never;
         responses: {
             /** @description Successful Response */
-            200: {
+            202: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json; charset=utf-8": components["schemas"]["FieldFillApiResponse"];
+                    "application/json; charset=utf-8": components["schemas"]["AsyncJobAcceptedResponse"];
                 };
             };
             /** @description Validation Error */
@@ -131996,6 +132082,39 @@ export interface operations {
             };
         };
     };
+    get_dossier_async_job_status_api_v1_registration_dossier_writer_async_jobs__job_id__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                job_id: string;
+            };
+            cookie?: {
+                auth_token?: string | null;
+            };
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json; charset=utf-8": components["schemas"]["DossierAsyncJobStateApiResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     ai_confirm_and_fill_api_v1_registration_dossier_writer_chapters__chapter_id__ai_confirm_post: {
         parameters: {
             query?: never;
@@ -132014,12 +132133,12 @@ export interface operations {
         };
         responses: {
             /** @description Successful Response */
-            200: {
+            202: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json; charset=utf-8": components["schemas"]["AIConfirmResponse"];
+                    "application/json; charset=utf-8": components["schemas"]["AsyncJobAcceptedResponse"];
                 };
             };
             /** @description Validation Error */
@@ -132084,12 +132203,12 @@ export interface operations {
         };
         responses: {
             /** @description Successful Response */
-            200: {
+            202: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json; charset=utf-8": components["schemas"]["SplitPreviewResponse"];
+                    "application/json; charset=utf-8": components["schemas"]["AsyncJobAcceptedResponse"];
                 };
             };
             /** @description Validation Error */

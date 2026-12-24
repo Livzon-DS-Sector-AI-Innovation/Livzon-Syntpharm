@@ -33,6 +33,8 @@ from app.modules.quality.qms.instrument_schemas import (
     CalibrationRuleUpdate,
     # API Response Wrappers
     InstrumentApiResponse,
+    InstrumentAsyncJobState,
+    InstrumentAsyncJobStateApiResponse,
     # Instrument
     InstrumentCreate,
     InstrumentFeishuUserApiResponse,
@@ -64,8 +66,6 @@ from app.modules.quality.qms.instrument_service import (
 from app.shared.schemas import (
     AsyncJobAccepted,
     AsyncJobAcceptedResponse,
-    AsyncJobState,
-    AsyncJobStateResponse,
 )
 
 logger = logging.getLogger(__name__)
@@ -1194,13 +1194,13 @@ async def post(  # noqa: F811
     )
 
 
-@router.get("/jobs/{job_id}", response_model=AsyncJobStateResponse, summary="查询仪器模块后台任务状态")  # type: ignore[no-redef]
+@router.get("/jobs/{job_id}", response_model=InstrumentAsyncJobStateApiResponse, summary="查询仪器模块后台任务状态")  # type: ignore[no-redef]
 async def get(  # noqa: F811
     job_id: str,
     current_user: RequiredUser,
     ctx: PermissionContext = Depends(require_permission("quality:instrument:read")),
     db: AsyncSession = Depends(get_db),
-) -> AsyncJobStateResponse:
+) -> InstrumentAsyncJobStateApiResponse:
     """查询仪器模块异步任务状态（running / done / failed）"""
     try:
         parsed_id = UUID(job_id)
@@ -1211,12 +1211,14 @@ async def get(  # noqa: F811
     if job is None:
         raise NotFoundException("任务")
 
-    return AsyncJobStateResponse(
-        data=AsyncJobState(
-            job_id=str(job.id),
-            status=job.state,
-            result=job.result,
-            error=job.error,
+    return InstrumentAsyncJobStateApiResponse(
+        data=InstrumentAsyncJobState.model_validate(
+            {
+                "job_id": str(job.id),
+                "status": job.state,
+                "result": job.result,
+                "error": job.error,
+            }
         )
     )
 

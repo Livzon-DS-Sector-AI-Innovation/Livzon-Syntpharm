@@ -55246,7 +55246,7 @@
           "\u7814\u53d1\u7ba1\u7406"
         ],
         "summary": "\u4e0a\u4f20\u4ea4\u4ed8\u7269\u9644\u4ef6",
-        "description": "\u4e0a\u4f20\u4ea4\u4ed8\u7269\u9644\u4ef6\u6587\u4ef6\uff08\u672c\u5730\u5b58\u50a8\uff09",
+        "description": "\u4e0a\u4f20\u4ea4\u4ed8\u7269\u9644\u4ef6\u6587\u4ef6\u81f3\u5bf9\u8c61\u5b58\u50a8",
         "operationId": "upload_deliverable_file_api_v1_research_rd_stage_deliverables__deliverable_id__upload_post",
         "parameters": [
           {
@@ -55316,7 +55316,7 @@
           "\u7814\u53d1\u7ba1\u7406"
         ],
         "summary": "\u4e0b\u8f7d\u4ea4\u4ed8\u7269\u9644\u4ef6",
-        "description": "\u4e0b\u8f7d\u4ea4\u4ed8\u7269\u9644\u4ef6\u6587\u4ef6\uff08\u672c\u5730\u5b58\u50a8\uff09",
+        "description": "\u4e0b\u8f7d\u4ea4\u4ed8\u7269\u9644\u4ef6\u6587\u4ef6\uff08\u4f18\u5148\u5bf9\u8c61\u5b58\u50a8\uff0c\u517c\u5bb9\u5386\u53f2\u672c\u5730\u9644\u4ef6\u53ea\u8bfb\u56de\u9000\uff09",
         "operationId": "download_deliverable_file_api_v1_research_rd_stage_deliverables__deliverable_id__download_get",
         "parameters": [
           {
@@ -79116,7 +79116,7 @@
           "\u4eea\u5668\u6821\u51c6\u7ba1\u7406"
         ],
         "summary": "Post",
-        "description": "AI\u8bc6\u522b\u4eea\u5668\u6807\u7b7e\u56fe\u7247\uff0c\u63d0\u53d6\u8bbe\u5907\u4fe1\u606f",
+        "description": "AI\u8bc6\u522b\u4eea\u5668\u6807\u7b7e\u56fe\u7247\uff0c\u63d0\u53d6\u8bbe\u5907\u4fe1\u606f\uff08\u5185\u5b58 Base64 \u76f4\u4f20\u5168\u5c40 llm_client \u89c6\u89c9\u6a21\u578b\uff0c\u4e0d\u843d\u76d8\uff09",
         "operationId": "post_api_v1_quality_instrument_recognize_post",
         "parameters": [
           {
@@ -79396,9 +79396,69 @@
           "\u4eea\u5668\u6821\u51c6\u7ba1\u7406"
         ],
         "summary": "Post",
-        "description": "\u89e6\u53d1\u81ea\u52a8\u63d0\u9192\uff08\u53ef\u7531\u5b9a\u65f6\u4efb\u52a1\u8c03\u7528\uff09",
+        "description": "\u89e6\u53d1\u81ea\u52a8\u63d0\u9192\u540e\u53f0\u4efb\u52a1\uff08\u8fd4\u56de job_id\uff0c\u901a\u8fc7 GET /instrument/jobs/{job_id} \u8f6e\u8be2\u7ed3\u679c\uff09",
         "operationId": "post_api_v1_quality_instrument_reminder_auto_trigger_post",
         "parameters": [
+          {
+            "name": "auth_token",
+            "in": "cookie",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Auth Token"
+            }
+          }
+        ],
+        "responses": {
+          "202": {
+            "description": "Successful Response",
+            "content": {
+              "application/json; charset=utf-8": {
+                "schema": {
+                  "$ref": "#/components/schemas/AsyncJobAcceptedResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/quality/instrument/jobs/{job_id}": {
+      "get": {
+        "tags": [
+          "\u8d28\u91cf\u7ba1\u7406 - \u4eea\u5668\u6821\u51c6",
+          "\u4eea\u5668\u6821\u51c6\u7ba1\u7406"
+        ],
+        "summary": "\u67e5\u8be2\u4eea\u5668\u6a21\u5757\u540e\u53f0\u4efb\u52a1\u72b6\u6001",
+        "description": "\u67e5\u8be2\u4eea\u5668\u6a21\u5757\u5f02\u6b65\u4efb\u52a1\u72b6\u6001\uff08running / done / failed\uff09",
+        "operationId": "get_api_v1_quality_instrument_jobs__job_id__get",
+        "parameters": [
+          {
+            "name": "job_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Job Id"
+            }
+          },
           {
             "name": "auth_token",
             "in": "cookie",
@@ -79422,7 +79482,7 @@
             "content": {
               "application/json; charset=utf-8": {
                 "schema": {
-                  "$ref": "#/components/schemas/InstrumentAutoTriggerApiResponse"
+                  "$ref": "#/components/schemas/InstrumentAsyncJobStateApiResponse"
                 }
               }
             }
@@ -87269,7 +87329,7 @@
           "\u8d28\u91cf\u7ba1\u7406 - \u6807\u7b7e\u590d\u6838"
         ],
         "summary": "\u4e0a\u4f20\u6807\u7b7e\u590d\u6838\u89c6\u9891",
-        "description": "\u4e0a\u4f20\u89c6\u9891\u6587\u4ef6\uff0c\u8fd4\u56de\u6587\u4ef6 key \u548c\u6587\u4ef6\u540d",
+        "description": "\u4e0a\u4f20\u89c6\u9891\u6587\u4ef6\u81f3\u5bf9\u8c61\u5b58\u50a8\uff0c\u8fd4\u56de\u6587\u4ef6 key \u548c\u6587\u4ef6\u540d",
         "operationId": "handler_api_v1_quality_label_verifications_upload_video_post",
         "parameters": [
           {
@@ -101458,7 +101518,7 @@
           "\u7533\u62a5\u8d44\u6599\u64b0\u5199"
         ],
         "summary": "Fill Chapter Fields",
-        "description": "\u6267\u884c\u5b57\u6bb5\u586b\u5145 - \u4ece\u7d20\u6750\u63d0\u53d6\u5185\u5bb9\u5e76\u586b\u5145\u5230\u7ae0\u8282",
+        "description": "\u63d0\u4ea4\u7ae0\u8282\u5b57\u6bb5\u586b\u5145\u540e\u53f0\u4efb\u52a1\uff08OCR/Word \u8f6c\u6362\u8017\u65f6 >5s\uff0c\u901a\u8fc7 GET /async-jobs/{job_id} \u8f6e\u8be2\u7ed3\u679c\uff09",
         "operationId": "fill_chapter_fields_api_v1_registration_dossier_writer_chapters__chapter_id__fill_fields_post",
         "parameters": [
           {
@@ -101489,12 +101549,12 @@
           }
         ],
         "responses": {
-          "200": {
+          "202": {
             "description": "Successful Response",
             "content": {
               "application/json; charset=utf-8": {
                 "schema": {
-                  "$ref": "#/components/schemas/FieldFillApiResponse"
+                  "$ref": "#/components/schemas/AsyncJobAcceptedResponse"
                 }
               }
             }
@@ -101850,13 +101910,72 @@
         }
       }
     },
+    "/api/v1/registration/dossier-writer/async-jobs/{job_id}": {
+      "get": {
+        "tags": [
+          "\u7533\u62a5\u8d44\u6599\u64b0\u5199"
+        ],
+        "summary": "Get Dossier Async Job Status",
+        "description": "\u67e5\u8be2\u7533\u62a5\u8d44\u6599\u7f16\u5199\u5f02\u6b65\u4efb\u52a1\u72b6\u6001\uff08fill-fields / ai-confirm / split-preview \u5171\u7528\u6301\u4e45\u5316\u4efb\u52a1\u8868\uff09\u3002",
+        "operationId": "get_dossier_async_job_status_api_v1_registration_dossier_writer_async_jobs__job_id__get",
+        "parameters": [
+          {
+            "name": "job_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Job Id"
+            }
+          },
+          {
+            "name": "auth_token",
+            "in": "cookie",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Auth Token"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json; charset=utf-8": {
+                "schema": {
+                  "$ref": "#/components/schemas/DossierAsyncJobStateApiResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/registration/dossier-writer/chapters/{chapter_id}/ai-confirm": {
       "post": {
         "tags": [
           "\u7533\u62a5\u8d44\u6599\u64b0\u5199"
         ],
         "summary": "Ai Confirm And Fill",
-        "description": "AI \u586b\u5145\u786e\u8ba4\uff1a\u7528\u6237\u786e\u8ba4\u540e\u5199\u5165\u6587\u6863",
+        "description": "\u63d0\u4ea4 AI \u586b\u5145\u786e\u8ba4\u540e\u53f0\u4efb\u52a1\uff08\u542b LLM \u5b9a\u4f4d\u4e0e docx \u5199\u5165 >5s\uff0c\u8f6e\u8be2 GET /async-jobs/{job_id}\uff09",
         "operationId": "ai_confirm_and_fill_api_v1_registration_dossier_writer_chapters__chapter_id__ai_confirm_post",
         "parameters": [
           {
@@ -101897,12 +102016,12 @@
           }
         },
         "responses": {
-          "200": {
+          "202": {
             "description": "Successful Response",
             "content": {
               "application/json; charset=utf-8": {
                 "schema": {
-                  "$ref": "#/components/schemas/AIConfirmResponse"
+                  "$ref": "#/components/schemas/AsyncJobAcceptedResponse"
                 }
               }
             }
@@ -101985,7 +102104,7 @@
           "\u7533\u62a5\u8d44\u6599\u64b0\u5199"
         ],
         "summary": "Split Preview",
-        "description": "AI \u62c6\u5206\u9884\u89c8\uff1a\u8bc6\u522b\u591a\u9875 PDF \u6bcf\u9875\u7684\u7c7b\u578b",
+        "description": "\u63d0\u4ea4\u591a\u9875 PDF AI \u62c6\u5206\u9884\u89c8\u540e\u53f0\u4efb\u52a1\uff08\u542b OCR+LLM >5s\uff0c\u8f6e\u8be2 GET /async-jobs/{job_id}\uff09",
         "operationId": "split_preview_api_v1_registration_dossier_writer_assets__asset_id__split_preview_post",
         "parameters": [
           {
@@ -102026,12 +102145,12 @@
           }
         },
         "responses": {
-          "200": {
+          "202": {
             "description": "Successful Response",
             "content": {
               "application/json; charset=utf-8": {
                 "schema": {
-                  "$ref": "#/components/schemas/SplitPreviewResponse"
+                  "$ref": "#/components/schemas/AsyncJobAcceptedResponse"
                 }
               }
             }
@@ -107226,29 +107345,6 @@
         ],
         "title": "AIConfirmRequest",
         "description": "AI \u586b\u5145\u786e\u8ba4\u8bf7\u6c42"
-      },
-      "AIConfirmResponse": {
-        "properties": {
-          "code": {
-            "type": "integer",
-            "title": "Code"
-          },
-          "data": {
-            "$ref": "#/components/schemas/AIConfirmData"
-          },
-          "message": {
-            "type": "string",
-            "title": "Message"
-          }
-        },
-        "type": "object",
-        "required": [
-          "code",
-          "data",
-          "message"
-        ],
-        "title": "AIConfirmResponse",
-        "description": "AI \u586b\u5145\u786e\u8ba4\u54cd\u5e94"
       },
       "AIFillResultItem": {
         "properties": {
@@ -147245,6 +147341,83 @@
         ],
         "title": "DossierAiPreviewJobStateApiResponse"
       },
+      "DossierAsyncJobState": {
+        "properties": {
+          "job_id": {
+            "type": "string",
+            "title": "Job Id"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "running",
+              "done",
+              "failed"
+            ],
+            "title": "Status"
+          },
+          "result": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/FieldFillData"
+              },
+              {
+                "$ref": "#/components/schemas/AIConfirmData"
+              },
+              {
+                "$ref": "#/components/schemas/SplitPreviewData"
+              },
+              {
+                "additionalProperties": true,
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Result"
+          },
+          "error": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Error"
+          }
+        },
+        "type": "object",
+        "required": [
+          "job_id",
+          "status"
+        ],
+        "title": "DossierAsyncJobState"
+      },
+      "DossierAsyncJobStateApiResponse": {
+        "properties": {
+          "code": {
+            "type": "integer",
+            "title": "Code",
+            "default": 200
+          },
+          "message": {
+            "type": "string",
+            "title": "Message",
+            "default": "success"
+          },
+          "data": {
+            "$ref": "#/components/schemas/DossierAsyncJobState"
+          }
+        },
+        "type": "object",
+        "required": [
+          "data"
+        ],
+        "title": "DossierAsyncJobStateApiResponse"
+      },
       "DownloadUrlResponse": {
         "properties": {
           "url": {
@@ -159457,32 +159630,6 @@
         ],
         "title": "FeishuWsStatusResponse",
         "description": "Feishu WebSocket status response"
-      },
-      "FieldFillApiResponse": {
-        "properties": {
-          "code": {
-            "type": "integer",
-            "title": "Code",
-            "default": 200
-          },
-          "message": {
-            "type": "string",
-            "title": "Message",
-            "default": "success"
-          },
-          "data": {
-            "anyOf": [
-              {
-                "$ref": "#/components/schemas/FieldFillData"
-              },
-              {
-                "type": "null"
-              }
-            ]
-          }
-        },
-        "type": "object",
-        "title": "FieldFillApiResponse"
       },
       "FieldFillData": {
         "properties": {
@@ -173794,7 +173941,57 @@
         "title": "InstrumentApiResponse",
         "description": "\u4eea\u5668\u54cd\u5e94\u5305\u88c5"
       },
-      "InstrumentAutoTriggerApiResponse": {
+      "InstrumentAsyncJobState": {
+        "properties": {
+          "job_id": {
+            "type": "string",
+            "title": "Job Id"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "running",
+              "done",
+              "failed"
+            ],
+            "title": "Status"
+          },
+          "result": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/AutoTriggerResponse"
+              },
+              {
+                "additionalProperties": true,
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Result"
+          },
+          "error": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Error"
+          }
+        },
+        "type": "object",
+        "required": [
+          "job_id",
+          "status"
+        ],
+        "title": "InstrumentAsyncJobState",
+        "description": "\u4eea\u5668\u6a21\u5757\u540e\u53f0\u4efb\u52a1\u72b6\u6001"
+      },
+      "InstrumentAsyncJobStateApiResponse": {
         "properties": {
           "code": {
             "type": "integer",
@@ -173807,19 +174004,15 @@
             "default": "success"
           },
           "data": {
-            "anyOf": [
-              {
-                "$ref": "#/components/schemas/AutoTriggerResponse"
-              },
-              {
-                "type": "null"
-              }
-            ]
+            "$ref": "#/components/schemas/InstrumentAsyncJobState"
           }
         },
         "type": "object",
-        "title": "InstrumentAutoTriggerApiResponse",
-        "description": "\u81ea\u52a8\u63d0\u9192\u6267\u884c\u54cd\u5e94\u5305\u88c5"
+        "required": [
+          "data"
+        ],
+        "title": "InstrumentAsyncJobStateApiResponse",
+        "description": "\u4eea\u5668\u6a21\u5757\u540e\u53f0\u4efb\u52a1\u72b6\u6001\u54cd\u5e94\u5305\u88c5"
       },
       "InstrumentCategory": {
         "type": "string",
@@ -224278,29 +224471,6 @@
         "type": "object",
         "title": "SplitPreviewRequest",
         "description": "AI \u62c6\u5206\u9884\u89c8\u8bf7\u6c42"
-      },
-      "SplitPreviewResponse": {
-        "properties": {
-          "code": {
-            "type": "integer",
-            "title": "Code"
-          },
-          "data": {
-            "$ref": "#/components/schemas/SplitPreviewData"
-          },
-          "message": {
-            "type": "string",
-            "title": "Message"
-          }
-        },
-        "type": "object",
-        "required": [
-          "code",
-          "data",
-          "message"
-        ],
-        "title": "SplitPreviewResponse",
-        "description": "AI \u62c6\u5206\u9884\u89c8\u54cd\u5e94"
       },
       "StabilityApprovalCreate": {
         "properties": {

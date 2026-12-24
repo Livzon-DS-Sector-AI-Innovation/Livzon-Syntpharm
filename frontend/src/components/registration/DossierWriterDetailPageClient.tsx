@@ -2,9 +2,7 @@
 
 import { useAppError } from '@/components/common/AppErrorProvider'
 import { formatError } from '@/lib/errors'
-import { useState,
-  useCallback,
-  useMemo } from 'react'
+import { useState, useCallback, useEffect, useMemo, useRef } from 'react'
 import { useParams,
   useRouter } from 'next/navigation'
 import {
@@ -36,8 +34,8 @@ import {
   getChapterDocxUrl, fetchAssetCategories, fetchAvailableAssets,
   fetchProductDossier, fetchChapterTree,
 } from '@/lib/api/client/dossier-writer'
-import {uploadTemplates, uploadChapterAsset, deleteChapterAsset, exportDossier, matchAssetsToChapters, fillChapterFields, updateAssetCategory, toggleAssetUsage} from '@/actions/dossier-writer'
-import type { Chapter, ChapterAsset, AssetCategory, AvailableAsset } from '@/types/dossier-writer'
+import {uploadTemplates, uploadChapterAsset, deleteChapterAsset, exportDossier, matchAssetsToChapters, fillChapterFields, fetchDossierAsyncJob, updateAssetCategory, toggleAssetUsage} from '@/actions/dossier-writer'
+import type { Chapter, ChapterAsset, AssetCategory, AvailableAsset, FieldFillResult } from '@/types/dossier-writer'
 import type { UploadResponse } from '@/types/dossier-writer'
 import { AiFillPanel } from './AiFillPanel'
 import { DocxPreview } from './DocxPreview'
@@ -388,29 +386,72 @@ export function DossierWriterDetailPageClient() {
     window.open(url, '_blank')
   }
 
-  // 填充章节字段
+  // 填充章节字段（后台异步任务提交 + 轮询，切章或卸载时自动丢弃陈旧结果）
+  const activeChapterRef = useRef<string | null>(selectedChapterId)
+  const mountedRef = useRef(true)
+  useEffect(() => {
+    activeChapterRef.current = selectedChapterId
+  }, [selectedChapterId])
+  useEffect(() => {
+    mountedRef.current = true
+    return () => {
+      mountedRef.current = false
+    }
+  }, [])
+
   const handleFillFields = async () => {
-    if (!selectedChapterId) {
-      message.warning('请先选择章节')
+    if (!selectedChapterId || filling) {
+      if (!selectedChapterId) message.warning('请先选择章节')
       return
     }
+    const targetChapterId = selectedChapterId
     try {
       setFilling(true)
       message.loading({ content: '正在从素材提取并填充内容...', key: 'filling', duration: 0 })
-      const result = await fillChapterFields(selectedChapterId)
+      const jobId = await fillChapterFields(targetChapterId)
+      const POLL_MS = 1500
+      const TIMEOUT_MS = 10 * 60_000
+      const startedAt = Date.now()
+      let result: FieldFillResult | null = null
+      for (;;) {
+        if (!mountedRef.current || activeChapterRef.current !== targetChapterId) {
+          message.destroy('filling')
+          return
+        }
+        if (Date.now() - startedAt > TIMEOUT_MS) {
+          throw new Error('章节字段填充超时，请稍后重试')
+        }
+        await new Promise((resolve) => setTimeout(resolve, POLL_MS))
+        if (!mountedRef.current || activeChapterRef.current !== targetChapterId) {
+          message.destroy('filling')
+          return
+        }
+        const state = await fetchDossierAsyncJob(jobId)
+        if (state.status === 'failed') {
+          throw new Error(state.error || '填充失败')
+        }
+        if (state.status === 'done') {
+          result = (state.result ?? null) as FieldFillResult | null
+          break
+        }
+      }
       message.destroy('filling')
-      if (result.success) {
+      if (result?.success) {
         message.success({ content: `填充完成：${result.filled_count}/${result.total_fields} 个字段`, duration: 5 })
         setPreviewRefreshKey(prev => prev + 1)
         if (dossierId) await refreshList([queryKeys.registrationDossier(dossierId)])
       } else {
-        message.warning(formatError({ message: result.message }, '生成失败'))
+        message.warning(formatError({ message: result?.message }, '生成失败'))
       }
     } catch (error: unknown) {
       message.destroy('filling')
-      message.error((error instanceof Error ? error.message : null) || '填充失败')
+      if (mountedRef.current) {
+        message.error((error instanceof Error ? error.message : null) || '填充失败')
+      }
     } finally {
-      setFilling(false)
+      if (mountedRef.current) {
+        setFilling(false)
+      }
     }
   }
 

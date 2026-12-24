@@ -5,7 +5,7 @@
 
 import enum
 from datetime import datetime
-from typing import Any
+from typing import Any, Literal
 from uuid import UUID
 
 from pydantic import BaseModel, ConfigDict, Field
@@ -703,6 +703,23 @@ class InstrumentAutoTriggerApiResponse(BaseModel):
     code: int = 200
     message: str = "success"
     data: AutoTriggerResponse | None = None
+
+
+class InstrumentAsyncJobState(BaseModel):
+    """仪器模块后台任务状态"""
+
+    job_id: str
+    status: Literal["running", "done", "failed"]
+    result: AutoTriggerResponse | dict[str, Any] | None = None
+    error: str | None = None
+
+
+class InstrumentAsyncJobStateApiResponse(BaseModel):
+    """仪器模块后台任务状态响应包装"""
+
+    code: int = 200
+    message: str = "success"
+    data: InstrumentAsyncJobState
 
 
 class InstrumentApprovalApiResponse(BaseModel):

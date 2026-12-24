@@ -1,8 +1,7 @@
 'use client'
 
 import { useAppError } from '@/components/common/AppErrorProvider'
-import {
-  useState} from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { useQuery } from '@tanstack/react-query'
 import {
   Button,
@@ -22,11 +21,17 @@ import {
   ThunderboltOutlined, CheckOutlined,
   ReloadOutlined, FileImageOutlined,
 } from '@ant-design/icons'
-import type { ChapterAsset } from '@/types/dossier-writer'
-import type { AIPreviewResult, AIFieldResult, PageSplitInfo } from '@/types/dossier-writer'
+import type {
+  ChapterAsset,
+  AIPreviewResult,
+  AIFieldResult,
+  AIFillResult,
+  PageSplitInfo,
+  PageSplitPreviewResult,
+} from '@/types/dossier-writer'
 import { fetchAssetCategories, fetchSelectedAssets } from '@/lib/api/client/dossier-writer'
 import { unwrapResponse } from '@/lib/api/envelope'
-import { aiConfirmAndFill, aiPreviewJob, aiPreviewSubmit, splitPreview, splitConfirmAndInsert } from '@/actions/dossier-writer'
+import { aiConfirmAndFill, aiPreviewJob, aiPreviewSubmit, fetchDossierAsyncJob, splitPreview, splitConfirmAndInsert } from '@/actions/dossier-writer'
 import { testLLMConnection } from '@/actions/settings'
 
 const { Text, Paragraph } = Typography
@@ -42,6 +47,17 @@ interface AiFillPanelProps {
 
 export function AiFillPanel({ chapterId, chapterCode, assets: _assets, refreshKey, onAssetsChange, onFillComplete }: AiFillPanelProps) {
   const { message } = useAppError()
+  const activeChapterRef = useRef(chapterId)
+  const mountedRef = useRef(true)
+  useEffect(() => {
+    activeChapterRef.current = chapterId
+  }, [chapterId])
+  useEffect(() => {
+    mountedRef.current = true
+    return () => {
+      mountedRef.current = false
+    }
+  }, [])
 
   // Categories (for display labels)
 
@@ -227,12 +243,35 @@ export function AiFillPanel({ chapterId, chapterCode, assets: _assets, refreshKe
     })
   }
 
-  // Confirm and fill
+  // Confirm and fill（后台异步任务提交 + 轮询，切章或卸载时中止更新）
   const handleConfirmFill = async () => {
+    if (filling) return
+    const targetChapterId = chapterId
     setFilling(true)
     try {
-      const result = await aiConfirmAndFill(chapterId, { fields: editedFields })
-      if (result.success) {
+      const jobId = await aiConfirmAndFill(targetChapterId, { fields: editedFields })
+      const POLL_MS = 1500
+      const TIMEOUT_MS = 10 * 60_000
+      const startedAt = Date.now()
+      let result: AIFillResult | null = null
+      for (;;) {
+        if (!mountedRef.current || activeChapterRef.current !== targetChapterId) return
+        if (Date.now() - startedAt > TIMEOUT_MS) {
+          throw new Error('AI 填充超时，请稍后重试')
+        }
+        await new Promise((resolve) => setTimeout(resolve, POLL_MS))
+        if (!mountedRef.current || activeChapterRef.current !== targetChapterId) return
+        const state = await fetchDossierAsyncJob(jobId)
+        if (state.status === 'failed') {
+          throw new Error(state.error || '填充失败')
+        }
+        if (state.status === 'done') {
+          result = (state.result ?? null) as AIFillResult | null
+          break
+        }
+      }
+      if (!mountedRef.current || activeChapterRef.current !== targetChapterId) return
+      if (result?.success) {
         setFillResults(result.results || [])
         setFillDone(true)
         onFillComplete?.()
@@ -244,13 +283,17 @@ export function AiFillPanel({ chapterId, chapterCode, assets: _assets, refreshKe
           message.warning(`部分填充成功: ${filled}/${total} 个字段`)
         }
       } else {
-        message.error(result.message || '填充失败', 8)
+        message.error(result?.message || '填充失败', 8)
       }
     } catch (err: unknown) {
-      message.error((err instanceof Error ? err.message : null) || '填充失败', 8)
+      if (mountedRef.current) {
+        message.error((err instanceof Error ? err.message : null) || '填充失败', 8)
+      }
       console.error('[AI Fill] 异常:', err)
     } finally {
-      setFilling(false)
+      if (mountedRef.current) {
+        setFilling(false)
+      }
     }
   }
 
@@ -296,17 +339,42 @@ export function AiFillPanel({ chapterId, chapterCode, assets: _assets, refreshKe
     setAssetSelectModalOpen(true)
   }
 
-  // Page split for image fields
+  // Page split for image fields（后台异步任务提交 + 轮询，切章或卸载时中止更新）
   const handlePageSplit = async (asset: ChapterAsset) => {
+    if (splitLoading) return
+    const targetChapterId = chapterId
     setSplitAsset(asset)
     setSplitLoading(true)
     setSplitModalOpen(true)
     try {
       const slots = imageFields.map(f => f.field_name)
-      const result = await splitPreview(asset.id, slots)
-      setSplitPages(result.pages || [])
+      const jobId = await splitPreview(asset.id, slots)
+      const POLL_MS = 1500
+      const TIMEOUT_MS = 10 * 60_000
+      const startedAt = Date.now()
+      let result: PageSplitPreviewResult | null = null
+      for (;;) {
+        if (!mountedRef.current || activeChapterRef.current !== targetChapterId) return
+        if (Date.now() - startedAt > TIMEOUT_MS) {
+          throw new Error('页面拆分超时，请稍后重试')
+        }
+        await new Promise((resolve) => setTimeout(resolve, POLL_MS))
+        if (!mountedRef.current || activeChapterRef.current !== targetChapterId) return
+        const state = await fetchDossierAsyncJob(jobId)
+        if (state.status === 'failed') {
+          throw new Error(state.error || '页面拆分失败')
+        }
+        if (state.status === 'done') {
+          result = (state.result ?? null) as PageSplitPreviewResult | null
+          break
+        }
+      }
+      if (!mountedRef.current || activeChapterRef.current !== targetChapterId) return
+      setSplitPages(result?.pages || [])
     } catch (err: unknown) {
-      message.error((err instanceof Error ? err.message : null) || '页面拆分失败')
+      if (mountedRef.current) {
+        message.error((err instanceof Error ? err.message : null) || '页面拆分失败')
+      }
     } finally {
       setSplitLoading(false)
     }

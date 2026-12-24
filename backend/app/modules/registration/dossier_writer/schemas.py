@@ -627,6 +627,19 @@ class DossierAiPreviewJobStateApiResponse(BaseModel):
     data: DossierAiPreviewJobState
 
 
+class DossierAsyncJobState(BaseModel):
+    job_id: str
+    status: Literal["running", "done", "failed"]
+    result: FieldFillData | AIConfirmData | SplitPreviewData | dict[str, Any] | None = None
+    error: str | None = None
+
+
+class DossierAsyncJobStateApiResponse(BaseModel):
+    code: int = 200
+    message: str = "success"
+    data: DossierAsyncJobState
+
+
 # ── 可用素材列表（GET /chapters/{id}/available-assets）──────────────
 
 
