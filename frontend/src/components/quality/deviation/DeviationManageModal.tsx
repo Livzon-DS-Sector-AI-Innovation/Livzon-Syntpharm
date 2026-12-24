@@ -19,6 +19,7 @@ const MANAGE_TARGET_STATUSES = [
   'pending_cross_dept_head_review',
   'pending_qa_review',
   'pending_qa_head_review',
+  'pending_production_head_review',
   'pending_quality_head_review',
   'pending_final_code',
 ] as const

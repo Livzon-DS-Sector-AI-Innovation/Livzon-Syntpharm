@@ -54,11 +54,28 @@ APPROVED = "approved"
 REJECTED = "rejected"
 RESUBMITTED = "resubmitted"
 
-#: 无处理人时允许自动跳过的环节（与妙搭一致：QA / QA 负责人）
+#: 无处理人时允许自动跳过的环节（与妙搭一致：QA / QA 负责人 / 生产负责人）
 _AUTO_SKIP_STATUSES: tuple[str, ...] = (
     LedgerStatus.PENDING_QA_REVIEW.value,
     LedgerStatus.PENDING_QA_HEAD_REVIEW.value,
+    LedgerStatus.PENDING_PRODUCTION_HEAD_REVIEW.value,
 )
+
+#: 生产负责人审核环节（位于 QA 负责人审核之后、质量负责人审核之前）：
+#: 仅这些发生部门触发，其余部门步骤条标注「不适用」并自动跳过
+PRODUCTION_HEAD_STEP = "production_head_review"
+PRODUCTION_HEAD_REVIEW_DEPARTMENTS: tuple[str, ...] = (
+    "201车间",
+    "202车间",
+    "301车间",
+    "302车间",
+    "303车间",
+    "溶剂回收车间",
+    "头孢合成制造部",
+    "头孢无菌制造部",
+)
+PRODUCTION_HEAD_INAPPLICABLE_REASON = "发生部门不在生产负责人审核范围，本环节不适用"
+#: 名单内部门未在部门联系人中配置生产负责人时自动跳过（与 _AUTO_SKIP_STATUSES 一致）
 
 #: 跨部门审核环节（未开启跨部门审核时步骤条标注为不适用，但不隐藏）
 CROSS_DEPT_STEP = "cross_dept_head_review"
@@ -100,6 +117,7 @@ REVIEW_STEPS: tuple[str, ...] = (
     "cross_dept_head_review",
     "qa_review",
     "qa_head_review",
+    "production_head_review",
     "quality_head_review",
 )
 
@@ -171,6 +189,14 @@ STEP_DEFS: dict[str, StepDef] = {
         permission="quality:deviation:approve",
         requires=("deviation_level",),
         role_fallback=True,
+    ),
+    "production_head_review": StepDef(
+        step="production_head_review",
+        status=LedgerStatus.PENDING_PRODUCTION_HEAD_REVIEW.value,
+        label="生产负责人审核",
+        role_label="生产负责人",
+        permission="quality:deviation:approve",
+        role_fallback=False,
     ),
     "quality_head_review": StepDef(
         step="quality_head_review",
@@ -479,6 +505,9 @@ def resolve_step_handlers(
     handlers["cross_dept_head_review"] = cross_ids
 
     handlers["qa_head_review"] = _qa_head_ids(own, qa_dept, directory)
+    #: 生产负责人审核环节：仅名单部门触发，处理人取本部门联系人配置的生产负责人
+    if own is not None and own.production_head_id is not None and needs_production_head_review(ledger):
+        handlers["production_head_review"] = [own.production_head_id]
     handlers["quality_head_review"] = _quality_head_ids(own, qa_dept)
 
     #: 第 8 环由系统自动确认最终编号，不解析人工处理人（步骤条按 system 标记展示）
@@ -496,6 +525,11 @@ def resolve_step_handlers(
 def needs_cross_dept_review(ledger: DeviationLedger) -> bool:
     """本单是否真的会经过跨部门负责人审核（开关开启且填了跨部门部门）。"""
     return bool(ledger.needs_cross_dept_review and ledger.cross_dept_reviewers)
+
+
+def needs_production_head_review(ledger: DeviationLedger) -> bool:
+    """本单是否需要「生产负责人审核」环节：按发生部门精确匹配名单。"""
+    return (ledger.department or "").strip() in PRODUCTION_HEAD_REVIEW_DEPARTMENTS
 
 
 def cross_dept_review_rows(ledger: DeviationLedger) -> list[dict[str, Any]]:
@@ -995,6 +1029,8 @@ def step_note(ledger: DeviationLedger, step: str) -> tuple[bool, str | None, boo
     """
     if step == CROSS_DEPT_STEP and not needs_cross_dept_review(ledger):
         return False, CROSS_DEPT_INAPPLICABLE_REASON, False
+    if step == PRODUCTION_HEAD_STEP and not needs_production_head_review(ledger):
+        return False, PRODUCTION_HEAD_INAPPLICABLE_REASON, False
     return True, None, STEP_DEFS[step].status in _AUTO_SKIP_STATUSES
 
 
@@ -1153,6 +1189,10 @@ def _next_status_on_approve(ledger: DeviationLedger, step: str) -> str:
     if step == "qa_review":
         return LedgerStatus.PENDING_QA_HEAD_REVIEW.value
     if step == "qa_head_review":
+        if needs_production_head_review(ledger):
+            return LedgerStatus.PENDING_PRODUCTION_HEAD_REVIEW.value
+        return LedgerStatus.PENDING_QUALITY_HEAD_REVIEW.value
+    if step == "production_head_review":
         return LedgerStatus.PENDING_QUALITY_HEAD_REVIEW.value
     if step == "quality_head_review":
         return LedgerStatus.PENDING_FINAL_CODE.value
@@ -1187,24 +1227,29 @@ def _auto_confirm_final_code(
 
 
 def _apply_auto_skip(
+    ledger: DeviationLedger,
     next_status: str,
     handlers: Mapping[str, list[uuid.UUID]],
 ) -> tuple[str, list[str]]:
-    """无处理人的 QA / QA 负责人环节自动跳过，避免流程卡死。"""
+    """无处理人的 QA / QA 负责人 / 生产负责人环节自动跳过，避免流程卡死。"""
     skipped: list[str] = []
     while next_status in _AUTO_SKIP_STATUSES:
         step = STATUS_TO_STEP[next_status]
         if handlers.get(step):
             break
         skipped.append(step)
-        next_status = _next_status_on_approve_status(next_status)
+        next_status = _next_status_on_approve_status(ledger, next_status)
     return next_status, skipped
 
 
-def _next_status_on_approve_status(status: str) -> str:
+def _next_status_on_approve_status(ledger: DeviationLedger, status: str) -> str:
     if status == LedgerStatus.PENDING_QA_REVIEW.value:
         return LedgerStatus.PENDING_QA_HEAD_REVIEW.value
     if status == LedgerStatus.PENDING_QA_HEAD_REVIEW.value:
+        if needs_production_head_review(ledger):
+            return LedgerStatus.PENDING_PRODUCTION_HEAD_REVIEW.value
+        return LedgerStatus.PENDING_QUALITY_HEAD_REVIEW.value
+    if status == LedgerStatus.PENDING_PRODUCTION_HEAD_REVIEW.value:
         return LedgerStatus.PENDING_QUALITY_HEAD_REVIEW.value
     return status
 
@@ -1222,7 +1267,7 @@ def _advance_if_cross_dept_complete(
         return next_status, []
     if not all_cross_dept_rows_approved(ledger):
         return next_status, []
-    following, auto_skipped = _apply_auto_skip(_next_status_on_approve(ledger, CROSS_DEPT_STEP), handlers)
+    following, auto_skipped = _apply_auto_skip(ledger, _next_status_on_approve(ledger, CROSS_DEPT_STEP), handlers)
     return following, [CROSS_DEPT_STEP, *auto_skipped]
 
 
@@ -1429,7 +1474,7 @@ async def transition(
         next_status = STEP_TO_STATUS[step]
     else:
         next_status = _next_status_on_approve(ledger, step)
-        next_status, skipped = _apply_auto_skip(next_status, context.handlers)
+        next_status, skipped = _apply_auto_skip(ledger, next_status, context.handlers)
         next_status, cross_skipped = _advance_if_cross_dept_complete(ledger, next_status, context.handlers)
         skipped.extend(cross_skipped)
         if next_status == LedgerStatus.PENDING_FINAL_CODE.value:
@@ -1671,7 +1716,7 @@ async def approve_cross_dept_row(
     skipped: list[str] = []
     if all(is_cross_dept_row_approved(item) for item in updated_rows):
         next_status = _next_status_on_approve(ledger, CROSS_DEPT_STEP)
-        next_status, skipped = _apply_auto_skip(next_status, context.handlers)
+        next_status, skipped = _apply_auto_skip(ledger, next_status, context.handlers)
         ledger.status = next_status
         ledger.status_updated_at = now
         #: 整环节退回后重新逐行通过：跨部门环节完成即视为退回已消费

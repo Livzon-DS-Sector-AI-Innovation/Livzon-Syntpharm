@@ -2118,6 +2118,8 @@ class DeviationLedgerService:
         item_fields = item.model_dump()
         item_fields.pop("can_delete", None)
         item_fields.pop("can_manage_edit", None)
+        item_fields.pop("reason_category", None)
+        item_fields.pop("source", None)
         return LedgerDetail(
             **item_fields,
             discovery_time=row.discovery_time,

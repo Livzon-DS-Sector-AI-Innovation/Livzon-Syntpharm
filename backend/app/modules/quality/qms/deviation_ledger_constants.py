@@ -20,6 +20,7 @@ class LedgerStatus(StrEnum):
     PENDING_CROSS_DEPT_HEAD_REVIEW = "pending_cross_dept_head_review"
     PENDING_QA_REVIEW = "pending_qa_review"
     PENDING_QA_HEAD_REVIEW = "pending_qa_head_review"
+    PENDING_PRODUCTION_HEAD_REVIEW = "pending_production_head_review"
     PENDING_QUALITY_HEAD_REVIEW = "pending_quality_head_review"
     PENDING_FINAL_CODE = "pending_final_code"
     RETURNED = "returned"
@@ -46,6 +47,7 @@ STATUS_LABELS: dict[str, str] = {
     LedgerStatus.PENDING_CROSS_DEPT_HEAD_REVIEW: "待跨部门负责人审核",
     LedgerStatus.PENDING_QA_REVIEW: "待所属QA审核",
     LedgerStatus.PENDING_QA_HEAD_REVIEW: "待QA负责人审核",
+    LedgerStatus.PENDING_PRODUCTION_HEAD_REVIEW: "待生产负责人审核",
     LedgerStatus.PENDING_QUALITY_HEAD_REVIEW: "待质量负责人审核",
     LedgerStatus.PENDING_FINAL_CODE: "待输入最终编号",
     LedgerStatus.RETURNED: "已退回修改",
@@ -61,6 +63,7 @@ STEP_OVERDUE_DAYS: dict[str, int] = {
     LedgerStatus.PENDING_CROSS_DEPT_HEAD_REVIEW: 3,
     LedgerStatus.PENDING_QA_REVIEW: 5,
     LedgerStatus.PENDING_QA_HEAD_REVIEW: 3,
+    LedgerStatus.PENDING_PRODUCTION_HEAD_REVIEW: 3,
     LedgerStatus.PENDING_QUALITY_HEAD_REVIEW: 3,
     LedgerStatus.PENDING_FINAL_CODE: 3,
 }
@@ -73,6 +76,7 @@ HANDLER_ROLE_LABELS: dict[str, str] = {
     LedgerStatus.PENDING_CROSS_DEPT_HEAD_REVIEW: "跨部门负责人",
     LedgerStatus.PENDING_QA_REVIEW: "所属QA",
     LedgerStatus.PENDING_QA_HEAD_REVIEW: "QA负责人",
+    LedgerStatus.PENDING_PRODUCTION_HEAD_REVIEW: "生产负责人",
     LedgerStatus.PENDING_QUALITY_HEAD_REVIEW: "质量负责人",
     LedgerStatus.PENDING_FINAL_CODE: "所属QA",
 }
@@ -132,6 +136,7 @@ DEFAULT_ANALYSIS_TYPE_BY_STEP: dict[str, str] = {
     "cross_dept_head_review": AiAnalysisType.REGULATION.value,
     "qa_review": AiAnalysisType.REGULATION.value,
     "qa_head_review": AiAnalysisType.REGULATION.value,
+    "production_head_review": AiAnalysisType.REGULATION.value,
     "quality_head_review": AiAnalysisType.PROOFREAD.value,
     "final_code_input": AiAnalysisType.PROOFREAD.value,
 }

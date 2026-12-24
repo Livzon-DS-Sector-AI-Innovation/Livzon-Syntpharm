@@ -13,6 +13,7 @@ export type DeviationStatus =
   | 'pending_cross_dept_head_review'
   | 'pending_qa_review'
   | 'pending_qa_head_review'
+  | 'pending_production_head_review'
   | 'pending_quality_head_review'
   | 'pending_final_code'
   | 'returned'
@@ -26,6 +27,7 @@ export type ApprovalStep =
   | 'cross_dept_head_review'
   | 'qa_review'
   | 'qa_head_review'
+  | 'production_head_review'
   | 'quality_head_review'
   | 'final_code_input';
 

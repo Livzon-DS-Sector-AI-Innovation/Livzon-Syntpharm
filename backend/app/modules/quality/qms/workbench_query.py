@@ -93,6 +93,7 @@ _TODO_STATUSES: tuple[str, ...] = (
     LedgerStatus.PENDING_CROSS_DEPT_HEAD_REVIEW.value,
     LedgerStatus.PENDING_QA_REVIEW.value,
     LedgerStatus.PENDING_QA_HEAD_REVIEW.value,
+    LedgerStatus.PENDING_PRODUCTION_HEAD_REVIEW.value,
     LedgerStatus.PENDING_QUALITY_HEAD_REVIEW.value,
     LedgerStatus.PENDING_FINAL_CODE.value,
     LedgerStatus.RETURNED.value,
