@@ -6,6 +6,7 @@ import { useAppError } from '@/components/common/AppErrorProvider'
 import { PersonSelect } from '@/components/common/PersonSelect'
 import DepartmentTreeSelect from '@/components/common/DepartmentTreeSelect'
 import { UserLabel } from '@/components/common/UserAvatar'
+import { PageHeader } from '@/components/ui'
 
 
 import {
@@ -577,10 +578,10 @@ export default function OccupationalHealthPage() {
 
   return (
     <div className="space-y-6">
-      <div>
-        <Title level={4} className="mb-1">职业健康管理</Title>
-        <Text type="secondary">职业病危害因素监测与职业健康体检管理，遵循 GBZ 159 / GBZ 2.1 / GBZ 188</Text>
-      </div>
+      <PageHeader
+        title="职业健康管理"
+        subtitle="职业病危害因素监测与职业健康体检管理，遵循 GBZ 159 / GBZ 2.1 / GBZ 188"
+      />
 
       <Tabs
         defaultActiveKey="monitoring"

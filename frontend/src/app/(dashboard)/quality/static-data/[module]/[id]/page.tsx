@@ -29,6 +29,7 @@ import type { ColumnsType } from 'antd/es/table'
 import { useRouter } from 'next/navigation'
 import { ArrowLeftOutlined, SaveOutlined, PlusOutlined, DeleteOutlined, PaperClipOutlined, DownloadOutlined } from '@ant-design/icons'
 import {uploadFile as uploadFileApi} from '@/actions/static-data'
+import { apiGet } from '@/lib/api/client'
 import dayjs from 'dayjs'
 import {
   STANDARD_STATUS_OPTIONS,
@@ -124,6 +125,15 @@ interface DetailPageProps {
 }
 
 
+async function fetchDictList(url: string): Promise<Record<string, unknown>[]> {
+  try {
+    const data = await apiGet<Record<string, unknown>[]>(url)
+    return Array.isArray(data) ? data : []
+  } catch {
+    return []
+  }
+}
+
 // Helper function to fetch and transform dictionary data
 async function fetchDictData() {
   const API_BASE = '/api/v1'
@@ -131,35 +141,35 @@ async function fetchDictData() {
   const API = `${API_BASE}${PREFIX}`
 
   const [sc, ec, vs, lab, eqs, mt, rp, dt, stt, utt, tic, ccs, uo] = await Promise.all([
-    fetch(`${API}/storage-condition/options`).then(r => r.json()),
-    fetch(`${API}/dict/equipment-category`).then(r => r.json()),
-    fetch(`${API}/dict/verify-status`).then(r => r.json()),
-    fetch(`${API}/dict/lab`).then(r => r.json()),
-    fetch(`${API}/dict/equipment-status`).then(r => r.json()),
-    fetch(`${API}/dict/medium-type`).then(r => r.json()),
-    fetch(`${API}/dict/reagent-purity`).then(r => r.json()),
-    fetch(`${API}/dict/danger-type`).then(r => r.json()),
-    fetch(`${API}/dict/std-type`).then(r => r.json()),
-    fetch(`${API}/dict/unit-type`).then(r => r.json()),
-    fetch(`${API}/dict/test-item-category`).then(r => r.json()),
-    fetch(`${API}/dict/chrom-column-status`).then(r => r.json()),
-    fetch(`${API}/unit/options`).then(r => r.json()),
+    fetchDictList(`${API}/storage-condition/options`),
+    fetchDictList(`${API}/dict/equipment-category`),
+    fetchDictList(`${API}/dict/verify-status`),
+    fetchDictList(`${API}/dict/lab`),
+    fetchDictList(`${API}/dict/equipment-status`),
+    fetchDictList(`${API}/dict/medium-type`),
+    fetchDictList(`${API}/dict/reagent-purity`),
+    fetchDictList(`${API}/dict/danger-type`),
+    fetchDictList(`${API}/dict/std-type`),
+    fetchDictList(`${API}/dict/unit-type`),
+    fetchDictList(`${API}/dict/test-item-category`),
+    fetchDictList(`${API}/dict/chrom-column-status`),
+    fetchDictList(`${API}/unit/options`),
   ])
 
   return {
-    storageCondOptions: (sc.code === 200 || sc.code === 0) ? sc.data.map((x: Record<string, unknown>) => ({ label: (x.label || x.cond_name) as string, value: (x.value || x.cond_code) as string })) : [],
-    equipmentCategoryOptions: (ec.code === 200 || ec.code === 0) ? ec.data.map((x: Record<string, unknown>) => ({ label: x.label as string, value: x.value as string })) : [],
-    verifyStatusOptions: (vs.code === 200 || vs.code === 0) ? vs.data.map((x: Record<string, unknown>) => ({ label: x.label as string, value: x.value as string })) : [],
-    labOptions: (lab.code === 200 || lab.code === 0) ? lab.data.map((x: Record<string, unknown>) => ({ label: x.label as string, value: String(x.value) })) : [],
-    eqStatusOptions: (eqs.code === 200 || eqs.code === 0) ? eqs.data.map((x: Record<string, unknown>) => ({ label: x.label as string, value: x.value as string })) : [],
-    mediumTypeOptions: (mt.code === 200 || mt.code === 0) ? mt.data.map((x: Record<string, unknown>) => ({ label: x.label as string, value: x.value as string })) : [],
-    reagentPurityOptions: (rp.code === 200 || rp.code === 0) ? rp.data.map((x: Record<string, unknown>) => ({ label: x.label as string, value: x.value as string })) : [],
-    dangerTypeOptions: (dt.code === 200 || dt.code === 0) ? dt.data.map((x: Record<string, unknown>) => ({ label: x.label as string, value: x.value as string })) : [],
-    stdTypeOptions: (stt.code === 200 || stt.code === 0) ? stt.data.map((x: Record<string, unknown>) => ({ label: x.label as string, value: x.value as string })) : [],
-    unitTypeOptions: (utt.code === 200 || utt.code === 0) ? utt.data.map((x: Record<string, unknown>) => ({ label: x.label as string, value: x.value as string })) : [],
-    testItemCategoryOptions: (tic.code === 200 || tic.code === 0) ? tic.data.map((x: Record<string, unknown>) => ({ label: x.label as string, value: x.value as string })) : [],
-    chromColumnStatusOptions: (ccs.code === 200 || ccs.code === 0) ? ccs.data.map((x: Record<string, unknown>) => ({ label: x.label as string, value: x.value as string })) : [],
-    unitOptions: (uo.code === 200 || uo.code === 0) ? uo.data.map((x: Record<string, unknown>) => ({ label: (x.label || x.unit_name) as string, value: (x.value || x.unit_code) as string })) : [],
+    storageCondOptions: sc.map((x) => ({ label: (x.label || x.cond_name) as string, value: (x.value || x.cond_code) as string })),
+    equipmentCategoryOptions: ec.map((x) => ({ label: x.label as string, value: x.value as string })),
+    verifyStatusOptions: vs.map((x) => ({ label: x.label as string, value: x.value as string })),
+    labOptions: lab.map((x) => ({ label: x.label as string, value: String(x.value) })),
+    eqStatusOptions: eqs.map((x) => ({ label: x.label as string, value: x.value as string })),
+    mediumTypeOptions: mt.map((x) => ({ label: x.label as string, value: x.value as string })),
+    reagentPurityOptions: rp.map((x) => ({ label: x.label as string, value: x.value as string })),
+    dangerTypeOptions: dt.map((x) => ({ label: x.label as string, value: x.value as string })),
+    stdTypeOptions: stt.map((x) => ({ label: x.label as string, value: x.value as string })),
+    unitTypeOptions: utt.map((x) => ({ label: x.label as string, value: x.value as string })),
+    testItemCategoryOptions: tic.map((x) => ({ label: x.label as string, value: x.value as string })),
+    chromColumnStatusOptions: ccs.map((x) => ({ label: x.label as string, value: x.value as string })),
+    unitOptions: uo.map((x) => ({ label: (x.label || x.unit_name) as string, value: (x.value || x.unit_code) as string })),
   }
 }
 

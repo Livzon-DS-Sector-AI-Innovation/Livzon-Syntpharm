@@ -61,6 +61,7 @@ import {
   getStabilityStudySampleNodes,
 } from '@/actions/quality'
 import { DataUnavailable } from '@/components/common/DataUnavailable'
+import PersonSelect, { type PickedPerson } from '@/components/common/PersonSelect'
 
 const { RangePicker } = DatePicker
 const { TextArea } = Input
@@ -99,6 +100,7 @@ export default function StabilityStudyPage() {
 
   // 表单
   const [createForm] = Form.useForm()
+  const watchedDeveloperName = Form.useWatch('developer_name', createForm)
   const [submitLoading, setSubmitLoading] = useState(false)
 
   // 打开即加载：已提交的筛选条件 / 翻页变化 → queryKey 变化 → 自动重取。
@@ -754,8 +756,22 @@ export default function StabilityStudyPage() {
                         </Form.Item>
                       </Col>
                       <Col span={8}>
-                        <Form.Item name="developer_name" label="研发人员">
-                          <Input placeholder="研发人员" />
+                        <Form.Item
+                          name="developer_id"
+                          label="研发人员"
+                          getValueFromEvent={(person: PickedPerson | null) => person?.id}
+                        >
+                          <PersonSelect
+                            allowClear
+                            placeholder="搜索姓名选择研发人员"
+                            label={watchedDeveloperName}
+                            onChange={(person) => {
+                              createForm.setFieldsValue({ developer_name: person?.name ?? undefined })
+                            }}
+                          />
+                        </Form.Item>
+                        <Form.Item name="developer_name" hidden>
+                          <Input />
                         </Form.Item>
                       </Col>
                     </Row>

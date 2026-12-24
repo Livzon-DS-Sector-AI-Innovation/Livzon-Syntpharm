@@ -355,8 +355,8 @@ export default function TrainingSessionListClient({
   }
 
   const handleAddToLedger = async (record: TrainingSession) => {
-    let selectedNames = record.employee_names || []
-    let selectedNumbers = record.employee_numbers || []
+    let selectedNames = [...(record.employee_names ?? [])]
+    let selectedNumbers = [...(record.employee_numbers ?? [])]
 
     if (selectedNames.length === 0 && record.select_tasks?.length) {
       for (const t of record.select_tasks) {

@@ -32,6 +32,7 @@ import {
 } from '@ant-design/icons'
 import Link from 'next/link'
 import dayjs from 'dayjs'
+import { PageHeader } from '@/components/ui'
 import {
   getReports,
   deleteReport,
@@ -207,9 +208,10 @@ export default function MaterialReportPage() {
 
   return (
     <div style={{ padding: 24 }}>
-      <Card
+      <PageHeader
         title="原料报告单管理"
-        extra={
+        className="mb-4"
+        actions={
           <Space>
             <Link href="/quality/material-report/template">
               <Button icon={<SettingOutlined />}>
@@ -223,7 +225,8 @@ export default function MaterialReportPage() {
             </Link>
           </Space>
         }
-      >
+      />
+      <Card>
         {/* 统计卡片 */}
         <Row gutter={16} style={{ marginBottom: 24 }}>
           <Col span={6}>
