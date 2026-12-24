@@ -1,11 +1,8 @@
 /**
  * User TypeScript types
  *
- * This is a UI/display type representing the current authenticated user profile.
- * Per AGENTS.md: "允许手写前端 UI 类型，例如表单状态、筛选条件、表格状态、下拉选项、ViewModel/display 类型"
- *
- * The backend doesn't export this via OpenAPI because it's part of the auth system,
- * not a business API resource.
+ * UI/display view model projected from OpenAPI `UserResponse` in `lib/api/server/auth.ts` (`toDisplayUser`).
+ * Per frontend/AGENTS.md「类型系统 / API 类型来源」, pure display/ViewModel types may be defined locally.
  */
 
 export interface User {

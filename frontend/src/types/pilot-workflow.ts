@@ -1,4 +1,5 @@
 import type { components, operations } from '@/types/generated/schema'
+import type { PaginatedResponse } from '@/types/common'
 
 // 中试研究类型定义（绑定 OpenAPI Generated Types）
 
@@ -21,9 +22,4 @@ export type PilotWorkflowCreate = components['schemas']['PilotWorkflowCreate']
 export type PilotWorkflowFilters = NonNullable<
   operations['get_pilot_workflows_api_v1_research_pilot_workflow_get']['parameters']['query']
 >
-export type PilotWorkflowListResponse = {
-  items: PilotWorkflowListItem[]
-  total: number
-  page: number
-  page_size: number
-}
+export type PilotWorkflowListResponse = PaginatedResponse<PilotWorkflowListItem>

@@ -35,15 +35,6 @@ export type CheckRecordFilter = NonNullable<
   operations['list_records_api_v1_quality_sop_ai_records_get']['parameters']['query']
 >
 
-// ============ 定时任务类型（本地视图结构） ============
+// ============ 定时任务类型（绑定生成契约） ============
 
-export interface ScheduledJob {
-  job_id: string
-  job_name: string
-  cron_expression: string
-  file_pattern: string
-  enabled: boolean
-  next_run_time?: string
-  last_run_time?: string
-  run_count: number
-}
+export type ScheduledJob = components['schemas']['ScheduledJobDetail']

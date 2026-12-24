@@ -1,4 +1,5 @@
 import type { components } from '@/types/generated/schema'
+import type { PaginatedResponse } from '@/types/common'
 
 // CPV 类型定义：契约类型一律从生成产物派生（禁止手写与生成物重复的 API 类型）。
 // 后端未导出为 OpenAPI schema 的少数类型（大项规则、项目候选、分页外壳）保留手写。
@@ -77,31 +78,8 @@ export interface QcProductItemOption {
   is_cqa?: boolean
 }
 
-// ── 分页外壳（后端未导出为 OpenAPI schema） ──
-export interface CpvProductPageResponse {
-  items: CpvProductWithStats[]
-  total: number
-  page: number
-  page_size: number
-}
-
-export interface CpvBatchListResponse {
-  items: CpvBatch[]
-  total: number
-  page: number
-  page_size: number
-}
-
-export interface CpvBatchWideListResponse {
-  items: CpvBatchWide[]
-  total: number
-  page: number
-  page_size: number
-}
-
-export interface CpvImportTaskListResponse {
-  items: CpvImportTask[]
-  total: number
-  page: number
-  page_size: number
-}
+// ── 分页外壳（复用绑定生成 PaginationMeta 的 PaginatedResponse） ──
+export type CpvProductPageResponse = PaginatedResponse<CpvProductWithStats>
+export type CpvBatchListResponse = PaginatedResponse<CpvBatch>
+export type CpvBatchWideListResponse = PaginatedResponse<CpvBatchWide>
+export type CpvImportTaskListResponse = PaginatedResponse<CpvImportTask>

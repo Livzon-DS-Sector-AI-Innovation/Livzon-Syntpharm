@@ -5,6 +5,7 @@
  */
 
 import type { components, operations } from '../generated/schema'
+import type { PaginatedResponse } from '@/types/common'
 
 // ============================================================================
 // Request Types (from generated schema)
@@ -77,7 +78,7 @@ export type EquipmentRole = components['schemas']['RoleResponse']
 // List / Filter Types
 // ============================================================================
 
-export type { PaginatedResponse } from '@/types/common'
+export type { PaginatedResponse }
 
 type QueryParams<T> = { [K in keyof T]: Exclude<T[K], null> }
 
@@ -87,34 +88,23 @@ export type EquipmentFilters = QueryParams<
 
 export type WorkOrderFilters = QueryParams<
   NonNullable<operations['list_work_orders_api_v1_equipment_maintenance_work_orders__get']['parameters']['query']>
-> & {
-  assignee_id?: string
-  exclude_status?: string
-}
+>
 
 export type SparePartFilters = QueryParams<
   NonNullable<operations['list_spare_parts_api_v1_equipment_spare_parts__get']['parameters']['query']>
-> & {
-  equipment_id?: string
-  low_stock?: boolean
-}
+>
 
 export type CalibrationPlanFilters = QueryParams<
   NonNullable<
     operations['list_calibration_plans_api_v1_equipment_maintenance_calibration_plans_get']['parameters']['query']
   >
-> & {
-  date_from?: string
-  date_to?: string
-}
+>
 
 export type CalibrationRecordFilters = QueryParams<
   NonNullable<
     operations['list_calibration_records_api_v1_equipment_maintenance_calibration_records_get']['parameters']['query']
   >
-> & {
-  calibration_type?: string
-}
+>
 
 export type InspectionTemplateFilters = QueryParams<
   NonNullable<
@@ -124,64 +114,19 @@ export type InspectionTemplateFilters = QueryParams<
 
 export type MaintenancePlanFilters = QueryParams<
   NonNullable<operations['list_maintenance_plans_api_v1_equipment_maintenance_plans__get']['parameters']['query']>
-> & {
-  category_id?: string
-  date_from?: string
-  date_to?: string
-}
+>
 
 // ============================================================================
-// Paginated List Envelopes (UI/client helper shapes)
+// Paginated List Envelopes (derived from common PaginatedResponse)
 // ============================================================================
 
-export interface EquipmentListResponse {
-  items: EquipmentResponse[]
-  total: number
-  page: number
-  page_size: number
-}
-
-export interface WorkOrderListResponse {
-  items: WorkOrderResponse[]
-  total: number
-  page: number
-  page_size: number
-}
-
-export interface SparePartListResponse {
-  items: SparePartResponse[]
-  total: number
-  page: number
-  page_size: number
-}
-
-export interface CalibrationPlanListResponse {
-  items: CalibrationPlanResponse[]
-  total: number
-  page: number
-  page_size: number
-}
-
-export interface EquipmentCalibrationRecordListResponse {
-  items: CalibrationRecordResponse[]
-  total: number
-  page: number
-  page_size: number
-}
-
-export interface MaintenancePlanListResponse {
-  items: MaintenancePlanResponse[]
-  total: number
-  page: number
-  page_size: number
-}
-
-export interface InspectionTemplateListResponse {
-  items: InspectionTemplateResponse[]
-  total: number
-  page: number
-  page_size: number
-}
+export type EquipmentListResponse = PaginatedResponse<EquipmentResponse>
+export type WorkOrderListResponse = PaginatedResponse<WorkOrderResponse>
+export type SparePartListResponse = PaginatedResponse<SparePartResponse>
+export type CalibrationPlanListResponse = PaginatedResponse<CalibrationPlanResponse>
+export type EquipmentCalibrationRecordListResponse = PaginatedResponse<CalibrationRecordResponse>
+export type MaintenancePlanListResponse = PaginatedResponse<MaintenancePlanResponse>
+export type InspectionTemplateListResponse = PaginatedResponse<InspectionTemplateResponse>
 
 // ============================================================================
 // Domain Aliases (for backward compatibility across consumers)

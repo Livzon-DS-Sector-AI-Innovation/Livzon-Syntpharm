@@ -1,6 +1,6 @@
 
 
-import type { components } from '@/types/generated/schema'
+import type { components, operations } from '@/types/generated/schema'
 import {
   RdProject,
   RdMilestone,
@@ -20,9 +20,23 @@ import {
 } from '@/types/research/rd-project'
 import { apiGet, apiFetchPaginated, fetchApi } from '@/lib/api/client'
 
+type RdProjectsQuery = NonNullable<
+  operations['get_rd_projects_api_v1_research_rd_projects_get']['parameters']['query']
+>
+type AllTracksQuery = NonNullable<
+  operations['get_all_research_tracks_api_v1_research_tracks_get']['parameters']['query']
+>
+type DeliverablesQuery = Omit<
+  NonNullable<operations['list_rd_stage_deliverables_api_api_v1_research_rd_stage_deliverables_get']['parameters']['query']>,
+  'project_id'
+>
+type DeliverableTemplatesQuery = NonNullable<
+  operations['get_deliverable_templates_api_v1_research_deliverable_templates_get']['parameters']['query']
+>
+
 const API_BASE = '/api/v1'
 
-export async function fetchRdProjects(params: { page?: number; page_size?: number; stage?: string; status?: string; keyword?: string } = {}) {
+export async function fetchRdProjects(params: RdProjectsQuery = {}) {
   const qs = new URLSearchParams()
   if (params.stage) qs.set('stage', params.stage)
   if (params.status) qs.set('status', params.status)
@@ -57,10 +71,14 @@ export async function fetchTracks(projectId: string): Promise<RdResearchTrack[]>
   return Array.isArray(result) ? result : []
 }
 
-export async function fetchAllTracks(params: { projectId?: string; trackType?: string } = {}): Promise<RdResearchTrack[]> {
+export async function fetchAllTracks(
+  params: AllTracksQuery & { projectId?: string; trackType?: string } = {},
+): Promise<RdResearchTrack[]> {
   const qs = new URLSearchParams()
-  if (params.projectId) qs.set('project_id', params.projectId)
-  if (params.trackType) qs.set('track_type', params.trackType)
+  const projectId = params.project_id ?? params.projectId
+  const trackType = params.track_type ?? params.trackType
+  if (projectId) qs.set('project_id', projectId)
+  if (trackType) qs.set('track_type', trackType)
   const result = await apiGet<RdResearchTrack[]>(`${API_BASE}/research/tracks?${qs}`)
   return result || []
 }
@@ -91,7 +109,10 @@ export async function fetchFilings(projectId: string): Promise<RdRegistrationFil
   return result || []
 }
 
-export async function fetchDeliverables(projectId: string, params: { stage?: string; deliverable_type?: string; status?: string } = {}): Promise<RdStageDeliverable[]> {
+export async function fetchDeliverables(
+  projectId: string,
+  params: DeliverablesQuery = {},
+): Promise<RdStageDeliverable[]> {
   const qs = new URLSearchParams()
   qs.set('project_id', projectId)
   if (params.stage) qs.set('stage', params.stage)
@@ -137,15 +158,13 @@ export async function fetchProjectProgress(): Promise<RdProjectProgress[]> {
   return apiGet<RdProjectProgress[]>(`${API_BASE}/research/stats/project-progress`)
 }
 
-export async function fetchDeliverableTemplates(params: {
-  stage?: string
-  deliverable_type?: string
-  is_active?: boolean
-} = {}): Promise<RdDeliverableTemplate[]> {
+export async function fetchDeliverableTemplates(
+  params: DeliverableTemplatesQuery = {},
+): Promise<RdDeliverableTemplate[]> {
   const qs = new URLSearchParams()
   if (params.stage) qs.set('stage', params.stage)
   if (params.deliverable_type) qs.set('deliverable_type', params.deliverable_type)
-  if (params.is_active !== undefined) qs.set('is_active', String(params.is_active))
+  if (params.is_active !== undefined && params.is_active !== null) qs.set('is_active', String(params.is_active))
   const result = await apiGet<RdDeliverableTemplate[]>(`${API_BASE}/research/deliverable-templates?${qs}`)
   return result || []
 }

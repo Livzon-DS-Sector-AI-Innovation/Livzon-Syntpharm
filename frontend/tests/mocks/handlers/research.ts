@@ -657,7 +657,17 @@ export function createResearchHandlers(
       ({ url }) => ({
         code: 200,
         message: 'success',
-        data: pilotWorkflows,
+        data: pilotWorkflows.map((wf) => ({
+          id: wf.id,
+          product_name: wf.product_name,
+          scale_up_ratio: wf.scale_up_ratio,
+          equipment_type: wf.equipment_type,
+          equipment_volume: wf.equipment_volume,
+          status: wf.status,
+          created_at: wf.created_at,
+          step_count: wf.steps?.length ?? 0,
+          completed_step_count: (wf.steps ?? []).filter((s) => s.status === 'completed').length,
+        })),
         meta: {
           page: Number(url.searchParams.get('page') ?? 1),
           page_size: Number(url.searchParams.get('page_size') ?? 20),

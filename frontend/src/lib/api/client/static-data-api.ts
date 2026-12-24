@@ -9,123 +9,93 @@
 /**
  * 业务静态数据模块 — 客户端直连 API 客户端
  * 列表查询走客户端 fetchApi，避免 Server Action 在 Next.js 服务端的网络隔离问题
- * 新建/编辑/删除/上传等写操作仍通过 Server Action（需要 auth context）
+ * 新建/编辑/删除/上传等写操作通过 Server Action（需要 auth context）
  */
 
+import {
+  submitChromColumnBatchImport,
+  submitHplcReferenceBatchImport,
+} from '@/actions/static-data'
 import { apiGet, fetchApi } from '@/lib/api/client'
-import { unwrapResponse } from '@/lib/api/envelope'
-import type { components } from '@/types/generated/schema'
+import { saveBlob } from '@/lib/utils/download'
+import type { components, operations } from '@/types/generated/schema'
+import type { PageParams } from '@/types/static-data'
 
 const API_BASE = '/api/v1'
 const PREFIX = '/quality/static-data'
 
-// eslint-disable-next-line @typescript-eslint/no-explicit-any
-async function api<T = any>(path: string, options: RequestInit = {}): Promise<T> {
-  return fetchApi<T>(`${API_BASE}${path}`, options)
+type StorageConditionListQuery = NonNullable<
+  operations['get_api_v1_quality_static_data_storage_condition_get']['parameters']['query']
+>
+type ChromColumnListQuery = NonNullable<
+  operations['get_api_v1_quality_static_data_chrom_column_get']['parameters']['query']
+>
+type MediumListQuery = NonNullable<
+  operations['get_api_v1_quality_static_data_medium_get']['parameters']['query']
+>
+type StandardListQuery = NonNullable<
+  operations['get_api_v1_quality_static_data_standard_get']['parameters']['query']
+>
+type HplcReferenceListQuery = NonNullable<
+  operations['get_api_v1_quality_static_data_hplc_reference_get']['parameters']['query']
+>
+
+function buildQuery(params: Record<string, unknown>): string {
+  const qs = new URLSearchParams()
+  for (const [k, v] of Object.entries(params)) {
+    if (v !== undefined && v !== null && v !== '') {
+      qs.set(k, String(v))
+    }
+  }
+  return qs.toString()
 }
 
 // ========== 贮存条件 ==========
-export async function listStorageCondition(params: {
-  page?: number; page_size?: number;
-  cond_code?: string; cond_name?: string; status?: number;
-}) {
-  const qs = new URLSearchParams()
-  if (params.page) qs.set('page', String(params.page))
-  if (params.page_size) qs.set('page_size', String(params.page_size))
-  if (params.cond_code) qs.set('cond_code', params.cond_code)
-  if (params.cond_name) qs.set('cond_name', params.cond_name)
-  if (params.status !== undefined) qs.set('status', String(params.status))
-  return api(`${PREFIX}/storage-condition?${qs}`)
+export async function listStorageCondition(params: StorageConditionListQuery) {
+  return fetchApi<components['schemas']['StorageConditionListApiResponse']>(
+    `${API_BASE}${PREFIX}/storage-condition?${buildQuery(params as Record<string, unknown>)}`,
+  )
 }
 
 export async function getStorageCondition(id: string | number) {
-  return api(`${PREFIX}/storage-condition/${id}`)
+  return fetchApi<components['schemas']['StorageConditionApiResponse']>(
+    `${API_BASE}${PREFIX}/storage-condition/${id}`,
+  )
 }
 
 // ========== 计量单位 ==========
-export async function listUnit(params: {
-  page?: number; page_size?: number;
-  unit_code?: string; unit_name?: string; unit_type?: string; status?: number;
-}) {
-  const qs = new URLSearchParams()
-  if (params.page) qs.set('page', String(params.page))
-  if (params.page_size) qs.set('page_size', String(params.page_size))
-  if (params.unit_code) qs.set('unit_code', params.unit_code)
-  if (params.unit_name) qs.set('unit_name', params.unit_name)
-  if (params.unit_type) qs.set('unit_type', params.unit_type)
-  if (params.status !== undefined) qs.set('status', String(params.status))
-  return api(`${PREFIX}/unit?${qs}`)
+export async function listUnit(params: PageParams) {
+  return fetchApi(`${API_BASE}${PREFIX}/unit?${buildQuery(params)}`)
 }
 
 // ========== 检验项目 ==========
-export async function listTestItem(params: {
-  page?: number; page_size?: number;
-  item_code?: string; item_name?: string; item_category?: string; status?: number;
-}) {
-  const qs = new URLSearchParams()
-  if (params.page) qs.set('page', String(params.page))
-  if (params.page_size) qs.set('page_size', String(params.page_size))
-  if (params.item_code) qs.set('item_code', params.item_code)
-  if (params.item_name) qs.set('item_name', params.item_name)
-  if (params.item_category) qs.set('item_category', params.item_category)
-  if (params.status !== undefined) qs.set('status', String(params.status))
-  return api(`${PREFIX}/test-item?${qs}`)
+export async function listTestItem(params: PageParams) {
+  return fetchApi(`${API_BASE}${PREFIX}/test-item?${buildQuery(params)}`)
 }
 
 // ========== 检测设备 ==========
-export async function listEquipment(params: {
-  page?: number; page_size?: number;
-  eq_code?: string; eq_name?: string; eq_category?: string; eq_status?: number; verify_status?: string;
-  start_date?: string; end_date?: string;
-}) {
-  const qs = new URLSearchParams()
-  if (params.page) qs.set('page', String(params.page))
-  if (params.page_size) qs.set('page_size', String(params.page_size))
-  if (params.eq_code) qs.set('eq_code', params.eq_code)
-  if (params.eq_name) qs.set('eq_name', params.eq_name)
-  if (params.eq_category) qs.set('eq_category', params.eq_category)
-  if (params.eq_status !== undefined) qs.set('eq_status', String(params.eq_status))
-  if (params.verify_status) qs.set('verify_status', params.verify_status)
-  if (params.start_date) qs.set('start_date', params.start_date)
-  if (params.end_date) qs.set('end_date', params.end_date)
-  return api(`${PREFIX}/equipment?${qs}`)
+export async function listEquipment(params: PageParams) {
+  return fetchApi(`${API_BASE}${PREFIX}/equipment?${buildQuery(params)}`)
 }
 
 // ========== 色谱柱 ==========
-export async function listChromColumn(params: {
-  page?: number; page_size?: number;
-  col_code?: string; col_type?: string; col_status?: number;
-  manufacturer?: string; spec?: string; column_category?: number;
-}) {
-  const qs = new URLSearchParams()
-  if (params.page) qs.set('page', String(params.page))
-  if (params.page_size) qs.set('page_size', String(params.page_size))
-  if (params.col_code) qs.set('col_code', params.col_code)
-  if (params.col_type) qs.set('col_type', params.col_type)
-  if (params.col_status !== undefined) qs.set('col_status', String(params.col_status))
-  if (params.manufacturer) qs.set('manufacturer', params.manufacturer)
-  if (params.spec) qs.set('spec', params.spec)
-  if (params.column_category !== undefined) qs.set('column_category', String(params.column_category))
-  return api(`${PREFIX}/chrom-column?${qs}`)
+export async function listChromColumn(params: ChromColumnListQuery) {
+  return fetchApi<components['schemas']['ChromColumnListApiResponse']>(
+    `${API_BASE}${PREFIX}/chrom-column?${buildQuery(params as Record<string, unknown>)}`,
+  )
+}
+
+async function downloadTemplateFile(path: string, filename: string): Promise<void> {
+  const res = await fetch(`${API_BASE}${PREFIX}${path}`, { credentials: 'include' })
+  if (!res.ok) throw new Error(`下载模板失败 (HTTP ${res.status})`)
+  saveBlob(await res.blob(), filename)
 }
 
 export async function downloadChromColumnTemplate() {
-  const res = await fetch(`${API_BASE}${PREFIX}/chrom-column/template`)
-  if (!res.ok) throw new Error('Download failed')
-  const blob = await res.blob()
-  const url = window.URL.createObjectURL(blob)
-  const a = document.createElement('a')
-  a.href = url
-  a.download = '色谱柱导入模板.xlsx'
-  document.body.appendChild(a)
-  a.click()
-  document.body.removeChild(a)
-  window.URL.revokeObjectURL(url)
+  return downloadTemplateFile('/chrom-column/template', '色谱柱导入模板.xlsx')
 }
 
 // Derived from the generated contract rather than hand-written (`frontend/AGENTS.md`「类型系统」).
-// The endpoint's body is `BatchImportJobData`: `job_id`, a plain-`string` `status`,
-// a free-form `result` and a nullable `error`.
 export type ImportJobHandle = components['schemas']['BatchImportJobData']
 
 /** The counts the import writes, bound to the generated BatchImportJobResult contract. */
@@ -137,8 +107,6 @@ async function waitForImportJob(jobId: string, timeoutMs = 300_000): Promise<Imp
 
   for (;;) {
     const data = await apiGet<ImportJobHandle>(`${API_BASE}${PREFIX}/jobs/${jobId}`)
-    // `status` is a plain string in the contract, so narrow it here — that is the one
-    // place the generated type is deliberately looser than this code needs.
     if (data.status === 'done') return (data.result as ImportJobResult | null) ?? { success: 0, failed: 0 }
     if (data.status === 'failed') throw new Error(data.error || '导入失败')
 
@@ -149,199 +117,106 @@ async function waitForImportJob(jobId: string, timeoutMs = 300_000): Promise<Imp
   }
 }
 
-async function startImport(path: string, file: File): Promise<ImportJobResult> {
+export async function batchImportChromColumn(file: File): Promise<ImportJobResult> {
   const formData = new FormData()
   formData.append('file', file)
-  const res = await fetch(`${API_BASE}${PREFIX}${path}`, { method: 'POST', body: formData })
-  const body = await res.json()
-  if (!res.ok) throw new Error(body.message || `HTTP ${res.status}`)
-
-  // The import is off the request path now, so the work is not finished when this
-  // returns — poll the job rather than reading counts off this response.
-  return waitForImportJob(unwrapResponse<ImportJobHandle>(body).job_id)
-}
-
-export async function batchImportChromColumn(file: File): Promise<ImportJobResult> {
-  return startImport('/chrom-column/batch-import', file)
+  const handle = await submitChromColumnBatchImport(formData)
+  return waitForImportJob(handle.job_id)
 }
 
 export async function getHplcReferenceUsageHistory(id: string | number, page = 1, page_size = 20) {
   const qs = new URLSearchParams()
   qs.set('page', String(page))
   qs.set('page_size', String(page_size))
-  return api(`${PREFIX}/hplc-reference/${id}/usage-history?${qs}`)
+  return fetchApi<components['schemas']['HplcReferenceUsageListApiResponse']>(
+    `${API_BASE}${PREFIX}/hplc-reference/${id}/usage-history?${qs}`,
+  )
 }
 
 export async function getHplcReferencesNeedRecal() {
-  return api(`${PREFIX}/hplc-reference/need-recal`)
+  return fetchApi<components['schemas']['HplcReferenceListApiResponse']>(
+    `${API_BASE}${PREFIX}/hplc-reference/need-recal`,
+  )
 }
 
 // ========== 统计 ==========
-//
-// The response shapes come from the generated contract, not from declarations here.
-// The backend declares `StandardStatsResponse` / `MediumStatsResponse`
-// (`static_data/schemas.py`), so repeating the fields in this file — as it did — was
-// two declarations of one contract with nothing keeping them in step
-// (`AGENTS.md:519`, 禁止手写 API 类型).
+// The response shapes come from the generated contract (`frontend/AGENTS.md`「类型系统」).
 type StandardStats = components['schemas']['StandardStatsData']
 type MediumStats = components['schemas']['MediumStatsData']
 
 /** Counts the standards page renders. One request — see #103. */
 export async function getStandardStats(): Promise<StandardStats> {
-  const body = await api<{ data: StandardStats }>(`${PREFIX}/standard/stats`)
-  return body.data
+  return apiGet<StandardStats>(`${API_BASE}${PREFIX}/standard/stats`)
 }
 
 /** Counts the mediums page renders, filtered by type when one is chosen. */
 export async function getMediumStats(mediumType?: string): Promise<MediumStats> {
   const qs = mediumType ? `?medium_type=${encodeURIComponent(mediumType)}` : ''
-  const body = await api<{ data: MediumStats }>(`${PREFIX}/medium/stats${qs}`)
-  return body.data
+  return apiGet<MediumStats>(`${API_BASE}${PREFIX}/medium/stats${qs}`)
 }
 
 // ========== 培养基 ==========
-export async function listMedium(params: {
-  page?: number; page_size?: number;
-  medium_code?: string; medium_name?: string; medium_type?: string; status?: number;
-  expire_start?: string; expire_end?: string;
-}) {
-  const qs = new URLSearchParams()
-  if (params.page) qs.set('page', String(params.page))
-  if (params.page_size) qs.set('page_size', String(params.page_size))
-  if (params.medium_code) qs.set('medium_code', params.medium_code)
-  if (params.medium_name) qs.set('medium_name', params.medium_name)
-  if (params.medium_type) qs.set('medium_type', params.medium_type)
-  if (params.status !== undefined) qs.set('status', String(params.status))
-  if (params.expire_start) qs.set('expire_start', params.expire_start)
-  if (params.expire_end) qs.set('expire_end', params.expire_end)
-  return api(`${PREFIX}/medium?${qs}`)
+export async function listMedium(params: MediumListQuery & { expire_start?: string; expire_end?: string }) {
+  return fetchApi<components['schemas']['MediumListApiResponse']>(
+    `${API_BASE}${PREFIX}/medium?${buildQuery(params as Record<string, unknown>)}`,
+  )
 }
 
 export async function getMedium(id: string | number) {
-  return api(`${PREFIX}/medium/${id}`)
+  return fetchApi<components['schemas']['MediumApiResponse']>(
+    `${API_BASE}${PREFIX}/medium/${id}`,
+  )
 }
 
 // ========== 标准品 ==========
-export async function listStandard(params: {
-  page?: number; page_size?: number;
-  std_code?: string; std_name?: string; std_type?: string; std_status?: number;
-  manufacturer?: string;
-}) {
-  const qs = new URLSearchParams()
-  if (params.page) qs.set('page', String(params.page))
-  if (params.page_size) qs.set('page_size', String(params.page_size))
-  if (params.std_code) qs.set('std_code', params.std_code)
-  if (params.std_name) qs.set('std_name', params.std_name)
-  if (params.std_type) qs.set('std_type', params.std_type)
-  if (params.std_status !== undefined) qs.set('std_status', String(params.std_status))
-  if (params.manufacturer) qs.set('manufacturer', params.manufacturer)
-  return api(`${PREFIX}/standard?${qs}`)
+export async function listStandard(params: StandardListQuery) {
+  return fetchApi<components['schemas']['StandardListApiResponse']>(
+    `${API_BASE}${PREFIX}/standard?${buildQuery(params as Record<string, unknown>)}`,
+  )
 }
 
 export async function getStandard(id: string | number) {
-  return api(`${PREFIX}/standard/${id}`)
+  return fetchApi<components['schemas']['StandardApiResponse']>(
+    `${API_BASE}${PREFIX}/standard/${id}`,
+  )
 }
 
-
 // ========== 试剂 ==========
-export async function listReagent(params: {
-  page?: number; page_size?: number;
-  reagent_code?: string; reagent_name?: string; danger_type?: string; status?: number;
-  expire_start?: string; expire_end?: string;
-}) {
-  const qs = new URLSearchParams()
-  if (params.page) qs.set('page', String(params.page))
-  if (params.page_size) qs.set('page_size', String(params.page_size))
-  if (params.reagent_code) qs.set('reagent_code', params.reagent_code)
-  if (params.reagent_name) qs.set('reagent_name', params.reagent_name)
-  if (params.danger_type) qs.set('danger_type', params.danger_type)
-  if (params.status !== undefined) qs.set('status', String(params.status))
-  if (params.expire_start) qs.set('expire_start', params.expire_start)
-  if (params.expire_end) qs.set('expire_end', params.expire_end)
-  return api(`${PREFIX}/reagent?${qs}`)
+export async function listReagent(params: PageParams) {
+  return fetchApi(`${API_BASE}${PREFIX}/reagent?${buildQuery(params)}`)
 }
 
 // ========== 标准物质 ==========
-export async function listStandardMaterial(params: {
-  page?: number; page_size?: number;
-  std_code?: string; std_name?: string; std_type?: string; status?: number;
-  expire_start?: string; expire_end?: string;
-}) {
-  const qs = new URLSearchParams()
-  if (params.page) qs.set('page', String(params.page))
-  if (params.page_size) qs.set('page_size', String(params.page_size))
-  if (params.std_code) qs.set('std_code', params.std_code)
-  if (params.std_name) qs.set('std_name', params.std_name)
-  if (params.std_type) qs.set('std_type', params.std_type)
-  if (params.status !== undefined) qs.set('status', String(params.status))
-  if (params.expire_start) qs.set('expire_start', params.expire_start)
-  if (params.expire_end) qs.set('expire_end', params.expire_end)
-  return api(`${PREFIX}/standard-material?${qs}`)
+export async function listStandardMaterial(params: PageParams) {
+  return fetchApi(`${API_BASE}${PREFIX}/standard-material?${buildQuery(params)}`)
 }
 
 // ========== 物料质量标准 ==========
-export async function listMaterialStandard(params: {
-  page?: number; page_size?: number;
-  material_code?: string; material_name?: string; material_type?: string; status?: number;
-}) {
-  const qs = new URLSearchParams()
-  if (params.page) qs.set('page', String(params.page))
-  if (params.page_size) qs.set('page_size', String(params.page_size))
-  if (params.material_code) qs.set('material_code', params.material_code)
-  if (params.material_name) qs.set('material_name', params.material_name)
-  if (params.material_type) qs.set('material_type', params.material_type)
-  if (params.status !== undefined) qs.set('status', String(params.status))
-  return api(`${PREFIX}/material-standard?${qs}`)
+export async function listMaterialStandard(params: PageParams) {
+  return fetchApi(`${API_BASE}${PREFIX}/material-standard?${buildQuery(params)}`)
 }
 
 // ========== 产品质量标准 ==========
-export async function listProductStandard(params: {
-  page?: number; page_size?: number;
-  product_code?: string; product_name?: string; status?: number;
-}) {
-  const qs = new URLSearchParams()
-  if (params.page) qs.set('page', String(params.page))
-  if (params.page_size) qs.set('page_size', String(params.page_size))
-  if (params.product_code) qs.set('product_code', params.product_code)
-  if (params.product_name) qs.set('product_name', params.product_name)
-  if (params.status !== undefined) qs.set('status', String(params.status))
-  return api(`${PREFIX}/product-standard?${qs}`)
+export async function listProductStandard(params: PageParams) {
+  return fetchApi(`${API_BASE}${PREFIX}/product-standard?${buildQuery(params)}`)
 }
 
 // ========== 液相色谱对照品 ==========
-export async function listHplcReference(params: {
-  page?: number; page_size?: number;
-  ref_code?: string; ref_name?: string; project_name?: string; ref_status?: number;
-  expire_start?: string; expire_end?: string;
-}) {
-  const qs = new URLSearchParams()
-  if (params.page) qs.set('page', String(params.page))
-  if (params.page_size) qs.set('page_size', String(params.page_size))
-  if (params.ref_code) qs.set('ref_code', params.ref_code)
-  if (params.ref_name) qs.set('ref_name', params.ref_name)
-  if (params.project_name) qs.set('project_name', params.project_name)
-  if (params.ref_status !== undefined) qs.set('ref_status', String(params.ref_status))
-  if (params.expire_start) qs.set('expire_start', params.expire_start)
-  if (params.expire_end) qs.set('expire_end', params.expire_end)
-  return api(`${PREFIX}/hplc-reference?${qs}`)
+export async function listHplcReference(params: HplcReferenceListQuery & { expire_start?: string; expire_end?: string }) {
+  return fetchApi<components['schemas']['HplcReferenceListApiResponse']>(
+    `${API_BASE}${PREFIX}/hplc-reference?${buildQuery(params as Record<string, unknown>)}`,
+  )
 }
 
 // ========== 液相色谱对照品 - 模板下载 ==========
 export async function downloadHplcReferenceTemplate() {
-  const res = await fetch(`${API_BASE}${PREFIX}/hplc-reference/template`)
-  if (!res.ok) throw new Error('Download failed')
-  const blob = await res.blob()
-  const url = window.URL.createObjectURL(blob)
-  const a = document.createElement('a')
-  a.href = url
-  a.download = 'hplc_reference_template.xlsx'
-  document.body.appendChild(a)
-  a.click()
-  document.body.removeChild(a)
-  window.URL.revokeObjectURL(url)
+  return downloadTemplateFile('/hplc-reference/template', 'hplc_reference_template.xlsx')
 }
 
 // ========== 液相色谱对照品 - 批量导入 ==========
 export async function batchImportHplcReference(file: File): Promise<ImportJobResult> {
-return startImport('/hplc-reference/batch-import', file)
+  const formData = new FormData()
+  formData.append('file', file)
+  const handle = await submitHplcReferenceBatchImport(formData)
+  return waitForImportJob(handle.job_id)
 }

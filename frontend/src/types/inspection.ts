@@ -1,4 +1,5 @@
 import type { components, operations } from '@/types/generated/schema'
+import type { PaginatedResponse } from '@/types/common'
 
 // ==================== 巡检枚举（派生自生成契约） ====================
 export type InspectionTaskStatus = components['schemas']['InspectionTaskResponse']['status']
@@ -24,12 +25,7 @@ export type InspectionRouteFilters = NonNullable<
   operations['list_routes_api_v1_equipment_inspection_routes_get']['parameters']['query']
 >
 
-export type InspectionRouteListResponse = {
-  items: InspectionRoute[]
-  total: number
-  page: number
-  page_size: number
-}
+export type InspectionRouteListResponse = PaginatedResponse<InspectionRoute>
 
 // ==================== 巡检任务 ====================
 export type InspectionTask = components['schemas']['InspectionTaskResponse']
@@ -39,12 +35,7 @@ export type InspectionTaskFilters = NonNullable<
   operations['list_tasks_api_v1_equipment_inspection_tasks_get']['parameters']['query']
 >
 
-export type InspectionTaskListResponse = {
-  items: InspectionTask[]
-  total: number
-  page: number
-  page_size: number
-}
+export type InspectionTaskListResponse = PaginatedResponse<InspectionTask>
 
 // ==================== 巡检执行 ====================
 export type InspectionRecordItem =
@@ -65,12 +56,7 @@ export type InspectionHistoryFilters = NonNullable<
   operations['get_history_api_v1_equipment_inspection_history_get']['parameters']['query']
 >
 
-export type InspectionHistoryListResponse = {
-  items: InspectionTask[]
-  total: number
-  page: number
-  page_size: number
-}
+export type InspectionHistoryListResponse = PaginatedResponse<InspectionTask>
 
 // ==================== 定时任务 ====================
 export type InspectionRouteSchedule = components['schemas']['InspectionScheduleResponse']

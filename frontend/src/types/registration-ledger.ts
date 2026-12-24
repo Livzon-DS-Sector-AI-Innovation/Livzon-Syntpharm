@@ -21,7 +21,7 @@ export type ExpiringCertificateItem = Omit<
 }
 
 /** 契约模型，来自后端 OpenAPI（`expiring_certificates` 后端恒返回数组，故收紧为非可选） */
-export type LedgerSummary = components['schemas']['LedgerSummary'] & {
+export type LedgerSummary = Omit<components['schemas']['LedgerSummary'], 'expiring_certificates'> & {
   expiring_certificates: ExpiringCertificateItem[]
 }
 

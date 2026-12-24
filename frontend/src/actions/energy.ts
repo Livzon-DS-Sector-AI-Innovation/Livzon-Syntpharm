@@ -1,6 +1,8 @@
 'use server'
 
 import { revalidatePath } from 'next/cache'
+import { apiFetchData, getApiBaseUrl } from '@/lib/api/server/base'
+import type { components } from '@/types/generated/schema'
 import {
   fetchEnergyDevices,
   fetchEnergyDeviceById,
@@ -34,7 +36,6 @@ import {
   checkAlerts as apiCheckAlerts,
   fetchAlertDates as apiFetchAlertDates,
 } from '@/lib/api/server/energy'
-import type { components } from '@/types/generated/schema'
 type CreateDeviceInput = components['schemas']['EnergyDeviceConfigCreate']
 type UpdateDeviceInput = components['schemas']['EnergyDeviceConfigUpdate']
 type CreateRuleInput = components['schemas']['EnergyAlertRuleCreate']
@@ -231,6 +232,52 @@ export async function checkAlertsAction(checkDate: string) {
 
 export async function fetchAlertDatesAction() {
   return apiFetchAlertDates()
+}
+
+// ── 单耗目标管理 Server Actions ──
+
+export async function createTarget(
+  data: components['schemas']['UnitConsumptionTargetCreate'],
+): Promise<components['schemas']['UnitConsumptionTargetResponse']> {
+  const result = await apiFetchData<components['schemas']['UnitConsumptionTargetResponse']>(
+    `${getApiBaseUrl()}/api/v1/energy/targets`,
+    {
+      method: 'POST',
+      body: JSON.stringify(data),
+    },
+  )
+  revalidatePath('/energy/ai-analysis')
+  return result
+}
+
+export async function updateTarget(
+  targetId: string,
+  data: components['schemas']['UnitConsumptionTargetUpdate'],
+): Promise<components['schemas']['UnitConsumptionTargetResponse']> {
+  const result = await apiFetchData<components['schemas']['UnitConsumptionTargetResponse']>(
+    `${getApiBaseUrl()}/api/v1/energy/targets/${targetId}`,
+    {
+      method: 'PUT',
+      body: JSON.stringify(data),
+    },
+  )
+  revalidatePath('/energy/ai-analysis')
+  return result
+}
+
+/** 提交 AI 能耗分析后台任务，返回 job_id（结果轮询 fetchEnergyAiJob）。 */
+export async function submitEnergyAnalysisJob(
+  data: components['schemas']['AIAnalysisRequest'],
+): Promise<string> {
+  const result = await apiFetchData<components['schemas']['AsyncJobAccepted']>(
+    `${getApiBaseUrl()}/api/v1/energy/ai-analysis-v2`,
+    {
+      method: 'POST',
+      body: JSON.stringify(data),
+    },
+  )
+  revalidatePath('/energy/ai-analysis')
+  return result.job_id
 }
 
 

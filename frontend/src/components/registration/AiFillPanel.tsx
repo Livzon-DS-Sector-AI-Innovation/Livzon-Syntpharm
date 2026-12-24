@@ -580,7 +580,13 @@ export function AiFillPanel({ chapterId, chapterCode, assets: _assets, refreshKe
                       >
                         <div className="flex justify-between items-center">
                           <span className="text-sm">{f.field_name}</span>
-                          <span className="text-gray-400 text-xs ml-2">{f.value || '待插入'}</span>
+                          <span className="text-gray-400 text-xs ml-2">
+                            {typeof f.value === 'string' || typeof f.value === 'number'
+                              ? f.value
+                              : f.value != null
+                                ? JSON.stringify(f.value)
+                                : '待插入'}
+                          </span>
                         </div>
                       </Select.Option>
                     ))}

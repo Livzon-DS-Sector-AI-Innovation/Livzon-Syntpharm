@@ -175,6 +175,10 @@ function isGeneratedTypeAlias(rhs, generatedBindings) {
   // 直接手写对象字面量 `{ ... }` 绝不允许冒充生成 schema 别名
   if (rhs.startsWith('{')) return false
 
+  // 允许对生成类型做显式 `Omit<Generated, K> & { ... }` 字段收窄，但禁止直接 `Generated & { extra: ... }` 追加契约外字段
+  const hasIntersectionLiteral = /&\s*\{/.test(rhs)
+  if (hasIntersectionLiteral && !/^\s*Omit\s*</.test(rhs)) return false
+
   if (DIRECT_GENERATED_REF_RE.test(rhs)) return true
 
   for (const ident of generatedBindings) {

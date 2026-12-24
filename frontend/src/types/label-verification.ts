@@ -18,33 +18,6 @@ export type LabelVerificationListParams = NonNullable<
 >
 
 export type AutoCompareRequest = components['schemas']['AutoCompareRequest']
-
-export interface AutoCompareResult {
-  checks: {
-    check_batch_number: boolean
-    check_production_date: boolean
-    check_expiry_date: boolean
-    check_standard_barrels: boolean
-    check_remainder_barrel: boolean
-    check_total_weight: boolean
-    check_all_barrels_identified: boolean
-    check_exception_handled: boolean
-  }
-  result_status: string
-  result_summary: string
-  confidence: number
-  frames_count: number
-  retry_count: number
-  reasons?: Record<string, string>
-  ai_data: {
-    batch_number?: string
-    production_date?: string
-    expiry_date?: string
-    total_barrels?: number
-    standard_barrels?: number
-    total_weight?: number
-  }
-  notes?: string
-  summary?: string
-  details?: string
-}
+export type AutoCompareResult = components['schemas']['AutoCompareResult']
+export type VideoUploadData = components['schemas']['VideoUploadData']
+export type LabelVerificationJobState = components['schemas']['LabelVerificationJobState']

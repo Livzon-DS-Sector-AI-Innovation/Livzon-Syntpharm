@@ -1,4 +1,5 @@
 import { apiFetch, apiFetchRaw, getApiBaseUrl } from '@/lib/api/server/base'
+import type { components } from '@/types/generated/schema'
 
 const PREFIX = '/quality/static-data'
 
@@ -13,6 +14,24 @@ async function blobFetch(url: string): Promise<Blob> {
   const response = await apiFetchRaw(url)
   if (!response.ok) throw new Error(`HTTP ${response.status}`)
   return response.blob()
+}
+
+export async function batchImportChromColumn(
+  formData: FormData,
+): Promise<components['schemas']['BatchImportJobApiResponse']> {
+  return uploadFetch<components['schemas']['BatchImportJobApiResponse']>(
+    `${getApiBaseUrl()}/api/v1${PREFIX}/chrom-column/batch-import`,
+    formData,
+  )
+}
+
+export async function batchImportHplcReference(
+  formData: FormData,
+): Promise<components['schemas']['BatchImportJobApiResponse']> {
+  return uploadFetch<components['schemas']['BatchImportJobApiResponse']>(
+    `${getApiBaseUrl()}/api/v1${PREFIX}/hplc-reference/batch-import`,
+    formData,
+  )
 }
 
 // ===== 字典接口 =====
@@ -558,24 +577,28 @@ export async function uploadFile(formData: FormData) {
 }
 
 export async function getDownloadUrl(filename: string) {
-  return `${getApiBaseUrl()}/api/v1${PREFIX}/download/${encodeURIComponent(filename)}`
+  return `/api/v1${PREFIX}/download/${encodeURIComponent(filename)}`
 }
 
 // ===== Excel 导入导出 =====
 
 export async function downloadExcelTemplate(moduleType: string) {
-  return blobFetch(`${getApiBaseUrl()}/api/v1${PREFIX}/excel/template/${moduleType}`)
+  return blobFetch(`${getApiBaseUrl()}/api/v1${PREFIX}/excel/template/${encodeURIComponent(moduleType)}`)
 }
 
 export async function importExcel(moduleType: string, formData: FormData) {
-  return uploadFetch(`${getApiBaseUrl()}/api/v1${PREFIX}/excel/import/${moduleType}`, formData)
+  return uploadFetch(`${getApiBaseUrl()}/api/v1${PREFIX}/excel/import/${encodeURIComponent(moduleType)}`, formData)
 }
 
 export async function exportExcel(params: Record<string, unknown> = {}) {
+  const moduleType = typeof params.module_type === 'string' && params.module_type ? params.module_type : ''
+  if (!moduleType) {
+    throw new Error('缺少 module_type 参数')
+  }
   const qs = new URLSearchParams()
   if (params.keyword) qs.set('keyword', String(params.keyword))
   if (params.status !== undefined) qs.set('status', String(params.status))
   if (params.start_date) qs.set('start_date', String(params.start_date))
   if (params.end_date) qs.set('end_date', String(params.end_date))
-  return blobFetch(`${getApiBaseUrl()}/api/v1${PREFIX}/excel/export/${params.module_type}?${qs}`)
+  return blobFetch(`${getApiBaseUrl()}/api/v1${PREFIX}/excel/export/${encodeURIComponent(moduleType)}?${qs}`)
 }

@@ -1,7 +1,7 @@
 import { apiFetchPaginated, getApiBaseUrl } from '@/lib/api/server/base'
-import type { operations } from '@/types/generated/schema'
-import type { ProcessOptimization } from '@/types/research'
+import type { components, operations } from '@/types/generated/schema'
 
+type ProcessOptimization = components['schemas']['OptimizationResponse']
 type OptimizationFilters = NonNullable<
   operations['get_optimizations_api_v1_research_optimizations_get']['parameters']['query']
 >

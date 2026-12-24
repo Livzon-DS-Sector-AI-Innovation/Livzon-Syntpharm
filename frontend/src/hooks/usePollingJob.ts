@@ -9,7 +9,7 @@ const DEFAULT_POLL_TIMEOUT_MS = 180_000
 
 export type JobPhase = 'idle' | 'running' | 'done' | 'failed' | 'timeout' | 'unavailable'
 
-export interface JobState<T = unknown> {
+export interface PollingJobState<T = unknown> {
   job_id: string
   status: 'running' | 'done' | 'failed'
   result?: T | null
@@ -24,7 +24,7 @@ interface UsePollingJobOptions<T> {
   /** React Query key（必须含 jobId） */
   queryKey: readonly unknown[]
   /** 拉取任务状态的请求函数 */
-  fetchJob: (jobId: string) => Promise<JobState<T>>
+  fetchJob: (jobId: string) => Promise<PollingJobState<T>>
   pollIntervalMs?: number
   timeoutMs?: number
 }

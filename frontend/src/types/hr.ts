@@ -1,4 +1,5 @@
 import type { components, operations } from '@/types/generated/schema'
+import type { ApiResponse } from '@/types/common'
 
 // ── 员工与同步 ──
 export type Employee = components['schemas']['EmployeeResponse']
@@ -55,11 +56,6 @@ export type TurnoverRawData = components['schemas']['TurnoverRawData']
 export type TurnoverMetrics = components['schemas']['TurnoverMetrics']
 export type TurnoverAnalysisData = components['schemas']['TurnoverAnalysisResponse']
 export type TurnoverAnalysisResponse = components['schemas']['TurnoverAnalysisResponse']
-export type TurnoverAnalysisEnvelope = {
-  code: number
-  message: string
-  data: TurnoverAnalysisData
-}
 
 // ── 培训通知与台账 ──
 export type TrainingNotifyData = components['schemas']['TrainingNotifyInput']
@@ -128,10 +124,6 @@ export type TrainingTeamCreateInput = components['schemas']['TrainingTeamCreate'
 export type TrainingTeamUpdateInput = components['schemas']['TrainingTeamUpdate']
 export type TrainingSpecialist = components['schemas']['TrainingSpecialistResponse']
 
-// ── 通用包装与历史未落地路由本地类型 ──
-export type GenericDataResponse<T = unknown> = { code: number; message: string; data: T }
-export type GenericDataListResponse<T = unknown> = { code: number; message: string; data: T[] }
-
 /** 导入类操作（人员名单、培训师、SOP 目录）的本地计数展示结构 */
 export interface ImportCounts {
   created: number
@@ -148,9 +140,4 @@ export interface SopCatalogItem {
   [key: string]: unknown
 }
 
-export type SopCatalogListResponse = {
-  code: number
-  message: string
-  data: unknown[]
-  meta: { page: number; page_size: number; total: number }
-}
+export type SopCatalogListResponse = ApiResponse<SopCatalogItem[]>

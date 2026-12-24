@@ -17,12 +17,16 @@ import type {
   MatchResult,
   FieldFillResult,
 } from '@/types/dossier-writer'
+import type { ApiResponse } from '@/types/common'
 import type { components } from '@/types/generated/schema'
 import { apiFetch, unwrapResponse } from '@/lib/api/server/base'
 
+type AssetUploadBatchData = components['schemas']['AssetUploadBatchData']
+type SplitConfirmRequest = components['schemas']['SplitConfirmRequest']
 type SplitConfirmData = components['schemas']['SplitConfirmData']
 type AssetCategoryUpdateData = components['schemas']['AssetCategoryUpdateData']
 type AssetUsageToggleData = components['schemas']['AssetUsageToggleData']
+type AsyncJobAccepted = components['schemas']['AsyncJobAccepted']
 import {
   uploadTemplatesApi,
   uploadChapterAssetApi,
@@ -31,7 +35,7 @@ import {
 
 // ====== Product Dossier ======
 export async function createProductDossier(data: ProductDossierCreate): Promise<ProductDossier> {
-  const result = unwrapResponse(await apiFetch<{code: number; data: ProductDossier; message?: string; meta?: unknown}>('/api/v1/registration/dossier-writer/products', {
+  const result = unwrapResponse(await apiFetch<ApiResponse<ProductDossier>>('/api/v1/registration/dossier-writer/products', {
     method: 'POST',
     body: JSON.stringify(data),
   }))
@@ -40,7 +44,7 @@ export async function createProductDossier(data: ProductDossierCreate): Promise<
 }
 
 export async function updateProductDossier(id: string, data: ProductDossierUpdate): Promise<ProductDossier> {
-  const result = unwrapResponse(await apiFetch<{code: number; data: ProductDossier; message?: string; meta?: unknown}>(`/api/v1/registration/dossier-writer/products/${id}`, {
+  const result = unwrapResponse(await apiFetch<ApiResponse<ProductDossier>>(`/api/v1/registration/dossier-writer/products/${id}`, {
     method: 'PUT',
     body: JSON.stringify(data),
   }))
@@ -49,7 +53,7 @@ export async function updateProductDossier(id: string, data: ProductDossierUpdat
 }
 
 export async function deleteProductDossier(id: string): Promise<void> {
-  unwrapResponse(await apiFetch<{code: number; data: void; message?: string; meta?: unknown}>(`/api/v1/registration/dossier-writer/products/${id}`, {
+  unwrapResponse(await apiFetch<ApiResponse<void>>(`/api/v1/registration/dossier-writer/products/${id}`, {
     method: 'DELETE',
   }))
   revalidatePath('/registration/dossier-writer')
@@ -70,7 +74,7 @@ export async function uploadTemplates(dossierId: string, files: FileList | File[
 }
 
 export async function parseTemplates(dossierId: string): Promise<ParseResult> {
-  const result = unwrapResponse(await apiFetch<{code: number; data: ParseResult; message?: string; meta?: unknown}>(`/api/v1/registration/dossier-writer/products/${dossierId}/parse`, {
+  const result = unwrapResponse(await apiFetch<ApiResponse<ParseResult>>(`/api/v1/registration/dossier-writer/products/${dossierId}/parse`, {
     method: 'POST',
   }))
   revalidatePath('/registration/dossier-writer')
@@ -81,7 +85,7 @@ export async function parseTemplates(dossierId: string): Promise<ParseResult> {
 export async function uploadChapterAsset(
   chapterId: string,
   files: FileList | File[]
-): Promise<{ assets: ChapterAsset[]; count: number }> {
+): Promise<AssetUploadBatchData> {
   const formData = new FormData()
   if (files instanceof FileList) {
     Array.from(files).forEach((file: File) => formData.append('files', file))
@@ -95,7 +99,7 @@ export async function uploadChapterAsset(
 }
 
 export async function deleteChapterAsset(assetId: string): Promise<void> {
-  unwrapResponse(await apiFetch<{code: number; data: void; message?: string; meta?: unknown}>(`/api/v1/registration/dossier-writer/assets/${assetId}`, {
+  unwrapResponse(await apiFetch<ApiResponse<void>>(`/api/v1/registration/dossier-writer/assets/${assetId}`, {
     method: 'DELETE',
   }))
   revalidatePath('/registration/dossier-writer')
@@ -103,7 +107,7 @@ export async function deleteChapterAsset(assetId: string): Promise<void> {
 
 // ====== Export ======
 export async function exportDossier(dossierId: string, chapterIds?: string[]): Promise<ExportResult> {
-  const result = unwrapResponse(await apiFetch<{code: number; data: ExportResult; message?: string; meta?: unknown}>(`/api/v1/registration/dossier-writer/products/${dossierId}/export`, {
+  const result = unwrapResponse(await apiFetch<ApiResponse<ExportResult>>(`/api/v1/registration/dossier-writer/products/${dossierId}/export`, {
     method: 'POST',
     body: JSON.stringify({ chapter_ids: chapterIds || null, format: 'docx' }),
   }))
@@ -113,7 +117,7 @@ export async function exportDossier(dossierId: string, chapterIds?: string[]): P
 
 // ====== Asset Matching ======
 export async function matchAssetsToChapters(dossierId: string): Promise<MatchResult> {
-  const result = unwrapResponse(await apiFetch<{code: number; data: MatchResult; message?: string; meta?: unknown}>(`/api/v1/registration/dossier-writer/products/${dossierId}/match-assets`, {
+  const result = unwrapResponse(await apiFetch<ApiResponse<MatchResult>>(`/api/v1/registration/dossier-writer/products/${dossierId}/match-assets`, {
     method: 'POST',
   }))
   revalidatePath('/registration/dossier-writer')
@@ -122,7 +126,7 @@ export async function matchAssetsToChapters(dossierId: string): Promise<MatchRes
 
 // ====== Field Filling ======
 export async function fillChapterFields(chapterId: string): Promise<FieldFillResult> {
-  const result = unwrapResponse(await apiFetch<{code: number; data: FieldFillResult; message?: string; meta?: unknown}>(`/api/v1/registration/dossier-writer/chapters/${chapterId}/fill-fields`, {
+  const result = unwrapResponse(await apiFetch<ApiResponse<FieldFillResult>>(`/api/v1/registration/dossier-writer/chapters/${chapterId}/fill-fields`, {
     method: 'POST',
   }))
   revalidatePath('/registration/dossier-writer')
@@ -130,12 +134,12 @@ export async function fillChapterFields(chapterId: string): Promise<FieldFillRes
 }
 
 // ====== AI Fill ======
-export type DossierJobState = components['schemas']['DossierAiPreviewJobState']
+type DossierJobState = components['schemas']['DossierAiPreviewJobState']
 
 /** 提交 AI 智能解析预览后台任务，返回 job_id（结果轮询 aiPreviewJob）。 */
 export async function aiPreviewSubmit(chapterId: string): Promise<string> {
   const data = unwrapResponse(
-    await apiFetch<{ code: number; data: { job_id: string }; message?: string; meta?: unknown }>(
+    await apiFetch<ApiResponse<AsyncJobAccepted>>(
       `/api/v1/registration/dossier-writer/chapters/${chapterId}/ai-preview`,
       { method: 'POST' },
     ),
@@ -146,14 +150,14 @@ export async function aiPreviewSubmit(chapterId: string): Promise<string> {
 
 export async function aiPreviewJob(jobId: string): Promise<DossierJobState> {
   return unwrapResponse(
-    await apiFetch<{ code: number; data: DossierJobState; message?: string; meta?: unknown }>(
+    await apiFetch<ApiResponse<DossierJobState>>(
       `/api/v1/registration/dossier-writer/jobs/${jobId}`,
     ),
   )
 }
 
 export async function aiConfirmAndFill(chapterId: string, data: AIConfirmRequest): Promise<AIFillResult> {
-  const result = unwrapResponse(await apiFetch<{code: number; data: AIFillResult; message?: string; meta?: unknown}>(`/api/v1/registration/dossier-writer/chapters/${chapterId}/ai-confirm`, {
+  const result = unwrapResponse(await apiFetch<ApiResponse<AIFillResult>>(`/api/v1/registration/dossier-writer/chapters/${chapterId}/ai-confirm`, {
     method: 'POST',
     body: JSON.stringify(data),
     signal: AbortSignal.timeout(600000),
@@ -166,7 +170,7 @@ export async function splitPreview(
   assetId: string,
   availableAppendixSlots: string[]
 ): Promise<PageSplitPreviewResult> {
-  const result = unwrapResponse(await apiFetch<{code: number; data: PageSplitPreviewResult; message?: string; meta?: unknown}>(`/api/v1/registration/dossier-writer/assets/${assetId}/split-preview`, {
+  const result = unwrapResponse(await apiFetch<ApiResponse<PageSplitPreviewResult>>(`/api/v1/registration/dossier-writer/assets/${assetId}/split-preview`, {
     method: 'POST',
     body: JSON.stringify({ available_appendix_slots: availableAppendixSlots }),
   }))
@@ -175,14 +179,9 @@ export async function splitPreview(
 
 export async function splitConfirmAndInsert(
   chapterId: string,
-  splits: Array<{
-    split_id: string
-    appendix_slot: string
-    asset_id: string
-    page_number: number
-  }>
+  splits: SplitConfirmRequest['splits']
 ): Promise<SplitConfirmData> {
-  const result = unwrapResponse(await apiFetch<{code: number; data: SplitConfirmData; message?: string; meta?: unknown}>(
+  const result = unwrapResponse(await apiFetch<ApiResponse<SplitConfirmData>>(
     `/api/v1/registration/dossier-writer/chapters/${chapterId}/split-confirm`,
     {
       method: 'POST',
@@ -209,7 +208,7 @@ export async function toggleAssetUsage(
   assetId: string,
   isSelected: boolean
 ): Promise<AssetUsageToggleData> {
-  const result = unwrapResponse(await apiFetch<{code: number; data: AssetUsageToggleData; message?: string; meta?: unknown}>(
+  const result = unwrapResponse(await apiFetch<ApiResponse<AssetUsageToggleData>>(
     `/api/v1/registration/dossier-writer/chapters/${chapterId}/asset-usages/${assetId}`,
     {
       method: 'PATCH',

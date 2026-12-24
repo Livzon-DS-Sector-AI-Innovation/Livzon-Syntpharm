@@ -1,3 +1,5 @@
+import type { operations } from '@/types/generated/schema'
+import type { PaginatedResponse } from '@/types/common'
 import {
   InspectionTemplateListResponse,
   Equipment,
@@ -7,11 +9,17 @@ import {
   InspectionRouteFilters, InspectionRouteListResponse, InspectionRouteDetail,
   InspectionTaskFilters, InspectionTaskListResponse, InspectionTask,
   InspectionHistoryFilters, InspectionHistoryListResponse, InspectionTaskDetail,
-  InspectionPhoto, RouteLocationsBatch, RouteLocation,
+  InspectionPhoto,
   InspectionRouteSchedule,
 } from '@/types/inspection'
-import { apiGet, apiFetchPaginated, fetchApi } from '@/lib/api/client'
-import { unwrapResponse } from '@/lib/api/envelope'
+import { apiGet, apiFetchPaginated } from '@/lib/api/client'
+
+type InspectionTemplatesQuery = NonNullable<
+  operations['list_inspection_templates_api_v1_equipment_maintenance_inspection_templates__get']['parameters']['query']
+>
+type EquipmentListQuery = NonNullable<
+  operations['get_equipments_api_v1_equipment_equipments_get']['parameters']['query']
+>
 
 const API_BASE = '/api/v1'
 const INSPECTION_BASE = `${API_BASE}/equipment/inspection`
@@ -33,9 +41,11 @@ export async function fetchInspectionRouteById(id: string): Promise<InspectionRo
 }
 
 // ==================== 巡检模板 ====================
-export async function fetchInspectionTemplatesClient(params: { is_active?: boolean; keyword?: string; page?: number; page_size?: number } = {}): Promise<InspectionTemplateListResponse> {
+export async function fetchInspectionTemplatesClient(
+  params: InspectionTemplatesQuery = {},
+): Promise<InspectionTemplateListResponse> {
   const searchParams = new URLSearchParams()
-  if (params.is_active !== undefined) searchParams.append('is_active', params.is_active.toString())
+  if (params.is_active !== undefined && params.is_active !== null) searchParams.append('is_active', params.is_active.toString())
   if (params.keyword) searchParams.append('keyword', params.keyword)
   if (params.page) searchParams.append('page', params.page.toString())
   if (params.page_size) searchParams.append('page_size', params.page_size.toString())
@@ -99,21 +109,15 @@ export function fetchRouteLocations(routeId: string): Promise<InspectionRouteDet
   return apiGet(`${INSPECTION_BASE}/routes/${routeId}`)
 }
 
-export async function setRouteLocations(routeId: string, data: RouteLocationsBatch): Promise<RouteLocation[]> {
-  const json = await fetchApi<{ code: number; data: RouteLocation[]; message?: string; meta?: unknown }>(`${INSPECTION_BASE}/routes/${routeId}/locations`, {
-    method: 'POST',
-    body: JSON.stringify(data),
-  })
-  return unwrapResponse(json)
-}
-
 // ==================== 路线定时任务 ====================
 export async function fetchRouteSchedules(routeId: string): Promise<InspectionRouteSchedule[]> {
   return apiGet(`${INSPECTION_BASE}/routes/${routeId}/schedules`)
 }
 
 // ==================== 设备列表 ====================
-export async function fetchEquipmentsClient(params: { page?: number; page_size?: number; keyword?: string } = {}): Promise<{ items: Equipment[]; total: number }> {
+export async function fetchEquipmentsClient(
+  params: EquipmentListQuery = {},
+): Promise<PaginatedResponse<Equipment>> {
   const searchParams = new URLSearchParams()
   if (params.keyword) searchParams.append('keyword', params.keyword)
   if (params.page) searchParams.append('page', params.page.toString())

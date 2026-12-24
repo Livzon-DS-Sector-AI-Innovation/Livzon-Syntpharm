@@ -7,9 +7,7 @@ import { BulbOutlined, ReloadOutlined } from '@ant-design/icons'
 import ReactMarkdown from 'react-markdown'
 import { fetchHrJob } from '@/lib/api/client/hr'
 import { submitTurnoverAnalysisJob } from '@/actions/hr'
-import type { TurnoverAnalysisEnvelope } from '@/types/hr'
-
-type TurnoverAnalysisData = TurnoverAnalysisEnvelope['data']
+import type { TurnoverAnalysisData } from '@/types/hr'
 
 type Stage = 'idle' | 'extracting' | 'thinking' | 'streaming' | 'done' | 'error'
 

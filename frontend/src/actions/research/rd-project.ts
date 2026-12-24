@@ -1,6 +1,7 @@
 'use server'
 
 import { revalidatePath } from 'next/cache'
+import { unwrapResponse } from '@/lib/api/envelope'
 import type { components } from '@/types/generated/schema'
 import {
   RdInitiationCreateSchema,
@@ -273,25 +274,31 @@ export async function publishConclusionVersion(
 }
 
 // AI Report Generation
-export type ResearchJobState = components['schemas']['ResearchReportJobState']
+type ResearchJobState = components['schemas']['ResearchReportJobState']
 
 /** 提交 AI 报告生成后台任务，返回 job_id（结果轮询 fetchResearchReportJob）。 */
-export async function submitReportJob(data: {
-  project_id: string
-  deliverable_type: string
-  template_id?: string
-  additional_context?: string
-}): Promise<string> {
-  const result = await submitReportJobApi(data)
+export async function submitReportJob(
+  data: components['schemas']['RdReportGenerateRequest'],
+): Promise<string> {
+  const result = await submitReportJobApi({
+    project_id: data.project_id,
+    deliverable_type: data.deliverable_type,
+    template_id: data.template_id ?? undefined,
+    additional_context: data.additional_context ?? undefined,
+  })
   revalidatePath('/research')
-  const payload = result as { data?: { job_id?: string } }
-  if (!payload.data?.job_id) {
+  const accepted = unwrapResponse<components['schemas']['AsyncJobAccepted']>(
+    result as components['schemas']['AsyncJobAcceptedResponse'],
+  )
+  if (!accepted?.job_id) {
     throw new Error('报告生成任务提交失败：响应缺少 job_id')
   }
-  return payload.data.job_id
+  return accepted.job_id
 }
 
 export async function fetchResearchReportJob(jobId: string): Promise<ResearchJobState> {
   const result = await fetchResearchJobApi(jobId)
-  return result as ResearchJobState
+  return unwrapResponse<ResearchJobState>(
+    result as components['schemas']['ResearchReportJobStateApiResponse'],
+  )
 }
