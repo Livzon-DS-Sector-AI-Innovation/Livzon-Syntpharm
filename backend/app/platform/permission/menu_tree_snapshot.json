@@ -1,0 +1,1978 @@
+{
+  "version": 1,
+  "description": "由 frontend/scripts/export-menu-tree.mjs 自动生成，请勿手改；修改映射后重新运行脚本。",
+  "modules": [
+    {
+      "module": "production",
+      "menu_key": "production",
+      "title": "生产管理",
+      "kind": "business",
+      "resources": [
+        "module"
+      ],
+      "other_resources": [],
+      "menus": [
+        {
+          "key": "batches",
+          "title": "批次管理",
+          "disabled": false,
+          "note": null,
+          "resources": [
+            "batches",
+            "materials"
+          ],
+          "children": []
+        },
+        {
+          "key": "plan",
+          "title": "生产计划",
+          "disabled": false,
+          "note": null,
+          "resources": [
+            "plan-cells",
+            "plan-changes",
+            "plan-events",
+            "plan-lines",
+            "plan-outsource",
+            "plans"
+          ],
+          "children": []
+        },
+        {
+          "key": "sales-plan",
+          "title": "销售计划",
+          "disabled": false,
+          "note": null,
+          "resources": [
+            "plan-analytics",
+            "sales-deliveries",
+            "sales-gaps",
+            "sales-imports",
+            "sales-lines",
+            "sales-plans",
+            "sales-summaries",
+            "stock-snapshots"
+          ],
+          "children": []
+        },
+        {
+          "key": "product-output",
+          "title": "产品管理",
+          "disabled": false,
+          "note": null,
+          "resources": [
+            "product-catalog",
+            "product-output",
+            "product-sync-config",
+            "products"
+          ],
+          "children": []
+        },
+        {
+          "key": "label-verification",
+          "title": "标签复核",
+          "disabled": false,
+          "note": "复用质量管理标签复核权限（quality:label-verification）",
+          "resources": [],
+          "children": []
+        },
+        {
+          "key": "pressure",
+          "title": "压差统计",
+          "disabled": false,
+          "note": null,
+          "resources": [
+            "pressure-dashboard",
+            "pressure-data-master",
+            "pressure-notifications"
+          ],
+          "children": [
+            {
+              "key": "pressure-audit",
+              "title": "压差审计",
+              "disabled": false,
+              "note": null,
+              "resources": [
+                "pressure-audit"
+              ],
+              "children": []
+            },
+            {
+              "key": "pressure-manual",
+              "title": "手动录入",
+              "disabled": false,
+              "note": "复用压差记录权限",
+              "resources": [],
+              "children": []
+            },
+            {
+              "key": "pressure-ocr",
+              "title": "OCR录入",
+              "disabled": false,
+              "note": null,
+              "resources": [
+                "pressure-ocr-tasks"
+              ],
+              "children": []
+            },
+            {
+              "key": "pressure-points",
+              "title": "测点管理",
+              "disabled": false,
+              "note": null,
+              "resources": [
+                "pressure-point-mappings"
+              ],
+              "children": []
+            },
+            {
+              "key": "pressure-records",
+              "title": "压差记录",
+              "disabled": false,
+              "note": null,
+              "resources": [
+                "pressure-records"
+              ],
+              "children": []
+            }
+          ]
+        },
+        {
+          "key": "production-settings",
+          "title": "模块配置",
+          "disabled": false,
+          "note": null,
+          "resources": [
+            "admin",
+            "batch-sizes",
+            "customers",
+            "plan-steps",
+            "salespeople",
+            "step-links",
+            "workshop-steps",
+            "workshops"
+          ],
+          "children": []
+        }
+      ]
+    },
+    {
+      "module": "equipment",
+      "menu_key": "equipment",
+      "title": "设备管理",
+      "kind": "business",
+      "resources": [
+        "module"
+      ],
+      "other_resources": [],
+      "menus": [
+        {
+          "key": "stats",
+          "title": "设备仪表盘",
+          "disabled": false,
+          "note": "设备仪表盘无需独立权限码",
+          "resources": [],
+          "children": []
+        },
+        {
+          "key": "assets",
+          "title": "设备台账",
+          "disabled": false,
+          "note": null,
+          "resources": [
+            "batch-import",
+            "equipment"
+          ],
+          "children": []
+        },
+        {
+          "key": "maintenance",
+          "title": "维护保养",
+          "disabled": false,
+          "note": null,
+          "resources": [
+            "calibration",
+            "failure-code",
+            "maintenance-plan",
+            "maintenance-staff",
+            "personnel",
+            "work-order"
+          ],
+          "children": []
+        },
+        {
+          "key": "equipment-inspection",
+          "title": "设备巡检",
+          "disabled": false,
+          "note": null,
+          "resources": [
+            "inspection",
+            "inspection-template"
+          ],
+          "children": []
+        },
+        {
+          "key": "spare-parts",
+          "title": "备件管理",
+          "disabled": false,
+          "note": null,
+          "resources": [
+            "spare-part"
+          ],
+          "children": []
+        },
+        {
+          "key": "equipment-settings",
+          "title": "模块配置",
+          "disabled": false,
+          "note": null,
+          "resources": [
+            "admin",
+            "maintenance-config"
+          ],
+          "children": []
+        }
+      ]
+    },
+    {
+      "module": "energy",
+      "menu_key": "energy",
+      "title": "能源管理",
+      "kind": "business",
+      "resources": [
+        "module"
+      ],
+      "other_resources": [],
+      "menus": [
+        {
+          "key": "overview",
+          "title": "能源总览",
+          "disabled": false,
+          "note": null,
+          "resources": [
+            "data",
+            "overview",
+            "platform",
+            "sync"
+          ],
+          "children": []
+        },
+        {
+          "key": "monthly",
+          "title": "月度记录",
+          "disabled": false,
+          "note": null,
+          "resources": [
+            "monthly-record",
+            "target"
+          ],
+          "children": []
+        },
+        {
+          "key": "devices",
+          "title": "数据源配置",
+          "disabled": false,
+          "note": null,
+          "resources": [
+            "device",
+            "job",
+            "workshop"
+          ],
+          "children": []
+        },
+        {
+          "key": "alerts",
+          "title": "预警管理",
+          "disabled": false,
+          "note": null,
+          "resources": [
+            "alert-record",
+            "alert-rule"
+          ],
+          "children": []
+        },
+        {
+          "key": "collect-logs",
+          "title": "采集日志",
+          "disabled": false,
+          "note": null,
+          "resources": [
+            "collect"
+          ],
+          "children": []
+        },
+        {
+          "key": "ai-analysis",
+          "title": "AI 分析",
+          "disabled": false,
+          "note": null,
+          "resources": [
+            "analysis"
+          ],
+          "children": []
+        },
+        {
+          "key": "energy-settings",
+          "title": "模块配置",
+          "disabled": false,
+          "note": null,
+          "resources": [
+            "admin"
+          ],
+          "children": []
+        }
+      ]
+    },
+    {
+      "module": "safety",
+      "menu_key": "safety",
+      "title": "安全管理",
+      "kind": "business",
+      "resources": [
+        "module"
+      ],
+      "other_resources": [],
+      "menus": [
+        {
+          "key": "ops-safety",
+          "title": "作业安全",
+          "disabled": false,
+          "note": null,
+          "resources": [],
+          "children": [
+            {
+              "key": "special-ops-mgmt",
+              "title": "特殊作业管理",
+              "disabled": false,
+              "note": null,
+              "resources": [
+                "special-operation-ledger",
+                "special-operation-permit",
+                "special-operation-report"
+              ],
+              "children": []
+            },
+            {
+              "key": "special-ops-personnel",
+              "title": "特殊作业人员",
+              "disabled": false,
+              "note": null,
+              "resources": [
+                "special-operation-personnel"
+              ],
+              "children": []
+            },
+            {
+              "key": "daily-risk-report",
+              "title": "关键风险作业报备",
+              "disabled": false,
+              "note": null,
+              "resources": [
+                "daily-risk-report"
+              ],
+              "children": []
+            }
+          ]
+        },
+        {
+          "key": "risk-hazard",
+          "title": "风险与隐患",
+          "disabled": false,
+          "note": null,
+          "resources": [],
+          "children": [
+            {
+              "key": "risk-grading",
+              "title": "风险分级管控",
+              "disabled": false,
+              "note": null,
+              "resources": [],
+              "children": [
+                {
+                  "key": "work-activity-ledger",
+                  "title": "作业活动危险源台账",
+                  "disabled": false,
+                  "note": null,
+                  "resources": [
+                    "work-activity-hazard"
+                  ],
+                  "children": []
+                },
+                {
+                  "key": "equipment-ledger",
+                  "title": "设备设施危险源台账",
+                  "disabled": false,
+                  "note": null,
+                  "resources": [
+                    "equipment-facility-hazard"
+                  ],
+                  "children": []
+                }
+              ]
+            },
+            {
+              "key": "hazard-inspection",
+              "title": "隐患排查治理",
+              "disabled": false,
+              "note": null,
+              "resources": [],
+              "children": [
+                {
+                  "key": "hazard-inspection-ledger",
+                  "title": "隐患台账",
+                  "disabled": false,
+                  "note": null,
+                  "resources": [
+                    "hazard",
+                    "hazard-category",
+                    "hazard-identification"
+                  ],
+                  "children": []
+                }
+              ]
+            },
+            {
+              "key": "safety-regulation",
+              "title": "安全操规管理",
+              "disabled": false,
+              "note": null,
+              "resources": [],
+              "children": [
+                {
+                  "key": "safety-regulation-list",
+                  "title": "安全操规台账",
+                  "disabled": false,
+                  "note": null,
+                  "resources": [
+                    "regulation",
+                    "regulation-revision"
+                  ],
+                  "children": []
+                },
+                {
+                  "key": "regulation-generator",
+                  "title": "标准化生成",
+                  "disabled": false,
+                  "note": "复用安全操规台账权限",
+                  "resources": [],
+                  "children": []
+                }
+              ]
+            },
+            {
+              "key": "ehs-change",
+              "title": "EHS变更管理",
+              "disabled": false,
+              "note": null,
+              "resources": [],
+              "children": [
+                {
+                  "key": "ehs-change-apply",
+                  "title": "EHS变更申请",
+                  "disabled": false,
+                  "note": null,
+                  "resources": [
+                    "ehs-change"
+                  ],
+                  "children": []
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "key": "emergency-accident",
+          "title": "应急与事故",
+          "disabled": false,
+          "note": null,
+          "resources": [],
+          "children": [
+            {
+              "key": "accident-ledger",
+              "title": "事故台账",
+              "disabled": false,
+              "note": null,
+              "resources": [
+                "accident"
+              ],
+              "children": []
+            },
+            {
+              "key": "emergency-plan",
+              "title": "应急预案",
+              "disabled": true,
+              "note": "功能开发中占位菜单",
+              "resources": [],
+              "children": []
+            }
+          ]
+        },
+        {
+          "key": "training-check",
+          "title": "安全培训与检查",
+          "disabled": false,
+          "note": null,
+          "resources": [],
+          "children": [
+            {
+              "key": "safety-check",
+              "title": "安全检查",
+              "disabled": false,
+              "note": null,
+              "resources": [
+                "check"
+              ],
+              "children": []
+            },
+            {
+              "key": "safety-training",
+              "title": "安全培训",
+              "disabled": false,
+              "note": null,
+              "resources": [
+                "training",
+                "training-certificate",
+                "training-record"
+              ],
+              "children": []
+            },
+            {
+              "key": "contractor",
+              "title": "相关方管理",
+              "disabled": false,
+              "note": null,
+              "resources": [
+                "contractor"
+              ],
+              "children": []
+            }
+          ]
+        },
+        {
+          "key": "occupational-health-group",
+          "title": "职业健康",
+          "disabled": false,
+          "note": null,
+          "resources": [],
+          "children": [
+            {
+              "key": "oh-monitor",
+              "title": "职业危害因素监测",
+              "disabled": false,
+              "note": null,
+              "resources": [
+                "oh-hazard-monitor",
+                "oh-health-exam"
+              ],
+              "children": []
+            }
+          ]
+        },
+        {
+          "key": "regulation-info",
+          "title": "法规与安全信息",
+          "disabled": false,
+          "note": null,
+          "resources": [],
+          "children": [
+            {
+              "key": "knowledge-base",
+              "title": "安全知识库",
+              "disabled": false,
+              "note": null,
+              "resources": [
+                "knowledge-article",
+                "knowledge-graph"
+              ],
+              "children": []
+            }
+          ]
+        },
+        {
+          "key": "safety-settings",
+          "title": "模块配置",
+          "disabled": false,
+          "note": null,
+          "resources": [
+            "admin",
+            "ai-workflow-config",
+            "feishu",
+            "scheduled-task"
+          ],
+          "children": []
+        }
+      ]
+    },
+    {
+      "module": "quality",
+      "menu_key": "quality",
+      "title": "质量管理",
+      "kind": "business",
+      "resources": [
+        "module"
+      ],
+      "other_resources": [
+        "capa",
+        "export",
+        "label-verification",
+        "problem"
+      ],
+      "menus": [
+        {
+          "key": "ai-tools",
+          "title": "AI工具",
+          "disabled": false,
+          "note": null,
+          "resources": [],
+          "children": [
+            {
+              "key": "ai-log",
+              "title": "AI日志",
+              "disabled": false,
+              "note": null,
+              "resources": [
+                "ai-log"
+              ],
+              "children": []
+            }
+          ]
+        },
+        {
+          "key": "deviation-mgmt",
+          "title": "偏差管理",
+          "disabled": false,
+          "note": null,
+          "resources": [],
+          "children": [
+            {
+              "key": "deviation-ledger",
+              "title": "偏差台账",
+              "disabled": false,
+              "note": null,
+              "resources": [
+                "deviation"
+              ],
+              "children": []
+            },
+            {
+              "key": "deviation-new",
+              "title": "新建偏差",
+              "disabled": false,
+              "note": "复用偏差台账权限",
+              "resources": [],
+              "children": []
+            }
+          ]
+        },
+        {
+          "key": "doc-check",
+          "title": "文档检查",
+          "disabled": false,
+          "note": null,
+          "resources": [],
+          "children": [
+            {
+              "key": "doc-check-list",
+              "title": "文档检查",
+              "disabled": false,
+              "note": null,
+              "resources": [
+                "doc-check"
+              ],
+              "children": []
+            },
+            {
+              "key": "doc-check-new",
+              "title": "新建文档检查",
+              "disabled": false,
+              "note": "复用文档检查权限",
+              "resources": [],
+              "children": []
+            },
+            {
+              "key": "fqc",
+              "title": "FQC管理",
+              "disabled": false,
+              "note": null,
+              "resources": [
+                "fqc"
+              ],
+              "children": []
+            }
+          ]
+        },
+        {
+          "key": "inspection-mgmt",
+          "title": "检验管理",
+          "disabled": false,
+          "note": null,
+          "resources": [],
+          "children": [
+            {
+              "key": "quality-inspection",
+              "title": "质量检验",
+              "disabled": false,
+              "note": null,
+              "resources": [
+                "qc-report"
+              ],
+              "children": []
+            },
+            {
+              "key": "inspection-standards",
+              "title": "检验标准",
+              "disabled": false,
+              "note": null,
+              "resources": [
+                "standard"
+              ],
+              "children": []
+            },
+            {
+              "key": "inspection-table",
+              "title": "检验表格",
+              "disabled": false,
+              "note": "复用质量检验权限",
+              "resources": [],
+              "children": []
+            },
+            {
+              "key": "ipqc",
+              "title": "IPQC管理",
+              "disabled": false,
+              "note": null,
+              "resources": [
+                "ipqc"
+              ],
+              "children": []
+            },
+            {
+              "key": "iqc",
+              "title": "IQC管理",
+              "disabled": false,
+              "note": null,
+              "resources": [
+                "iqc"
+              ],
+              "children": []
+            }
+          ]
+        },
+        {
+          "key": "instrument-calibration",
+          "title": "仪器校准",
+          "disabled": false,
+          "note": null,
+          "resources": [],
+          "children": [
+            {
+              "key": "instrument",
+              "title": "仪器校准管理",
+              "disabled": false,
+              "note": null,
+              "resources": [
+                "instrument"
+              ],
+              "children": []
+            },
+            {
+              "key": "instrument-list",
+              "title": "仪器设备台账",
+              "disabled": false,
+              "note": "复用仪器校准权限",
+              "resources": [],
+              "children": []
+            },
+            {
+              "key": "instrument-records",
+              "title": "校准记录",
+              "disabled": false,
+              "note": "复用仪器校准权限",
+              "resources": [],
+              "children": []
+            }
+          ]
+        },
+        {
+          "key": "material-mgmt",
+          "title": "物料管理",
+          "disabled": false,
+          "note": null,
+          "resources": [],
+          "children": [
+            {
+              "key": "material-report",
+              "title": "物料报告",
+              "disabled": false,
+              "note": null,
+              "resources": [
+                "material-report"
+              ],
+              "children": []
+            },
+            {
+              "key": "material-report-template",
+              "title": "物料报告模板",
+              "disabled": false,
+              "note": "复用物料报告权限",
+              "resources": [],
+              "children": []
+            },
+            {
+              "key": "reagent",
+              "title": "试剂管理",
+              "disabled": false,
+              "note": null,
+              "resources": [
+                "reagent"
+              ],
+              "children": []
+            },
+            {
+              "key": "retention",
+              "title": "留样管理",
+              "disabled": false,
+              "note": "留样管理暂未绑定独立权限码",
+              "resources": [],
+              "children": []
+            },
+            {
+              "key": "sampling",
+              "title": "取样管理",
+              "disabled": false,
+              "note": null,
+              "resources": [
+                "sampling"
+              ],
+              "children": []
+            }
+          ]
+        },
+        {
+          "key": "sop-mgmt",
+          "title": "SOP管理",
+          "disabled": false,
+          "note": null,
+          "resources": [],
+          "children": [
+            {
+              "key": "sop-ai-batch",
+              "title": "批量巡检",
+              "disabled": false,
+              "note": null,
+              "resources": [
+                "sop-ai"
+              ],
+              "children": []
+            },
+            {
+              "key": "sop-ai-preview",
+              "title": "单文件预审",
+              "disabled": false,
+              "note": "复用 SOP 批量巡检权限",
+              "resources": [],
+              "children": []
+            },
+            {
+              "key": "sop-ai-records",
+              "title": "校验记录台账",
+              "disabled": false,
+              "note": null,
+              "resources": [
+                "record"
+              ],
+              "children": []
+            }
+          ]
+        },
+        {
+          "key": "stability",
+          "title": "稳定性研究",
+          "disabled": false,
+          "note": null,
+          "resources": [],
+          "children": [
+            {
+              "key": "stability-overview",
+              "title": "稳定性研究",
+              "disabled": false,
+              "note": null,
+              "resources": [
+                "stability"
+              ],
+              "children": []
+            },
+            {
+              "key": "stability-plan",
+              "title": "方案录入",
+              "disabled": false,
+              "note": "复用稳定性试验权限",
+              "resources": [],
+              "children": []
+            },
+            {
+              "key": "stability-report",
+              "title": "总结报告",
+              "disabled": false,
+              "note": "复用稳定性试验权限",
+              "resources": [],
+              "children": []
+            },
+            {
+              "key": "stability-result",
+              "title": "检测结果",
+              "disabled": false,
+              "note": "复用稳定性试验权限",
+              "resources": [],
+              "children": []
+            }
+          ]
+        },
+        {
+          "key": "static-data",
+          "title": "静态数据",
+          "disabled": false,
+          "note": null,
+          "resources": [],
+          "children": [
+            {
+              "key": "static-data-overview",
+              "title": "业务静态数据",
+              "disabled": false,
+              "note": null,
+              "resources": [
+                "static-data"
+              ],
+              "children": []
+            },
+            {
+              "key": "static-data-chrom-column",
+              "title": "色谱柱管理",
+              "disabled": false,
+              "note": "复用静态数据权限",
+              "resources": [],
+              "children": []
+            },
+            {
+              "key": "static-data-hplc-reference",
+              "title": "液相对照品",
+              "disabled": false,
+              "note": "复用静态数据权限",
+              "resources": [],
+              "children": []
+            },
+            {
+              "key": "static-data-medium",
+              "title": "培养基管理",
+              "disabled": false,
+              "note": "复用静态数据权限",
+              "resources": [],
+              "children": []
+            },
+            {
+              "key": "static-data-standard",
+              "title": "标准品管理",
+              "disabled": false,
+              "note": "复用静态数据权限",
+              "resources": [],
+              "children": []
+            },
+            {
+              "key": "static-data-storage-condition",
+              "title": "贮存条件管理",
+              "disabled": false,
+              "note": "复用静态数据权限",
+              "resources": [],
+              "children": []
+            }
+          ]
+        },
+        {
+          "key": "calculator",
+          "title": "计算器",
+          "disabled": false,
+          "note": "计算器页面无需独立权限码",
+          "resources": [],
+          "children": []
+        },
+        {
+          "key": "cpv",
+          "title": "持续工艺确认",
+          "disabled": false,
+          "note": null,
+          "resources": [
+            "cpv"
+          ],
+          "children": []
+        },
+        {
+          "key": "quality-settings",
+          "title": "模块配置",
+          "disabled": false,
+          "note": null,
+          "resources": [
+            "admin",
+            "reagent-reminder"
+          ],
+          "children": []
+        }
+      ]
+    },
+    {
+      "module": "research",
+      "menu_key": "research",
+      "title": "研发管理",
+      "kind": "business",
+      "resources": [
+        "module"
+      ],
+      "other_resources": [
+        "experiment-log",
+        "literature"
+      ],
+      "menus": [
+        {
+          "key": "research-overview",
+          "title": "研发概览",
+          "disabled": false,
+          "note": "研发概览无需独立权限码",
+          "resources": [],
+          "children": []
+        },
+        {
+          "key": "research-projects",
+          "title": "研发项目",
+          "disabled": false,
+          "note": null,
+          "resources": [
+            "project"
+          ],
+          "children": []
+        },
+        {
+          "key": "initiations",
+          "title": "立项管理",
+          "disabled": false,
+          "note": null,
+          "resources": [
+            "initiation"
+          ],
+          "children": []
+        },
+        {
+          "key": "route-development",
+          "title": "打通路线",
+          "disabled": false,
+          "note": null,
+          "resources": [
+            "route"
+          ],
+          "children": []
+        },
+        {
+          "key": "process-optimization",
+          "title": "工艺优化",
+          "disabled": false,
+          "note": null,
+          "resources": [
+            "optimization"
+          ],
+          "children": []
+        },
+        {
+          "key": "pilot-study",
+          "title": "中试研究",
+          "disabled": false,
+          "note": null,
+          "resources": [
+            "pilot-study",
+            "pilot-workflow"
+          ],
+          "children": []
+        },
+        {
+          "key": "process-validation",
+          "title": "工艺验证",
+          "disabled": false,
+          "note": null,
+          "resources": [
+            "process-validation"
+          ],
+          "children": []
+        },
+        {
+          "key": "registration-filing",
+          "title": "申报资料",
+          "disabled": false,
+          "note": null,
+          "resources": [
+            "registration-filing"
+          ],
+          "children": []
+        },
+        {
+          "key": "research-tracks",
+          "title": "研究项",
+          "disabled": false,
+          "note": null,
+          "resources": [
+            "track"
+          ],
+          "children": []
+        },
+        {
+          "key": "deliverable-templates",
+          "title": "交付物模板",
+          "disabled": false,
+          "note": null,
+          "resources": [
+            "deliverable-template",
+            "stage-deliverable"
+          ],
+          "children": []
+        },
+        {
+          "key": "bayesian",
+          "title": "贝叶斯优化",
+          "disabled": false,
+          "note": "贝叶斯优化暂未绑定独立权限码",
+          "resources": [],
+          "children": []
+        },
+        {
+          "key": "ich-analysis",
+          "title": "ICH分析",
+          "disabled": false,
+          "note": null,
+          "resources": [
+            "ich"
+          ],
+          "children": []
+        },
+        {
+          "key": "reports",
+          "title": "研发报告",
+          "disabled": false,
+          "note": null,
+          "resources": [
+            "report"
+          ],
+          "children": []
+        },
+        {
+          "key": "research-settings",
+          "title": "模块配置",
+          "disabled": false,
+          "note": null,
+          "resources": [
+            "admin"
+          ],
+          "children": []
+        }
+      ]
+    },
+    {
+      "module": "registration",
+      "menu_key": "registration",
+      "title": "注册管理",
+      "kind": "business",
+      "resources": [
+        "module"
+      ],
+      "other_resources": [],
+      "menus": [
+        {
+          "key": "registration-overview",
+          "title": "注册概览",
+          "disabled": false,
+          "note": null,
+          "resources": [
+            "dashboard"
+          ],
+          "children": []
+        },
+        {
+          "key": "registration-projects",
+          "title": "注册项目",
+          "disabled": false,
+          "note": null,
+          "resources": [
+            "project"
+          ],
+          "children": []
+        },
+        {
+          "key": "review",
+          "title": "申报进度查询",
+          "disabled": false,
+          "note": null,
+          "resources": [
+            "drug"
+          ],
+          "children": []
+        },
+        {
+          "key": "ledger",
+          "title": "注册台账",
+          "disabled": false,
+          "note": null,
+          "resources": [
+            "approval-record",
+            "certificate"
+          ],
+          "children": []
+        },
+        {
+          "key": "dossier-writer",
+          "title": "申报资料撰写",
+          "disabled": false,
+          "note": null,
+          "resources": [
+            "dossier"
+          ],
+          "children": []
+        },
+        {
+          "key": "docx-translator",
+          "title": "文档翻译",
+          "disabled": false,
+          "note": null,
+          "resources": [
+            "docx-translator"
+          ],
+          "children": []
+        },
+        {
+          "key": "authorization-letter",
+          "title": "授权书管理",
+          "disabled": false,
+          "note": null,
+          "resources": [
+            "authorization-letter"
+          ],
+          "children": []
+        },
+        {
+          "key": "reference-standard",
+          "title": "标准物质说明书管理",
+          "disabled": false,
+          "note": null,
+          "resources": [
+            "reference-standard",
+            "reference-substance"
+          ],
+          "children": []
+        },
+        {
+          "key": "registration-regulation",
+          "title": "法规跟踪",
+          "disabled": false,
+          "note": null,
+          "resources": [],
+          "children": [
+            {
+              "key": "regulation-dashboard",
+              "title": "法规看板",
+              "disabled": false,
+              "note": null,
+              "resources": [
+                "regulatory-tracker"
+              ],
+              "children": []
+            },
+            {
+              "key": "registration-regulation-list",
+              "title": "法规列表",
+              "disabled": false,
+              "note": "复用法规看板权限",
+              "resources": [],
+              "children": []
+            }
+          ]
+        },
+        {
+          "key": "registration-settings",
+          "title": "模块配置",
+          "disabled": false,
+          "note": null,
+          "resources": [
+            "admin",
+            "holiday"
+          ],
+          "children": []
+        }
+      ]
+    },
+    {
+      "module": "hr",
+      "menu_key": "hr",
+      "title": "人事管理",
+      "kind": "business",
+      "resources": [
+        "module"
+      ],
+      "other_resources": [],
+      "menus": [
+        {
+          "key": "hr-overview",
+          "title": "人事概览",
+          "disabled": false,
+          "note": null,
+          "resources": [
+            "turnover-analysis"
+          ],
+          "children": []
+        },
+        {
+          "key": "departments",
+          "title": "部门管理",
+          "disabled": false,
+          "note": null,
+          "resources": [
+            "departments"
+          ],
+          "children": []
+        },
+        {
+          "key": "profile",
+          "title": "员工档案",
+          "disabled": false,
+          "note": null,
+          "resources": [
+            "employees",
+            "personnel"
+          ],
+          "children": []
+        },
+        {
+          "key": "recruitment",
+          "title": "招聘管理",
+          "disabled": false,
+          "note": null,
+          "resources": [
+            "candidates"
+          ],
+          "children": []
+        },
+        {
+          "key": "onboarding",
+          "title": "入职管理",
+          "disabled": false,
+          "note": null,
+          "resources": [
+            "onboarding-records"
+          ],
+          "children": []
+        },
+        {
+          "key": "offboarding",
+          "title": "离职管理",
+          "disabled": false,
+          "note": null,
+          "resources": [
+            "departure-records"
+          ],
+          "children": []
+        },
+        {
+          "key": "attendance",
+          "title": "考勤管理",
+          "disabled": false,
+          "note": "考勤管理暂未绑定独立权限码",
+          "resources": [],
+          "children": []
+        },
+        {
+          "key": "training",
+          "title": "培训管理",
+          "disabled": false,
+          "note": null,
+          "resources": [],
+          "children": [
+            {
+              "key": "training-overview",
+              "title": "培训概览",
+              "disabled": false,
+              "note": "培训概览无需独立权限码",
+              "resources": [],
+              "children": []
+            },
+            {
+              "key": "onboarding-training",
+              "title": "新员工入职培训",
+              "disabled": false,
+              "note": null,
+              "resources": [
+                "onboarding-evaluation"
+              ],
+              "children": []
+            },
+            {
+              "key": "training-notification",
+              "title": "培训通知",
+              "disabled": false,
+              "note": null,
+              "resources": [
+                "training-notification",
+                "training-notifications"
+              ],
+              "children": []
+            },
+            {
+              "key": "training-ai-exam",
+              "title": "AI 出题",
+              "disabled": false,
+              "note": null,
+              "resources": [
+                "ai-exam"
+              ],
+              "children": []
+            },
+            {
+              "key": "training-annual-plan",
+              "title": "年度培训计划",
+              "disabled": false,
+              "note": null,
+              "resources": [
+                "annual-training-plans"
+              ],
+              "children": []
+            },
+            {
+              "key": "training-annual-plan-new",
+              "title": "新建年度培训计划",
+              "disabled": false,
+              "note": "复用年度培训计划权限",
+              "resources": [],
+              "children": []
+            },
+            {
+              "key": "training-ledger",
+              "title": "培训台账",
+              "disabled": false,
+              "note": null,
+              "resources": [
+                "training-ledgers",
+                "training-sign-in-sheet"
+              ],
+              "children": []
+            },
+            {
+              "key": "training-ledger-new",
+              "title": "新建培训台账",
+              "disabled": false,
+              "note": "复用培训台账权限",
+              "resources": [],
+              "children": []
+            },
+            {
+              "key": "trainers",
+              "title": "内训师台账",
+              "disabled": false,
+              "note": null,
+              "resources": [
+                "training-teams"
+              ],
+              "children": []
+            },
+            {
+              "key": "evaluation-form",
+              "title": "培训效果评估表",
+              "disabled": false,
+              "note": null,
+              "resources": [
+                "training-evaluation"
+              ],
+              "children": []
+            },
+            {
+              "key": "sop-catalog",
+              "title": "SOP 目录",
+              "disabled": false,
+              "note": "SOP 目录复用培训相关权限",
+              "resources": [],
+              "children": []
+            },
+            {
+              "key": "training-records",
+              "title": "培训列表",
+              "disabled": false,
+              "note": null,
+              "resources": [
+                "training-sessions"
+              ],
+              "children": []
+            },
+            {
+              "key": "training-select-tasks",
+              "title": "培训选择任务",
+              "disabled": false,
+              "note": null,
+              "resources": [
+                "training-select-tasks"
+              ],
+              "children": []
+            },
+            {
+              "key": "training-specialists",
+              "title": "培训专员管理",
+              "disabled": false,
+              "note": null,
+              "resources": [
+                "training-specialists"
+              ],
+              "children": []
+            }
+          ]
+        },
+        {
+          "key": "hr-settings",
+          "title": "模块配置",
+          "disabled": false,
+          "note": null,
+          "resources": [
+            "admin",
+            "prejob-training-templates",
+            "system-settings",
+            "webhook"
+          ],
+          "children": []
+        }
+      ]
+    },
+    {
+      "module": "administration",
+      "menu_key": "administration",
+      "title": "行政管理",
+      "kind": "business",
+      "resources": [
+        "module"
+      ],
+      "other_resources": [],
+      "menus": [
+        {
+          "key": "administration-overview",
+          "title": "行政概览",
+          "disabled": false,
+          "note": "行政概览无需独立权限码",
+          "resources": [],
+          "children": []
+        },
+        {
+          "key": "notice",
+          "title": "公告通知（开发中）",
+          "disabled": true,
+          "note": "功能开发中占位菜单",
+          "resources": [],
+          "children": []
+        },
+        {
+          "key": "meeting",
+          "title": "会议管理",
+          "disabled": false,
+          "note": "会议管理暂未绑定独立权限码",
+          "resources": [],
+          "children": []
+        },
+        {
+          "key": "meeting-ledger",
+          "title": "物品台账（开发中）",
+          "disabled": true,
+          "note": "功能开发中占位菜单",
+          "resources": [],
+          "children": []
+        },
+        {
+          "key": "meeting-requests",
+          "title": "领用记录",
+          "disabled": false,
+          "note": "领用记录暂未绑定独立权限码",
+          "resources": [],
+          "children": []
+        },
+        {
+          "key": "meeting-requisitions",
+          "title": "领用申请（开发中）",
+          "disabled": true,
+          "note": "功能开发中占位菜单",
+          "resources": [],
+          "children": []
+        },
+        {
+          "key": "administration-approval",
+          "title": "文件审批",
+          "disabled": false,
+          "note": "文件审批暂未绑定独立权限码",
+          "resources": [],
+          "children": []
+        },
+        {
+          "key": "it-tickets",
+          "title": "IT工单",
+          "disabled": false,
+          "note": "IT 工单暂未绑定独立权限码",
+          "resources": [],
+          "children": []
+        },
+        {
+          "key": "vehicle-requests",
+          "title": "用车数据",
+          "disabled": false,
+          "note": "用车数据暂未绑定独立权限码",
+          "resources": [],
+          "children": []
+        },
+        {
+          "key": "vehicles",
+          "title": "车辆管理（开发中）",
+          "disabled": true,
+          "note": "功能开发中占位菜单",
+          "resources": [],
+          "children": []
+        },
+        {
+          "key": "administration-settings",
+          "title": "模块配置",
+          "disabled": false,
+          "note": null,
+          "resources": [
+            "admin"
+          ],
+          "children": []
+        }
+      ]
+    },
+    {
+      "module": "procurement",
+      "menu_key": "procurement",
+      "title": "采购管理",
+      "kind": "business",
+      "resources": [
+        "module"
+      ],
+      "other_resources": [],
+      "menus": [
+        {
+          "key": "procurement-overview",
+          "title": "采购概览",
+          "disabled": false,
+          "note": "采购概览无需独立权限码",
+          "resources": [],
+          "children": []
+        },
+        {
+          "key": "supplier",
+          "title": "供应商管理",
+          "disabled": false,
+          "note": null,
+          "resources": [
+            "supplier"
+          ],
+          "children": []
+        },
+        {
+          "key": "order",
+          "title": "采购订单",
+          "disabled": false,
+          "note": null,
+          "resources": [
+            "purchase-order",
+            "purchase-request"
+          ],
+          "children": []
+        },
+        {
+          "key": "invoice-recognition",
+          "title": "发票识别",
+          "disabled": false,
+          "note": null,
+          "resources": [
+            "invoice",
+            "invoice-record"
+          ],
+          "children": []
+        },
+        {
+          "key": "contract-summary",
+          "title": "合同汇总",
+          "disabled": false,
+          "note": null,
+          "resources": [
+            "contract"
+          ],
+          "children": []
+        },
+        {
+          "key": "procurement-settings",
+          "title": "模块配置",
+          "disabled": false,
+          "note": null,
+          "resources": [
+            "admin"
+          ],
+          "children": []
+        }
+      ]
+    },
+    {
+      "module": "warehouse",
+      "menu_key": "warehouse",
+      "title": "仓储管理",
+      "kind": "business",
+      "resources": [
+        "module"
+      ],
+      "other_resources": [],
+      "menus": [
+        {
+          "key": "warehouse-overview",
+          "title": "仓储概览",
+          "disabled": false,
+          "note": "仓储概览无需独立权限码",
+          "resources": [],
+          "children": []
+        },
+        {
+          "key": "inventory",
+          "title": "库存管理（开发中）",
+          "disabled": true,
+          "note": "功能开发中占位菜单",
+          "resources": [],
+          "children": []
+        },
+        {
+          "key": "inbound",
+          "title": "入库管理",
+          "disabled": false,
+          "note": null,
+          "resources": [
+            "inbound",
+            "tanker",
+            "tanker-rule"
+          ],
+          "children": []
+        },
+        {
+          "key": "outbound",
+          "title": "出库管理",
+          "disabled": false,
+          "note": "出库管理暂未绑定独立权限码",
+          "resources": [],
+          "children": []
+        },
+        {
+          "key": "stocktake",
+          "title": "库存盘点（开发中）",
+          "disabled": true,
+          "note": "功能开发中占位菜单",
+          "resources": [],
+          "children": []
+        },
+        {
+          "key": "packaging",
+          "title": "包装管理",
+          "disabled": false,
+          "note": null,
+          "resources": [
+            "packaging-material"
+          ],
+          "children": []
+        },
+        {
+          "key": "product",
+          "title": "成品管理",
+          "disabled": false,
+          "note": null,
+          "resources": [
+            "product"
+          ],
+          "children": []
+        },
+        {
+          "key": "raw-material",
+          "title": "原料管理",
+          "disabled": false,
+          "note": null,
+          "resources": [
+            "material-master",
+            "raw-material"
+          ],
+          "children": []
+        },
+        {
+          "key": "warehouse-settings",
+          "title": "模块配置",
+          "disabled": false,
+          "note": null,
+          "resources": [
+            "admin",
+            "feishu-config",
+            "feishu-record",
+            "feishu-table",
+            "feishu-ws"
+          ],
+          "children": []
+        }
+      ]
+    },
+    {
+      "module": "environment",
+      "menu_key": "environment",
+      "title": "环保管理",
+      "kind": "business",
+      "resources": [
+        "module"
+      ],
+      "other_resources": [],
+      "menus": [
+        {
+          "key": "environment-overview",
+          "title": "环保概览",
+          "disabled": false,
+          "note": "环保概览无需独立权限码",
+          "resources": [],
+          "children": []
+        },
+        {
+          "key": "environment-settings",
+          "title": "模块配置",
+          "disabled": false,
+          "note": null,
+          "resources": [
+            "admin"
+          ],
+          "children": []
+        }
+      ]
+    },
+    {
+      "module": "agent",
+      "menu_key": "agent",
+      "title": "智能体",
+      "kind": "business",
+      "resources": [
+        "module"
+      ],
+      "other_resources": [
+        "admin"
+      ],
+      "menus": [
+        {
+          "key": "agent-overview",
+          "title": "能力概览",
+          "disabled": false,
+          "note": "能力概览无需独立权限码",
+          "resources": [],
+          "children": []
+        },
+        {
+          "key": "ppt-videos",
+          "title": "PPT 配音视频",
+          "disabled": false,
+          "note": null,
+          "resources": [
+            "ppt-video"
+          ],
+          "children": []
+        }
+      ]
+    },
+    {
+      "module": "platform",
+      "menu_key": "settings",
+      "title": "系统管理",
+      "kind": "platform",
+      "resources": [],
+      "other_resources": [],
+      "menus": [
+        {
+          "key": "settings-overview",
+          "title": "概览",
+          "disabled": false,
+          "note": "概览页按既有权限渲染入口，无需独立权限码",
+          "resources": [],
+          "children": []
+        },
+        {
+          "key": "users",
+          "title": "用户管理",
+          "disabled": false,
+          "note": null,
+          "resources": [
+            "user"
+          ],
+          "children": []
+        },
+        {
+          "key": "login-logs",
+          "title": "登录记录",
+          "disabled": false,
+          "note": "复用「操作记录」权限（platform:audit:read）",
+          "resources": [],
+          "children": []
+        },
+        {
+          "key": "audit",
+          "title": "操作记录",
+          "disabled": false,
+          "note": null,
+          "resources": [
+            "audit"
+          ],
+          "children": []
+        },
+        {
+          "key": "access-records",
+          "title": "访问记录",
+          "disabled": false,
+          "note": "复用「操作记录」权限（platform:audit:read）",
+          "resources": [],
+          "children": []
+        },
+        {
+          "key": "permission",
+          "title": "权限管理",
+          "disabled": false,
+          "note": null,
+          "resources": [
+            "api-binding",
+            "grant",
+            "permission",
+            "role"
+          ],
+          "children": []
+        },
+        {
+          "key": "platform",
+          "title": "系统配置",
+          "disabled": false,
+          "note": null,
+          "resources": [
+            "config",
+            "llm-config",
+            "module-setting"
+          ],
+          "children": []
+        },
+        {
+          "key": "ops",
+          "title": "系统运维",
+          "disabled": false,
+          "note": null,
+          "resources": [
+            "ops"
+          ],
+          "children": []
+        },
+        {
+          "key": "settings-menus",
+          "title": "菜单管理",
+          "disabled": false,
+          "note": "菜单管理由系统运维权限（platform:ops:read）守卫",
+          "resources": [],
+          "children": []
+        }
+      ]
+    }
+  ]
+}

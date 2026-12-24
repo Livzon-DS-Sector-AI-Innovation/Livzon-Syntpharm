@@ -119,6 +119,7 @@ module = [
     "lark_oapi.*",
     "fastmcp.*",
     "openpyxl.*",
+    "xlrd.*",
     "paddlepaddle.*",
     "paddleocr.*",
     "pdf2image.*",

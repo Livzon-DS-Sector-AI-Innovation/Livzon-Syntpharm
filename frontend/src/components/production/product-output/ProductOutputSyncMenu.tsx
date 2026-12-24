@@ -1,13 +1,22 @@
 'use client'
 
-import { useState } from 'react'
+import { useCallback, useEffect, useState } from 'react'
 import { Button, Dropdown, Modal, Space } from 'antd'
 import { CloudSyncOutlined } from '@ant-design/icons'
 import { useAppError } from '@/components/common/AppErrorProvider'
 import { formatError } from '@/lib/errors'
 import { fetchPreviewPush, fetchPreviewPull, fetchUndoLastSync } from '@/actions/product-sync'
 import { pushToFeishu, pullFromFeishu } from '@/actions/product-output'
+import {
+  fetchPreviewPullJobState,
+  fetchPreviewPushJobState,
+  fetchPullJobState,
+  fetchPushJobState,
+} from '@/lib/api/client/product-output'
+import { usePollingJob, type JobState } from '@/hooks/usePollingJob'
+import { queryKeys } from '@/lib/query/keys'
 import { ProductSyncConfig } from '@/components/production/product'
+import type { components } from '@/types/generated/schema'
 
 interface Props {
   productId: string
@@ -15,91 +24,72 @@ interface Props {
   onSynced: () => void
 }
 
+type SyncJobKind = 'push' | 'pull' | 'preview-push' | 'preview-pull'
+type S = components['schemas']
+type SyncJobResult = S['SyncResult'] | S['PreviewPushResponse'] | S['PreviewPullResponse']
+
+interface ActiveJob {
+  kind: SyncJobKind
+  id: string
+  startedAt: number
+}
+
 /**
  * 飞书同步入口（保留 Dropdown 与 ProductSyncConfig 双入口，决策 6）。
  *
- * 所有动作与提示文案与迁移前一致；状态与请求全部收敛在本组件内。
+ * 同步动作耗时可能超过 HTTP 请求预算，后端已改为异步任务：提交拿 job_id 后
+ * 用 usePollingJob 轮询结果，文案与迁移前保持一致。
  */
 export function ProductOutputSyncMenu({ productId, onSynced }: Props) {
   const { message } = useAppError()
-  const [syncing, setSyncing] = useState(false)
+  const [activeJob, setActiveJob] = useState<ActiveJob | null>(null)
 
-  const handlePushToFeishu = async () => {
-    setSyncing(true)
-    try {
-      const res = await pushToFeishu(productId)
-      if (res.code === 200) {
-        message.success(res.data?.message || '推送成功')
-        onSynced()
-      } else {
-        message.error(formatError({ message: res.message }, '推送失败'))
-      }
-    } catch {
-      message.error('推送失败')
-    } finally {
-      setSyncing(false)
-    }
-  }
+  const job = usePollingJob<SyncJobResult>({
+    jobId: activeJob?.id ?? null,
+    startedAt: activeJob?.startedAt ?? null,
+    queryKey: queryKeys.productOutputSyncJob(activeJob?.kind ?? 'idle', activeJob?.id ?? null),
+    fetchJob: async (jobId): Promise<JobState<SyncJobResult>> => {
+      const kind = activeJob?.kind ?? 'push'
+      if (kind === 'preview-push') return fetchPreviewPushJobState(productId, jobId)
+      if (kind === 'preview-pull') return fetchPreviewPullJobState(productId, jobId)
+      if (kind === 'pull') return fetchPullJobState(productId, jobId)
+      return fetchPushJobState(productId, jobId)
+    },
+  })
 
-  const handlePullFromFeishu = async () => {
-    setSyncing(true)
+  const handlePushToFeishu = useCallback(async () => {
     try {
-      const res = await pullFromFeishu(productId)
-      if (res.code === 200) {
-        message.success(res.data?.message || '拉取成功')
-        onSynced()
-      } else {
-        message.error(formatError({ message: res.message }, '拉取失败'))
-      }
-    } catch {
-      message.error('拉取失败')
-    } finally {
-      setSyncing(false)
+      const jobId = await pushToFeishu(productId)
+      setActiveJob({ kind: 'push', id: jobId, startedAt: Date.now() })
+    } catch (err) {
+      message.error(formatError(err, '推送失败'))
     }
-  }
+  }, [productId, message])
+
+  const handlePullFromFeishu = useCallback(async () => {
+    try {
+      const jobId = await pullFromFeishu(productId)
+      setActiveJob({ kind: 'pull', id: jobId, startedAt: Date.now() })
+    } catch (err) {
+      message.error(formatError(err, '拉取失败'))
+    }
+  }, [productId, message])
 
   const handlePreviewPush = async () => {
     try {
-      const data = await fetchPreviewPush(productId)
-      if (data.code === 200) {
-        Modal.info({
-          title: '推送预览',
-          content: (
-            <div>
-              <p>新增：{data.data.to_create} 条</p>
-              <p>更新：{data.data.to_update} 条</p>
-              <p>跳过：{data.data.to_skip} 条</p>
-            </div>
-          ),
-          onOk: () => handlePushToFeishu(),
-        })
-      } else {
-        message.error(formatError({ message: data.message }, '预览失败'))
-      }
-    } catch {
-      message.error('预览失败')
+      const jobId = await fetchPreviewPush(productId)
+      setActiveJob({ kind: 'preview-push', id: jobId, startedAt: Date.now() })
+    } catch (err) {
+      message.error(formatError(err, '预览失败'))
     }
   }
 
   const handlePreviewPull = async () => {
     try {
-      const data = await fetchPreviewPull(productId)
-      if (data.code === 200) {
-        Modal.info({
-          title: '拉取预览',
-          content: (
-            <div>
-              <p>新增：{data.data.to_create} 条</p>
-              <p>更新：{data.data.to_update} 条</p>
-            </div>
-          ),
-          onOk: () => handlePullFromFeishu(),
-        })
-      } else {
-        message.error(formatError({ message: data.message }, '预览失败'))
-      }
-    } catch {
-      message.error('预览失败')
+      const jobId = await fetchPreviewPull(productId)
+      setActiveJob({ kind: 'preview-pull', id: jobId, startedAt: Date.now() })
+    } catch (err) {
+      message.error(formatError(err, '预览失败'))
     }
   }
 
@@ -110,18 +100,66 @@ export function ProductOutputSyncMenu({ productId, onSynced }: Props) {
       onOk: async () => {
         try {
           const data = await fetchUndoLastSync(productId)
-          if (data.code === 200) {
-            message.success(data.message || '撤销成功')
-            onSynced()
-          } else {
-            message.error(formatError({ message: data.message }, '撤销失败'))
-          }
-        } catch {
-          message.error('撤销失败')
+          message.success(data.message || '撤销成功')
+          onSynced()
+        } catch (err) {
+          message.error(formatError(err, '撤销失败'))
         }
       },
     })
   }
+
+  useEffect(() => {
+    if (!activeJob) return
+    const { kind } = activeJob
+    const finish = () => {
+      setActiveJob(null)
+    }
+
+    if (job.phase === 'done') {
+      const result = job.result
+      finish()
+      if (kind === 'preview-push' && result && 'to_create' in result) {
+        const preview = result as S['PreviewPushResponse']
+        Modal.info({
+          title: '推送预览',
+          content: (
+            <div>
+              <p>新增：{(preview.to_create ?? []).length} 条</p>
+              <p>更新：{(preview.to_update ?? []).length} 条</p>
+              <p>跳过：{(preview.to_skip ?? []).length} 条</p>
+            </div>
+          ),
+          onOk: () => handlePushToFeishu(),
+        })
+      } else if (kind === 'preview-pull' && result && 'to_create' in result) {
+        const preview = result as S['PreviewPullResponse']
+        Modal.info({
+          title: '拉取预览',
+          content: (
+            <div>
+              <p>新增：{(preview.to_create ?? []).length} 条</p>
+              <p>更新：{(preview.to_update ?? []).length} 条</p>
+            </div>
+          ),
+          onOk: () => handlePullFromFeishu(),
+        })
+      } else {
+        const syncResult = result as S['SyncResult'] | null
+        message.success(syncResult?.message || (kind === 'push' ? '推送成功' : '拉取成功'))
+        onSynced()
+      }
+    } else if (job.phase === 'failed') {
+      finish()
+      message.error(job.errorMessage || (kind === 'push' ? '推送失败' : '拉取失败'))
+    } else if (job.phase === 'timeout') {
+      finish()
+      message.warning('同步任务执行超时，请稍后刷新列表确认结果')
+    } else if (job.phase === 'unavailable') {
+      finish()
+      message.warning('查不到同步任务状态（服务可能已重启），请刷新列表确认结果')
+    }
+  }, [activeJob, job.phase, job.result, job.errorMessage, message, onSynced, handlePullFromFeishu, handlePushToFeishu])
 
   return (
     <Space>
@@ -138,7 +176,7 @@ export function ProductOutputSyncMenu({ productId, onSynced }: Props) {
           ],
         }}
       >
-        <Button icon={<CloudSyncOutlined />} loading={syncing}>
+        <Button icon={<CloudSyncOutlined />} loading={activeJob !== null}>
           飞书同步
         </Button>
       </Dropdown>
