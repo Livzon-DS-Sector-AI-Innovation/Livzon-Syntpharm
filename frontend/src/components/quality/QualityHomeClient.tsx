@@ -216,7 +216,7 @@ export default function QualityHomeClient() {
           <div className="stat-module stat-module-purple">
             <div className="module-header">
               <FileTextOutlined className="module-icon" />
-              <span className="module-title">偏差管理</span>
+              <span className="module-title">质量事件平台</span>
             </div>
             <div className="module-stats">
               <div className="stat-item">
@@ -249,7 +249,7 @@ export default function QualityHomeClient() {
                 进入看盘 <RightOutlined />
               </Link>
               <Link href="/quality/deviation/ledger" className="module-link">
-                偏差台账 <RightOutlined />
+                质量事件台账 <RightOutlined />
               </Link>
               <Link href="/quality/deviation/new" className="module-link">
                 新建偏差 <RightOutlined />

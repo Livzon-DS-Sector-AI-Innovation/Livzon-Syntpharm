@@ -30,8 +30,8 @@ describe('偏差管理 4 个页面数据接线（quality/deviation/*）', () => 
 
     const { unmount } = renderWithProviders(<DeviationDashboard initialStatistics={stats} />)
     expect(await screen.findByText('12')).toBeInTheDocument()
-    expect(screen.getByText('偏差总数')).toBeInTheDocument()
-    expect(screen.getByText('已关闭')).toBeInTheDocument()
+    expect(screen.getByText('偏差总条数')).toBeInTheDocument()
+    expect(screen.getAllByText('已关闭').length).toBeGreaterThanOrEqual(1)
     unmount()
 
     renderWithProviders(<DeviationDashboard initialStatistics={null} />)

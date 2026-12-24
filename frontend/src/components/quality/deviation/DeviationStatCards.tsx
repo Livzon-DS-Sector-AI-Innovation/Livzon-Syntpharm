@@ -2,6 +2,7 @@
 
 import { useRouter } from 'next/navigation'
 import {
+  AuditOutlined,
   CheckCircleOutlined,
   ClockCircleOutlined,
   FileTextOutlined,
@@ -21,11 +22,13 @@ interface DeviationStatCardsProps {
 interface StatCardMeta {
   key: string
   label: string
-  hint: string
-  value: number
+  hint?: string
+  value: number | string
+  /** 数值单位（如「条」）；当日审核次数文案自带「共 x 次」，无需后缀 */
+  suffix?: string
   icon: React.ReactNode
   tone: StatTone
-  /** 只有带单值筛选条件的卡片可下钻；总数与待处理没有对应的单值筛选口径 */
+  /** 只有带单值筛选条件的卡片可下钻；当日审核次数与待处理没有对应的单值筛选口径 */
   href: string | null
 }
 
@@ -35,11 +38,19 @@ export function DeviationStatCards({ statistics, loading = false }: DeviationSta
   const cards: StatCardMeta[] = [
     {
       key: 'total',
-      label: '偏差总数',
-      hint: '全部在册偏差',
+      label: '偏差总条数',
       value: statistics.total,
+      suffix: '条',
       icon: <FileTextOutlined />,
       tone: 'default',
+      href: null,
+    },
+    {
+      key: 'today_review_count',
+      label: '当日审核次数',
+      value: `共 ${statistics.today_review_count} 次`,
+      icon: <AuditOutlined />,
+      tone: 'brand',
       href: null,
     },
     {
@@ -47,6 +58,7 @@ export function DeviationStatCards({ statistics, loading = false }: DeviationSta
       label: '待处理',
       hint: `处于审核 / 调查等流转环节（含已退回 ${statistics.returned} 条）`,
       value: statistics.pending,
+      suffix: '条',
       icon: <ClockCircleOutlined />,
       tone: 'warning',
       href: null,
@@ -56,6 +68,7 @@ export function DeviationStatCards({ statistics, loading = false }: DeviationSta
       label: '已退回',
       hint: '已退回，待目标环节重新处理',
       value: statistics.returned,
+      suffix: '条',
       icon: <RollbackOutlined />,
       tone: 'error',
       href: `${DEVIATION_LEDGER_PATH}?status=returned`,
@@ -65,6 +78,7 @@ export function DeviationStatCards({ statistics, loading = false }: DeviationSta
       label: '已关闭',
       hint: '已完成闭环',
       value: statistics.closed,
+      suffix: '条',
       icon: <CheckCircleOutlined />,
       tone: 'success',
       href: `${DEVIATION_LEDGER_PATH}?status=closed`,
@@ -72,11 +86,10 @@ export function DeviationStatCards({ statistics, loading = false }: DeviationSta
   ]
 
   return (
-    <div className="flex flex-col gap-2">
-      <StatRow columns={4}>
-        {cards.map((card) => {
-          const href = card.href
-          return (
+    <StatRow columns={5}>
+      {cards.map((card) => {
+        const href = card.href
+        return (
           <StatCard
             key={card.key}
             label={card.label}
@@ -87,7 +100,7 @@ export function DeviationStatCards({ statistics, loading = false }: DeviationSta
                 card.value
               )
             }
-            suffix={loading ? undefined : '条'}
+            suffix={loading ? undefined : card.suffix}
             icon={card.icon}
             tone={card.tone}
             hint={card.hint}
@@ -96,13 +109,8 @@ export function DeviationStatCards({ statistics, loading = false }: DeviationSta
             }
             onClick={href ? () => router.push(href) : undefined}
           />
-          )
-        })}
-      </StatRow>
-      {/* 四卡口径不互斥：待处理与已退回重叠，这里显式说明，避免「数字加起来不等于总数」被当成数据错误 */}
-      <p className="text-[length:var(--fs-caption)] leading-5 text-[var(--color-stone)]">
-        口径：偏差总数为在册单据；待处理含已退回；已退回与已关闭为独立维度，四卡数值不可直接相加。
-      </p>
-    </div>
+        )
+      })}
+    </StatRow>
   )
 }

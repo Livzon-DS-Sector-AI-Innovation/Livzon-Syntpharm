@@ -26,10 +26,13 @@ import type {
   DeviationAttachmentCommentCreateInput,
   DeviationAttachmentCommentUpdateInput,
   DeviationBatchResult,
+  DeviationCountersignInput,
   DeviationCrossDeptApproveInput,
   DeviationCrossDeptInvestigationInput,
   DeviationCrossDeptRejectInput,
+  DeviationEarlyCloseInput,
   DeviationFinalCodeInput,
+  DeviationManageUpdateInput,
   DeviationInvestigationDraftInput,
   DeviationInvestigationInput,
   DeviationInvestigationSubmitInput,
@@ -43,6 +46,7 @@ import type {
   DeviationNotifyTestResult,
   DeviationResubmitInput,
   DeviationReviewInput,
+  DeviationReviewOpinionUpdateInput,
   WeeklyConfirmationInput,
   WeeklyConfirmationItem,
 } from '@/types/quality'
@@ -912,6 +916,26 @@ export async function reviewDeviation(
   return runDeviationAction(id, () => QualityServer.fetchReviewDeviationLedger(id, input), '审核操作失败')
 }
 
+/** 发起加签：原审核人与加签人全部通过后节点才流转 */
+export async function addDeviationCountersign(
+  id: string,
+  input: DeviationCountersignInput,
+): Promise<DeviationLedgerActionResult> {
+  return runDeviationAction(id, () => QualityServer.fetchAddDeviationCountersign(id, input), '发起加签失败')
+}
+
+/** 撤回加签 */
+export async function withdrawDeviationCountersign(
+  id: string,
+  roundId: string,
+): Promise<DeviationLedgerActionResult> {
+  return runDeviationAction(
+    id,
+    () => QualityServer.fetchWithdrawDeviationCountersign(id, roundId),
+    '撤回加签失败',
+  )
+}
+
 export async function resubmitDeviation(
   id: string,
   input: DeviationResubmitInput,
@@ -919,11 +943,38 @@ export async function resubmitDeviation(
   return runDeviationAction(id, () => QualityServer.fetchResubmitDeviationLedger(id, input), '重新提交失败')
 }
 
+/** 编辑审核意见正文（仅作者本人或超管） */
+export async function updateDeviationReviewOpinion(
+  id: string,
+  opinionIndex: number,
+  input: DeviationReviewOpinionUpdateInput,
+): Promise<DeviationLedgerActionResult> {
+  return runDeviationAction(
+    id,
+    () => QualityServer.fetchUpdateDeviationReviewOpinion(id, opinionIndex, input),
+    '审核意见更新失败',
+  )
+}
+
 export async function submitDeviationFinalCode(
   id: string,
   input: DeviationFinalCodeInput,
 ): Promise<DeviationLedgerActionResult> {
   return runDeviationAction(id, () => QualityServer.fetchSubmitDeviationFinalCode(id, input), '最终编号提交失败')
+}
+
+export async function earlyCloseDeviation(
+  id: string,
+  input: DeviationEarlyCloseInput,
+): Promise<DeviationLedgerActionResult> {
+  return runDeviationAction(id, () => QualityServer.fetchEarlyCloseDeviationLedger(id, input), '提前关闭失败')
+}
+
+export async function manageDeviation(
+  id: string,
+  input: DeviationManageUpdateInput,
+): Promise<DeviationLedgerActionResult> {
+  return runDeviationAction(id, () => QualityServer.fetchManageDeviationLedger(id, input), '管理编辑保存失败')
 }
 
 export async function uploadDeviationAttachment(

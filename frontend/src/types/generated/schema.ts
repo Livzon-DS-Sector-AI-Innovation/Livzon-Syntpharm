@@ -13764,7 +13764,7 @@ export interface paths {
         };
         /**
          * 偏差台账列表
-         * @description 按偏差名称 / 原因分类 / 状态 / 发生部门筛选，按发现日期倒序。
+         * @description 按偏差名称 / 原因分类 / 来源 / 状态 / 发生部门 / 发现日期区间组合筛选，按发现日期倒序。
          */
         get: operations["list_ledger_api_v1_quality_deviation_ledger_get"];
         put?: never;
@@ -13788,7 +13788,7 @@ export interface paths {
         };
         /**
          * 偏差看盘统计
-         * @description 统计卡 + 部门分布 + 状态分布 + 环节分布（不含 CAPA 看盘）。
+         * @description 统计卡 + 当日审核次数 + 部门分布 + 状态分布 + 环节分布 + 最近动态（不含 CAPA 看盘）。
          */
         get: operations["ledger_statistics_api_v1_quality_deviation_ledger_statistics_get"];
         put?: never;
@@ -14154,6 +14154,46 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/quality/deviation/ledger/{ledger_id}/countersigns": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * 发起加签
+         * @description 为当前节点（调查或审核节点，跨部门按部门行）增加加签人；原审核人与加签人全部通过后节点才流转。
+         */
+        post: operations["add_ledger_countersign_api_v1_quality_deviation_ledger__ledger_id__countersigns_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/quality/deviation/ledger/{ledger_id}/countersigns/{round_id}/withdraw": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * 撤回加签
+         * @description 加签发起人撤回尚未处理的加签，节点恢复原审核流程。
+         */
+        post: operations["withdraw_ledger_countersign_api_v1_quality_deviation_ledger__ledger_id__countersigns__round_id__withdraw_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/quality/deviation/ledger/{ledger_id}/cross-dept-review": {
         parameters: {
             query?: never;
@@ -14234,6 +14274,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/quality/deviation/ledger/{ledger_id}/review-opinions/{opinion_index}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /**
+         * 编辑审核意见
+         * @description 仅作者本人或超管可编辑正文；环节、结论、作者与时间不变。
+         */
+        patch: operations["update_review_opinion_api_v1_quality_deviation_ledger__ledger_id__review_opinions__opinion_index__patch"];
+        trace?: never;
+    };
     "/api/v1/quality/deviation/ledger/{ledger_id}/final-code": {
         parameters: {
             query?: never;
@@ -14252,6 +14312,46 @@ export interface paths {
         options?: never;
         head?: never;
         patch?: never;
+        trace?: never;
+    };
+    "/api/v1/quality/deviation/ledger/{ledger_id}/early-close": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * 提前关闭偏差
+         * @description 提前关闭未结束的偏差：仅质量模块负责人/模块代表或超级管理员，原因必填。
+         */
+        post: operations["early_close_ledger_api_v1_quality_deviation_ledger__ledger_id__early_close_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/quality/deviation/ledger/{ledger_id}/manage": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /**
+         * 管理编辑偏差
+         * @description 管理编辑：仅质量模块负责人/模块代表或超级管理员，可改状态、原因分类、偏差分级与来源。
+         */
+        patch: operations["manage_update_ledger_api_v1_quality_deviation_ledger__ledger_id__manage_patch"];
         trace?: never;
     };
     "/api/v1/quality/deviation/ledger/{ledger_id}/report": {
@@ -14289,7 +14389,7 @@ export interface paths {
         put?: never;
         /**
          * 上传附件
-         * @description 单个附件上限 20MB；调查报告必须先有已保存的 AI 分析。
+         * @description 单个附件上限 20MB；调查报告必须先有已保存的 AI 分析；偏差描述图片仅图片、最多 9 张、单张 ≤10MB。
          */
         post: operations["upload_attachment_api_v1_quality_deviation_ledger__ledger_id__attachments_post"];
         delete?: never;
@@ -24630,7 +24730,7 @@ export interface components {
             uploaded_at?: string | null;
             /**
              * Kind
-             * @description 附件类别 report（调查报告）/ evidence（佐证材料）
+             * @description 附件类别 report（调查报告）/ evidence（佐证材料）/ description_image（偏差描述图片）
              * @default report
              */
             kind: string;
@@ -26757,7 +26857,7 @@ export interface components {
             file: string;
             /**
              * Attachment Kind
-             * @description 附件类别 report（调查报告）/ evidence（佐证材料）
+             * @description 附件类别 report（调查报告）/ evidence（佐证材料）/ description_image（偏差描述图片）
              * @default report
              */
             attachment_kind: string;
@@ -30099,6 +30199,104 @@ export interface components {
             updated_at: string;
         };
         /**
+         * CountersignApproverItem
+         * @description 加签轮次中的一个审核人（原审核人或加签人）。
+         */
+        CountersignApproverItem: {
+            /**
+             * User Id
+             * Format: uuid
+             */
+            user_id: string;
+            /**
+             * Name
+             * @description 姓名
+             * @default -
+             */
+            name: string;
+            /**
+             * Avatar Url
+             * @description 头像地址
+             */
+            avatar_url?: string | null;
+            /**
+             * Kind
+             * @description original（原审核人）/ added（加签人）
+             * @default added
+             */
+            kind: string;
+            /**
+             * State
+             * @description pending / approved / rejected
+             * @default pending
+             */
+            state: string;
+            /** Content */
+            content?: string | null;
+            /** Acted At */
+            acted_at?: string | null;
+        };
+        /**
+         * CountersignCreateRequest
+         * @description 发起加签：为当前环节（跨部门按部门行）增加并列审核人。
+         */
+        CountersignCreateRequest: {
+            /**
+             * Step
+             * @description 环节，缺省按当前状态推导
+             */
+            step?: string | null;
+            /**
+             * Department
+             * @description 跨部门环节必填：部门行名称
+             */
+            department?: string | null;
+            /**
+             * User Ids
+             * @description 加签人列表
+             */
+            user_ids: string[];
+            /**
+             * Override Reason
+             * @description 管理员代审原因：超级管理员替代本环节处理人发起加签时必填（不少于 4 个字）
+             */
+            override_reason?: string | null;
+        };
+        /**
+         * CountersignRoundItem
+         * @description 进行中的加签轮次：原审核人与加签人全部通过后节点才流转。
+         */
+        CountersignRoundItem: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Step */
+            step: string;
+            /** Step Label */
+            step_label: string;
+            /**
+             * Department
+             * @description 跨部门行部门名；非跨部门为 null
+             */
+            department?: string | null;
+            /** Created By */
+            created_by?: string | null;
+            /** Created By Name */
+            created_by_name?: string | null;
+            /** Created At */
+            created_at?: string | null;
+            /** Approvers */
+            approvers?: components["schemas"]["CountersignApproverItem"][];
+            /**
+             * Can Withdraw
+             * @description 当前查看人（发起人）可撤回尚未处理的加签
+             * @default false
+             */
+            can_withdraw: boolean;
+        };
+        /**
          * CpvBatchResponse
          * @description 批次响应
          */
@@ -31712,6 +31910,12 @@ export interface components {
              * @default false
              */
             can_investigate: boolean;
+            /**
+             * Can Add Sign
+             * @description 当前查看人可对该行发起加签
+             * @default false
+             */
+            can_add_sign: boolean;
         };
         /**
          * CrossDeptStepSubItem
@@ -39402,6 +39606,17 @@ export interface components {
              * @description 预测文件名（可选）
              */
             prediction_filename?: string | null;
+        };
+        /**
+         * EarlyCloseRequest
+         * @description 提前关闭偏差（未结束流程由模块负责人/代表或超管强制关闭）。
+         */
+        EarlyCloseRequest: {
+            /**
+             * Reason
+             * @description 提前关闭原因（必填，记入审核意见与审计）
+             */
+            reason: string;
         };
         /** EditableShapeItem */
         EditableShapeItem: {
@@ -52204,6 +52419,44 @@ export interface components {
             max: string;
         };
         /**
+         * LedgerActivityItem
+         * @description 偏差看盘实时动态事件（提交 / 审核通过 / 退回 / 重新提交 / 关闭）。
+         */
+        LedgerActivityItem: {
+            /** Key */
+            key: string;
+            /**
+             * Ledger Id
+             * Format: uuid
+             */
+            ledger_id: string;
+            /** Code */
+            code: string;
+            /** Final Code */
+            final_code?: string | null;
+            /** Title */
+            title: string;
+            /** Department */
+            department: string;
+            /** Action */
+            action: string;
+            /** Action Label */
+            action_label: string;
+            /** Step */
+            step?: string | null;
+            /** Step Label */
+            step_label?: string | null;
+            /** Actor Name */
+            actor_name?: string | null;
+            /** Content */
+            content?: string | null;
+            /**
+             * Occurred At
+             * Format: date-time
+             */
+            occurred_at: string;
+        };
+        /**
          * LedgerCreateRequest
          * @description 新建偏差请求体。
          *
@@ -52344,6 +52597,13 @@ export interface components {
              * @default -
              */
             level_label: string;
+            /** Reason Category */
+            reason_category?: string | null;
+            /**
+             * Source
+             * @description 偏差来源（所属QA审核通过前必选）
+             */
+            source?: string | null;
             /** Reporter Name */
             reporter_name?: string | null;
             /** @description 上报人（含头像） */
@@ -52385,6 +52645,12 @@ export interface components {
              */
             can_delete: boolean;
             /**
+             * Can Manage Edit
+             * @description 当前登录人是否可管理编辑本条（模块负责人/代表或超级管理员，可改状态、原因分类、分级与来源）
+             * @default false
+             */
+            can_manage_edit: boolean;
+            /**
              * Created At
              * Format: date-time
              */
@@ -52408,8 +52674,6 @@ export interface components {
              * @default false
              */
             needs_cross_dept_review: boolean;
-            /** Reason Category */
-            reason_category?: string | null;
             /**
              * Handler Ids
              * @description 调查人
@@ -52490,6 +52754,12 @@ export interface components {
              */
             can_delete_attachment: boolean;
             /**
+             * Can Early Close
+             * @description 当前登录人是否可提前关闭本条（模块负责人/代表或超管，且流程未结束）
+             * @default false
+             */
+            can_early_close: boolean;
+            /**
              * Ai Analysis Saved
              * @description 是否已有保存成功的 AI 分析（上传/提交前置校验）
              * @default false
@@ -52522,6 +52792,11 @@ export interface components {
              * @description 当前查看人可退回的前置环节（按流程顺序，最近的在最后）；无退回权限时为空
              */
             return_targets?: components["schemas"]["ReturnTargetItem"][];
+            /**
+             * Countersigns
+             * @description 当前进行中的加签轮次（含原审核人与加签人通过情况）
+             */
+            countersigns?: components["schemas"]["CountersignRoundItem"][];
         };
         /** LedgerDetailApiResponse */
         LedgerDetailApiResponse: {
@@ -52701,6 +52976,13 @@ export interface components {
              * @default -
              */
             level_label: string;
+            /** Reason Category */
+            reason_category?: string | null;
+            /**
+             * Source
+             * @description 偏差来源
+             */
+            source?: string | null;
             /** Reporter Name */
             reporter_name?: string | null;
             /** @description 上报人（含头像） */
@@ -52742,6 +53024,12 @@ export interface components {
              */
             can_delete: boolean;
             /**
+             * Can Manage Edit
+             * @description 当前登录人是否可管理编辑本条（模块负责人/代表或超级管理员，可改状态、原因分类、分级与来源）
+             * @default false
+             */
+            can_manage_edit: boolean;
+            /**
              * Created At
              * Format: date-time
              */
@@ -52778,6 +53066,37 @@ export interface components {
             page: number;
             /** Page Size */
             page_size: number;
+        };
+        /**
+         * LedgerManageUpdateRequest
+         * @description 管理编辑：模块负责人/代表或超管修改状态、原因分类、偏差分级与来源。
+         */
+        LedgerManageUpdateRequest: {
+            /**
+             * Status
+             * @description 目标状态（仅未结束状态之间可改，不能设为已关闭/已取消/已退回）
+             */
+            status?: string | null;
+            /**
+             * Reason Category
+             * @description 原因分类（传 null 表示清空）
+             */
+            reason_category?: string | null;
+            /**
+             * Deviation Level
+             * @description 偏差分级 minor / moderate / major（传 null 表示清空）
+             */
+            deviation_level?: string | null;
+            /**
+             * Source
+             * @description 偏差来源（传 null 表示清空）
+             */
+            source?: string | null;
+            /**
+             * Reason
+             * @description 修改原因（必填，记入审核意见与审计）
+             */
+            reason: string;
         };
         /** LedgerOptionsApiResponse */
         LedgerOptionsApiResponse: {
@@ -52874,12 +53193,19 @@ export interface components {
              * @default 0
              */
             overdue: number;
+            /**
+             * Today Review Count
+             * @default 0
+             */
+            today_review_count: number;
             /** Department Distribution */
             department_distribution?: components["schemas"]["DistributionItem"][];
             /** Status Distribution */
             status_distribution?: components["schemas"]["StatusDistributionItem"][];
             /** Step Breakdown */
             step_breakdown?: components["schemas"]["StepBreakdownItem"][];
+            /** Recent Activities */
+            recent_activities?: components["schemas"]["LedgerActivityItem"][];
         };
         /**
          * LedgerStep
@@ -66487,6 +66813,53 @@ export interface components {
             override_reason?: string | null;
             /** Create Time */
             create_time?: string | null;
+            /**
+             * Edited At
+             * @description 最后编辑时间（未编辑为空）
+             */
+            edited_at?: string | null;
+            /**
+             * Edited By Id
+             * @description 最后编辑人
+             */
+            edited_by_id?: string | null;
+            /**
+             * Edited By Name
+             * @description 最后编辑人姓名
+             */
+            edited_by_name?: string | null;
+            /**
+             * Edit Count
+             * @description 编辑次数
+             * @default 0
+             */
+            edit_count: number;
+            /**
+             * Original Content
+             * @description 首次编辑前的原文（未编辑为空）
+             */
+            original_content?: string | null;
+        };
+        /**
+         * ReviewOpinionUpdateRequest
+         * @description 编辑审核意见正文（不改环节 / 结论 / 作者 / 创建时间）。
+         */
+        ReviewOpinionUpdateRequest: {
+            /**
+             * Content
+             * @description 审核意见正文
+             */
+            content: string;
+            /**
+             * Create Time
+             * @description 该条意见原创建时间：并发校验，与当前不一致时提示刷新重试
+             */
+            create_time?: string | null;
+            /**
+             * Author Id
+             * @description 该条意见原作者：并发校验（可为空）
+             */
+            author_id?: string | null;
         };
         /**
          * ReviewRequest
@@ -66519,6 +66892,11 @@ export interface components {
              * @description 原因分类（QA 审核通过必填）
              */
             reason_category?: string | null;
+            /**
+             * Source
+             * @description 偏差来源（所属QA审核通过前必选）
+             */
+            source?: string | null;
             /**
              * Deviation Level
              * @description 偏差分级（QA 负责人通过前必填）
@@ -114117,6 +114495,8 @@ export interface operations {
                 title?: string | null;
                 /** @description 原因分类 */
                 reason_category?: string | null;
+                /** @description 偏差来源 */
+                source?: string | null;
                 /** @description 发现日期起 */
                 start_date?: string | null;
                 /** @description 发现日期止 */
@@ -114927,6 +115307,77 @@ export interface operations {
             };
         };
     };
+    add_ledger_countersign_api_v1_quality_deviation_ledger__ledger_id__countersigns_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                ledger_id: string;
+            };
+            cookie?: {
+                auth_token?: string | null;
+            };
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CountersignCreateRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json; charset=utf-8": components["schemas"]["LedgerDetailApiResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    withdraw_ledger_countersign_api_v1_quality_deviation_ledger__ledger_id__countersigns__round_id__withdraw_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                ledger_id: string;
+                round_id: string;
+            };
+            cookie?: {
+                auth_token?: string | null;
+            };
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json; charset=utf-8": components["schemas"]["LedgerDetailApiResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     approve_cross_dept_row_api_v1_quality_deviation_ledger__ledger_id__cross_dept_review_post: {
         parameters: {
             query?: never;
@@ -115075,6 +115526,45 @@ export interface operations {
             };
         };
     };
+    update_review_opinion_api_v1_quality_deviation_ledger__ledger_id__review_opinions__opinion_index__patch: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                ledger_id: string;
+                /** @description 审核意见在列表中的下标（详情 review_opinions 顺序） */
+                opinion_index: number;
+            };
+            cookie?: {
+                auth_token?: string | null;
+            };
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ReviewOpinionUpdateRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json; charset=utf-8": components["schemas"]["LedgerDetailApiResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     submit_final_code_api_v1_quality_deviation_ledger__ledger_id__final_code_post: {
         parameters: {
             query?: never;
@@ -115089,6 +115579,80 @@ export interface operations {
         requestBody: {
             content: {
                 "application/json": components["schemas"]["FinalCodeRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json; charset=utf-8": components["schemas"]["LedgerDetailApiResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    early_close_ledger_api_v1_quality_deviation_ledger__ledger_id__early_close_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                ledger_id: string;
+            };
+            cookie?: {
+                auth_token?: string | null;
+            };
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["EarlyCloseRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json; charset=utf-8": components["schemas"]["LedgerDetailApiResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    manage_update_ledger_api_v1_quality_deviation_ledger__ledger_id__manage_patch: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                ledger_id: string;
+            };
+            cookie?: {
+                auth_token?: string | null;
+            };
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["LedgerManageUpdateRequest"];
             };
         };
         responses: {
