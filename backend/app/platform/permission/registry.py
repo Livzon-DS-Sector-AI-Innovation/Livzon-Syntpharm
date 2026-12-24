@@ -2849,6 +2849,7 @@ API_BINDINGS: tuple[ApiBindingDef, ...] = (
     ApiBindingDef("quality:instrument:read", "GET", "/api/v1/quality/instrument"),
     ApiBindingDef("quality:instrument:create", "POST", "/api/v1/quality/instrument"),
     ApiBindingDef("quality:instrument:create", "POST", "/api/v1/quality/instrument/feishu-contacts/resolve-user"),
+    ApiBindingDef("quality:instrument:read", "GET", "/api/v1/quality/instrument/jobs/{job_id}"),
     ApiBindingDef("quality:instrument:create", "POST", "/api/v1/quality/instrument/recognize"),
     ApiBindingDef("quality:instrument:read", "GET", "/api/v1/quality/instrument/record/for-reminder"),
     ApiBindingDef("quality:instrument:create", "POST", "/api/v1/quality/instrument/record/remind"),
@@ -3492,6 +3493,11 @@ API_BINDINGS: tuple[ApiBindingDef, ...] = (
         "registration:dossier:read",
         "GET",
         "/api/v1/registration/dossier-writer/jobs/{job_id}",
+    ),
+    ApiBindingDef(
+        "registration:dossier:read",
+        "GET",
+        "/api/v1/registration/dossier-writer/async-jobs/{job_id}",
     ),
     ApiBindingDef(
         "registration:dossier:update",
