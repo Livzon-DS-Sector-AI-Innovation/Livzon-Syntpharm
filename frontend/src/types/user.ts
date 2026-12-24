@@ -21,33 +21,3 @@ export interface User {
   /** 是否被要求强制修改密码（管理员重置密码后为 true） */
   must_change_password?: boolean
 }
-
-// Impersonation UI status type
-export interface ImpersonationStatusExtended {
-  is_impersonating: boolean
-  original_user?: {
-    id: string
-    name: string
-    employee_no?: string
-    department?: string
-  }
-  impersonated_user?: {
-    id: string
-    name: string
-    employee_no?: string
-    department?: string
-  }
-  target_user?: {
-    id: string
-    name: string
-    employee_no?: string
-    department?: string
-  }
-  expires_at?: string
-  real_user?: {
-    id: string
-    name: string
-    employee_no?: string
-    department?: string
-  }
-}
