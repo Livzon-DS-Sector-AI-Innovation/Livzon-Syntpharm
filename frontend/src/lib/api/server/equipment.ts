@@ -1,6 +1,6 @@
-import { apiFetch, apiFetchPaginated, apiFetchRaw, getApiBaseUrl } from '@/lib/api/server/base'
+import { apiFetch, apiFetchData, apiFetchPaginated, apiFetchRaw, getApiBaseUrl } from '@/lib/api/server/base'
 import type { components } from '@/types/generated/schema'
-import type { InspectionTemplate } from '@/types/equipment/generated-bridge'
+import type { DepartmentOption, InspectionTemplate } from '@/types/equipment/generated-bridge'
 import { buildEquipmentQuery, type EquipmentListQuery, type EquipmentStatsQuery } from '@/lib/api/equipment-query'
 
 
@@ -643,9 +643,9 @@ export async function fetchEquipmentStatistics(filters: EquipmentStatsQuery = {}
   return apiFetch(`${getApiBaseUrl()}/api/v1/equipment/equipments/statistics${qs ? `?${qs}` : ''}`)
 }
 
-export async function fetchDepartments() {
-  const res = await apiFetch(`${getApiBaseUrl()}/api/v1/equipment/departments`)
-  return res.data || []
+export async function fetchDepartments(): Promise<DepartmentOption[]> {
+  const data = await apiFetchData<DepartmentOption[]>(`${getApiBaseUrl()}/api/v1/equipment/departments`)
+  return data || []
 }
 
 

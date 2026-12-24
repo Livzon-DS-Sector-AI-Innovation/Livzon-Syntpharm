@@ -1,29 +1,10 @@
-import { apiFetch, getApiBaseUrl } from '@/lib/api/server/base'
+import { apiFetch, apiFetchData, apiFetchRaw } from '@/lib/api/server/base'
 import {
   ReportCreate,
   ReportUpdate,
   ReportItemsBatchSave,
   TemplateUpdate,
 } from '@/types/material-report'
-
-async function apiFetchFormData<T>(url: string, options?: RequestInit): Promise<T> {
-  const response = await fetch(url.startsWith('http') ? url : `${getApiBaseUrl()}${url}`, {
-    ...options,
-    cache: 'no-store',
-  })
-  if (!response.ok) {
-    const errorBody = await response.text().catch(() => '')
-    let errorMessage = `请求失败: ${response.status} ${response.statusText}`
-    try {
-      const errorJson = JSON.parse(errorBody)
-      if (errorJson.message) errorMessage = errorJson.message
-      else if (errorJson.detail) errorMessage = typeof errorJson.detail === 'string' ? errorJson.detail : JSON.stringify(errorJson.detail)
-    } catch {}
-    throw new Error(errorMessage)
-  }
-  const result = await response.json()
-  return result.data ?? result
-}
 
 export async function getReports(params?: {
   template_id?: string
@@ -78,13 +59,9 @@ export async function saveReportItems(id: string, data: ReportItemsBatchSave) {
 }
 
 export async function generateReport(id: string): Promise<Blob> {
-  const response = await fetch(`${getApiBaseUrl()}/api/v1/quality/material-report/${id}/generate`, {
+  const response = await apiFetchRaw(`/api/v1/quality/material-report/${id}/generate`, {
     method: 'POST',
-    cache: 'no-store',
   })
-  if (!response.ok) {
-    throw new Error(`生成报告失败: ${response.status}`)
-  }
   return response.blob()
 }
 
@@ -133,7 +110,7 @@ export async function uploadTemplate(
   if (tableFields) {
     formData.append('table_fields', JSON.stringify(tableFields))
   }
-  return apiFetchFormData('/api/v1/quality/material-report/template', {
+  return apiFetchData('/api/v1/quality/material-report/template', {
     method: 'POST',
     body: formData,
   })
@@ -170,7 +147,7 @@ export async function uploadReportImage(
   if (rowIndex !== undefined) {
     formData.append('row_index', String(rowIndex))
   }
-  return apiFetchFormData(`/api/v1/quality/material-report/${reportId}/images`, {
+  return apiFetchData(`/api/v1/quality/material-report/${reportId}/images`, {
     method: 'POST',
     body: formData,
   })

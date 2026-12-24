@@ -1,4 +1,4 @@
-import { apiFetch, apiFetchData, getApiBaseUrl } from '@/lib/api/server/base'
+import { apiFetch, apiFetchData } from '@/lib/api/server/base'
 import type {
   CreateTableRequest,
   InspectionTable,
@@ -7,25 +7,6 @@ import type {
   TableListItem,
   UpdateTableRequest,
 } from '@/types/inspection-table'
-
-async function apiFetchFormData<T>(url: string, options?: RequestInit): Promise<T> {
-  const response = await fetch(url.startsWith('http') ? url : `${getApiBaseUrl()}${url}`, {
-    ...options,
-    cache: 'no-store',
-  })
-  if (!response.ok) {
-    const errorBody = await response.text().catch(() => '')
-    let errorMessage = `请求失败: ${response.status} ${response.statusText}`
-    try {
-      const errorJson = JSON.parse(errorBody)
-      if (errorJson.message) errorMessage = errorJson.message
-      else if (errorJson.detail) errorMessage = typeof errorJson.detail === 'string' ? errorJson.detail : JSON.stringify(errorJson.detail)
-    } catch {}
-    throw new Error(errorMessage)
-  }
-  const result = await response.json()
-  return result.data ?? result
-}
 
 export async function getInspectionTables(params?: {
   is_active?: boolean
@@ -97,7 +78,7 @@ export async function batchSaveTableRows(tableId: string, rows: Record<string, u
 export async function recognizeImage(tableId: string, file: File): Promise<RecognizeResult> {
   const formData = new FormData()
   formData.append('file', file)
-  return apiFetchFormData<RecognizeResult>(`/api/v1/quality/inspection-table/${tableId}/recognize/upload`, {
+  return apiFetchData<RecognizeResult>(`/api/v1/quality/inspection-table/${tableId}/recognize/upload`, {
     method: 'POST',
     body: formData,
   })
@@ -108,7 +89,7 @@ export async function recognizeMultipleImagesV3(tableId: string, files: File[]):
   files.forEach((file) => {
     formData.append('files', file)
   })
-  return apiFetchFormData<RecognizeResult>(`/api/v1/quality/inspection-table/${tableId}/recognize/multiple`, {
+  return apiFetchData<RecognizeResult>(`/api/v1/quality/inspection-table/${tableId}/recognize/multiple`, {
     method: 'POST',
     body: formData,
   })
@@ -117,7 +98,7 @@ export async function recognizeMultipleImagesV3(tableId: string, files: File[]):
 export async function uploadInspectionTemplate(tableId: string, file: File) {
   const formData = new FormData()
   formData.append('file', file)
-  return apiFetchFormData(`/api/v1/quality/inspection-table/${tableId}/template`, {
+  return apiFetchData(`/api/v1/quality/inspection-table/${tableId}/template`, {
     method: 'POST',
     body: formData,
   })

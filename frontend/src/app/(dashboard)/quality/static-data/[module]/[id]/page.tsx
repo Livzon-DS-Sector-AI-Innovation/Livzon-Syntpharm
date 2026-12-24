@@ -391,8 +391,6 @@ function StaticDataDetailPage({ moduleType, id }: DetailPageProps) {
 
   const uploadProps: UploadProps = {
     name: 'file',
-    action: `${API}/upload`,
-    headers: { 'Authorization': 'Bearer dummy' },
     accept: '.pdf,.jpg,.jpeg,.png,.xlsx,.xls,.doc,.docx',
     maxCount: 5,
     multiple: true,
