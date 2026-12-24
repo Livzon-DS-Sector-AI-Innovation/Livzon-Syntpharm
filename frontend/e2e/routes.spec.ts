@@ -545,8 +545,8 @@ const procurementRoutes: RouteCase[] = [
 
 const qualityRoutes: RouteCase[] = [
   { path: '/quality', module: 'quality', kind: 'normal', expected: heading('质量管理中心') },
-  { path: '/quality/deviation', module: 'quality', kind: 'normal', expected: heading('偏差管理') },
-  { path: '/quality/deviation/ledger', module: 'quality', kind: 'normal', expected: heading('偏差台账') },
+  { path: '/quality/deviation', module: 'quality', kind: 'normal', expected: heading('质量事件平台') },
+  { path: '/quality/deviation/ledger', module: 'quality', kind: 'normal', expected: heading('质量事件台账') },
   { path: '/quality/deviation/new', module: 'quality', kind: 'normal', expected: heading('新建偏差') },
   { path: '/quality/calculator', module: 'quality', kind: 'normal', expected: heading('计算器') },
   // CPV 列表页改为「持续工艺确认」语义标题（sr-only h1），页面标题不再含 CPV 字样

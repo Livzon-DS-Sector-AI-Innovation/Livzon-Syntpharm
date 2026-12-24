@@ -188,8 +188,8 @@ export function DeviationCreateForm({
         subtitle="提交后偏差自动进入 AI 分析环节，编号按「PC+日期+序号」自动生成"
         breadcrumbs={[
           { label: '质量管理', href: '/quality' },
-          { label: '偏差管理', href: '/quality/deviation' },
-          { label: '偏差台账', href: DEVIATION_LEDGER_PATH },
+          { label: '质量事件平台', href: '/quality/deviation' },
+          { label: '质量事件台账', href: DEVIATION_LEDGER_PATH },
           { label: '新建偏差' },
         ]}
         actions={<Button onClick={handleCancel}>返回台账</Button>}

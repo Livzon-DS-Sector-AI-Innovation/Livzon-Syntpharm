@@ -67,7 +67,7 @@ from .deviation_ledger_schemas import (
 )
 from .deviation_ledger_service import DeviationLedgerService
 
-router = APIRouter(prefix="/deviation/ledger", tags=["质量管理 - 偏差台账"])
+router = APIRouter(prefix="/deviation/ledger", tags=["质量管理 - 质量事件台账"])
 
 _READ = "quality:deviation:read"
 _CREATE = "quality:deviation:create"

@@ -36,7 +36,7 @@ export default async function DeviationDetailRoute({ params }: PageProps) {
           <h1 className="text-[16px] font-semibold text-[var(--color-ink)]">偏差详情加载失败</h1>
           <p className="mt-2 text-[13px] text-[var(--color-slate)]">{reason}</p>
           <Link className="mt-4 inline-block text-[13px] text-[var(--color-primary)]" href={DEVIATION_LEDGER_PATH}>
-            返回偏差台账
+            返回质量事件台账
           </Link>
         </div>
       </div>

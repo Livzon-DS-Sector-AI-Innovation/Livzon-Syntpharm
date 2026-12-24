@@ -94,8 +94,8 @@ export function DeviationDetailPage({
   // 面包屑提升到 AppShell 的统一面包屑（页面内不再渲染第二条）
   useBreadcrumbItems([
     { label: '质量管理', href: '/quality' },
-    { label: '偏差管理', href: '/quality/deviation' },
-    { label: '偏差台账', href: DEVIATION_LEDGER_PATH },
+    { label: '质量事件平台', href: '/quality/deviation' },
+    { label: '质量事件台账', href: DEVIATION_LEDGER_PATH },
     { label: '偏差详情' },
   ])
 

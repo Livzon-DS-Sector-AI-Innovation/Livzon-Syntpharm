@@ -8,6 +8,6 @@ export const MODULE_HOME_PATH: Record<string, string> = {
 
 /** 流程列表页：目前流程只来自偏差台账与隐患台账 */
 export const MODULE_PROCESS_PATH: Record<string, { label: string; path: string }> = {
-  quality: { label: '偏差台账', path: '/quality/deviation/ledger' },
+  quality: { label: '质量事件台账', path: '/quality/deviation/ledger' },
   safety: { label: '隐患台账', path: '/safety/hazard-ledger' },
 }

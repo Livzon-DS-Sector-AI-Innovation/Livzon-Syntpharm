@@ -106,7 +106,7 @@ api_router.include_router(ipqc_router, prefix="/quality", tags=["质量管理 - 
 api_router.include_router(fqc_router, prefix="/quality", tags=["质量管理 - FQC"])
 api_router.include_router(stability_router, prefix="/quality", tags=["质量管理 - 稳定性"])
 # 偏差台账（原「偏差管理」的流程 / 自动化 / 报告入口已随改造下线）
-api_router.include_router(deviation_ledger_router, prefix="/quality", tags=["质量管理 - 偏差台账"])
+api_router.include_router(deviation_ledger_router, prefix="/quality", tags=["质量管理 - 质量事件台账"])
 api_router.include_router(deviation_config_router, prefix="/quality", tags=["质量管理 - 偏差配置"])
 api_router.include_router(quality_reagent_router, prefix="/quality", tags=["质量管理 - 试剂"])
 api_router.include_router(doc_check_router, prefix="/quality", tags=["质量管理 - 文件检查"])
