@@ -3,17 +3,15 @@
 import { useMemo } from 'react'
 import { useQuery } from '@tanstack/react-query'
 import { ApiError } from '@/lib/api/client'
+import type { components } from '@/types/generated/schema'
 
 const DEFAULT_POLL_INTERVAL_MS = 1500
 const DEFAULT_POLL_TIMEOUT_MS = 180_000
 
 export type JobPhase = 'idle' | 'running' | 'done' | 'failed' | 'timeout' | 'unavailable'
 
-export interface PollingJobState<T = unknown> {
-  job_id: string
-  status: 'running' | 'done' | 'failed'
+export type PollingJobState<T = unknown> = Omit<components['schemas']['AsyncJobState'], 'result'> & {
   result?: T | null
-  error?: string | null
 }
 
 interface UsePollingJobOptions<T> {

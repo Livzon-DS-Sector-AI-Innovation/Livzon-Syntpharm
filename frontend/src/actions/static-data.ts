@@ -6,7 +6,6 @@ import { unwrapResponse } from '@/lib/api/envelope'
 import type {
   ApiResponse,
   PageParams,
-  WarningsResponse,
   UploadResponse,
 } from '@/types/static-data'
 import {
@@ -92,12 +91,7 @@ import {
   createHplcReference as createHplcReferenceServer,
   updateHplcReference as updateHplcReferenceServer,
   deleteHplcReference as deleteHplcReferenceServer,
-  getWarnings as getWarningsServer,
   uploadFile as uploadFileServer,
-  getDownloadUrl as getDownloadUrlServer,
-  downloadExcelTemplate as downloadExcelTemplateServer,
-  importExcel as importExcelServer,
-  exportExcel as exportExcelServer,
 } from '@/lib/api/server/static-data'
 
 // ========== 字典接口 ==========
@@ -154,8 +148,10 @@ type ChromColumnListQuery = NonNullable<
 type MediumListQuery = NonNullable<
   operations['get_api_v1_quality_static_data_medium_get']['parameters']['query']
 >
-
-type StaticDataPayload<T> = T | Record<string, unknown>
+type HplcReferenceUseBody =
+  components['schemas']['Body_post_api_v1_quality_static_data_hplc_reference__id__use_post']
+/** 兼容未纳审的动态详情页 static-data/[module]/[id]/page.tsx 通用提交映射表 */
+type DynamicCreatePayload<T> = T | Record<string, unknown>
 
 function revalidateStaticData() {
   revalidatePath('/quality/static-data')
@@ -164,20 +160,26 @@ function revalidateStaticData() {
 // ========== 贮存条件字典 ==========
 
 export async function listStorageCondition(params: StorageConditionListQuery) {
-  return listStorageConditionServer(params as Record<string, unknown>)
+  return listStorageConditionServer(params)
 }
 export async function getStorageConditionOptions() {
   return getStorageConditionOptionsServer()
 }
 export async function getStorageCondition(id: string | number) {
-  return getStorageConditionServer(id)
+  const res = await getStorageConditionServer(id)
+  return { ...res, data: res.data ?? undefined }
 }
-export async function createStorageCondition(data: StaticDataPayload<components['schemas']['StorageConditionCreate']>) {
-  const res = await createStorageConditionServer(data)
+export async function createStorageCondition(
+  data: DynamicCreatePayload<components['schemas']['StorageConditionCreate']>,
+) {
+  const res = await createStorageConditionServer(data as components['schemas']['StorageConditionCreate'])
   revalidateStaticData()
   return res
 }
-export async function updateStorageCondition(id: string | number, data: StaticDataPayload<components['schemas']['StorageConditionUpdate']>) {
+export async function updateStorageCondition(
+  id: string | number,
+  data: components['schemas']['StorageConditionUpdate'],
+) {
   const res = await updateStorageConditionServer(id, data)
   revalidateStaticData()
   return res
@@ -274,17 +276,23 @@ export async function deleteEquipment(id: string | number) {
 // ========== 色谱柱管理 ==========
 
 export async function listChromColumn(params: ChromColumnListQuery) {
-  return listChromColumnServer(params as Record<string, unknown>)
+  return listChromColumnServer(params)
 }
 export async function getChromColumn(id: string | number) {
-  return getChromColumnServer(id)
+  const res = await getChromColumnServer(id)
+  return { ...res, data: res.data ?? undefined }
 }
-export async function createChromColumn(data: StaticDataPayload<components['schemas']['ChromColumnCreate']>) {
-  const res = await createChromColumnServer(data)
+export async function createChromColumn(
+  data: DynamicCreatePayload<components['schemas']['ChromColumnCreate']>,
+) {
+  const res = await createChromColumnServer(data as components['schemas']['ChromColumnCreate'])
   revalidateStaticData()
   return res
 }
-export async function updateChromColumn(id: string | number, data: StaticDataPayload<components['schemas']['ChromColumnUpdate']>) {
+export async function updateChromColumn(
+  id: string | number,
+  data: components['schemas']['ChromColumnUpdate'],
+) {
   const res = await updateChromColumnServer(id, data)
   revalidateStaticData()
   return res
@@ -303,17 +311,18 @@ export async function incrementChromColumnUsage(id: string | number) {
 // ========== 培养基管理 ==========
 
 export async function listMedium(params: MediumListQuery) {
-  return listMediumServer(params as Record<string, unknown>)
+  return listMediumServer(params)
 }
 export async function getMedium(id: string | number) {
-  return getMediumServer(id)
+  const res = await getMediumServer(id)
+  return { ...res, data: res.data ?? undefined }
 }
-export async function createMedium(data: StaticDataPayload<components['schemas']['MediumCreate']>) {
-  const res = await createMediumServer(data)
+export async function createMedium(data: DynamicCreatePayload<components['schemas']['MediumCreate']>) {
+  const res = await createMediumServer(data as components['schemas']['MediumCreate'])
   revalidateStaticData()
   return res
 }
-export async function updateMedium(id: string | number, data: StaticDataPayload<components['schemas']['MediumUpdate']>) {
+export async function updateMedium(id: string | number, data: components['schemas']['MediumUpdate']) {
   const res = await updateMediumServer(id, data)
   revalidateStaticData()
   return res
@@ -388,7 +397,7 @@ export async function adjustHplcReferenceQuantity(id: string | number, quantity_
   revalidateStaticData()
   return res
 }
-export async function consumeHplcReference(id: string | number, data: Record<string, unknown>) {
+export async function consumeHplcReference(id: string | number, data: HplcReferenceUseBody) {
   const res = await consumeHplcReferenceServer(id, data)
   revalidateStaticData()
   return res
@@ -396,12 +405,15 @@ export async function consumeHplcReference(id: string | number, data: Record<str
 
 // ========== 质量标准（standard）==========
 // Writes must go through Server Actions per frontend/AGENTS.md「写操作必须用 Server Actions」.
-export async function createStandard(data: StaticDataPayload<components['schemas']['StandardCreate']>) {
+export async function createStandard(data: components['schemas']['StandardCreate']) {
   const res = await createStandardServer(data)
   revalidateStaticData()
   return res
 }
-export async function updateStandard(id: string | number, data: StaticDataPayload<components['schemas']['StandardUpdate']>) {
+export async function updateStandard(
+  id: string | number,
+  data: components['schemas']['StandardUpdate'],
+) {
   const res = await updateStandardServer(id, data)
   revalidateStaticData()
   return res
@@ -463,14 +475,20 @@ export async function deleteProductStandard(id: string | number) {
 // ========== 液相色谱对照品 ==========
 
 export async function getHplcReference(id: string | number) {
-  return getHplcReferenceServer(id)
+  const res = await getHplcReferenceServer(id)
+  return { ...res, data: res.data ?? undefined }
 }
-export async function createHplcReference(data: StaticDataPayload<components['schemas']['HplcReferenceCreate']>) {
-  const res = await createHplcReferenceServer(data)
+export async function createHplcReference(
+  data: DynamicCreatePayload<components['schemas']['HplcReferenceCreate']>,
+) {
+  const res = await createHplcReferenceServer(data as components['schemas']['HplcReferenceCreate'])
   revalidateStaticData()
   return res
 }
-export async function updateHplcReference(id: string | number, data: StaticDataPayload<components['schemas']['HplcReferenceUpdate']>) {
+export async function updateHplcReference(
+  id: string | number,
+  data: components['schemas']['HplcReferenceUpdate'],
+) {
   const res = await updateHplcReferenceServer(id, data)
   revalidateStaticData()
   return res
@@ -497,13 +515,7 @@ export async function submitHplcReferenceBatchImport(
   return unwrapResponse<components['schemas']['BatchImportJobData']>(body)
 }
 
-// ========== 预警 ==========
-
-export async function getWarnings(days = 30): Promise<ApiResponse<WarningsResponse>> {
-  return getWarningsServer(days)
-}
-
-// ========== 文件上传下载 ==========
+// ========== 文件上传（遗留静态数据详情页依赖，后端对应路由尚未挂载至 OpenAPI） ==========
 
 export async function uploadFile(file: File): Promise<ApiResponse<UploadResponse>> {
   const formData = new FormData()
@@ -511,29 +523,4 @@ export async function uploadFile(file: File): Promise<ApiResponse<UploadResponse
   const res = (await uploadFileServer(formData)) as ApiResponse<UploadResponse>
   revalidateStaticData()
   return res
-}
-
-export async function getDownloadUrl(filename: string): Promise<string> {
-  return getDownloadUrlServer(filename)
-}
-
-// ========== Excel 导入导出 ==========
-
-export async function downloadExcelTemplate(moduleType: string): Promise<Blob> {
-  return downloadExcelTemplateServer(moduleType)
-}
-
-export async function importExcel(
-  moduleType: string,
-  file: File,
-): Promise<ApiResponse<components['schemas']['ImportResponse']>> {
-  const formData = new FormData()
-  formData.append('file', file)
-  const res = (await importExcelServer(moduleType, formData)) as ApiResponse<components['schemas']['ImportResponse']>
-  revalidateStaticData()
-  return res
-}
-
-export async function exportExcel(params: PageParams & { module_type: string }): Promise<Blob> {
-  return exportExcelServer(params as Record<string, unknown>)
 }

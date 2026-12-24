@@ -105,7 +105,7 @@ interface ListPageProps {
   columns: ColumnsType<AnyObject>
   rowKey: string
   // Write operations via Server Action
-  deleteFn?(id: number): Promise<void>
+  deleteFn?(id: number): Promise<unknown>
   // List query via client direct call (bypass Server Action network isolation)
   clientListFn(params: Record<string, unknown>): Promise<unknown>
   searchForm?: React.ReactNode

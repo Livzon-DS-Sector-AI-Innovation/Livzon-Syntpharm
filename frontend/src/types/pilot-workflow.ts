@@ -13,10 +13,8 @@ export type PilotWorkflow = Omit<components['schemas']['PilotWorkflowResponse'],
   status: PilotWorkflowStatus
   steps: PilotWorkflowStep[]
 }
-export type PilotWorkflowListItem = Omit<components['schemas']['PilotWorkflowResponse'], 'status' | 'steps'> & {
+export type PilotWorkflowListItem = Omit<components['schemas']['PilotWorkflowListResponse'], 'status'> & {
   status: PilotWorkflowStatus
-  step_count?: number
-  completed_step_count?: number
 }
 export type PilotWorkflowCreate = components['schemas']['PilotWorkflowCreate']
 export type PilotWorkflowFilters = NonNullable<

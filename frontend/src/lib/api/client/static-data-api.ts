@@ -16,7 +16,13 @@ import {
   submitChromColumnBatchImport,
   submitHplcReferenceBatchImport,
 } from '@/actions/static-data'
-import { apiGet, fetchApi } from '@/lib/api/client'
+import {
+  apiGet,
+  fetchApi,
+  getAuthToken,
+  getClientContextHeaders,
+  redirectToLogin,
+} from '@/lib/api/client'
 import { saveBlob } from '@/lib/utils/download'
 import type { components, operations } from '@/types/generated/schema'
 import type { PageParams } from '@/types/static-data'
@@ -86,7 +92,18 @@ export async function listChromColumn(params: ChromColumnListQuery) {
 }
 
 async function downloadTemplateFile(path: string, filename: string): Promise<void> {
-  const res = await fetch(`${API_BASE}${PREFIX}${path}`, { credentials: 'include' })
+  const authToken = getAuthToken()
+  const res = await fetch(`${API_BASE}${PREFIX}${path}`, {
+    credentials: 'include',
+    headers: {
+      ...(authToken ? { Authorization: `Bearer ${authToken}` } : {}),
+      ...getClientContextHeaders(),
+    },
+  })
+  if (res.status === 401) {
+    redirectToLogin()
+    throw new Error('登录状态已过期，请重新登录')
+  }
   if (!res.ok) throw new Error(`下载模板失败 (HTTP ${res.status})`)
   saveBlob(await res.blob(), filename)
 }
@@ -156,7 +173,7 @@ export async function getMediumStats(mediumType?: string): Promise<MediumStats> 
 }
 
 // ========== 培养基 ==========
-export async function listMedium(params: MediumListQuery & { expire_start?: string; expire_end?: string }) {
+export async function listMedium(params: MediumListQuery) {
   return fetchApi<components['schemas']['MediumListApiResponse']>(
     `${API_BASE}${PREFIX}/medium?${buildQuery(params as Record<string, unknown>)}`,
   )
@@ -202,7 +219,7 @@ export async function listProductStandard(params: PageParams) {
 }
 
 // ========== 液相色谱对照品 ==========
-export async function listHplcReference(params: HplcReferenceListQuery & { expire_start?: string; expire_end?: string }) {
+export async function listHplcReference(params: HplcReferenceListQuery) {
   return fetchApi<components['schemas']['HplcReferenceListApiResponse']>(
     `${API_BASE}${PREFIX}/hplc-reference?${buildQuery(params as Record<string, unknown>)}`,
   )

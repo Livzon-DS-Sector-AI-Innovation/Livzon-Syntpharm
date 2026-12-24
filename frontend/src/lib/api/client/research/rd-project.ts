@@ -66,14 +66,12 @@ export async function fetchTracks(projectId: string): Promise<RdResearchTrack[]>
 }
 
 export async function fetchAllTracks(
-  params: AllTracksQuery & { projectId?: string; trackType?: string } = {},
-): Promise<RdResearchTrack[]> {
+  params: AllTracksQuery = {},
+): Promise<components['schemas']['ResearchTrackListItem'][]> {
   const qs = new URLSearchParams()
-  const projectId = params.project_id ?? params.projectId
-  const trackType = params.track_type ?? params.trackType
-  if (projectId) qs.set('project_id', projectId)
-  if (trackType) qs.set('track_type', trackType)
-  const result = await apiGet<RdResearchTrack[]>(`${API_BASE}/research/tracks?${qs}`)
+  if (params.project_id) qs.set('project_id', params.project_id)
+  if (params.track_type) qs.set('track_type', params.track_type)
+  const result = await apiGet<components['schemas']['ResearchTrackListItem'][]>(`${API_BASE}/research/tracks?${qs}`)
   return result || []
 }
 

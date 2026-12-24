@@ -24,6 +24,12 @@ const PROJECT_ROOT = dirname(dirname(fileURLToPath(import.meta.url)))
 const TYPES_DIR = join(PROJECT_ROOT, 'src/types')
 const GENERATED_DIR = join(TYPES_DIR, 'generated')
 const SCHEMA_FILE = join(GENERATED_DIR, 'schema.ts')
+const SCAN_DIRS = [
+  TYPES_DIR,
+  join(PROJECT_ROOT, 'src/hooks'),
+  join(PROJECT_ROOT, 'src/lib/api'),
+  join(PROJECT_ROOT, 'src/actions'),
+]
 
 /**
  * 从 `src/types/generated/schema.ts` 解析 `components["schemas"]` 下的所有顶层 schema 名称。
@@ -171,23 +177,79 @@ function extractTypeRhs(lines, startIdx) {
   return chunks.join('\n').trim()
 }
 
-function isGeneratedTypeAlias(rhs, generatedBindings) {
-  // 直接手写对象字面量 `{ ... }` 绝不允许冒充生成 schema 别名
-  if (rhs.startsWith('{')) return false
-
-  // 允许对生成类型做显式 `Omit<Generated, K> & { ... }` 字段收窄，但禁止直接 `Generated & { extra: ... }` 追加契约外字段
-  const hasIntersectionLiteral = /&\s*\{/.test(rhs)
-  if (hasIntersectionLiteral && !/^\s*Omit\s*</.test(rhs)) return false
-
-  if (DIRECT_GENERATED_REF_RE.test(rhs)) return true
+function referencesGenerated(expr, generatedBindings) {
+  if (DIRECT_GENERATED_REF_RE.test(expr)) return true
 
   for (const ident of generatedBindings) {
     if (ident === 'components' || ident === 'operations' || ident === 'paths') continue
     const identRe = new RegExp(`\\b${ident}\\b`)
-    if (identRe.test(rhs)) return true
+    if (identRe.test(expr)) return true
   }
 
   return false
+}
+
+/**
+ * 提取 `Omit<Base, 'k1' | 'k2'> & { ... }` 中被 Omit 的键集合，以及右侧对象字面量顶层声明的键集合。
+ * 仅当覆写键全部属于被 Omit 的键（纯粹收窄字段类型而非凭空新增契约外字段）时才视为合规别名。
+ */
+function isValidOmitNarrowing(rhs, generatedBindings) {
+  const m = rhs.match(/^\s*Omit\s*<\s*([^,]+?)\s*,\s*([^>]+?)\s*>\s*&\s*\{([\s\S]*)\}\s*;?\s*$/)
+  if (!m) return false
+  const [, baseExpr, omittedExpr, body] = m
+  if (!referencesGenerated(baseExpr, generatedBindings)) return false
+
+  const omittedKeys = new Set()
+  for (const km of omittedExpr.matchAll(/['"]([A-Za-z_][A-Za-z0-9_]*)['"]/g)) {
+    omittedKeys.add(km[1])
+  }
+  if (omittedKeys.size === 0) return false
+
+  // 逐字符跟踪花括号深度，仅检查对象字面量顶层的属性名
+  let depth = 0
+  let cur = ''
+  const topLines = []
+  for (let i = 0; i < body.length; i++) {
+    const ch = body[i]
+    if (ch === '{' || ch === '(' || ch === '[') {
+      depth++
+      cur += ch
+    } else if (ch === '}' || ch === ')' || ch === ']') {
+      depth = Math.max(0, depth - 1)
+      cur += ch
+    } else if ((ch === '\n' || ch === ';') && depth === 0) {
+      topLines.push(cur)
+      cur = ''
+    } else {
+      cur += ch
+    }
+  }
+  if (cur.trim()) topLines.push(cur)
+
+  let foundProp = false
+  for (const rawLine of topLines) {
+    const line = rawLine.trim()
+    if (!line) continue
+    const pm = line.match(/^(?:readonly\s+)?['"]?([A-Za-z_][A-Za-z0-9_]*)['"]?\s*\??\s*:/)
+    if (!pm) return false
+    foundProp = true
+    if (!omittedKeys.has(pm[1])) return false
+  }
+
+  return foundProp
+}
+
+function isGeneratedTypeAlias(rhs, generatedBindings) {
+  // 直接手写对象字面量 `{ ... }` 绝不允许冒充生成 schema 别名
+  if (rhs.startsWith('{')) return false
+
+  // 含 `& { ... }` 时，仅允许对生成类型的显式 `Omit<Generated, K> & { ... }` 且覆写键必须 ⊆ K；
+  // 禁止 `Generated & { extra }` 或 `Other<Generated> & { handmade }` 夹带契约外字段
+  if (/&\s*\{/.test(rhs)) {
+    return isValidOmitNarrowing(rhs, generatedBindings)
+  }
+
+  return referencesGenerated(rhs, generatedBindings)
 }
 
 function checkFile(filePath, allSchemas, objectSchemas) {
@@ -273,7 +335,7 @@ function main() {
     process.exit(2)
   }
 
-  const files = collectTypeFiles(TYPES_DIR)
+  const files = SCAN_DIRS.flatMap((dir) => collectTypeFiles(dir))
   const violations = []
   for (const file of files) {
     violations.push(...checkFile(file, allSchemas, objectSchemas))
