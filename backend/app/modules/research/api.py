@@ -19,14 +19,16 @@ from app.core.config import get_settings
 from app.core.database import async_session_factory, get_db
 from app.core.deps import PermissionContext, RequiredUser, require_permission
 from app.core.exceptions import AppException, BadRequestException, NotFoundException
+from app.core.job_repository import JobRepository
 from app.core.job_store import JobStore, get_job_state_or_404, start_job
+from app.core.jobs import submit_job
 from app.core.response import DataResponse
 from app.modules.research import service
 from app.modules.research.schemas import (
     ConclusionPublishResult,
     ConclusionVersionItem,
     DeliverableUploadResult,
-    EDBOOptimizeApiResponse,
+    EDBOOptimizeResponse,
     ExperimentCreateResult,
     ExperimentUpdateResult,
     IchRecordResponse,
@@ -86,6 +88,12 @@ from app.modules.research.schemas import (
     RdStageRecordResponse,
     RdStageRecordUpdate,
     RdTrackConclusionVersionCreate,
+    ResearchEdboJobState,
+    ResearchEdboJobStateApiResponse,
+    ResearchIchJobState,
+    ResearchIchJobStateApiResponse,
+    ResearchPilotJobState,
+    ResearchPilotJobStateApiResponse,
     ResearchProjectCreate,
     ResearchProjectResponse,
     ResearchProjectUpdate,
@@ -208,39 +216,90 @@ async def delete_project(
     return DataResponse[OperationMessage](data={"message": "项目已删除"})
 
 
-@router.post("/ich/q3c/analyze", summary="ICH Q3C 溶剂残留分析")
+_ICH_JOB_NAMES = frozenset({"research.ich-q3c-analyze", "research.ich-combined-analyze"})
+_EDBO_JOB_NAMES = frozenset({"research.edbo-optimize", "research.edbo-generate-scope"})
+_PILOT_JOB_NAMES = frozenset({"research.pilot-workflow-start", "research.pilot-workflow-approve"})
+
+
+@router.post(
+    "/ich/q3c/analyze",
+    status_code=202,
+    response_model=AsyncJobAcceptedResponse,
+    summary="ICH Q3C 溶剂残留分析（异步任务）",
+)
 async def analyze_ich_q3c(
     current_user: RequiredUser,
     ctx: PermissionContext = Depends(require_permission("research:ich:create")),
     file: UploadFile = File(...),
     route: str = Query("oral", description="给药途径"),
-    db: AsyncSession = Depends(get_db),
-) -> DataResponse[IchRecordResponse]:
+) -> AsyncJobAcceptedResponse:
     file_content = await file.read()
-
     filename = file.filename or "unknown"
 
-    result = await service.analyze_ich_q3c(db, file_content, filename, route)
+    async def _run(_job_id: UUID) -> dict[str, Any]:
+        async with async_session_factory() as job_db:
+            result = await service.analyze_ich_q3c(job_db, file_content, filename, route)
+            return IchRecordResponse.model_validate(result).model_dump(mode="json")
 
-    return DataResponse[IchRecordResponse](data=result)
+    job_id = await submit_job("research.ich-q3c-analyze", _run)
+    return AsyncJobAcceptedResponse(data=AsyncJobAccepted(job_id=str(job_id)))
 
 
-@router.post("/ich/analyze", summary="ICH Q3C/Q3D 联合分析")
+@router.post(
+    "/ich/analyze",
+    status_code=202,
+    response_model=AsyncJobAcceptedResponse,
+    summary="ICH Q3C/Q3D 联合分析（异步任务）",
+)
 async def analyze_ich_combined(
     current_user: RequiredUser,
     ctx: PermissionContext = Depends(require_permission("research:ich:create")),
     file: UploadFile = File(...),
     route: str = Query("oral", description="给药途径"),
     use_llm: bool = Query(False, description="是否使用 LLM 增强"),
-    db: AsyncSession = Depends(get_db),
-) -> DataResponse[IchRecordResponse]:
+) -> AsyncJobAcceptedResponse:
     file_content = await file.read()
-
     filename = file.filename or "unknown"
 
-    result = await service.analyze_ich_combined(db, file_content, filename, route, use_llm)
+    async def _run(_job_id: UUID) -> dict[str, Any]:
+        async with async_session_factory() as job_db:
+            result = await service.analyze_ich_combined(job_db, file_content, filename, route, use_llm)
+            return IchRecordResponse.model_validate(result).model_dump(mode="json")
 
-    return DataResponse[IchRecordResponse](data=result)
+    job_id = await submit_job("research.ich-combined-analyze", _run)
+    return AsyncJobAcceptedResponse(data=AsyncJobAccepted(job_id=str(job_id)))
+
+
+@router.get(
+    "/ich/jobs/{job_id}",
+    response_model=ResearchIchJobStateApiResponse,
+    summary="查询 ICH 分析后台任务状态",
+)
+async def get_ich_job_status(
+    job_id: str,
+    current_user: RequiredUser,
+    ctx: PermissionContext = Depends(require_permission("research:ich:read")),
+    db: AsyncSession = Depends(get_db),
+) -> ResearchIchJobStateApiResponse:
+    try:
+        parsed_id = UUID(job_id)
+    except ValueError as exc:
+        raise NotFoundException("ICH 分析任务") from exc
+
+    job = await JobRepository(db).get(parsed_id)
+    if job is None or job.name not in _ICH_JOB_NAMES:
+        raise NotFoundException("ICH 分析任务")
+
+    return ResearchIchJobStateApiResponse(
+        data=ResearchIchJobState.model_validate(
+            {
+                "job_id": str(job.id),
+                "status": job.state,
+                "result": job.result,
+                "error": job.error,
+            }
+        )
+    )
 
 
 @router.get("/ich/records", summary="获取 ICH Q3C/Q3D 杂质识别记录列表")
@@ -306,7 +365,12 @@ async def delete_ich_record(
     return DataResponse[OperationMessage](data={"message": "记录已删除"})
 
 
-@router.post("/edbo/optimize", summary="EDBO+ 贝叶斯优化", response_model=EDBOOptimizeApiResponse)
+@router.post(
+    "/edbo/optimize",
+    status_code=202,
+    response_model=AsyncJobAcceptedResponse,
+    summary="EDBO+ 贝叶斯优化（异步任务）",
+)
 async def edbo_optimize(
     current_user: RequiredUser,
     ctx: PermissionContext = Depends(require_permission("research:optimization:create")),
@@ -315,26 +379,9 @@ async def edbo_optimize(
     objective_modes: str = Body("max", description="目标方向，逗号分隔（max/min）"),
     batch_size: int = Body(5, ge=1, le=100, description="建议实验数量"),
     save_prediction: bool = Body(False, description="是否保存预测文件"),
-) -> EDBOOptimizeApiResponse:
-    """
-
-    使用 EDBO+ 进行贝叶斯反应优化。
-
-
-
-    上传 CSV 文件（反应范围），指定目标列和优化方向，返回建议的实验列表。
-
-    如果 save_prediction=True，还会返回预测文件（包含所有实验的模型预测结果）。
-
-    """
-
-    from app.modules.research.edbo_runner import run_edbo_optimization
-    from app.modules.research.schemas import EDBOOptimizeResponse
-
-    # Parse comma-separated strings
-
+) -> AsyncJobAcceptedResponse:
+    """使用 EDBO+ 进行贝叶斯反应优化（异步任务，轮询 GET /edbo/jobs/{job_id}）。"""
     obj_list = [o.strip() for o in objectives.split(",") if o.strip()]
-
     mode_list = [m.strip() for m in objective_modes.split(",") if m.strip()]
 
     if len(obj_list) != len(mode_list):
@@ -342,17 +389,14 @@ async def edbo_optimize(
             f"objectives ({len(obj_list)}) and objective_modes ({len(mode_list)}) must have the same length"
         )
 
-    # Read CSV content
-
     try:
         csv_content = (await file.read()).decode("utf-8")
-
     except UnicodeDecodeError:
         raise BadRequestException("文件编码错误：请使用 UTF-8 编码的 CSV 文件")
 
-    # Run EDBO+ optimization
+    async def _run(_job_id: UUID) -> dict[str, Any]:
+        from app.modules.research.edbo_runner import run_edbo_optimization
 
-    try:
         result = await run_edbo_optimization(
             csv_content=csv_content,
             objectives=obj_list,
@@ -360,19 +404,55 @@ async def edbo_optimize(
             batch_size=batch_size,
             save_prediction=save_prediction,
         )
+        return EDBOOptimizeResponse(**result).model_dump(mode="json")
 
-    except RuntimeError as e:
-        raise BadRequestException(str(e))
-
-    return EDBOOptimizeApiResponse(data=EDBOOptimizeResponse(**result))
+    job_id = await submit_job("research.edbo-optimize", _run)
+    return AsyncJobAcceptedResponse(data=AsyncJobAccepted(job_id=str(job_id)))
 
 
-@router.post("/edbo/generate-scope", summary="生成反应范围")
+@router.get(
+    "/edbo/jobs/{job_id}",
+    response_model=ResearchEdboJobStateApiResponse,
+    summary="查询 EDBO 优化/范围生成后台任务状态",
+)
+async def get_edbo_job_status(
+    job_id: str,
+    current_user: RequiredUser,
+    ctx: PermissionContext = Depends(require_permission("research:optimization:read")),
+    db: AsyncSession = Depends(get_db),
+) -> ResearchEdboJobStateApiResponse:
+    try:
+        parsed_id = UUID(job_id)
+    except ValueError as exc:
+        raise NotFoundException("EDBO 任务") from exc
+
+    job = await JobRepository(db).get(parsed_id)
+    if job is None or job.name not in _EDBO_JOB_NAMES:
+        raise NotFoundException("EDBO 任务")
+
+    return ResearchEdboJobStateApiResponse(
+        data=ResearchEdboJobState.model_validate(
+            {
+                "job_id": str(job.id),
+                "status": job.state,
+                "result": job.result,
+                "error": job.error,
+            }
+        )
+    )
+
+
+@router.post(
+    "/edbo/generate-scope",
+    status_code=202,
+    response_model=AsyncJobAcceptedResponse,
+    summary="生成反应范围（异步任务）",
+)
 async def edbo_generate_scope(
     current_user: RequiredUser,
     payload: ScopeGenerateRequest,
     ctx: PermissionContext = Depends(require_permission("research:optimization:create")),
-) -> DataResponse[ScopeGenerateResponse]:
+) -> AsyncJobAcceptedResponse:
     """生成反应范围 CSV（所有组合的笛卡尔积）。"""
 
     import io
@@ -606,74 +686,58 @@ async def edbo_generate_scope(
         extra={"biz_module": "research", "objective_count": len(objectives)},
     )
 
-    if objectives:
-        logger.info(
-            "Calling EDBO+ for initial sampling",
-            extra={"biz_module": "research", "objective_count": len(objectives), "batch_size": batch_size},
-        )
-
-        try:
-            from app.modules.research.edbo_runner import run_edbo_optimization
-
-            objective_modes = ["max"] * len(objectives)
-
-            result = await run_edbo_optimization(
-                csv_content=scope_csv,
-                objectives=objectives,
-                objective_modes=objective_modes,
-                batch_size=batch_size,
-                save_prediction=False,
-            )
-
-            result_csv = result.get("csv_data", scope_csv)
-
-            return DataResponse[ScopeGenerateResponse](
-                data={
-                    "csv_data": result_csv,
-                    "row_count": len(scope),
-                    "columns": keys + objectives + ["priority"],
-                    "recommended_experiments": result_csv,
-                    "optimization_completed": True,
-                }
-            )
-
-        except Exception as e:
-            logger.exception(
-                "EDBO+ optimization failed",
+    async def _run_scope(_job_id: UUID) -> dict[str, Any]:
+        if objectives:
+            logger.info(
+                "Calling EDBO+ for initial sampling",
                 extra={"biz_module": "research", "objective_count": len(objectives), "batch_size": batch_size},
             )
+            try:
+                from app.modules.research.edbo_runner import run_edbo_optimization
 
-            # Add PENDING objective columns for the fallback response
+                objective_modes = ["max"] * len(objectives)
+                result = await run_edbo_optimization(
+                    csv_content=scope_csv,
+                    objectives=objectives,
+                    objective_modes=objective_modes,
+                    batch_size=batch_size,
+                    save_prediction=False,
+                )
+                result_csv = result.get("csv_data", scope_csv)
+                return ScopeGenerateResponse(
+                    csv_data=result_csv,
+                    row_count=len(scope),
+                    columns=keys + objectives + ["priority"],
+                    recommended_experiments=result_csv,
+                    optimization_completed=True,
+                ).model_dump(mode="json")
+            except Exception as e:
+                logger.exception(
+                    "EDBO+ optimization failed",
+                    extra={"biz_module": "research", "objective_count": len(objectives), "batch_size": batch_size},
+                )
+                for obj in objectives:
+                    df_scope[obj] = "PENDING"
+                fallback_buffer = io.StringIO()
+                df_scope.to_csv(fallback_buffer, index=False)
+                fallback_buffer.seek(0)
+                return ScopeGenerateResponse(
+                    csv_data=fallback_buffer.getvalue(),
+                    row_count=len(scope),
+                    columns=keys + objectives,
+                    optimization_completed=False,
+                    optimization_error=str(e),
+                ).model_dump(mode="json")
 
-            for obj in objectives:
-                df_scope[obj] = "PENDING"
+        return ScopeGenerateResponse(
+            csv_data=scope_csv,
+            row_count=len(scope),
+            columns=keys,
+            optimization_completed=False,
+        ).model_dump(mode="json")
 
-            csv_buffer = io.StringIO()
-
-            df_scope.to_csv(csv_buffer, index=False)
-
-            csv_buffer.seek(0)
-
-            scope_csv_with_pending = csv_buffer.getvalue()
-
-            return DataResponse[ScopeGenerateResponse](
-                data={
-                    "csv_data": scope_csv_with_pending,
-                    "row_count": len(scope),
-                    "columns": keys + objectives,
-                    "optimization_completed": False,
-                    "optimization_error": str(e),
-                }
-            )
-
-    return DataResponse[ScopeGenerateResponse](
-        data={
-            "csv_data": scope_csv,
-            "row_count": len(scope),
-            "columns": keys,
-            "optimization_completed": False,
-        }
-    )
+    job_id = await submit_job("research.edbo-generate-scope", _run_scope)
+    return AsyncJobAcceptedResponse(data=AsyncJobAccepted(job_id=str(job_id)))
 
 
 # ===== Pilot Workflow API =====
@@ -770,13 +834,18 @@ async def get_pilot_workflow_detail(
     return DataResponse[PilotWorkflowResponse](data=response_data)
 
 
-@router.post("/pilot/workflow/{workflow_id}/start", summary="启动工作流执行")
+@router.post(
+    "/pilot/workflow/{workflow_id}/start",
+    status_code=202,
+    response_model=AsyncJobAcceptedResponse,
+    summary="启动工作流执行（异步任务）",
+)
 async def start_pilot_workflow(
     workflow_id: uuid_module.UUID,
     current_user: RequiredUser,
     ctx: PermissionContext = Depends(require_permission("research:pilot-workflow:submit")),
     db: AsyncSession = Depends(get_db),
-) -> DataResponse[PilotWorkflowStartResult]:
+) -> AsyncJobAcceptedResponse:
     workflow = await pilot_repo.get_workflow_by_id(db, workflow_id)
 
     if not workflow:
@@ -785,25 +854,70 @@ async def start_pilot_workflow(
     if workflow.status != "pending":
         raise BadRequestException(f"工作流状态为 {workflow.status}，无法启动")
 
-    # 异步启动工作流
+    async def _run(_job_id: UUID) -> dict[str, Any]:
+        await start_workflow_engine(workflow_id)
+        return PilotWorkflowStartResult(message="工作流已启动", workflow_id=str(workflow_id)).model_dump(mode="json")
 
-    await start_workflow_engine(workflow_id)
+    job_id = await submit_job("research.pilot-workflow-start", _run)
+    return AsyncJobAcceptedResponse(data=AsyncJobAccepted(job_id=str(job_id)))
 
-    return DataResponse[PilotWorkflowStartResult](data={"message": "工作流已启动", "workflow_id": str(workflow_id)})
 
-
-@router.post("/pilot/workflow/{workflow_id}/approve", summary="确认当前步骤并执行下一步")
+@router.post(
+    "/pilot/workflow/{workflow_id}/approve",
+    status_code=202,
+    response_model=AsyncJobAcceptedResponse,
+    summary="确认当前步骤并执行下一步（异步任务）",
+)
 async def approve_pilot_workflow_step(
     workflow_id: uuid_module.UUID,
     current_user: RequiredUser,
     ctx: PermissionContext = Depends(require_permission("research:pilot-workflow:approve")),
-) -> DataResponse[PilotWorkflowApproveResult]:
-    result = await approve_step_engine(workflow_id)
+    db: AsyncSession = Depends(get_db),
+) -> AsyncJobAcceptedResponse:
+    workflow = await pilot_repo.get_workflow_by_id(db, workflow_id)
+    if not workflow:
+        raise NotFoundException("工作流")
 
-    if "error" in result:
-        raise BadRequestException(result["error"])
+    async def _run(_job_id: UUID) -> dict[str, Any]:
+        result = await approve_step_engine(workflow_id)
+        if "error" in result:
+            raise RuntimeError(str(result["error"]))
+        return PilotWorkflowApproveResult.model_validate(result).model_dump(mode="json")
 
-    return DataResponse[PilotWorkflowApproveResult](data=result)
+    job_id = await submit_job("research.pilot-workflow-approve", _run)
+    return AsyncJobAcceptedResponse(data=AsyncJobAccepted(job_id=str(job_id)))
+
+
+@router.get(
+    "/pilot/jobs/{job_id}",
+    response_model=ResearchPilotJobStateApiResponse,
+    summary="查询中试工作流异步任务状态",
+)
+async def get_pilot_job_status(
+    job_id: str,
+    current_user: RequiredUser,
+    ctx: PermissionContext = Depends(require_permission("research:pilot-workflow:read")),
+    db: AsyncSession = Depends(get_db),
+) -> ResearchPilotJobStateApiResponse:
+    try:
+        parsed_id = UUID(job_id)
+    except ValueError as exc:
+        raise NotFoundException("中试工作流任务") from exc
+
+    job = await JobRepository(db).get(parsed_id)
+    if job is None or job.name not in _PILOT_JOB_NAMES:
+        raise NotFoundException("中试工作流任务")
+
+    return ResearchPilotJobStateApiResponse(
+        data=ResearchPilotJobState.model_validate(
+            {
+                "job_id": str(job.id),
+                "status": job.state,
+                "result": job.result,
+                "error": job.error,
+            }
+        )
+    )
 
 
 @router.get("/pilot/workflow/{workflow_id}/steps/{step_id}", summary="获取步骤详情")

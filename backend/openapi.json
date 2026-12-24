@@ -50832,7 +50832,7 @@
         "tags": [
           "\u7814\u53d1\u7ba1\u7406"
         ],
-        "summary": "ICH Q3C \u6eb6\u5242\u6b8b\u7559\u5206\u6790",
+        "summary": "ICH Q3C \u6eb6\u5242\u6b8b\u7559\u5206\u6790\uff08\u5f02\u6b65\u4efb\u52a1\uff09",
         "operationId": "analyze_ich_q3c_api_v1_research_ich_q3c_analyze_post",
         "parameters": [
           {
@@ -50875,12 +50875,12 @@
           }
         },
         "responses": {
-          "200": {
+          "202": {
             "description": "Successful Response",
             "content": {
               "application/json; charset=utf-8": {
                 "schema": {
-                  "$ref": "#/components/schemas/DataResponse_IchRecordResponse_"
+                  "$ref": "#/components/schemas/AsyncJobAcceptedResponse"
                 }
               }
             }
@@ -50903,7 +50903,7 @@
         "tags": [
           "\u7814\u53d1\u7ba1\u7406"
         ],
-        "summary": "ICH Q3C/Q3D \u8054\u5408\u5206\u6790",
+        "summary": "ICH Q3C/Q3D \u8054\u5408\u5206\u6790\uff08\u5f02\u6b65\u4efb\u52a1\uff09",
         "operationId": "analyze_ich_combined_api_v1_research_ich_analyze_post",
         "parameters": [
           {
@@ -50958,12 +50958,70 @@
           }
         },
         "responses": {
+          "202": {
+            "description": "Successful Response",
+            "content": {
+              "application/json; charset=utf-8": {
+                "schema": {
+                  "$ref": "#/components/schemas/AsyncJobAcceptedResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/research/ich/jobs/{job_id}": {
+      "get": {
+        "tags": [
+          "\u7814\u53d1\u7ba1\u7406"
+        ],
+        "summary": "\u67e5\u8be2 ICH \u5206\u6790\u540e\u53f0\u4efb\u52a1\u72b6\u6001",
+        "operationId": "get_ich_job_status_api_v1_research_ich_jobs__job_id__get",
+        "parameters": [
+          {
+            "name": "job_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Job Id"
+            }
+          },
+          {
+            "name": "auth_token",
+            "in": "cookie",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Auth Token"
+            }
+          }
+        ],
+        "responses": {
           "200": {
             "description": "Successful Response",
             "content": {
               "application/json; charset=utf-8": {
                 "schema": {
-                  "$ref": "#/components/schemas/DataResponse_IchRecordResponse_"
+                  "$ref": "#/components/schemas/ResearchIchJobStateApiResponse"
                 }
               }
             }
@@ -51174,8 +51232,8 @@
         "tags": [
           "\u7814\u53d1\u7ba1\u7406"
         ],
-        "summary": "EDBO+ \u8d1d\u53f6\u65af\u4f18\u5316",
-        "description": "\u4f7f\u7528 EDBO+ \u8fdb\u884c\u8d1d\u53f6\u65af\u53cd\u5e94\u4f18\u5316\u3002\n\n\n\n\u4e0a\u4f20 CSV \u6587\u4ef6\uff08\u53cd\u5e94\u8303\u56f4\uff09\uff0c\u6307\u5b9a\u76ee\u6807\u5217\u548c\u4f18\u5316\u65b9\u5411\uff0c\u8fd4\u56de\u5efa\u8bae\u7684\u5b9e\u9a8c\u5217\u8868\u3002\n\n\u5982\u679c save_prediction=True\uff0c\u8fd8\u4f1a\u8fd4\u56de\u9884\u6d4b\u6587\u4ef6\uff08\u5305\u542b\u6240\u6709\u5b9e\u9a8c\u7684\u6a21\u578b\u9884\u6d4b\u7ed3\u679c\uff09\u3002",
+        "summary": "EDBO+ \u8d1d\u53f6\u65af\u4f18\u5316\uff08\u5f02\u6b65\u4efb\u52a1\uff09",
+        "description": "\u4f7f\u7528 EDBO+ \u8fdb\u884c\u8d1d\u53f6\u65af\u53cd\u5e94\u4f18\u5316\uff08\u5f02\u6b65\u4efb\u52a1\uff0c\u8f6e\u8be2 GET /edbo/jobs/{job_id}\uff09\u3002",
         "operationId": "edbo_optimize_api_v1_research_edbo_optimize_post",
         "parameters": [
           {
@@ -51206,12 +51264,70 @@
           }
         },
         "responses": {
+          "202": {
+            "description": "Successful Response",
+            "content": {
+              "application/json; charset=utf-8": {
+                "schema": {
+                  "$ref": "#/components/schemas/AsyncJobAcceptedResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/research/edbo/jobs/{job_id}": {
+      "get": {
+        "tags": [
+          "\u7814\u53d1\u7ba1\u7406"
+        ],
+        "summary": "\u67e5\u8be2 EDBO \u4f18\u5316/\u8303\u56f4\u751f\u6210\u540e\u53f0\u4efb\u52a1\u72b6\u6001",
+        "operationId": "get_edbo_job_status_api_v1_research_edbo_jobs__job_id__get",
+        "parameters": [
+          {
+            "name": "job_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Job Id"
+            }
+          },
+          {
+            "name": "auth_token",
+            "in": "cookie",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Auth Token"
+            }
+          }
+        ],
+        "responses": {
           "200": {
             "description": "Successful Response",
             "content": {
               "application/json; charset=utf-8": {
                 "schema": {
-                  "$ref": "#/components/schemas/EDBOOptimizeApiResponse"
+                  "$ref": "#/components/schemas/ResearchEdboJobStateApiResponse"
                 }
               }
             }
@@ -51234,7 +51350,7 @@
         "tags": [
           "\u7814\u53d1\u7ba1\u7406"
         ],
-        "summary": "\u751f\u6210\u53cd\u5e94\u8303\u56f4",
+        "summary": "\u751f\u6210\u53cd\u5e94\u8303\u56f4\uff08\u5f02\u6b65\u4efb\u52a1\uff09",
         "description": "\u751f\u6210\u53cd\u5e94\u8303\u56f4 CSV\uff08\u6240\u6709\u7ec4\u5408\u7684\u7b1b\u5361\u5c14\u79ef\uff09\u3002",
         "operationId": "edbo_generate_scope_api_v1_research_edbo_generate_scope_post",
         "parameters": [
@@ -51266,12 +51382,12 @@
           }
         },
         "responses": {
-          "200": {
+          "202": {
             "description": "Successful Response",
             "content": {
               "application/json; charset=utf-8": {
                 "schema": {
-                  "$ref": "#/components/schemas/DataResponse_ScopeGenerateResponse_"
+                  "$ref": "#/components/schemas/AsyncJobAcceptedResponse"
                 }
               }
             }
@@ -51575,7 +51691,7 @@
         "tags": [
           "\u7814\u53d1\u7ba1\u7406"
         ],
-        "summary": "\u542f\u52a8\u5de5\u4f5c\u6d41\u6267\u884c",
+        "summary": "\u542f\u52a8\u5de5\u4f5c\u6d41\u6267\u884c\uff08\u5f02\u6b65\u4efb\u52a1\uff09",
         "operationId": "start_pilot_workflow_api_v1_research_pilot_workflow__workflow_id__start_post",
         "parameters": [
           {
@@ -51606,12 +51722,12 @@
           }
         ],
         "responses": {
-          "200": {
+          "202": {
             "description": "Successful Response",
             "content": {
               "application/json; charset=utf-8": {
                 "schema": {
-                  "$ref": "#/components/schemas/DataResponse_PilotWorkflowStartResult_"
+                  "$ref": "#/components/schemas/AsyncJobAcceptedResponse"
                 }
               }
             }
@@ -51634,7 +51750,7 @@
         "tags": [
           "\u7814\u53d1\u7ba1\u7406"
         ],
-        "summary": "\u786e\u8ba4\u5f53\u524d\u6b65\u9aa4\u5e76\u6267\u884c\u4e0b\u4e00\u6b65",
+        "summary": "\u786e\u8ba4\u5f53\u524d\u6b65\u9aa4\u5e76\u6267\u884c\u4e0b\u4e00\u6b65\uff08\u5f02\u6b65\u4efb\u52a1\uff09",
         "operationId": "approve_pilot_workflow_step_api_v1_research_pilot_workflow__workflow_id__approve_post",
         "parameters": [
           {
@@ -51665,12 +51781,70 @@
           }
         ],
         "responses": {
+          "202": {
+            "description": "Successful Response",
+            "content": {
+              "application/json; charset=utf-8": {
+                "schema": {
+                  "$ref": "#/components/schemas/AsyncJobAcceptedResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/research/pilot/jobs/{job_id}": {
+      "get": {
+        "tags": [
+          "\u7814\u53d1\u7ba1\u7406"
+        ],
+        "summary": "\u67e5\u8be2\u4e2d\u8bd5\u5de5\u4f5c\u6d41\u5f02\u6b65\u4efb\u52a1\u72b6\u6001",
+        "operationId": "get_pilot_job_status_api_v1_research_pilot_jobs__job_id__get",
+        "parameters": [
+          {
+            "name": "job_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Job Id"
+            }
+          },
+          {
+            "name": "auth_token",
+            "in": "cookie",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Auth Token"
+            }
+          }
+        ],
+        "responses": {
           "200": {
             "description": "Successful Response",
             "content": {
               "application/json; charset=utf-8": {
                 "schema": {
-                  "$ref": "#/components/schemas/DataResponse_PilotWorkflowApproveResult_"
+                  "$ref": "#/components/schemas/ResearchPilotJobStateApiResponse"
                 }
               }
             }
@@ -134229,42 +134403,6 @@
         "type": "object",
         "title": "DataResponse[PilotDocumentUploadResult]"
       },
-      "DataResponse_PilotWorkflowApproveResult_": {
-        "properties": {
-          "code": {
-            "type": "integer",
-            "title": "Code",
-            "default": 200
-          },
-          "message": {
-            "type": "string",
-            "title": "Message",
-            "default": "success"
-          },
-          "data": {
-            "anyOf": [
-              {
-                "$ref": "#/components/schemas/PilotWorkflowApproveResult"
-              },
-              {
-                "type": "null"
-              }
-            ]
-          },
-          "meta": {
-            "anyOf": [
-              {
-                "$ref": "#/components/schemas/PaginationMeta"
-              },
-              {
-                "type": "null"
-              }
-            ]
-          }
-        },
-        "type": "object",
-        "title": "DataResponse[PilotWorkflowApproveResult]"
-      },
       "DataResponse_PilotWorkflowResponse_": {
         "properties": {
           "code": {
@@ -134300,42 +134438,6 @@
         },
         "type": "object",
         "title": "DataResponse[PilotWorkflowResponse]"
-      },
-      "DataResponse_PilotWorkflowStartResult_": {
-        "properties": {
-          "code": {
-            "type": "integer",
-            "title": "Code",
-            "default": 200
-          },
-          "message": {
-            "type": "string",
-            "title": "Message",
-            "default": "success"
-          },
-          "data": {
-            "anyOf": [
-              {
-                "$ref": "#/components/schemas/PilotWorkflowStartResult"
-              },
-              {
-                "type": "null"
-              }
-            ]
-          },
-          "meta": {
-            "anyOf": [
-              {
-                "$ref": "#/components/schemas/PaginationMeta"
-              },
-              {
-                "type": "null"
-              }
-            ]
-          }
-        },
-        "type": "object",
-        "title": "DataResponse[PilotWorkflowStartResult]"
       },
       "DataResponse_PilotWorkflowStepResponse_": {
         "properties": {
@@ -136820,42 +136922,6 @@
         },
         "type": "object",
         "title": "DataResponse[ScheduledJobDetail]"
-      },
-      "DataResponse_ScopeGenerateResponse_": {
-        "properties": {
-          "code": {
-            "type": "integer",
-            "title": "Code",
-            "default": 200
-          },
-          "message": {
-            "type": "string",
-            "title": "Message",
-            "default": "success"
-          },
-          "data": {
-            "anyOf": [
-              {
-                "$ref": "#/components/schemas/ScopeGenerateResponse"
-              },
-              {
-                "type": "null"
-              }
-            ]
-          },
-          "meta": {
-            "anyOf": [
-              {
-                "$ref": "#/components/schemas/PaginationMeta"
-              },
-              {
-                "type": "null"
-              }
-            ]
-          }
-        },
-        "type": "object",
-        "title": "DataResponse[ScopeGenerateResponse]"
       },
       "DataResponse_ScriptRewriteResult_": {
         "properties": {
@@ -148137,33 +148203,6 @@
         ],
         "title": "DrugWithStageResponse",
         "description": "\u5e26\u5f53\u524d\u9636\u6bb5\u6458\u8981\u7684\u836f\u54c1\uff08\u5217\u8868\u63a5\u53e3\u8fd4\u56de\uff09"
-      },
-      "EDBOOptimizeApiResponse": {
-        "properties": {
-          "code": {
-            "type": "integer",
-            "title": "Code",
-            "default": 200
-          },
-          "message": {
-            "type": "string",
-            "title": "Message",
-            "default": "success"
-          },
-          "data": {
-            "anyOf": [
-              {
-                "$ref": "#/components/schemas/EDBOOptimizeResponse"
-              },
-              {
-                "type": "null"
-              }
-            ]
-          }
-        },
-        "type": "object",
-        "title": "EDBOOptimizeApiResponse",
-        "description": "EDBO+ \u4f18\u5316\u54cd\u5e94\u5305\u88c5"
       },
       "EDBOOptimizeResponse": {
         "properties": {
@@ -210729,6 +210768,223 @@
         ],
         "title": "ReportVersionItem",
         "description": "\u4e00\u7248\u8c03\u67e5\u62a5\u544a\u5185\u5bb9\u3002"
+      },
+      "ResearchEdboJobState": {
+        "properties": {
+          "job_id": {
+            "type": "string",
+            "title": "Job Id"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "running",
+              "done",
+              "failed"
+            ],
+            "title": "Status"
+          },
+          "result": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/EDBOOptimizeResponse"
+              },
+              {
+                "$ref": "#/components/schemas/ScopeGenerateResponse"
+              },
+              {
+                "additionalProperties": true,
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Result"
+          },
+          "error": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Error"
+          }
+        },
+        "type": "object",
+        "required": [
+          "job_id",
+          "status"
+        ],
+        "title": "ResearchEdboJobState",
+        "description": "EDBO \u4f18\u5316\u4e0e\u53cd\u5e94\u8303\u56f4\u751f\u6210\u540e\u53f0\u4efb\u52a1\u72b6\u6001\u3002"
+      },
+      "ResearchEdboJobStateApiResponse": {
+        "properties": {
+          "code": {
+            "type": "integer",
+            "title": "Code",
+            "default": 200
+          },
+          "message": {
+            "type": "string",
+            "title": "Message",
+            "default": "success"
+          },
+          "data": {
+            "$ref": "#/components/schemas/ResearchEdboJobState"
+          }
+        },
+        "type": "object",
+        "required": [
+          "data"
+        ],
+        "title": "ResearchEdboJobStateApiResponse"
+      },
+      "ResearchIchJobState": {
+        "properties": {
+          "job_id": {
+            "type": "string",
+            "title": "Job Id"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "running",
+              "done",
+              "failed"
+            ],
+            "title": "Status"
+          },
+          "result": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/IchRecordResponse"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "error": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Error"
+          }
+        },
+        "type": "object",
+        "required": [
+          "job_id",
+          "status"
+        ],
+        "title": "ResearchIchJobState",
+        "description": "ICH \u5206\u6790\u540e\u53f0\u4efb\u52a1\u72b6\u6001\u3002"
+      },
+      "ResearchIchJobStateApiResponse": {
+        "properties": {
+          "code": {
+            "type": "integer",
+            "title": "Code",
+            "default": 200
+          },
+          "message": {
+            "type": "string",
+            "title": "Message",
+            "default": "success"
+          },
+          "data": {
+            "$ref": "#/components/schemas/ResearchIchJobState"
+          }
+        },
+        "type": "object",
+        "required": [
+          "data"
+        ],
+        "title": "ResearchIchJobStateApiResponse"
+      },
+      "ResearchPilotJobState": {
+        "properties": {
+          "job_id": {
+            "type": "string",
+            "title": "Job Id"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "running",
+              "done",
+              "failed"
+            ],
+            "title": "Status"
+          },
+          "result": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/PilotWorkflowStartResult"
+              },
+              {
+                "$ref": "#/components/schemas/PilotWorkflowApproveResult"
+              },
+              {
+                "additionalProperties": true,
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Result"
+          },
+          "error": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Error"
+          }
+        },
+        "type": "object",
+        "required": [
+          "job_id",
+          "status"
+        ],
+        "title": "ResearchPilotJobState",
+        "description": "\u4e2d\u8bd5\u5de5\u4f5c\u6d41\u542f\u52a8/\u5ba1\u6279\u63a8\u8fdb\u540e\u53f0\u4efb\u52a1\u72b6\u6001\u3002"
+      },
+      "ResearchPilotJobStateApiResponse": {
+        "properties": {
+          "code": {
+            "type": "integer",
+            "title": "Code",
+            "default": 200
+          },
+          "message": {
+            "type": "string",
+            "title": "Message",
+            "default": "success"
+          },
+          "data": {
+            "$ref": "#/components/schemas/ResearchPilotJobState"
+          }
+        },
+        "type": "object",
+        "required": [
+          "data"
+        ],
+        "title": "ResearchPilotJobStateApiResponse"
       },
       "ResearchProjectCreate": {
         "properties": {

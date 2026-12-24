@@ -1249,3 +1249,48 @@ class StageTransitionRequest(BaseModel):
 
     target_stage: str = Field(..., min_length=1, description="目标阶段")
     review_notes: str | None = Field(None, description="评审备注")
+
+
+class ResearchIchJobState(BaseModel):
+    """ICH 分析后台任务状态。"""
+
+    job_id: str
+    status: Literal["running", "done", "failed"]
+    result: IchRecordResponse | None = None
+    error: str | None = None
+
+
+class ResearchIchJobStateApiResponse(BaseModel):
+    code: int = 200
+    message: str = "success"
+    data: ResearchIchJobState
+
+
+class ResearchEdboJobState(BaseModel):
+    """EDBO 优化与反应范围生成后台任务状态。"""
+
+    job_id: str
+    status: Literal["running", "done", "failed"]
+    result: EDBOOptimizeResponse | ScopeGenerateResponse | dict[str, Any] | None = None
+    error: str | None = None
+
+
+class ResearchEdboJobStateApiResponse(BaseModel):
+    code: int = 200
+    message: str = "success"
+    data: ResearchEdboJobState
+
+
+class ResearchPilotJobState(BaseModel):
+    """中试工作流启动/审批推进后台任务状态。"""
+
+    job_id: str
+    status: Literal["running", "done", "failed"]
+    result: PilotWorkflowStartResult | PilotWorkflowApproveResult | dict[str, Any] | None = None
+    error: str | None = None
+
+
+class ResearchPilotJobStateApiResponse(BaseModel):
+    code: int = 200
+    message: str = "success"
+    data: ResearchPilotJobState

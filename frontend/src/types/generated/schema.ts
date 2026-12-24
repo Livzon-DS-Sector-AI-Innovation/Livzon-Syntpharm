@@ -10592,7 +10592,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** ICH Q3C 溶剂残留分析 */
+        /** ICH Q3C 溶剂残留分析（异步任务） */
         post: operations["analyze_ich_q3c_api_v1_research_ich_q3c_analyze_post"];
         delete?: never;
         options?: never;
@@ -10609,8 +10609,25 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** ICH Q3C/Q3D 联合分析 */
+        /** ICH Q3C/Q3D 联合分析（异步任务） */
         post: operations["analyze_ich_combined_api_v1_research_ich_analyze_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/research/ich/jobs/{job_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** 查询 ICH 分析后台任务状态 */
+        get: operations["get_ich_job_status_api_v1_research_ich_jobs__job_id__get"];
+        put?: never;
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -10662,16 +10679,27 @@ export interface paths {
         get?: never;
         put?: never;
         /**
-         * EDBO+ 贝叶斯优化
-         * @description 使用 EDBO+ 进行贝叶斯反应优化。
-         *
-         *
-         *
-         *     上传 CSV 文件（反应范围），指定目标列和优化方向，返回建议的实验列表。
-         *
-         *     如果 save_prediction=True，还会返回预测文件（包含所有实验的模型预测结果）。
+         * EDBO+ 贝叶斯优化（异步任务）
+         * @description 使用 EDBO+ 进行贝叶斯反应优化（异步任务，轮询 GET /edbo/jobs/{job_id}）。
          */
         post: operations["edbo_optimize_api_v1_research_edbo_optimize_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/research/edbo/jobs/{job_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** 查询 EDBO 优化/范围生成后台任务状态 */
+        get: operations["get_edbo_job_status_api_v1_research_edbo_jobs__job_id__get"];
+        put?: never;
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -10688,7 +10716,7 @@ export interface paths {
         get?: never;
         put?: never;
         /**
-         * 生成反应范围
+         * 生成反应范围（异步任务）
          * @description 生成反应范围 CSV（所有组合的笛卡尔积）。
          */
         post: operations["edbo_generate_scope_api_v1_research_edbo_generate_scope_post"];
@@ -10743,7 +10771,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** 启动工作流执行 */
+        /** 启动工作流执行（异步任务） */
         post: operations["start_pilot_workflow_api_v1_research_pilot_workflow__workflow_id__start_post"];
         delete?: never;
         options?: never;
@@ -10760,8 +10788,25 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** 确认当前步骤并执行下一步 */
+        /** 确认当前步骤并执行下一步（异步任务） */
         post: operations["approve_pilot_workflow_step_api_v1_research_pilot_workflow__workflow_id__approve_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/research/pilot/jobs/{job_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** 查询中试工作流异步任务状态 */
+        get: operations["get_pilot_job_status_api_v1_research_pilot_jobs__job_id__get"];
+        put?: never;
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -34042,21 +34087,6 @@ export interface components {
             data?: components["schemas"]["PilotDocumentUploadResult"] | null;
             meta?: components["schemas"]["PaginationMeta"] | null;
         };
-        /** DataResponse[PilotWorkflowApproveResult] */
-        DataResponse_PilotWorkflowApproveResult_: {
-            /**
-             * Code
-             * @default 200
-             */
-            code: number;
-            /**
-             * Message
-             * @default success
-             */
-            message: string;
-            data?: components["schemas"]["PilotWorkflowApproveResult"] | null;
-            meta?: components["schemas"]["PaginationMeta"] | null;
-        };
         /** DataResponse[PilotWorkflowResponse] */
         DataResponse_PilotWorkflowResponse_: {
             /**
@@ -34070,21 +34100,6 @@ export interface components {
              */
             message: string;
             data?: components["schemas"]["PilotWorkflowResponse"] | null;
-            meta?: components["schemas"]["PaginationMeta"] | null;
-        };
-        /** DataResponse[PilotWorkflowStartResult] */
-        DataResponse_PilotWorkflowStartResult_: {
-            /**
-             * Code
-             * @default 200
-             */
-            code: number;
-            /**
-             * Message
-             * @default success
-             */
-            message: string;
-            data?: components["schemas"]["PilotWorkflowStartResult"] | null;
             meta?: components["schemas"]["PaginationMeta"] | null;
         };
         /** DataResponse[PilotWorkflowStepResponse] */
@@ -35120,21 +35135,6 @@ export interface components {
              */
             message: string;
             data?: components["schemas"]["ScheduledJobDetail"] | null;
-            meta?: components["schemas"]["PaginationMeta"] | null;
-        };
-        /** DataResponse[ScopeGenerateResponse] */
-        DataResponse_ScopeGenerateResponse_: {
-            /**
-             * Code
-             * @default 200
-             */
-            code: number;
-            /**
-             * Message
-             * @default success
-             */
-            message: string;
-            data?: components["schemas"]["ScopeGenerateResponse"] | null;
             meta?: components["schemas"]["PaginationMeta"] | null;
         };
         /** DataResponse[ScriptRewriteResult] */
@@ -39967,23 +39967,6 @@ export interface components {
             /** Nodes */
             nodes: components["schemas"]["DrugNodeResponse"][];
             stage: components["schemas"]["NodeStageSummary"];
-        };
-        /**
-         * EDBOOptimizeApiResponse
-         * @description EDBO+ 优化响应包装
-         */
-        EDBOOptimizeApiResponse: {
-            /**
-             * Code
-             * @default 200
-             */
-            code: number;
-            /**
-             * Message
-             * @default success
-             */
-            message: string;
-            data?: components["schemas"]["EDBOOptimizeResponse"] | null;
         };
         /**
          * EDBOOptimizeResponse
@@ -66901,6 +66884,102 @@ export interface components {
             edit_time?: string | null;
             /** Change Summary */
             change_summary?: string | null;
+        };
+        /**
+         * ResearchEdboJobState
+         * @description EDBO 优化与反应范围生成后台任务状态。
+         */
+        ResearchEdboJobState: {
+            /** Job Id */
+            job_id: string;
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "running" | "done" | "failed";
+            /** Result */
+            result?: components["schemas"]["EDBOOptimizeResponse"] | components["schemas"]["ScopeGenerateResponse"] | {
+                [key: string]: unknown;
+            } | null;
+            /** Error */
+            error?: string | null;
+        };
+        /** ResearchEdboJobStateApiResponse */
+        ResearchEdboJobStateApiResponse: {
+            /**
+             * Code
+             * @default 200
+             */
+            code: number;
+            /**
+             * Message
+             * @default success
+             */
+            message: string;
+            data: components["schemas"]["ResearchEdboJobState"];
+        };
+        /**
+         * ResearchIchJobState
+         * @description ICH 分析后台任务状态。
+         */
+        ResearchIchJobState: {
+            /** Job Id */
+            job_id: string;
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "running" | "done" | "failed";
+            result?: components["schemas"]["IchRecordResponse"] | null;
+            /** Error */
+            error?: string | null;
+        };
+        /** ResearchIchJobStateApiResponse */
+        ResearchIchJobStateApiResponse: {
+            /**
+             * Code
+             * @default 200
+             */
+            code: number;
+            /**
+             * Message
+             * @default success
+             */
+            message: string;
+            data: components["schemas"]["ResearchIchJobState"];
+        };
+        /**
+         * ResearchPilotJobState
+         * @description 中试工作流启动/审批推进后台任务状态。
+         */
+        ResearchPilotJobState: {
+            /** Job Id */
+            job_id: string;
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "running" | "done" | "failed";
+            /** Result */
+            result?: components["schemas"]["PilotWorkflowStartResult"] | components["schemas"]["PilotWorkflowApproveResult"] | {
+                [key: string]: unknown;
+            } | null;
+            /** Error */
+            error?: string | null;
+        };
+        /** ResearchPilotJobStateApiResponse */
+        ResearchPilotJobStateApiResponse: {
+            /**
+             * Code
+             * @default 200
+             */
+            code: number;
+            /**
+             * Message
+             * @default success
+             */
+            message: string;
+            data: components["schemas"]["ResearchPilotJobState"];
         };
         /**
          * ResearchProjectCreate
@@ -106831,12 +106910,12 @@ export interface operations {
         };
         responses: {
             /** @description Successful Response */
-            200: {
+            202: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json; charset=utf-8": components["schemas"]["DataResponse_IchRecordResponse_"];
+                    "application/json; charset=utf-8": components["schemas"]["AsyncJobAcceptedResponse"];
                 };
             };
             /** @description Validation Error */
@@ -106871,12 +106950,45 @@ export interface operations {
         };
         responses: {
             /** @description Successful Response */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json; charset=utf-8": components["schemas"]["AsyncJobAcceptedResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_ich_job_status_api_v1_research_ich_jobs__job_id__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                job_id: string;
+            };
+            cookie?: {
+                auth_token?: string | null;
+            };
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
             200: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json; charset=utf-8": components["schemas"]["DataResponse_IchRecordResponse_"];
+                    "application/json; charset=utf-8": components["schemas"]["ResearchIchJobStateApiResponse"];
                 };
             };
             /** @description Validation Error */
@@ -107006,12 +107118,45 @@ export interface operations {
         };
         responses: {
             /** @description Successful Response */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json; charset=utf-8": components["schemas"]["AsyncJobAcceptedResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_edbo_job_status_api_v1_research_edbo_jobs__job_id__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                job_id: string;
+            };
+            cookie?: {
+                auth_token?: string | null;
+            };
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
             200: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json; charset=utf-8": components["schemas"]["EDBOOptimizeApiResponse"];
+                    "application/json; charset=utf-8": components["schemas"]["ResearchEdboJobStateApiResponse"];
                 };
             };
             /** @description Validation Error */
@@ -107041,12 +107186,12 @@ export interface operations {
         };
         responses: {
             /** @description Successful Response */
-            200: {
+            202: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json; charset=utf-8": components["schemas"]["DataResponse_ScopeGenerateResponse_"];
+                    "application/json; charset=utf-8": components["schemas"]["AsyncJobAcceptedResponse"];
                 };
             };
             /** @description Validation Error */
@@ -107213,12 +107358,12 @@ export interface operations {
         requestBody?: never;
         responses: {
             /** @description Successful Response */
-            200: {
+            202: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json; charset=utf-8": components["schemas"]["DataResponse_PilotWorkflowStartResult_"];
+                    "application/json; charset=utf-8": components["schemas"]["AsyncJobAcceptedResponse"];
                 };
             };
             /** @description Validation Error */
@@ -107246,12 +107391,45 @@ export interface operations {
         requestBody?: never;
         responses: {
             /** @description Successful Response */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json; charset=utf-8": components["schemas"]["AsyncJobAcceptedResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_pilot_job_status_api_v1_research_pilot_jobs__job_id__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                job_id: string;
+            };
+            cookie?: {
+                auth_token?: string | null;
+            };
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
             200: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json; charset=utf-8": components["schemas"]["DataResponse_PilotWorkflowApproveResult_"];
+                    "application/json; charset=utf-8": components["schemas"]["ResearchPilotJobStateApiResponse"];
                 };
             };
             /** @description Validation Error */
