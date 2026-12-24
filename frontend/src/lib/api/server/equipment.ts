@@ -1,5 +1,6 @@
-import { apiFetch, apiFetchRaw, getApiBaseUrl, } from '@/lib/api/server/base'
+import { apiFetch, apiFetchData, apiFetchPaginated, apiFetchRaw, getApiBaseUrl } from '@/lib/api/server/base'
 import type { components } from '@/types/generated/schema'
+import type { DepartmentOption, InspectionTemplate } from '@/types/equipment/generated-bridge'
 import { buildEquipmentQuery, type EquipmentListQuery, type EquipmentStatsQuery } from '@/lib/api/equipment-query'
 
 
@@ -642,20 +643,22 @@ export async function fetchEquipmentStatistics(filters: EquipmentStatsQuery = {}
   return apiFetch(`${getApiBaseUrl()}/api/v1/equipment/equipments/statistics${qs ? `?${qs}` : ''}`)
 }
 
-export async function fetchDepartments() {
-  const res = await apiFetch(`${getApiBaseUrl()}/api/v1/equipment/departments`)
-  return res.data || []
+export async function fetchDepartments(): Promise<DepartmentOption[]> {
+  const data = await apiFetchData<DepartmentOption[]>(`${getApiBaseUrl()}/api/v1/equipment/departments`)
+  return data || []
 }
 
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any -- 历史遗留未类型化函数：改具体类型需连带改调用方，单独一轮处理
 export async function fetchInspectionTemplates(filters: any = {}) {
   const params = new URLSearchParams()
-  if (filters.equipment_id) params.append('equipment_id', filters.equipment_id)
+  if (filters.equipment_category_id) params.append('equipment_category_id', filters.equipment_category_id)
+  if (filters.is_active !== undefined) params.append('is_active', String(filters.is_active))
+  if (filters.keyword) params.append('keyword', filters.keyword)
   if (filters.page) params.append('page', filters.page.toString())
   if (filters.page_size) params.append('page_size', filters.page_size.toString())
   const qs = params.toString()
-  return apiFetch(`${getApiBaseUrl()}/api/v1/equipment/inspection/templates${qs ? `?${qs}` : ''}`)
+  return apiFetchPaginated<InspectionTemplate>(`${getApiBaseUrl()}/api/v1/equipment/maintenance/inspection-templates/${qs ? `?${qs}` : ''}`)
 }
 
 

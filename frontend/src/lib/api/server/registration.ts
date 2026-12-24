@@ -89,6 +89,7 @@ export async function fetchReferenceStandards(
     page: String(params.page ?? 1),
     page_size: String(params.page_size ?? 20),
   })
+  if (params.drug_name) searchParams.set('drug_name', params.drug_name)
   return apiFetchPaginated<ReferenceStandardListItem>(
     `${getApiBaseUrl()}/api/v1/registration/reference-standards?${searchParams.toString()}`,
   )

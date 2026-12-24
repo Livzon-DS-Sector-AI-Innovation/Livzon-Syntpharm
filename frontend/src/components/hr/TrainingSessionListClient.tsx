@@ -38,6 +38,7 @@ import {
   fetchEmployees,
   fetchHrJob,
 } from '@/lib/api/client/hr'
+import { unwrapPaginated, unwrapResponse } from '@/lib/api/envelope'
 import { usePollingJob } from '@/hooks/usePollingJob'
 import type { TrainingSession, SelectTask, TrainingLedgerPageRecord } from '@/types/hr'
 
@@ -108,7 +109,7 @@ export default function TrainingSessionListClient({
         let page = 1
         while (true) {
           const res = await fetchEmployees({ department: dept, page_size: 200, page })
-          const data = res.data || []
+          const data = unwrapResponse(res) ?? []
           if (data.length === 0) break
           for (const e of data) {
             if (e.name) {
@@ -128,27 +129,44 @@ export default function TrainingSessionListClient({
     return { names: Array.from(namesSet), numberMap }
   }
 
-  const handleRefresh = useCallback(async () => {
-    setLoading(true)
-    try {
-      const { fetchTrainingSessionsAction } = await import('@/actions/hr')
-      const res = await fetchTrainingSessionsAction({
-        department: filters.department || undefined,
-        keyword: filters.keyword || undefined,
-        status: filters.status || undefined,
-        date_from: filters.date_from || undefined,
-        date_to: filters.date_to || undefined,
-        page,
-        page_size: pageSize,
-      })
-      setData(res.data || [])
-      setMeta(res.meta)
-    } catch (err: unknown) {
-      message.error(formatError(err, '加载失败'))
-    } finally {
-      setLoading(false)
-    }
-  }, [filters, page, pageSize, message])
+  const handleRefresh = useCallback(
+    async (overrides?: {
+      filters?: {
+        department: string
+        keyword: string
+        status: string
+        date_from: string
+        date_to: string
+      }
+      page?: number
+      pageSize?: number
+    }) => {
+      const nextFilters = overrides?.filters ?? filters
+      const nextPage = overrides?.page ?? page
+      const nextPageSize = overrides?.pageSize ?? pageSize
+      setLoading(true)
+      try {
+        const { fetchTrainingSessionsAction } = await import('@/actions/hr')
+        const res = await fetchTrainingSessionsAction({
+          department: nextFilters.department || undefined,
+          keyword: nextFilters.keyword || undefined,
+          status: nextFilters.status || undefined,
+          date_from: nextFilters.date_from || undefined,
+          date_to: nextFilters.date_to || undefined,
+          page: nextPage,
+          page_size: nextPageSize,
+        })
+        const { items, total, page: metaPage, page_size: metaPageSize } = unwrapPaginated<TrainingSession>(res)
+        setData(items)
+        setMeta({ page: metaPage, page_size: metaPageSize, total })
+      } catch (err: unknown) {
+        message.error(formatError(err, '加载失败'))
+      } finally {
+        setLoading(false)
+      }
+    },
+    [filters, page, pageSize, message],
+  )
 
   // Keep the job-phase effect dependent only on the job state while still
   // calling the latest refresh handler (no exhaustive-deps suppression).
@@ -253,7 +271,7 @@ export default function TrainingSessionListClient({
       if (employeeNames.length === 0) {
         try {
           const tasksRes = await fetchTrainingSessionSelectTasks(record.id)
-          const tasks: SelectTask[] = (tasksRes.data as SelectTask[]) || []
+          const tasks: SelectTask[] = (unwrapResponse<unknown[]>(tasksRes) as SelectTask[] | undefined) ?? []
           for (const t of tasks) {
             if (t.status === 'submitted' && t.employee_names) {
               employeeNames.push(...t.employee_names)
@@ -296,7 +314,7 @@ export default function TrainingSessionListClient({
       if (employeeNames.length === 0) {
         try {
           const tasksRes = await fetchTrainingSessionSelectTasks(record.id)
-          const tasks: SelectTask[] = (tasksRes.data as SelectTask[]) || []
+          const tasks: SelectTask[] = (unwrapResponse<unknown[]>(tasksRes) as SelectTask[] | undefined) ?? []
           for (const t of tasks) {
             if (t.status === 'submitted' && t.employee_names) {
               employeeNames.push(...t.employee_names)
@@ -339,8 +357,8 @@ export default function TrainingSessionListClient({
   }
 
   const handleAddToLedger = async (record: TrainingSession) => {
-    let selectedNames = record.employee_names || []
-    let selectedNumbers = record.employee_numbers || []
+    let selectedNames = [...(record.employee_names ?? [])]
+    let selectedNumbers = [...(record.employee_numbers ?? [])]
 
     if (selectedNames.length === 0 && record.select_tasks?.length) {
       for (const t of record.select_tasks) {
@@ -355,7 +373,7 @@ export default function TrainingSessionListClient({
     if (selectedNames.length === 0) {
       try {
         const tasksRes = await fetchTrainingSessionSelectTasks(record.id)
-        const tasks: SelectTask[] = (tasksRes.data as SelectTask[]) || []
+        const tasks: SelectTask[] = (unwrapResponse<unknown[]>(tasksRes) as SelectTask[] | undefined) ?? []
         for (const t of tasks) {
           if (t.status === 'submitted') {
             if (t.employee_names) selectedNames.push(...t.employee_names)
@@ -416,7 +434,7 @@ export default function TrainingSessionListClient({
     try {
       const existingRes = await fetchTrainingLedgerPages()
       const existingNumbers = new Set(
-        (existingRes.data || [])
+        (unwrapResponse<TrainingLedgerPageRecord[]>(existingRes) ?? [])
           .filter((p: TrainingLedgerPageRecord) => (p as TrainingLedgerPageRecord & { ledger_type?: string }).ledger_type === ledgerType)
           .map((p: TrainingLedgerPageRecord) => p.employee_number)
       )
@@ -472,7 +490,7 @@ export default function TrainingSessionListClient({
   const handleRefreshSelectStatus = async (record: TrainingSession) => {
     try {
       const res = await fetchTrainingSessionSelectTasks(record.id)
-      const tasks: SelectTask[] = (res.data as SelectTask[]) || []
+      const tasks: SelectTask[] = (unwrapResponse<unknown[]>(res) as SelectTask[] | undefined) ?? []
       if (tasks.length === 0) {
         message.info('暂无选择任务')
         handleRefresh()
@@ -513,7 +531,7 @@ export default function TrainingSessionListClient({
       onOk: async () => {
         try {
           const job = await sendTrainingSessionSelectTasksAction(record.id)
-          setSelectJobId(job.data.job_id)
+          setSelectJobId(unwrapResponse<{ job_id: string }>(job).job_id)
           setSelectStartedAt(Date.now())
           message.info('选人任务已提交，正在后台发送…')
         } catch (err: unknown) {
@@ -528,7 +546,7 @@ export default function TrainingSessionListClient({
     if (tasks.length === 0) {
       try {
         const res = await fetchTrainingSessionSelectTasks(record.id)
-        tasks = (res.data as SelectTask[]) || []
+        tasks = (unwrapResponse<unknown[]>(res) as SelectTask[] | undefined) ?? []
       } catch { /* ignore */ }
     }
     if (tasks.length === 0) {
@@ -753,10 +771,23 @@ export default function TrainingSessionListClient({
           </Form.Item>
           <Form.Item>
             <Space>
-              <Button type="primary" onClick={handleRefresh}>
+              <Button
+                type="primary"
+                onClick={() => {
+                  setPage(1)
+                  void handleRefresh({ page: 1 })
+                }}
+              >
                 查询
               </Button>
-              <Button onClick={() => setFilters({ department: '', keyword: '', status: '', date_from: '', date_to: '' })}>
+              <Button
+                onClick={() => {
+                  const emptyFilters = { department: '', keyword: '', status: '', date_from: '', date_to: '' }
+                  setFilters(emptyFilters)
+                  setPage(1)
+                  void handleRefresh({ filters: emptyFilters, page: 1 })
+                }}
+              >
                 重置
               </Button>
             </Space>
@@ -782,9 +813,10 @@ export default function TrainingSessionListClient({
                   pageSize: pageSize,
                   total: meta.total,
                   onChange: (p, ps) => {
+                    const nextPageSize = ps || 20
                     setPage(p)
-                    setPageSize(ps || 20)
-                    handleRefresh()
+                    setPageSize(nextPageSize)
+                    void handleRefresh({ page: p, pageSize: nextPageSize })
                   },
                 }
               : false
